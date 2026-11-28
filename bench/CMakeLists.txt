@@ -3,12 +3,14 @@
 # SPDX-License-Identifier: MIT
 
 # The benchmarks of the CPU path (specification 24.12): what a frame costs
-# by window size and scale, from recording to presenting. Google Benchmark
+# by window size and scale, from recording to presenting; what a clip of
+# many rectangles costs (14.2, 24.7). Google Benchmark
 # (vcpkg feature bench); run ngui_bench with --benchmark_out=<file>.json.
 
 find_package(benchmark CONFIG REQUIRED)
 
 add_executable(ngui_bench
+    ClipBench.cpp
     FrameBench.cpp)
 target_link_libraries(ngui_bench
     PRIVATE

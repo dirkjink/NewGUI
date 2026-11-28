@@ -36,6 +36,8 @@
 
 #include <benchmark/benchmark.h>
 
+#include "ClipBench.h"
+
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
 #include <ngui/Box.h>
@@ -357,6 +359,7 @@ main(int argc, char** argv)
 	}
 	TextSystem::SetDefault(text->get());
 	RegisterAll();
+	bench::RegisterClipBenchmarks();
 	benchmark::Initialize(&argc, argv);
 	if (benchmark::ReportUnrecognizedArguments(argc, argv))
 		return 1;
