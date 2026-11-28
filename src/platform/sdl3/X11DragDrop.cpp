@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <deque>
 #include <algorithm>
+#include <initializer_list>
 #include <map>
 #include <optional>
 #include <string>
@@ -25,6 +26,7 @@
 // macros
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
+#include <X11/cursorfont.h>
 
 
 namespace ngui::platform::sdl3 {
@@ -57,6 +59,14 @@ struct Xlib {
 					int) = nullptr;
 	Bool		(*QueryPointer)(Display*, Window, Window*, Window*, int*, int*, int*, int*,
 					unsigned int*) = nullptr;
+	int			(*SelectInput)(Display*, Window, long) = nullptr;
+	Status		(*GetWindowAttributes)(Display*, Window, XWindowAttributes*) = nullptr;
+	int			(*DefineCursor)(Display*, Window, Cursor) = nullptr;
+	Cursor		(*CreateFontCursor)(Display*, unsigned int) = nullptr;
+	int			(*FreeCursor)(Display*, Cursor) = nullptr;
+	// the cursors of the desktop's theme by name, if libXcursor is there
+	void*		cursorLibrary = nullptr;
+	Cursor		(*LoadCursorNamed)(Display*, const char*) = nullptr;
 
 	bool Load()
 	{
@@ -86,6 +96,16 @@ struct Xlib {
 		bind(ScreenOf, "XDefaultScreen");
 		bind(ChangeProperty, "XChangeProperty");
 		bind(QueryPointer, "XQueryPointer");
+		bind(SelectInput, "XSelectInput");
+		bind(GetWindowAttributes, "XGetWindowAttributes");
+		bind(DefineCursor, "XDefineCursor");
+		bind(CreateFontCursor, "XCreateFontCursor");
+		bind(FreeCursor, "XFreeCursor");
+		cursorLibrary = dlopen("libXcursor.so.1", RTLD_NOW | RTLD_LOCAL);
+		if (cursorLibrary != nullptr) {
+			LoadCursorNamed = reinterpret_cast<Cursor (*)(Display*, const char*)>(
+				dlsym(cursorLibrary, "XcursorLibraryLoadCursor"));
+		}
 		return complete;
 	}
 };
@@ -140,6 +160,12 @@ struct Atoms {
 };
 
 
+// Data larger than this goes in pieces of this size (ICCCM's INCR, which
+// a selection owner may use for any size; NewGUI: from 256 KiB, below what
+// any X server takes in one request).
+constexpr std::size_t kIncrChunk = 256 * 1024;
+
+
 // A window that takes drops, and the drop it is taking.
 struct Target {
 	Target(SDL_Window* window, Display* connection, const Atoms& interned)
@@ -166,6 +192,10 @@ struct Target {
 	std::deque<std::pair<Atom, std::string>> pending;
 	std::vector<DragItem>	items;
 	Time					time = CurrentTime;
+	// the data of the type asked for coming in pieces (INCR), and the
+	// pieces so far
+	bool					incremental = false;
+	std::vector<std::byte>	incoming;
 };
 
 
@@ -200,6 +230,19 @@ struct Drag {
 	bool					dropped = false;
 	int						rootX = 0;
 	int						rootY = 0;
+	// the cursors while the button is down: over a target that takes the
+	// drag, elsewhere; the one shown on the window
+	Cursor					copyCursor = 0;
+	Cursor					noDropCursor = 0;
+	Cursor					shown = 0;
+	// data going to a target in pieces (INCR): which type, how far
+	struct Transfer {
+		Window				requestor;
+		Atom				property;
+		std::size_t			type;	// index into offered
+		std::size_t			offset;
+	};
+	std::vector<Transfer>	transfers;
 };
 
 
@@ -399,11 +442,19 @@ SelectionOf(const Xlib& x, const XSelectionEvent& selection, Target& target)
 		unsigned long count = 0;
 		unsigned long after = 0;
 		unsigned char* data = nullptr;
-		if (x.GetWindowProperty(target.display, selection.requestor, atoms.property, 0,
-				64 * 1024 * 1024 / 4, True, AnyPropertyType, &type, &format, &count, &after,
-				&data) == Success
-			&& data != nullptr && format == 8 && type != atoms.incr) {
-			// INCR (very large data in pieces) is left out
+		const bool read = x.GetWindowProperty(target.display, selection.requestor,
+			atoms.property, 0, 64 * 1024 * 1024 / 4, True, AnyPropertyType, &type, &format,
+			&count, &after, &data) == Success;
+		if (read && type == atoms.incr) {
+			// the data comes in pieces: deleting the property (done by the
+			// read) asks for each, an empty one ends it (PieceOf())
+			if (data != nullptr)
+				x.Free(data);
+			target.incremental = true;
+			target.incoming.clear();
+			return;
+		}
+		if (read && data != nullptr && format == 8) {
 			const auto* bytes = reinterpret_cast<const std::byte*>(data);
 			target.items.push_back({target.pending.front().second,
 				std::vector<std::byte>(bytes, bytes + count)});
@@ -413,6 +464,123 @@ SelectionOf(const Xlib& x, const XSelectionEvent& selection, Target& target)
 	}
 	target.pending.pop_front();
 	RequestNext(x, selection.requestor, target);
+}
+
+
+// The cursor of the desktop's theme with the first of \a names it has, else
+// the cursor font's \a shape.
+Cursor
+CursorOf(const Xlib& x, Display* display, std::initializer_list<const char*> names,
+	unsigned int shape)
+{
+	if (x.LoadCursorNamed != nullptr) {
+		for (const char* name : names) {
+			if (const Cursor cursor = x.LoadCursorNamed(display, name); cursor != 0)
+				return cursor;
+		}
+	}
+	return x.CreateFontCursor(display, shape);
+}
+
+
+// Shows the cursor of the drag's state while the button is down (\a again:
+// also when it seems shown, after SDL set its own): copy over a target that
+// takes it, no drop elsewhere. The window's cursor shows wherever the
+// pointer is, the window holding the pointer (the press grabbed it).
+void
+ShowCursor(const Xlib& x, Drag& drag, bool again = false)
+{
+	if (drag.released)
+		return;
+	const Cursor wanted = drag.target != 0 && drag.accepted ? drag.copyCursor
+		: drag.noDropCursor;
+	if (wanted == 0 || (wanted == drag.shown && !again))
+		return;
+	(void)x.DefineCursor(drag.display, drag.source, wanted);
+	(void)x.Flush(drag.display);
+	drag.shown = wanted;
+}
+
+
+// SDL's cursor on the window again (it sets its cursor on every window).
+void
+RestoreCursor(Drag& drag)
+{
+	if (drag.shown == 0)
+		return;
+	drag.shown = 0;
+	(void)SDL_SetCursor(nullptr);
+}
+
+
+// The drag is over (\a windowGone: with its window): SDL's cursor back, the
+// drag's cursors freed.
+void
+EndDrag(const Xlib& x, bool windowGone = false)
+{
+	if (!sDrag.has_value())
+		return;
+	Drag& drag = *sDrag;
+	if (!windowGone)
+		RestoreCursor(drag);
+	for (const Cursor cursor : {drag.copyCursor, drag.noDropCursor}) {
+		if (cursor != 0)
+			(void)x.FreeCursor(drag.display, cursor);
+	}
+	sDrag.reset();
+}
+
+
+// A piece of data coming in pieces (INCR): appended, or with an empty one
+// the type done and the next asked for.
+void
+PieceOf(const Xlib& x, const XPropertyEvent& property, Target& target)
+{
+	const Atoms& atoms = target.atoms;
+	Atom type = None;
+	int format = 0;
+	unsigned long count = 0;
+	unsigned long after = 0;
+	unsigned char* data = nullptr;
+	if (x.GetWindowProperty(target.display, property.window, atoms.property, 0,
+			64 * 1024 * 1024 / 4, True, AnyPropertyType, &type, &format, &count, &after,
+			&data) != Success) {
+		return;
+	}
+	if (count > 0 && data != nullptr && format == 8) {
+		const auto* bytes = reinterpret_cast<const std::byte*>(data);
+		target.incoming.insert(target.incoming.end(), bytes, bytes + count);
+	}
+	if (data != nullptr)
+		x.Free(data);
+	if (count > 0)
+		return;
+	target.incremental = false;
+	if (!target.pending.empty()) {
+		target.items.push_back({target.pending.front().second, std::move(target.incoming)});
+		target.pending.pop_front();
+	}
+	target.incoming.clear();
+	RequestNext(x, property.window, target);
+}
+
+
+// The next piece of a transfer in pieces to \a transfer's requestor (after
+// it deleted the last one), or the empty piece that ends it; whether it is
+// done.
+bool
+SendPiece(const Xlib& x, const Drag& drag, Drag::Transfer& transfer)
+{
+	const std::vector<std::byte>& bytes = drag.offered[transfer.type].second;
+	const std::size_t size = std::min(kIncrChunk, bytes.size() - transfer.offset);
+	(void)x.ChangeProperty(drag.display, transfer.requestor, transfer.property,
+		drag.offered[transfer.type].first, 8, PropModeReplace,
+		reinterpret_cast<const unsigned char*>(bytes.data() + transfer.offset),
+		static_cast<int>(size));
+	(void)x.Flush(drag.display);
+	const bool done = size == 0;
+	transfer.offset += size;
+	return done;
 }
 
 
@@ -501,7 +669,7 @@ Release(const Xlib& x, Drag& drag)
 	}
 	if (drag.target != 0)
 		SendTo(x, drag, drag.atoms.leave, 0, 0, 0, 0);
-	sDrag.reset();
+	EndDrag(x);
 }
 
 
@@ -535,12 +703,14 @@ Track(const Xlib& x, Drag& drag)
 		}
 	}
 	if ((buttons & (Button1Mask | Button2Mask | Button3Mask)) == 0) {
+		RestoreCursor(drag);
 		drag.released = true;
 		// with a position on its way, its status decides
 		if (!drag.waiting)
 			Release(x, drag);
 		return;
 	}
+	ShowCursor(x, drag);
 	if (drag.target == 0)
 		return;
 	if (drag.waiting)
@@ -561,6 +731,7 @@ SourceMessageOf(const Xlib& x, const XClientMessageEvent& message)
 		if (static_cast<Window>(message.data.l[0]) == drag.target) {
 			drag.accepted = (message.data.l[1] & 1) != 0;
 			drag.waiting = false;
+			ShowCursor(x, drag);
 			if (drag.released)
 				Release(x, drag);
 			else if (drag.moved)
@@ -570,7 +741,7 @@ SourceMessageOf(const Xlib& x, const XClientMessageEvent& message)
 	}
 	if (message.message_type == drag.atoms.finished) {
 		if (drag.dropped && static_cast<Window>(message.data.l[0]) == drag.target)
-			sDrag.reset();
+			EndDrag(x);
 		return true;
 	}
 	return false;
@@ -585,7 +756,7 @@ RequestOf(const Xlib& x, const XSelectionRequestEvent& request)
 		|| request.selection != sDrag->atoms.selection) {
 		return false;
 	}
-	const Drag& drag = *sDrag;
+	Drag& drag = *sDrag;
 	const Atom property = request.property != None ? request.property : request.target;
 	XEvent reply{};
 	reply.xselection.type = SelectionNotify;
@@ -604,18 +775,59 @@ RequestOf(const Xlib& x, const XSelectionRequestEvent& request)
 			static_cast<int>(types.size()));
 		reply.xselection.property = property;
 	}
-	for (const auto& [type, bytes] : drag.offered) {
+	for (std::size_t i = 0; i < drag.offered.size(); i++) {
+		const auto& [type, bytes] = drag.offered[i];
 		if (type != request.target)
 			continue;
-		(void)x.ChangeProperty(drag.display, request.requestor, property, type, 8,
-			PropModeReplace, reinterpret_cast<const unsigned char*>(bytes.data()),
-			static_cast<int>(bytes.size()));
+		if (bytes.size() > kIncrChunk) {
+			// in pieces: INCR with the size, then a piece each time the
+			// requestor deleted the last one (TransferOf())
+			const long size = static_cast<long>(bytes.size());
+			(void)x.SelectInput(drag.display, request.requestor, PropertyChangeMask);
+			(void)x.ChangeProperty(drag.display, request.requestor, property, drag.atoms.incr,
+				32, PropModeReplace, reinterpret_cast<const unsigned char*>(&size), 1);
+			drag.transfers.push_back({request.requestor, property, i, 0});
+		} else {
+			(void)x.ChangeProperty(drag.display, request.requestor, property, type, 8,
+				PropModeReplace, reinterpret_cast<const unsigned char*>(bytes.data()),
+				static_cast<int>(bytes.size()));
+		}
 		reply.xselection.property = property;
 		break;
 	}
 	(void)x.SendEvent(drag.display, request.requestor, False, NoEventMask, &reply);
 	(void)x.Flush(drag.display);
 	return true;
+}
+
+
+// A property change for a transfer in pieces (INCR): a piece for a drop
+// being taken, or the deletion of the last piece sent to a target; whether
+// it was one.
+bool
+PropertyOf(const Xlib& x, const XPropertyEvent& property)
+{
+	const auto found = sTargets.find(property.window);
+	if (found != sTargets.end() && found->second.incremental
+		&& property.atom == found->second.atoms.property
+		&& property.state == PropertyNewValue) {
+		PieceOf(x, property, found->second);
+		return true;
+	}
+	if (!sDrag.has_value() || property.state != PropertyDelete)
+		return false;
+	Drag& drag = *sDrag;
+	for (auto transfer = drag.transfers.begin(); transfer != drag.transfers.end(); ++transfer) {
+		if (transfer->requestor != property.window || transfer->property != property.atom)
+			continue;
+		if (SendPiece(x, drag, *transfer)) {
+			// done: no more property events of that window
+			(void)x.SelectInput(drag.display, transfer->requestor, NoEventMask);
+			drag.transfers.erase(transfer);
+		}
+		return true;
+	}
+	return false;
 }
 
 
@@ -637,6 +849,8 @@ Hook(void* /*userdata*/, XEvent* event)
 	}
 	if (event->type == SelectionRequest)
 		return !RequestOf(*x, event->xselectionrequest);
+	if (event->type == PropertyNotify)
+		return !PropertyOf(*x, event->xproperty);
 	if (event->type == ClientMessage) {
 		if (SourceMessageOf(*x, event->xclient))
 			return false;
@@ -685,6 +899,14 @@ AcceptX11Drops(SDL_Window* window, std::uint32_t eventType)
 		return false;
 	sDropEvent = eventType;
 	sTargets.insert_or_assign(handle, Target(window, display, Atoms(*Library(), display)));
+	// the property changes of data coming in pieces (INCR), besides what SDL
+	// asked for
+	XWindowAttributes attributes{};
+	if (Library()->GetWindowAttributes(display, handle, &attributes) != 0
+		&& (attributes.your_event_mask & PropertyChangeMask) == 0) {
+		(void)Library()->SelectInput(display, handle,
+			attributes.your_event_mask | PropertyChangeMask);
+	}
 	if (!sHooked) {
 		sHooked = true;
 		SDL_SetX11EventHook(&Hook, nullptr);
@@ -699,8 +921,16 @@ ForgetX11Drops(SDL_Window* window)
 	const auto handle = static_cast<Window>(SDL_GetNumberProperty(
 		SDL_GetWindowProperties(window), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
 	sTargets.erase(handle);
-	if (sDrag.has_value() && sDrag->source == handle)
-		sDrag.reset();
+	if (const Xlib* x = Library(); x != nullptr && sDrag.has_value() && sDrag->source == handle)
+		EndDrag(*x, true);
+}
+
+
+void
+ShowX11DragCursor()
+{
+	if (const Xlib* x = Library(); x != nullptr && sDrag.has_value())
+		ShowCursor(*x, *sDrag, true);
 }
 
 
@@ -737,6 +967,7 @@ StartX11Drag(SDL_Window* window, const std::vector<DragItem>& items)
 	// a drag before it that never finished is given up
 	if (sDrag.has_value() && sDrag->target != 0 && !sDrag->dropped)
 		SendTo(*x, *sDrag, sDrag->atoms.leave, 0, 0, 0, 0);
+	EndDrag(*x);
 	Drag drag(display, handle, found->second.atoms);
 	for (const DragItem& item : items) {
 		if (item.type == "text/plain") {
@@ -755,6 +986,10 @@ StartX11Drag(SDL_Window* window, const std::vector<DragItem>& items)
 	(void)x->ChangeProperty(display, handle, drag.atoms.typeList, XA_ATOM, 32, PropModeReplace,
 		reinterpret_cast<const unsigned char*>(types.data()), static_cast<int>(types.size()));
 	(void)x->SetSelectionOwner(display, drag.atoms.selection, handle, CurrentTime);
+	// the names of the freedesktop cursor themes, then the cursor font's
+	drag.copyCursor = CursorOf(*x, display, {"dnd-copy", "copy"}, XC_plus);
+	drag.noDropCursor = CursorOf(*x, display, {"dnd-no-drop", "no-drop", "not-allowed"},
+		XC_circle);
 	sDrag.emplace(std::move(drag));
 	Track(*x, *sDrag);
 	return true;
