@@ -94,6 +94,21 @@
         "NGUI_BUILD_EXAMPLES": "ON",
         "NGUI_WARNINGS_AS_ERRORS": "ON"
       }
+    },
+    {
+      "name": "bench",
+      "displayName": "Benchmarks of the CPU path (Release, Skia and Blend2D)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "VCPKG_MANIFEST_FEATURES": "text;svg;skia;blend2d;bench",
+        "NGUI_BUILD_TESTS": "OFF",
+        "NGUI_BUILD_TOOLS": "OFF",
+        "NGUI_WITH_SKIA": "ON",
+        "NGUI_WITH_BLEND2D": "ON",
+        "NGUI_BUILD_BENCHMARKS": "ON",
+        "NGUI_WARNINGS_AS_ERRORS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -131,6 +146,10 @@
     {
       "name": "skia",
       "configurePreset": "skia"
+    },
+    {
+      "name": "bench",
+      "configurePreset": "bench"
     }
   ],
   "testPresets": [
@@ -249,6 +268,19 @@
         {
           "type": "test",
           "name": "skia"
+        }
+      ]
+    },
+    {
+      "name": "bench",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "bench"
+        },
+        {
+          "type": "build",
+          "name": "bench"
         }
       ]
     }

@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 # Builds the docs site and publishes it to GitHub Pages: the project
-# documents, the test-evidence page, the coverage report with its badge and
-# the API reference. Everything on the site is generated from the commit
+# documents, the test-evidence page, the coverage report with its badge, the
+# API reference and the benchmarks of the CPU path. Everything on the site is generated from the commit
 # being deployed - the site never shows numbers a human typed.
 #
 # Pull requests build the site without deploying it, so a change that breaks
@@ -25,6 +25,7 @@ on:
       - include/**
       - src/**
       - tests/**
+      - bench/**
       - cmake/**
       - CMakeLists.txt
       - CMakePresets.json
@@ -97,6 +98,21 @@ jobs:
       - name: Build, test and generate the API reference
         run: cmake --workflow --preset docs
 
+      # What a frame costs on the CPU (specification 24.12), in Release; the
+      # numbers are reported, not checked against limits (shared runners).
+      - name: Build and run the benchmarks of the CPU path
+        run: |
+          cmake --workflow --preset bench
+          build/bench/bench/ngui_bench --benchmark_repetitions=3 \
+            --benchmark_report_aggregates_only=true \
+            --benchmark_out=build/bench/bench.json --benchmark_out_format=json
+
+      - name: Keep the benchmark results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmarks-cpu-path
+          path: build/bench/bench.json
+
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
         if: always()
@@ -118,6 +134,9 @@ jobs:
       - name: Generate the test-evidence page
         run: python3 .github/scripts/generate-test-catalog.py
 
+      - name: Generate the benchmark page
+        run: python3 .github/scripts/generate-benchmark-page.py build/bench/bench.json
+
       - name: Generate the project document pages
         run: python3 .github/scripts/generate-doc-pages.py
 
@@ -129,7 +148,7 @@ jobs:
       # are asserted by path.
       - name: Assert the generated pages made it into the site
         run: |
-          for page in tests/test-evidence project/CONVENTIONS project/canvas-core-profil-spezifikation project/toolkit-gesamtumfang project/SECURITY; do
+          for page in tests/test-evidence benchmarks/cpu-path project/CONVENTIONS project/canvas-core-profil-spezifikation project/toolkit-gesamtumfang project/SECURITY; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
 

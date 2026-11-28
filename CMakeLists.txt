@@ -35,6 +35,7 @@ option(NGUI_WITH_SVG "Build the vector icon renderer (vcpkg feature svg)" OFF)
 option(NGUI_WITH_ACCESSKIT "Screen readers through AccessKit (vcpkg feature accessibility)" OFF)
 option(NGUI_BUILD_TOOLS "Build the tools ngui-hey and ngui-replay" ${PROJECT_IS_TOP_LEVEL})
 option(NGUI_BUILD_EXAMPLES "Build the examples (needs Skia, SDL3, the text subsystem and SVG)" OFF)
+option(NGUI_BUILD_BENCHMARKS "Build the benchmarks of the CPU path (needs Skia and the text subsystem)" OFF)
 
 # Minimum compilers (CONVENTIONS.md, section 1). Clang 17 and 18 do get
 # C++23, but not std::expected from libstdc++, so they fail later with less
@@ -73,6 +74,13 @@ endif()
 if(NGUI_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(NGUI_BUILD_BENCHMARKS)
+    if(NOT NGUI_WITH_SKIA OR NOT NGUI_WITH_TEXT)
+        message(FATAL_ERROR "NGUI_BUILD_BENCHMARKS needs NGUI_WITH_SKIA and NGUI_WITH_TEXT")
+    endif()
+    add_subdirectory(bench)
 endif()
 
 if(NGUI_BUILD_EXAMPLES)
