@@ -33,9 +33,10 @@
 // BTextView on a page of its own takes notes, styled by the Text menu
 // (Alt+B bold, Alt+L large, Alt+P plain); a BTextControl asks for a name,
 // and the label greets it when Enter is
-// pressed or the field is left. A page with lists shows a BListView and a
-// BOutlineListView; a page of files a BColumnListView (sortable by each
-// title, its columns to move, resize and hide, its folders to expand).
+// pressed or the field is left. A page with lists shows a BListView (its
+// items dragged to another place) and a BOutlineListView; a page of files
+// a BColumnListView (sortable by each title, its columns to move, resize
+// and hide, its folders to expand).
 // Text dragged from another application drops into the notes; files
 // dropped on the window are listed in an alert. File > Open
 // shows the system's file dialog (BFilePanel). The texts are translated
@@ -137,6 +138,7 @@ constexpr std::uint32_t kExact = FourCharCode("EXCT");
 constexpr std::uint32_t kColor = FourCharCode("COLR");
 constexpr std::uint32_t kPaletteMode = FourCharCode("PALM");
 constexpr std::uint32_t kMixer = FourCharCode("MIXR");
+constexpr std::uint32_t kMoveKit = FourCharCode("MKIT");
 constexpr std::uint32_t kName = FourCharCode("NAME");
 constexpr std::uint32_t kChosen = FourCharCode("CHSN");
 constexpr std::uint32_t kOpen = FourCharCode("OPEN");
@@ -213,6 +215,38 @@ public:
 // Haiku's icons at 16, 32 and 64 pixels, one size a row: those NewGUI
 // shows itself (alerts, notifications), file types, a flag. Each drawn for
 // the device pixels, so they stay sharp on screens of a higher density.
+// A list whose items are dragged to another place in it (BListView's
+// InitiateDrag() hook; the drag carries the item's index).
+class KitList : public BListView {
+public:
+	explicit KitList(std::string_view name)
+		:
+		BListView(name)
+	{
+	}
+
+	bool InitiateDrag(gfx::Point /*where*/, int32 index, bool /*wasSelected*/) override
+	{
+		BMessage drag(kMoveKit);
+		(void)drag.AddInt32("index", index);
+		DragMessage(drag, ItemFrame(index));
+		return true;
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->WasDropped() && message->what == kMoveKit) {
+			const int32 from = message->GetInt32("index", -1);
+			const int32 to = IndexOf(ConvertFromScreen(message->DropPoint()));
+			if (from >= 0 && to >= 0 && MoveItem(from, to))
+				Select(to);
+			return;
+		}
+		BListView::MessageReceived(message);
+	}
+};
+
+
 class IconSheet : public BView {
 public:
 	IconSheet()
@@ -424,8 +458,8 @@ public:
 		tabs->AddTab(std::move(notesScroll));
 		tabs->TabAt(1)->SetLabel(B_TRANSLATE("Notes"));
 		// A page with a list: a double click or Enter names the item in the
-		// label.
-		auto kits = std::make_unique<BListView>("kits");
+		// label; an item dragged to another place moves there.
+		auto kits = std::make_unique<KitList>("kits");
 		for (const char* kit : {"Application Kit", "Interface Kit", "Storage Kit",
 			"Support Kit", "Media Kit", "Network Kit", "Game Kit", "Device Kit",
 			"Translation Kit", "Mail Kit"}) {

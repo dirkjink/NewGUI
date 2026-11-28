@@ -43,8 +43,7 @@ enum class BListViewType : std::uint8_t {
 
 	Differences to Haiku: the list owns its items (AddItem() takes them as
 	std::unique_ptr, RemoveItem() and ReplaceItem() give them back,
-	MakeEmpty() destroys them); no drag and drop of items (InitiateDrag()
-	is not called), no archiving and scripting; the scroll range is the
+	MakeEmpty() destroys them); no archiving and scripting; the scroll range is the
 	pixel count (Haiku's is one less). The selection stays right where
 	Haiku's lost track: after selecting a range with a disabled end and
 	after moving, swapping or replacing items.
@@ -188,6 +187,14 @@ public:
 									/*!< Deselects item \a index. */
 	virtual	void				SelectionChanged();
 									/*!< Hook: the selection changed. */
+	virtual	bool				InitiateDrag(gfx::Point where, int32 index,
+									bool wasSelected);
+									/*!< Hook: the mouse was pressed on item \a index at
+										\a where (\a wasSelected: it was selected before)
+										and moved 5 pixels away. A list that drags its items
+										starts the drag here (DragMessage()) and returns
+										true; the selection then stays as it is. Nothing by
+										default (false), as in Haiku. */
 
 	virtual	void				SortItems(int (*compare)(const BListItem*, const BListItem*));
 									/*!< Sorts the items by \a compare (less than 0: the
@@ -250,6 +257,8 @@ private:
 		bool				isActive;
 		bool				wasSelected;
 		std::optional<Clock::Time> lastClickTime;
+		bool				tryDrag;
+		bool				isDragging;
 	};
 
 			void				_InitObject(BListViewType type);

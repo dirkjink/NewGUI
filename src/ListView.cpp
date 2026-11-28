@@ -320,6 +320,7 @@ BListView::MouseDown(gfx::Point where)
 		fTrack.lastClickTime = now;
 		fTrack.itemIndex = index;
 		fTrack.wasSelected = index >= 0 ? ItemAt(index)->IsSelected() : false;
+		fTrack.tryDrag = true;
 		SetMouseEventMask(BEventMask::Pointer);
 	}
 
@@ -340,9 +341,16 @@ BListView::MouseUp(gfx::Point where)
 	if (!fTrack.isActive)
 		return BView::MouseUp(where);
 
-	fTrack.isActive = false;
+	const bool wasDragging = fTrack.isDragging;
 
-	if (fListType == BListViewType::MultipleSelection)
+	// drag is over
+	fTrack.isActive = false;
+	fTrack.tryDrag = false;
+	fTrack.isDragging = false;
+
+	// selection updating on drag is for single selection lists only
+	// do not alter selection on drag and drop end
+	if (fListType == BListViewType::MultipleSelection || wasDragging)
 		return BView::MouseUp(where);
 
 	int32 index = IndexOf(where);
@@ -371,7 +379,16 @@ BListView::MouseMoved(gfx::Point where, BMouseTransit transit, const BMessage* d
 	if (!fTrack.isActive)
 		return BView::MouseMoved(where, transit, dragMessage);
 
-	// NewGUI: no drag and drop (Haiku's InitiateDrag())
+	if (fTrack.itemIndex >= 0 && fTrack.tryDrag) {
+		// initiate a drag if the mouse was moved far enough
+		const float dx = where.x - fTrack.dragStart.x;
+		const float dy = where.y - fTrack.dragStart.y;
+		if (std::sqrt(dx * dx + dy * dy) >= 5.0f) {
+			fTrack.tryDrag = false;
+			fTrack.isDragging = InitiateDrag(fTrack.dragStart, fTrack.itemIndex,
+				fTrack.wasSelected);
+		}
+	}
 
 	int32 index = IndexOf(where);
 	if (index == -1) {
@@ -392,8 +409,8 @@ BListView::MouseMoved(gfx::Point where, BMouseTransit transit, const BMessage* d
 
 	ScrollTo(index);
 
-	if (fListType != BListViewType::MultipleSelection && lastIndex != -1
-		&& index != lastIndex) {
+	if (!fTrack.isDragging && fListType != BListViewType::MultipleSelection
+		&& lastIndex != -1 && index != lastIndex) {
 		BListItem* last = ItemAt(lastIndex);
 		BListItem* item = ItemAt(index);
 		if (last != nullptr && item != nullptr && item->IsEnabled()) {
@@ -410,6 +427,13 @@ BListView::MouseMoved(gfx::Point where, BMouseTransit transit, const BMessage* d
 		Invalidate();
 
 	BView::MouseMoved(where, transit, dragMessage);
+}
+
+
+bool
+BListView::InitiateDrag(gfx::Point /*where*/, int32 /*index*/, bool /*wasSelected*/)
+{
+	return false;
 }
 
 
@@ -1071,7 +1095,7 @@ BListView::_InitObject(BListViewType type)
 	fAnchorIndex = -1;
 	fScrollView = nullptr;
 
-	fTrack = TrackData{{0, 0}, -1, 0, false, false, std::nullopt};
+	fTrack = TrackData{{0, 0}, -1, 0, false, false, std::nullopt, false, false};
 
 	SetViewUIColor(BColorWhich::ListBackground);
 }
