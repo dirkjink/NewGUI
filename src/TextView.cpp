@@ -836,6 +836,10 @@ BTextView::FrameResized(float newWidth, float newHeight)
 {
 	BView::FrameResized(newWidth, newHeight);
 
+	// frame resized in _AutoResize() instead
+	if (fResizable)
+		return;
+
 	// NewGUI: a text that does not wrap is aligned in _Relayout() as well
 	_ResetTextRect();
 }
@@ -2180,6 +2184,39 @@ BTextView::SetWordWrap(bool wrap)
 }
 
 
+void
+BTextView::MakeResizable(bool resize, BView* resizeView)
+{
+	if (resize) {
+		fResizable = true;
+		fContainerView = resizeView;
+
+		// Wrapping mode and resizable mode can't live together
+		// NewGUI: _Refresh() draws the selection or the caret anew
+		fWrap = false;
+
+		// We need to reset the right inset, as otherwise the auto-resize would
+		// get confused about just how wide the textview needs to be.
+		// This seems to be an artifact of how Tracker creates the textview
+		// during a rename action.
+		fLayoutData.rightInset = fLayoutData.leftInset;
+	} else {
+		fResizable = false;
+		fContainerView = nullptr;
+		// NewGUI: no offscreen bitmap to renew
+	}
+
+	_Refresh();
+}
+
+
+bool
+BTextView::IsResizable() const
+{
+	return fResizable;
+}
+
+
 bool
 BTextView::DoesWordWrap() const
 {
@@ -2593,6 +2630,8 @@ BTextView::_Refresh(std::optional<int32> scrollTo)
 
 	if (Window() == nullptr)
 		return;
+
+	_AutoResize(false);
 
 	Invalidate();
 	_UpdateScrollbars();
@@ -3625,6 +3664,41 @@ BTextView::_InitiateDrag()
 	}
 	// NewGUI: no _DISPOSE_DRAG_ runner; the drag reaches this view through
 	// MouseMoved() as any other
+}
+
+
+void
+BTextView::_AutoResize(bool redraw)
+{
+	if (!fResizable || fContainerView == nullptr)
+		return;
+
+	// NOTE: This container view thing is only used by Tracker.
+	// move container view if not left aligned
+	const float oldWidth = Bounds().Width();
+	const float newWidth = _TextWidth();
+	float grow = newWidth - oldWidth;
+
+	if (fAlignment == BHorizontalAlignment::Center) {
+		grow = static_cast<float>(static_cast<int>(grow) / 2);
+		fContainerView->MoveBy(-grow, 0);
+		grow *= 2;
+	} else if (fAlignment == BHorizontalAlignment::Right) {
+		fContainerView->MoveBy(-grow, 0);
+	}
+
+	// resize container view
+	fContainerView->ResizeBy(grow, 0);
+
+	// reposition text view
+	fTextRect.OffsetTo({fLayoutData.leftInset, fLayoutData.topInset});
+
+	// scroll rect to start, there is room for full text
+	ScrollToOffset(0);
+
+	// NewGUI: views are redrawn whole
+	if (redraw)
+		Invalidate();
 }
 
 

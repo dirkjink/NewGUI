@@ -96,7 +96,7 @@ enum class BUndoState : std::uint8_t {
 	selection is dragged (GetDragParameters()); dropped into the same view
 	it moves, elsewhere it is copied, also to other applications (the
 	MIME fields, module P4); a drag that may be dropped shows a caret
-	where it would go. Not yet: MakeResizable().
+	where it would go. MakeResizable() fits a container to the text.
 */
 class BTextView : public BView {
 public:
@@ -345,6 +345,16 @@ public:
 									/*!< Whether lines wrap at the text rectangle. */
 			bool				DoesWordWrap() const;
 									/*!< Whether lines wrap. */
+			void				MakeResizable(bool resize, BView* resizeView = nullptr);
+									/*!< With \a resize, \a resizeView (usually a parent
+										of this view, laid out so that the view follows it)
+										grows and shrinks to the width of the text, moved
+										for a centered or right alignment, as Tracker's
+										rename field; this turns wrapping off and makes the
+										right inset the left one. Without, the view keeps its
+										size. \a resizeView must outlive the setting. */
+			bool				IsResizable() const;
+									/*!< Whether MakeResizable() is on. */
 			void				SetMaxBytes(int32 max);
 									/*!< The most bytes the text may have; longer text is
 										cut. */
@@ -527,6 +537,7 @@ private:
 			void				_TrackDrag(gfx::Point where);
 			void				_DragCaret(int32 offset);
 			void				_InitiateDrag();
+			void				_AutoResize(bool redraw);
 			void				_UpdateScrollbars();
 			void				_ScrollBy(float horizontal, float vertical);
 			void				_ScrollTo(float x, float y);
@@ -563,6 +574,8 @@ private:
 			bool				fSelectable = true;
 			bool				fEditable = true;
 			bool				fWrap = true;
+			bool				fResizable = false;
+			BView*				fContainerView = nullptr;	// resized with the text
 			bool				fHideTyping = false;
 			int32				fMaxBytes = INT32_MAX;
 			std::vector<uint32>	fDisallowedChars;

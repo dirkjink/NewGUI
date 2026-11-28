@@ -11,18 +11,21 @@
 #include <cmath>
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
 #include <gtest/gtest.h>
 
 #include <ngui/AppDefs.h>
+#include <ngui/Application.h>
 #include <ngui/Clipboard.h>
 #include <ngui/Clock.h>
 #include <ngui/InterfaceDefs.h>
 #include <ngui/Message.h>
 #include <ngui/Messenger.h>
 #include <ngui/Window.h>
+#include <ngui/test/Driver.h>
 
 #include "support/FixedTextSystem.h"
 
@@ -570,6 +573,79 @@ TEST(TextViewTest, TheContextMenuEdits)
 		EXPECT_EQ(escaped.text, "one two");
 	}
 	Clock::SetDefault(nullptr);
+}
+
+
+TEST(TextViewTest, AResizableTextFitsItsContainer)
+{
+	// What is tested: A text view filling a container of 100 pixels at x 50
+	// (it follows all sides), made resizable with that container; "abc",
+	// then "abcdef"; centered, "abcdefgh"; aligned right, "abcdefghij"; then
+	// MakeResizable(false) and "abcdefghijkl".
+	// Success criteria: Resizable turns wrapping off. The container is as
+	// wide as the text with its insets: 21 pixels more for three more bytes
+	// (7 each), at x 50 while left aligned; centered it grows by 14 and
+	// moves left by 7; aligned right it moves left by its growth of 14. Not
+	// resizable, its frame stays.
+	// Why it matters: Haiku's MakeResizable(), as Tracker's rename field
+	// uses it: the field grows with what is typed.
+	//
+	// Given
+	test::TestEnvironment environment;
+	test::FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-text-resizable-test");
+	test::Driver driver(app);
+	auto owned = std::make_unique<BWindow>(gfx::Rect{0, 0, 300, 100}, "fit",
+		BWindowLook::Titled);
+	auto box = std::make_unique<BView>(gfx::Rect{50, 10, 150, 40}, "box", kFollowLeftTop,
+		BViewFlags{});
+	auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 100, 30}, "text",
+		gfx::Rect{0, 0, 100, 30}, kFollowAll);
+	BView* boxView = owned->AddChild(std::move(box));
+	auto* textView = static_cast<BTextView*>(boxView->AddChild(std::move(view)));
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	test::WindowRef ref = driver.Window("fit");
+	const auto set = [&](std::string_view content,
+		std::optional<BHorizontalAlignment> alignment = std::nullopt) {
+		gfx::Rect frame;
+		(void)ref.Find("box").Run([&](BView& container) {
+			if (alignment.has_value())
+				textView->SetAlignment(*alignment);
+			textView->SetText(content);
+			frame = container.Frame();
+		});
+		return frame;
+	};
+
+	// When
+	bool wraps = true;
+	(void)ref.Find("box").Run([&](BView& container) {
+		textView->MakeResizable(true, &container);
+		wraps = textView->DoesWordWrap();
+	});
+	const gfx::Rect three = set("abc");
+	const gfx::Rect six = set("abcdef");
+	const gfx::Rect centered = set("abcdefgh", BHorizontalAlignment::Center);
+	const gfx::Rect right = set("abcdefghij", BHorizontalAlignment::Right);
+	(void)ref.Find("box").Run([&](BView&) { textView->MakeResizable(false); });
+	const gfx::Rect fixed = set("abcdefghijkl");
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_FALSE(wraps);
+	EXPECT_EQ(three.x0, 50);
+	EXPECT_EQ(six.x0, 50);
+	EXPECT_EQ(six.Width(), three.Width() + 21);
+	EXPECT_EQ(centered.Width(), six.Width() + 14);
+	EXPECT_EQ(centered.x0, six.x0 - 7);
+	EXPECT_EQ(right.Width(), centered.Width() + 14);
+	EXPECT_EQ(right.x0, centered.x0 - 14);
+	EXPECT_EQ(fixed, right);
 }
 
 
