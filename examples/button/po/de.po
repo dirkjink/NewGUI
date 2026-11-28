@@ -74,6 +74,14 @@ msgid "Exact value:"
 msgstr "Genauer Wert:"
 
 msgctxt "Demo"
+msgid "Mixer"
+msgstr "Mischpult"
+
+msgctxt "Demo"
+msgid "Mixer: "
+msgstr "Mischpult: "
+
+msgctxt "Demo"
 msgid "Colors"
 msgstr "Farben"
 

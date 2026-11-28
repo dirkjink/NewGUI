@@ -53,6 +53,8 @@ add_library(ngui
     ColumnTypes.cpp
     Clipboard.cpp
     Clock.cpp
+    ChannelControl.cpp
+    ChannelSlider.cpp
     ColorControl.cpp
     Control.cpp
     DragData.cpp

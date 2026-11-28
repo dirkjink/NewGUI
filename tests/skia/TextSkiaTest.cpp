@@ -30,6 +30,7 @@
 #include <ngui/Box.h>
 #include <ngui/Button.h>
 #include <ngui/CheckBox.h>
+#include <ngui/ChannelSlider.h>
 #include <ngui/Clock.h>
 #include <ngui/ColorControl.h>
 #include <ngui/DecimalSpinner.h>
@@ -1304,6 +1305,73 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots)
 				EXPECT_IMAGE_SNAPSHOT(*image, name, {.look = look, .backend = "skia",
 					.scale = scale, .tolerance = Tolerance::Text()});
 			}
+		}
+	}
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots)
+{
+	// What is tested: In each look (be, haiku, flat), on the panel
+	// background in a window: horizontal sliders "Balance" of three
+	// channels at 200 × 75 with the values 20, 50 and 80 and the limit
+	// labels "L" and "R", beside vertical sliders "Volume" of four channels
+	// at 80 × 210 at 0, 30, 60 and 100 with "min" and "max"
+	// ("ChannelSliders"); with the bundled fonts, rendered by Skia at scale
+	// 1 and 2.
+	// Success criteria: Within the text tolerance of 21.2: the label
+	// centered on top, the look's slider bar per channel with the look's
+	// thumb where its value is, the limit labels at the ends (below the
+	// horizontal ones, above and below the vertical ones).
+	// Why it matters: Haiku's BChannelSlider draws its channels through the
+	// look's slider bar and thumb.
+	//
+	// Given
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+
+	for (const char* look : {"be", "haiku", "flat"}) {
+		const test::ScopedLook scoped(look);
+		BWindow window({0, 0, 400, 300}, "channels");
+		BView& form = *window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 310, 225},
+			"form", kFollowLeftTop, BViewFlag::WillDraw));
+		form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+		auto* balance = static_cast<BChannelSlider*>(form.AddChild(
+			std::make_unique<BChannelSlider>(gfx::Rect{5, 5, 205, 80}, "balance", "Balance",
+				nullptr, 3)));
+		balance->SetLimitLabels("L", "R");
+		for (const auto& [channel, value] : {std::pair{0, 20}, std::pair{1, 50},
+				std::pair{2, 80}}) {
+			(void)balance->SetValueFor(channel, value);
+		}
+		auto* volume = static_cast<BChannelSlider*>(form.AddChild(
+			std::make_unique<BChannelSlider>(gfx::Rect{220, 5, 300, 215}, "volume", "Volume",
+				nullptr, 4)));
+		volume->SetLimitLabels("min", "max");
+		for (const auto& [channel, value] : {std::pair{0, 0}, std::pair{1, 30},
+				std::pair{2, 60}, std::pair{3, 100}}) {
+			(void)volume->SetValueFor(channel, value);
+		}
+		form.Layout(false);
+
+		// When
+		const gfx::Rect bounds = form.Bounds();
+		Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
+		canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
+			gfx::Paint{.color = Palette::Default().Get(BColorWhich::PanelBackground)});
+		canvas.DrawList(RecordTree(form, *text), {0, 0});
+		const DisplayListRef list = canvas.Finish();
+
+		// Then
+		for (const float scale : {1.0f, 2.0f}) {
+			SkiaBackend backend;
+			for (const FontFile& font : text->Fonts())
+				ASSERT_TRUE(backend.AddFont(font.id, font.data));
+			const auto image = RenderToImage(backend, *list, scale);
+			ASSERT_TRUE(image.has_value()) << image.error().message;
+			EXPECT_IMAGE_SNAPSHOT(*image, "ChannelSliders", {.look = look,
+				.backend = "skia", .scale = scale, .tolerance = Tolerance::Text()});
 		}
 	}
 	TextSystem::SetDefault(nullptr);
