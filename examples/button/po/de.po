@@ -70,6 +70,22 @@ msgid "Where the slider draws its marks"
 msgstr "Wo der Schieberegler seine Striche zeichnet"
 
 msgctxt "Demo"
+msgid "Thumb:"
+msgstr "Schieber:"
+
+msgctxt "Demo"
+msgid "Block"
+msgstr "Block"
+
+msgctxt "Demo"
+msgid "Triangle"
+msgstr "Dreieck"
+
+msgctxt "Demo"
+msgid "Account"
+msgstr "Konto"
+
+msgctxt "Demo"
 msgid "Name:"
 msgstr "Name:"
 

@@ -24,7 +24,8 @@
 // on top resets the counter (after asking in a BAlert), quits, or shows
 // that page and an about alert (its menus open in popups of the window;
 // Alt+Escape opens them from the keyboard, Alt+R resets). A BMenuField
-// chooses where the slider's hash marks are; a right click on the label
+// chooses where the slider's hash marks are, a BOptionPopUp its thumb, and
+// a BSeparatorView heads the account fields; a right click on the label
 // opens a context menu (a BPopUpMenu) with the same commands as the
 // menus. A BTextView on a page of its own takes notes,
 // styled by the Text menu (Alt+B bold, Alt+L large, Alt+P plain); a
@@ -80,10 +81,12 @@
 #include <ngui/MimeType.h>
 #include <ngui/Notification.h>
 #include <ngui/NumberFormat.h>
+#include <ngui/OptionPopUp.h>
 #include <ngui/OutlineListView.h>
 #include <ngui/Palette.h>
 #include <ngui/PopUpMenu.h>
 #include <ngui/ScrollView.h>
+#include <ngui/SeparatorView.h>
 #include <ngui/Slider.h>
 #include <ngui/StatusBar.h>
 #include <ngui/StringItem.h>
@@ -123,6 +126,7 @@ constexpr std::uint32_t kStyleBold = FourCharCode("SBLD");
 constexpr std::uint32_t kStyleLarge = FourCharCode("SLRG");
 constexpr std::uint32_t kStyleRed = FourCharCode("SRED");
 constexpr std::uint32_t kHashMarks = FourCharCode("HASH");
+constexpr std::uint32_t kThumb = FourCharCode("THMB");
 constexpr std::uint32_t kName = FourCharCode("NAME");
 constexpr std::uint32_t kChosen = FourCharCode("CHSN");
 constexpr std::uint32_t kOpen = FourCharCode("OPEN");
@@ -327,6 +331,14 @@ public:
 		auto marksField = std::make_unique<BMenuField>("marks", B_TRANSLATE("Hash marks:"),
 			std::move(marks));
 		marksField->SetToolTip(B_TRANSLATE("Where the slider draws its marks"));
+		// the slider's thumb, an option pop-up: its value is the chosen
+		// option's (BThumbStyle)
+		auto thumb = std::make_unique<BOptionPopUp>("thumb", B_TRANSLATE("Thumb:"),
+			std::make_unique<BMessage>(kThumb));
+		(void)thumb->AddOption(B_TRANSLATE("Block"),
+			static_cast<std::int32_t>(BThumbStyle::Block));
+		(void)thumb->AddOption(B_TRANSLATE("Triangle"),
+			static_cast<std::int32_t>(BThumbStyle::Triangle));
 		auto name = std::make_unique<BTextControl>("name", B_TRANSLATE("Name:"), "",
 			std::make_unique<BMessage>(kName));
 		name->SetToolTip(B_TRANSLATE("Enter sends the name"));
@@ -346,6 +358,8 @@ public:
 			.SetInsets(kUseItemInsets)
 			.Add(std::move(slider))
 			.Add(std::move(marksField))
+			.Add(std::move(thumb))
+			.Add(std::make_unique<BSeparatorView>(B_TRANSLATE("Account")))
 			.Add(std::move(name))
 			.Add(std::move(password))
 			.Add(std::move(status));
@@ -541,6 +555,10 @@ public:
 				source->ItemAt(message->GetInt32("index", -1)));
 			if (item != nullptr)
 				fLabel->SetText(B_TRANSLATE("Chosen: ") + item->Text());
+			return;
+		}
+		if (message->what == kThumb) {
+			fSlider->SetStyle(static_cast<BThumbStyle>(message->GetInt32("be:value", 0)));
 			return;
 		}
 		if (message->what == kHashMarks) {
