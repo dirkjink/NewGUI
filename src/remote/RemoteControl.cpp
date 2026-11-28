@@ -8,8 +8,13 @@
 #include <ngui/RemoteControl.h>
 
 #include <algorithm>
+#include <array>
 #include <charconv>
+#include <cstddef>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <string>
 #include <system_error>
 #include <utility>
 
@@ -25,9 +30,13 @@
 #		define NOMINMAX
 #	endif
 #	include <windows.h>
+#	include <bcrypt.h>
+#	include <sddl.h>
 // windows.h makes SendMessage a macro; BMessenger has a method of that name
 #	undef SendMessage
 #else
+#	include <fcntl.h>
+#	include <sys/random.h>
 #	include <sys/stat.h>
 #	include <unistd.h>
 #	include <cerrno>
@@ -49,6 +58,12 @@ constexpr auto kReplyTimeout = 10s;
 
 // How long a connection may stay silent before it is closed.
 constexpr auto kIdleTimeout = 60s;
+
+// How long a new connection has to send its kRemoteHello.
+constexpr auto kHelloTimeout = 5s;
+
+// The token's random bytes; it is twice as many hexadecimal digits.
+constexpr std::size_t kTokenBytes = 32;
 
 
 #ifndef _WIN32
@@ -90,6 +105,20 @@ IsRunning(std::int64_t process)
 }
 
 
+// Whether \a a and \b b are equal, in a time that depends only on their
+// lengths: a wrong token must not tell how much of it was right.
+bool
+SameToken(std::string_view a, std::string_view b)
+{
+	if (a.size() != b.size())
+		return false;
+	unsigned char difference = 0;
+	for (std::size_t i = 0; i < a.size(); i++)
+		difference |= static_cast<unsigned char>(a[i] ^ b[i]);
+	return difference == 0;
+}
+
+
 } // namespace
 
 
@@ -124,6 +153,15 @@ EndpointPath(const std::filesystem::path& directory, std::string_view signature,
 	std::string name(signature);
 	std::ranges::replace(name, '/', '_');
 	return directory / ("ngui-" + name + "-" + std::to_string(process) + ".sock");
+}
+
+
+std::filesystem::path
+TokenPath(const std::filesystem::path& socket)
+{
+	std::filesystem::path path = socket;
+	path.replace_extension(".token");
+	return path;
 }
 
 
@@ -186,11 +224,29 @@ Client& Client::operator=(Client&& other) noexcept = default;
 
 
 std::expected<Client, Error>
-Client::Connect(const std::filesystem::path& path)
+Client::Connect(const std::filesystem::path& path, std::chrono::milliseconds timeout)
 {
+	const auto token = detail::ReadToken(TokenPath(path));
+	if (!token.has_value())
+		return std::unexpected(token.error());
 	auto socket = detail::Socket::Connect(path);
 	if (!socket.has_value())
 		return std::unexpected(socket.error());
+	BMessage hello(kRemoteHello);
+	(void)hello.AddString("token", *token);
+	if (auto written = detail::WriteFrame(*socket, hello); !written)
+		return std::unexpected(written.error());
+	const auto welcome = detail::ReadFrame(*socket, timeout);
+	if (!welcome.has_value()) {
+		// closed without an answer: the token was not the application's
+		if (welcome.error().code == ErrorCode::NotFound) {
+			return Failure(ErrorCode::InvalidArgument, "the application at " + path.string()
+				+ " refused the token");
+		}
+		return std::unexpected(welcome.error());
+	}
+	if (welcome->what != kRemoteWelcome)
+		return Failure(ErrorCode::BadData, "no welcome from " + path.string());
 	Client client;
 	client.fData->socket = std::move(*socket);
 	return client;
@@ -223,9 +279,125 @@ IsRemoteCommand(std::uint32_t what)
 }
 
 
-RemoteServer::RemoteServer(std::filesystem::path path, Socket listener, BMessenger application)
+std::expected<std::string, Error>
+NewToken()
+{
+	std::array<unsigned char, kTokenBytes> bytes{};
+#ifdef _WIN32
+	if (!BCRYPT_SUCCESS(BCryptGenRandom(nullptr, bytes.data(),
+			static_cast<ULONG>(bytes.size()), BCRYPT_USE_SYSTEM_PREFERRED_RNG))) {
+		return Failure(ErrorCode::IoError, "no random bytes for the token");
+	}
+#else
+	if (getentropy(bytes.data(), bytes.size()) != 0)
+		return Failure(ErrorCode::IoError, "no random bytes for the token");
+#endif
+	constexpr std::string_view kDigits = "0123456789abcdef";
+	std::string token;
+	token.reserve(2 * bytes.size());
+	for (const unsigned char byte : bytes) {
+		token.push_back(kDigits[byte >> 4]);
+		token.push_back(kDigits[byte & 0xf]);
+	}
+	return token;
+}
+
+
+#ifdef _WIN32
+// A security descriptor whose access list grants only the user, all of it,
+// and inherits nothing (SDDL "D:P(A;;FA;;;<the user's SID>)"); LocalFree()
+// it.
+std::expected<PSECURITY_DESCRIPTOR, Error>
+UserOnlyDescriptor()
+{
+	HANDLE process = nullptr;
+	if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &process))
+		return Failure(ErrorCode::IoError, "no process token");
+	DWORD size = 0;
+	(void)GetTokenInformation(process, TokenUser, nullptr, 0, &size);
+	std::vector<std::byte> buffer(size);
+	const bool got = size > 0 && GetTokenInformation(process, TokenUser, buffer.data(), size,
+		&size);
+	CloseHandle(process);
+	if (!got)
+		return Failure(ErrorCode::IoError, "no user of the process");
+	LPWSTR sid = nullptr;
+	if (!ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid))
+		return Failure(ErrorCode::IoError, "no SID of the user");
+	const std::wstring sddl = L"D:P(A;;FA;;;" + std::wstring(sid) + L")";
+	LocalFree(sid);
+	PSECURITY_DESCRIPTOR descriptor = nullptr;
+	if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(), SDDL_REVISION_1,
+			&descriptor, nullptr)) {
+		return Failure(ErrorCode::IoError, "no security descriptor");
+	}
+	return descriptor;
+}
+#endif
+
+
+std::expected<void, Error>
+WriteToken(const std::filesystem::path& path, std::string_view token)
+{
+	// a file left by a process that had the same id is replaced; the new
+	// one is made, not opened, so no link can lead the token elsewhere
+	std::error_code ignored;
+	std::filesystem::remove(path, ignored);
+#ifdef _WIN32
+	auto descriptor = UserOnlyDescriptor();
+	if (!descriptor.has_value())
+		return std::unexpected(descriptor.error());
+	SECURITY_ATTRIBUTES attributes{sizeof(SECURITY_ATTRIBUTES), *descriptor, FALSE};
+	HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, &attributes, CREATE_NEW,
+		FILE_ATTRIBUTE_NORMAL, nullptr);
+	LocalFree(*descriptor);
+	if (file == INVALID_HANDLE_VALUE)
+		return Failure(ErrorCode::IoError, "cannot make " + path.string());
+	DWORD written = 0;
+	const bool wrote = WriteFile(file, token.data(), static_cast<DWORD>(token.size()), &written,
+		nullptr) && written == token.size();
+	CloseHandle(file);
+#else
+	const int file = open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,
+		0600);
+	if (file < 0)
+		return Failure(ErrorCode::IoError, "cannot make " + path.string());
+	const bool wrote = fchmod(file, 0600) == 0
+		&& write(file, token.data(), token.size()) == static_cast<ssize_t>(token.size());
+	close(file);
+#endif
+	if (!wrote) {
+		std::filesystem::remove(path, ignored);
+		return Failure(ErrorCode::IoError, "cannot write " + path.string());
+	}
+	return {};
+}
+
+
+std::expected<std::string, Error>
+ReadToken(const std::filesystem::path& path)
+{
+	std::ifstream file(path, std::ios::binary);
+	if (!file) {
+		std::error_code error;
+		if (!std::filesystem::exists(path, error))
+			return Failure(ErrorCode::NotFound, "no token at " + path.string());
+		return Failure(ErrorCode::IoError, "cannot read " + path.string());
+	}
+	std::string token(2 * kTokenBytes + 1, '\0');
+	file.read(token.data(), static_cast<std::streamsize>(token.size()));
+	token.resize(static_cast<std::size_t>(file.gcount()));
+	if (token.size() != 2 * kTokenBytes)
+		return Failure(ErrorCode::BadData, "no token in " + path.string());
+	return token;
+}
+
+
+RemoteServer::RemoteServer(std::filesystem::path path, std::string token, Socket listener,
+	BMessenger application)
 	:
 	fPath(std::move(path)),
+	fToken(std::move(token)),
 	fListener(std::move(listener)),
 	fApplication(std::move(application))
 {
@@ -235,11 +407,20 @@ RemoteServer::RemoteServer(std::filesystem::path path, Socket listener, BMesseng
 std::expected<std::unique_ptr<RemoteServer>, Error>
 RemoteServer::Start(const std::filesystem::path& path, const BMessenger& application)
 {
+	auto token = NewToken();
+	if (!token.has_value())
+		return std::unexpected(token.error());
+	// the token before the socket: whoever finds the socket can find it
+	if (auto written = WriteToken(TokenPath(path), *token); !written)
+		return std::unexpected(written.error());
 	auto listener = Socket::Listen(path);
-	if (!listener.has_value())
+	if (!listener.has_value()) {
+		std::error_code ignored;
+		std::filesystem::remove(TokenPath(path), ignored);
 		return std::unexpected(listener.error());
-	std::unique_ptr<RemoteServer> server(new RemoteServer(path, std::move(*listener),
-		application));
+	}
+	std::unique_ptr<RemoteServer> server(new RemoteServer(path, std::move(*token),
+		std::move(*listener), application));
 	server->fThread = std::thread([raw = server.get()] { raw->_Run(); });
 	return server;
 }
@@ -253,6 +434,7 @@ RemoteServer::~RemoteServer()
 	fListener.Close();
 	std::error_code ignored;
 	std::filesystem::remove(fPath, ignored);
+	std::filesystem::remove(TokenPath(fPath), ignored);
 }
 
 
@@ -275,10 +457,24 @@ RemoteServer::_Run()
 		if (!accepted->has_value())
 			continue;
 		Socket connection = std::move(**accepted);
-		if (!connection.PeerIsSameUser())
+		if (!connection.PeerIsSameUser() || !_Welcome(connection))
 			continue;
 		_Serve(connection);
 	}
+}
+
+
+// The first frame must be kRemoteHello with the token (24.14); otherwise
+// the connection closes without an answer.
+bool
+RemoteServer::_Welcome(Socket& connection)
+{
+	const auto hello = ReadFrame(connection, kHelloTimeout, &fStop);
+	if (!hello.has_value() || hello->what != kRemoteHello
+		|| !SameToken(hello->GetString("token", ""), fToken)) {
+		return false;
+	}
+	return WriteFrame(connection, BMessage(kRemoteWelcome)).has_value();
 }
 
 

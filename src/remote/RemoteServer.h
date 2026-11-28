@@ -14,6 +14,8 @@
 #include <atomic>
 #include <expected>
 #include <filesystem>
+#include <string>
+#include <string_view>
 #include <thread>
 
 #include <ngui/Error.h>
@@ -28,6 +30,18 @@ namespace ngui::remote::detail {
 // Whether \a what is a scripting command remote control passes on.
 bool IsRemoteCommand(std::uint32_t what);
 
+// A new token: 64 hexadecimal digits from the system's random source.
+std::expected<std::string, Error> NewToken();
+
+// Makes the token file \a path (replacing an old one) readable by the user
+// only: mode 0600, on Windows an access list with only the user.
+std::expected<void, Error> WriteToken(const std::filesystem::path& path,
+	std::string_view token);
+
+// The token in \a path; NotFound without the file, BadData unless it holds
+// exactly a token's 64 characters.
+std::expected<std::string, Error> ReadToken(const std::filesystem::path& path);
+
 
 class RemoteServer {
 public:
@@ -41,12 +55,14 @@ public:
 			const std::filesystem::path& Path() const;
 
 private:
-								RemoteServer(std::filesystem::path path, Socket listener,
-									BMessenger application);
+								RemoteServer(std::filesystem::path path, std::string token,
+									Socket listener, BMessenger application);
 			void				_Run();
+			bool				_Welcome(Socket& connection);
 			void				_Serve(Socket& connection);
 
 			std::filesystem::path fPath;
+			std::string			fToken;
 			Socket				fListener;
 			BMessenger			fApplication;
 			std::atomic<bool>	fStop = false;

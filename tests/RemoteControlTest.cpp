@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -26,13 +27,21 @@
 #include <ngui/test/Driver.h>
 
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
 #include <process.h>
+// windows.h makes SendMessage a macro; BMessenger has a method of that name
+#undef SendMessage
 #else
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
 
 #include "remote/LocalSocket.h"
+#include "remote/RemoteServer.h"
 #include "support/FixedTextSystem.h"
 #include "support/ScopedEnvironment.h"
 
@@ -105,13 +114,31 @@ OpenSettings()
 }
 
 
+// Sends kRemoteHello with the token in \a tokenFile on \a socket; whether
+// the application answered kRemoteWelcome.
+bool
+Hello(remote::detail::Socket& socket, const std::filesystem::path& tokenFile)
+{
+	const auto token = remote::detail::ReadToken(tokenFile);
+	if (!token.has_value())
+		return false;
+	BMessage hello(remote::kRemoteHello);
+	(void)hello.AddString("token", *token);
+	if (!remote::detail::WriteFrame(socket, hello).has_value())
+		return false;
+	const auto welcome = remote::detail::ReadFrame(socket, 5s);
+	return welcome.has_value() && welcome->what == remote::kRemoteWelcome;
+}
+
+
 TEST(RemoteControlTest, ItIsOffUntilAsked)
 {
 	// What is tested: An application made without NGUI_REMOTE_CONTROL and
 	// without EnableRemoteControl(); then enabled and disabled again.
 	// Success criteria: Without being asked it has no socket and none is
 	// listed; enabled, its socket is listed with its signature and process;
-	// disabled, the socket is gone and connecting to it is NotFound.
+	// disabled, the socket and its token file are gone and connecting to it
+	// is NotFound.
 	// Why it matters: Rule T4: the transport is off unless the user or the
 	// program turns it on, and leaves nothing behind when it is off again.
 	//
@@ -126,7 +153,8 @@ TEST(RemoteControlTest, ItIsOffUntilAsked)
 	const auto path = app.EnableRemoteControl(directory.Path());
 	const std::vector<remote::Endpoint> listed = remote::ListApplications(directory.Path());
 	app.DisableRemoteControl();
-	const bool removed = path.has_value() && !std::filesystem::exists(*path);
+	const bool removed = path.has_value() && !std::filesystem::exists(*path)
+		&& !std::filesystem::exists(remote::TokenPath(*path));
 	const auto connected = path.has_value() ? remote::Client::Connect(*path)
 		: std::expected<remote::Client, Error>(std::unexpected(Error{ErrorCode::NotFound, ""}));
 
@@ -151,7 +179,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication)
 	// application with a window: get the title of Window 0, set and get the
 	// value of the check box, count the windows, all on one connection; a
 	// message that is no scripting message (kQuitRequested); a frame that
-	// is no message.
+	// is no message, on a connection of its own after the token.
 	// Success criteria: "Settings"; the check box is 1 after setting it;
 	// 1 window. kQuitRequested is refused (NotSupported) and the
 	// application keeps running (the next request is answered); the bad
@@ -194,11 +222,13 @@ TEST(RemoteControlTest, AClientScriptsTheApplication)
 	const auto valueReply = client->Send(value);
 	const auto quitReply = client->Send(BMessage(kQuitRequested));
 	const auto countReply = client->Send(count);
+	// one connection at a time: the client's first
+	client = std::unexpected(Error{ErrorCode::NotFound, ""});
 	auto raw = remote::detail::Socket::Connect(*path);
 	ASSERT_TRUE(raw.has_value());
+	ASSERT_TRUE(Hello(*raw, remote::TokenPath(*path)));
 	const std::vector<std::byte> garbage = {std::byte{3}, std::byte{0}, std::byte{0},
 		std::byte{0}, std::byte{'b'}, std::byte{'a'}, std::byte{'d'}};
-	client = std::unexpected(Error{ErrorCode::NotFound, ""});
 	const auto wrote = raw->WriteAll(garbage);
 	const auto badReply = remote::detail::ReadFrame(*raw, 5s);
 	app.DisableRemoteControl();
@@ -276,6 +306,121 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn)
 	}
 	EXPECT_EQ(remote::DefaultDirectory().error().code, ErrorCode::InvalidArgument);
 #endif
+}
+
+
+TEST(RemoteControlTest, ConnectionsNeedTheToken)
+{
+	// What is tested: An application listening in a temporary directory: a
+	// connection whose first request is a scripting message, one whose
+	// kRemoteHello has a wrong token of the right length, one without a
+	// token; a Client (it reads the token file); the token file's contents
+	// and who may read it; the token after enabling again; a Client when the
+	// token file is gone.
+	// Success criteria: The first three connections are closed without an
+	// answer (NotFound when reading) and the application still answers the
+	// Client. The token is 64 lowercase hexadecimal digits, a new one after
+	// enabling again. On POSIX the file has mode 0600; on Windows its access
+	// list is protected (inherits nothing) and has one entry, for the user.
+	// Without the file the Client is NotFound.
+	// Why it matters: Specification 24.14: besides rule T4 every connection
+	// proves itself with a token that only the user can read, also where
+	// the peer's user cannot be checked (Windows) or the directory is not
+	// the default one.
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	BApplication app(kSignature);
+	Driver driver(app);
+	(void)driver.WaitForIdle();
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	const std::filesystem::path tokenFile = remote::TokenPath(*path);
+	BMessage count(kCountProperties);
+	(void)count.AddSpecifier("Window");
+	const auto refused = [&](const BMessage& first) {
+		auto socket = remote::detail::Socket::Connect(*path);
+		if (!socket.has_value() || !remote::detail::WriteFrame(*socket, first).has_value())
+			return false;
+		const auto answer = remote::detail::ReadFrame(*socket, 10s);
+		return !answer.has_value() && answer.error().code == ErrorCode::NotFound;
+	};
+	BMessage wrong(remote::kRemoteHello);
+	(void)wrong.AddString("token", std::string(64, '0'));
+
+	// When
+	const auto token = remote::detail::ReadToken(tokenFile);
+	const bool scriptingFirst = refused(count);
+	const bool wrongToken = refused(wrong);
+	const bool noToken = refused(BMessage(remote::kRemoteHello));
+	auto client = remote::Client::Connect(*path);
+	const auto answer = client.has_value() ? client->Send(count)
+		: std::expected<BMessage, Error>(std::unexpected(client.error()));
+#ifdef _WIN32
+	PACL list = nullptr;
+	PSECURITY_DESCRIPTOR descriptor = nullptr;
+	const DWORD read = GetNamedSecurityInfoW(tokenFile.c_str(), SE_FILE_OBJECT,
+		DACL_SECURITY_INFORMATION, nullptr, nullptr, &list, nullptr, &descriptor);
+	SECURITY_DESCRIPTOR_CONTROL control = 0;
+	DWORD revision = 0;
+	const bool protectedList = read == ERROR_SUCCESS
+		&& GetSecurityDescriptorControl(descriptor, &control, &revision)
+		&& (control & SE_DACL_PROTECTED) != 0;
+	const DWORD entries = read == ERROR_SUCCESS && list != nullptr ? list->AceCount : 0;
+	bool forTheUser = false;
+	void* entry = nullptr;
+	if (entries == 1 && GetAce(list, 0, &entry)) {
+		HANDLE process = nullptr;
+		if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &process)) {
+			DWORD size = 0;
+			(void)GetTokenInformation(process, TokenUser, nullptr, 0, &size);
+			std::vector<std::byte> user(size);
+			if (size > 0 && GetTokenInformation(process, TokenUser, user.data(), size, &size)) {
+				const auto* allowed = static_cast<ACCESS_ALLOWED_ACE*>(entry);
+				forTheUser = allowed->Header.AceType == ACCESS_ALLOWED_ACE_TYPE
+					&& EqualSid(const_cast<DWORD*>(&allowed->SidStart),
+						reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid);
+			}
+			CloseHandle(process);
+		}
+	}
+	if (descriptor != nullptr)
+		LocalFree(descriptor);
+#else
+	struct stat status{};
+	const int stated = stat(tokenFile.c_str(), &status);
+#endif
+	client = std::unexpected(Error{ErrorCode::NotFound, ""});
+	const auto again = app.EnableRemoteControl(directory.Path());
+	const auto newToken = remote::detail::ReadToken(tokenFile);
+	std::error_code ignored;
+	std::filesystem::remove(tokenFile, ignored);
+	const auto withoutFile = remote::Client::Connect(*path);
+	app.DisableRemoteControl();
+
+	// Then
+	ASSERT_TRUE(token.has_value()) << token.error().message;
+	EXPECT_EQ(token->size(), 64u);
+	EXPECT_EQ(token->find_first_not_of("0123456789abcdef"), std::string::npos);
+	EXPECT_TRUE(scriptingFirst);
+	EXPECT_TRUE(wrongToken);
+	EXPECT_TRUE(noToken);
+	ASSERT_TRUE(answer.has_value()) << answer.error().message;
+	EXPECT_EQ(answer->GetInt32("result", -1), 0);
+#ifdef _WIN32
+	EXPECT_TRUE(protectedList);
+	EXPECT_EQ(entries, 1u);
+	EXPECT_TRUE(forTheUser);
+#else
+	ASSERT_EQ(stated, 0);
+	EXPECT_EQ(status.st_mode & 0777, 0600u);
+#endif
+	ASSERT_TRUE(again.has_value()) << again.error().message;
+	ASSERT_TRUE(newToken.has_value());
+	EXPECT_NE(*newToken, *token);
+	ASSERT_FALSE(withoutFile.has_value());
+	EXPECT_EQ(withoutFile.error().code, ErrorCode::NotFound);
 }
 
 
