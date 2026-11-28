@@ -17,6 +17,7 @@ compile_commands.json
 # Docs site: generated pages and output (.github/scripts/, mkdocs build)
 /docs/project/
 /docs/tests/
+/docs/benchmarks/
 /site/
 
 # reports of failed snapshot comparisons (--snapshot-report-dir)
