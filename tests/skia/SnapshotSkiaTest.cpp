@@ -27,6 +27,7 @@
 #include <ngui/TextControl.h>
 #include <ngui/gfx/BackendRegistry.h>
 #include <ngui/gfx/SkiaBackend.h>
+#include <ngui/platform/HeadlessPlatform.h>
 #include <ngui/test/Driver.h>
 #include <ngui/test/GTest.h>
 #include <ngui/test/Image.h>
@@ -282,6 +283,48 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight)
 	EXPECT_IMAGE_SNAPSHOT(window, "LinearForm",
 		{.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
 	BApplication::SetBlending(gfx::Blending::Encoded);
+}
+
+
+TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow)
+{
+	// What is tested: The form on the headless platform; the check box
+	// clicked, a letter typed into the text field, the check box clicked
+	// again, each followed by the frame the window presents.
+	// Success criteria: After each change the presented frame (rastered
+	// only where views changed) is pixel for pixel what the window draws
+	// whole for a snapshot.
+	// Why it matters: A window rasters only the changed areas
+	// (specification 24.12); what it shows must not depend on that.
+	//
+	// Given
+	FormApp app;
+	WindowRef window = app.Window();
+	const auto shown = [&app]() -> Image {
+		for (platform::HeadlessWindow* platformWindow : app.Drive().Platform().Windows()) {
+			const auto frame = platformWindow->LastFrame();
+			if (!platformWindow->IsPopup() && frame != nullptr) {
+				return Image::FromCpuPixels({frame->width, frame->height, frame->stride,
+					frame->format, frame->bytes});
+			}
+		}
+		return Image();
+	};
+	const auto whole = [&window]() {
+		const auto snapshot = window.Snapshot();
+		return snapshot.has_value() ? Image::FromBitmap(*snapshot) : Image();
+	};
+
+	// When / Then
+	ASSERT_TRUE(app.Drive().Click(window.Find<BCheckBox>("check")).has_value());
+	ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+	EXPECT_EQ(shown(), whole());
+	ASSERT_TRUE(app.Drive().Type(window.Find<BTextControl>("name"), "s").has_value());
+	ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+	EXPECT_EQ(shown(), whole());
+	ASSERT_TRUE(app.Drive().Click(window.Find<BCheckBox>("check")).has_value());
+	ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+	EXPECT_EQ(shown(), whole());
 }
 
 

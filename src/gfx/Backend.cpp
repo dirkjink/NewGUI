@@ -39,6 +39,13 @@ Backend::SetBlending(Blending)
 }
 
 
+void
+Backend::BeginPartialFrame(Surface& surface, const Color& clear, std::span<const Rect>)
+{
+	BeginFrame(surface, clear);
+}
+
+
 std::expected<std::vector<std::byte>, Error>
 Backend::EncodePng(const PixelData&)
 {

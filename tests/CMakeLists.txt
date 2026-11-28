@@ -18,7 +18,7 @@ if(NOT NGUI_WITH_SVG)
     list(FILTER fuzzTargetSources EXCLUDE REGEX "/(VectorIcon|MediaQueries)Fuzz\\.cpp$")
 endif()
 if(NOT NGUI_WITH_SKIA)
-    list(FILTER fuzzTargetSources EXCLUDE REGEX "/PdfExportFuzz\\.cpp$")
+    list(FILTER fuzzTargetSources EXCLUDE REGEX "/(PdfExport|PartialFrame)Fuzz\\.cpp$")
 endif()
 
 add_executable(ngui_tests

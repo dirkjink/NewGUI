@@ -10,10 +10,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -235,6 +238,80 @@ TEST(CrossBackendTest, TextLooksTheSame)
 	// Then
 	const RasterizerComparison alike = CompareRasterizers(reference, actual);
 	EXPECT_TRUE(alike.passed) << alike.Describe();
+}
+
+
+// Two frames on one surface of \a BackendT at \a scale: the first all red,
+// the second only \a damage anew, its list all blue; the pixels read.
+template<typename BackendT>
+Image
+PartialFrame(float scale, std::span<const Rect> damage, bool linearBetween = false)
+{
+	Canvas red({0, 0, 10, 10});
+	red.FillRect({0, 0, 10, 10}, {.color = {1, 0, 0, 1}});
+	Canvas blue({0, 0, 10, 10});
+	blue.FillRect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
+	BackendT backend;
+	const SurfaceRef surface = backend.CreateOffscreenSurface({10 * scale, 10 * scale}, scale);
+	backend.BeginFrame(*surface, {1, 1, 1, 1});
+	backend.Render(*red.Finish(), {0, 0});
+	backend.EndFrame(*surface);
+	if (linearBetween)
+		backend.SetBlending(Blending::Linear);
+	backend.BeginPartialFrame(*surface, {1, 1, 1, 1}, damage);
+	backend.Render(*blue.Finish(), {0, 0});
+	backend.EndFrame(*surface);
+	const std::optional<CpuPixels> pixels = surface->Pixels();
+	return pixels.has_value() ? Image::FromCpuPixels(*pixels) : Image();
+}
+
+
+TEST(CrossBackendTest, PartialFramesKeepTheRest)
+{
+	// What is tested: With Skia and with Blend2D: a surface drawn all red,
+	// then a partial frame with the damage (2, 2) to (5, 4) whose list is
+	// all blue; at scale 2 the damage (1.25, 1.25) to (2.5, 2.5); with Skia
+	// a partial frame after switching to linear blending; a damage that is
+	// not finite.
+	// Success criteria: Blue inside the damage, red outside; at scale 2 the
+	// damage rounded outwards to device pixels (2, 2) to (5, 5); Skia's
+	// surface made anew for linear blending and the infinite damage draw
+	// all of it blue. Blend2D clips to the rectangle around the damage, so
+	// both damages there are one rectangle.
+	// Why it matters: A window rasters only what changed (specification
+	// 24.12); the rest of its surface must keep what the frames before drew.
+	//
+	// Given
+	const std::array<Rect, 1> damage = {Rect{2, 2, 5, 4}};
+	const std::array<Rect, 1> fractional = {Rect{1.25f, 1.25f, 2.5f, 2.5f}};
+	const std::array<Rect, 1> infinite = {Rect{0, 0, INFINITY, 10}};
+	constexpr Rgba8 kBlue{0, 0, 255, 255};
+	constexpr Rgba8 kRedPixel{255, 0, 0, 255};
+
+	// When
+	const Image skia = PartialFrame<SkiaBackend>(1, damage);
+	const Image blend2d = PartialFrame<Blend2DBackend>(1, damage);
+	const Image skiaScaled = PartialFrame<SkiaBackend>(2, fractional);
+	const Image blend2dScaled = PartialFrame<Blend2DBackend>(2, fractional);
+	const Image adapted = PartialFrame<SkiaBackend>(1, damage, true);
+	const Image all = PartialFrame<SkiaBackend>(1, infinite);
+
+	// Then
+	for (const Image* image : {&skia, &blend2d}) {
+		EXPECT_EQ(image->At(2, 2), kBlue);
+		EXPECT_EQ(image->At(4, 3), kBlue);
+		EXPECT_EQ(image->At(5, 3), kRedPixel);
+		EXPECT_EQ(image->At(2, 4), kRedPixel);
+		EXPECT_EQ(image->At(1, 1), kRedPixel);
+	}
+	for (const Image* image : {&skiaScaled, &blend2dScaled}) {
+		EXPECT_EQ(image->At(2, 2), kBlue);
+		EXPECT_EQ(image->At(4, 4), kBlue);
+		EXPECT_EQ(image->At(5, 5), kRedPixel);
+		EXPECT_EQ(image->At(1, 1), kRedPixel);
+	}
+	EXPECT_EQ(adapted.At(8, 8), kBlue);
+	EXPECT_EQ(all.At(8, 8), kBlue);
 }
 
 

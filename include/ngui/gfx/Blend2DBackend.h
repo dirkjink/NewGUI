@@ -81,6 +81,11 @@ public:
 									/*!< A new image of the given size; the content is lost. */
 			void				BeginFrame(Surface& surface, const Color& clear) override;
 									/*!< Clears \a surface to \a clear. */
+			void				BeginPartialFrame(Surface& surface, const Color& clear,
+									std::span<const Rect> damage) override;
+									/*!< Clips the frame to the rectangle around \a damage
+										(Blend2D clips to rectangles only) and clears it
+										there. */
 			void				Render(const DisplayList& list, Point offset) override;
 									/*!< Draws \a list at \a offset (logical pixels). */
 			void				EndFrame(Surface& surface) override;
