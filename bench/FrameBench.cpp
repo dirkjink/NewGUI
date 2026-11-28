@@ -153,8 +153,10 @@ public:
 	void MessageReceived(BMessage* message) override
 	{
 		if (message->what == kInvalidateAll) {
-			// every view records anew
-			_InvalidateAll(ChildAt(0));
+			// every view records anew, from the window's top view down (its
+			// children's parent), so the whole window is drawn
+			BView* top = ChildAt(0) != nullptr ? ChildAt(0)->Parent() : nullptr;
+			_InvalidateAll(top != nullptr ? top : ChildAt(0));
 			return;
 		}
 		if (message->what == kToggle) {

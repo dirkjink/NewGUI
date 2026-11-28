@@ -2775,36 +2775,37 @@ BWindow::_Update()
 		fLastFrame = fRoot->RecordTree(environment);
 		_AddFonts(text);
 		fFrameCount++;
+		// the surface's changed areas: with NewGUI's frame the content's
+		// moved by its offset, all of it when the frame changed
+		std::vector<gfx::Rect> areas;
+		if (fDecorator != nullptr) {
+			const gfx::Rect outer = _PlatformFrame(fFrame);
+			const gfx::Point offset = _ContentOffset();
+			if (fFrameDirty) {
+				areas.push_back({0, 0, outer.Width(), outer.Height()});
+			} else {
+				for (const gfx::Rect& rect : fDirty) {
+					areas.push_back({rect.x0 + offset.x, rect.y0 + offset.y,
+						rect.x1 + offset.x, rect.y1 + offset.y});
+				}
+			}
+		} else {
+			areas = fDirty;
+		}
+		// only those rastered anew, the surface keeps the rest (24.12)
 		if (fDecorator != nullptr) {
 			// NewGUI's frame around the content, on a transparent window
-			fBackend->BeginFrame(*fSurface, gfx::Color{0, 0, 0, 0});
+			fBackend->BeginPartialFrame(*fSurface, gfx::Color{0, 0, 0, 0}, areas);
 			fBackend->Render(*_WithFrame(fLastFrame, environment), {0, 0});
 		} else {
-			fBackend->BeginFrame(*fSurface, fPalette.Get(BColorWhich::PanelBackground));
+			fBackend->BeginPartialFrame(*fSurface, fPalette.Get(BColorWhich::PanelBackground),
+				areas);
 			fBackend->Render(*fLastFrame, {0, 0});
 		}
 		fBackend->EndFrame(*fSurface);
 
-		if (fPlatformWindow != nullptr) {
-			if (fDecorator != nullptr) {
-				// the window's areas: the content's moved by its offset, all of
-				// it when the frame changed
-				const gfx::Rect outer = _PlatformFrame(fFrame);
-				const gfx::Point offset = _ContentOffset();
-				std::vector<gfx::Rect> areas;
-				if (fFrameDirty) {
-					areas.push_back({0, 0, outer.Width(), outer.Height()});
-				} else {
-					for (const gfx::Rect& rect : fDirty) {
-						areas.push_back({rect.x0 + offset.x, rect.y0 + offset.y,
-							rect.x1 + offset.x, rect.y1 + offset.y});
-					}
-				}
-				Present(*fPlatformWindow, *fSurface, areas, fScale);
-			} else {
-				Present(*fPlatformWindow, *fSurface, fDirty, fScale);
-			}
-		}
+		if (fPlatformWindow != nullptr)
+			Present(*fPlatformWindow, *fSurface, areas, fScale);
 		fDirty.clear();
 		fFrameDirty = false;
 	}
@@ -2866,7 +2867,9 @@ BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps, const TextSyst
 	const DrawEnvironment environment{caps, fPalette, text, popup.scale};
 	popup.lastFrame = popup.root->RecordTree(environment);
 	_AddFonts(text);
-	fBackend->BeginFrame(*popup.surface, fPalette.Get(BColorWhich::MenuBackground));
+	// only the changed areas rastered anew (24.12)
+	fBackend->BeginPartialFrame(*popup.surface, fPalette.Get(BColorWhich::MenuBackground),
+		popup.dirty);
 	fBackend->Render(*popup.lastFrame, {0, 0});
 	fBackend->EndFrame(*popup.surface);
 

@@ -101,6 +101,11 @@ public:
 									/*!< A new raster of the given size; the content is lost. */
 			void				BeginFrame(Surface& surface, const Color& clear) override;
 									/*!< Clears \a surface to \a clear. */
+			void				BeginPartialFrame(Surface& surface, const Color& clear,
+									std::span<const Rect> damage) override;
+									/*!< Clips the frame to \a damage (an SkRegion of its
+										device rectangles) and clears it there; the whole
+										surface after it was adapted to the blending. */
 			void				Render(const DisplayList& list, Point offset) override;
 									/*!< Draws \a list at \a offset (logical pixels). */
 			void				EndFrame(Surface& surface) override;
@@ -108,6 +113,9 @@ public:
 										GPU, the caller swaps the buffers. */
 
 private:
+			// Begins a frame on \a surface, adapted to the blending; its
+			// canvas, nullptr if none, \a adapted whether it was made anew.
+			SkCanvas*			_StartFrame(Surface& surface, bool* adapted);
 			friend class PdfDocument;
 			friend class ngui::SkiaPrintService;
 

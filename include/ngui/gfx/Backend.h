@@ -19,6 +19,7 @@
 #include <ngui/gfx/DisplayList.h>
 #include <ngui/gfx/GlyphRun.h>
 #include <ngui/gfx/Point.h>
+#include <ngui/gfx/Rect.h>
 #include <ngui/gfx/Size.h>
 
 
@@ -196,6 +197,17 @@ public:
 
 	virtual	void				BeginFrame(Surface& surface, const Color& clear) = 0;
 									/*!< Starts a frame on \a surface, cleared to \a clear. */
+	virtual	void				BeginPartialFrame(Surface& surface, const Color& clear,
+									std::span<const Rect> damage);
+									/*!< Starts a frame that draws only \a damage anew
+										(logical rectangles at the surface's scale, rounded
+										outwards to device pixels): cleared to \a clear
+										there, Render() clipped to it, the rest of the
+										surface keeps the pixels of the frames before
+										(specification 24.12). The caller draws the whole
+										surface after making or resizing it. By default,
+										and for an empty \a damage, BeginFrame(): a backend
+										may always draw more than \a damage. */
 	virtual	void				Render(const DisplayList& list, Point offset) = 0;
 									/*!< Renders \a list at \a offset into the current frame. */
 	virtual	void				EndFrame(Surface& surface) = 0;

@@ -909,18 +909,20 @@ SkiaBackend::ResizeSurface(Surface& surface, Size device, float scale)
 }
 
 
-void
-SkiaBackend::BeginFrame(Surface& surface, const Color& clear)
+SkCanvas*
+SkiaBackend::_StartFrame(Surface& surface, bool* adapted)
 {
+	*adapted = false;
 	fData->frame = dynamic_cast<SkiaSurface*>(&surface);
 	// a GPU surface whose framebuffer could not be wrapped anew has none
 	if (fData->frame != nullptr && fData->frame->fSurface == nullptr)
 		fData->frame = nullptr;
 	if (fData->frame == nullptr)
-		return;
+		return nullptr;
 	// a surface made for the other way of blending adapts (SetBlending())
 	SkiaSurface* frame = fData->frame;
 	if (frame->fLinear != fData->linear) {
+		*adapted = true;
 		const Size device = frame->DeviceSize();
 #if defined(SK_GL)
 		if (frame->fContext != nullptr) {
@@ -935,12 +937,59 @@ SkiaBackend::BeginFrame(Surface& surface, const Color& clear)
 		}
 		if (frame->fSurface == nullptr) {
 			fData->frame = nullptr;
-			return;
+			return nullptr;
 		}
 	}
 	SkCanvas* canvas = frame->Canvas();
 	canvas->restoreToCount(1);
 	canvas->resetMatrix();
+	return canvas;
+}
+
+
+void
+SkiaBackend::BeginFrame(Surface& surface, const Color& clear)
+{
+	bool adapted = false;
+	if (SkCanvas* canvas = _StartFrame(surface, &adapted))
+		canvas->clear(_Color(clear));
+}
+
+
+void
+SkiaBackend::BeginPartialFrame(Surface& surface, const Color& clear,
+	std::span<const Rect> damage)
+{
+	bool adapted = false;
+	SkCanvas* canvas = _StartFrame(surface, &adapted);
+	if (canvas == nullptr)
+		return;
+	// a surface made anew has no pixels to keep; a rectangle that is not
+	// finite stands for all of it
+	const bool finite = std::ranges::all_of(damage, [](const Rect& rect) {
+		return rect.IsFinite();
+	});
+	if (!adapted && !damage.empty() && finite) {
+		// the damage in device pixels, rounded outwards; the clip stays
+		// until the next frame (restoreToCount(1) in _StartFrame())
+		const float scale = fData->frame->fScale;
+		// within the surface (and int32), whatever the caller passed
+		const Size device = fData->frame->DeviceSize();
+		const auto pixel = [](float value, float limit) {
+			return static_cast<int32_t>(std::clamp(value, 0.0f, limit));
+		};
+		std::vector<SkIRect> rects;
+		for (const Rect& rect : damage) {
+			rects.push_back(SkIRect::MakeLTRB(pixel(std::floor(rect.x0 * scale), device.w),
+				pixel(std::floor(rect.y0 * scale), device.h),
+				pixel(std::ceil(rect.x1 * scale), device.w),
+				pixel(std::ceil(rect.y1 * scale), device.h)));
+		}
+		SkRegion region;
+		region.setRects(rects.data(), static_cast<int>(rects.size()));
+		canvas->save();
+		canvas->clipRegion(region);
+	}
 	canvas->clear(_Color(clear));
 }
 

@@ -832,6 +832,51 @@ Blend2DBackend::BeginFrame(Surface& surface, const Color& clear)
 
 
 void
+Blend2DBackend::BeginPartialFrame(Surface& surface, const Color& clear,
+	std::span<const Rect> damage)
+{
+	if (damage.empty()
+		|| !std::ranges::all_of(damage, [](const Rect& rect) { return rect.IsFinite(); })) {
+		BeginFrame(surface, clear);
+		return;
+	}
+	if (fData->context.isValid())
+		(void)fData->context.end();
+	fData->frame = dynamic_cast<Blend2DSurface*>(&surface);
+	if (fData->frame == nullptr)
+		return;
+	if (fData->context.begin(fData->frame->fImage) != BL_SUCCESS) {
+		fData->frame = nullptr;
+		return;
+	}
+	// the rectangle around the damage in device pixels, rounded outwards,
+	// within the surface: the clip until EndFrame() (each operation's clip
+	// is saved and restored over it)
+	const float scale = fData->frame->fScale;
+	const Size device = fData->frame->DeviceSize();
+	float x0 = device.w;
+	float y0 = device.h;
+	float x1 = 0;
+	float y1 = 0;
+	for (const Rect& rect : damage) {
+		x0 = std::min(x0, std::floor(rect.x0 * scale));
+		y0 = std::min(y0, std::floor(rect.y0 * scale));
+		x1 = std::max(x1, std::ceil(rect.x1 * scale));
+		y1 = std::max(y1, std::ceil(rect.y1 * scale));
+	}
+	x0 = std::clamp(x0, 0.0f, device.w);
+	y0 = std::clamp(y0, 0.0f, device.h);
+	x1 = std::clamp(x1, x0, device.w);
+	y1 = std::clamp(y1, y0, device.h);
+	(void)fData->context.clipToRect(BLRectI(static_cast<int>(x0), static_cast<int>(y0),
+		static_cast<int>(x1 - x0), static_cast<int>(y1 - y0)));
+	(void)fData->context.setCompOp(BL_COMP_OP_SRC_COPY);
+	(void)fData->context.fillAll(ToRgba32(clear));
+	(void)fData->context.setCompOp(BL_COMP_OP_SRC_OVER);
+}
+
+
+void
 Blend2DBackend::Render(const DisplayList& list, Point offset)
 {
 	if (fData->frame == nullptr || !offset.IsFinite())
