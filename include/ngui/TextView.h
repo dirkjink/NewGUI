@@ -29,7 +29,9 @@
 namespace ngui {
 
 
+class BBitmap;
 class BClipboard;
+class BHandler;
 class BMessageRunner;
 class TextStyleBuffer;
 struct TextStyleRunEntry;
@@ -90,8 +92,11 @@ enum class BUndoState : std::uint8_t {
 	caret. The secondary button opens Haiku's context menu (undo, redo,
 	cut, copy, paste, select all); while selecting, the view scrolls
 	towards the mouse when it is outside (Haiku: 40 steps a second, by
-	the distance to the border). Not yet: drag and drop of text and
-	MakeResizable().
+	the distance to the border). Pressed in the selection and moved, the
+	selection is dragged (GetDragParameters()); dropped into the same view
+	it moves, elsewhere it is copied, also to other applications (the
+	MIME fields, module P4); a drag that may be dropped shows a caret
+	where it would go. Not yet: MakeResizable().
 */
 class BTextView : public BView {
 public:
@@ -127,12 +132,23 @@ public:
 			void				FrameResized(float newWidth, float newHeight) override;
 			void				MakeFocus(bool focus = true) override;
 			void				MessageReceived(BMessage* message) override;
+									/*!< kCut, kCopy, kPaste (the system clipboard),
+										kUndo, kSelectAll, kInputMethodEvent, and the
+										navigation shortcuts it installs while active;
+										dropped messages it accepts. */
 	virtual	bool				AcceptsDrop(const BMessage* message);
 									/*!< Whether it takes a dropped message: editable, and
 										text ("text/plain") in it. */
-									/*!< kCut, kCopy, kPaste (the system clipboard),
-										kUndo, kSelectAll, kInputMethodEvent, and the
-										navigation shortcuts it installs while active. */
+	virtual	void				GetDragParameters(BMessage* drag,
+									std::unique_ptr<BBitmap>* bitmap, gfx::Point* point,
+									BHandler** handler);
+									/*!< What dragging the selection drags (Haiku's
+										GetDragParameters()): adds "be:originator" (this
+										view), the text as "text/plain" and its runs as
+										"application/x-vnd.Be-text_run_array" (both
+										BTypeCode::Mime) to \a drag; no bitmap (the
+										selection itself is shown) and no handler for
+										replies (the view). */
 
 			void				SetText(std::string_view text,
 									const BTextRunArray* runs = nullptr);
@@ -454,6 +470,10 @@ private:
 		gfx::Point			where;	// the mouse, on the screen
 		std::unique_ptr<BMessageRunner> runner;
 							// scrolls while the mouse stands outside
+		bool				dragging;
+							// pressed in the selection: moving drags it
+							// (Haiku: a valid selectionRect)
+		gfx::Point			pressed;	// where, in the view
 	};
 
 			void				_InitObject(gfx::Rect textRect);
@@ -503,6 +523,10 @@ private:
 			bool				_PerformMouseMoved(gfx::Point where);
 			void				_PerformAutoScrolling();
 			void				_ShowContextMenu(gfx::Point where);
+			void				_TrackMouse(gfx::Point where, const BMessage* message);
+			void				_TrackDrag(gfx::Point where);
+			void				_DragCaret(int32 offset);
+			void				_InitiateDrag();
 			void				_UpdateScrollbars();
 			void				_ScrollBy(float horizontal, float vertical);
 			void				_ScrollTo(float x, float y);
@@ -530,6 +554,7 @@ private:
 			int32				fSelStart = 0;
 			int32				fSelEnd = 0;
 			bool				fCaretVisible = false;
+			int32				fDragOffset = -1;	// where a drop would go, or -1
 			int32				fCaretOffset = 0;
 			int32				fClickCount = 0;
 			std::optional<std::int64_t> fClickTime;

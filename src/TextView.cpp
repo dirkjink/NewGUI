@@ -22,8 +22,11 @@
  *   selection with the inverted colors and draws its text inverted
  *   (Haiku: B_OP_INVERT), while the view is active.
  * - The caret blinks on a BMessageRunner (Haiku: Pulse() at 500 ms).
- * - A click in the selection is a click: without drag and drop there is
- *   nothing to drag (Haiku: _InitiateDrag()).
+ * - Dragging the selection (Haiku's _InitiateDrag()) has no runner of its
+ *   own (Haiku's _DISPOSE_DRAG_): the drag reaches the view through
+ *   MouseMoved() as any other, and Draw() draws the drag caret. The drag
+ *   has no "be_actions" (Tracker's trash). A dropped text keeps its runs
+ *   only if no character was filtered out.
  * - The context menu's labels are English (the kit has no catalog); its
  *   Go() returns at once, the chosen item sends its message to the view.
  * - Auto scrolling runs on a BMessageRunner of its own while the mouse is
@@ -63,6 +66,7 @@
 #include <utility>
 
 #include <ngui/AppDefs.h>
+#include <ngui/Bitmap.h>
 #include <ngui/Clipboard.h>
 #include <ngui/Clock.h>
 #include <ngui/ControlLook.h>
@@ -185,8 +189,7 @@ constexpr std::string_view kTextRunArrayType = "application/x-vnd.Be-text_run_ar
 
 
 // Ported from Haiku: src/kits/interface/textview_support/UndoBuffer.cpp
-// (commit b1d497bb69), with std::string; the DropUndoBuffer for drops from
-// other applications only (NewGUI drags no text out of a view yet). The
+// (commit b1d497bb69), with std::string. The
 // runs are kept as the style buffer has them (colors that follow the text
 // color included).
 class BTextView::UndoBuffer {
@@ -309,12 +312,17 @@ private:
 
 class BTextView::DropUndoBuffer : public BTextView::UndoBuffer {
 public:
-	DropUndoBuffer(BTextView* textView, std::string_view text, int32 location)
+	DropUndoBuffer(BTextView* textView, std::string_view text,
+		std::optional<BTextRunArray> runArray, int32 location, bool internalDrop)
 		:
 		UndoBuffer(textView, BUndoState::Drop),
 		fDropText(text),
-		fDropLocation(location)
+		fDropRunArray(std::move(runArray)),
+		fDropLocation(location),
+		fInternalDrop(internalDrop)
 	{
+		if (fInternalDrop && fDropLocation >= fEnd)
+			fDropLocation -= static_cast<int32>(fDropText.size());
 	}
 
 protected:
@@ -323,19 +331,29 @@ protected:
 		fTextView->Select(fDropLocation, fDropLocation);
 		fTextView->Delete(fDropLocation,
 			fDropLocation + static_cast<int32>(fDropText.size()));
+		if (fInternalDrop) {
+			fTextView->Select(fStart, fStart);
+			fTextView->_InsertStyled(fStart, fTextData, fRunArray);
+		}
 		fTextView->Select(fStart, fEnd);
 	}
 
 	void RedoSelf(BClipboard* /*clipboard*/) override
 	{
+		if (fInternalDrop) {
+			fTextView->Select(fStart, fStart);
+			fTextView->Delete(fStart, fEnd);
+		}
 		fTextView->Select(fDropLocation, fDropLocation);
-		fTextView->Insert(fDropText);
+		fTextView->Insert(fDropText, fDropRunArray.has_value() ? &*fDropRunArray : nullptr);
 		fTextView->Select(fDropLocation, fDropLocation + static_cast<int32>(fDropText.size()));
 	}
 
 private:
 	std::string			fDropText;
+	std::optional<BTextRunArray> fDropRunArray;
 	int32				fDropLocation;
+	bool				fInternalDrop;
 };
 
 
@@ -541,6 +559,15 @@ BTextView::Draw(DrawContext& context)
 		}
 	}
 
+	if (fDragOffset != -1) {
+		// Haiku's _DragCaret(): a caret where a drop would go
+		float lineHeight;
+		gfx::Point caret = PointAt(fDragOffset, &lineHeight);
+		caret.x = std::min(caret.x, fTextRect.x1 - 1);
+		context.canvas.FillRect({caret.x, caret.y, caret.x + 1, caret.y + lineHeight},
+			gfx::Paint{.color = Inverted(background)});
+	}
+
 	if (!fActive)
 		return;
 
@@ -598,7 +625,7 @@ BTextView::MouseDown(gfx::Point where)
 	}
 
 	fTrackingMouse = TrackState{OffsetAt(where), false, 0, 0, 0, ConvertToScreen(where),
-		nullptr};
+		nullptr, false, where};
 	if (Window() != nullptr) {
 		fTrackingMouse->runner = std::make_unique<BMessageRunner>(BMessenger(this),
 			BMessage(kMsgTrackPing), kAutoScrollRate);
@@ -614,6 +641,19 @@ BTextView::MouseDown(gfx::Point where)
 		= std::chrono::duration_cast<std::chrono::microseconds>(clickTime).count();
 
 	SetMouseEventMask(BEventMask::Pointer);
+
+	if (fSelStart != fSelEnd && !fTrackingMouse->shiftDown && !multipleClick) {
+		gfx::Region region;
+		GetTextRegion(fSelStart, fSelEnd, &region);
+		if (region.Contains(where)) {
+			// Setup things for dragging
+			fTrackingMouse->dragging = true;
+			fClickCount = 1;
+			fClickTime = clickMicroseconds;
+			fLastClickOffset = OffsetAt(where);
+			return;
+		}
+	}
 
 	if (multipleClick) {
 		if (fClickCount > 3) {
@@ -658,19 +698,25 @@ BTextView::MouseUp(gfx::Point where)
 void
 BTextView::MouseMoved(gfx::Point where, BMouseTransit transit, const BMessage* dragMessage)
 {
-	// Haiku's _TrackMouse(): the I-beam where text can be selected.
-	// NewGUI: also over the selection, which cannot be dragged yet (Haiku
-	// showed the arrow there).
-	if (transit == BMouseTransit::Exited)
-		SetViewCursor(BCursor(BCursorID::SystemDefault));
-	else if (fSelectable || fEditable)
-		SetViewCursor(BCursor(BCursorID::IBeam));
-	else
-		SetViewCursor(BCursor(BCursorID::SystemDefault));
-
-	// Check if it's a "click'n'move"
+	// check if it's a "click'n'move"
 	if (_PerformMouseMoved(where))
 		return;
+
+	switch (transit) {
+		case BMouseTransit::Entered:
+		case BMouseTransit::Inside:
+			_TrackMouse(where, dragMessage);
+			break;
+
+		case BMouseTransit::Exited:
+			_DragCaret(-1);
+			if (dragMessage == nullptr)
+				SetViewCursor(BCursor(BCursorID::SystemDefault));
+			break;
+
+		default:
+			break;
+	}
 
 	BView::MouseMoved(where, transit, dragMessage);
 }
@@ -1134,6 +1180,13 @@ BTextView::AcceptsDrop(const BMessage* message)
 bool
 BTextView::_MessageDropped(BMessage* message, gfx::Point where)
 {
+	const bool internalDrop = message->GetPointer("be:originator", nullptr) == this
+		&& fSelEnd != fSelStart;
+
+	_DragCaret(-1);
+
+	_TrackMouse(where, nullptr);
+
 	// are we sure we like this message?
 	if (!AcceptsDrop(message))
 		return false;
@@ -1142,22 +1195,76 @@ BTextView::_MessageDropped(BMessage* message, gfx::Point where)
 	if (dropOffset > TextLength())
 		dropOffset = TextLength();
 
+	// if this view initiated the drag, move instead of copy
+	if (internalDrop) {
+		// dropping onto itself?
+		if (dropOffset >= fSelStart && dropOffset <= fSelEnd)
+			return true;
+	}
+
 	const auto data = message->FindData("text/plain", BTypeCode::Mime);
 	if (!data.has_value())
 		return true;
-	const std::string text = _FilterDisallowedChars(std::string_view(
-		reinterpret_cast<const char*>(data->data()), data->size()));
+	const std::string_view dropped(reinterpret_cast<const char*>(data->data()),
+		data->size());
+	const std::string text = _FilterDisallowedChars(dropped);
 	// NewGUI: no beep() for nothing left
 	if (text.empty())
 		return true;
 
-	if (fUndo)
-		fUndo = std::make_unique<DropUndoBuffer>(this, text, dropOffset);
+	// NewGUI: the runs only while the filter kept the text as it was (Haiku
+	// moved them with the removed characters)
+	std::optional<BTextRunArray> runArray;
+	if (fStylable && text.size() == dropped.size()) {
+		if (auto runs = message->FindData(kTextRunArrayType, BTypeCode::Mime)) {
+			if (auto unflattened = UnflattenRunArray(*runs))
+				runArray = std::move(*unflattened);
+		}
+	}
 
-	Insert(dropOffset, text);
+	if (fUndo) {
+		fUndo = std::make_unique<DropUndoBuffer>(this, text, runArray, dropOffset,
+			internalDrop);
+	}
+
+	if (internalDrop) {
+		if (dropOffset > fSelEnd)
+			dropOffset -= static_cast<int32>(text.size());
+		Delete();
+	}
+
+	Insert(dropOffset, text, runArray.has_value() ? &*runArray : nullptr);
 	if (IsFocus())
 		Select(dropOffset, dropOffset + static_cast<int32>(text.size()));
 	return true;
+}
+
+
+void
+BTextView::GetDragParameters(BMessage* drag, std::unique_ptr<BBitmap>* bitmap,
+	gfx::Point* /*point*/, BHandler** handler)
+{
+	if (drag == nullptr)
+		return;
+
+	// Add originator and action
+	// NewGUI: no "be_actions" (B_TRASH_TARGET is Tracker's)
+	(void)drag->AddPointer("be:originator", this);
+
+	// add the text
+	const std::string text = GetText(fSelStart, fSelEnd - fSelStart);
+	(void)drag->AddData("text/plain", BTypeCode::Mime, Bytes(text));
+
+	// add the corresponding styles
+	// NewGUI: flattened, as on the clipboard
+	(void)drag->AddData(kTextRunArrayType, BTypeCode::Mime,
+		FlattenRunArray(RunArray(fSelStart, fSelEnd)));
+
+	if (bitmap != nullptr)
+		bitmap->reset();
+
+	if (handler != nullptr)
+		*handler = nullptr;
 }
 
 
@@ -3364,6 +3471,10 @@ BTextView::_PerformMouseUp(gfx::Point /*where*/)
 	if (!fTrackingMouse.has_value())
 		return false;
 
+	// pressed in the selection, released without moving: a click
+	if (fTrackingMouse->dragging)
+		Select(fTrackingMouse->clickOffset, fTrackingMouse->clickOffset);
+
 	_StopMouseTracking();
 	return true;
 }
@@ -3379,6 +3490,19 @@ BTextView::_PerformMouseMoved(gfx::Point where)
 
 	TrackState& tracking = *fTrackingMouse;
 	tracking.where = ConvertToScreen(where);
+	if (tracking.dragging) {
+		// we are tracking the mouse for drag action, if the mouse has moved
+		// to another index or more than three pixels from where it was clicked,
+		// we initiate a drag now:
+		if (currentOffset != tracking.clickOffset
+			|| std::fabs(tracking.pressed.x - where.x) > 3
+			|| std::fabs(tracking.pressed.y - where.y) > 3) {
+			_StopMouseTracking();
+			_InitiateDrag();
+			return true;
+		}
+		return false;
+	}
 	switch (fClickCount) {
 		case 3:
 			// triple click, extend selection linewise
@@ -3426,6 +3550,81 @@ BTextView::_PerformMouseMoved(gfx::Point where)
 
 	Select(tracking.selStart, tracking.selEnd);
 	return true;
+}
+
+
+void
+BTextView::_TrackMouse(gfx::Point where, const BMessage* message)
+{
+	gfx::Region textRegion;
+	GetTextRegion(fSelStart, fSelEnd, &textRegion);
+
+	if (message != nullptr && AcceptsDrop(message))
+		_TrackDrag(where);
+	else if ((fSelectable || fEditable)
+		&& (fTrackingMouse.has_value() || !textRegion.Contains(where))) {
+		SetViewCursor(BCursor(BCursorID::IBeam));
+	} else
+		SetViewCursor(BCursor(BCursorID::SystemDefault));
+}
+
+
+//!	Tracks the mouse position when the user is dragging some data.
+void
+BTextView::_TrackDrag(gfx::Point where)
+{
+	if (Bounds().Contains(where))
+		_DragCaret(OffsetAt(where));
+}
+
+
+void
+BTextView::_DragCaret(int32 offset)
+{
+	// does the caret need to move?
+	if (offset == fDragOffset)
+		return;
+
+	// do we have a new location?
+	// NewGUI: Draw() draws it, so only the offset changes here
+	if (offset != -1 && fActive) {
+		// ignore if offset is within active selection
+		if (offset >= fSelStart && offset <= fSelEnd)
+			offset = -1;
+	}
+
+	if (offset != fDragOffset) {
+		fDragOffset = offset;
+		_InvalidateCaret();
+	}
+}
+
+
+//!	Initiates a drag operation.
+void
+BTextView::_InitiateDrag()
+{
+	BMessage dragMessage(kMimeData);
+	std::unique_ptr<BBitmap> dragBitmap;
+	gfx::Point bitmapPoint{0, 0};
+	BHandler* dragHandler = nullptr;
+
+	GetDragParameters(&dragMessage, &dragBitmap, &bitmapPoint, &dragHandler);
+	SetViewCursor(BCursor(BCursorID::SystemDefault));
+
+	if (dragBitmap != nullptr)
+		DragMessage(dragMessage, std::move(dragBitmap), bitmapPoint, dragHandler);
+	else {
+		gfx::Region region;
+		GetTextRegion(fSelStart, fSelEnd, &region);
+		const gfx::Rect bounds = Bounds();
+		gfx::Rect dragRect = region.Frame().ToRect();
+		dragRect = bounds & dragRect;
+
+		DragMessage(dragMessage, dragRect, dragHandler);
+	}
+	// NewGUI: no _DISPOSE_DRAG_ runner; the drag reaches this view through
+	// MouseMoved() as any other
 }
 
 

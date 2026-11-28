@@ -11,6 +11,7 @@
 
 #include <ngui/View.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -19,13 +20,16 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
+#include <ngui/Clipboard.h>
 #include <ngui/Looper.h>
+#include <ngui/TextView.h>
 #include <ngui/Window.h>
 #include <ngui/platform/HeadlessPlatform.h>
 #include <ngui/test/Driver.h>
@@ -470,6 +474,168 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped)
 	ASSERT_TRUE(image.has_value());
 	EXPECT_EQ(image->size(), 4u);
 	EXPECT_FALSE(imageOnly.HasData("paths"));
+}
+
+
+// A window "Texts" with the text views "a" ("one two three") at (10, 10)
+// and "b" ("xyz") at (10, 60), each 200 × 30; their text begins 3 pixels
+// right and 1 down (the fixed text system: 7 pixels a byte).
+std::unique_ptr<BWindow>
+MakeTextWindow()
+{
+	auto window = MakeWindow({100, 100, 400, 250}, "Texts");
+	for (const auto& [name, top, content] : {std::tuple{"a", 10.0f, "one two three"},
+			std::tuple{"b", 60.0f, "xyz"}}) {
+		auto view = std::make_unique<BTextView>(gfx::Rect{10, top, 210, top + 30}, name,
+			gfx::Rect{0, 0, 200, 30});
+		view->SetText(content);
+		(void)window->AddChild(std::move(view));
+	}
+	return window;
+}
+
+
+// The window point of byte \a offset of a text view at \a top.
+gfx::Point
+InText(int32 offset, float top)
+{
+	return {13 + 7.0f * static_cast<float>(offset) + 2, top + 1 + 6};
+}
+
+
+TEST(DragTest, SelectedTextIsDraggedAndDropped)
+{
+	// What is tested: In "one two three" with "two" selected: the selection
+	// dragged behind "three" in the same view; undone; dragged into its own
+	// selection; dragged into the second text view ("xyz"), behind "xyz";
+	// then a press in the selection released without moving.
+	// Success criteria: Within the view the text moves: "one  threetwo",
+	// "two" selected at its new place; undo restores "one two three" with
+	// "two" selected. Dropped into its own selection nothing changes. Into
+	// the other view it is copied: "xyztwo" there, "one two three" stays.
+	// A press without a move places the caret where it was pressed.
+	// Why it matters: Haiku's text views drag their selection; moving text
+	// within a view and copying it to another is everyday editing.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-text-drag-test");
+	Driver driver(app);
+	auto owned = MakeTextWindow();
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	WindowRef ref = driver.Window("Texts");
+	const auto state = [&ref](const char* name) {
+		std::string content;
+		int32 start = -1;
+		int32 end = -1;
+		(void)ref.Find(name).Run([&](BView& view) {
+			auto& textView = static_cast<BTextView&>(view);
+			content = textView.Text();
+			textView.GetSelection(&start, &end);
+		});
+		return std::tuple{content, start, end};
+	};
+	// each press after the click time, so that none is a double click
+	const auto select = [&ref, &driver](int32 start, int32 end) {
+		ASSERT_TRUE(driver.Advance(1s).has_value());
+		(void)ref.Find("a").Run([&](BView& view) {
+			view.MakeFocus();
+			static_cast<BTextView&>(view).Select(start, end);
+		});
+	};
+
+	// When
+	select(4, 7);
+	ASSERT_TRUE(driver.Drag(ref, InText(5, 10), InText(14, 10)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const auto moved = state("a");
+	(void)ref.Find("a").Run([](BView& view) {
+		static_cast<BTextView&>(view).Undo(&BClipboard::System());
+	});
+	const auto undone = state("a");
+	ASSERT_TRUE(driver.Advance(1s).has_value());
+	ASSERT_TRUE(driver.Drag(ref, InText(5, 10), InText(6, 10)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const auto ontoItself = state("a");
+	select(4, 7);
+	ASSERT_TRUE(driver.Drag(ref, InText(5, 10), InText(4, 60)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const auto source = state("a");
+	const auto target = state("b");
+	select(4, 7);
+	ASSERT_TRUE(driver.ClickAt(ref, InText(5, 10)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const auto clicked = state("a");
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(moved, (std::tuple{std::string("one  threetwo"), 10, 13}));
+	EXPECT_EQ(undone, (std::tuple{std::string("one two three"), 4, 7}));
+	EXPECT_EQ(std::get<0>(ontoItself), "one two three");
+	EXPECT_EQ(std::get<0>(source), "one two three");
+	EXPECT_EQ(std::get<0>(target), "xyztwo");
+	EXPECT_EQ(clicked, (std::tuple{std::string("one two three"), 5, 5}));
+}
+
+
+TEST(DragTest, SelectedTextLeavesForOtherApplications)
+{
+	// What is tested: On a platform whose drags go on to other applications,
+	// "two" of "one two three" selected and dragged out of the window.
+	// Success criteria: The system gets one drag with the text as
+	// "text/plain" ("two") and its runs as
+	// "application/x-vnd.Be-text_run_array"; the text view keeps its text.
+	// Why it matters: Text dragged out of a text view must reach other
+	// programs (module P4), as text in their editors.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-text-drag-out-test");
+	ASSERT_TRUE(app.UsePlatform(std::make_unique<HeadlessPlatform>(
+		HeadlessPlatform::Options{.systemDrag = true})).has_value());
+	Driver driver(app);
+	auto owned = MakeTextWindow();
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	WindowRef ref = driver.Window("Texts");
+	(void)ref.Find("a").Run([](BView& view) {
+		view.MakeFocus();
+		static_cast<BTextView&>(view).Select(4, 7);
+	});
+
+	// When
+	ASSERT_TRUE(driver.Drag(ref, InText(5, 10), {600, 600}).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const std::vector<std::vector<DragItem>> drags = ref.PlatformWindow()->SystemDrags();
+	std::string content;
+	(void)ref.Find("a").Run([&](BView& view) {
+		content = static_cast<BTextView&>(view).Text();
+	});
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_EQ(drags.size(), 1u);
+	std::vector<std::string> types;
+	std::string plain;
+	for (const DragItem& item : drags[0]) {
+		types.push_back(item.type);
+		if (item.type == "text/plain")
+			plain = Text(item.data);
+	}
+	EXPECT_EQ(plain, "two");
+	EXPECT_NE(std::ranges::find(types, "application/x-vnd.Be-text_run_array"), types.end());
+	EXPECT_EQ(content, "one two three");
 }
 
 
