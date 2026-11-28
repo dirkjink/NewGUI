@@ -186,9 +186,10 @@ ngui_configure_target(ngui)
 # position independent; they are loaded with dlopen() (CMAKE_DL_LIBS).
 set_target_properties(ngui PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(ngui PRIVATE ${CMAKE_DL_LIBS})
-# remote control over AF_UNIX sockets (Winsock)
+# remote control over AF_UNIX sockets (Winsock); its token from the
+# system's random source (bcrypt), its file for the user only (advapi32)
 if(WIN32)
-    target_link_libraries(ngui PRIVATE ws2_32)
+    target_link_libraries(ngui PRIVATE ws2_32 bcrypt advapi32)
 endif()
 
 # The Skia backend (specification 13), its own library: Skia headers appear

@@ -15,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+#include <ngui/AppDefs.h>
 #include <ngui/Error.h>
 #include <ngui/Message.h>
 
@@ -28,11 +29,16 @@
 	Windows since Windows 10 1803) in a directory of the user's own
 	(DefaultDirectory()): never reachable over the network, and only by the
 	user the application runs as (directory 0700, socket 0600, and on Linux
-	and macOS the peer's user id is checked).
+	and macOS the peer's user id is checked). Each connection also proves
+	itself with a token (specification 24.14): a random one per start of
+	listening, in a file only the user may read (TokenPath()).
 
 	The protocol: a request is a frame, a little-endian uint32 length and a
 	flattened BMessage; the application answers each with a frame of the
-	reply. Only scripting messages are taken (kGetProperty, kSetProperty,
+	reply. The first request is kRemoteHello with the token, answered
+	kRemoteWelcome; a connection that begins otherwise, or with another
+	token, is closed without an answer. Client::Connect() does that. Then
+	only scripting messages are taken (kGetProperty, kSetProperty,
 	kCreateProperty, kDeleteProperty, kCountProperties, kExecuteProperty,
 	kGetSupportedSuites); anything else is answered kMessageNotUnderstood.
 */
@@ -44,6 +50,22 @@ namespace ngui::remote {
 	%LOCALAPPDATA%\\ngui\\remote. Made with mode 0700 if missing; refused
 	(InvalidArgument) if it exists but is not the user's own and private. */
 std::expected<std::filesystem::path, Error> DefaultDirectory();
+
+
+/*!	The first request on a connection: its string "token" is the
+	application's, read from TokenPath(). */
+inline constexpr std::uint32_t kRemoteHello = FourCharCode("_RHL");
+
+/*!	The answer to a kRemoteHello with the right token. */
+inline constexpr std::uint32_t kRemoteWelcome = FourCharCode("_RWL");
+
+
+/*!	The token file of the socket \a socket: its name with ".token" for
+	".sock". It holds 64 hexadecimal digits, made anew each time the
+	application starts listening, and only the user may read it (mode 0600;
+	on Windows an access list with only the user, not inherited). It goes
+	with the socket. */
+std::filesystem::path			TokenPath(const std::filesystem::path& socket);
 
 
 /*!	A running application that has remote control enabled. */
@@ -73,9 +95,14 @@ public:
 			Client&				operator=(Client&& other) noexcept;
 									/*!< Takes the connection. */
 
-	static	std::expected<Client, Error> Connect(const std::filesystem::path& path);
-									/*!< Connects to the socket \a path; NotFound if no
-										application listens there. */
+	static	std::expected<Client, Error> Connect(const std::filesystem::path& path,
+									std::chrono::milliseconds timeout
+										= std::chrono::seconds(10));
+									/*!< Connects to the socket \a path and sends the token
+										of its TokenPath(); NotFound if no application listens
+										there or the token file is missing, InvalidArgument if
+										the application refuses the token, TimedOut if it does
+										not answer within \a timeout. */
 			std::expected<BMessage, Error> Send(const BMessage& message,
 									std::chrono::milliseconds timeout
 										= std::chrono::seconds(10));
