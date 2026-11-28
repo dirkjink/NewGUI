@@ -13,11 +13,13 @@
 // CI); without one the tests are skipped.
 
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -41,6 +43,7 @@
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
+#include <X11/extensions/Xfixes.h>
 
 
 namespace {
@@ -52,6 +55,33 @@ using namespace std::chrono_literals;
 
 
 // A window "Drops" whose view keeps what is dropped on it.
+// The serial of the cursor shown now (0 if XFixes cannot tell): the same
+// cursor, the same serial.
+unsigned long
+ShownCursor(Display* display)
+{
+	XFixesCursorImage* image = XFixesGetCursorImage(display);
+	if (image == nullptr)
+		return 0;
+	const unsigned long serial = image->cursor_serial;
+	XFree(image);
+	return serial;
+}
+
+
+// A "PNG" of 1 MiB: its signature, then bytes counting up (more than
+// one piece of INCR either way).
+std::string
+BigPng()
+{
+	std::string png = "\x89PNG";
+	png.resize(1024 * 1024);
+	for (std::size_t i = 4; i < png.size(); i++)
+		png[i] = static_cast<char>(i * 7 % 251);
+	return png;
+}
+
+
 class DropWindow : public BWindow {
 public:
 	DropWindow(std::mutex& lock, BMessage& dropped, std::atomic<bool>& done)
@@ -159,6 +189,22 @@ public:
 				*message = event.xclient;
 				return true;
 			}
+			if (event.type == PropertyNotify && event.xproperty.state == PropertyDelete
+				&& fTransfer.has_value() && event.xproperty.window == fTransfer->requestor
+				&& event.xproperty.atom == fTransfer->property) {
+				// the next piece of data in pieces (INCR), empty at the end
+				Transfer& transfer = *fTransfer;
+				const std::size_t size = std::min(kPiece, transfer.data.size() - transfer.offset);
+				(void)XChangeProperty(fDisplay, transfer.requestor, transfer.property,
+					transfer.type, 8, PropModeReplace,
+					reinterpret_cast<const unsigned char*>(transfer.data.data() + transfer.offset),
+					static_cast<int>(size));
+				(void)XFlush(fDisplay);
+				transfer.offset += size;
+				if (size == 0)
+					fTransfer.reset();
+				continue;
+			}
 			if (event.type != SelectionRequest)
 				continue;
 			const XSelectionRequestEvent& request = event.xselectionrequest;
@@ -173,7 +219,16 @@ public:
 			char* name = XGetAtomName(fDisplay, request.target);
 			const std::string data = serve(std::string(name));
 			XFree(name);
-			if (!data.empty()) {
+			if (data.size() > kPiece) {
+				// in pieces: INCR with the size; each deletion asks for the next
+				const long size = static_cast<long>(data.size());
+				(void)XSelectInput(fDisplay, request.requestor, PropertyChangeMask);
+				(void)XChangeProperty(fDisplay, request.requestor, request.property,
+					Intern("INCR"), 32, PropModeReplace,
+					reinterpret_cast<const unsigned char*>(&size), 1);
+				fTransfer = Transfer{request.requestor, request.property, request.target, data, 0};
+				reply.xselection.property = request.property;
+			} else if (!data.empty()) {
 				(void)XChangeProperty(fDisplay, request.requestor, request.property,
 					request.target, 8, PropModeReplace,
 					reinterpret_cast<const unsigned char*>(data.data()),
@@ -192,9 +247,21 @@ public:
 	}
 
 private:
+	// data larger than this goes in pieces of this size (INCR)
+	static constexpr std::size_t kPiece = 64 * 1024;
+
+	struct Transfer {
+		Window			requestor;
+		Atom			property;
+		Atom			type;
+		std::string		data;
+		std::size_t		offset;
+	};
+
 	Display* fDisplay;
 	Window fWindow;
 	Atom fSelection;
+	std::optional<Transfer> fTransfer;
 };
 
 
@@ -204,13 +271,14 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData)
 	// driver and a window "Drops" with a view; the test, as another
 	// program, drags onto it with XDND: four types (text/uri-list with
 	// file:///tmp/a%20b.txt, UTF8_STRING "hi", text/plain "latin" and
-	// image/png) in XdndTypeList, a position at (50, 40) of the window,
-	// the drop, and the data on request.
+	// image/png of 1 MiB) in XdndTypeList, a position at (50, 40) of the
+	// window, the drop, and the data on request: the PNG in pieces of 64
+	// KiB (INCR).
 	// Success criteria: The window answers the position with XdndStatus
 	// (accepted) and the drop with XdndFinished (accepted, copy); the view
 	// gets kSimpleData, WasDropped(), with the path "/tmp/a b.txt",
-	// text/plain "hi" (UTF-8 before the other text) and the PNG's bytes as
-	// image/png. Skipped without an X server.
+	// text/plain "hi" (UTF-8 before the other text) and all of the PNG's
+	// bytes as image/png. Skipped without an X server.
 	// Why it matters: SDL takes only files and text on X11; NewGUI's
 	// windows must get images and other data from other programs too
 	// (module P4), in the protocol file managers and browsers speak.
@@ -261,7 +329,7 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData)
 		if (type == "text/plain")
 			return "latin";
 		if (type == "image/png")
-			return "\x89PNG";
+			return BigPng();
 		return {};
 	};
 
@@ -301,7 +369,8 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData)
 		"hi");
 	const auto png = dropped.FindData("image/png", BTypeCode::Mime);
 	ASSERT_TRUE(png.has_value());
-	EXPECT_EQ(png->size(), 4u);
+	EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(png->data()), png->size()),
+		BigPng());
 }
 
 
@@ -324,7 +393,7 @@ public:
 			{
 				BMessage message(kSimpleData);
 				const std::string_view hello = "hello";
-				const std::string_view png = "\x89PNG";
+				const std::string png = BigPng();
 				(void)message.AddData("text/plain", BTypeCode::Mime,
 					std::as_bytes(std::span(hello)));
 				(void)message.AddData("image/png", BTypeCode::Mime,
@@ -352,6 +421,7 @@ public:
 		const Atom version = 5;
 		(void)XChangeProperty(display, fWindow, Intern("XdndAware"), XA_ATOM, 32,
 			PropModeReplace, reinterpret_cast<const unsigned char*>(&version), 1);
+		(void)XSelectInput(display, fWindow, PropertyChangeMask);
 		(void)XMapRaised(display, fWindow);
 		(void)XSync(display, False);
 	}
@@ -377,6 +447,11 @@ public:
 				_Message(event.xclient);
 			else if (event.type == SelectionNotify)
 				_Data(event.xselection);
+			else if (event.type == PropertyNotify && fIncremental
+				&& event.xproperty.state == PropertyNewValue
+				&& event.xproperty.atom == Intern("TEST_DATA")) {
+				_Piece();
+			}
 		}
 	}
 
@@ -387,6 +462,7 @@ public:
 	bool						finished = false;
 	std::string					text;
 	std::string					png;
+	bool						incremental = false;
 
 private:
 	void _Message(const XClientMessageEvent& message)
@@ -440,6 +516,13 @@ private:
 			}
 			if (data != nullptr)
 				XFree(data);
+			if (type == Intern("INCR")) {
+				// in pieces: deleting the property (done) asks for each
+				fIncremental = true;
+				incremental = true;
+				png.clear();
+				return;
+			}
 		}
 		if (selection.target == Intern("UTF8_STRING")) {
 			text = bytes;
@@ -447,6 +530,28 @@ private:
 			return;
 		}
 		png = bytes;
+		_Send(Intern("XdndFinished"), 1, static_cast<long>(Intern("XdndActionCopy")), 0);
+		finished = true;
+	}
+
+	// A piece of the PNG coming in pieces; the empty one ends it.
+	void _Piece()
+	{
+		Atom type = None;
+		int format = 0;
+		unsigned long count = 0;
+		unsigned long after = 0;
+		unsigned char* data = nullptr;
+		if (XGetWindowProperty(fDisplay, fWindow, Intern("TEST_DATA"), 0, 1024 * 1024, True,
+				AnyPropertyType, &type, &format, &count, &after, &data) == Success
+			&& data != nullptr) {
+			png.append(reinterpret_cast<const char*>(data), count);
+		}
+		if (data != nullptr)
+			XFree(data);
+		if (count > 0)
+			return;
+		fIncremental = false;
 		_Send(Intern("XdndFinished"), 1, static_cast<long>(Intern("XdndActionCopy")), 0);
 		finished = true;
 	}
@@ -478,6 +583,7 @@ private:
 	Window fWindow = 0;
 	Window fSource = 0;
 	Time fTime = CurrentTime;
+	bool fIncremental = false;
 };
 
 
@@ -485,16 +591,22 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms)
 {
 	// What is tested: An application on the SDL platform with SDL's X11
 	// driver and a window "Drags" whose view drags "hello" (text/plain)
-	// and a PNG (image/png) when pressed; the test, as another program, has
+	// and a PNG of 1 MiB (image/png) when pressed; the test, as another
+	// program, has
 	// an XDND target window at (600, 200) of the screen. Through XTest the
 	// mouse is pressed in the view, moved in steps onto the target and
-	// released there; the target accepts every position and asks for
-	// UTF8_STRING and image/png after the drop.
+	// released there, then moved back into the window; the target accepts
+	// every position and asks for UTF8_STRING and image/png after the
+	// drop. The cursor shown (XFixes) before the press, between the
+	// windows, over the target and back in the window.
 	// Success criteria: The target hears XdndEnter with the types
 	// text/plain;charset=utf-8, UTF8_STRING, text/plain and image/png in
 	// XdndTypeList, at least one XdndPosition and the XdndDrop, no
-	// XdndLeave; it gets "hello" and the PNG's four bytes. Skipped without
-	// an X server or XTest.
+	// XdndLeave; it gets "hello" and all of the PNG, in pieces (INCR, as
+	// data larger than 256 KiB goes). The cursor between the windows (no
+	// drop), over the target (copy) and before the press are three
+	// different ones; back in the window after the drop it is neither drag
+	// cursor. Skipped without an X server or XTest.
 	// Why it matters: A drag out of NewGUI's windows must reach other
 	// programs on X11 as on Windows and macOS (module P4); SDL drags
 	// nothing out.
@@ -564,17 +676,28 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms)
 	(void)XTestFakeButtonEvent(display, 1, True, CurrentTime);
 	(void)XFlush(display);
 	pause(100ms);
+	const unsigned long before = ShownCursor(display);
+	unsigned long noDrop = 0;
 	for (int step = 1; step <= 20; step++) {
 		(void)XTestFakeMotionEvent(display, -1, startX + (700 - startX) * step / 20,
 			startY + (270 - startY) * step / 20, CurrentTime);
 		(void)XFlush(display);
 		pause(40ms);
+		// between the windows (x about 520)
+		if (step == 12)
+			noDrop = ShownCursor(display);
 	}
+	pause(100ms);
+	const unsigned long copy = ShownCursor(display);
 	(void)XTestFakeButtonEvent(display, 1, False, CurrentTime);
 	(void)XFlush(display);
 	const auto end = std::chrono::steady_clock::now() + 5s;
 	while (!target.finished && std::chrono::steady_clock::now() < end)
 		pause(10ms);
+	(void)XTestFakeMotionEvent(display, -1, startX, startY, CurrentTime);
+	(void)XFlush(display);
+	pause(200ms);
+	const unsigned long back = ShownCursor(display);
 
 	// Then
 	EXPECT_EQ(target.types, (std::vector<std::string>{"text/plain;charset=utf-8",
@@ -583,7 +706,14 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms)
 	EXPECT_TRUE(target.dropped);
 	EXPECT_FALSE(target.left);
 	EXPECT_EQ(target.text, "hello");
-	EXPECT_EQ(target.png, "\x89PNG");
+	EXPECT_TRUE(target.incremental);
+	EXPECT_EQ(target.png, BigPng());
+	ASSERT_NE(before, 0u);
+	EXPECT_NE(noDrop, before);
+	EXPECT_NE(copy, before);
+	EXPECT_NE(copy, noDrop);
+	EXPECT_NE(back, copy);
+	EXPECT_NE(back, noDrop);
 }
 
 

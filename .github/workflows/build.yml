@@ -239,7 +239,7 @@ jobs:
       # moves and presses their mouse; dbus gives the notification and color
       # tests their session bus (modules P5, G6).
       - name: Install the window system headers
-        run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libegl-mesa0 libgl1-mesa-dri poppler-utils xvfb xauth libxtst-dev dbus
+        run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libegl-mesa0 libgl1-mesa-dri poppler-utils xvfb xauth libxtst-dev libxfixes-dev dbus
 
       - name: Configure, build and test with Skia and SDL3
         run: cmake --workflow --preset skia

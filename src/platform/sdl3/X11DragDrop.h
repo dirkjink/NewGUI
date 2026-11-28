@@ -12,8 +12,10 @@
 // not see them). As the target it asks the source for every type it offers
 // that has a MIME type, and reports the drop as SDL does: begin and
 // positions as SDL's drop events, the data as a DropPayload. As the source
-// it follows the pointer while the button is down (SDL keeps it grabbed)
-// and gives the data on request. Xlib is loaded with dlopen() when it is
+// it follows the pointer while the button is down (SDL keeps it grabbed),
+// shows whether the target under it takes the drag (a copy cursor, or one
+// of no drop) and gives the data on request; either way data larger than
+// 256 KiB goes in pieces (INCR). Xlib is loaded with dlopen() when it is
 // needed. Main thread only, X11 driver only.
 
 
@@ -35,6 +37,10 @@ bool							AcceptX11Drops(SDL_Window* window, std::uint32_t eventType);
 
 // Takes \a window out again, before it is destroyed.
 void							ForgetX11Drops(SDL_Window* window);
+
+// Shows the cursor of a drag out again (after SDL set its own on the
+// windows); nothing without one.
+void							ShowX11DragCursor();
 
 // Whether a compositing manager runs on the display (it owns
 // _NET_WM_CM_S<screen>): only then do transparent windows show the desktop

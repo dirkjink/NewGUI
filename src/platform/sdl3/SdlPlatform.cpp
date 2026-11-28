@@ -408,6 +408,15 @@ public:
 	// Shows \a shape; on the main thread.
 	void ApplyCursor(const CursorShape& shape)
 	{
+		_ApplyCursor(shape);
+#ifdef NGUI_WITH_X11_DND
+		// a drag to other applications keeps its cursor
+		sdl3::ShowX11DragCursor();
+#endif
+	}
+
+	void _ApplyCursor(const CursorShape& shape)
+	{
 		if (shape.image != nullptr) {
 			const CursorImage& image = *shape.image;
 			if (image.width <= 0 || image.height <= 0
