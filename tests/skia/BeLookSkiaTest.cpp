@@ -111,9 +111,9 @@ TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot)
 	// made of axis-parallel rectangles and lines only (A1/A3), so no
 	// tolerance applies (specification 21.2).
 	// Why it matters: The pressed state replaces Haiku's inversion
-	// (specification 16), so it has no Haiku screenshot; 21.3 gives it a
-	// reference of its own, generated here. It also runs the test kit end to
-	// end: rendering, PNG and comparison.
+	// (specification 16); like every reference (21.3) it is generated
+	// here. It also runs the test kit end to end: rendering, PNG and
+	// comparison.
 	//
 	// Given
 	const DisplayListRef list = Button(ControlState::Activated);
