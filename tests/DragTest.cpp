@@ -28,7 +28,9 @@
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
 #include <ngui/Clipboard.h>
+#include <ngui/ListView.h>
 #include <ngui/Looper.h>
+#include <ngui/StringItem.h>
 #include <ngui/TextView.h>
 #include <ngui/Window.h>
 #include <ngui/platform/HeadlessPlatform.h>
@@ -636,6 +638,145 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications)
 	EXPECT_EQ(plain, "two");
 	EXPECT_NE(std::ranges::find(types, "application/x-vnd.Be-text_run_array"), types.end());
 	EXPECT_EQ(content, "one two three");
+}
+
+
+// A list that drags its items ("index" in a kDragged message) and, when
+// one of its own drags is dropped on it, moves that item there; it counts
+// how often InitiateDrag() was asked.
+class ReorderList : public BListView {
+public:
+	ReorderList(gfx::Rect frame, std::string_view name, bool drags)
+		:
+		BListView(frame, name),
+		fDrags(drags)
+	{
+		for (const char* label : {"A", "B", "C", "D"})
+			(void)AddItem(std::make_unique<BStringItem>(label));
+	}
+
+	bool InitiateDrag(gfx::Point /*where*/, int32 index, bool /*wasSelected*/) override
+	{
+		fAsked++;
+		if (!fDrags)
+			return false;
+		BMessage message(kDragged);
+		(void)message.AddInt32("index", index);
+		DragMessage(message, ItemFrame(index));
+		return true;
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->WasDropped() && message->what == kDragged) {
+			const int32 from = message->GetInt32("index", -1);
+			const int32 to = IndexOf(ConvertFromScreen(message->DropPoint()));
+			if (from >= 0 && to >= 0)
+				(void)MoveItem(from, to);
+			return;
+		}
+		BListView::MessageReceived(message);
+	}
+
+	int32 Asked() const
+	{
+		return fAsked;
+	}
+
+private:
+	bool				fDrags;
+	int32				fAsked = 0;
+};
+
+
+// The labels of \a list in order, its selection and how often it was
+// asked to drag, read on its window's thread.
+struct ListState {
+	std::string			labels;
+	int32				selected = -2;
+	int32				asked = -1;
+};
+
+
+ListState
+StateOf(WindowRef& window, const char* name)
+{
+	ListState state;
+	(void)window.Find(name).Run([&state](BView& view) {
+		auto& list = static_cast<ReorderList&>(view);
+		for (int32 i = 0; i < list.CountItems(); i++)
+			state.labels += static_cast<BStringItem*>(list.ItemAt(i))->Text();
+		state.selected = list.CurrentSelection();
+		state.asked = list.Asked();
+	});
+	return state;
+}
+
+
+TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo)
+{
+	// What is tested: Two lists "A", "B", "C", "D" in a running window: one
+	// whose
+	// InitiateDrag() drags the item and moves it where it is dropped, one
+	// that keeps Haiku's default. In each, B pressed and dragged down onto
+	// D; in the first, then a press on A moved 3 pixels.
+	// Success criteria: The dragging list is asked once with index 1, the
+	// drop moves B behind D ("ACDB") and the selection stays at B's old
+	// index (a drag leaves the selection as it was). The default list is
+	// asked too, drags nothing, and the selection follows the mouse to D
+	// (Haiku's tracking). 3 pixels are too few to ask again.
+	// Why it matters: Haiku's BListView::InitiateDrag() is how applications
+	// drag list items (reordering, dragging files out of a list).
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-list-drag-test");
+	Driver driver(app);
+	auto owned = MakeWindow({100, 100, 400, 250}, "Lists");
+	(void)owned->AddChild(std::make_unique<ReorderList>(gfx::Rect{10, 10, 110, 110}, "drags",
+		true));
+	(void)owned->AddChild(std::make_unique<ReorderList>(gfx::Rect{150, 10, 250, 110},
+		"default", false));
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	WindowRef ref = driver.Window("Lists");
+	// the middle of item i of a list whose left top is at \a x, 10 (its
+	// frame read from the list)
+	const auto item = [&ref](float x, int i) {
+		gfx::Rect frame;
+		(void)ref.Find("drags").Run([&frame, i](BView& view) {
+			frame = static_cast<BListView&>(view).ItemFrame(i);
+		});
+		return gfx::Point{x + 20, 10 + (frame.y0 + frame.y1) / 2};
+	};
+
+	// When
+	ASSERT_TRUE(driver.Drag(ref, item(10, 1), item(10, 3)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const ListState dragged = StateOf(ref, "drags");
+	ASSERT_TRUE(driver.Advance(1s).has_value());
+	ASSERT_TRUE(driver.Drag(ref, item(150, 1), item(150, 3)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const ListState followed = StateOf(ref, "default");
+	ASSERT_TRUE(driver.Advance(1s).has_value());
+	ASSERT_TRUE(driver.Drag(ref, item(10, 0), {item(10, 0).x + 3, item(10, 0).y}).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const ListState near = StateOf(ref, "drags");
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(dragged.labels, "ACDB");
+	EXPECT_EQ(dragged.asked, 1);
+	EXPECT_EQ(dragged.selected, 1);
+	EXPECT_EQ(followed.labels, "ABCD");
+	EXPECT_EQ(followed.asked, 1);
+	EXPECT_EQ(followed.selected, 3);
+	EXPECT_EQ(near.asked, 1);
 }
 
 
