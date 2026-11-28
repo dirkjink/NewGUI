@@ -61,7 +61,7 @@ public:
 		BWindow({0, 0, 500, 200}, "color")
 	{
 		fControl = static_cast<BColorControl*>(AddChild(std::make_unique<BColorControl>(
-			gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8, "color",
+			gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8.0f, "color",
 			std::make_unique<BMessage>(kPicked))));
 		fControl->MakeFocus(true);
 	}
@@ -179,7 +179,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor)
 	// Given
 	FixedTextSystem text;
 	TextSystem::SetDefault(&text);
-	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8, "color");
+	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
 
 	// When
 	control.SetValue(gfx::Color::FromRgba8(200, 100, 50));
@@ -214,7 +214,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize)
 	// Given
 	FixedTextSystem text;
 	TextSystem::SetDefault(&text);
-	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8, "color");
+	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
 	const BView* red = control.FindView("_red");
 
 	// When
@@ -334,7 +334,7 @@ TEST(ColorControlTest, TheFieldsTakeNumbers)
 	// Given
 	FixedTextSystem text;
 	TextSystem::SetDefault(&text);
-	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8, "color");
+	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
 	auto* green = static_cast<BTextControl*>(control.FindView("_green"));
 	auto* blue = static_cast<BTextControl*>(control.FindView("_blue"));
 
@@ -418,7 +418,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt)
 	// Given
 	FixedTextSystem text;
 	TextSystem::SetDefault(&text);
-	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8, "color");
+	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
 	control.SetValue(gfx::Color::FromRgba8(40, 80, 120));
 
 	// When
@@ -496,7 +496,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt)
 	auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 600, 300}, "Colors",
 		BWindowLook::Titled);
 	(void)owned->AddChild(std::make_unique<BColorControl>(gfx::Point{10, 10},
-		BColorControlLayout::Cells32x8, 8, "color"));
+		BColorControlLayout::Cells32x8, 8.0f, "color"));
 	(void)owned->AddChild(std::make_unique<Swatch>());
 	owned->Show();
 	const BMessenger window = *BLooper::Run(std::move(owned));

@@ -1276,7 +1276,7 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots)
 			form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
 			auto* control = static_cast<BColorControl*>(form.AddChild(
 				std::make_unique<BColorControl>(gfx::Point{5, 5}, BColorControlLayout::Cells32x8,
-					8, "color")));
+					8.0f, "color")));
 			control->SetValue(gfx::Color::FromRgba8(200, 100, 50));
 			if (std::string_view(name) == "ColorRampsDisabled")
 				control->SetEnabled(false);

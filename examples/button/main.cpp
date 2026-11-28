@@ -740,7 +740,7 @@ private:
 			kFollowAll, BViewFlag::WillDraw);
 		page->SetViewUIColor(BColorWhich::PanelBackground);
 		fColor = static_cast<BColorControl*>(page->AddChild(std::make_unique<BColorControl>(
-			gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8, "color",
+			gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8.0f, "color",
 			std::make_unique<BMessage>(kColor))));
 		fColor->SetValue(gfx::Color::FromRgba8(51, 102, 152));
 		const float below = fColor->Frame().y1 + 10;
