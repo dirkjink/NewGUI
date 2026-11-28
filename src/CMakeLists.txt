@@ -80,6 +80,8 @@ add_library(ngui
     record/Recording.cpp
     remote/LocalSocket.cpp
     remote/RemoteControl.cpp
+    OptionControl.cpp
+    OptionPopUp.cpp
     OutlineListView.cpp
     compat/CompatView.cpp
     compat/Point.cpp
@@ -114,6 +116,7 @@ add_library(ngui
     PrintPanels.cpp
     RadioButton.cpp
     ScrollBar.cpp
+    SeparatorView.cpp
     Shape.cpp
     ScrollView.cpp
     Slider.cpp

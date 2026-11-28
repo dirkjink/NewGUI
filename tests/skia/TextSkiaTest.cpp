@@ -20,6 +20,7 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -44,12 +45,14 @@
 #include <ngui/MenuField.h>
 #include <ngui/MenuItem.h>
 #include <ngui/Message.h>
+#include <ngui/OptionPopUp.h>
 #include <ngui/OutlineListView.h>
 #include <ngui/Palette.h>
 #include <ngui/PopUpMenu.h>
 #include <ngui/RadioButton.h>
 #include <ngui/ScrollBar.h>
 #include <ngui/ScrollView.h>
+#include <ngui/SeparatorView.h>
 #include <ngui/Slider.h>
 #include <ngui/SplitView.h>
 #include <ngui/StatusBar.h>
@@ -1087,6 +1090,83 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot)
 		ASSERT_TRUE(image.has_value()) << image.error().message;
 		EXPECT_IMAGE_SNAPSHOT(*image, "MenuFieldForm", {.look = "be", .backend = "skia",
 			.scale = scale, .tolerance = Tolerance::Text()});
+	}
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots)
+{
+	// What is tested: A view of 260 × 110 on the panel background in a
+	// window, in each look (be, haiku, flat), its separators as high or
+	// wide as they prefer: a fancy separator "Options" across the top, a
+	// plain one
+	// without a label below it, a pop-up "Size:" with Small, Medium (chosen)
+	// and Large, a plain separator "Left" aligned left and a vertical fancy
+	// one "V"; recorded with its children ("SeparatorsAndOptions"), with the
+	// bundled fonts, rendered by Skia at scale 1 and 2.
+	// Success criteria: Within the text tolerance of 21.2: the lines in the
+	// middle of their views as the look draws a top (or left) border, broken
+	// where the bold label is (centered, or 5 pixels from the left); the
+	// pop-up as a menu field showing Medium after its label; the vertical
+	// label upright on its line.
+	// Why it matters: Haiku's BSeparatorView and BOptionPopUp, drawn by each
+	// look.
+	//
+	// Given
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+
+	for (const char* look : {"be", "haiku", "flat"}) {
+		const test::ScopedLook scoped(look);
+		BWindow window({0, 0, 300, 150}, "separators");
+		BView& form = *window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 260, 110},
+			"form", kFollowLeftTop, BViewFlag::WillDraw));
+		form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+		// at \a frame, as high (horizontal) or wide (vertical) as it prefers
+		const auto add = [&form](std::unique_ptr<BView> view, gfx::Rect frame) {
+			const gfx::Size preferred = view->PreferredSize();
+			const bool horizontal = frame.Width() > frame.Height();
+			view->MoveTo({frame.x0, frame.y0});
+			view->ResizeTo(horizontal ? frame.Width() : preferred.w,
+				horizontal ? preferred.h : frame.Height());
+			return form.AddChild(std::move(view));
+		};
+		(void)add(std::make_unique<BSeparatorView>("Options"), {10, 4, 250, 5});
+		(void)add(std::make_unique<BSeparatorView>(BOrientation::Horizontal), {10, 25, 210, 26});
+		auto popUp = std::make_unique<BOptionPopUp>(gfx::Rect{10, 32, 200, 56}, "size",
+			"Size:", nullptr);
+		for (const auto& [name, value] : {std::pair{"Small", 1}, std::pair{"Medium", 2},
+				std::pair{"Large", 3}}) {
+			(void)popUp->AddOption(name, value);
+		}
+		popUp->SetValue(2);
+		(void)form.AddChild(std::move(popUp));
+		(void)add(std::make_unique<BSeparatorView>("Left", BOrientation::Horizontal,
+			BBorderStyle::Plain, BAlignment{BHorizontalAlignment::Left,
+				BVerticalAlignment::Middle}), {10, 64, 200, 65});
+		(void)add(std::make_unique<BSeparatorView>("V", BOrientation::Vertical),
+			{215, 30, 245, 106});
+		form.Layout(false);
+
+		// When
+		const gfx::Rect bounds = form.Bounds();
+		Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
+		canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
+			gfx::Paint{.color = Palette::Default().Get(BColorWhich::PanelBackground)});
+		canvas.DrawList(RecordTree(form, *text), {0, 0});
+		const DisplayListRef list = canvas.Finish();
+
+		// Then
+		for (const float scale : {1.0f, 2.0f}) {
+			SkiaBackend backend;
+			for (const FontFile& font : text->Fonts())
+				ASSERT_TRUE(backend.AddFont(font.id, font.data));
+			const auto image = RenderToImage(backend, *list, scale);
+			ASSERT_TRUE(image.has_value()) << image.error().message;
+			EXPECT_IMAGE_SNAPSHOT(*image, "SeparatorsAndOptions", {.look = look,
+				.backend = "skia", .scale = scale, .tolerance = Tolerance::Text()});
+		}
 	}
 	TextSystem::SetDefault(nullptr);
 }

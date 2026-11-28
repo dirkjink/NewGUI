@@ -1,0 +1,288 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <ngui/OptionPopUp.h>
+#include <ngui/SeparatorView.h>
+
+#include <chrono>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/InterfaceDefs.h>
+#include <ngui/LayoutUtils.h>
+#include <ngui/Looper.h>
+#include <ngui/MenuField.h>
+#include <ngui/Message.h>
+#include <ngui/StringView.h>
+#include <ngui/Window.h>
+#include <ngui/test/Driver.h>
+
+#include "support/FixedTextSystem.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+
+constexpr std::uint32_t kChosen = FourCharCode("CHSN");
+
+
+TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine)
+{
+	// What is tested: With the fixed text system (7 pixels a byte, ascent
+	// 9, descent 3): horizontal separators without a label (plain, fancy,
+	// none) and with "Options"; a vertical one with "V"; one with a label
+	// view (a string view "abc") at 200 × 20, laid out; the label taken away
+	// again.
+	// Success criteria: Without a label 10 wide (5 at each end) and as high
+	// as the line (1, 2, 0 pixels); with "Options" 49 + 10 wide and 13 high
+	// (9 + 3 + 1); MaxSize() unlimited along the line only. The vertical
+	// one is 7 wide (upright, not turned) and 13 + 10 high, unlimited in
+	// height. The label view is centered at its maximum size between 5
+	// pixels from each end; SetLabel() with no view gives it back.
+	// Why it matters: Haiku's GetPreferredSize() and DoLayout(), in pixel
+	// counts.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BSeparatorView plain(BOrientation::Horizontal, BBorderStyle::Plain);
+	BSeparatorView fancy(BOrientation::Horizontal, BBorderStyle::Fancy);
+	BSeparatorView none(BOrientation::Horizontal, BBorderStyle::None);
+	BSeparatorView labeled("Options");
+	BSeparatorView vertical("V", BOrientation::Vertical);
+	auto label = std::make_unique<BStringView>("label", "abc");
+	label->SetExplicitMaxSize({30, 14});
+	BView* labelView = label.get();
+	BSeparatorView withView(std::move(label));
+
+	// When
+	float width = 0;
+	float height = 0;
+	plain.GetPreferredSize(&width, &height);
+	const gfx::Size fancySize = fancy.PreferredSize();
+	const gfx::Size noneSize = none.PreferredSize();
+	const gfx::Size labeledSize = labeled.PreferredSize();
+	const gfx::Size labeledMax = labeled.MaxSize();
+	const gfx::Size verticalSize = vertical.PreferredSize();
+	const gfx::Size verticalMax = vertical.MaxSize();
+	withView.ResizeTo(200, 20);
+	withView.Layout(true);
+	const gfx::Rect labelFrame = labelView->Frame();
+	std::unique_ptr<BView> taken = withView.SetLabel(std::unique_ptr<BView>());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(width, 10);
+	EXPECT_EQ(height, 1);
+	EXPECT_EQ(fancySize, (gfx::Size{10, 2}));
+	EXPECT_EQ(noneSize, (gfx::Size{10, 0}));
+	EXPECT_EQ(labeledSize, (gfx::Size{59, 13}));
+	EXPECT_EQ(labeledMax, (gfx::Size{kSizeUnlimited, 13}));
+	EXPECT_EQ(verticalSize, (gfx::Size{7, 23}));
+	EXPECT_EQ(verticalMax, (gfx::Size{7, kSizeUnlimited}));
+	EXPECT_EQ(labelFrame, (gfx::Rect{85, 3, 115, 17}));
+	EXPECT_EQ(taken.get(), labelView);
+	EXPECT_EQ(withView.LabelView(), nullptr);
+}
+
+
+TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology)
+{
+	// What is tested: The accessible info of a separator with the label
+	// "Options" and of one without.
+	// Success criteria: With the label: role Label, named "Options";
+	// without: not exposed (role None).
+	// Why it matters: A labeled separator heads a part of a window; a bare
+	// line is decoration a screen reader should skip.
+	//
+	// Given
+	const BSeparatorView labeled("Options");
+	const BSeparatorView bare(BOrientation::Horizontal);
+
+	// When
+	AccessibleInfo labeledInfo;
+	labeled.GetAccessibleInfo(&labeledInfo);
+	AccessibleInfo bareInfo;
+	bare.GetAccessibleInfo(&bareInfo);
+
+	// Then
+	EXPECT_EQ(labeledInfo.role, AccessibleRole::Label);
+	EXPECT_EQ(labeledInfo.name, "Options");
+	EXPECT_EQ(bareInfo.role, AccessibleRole::None);
+}
+
+
+TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu)
+{
+	// What is tested: A pop-up "Size:" with the options Small (1), Medium
+	// (2) and Large (3); then one at index 1 and one at index 9; selected by
+	// value and by name; a value no option has; an option removed; disabled.
+	// Success criteria: The first option is chosen as it is added (value 1,
+	// Small marked); "Tiny" goes in at index 1, index 9 is OutOfRange.
+	// SelectOptionFor(3) and ("Medium") choose those, NotFound for 7 and
+	// "Huge"; GetOptionAt() gives name and value; removing one leaves three;
+	// SetEnabled(false) disables the menu field too. The pop-up itself is
+	// not exposed to assistive technology (its menu field is).
+	// Why it matters: Haiku's BOptionControl/BOptionPopUp: options are the
+	// menu's items, the value is the chosen option's.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BOptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
+
+	// When
+	ASSERT_TRUE(popUp.AddOption("Small", 1).has_value());
+	const int32 firstValue = popUp.Value();
+	std::string_view firstName;
+	const int32 firstIndex = popUp.SelectedOption(&firstName);
+	ASSERT_TRUE(popUp.AddOption("Medium", 2).has_value());
+	ASSERT_TRUE(popUp.AddOption("Large", 3).has_value());
+	ASSERT_TRUE(popUp.AddOptionAt("Tiny", 0, 1).has_value());
+	const auto outside = popUp.AddOptionAt("Huge", 9, 9);
+	const auto byValue = popUp.SelectOptionFor(3);
+	const int32 afterValue = popUp.Value();
+	const auto byName = popUp.SelectOptionFor("Medium");
+	std::string_view chosen;
+	int32 chosenValue = -1;
+	const int32 chosenIndex = popUp.SelectedOption(&chosen, &chosenValue);
+	const auto noValue = popUp.SelectOptionFor(7);
+	const auto noName = popUp.SelectOptionFor("Huge");
+	std::string_view atView;
+	int32 atValue = -1;
+	const bool at = popUp.GetOptionAt(1, &atView, &atValue);
+	// the name is the item's label: copied before the item goes
+	const std::string atName(atView);
+	popUp.RemoveOptionAt(1);
+	const int32 count = popUp.CountOptions();
+	popUp.SetEnabled(false);
+	AccessibleInfo info;
+	popUp.GetAccessibleInfo(&info);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(firstValue, 1);
+	EXPECT_EQ(firstIndex, 0);
+	EXPECT_EQ(firstName, "Small");
+	ASSERT_FALSE(outside.has_value());
+	EXPECT_EQ(outside.error().code, ErrorCode::OutOfRange);
+	EXPECT_TRUE(byValue.has_value());
+	EXPECT_EQ(afterValue, 3);
+	EXPECT_TRUE(byName.has_value());
+	EXPECT_EQ(chosen, "Medium");
+	EXPECT_EQ(chosenValue, 2);
+	EXPECT_EQ(chosenIndex, 2);
+	EXPECT_EQ(noValue.error().code, ErrorCode::NotFound);
+	EXPECT_EQ(noName.error().code, ErrorCode::NotFound);
+	EXPECT_TRUE(at);
+	EXPECT_EQ(atName, "Tiny");
+	EXPECT_EQ(atValue, 0);
+	EXPECT_EQ(count, 3);
+	EXPECT_FALSE(popUp.MenuField()->IsEnabled());
+	EXPECT_EQ(info.role, AccessibleRole::None);
+}
+
+
+// A window "Options" with the pop-up "size" (Small 1, Medium 2, Large 3) at
+// (10, 10), 200 × 24, sending kChosen to the window; it keeps the values.
+class OptionWindow : public BWindow {
+public:
+	explicit OptionWindow(std::shared_ptr<std::vector<int32>> values)
+		:
+		BWindow({100, 100, 400, 200}, "Options", BWindowLook::Titled),
+		fValues(std::move(values))
+	{
+		auto popUp = std::make_unique<BOptionPopUp>(gfx::Rect{10, 10, 210, 34}, "size",
+			"Size:", std::make_unique<BMessage>(kChosen));
+		(void)popUp->AddOption("Small", 1);
+		(void)popUp->AddOption("Medium", 2);
+		(void)popUp->AddOption("Large", 3);
+		(void)AddChild(std::move(popUp));
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kChosen) {
+			std::scoped_lock guard(fLock);
+			fValues->push_back(message->GetInt32("be:value", -1));
+			return;
+		}
+		BWindow::MessageReceived(message);
+	}
+
+private:
+	std::mutex fLock;
+	std::shared_ptr<std::vector<int32>> fValues;
+};
+
+
+TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes)
+{
+	// What is tested: The pop-up "Size:" in a running window, Small chosen:
+	// a click on its menu bar, Down and Enter; then the label set to
+	// "Dimension:".
+	// Success criteria: The menu opens on Small; Down and Enter choose
+	// Medium, so the control's value is 2 and it invokes once with
+	// "be:value" 2. The new label is the menu field's too, its divider after it (10
+	// bytes of 7 pixels plus 8).
+	// Why it matters: An option is chosen through the menu as the user
+	// does it; the item's message reaches the control, which invokes as any
+	// control.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-option-test");
+	Driver driver(app);
+	auto values = std::make_shared<std::vector<int32>>();
+	auto owned = std::make_unique<OptionWindow>(values);
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	WindowRef ref = driver.Window("Options");
+
+	// When
+	ASSERT_TRUE(driver.ClickAt(ref, {80, 21}).has_value());
+	ASSERT_TRUE(driver.Key(keys::kDownArrow).has_value());
+	ASSERT_TRUE(driver.Key(keys::kEnter).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	int32 value = -1;
+	std::string fieldLabel;
+	float divider = -1;
+	(void)ref.Find("size").Run([&](BView& view) {
+		auto& popUp = static_cast<BOptionPopUp&>(view);
+		value = popUp.Value();
+		popUp.SetLabel("Dimension:");
+		fieldLabel = popUp.MenuField()->Label();
+		divider = popUp.MenuField()->Divider();
+	});
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(value, 2);
+	EXPECT_EQ(*values, (std::vector<int32>{2}));
+	EXPECT_EQ(fieldLabel, "Dimension:");
+	EXPECT_EQ(divider, 78);
+}
+
+
+} // namespace
