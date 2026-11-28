@@ -98,8 +98,8 @@ Ersetzt die grobe Schätzung T1 aus der Spezifikation (Entwurf 0.5: 2.000 – 3.
 | P2 **SDL3-Implementierung** | Fenster mit Abbildung von Look und Feel (modal, floating, popup); Übersetzung der Ereignisse in Messages mit eigenen Tastencodes und Modifiern; Eingabemethoden (`SDL_EVENT_TEXT_EDITING` → InlineInput, Kandidatenfenster über `SDL_SetTextInputArea`); Zwischenablage mit MIME-Typen; Dateien per Drag & Drop; Cursor; Monitore und Wechsel der Pixeldichte; Weiterleiten an den Hauptthread; Datei- und Meldungsdialoge von SDL3 | 2.500 – 4.000 |
 | **Basis zusammen** | | **2.900 – 4.700** |
 | P3 *nativ:* globale Menüleiste unter macOS | Brücke zu `NSMenu` in Objective-C++; **umgesetzt (2026-11-27):** die `BMenuBar` des Fensters im Vordergrund als `NSApp.mainMenu`, mit Programmmenü, im Fenster ausgeblendet | 500 – 900 |
-| P4 *nativ:* Drag & Drop beliebiger Daten zwischen Anwendungen | pro Betriebssystem (OLE, NSPasteboard, Wayland/X11) | 600 – 1.200 |
-| P5 *nativ:* Benachrichtigungen | pro Betriebssystem | 300 – 600 |
+| P4 *nativ:* Drag & Drop beliebiger Daten zwischen Anwendungen | pro Betriebssystem (OLE, NSPasteboard, Wayland/X11); **umgesetzt (2026-11-27):** `BView::DragMessage()` über alle Fenster der Anwendung, mit anderen Programmen nach den MIME-Feldern der Nachricht über OLE (Windows), NSPasteboard (macOS) und XDND (X11), in beide Richtungen; unter Wayland kommen bisher nur Dateien und Text an (über SDL) | 600 – 1.200 |
+| P5 *nativ:* Benachrichtigungen | pro Betriebssystem; **umgesetzt (2026-11-27):** `BNotification` über D-Bus (`org.freedesktop.Notifications`), `Shell_NotifyIcon()` (Windows) und `UNUserNotificationCenter` (macOS, nur in einem App-Bundle), ein Klick als `BMessage` | 300 – 600 |
 | **Plattformschicht gesamt** | | **4.300 – 7.400** |
 
 ## 8. Gesamtbild
@@ -140,14 +140,14 @@ Das MVP umfasst also schon rund zwei Drittel des Gesamtumfangs. Grundgerüst, La
 |---|---|---|
 | ~~Quellkompatibilität zur BeAPI~~ (**verworfen**, Grundsatz K1) | etwa gleich, eher höher | wäre um etwa 10–20 % geringer, bezogen auf das Ganze nur etwa 6–12 % |
 | Konzeptionelle Nähe zu Haiku (Abschnitt 2, **gewählt**) | in den Zahlen bereits enthalten | holt nach Einschätzung etwa die Hälfte der Ersparnis einer Quellkompatibilität, ohne deren Nachteile |
-| Text zunächst nur LTR, BiDi später (**gewählt**, siehe Abschnitt 11) | Text-Subsystem und TextView zunächst etwa −2.000 bis −3.500 | entsprechend |
-| Nur Linux im ersten Schritt | native Module vorerst etwa −1.400 bis −2.700 | entsprechend |
-| Barrierefreiheit (noch nicht enthalten) | etwa +2.000 bis +4.000 über AccessKit, aufbauend auf dem Scripting-Baum | entsprechend |
+| Text zunächst nur LTR, BiDi später (**gewählt**, siehe Abschnitt 11; BiDi inzwischen umgesetzt, X3) | Text-Subsystem und TextView zunächst etwa −2.000 bis −3.500 | entsprechend |
+| ~~Nur Linux im ersten Schritt~~ (**nicht gewählt**, Abschnitt 11, Punkt 1) | native Module vorerst etwa −1.400 bis −2.700 | entsprechend |
+| Barrierefreiheit (in den Modulen oben nicht enthalten, inzwischen umgesetzt, Abschnitt 11, Punkt 3) | etwa +2.000 bis +4.000 über AccessKit, aufbauend auf dem Scripting-Baum | entsprechend |
 | ColumnListView | +3.200 bis +4.200 | entsprechend |
 
 ## 11. Offene Punkte
 
-1. Wird zuerst nur Linux unterstützt?
+1. ~~Wird zuerst nur Linux unterstützt?~~ **Entschieden: nein.** Linux und Windows baut und testet die CI seit dem ersten Build-Workflow (2026-11-22), macOS auf Apple Silicon (`macos-15`) seit 2026-11-27, jeweils mit und ohne Skia.
 2. ~~Kommt BiDi gleich ins MVP oder später?~~ **Entschieden:** später. Die TextView ist im MVP nur LTR; Absatzlayout, Trefferprüfung und Cursorbewegung (X6, `TextLayout`) sind so geschnitten, dass BiDi ohne API-Bruch dazukommt.
 3. ~~Wann folgt die Barrierefreiheit?~~ **Entschieden (2026-11-26):** nach Scripting und Fernsteuerung, über AccessKit-C 0.23 (MIT/Apache-2.0). Die Bibliothek kommt als vcpkg-Overlay-Port der fertigen Bibliotheken ins Projekt. Sie ist für viele Produkte Pflicht, in der EU z. B. durch den European Accessibility Act.
    - **Erster Schritt:** ein Modell im Toolkit, ohne die Bibliothek. Jede View gibt Rolle, Name, Wert, Zustände und Aktionen an, jedes Fenster bildet daraus einen Baum (`<ngui/Accessibility.h>`). Dazu kommen Snapshots und eine Lint-Regel im Test-Kit.
@@ -157,7 +157,7 @@ Das MVP umfasst also schon rund zwei Drittel des Gesamtumfangs. Grundgerüst, La
    - **Fünfter Schritt:** Texte als Text-Läufe mit Zeichen, Wörtern, Positionen, Schreibmarke und Auswahl; Screenreader können die Auswahl setzen und den ausgewählten Text ersetzen.
    - **Sechster Schritt:** Tabellen (`BColumnListView`): Zeilen aus Zellen mit Spaltenköpfen, Zeilen- und Spaltenindex; Einträge können in anderen Einträgen liegen.
    - **macOS:** NSAccessibility über AccessKits Adapter für SDLs `NSWindow`, seit die CI einen macOS-Build hat (2026-11-27); geprüft wird es dort mit SDLs Cocoa-Treiber, wie VoiceOver fragt.
-4. Welche externen Bibliotheken werden für BiDi und Zeilenumbruch verwendet: ICU (vollständig, groß) oder SheenBidi/fribidi und libunibreak (klein)? **Teilweise entschieden:** libunibreak für Zeilen-, Wort- und Graphemgrenzen (X4); die BiDi-Bibliothek wird mit BiDi gewählt.
+4. ~~Welche externen Bibliotheken werden für BiDi und Zeilenumbruch verwendet: ICU (vollständig, groß) oder SheenBidi/fribidi und libunibreak (klein)?~~ **Entschieden: die kleinen, kein ICU.** libunibreak für Zeilen-, Wort- und Graphemgrenzen (X4), SheenBidi für den bidirektionalen Algorithmus UAX #9 (X3, seit 2026-11-25).
 5. ~~Wie kommt die ColumnListView ins Projekt?~~ **Entschieden (2026-11-26):** als eigene Implementierung nach Haikus API, nicht als Port. Haikus `ColumnListView.cpp` und `ColumnTypes.cpp` stehen unter der Open Tracker License; NewGUI bleibt reines MIT.
    - **Erster Schritt:** der Kern: Zeilen mit Unterzeilen, Spalten mit Titeln, Auswahl, Tastatur, Bildlauf und Sortieren; `BTitledColumn`, `BStringField` und `BStringColumn`.
    - **Zweiter Schritt:** Spalten mit der Maus verschieben und in der Breite ändern, das Menü der Spalten, `SaveState()` und `LoadState()`, die übrigen Feldtypen.
