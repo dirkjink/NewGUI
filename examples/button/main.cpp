@@ -24,7 +24,8 @@
 // on top resets the counter (after asking in a BAlert), quits, or shows
 // that page and an about alert (its menus open in popups of the window;
 // Alt+Escape opens them from the keyboard, Alt+R resets). A BMenuField
-// chooses where the slider's hash marks are, a BOptionPopUp its thumb, and
+// chooses where the slider's hash marks are, a BSpinner sets its exact
+// value, a BOptionPopUp its thumb, and
 // a BSeparatorView heads the account fields; a right click on the label
 // opens a context menu (a BPopUpMenu) with the same commands as the
 // menus. A BTextView on a page of its own takes notes,
@@ -88,6 +89,7 @@
 #include <ngui/ScrollView.h>
 #include <ngui/SeparatorView.h>
 #include <ngui/Slider.h>
+#include <ngui/Spinner.h>
 #include <ngui/StatusBar.h>
 #include <ngui/StringItem.h>
 #include <ngui/StringView.h>
@@ -127,6 +129,7 @@ constexpr std::uint32_t kStyleLarge = FourCharCode("SLRG");
 constexpr std::uint32_t kStyleRed = FourCharCode("SRED");
 constexpr std::uint32_t kHashMarks = FourCharCode("HASH");
 constexpr std::uint32_t kThumb = FourCharCode("THMB");
+constexpr std::uint32_t kExact = FourCharCode("EXCT");
 constexpr std::uint32_t kName = FourCharCode("NAME");
 constexpr std::uint32_t kChosen = FourCharCode("CHSN");
 constexpr std::uint32_t kOpen = FourCharCode("OPEN");
@@ -333,6 +336,11 @@ public:
 		marksField->SetToolTip(B_TRANSLATE("Where the slider draws its marks"));
 		// the slider's thumb, an option pop-up: its value is the chosen
 		// option's (BThumbStyle)
+		// the slider's value as a number to step or type, a BSpinner
+		auto exact = std::make_unique<BSpinner>("exact", B_TRANSLATE("Exact value:"),
+			std::make_unique<BMessage>(kExact));
+		exact->SetRange(0, 100);
+		fExact = exact.get();
 		auto thumb = std::make_unique<BOptionPopUp>("thumb", B_TRANSLATE("Thumb:"),
 			std::make_unique<BMessage>(kThumb));
 		(void)thumb->AddOption(B_TRANSLATE("Block"),
@@ -357,6 +365,7 @@ public:
 		BLayoutBuilder::Group<>(progress.get())
 			.SetInsets(kUseItemInsets)
 			.Add(std::move(slider))
+			.Add(std::move(exact))
 			.Add(std::move(marksField))
 			.Add(std::move(thumb))
 			.Add(std::make_unique<BSeparatorView>(B_TRANSLATE("Account")))
@@ -529,6 +538,14 @@ public:
 		if (message->what == kProgress) {
 			const std::int32_t value = fSlider->Value();
 			fStatus->SetTo(static_cast<float>(value), {}, std::to_string(value));
+			// invokes only if the value changed, so no loop
+			fExact->SetValue(value);
+			return;
+		}
+		if (message->what == kExact) {
+			fSlider->SetValue(fExact->Value());
+			const std::int32_t value = fSlider->Value();
+			fStatus->SetTo(static_cast<float>(value), {}, std::to_string(value));
 			return;
 		}
 		if (message->what == kName) {
@@ -678,6 +695,7 @@ public:
 private:
 	BStringView* fLabel = nullptr;
 	BSlider* fSlider = nullptr;
+	BSpinner* fExact = nullptr;
 	BListView* fKits = nullptr;
 	BOutlineListView* fClasses = nullptr;
 	BColumnListView* fFiles = nullptr;

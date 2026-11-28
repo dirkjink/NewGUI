@@ -8,9 +8,13 @@
 
 
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <string>
 #include <string_view>
+
+
+#include <ngui/Error.h>
 
 
 namespace ngui {
@@ -28,7 +32,8 @@ namespace ngui {
 	"." and no grouping.
 
 	Differences to Haiku: Format() returns the text (Haiku: into a BString
-	with a status); no currency and percent formats and no parsing yet.
+	with a status), Parse() returns the number; no currency and percent
+	formats.
 	Immutable and thread-safe.
 */
 class BNumberFormat {
@@ -44,6 +49,13 @@ public:
 										"inf" and "nan" as they are. */
 			std::string			Format(std::int64_t value) const;
 									/*!< \a value, grouped. */
+			std::expected<double, Error> Parse(std::string_view text) const;
+									/*!< The number \a text writes in this locale: an
+										optional minus sign (the locale's or "-") or "+",
+										digits with the grouping separator between them, an
+										optional decimal separator and fraction; spaces
+										around it. BadData for anything else (Haiku's
+										Parse(): B_BAD_DATA). */
 
 			const std::string&	DecimalSeparator() const;
 									/*!< E.g. "," in German. */

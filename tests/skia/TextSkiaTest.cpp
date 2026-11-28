@@ -31,6 +31,7 @@
 #include <ngui/Button.h>
 #include <ngui/CheckBox.h>
 #include <ngui/Clock.h>
+#include <ngui/DecimalSpinner.h>
 #include <ngui/ColumnListView.h>
 #include <ngui/ColumnTypes.h>
 #include <ngui/InterfaceDefs.h>
@@ -54,6 +55,7 @@
 #include <ngui/ScrollView.h>
 #include <ngui/SeparatorView.h>
 #include <ngui/Slider.h>
+#include <ngui/Spinner.h>
 #include <ngui/SplitView.h>
 #include <ngui/StatusBar.h>
 #include <ngui/StringItem.h>
@@ -75,6 +77,7 @@
 #include "support/FakePlatform.h"
 
 #include "Rendered.h"
+#include "support/ScopedEnvironment.h"
 #include "support/ScopedLook.h"
 
 
@@ -1166,6 +1169,75 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots)
 			ASSERT_TRUE(image.has_value()) << image.error().message;
 			EXPECT_IMAGE_SNAPSHOT(*image, "SeparatorsAndOptions", {.look = look,
 				.backend = "skia", .scale = scale, .tolerance = Tolerance::Text()});
+		}
+	}
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(TextSkiaTest, SpinnersMatchTheirSnapshots)
+{
+	// What is tested: A view of 260 × 155 on the panel background in a
+	// window, in each look (be, haiku, flat), with spinners of 240 × 24:
+	// "Count:" at 3 with plus and minus, "Vertical:" at 7 with up and down
+	// arrows, "Horizontal:" at 2 with left and right arrows, "Disabled:"
+	// disabled at 4, and a decimal spinner "Zoom:" at 1.5 in the "C" number
+	// format ("Spinners"); recorded with their children, with the bundled
+	// fonts, rendered by Skia at scale 1 and 2.
+	// Success criteria: Within the text tolerance of 21.2: the label left,
+	// the number right-aligned in the look's text field frame, two square
+	// buttons at the right edge with their signs or arrows; disabled, all
+	// of it dimmed; "1.50" with two digits.
+	// Why it matters: Haiku's BAbstractSpinner draws its frame, label and
+	// buttons through the look.
+	//
+	// Given
+	const test::ScopedEnvironment numbers("LC_ALL", "C");
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+
+	for (const char* look : {"be", "haiku", "flat"}) {
+		const test::ScopedLook scoped(look);
+		BWindow window({0, 0, 300, 200}, "spinners");
+		BView& form = *window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 260, 155},
+			"form", kFollowLeftTop, BViewFlag::WillDraw));
+		form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+		const auto spinner = [&form](const char* label, float top, int32 value,
+			BSpinnerButtonStyle style) {
+			auto made = std::make_unique<BSpinner>(gfx::Rect{10, top, 250, top + 24}, label,
+				label, nullptr);
+			made->SetRange(0, 10);
+			made->SetValue(value);
+			made->SetButtonStyle(style);
+			return static_cast<BSpinner*>(form.AddChild(std::move(made)));
+		};
+		(void)spinner("Count:", 5, 3, BSpinnerButtonStyle::PlusMinus);
+		(void)spinner("Vertical:", 35, 7, BSpinnerButtonStyle::VerticalArrows);
+		(void)spinner("Horizontal:", 65, 2, BSpinnerButtonStyle::HorizontalArrows);
+		spinner("Disabled:", 95, 4, BSpinnerButtonStyle::PlusMinus)->SetEnabled(false);
+		auto zoom = std::make_unique<BDecimalSpinner>(gfx::Rect{10, 125, 250, 149}, "Zoom:",
+			"Zoom:", nullptr);
+		zoom->SetValue(1.5);
+		(void)form.AddChild(std::move(zoom));
+		form.Layout(false);
+
+		// When
+		const gfx::Rect bounds = form.Bounds();
+		Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
+		canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
+			gfx::Paint{.color = Palette::Default().Get(BColorWhich::PanelBackground)});
+		canvas.DrawList(RecordTree(form, *text), {0, 0});
+		const DisplayListRef list = canvas.Finish();
+
+		// Then
+		for (const float scale : {1.0f, 2.0f}) {
+			SkiaBackend backend;
+			for (const FontFile& font : text->Fonts())
+				ASSERT_TRUE(backend.AddFont(font.id, font.data));
+			const auto image = RenderToImage(backend, *list, scale);
+			ASSERT_TRUE(image.has_value()) << image.error().message;
+			EXPECT_IMAGE_SNAPSHOT(*image, "Spinners", {.look = look, .backend = "skia",
+				.scale = scale, .tolerance = Tolerance::Text()});
 		}
 	}
 	TextSystem::SetDefault(nullptr);
