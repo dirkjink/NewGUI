@@ -29,10 +29,10 @@
 // a BSeparatorView heads the account fields; a right click on the label
 // opens a context menu (a BPopUpMenu) with the same commands as the
 // menus. A page of colors has a BColorControl, with Haiku's 256-color
-// palette at the click of a check box. A BTextView on a page of its own
-// takes notes,
-// styled by the Text menu (Alt+B bold, Alt+L large, Alt+P plain); a
-// BTextControl asks for a name, and the label greets it when Enter is
+// palette at the click of a check box, and a mixer (BChannelSlider). A
+// BTextView on a page of its own takes notes, styled by the Text menu
+// (Alt+B bold, Alt+L large, Alt+P plain); a BTextControl asks for a name,
+// and the label greets it when Enter is
 // pressed or the field is left. A page with lists shows a BListView and a
 // BOutlineListView; a page of files a BColumnListView (sortable by each
 // title, its columns to move, resize and hide, its folders to expand).
@@ -63,6 +63,7 @@
 #include <ngui/Box.h>
 #include <ngui/Button.h>
 #include <ngui/Catalog.h>
+#include <ngui/ChannelSlider.h>
 #include <ngui/CheckBox.h>
 #include <ngui/ColorControl.h>
 #include <ngui/ColumnListView.h>
@@ -135,6 +136,7 @@ constexpr std::uint32_t kThumb = FourCharCode("THMB");
 constexpr std::uint32_t kExact = FourCharCode("EXCT");
 constexpr std::uint32_t kColor = FourCharCode("COLR");
 constexpr std::uint32_t kPaletteMode = FourCharCode("PALM");
+constexpr std::uint32_t kMixer = FourCharCode("MIXR");
 constexpr std::uint32_t kName = FourCharCode("NAME");
 constexpr std::uint32_t kChosen = FourCharCode("CHSN");
 constexpr std::uint32_t kOpen = FourCharCode("OPEN");
@@ -559,6 +561,13 @@ public:
 			fLabel->SetText(B_TRANSLATE("Color: ") + std::string(hex));
 			return;
 		}
+		if (message->what == kMixer) {
+			std::string values;
+			for (int32 i = 0; auto value = message->FindInt32("be:channel_value", i); i++)
+				values += (i > 0 ? ", " : "") + std::to_string(*value);
+			fLabel->SetText(B_TRANSLATE("Mixer: ") + values);
+			return;
+		}
 		if (message->what == kPaletteMode) {
 			fColor->SetPaletteMode(fPalette->Value() == kControlOn);
 			return;
@@ -736,7 +745,7 @@ private:
 	// with the check box); a chosen color is shown in the label.
 	std::unique_ptr<BView> MakeColors()
 	{
-		auto page = std::make_unique<BView>(gfx::Rect{0, 0, 420, 120}, "colors",
+		auto page = std::make_unique<BView>(gfx::Rect{0, 0, 420, 230}, "colors",
 			kFollowAll, BViewFlag::WillDraw);
 		page->SetViewUIColor(BColorWhich::PanelBackground);
 		fColor = static_cast<BColorControl*>(page->AddChild(std::make_unique<BColorControl>(
@@ -747,6 +756,16 @@ private:
 		fPalette = static_cast<BCheckBox*>(page->AddChild(std::make_unique<BCheckBox>(
 			gfx::Rect{10, below, 300, below + 20}, "palette",
 			B_TRANSLATE("Haiku's 256-color palette"), std::make_unique<BMessage>(kPaletteMode))));
+		// a mixer of three channels (BChannelSlider): the primary button
+		// moves them together, the secondary one alone
+		const float mixerTop = below + 30;
+		auto mixer = std::make_unique<BChannelSlider>(
+			gfx::Rect{10, mixerTop, 260, mixerTop + 80}, "mixer", B_TRANSLATE("Mixer"),
+			std::make_unique<BMessage>(kMixer), 3);
+		mixer->SetLimitLabels("0", "100");
+		for (int32 channel = 0; channel < 3; channel++)
+			(void)mixer->SetValueFor(channel, 25 * (channel + 1));
+		(void)page->AddChild(std::move(mixer));
 		return page;
 	}
 
