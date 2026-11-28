@@ -442,12 +442,15 @@ private:
 	// What MouseDown() starts and MouseMoved() follows (Haiku's
 	// TextTrackState). No default member initializers: Clang does not
 	// count a nested class with them as constructible inside BTextView.
+	// No default member initializers: a nested class with them is not
+	// default constructible for std::optional while BTextView is incomplete
+	// (Clang with libstdc++); it is made with all its members.
 	struct TrackState {
-		int32				clickOffset = 0;
-		bool				shiftDown = false;
-		int32				anchor = 0;
-		int32				selStart = 0;
-		int32				selEnd = 0;
+		int32				clickOffset;
+		bool				shiftDown;
+		int32				anchor;
+		int32				selStart;
+		int32				selEnd;
 		gfx::Point			where;	// the mouse, on the screen
 		std::unique_ptr<BMessageRunner> runner;
 							// scrolls while the mouse stands outside

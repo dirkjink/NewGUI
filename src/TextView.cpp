@@ -597,9 +597,8 @@ BTextView::MouseDown(gfx::Point where)
 		return;
 	}
 
-	fTrackingMouse.emplace();
-	fTrackingMouse->clickOffset = OffsetAt(where);
-	fTrackingMouse->where = ConvertToScreen(where);
+	fTrackingMouse = TrackState{OffsetAt(where), false, 0, 0, 0, ConvertToScreen(where),
+		nullptr};
 	if (Window() != nullptr) {
 		fTrackingMouse->runner = std::make_unique<BMessageRunner>(BMessenger(this),
 			BMessage(kMsgTrackPing), kAutoScrollRate);
