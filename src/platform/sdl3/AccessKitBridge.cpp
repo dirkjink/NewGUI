@@ -117,6 +117,8 @@ RoleOf(const AccessibleInfo& info)
 			return ACCESSKIT_ROLE_CELL;
 		case AccessibleRole::ColumnHeader:
 			return ACCESSKIT_ROLE_COLUMN_HEADER;
+		case AccessibleRole::SpinButton:
+			return ACCESSKIT_ROLE_SPIN_BUTTON;
 		case AccessibleRole::None:
 		case AccessibleRole::Generic:
 			break;

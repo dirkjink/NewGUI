@@ -423,6 +423,85 @@ BNumberFormat::Format(std::int64_t value) const
 }
 
 
+std::expected<double, Error>
+BNumberFormat::Parse(std::string_view text) const
+{
+	// By hand: libc++ before LLVM 20 has no from_chars() for floating point,
+	// and strtod() follows the C library's locale, not this one.
+	const locale::NumberConventions& conventions = fData->conventions;
+	const auto bad = [] {
+		return Failure(ErrorCode::BadData, "not a number in this locale");
+	};
+	while (!text.empty() && (text.front() == ' ' || text.front() == '\t'))
+		text.remove_prefix(1);
+	while (!text.empty() && (text.back() == ' ' || text.back() == '\t'))
+		text.remove_suffix(1);
+
+	bool negative = false;
+	if (!conventions.minus.empty() && text.starts_with(conventions.minus)) {
+		negative = true;
+		text.remove_prefix(conventions.minus.size());
+	} else if (text.starts_with('-')) {
+		negative = true;
+		text.remove_prefix(1);
+	} else if (text.starts_with('+'))
+		text.remove_prefix(1);
+
+	// the digits as an integer and a power of ten: exact up to 19 digits
+	std::uint64_t mantissa = 0;
+	int exponent = 0;
+	int significant = 0;
+	bool digits = false;
+	bool fraction = false;
+	bool lastWasDigit = false;
+	while (!text.empty()) {
+		const char c = text.front();
+		if (c >= '0' && c <= '9') {
+			if (significant < 19) {
+				mantissa = mantissa * 10 + static_cast<std::uint64_t>(c - '0');
+				if (mantissa != 0)
+					significant++;
+				if (fraction)
+					exponent--;
+			} else if (!fraction)
+				exponent++;
+			digits = true;
+			lastWasDigit = true;
+			text.remove_prefix(1);
+		} else if (!fraction && text.starts_with(conventions.decimal)) {
+			fraction = true;
+			lastWasDigit = false;
+			text.remove_prefix(conventions.decimal.size());
+		} else if (!fraction && lastWasDigit && !conventions.group.empty()
+			&& text.starts_with(conventions.group)) {
+			// only between digits
+			text.remove_prefix(conventions.group.size());
+			if (text.empty() || text.front() < '0' || text.front() > '9')
+				return bad();
+			lastWasDigit = false;
+		} else
+			return bad();
+	}
+	if (!digits)
+		return bad();
+
+	// scaled in steps of at most 10^300: a single power of ten beyond
+	// 10^308 would be infinite (and the number 0 or infinite with it)
+	double value = static_cast<double>(mantissa);
+	while (exponent < 0 && value != 0) {
+		const int step = std::min(-exponent, 300);
+		value /= std::pow(10.0, step);
+		exponent += step;
+	}
+	while (exponent > 0 && std::isfinite(value)) {
+		const int step = std::min(exponent, 300);
+		value *= std::pow(10.0, step);
+		exponent -= step;
+	}
+	return negative ? -value : value;
+}
+
+
 const std::string&
 BNumberFormat::DecimalSeparator() const
 {

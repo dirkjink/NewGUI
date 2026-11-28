@@ -38,6 +38,7 @@ add_library(ngui
     ${embeddedIcons}
     AbstractLayout.cpp
     AbstractLayoutItem.cpp
+    AbstractSpinner.cpp
     Accessibility.cpp
     Alert.cpp
     Bitmap.cpp
@@ -55,6 +56,7 @@ add_library(ngui
     Control.cpp
     DragData.cpp
     Cursor.cpp
+    DecimalSpinner.cpp
     Notification.cpp
     ControlLook.cpp
     Locker.cpp
@@ -122,6 +124,7 @@ add_library(ngui
     Slider.cpp
     StatusBar.cpp
     SpaceLayoutItem.cpp
+    Spinner.cpp
     SplitLayout.cpp
     SplitView.cpp
     StringItem.cpp

@@ -95,7 +95,9 @@ enum class AccessibleRole : std::uint8_t {
 	TreeTable,			/*!< A table whose rows have subrows. */
 	Row,				/*!< A row of a table, its cells its items. */
 	Cell,				/*!< A cell of a row. */
-	ColumnHeader		/*!< The title of a column, in the first row. */
+	ColumnHeader,		/*!< The title of a column, in the first row. */
+	SpinButton			/*!< A number field with buttons that step it (a
+							spinner). */
 };
 
 

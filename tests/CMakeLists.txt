@@ -59,6 +59,7 @@ add_executable(ngui_tests
     RemoteControlTest.cpp
     ScriptingPropertiesTest.cpp
     SeparatorOptionTest.cpp
+    SpinnerTest.cpp
     ScriptingTest.cpp
     MessengerTest.cpp
     NotificationTest.cpp

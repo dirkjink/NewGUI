@@ -1,0 +1,629 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <ngui/DecimalSpinner.h>
+#include <ngui/Spinner.h>
+
+#include <chrono>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/Clock.h>
+#include <ngui/InterfaceDefs.h>
+#include <ngui/LookRegistry.h>
+#include <ngui/Looper.h>
+#include <ngui/Message.h>
+#include <ngui/NumberFormat.h>
+#include <ngui/PropertyInfo.h>
+#include <ngui/TextView.h>
+#include <ngui/Window.h>
+#include <ngui/test/Driver.h>
+
+#include "support/FixedTextSystem.h"
+#include "support/ScopedEnvironment.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+
+constexpr std::uint32_t kStepped = FourCharCode("STPD");
+constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+
+
+// A window with the spinner "count" ("Count:", 0 to 5) at (10, 10), 200 ×
+// 24, focused, sending kStepped to the window, which keeps the values it
+// sends; kAsk is answered with the value, the text, how many it sent and
+// whether the buttons work.
+class SpinnerWindow : public BWindow {
+public:
+	SpinnerWindow()
+		:
+		BWindow({0, 0, 300, 100}, "spin")
+	{
+		auto spinner = std::make_unique<BSpinner>(gfx::Rect{10, 10, 210, 34}, "count",
+			"Count:", std::make_unique<BMessage>(kStepped));
+		spinner->SetRange(0, 5);
+		fSpinner = static_cast<BSpinner*>(AddChild(std::move(spinner)));
+		fSpinner->MakeFocus(true);
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kStepped) {
+			fSent.push_back(message->GetInt32("be:value", -1));
+			return;
+		}
+		if (message->what != kAsk) {
+			if (message->what == FourCharCode("STYL")) {
+				fSpinner->SetButtonStyle(static_cast<BSpinnerButtonStyle>(
+					message->GetInt32("style", 0)));
+				return;
+			}
+			BWindow::MessageReceived(message);
+			return;
+		}
+		BMessage reply(kAsk);
+		(void)reply.AddInt32("value", fSpinner->Value());
+		(void)reply.AddString("text", fSpinner->TextView()->Text());
+		(void)reply.AddInt32("sent", static_cast<int32>(fSent.size()));
+		(void)reply.AddBool("up", fSpinner->IsIncrementEnabled());
+		(void)reply.AddBool("down", fSpinner->IsDecrementEnabled());
+		(void)message->SendReply(reply);
+	}
+
+private:
+	BSpinner*			fSpinner = nullptr;
+	std::vector<int32>	fSent;
+};
+
+
+struct SpinState {
+	int32 value = -1;
+	std::string text;
+	int32 sent = -1;
+	bool up = false;
+	bool down = false;
+};
+
+
+// A running SpinnerWindow, activated, with the fixed text system.
+class RunningSpinner {
+public:
+	RunningSpinner()
+	{
+		TextSystem::SetDefault(&fText);
+		fWindow = *BLooper::Run(std::make_unique<SpinnerWindow>());
+		BMessage activated(kWindowActivated);
+		(void)activated.AddBool("active", true);
+		EXPECT_TRUE(fWindow.SendMessage(activated).has_value());
+	}
+
+	~RunningSpinner()
+	{
+		(void)fWindow.SendMessage(kQuitRequested);
+		(void)fWindow.WaitForLooperQuit(5s);
+		TextSystem::SetDefault(nullptr);
+	}
+
+	void Key(std::string_view bytes, BModifierFlags modifiers = {})
+	{
+		BMessage message(kKeyDown);
+		(void)message.AddString("bytes", bytes);
+		(void)message.AddInt32("modifiers", static_cast<std::int32_t>(modifiers.Raw()));
+		EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+	}
+
+	void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons)
+	{
+		BMessage message(what);
+		(void)message.AddPoint("where", where);
+		(void)message.AddInt32("buttons", buttons);
+		EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+	}
+
+	void Style(BSpinnerButtonStyle style)
+	{
+		BMessage message(FourCharCode("STYL"));
+		(void)message.AddInt32("style", static_cast<int32>(style));
+		EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+	}
+
+	SpinState Ask()
+	{
+		BMessage reply;
+		EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+		EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+		return {reply.GetInt32("value", -1), std::string(reply.GetString("text", "?")),
+			reply.GetInt32("sent", -1), reply.GetBool("up", false),
+			reply.GetBool("down", false)};
+	}
+
+private:
+	FixedTextSystem		fText;
+	BMessenger			fWindow;
+};
+
+
+// The spinner "count" of 200 × 24 at (10, 10): its text field ends 3
+// pixels before the decrement button, each button as wide as the field is
+// high (20), 2 pixels from the right.
+constexpr gfx::Point kIncrement{10 + 188, 10 + 12};
+constexpr gfx::Point kDecrement{10 + 168, 10 + 12};
+
+
+TEST(SpinnerTest, ValuesStayInTheirRange)
+{
+	// What is tested: A spinner from 0 to 5 outside a window: values 7, 4,
+	// 4 again, -2; the text "3" and "x" taken; steps at both ends.
+	// Success criteria: 7 becomes 5 ("5"), the up button off and the down
+	// button on; 4 enables both; -2 becomes 0. Taking "3" gives 3, "x" 0
+	// (atol()). A step past an end changes nothing. Each change invokes,
+	// setting the same value does not.
+	// Why it matters: Haiku's BSpinner clips to its range and tells the
+	// buttons whether they can still step.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BSpinner spinner({0, 0, 200, 24}, "count", "Count:", std::make_unique<BMessage>(kStepped));
+	spinner.SetRange(0, 5);
+
+	// When
+	spinner.SetValue(7);
+	const std::string seven(spinner.TextView()->Text());
+	const bool upAtMax = spinner.IsIncrementEnabled();
+	const bool downAtMax = spinner.IsDecrementEnabled();
+	spinner.Increment();
+	const int32 afterIncrement = spinner.Value();
+	spinner.SetValue(4);
+	const bool upAtFour = spinner.IsIncrementEnabled();
+	spinner.SetValue(-2);
+	const int32 clipped = spinner.Value();
+	spinner.Decrement();
+	const int32 afterDecrement = spinner.Value();
+	spinner.TextView()->SetText("3");
+	spinner.SetValueFromText();
+	const int32 three = spinner.Value();
+	spinner.TextView()->SetText("x");
+	spinner.SetValueFromText();
+	const int32 none = spinner.Value();
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(seven, "5");
+	EXPECT_FALSE(upAtMax);
+	EXPECT_TRUE(downAtMax);
+	EXPECT_EQ(afterIncrement, 5);
+	EXPECT_TRUE(upAtFour);
+	EXPECT_EQ(clipped, 0);
+	EXPECT_EQ(afterDecrement, 0);
+	EXPECT_EQ(three, 3);
+	EXPECT_EQ(none, 0);
+	EXPECT_EQ(spinner.MinValue(), 0);
+	EXPECT_EQ(spinner.MaxValue(), 5);
+}
+
+
+TEST(SpinnerTest, KeysStepAndEnterTakesTheText)
+{
+	// What is tested: The focused spinner (0 to 5) in a running window: Up
+	// twice, Down; its "1" deleted, "4" typed and Enter; then with
+	// horizontal arrow buttons
+	// Up, Control+Left and Control+Right; with plus and minus again "9"
+	// typed and Enter.
+	// Success criteria: Up and Down step (1, 2, 1); the typed "4" becomes
+	// the value with Enter. With horizontal arrows Up moves the caret only,
+	// Control+Left steps down and Control+Right up. "9" is clipped to 5 and
+	// shown as "5". The window gets one message for each change.
+	// Why it matters: Haiku's SpinnerTextView: the keyboard steps and takes
+	// typed numbers.
+	//
+	// Given
+	RunningSpinner spinner;
+
+	// When
+	spinner.Key(std::string(1, keys::kUpArrow));
+	const SpinState once = spinner.Ask();
+	spinner.Key(std::string(1, keys::kUpArrow));
+	spinner.Key(std::string(1, keys::kDownArrow));
+	const SpinState back = spinner.Ask();
+	// the "1" replaced: Backspace after it
+	spinner.Key(std::string(1, keys::kEnd));
+	spinner.Key(std::string(1, keys::kBackspace));
+	spinner.Key("4");
+	spinner.Key(std::string(1, keys::kEnter));
+	const SpinState typed = spinner.Ask();
+	spinner.Style(BSpinnerButtonStyle::HorizontalArrows);
+	spinner.Key(std::string(1, keys::kUpArrow));
+	const SpinState caretOnly = spinner.Ask();
+	spinner.Key(std::string(1, keys::kLeftArrow), BModifier::Control);
+	const SpinState left = spinner.Ask();
+	spinner.Key(std::string(1, keys::kRightArrow), BModifier::Control);
+	const SpinState right = spinner.Ask();
+	spinner.Style(BSpinnerButtonStyle::PlusMinus);
+	spinner.Key(std::string(1, keys::kEnd));
+	spinner.Key(std::string(1, keys::kBackspace));
+	spinner.Key("9");
+	spinner.Key(std::string(1, keys::kEnter));
+	const SpinState clipped = spinner.Ask();
+
+	// Then
+	EXPECT_EQ(once.value, 1);
+	EXPECT_EQ(back.value, 1);
+	EXPECT_EQ(typed.value, 4);
+	EXPECT_EQ(caretOnly.value, 4);
+	EXPECT_EQ(left.value, 3);
+	EXPECT_EQ(right.value, 4);
+	EXPECT_EQ(clipped.value, 5);
+	EXPECT_EQ(clipped.text, "5");
+	EXPECT_EQ(clipped.sent, 7);
+}
+
+
+TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed)
+{
+	// What is tested: With a ManualClock, the spinner (0 to 5) at 0: the
+	// up button pressed, the clock on by 200 ms twice, released, on by
+	// 400 ms; then the down button pressed at 1 and held for 400 ms.
+	// Success criteria: The press steps at once (1), each 200 ms again (2,
+	// 3); after the release nothing more. The down button steps to 0 and
+	// stops there: at the minimum it is disabled.
+	// Why it matters: Haiku's SpinnerButton repeats every 200 ms while it
+	// is held.
+	//
+	// Given
+	ManualClock clock;
+	Clock::SetDefault(&clock);
+	{
+		RunningSpinner spinner;
+
+		// When
+		spinner.Mouse(kMouseDown, kIncrement, 1);
+		const SpinState pressed = spinner.Ask();
+		clock.Advance(200ms);
+		const SpinState once = spinner.Ask();
+		clock.Advance(200ms);
+		const SpinState twice = spinner.Ask();
+		spinner.Mouse(kMouseUp, kIncrement, 0);
+		(void)spinner.Ask();
+		clock.Advance(400ms);
+		const SpinState released = spinner.Ask();
+		spinner.Key(std::string(1, keys::kDownArrow));
+		spinner.Key(std::string(1, keys::kDownArrow));
+		spinner.Mouse(kMouseDown, kDecrement, 1);
+		clock.Advance(200ms);
+		(void)spinner.Ask();
+		clock.Advance(200ms);
+		const SpinState down = spinner.Ask();
+		spinner.Mouse(kMouseUp, kDecrement, 0);
+
+		// Then
+		EXPECT_EQ(pressed.value, 1);
+		EXPECT_EQ(once.value, 2);
+		EXPECT_EQ(twice.value, 3);
+		EXPECT_EQ(released.value, 3);
+		EXPECT_EQ(down.value, 0);
+		EXPECT_FALSE(down.down);
+		EXPECT_TRUE(down.up);
+	}
+	Clock::SetDefault(nullptr);
+}
+
+
+TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame)
+{
+	// What is tested: With the fixed text system: a spinner "Count:" at
+	// 200 × 24 (its text field, its buttons); its minimum size; one without
+	// a label.
+	// Success criteria: The field begins 2 pixels right of the divider and
+	// ends 3 pixels before the decrement button; each button is 20 wide
+	// (the field's height) and 24 high, the increment button 2 pixels from
+	// the right. The minimum is a field of "99999" (35) plus two buttons of
+	// the field's height (a line of 14 + 4 + 1) plus 1, after the divider (the label
+	// and the look's spacing); without a label just that.
+	// Why it matters: Haiku's _LayoutTextView() and _ValidateLayoutData(),
+	// in pixel counts.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BSpinner labeled({0, 0, 200, 24}, "count", "Count:", nullptr);
+	BSpinner bare({0, 0, 200, 24}, "bare", "", nullptr);
+	const float spacing = LookRegistry::Default().Current()->DefaultLabelSpacing(text);
+
+	// When
+	const gfx::Rect field = labeled.TextView()->Frame();
+	const gfx::Rect decrement = labeled.FindView("decrement")->Frame();
+	const gfx::Rect increment = labeled.FindView("increment")->Frame();
+	const gfx::Size min = labeled.MinSize();
+	const gfx::Size bareMin = bare.MinSize();
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(field.x0, labeled.Divider() + 2);
+	EXPECT_EQ(field.y0, 2);
+	EXPECT_EQ(field.y1, 22);
+	EXPECT_EQ(decrement, (gfx::Rect{158, 0, 178, 24}));
+	EXPECT_EQ(increment, (gfx::Rect{178, 0, 198, 24}));
+	EXPECT_EQ(field.x1, decrement.x0 - 3);
+	EXPECT_EQ(bareMin, (gfx::Size{35 + 2 * 19 + 1, 19}));
+	EXPECT_EQ(min.w, bareMin.w + std::ceil(42 + spacing));
+	EXPECT_EQ(min.h, 19);
+}
+
+
+TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep)
+{
+	// What is tested: In the "C" number format, a decimal spinner (0 to
+	// 100, precision 2, step 1): 1.5; step 0.25 up; range 0 to 2 and 5; the
+	// texts "1.234", "abc" and "-3" taken; precision 1 and 1.26.
+	// Success criteria: "1.50"; 1.75 ("1.75"); 5 clipped to 2 ("2.00");
+	// "1.234" rounded to 1.23; "abc" is no number: the value stays and its
+	// text comes back; "-3" clipped to 0; with precision 1, "1.3".
+	// Why it matters: Haiku's BDecimalSpinner formats and parses with the
+	// locale's number format and rounds to its precision.
+	//
+	// Given
+	const ScopedEnvironment numbers("LC_ALL", "C");
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BDecimalSpinner spinner({0, 0, 200, 24}, "zoom", "Zoom:", nullptr);
+
+	// When
+	spinner.SetValue(1.5);
+	const std::string half(spinner.TextView()->Text());
+	spinner.SetStep(0.25);
+	spinner.Increment();
+	const double stepped = spinner.Value();
+	const std::string steppedText(spinner.TextView()->Text());
+	spinner.SetRange(0, 2);
+	spinner.SetValue(5.0);
+	const std::string top(spinner.TextView()->Text());
+	spinner.TextView()->SetText("1.234");
+	spinner.SetValueFromText();
+	const double rounded = spinner.Value();
+	spinner.TextView()->SetText("abc");
+	spinner.SetValueFromText();
+	const double kept = spinner.Value();
+	const std::string keptText(spinner.TextView()->Text());
+	spinner.TextView()->SetText("-3");
+	spinner.SetValueFromText();
+	const double negative = spinner.Value();
+	spinner.SetPrecision(1);
+	spinner.SetValue(1.26);
+	const std::string coarse(spinner.TextView()->Text());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(half, "1.50");
+	EXPECT_DOUBLE_EQ(stepped, 1.75);
+	EXPECT_EQ(steppedText, "1.75");
+	EXPECT_EQ(top, "2.00");
+	EXPECT_DOUBLE_EQ(rounded, 1.23);
+	EXPECT_DOUBLE_EQ(kept, 1.23);
+	EXPECT_EQ(keptText, "1.23");
+	EXPECT_DOUBLE_EQ(negative, 0);
+	EXPECT_EQ(coarse, "1.3");
+}
+
+
+TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt)
+{
+	// What is tested: The accessible info of a spinner "Count:" from 0 to 5
+	// at 4; Increment twice, Decrement, SetValue "2" and without a value;
+	// disabled.
+	// Success criteria: Role SpinButton named "Count:", value "4", number
+	// 4 between 0 and 5 in steps of 1, with Increment, Decrement, SetValue
+	// and Focus. Increment goes to 5, a second is OutOfRange (the up button
+	// is off), Decrement to 4, SetValue "2" to 2; without "value" it is
+	// InvalidArgument. Disabled, only Focus stays and the steps are
+	// NotSupported.
+	// Why it matters: Screen readers step spinners as their buttons do
+	// (AccessKit's spin button).
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BSpinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
+	spinner.SetRange(0, 5);
+	spinner.SetValue(4);
+
+	// When
+	AccessibleInfo info;
+	spinner.GetAccessibleInfo(&info);
+	const auto up = spinner.PerformAccessibleAction(AccessibleAction::Increment, BMessage());
+	const auto past = spinner.PerformAccessibleAction(AccessibleAction::Increment, BMessage());
+	const auto down = spinner.PerformAccessibleAction(AccessibleAction::Decrement, BMessage());
+	const int32 afterDown = spinner.Value();
+	BMessage two;
+	(void)two.AddString("value", "2");
+	const auto set = spinner.PerformAccessibleAction(AccessibleAction::SetValue, two);
+	const int32 afterSet = spinner.Value();
+	const auto noValue = spinner.PerformAccessibleAction(AccessibleAction::SetValue, BMessage());
+	spinner.SetEnabled(false);
+	AccessibleInfo disabled;
+	spinner.GetAccessibleInfo(&disabled);
+	const auto refused = spinner.PerformAccessibleAction(AccessibleAction::Increment,
+		BMessage());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(info.role, AccessibleRole::SpinButton);
+	EXPECT_EQ(info.name, "Count:");
+	EXPECT_EQ(info.value, "4");
+	EXPECT_EQ(info.numericValue, 4);
+	EXPECT_EQ(info.minimum, 0);
+	EXPECT_EQ(info.maximum, 5);
+	EXPECT_EQ(info.step, 1);
+	EXPECT_TRUE(info.actions.Has(AccessibleAction::Increment));
+	EXPECT_TRUE(info.actions.Has(AccessibleAction::Decrement));
+	EXPECT_TRUE(info.actions.Has(AccessibleAction::SetValue));
+	EXPECT_TRUE(info.actions.Has(AccessibleAction::Focus));
+	EXPECT_TRUE(up.has_value());
+	ASSERT_FALSE(past.has_value());
+	EXPECT_EQ(past.error().code, ErrorCode::OutOfRange);
+	EXPECT_TRUE(down.has_value());
+	EXPECT_EQ(afterDown, 4);
+	EXPECT_TRUE(set.has_value());
+	EXPECT_EQ(afterSet, 2);
+	ASSERT_FALSE(noValue.has_value());
+	EXPECT_EQ(noValue.error().code, ErrorCode::InvalidArgument);
+	EXPECT_FALSE(disabled.actions.Has(AccessibleAction::Increment));
+	EXPECT_TRUE(disabled.actions.Has(AccessibleAction::Focus));
+	EXPECT_EQ(refused.error().code, ErrorCode::NotSupported);
+}
+
+
+// A window "Spinners" with the spinner "count" (0 to 10 at 3) and the
+// decimal spinner "zoom".
+class ScriptedWindow : public BWindow {
+public:
+	ScriptedWindow()
+		:
+		BWindow({100, 100, 400, 200}, "Spinners", BWindowLook::Titled)
+	{
+		auto count = std::make_unique<BSpinner>(gfx::Rect{10, 10, 210, 34}, "count", "Count:",
+			nullptr);
+		count->SetRange(0, 10);
+		count->SetValue(3);
+		(void)AddChild(std::move(count));
+		(void)AddChild(std::make_unique<BDecimalSpinner>(gfx::Rect{10, 40, 210, 64}, "zoom",
+			"Zoom:", nullptr));
+	}
+};
+
+
+// \a command for \a property of the view \a view of the window "Spinners".
+BMessage
+Script(std::uint32_t command, std::string_view property, std::string_view view)
+{
+	BMessage message(command);
+	(void)message.AddSpecifier(property);
+	(void)message.AddSpecifier("View", view);
+	(void)message.AddSpecifier("Window", "Spinners");
+	return message;
+}
+
+
+TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties)
+{
+	// What is tested: Through the application: "Value" and "MaxValue" of
+	// the spinner (0 to 10 at 3); "MaxValue" set to 2; "ButtonStyle" set to
+	// 1 and read; "Divider" read; "ButtonStyle" 7; the decimal spinner's
+	// "Precision" set to 1 and "Value" set to 2.25, both read; its suites.
+	// Success criteria: 3 and 10; with the maximum 2 the value is 2;
+	// ButtonStyle 1 (vertical arrows); the divider a float; 7 is
+	// OutOfRange. Precision 1; the decimal value 2.25 (a double). The
+	// suites name the decimal spinner, the spinner and the control.
+	// Why it matters: Haiku lists these properties (it answered only
+	// BControl's); remote control and tests read and set spinners through
+	// them.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-spinner-script-test");
+	Driver driver(app);
+	auto owned = std::make_unique<ScriptedWindow>();
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const BMessenger application(&app);
+	const auto ask = [&application](const BMessage& message) {
+		BMessage reply;
+		EXPECT_TRUE(application.SendMessage(message, &reply, 5s).has_value());
+		return reply;
+	};
+	const auto set = [&ask](std::string_view property, std::string_view view, auto add) {
+		BMessage message = Script(kSetProperty, property, view);
+		add(message);
+		return ask(message);
+	};
+
+	// When
+	const BMessage value = ask(Script(kGetProperty, "Value", "count"));
+	const BMessage max = ask(Script(kGetProperty, "MaxValue", "count"));
+	(void)set("MaxValue", "count", [](BMessage& m) { (void)m.AddInt32("data", 2); });
+	const BMessage clipped = ask(Script(kGetProperty, "Value", "count"));
+	(void)set("ButtonStyle", "count", [](BMessage& m) { (void)m.AddInt32("data", 1); });
+	const BMessage style = ask(Script(kGetProperty, "ButtonStyle", "count"));
+	const BMessage divider = ask(Script(kGetProperty, "Divider", "count"));
+	const BMessage badStyle = set("ButtonStyle", "count",
+		[](BMessage& m) { (void)m.AddInt32("data", 7); });
+	(void)set("Precision", "zoom", [](BMessage& m) { (void)m.AddInt32("data", 1); });
+	(void)set("Value", "zoom", [](BMessage& m) { (void)m.AddDouble("data", 2.25); });
+	const BMessage precision = ask(Script(kGetProperty, "Precision", "zoom"));
+	const BMessage decimal = ask(Script(kGetProperty, "Value", "zoom"));
+	const BMessage suites = ask(Script(kGetProperty, "Suites", "zoom"));
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(value.GetInt32("result", -1), 3);
+	EXPECT_EQ(max.GetInt32("result", -1), 10);
+	EXPECT_EQ(clipped.GetInt32("result", -1), 2);
+	EXPECT_EQ(style.GetInt32("result", -1), 1);
+	EXPECT_TRUE(divider.FindFloat("result").has_value());
+	EXPECT_EQ(ScriptingResult(badStyle).error().code, ErrorCode::OutOfRange);
+	EXPECT_EQ(precision.GetInt32("result", -1), 1);
+	EXPECT_DOUBLE_EQ(decimal.GetDouble("result", -1), 2.25);
+	std::vector<std::string> names;
+	for (int32 i = 0; auto suite = suites.FindString("suites", i); i++)
+		names.emplace_back(*suite);
+	EXPECT_EQ(names.at(0), "suite/vnd.Haiku-decimal-spinner");
+	EXPECT_EQ(names.at(1), "suite/vnd.Haiku-spinner");
+	EXPECT_EQ(names.at(2), "suite/vnd.Be-control");
+}
+
+
+TEST(NumberFormatTest, ParseReadsTheLocalesNumbers)
+{
+	// What is tested: Parse() in "C": "1234.5", " -3 ", "+2", "0.001",
+	// "12345678901234567890", 3 after 310 zeros of fraction, "", "1.2.3",
+	// "1,234", "x"; in de_DE (where the system has it): "1.234,5" and "1,5".
+	// Success criteria: 1234.5, -3, 2, 0.001, 1.2345678901234567e19,
+	// 3e-311 (not 0: the scaling stays finite); the rest BadData ("C" has
+	// no grouping). In German 1234.5 and 1.5.
+	// Why it matters: BDecimalSpinner takes typed numbers in the user's
+	// format; Haiku's BNumberFormat::Parse().
+	//
+	// Given
+	const BNumberFormat c("C");
+	const BNumberFormat german("de_DE");
+
+	// When / Then
+	EXPECT_DOUBLE_EQ(*c.Parse("1234.5"), 1234.5);
+	EXPECT_DOUBLE_EQ(*c.Parse(" -3 "), -3);
+	EXPECT_DOUBLE_EQ(*c.Parse("+2"), 2);
+	EXPECT_DOUBLE_EQ(*c.Parse("0.001"), 0.001);
+	EXPECT_DOUBLE_EQ(*c.Parse("12345678901234567890"), 1.2345678901234567e19);
+	// beyond 10^308 in the scaling (found by fuzzing): small, not 0
+	EXPECT_NEAR(*c.Parse("0." + std::string(310, '0') + "3") / 3e-311, 1, 1e-9);
+	for (const char* bad : {"", "1.2.3", "1,234", "x", "-"})
+		EXPECT_EQ(c.Parse(bad).error().code, ErrorCode::BadData) << bad;
+	if (german.IsSystemLocale()) {
+		EXPECT_DOUBLE_EQ(*german.Parse(german.Format(1234.5, 1)), 1234.5);
+		EXPECT_DOUBLE_EQ(*german.Parse("1,5"), 1.5);
+	}
+}
+
+
+} // namespace

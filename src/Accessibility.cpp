@@ -213,6 +213,8 @@ AccessibleRoleName(AccessibleRole role)
 			return "cell";
 		case AccessibleRole::ColumnHeader:
 			return "columnheader";
+		case AccessibleRole::SpinButton:
+			return "spinbutton";
 	}
 	return "none";
 }
