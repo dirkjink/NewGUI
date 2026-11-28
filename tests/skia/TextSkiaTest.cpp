@@ -356,8 +356,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot)
 	// DrawLabel() does it.
 	// Why it matters: This is the first control with text: look, text
 	// subsystem, BFont port, glyph runs and Skia's typefaces together. The
-	// snapshots pin it down until reference screenshots from Haiku exist
-	// (21.3).
+	// snapshots pin it down (there are no references from Haiku, 21.3).
 	//
 	// Given
 	const auto text = std::move(*text::FontTextSystem::CreateBundled());
