@@ -1,0 +1,528 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <ngui/ColorControl.h>
+
+#include <chrono>
+#include <cmath>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/Clock.h>
+#include <ngui/InterfaceDefs.h>
+#include <ngui/Looper.h>
+#include <ngui/Message.h>
+#include <ngui/TextControl.h>
+#include <ngui/Window.h>
+#include <ngui/test/Driver.h>
+
+#include "support/FixedTextSystem.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+
+constexpr std::uint32_t kPicked = FourCharCode("PICK");
+constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+constexpr std::uint32_t kPalette = FourCharCode("PALT");
+
+
+// The packed value of red, green and blue.
+constexpr int32
+Packed(std::uint32_t red, std::uint32_t green, std::uint32_t blue)
+{
+	return static_cast<int32>((red << 24) | (green << 16) | (blue << 8));
+}
+
+
+// A window with the color control "color" (32 × 8 cells of 8 pixels) at
+// (10, 10), focused, sending kPicked to the window, which counts them;
+// kAsk is answered with the value, the three texts and the count; kPalette
+// switches the palette mode.
+class ColorWindow : public BWindow {
+public:
+	ColorWindow()
+		:
+		BWindow({0, 0, 500, 200}, "color")
+	{
+		fControl = static_cast<BColorControl*>(AddChild(std::make_unique<BColorControl>(
+			gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8.0f, "color",
+			std::make_unique<BMessage>(kPicked))));
+		fControl->MakeFocus(true);
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kPicked) {
+			fPicked++;
+			return;
+		}
+		if (message->what == kPalette) {
+			fControl->SetPaletteMode(message->GetBool("on", true));
+			return;
+		}
+		if (message->what != kAsk) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		BMessage reply(kAsk);
+		(void)reply.AddInt32("value", fControl->Value());
+		for (const char* name : {"_red", "_green", "_blue"}) {
+			(void)reply.AddString("texts", static_cast<BTextControl*>(
+				fControl->FindView(name))->Text());
+		}
+		(void)reply.AddInt32("picked", fPicked);
+		(void)message->SendReply(reply);
+	}
+
+private:
+	BColorControl*		fControl = nullptr;
+	int32				fPicked = 0;
+};
+
+
+struct ColorState {
+	int32 value = -1;
+	std::vector<std::string> texts;
+	int32 picked = -1;
+};
+
+
+// A running ColorWindow, activated, with the fixed text system.
+class RunningColor {
+public:
+	RunningColor()
+	{
+		TextSystem::SetDefault(&fText);
+		fWindow = *BLooper::Run(std::make_unique<ColorWindow>());
+		BMessage activated(kWindowActivated);
+		(void)activated.AddBool("active", true);
+		EXPECT_TRUE(fWindow.SendMessage(activated).has_value());
+	}
+
+	~RunningColor()
+	{
+		(void)fWindow.SendMessage(kQuitRequested);
+		(void)fWindow.WaitForLooperQuit(5s);
+		TextSystem::SetDefault(nullptr);
+	}
+
+	void Send(const BMessage& message)
+	{
+		EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+	}
+
+	void Key(std::string_view bytes, int32 repeats = 0)
+	{
+		BMessage message(kKeyDown);
+		(void)message.AddString("bytes", bytes);
+		(void)message.AddInt32("be:key_repeat", repeats);
+		Send(message);
+	}
+
+	void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons)
+	{
+		BMessage message(what);
+		(void)message.AddPoint("where", where);
+		(void)message.AddInt32("buttons", buttons);
+		Send(message);
+	}
+
+	ColorState Ask()
+	{
+		BMessage reply;
+		EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+		EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+		ColorState state{reply.GetInt32("value", -1), {}, reply.GetInt32("picked", -1)};
+		for (int32 i = 0; auto text = reply.FindString("texts", i); i++)
+			state.texts.emplace_back(*text);
+		return state;
+	}
+
+private:
+	FixedTextSystem		fText;
+	BMessenger			fWindow;
+};
+
+
+// In the window: the control's palette frame begins at (12, 12) and is
+// 257 wide; each ramp is 16 high: gray from y 12, red from 28, green from
+// 44, blue from 60.
+constexpr float kLeft = 12;
+
+
+TEST(ColorControlTest, TheValueIsThePackedColor)
+{
+	// What is tested: A color control outside a window: the color (200,
+	// 100, 50) set as a gfx::Color, then the packed value of (1, 2, 3).
+	// Success criteria: The value is red << 24 | green << 16 | blue << 8;
+	// ValueAsColor() gives the color back; the three text fields show the
+	// components.
+	// Why it matters: Haiku's BColorControl keeps the color in its int32
+	// value; applications read it either way.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
+
+	// When
+	control.SetValue(gfx::Color::FromRgba8(200, 100, 50));
+	const int32 packed = control.Value();
+	const gfx::Color asColor = control.ValueAsColor();
+	control.SetValue(Packed(1, 2, 3));
+	std::vector<std::string> texts;
+	for (const char* name : {"_red", "_green", "_blue"})
+		texts.emplace_back(static_cast<BTextControl*>(control.FindView(name))->Text());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(packed, Packed(200, 100, 50));
+	EXPECT_EQ(asColor, gfx::Color::FromRgba8(200, 100, 50));
+	EXPECT_EQ(texts, (std::vector<std::string>{"1", "2", "3"}));
+}
+
+
+TEST(ColorControlTest, CellsAndFieldsMakeItsSize)
+{
+	// What is tested: With the fixed text system (plain font 12 points), a
+	// control of 32 × 8 cells of 8 pixels; then 16 × 16 cells; cells of 2
+	// pixels; the palette mode.
+	// Success criteria: The ramps' frame (2 pixels of bevel around it) is
+	// 257 × 64 from (2, 2), so the control's frame is 261 wide plus 6 and
+	// the red field's width, the fields beside it; 16 × 16 cells make it
+	// 129 + 4 wide and 128 + 4 high; cells are at least 6 pixels; in
+	// palette mode the frame is a pixel higher (the grid's last line).
+	// Why it matters: Haiku's _LayoutView() and GetPreferredSize(), in
+	// pixel counts.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
+	const BView* red = control.FindView("_red");
+
+	// When
+	const gfx::Rect bounds = control.Bounds();
+	const gfx::Rect redFrame = red->Frame();
+	const float fieldWidth = red->Bounds().Width();
+	control.SetLayout(BColorControlLayout::Cells16x16);
+	const gfx::Rect square = control.Bounds();
+	control.SetCellSize(2);
+	const float minimum = control.CellSize();
+	control.SetCellSize(8);
+	control.SetLayout(BColorControlLayout::Cells32x8);
+	control.SetPaletteMode(true);
+	const gfx::Rect palette = control.Bounds();
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(bounds.Width(), 261 - 1 + 6 + fieldWidth);
+	EXPECT_EQ(redFrame.x0, 266);
+	EXPECT_GE(bounds.Height(), 68);
+	EXPECT_EQ(square.Width(), 133 - 1 + 6 + fieldWidth);
+	EXPECT_EQ(square.Height(), 132);
+	EXPECT_EQ(minimum, 6);
+	EXPECT_EQ(control.Layout(), BColorControlLayout::Cells32x8);
+	EXPECT_EQ(palette.Height(), std::max(69.0f, bounds.Height()));
+}
+
+
+TEST(ColorControlTest, TheMouseSetsAComponent)
+{
+	// What is tested: In a running window, the control at (10, 10) with 32
+	// × 8 cells of 8 pixels at black: a press in the middle of the red ramp
+	// (128 pixels in), dragged to its left end and beyond; a press on the
+	// gray ramp at its right end; a move without a press.
+	// Success criteria: The press sets red to 127 ((128 × 255) / 256), the
+	// drag to 0 also beyond the ramp; the gray ramp sets all three to 255.
+	// Each press and move while pressed invokes; a move without a press
+	// does not.
+	// Why it matters: Haiku's ramps: a click or drag on a ramp picks that
+	// component.
+	//
+	// Given
+	RunningColor control;
+
+	// When
+	control.Mouse(kMouseDown, {kLeft + 128, 36}, 1);
+	const ColorState pressed = control.Ask();
+	control.Mouse(kMouseMoved, {kLeft, 36}, 1);
+	control.Mouse(kMouseMoved, {kLeft - 20, 36}, 1);
+	const ColorState dragged = control.Ask();
+	control.Mouse(kMouseUp, {kLeft - 20, 36}, 0);
+	control.Mouse(kMouseDown, {kLeft + 256, 20}, 1);
+	control.Mouse(kMouseUp, {kLeft + 256, 20}, 0);
+	const ColorState gray = control.Ask();
+	control.Mouse(kMouseMoved, {kLeft + 10, 36}, 0);
+	const ColorState hovered = control.Ask();
+
+	// Then
+	EXPECT_EQ(pressed.value, Packed(127, 0, 0));
+	EXPECT_EQ(pressed.texts.at(0), "127");
+	EXPECT_EQ(dragged.value, Packed(0, 0, 0));
+	EXPECT_EQ(gray.value, Packed(255, 255, 255));
+	EXPECT_EQ(hovered.value, gray.value);
+	EXPECT_EQ(hovered.picked, gray.picked);
+	EXPECT_EQ(gray.picked, 4);
+}
+
+
+TEST(ColorControlTest, KeysStepTheFocusedRamp)
+{
+	// What is tested: The focused control at black: Right; Down and Right
+	// twice; Up twice and Left; Right with the key repeating 5 times; Space.
+	// Success criteria: The focus starts on red: Right makes red 1. Down
+	// moves to green, which Right raises to 2. Up twice wraps around to
+	// blue, Left keeps it at 0. A repeating key steps by 5 (blue 5). Space
+	// changes nothing (NewGUI: BControl's toggle is not passed on).
+	// Why it matters: Haiku's keyboard use of the ramps.
+	//
+	// Given
+	RunningColor control;
+
+	// When
+	control.Key(std::string(1, keys::kRightArrow));
+	const ColorState red = control.Ask();
+	control.Key(std::string(1, keys::kDownArrow));
+	control.Key(std::string(1, keys::kRightArrow));
+	control.Key(std::string(1, keys::kRightArrow));
+	const ColorState green = control.Ask();
+	control.Key(std::string(1, keys::kUpArrow));
+	control.Key(std::string(1, keys::kUpArrow));
+	control.Key(std::string(1, keys::kLeftArrow));
+	const ColorState stays = control.Ask();
+	control.Key(std::string(1, keys::kRightArrow), 5);
+	const ColorState faster = control.Ask();
+	control.Key(" ");
+	const ColorState space = control.Ask();
+
+	// Then
+	EXPECT_EQ(red.value, Packed(1, 0, 0));
+	EXPECT_EQ(green.value, Packed(1, 2, 0));
+	EXPECT_EQ(stays.value, Packed(1, 2, 0));
+	EXPECT_EQ(faster.value, Packed(1, 2, 5));
+	EXPECT_EQ(space.value, faster.value);
+}
+
+
+TEST(ColorControlTest, TheFieldsTakeNumbers)
+{
+	// What is tested: The text fields of a control outside a window: "200"
+	// in the green field and "999" in the blue one, then the fields'
+	// message.
+	// Success criteria: The color is (0, 200, 255): a number over 255 is
+	// 255; the field shows "255" afterwards.
+	// Why it matters: Haiku's text fields for the components: Enter in one
+	// sets the color from all three.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
+	auto* green = static_cast<BTextControl*>(control.FindView("_green"));
+	auto* blue = static_cast<BTextControl*>(control.FindView("_blue"));
+
+	// When
+	green->SetText("200");
+	blue->SetText("999");
+	BMessage entered(*green->Message());
+	control.MessageReceived(&entered);
+	const int32 value = control.Value();
+	const std::string blueText(blue->Text());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(value, Packed(0, 200, 255));
+	EXPECT_EQ(blueText, "255");
+}
+
+
+TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors)
+{
+	// What is tested: BSystemPalette for black, pure red, white and (100,
+	// 150, 200); a control in palette mode in a running window: a click on
+	// the cell in column 3 of row 1 (index 35); the right arrow; back to
+	// the ramps.
+	// Success criteria: Black is index 0, red 42, white 31 (Haiku's index
+	// map reduces it to 248 gray first), (100, 150, 200) a palette color
+	// near it. The click picks index 35's color (0, 0, 179) and invokes
+	// once; in palette mode the arrows do nothing; the ramps keep the
+	// color.
+	// Why it matters: The NewGUI option shows Haiku's 256-color palette as
+	// Haiku does on an 8-bit screen.
+	//
+	// Given
+	RunningColor control;
+	BMessage on(kPalette);
+	(void)on.AddBool("on", true);
+	BMessage off(kPalette);
+	(void)off.AddBool("on", false);
+
+	// When
+	const std::uint8_t black = BSystemPalette::IndexForColor({0, 0, 0, 1});
+	const std::uint8_t red = BSystemPalette::IndexForColor(gfx::Color::FromRgba8(255, 0, 0));
+	const std::uint8_t white = BSystemPalette::IndexForColor(gfx::Color::FromRgba8(255, 255,
+		255));
+	const gfx::Color nearest = BSystemPalette::ColorForIndex(
+		BSystemPalette::IndexForColor(gfx::Color::FromRgba8(100, 150, 200)));
+	control.Send(on);
+	control.Mouse(kMouseDown, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 1);
+	control.Mouse(kMouseUp, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 0);
+	const ColorState clicked = control.Ask();
+	control.Key(std::string(1, keys::kRightArrow));
+	const ColorState keys = control.Ask();
+	control.Send(off);
+	const ColorState ramps = control.Ask();
+
+	// Then
+	EXPECT_EQ(black, 0);
+	EXPECT_EQ(red, 42);
+	EXPECT_EQ(white, 31);
+	EXPECT_LT(std::abs(nearest.r - 100.0f / 255), 0.1f);
+	EXPECT_LT(std::abs(nearest.b - 200.0f / 255), 0.1f);
+	EXPECT_EQ(clicked.value, Packed(0, 0, 179));
+	EXPECT_EQ(clicked.texts, (std::vector<std::string>{"0", "0", "179"}));
+	EXPECT_EQ(clicked.picked, 1);
+	EXPECT_EQ(keys.value, clicked.value);
+	EXPECT_EQ(ramps.texts, (std::vector<std::string>{"0", "0", "179"}));
+}
+
+
+TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt)
+{
+	// What is tested: A color control outside a window at (40, 80, 120):
+	// the accessible info; SetValue "#102030", then "red"; disabled,
+	// SetValue again.
+	// Success criteria: Role ColorWell, value "#285078", with SetValue and
+	// Focus; "#102030" sets it, "red" is InvalidArgument; disabled, SetValue
+	// is NotSupported.
+	// Why it matters: Screen readers read and set the color as "#rrggbb"
+	// (AccessKit's color well).
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
+	control.SetValue(gfx::Color::FromRgba8(40, 80, 120));
+
+	// When
+	AccessibleInfo info;
+	control.GetAccessibleInfo(&info);
+	BMessage hex;
+	(void)hex.AddString("value", "#102030");
+	const auto set = control.PerformAccessibleAction(AccessibleAction::SetValue, hex);
+	const int32 afterSet = control.Value();
+	BMessage word;
+	(void)word.AddString("value", "red");
+	const auto bad = control.PerformAccessibleAction(AccessibleAction::SetValue, word);
+	control.SetEnabled(false);
+	const auto disabled = control.PerformAccessibleAction(AccessibleAction::SetValue, hex);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(info.role, AccessibleRole::ColorWell);
+	EXPECT_EQ(info.value, "#285078");
+	EXPECT_TRUE(info.actions.Has(AccessibleAction::SetValue));
+	EXPECT_TRUE(info.actions.Has(AccessibleAction::Focus));
+	EXPECT_TRUE(set.has_value());
+	EXPECT_EQ(afterSet, Packed(0x10, 0x20, 0x30));
+	ASSERT_FALSE(bad.has_value());
+	EXPECT_EQ(bad.error().code, ErrorCode::InvalidArgument);
+	EXPECT_EQ(disabled.error().code, ErrorCode::NotSupported);
+}
+
+
+// A view "swatch" that drags a message with the color (40, 80, 120).
+class Swatch : public BView {
+public:
+	Swatch()
+		:
+		BView(gfx::Rect{300, 150, 340, 190}, "swatch", kFollowLeftTop, BViewFlag::WillDraw)
+	{
+	}
+
+	void MouseDown(gfx::Point /*where*/) override
+	{
+		BMessage message(FourCharCode("SWAT"));
+		(void)message.AddColor("color", gfx::Color::FromRgba8(40, 80, 120));
+		DragMessage(message, Bounds());
+	}
+};
+
+
+// The color control's value, read on its window's thread.
+int32
+ValueOf(WindowRef& window)
+{
+	int32 value = -1;
+	(void)window.Find("color").Run([&value](BView& view) {
+		value = static_cast<BColorControl&>(view).Value();
+	});
+	return value;
+}
+
+
+TEST(ColorControlTest, ADroppedColorSetsIt)
+{
+	// What is tested: In a running window, a view dragging a message with a
+	// color field onto the color control's ramps; then onto it disabled.
+	// Success criteria: The first drop sets (40, 80, 120); disabled, a drop
+	// changes nothing.
+	// Why it matters: Haiku takes colors dropped from other views and
+	// applications (a field of the color type).
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-color-drop-test");
+	Driver driver(app);
+	auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 600, 300}, "Colors",
+		BWindowLook::Titled);
+	(void)owned->AddChild(std::make_unique<BColorControl>(gfx::Point{10, 10},
+		BColorControlLayout::Cells32x8, 8.0f, "color"));
+	(void)owned->AddChild(std::make_unique<Swatch>());
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	WindowRef ref = driver.Window("Colors");
+
+	// When
+	ASSERT_TRUE(driver.Drag(ref, {320, 170}, {100, 40}).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const int32 dropped = ValueOf(ref);
+	(void)ref.Find("color").Run([](BView& view) {
+		static_cast<BColorControl&>(view).SetValue(Packed(1, 2, 3));
+		static_cast<BColorControl&>(view).SetEnabled(false);
+	});
+	ASSERT_TRUE(driver.Advance(1s).has_value());
+	ASSERT_TRUE(driver.Drag(ref, {320, 170}, {100, 40}).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const int32 disabled = ValueOf(ref);
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(dropped, Packed(40, 80, 120));
+	EXPECT_EQ(disabled, Packed(1, 2, 3));
+}
+
+
+} // namespace

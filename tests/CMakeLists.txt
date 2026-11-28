@@ -30,6 +30,7 @@ add_executable(ngui_tests
     ClipboardTest.cpp
     ClockTest.cpp
     ColorSchemeTest.cpp
+    ColorControlTest.cpp
     ColumnListViewTest.cpp
     ColumnTypesTest.cpp
     ContainerTest.cpp

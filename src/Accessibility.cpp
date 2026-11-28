@@ -215,6 +215,8 @@ AccessibleRoleName(AccessibleRole role)
 			return "columnheader";
 		case AccessibleRole::SpinButton:
 			return "spinbutton";
+		case AccessibleRole::ColorWell:
+			return "colorwell";
 	}
 	return "none";
 }
