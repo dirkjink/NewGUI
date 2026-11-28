@@ -87,9 +87,11 @@ enum class BUndoState : std::uint8_t {
 	(Haiku: Pulse()). CountLines() counts the empty line after a final line
 	break. Input methods (kInputMethodEvent) compose their text inline,
 	on Haiku's colors; the window's platform shows their candidates at the
-	caret. Not yet: drag and drop of text, the context menu,
-	MakeResizable(), auto scrolling while selecting and the I-beam
-	cursor.
+	caret. The secondary button opens Haiku's context menu (undo, redo,
+	cut, copy, paste, select all); while selecting, the view scrolls
+	towards the mouse when it is outside (Haiku: 40 steps a second, by
+	the distance to the border). Not yet: drag and drop of text and
+	MakeResizable().
 */
 class BTextView : public BView {
 public:
@@ -441,11 +443,14 @@ private:
 	// TextTrackState). No default member initializers: Clang does not
 	// count a nested class with them as constructible inside BTextView.
 	struct TrackState {
-		int32				clickOffset;
-		bool				shiftDown;
-		int32				anchor;
-		int32				selStart;
-		int32				selEnd;
+		int32				clickOffset = 0;
+		bool				shiftDown = false;
+		int32				anchor = 0;
+		int32				selStart = 0;
+		int32				selEnd = 0;
+		gfx::Point			where;	// the mouse, on the screen
+		std::unique_ptr<BMessageRunner> runner;
+							// scrolls while the mouse stands outside
 	};
 
 			void				_InitObject(gfx::Rect textRect);
@@ -493,6 +498,8 @@ private:
 			void				_StopMouseTracking();
 			bool				_PerformMouseUp(gfx::Point where);
 			bool				_PerformMouseMoved(gfx::Point where);
+			void				_PerformAutoScrolling();
+			void				_ShowContextMenu(gfx::Point where);
 			void				_UpdateScrollbars();
 			void				_ScrollBy(float horizontal, float vertical);
 			void				_ScrollTo(float x, float y);

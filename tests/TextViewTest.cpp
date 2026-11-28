@@ -83,6 +83,8 @@ public:
 		(void)reply.AddInt32("end", end);
 		(void)reply.AddInt32("lines", fView->CountLines());
 		(void)reply.AddBool("hidden", fView->IsTypingHidden());
+		(void)reply.AddFloat("top", fView->Bounds().y0);
+		(void)reply.AddInt32("popups", CountPopups());
 		(void)message->SendReply(reply);
 	}
 
@@ -97,6 +99,8 @@ struct TextState {
 	int32 end = -1;
 	int32 lines = 0;
 	bool hidden = false;
+	float top = 0;
+	int32 popups = 0;
 };
 
 
@@ -191,7 +195,8 @@ public:
 		EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
 		return {std::string(reply.GetString("text", "?")), reply.GetInt32("start", -1),
 			reply.GetInt32("end", -1), reply.GetInt32("lines", 0),
-			reply.GetBool("hidden", false)};
+			reply.GetBool("hidden", false), reply.GetFloat("top", -1),
+			reply.GetInt32("popups", -1)};
 	}
 
 private:
@@ -438,6 +443,126 @@ TEST(TextViewTest, TheClipboardAndUndo)
 	EXPECT_EQ(text.Ask().text, "");
 	text.Send(kUndo);
 	EXPECT_EQ(text.Ask().text, "abc");
+}
+
+
+TEST(TextViewTest, SelectingScrollsTowardsTheMouse)
+{
+	// What is tested: With a ManualClock, a text of 20 lines in the view of
+	// 100 pixels (7 lines): pressed on the first line and moved 30 pixels
+	// below the view, then the clock on by 25 ms twice with the mouse
+	// still; released, the clock on again; then in another view with a
+	// text that fits, the same.
+	// Success criteria: Each 25 ms the view scrolls down by the mouse's
+	// distance to its bottom (Haiku's _PerformAutoScrolling()) and the
+	// selection grows to the line under the mouse, one step behind the
+	// scrolling as in Haiku; after the release it stays. A text that fits
+	// does not scroll.
+	// Why it matters: Selecting more than the view shows needs the view to
+	// follow the mouse, as in Haiku.
+	//
+	// Given
+	ManualClock clock;
+	Clock::SetDefault(&clock);
+	{
+		RunningText text;
+		std::string lines;
+		for (int i = 0; i < 20; i++)
+			lines += "line " + std::to_string(i) + "\n";
+		text.SetText(lines);
+		const gfx::Point below{20, 110 + 30};
+
+		// When
+		text.Mouse(kMouseDown, At(1), 1);
+		text.Mouse(kMouseMoved, below, 1);
+		const TextState moved = text.Ask();
+		clock.Advance(25ms);
+		const TextState once = text.Ask();
+		clock.Advance(25ms);
+		const TextState twice = text.Ask();
+		text.Mouse(kMouseUp, below, 0);
+		(void)text.Ask();
+		clock.Advance(100ms);
+		const TextState released = text.Ask();
+		RunningText shortText;
+		shortText.SetText("short");
+		shortText.Mouse(kMouseDown, At(1), 1);
+		shortText.Mouse(kMouseMoved, below, 1);
+		clock.Advance(100ms);
+		const TextState fits = shortText.Ask();
+		shortText.Mouse(kMouseUp, below, 0);
+
+		// Then
+		EXPECT_EQ(moved.top, 0);
+		EXPECT_GT(once.top, 0);
+		EXPECT_GT(twice.top, once.top);
+		EXPECT_EQ(twice.start, 1);
+		EXPECT_GT(twice.end, once.end);
+		EXPECT_GE(once.end, moved.end);
+		EXPECT_EQ(released.top, twice.top);
+		EXPECT_EQ(released.end, twice.end);
+		EXPECT_EQ(fits.top, 0);
+	}
+	Clock::SetDefault(nullptr);
+}
+
+
+TEST(TextViewTest, TheContextMenuEdits)
+{
+	// What is tested: "one two" with "two" selected (a double click); a
+	// secondary click into it, then Down and Enter; again, then Enter; then
+	// with nothing selected and nothing to undo, a secondary click and
+	// Escape.
+	// Success criteria: The secondary click opens a menu (one popup) and
+	// keeps the selection; with Undo and Redo disabled, Down from the top
+	// goes to Cut, which cuts "two" to the clipboard and closes the menu.
+	// Undo (now enabled, the first item) brings it back. Escape closes the
+	// menu without a change.
+	// Why it matters: Haiku's text views have this menu; a secondary click
+	// must not select or move the caret.
+	//
+	// Given
+	ManualClock clock;
+	Clock::SetDefault(&clock);
+	{
+		RunningText text;
+		text.SetText("one two");
+		text.Click(At(5));
+		text.Click(At(5));
+
+		// When
+		text.Mouse(kMouseDown, At(5), 2);
+		text.Mouse(kMouseUp, At(5), 0);
+		const TextState opened = text.Ask();
+		text.Key(std::string(1, keys::kDownArrow));
+		text.Key(std::string(1, keys::kEnter));
+		const TextState cut = text.Ask();
+		const std::string clipped = ClipboardText();
+		clock.Advance(1s);
+		text.Mouse(kMouseDown, At(2), 2);
+		text.Mouse(kMouseUp, At(2), 0);
+		text.Key(std::string(1, keys::kEnter));
+		const TextState undone = text.Ask();
+		clock.Advance(1s);
+		text.Mouse(kMouseDown, At(2), 2);
+		text.Mouse(kMouseUp, At(2), 0);
+		const TextState again = text.Ask();
+		text.Key(std::string(1, keys::kEscape));
+		const TextState escaped = text.Ask();
+
+		// Then
+		EXPECT_EQ(opened.popups, 1);
+		EXPECT_EQ(opened.start, 4);
+		EXPECT_EQ(opened.end, 7);
+		EXPECT_EQ(cut.text, "one ");
+		EXPECT_EQ(cut.popups, 0);
+		EXPECT_EQ(clipped, "two");
+		EXPECT_EQ(undone.text, "one two");
+		EXPECT_EQ(again.popups, 1);
+		EXPECT_EQ(escaped.popups, 0);
+		EXPECT_EQ(escaped.text, "one two");
+	}
+	Clock::SetDefault(nullptr);
 }
 
 

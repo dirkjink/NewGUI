@@ -23,8 +23,12 @@
  *   (Haiku: B_OP_INVERT), while the view is active.
  * - The caret blinks on a BMessageRunner (Haiku: Pulse() at 500 ms).
  * - A click in the selection is a click: without drag and drop there is
- *   nothing to drag (Haiku: _InitiateDrag()); no auto scrolling while
- *   selecting, no I-beam cursor, no context menu.
+ *   nothing to drag (Haiku: _InitiateDrag()).
+ * - The context menu's labels are English (the kit has no catalog); its
+ *   Go() returns at once, the chosen item sends its message to the view.
+ * - Auto scrolling runs on a BMessageRunner of its own while the mouse is
+ *   tracked (Haiku's TextTrackState); the mouse is kept on the screen,
+ *   since the view scrolls under it (Haiku: GetMouse()).
  * - ScrollToOffset() does not realign a text that does not wrap.
  * - Sizes are pixel counts; Haiku's inclusive rectangles become
  *   half-open ones with the same edges.
@@ -63,11 +67,13 @@
 #include <ngui/Clock.h>
 #include <ngui/ControlLook.h>
 #include <ngui/Cursor.h>
+#include <ngui/LayoutBuilder.h>
 #include <ngui/LayoutUtils.h>
 #include <ngui/Message.h>
 #include <ngui/MessageRunner.h>
 #include <ngui/Messenger.h>
 #include <ngui/Palette.h>
+#include <ngui/PopUpMenu.h>
 #include <ngui/ScrollBar.h>
 #include <ngui/TextSystem.h>
 #include <ngui/Window.h>
@@ -94,6 +100,11 @@ constexpr std::uint32_t kMsgNavigatePage = FourCharCode("_NvP");
 constexpr std::uint32_t kMsgRemoveWord = FourCharCode("_RmW");
 // NewGUI: the caret's timer (Haiku: Pulse())
 constexpr std::uint32_t kMsgCaretBlink = FourCharCode("_TVB");
+// While selecting: scroll towards a mouse outside (Haiku's _PING_ of
+// TextTrackState)
+constexpr std::uint32_t kMsgTrackPing = FourCharCode("_TVP");
+// Haiku: 40 scroll steps per second
+constexpr Clock::Time kAutoScrollRate = 25ms;
 
 constexpr Clock::Time kCaretBlinkRate = 500ms;
 // Haiku's default click speed (get_click_speed())
@@ -582,12 +593,17 @@ BTextView::MouseDown(gfx::Point where)
 	}
 
 	if (buttons == 2) {
-		// NewGUI: no context menu yet (Haiku's _ShowContextMenu())
+		_ShowContextMenu(where);
 		return;
 	}
 
-	fTrackingMouse = TrackState{0, false, 0, 0, 0};
+	fTrackingMouse.emplace();
 	fTrackingMouse->clickOffset = OffsetAt(where);
+	fTrackingMouse->where = ConvertToScreen(where);
+	if (Window() != nullptr) {
+		fTrackingMouse->runner = std::make_unique<BMessageRunner>(BMessenger(this),
+			BMessage(kMsgTrackPing), kAutoScrollRate);
+	}
 	fTrackingMouse->shiftDown
 		= BModifierFlags::FromRaw(static_cast<uint32>(modifiers)).Has(BModifier::Shift);
 
@@ -896,6 +912,16 @@ BTextView::MessageReceived(BMessage* message)
 				_HandleBackspace(modifiers);
 			break;
 		}
+
+		case kMsgTrackPing:
+			// Haiku's _PING_ while tracking: the mouse may stand still
+			// outside, so act as if it moved where it was last (on the
+			// screen: the view scrolls under it), then scroll
+			if (fTrackingMouse.has_value()) {
+				_PerformMouseMoved(ConvertFromScreen(fTrackingMouse->where));
+				_PerformAutoScrolling();
+			}
+			break;
 
 		case kMsgCaretBlink:
 			// Haiku's Pulse()
@@ -3353,6 +3379,7 @@ BTextView::_PerformMouseMoved(gfx::Point where)
 	const int32 currentOffset = OffsetAt(where);
 
 	TrackState& tracking = *fTrackingMouse;
+	tracking.where = ConvertToScreen(where);
 	switch (fClickCount) {
 		case 3:
 			// triple click, extend selection linewise
@@ -3400,6 +3427,83 @@ BTextView::_PerformMouseMoved(gfx::Point where)
 
 	Select(tracking.selStart, tracking.selEnd);
 	return true;
+}
+
+
+void
+BTextView::_PerformAutoScrolling()
+{
+	// Scroll the view a bit if mouse is outside the view bounds
+	const gfx::Rect bounds = Bounds();
+	const gfx::Point where = ConvertFromScreen(fTrackingMouse->where);
+	gfx::Point scrollBy{0, 0};
+
+	// R5 does a pretty soft auto-scroll, we try to do the same by
+	// simply scrolling the distance between cursor and border
+	// NewGUI: half-open bounds, so the last pixel inside is x1 - 1
+	if (where.x >= bounds.x1)
+		scrollBy.x = where.x - (bounds.x1 - 1);
+	else if (where.x < bounds.x0)
+		scrollBy.x = where.x - bounds.x0; // negative value
+
+	// prevent horizontal scrolling if text rect is inside view rect
+	if (fTextRect.x0 > bounds.x0 && fTextRect.x1 < bounds.x1)
+		scrollBy.x = 0;
+
+	if (CountLines() > 1) {
+		// scroll in Y only if multiple lines!
+		if (where.y >= bounds.y1)
+			scrollBy.y = where.y - (bounds.y1 - 1);
+		else if (where.y < bounds.y0)
+			scrollBy.y = where.y - bounds.y0; // negative value
+	}
+
+	// prevent vertical scrolling if text rect is inside view rect
+	if (fTextRect.y0 > bounds.y0 && fTextRect.y1 < bounds.y1)
+		scrollBy.y = 0;
+
+	if (scrollBy.x != 0 || scrollBy.y != 0)
+		_ScrollBy(scrollBy.x, scrollBy.y);
+}
+
+
+void
+BTextView::_ShowContextMenu(gfx::Point where)
+{
+	bool isRedo = false;
+	const BUndoState state = UndoState(&isRedo);
+	const bool isUndo = state != BUndoState::Unavailable && !isRedo;
+
+	int32 start = 0;
+	int32 finish = 0;
+	GetSelection(&start, &finish);
+
+	const bool canEdit = IsEditable();
+	const int32 length = TextLength();
+
+	// NewGUI: the labels in English (the kit has no catalog of its own)
+	auto menu = std::make_unique<BPopUpMenu>("", false, false);
+
+	BLayoutBuilder::Menu<>(menu.get())
+		.AddItem("Undo", kUndo/*, 'Z'*/)
+			.SetEnabled(canEdit && isUndo)
+		.AddItem("Redo", kUndo/*, 'Z', B_SHIFT_KEY*/)
+			.SetEnabled(canEdit && isRedo)
+		.AddSeparator()
+		.AddItem("Cut", kCut, 'X')
+			.SetEnabled(canEdit && start != finish)
+		.AddItem("Copy", kCopy, 'C')
+			.SetEnabled(start != finish)
+		.AddItem("Paste", kPaste, 'V')
+			.SetEnabled(canEdit && BClipboard::System().SystemCount() > 0)
+		.AddSeparator()
+		.AddItem("Select all", kSelectAll, 'A')
+			.SetEnabled(!(start == 0 && finish == length))
+	;
+
+	menu->SetTargetForItems(this);
+	// NewGUI: Go() returns at once; the chosen item sends its message
+	(void)BPopUpMenu::Go(std::move(menu), ConvertToScreen(where), {.autoInvoke = true});
 }
 
 
