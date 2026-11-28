@@ -96,8 +96,9 @@ enum class AccessibleRole : std::uint8_t {
 	Row,				/*!< A row of a table, its cells its items. */
 	Cell,				/*!< A cell of a row. */
 	ColumnHeader,		/*!< The title of a column, in the first row. */
-	SpinButton			/*!< A number field with buttons that step it (a
+	SpinButton,			/*!< A number field with buttons that step it (a
 							spinner). */
+	ColorWell			/*!< A control that chooses a color; its value "#rrggbb". */
 };
 
 

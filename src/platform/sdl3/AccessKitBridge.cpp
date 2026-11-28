@@ -119,6 +119,8 @@ RoleOf(const AccessibleInfo& info)
 			return ACCESSKIT_ROLE_COLUMN_HEADER;
 		case AccessibleRole::SpinButton:
 			return ACCESSKIT_ROLE_SPIN_BUTTON;
+		case AccessibleRole::ColorWell:
+			return ACCESSKIT_ROLE_COLOR_WELL;
 		case AccessibleRole::None:
 		case AccessibleRole::Generic:
 			break;

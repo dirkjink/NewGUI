@@ -28,7 +28,9 @@
 // value, a BOptionPopUp its thumb, and
 // a BSeparatorView heads the account fields; a right click on the label
 // opens a context menu (a BPopUpMenu) with the same commands as the
-// menus. A BTextView on a page of its own takes notes,
+// menus. A page of colors has a BColorControl, with Haiku's 256-color
+// palette at the click of a check box. A BTextView on a page of its own
+// takes notes,
 // styled by the Text menu (Alt+B bold, Alt+L large, Alt+P plain); a
 // BTextControl asks for a name, and the label greets it when Enter is
 // pressed or the field is left. A page with lists shows a BListView and a
@@ -62,6 +64,7 @@
 #include <ngui/Button.h>
 #include <ngui/Catalog.h>
 #include <ngui/CheckBox.h>
+#include <ngui/ColorControl.h>
 #include <ngui/ColumnListView.h>
 #include <ngui/ColumnTypes.h>
 #include <ngui/DateFormat.h>
@@ -130,6 +133,8 @@ constexpr std::uint32_t kStyleRed = FourCharCode("SRED");
 constexpr std::uint32_t kHashMarks = FourCharCode("HASH");
 constexpr std::uint32_t kThumb = FourCharCode("THMB");
 constexpr std::uint32_t kExact = FourCharCode("EXCT");
+constexpr std::uint32_t kColor = FourCharCode("COLR");
+constexpr std::uint32_t kPaletteMode = FourCharCode("PALM");
 constexpr std::uint32_t kName = FourCharCode("NAME");
 constexpr std::uint32_t kChosen = FourCharCode("CHSN");
 constexpr std::uint32_t kOpen = FourCharCode("OPEN");
@@ -460,6 +465,8 @@ public:
 		iconsScroll->SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
 		tabs->AddTab(std::move(iconsScroll));
 		tabs->TabAt(4)->SetLabel(B_TRANSLATE("Icons"));
+		tabs->AddTab(MakeColors());
+		tabs->TabAt(5)->SetLabel(B_TRANSLATE("Colors"));
 		tabs->AddTab(std::make_unique<BStringView>("About",
 			"NewGUI: Haiku's Interface Kit on SDL3 and Skia"));
 
@@ -540,6 +547,20 @@ public:
 			fStatus->SetTo(static_cast<float>(value), {}, std::to_string(value));
 			// invokes only if the value changed, so no loop
 			fExact->SetValue(value);
+			return;
+		}
+		if (message->what == kColor) {
+			const gfx::Color color = fColor->ValueAsColor();
+			char hex[8];
+			std::snprintf(hex, sizeof(hex), "#%02x%02x%02x",
+				static_cast<unsigned>(std::lround(color.r * 255)),
+				static_cast<unsigned>(std::lround(color.g * 255)),
+				static_cast<unsigned>(std::lround(color.b * 255)));
+			fLabel->SetText(B_TRANSLATE("Color: ") + std::string(hex));
+			return;
+		}
+		if (message->what == kPaletteMode) {
+			fColor->SetPaletteMode(fPalette->Value() == kControlOn);
 			return;
 		}
 		if (message->what == kExact) {
@@ -668,7 +689,8 @@ public:
 		}
 		if (message->what == kAbout) {
 			// an info alert, which only needs to be closed
-			fTabs->Select(3);
+			// the last page, "About"
+			fTabs->Select(fTabs->CountTabs() - 1);
 			// with today's date and a number as the user's locale writes them
 			const std::time_t now = std::time(nullptr);
 			const std::string text = std::string(
@@ -696,6 +718,8 @@ private:
 	BStringView* fLabel = nullptr;
 	BSlider* fSlider = nullptr;
 	BSpinner* fExact = nullptr;
+	BColorControl* fColor = nullptr;
+	BCheckBox* fPalette = nullptr;
 	BListView* fKits = nullptr;
 	BOutlineListView* fClasses = nullptr;
 	BColumnListView* fFiles = nullptr;
@@ -708,6 +732,24 @@ private:
 	// The page of files: folders with their files, by name, size and date;
 	// a double click or Enter names the row in the label. Left of the
 	// horizontal scroll bar, how many files there are.
+	// A page with a BColorControl (its ramps, or Haiku's 256-color palette
+	// with the check box); a chosen color is shown in the label.
+	std::unique_ptr<BView> MakeColors()
+	{
+		auto page = std::make_unique<BView>(gfx::Rect{0, 0, 420, 120}, "colors",
+			kFollowAll, BViewFlag::WillDraw);
+		page->SetViewUIColor(BColorWhich::PanelBackground);
+		fColor = static_cast<BColorControl*>(page->AddChild(std::make_unique<BColorControl>(
+			gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8, "color",
+			std::make_unique<BMessage>(kColor))));
+		fColor->SetValue(gfx::Color::FromRgba8(51, 102, 152));
+		const float below = fColor->Frame().y1 + 10;
+		fPalette = static_cast<BCheckBox*>(page->AddChild(std::make_unique<BCheckBox>(
+			gfx::Rect{10, below, 300, below + 20}, "palette",
+			B_TRANSLATE("Haiku's 256-color palette"), std::make_unique<BMessage>(kPaletteMode))));
+		return page;
+	}
+
 	std::unique_ptr<BView> MakeFiles()
 	{
 		auto files = std::make_unique<BColumnListView>("files", BViewFlag::Navigable,

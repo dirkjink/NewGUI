@@ -31,6 +31,7 @@
 #include <ngui/Button.h>
 #include <ngui/CheckBox.h>
 #include <ngui/Clock.h>
+#include <ngui/ColorControl.h>
 #include <ngui/DecimalSpinner.h>
 #include <ngui/ColumnListView.h>
 #include <ngui/ColumnTypes.h>
@@ -1238,6 +1239,71 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots)
 			ASSERT_TRUE(image.has_value()) << image.error().message;
 			EXPECT_IMAGE_SNAPSHOT(*image, "Spinners", {.look = look, .backend = "skia",
 				.scale = scale, .tolerance = Tolerance::Text()});
+		}
+	}
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots)
+{
+	// What is tested: In each look (be, haiku, flat), on the panel
+	// background in a window: a color control of 32 × 8 cells of 8 pixels
+	// at (200, 100, 50) with the ramps ("ColorRamps"), the same disabled
+	// ("ColorRampsDisabled"), and one in palette mode at index 35
+	// ("ColorPalette"); recorded with their text fields, with the bundled
+	// fonts, rendered by Skia at scale 1 and 2.
+	// Success criteria: Within the text tolerance of 21.2: the look's text
+	// field frame around four ramps (gray, then red, green and blue with
+	// the other components of the value), a white and black ring on the
+	// red, green and blue ramps where the value is, the three fields with
+	// 200, 100 and 50 beside them; disabled, the ramps flat in the value's
+	// color and the fields dimmed; the palette as Haiku's 256 cells with a
+	// light frame around the chosen one.
+	// Why it matters: Haiku's BColorControl draws all of this itself; only
+	// the frame and the fields come from the look.
+	//
+	// Given
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+
+	for (const char* look : {"be", "haiku", "flat"}) {
+		const test::ScopedLook scoped(look);
+		for (const char* name : {"ColorRamps", "ColorRampsDisabled", "ColorPalette"}) {
+			BWindow window({0, 0, 500, 200}, "colors");
+			BView& form = *window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 400, 80},
+				"form", kFollowLeftTop, BViewFlag::WillDraw));
+			form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+			auto* control = static_cast<BColorControl*>(form.AddChild(
+				std::make_unique<BColorControl>(gfx::Point{5, 5}, BColorControlLayout::Cells32x8,
+					8, "color")));
+			control->SetValue(gfx::Color::FromRgba8(200, 100, 50));
+			if (std::string_view(name) == "ColorRampsDisabled")
+				control->SetEnabled(false);
+			if (std::string_view(name) == "ColorPalette") {
+				control->SetPaletteMode(true);
+				control->SetValue(BSystemPalette::ColorForIndex(35));
+			}
+			form.Layout(false);
+
+			// When
+			const gfx::Rect bounds = form.Bounds();
+			Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
+			canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
+				gfx::Paint{.color = Palette::Default().Get(BColorWhich::PanelBackground)});
+			canvas.DrawList(RecordTree(form, *text), {0, 0});
+			const DisplayListRef list = canvas.Finish();
+
+			// Then
+			for (const float scale : {1.0f, 2.0f}) {
+				SkiaBackend backend;
+				for (const FontFile& font : text->Fonts())
+					ASSERT_TRUE(backend.AddFont(font.id, font.data));
+				const auto image = RenderToImage(backend, *list, scale);
+				ASSERT_TRUE(image.has_value()) << image.error().message;
+				EXPECT_IMAGE_SNAPSHOT(*image, name, {.look = look, .backend = "skia",
+					.scale = scale, .tolerance = Tolerance::Text()});
+			}
 		}
 	}
 	TextSystem::SetDefault(nullptr);

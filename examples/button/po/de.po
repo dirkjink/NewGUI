@@ -74,6 +74,18 @@ msgid "Exact value:"
 msgstr "Genauer Wert:"
 
 msgctxt "Demo"
+msgid "Colors"
+msgstr "Farben"
+
+msgctxt "Demo"
+msgid "Color: "
+msgstr "Farbe: "
+
+msgctxt "Demo"
+msgid "Haiku's 256-color palette"
+msgstr "Haikus Palette mit 256 Farben"
+
+msgctxt "Demo"
 msgid "Thumb:"
 msgstr "Schieber:"
 
