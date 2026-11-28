@@ -281,14 +281,14 @@ TEST(TextViewTest, TheMouseSelects)
 {
 	// What is tested: With a ManualClock, in "one two three\nfour": a click
 	// in "two"; a second click there at once; a third; a click later; a
-	// Shift+click into the second line; a press in "one" dragged to "three"
-	// and released.
+	// Shift+click into the second line; a click into that selection; a
+	// press in "one" dragged to "three" and released.
 	// Success criteria: A click places the caret where it hits (between
 	// the bytes nearest to the point); a double click selects the word
 	// (4, 7); a triple click the line with its line break (0, 14); a click
 	// after the click time is a single click again; Shift extends the
-	// selection from the caret; dragging selects from the press to the
-	// release.
+	// selection from the caret; a click in the selection places the caret
+	// there; dragging selects from the press to the release.
 	// Why it matters: Selecting with the mouse works as in Haiku.
 	//
 	// Given
@@ -320,10 +320,17 @@ TEST(TextViewTest, TheMouseSelects)
 		EXPECT_EQ(extended.start, 1);
 		EXPECT_EQ(extended.end, 16);
 		clock.Advance(1s);
+		// a click in the selection ends it (a press there and a move would
+		// drag it)
+		text.Click(At(1));
+		const TextState collapsed = text.Ask();
+		clock.Advance(1s);
 		text.Mouse(kMouseDown, At(1), 1);
 		text.Mouse(kMouseMoved, At(10), 1);
 		text.Mouse(kMouseUp, At(10), 0);
 		const TextState dragged = text.Ask();
+		EXPECT_EQ(collapsed.start, 1);
+		EXPECT_EQ(collapsed.end, 1);
 		EXPECT_EQ(dragged.start, 1);
 		EXPECT_EQ(dragged.end, 10);
 	}
