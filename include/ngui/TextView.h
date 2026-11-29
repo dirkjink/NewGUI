@@ -86,11 +86,14 @@ enum class BUndoState : std::uint8_t {
 	that color, and runs in that color (SetRunArray(), pasting) follow it
 	too. The selection and the caret are drawn by Draw() (Haiku
 	inverted them on the screen); the caret blinks on a timer of its own
-	(Haiku: Pulse()). CountLines() counts the empty line after a final line
-	break. Input methods (kInputMethodEvent) compose their text inline,
-	on Haiku's colors; the window's platform shows their candidates at the
-	caret. The secondary button opens Haiku's context menu (undo, redo,
-	cut, copy, paste, select all); while selecting, the view scrolls
+	(Haiku: Pulse()), so the default flags have no BViewFlag::PulseNeeded
+	(Haiku's have B_PULSE_NEEDED) and its window does not wake up for
+	nothing; a subclass that wants Pulse() sets the flag. CountLines()
+	counts the empty line after a final line break. Input methods
+	(kInputMethodEvent) compose their text inline, on Haiku's colors; the
+	window's platform shows their candidates at the caret. The secondary
+	button opens Haiku's context menu (undo, redo, cut, copy, paste,
+	select all); while selecting, the view scrolls
 	towards the mouse when it is outside (Haiku: 40 steps a second, by
 	the distance to the border). Pressed in the selection and moved, the
 	selection is dragged (GetDragParameters()); dropped into the same view
@@ -103,13 +106,11 @@ public:
 								BTextView(gfx::Rect frame, std::string_view name,
 									gfx::Rect textRect,
 									BResizingMode resizingMode = kFollowLeftTop,
-									BViewFlags flags = BViewFlag::WillDraw
-										| BViewFlag::PulseNeeded);
+									BViewFlags flags = BViewFlag::WillDraw);
 									/*!< A text view at \a frame whose text goes into
 										\a textRect (its own coordinates). */
 	explicit					BTextView(std::string_view name,
-									BViewFlags flags = BViewFlag::WillDraw
-										| BViewFlag::PulseNeeded);
+									BViewFlags flags = BViewFlag::WillDraw);
 									/*!< A text view for a layout. */
 								~BTextView() override;
 									/*!< Destroys the view and its text. */

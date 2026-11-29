@@ -22,11 +22,13 @@
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
 #include <ngui/Looper.h>
+#include <ngui/TextView.h>
 #include <ngui/View.h>
 #include <ngui/Window.h>
 #include <ngui/platform/HeadlessPlatform.h>
 #include <ngui/test/Driver.h>
 
+#include "support/FixedTextSystem.h"
 #include "support/PixelBackend.h"
 
 
@@ -328,6 +330,78 @@ TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse)
 	EXPECT_EQ(flagAgain, 1);
 	EXPECT_EQ(stopped, 0);
 	EXPECT_EQ(app.StillPulses(), 0);
+}
+
+
+// A text view that counts its Pulse() calls.
+class PulseTextView : public BTextView {
+public:
+	explicit PulseTextView(std::atomic<int>& pulses)
+		:
+		BTextView(gfx::Rect{0, 0, 200, 100}, "text", gfx::Rect{0, 0, 200, 100}),
+		fPulses(pulses)
+	{
+	}
+
+	void Pulse() override
+	{
+		fPulses++;
+	}
+
+private:
+	std::atomic<int>& fPulses;
+};
+
+
+TEST(WindowPlacementTest, TextViewsNeedNoPulse)
+{
+	// What is tested: The default flags of a text view; a window with a
+	// text view whose Pulse() counts, over two seconds; the same after it
+	// took BViewFlag::PulseNeeded.
+	// Success criteria: The flags are WillDraw without PulseNeeded; the
+	// window sends no pulse; with the flag the view pulses every 500 ms.
+	// Why it matters: The caret blinks on a timer of its own; with Haiku's
+	// B_PULSE_NEEDED every window with a text field woke up twice a second
+	// for nothing. A subclass that wants Pulse() still gets it.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-window-placement-test");
+	Driver driver(app);
+	std::atomic<int> pulses = 0;
+	auto window = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200}, "Text",
+		BWindowLook::Titled);
+	(void)window->UseBackend(std::make_unique<PixelBackend>());
+	window->AddChild(std::make_unique<PulseTextView>(pulses));
+	window->Show();
+	const BMessenger messenger = *BLooper::Run(std::move(window));
+	(void)driver.WaitForIdle();
+	BViewFlags flags;
+
+	// When
+	(void)driver.Window("Text").Find("text").Run([&flags](BView& view) {
+		flags = view.Flags();
+	});
+	(void)driver.Advance(1s);
+	(void)driver.Advance(1s);
+	const int withoutFlag = pulses;
+	(void)driver.Window("Text").Find("text").Run([](BView& view) {
+		view.SetFlags(view.Flags() | BViewFlag::PulseNeeded);
+	});
+	(void)driver.WaitForIdle();
+	(void)driver.Advance(500ms);
+	(void)driver.Advance(500ms);
+	const int withFlag = pulses - withoutFlag;
+	(void)messenger.SendMessage(kQuitRequested);
+	(void)messenger.WaitForLooperQuit(5s);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(flags, BViewFlags(BViewFlag::WillDraw));
+	EXPECT_EQ(withoutFlag, 0);
+	EXPECT_EQ(withFlag, 2);
 }
 
 
