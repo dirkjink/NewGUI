@@ -68,6 +68,9 @@ public:
 										into CPU surfaces. */
 			void				SetTarget(BMessenger target) override;
 									/*!< Where Send() sends. */
+			void				Minimize(bool minimize) override;
+									/*!< Records it and answers, as a window system,
+										with kMinimize to the target. */
 			void				Activate() override;
 									/*!< Makes it the active window: kWindowActivated to
 										it, and with "active" false to the one before; if
@@ -99,6 +102,8 @@ public:
 									/*!< The title. */
 			bool				IsShown() const;
 									/*!< Whether Show() was called last. */
+			bool				IsMinimized() const;
+									/*!< Whether Minimize() was called last with true. */
 			bool				IsPopup() const;
 									/*!< A popup (a menu or tooltip) of Parent(). */
 			PlatformWindow*		Parent() const;
@@ -162,6 +167,7 @@ private:
 			PlatformWindow*		fParent;
 			bool				fPopup;
 			bool				fShown = false;
+			bool				fMinimized = false;
 			std::shared_ptr<const PresentedFrame> fLastFrame;
 			std::size_t			fFrames = 0;
 			bool				fAccessibilityActive = false;
@@ -283,6 +289,10 @@ public:
 			void				SetAccentColor(std::optional<gfx::Color> accent);
 									/*!< Acts as a user choosing another accent color:
 										kSystemColorsChanged to the application. */
+			void				SetScreen(gfx::Size size, float scale);
+									/*!< Acts as a user changing the screen's resolution
+										or scale: Displays() tells the new one, and every
+										window that is no popup gets kScreenChanged. */
 			void				SetFileDialogAnswer(FileDialogAnswer answer);
 									/*!< How file dialogs are answered from now on;
 										nullptr: as cancelled. */

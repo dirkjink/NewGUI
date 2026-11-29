@@ -324,6 +324,17 @@ Translate(std::span<const SDL_Event> events, const TranslationContext& context)
 				translated.push_back({event.window.windowID, std::move(message)});
 				break;
 			}
+			case SDL_EVENT_WINDOW_MINIMIZED:
+			case SDL_EVENT_WINDOW_RESTORED:
+			case SDL_EVENT_WINDOW_MAXIMIZED:
+			{
+				// back from minimized as a normal or a maximized window; the
+				// window ignores "false" when it was not minimized
+				BMessage message = Stamped(kMinimize, context);
+				(void)message.AddBool("minimize", event.type == SDL_EVENT_WINDOW_MINIMIZED);
+				translated.push_back({event.window.windowID, std::move(message)});
+				break;
+			}
 			case SDL_EVENT_WINDOW_MOUSE_LEAVE:
 			{
 				BMessage message = MouseMessage(kMouseMoved, -1, -1, 0, context);

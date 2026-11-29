@@ -129,6 +129,16 @@ inline constexpr std::uint32_t kWindowMoved = FourCharCode("_WMV");
 	"active". */
 inline constexpr std::uint32_t kWindowActivated = FourCharCode("_ACT");
 
+/*!	The window was minimized or brought back (B_MINIMIZE): the bool
+	"minimize"; from the window system, to BWindow::Minimize(). */
+inline constexpr std::uint32_t kMinimize = FourCharCode("_WMN");
+
+/*!	The screen of a window changed (B_SCREEN_CHANGED): the window moved to
+	another one, or its size or scale changed. The rect "frame" (the
+	screen on the desktop, logical pixels) and the float "scale"; from the
+	window system, to BWindow::ScreenChanged(). */
+inline constexpr std::uint32_t kScreenChanged = FourCharCode("_SCH");
+
 /*!	The application became active or inactive (B_APP_ACTIVATED, the same
 	code as kWindowActivated): the bool "active". The window system sends
 	it to the application when the input focus enters its windows or leaves

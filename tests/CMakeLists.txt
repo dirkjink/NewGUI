@@ -73,6 +73,7 @@ add_executable(ngui_tests
     NotificationTest.cpp
     WindowFramesTest.cpp
     WindowPlacementTest.cpp
+    WindowStateTest.cpp
     OutlineListViewTest.cpp
     PaletteTest.cpp
     PrintJobTest.cpp
