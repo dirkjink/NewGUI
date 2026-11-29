@@ -10,6 +10,7 @@
 #include <future>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -336,5 +337,116 @@ TEST(MessengerTest, SetToRetargetsOrRefuses)
 	QuitAndWait(secondLooper);
 }
 
+
+TEST(MessengerTest, RepliesKnowWhatTheyAnswer)
+{
+	// What is tested: A synchronous request with a field "question",
+	// answered with SendReply(); a message that is no reply.
+	// Success criteria: The reply's Previous() is a copy of the request
+	// with its what and field; a message that is no reply has none. The
+	// reply itself has only its own fields.
+	// Why it matters: Haiku's BMessage::Previous() lets a handler of
+	// replies see what was asked; the copy must not leak into the reply's
+	// fields (which may be flattened for remote control).
+	//
+	// Given
+	auto record = std::make_shared<LooperRecord>();
+	const BMessenger looper = RunLooper(record, [&](BMessage& message) {
+		if (message.what == kAsk)
+			(void)message.SendReply(BMessage(kAnswer));
+	});
+	BMessage request(kAsk);
+	(void)request.AddString("question", "why");
+	BMessage reply;
+
+	// When
+	ASSERT_TRUE(looper.SendMessage(request, &reply).has_value());
+	QuitAndWait(looper);
+
+	// Then
+	ASSERT_NE(reply.Previous(), nullptr);
+	EXPECT_EQ(reply.Previous()->what, kAsk);
+	EXPECT_EQ(reply.Previous()->GetString("question", ""), "why");
+	EXPECT_EQ(reply.CountNames(BTypeCode::Any), 0);
+	EXPECT_EQ(request.Previous(), nullptr);
+}
+
+
+TEST(MessengerTest, MessengersHashAsTheyCompare)
+{
+	// What is tested: Messengers to a looper, to a handler in it and a
+	// default one in an unordered set; their hashes before and after the
+	// looper quit.
+	// Success criteria: Equal messengers have the same hash and are one
+	// element; the three are three elements; a hash stays the same after
+	// the looper is gone.
+	// Why it matters: Haiku's code keys tables by messengers (HashValue());
+	// a hash that changed when a target goes away would lose the entry.
+	//
+	// Given
+	auto record = std::make_shared<LooperRecord>();
+	auto owned = std::make_unique<RecordingLooper>(record);
+	RecordingHandler handler("handler", record);
+	owned->AddHandler(&handler);
+	const BMessenger toHandler(&handler);
+	const BMessenger looper = *BLooper::Run(std::move(owned));
+
+	// When
+	std::unordered_set<BMessenger> set = {looper, BMessenger(looper), toHandler,
+		BMessenger()};
+	const std::size_t before = looper.HashValue();
+	QuitAndWait(looper);
+	const std::size_t after = looper.HashValue();
+
+	// Then
+	EXPECT_EQ(set.size(), 3u);
+	EXPECT_EQ(looper.HashValue(), BMessenger(looper).HashValue());
+	EXPECT_EQ(before, after);
+	EXPECT_EQ(set.count(looper), 1u);
+}
+
+
+TEST(MessengerTest, ALooperKnowsWhetherMessagesWait)
+{
+	// What is tested: IsMessageWaiting() of a looper while it handles a
+	// message that waits for the test, with and without a second message
+	// queued, and once both are handled.
+	// Success criteria: False with only the message in hand, true with the
+	// second queued, false again when both are done.
+	// Why it matters: Haiku's code skips work (e.g. a redraw) when more
+	// messages wait (IsMessageWaiting()).
+	//
+	// Given
+	auto record = std::make_shared<LooperRecord>();
+	std::promise<void> entered;
+	std::promise<void> release;
+	std::shared_future<void> released = release.get_future().share();
+	auto owned = std::make_unique<RecordingLooper>(record);
+	BLooper* raw = owned.get();
+	owned->action = [&](BMessage& message) {
+		if (message.what == kAsk) {
+			entered.set_value();
+			released.wait();
+		}
+	};
+	const BMessenger looper = *BLooper::Run(std::move(owned));
+
+	// When
+	ASSERT_TRUE(looper.SendMessage(kAsk).has_value());
+	entered.get_future().wait();
+	const bool alone = raw->IsMessageWaiting();
+	ASSERT_TRUE(looper.SendMessage(kAnswer).has_value());
+	const bool second = raw->IsMessageWaiting();
+	release.set_value();
+	BMessage done;
+	ASSERT_TRUE(looper.SendMessage(BMessage(FourCharCode("DONE")), &done).has_value());
+	const bool afterwards = raw->IsMessageWaiting();
+	QuitAndWait(looper);
+
+	// Then
+	EXPECT_FALSE(alone);
+	EXPECT_TRUE(second);
+	EXPECT_FALSE(afterwards);
+}
 
 } // namespace

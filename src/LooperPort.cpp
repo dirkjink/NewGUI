@@ -100,6 +100,14 @@ LooperPort::Activity()
 }
 
 
+bool
+LooperPort::HasQueued() const
+{
+	std::scoped_lock lock(fLock);
+	return !fQueue.empty();
+}
+
+
 void
 LooperPort::SetName(std::string name)
 {

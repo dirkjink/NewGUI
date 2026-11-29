@@ -54,6 +54,8 @@ public:
 										matches. */
 			std::span<const BPropertyInfoEntry> Properties() const;
 									/*!< The table. */
+			std::int32_t		CountProperties() const;
+									/*!< Its entries (Haiku's CountProperties()). */
 			BMessage			ToMessage() const;
 									/*!< The table as a message, one message "property" per
 										entry with "name", "commands", "specifiers", "usage"

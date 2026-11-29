@@ -517,7 +517,8 @@ BMessage::BMessage(const BMessage& other)
 	fDropPoint(other.fDropPoint),
 	fDropOffset(other.fDropOffset),
 	fCurrentSpecifier(other.fCurrentSpecifier),
-	fPlatformEvent(other.fPlatformEvent)
+	fPlatformEvent(other.fPlatformEvent),
+	fFromRemote(other.fFromRemote)
 {
 }
 
@@ -539,6 +540,7 @@ BMessage::operator=(const BMessage& other)
 		fDropOffset = other.fDropOffset;
 		fCurrentSpecifier = other.fCurrentSpecifier;
 		fPlatformEvent = other.fPlatformEvent;
+		fFromRemote = other.fFromRemote;
 	}
 	return *this;
 }
@@ -586,6 +588,40 @@ BMessage::IsReply() const
 }
 
 
+const BMessage*
+BMessage::Previous() const
+{
+	return fDelivery != nullptr ? fDelivery->previous.get() : nullptr;
+}
+
+
+bool
+BMessage::IsSourceRemote() const
+{
+	return fFromRemote;
+}
+
+
+bool
+BMessage::IsSystem() const
+{
+	// Haiku's rule (the Be Book: '_' and capital letters for Be's codes)
+	const auto at = [this](int shift) { return static_cast<char>((what >> shift) & 0xff); };
+	const auto upper = [](char c) { return c >= 'A' && c <= 'Z'; };
+	return at(24) == '_' && upper(at(16)) && upper(at(8)) && upper(at(0));
+}
+
+
+std::expected<std::size_t, Error>
+BMessage::FlattenedSize() const
+{
+	std::expected<std::vector<std::byte>, Error> bytes = Flatten();
+	if (!bytes.has_value())
+		return std::unexpected(bytes.error());
+	return bytes->size();
+}
+
+
 BMessenger
 BMessage::ReturnAddress() const
 {
@@ -608,6 +644,8 @@ BMessage::SendReply(const BMessage& reply)
 	auto answer = std::make_unique<BMessage>(reply);
 	answer->fDelivery = std::make_unique<MessageDelivery>();
 	answer->fDelivery->isReply = true;
+	// Haiku adds the field "_previous_"; here it travels beside the fields
+	answer->fDelivery->previous = std::make_shared<const BMessage>(*this);
 	if (waiting) {
 		const std::shared_ptr<ReplyWaiter> waiter = token->waiter.lock();
 		if (waiter == nullptr)

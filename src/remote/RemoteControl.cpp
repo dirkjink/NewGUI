@@ -24,6 +24,7 @@
 #include "Environment.h"
 #include "LocalSocket.h"
 #include "RemoteServer.h"
+#include "RemoteSource.h"
 
 #ifdef _WIN32
 #	ifndef NOMINMAX
@@ -493,6 +494,8 @@ RemoteServer::_Serve(Socket& connection)
 			}
 			return;
 		}
+		// from another process (BMessage::IsSourceRemote())
+		RemoteSourceMark::Set(*request);
 		BMessage reply(kMessageNotUnderstood);
 		if (!IsRemoteCommand(request->what)) {
 			(void)reply.AddInt32("error", ScriptingStatus(std::unexpected(Error{

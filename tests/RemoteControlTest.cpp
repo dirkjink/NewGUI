@@ -12,6 +12,7 @@
 #include <expected>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -457,6 +458,77 @@ TEST(RemoteControlTest, FramesAreChecked)
 	EXPECT_EQ(remote::detail::DecodeFrame(huge).error().code, ErrorCode::BadData);
 	EXPECT_EQ(remote::detail::DecodeFrame(shortFrame).error().code, ErrorCode::BadData);
 	EXPECT_FALSE(remote::detail::DecodeFrame(noMessage).has_value());
+}
+
+
+// An application that notes whether the window counts it is asked for
+// (kCountProperties) come from another process.
+class SourceApp : public BApplication {
+public:
+	SourceApp()
+		:
+		BApplication(kSignature)
+	{
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kCountProperties) {
+			std::scoped_lock lock(fLock);
+			fRemote.push_back(message->IsSourceRemote());
+		}
+		BApplication::MessageReceived(message);
+	}
+
+	std::vector<bool> Remote()
+	{
+		std::scoped_lock lock(fLock);
+		return fRemote;
+	}
+
+private:
+	std::mutex fLock;
+	std::vector<bool> fRemote;
+};
+
+
+TEST(RemoteControlTest, MessagesFromAClientAreRemote)
+{
+	// What is tested: The count of the windows asked for by a client over
+	// remote control, then the same message sent in the process.
+	// Success criteria: IsSourceRemote() is true for the client's message
+	// and false for the local one; both are answered.
+	// Why it matters: Haiku's handlers can treat messages from other
+	// programs with more care (IsSourceRemote()); remote control is such a
+	// way in.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	const TemporaryDirectory directory;
+	SourceApp app;
+	Driver driver(app);
+	(void)driver.WaitForIdle();
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	auto client = remote::Client::Connect(*path);
+	ASSERT_TRUE(client.has_value()) << client.error().message;
+	BMessage count(kCountProperties);
+	(void)count.AddSpecifier("Window");
+
+	// When
+	const auto remoteReply = client->Send(count);
+	BMessage localReply;
+	const auto local = AppMessenger().SendMessage(count, &localReply, 5s);
+	client = std::unexpected(Error{ErrorCode::NotFound, ""});
+	app.DisableRemoteControl();
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(remoteReply.has_value()) << remoteReply.error().message;
+	ASSERT_TRUE(local.has_value());
+	EXPECT_EQ(app.Remote(), (std::vector<bool>{true, false}));
 }
 
 

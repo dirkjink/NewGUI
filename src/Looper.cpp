@@ -516,6 +516,13 @@ BLooper::Unlock()
 
 
 bool
+BLooper::IsMessageWaiting() const
+{
+	return fPort->HasQueued();
+}
+
+
+bool
 BLooper::IsLocked() const
 {
 	return fLock.IsLocked();
