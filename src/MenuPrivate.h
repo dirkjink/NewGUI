@@ -92,6 +92,8 @@ private:
 // The what of the tick that re-evaluates the mouse while it stands still
 // (the navigation area's timeout); the window passes it to its tracking.
 inline constexpr std::uint32_t kMenuTrackerTick = FourCharCode("_MTT");
+// The poll of a menu's tracking hook (BMenu::SetTrackingHook()) to the window.
+inline constexpr std::uint32_t kMenuTrackerHookTick = FourCharCode("_MTH");
 
 
 class MenuTracking {
@@ -108,6 +110,8 @@ public:
 	virtual	void				ViewDetached(BView* view) = 0;
 	// The tick the tracking asked for (kMenuTrackerTick to the window).
 	virtual	void				Tick() = 0;
+	// The poll of a tracking hook (kMenuTrackerHookTick to the window).
+	virtual	void				PollHook() = 0;
 	// The mouse wheel turned by \a deltaY (kMouseWheelChanged).
 	virtual	void				TrackWheel(float deltaY, bool shift) = 0;
 	// Assistive technology chose \a item of an open menu: a submenu opens,

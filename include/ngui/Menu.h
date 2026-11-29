@@ -7,6 +7,8 @@
 #pragma once
 
 
+#include <cstdint>
+#include <functional>
 #include <memory>
 #include <string_view>
 #include <vector>
@@ -39,9 +41,16 @@ enum class BMenuLayout : std::uint8_t {
 	belong to the window); the menu bar tracks the mouse and the keyboard.
 	The shortcuts of its items work in that window while it is attached.
 
+	A menu may make its items when it opens (AddDynamicItem()) and may end
+	the tracking when it wants (SetTrackingHook()).
+
 	Differences to Haiku: the menu owns its items (AddItem() takes them as
 	std::unique_ptr, RemoveItem() gives them back); no scripting. Sizes are
-	pixel counts, one more than Haiku's.
+	pixel counts, one more than Haiku's. No Track(): menus are tracked on
+	the window's thread by events, a pop-up menu with BPopUpMenu::Go()
+	(asynchronous), a menu bar's with BMenuBar; Haiku's Track() served those
+	two. AddDynamicItem() never gets Abort (Haiku: when the mouse left the
+	item while the items were being added; NewGUI adds them in one go).
 */
 class BMenu : public BView {
 public:
@@ -84,6 +93,11 @@ public:
 									/*!< Adds an item that opens \a submenu at \a frame. */
 			bool				AddSeparatorItem();
 									/*!< Adds a separator at the end. */
+			bool				AddList(std::vector<std::unique_ptr<BMenuItem>> items,
+									int32 index);
+									/*!< Inserts \a items at \a index, in order (Haiku's
+										AddList() of a BList); false if one could not be
+										added (it and the rest are destroyed). */
 			std::unique_ptr<BMenuItem> RemoveItem(BMenuItem* item);
 									/*!< Takes \a item out; nullptr if it is not here. */
 			std::unique_ptr<BMenuItem> RemoveItem(int32 index);
@@ -165,6 +179,31 @@ public:
 			void				DrawItems(DrawContext& context);
 									/*!< All items. */
 
+	/*!	What AddDynamicItem() is asked to do (Haiku's add_state). */
+	enum class AddState : std::uint8_t {
+		InitialAdd,		/*!< B_INITIAL_ADD: the menu is about to open. */
+		Processing,		/*!< B_PROCESSING: add more. */
+		Abort			/*!< B_ABORT: stop adding (not sent by NewGUI, see the
+							class). */
+	};
+
+	virtual	bool				AddDynamicItem(AddState state);
+									/*!< Hook: called with InitialAdd before the menu opens
+										(a menu bar: when it is attached), then with
+										Processing as long as it returns true; a menu adds
+										its items here. Nothing by default (false). */
+
+	/*!	Haiku's menu_tracking_hook: called while the menu tracks; true ends
+		the tracking (the state Haiku passed as void* goes into the
+		function). */
+	using TrackingHook = std::function<bool(BMenu* menu)>;
+
+			void				SetTrackingHook(TrackingHook hook);
+									/*!< While this menu is the deepest open one (a menu
+										bar: none of its menus open), \a hook is asked after
+										every event and every 50 ms; true closes the menus
+										without choosing. An empty function removes it. */
+
 	virtual	gfx::Point			ScreenLocation();
 									/*!< Where the menu's left top corner goes when it opens:
 										beside its superitem in a column, below it in a row. */
@@ -212,6 +251,7 @@ private:
 
 			void				_InitData();
 			bool				_AddItem(std::unique_ptr<BMenuItem> item, int32 index);
+			void				_AddDynamicItems();
 			std::unique_ptr<BMenuItem> _RemoveItemAt(int32 index);
 			bool				_RelayoutIfNeeded();
 			void				_LayoutItems(int32 index);
@@ -243,6 +283,7 @@ private:
 			BMenuItem*			fSelected = nullptr;
 			BView*				fPopup = nullptr;
 			bool				fStandalone = false;
+			TrackingHook		fTrackingHook;
 									// shown without a superitem, lent by its owner
 									// the frame of the popup while shown (W3b)
 			gfx::Rect			fSuperbounds = {0, 0, 0, 0};

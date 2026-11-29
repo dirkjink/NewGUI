@@ -222,6 +222,11 @@ BMenu::AttachedToWindow()
 {
 	BView::AttachedToWindow();
 
+	// a menu bar's dynamic items come when it is attached (a menu's before
+	// it opens, in _Show())
+	if (dynamic_cast<BMenuBar*>(this) != nullptr)
+		_AddDynamicItems();
+
 	// NewGUI: a stand-alone pop-up menu, shown in a popup of the window,
 	// does not install its shortcuts there (Haiku: in its own menu window).
 	if (Superitem() == nullptr && !fStandalone)
@@ -399,6 +404,44 @@ bool
 BMenu::AddSeparatorItem()
 {
 	return AddItem(std::make_unique<BSeparatorItem>(), CountItems());
+}
+
+
+bool
+BMenu::AddList(std::vector<std::unique_ptr<BMenuItem>> items, int32 index)
+{
+	for (std::unique_ptr<BMenuItem>& item : items) {
+		if (!AddItem(std::move(item), index++))
+			return false;
+	}
+	return true;
+}
+
+
+bool
+BMenu::AddDynamicItem(AddState /*state*/)
+{
+	// Implemented in subclasses
+	return false;
+}
+
+
+void
+BMenu::SetTrackingHook(TrackingHook hook)
+{
+	fTrackingHook = std::move(hook);
+}
+
+
+// NewGUI: without Haiku's _OkToProceed() (no polling of the mouse here),
+// so never aborted.
+void
+BMenu::_AddDynamicItems()
+{
+	if (AddDynamicItem(AddState::InitialAdd)) {
+		while (AddDynamicItem(AddState::Processing)) {
+		}
+	}
 }
 
 
@@ -1346,6 +1389,10 @@ BMenu::_Show(bool selectFirstItem, BWindow* window)
 		fSuperbounds = {origin.x, origin.y, origin.x + bounds.Width(),
 			origin.y + bounds.Height()};
 	}
+
+	// the items made when the menu opens (Haiku: in AttachedToWindow(),
+	// before the menu window was sized)
+	_AddDynamicItems();
 
 	// lay the items out for the size of the popup (Haiku:
 	// _UpdateWindowViewSize())

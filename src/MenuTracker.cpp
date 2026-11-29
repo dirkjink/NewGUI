@@ -183,6 +183,7 @@ MenuTracker::Start(int32 menuIndex, bool sticky, bool /*showMenu*/,
 
 	if (fMouseKnown)
 		_Evaluate(false);
+	_CheckTrackingHook();
 }
 
 
@@ -207,6 +208,7 @@ MenuTracker::StartPopUp(BWindow* window, bool sticky, const gfx::Rect* clickToOp
 
 	if (fMouseKnown)
 		_Evaluate(false);
+	_CheckTrackingHook();
 	return true;
 }
 
@@ -242,6 +244,42 @@ MenuTracker::Tick()
 {
 	if (fTracking && fMouseKnown)
 		_Evaluate(false);
+	_CheckTrackingHook();
+}
+
+
+void
+MenuTracker::PollHook()
+{
+	_CheckTrackingHook();
+}
+
+
+// Haiku's _CustomTrackingWantsToQuit(), asked in every round of the
+// deepest open menu's _Track(): here after every event, and every 50 ms
+// while that menu has a hook.
+void
+MenuTracker::_CheckTrackingHook()
+{
+	if (!fTracking) {
+		fHookTicker.reset();
+		return;
+	}
+	BMenu* menu = _DeepestShownMenu();
+	if (menu == nullptr)
+		menu = fBar;
+	if (menu == nullptr || !menu->fTrackingHook) {
+		fHookTicker.reset();
+		return;
+	}
+	if (menu->fTrackingHook(menu)) {
+		Stop(nullptr);
+		return;
+	}
+	if (fHookTicker == nullptr && fWindow != nullptr) {
+		fHookTicker = std::make_unique<BMessageRunner>(BMessenger(fWindow),
+			BMessage(kMenuTrackerHookTick), 50ms);
+	}
 }
 
 
@@ -283,6 +321,7 @@ MenuTracker::Stop(BMenuItem* chosen)
 
 	fTracking = false;
 	fTicker.reset();
+	fHookTicker.reset();
 	BWindow* window = fWindow;
 
 	if (fBar != nullptr) {
@@ -353,6 +392,7 @@ MenuTracker::TrackMouse(std::uint32_t /*what*/, gfx::Point screen, std::uint32_t
 	fWhere = screen;
 	fButtons = buttons;
 	_Evaluate(changed);
+	_CheckTrackingHook();
 }
 
 
@@ -368,6 +408,7 @@ MenuTracker::TrackKey(std::uint32_t what, std::string_view bytes)
 			menu = fBar;
 		if (menu != nullptr)
 			_KeyDown(menu, bytes[0], bytes);
+		_CheckTrackingHook();
 	}
 
 	// The keys belong to the menus while they are open.

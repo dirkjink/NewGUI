@@ -1102,6 +1102,10 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			if (fMenuTracking != nullptr)
 				fMenuTracking->Tick();
 			return;
+		case kMenuTrackerHookTick:
+			if (fMenuTracking != nullptr)
+				fMenuTracking->PollHook();
+			return;
 		case kMouseIdleCheck:
 			_MouseIdleCheck();
 			return;
