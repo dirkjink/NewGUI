@@ -57,6 +57,7 @@ public:
 									std::optional<gfx::Point> screen, std::uint32_t buttons,
 									bool autoInvoke, std::function<void(BMenuItem*)> done);
 			void				Tick() override;
+			void				PollHook() override;
 			void				TrackWheel(float deltaY, bool shift) override;
 			void				Stop(BMenuItem* chosen);
 
@@ -93,6 +94,7 @@ private:
 			void				_UpdateNavigationArea(BMenu* menu, gfx::Point position,
 									Level& level);
 			void				_ScheduleTick(Clock::Time when);
+			void				_CheckTrackingHook();
 	static	MenuFrame*			_FrameOf(const BMenu* menu);
 			void				_InvalidateField();
 
@@ -126,6 +128,8 @@ private:
 			std::optional<gfx::Rect> fExtraRect;
 			std::map<const BMenu*, Level> fLevels;
 			std::unique_ptr<BMessageRunner> fTicker;
+			std::unique_ptr<BMessageRunner> fHookTicker;
+									// polls a tracking hook while one is asked
 };
 
 

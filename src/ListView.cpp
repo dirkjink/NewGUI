@@ -784,6 +784,13 @@ BListView::CountItems() const
 }
 
 
+std::span<const std::unique_ptr<BListItem>>
+BListView::Items() const
+{
+	return fList;
+}
+
+
 void
 BListView::MakeEmpty()
 {

@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <span>
 #include <optional>
 #include <string_view>
 #include <vector>
@@ -139,6 +140,9 @@ public:
 									/*!< Whether \a item is in the list. */
 			int32				CountItems() const;
 									/*!< The number of items. */
+			std::span<const std::unique_ptr<BListItem>> Items() const;
+									/*!< All items in order (Haiku's Items(), the array of
+										the list). */
 	virtual	void				MakeEmpty();
 									/*!< Destroys all items. */
 			bool				IsEmpty() const;
