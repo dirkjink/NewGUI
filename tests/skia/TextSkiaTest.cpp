@@ -971,16 +971,16 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot)
 }
 
 
-TEST(TextSkiaTest, DesktopLabelsMatchTheirSnapshot)
+TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot)
 {
 	// What is tested: The Haiku look's label "Desktop" drawn with
-	// ControlState::Desktop on a dark blue and on a light grey desktop
-	// color, side by side ("LabelGlow"); with the bundled font, rendered by
-	// Skia at scale 1 and 2.
+	// ControlState::LabelHalo on a dark blue and on a light grey background,
+	// side by side ("LabelHalo"); with the bundled font, rendered by Skia at
+	// scale 1 and 2.
 	// Success criteria: Within the text tolerance of 21.2: on the dark
-	// desktop white text with a thin black outline and a shadow one pixel
-	// right and down; on the light desktop black text with a soft white
-	// glow around it.
+	// background white text with a thin black outline and a shadow one pixel
+	// right and down; on the light one black text with a soft white glow
+	// around it.
 	// Why it matters: Haiku keeps labels on any desktop background readable
 	// this way (false bold); it must look like a halo, not like bold text.
 	//
@@ -996,8 +996,8 @@ TEST(TextSkiaTest, DesktopLabelsMatchTheirSnapshot)
 	DrawContext context{canvas, caps, Palette::Default(), *text, 1};
 
 	// When
-	look->DrawLabel(context, "Desktop", dark, ControlState::Desktop, gfx::Point{20, 20});
-	look->DrawLabel(context, "Desktop", light, ControlState::Desktop, gfx::Point{120, 20});
+	look->DrawLabel(context, "Desktop", dark, ControlState::LabelHalo, gfx::Point{20, 20});
+	look->DrawLabel(context, "Desktop", light, ControlState::LabelHalo, gfx::Point{120, 20});
 	const DisplayListRef list = canvas.Finish();
 
 	// Then
@@ -1007,7 +1007,7 @@ TEST(TextSkiaTest, DesktopLabelsMatchTheirSnapshot)
 			ASSERT_TRUE(backend.AddFont(font.id, font.data));
 		const auto image = RenderToImage(backend, *list, scale);
 		ASSERT_TRUE(image.has_value()) << image.error().message;
-		EXPECT_IMAGE_SNAPSHOT(*image, "LabelGlow", {.look = "haiku", .backend = "skia",
+		EXPECT_IMAGE_SNAPSHOT(*image, "LabelHalo", {.look = "haiku", .backend = "skia",
 			.scale = scale, .tolerance = Tolerance::Text()});
 	}
 }

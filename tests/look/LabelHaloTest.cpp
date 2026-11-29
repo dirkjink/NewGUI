@@ -63,22 +63,22 @@ RunsOf(const ControlLook& look, gfx::Color base, ControlStateFlags flags)
 }
 
 
-TEST(LabelGlowTest, DesktopLabelsGlowAsInHaiku)
+TEST(LabelHaloTest, LabelsGetHaikusHalo)
 {
 	// What is tested: The label "Desk" drawn by the Haiku, BeOS and Flat
-	// looks with ControlState::Desktop on a light (light grey) and on a
-	// dark (dark blue) desktop color; with Desktop and IgnoreOutline; and
-	// without Desktop.
+	// looks with ControlState::LabelHalo on a light (light grey) and on a
+	// dark (dark blue) background color; with LabelHalo and IgnoreOutline;
+	// and without LabelHalo.
 	// Success criteria: As Haiku's DrawLabel() on its desktop: on the light
-	// desktop black text over a white glow, drawn with false bold 2 at
-	// alpha 30/255 and 1 at 65/255; on the dark desktop white text with a
-	// black outline (false bold 1 at 30/255) and a black shadow one pixel
-	// right and down (alpha 200/255). With IgnoreOutline only the text, in
-	// the desktop colors; without Desktop only the text in the panel text
-	// color, as before.
-	// Why it matters: Haiku's labels on the desktop stay readable on any
-	// background image by this glow or outline (false bold); NewGUI draws
-	// it where the caller says the label is on a desktop.
+	// background black text over a white glow, drawn with false bold 2 at
+	// alpha 30/255 and 1 at 65/255; on the dark one white text with a black
+	// outline (false bold 1 at 30/255) and a black shadow one pixel right
+	// and down (alpha 200/255). With IgnoreOutline only the text, in black
+	// or white; without LabelHalo only the text in the panel text color, as
+	// before.
+	// Why it matters: Labels stay readable on any background image by this
+	// halo (false bold), as Haiku's on its desktop; NewGUI draws it where
+	// the caller asks for it.
 	//
 	// Given
 	const gfx::Color light = gfx::Color::FromRgba8(216, 216, 216);
@@ -100,10 +100,10 @@ TEST(LabelGlowTest, DesktopLabelsGlowAsInHaiku)
 		SCOPED_TRACE(std::string(look->Info().id));
 
 		// When
-		const std::vector<LabelRun> glow = RunsOf(*look, light, ControlState::Desktop);
-		const std::vector<LabelRun> outline = RunsOf(*look, dark, ControlState::Desktop);
+		const std::vector<LabelRun> glow = RunsOf(*look, light, ControlState::LabelHalo);
+		const std::vector<LabelRun> outline = RunsOf(*look, dark, ControlState::LabelHalo);
 		const std::vector<LabelRun> ignored = RunsOf(*look, dark,
-			ControlState::Desktop | ControlState::IgnoreOutline);
+			ControlState::LabelHalo | ControlState::IgnoreOutline);
 		const std::vector<LabelRun> plain = RunsOf(*look, light, {});
 
 		// Then

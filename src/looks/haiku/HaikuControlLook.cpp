@@ -11,10 +11,11 @@
  * PortedLook makes an ngui::ControlLook of it.
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
- * - Labels on a desktop (glow, outline) come with ControlState::Desktop
- *   (B_DESKTOP), which the caller sets (Haiku: views in its desktop window);
- *   the outline is always drawn then, without Haiku's mutable cache of the
- *   workspace's background settings (specification 18.3, L4).
+ * - The halo of labels on Haiku's desktop (glow, outline) comes with
+ *   ControlState::LabelHalo (B_LABEL_HALO), which the caller sets (Haiku:
+ *   views in its desktop window); it is always drawn then, without Haiku's
+ *   mutable cache of the workspace's background settings (specification
+ *   18.3, L4).
  * - Flags(BControl*) comes with the controls (module W2, L8).
  * - No parent view: a flat button takes its base color instead of the
  *   parent's low color.
@@ -2227,10 +2228,10 @@ HaikuControlLook::DrawLabel(BView* view, const char* label, const rgb_color& bas
 {
 	// setup the text color
 
-	// NewGUI: on a desktop by ControlState::Desktop, with \a base the
-	// desktop's color (Haiku: a view in its desktop window, the parent's
+	// NewGUI: the halo by ControlState::LabelHalo, with \a base the color
+	// of the background (Haiku: a view in its desktop window, the parent's
 	// view color); no parent view, so no parent's high color.
-	bool isDesktop = (flags & B_DESKTOP) != 0 && (flags & B_IGNORE_OUTLINE) == 0;
+	bool isDesktop = (flags & B_LABEL_HALO) != 0 && (flags & B_IGNORE_OUTLINE) == 0;
 
 	rgb_color low;
 	rgb_color color;
