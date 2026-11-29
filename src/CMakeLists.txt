@@ -122,6 +122,7 @@ add_library(ngui
     PopUpMenu.cpp
     PrintJob.cpp
     PrintPanels.cpp
+    ProcessInfo.cpp
     RadioButton.cpp
     ScrollBar.cpp
     SeparatorView.cpp

@@ -29,15 +29,10 @@
 #include <ngui/Window.h>
 #include <ngui/platform/PlatformRegistry.h>
 
-#ifdef _WIN32
-#include <process.h>
-#else
-#include <unistd.h>
-#endif
-
 #include "record/Recorder.h"
 #include "ApplicationPrivate.h"
 #include "CursorState.h"
+#include "ProcessInfo.h"
 #include "Environment.h"
 #include "LooperPort.h"
 #include "remote/RemoteServer.h"
@@ -324,6 +319,9 @@ BApplication::DispatchMessage(BMessage* message, BHandler* handler)
 		case kAboutRequested:
 			AboutRequested();
 			break;
+		case kAppActivated:
+			AppActivated(message->GetBool("active", false));
+			break;
 		case platform::kSystemColorsChanged:
 			// the user switched the system's colors
 			detail::ApplyColorScheme();
@@ -348,6 +346,12 @@ BApplication::ReadyToRun()
 
 void
 BApplication::Pulse()
+{
+}
+
+
+void
+BApplication::AppActivated(bool)
 {
 }
 
@@ -385,6 +389,23 @@ std::vector<BMessenger>
 BApplication::Windows() const
 {
 	return BWindow::_Windows();
+}
+
+
+BMessenger
+BApplication::WindowAt(std::int32_t index) const
+{
+	const std::vector<BMessenger> windows = Windows();
+	if (index < 0 || static_cast<std::size_t>(index) >= windows.size())
+		return {};
+	return windows[static_cast<std::size_t>(index)];
+}
+
+
+BAppInfo
+BApplication::GetAppInfo() const
+{
+	return BAppInfo{fSignature, detail::ProcessId(), Thread(), detail::ExecutablePath()};
 }
 
 
@@ -832,11 +853,7 @@ BApplication::EnableRemoteControl(const std::filesystem::path& directory)
 		where = std::move(*found);
 	}
 	fRemote.reset();
-#ifdef _WIN32
-	const std::int64_t process = static_cast<std::int64_t>(_getpid());
-#else
-	const std::int64_t process = static_cast<std::int64_t>(getpid());
-#endif
+	const std::int64_t process = detail::ProcessId();
 	auto server = remote::detail::RemoteServer::Start(remote::EndpointPath(where, fSignature,
 		process), BMessenger(this));
 	if (!server.has_value())

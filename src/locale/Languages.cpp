@@ -11,9 +11,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
-#include <system_error>
 
 #include "../Environment.h"
+#include "../ProcessInfo.h"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -23,9 +23,6 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-#endif
-#ifdef __APPLE__
-#include <mach-o/dyld.h>
 #endif
 
 
@@ -161,40 +158,9 @@ SystemLanguages()
 std::string
 ExecutableDirectory()
 {
-	std::filesystem::path path;
-#if defined(_WIN32)
-	std::wstring buffer(MAX_PATH, L'\0');
-	while (true) {
-		const DWORD length = GetModuleFileNameW(nullptr, buffer.data(),
-			static_cast<DWORD>(buffer.size()));
-		if (length == 0)
-			return {};
-		if (length < buffer.size()) {
-			buffer.resize(length);
-			break;
-		}
-		buffer.resize(buffer.size() * 2);
-	}
-	path = buffer;
-#elif defined(__linux__)
-	std::error_code error;
-	path = std::filesystem::read_symlink("/proc/self/exe", error);
-	if (error)
+	const std::filesystem::path path = detail::ExecutablePath();
+	if (path.empty())
 		return {};
-#elif defined(__APPLE__)
-	std::uint32_t size = 0;
-	(void)_NSGetExecutablePath(nullptr, &size);
-	std::string buffer(size, '\0');
-	if (_NSGetExecutablePath(buffer.data(), &size) != 0)
-		return {};
-	buffer.resize(std::char_traits<char>::length(buffer.c_str()));
-	std::error_code error;
-	path = std::filesystem::canonical(buffer, error);
-	if (error)
-		return {};
-#else
-	return {};
-#endif
 	const std::u8string directory = path.parent_path().u8string();
 	return std::string(directory.begin(), directory.end());
 }

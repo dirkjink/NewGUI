@@ -15,6 +15,7 @@
 #include <future>
 #include <initializer_list>
 #include <memory>
+#include <mutex>
 #include <span>
 #include <string>
 #include <thread>
@@ -429,6 +430,69 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow)
 	// Then
 	EXPECT_TRUE(notFocusable);
 	EXPECT_FALSE(focused);
+}
+
+
+TEST(SdlPlatformTest, TheApplicationIsActiveWhileOneOfItsWindowsHasTheFocus)
+{
+	// What is tested: A window shown, a second one shown (SDL's offscreen
+	// driver gives each shown window the keyboard focus), the second one
+	// hidden (the focus goes to none), then the first one hidden.
+	// Success criteria: AppActivated() hears true when the first window
+	// shows and false when the focus has left them; nothing when it moves
+	// from the first window to the second, nor when the first one hides
+	// without the focus.
+	// Why it matters: The platform tells the application B_APP_ACTIVATED
+	// from SDL's keyboard focus after all events, so that the focus moving
+	// between its windows (a loss, then a gain) does not look like leaving
+	// it.
+	//
+	// Given
+	std::mutex lock;
+	std::vector<bool> calls;
+	RunningApp app([&](bool active) {
+		std::scoped_lock guard(lock);
+		calls.push_back(active);
+	});
+	ASSERT_NE(app.Platform(), nullptr);
+	const auto callsSoFar = [&] {
+		std::scoped_lock guard(lock);
+		return calls;
+	};
+	// the calls once there are \a count, or after \a timeout; then a
+	// little longer for one that should not come
+	const auto waitFor = [&](std::size_t count, std::chrono::milliseconds timeout = 5s) {
+		const auto deadline = std::chrono::steady_clock::now() + timeout;
+		while (callsSoFar().size() < count && std::chrono::steady_clock::now() < deadline)
+			std::this_thread::sleep_for(5ms);
+		std::this_thread::sleep_for(100ms);
+		return callsSoFar();
+	};
+	WindowSpec spec;
+	spec.title = "one";
+	spec.frame = {10, 20, 40, 30};
+	std::unique_ptr<PlatformWindow> one = *app.Platform()->CreateWindow(spec);
+	spec.title = "two";
+	spec.frame = {60, 20, 90, 30};
+	std::unique_ptr<PlatformWindow> two = *app.Platform()->CreateWindow(spec);
+
+	// When
+	one->Show();
+	const std::vector<bool> afterFirst = waitFor(1);
+	two->Show();
+	const std::vector<bool> afterSecond = waitFor(2, 300ms);
+	two->Hide();
+	const std::vector<bool> afterHiding = waitFor(2);
+	one->Hide();
+	const std::vector<bool> afterAll = waitFor(3, 300ms);
+	two.reset();
+	one.reset();
+
+	// Then
+	EXPECT_EQ(afterFirst, std::vector<bool>{true});
+	EXPECT_EQ(afterSecond, std::vector<bool>{true});
+	EXPECT_EQ(afterHiding, (std::vector<bool>{true, false}));
+	EXPECT_EQ(afterAll, (std::vector<bool>{true, false}));
 }
 
 

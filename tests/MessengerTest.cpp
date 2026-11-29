@@ -282,4 +282,59 @@ TEST(MessengerTest, MessengersAreValues)
 }
 
 
+TEST(MessengerTest, SetToRetargetsOrRefuses)
+{
+	// What is tested: SetTo() of a valid messenger to a handler in one
+	// looper, to a looper's preferred handler, to that handler with the
+	// other looper named, to a handler outside any looper, and to nothing.
+	// Success criteria: The first two succeed and equal the constructor's
+	// messengers; the mismatched looper, the free handler and nothing are
+	// InvalidArgument and leave the messenger invalid (Haiku:
+	// B_MISMATCHED_VALUES, B_BAD_VALUE, B_BAD_HANDLER).
+	// Why it matters: Ported code reuses one messenger object for several
+	// targets; a failed SetTo() must not leave it at the old target.
+	//
+	// Given
+	auto record = std::make_shared<LooperRecord>();
+	auto first = std::make_unique<RecordingLooper>(record);
+	auto second = std::make_unique<RecordingLooper>(record);
+	RecordingHandler handler("handler", record);
+	first->AddHandler(&handler);
+	const BHandler freeHandler("free");
+	BMessenger messenger(nullptr, second.get());
+
+	// When
+	const auto toHandler = messenger.SetTo(&handler);
+	const bool handlerTargeted = messenger == BMessenger(&handler);
+	const auto toPreferred = messenger.SetTo(nullptr, second.get());
+	const bool preferredTargeted = messenger == BMessenger(nullptr, second.get());
+	const auto mismatched = messenger.SetTo(&handler, second.get());
+	const bool validAfterMismatch = messenger.IsValid();
+	(void)messenger.SetTo(&handler);
+	const auto free = messenger.SetTo(&freeHandler);
+	const bool validAfterFree = messenger.IsValid();
+	(void)messenger.SetTo(&handler);
+	const auto nothing = messenger.SetTo(nullptr);
+	const BMessenger firstLooper = *BLooper::Run(std::move(first));
+	const BMessenger secondLooper = *BLooper::Run(std::move(second));
+
+	// Then
+	EXPECT_TRUE(toHandler.has_value());
+	EXPECT_TRUE(handlerTargeted);
+	EXPECT_TRUE(toPreferred.has_value());
+	EXPECT_TRUE(preferredTargeted);
+	ASSERT_FALSE(mismatched.has_value());
+	EXPECT_EQ(mismatched.error().code, ErrorCode::InvalidArgument);
+	EXPECT_FALSE(validAfterMismatch);
+	ASSERT_FALSE(free.has_value());
+	EXPECT_EQ(free.error().code, ErrorCode::InvalidArgument);
+	EXPECT_FALSE(validAfterFree);
+	ASSERT_FALSE(nothing.has_value());
+	EXPECT_EQ(nothing.error().code, ErrorCode::InvalidArgument);
+	EXPECT_FALSE(messenger.IsValid());
+	QuitAndWait(firstLooper);
+	QuitAndWait(secondLooper);
+}
+
+
 } // namespace

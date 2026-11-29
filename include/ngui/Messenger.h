@@ -46,6 +46,13 @@ public:
 										invalid if neither is in a looper. On the looper's
 										thread, or before it runs. */
 
+			std::expected<void, Error> SetTo(const BHandler* handler,
+									const BLooper* looper = nullptr);
+									/*!< Targets as the constructor does; InvalidArgument
+										(the messenger then invalid) if neither is in a
+										looper, or if \a handler belongs to another looper
+										than \a looper (Haiku's B_MISMATCHED_VALUES). */
+
 			bool				IsValid() const;
 									/*!< The looper exists and accepts messages. */
 			bool				IsTargetLocal() const;

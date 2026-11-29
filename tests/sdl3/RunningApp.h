@@ -11,6 +11,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <future>
 #include <thread>
 #include <utility>
@@ -35,17 +36,18 @@ using namespace std::chrono_literals;
 // test thread uses the platform as any other thread of a program would.
 class RunningApp {
 public:
-	RunningApp()
+	// \a appActivated hears AppActivated() on the main thread.
+	explicit RunningApp(std::function<void(bool)> appActivated = {})
 	{
 		std::promise<platform::SdlPlatform*> started;
-		fThread = std::thread([this, &started] {
+		fThread = std::thread([this, &started, appActivated = std::move(appActivated)]() mutable {
 			auto platform = platform::SdlPlatform::Create();
 			if (!platform.has_value()) {
 				started.set_value(nullptr);
 				return;
 			}
 			platform::SdlPlatform* raw = platform->get();
-			BApplication app("application/x-vnd.ngui-sdl-test");
+			HookedApp app(std::move(appActivated));
 			app.SetPulseRate(Clock::Time::zero());
 			(void)app.UsePlatform(std::move(*platform));
 			started.set_value(raw);
@@ -107,6 +109,25 @@ public:
 	}
 
 private:
+	class HookedApp : public BApplication {
+	public:
+		explicit HookedApp(std::function<void(bool)> appActivated)
+			:
+			BApplication("application/x-vnd.ngui-sdl-test"),
+			fAppActivated(std::move(appActivated))
+		{
+		}
+
+		void AppActivated(bool active) override
+		{
+			if (fAppActivated)
+				fAppActivated(active);
+		}
+
+	private:
+		std::function<void(bool)> fAppActivated;
+	};
+
 	static BMessenger WaitForApp()
 	{
 		const auto deadline = std::chrono::steady_clock::now() + 5s;
