@@ -89,6 +89,28 @@ struct BAlignment {
 			BVerticalAlignment	vertical = BVerticalAlignment::Unset;
 									/*!< Vertical part. */
 
+			constexpr BHorizontalAlignment Horizontal() const { return horizontal; }
+									/*!< The horizontal part. */
+			constexpr BVerticalAlignment Vertical() const { return vertical; }
+									/*!< The vertical part. */
+			constexpr void		SetHorizontal(BHorizontalAlignment value)
+									{ horizontal = value; }
+									/*!< Sets the horizontal part. */
+			constexpr void		SetVertical(BVerticalAlignment value) { vertical = value; }
+									/*!< Sets the vertical part. */
+			constexpr bool		IsHorizontalSet() const
+									{ return horizontal != BHorizontalAlignment::Unset; }
+									/*!< Whether the horizontal part is set. */
+			constexpr bool		IsVerticalSet() const
+									{ return vertical != BVerticalAlignment::Unset; }
+									/*!< Whether the vertical part is set. */
+			float				RelativeHorizontal() const;
+									/*!< 0 left, 1 right, 0.5 center; -1 unset, -2 full
+										width (Haiku's values of the enum). */
+			float				RelativeVertical() const;
+									/*!< 0 top, 1 bottom, 0.5 middle; -1 unset, -2 full
+										height. */
+
 			constexpr bool		operator==(const BAlignment& other) const = default;
 									/*!< Both parts equal. */
 };

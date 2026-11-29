@@ -21,11 +21,23 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <format>
+#include <string>
+#include <string_view>
+#include <typeinfo>
+#if __has_include(<cxxabi.h>)
+#include <cxxabi.h>
+#endif
 
 #include <ngui/ControlLook.h>
+#include <ngui/Layout.h>
+#include <ngui/LayoutItem.h>
 #include <ngui/LookRegistry.h>
 #include <ngui/TextSystem.h>
 #include <ngui/View.h>
+
+#include "ViewLayoutItem.h"
 
 
 namespace ngui {
@@ -150,7 +162,24 @@ BLayoutUtils::ComposeAlignment(BAlignment alignment, BAlignment layoutAlignment)
 float
 BLayoutUtils::RelativeHorizontal(BAlignment alignment)
 {
-	switch (alignment.horizontal) {
+	return alignment.RelativeHorizontal();
+}
+
+
+// RelativeVertical
+float
+BLayoutUtils::RelativeVertical(BAlignment alignment)
+{
+	return alignment.RelativeVertical();
+}
+
+
+// Ported from Haiku: src/kits/interface/Alignment.cpp (commit b1d497bb69),
+// which returned the enum's value for unset and full width.
+float
+BAlignment::RelativeHorizontal() const
+{
+	switch (horizontal) {
 		case BHorizontalAlignment::Left:
 			return 0;
 		case BHorizontalAlignment::Right:
@@ -166,11 +195,10 @@ BLayoutUtils::RelativeHorizontal(BAlignment alignment)
 }
 
 
-// RelativeVertical
 float
-BLayoutUtils::RelativeVertical(BAlignment alignment)
+BAlignment::RelativeVertical() const
 {
-	switch (alignment.vertical) {
+	switch (vertical) {
 		case BVerticalAlignment::Top:
 			return 0;
 		case BVerticalAlignment::Bottom:
@@ -323,6 +351,136 @@ BLayoutUtils::ComposeSpacing(float spacing)
 		return spacing;
 
 	return ComposeSpacing(spacing, *LookRegistry::DefaultLook(), TextSystem::Default());
+}
+
+
+// #pragma mark - debugging
+
+
+namespace {
+
+
+// The class of \a object, readable where the compiler allows (Haiku's
+// class_name()).
+template<typename T>
+std::string
+ClassName(const T& object)
+{
+	const char* name = typeid(object).name();
+#if __has_include(<cxxabi.h>)
+	int status = 0;
+	char* demangled = abi::__cxa_demangle(name, nullptr, nullptr, &status);
+	if (status == 0 && demangled != nullptr) {
+		std::string result = demangled;
+		std::free(demangled);
+		return result;
+	}
+#endif
+	// MSVC: "class ngui::BView"
+	std::string result = name;
+	for (const std::string_view prefix : {"class ", "struct "}) {
+		if (result.starts_with(prefix))
+			return result.substr(prefix.size());
+	}
+	return result;
+}
+
+
+std::string
+Sizes(const std::string& indent, gfx::Rect frame, gfx::Size min, gfx::Size max,
+	gfx::Size preferred)
+{
+	return std::format("{0}  frame: ({1:f}, {2:f}, {3:f}, {4:f})\n"
+		"{0}  min:   ({5:f}, {6:f})\n"
+		"{0}  max:   ({7:f}, {8:f})\n"
+		"{0}  pref:  ({9:f}, {10:f})\n",
+		indent, frame.x0, frame.y0, frame.x1, frame.y1, min.w, min.h, max.w, max.h,
+		preferred.w, preferred.h);
+}
+
+
+void DumpItem(BLayoutItem* item, int level, bool isViewLayout, std::string& output);
+
+
+void
+DumpView(BView* view, int level, std::string& output)
+{
+	const std::string indent(static_cast<std::size_t>(level) * 4, ' ');
+	if (view == nullptr) {
+		output += indent + "<null view>\n";
+		return;
+	}
+
+	output += std::format("{}view {} ({} {}):\n", indent, static_cast<const void*>(view),
+		ClassName(*view), view->Name());
+	output += Sizes(indent, view->Frame(), view->MinSize(), view->MaxSize(),
+		view->PreferredSize());
+
+	if (BLayout* layout = view->GetLayout()) {
+		DumpItem(layout, level, true, output);
+		return;
+	}
+
+	for (int32 i = 0; i < view->CountChildren(); i++) {
+		output += indent + "    ---\n";
+		DumpView(view->ChildAt(i), level + 1, output);
+	}
+}
+
+
+void
+DumpItem(BLayoutItem* item, int level, bool isViewLayout, std::string& output)
+{
+	if (auto* viewItem = dynamic_cast<BViewLayoutItem*>(item)) {
+		DumpView(viewItem->View(), level, output);
+		return;
+	}
+
+	const std::string indent(static_cast<std::size_t>(level) * 4, ' ');
+	if (item == nullptr) {
+		output += indent + "<null item>\n";
+		return;
+	}
+
+	auto* layout = dynamic_cast<BLayout*>(item);
+	if (isViewLayout) {
+		output += std::format("{}  [layout {} ({})]\n", indent,
+			static_cast<const void*>(layout), ClassName(*layout));
+	} else {
+		output += std::format("{}item {} ({}):\n", indent, static_cast<const void*>(item),
+			ClassName(*item));
+	}
+	output += Sizes(indent, item->Frame(), item->MinSize(), item->MaxSize(),
+		item->PreferredSize());
+
+	if (layout == nullptr)
+		return;
+
+	for (int32 i = 0; i < layout->CountItems(); i++) {
+		output += indent + "    ---\n";
+		DumpItem(layout->ItemAt(i), level + 1, false, output);
+	}
+}
+
+
+} // namespace
+
+
+/*static*/ std::string
+BLayoutUtils::GetLayoutTreeDump(BView* view)
+{
+	std::string result;
+	DumpView(view, 0, result);
+	return result;
+}
+
+
+/*static*/ std::string
+BLayoutUtils::GetLayoutTreeDump(BLayoutItem* item)
+{
+	std::string result;
+	DumpItem(item, 0, false, result);
+	return result;
 }
 
 
