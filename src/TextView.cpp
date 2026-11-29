@@ -3739,6 +3739,21 @@ BTextView::_PerformAutoScrolling()
 }
 
 
+bool
+BTextView::ContextMenuRequested(gfx::Point where)
+{
+	// below the caret, the selection's end, while it is in sight
+	int32 start = 0;
+	int32 finish = 0;
+	GetSelection(&start, &finish);
+	float height = 0;
+	const gfx::Point caret = PointAt(finish, &height);
+	const gfx::Point below = {caret.x, caret.y + height};
+	_ShowContextMenu(Bounds().Contains(below) ? below : where);
+	return true;
+}
+
+
 void
 BTextView::_ShowContextMenu(gfx::Point where)
 {

@@ -1061,6 +1061,13 @@ BView::KeyUp(std::string_view)
 }
 
 
+bool
+BView::ContextMenuRequested(gfx::Point)
+{
+	return false;
+}
+
+
 void
 BView::WindowActivated(bool)
 {

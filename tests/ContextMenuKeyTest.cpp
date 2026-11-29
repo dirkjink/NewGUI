@@ -1,0 +1,246 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <ngui/View.h>
+
+#include <chrono>
+#include <cmath>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/InterfaceDefs.h>
+#include <ngui/Looper.h>
+#include <ngui/Message.h>
+#include <ngui/TextView.h>
+#include <ngui/Window.h>
+
+#include "support/FixedTextSystem.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+
+constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+constexpr std::uint32_t kDecline = FourCharCode("DECL");
+
+
+// A view that records the context menu requests and keys it gets; it
+// answers requests with \a answer.
+class AskedView : public BView {
+public:
+	AskedView(gfx::Rect frame, std::string_view name, bool answer,
+		std::vector<std::string>& log)
+		:
+		BView(frame, name, kFollowLeftTop, BViewFlag::WillDraw | BViewFlag::Navigable),
+		fAnswer(answer),
+		fLog(log)
+	{
+	}
+
+	bool ContextMenuRequested(gfx::Point where) override
+	{
+		fLog.push_back(std::string(Name()) + " asked at " + std::to_string(std::lround(where.x))
+			+ "," + std::to_string(std::lround(where.y)));
+		return fAnswer;
+	}
+
+	void KeyDown(std::string_view bytes) override
+	{
+		fLog.push_back(std::string(Name()) + " key " + std::to_string(bytes.size()));
+	}
+
+	void SetAnswer(bool answer)
+	{
+		fAnswer = answer;
+	}
+
+private:
+	bool fAnswer;
+	std::vector<std::string>& fLog;
+};
+
+
+// A window with a view "parent" (200 × 100 at 10, 10) that shows context
+// menus, and in it a focused view "child" (40 × 20 at 20, 20) that does
+// not; kDecline makes the parent decline too; kAsk is answered with the
+// log.
+class AskWindow : public BWindow {
+public:
+	AskWindow()
+		:
+		BWindow({0, 0, 300, 200}, "asks")
+	{
+		auto parent = std::make_unique<AskedView>(gfx::Rect{10, 10, 210, 110}, "parent", true,
+			fLog);
+		fParent = parent.get();
+		BView* child = parent->AddChild(std::make_unique<AskedView>(gfx::Rect{20, 20, 60, 40},
+			"child", false, fLog));
+		AddChild(std::move(parent));
+		child->MakeFocus(true);
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kDecline) {
+			fParent->SetAnswer(false);
+			return;
+		}
+		if (message->what != kAsk) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		BMessage reply(kAsk);
+		for (const std::string& entry : fLog)
+			(void)reply.AddString("log", entry);
+		(void)message->SendReply(reply);
+	}
+
+private:
+	AskedView*			fParent = nullptr;
+	std::vector<std::string> fLog;
+};
+
+
+// A key with its code, bytes and modifiers sent to \a window.
+void
+SendKey(const BMessenger& window, std::int32_t code, std::string_view bytes,
+	BModifierFlags modifiers = {})
+{
+	BMessage message(kKeyDown);
+	(void)message.AddInt32("key", code);
+	(void)message.AddString("bytes", bytes);
+	(void)message.AddInt32("modifiers", static_cast<std::int32_t>(modifiers.Raw()));
+	EXPECT_TRUE(window.SendMessage(message).has_value());
+}
+
+
+TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked)
+{
+	// What is tested: A running window whose focused view does not show
+	// context menus, inside a parent that does: the Menu key; Shift+F10;
+	// F10 alone; Control+Shift+F10; then, with the parent declining, the
+	// Menu key again.
+	// Success criteria: The Menu key and Shift+F10 ask the focus view (at
+	// the middle of its bounds, 20, 10), then the parent (100, 50), which
+	// shows its menu: the key goes no further. F10 and Control+Shift+F10
+	// ask nobody and reach the focus view as keys (one byte: Haiku's
+	// B_FUNCTION_KEY). With nobody answering, the Menu key reaches the
+	// focus view as a key that types nothing.
+	// Why it matters: Windows and the Linux desktops open context menus with
+	// the Menu key and Shift+F10; without a mouse they are reachable only
+	// so.
+	//
+	// Given
+	const BMessenger window = *BLooper::Run(std::make_unique<AskWindow>());
+	const std::string function(1, keys::kFunctionKey);
+
+	// When
+	SendKey(window, keys::kMenuKeyCode, "");
+	SendKey(window, keys::kF10KeyCode, function, BModifier::Shift);
+	SendKey(window, keys::kF10KeyCode, function);
+	SendKey(window, keys::kF10KeyCode, function, BModifier::Shift | BModifier::Control);
+	EXPECT_TRUE(window.SendMessage(BMessage(kDecline)).has_value());
+	SendKey(window, keys::kMenuKeyCode, "");
+	BMessage reply;
+	EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+
+	// Then
+	std::vector<std::string> log;
+	for (std::int32_t i = 0; auto entry = reply.FindString("log", i); i++)
+		log.emplace_back(*entry);
+	EXPECT_EQ(log, (std::vector<std::string>{
+		"child asked at 20,10", "parent asked at 100,50",
+		"child asked at 20,10", "parent asked at 100,50",
+		"child key 1",
+		"child key 1",
+		"child asked at 20,10", "parent asked at 100,50", "child key 0"}));
+}
+
+
+// A window with a focused text view (200 × 60 at 10, 10) holding "Hello",
+// the caret at its end; kAsk is answered with the open popups, the first
+// one's frame and the point below the caret on the screen.
+class TextWindow : public BWindow {
+public:
+	TextWindow()
+		:
+		BWindow({0, 0, 300, 200}, "text")
+	{
+		auto text = std::make_unique<BTextView>(gfx::Rect{10, 10, 210, 70}, "text",
+			gfx::Rect{0, 0, 200, 60}, kFollowLeftTop, BViewFlag::WillDraw | BViewFlag::Navigable);
+		fText = text.get();
+		AddChild(std::move(text));
+		fText->SetText("Hello");
+		fText->Select(5, 5);
+		fText->MakeFocus(true);
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kAsk) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		BMessage reply(kAsk);
+		(void)reply.AddInt32("popups", CountPopups());
+		if (CountPopups() > 0)
+			(void)reply.AddRect("popup", PopupAt(0)->Frame());
+		float height = 0;
+		const gfx::Point caret = fText->PointAt(5, &height);
+		(void)reply.AddPoint("below", fText->ConvertToScreen({caret.x, caret.y + height}));
+		(void)message->SendReply(reply);
+	}
+
+private:
+	BTextView*			fText = nullptr;
+};
+
+
+TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret)
+{
+	// What is tested: A focused text view with "Hello", the caret at its end,
+	// in a running window: the Menu key.
+	// Success criteria: Haiku's context menu of text views opens in a popup
+	// whose top left is the point below the caret (within its border).
+	// Why it matters: Undo, Cut, Copy, Paste and Select all must be
+	// reachable from the keyboard where the user types.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	const BMessenger window = *BLooper::Run(std::make_unique<TextWindow>());
+
+	// When
+	SendKey(window, keys::kMenuKeyCode, "");
+	BMessage reply;
+	EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+	EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_EQ(reply.GetInt32("popups", -1), 1);
+	const gfx::Rect popup = reply.GetRect("popup", {});
+	const gfx::Point below = reply.GetPoint("below", {});
+	EXPECT_NEAR(popup.x0, below.x, 2);
+	EXPECT_NEAR(popup.y0, below.y, 2);
+}
+
+
+} // namespace

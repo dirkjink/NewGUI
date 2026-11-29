@@ -72,6 +72,13 @@ inline constexpr char kEnd = 0x04;			/*!< B_END */
 inline constexpr char kPageUp = 0x0b;		/*!< B_PAGE_UP */
 inline constexpr char kPageDown = 0x0c;		/*!< B_PAGE_DOWN */
 inline constexpr char kFunctionKey = 0x10;	/*!< B_FUNCTION_KEY: F1 to F12 */
+
+// NewGUI: the key codes in the "key" field of key events are the keys'
+// USB HID usage IDs (keyboard page), as SDL's scancodes; independent of
+// the keyboard layout.
+inline constexpr std::int32_t kF10KeyCode = 0x43;	/*!< F10 */
+inline constexpr std::int32_t kMenuKeyCode = 0x65;	/*!< The Menu (Application) key of PC
+														keyboards. */
 } // namespace keys
 
 

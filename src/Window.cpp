@@ -2056,6 +2056,22 @@ BWindow::_KeyEvent(BMessage* message)
 		return;
 	const auto modifiers = BModifierFlags::FromRaw(
 		static_cast<std::uint32_t>(message->GetInt32("modifiers", 0)));
+	// NewGUI: the Menu key, or Shift+F10, opens the context menu of the
+	// focus view or of a parent (Windows and the Linux desktops do so)
+	const std::int32_t keyCode = message->GetInt32("key", 0);
+	if (message->what == kKeyDown && fFocus != nullptr
+		&& (keyCode == keys::kMenuKeyCode
+			|| (keyCode == keys::kF10KeyCode && modifiers.Has(BModifier::Shift)
+				&& !modifiers.HasAny(BModifier::Command | BModifier::Control
+					| BModifier::Option)))) {
+		for (BView* view = fFocus; view != nullptr; view = view->Parent()) {
+			const gfx::Rect bounds = view->Bounds();
+			if (view->ContextMenuRequested({(bounds.x0 + bounds.x1) / 2,
+					(bounds.y0 + bounds.y1) / 2})) {
+				return;
+			}
+		}
+	}
 	if (message->what == kKeyDown && bytes == "\t" && modifiers.Has(BModifier::Option)) {
 		// Option+Tab navigates even out of views that use Tab themselves.
 		_KeyboardNavigation();
