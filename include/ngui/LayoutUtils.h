@@ -7,6 +7,8 @@
 #pragma once
 
 
+#include <string>
+
 #include <ngui/InterfaceDefs.h>
 #include <ngui/SupportDefs.h>
 #include <ngui/gfx/Rect.h>
@@ -55,6 +57,7 @@ inline constexpr float kUseBorderInsets = kUseBorderSpacing;
 													/*!< A border. */
 
 
+class BLayoutItem;
 class BView;
 class ControlLook;
 class TextSystem;
@@ -129,6 +132,15 @@ public:
 									/*!< \a spacing with the spacing constants resolved by
 										\a look for \a text, as Haiku's
 										BControlLook::ComposeSpacing(); other values stay. */
+
+	static	std::string			GetLayoutTreeDump(BView* view);
+									/*!< For debugging: \a view and its descendants, or its
+										layout's items, with class, name, frame and minimum,
+										maximum and preferred size, one level indented by
+										four spaces further (Haiku's format). */
+	static	std::string			GetLayoutTreeDump(BLayoutItem* item);
+									/*!< For debugging: \a item and, for a layout, its
+										items, as GetLayoutTreeDump() of a view. */
 
 	static	gfx::Rect			MoveIntoFrame(gfx::Rect rect, gfx::Size frameSize);
 									/*!< \a rect moved into the frame (0, 0, \a frameSize)

@@ -56,6 +56,7 @@ add_executable(ngui_tests
     MenuScrollingTest.cpp
     MenuTest.cpp
     MenuDynamicTest.cpp
+    LayoutDumpTest.cpp
     MessageFilterTest.cpp
     MessageRunnerTest.cpp
     MessageTest.cpp
