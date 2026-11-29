@@ -128,6 +128,9 @@ public:
 									/*!< Extends the selection while the button is down. */
 			void				WindowActivated(bool active) override;
 			void				KeyDown(std::string_view bytes) override;
+			bool				ContextMenuRequested(gfx::Point where) override;
+									/*!< NewGUI: the context menu below the caret (at
+										\a where if the caret is out of sight). */
 									/*!< Edits the text and moves the caret. */
 			void				FrameResized(float newWidth, float newHeight) override;
 			void				MakeFocus(bool focus = true) override;

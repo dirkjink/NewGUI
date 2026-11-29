@@ -108,8 +108,9 @@ inline constexpr std::uint32_t kMouseWheelChanged = FourCharCode("_MWC");
 
 /*!	A key went down (B_KEY_DOWN): "key" (int32, the key code), "bytes"
 	(string, the UTF-8 text it types, may be empty), "modifiers" (int32),
-	"be:key_repeat" (int32, how often it repeated). Key codes and modifier
-	bits come with the platform implementations (P2). */
+	"be:key_repeat" (int32, how often it repeated). The key code is the key's
+	USB HID usage ID (keys::kMenuKeyCode ...), 0 if unknown; the modifier
+	bits are BModifier's. */
 inline constexpr std::uint32_t kKeyDown = FourCharCode("_KYD");
 
 /*!	A key went up (B_KEY_UP): "key", "bytes", "modifiers". */

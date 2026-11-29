@@ -596,6 +596,15 @@ public:
 										moves the focus (keyboard navigation). */
 	virtual	void				KeyUp(std::string_view bytes);
 									/*!< A key went up. */
+	virtual	bool				ContextMenuRequested(gfx::Point where);
+									/*!< NewGUI: the Menu key or Shift+F10 asks for a
+										context menu: first the focus view, then its
+										parents until one returns true. \a where is the
+										middle of its bounds; a view shows its context menu
+										there or where it fits better (a text view at its
+										caret) and returns true. Nothing by default
+										(false); unanswered, the key goes to the focus view
+										as usual. */
 	virtual	void				WindowActivated(bool active);
 									/*!< Its window became active or inactive. */
 			void				MessageReceived(BMessage* message) override;
