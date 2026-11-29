@@ -4,16 +4,18 @@ updates:
   # whole. A baseline update is its own, traceable change (CONVENTIONS.md 8.2).
   # The baseline is a master commit, which Dependabot takes for older than
   # any release tag: it proposes tags that are older than the baseline (a
-  # step back to known vulnerabilities, see #181). Those tags are ignored
-  # here; when the baseline moves past a newer tag by hand, add that tag.
+  # step back to known vulnerabilities, see #181 and #188). All tags up to
+  # the newest one older than the baseline are ignored; when the baseline
+  # moves past a newer tag by hand, raise the bound to that tag.
   - package-ecosystem: vcpkg
     directory: /
     schedule:
       interval: weekly
     ignore:
       - dependency-name: "github.com/microsoft/vcpkg"
-        # older than the baseline 277978a of 2026-11-22
-        versions: ["2026.10.16"]
+        # every tag up to 2026.10.16 is older than the baseline 277978a of
+        # 2026-11-22
+        versions: ["<= 2026.10.16"]
   # The workflows and the composite action under .github/actions.
   - package-ecosystem: github-actions
     directories:
