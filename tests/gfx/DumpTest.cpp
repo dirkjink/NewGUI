@@ -162,4 +162,30 @@ TEST(DumpTest, GlyphTextIsEscaped)
 }
 
 
+TEST(DumpTest, FalseBoldShowsItsWidth)
+{
+	// What is tested: DumpText() and DumpJson() of a glyph run with a false
+	// bold width of 1.25 pixels.
+	// Success criteria: "bold=1.25" (JSON "bold":1.25) before its glyphs.
+	// Why it matters: Snapshot tests compare dumps; false bold (Haiku's
+	// SetFalseBoldWidth(), specification 16) must show.
+	//
+	// Given
+	Canvas canvas({0, 0, 40, 40});
+	const std::array<std::uint32_t, 1> glyph = {7};
+	const std::array<Point, 1> position = {Point{0, 0}};
+	canvas.DrawGlyphRun({1, 12, glyph, position, {}, {}, 1.25f}, {10, 10},
+		Paint{.color = kRed});
+	const DisplayListRef list = canvas.Finish();
+
+	// When
+	const std::string text = DumpText(*list);
+	const std::string json = DumpJson(*list);
+
+	// Then
+	EXPECT_NE(text.find("color=(1 0 0 1) bold=1.25 glyphs=7@(0 0)\n"), std::string::npos)
+		<< text;
+	EXPECT_NE(json.find(",\"bold\":1.25,\"glyphs\":["), std::string::npos) << json;
+}
+
 } // namespace

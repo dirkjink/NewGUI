@@ -288,7 +288,9 @@ NGUI_FUZZ_TARGET(Canvas)
 				const GlyphRun run = {reader.Byte(), reader.Float(),
 					std::span(glyphs).first(count), std::span(points).first(count),
 					withText ? std::u8string_view(u8"ab") : std::u8string_view(),
-					withText ? std::span(clusters).first(count) : std::span<const std::uint32_t>()};
+					withText ? std::span(clusters).first(count) : std::span<const std::uint32_t>(),
+					// false bold (extended profile), NaN and negative included
+					reader.Byte() % 2 == 0 ? reader.Float() : 0.0f};
 				const Point origin = reader.NextPoint();
 				canvas.DrawGlyphRun(run, origin, reader.NextPaint());
 				break;

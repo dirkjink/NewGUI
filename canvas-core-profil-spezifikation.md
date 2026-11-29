@@ -333,7 +333,7 @@ DisplayList
 - Jede Operation verweist auf einen Eintrag der Clip-Tabelle. Aufeinanderfolgende Operationen mit derselben Region teilen sich diesen Eintrag.
 - Opcodes im Core-Profil: `FillRect`, `FillRRect`, `FillRing`, `FillEllipse`, `FillConvexPolygon`, `StrokeRect`, `StrokeRRect`, `StrokePolyline`, `StrokeArc`, `DrawLines`, `DrawImage`, `DrawGlyphRun`, `DrawList`.
 - Unbekannte Opcodes (z. B. aus dem Extended-Profil auf einem Backend ohne Unterstützung) werden über `size` übersprungen.
-- `flags` ist für das Extended-Profil reserviert. Belegt ist es bisher nur bei `DrawGlyphRun`: die `QuarterTurn` des Runs (0 bis 3, größere Werte lehnt `Deserialize()` ab); bei allen anderen Opcodes ist es 0.
+- `flags` ist für das Extended-Profil reserviert. Belegt ist es bisher nur bei `DrawGlyphRun`: Bits 0 und 1 tragen die `QuarterTurn` des Runs, Bits 2 bis 15 die Breite des falschen Fetts in 1/16 Pixel (0 bis 1023,9375). Bei allen anderen Opcodes ist es 0.
 
 ### 11.3 Serialisierung
 
@@ -493,7 +493,7 @@ Gemeldet werden das Core-Profil sowie `affineTransform`, `bezierPaths`, `concave
 | Fähigkeit | Bedarf im Haiku-Code | Empfohlener Ersatz, solange sie fehlt |
 |---|---|---|
 | Invert (`B_OP_INVERT`, `InvertRect`) | BeControlLook (1-mal, gedrückter Zustand, `BeControlLook.cpp:2737`), ColumnListView (4), TextView (1) | Hervorhebung mit Highlight-Farbe und Alpha. Im BeControlLook-Port wird das invertierte Rechteck durch `FillRect` mit `tint_color(base, B_DARKEN_2_TINT)` bei Alpha 0.5 ersetzt. Das ist eine bewusste und dokumentierte optische Abweichung. |
-| Konstante Alpha-Überlagerung, False-Bold, Glow | HaikuControlLook, Leuchten bzw. Umriss von Labels | Glyph-Run mehrfach versetzt mit reduziertem Alpha zeichnen. Später `blurFilter`. |
+| Konstante Alpha-Überlagerung, False-Bold, Glow | HaikuControlLook, Leuchten bzw. Umriss von Labels | Glyph-Run mehrfach versetzt mit reduziertem Alpha zeichnen. Später `blurFilter`. **Umgesetzt (2026-11-29):** False-Bold für Glyph-Runs (`GlyphRun::falseBoldWidth`, `BFont::SetFalseBoldWidth()`): die Breite in den `flags` von `DrawGlyphRun`, gezeichnet als Füllung plus Kontur der doppelten Breite (wie Haikus Kontur) in Skia, Blend2D und SVG-Export, im Dump als `bold=`. |
 | Affine Transformation | TabView (`RotateBy`, vertikale Tabs) | Rotation um 90° als Sonderfall über einen gedrehten Glyph-Run. **Umgesetzt (2026-11-29):** Vierteldrehungen von Glyph-Runs (`Canvas::SetTextTurn()`, die `flags` von `DrawGlyphRun`) in Skia, Blend2D, Dump- und SVG-Export; die Beschriftung seitlicher Tabs ist gedreht. Eine allgemeine Drehung gibt es weiterhin nicht. |
 | Clipping über Pfade oder abgerundete Rechtecke | keiner der ControlLooks | — |
 | Bézier-Pfade, konkave Polygone | keiner der ControlLooks | — |

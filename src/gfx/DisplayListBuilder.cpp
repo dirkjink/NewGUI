@@ -8,6 +8,7 @@
 #include "DisplayListBuilder.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <utility>
 
@@ -239,8 +240,12 @@ DisplayListBuilder::DrawGlyphRun(std::uint32_t clip, const GlyphRun& run, Point 
 		static_cast<std::uint32_t>(run.text.size())};
 	const std::size_t trailing = run.glyphs.size_bytes() + run.positions.size_bytes()
 		+ run.clusters.size_bytes() + _Padded(run.text.size());
+	// the false bold width in 1/16 pixels above the turn (extended profile)
+	const auto bold = static_cast<std::uint16_t>(std::clamp(
+		std::lround(run.falseBoldWidth * 16.0f), 0L, 0x3fffL));
 	std::size_t offset = _BeginOp(OpCode::DrawGlyphRun, clip, record, trailing,
-		static_cast<std::uint16_t>(turn));
+		static_cast<std::uint16_t>(static_cast<std::uint16_t>(bold << 2)
+			| static_cast<std::uint16_t>(turn)));
 	_Write(offset, run.glyphs.data(), run.glyphs.size_bytes());
 	offset += run.glyphs.size_bytes();
 	_Write(offset, run.positions.data(), run.positions.size_bytes());

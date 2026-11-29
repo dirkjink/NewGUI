@@ -13,6 +13,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -539,6 +540,74 @@ TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont)
 	expectRect(shapes[0]->Bounds(), o);
 	EXPECT_EQ(has, (std::vector<bool>{true, false}));
 	EXPECT_EQ(hasHere, (std::vector<bool>{true, false}));
+}
+
+TEST(FontTextSystemTest, SpacingAndFalseBoldFollowTheFont)
+{
+	// What is tested: "AV" and "fi" in the bundled Noto Sans at 12 px with
+	// each spacing; escapements of "AV" with Bitmap spacing; "AV" shaped
+	// with a false bold width of 0.75 and drawn on a canvas.
+	// Success criteria: Char gives the advances of the font file, (639 +
+	// 600) · 0.012 = 14.868 for "AV", and "fi" as two glyphs; String (the
+	// default) kerns "AV" tighter than that; Bitmap and Fixed round each
+	// advance to whole pixels: 8 + 7 = 15, escapements 8/12 and 7/12. The
+	// false bold width goes with the shaped text into the glyph run's
+	// operation (0.75, a multiple of 1/16) and leaves the advance alone.
+	// Why it matters: Haiku's B_CHAR_SPACING ... decide how ported code's
+	// text is spaced; its false bold thickens glyphs as drawn.
+	//
+	// Given
+	const test::ScopedLook noto("haiku");
+	const auto text = Bundled(12);
+	TextSystem::SetDefault(text.get());
+	BFont font = BFont::Plain();
+	font.SetSize(12);
+	const auto widthIn = [&font](BFontSpacing spacing, std::string_view string) {
+		BFont spaced = font;
+		spaced.SetSpacing(spacing);
+		return spaced.StringWidth(string);
+	};
+	const auto glyphsIn = [&font, &text](BFontSpacing spacing, std::string_view string) {
+		BFont spaced = font;
+		spaced.SetSpacing(spacing);
+		return text->Shape(string, spaced.Spec()).glyphs.size();
+	};
+	BFont bitmap = font;
+	bitmap.SetSpacing(BFontSpacing::Bitmap);
+	BFont bold = font;
+	bold.SetFalseBoldWidth(0.75f);
+
+	// When
+	const float character = widthIn(BFontSpacing::Char, "AV");
+	const float string = widthIn(BFontSpacing::String, "AV");
+	const float whole = widthIn(BFontSpacing::Bitmap, "AV");
+	const float fixed = widthIn(BFontSpacing::Fixed, "AV");
+	const std::size_t ligature = glyphsIn(BFontSpacing::String, "fi");
+	const std::size_t apart = glyphsIn(BFontSpacing::Char, "fi");
+	const std::vector<float> escapements = bitmap.GetEscapements("AV");
+	const ShapedText shaped = text->Shape("AV", bold.Spec());
+	gfx::Canvas canvas({0, 0, 50, 20});
+	shaped.Draw(canvas, {0, 15}, gfx::Paint{.color = {0, 0, 0, 1}});
+	const gfx::DisplayListRef list = canvas.Finish();
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(font.Spacing(), BFontSpacing::String);
+	EXPECT_NEAR(character, 14.868f, kTolerance);
+	EXPECT_LT(string, character - 0.1f);
+	EXPECT_EQ(whole, 15);
+	EXPECT_EQ(fixed, 15);
+	EXPECT_EQ(apart, 2u);
+	EXPECT_LE(ligature, apart);
+	ASSERT_EQ(escapements.size(), 2u);
+	EXPECT_NEAR(escapements[0], 8.0f / 12, kTolerance);
+	EXPECT_NEAR(escapements[1], 7.0f / 12, kTolerance);
+	EXPECT_EQ(shaped.falseBoldWidth, 0.75f);
+	EXPECT_NEAR(shaped.advance, string, kTolerance);
+	ASSERT_EQ(list->OpCount(), 1u);
+	EXPECT_EQ((*list->Ops().begin()).FalseBoldWidth(), 0.75f);
+	EXPECT_FALSE(font == bitmap);
+	EXPECT_FALSE(font == bold);
 }
 
 } // namespace

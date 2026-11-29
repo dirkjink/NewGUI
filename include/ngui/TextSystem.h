@@ -73,9 +73,29 @@ struct FontFamilyStyle {
 
 /*!	A font at a size, as the text system measures and shapes it: what a
 	BFont comes down to. */
+/*!	How the characters of a font are spaced (Haiku's B_CHAR_SPACING ...). */
+enum class BFontSpacing : std::uint8_t {
+	Char,		/*!< B_CHAR_SPACING: each character's fractional advance, no kerning
+					and no ligatures. */
+	String,		/*!< B_STRING_SPACING: as the font shapes the string, with kerning
+					and ligatures (NewGUI's default; Haiku's is Bitmap). */
+	Bitmap,		/*!< B_BITMAP_SPACING: advances rounded to whole pixels, no kerning
+					and no ligatures. */
+	Fixed		/*!< B_FIXED_SPACING: as Bitmap (as in Haiku, which never made it
+					different). */
+};
+
+
+/*!	A font file at a size, with its spacing and false bold (BFont::Spec()):
+	what the text system measures and shapes. */
 struct FontSpec {
 			gfx::FontId			font;		/*!< The font file (FontFamilyStyle::font). */
 			float				size;		/*!< In logical pixels. */
+			BFontSpacing		spacing = BFontSpacing::String;
+									/*!< How the characters are spaced. */
+			float				falseBoldWidth = 0;
+									/*!< How far the glyphs are thickened on each side when
+										drawn, in pixels; the advances stay. */
 };
 
 
@@ -174,6 +194,9 @@ struct ShapedText {
 			std::vector<ShapedFontRun> fontRuns;
 									/*!< The fonts of the glyphs, in order, if not all are
 										in #font; empty if they are. */
+			float				falseBoldWidth = 0;
+									/*!< FontSpec::falseBoldWidth of the font shaped in
+										(Shape(), ShapeRun()); the runs draw with it. */
 
 			std::vector<gfx::GlyphRun> Runs() const;
 									/*!< Views of this text as GlyphRuns, one per stretch in

@@ -243,6 +243,7 @@ private:
 	std::optional<std::string> _Glyph(FontId font, std::uint32_t glyph, float sizePx);
 	void _GlyphRun(const Op& op);
 	bool _TextRun(const Op& op);
+	static std::string _BoldStroke(const Op& op);
 	void _DefLine(const std::string& element);
 
 	const TextSystem&	fText;
@@ -441,6 +442,23 @@ Writer::_Glyph(FontId font, std::uint32_t glyph, float sizePx)
 }
 
 
+// The stroke of a run in false bold (extended profile): its color, twice
+// the width (Haiku's contour); empty without.
+/*static*/ std::string
+Writer::_BoldStroke(const Op& op)
+{
+	const float bold = op.FalseBoldWidth();
+	if (!(bold > 0))
+		return {};
+	const GlyphRunRecord& record = op.As<GlyphRunRecord>();
+	std::string stroke = " stroke=\"" + Hex(record.color) + "\" stroke-width=\""
+		+ Number(2 * bold) + "\"";
+	if (record.color.a < 1)
+		stroke += " stroke-opacity=\"" + Number(record.color.a) + "\"";
+	return stroke;
+}
+
+
 // A run as <text> with the family of its font and a position per character;
 // false if its glyphs do not map 1:1 to the characters of its text.
 bool
@@ -488,6 +506,7 @@ Writer::_TextRun(const Op& op)
 		+ " fill=\"" + Hex(record.color) + "\"";
 	if (record.color.a < 1)
 		element += " fill-opacity=\"" + Number(record.color.a) + "\"";
+	element += _BoldStroke(op);
 	const std::string_view chars(reinterpret_cast<const char*>(text.data()), text.size());
 	_Element(element + " xml:space=\"preserve\">" + Escaped(chars) + "</text>");
 	return true;
@@ -522,6 +541,7 @@ Writer::_GlyphRun(const Op& op)
 	std::string group = "<g fill=\"" + Hex(record.color) + "\"";
 	if (record.color.a < 1)
 		group += " fill-opacity=\"" + Number(record.color.a) + "\"";
+	group += _BoldStroke(op);
 	_Open(group + ">");
 	for (const std::string& use : uses)
 		_Element(use);

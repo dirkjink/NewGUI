@@ -56,8 +56,8 @@ NGUI_FUZZ_TARGET(FontMeasure)
 	// a delta, edges, bounding boxes as glyphs, as a string and for the
 	// string, glyph shapes, has-glyphs with and without fallbacks) with the
 	// bundled text system on arbitrary bytes: the first byte chooses the
-	// role and the size (1 to 64 px), the rest is the text (at most 64
-	// bytes).
+	// role, the size (1 to 64 px) and the spacing, the rest is the text (at
+	// most 64 bytes).
 	// Success criteria: No crash or sanitizer report; every function gives
 	// one value per character (a lead byte and its continuation bytes),
 	// all finite; the string's box is one.
@@ -72,6 +72,7 @@ NGUI_FUZZ_TARGET(FontMeasure)
 	ngui::TextSystem::SetDefault(kText.get());
 	ngui::BFont font = ngui::BFont::OfRole(static_cast<ngui::FontRole>(data[0] % 3));
 	font.SetSize(static_cast<float>(data[0] / 3 % 64 + 1));
+	font.SetSpacing(static_cast<ngui::BFontSpacing>(data[0] % 4));
 	const std::string text(reinterpret_cast<const char*>(data.data() + 1),
 		std::min<std::size_t>(data.size() - 1, 64));
 	const ngui::BEscapementDelta delta{1.5f, -2.5f};

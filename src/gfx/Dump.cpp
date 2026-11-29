@@ -368,6 +368,8 @@ TextWriter::_Op(const Op& op)
 				DumpNumber(record.sizePx), _Point(record.origin), _Color(record.color));
 			if (op.Turn() != QuarterTurn::None)
 				text += std::format(" turn={}", static_cast<int>(op.Turn()) * 90);
+			if (op.FalseBoldWidth() > 0)
+				text += std::format(" bold={}", DumpNumber(op.FalseBoldWidth()));
 			text += " glyphs=";
 			const std::span<const std::uint32_t> glyphs = op.Glyphs();
 			const std::span<const Point> positions = op.Positions();
@@ -545,6 +547,8 @@ JsonWriter::_Op(const DisplayList& list, const Op& op)
 				_Color(record.color));
 			if (op.Turn() != QuarterTurn::None)
 				fOut += std::format(",\"turn\":{}", static_cast<int>(op.Turn()) * 90);
+			if (op.FalseBoldWidth() > 0)
+				fOut += std::format(",\"bold\":{}", _JsonNumber(op.FalseBoldWidth()));
 			fOut += ",\"glyphs\":[";
 			const std::span<const std::uint32_t> glyphs = op.Glyphs();
 			const std::span<const Point> positions = op.Positions();

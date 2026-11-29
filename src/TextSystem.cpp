@@ -39,7 +39,7 @@ ShapedText::Runs() const
 		runs.push_back({runFont, sizePx, allGlyphs.subspan(begin, count),
 			allPositions.subspan(begin, count), text,
 			clusters.size() == glyphs.size() ? allClusters.subspan(begin, count)
-				: std::span<const std::uint32_t>()});
+				: std::span<const std::uint32_t>(), falseBoldWidth});
 	};
 	if (fontRuns.empty()) {
 		add(font, 0, glyphs.size());
@@ -278,7 +278,9 @@ ShapedText
 TextSystem::ShapeRun(std::string_view text, const FontSpec& font,
 	TextDirection direction) const
 {
-	return DoShapeRun(text, font, direction);
+	ShapedText shaped = DoShapeRun(text, font, direction);
+	shaped.falseBoldWidth = font.falseBoldWidth;
+	return shaped;
 }
 
 
@@ -405,7 +407,9 @@ TextSystem::Truncate(std::string_view text, float width, TruncationMode mode,
 ShapedText
 TextSystem::Shape(std::string_view text, const FontSpec& font) const
 {
-	return DoShape(text, font);
+	ShapedText shaped = DoShape(text, font);
+	shaped.falseBoldWidth = font.falseBoldWidth;
+	return shaped;
 }
 
 

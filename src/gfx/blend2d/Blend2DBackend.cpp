@@ -643,6 +643,17 @@ Blend2DBackend::Data::Draw(const DisplayList& list, const Op& op, const Transfor
 			}
 			(void)context.setFillStyle(ToRgba32(record.color));
 			(void)context.fillGlyphRun(BLPoint(record.origin.x, record.origin.y), sized, run);
+			// false bold (extended profile): the outline widened on each
+			// side, as Haiku's contour of twice the width
+			if (const float bold = op.FalseBoldWidth(); bold > 0) {
+				(void)context.setStrokeStyle(ToRgba32(record.color));
+				(void)context.setStrokeWidth(2.0 * bold);
+				// as Skia's miter joins: beveled beyond the miter limit
+				(void)context.setStrokeJoin(BL_STROKE_JOIN_MITER_BEVEL);
+				(void)context.setStrokeMiterLimit(4.0);
+				(void)context.strokeGlyphRun(BLPoint(record.origin.x, record.origin.y), sized,
+					run);
+			}
 			break;
 		}
 		case OpCode::DrawList:

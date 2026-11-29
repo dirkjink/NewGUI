@@ -52,7 +52,9 @@ enum class OpCode : std::uint16_t {
 	DrawLines = 10,			/*!< LinesRecord, then the lines */
 	DrawImage = 11,			/*!< ImageRecord */
 	DrawGlyphRun = 12,		/*!< GlyphRunRecord, then glyphs, positions, clusters, text;
-								the flags: its QuarterTurn (extended profile) */
+								the flags (extended profile): its QuarterTurn in bits
+								0 and 1, its false bold width in 1/16 pixels in bits 2
+								to 15 */
 	DrawList = 13,			/*!< ListRecord */
 	FillPath = 14,			/*!< PathRecord, then the verbs and points (extended profile) */
 	StrokePath = 15			/*!< PathRecord, then the verbs and points (extended profile) */
@@ -205,6 +207,9 @@ public:
 			QuarterTurn			Turn() const;
 									/*!< DrawGlyphRun: how far it is turned around its
 										origin. */
+			float				FalseBoldWidth() const;
+									/*!< DrawGlyphRun: how far its glyphs are thickened on
+										each side, in pixels (0 for none). */
 			std::uint32_t		ClipIndex() const;
 									/*!< Index of the clip region, see DisplayList::Clip(). */
 			std::span<const std::byte> Payload() const;

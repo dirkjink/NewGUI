@@ -171,7 +171,7 @@ private:
 			void				_ShapeRange(ShapedText* shaped,
 									std::vector<ShapedFontRun>* fonts, std::string_view text,
 									const DirectionRun& run, const Font& primary,
-									float* pen) const;
+									float* pen, BFontSpacing spacing) const;
 	static	void				_SetFontRuns(ShapedText* shaped,
 									std::vector<ShapedFontRun> fonts);
 

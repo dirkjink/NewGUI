@@ -693,6 +693,12 @@ SkiaBackend::Data::Draw(SkCanvas* canvas, const DisplayList& list, const Op& op,
 			SkPaint paint;
 			paint.setColor4f(_Color(record.color), nullptr);
 			paint.setAntiAlias(true);
+			// false bold (extended profile): the outline widened on each
+			// side, as Haiku's contour of twice the width
+			if (const float bold = op.FalseBoldWidth(); bold > 0) {
+				paint.setStyle(SkPaint::kStrokeAndFill_Style);
+				paint.setStrokeWidth(2 * bold);
+			}
 			// turned clockwise around its origin (extended profile)
 			const auto degrees = static_cast<float>(op.Turn()) * 90.0f;
 			underMatrix([&] {

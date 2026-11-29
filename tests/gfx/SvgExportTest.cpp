@@ -299,6 +299,40 @@ TEST(SvgExportTest, TurnedTextIsRotatedAroundItsOrigin)
 }
 
 
+TEST(SvgExportTest, FalseBoldIsAStroke)
+{
+	// What is tested: The glyph run "Ab" with a false bold width of 0.5
+	// pixels, exported as text and as paths.
+	// Success criteria: Both carry a stroke in the text's color of twice
+	// the width (1), as Haiku's contour.
+	// Why it matters: An exported window must show false bold text
+	// (specification 16) as drawn.
+	//
+	// Given
+	Canvas canvas({0, 0, 60, 60});
+	static constexpr std::u8string_view kText = u8"Ab";
+	const std::array<std::uint32_t, 2> glyphs = {65, 98};
+	const std::array<std::uint32_t, 2> clusters = {0, 1};
+	const std::array<Point, 2> positions = {Point{0, 0}, Point{7, 0}};
+	canvas.DrawGlyphRun({1, 12, glyphs, positions, kText, clusters, 0.5f}, {10, 50},
+		{.color = {0, 0, 0, 1}});
+	const DisplayListRef list = canvas.Finish();
+	const OutlineText text;
+
+	// When
+	const auto written = ExportSvg(*list, list->Bounds(),
+		{.text = ExportOptions::TextMode::Text}, &text);
+	const auto outlined = ExportSvg(*list, list->Bounds(), {}, &text);
+
+	// Then
+	ASSERT_TRUE(written.has_value() && outlined.has_value());
+	EXPECT_NE(written->find(" stroke=\"#000000\" stroke-width=\"1\""), std::string::npos)
+		<< *written;
+	EXPECT_NE(outlined->find("<g fill=\"#000000\" stroke=\"#000000\" stroke-width=\"1\">"),
+		std::string::npos) << *outlined;
+}
+
+
 TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors)
 {
 	// What is tested: Export() with empty bounds, a scale of 0, and a
