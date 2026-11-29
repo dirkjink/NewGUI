@@ -392,10 +392,11 @@ if(NGUI_WITH_SDL3)
     endif()
     # Drag & drop with other programs on Windows (module P4), OLE's objects,
     # and the notifications there (module P5), the icon in the notification
-    # area, and the accent color (module G6) in the registry.
+    # area, the accent color (module G6) in the registry, and the windows'
+    # Z order (BWindow::SendBehind()).
     if(WIN32)
         target_sources(ngui_sdl3_tests PRIVATE sdl3/OleDragDropTest.cpp
-            sdl3/WinNotificationsTest.cpp sdl3/WinAccentTest.cpp)
+            sdl3/WinNotificationsTest.cpp sdl3/WinAccentTest.cpp sdl3/WinStackingTest.cpp)
         target_link_libraries(ngui_sdl3_tests PRIVATE ole32 shell32)
     endif()
     # ... on X11 (XDND): the test is the other program, with Xlib of its own,
@@ -424,14 +425,16 @@ if(NGUI_WITH_SDL3)
         endif()
     endif()
     # The application's menu bar (module P3), drag & drop (module P4), the
-    # notifications (module P5) and the accent color (module G6) on macOS,
-    # with SDL's Cocoa windows.
+    # notifications (module P5), the accent color (module G6) and the
+    # windows' order (BWindow::SendBehind()) on macOS, with SDL's Cocoa
+    # windows.
     if(APPLE)
         target_sources(ngui_sdl3_tests PRIVATE sdl3/SdlCocoaDragDropTest.mm
             sdl3/SdlCocoaMenuBarTest.mm sdl3/SdlCocoaNotificationsTest.mm
-            sdl3/SdlCocoaAccentTest.mm)
+            sdl3/SdlCocoaAccentTest.mm sdl3/SdlCocoaStackingTest.mm)
         set_source_files_properties(sdl3/SdlCocoaDragDropTest.mm sdl3/SdlCocoaMenuBarTest.mm
             sdl3/SdlCocoaNotificationsTest.mm sdl3/SdlCocoaAccentTest.mm
+            sdl3/SdlCocoaStackingTest.mm
             PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     endif()
     gtest_discover_tests(ngui_sdl3_tests

@@ -352,11 +352,13 @@ if(NGUI_WITH_SDL3)
     # internal headers (PlatformEvent.h)
     target_include_directories(ngui_sdl3 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     # Drag & drop with other programs on Windows (module P4; OLE) and the
-    # system's notifications there (module P5; Shell_NotifyIcon), and its
-    # accent color (module G6; the registry).
+    # system's notifications there (module P5; Shell_NotifyIcon), its accent
+    # color (module G6; the registry) and the windows' Z order
+    # (BWindow::SendBehind(); SetWindowPos).
     if(WIN32)
         target_sources(ngui_sdl3 PRIVATE platform/sdl3/OleDragDrop.cpp
-            platform/sdl3/WinNotifications.cpp platform/sdl3/WinAccent.cpp)
+            platform/sdl3/WinNotifications.cpp platform/sdl3/WinAccent.cpp
+            platform/sdl3/WinStacking.cpp)
         target_link_libraries(ngui_sdl3 PRIVATE ole32 shell32 uuid)
     endif()
     # ... and on X11 (XDND); Xlib's headers only, the library comes with
@@ -385,14 +387,16 @@ if(NGUI_WITH_SDL3)
         endif()
     endif()
     # The application's menu bar (module P3), drag & drop with other
-    # programs (module P4), the notifications (module P5) and the accent
-    # color (module G6) on macOS; Objective-C++.
+    # programs (module P4), the notifications (module P5), the accent color
+    # (module G6) and the windows' order (BWindow::SendBehind()) on macOS;
+    # Objective-C++.
     if(APPLE)
         target_sources(ngui_sdl3 PRIVATE platform/sdl3/CocoaDragDrop.mm
             platform/sdl3/CocoaMenuBar.mm platform/sdl3/CocoaNotifications.mm
-            platform/sdl3/CocoaAccent.mm)
+            platform/sdl3/CocoaAccent.mm platform/sdl3/CocoaStacking.mm)
         set_source_files_properties(platform/sdl3/CocoaDragDrop.mm platform/sdl3/CocoaMenuBar.mm
             platform/sdl3/CocoaNotifications.mm platform/sdl3/CocoaAccent.mm
+            platform/sdl3/CocoaStacking.mm
             PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
         target_link_libraries(ngui_sdl3 PRIVATE "-framework AppKit"
             "-framework UniformTypeIdentifiers" "-framework UserNotifications")

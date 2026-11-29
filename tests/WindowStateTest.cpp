@@ -11,8 +11,10 @@
 
 
 #include <chrono>
+#include <expected>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -297,6 +299,90 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges)
 	ASSERT_EQ(displays.size(), 1u);
 	EXPECT_EQ(displays[0].frame, (gfx::Rect{0, 0, 1280, 720}));
 	EXPECT_EQ(displays[0].scale, 2);
+}
+
+
+TEST(WindowStateTest, WindowsGoBehindOthers)
+{
+	// What is tested: Three windows shown one after the other (Three in
+	// front); Three sent behind One; Two sent behind all; SendBehind() of a
+	// window behind itself and behind a looper that is no window.
+	// Success criteria: The platform's stacking order and IsFront() follow:
+	// Two, One, Three; then One, Three, Two. Itself and a looper are
+	// InvalidArgument, and the order stays.
+	// Why it matters: Haiku's code sends windows behind others (a palette
+	// behind its document, Tracker's windows); the application's own
+	// order (IsFront(), the target of drags) must agree with the screen.
+	//
+	// Given
+	TestEnvironment environment;
+	BApplication app("application/x-vnd.ngui-window-state-test");
+	Driver driver(app);
+	auto record = std::make_shared<StateRecord>();
+	const BMessenger one = ShowWindow("One", record);
+	(void)driver.WaitForIdle();
+	const BMessenger two = ShowWindow("Two", record);
+	(void)driver.WaitForIdle();
+	const BMessenger three = ShowWindow("Three", record);
+	(void)driver.WaitForIdle();
+	auto looper = std::make_unique<BLooper>("not a window");
+	const BMessenger notWindow = *BLooper::Run(std::move(looper));
+	const auto order = [&driver] {
+		std::string titles;
+		for (const HeadlessWindow* window : driver.Platform().StackingOrder())
+			titles += (titles.empty() ? "" : " ") + window->Title();
+		return titles;
+	};
+	const auto front = [&driver](const char* title) {
+		bool isFront = false;
+		OnWindow(driver, title, [&isFront](BWindow& window) {
+			isFront = window.IsFront();
+		});
+		return isFront;
+	};
+	const std::string atStart = order();
+
+	// When
+	std::expected<void, Error> behindOne;
+	OnWindow(driver, "Three", [&](BWindow& window) {
+		behindOne = window.SendBehind(one);
+	});
+	const std::string afterBehindOne = order();
+	const bool twoInFront = front("Two");
+	std::expected<void, Error> behindAll;
+	OnWindow(driver, "Two", [&](BWindow& window) {
+		behindAll = window.SendBehind(BMessenger());
+	});
+	const std::string afterBehindAll = order();
+	const bool oneInFront = front("One");
+	const bool twoStillInFront = front("Two");
+	std::expected<void, Error> behindItself;
+	std::expected<void, Error> behindLooper;
+	OnWindow(driver, "One", [&](BWindow& window) {
+		behindItself = window.SendBehind(one);
+		behindLooper = window.SendBehind(notWindow);
+	});
+	const std::string afterRefused = order();
+	(void)notWindow.SendMessage(kQuitRequested);
+	(void)notWindow.WaitForLooperQuit(5s);
+	Quit(one);
+	Quit(two);
+	Quit(three);
+
+	// Then
+	EXPECT_EQ(atStart, "Three Two One");
+	ASSERT_TRUE(behindOne.has_value()) << behindOne.error().message;
+	EXPECT_EQ(afterBehindOne, "Two One Three");
+	EXPECT_TRUE(twoInFront);
+	ASSERT_TRUE(behindAll.has_value()) << behindAll.error().message;
+	EXPECT_EQ(afterBehindAll, "One Three Two");
+	EXPECT_TRUE(oneInFront);
+	EXPECT_FALSE(twoStillInFront);
+	ASSERT_FALSE(behindItself.has_value());
+	EXPECT_EQ(behindItself.error().code, ErrorCode::InvalidArgument);
+	ASSERT_FALSE(behindLooper.has_value());
+	EXPECT_EQ(behindLooper.error().code, ErrorCode::InvalidArgument);
+	EXPECT_EQ(afterRefused, "One Three Two");
 }
 
 

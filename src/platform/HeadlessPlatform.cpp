@@ -30,6 +30,7 @@ struct HeadlessWindow::Shared {
 	std::uint64_t						activity = 0;
 	std::vector<HeadlessWindow*>		windows;
 	HeadlessWindow*						active = nullptr;
+	std::vector<HeadlessWindow*>		stacking;	// front to back
 	ClipboardData						clipboard;
 	CursorShape							cursor;
 	bool								cursorVisible = true;
@@ -80,6 +81,7 @@ HeadlessWindow::~HeadlessWindow()
 	{
 		std::scoped_lock lock(fShared->lock);
 		std::erase(fShared->windows, this);
+		std::erase(fShared->stacking, this);
 		wasActive = fShared->active == this;
 		if (wasActive)
 			fShared->active = nullptr;
@@ -100,8 +102,35 @@ HeadlessWindow::SetTitle(std::string_view title)
 void
 HeadlessWindow::Show()
 {
-	std::scoped_lock lock(fLock);
-	fShown = true;
+	{
+		std::scoped_lock lock(fLock);
+		fShown = true;
+	}
+	_ToFront();
+}
+
+
+void
+HeadlessWindow::_ToFront()
+{
+	std::scoped_lock lock(fShared->lock);
+	std::erase(fShared->stacking, this);
+	fShared->stacking.insert(fShared->stacking.begin(), this);
+}
+
+
+std::expected<void, Error>
+HeadlessWindow::SendBehind(PlatformWindow* other)
+{
+	auto* behind = dynamic_cast<HeadlessWindow*>(other);
+	if ((other != nullptr && behind == nullptr) || behind == this)
+		return Failure(ErrorCode::InvalidArgument, "no other window of this platform");
+	std::scoped_lock lock(fShared->lock);
+	std::erase(fShared->stacking, this);
+	const auto place = behind != nullptr ? std::ranges::find(fShared->stacking, behind)
+		: fShared->stacking.end();
+	fShared->stacking.insert(place == fShared->stacking.end() ? place : place + 1, this);
+	return {};
 }
 
 
@@ -179,6 +208,8 @@ HeadlessWindow::Activate()
 	{
 		std::scoped_lock lock(fShared->lock);
 		previous = fShared->active;
+		std::erase(fShared->stacking, this);
+		fShared->stacking.insert(fShared->stacking.begin(), this);
 		if (previous == this)
 			return;
 		fShared->active = this;
@@ -707,6 +738,14 @@ HeadlessPlatform::DeactivateAll()
 	(void)inactive.AddBool("active", false);
 	(void)previous->Send(inactive);
 	SendAppActivated(false);
+}
+
+
+std::vector<HeadlessWindow*>
+HeadlessPlatform::StackingOrder() const
+{
+	std::scoped_lock lock(fShared->lock);
+	return fShared->stacking;
 }
 
 

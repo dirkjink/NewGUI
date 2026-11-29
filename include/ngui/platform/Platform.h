@@ -234,6 +234,13 @@ public:
 									/*!< Minimizes it, or with false brings it back. The
 										window system answers with kMinimize. Nothing by
 										default. */
+	virtual	std::expected<void, Error> SendBehind(PlatformWindow* other);
+									/*!< Puts it right behind \a other, a window of the same
+										platform, or with nullptr behind all windows, as far
+										as the window system lets a program; \a other is
+										valid only during the call. NotSupported by default
+										and where the window system does not let a program
+										restack its windows (Wayland). */
 	virtual	void				SetTextInputArea(gfx::Rect rect, int32 cursor);
 									/*!< Where text is typed, in window coordinates, and the
 										cursor's offset in it: input methods show their
