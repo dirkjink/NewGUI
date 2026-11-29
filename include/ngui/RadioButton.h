@@ -74,6 +74,11 @@ public:
 
 	// Accessibility
 
+			std::expected<void, Error> SetIcon(const BBitmap* bitmap,
+									BIconFlags flags = {}) override;
+									/*!< As BControl's, with disabled ones made
+										too (as in Haiku). */
+
 			void				GetAccessibleInfo(AccessibleInfo* info) const override;
 									/*!< Role RadioButton, Checked when on. */
 

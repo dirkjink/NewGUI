@@ -26,6 +26,7 @@
 #include <ngui/PropertyInfo.h>
 #include <ngui/Window.h>
 
+#include "ControlIcon.h"
 #include "ScriptingSupport.h"
 
 
@@ -54,9 +55,7 @@ BControl::BControl(std::string_view name, std::string_view label,
 }
 
 
-BControl::~BControl()
-{
-}
+BControl::~BControl() = default;
 
 
 void
@@ -179,6 +178,49 @@ bool
 BControl::IsEnabled() const
 {
 	return fEnabled;
+}
+
+
+std::expected<void, Error>
+BControl::SetIcon(const BBitmap* bitmap, BIconFlags flags)
+{
+	if (bitmap == nullptr) {
+		fIcon.reset();
+	} else {
+		auto icon = std::make_unique<detail::ControlIcon>();
+		if (auto set = icon->SetTo(*bitmap, flags); !set.has_value())
+			return set;
+		fIcon = std::move(icon);
+	}
+	// NewGUI: drawn and measured anew (Haiku left that to the caller)
+	InvalidateLayout();
+	Invalidate();
+	return {};
+}
+
+
+std::expected<void, Error>
+BControl::SetIconBitmap(const BBitmap* bitmap, BIconState which, bool disabled)
+{
+	if (fIcon == nullptr) {
+		if (bitmap == nullptr)
+			return {};
+		fIcon = std::make_unique<detail::ControlIcon>();
+	}
+	if (auto set = fIcon->SetBitmap(bitmap, which, disabled); !set.has_value())
+		return set;
+	if (fIcon->IsEmpty())
+		fIcon.reset();
+	InvalidateLayout();
+	Invalidate();
+	return {};
+}
+
+
+const BBitmap*
+BControl::IconBitmap(BIconState which, bool disabled) const
+{
+	return fIcon != nullptr ? fIcon->Bitmap(which, disabled) : nullptr;
 }
 
 

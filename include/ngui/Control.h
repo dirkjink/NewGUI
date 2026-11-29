@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include <ngui/InterfaceDefs.h>
 #include <ngui/Invoker.h>
 #include <ngui/View.h>
 
@@ -23,13 +24,22 @@ inline constexpr int32 kControlOn = 1;			/*!< B_CONTROL_ON */
 inline constexpr int32 kControlPartiallyOn = 2;	/*!< B_CONTROL_PARTIALLY_ON */
 
 
+class BBitmap;
+
+namespace detail {
+class ControlIcon;
+}
+
+
 /*!	The base of the controls (module W2), as Haiku's BControl: a view with a
 	label, a value and an enabled state that sends its message when the
 	user changes it (BInvoker). Its target is its window unless set.
 
-	Not ported (yet): icons (they come with BBitmap, W7), the scripting
-	properties, the notices to watchers, and the field "be:sender" of the
-	invocation message (BMessage has no messenger fields).
+	An icon (SetIcon()) is drawn beside the label by BButton, BCheckBox and
+	BRadioButton, as in Haiku.
+
+	Not ported (yet): the notices to watchers, and the field "be:sender" of
+	the invocation message (BMessage has no messenger fields).
 */
 class BControl : public BView, public BInvoker {
 public:
@@ -83,6 +93,19 @@ public:
 			std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
 									/*!< "suite/vnd.Be-control" and BView's. */
 
+	virtual	std::expected<void, Error> SetIcon(const BBitmap* bitmap, BIconFlags flags = {});
+									/*!< Haiku's SetIcon(): a copy of \a bitmap as the icon
+										(nullptr: none), prepared by \a flags (trimmed, with
+										derived active and disabled bitmaps); converted to
+										RGBA32. InvalidArgument for an invalid bitmap. */
+			std::expected<void, Error> SetIconBitmap(const BBitmap* bitmap, BIconState which,
+									bool disabled = false);
+									/*!< One of the icon's bitmaps: a copy of \a bitmap,
+										converted to RGBA32 (nullptr: none). */
+			const BBitmap*		IconBitmap(BIconState which, bool disabled = false) const;
+									/*!< One of the icon's bitmaps, nullptr if there is
+										none. */
+
 	// Accessibility
 
 			void				GetAccessibleInfo(AccessibleInfo* info) const override;
@@ -104,6 +127,7 @@ protected:
 private:
 			void				_InitData();
 
+			std::unique_ptr<detail::ControlIcon> fIcon;
 			std::string			fLabel;
 			int32				fValue = kControlOff;
 			bool				fEnabled = true;

@@ -32,6 +32,7 @@ add_executable(ngui_tests
     ColorSchemeTest.cpp
     ChannelSliderTest.cpp
     ContextMenuKeyTest.cpp
+    ControlIconTest.cpp
     PictureButtonTest.cpp
     ColorControlTest.cpp
     ColumnListViewTest.cpp

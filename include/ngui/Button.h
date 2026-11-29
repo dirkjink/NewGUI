@@ -116,6 +116,11 @@ public:
 
 	// Accessibility
 
+			std::expected<void, Error> SetIcon(const BBitmap* bitmap,
+									BIconFlags flags = {}) override;
+									/*!< As BControl's, with an active one and disabled ones made
+										too (as in Haiku). */
+
 			void				GetAccessibleInfo(AccessibleInfo* info) const override;
 									/*!< Role Button, Default if it is the default button;
 										a toggle button ToggleButton, Checked while on. */

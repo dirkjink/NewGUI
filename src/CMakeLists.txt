@@ -57,6 +57,7 @@ add_library(ngui
     ChannelSlider.cpp
     ColorControl.cpp
     Control.cpp
+    ControlIcon.cpp
     DragData.cpp
     Cursor.cpp
     DecimalSpinner.cpp
