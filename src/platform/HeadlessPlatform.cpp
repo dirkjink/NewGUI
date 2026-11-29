@@ -70,7 +70,8 @@ HeadlessWindow::HeadlessWindow(std::shared_ptr<Shared> shared, const WindowSpec&
 	fScale(scale),
 	fTarget(spec.target),
 	fParent(spec.parent),
-	fPopup(spec.popup)
+	fPopup(spec.popup),
+	fDecorated(spec.decorated)
 {
 }
 
@@ -256,6 +257,22 @@ HeadlessWindow::IsShown() const
 {
 	std::scoped_lock lock(fLock);
 	return fShown;
+}
+
+
+void
+HeadlessWindow::SetDecorated(bool decorated)
+{
+	std::scoped_lock lock(fLock);
+	fDecorated = decorated;
+}
+
+
+bool
+HeadlessWindow::IsDecorated() const
+{
+	std::scoped_lock lock(fLock);
+	return fDecorated;
 }
 
 

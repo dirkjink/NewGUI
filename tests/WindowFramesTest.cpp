@@ -76,6 +76,27 @@ public:
 	{
 		(void)UseBackend(std::make_unique<PixelBackend>());
 	}
+
+	// kChangeLook: SetLook() with the int32 "look", or SetType() with the
+	// int32 "type"; the reply tells WindowLook(), Feel() and Type().
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kChangeLook) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		if (message->HasInt32("look"))
+			SetLook(static_cast<BWindowLook>(message->GetInt32("look", 0)));
+		if (message->HasInt32("type"))
+			SetType(static_cast<BWindowType>(message->GetInt32("type", 0)));
+		BMessage reply(kChangeLook);
+		(void)reply.AddInt32("look", static_cast<std::int32_t>(WindowLook()));
+		(void)reply.AddInt32("feel", static_cast<std::int32_t>(Feel()));
+		(void)reply.AddInt32("type", static_cast<std::int32_t>(Type()));
+		(void)message->SendReply(reply);
+	}
+
+	static constexpr std::uint32_t kChangeLook = FourCharCode("CHLK");
 };
 
 
@@ -148,6 +169,33 @@ public:
 	{
 		return fWindow;
 	}
+
+	// SetLook(\a look) on the window's thread; the reply of kChangeLook.
+	BMessage ChangeLook(BWindowLook look)
+	{
+		BMessage request(FramedWindow::kChangeLook);
+		(void)request.AddInt32("look", static_cast<std::int32_t>(look));
+		return _Change(request);
+	}
+
+	// SetType(\a type) on the window's thread; the reply of kChangeLook.
+	BMessage ChangeType(BWindowType type)
+	{
+		BMessage request(FramedWindow::kChangeLook);
+		(void)request.AddInt32("type", static_cast<std::int32_t>(type));
+		return _Change(request);
+	}
+
+private:
+	BMessage _Change(const BMessage& request)
+	{
+		BMessage reply;
+		(void)fWindow.SendMessage(request, &reply, 5s);
+		(void)fDriver->WaitForIdle();
+		return reply;
+	}
+
+public:
 
 private:
 	TestEnvironment fEnvironment;
@@ -492,6 +540,149 @@ TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree)
 
 	// Then
 	EXPECT_EQ(zoomed, (gfx::Rect{5, 56, 1915, 1075}));
+}
+
+
+TEST(WindowFramesTest, TheLookChangesWhileTheWindowIsThere)
+{
+	// What is tested: A titled window with the look's frame (look "be"),
+	// made bordered, then without a border, then titled again
+	// (SetLook()).
+	// Success criteria: The platform's window grows and shrinks around the
+	// content: with the tab {95, 76, 305, 205}, bordered a border of one
+	// pixel (Haiku's B_BORDERED_WINDOW_LOOK) without the tab
+	// {99, 99, 301, 201}, without a border the content itself and no frame
+	// layout, then the tab again. Frame() stays {100, 100, 300, 200} and
+	// WindowLook() tells each look.
+	// Why it matters: Haiku's code changes the look of a window it shows
+	// (a palette that loses its tab, a full-screen view without border);
+	// the content must not jump.
+	//
+	// Given
+	const LookFrames frames;
+	FramedApp app;
+	struct Step {
+		gfx::Rect outer;
+		std::size_t shapes;
+		gfx::Rect content;
+		std::int32_t look;
+	};
+	const auto step = [&app](const BMessage& reply) {
+		return Step{app.Platform()->Frame(), app.Platform()->FrameLayout().shape.size(),
+			app.Frame(), reply.GetInt32("look", -1)};
+	};
+
+	// When
+	const Step bordered = step(app.ChangeLook(BWindowLook::Bordered));
+	const Step none = step(app.ChangeLook(BWindowLook::NoBorder));
+	const WindowFrameLayout noneLayout = app.Platform()->FrameLayout();
+	const Step titled = step(app.ChangeLook(BWindowLook::Titled));
+
+	// Then
+	EXPECT_EQ(bordered.outer, (gfx::Rect{99, 99, 301, 201}));
+	EXPECT_EQ(bordered.shapes, 4u);
+	EXPECT_EQ(bordered.content, (gfx::Rect{100, 100, 300, 200}));
+	EXPECT_EQ(bordered.look, static_cast<std::int32_t>(BWindowLook::Bordered));
+	EXPECT_EQ(none.outer, (gfx::Rect{100, 100, 300, 200}));
+	EXPECT_EQ(none.shapes, 0u);
+	EXPECT_EQ(noneLayout.contentSize, (gfx::Size{0, 0}));
+	EXPECT_EQ(none.content, (gfx::Rect{100, 100, 300, 200}));
+	EXPECT_EQ(none.look, static_cast<std::int32_t>(BWindowLook::NoBorder));
+	EXPECT_EQ(titled.outer, (gfx::Rect{95, 76, 305, 205}));
+	EXPECT_EQ(titled.shapes, 5u);
+	EXPECT_EQ(titled.content, (gfx::Rect{100, 100, 300, 200}));
+	EXPECT_EQ(titled.look, static_cast<std::int32_t>(BWindowLook::Titled));
+}
+
+
+TEST(WindowFramesTest, TheSystemsFrameFollowsTheLook)
+{
+	// What is tested: A titled window with the window system's frame made
+	// without a border and bordered again; a window made without a border
+	// while the look's frames are asked for, then made titled.
+	// Success criteria: The platform window loses its frame and gets it
+	// back (SetDecorated()); its size stays the content's. The window made
+	// without a border has no frame of NewGUI's (it is not transparent),
+	// so titled it gets the system's frame and still no frame layout.
+	// Why it matters: SetLook() must work whoever draws the frame; a window
+	// cannot become transparent after it was made.
+	//
+	// Given
+	bool decoratedAtStart = false;
+	bool withoutBorder = true;
+	bool borderedAgain = false;
+	gfx::Rect outerWithout;
+	{
+		FramedApp app;
+		decoratedAtStart = app.Platform()->IsDecorated();
+
+		// When
+		(void)app.ChangeLook(BWindowLook::NoBorder);
+		withoutBorder = app.Platform()->IsDecorated();
+		outerWithout = app.Platform()->Frame();
+		(void)app.ChangeLook(BWindowLook::Bordered);
+		borderedAgain = app.Platform()->IsDecorated();
+	}
+	const LookFrames frames;
+	FramedApp borderless({}, BWindowLook::NoBorder);
+	const bool borderlessAtStart = borderless.Platform()->IsDecorated();
+	(void)borderless.ChangeLook(BWindowLook::Titled);
+	const bool titled = borderless.Platform()->IsDecorated();
+	const WindowFrameLayout titledLayout = borderless.Platform()->FrameLayout();
+
+	// Then
+	EXPECT_TRUE(decoratedAtStart);
+	EXPECT_FALSE(withoutBorder);
+	EXPECT_EQ(outerWithout, (gfx::Rect{100, 100, 300, 200}));
+	EXPECT_TRUE(borderedAgain);
+	EXPECT_FALSE(borderlessAtStart);
+	EXPECT_TRUE(titled);
+	EXPECT_TRUE(titledLayout.shape.empty());
+}
+
+
+TEST(WindowFramesTest, TypesAreLooksAndFeels)
+{
+	// What is tested: SetType() of a titled window to Modal, Document,
+	// Bordered and Untyped; the type of a window without a border.
+	// Success criteria: Modal is bordered and modal, Document titled and
+	// normal (and reported as Titled), Bordered bordered and normal;
+	// Untyped changes nothing; without a border the type is Untyped.
+	// Why it matters: Haiku's code makes and changes windows by type
+	// (B_MODAL_WINDOW for dialogs).
+	//
+	// Given
+	FramedApp app;
+	const auto look = [](const BMessage& reply) {
+		return static_cast<BWindowLook>(reply.GetInt32("look", -1));
+	};
+	const auto feel = [](const BMessage& reply) {
+		return static_cast<BWindowFeel>(reply.GetInt32("feel", -1));
+	};
+	const auto type = [](const BMessage& reply) {
+		return static_cast<BWindowType>(reply.GetInt32("type", -1));
+	};
+
+	// When
+	const BMessage modal = app.ChangeType(BWindowType::Modal);
+	const BMessage document = app.ChangeType(BWindowType::Document);
+	const BMessage bordered = app.ChangeType(BWindowType::Bordered);
+	const BMessage untyped = app.ChangeType(BWindowType::Untyped);
+	const BMessage borderless = app.ChangeLook(BWindowLook::NoBorder);
+
+	// Then
+	EXPECT_EQ(look(modal), BWindowLook::Bordered);
+	EXPECT_EQ(feel(modal), BWindowFeel::ModalApp);
+	EXPECT_EQ(type(modal), BWindowType::Modal);
+	EXPECT_EQ(look(document), BWindowLook::Titled);
+	EXPECT_EQ(feel(document), BWindowFeel::Normal);
+	EXPECT_EQ(type(document), BWindowType::Titled);
+	EXPECT_EQ(look(bordered), BWindowLook::Bordered);
+	EXPECT_EQ(feel(bordered), BWindowFeel::Normal);
+	EXPECT_EQ(type(bordered), BWindowType::Bordered);
+	EXPECT_EQ(look(untyped), BWindowLook::Bordered);
+	EXPECT_EQ(type(untyped), BWindowType::Bordered);
+	EXPECT_EQ(type(borderless), BWindowType::Untyped);
 }
 
 

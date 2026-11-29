@@ -1197,6 +1197,15 @@ public:
 		return {};
 	}
 
+	void SetDecorated(bool decorated) override
+	{
+		_Main([state = fState, decorated] {
+			std::scoped_lock lock(state->lock);
+			if (state->window != nullptr)
+				SDL_SetWindowBordered(state->window, decorated);
+		});
+	}
+
 	void Minimize(bool minimize) override
 	{
 		_Main([state = fState, minimize] {

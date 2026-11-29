@@ -61,6 +61,18 @@ enum class BWindowFeel : std::uint8_t {
 };
 
 
+/*!	A look and a feel together (Haiku's window_type), for SetType(). */
+enum class BWindowType : std::uint8_t {
+	Titled,		/*!< B_TITLED_WINDOW: BWindowLook::Titled, BWindowFeel::Normal. */
+	Document,	/*!< B_DOCUMENT_WINDOW: the same here (Haiku's document look has
+					its resize corner in the scroll bars' corner). */
+	Modal,		/*!< B_MODAL_WINDOW: BWindowLook::Bordered, BWindowFeel::ModalApp. */
+	Bordered,	/*!< B_BORDERED_WINDOW: BWindowLook::Bordered, BWindowFeel::Normal. */
+	Untyped		/*!< B_UNTYPED_WINDOW: any other pair; SetType() leaves the
+					window as it is. */
+};
+
+
 /*!	Window options (Haiku's B_NOT_RESIZABLE ...). */
 enum class BWindowFlag : std::uint32_t {
 	NotResizable = 1u << 0,		/*!< B_NOT_RESIZABLE */
@@ -283,6 +295,22 @@ public:
 			void				Activate(bool active = true);
 									/*!< Brings it to the front with the focus (Haiku: false
 										gives the focus away; NewGUI: does nothing). */
+			void				SetLook(BWindowLook look);
+									/*!< Changes how it looks while it is there, as Haiku's:
+										the frame NewGUI draws (BWindowFrames::Look) or the
+										window system's follows, the content keeps its
+										place and size. A window made without a frame of
+										NewGUI's gets the system's. */
+			BWindowLook			WindowLook() const;
+									/*!< How it looks (Haiku's Look(); here Look() is the
+										control look of its views). */
+			void				SetType(BWindowType type);
+									/*!< Its look and feel as \a type says (Haiku's
+										SetType()); nothing for BWindowType::Untyped. */
+			BWindowType			Type() const;
+									/*!< The type of its look and feel; Titled for both
+										Titled and Document, Untyped for a pair no type
+										has. */
 			void				SetFeel(BWindowFeel feel);
 									/*!< How it behaves towards the other windows. */
 			BWindowFeel			Feel() const;
@@ -575,6 +603,10 @@ private:
 			int					fHideLevel = 1;
 			bool				fUpdatePending = false;
 			bool				fMinimized = false;
+			BWindowLook			fWindowLook = BWindowLook::Titled;
+			bool				fLookFrames = false;
+									// made for NewGUI's frames (transparent): SetLook()
+									// may add and remove them
 			bool				fUpdatesDisabled = false;
 									// DisableUpdates(); a frame waits meanwhile
 			bool				fUpdateDeferred = false;

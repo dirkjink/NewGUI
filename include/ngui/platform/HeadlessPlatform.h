@@ -73,6 +73,8 @@ public:
 									/*!< Puts it right behind \a other (a window of this
 										platform), or with nullptr behind all, in
 										HeadlessPlatform::StackingOrder(). */
+			void				SetDecorated(bool decorated) override;
+									/*!< Records it (IsDecorated()). */
 			void				Minimize(bool minimize) override;
 									/*!< Records it and answers, as a window system,
 										with kMinimize to the target. */
@@ -109,6 +111,10 @@ public:
 									/*!< Whether Show() was called last. */
 			bool				IsMinimized() const;
 									/*!< Whether Minimize() was called last with true. */
+			bool				IsDecorated() const;
+									/*!< With the window system's frame: as made
+										(WindowSpec::decorated) or as SetDecorated() set it
+										last. */
 			bool				IsPopup() const;
 									/*!< A popup (a menu or tooltip) of Parent(). */
 			PlatformWindow*		Parent() const;
@@ -175,6 +181,7 @@ private:
 			bool				fPopup;
 			bool				fShown = false;
 			bool				fMinimized = false;
+			bool				fDecorated = true;
 			std::shared_ptr<const PresentedFrame> fLastFrame;
 			std::size_t			fFrames = 0;
 			bool				fAccessibilityActive = false;

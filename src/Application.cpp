@@ -529,6 +529,12 @@ platform::PlatformWindow::Activate()
 
 
 void
+platform::PlatformWindow::SetDecorated(bool /*decorated*/)
+{
+}
+
+
+void
 platform::PlatformWindow::Minimize(bool /*minimize*/)
 {
 }
