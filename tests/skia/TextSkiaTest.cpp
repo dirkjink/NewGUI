@@ -927,6 +927,49 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots)
 }
 
 
+TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot)
+{
+	// What is tested: A menu bar 150 pixels wide in a window with the menus
+	// "File", "Edit", "View" and "Help" ("MenuBarOverflow"), with the
+	// bundled font, recorded, rendered by Skia at scale 1 and 2.
+	// Success criteria: Within the text tolerance of 21.2: "File", "Edit"
+	// and "View" as in a wide bar, then "»" for "Help", which does not fit;
+	// the rest of the bar empty.
+	// Why it matters: NewGUI's overflow item keeps the menus of a narrow
+	// bar reachable (Haiku cut them off); it must look like the other
+	// titles.
+	//
+	// Given
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+	BWindow window({0, 0, 400, 100}, "menus");
+	auto* bar = static_cast<BMenuBar*>(window.AddChild(std::make_unique<BMenuBar>("bar")));
+	for (const char* name : {"File", "Edit", "View", "Help"}) {
+		auto menu = std::make_unique<BMenu>(name);
+		menu->AddItem(std::make_unique<BMenuItem>("Item", std::make_unique<BMessage>(1)));
+		bar->AddItem(std::move(menu));
+	}
+	bar->ResizeTo(150, 20);
+	const DisplayListRef list = RecordTree(*bar, *text);
+	ASSERT_NE(bar->OverflowItem(), nullptr);
+	EXPECT_EQ(bar->OverflowItem()->Submenu()->CountItems(), 1);
+
+	for (const float scale : {1.0f, 2.0f}) {
+		// When
+		SkiaBackend backend;
+		for (const FontFile& font : text->Fonts())
+			ASSERT_TRUE(backend.AddFont(font.id, font.data));
+		const auto image = RenderToImage(backend, *list, scale);
+
+		// Then
+		ASSERT_TRUE(image.has_value()) << image.error().message;
+		EXPECT_IMAGE_SNAPSHOT(*image, "MenuBarOverflow", {.look = "be", .backend = "skia",
+			.scale = scale, .tolerance = Tolerance::Text()});
+	}
+	TextSystem::SetDefault(nullptr);
+}
+
+
 TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots)
 {
 	// What is tested: A window with a menu bar "File" (New, Open, Recent >

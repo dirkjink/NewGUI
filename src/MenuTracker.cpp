@@ -167,8 +167,17 @@ MenuTracker::Start(int32 menuIndex, bool sticky, bool /*showMenu*/,
 	window->MenusBeginning();
 	_Begin(window, sticky, specialRect, screen, buttons);
 
-	if (menuIndex != -1)
-		fBar->_SelectItem(fBar->ItemAt(menuIndex), true, false);
+	if (menuIndex != -1) {
+		// NewGUI: an item in the overflow menu opens that, with its
+		// stand-in selected
+		if (fBar->_HasOverflow() && menuIndex >= fBar->fFirstHidden) {
+			fBar->_SelectItem(fBar->fOverflowItem.get(), true, false);
+			BMenu* overflow = fBar->fOverflowItem->Submenu();
+			overflow->_SelectItem(overflow->ItemAt(menuIndex - fBar->fFirstHidden), true,
+				false);
+		} else
+			fBar->_SelectItem(fBar->ItemAt(menuIndex), true, false);
+	}
 
 	_InvalidateField();
 
@@ -279,6 +288,11 @@ MenuTracker::Stop(BMenuItem* chosen)
 	if (fBar != nullptr) {
 		if (fBar->fSelected != nullptr)
 			fBar->_SelectItem(nullptr);
+		// NewGUI: which items fit is left alone while the menus are open;
+		// laid out anew at the next drawing (after the chosen item, maybe
+		// a stand-in of the overflow menu, was invoked)
+		fBar->fUseCachedMenuLayout = false;
+		fBar->Invalidate();
 	} else {
 		// deselects, closes the submenus and gives the menu back
 		fRoot->_Hide();
@@ -678,7 +692,10 @@ MenuTracker::_KeyDown(BMenu* menu, char key, std::string_view bytes)
 		{
 			if (menu->AreTriggersEnabled()) {
 				const uint32 trigger = TriggerOf(bytes);
-				for (int32 i = menu->CountItems(); i-- > 0;) {
+				// NewGUI: of a menu bar the items that fit (the others have
+				// their stand-ins in the overflow menu)
+				const int32 count = menu == fBar ? fBar->_VisibleCount() : menu->CountItems();
+				for (int32 i = count; i-- > 0;) {
 					BMenuItem* item = menu->ItemAt(i);
 					if (item->fTriggerIndex < 0 || item->fTrigger != trigger)
 						continue;
@@ -718,11 +735,24 @@ MenuTracker::_SelectNextItem(BMenu* menu, BMenuItem* item, bool forward)
 BMenuItem*
 MenuTracker::_NextItem(const BMenu* menu, BMenuItem* item, bool forward) const
 {
-	const int32 numItems = menu->CountItems();
+	// NewGUI: of a menu bar the items that fit, then "»"
+	const bool overflow = menu == fBar && fBar->_HasOverflow();
+	const int32 numItems = overflow ? fBar->_VisibleCount() + 1 : menu->CountItems();
 	if (numItems == 0)
 		return nullptr;
+	const auto itemAt = [&](int32 at) {
+		return overflow && at == numItems - 1 ? fBar->fOverflowItem.get() : menu->ItemAt(at);
+	};
 
-	int32 index = menu->IndexOf(item);
+	int32 index = -1;
+	if (overflow && item == fBar->fOverflowItem.get()) {
+		index = numItems - 1;
+	} else {
+		index = menu->IndexOf(item);
+		// an item in the overflow menu counts as none
+		if (overflow && index >= numItems - 1)
+			index = -1;
+	}
 	// NewGUI: one round more without a selected item, so that the last
 	// item is reached too
 	int32 loopCount = index < 0 ? numItems + 1 : numItems;
@@ -741,7 +771,7 @@ MenuTracker::_NextItem(const BMenu* menu, BMenuItem* item, bool forward) const
 			index = 0;
 
 		// ... and return the first suitable item found.
-		BMenuItem* nextItem = menu->ItemAt(index);
+		BMenuItem* nextItem = itemAt(index);
 		if (nextItem->IsEnabled())
 			return nextItem;
 	}
