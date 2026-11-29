@@ -230,6 +230,10 @@ public:
 									/*!< Raises it and gives it the focus, as far as the
 										window system lets a program do that. Nothing by
 										default. */
+	virtual	void				Minimize(bool minimize);
+									/*!< Minimizes it, or with false brings it back. The
+										window system answers with kMinimize. Nothing by
+										default. */
 	virtual	void				SetTextInputArea(gfx::Rect rect, int32 cursor);
 									/*!< Where text is typed, in window coordinates, and the
 										cursor's offset in it: input methods show their

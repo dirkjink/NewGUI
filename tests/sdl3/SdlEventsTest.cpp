@@ -336,6 +336,36 @@ TEST(SdlEventsTest, WindowEventsAndModifiers)
 }
 
 
+TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize)
+{
+	// What is tested: A window minimized, restored, minimized again and
+	// brought back maximized.
+	// Success criteria: Each becomes kMinimize for the window, with
+	// "minimize" true for minimized and false for restored and maximized.
+	// Why it matters: BWindow::Minimize() is the hook of the user
+	// minimizing a window (Haiku's B_MINIMIZE); a window brought back
+	// maximized comes without a restore.
+	//
+	// Given
+	const std::vector<SDL_Event> events = {WindowEvent(SDL_EVENT_WINDOW_MINIMIZED),
+		WindowEvent(SDL_EVENT_WINDOW_RESTORED), WindowEvent(SDL_EVENT_WINDOW_MINIMIZED),
+		WindowEvent(SDL_EVENT_WINDOW_MAXIMIZED)};
+
+	// When
+	const std::vector<TranslatedEvent> messages = Translate(events, Context());
+
+	// Then
+	ASSERT_EQ(messages.size(), 4u);
+	for (const TranslatedEvent& translated : messages)
+		EXPECT_EQ(translated.message.what, kMinimize);
+	EXPECT_TRUE(messages[0].message.GetBool("minimize", false));
+	EXPECT_FALSE(messages[1].message.GetBool("minimize", true));
+	EXPECT_TRUE(messages[2].message.GetBool("minimize", false));
+	EXPECT_FALSE(messages[3].message.GetBool("minimize", true));
+	EXPECT_EQ(messages[0].window, messages[3].window);
+}
+
+
 TEST(SdlEventsTest, QuitAsksTheApplication)
 {
 	// What is tested: SDL_EVENT_QUIT, which SDL sends for SIGINT and

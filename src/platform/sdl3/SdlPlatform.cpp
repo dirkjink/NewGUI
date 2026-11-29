@@ -80,6 +80,9 @@ struct WindowState {
 	gfx::Rect				frame = {0, 0, 0, 0};
 	float					scale = 1;
 	gfx::NativeWindow		native;
+	// the screen it is on, as kScreenChanged told it last (main thread)
+	gfx::Rect				screenFrame = {0, 0, 0, 0};
+	float					screenScale = 0;
 
 	// The pixels of the last frame, as Present() copied them, and the
 	// device-pixel areas not shown yet.
@@ -188,6 +191,49 @@ UpdateGeometry(WindowState& state)
 		static_cast<float>(x + width), static_cast<float>(y + height)};
 	state.native.size = {static_cast<float>(width), static_cast<float>(height)};
 	state.native.scale = state.scale;
+}
+
+
+// Whether the screen of \a state's window differs from the one it knew;
+// it then knows the new one. On the main thread, with state's lock or
+// before others see it.
+bool
+ScreenOf(WindowState& state)
+{
+	if (state.window == nullptr)
+		return false;
+	const SDL_DisplayID display = SDL_GetDisplayForWindow(state.window);
+	SDL_Rect bounds{};
+	if (display == 0 || !SDL_GetDisplayBounds(display, &bounds))
+		return false;
+	const float contentScale = SDL_GetDisplayContentScale(display);
+	const gfx::Rect frame = {static_cast<float>(bounds.x), static_cast<float>(bounds.y),
+		static_cast<float>(bounds.x + bounds.w), static_cast<float>(bounds.y + bounds.h)};
+	const float scale = contentScale > 0 ? contentScale : 1;
+	if (frame == state.screenFrame && scale == state.screenScale)
+		return false;
+	state.screenFrame = frame;
+	state.screenScale = scale;
+	return true;
+}
+
+
+// Whether \a event may change the screen a window is on.
+bool
+ChangesScreens(const SDL_Event& event)
+{
+	switch (event.type) {
+		case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+		case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+		case SDL_EVENT_DISPLAY_ADDED:
+		case SDL_EVENT_DISPLAY_REMOVED:
+		case SDL_EVENT_DISPLAY_MOVED:
+		case SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:
+		case SDL_EVENT_DISPLAY_CONTENT_SCALE_CHANGED:
+			return true;
+		default:
+			return false;
+	}
 }
 
 
@@ -1069,6 +1115,19 @@ public:
 		});
 	}
 
+	void Minimize(bool minimize) override
+	{
+		_Main([state = fState, minimize] {
+			std::scoped_lock lock(state->lock);
+			if (state->window == nullptr)
+				return;
+			if (minimize)
+				SDL_MinimizeWindow(state->window);
+			else
+				SDL_RestoreWindow(state->window);
+		});
+	}
+
 	void MoveTo(gfx::Point where) override
 	{
 		_Main([state = fState, where] {
@@ -1406,6 +1465,7 @@ SdlPlatform::CreateWindow(const WindowSpec& spec)
 		}
 #endif
 		UpdateGeometry(*state);
+		(void)ScreenOf(*state);
 #ifdef NGUI_WITH_ACCESSKIT
 		// while the window is hidden, as the Windows adapter requires
 		if (!spec.popup)
@@ -1566,6 +1626,31 @@ SdlPlatform::ProcessEvents()
 			}
 #endif
 			(void)target.SendMessage(translated.message);
+		}
+		// kScreenChanged to the windows whose screen changed
+		if (std::ranges::any_of(events, ChangesScreens)) {
+			std::vector<std::shared_ptr<WindowState>> states;
+			{
+				std::scoped_lock guard(fData->lock);
+				for (const auto& [id, weak] : fData->windows) {
+					if (std::shared_ptr<WindowState> state = weak.lock())
+						states.push_back(std::move(state));
+				}
+			}
+			for (const std::shared_ptr<WindowState>& state : states) {
+				BMessage changed(kScreenChanged);
+				BMessenger target;
+				{
+					std::scoped_lock lock(state->lock);
+					if (state->parent.lock() != nullptr || !ScreenOf(*state))
+						continue;
+					(void)changed.AddRect("frame", state->screenFrame);
+					(void)changed.AddFloat("scale", state->screenScale);
+					target = state->target;
+				}
+				PlatformEventMark::Set(changed);
+				(void)target.SendMessage(changed);
+			}
 		}
 		// The application is active while one of its windows has the input
 		// focus; looked at after all events, since the focus moving between

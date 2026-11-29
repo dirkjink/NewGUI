@@ -1015,6 +1015,9 @@ BWindow::IsActive() const
 void
 BWindow::Activate(bool active)
 {
+	// Haiku's app_server brings a minimized window back first
+	if (active && fMinimized)
+		Minimize(false);
 	if (active && fPlatformWindow != nullptr)
 		fPlatformWindow->Activate();
 }
@@ -1032,6 +1035,50 @@ BWindowFeel
 BWindow::Feel() const
 {
 	return fFeel;
+}
+
+
+bool
+BWindow::IsFront() const
+{
+	const BMessenger self(this);
+	std::scoped_lock lock(sWindowsLock);
+	const auto found = std::ranges::find(sWindows, self);
+	if (found == sWindows.end())
+		return false;
+	const WindowPlace& own = sWindowPlaces[static_cast<std::size_t>(found - sWindows.begin())];
+	if (!own.shown)
+		return false;
+	return std::ranges::none_of(sWindowPlaces, [&own](const WindowPlace& place) {
+		return place.shown && place.front > own.front;
+	});
+}
+
+
+void
+BWindow::Minimize(bool minimize)
+{
+	// as Haiku's
+	if (IsModal() || IsFloating() || IsHidden() || fMinimized == minimize)
+		return;
+	fMinimized = minimize;
+	if (fPlatformWindow != nullptr)
+		fPlatformWindow->Minimize(minimize);
+	// brought back, it comes to the front
+	_PublishPlace(!minimize);
+}
+
+
+bool
+BWindow::IsMinimized() const
+{
+	return fMinimized;
+}
+
+
+void
+BWindow::ScreenChanged(gfx::Rect, float)
+{
 }
 
 
@@ -1250,6 +1297,17 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 		case kUpdate:
 			if (fUpdatePending)
 				_Update();
+			return;
+		case kMinimize:
+		{
+			// from the window system; the hook only for a change
+			const bool minimize = message->GetBool("minimize", !fMinimized);
+			if (minimize != fMinimized)
+				Minimize(minimize);
+			return;
+		}
+		case kScreenChanged:
+			ScreenChanged(message->GetRect("frame", {}), message->GetFloat("scale", fScale));
 			return;
 		case kPulse:
 		{
@@ -2111,7 +2169,8 @@ BWindow::_PublishPlace(bool toFront)
 		return;
 	WindowPlace& place = sWindowPlaces[static_cast<std::size_t>(found - sWindows.begin())];
 	place.frame = fFrame;
-	place.shown = !IsHidden();
+	// on the screen: neither hidden nor minimized
+	place.shown = !IsHidden() && !fMinimized;
 	if (toFront)
 		place.front = sNextFront++;
 }

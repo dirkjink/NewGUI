@@ -1,0 +1,303 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+// What a window learns from and asks of the window system: minimizing
+// (Haiku's B_MINIMIZE and Minimize()), whether it is in front (IsFront())
+// and changes of its screen (B_SCREEN_CHANGED, ScreenChanged()).
+
+
+#include <chrono>
+#include <memory>
+#include <mutex>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/Looper.h>
+#include <ngui/Window.h>
+#include <ngui/platform/HeadlessPlatform.h>
+#include <ngui/test/Driver.h>
+
+#include "support/PixelBackend.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::platform;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+
+// What the hooks of a StateWindow were told.
+struct StateRecord {
+	std::mutex lock;
+	std::vector<bool> minimized;
+	std::vector<std::pair<gfx::Rect, float>> screens;
+};
+
+
+// A window that records its hooks Minimize() and ScreenChanged().
+class StateWindow : public BWindow {
+public:
+	StateWindow(gfx::Rect frame, const char* title, std::shared_ptr<StateRecord> record,
+		BWindowFeel feel = BWindowFeel::Normal)
+		:
+		BWindow(frame, title, BWindowLook::Titled, feel),
+		fRecord(std::move(record))
+	{
+		(void)UseBackend(std::make_unique<PixelBackend>());
+		AddChild(std::make_unique<BView>(Bounds(), "content", kFollowAll, BViewFlags()));
+	}
+
+	void Minimize(bool minimize) override
+	{
+		{
+			std::scoped_lock lock(fRecord->lock);
+			fRecord->minimized.push_back(minimize);
+		}
+		BWindow::Minimize(minimize);
+	}
+
+	void ScreenChanged(gfx::Rect screenFrame, float scale) override
+	{
+		std::scoped_lock lock(fRecord->lock);
+		fRecord->screens.emplace_back(screenFrame, scale);
+	}
+
+private:
+	std::shared_ptr<StateRecord> fRecord;
+};
+
+
+// Runs \a work with the window \a title on its thread and waits until idle.
+template<typename Work>
+void
+OnWindow(Driver& driver, const char* title, Work work)
+{
+	(void)driver.Window(title).Find("content").Run([&work](BView& view) {
+		work(*view.Window());
+	});
+	(void)driver.WaitForIdle();
+}
+
+
+// A shown window \a title of \a record, running.
+BMessenger
+ShowWindow(const char* title, const std::shared_ptr<StateRecord>& record,
+	BWindowFeel feel = BWindowFeel::Normal)
+{
+	auto window = std::make_unique<StateWindow>(gfx::Rect{100, 100, 300, 200}, title, record,
+		feel);
+	window->Show();
+	return *BLooper::Run(std::move(window));
+}
+
+
+void
+Quit(const BMessenger& window)
+{
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+}
+
+
+TEST(WindowStateTest, WindowsMinimizeAndComeBack)
+{
+	// What is tested: Minimize(true) and Minimize(false) of a shown window;
+	// the user minimizing it (kMinimize from the window system), then
+	// Activate(); kMinimize false for a window that is not minimized;
+	// Minimize() of a modal window and of a hidden one.
+	// Success criteria: The window and its platform window are minimized
+	// and back; the user's minimizing reaches the hook Minimize(true) once
+	// (the platform's answer to it is no second call); Activate() brings it
+	// back; "false" for a window not minimized reaches no hook; modal and
+	// hidden windows do not minimize (Haiku's rule).
+	// Why it matters: Haiku's applications minimize windows and hear when
+	// the user does (B_MINIMIZE); an answer of the window system must not
+	// loop.
+	//
+	// Given
+	TestEnvironment environment;
+	BApplication app("application/x-vnd.ngui-window-state-test");
+	Driver driver(app);
+	auto record = std::make_shared<StateRecord>();
+	const BMessenger window = ShowWindow("Doc", record);
+	(void)driver.WaitForIdle();
+	HeadlessWindow* platformWindow = driver.Window("Doc").PlatformWindow();
+	ASSERT_NE(platformWindow, nullptr);
+	bool minimized = false;
+	bool platformMinimized = false;
+	bool back = true;
+	bool afterUser = false;
+	bool afterActivate = true;
+
+	// When
+	OnWindow(driver, "Doc", [&](BWindow& doc) {
+		doc.Minimize(true);
+		minimized = doc.IsMinimized();
+	});
+	platformMinimized = platformWindow->IsMinimized();
+	OnWindow(driver, "Doc", [&](BWindow& doc) {
+		doc.Minimize(false);
+		back = doc.IsMinimized();
+	});
+	{
+		std::scoped_lock lock(record->lock);
+		record->minimized.clear();
+	}
+	BMessage user(kMinimize);
+	(void)user.AddBool("minimize", true);
+	ASSERT_TRUE(platformWindow->Send(user).has_value());
+	(void)driver.WaitForIdle();
+	OnWindow(driver, "Doc", [&](BWindow& doc) {
+		afterUser = doc.IsMinimized();
+		doc.Activate();
+		afterActivate = doc.IsMinimized();
+	});
+	BMessage notMinimized(kMinimize);
+	(void)notMinimized.AddBool("minimize", false);
+	ASSERT_TRUE(platformWindow->Send(notMinimized).has_value());
+	(void)driver.WaitForIdle();
+	std::vector<bool> hooks;
+	{
+		std::scoped_lock lock(record->lock);
+		hooks = record->minimized;
+	}
+	Quit(window);
+	const BMessenger modal = ShowWindow("Modal", record, BWindowFeel::ModalApp);
+	(void)driver.WaitForIdle();
+	bool modalMinimized = true;
+	OnWindow(driver, "Modal", [&](BWindow& dialog) {
+		dialog.Minimize(true);
+		modalMinimized = dialog.IsMinimized();
+		dialog.Hide();
+		dialog.SetFeel(BWindowFeel::Normal);
+		dialog.Minimize(true);
+		modalMinimized = modalMinimized || dialog.IsMinimized();
+	});
+	Quit(modal);
+
+	// Then
+	EXPECT_TRUE(minimized);
+	EXPECT_TRUE(platformMinimized);
+	EXPECT_FALSE(back);
+	EXPECT_TRUE(afterUser);
+	EXPECT_FALSE(afterActivate);
+	// the user's minimizing, then Activate() bringing it back
+	EXPECT_EQ(hooks, (std::vector<bool>{true, false}));
+	EXPECT_FALSE(modalMinimized);
+}
+
+
+TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront)
+{
+	// What is tested: IsFront() of two shown windows, after the first was
+	// activated, after it was minimized, and after both were hidden.
+	// Success criteria: The one shown last is in front, then the activated
+	// one; a minimized window is not, and the other one is again; hidden
+	// windows are not in front.
+	// Why it matters: Haiku's code asks IsFront() to decide whether to
+	// bring a window forward; minimized and hidden windows are not seen.
+	//
+	// Given
+	TestEnvironment environment;
+	BApplication app("application/x-vnd.ngui-window-state-test");
+	Driver driver(app);
+	auto record = std::make_shared<StateRecord>();
+	const BMessenger first = ShowWindow("First", record);
+	const BMessenger second = ShowWindow("Second", record);
+	(void)driver.WaitForIdle();
+	const auto front = [&driver](const char* title) {
+		bool isFront = false;
+		OnWindow(driver, title, [&isFront](BWindow& window) {
+			isFront = window.IsFront();
+		});
+		return isFront;
+	};
+
+	// When
+	const bool firstAtStart = front("First");
+	const bool secondAtStart = front("Second");
+	OnWindow(driver, "First", [](BWindow& window) {
+		window.Activate();
+	});
+	const bool firstActivated = front("First");
+	const bool secondAfterActivation = front("Second");
+	OnWindow(driver, "First", [](BWindow& window) {
+		window.Minimize(true);
+	});
+	const bool firstMinimized = front("First");
+	const bool secondAfterMinimizing = front("Second");
+	OnWindow(driver, "First", [](BWindow& window) {
+		window.Minimize(false);
+		window.Hide();
+	});
+	OnWindow(driver, "Second", [](BWindow& window) {
+		window.Hide();
+	});
+	const bool firstHidden = front("First");
+	const bool secondHidden = front("Second");
+	Quit(first);
+	Quit(second);
+
+	// Then
+	EXPECT_FALSE(firstAtStart);
+	EXPECT_TRUE(secondAtStart);
+	EXPECT_TRUE(firstActivated);
+	EXPECT_FALSE(secondAfterActivation);
+	EXPECT_FALSE(firstMinimized);
+	EXPECT_TRUE(secondAfterMinimizing);
+	EXPECT_FALSE(firstHidden);
+	EXPECT_FALSE(secondHidden);
+}
+
+
+TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges)
+{
+	// What is tested: The user changing the screen to 1280 × 720 at scale
+	// 2 (HeadlessPlatform::SetScreen()) while a window is shown.
+	// Success criteria: The window's ScreenChanged() hears the new screen's
+	// frame and scale once; the platform's Displays() tells them.
+	// Why it matters: Haiku's code relayouts or reloads its bitmaps on
+	// B_SCREEN_CHANGED; a window on a screen with another scale needs
+	// sharper images.
+	//
+	// Given
+	TestEnvironment environment;
+	BApplication app("application/x-vnd.ngui-window-state-test");
+	Driver driver(app);
+	auto record = std::make_shared<StateRecord>();
+	const BMessenger window = ShowWindow("Doc", record);
+	(void)driver.WaitForIdle();
+
+	// When
+	driver.Platform().SetScreen({1280, 720}, 2);
+	(void)driver.WaitForIdle();
+	std::vector<std::pair<gfx::Rect, float>> screens;
+	{
+		std::scoped_lock lock(record->lock);
+		screens = record->screens;
+	}
+	const std::vector<DisplayInfo> displays = driver.Platform().Displays();
+	Quit(window);
+
+	// Then
+	ASSERT_EQ(screens.size(), 1u);
+	EXPECT_EQ(screens[0].first, (gfx::Rect{0, 0, 1280, 720}));
+	EXPECT_EQ(screens[0].second, 2);
+	ASSERT_EQ(displays.size(), 1u);
+	EXPECT_EQ(displays[0].frame, (gfx::Rect{0, 0, 1280, 720}));
+	EXPECT_EQ(displays[0].scale, 2);
+}
+
+
+} // namespace

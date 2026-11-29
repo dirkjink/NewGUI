@@ -229,6 +229,27 @@ HeadlessWindow::IsShown() const
 
 
 bool
+HeadlessWindow::IsMinimized() const
+{
+	std::scoped_lock lock(fLock);
+	return fMinimized;
+}
+
+
+void
+HeadlessWindow::Minimize(bool minimize)
+{
+	{
+		std::scoped_lock lock(fLock);
+		fMinimized = minimize;
+	}
+	BMessage message(kMinimize);
+	(void)message.AddBool("minimize", minimize);
+	(void)Send(message);
+}
+
+
+bool
 HeadlessWindow::IsPopup() const
 {
 	return fPopup;
@@ -461,8 +482,8 @@ HeadlessPlatform::CreateWindow(const WindowSpec& spec)
 {
 	if (spec.popup && spec.parent == nullptr)
 		return Failure(ErrorCode::InvalidArgument, "a popup needs a parent window");
-	std::unique_ptr<HeadlessWindow> window(new HeadlessWindow(fShared, spec, fOptions.scale));
 	std::scoped_lock lock(fShared->lock);
+	std::unique_ptr<HeadlessWindow> window(new HeadlessWindow(fShared, spec, fOptions.scale));
 	fShared->windows.push_back(window.get());
 	return window;
 }
@@ -471,8 +492,26 @@ HeadlessPlatform::CreateWindow(const WindowSpec& spec)
 std::vector<DisplayInfo>
 HeadlessPlatform::Displays() const
 {
+	std::scoped_lock lock(fShared->lock);
 	return {{{0, 0, fOptions.screen.w, fOptions.screen.h}, fOptions.scale, true,
 		fOptions.usable}};
+}
+
+
+void
+HeadlessPlatform::SetScreen(gfx::Size size, float scale)
+{
+	BMessage changed(kScreenChanged);
+	(void)changed.AddRect("frame", {0, 0, size.w, size.h});
+	(void)changed.AddFloat("scale", scale);
+	// sent under the lock: a window that goes away meanwhile waits for it
+	std::scoped_lock lock(fShared->lock);
+	fOptions.screen = size;
+	fOptions.scale = scale;
+	for (HeadlessWindow* window : fShared->windows) {
+		if (!window->IsPopup())
+			(void)window->Send(changed);
+	}
 }
 
 

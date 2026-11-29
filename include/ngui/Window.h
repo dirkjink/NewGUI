@@ -258,6 +258,19 @@ public:
 									/*!< Its flags. */
 			bool				IsActive() const;
 									/*!< It has the focus of the window system. */
+			bool				IsFront() const;
+									/*!< It is shown, not minimized, and in front of the
+										application's other such windows (the one activated
+										or shown last). Haiku asks the app_server for the
+										front window of the whole screen; other programs'
+										windows are not known here. */
+	virtual	void				Minimize(bool minimize);
+									/*!< Minimizes it, or with false brings it back, as
+										Haiku's: not a modal or hidden window. Also the hook
+										of kMinimize: called so when the user minimizes it
+										or brings it back. */
+			bool				IsMinimized() const;
+									/*!< It is minimized. */
 			void				Activate(bool active = true);
 									/*!< Brings it to the front with the focus (Haiku: false
 										gives the focus away; NewGUI: does nothing). */
@@ -377,6 +390,12 @@ public:
 	virtual	void				WindowActivated(bool active);
 									/*!< It became active or inactive; then the views'
 										hooks are called. */
+	virtual	void				ScreenChanged(gfx::Rect screenFrame, float scale);
+									/*!< Its screen changed (kScreenChanged): it moved to
+										another one, or the screen's size or scale changed;
+										\a screenFrame on the desktop, \a scale device pixels
+										per logical pixel (Haiku: a color space). Nothing by
+										default. */
 	virtual	void				MenusBeginning();
 									/*!< Hook: a menu of the window is about to open. */
 	virtual	void				MenusEnded();
@@ -546,6 +565,7 @@ private:
 			std::uint32_t		fButtons = 0;
 			int					fHideLevel = 1;
 			bool				fUpdatePending = false;
+			bool				fMinimized = false;
 			bool				fUpdatesDisabled = false;
 									// DisableUpdates(); a frame waits meanwhile
 			bool				fUpdateDeferred = false;
