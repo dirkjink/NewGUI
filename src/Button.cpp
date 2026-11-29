@@ -511,7 +511,13 @@ BButton::GetAccessibleInfo(AccessibleInfo* info) const
 	BControl::GetAccessibleInfo(info);
 	if (info == nullptr)
 		return;
-	info->role = AccessibleRole::Button;
+	if (Behavior() == BBehavior::Toggle) {
+		// NewGUI: a toggle button says whether it is on
+		info->role = AccessibleRole::ToggleButton;
+		if (Value() == kControlOn)
+			info->states |= AccessibleState::Checked;
+	} else
+		info->role = AccessibleRole::Button;
 	if (IsDefault())
 		info->states |= AccessibleState::Default;
 }
