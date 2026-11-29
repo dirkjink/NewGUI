@@ -115,6 +115,8 @@ add_library(ngui
     locale/NumberGrouping.cpp
     locale/PluralForms.cpp
     Palette.cpp
+    Picture.cpp
+    PictureButton.cpp
     Polygon.cpp
     PopUpMenu.cpp
     PrintJob.cpp

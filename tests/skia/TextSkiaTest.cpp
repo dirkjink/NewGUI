@@ -18,6 +18,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <thread>
 #include <utility>
@@ -37,6 +38,7 @@
 #include <ngui/ColumnListView.h>
 #include <ngui/ColumnTypes.h>
 #include <ngui/InterfaceDefs.h>
+#include <ngui/PictureButton.h>
 #include <ngui/Font.h>
 #include <ngui/LayoutBuilder.h>
 #include <ngui/ListView.h>
@@ -1373,6 +1375,102 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots)
 			EXPECT_IMAGE_SNAPSHOT(*image, "ChannelSliders", {.look = look,
 				.backend = "skia", .scale = scale, .tolerance = Tolerance::Text()});
 		}
+	}
+	TextSystem::SetDefault(nullptr);
+}
+
+
+// A picture of 32 × 32 for the picture buttons: a rounded square in
+// \a fill with a dot in \a dot.
+BPicture
+LampPicture(gfx::Color fill, gfx::Color dot)
+{
+	Canvas canvas({0, 0, 32, 32});
+	canvas.FillRRect({{1, 1, 31, 31}, Radii::Uniform(6)}, gfx::Paint{.color = fill});
+	canvas.FillEllipse({10, 10, 22, 22}, gfx::Paint{.color = dot});
+	return BPicture(canvas.Finish());
+}
+
+
+TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots)
+{
+	// What is tested: On the panel background: picture buttons of 32 × 32
+	// with vector pictures (a rounded square with a dot: grey and dark when
+	// off, green and light when on, pale ones while disabled), side by
+	// side: one-state off, one-state on, two-state on, disabled off,
+	// disabled on; then one of a bitmap of 32 × 32 pixels (red to the
+	// right, green downwards) ("PictureButtons"); rendered by Skia at scale
+	// 1 and 2.
+	// Success criteria: Within the default tolerance: each button shows the
+	// picture of its state, the bitmap's one its pixels scaled with the
+	// window.
+	// Why it matters: Haiku's BPictureButton shows its pictures as they
+	// were drawn; NewGUI's pictures are DisplayLists of vectors and
+	// bitmaps.
+	//
+	// Given
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+	const BPicture off = LampPicture({0.55f, 0.55f, 0.55f, 1}, {0.2f, 0.2f, 0.2f, 1});
+	const BPicture on = LampPicture({0.1f, 0.6f, 0.2f, 1}, {0.9f, 1, 0.6f, 1});
+	const BPicture disabledOff = LampPicture({0.8f, 0.8f, 0.8f, 1}, {0.6f, 0.6f, 0.6f, 1});
+	const BPicture disabledOn = LampPicture({0.6f, 0.8f, 0.65f, 1}, {0.85f, 0.95f, 0.8f, 1});
+	BBitmap bitmap({0, 0, 32, 32}, BColorSpace::RGBA32);
+	ASSERT_TRUE(bitmap.InitCheck().has_value());
+	{
+		// B_RGBA32: blue, green, red, alpha
+		const std::span<std::uint8_t> bits = bitmap.Bits();
+		for (int32 y = 0; y < 32; y++) {
+			for (int32 x = 0; x < 32; x++) {
+				std::uint8_t* pixel = bits.data() + y * bitmap.BytesPerRow() + x * 4;
+				pixel[0] = 40;
+				pixel[1] = static_cast<std::uint8_t>(y * 8);
+				pixel[2] = static_cast<std::uint8_t>(x * 8);
+				pixel[3] = 255;
+			}
+		}
+	}
+	const BPicture image(bitmap);
+
+	BWindow window({0, 0, 300, 100}, "pictures");
+	BView& form = *window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 250, 42}, "form",
+		kFollowLeftTop, BViewFlag::WillDraw));
+	form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+	const auto add = [&form](float x, const BPicture& offPicture, const BPicture& onPicture,
+		BPictureButtonBehavior behavior) {
+		auto* button = static_cast<BPictureButton*>(form.AddChild(
+			std::make_unique<BPictureButton>(gfx::Rect{x, 5, x + 32, 37}, "lamp", offPicture,
+				onPicture, nullptr, behavior)));
+		return button;
+	};
+	(void)add(5, off, on, BPictureButtonBehavior::OneState);
+	add(45, off, on, BPictureButtonBehavior::OneState)->SetValue(kControlOn);
+	add(85, off, on, BPictureButtonBehavior::TwoState)->SetValue(kControlOn);
+	for (const auto& [x, value] : {std::pair{125.0f, kControlOff},
+			std::pair{165.0f, kControlOn}}) {
+		BPictureButton* disabled = add(x, off, on, BPictureButtonBehavior::TwoState);
+		disabled->SetDisabledOff(disabledOff);
+		disabled->SetDisabledOn(disabledOn);
+		disabled->SetValue(value);
+		disabled->SetEnabled(false);
+	}
+	(void)add(210, image, image, BPictureButtonBehavior::OneState);
+
+	// When
+	const gfx::Rect bounds = form.Bounds();
+	Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
+	canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
+		gfx::Paint{.color = Palette::Default().Get(BColorWhich::PanelBackground)});
+	canvas.DrawList(RecordTree(form, *text), {0, 0});
+	const DisplayListRef list = canvas.Finish();
+
+	// Then
+	for (const float scale : {1.0f, 2.0f}) {
+		SkiaBackend backend;
+		const auto rendered = RenderToImage(backend, *list, scale);
+		ASSERT_TRUE(rendered.has_value()) << rendered.error().message;
+		EXPECT_IMAGE_SNAPSHOT(*rendered, "PictureButtons", {.look = "be", .backend = "skia",
+			.scale = scale});
 	}
 	TextSystem::SetDefault(nullptr);
 }

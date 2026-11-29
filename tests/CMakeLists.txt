@@ -31,6 +31,7 @@ add_executable(ngui_tests
     ClockTest.cpp
     ColorSchemeTest.cpp
     ChannelSliderTest.cpp
+    PictureButtonTest.cpp
     ColorControlTest.cpp
     ColumnListViewTest.cpp
     ColumnTypesTest.cpp

@@ -53,12 +53,13 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates)
 	// What is tested: MakeTreeUpdate() of a window at scale 2 with a check
 	// box that is on, an unchecked radio button, a slider at 30 of 0 to 100
 	// by 5, a password field, the default button and a disabled one, a
-	// label, an expanded tree item at level 2, the focus on the check box;
-	// and MakePlaceholderUpdate().
+	// label, an expanded tree item at level 2, a toggle button that is
+	// off, the focus on the check box; and MakePlaceholderUpdate().
 	// Success criteria: In AccessKit's own description of the update: the
 	// window is the root with its children, scaled by 2; each node has its
 	// role (the default button DefaultButton), label, bounds and actions;
-	// the check box is toggled True, the radio button False; the slider has
+	// the check box is toggled True, the radio button and the toggle button
+	// (a Button) False; the slider has
 	// its numbers (AccessKit orders the actions itself); the password
 	// field no value; the disabled button is disabled; the label's text is
 	// its value too (AccessKit's static text); the tree item has its level,
@@ -71,7 +72,7 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates)
 	// Given
 	AccessibleTree tree;
 	tree.nodes.push_back(Node(7, AccessibleRole::Window, "Settings", {0, 0, 300, 200},
-		{8, 9, 10, 11, 12, 13, 14, 15}));
+		{8, 9, 10, 11, 12, 13, 14, 15, 16}));
 	AccessibleNode check = Node(8, AccessibleRole::CheckBox, "Save", {10, 10, 110, 30});
 	check.info.states = AccessibleState::Checked | AccessibleState::Focusable;
 	check.info.actions = AccessibleAction::Click | AccessibleAction::Focus;
@@ -100,6 +101,7 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates)
 	fruit.info.actions = AccessibleAction::Collapse;
 	fruit.info.live = AccessibleLive::Polite;
 	tree.nodes.push_back(fruit);
+	tree.nodes.push_back(Node(16, AccessibleRole::ToggleButton, "Mute", {220, 40, 290, 60}));
 	tree.focus = 8;
 
 	// When
@@ -110,12 +112,14 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates)
 	const auto has = [&](const std::string& part) {
 		return text.find(part) != std::string::npos;
 	};
-	EXPECT_TRUE(has("(#7, Node { role: Window, children: [#8, #9, #10, #11, #12, #13, #14, #15], "
+	EXPECT_TRUE(has("(#7, Node { role: Window, children: [#8, #9, #10, #11, #12, #13, #14, #15, "
+		"#16], "
 		"label: \"Settings\", transform: Affine([2.0, 0.0, 0.0, 2.0, 0.0, 0.0]), "
 		"bounds: Rect { x0: 0.0, y0: 0.0, x1: 300.0, y1: 200.0 } })")) << text;
 	EXPECT_TRUE(has("(#8, Node { role: CheckBox, actions: [Click, Focus], label: \"Save\", "
 		"toggled: True, bounds: Rect { x0: 10.0, y0: 10.0, x1: 110.0, y1: 30.0 } })"));
 	EXPECT_TRUE(has("role: RadioButton, label: \"Small\", toggled: False"));
+	EXPECT_TRUE(has("(#16, Node { role: Button, label: \"Mute\", toggled: False")) << text;
 	EXPECT_TRUE(has("role: Slider, actions: [Decrement, Increment, SetValue], "
 		"label: \"Volume\", numeric_value: 30.0, min_numeric_value: 0.0, "
 		"max_numeric_value: 100.0, numeric_value_step: 5.0"));

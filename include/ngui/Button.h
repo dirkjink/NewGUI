@@ -117,7 +117,8 @@ public:
 	// Accessibility
 
 			void				GetAccessibleInfo(AccessibleInfo* info) const override;
-									/*!< Role Button, Default if it is the default button. */
+									/*!< Role Button, Default if it is the default button;
+										a toggle button ToggleButton, Checked while on. */
 
 protected:
 			void				LayoutInvalidated(bool descendants = false) override;

@@ -29,7 +29,8 @@
 // a BSeparatorView heads the account fields; a right click on the label
 // opens a context menu (a BPopUpMenu) with the same commands as the
 // menus. A page of colors has a BColorControl, with Haiku's 256-color
-// palette at the click of a check box, and a mixer (BChannelSlider). A
+// palette at the click of a check box, and a mixer (BChannelSlider) with a
+// mute switch of pictures (BPictureButton). A
 // BTextView on a page of its own takes notes, styled by the Text menu
 // (Alt+B bold, Alt+L large, Alt+P plain); a BTextControl asks for a name,
 // and the label greets it when Enter is
@@ -90,6 +91,8 @@
 #include <ngui/OptionPopUp.h>
 #include <ngui/OutlineListView.h>
 #include <ngui/Palette.h>
+#include <ngui/Picture.h>
+#include <ngui/PictureButton.h>
 #include <ngui/PopUpMenu.h>
 #include <ngui/ScrollView.h>
 #include <ngui/SeparatorView.h>
@@ -139,6 +142,7 @@ constexpr std::uint32_t kColor = FourCharCode("COLR");
 constexpr std::uint32_t kPaletteMode = FourCharCode("PALM");
 constexpr std::uint32_t kMixer = FourCharCode("MIXR");
 constexpr std::uint32_t kMoveKit = FourCharCode("MKIT");
+constexpr std::uint32_t kMute = FourCharCode("MUTE");
 constexpr std::uint32_t kName = FourCharCode("NAME");
 constexpr std::uint32_t kChosen = FourCharCode("CHSN");
 constexpr std::uint32_t kOpen = FourCharCode("OPEN");
@@ -602,6 +606,11 @@ public:
 			fLabel->SetText(B_TRANSLATE("Mixer: ") + values);
 			return;
 		}
+		if (message->what == kMute) {
+			fLabel->SetText(message->GetInt32("be:value", 0) == kControlOn
+				? B_TRANSLATE("Muted") : B_TRANSLATE("Sound on"));
+			return;
+		}
 		if (message->what == kPaletteMode) {
 			fColor->SetPaletteMode(fPalette->Value() == kControlOn);
 			return;
@@ -800,6 +809,22 @@ private:
 		for (int32 channel = 0; channel < 3; channel++)
 			(void)mixer->SetValueFor(channel, 25 * (channel + 1));
 		(void)page->AddChild(std::move(mixer));
+		// beside it a mute switch of pictures (BPictureButton, two states):
+		// a green light while the sound is on, a red one while muted
+		const auto lamp = [](gfx::Color fill, gfx::Color light) {
+			gfx::Canvas canvas({0, 0, 32, 32});
+			canvas.FillRRect({{1, 1, 31, 31}, gfx::Radii::Uniform(6)},
+				gfx::Paint{.color = fill});
+			canvas.FillEllipse({10, 10, 22, 22}, gfx::Paint{.color = light});
+			return BPicture(canvas.Finish());
+		};
+		auto mute = std::make_unique<BPictureButton>(
+			gfx::Rect{275, mixerTop + 24, 307, mixerTop + 56}, "mute",
+			lamp(gfx::Color::FromRgba8(90, 90, 90), gfx::Color::FromRgba8(110, 220, 90)),
+			lamp(gfx::Color::FromRgba8(150, 30, 30), gfx::Color::FromRgba8(255, 120, 100)),
+			std::make_unique<BMessage>(kMute), BPictureButtonBehavior::TwoState);
+		mute->SetAccessibleName(B_TRANSLATE("Mute"));
+		(void)page->AddChild(std::move(mute));
 		return page;
 	}
 

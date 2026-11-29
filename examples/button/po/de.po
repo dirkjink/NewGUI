@@ -82,6 +82,18 @@ msgid "Mixer: "
 msgstr "Mischpult: "
 
 msgctxt "Demo"
+msgid "Mute"
+msgstr "Stumm"
+
+msgctxt "Demo"
+msgid "Muted"
+msgstr "Stumm geschaltet"
+
+msgctxt "Demo"
+msgid "Sound on"
+msgstr "Ton an"
+
+msgctxt "Demo"
 msgid "Colors"
 msgstr "Farben"
 

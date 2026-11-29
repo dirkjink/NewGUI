@@ -217,6 +217,8 @@ AccessibleRoleName(AccessibleRole role)
 			return "spinbutton";
 		case AccessibleRole::ColorWell:
 			return "colorwell";
+		case AccessibleRole::ToggleButton:
+			return "togglebutton";
 	}
 	return "none";
 }
