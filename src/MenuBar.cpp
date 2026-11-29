@@ -17,6 +17,9 @@
 
 #include <ngui/MenuBar.h>
 
+#include <algorithm>
+#include <cmath>
+#include <expected>
 #include <optional>
 
 #include <ngui/LayoutUtils.h>
@@ -30,6 +33,33 @@
 
 
 namespace ngui {
+
+
+namespace {
+
+
+// What the overflow menu holds for an item of the bar without a submenu:
+// chosen, it invokes that item.
+class OverflowProxy : public BMenuItem {
+public:
+	explicit OverflowProxy(BMenuItem* original)
+		:
+		BMenuItem(original->Label(), nullptr),
+		fOriginal(original)
+	{
+	}
+
+	std::expected<void, Error> Invoke(const BMessage* message) override
+	{
+		return fOriginal->Invoke(message);
+	}
+
+private:
+	BMenuItem*			fOriginal;
+};
+
+
+} // namespace
 
 
 BMenuBar::BMenuBar(gfx::Rect frame, std::string_view name, BResizingMode resizingMode,
@@ -54,6 +84,8 @@ BMenuBar::BMenuBar(std::string_view name, BMenuLayout layout, BViewFlags flags)
 BMenuBar::~BMenuBar()
 {
 	fTracker->Stop(nullptr);
+	// the submenus back to their items, which destroy them
+	_RestoreOverflow();
 }
 
 
@@ -129,6 +161,32 @@ BMenuBar::MouseDown(gfx::Point where)
 }
 
 
+void
+BMenuBar::FrameResized(float width, float height)
+{
+	BMenu::FrameResized(width, height);
+	// which items fit is decided when the items are laid out
+	fUseCachedMenuLayout = false;
+	Invalidate();
+}
+
+
+gfx::Size
+BMenuBar::MinSize()
+{
+	gfx::Size size = BMenu::MinSize();
+	if (Layout() == BMenuLayout::InRow && CountItems() > 1) {
+		// NewGUI: the first item and "»"; the others go into its menu
+		_ValidatePreferredSize();
+		float width = 0;
+		ItemAt(0)->GetContentSize(&width, nullptr);
+		const float overflow = TextSystem::Default().StringWidth("»", FontRole::Plain);
+		size.w = std::min(size.w, std::ceil(width + overflow + 2 * (fPad.x0 + fPad.x1)) + 2);
+	}
+	return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+}
+
+
 gfx::Size
 BMenuBar::MaxSize()
 {
@@ -170,6 +228,127 @@ bool
 BMenuBar::IsTracking() const
 {
 	return fTracker->IsTracking();
+}
+
+
+BMenuItem*
+BMenuBar::OverflowItem() const
+{
+	return _HasOverflow() ? fOverflowItem.get() : nullptr;
+}
+
+
+// #pragma mark - overflow (NewGUI)
+
+
+bool
+BMenuBar::_HasOverflow() const
+{
+	return fFirstHidden >= 0 && fOverflowItem != nullptr;
+}
+
+
+int32
+BMenuBar::_VisibleCount() const
+{
+	return _HasOverflow() ? fFirstHidden : CountItems();
+}
+
+
+// After the items were laid out in a row: those that do not fit before
+// "»" go into its menu. Left as it is while the menus are open (the
+// tracking holds their items).
+void
+BMenuBar::_UpdateOverflow()
+{
+	if (fTracker->IsTracking())
+		return;
+	_RestoreOverflow();
+
+	const int32 count = CountItems();
+	// the last pixel of the bar (the items' frames are inclusive, Haiku's)
+	const float last = Bounds().Width() - 1;
+	if (count == 0 || ItemAt(count - 1)->fBounds.x1 <= last)
+		return;
+
+	const float width = std::ceil(TextSystem::Default().StringWidth("»", FontRole::Plain)
+		+ fPad.x0 + fPad.x1);
+	int32 first = 0;
+	while (first < count && ItemAt(first)->fBounds.x1 + width + 1 <= last)
+		first++;
+
+	if (fOverflowItem == nullptr) {
+		auto menu = std::make_unique<BMenu>("»");
+		fOverflowItem = std::make_unique<BMenuItem>(std::move(menu));
+		fOverflowItem->SetSuper(this);
+	}
+	const float left = first > 0 ? ItemAt(first - 1)->fBounds.x1 + 1 : 0;
+	fOverflowItem->fBounds = {left, 0, left + width, ItemAt(0)->fBounds.y1};
+
+	// the hidden items' stand-ins, with their submenus lent
+	BMenu* overflow = fOverflowItem->Submenu();
+	for (int32 i = first; i < count; i++) {
+		BMenuItem* original = ItemAt(i);
+		std::unique_ptr<BMenuItem> proxy;
+		if (original->fOwnedSubmenu != nullptr) {
+			proxy = std::make_unique<BMenuItem>(std::move(original->fOwnedSubmenu));
+			proxy->SetLabel(original->Label());
+			// items added to the submenu meanwhile install their shortcuts
+			proxy->fWindow = original->fWindow;
+		} else
+			proxy = std::make_unique<OverflowProxy>(original);
+		if (!original->IsEnabled())
+			proxy->SetEnabled(false);
+		(void)overflow->AddItem(std::move(proxy));
+		fProxied.push_back(original);
+	}
+	fFirstHidden = first;
+}
+
+
+// The lent submenus back to their items, the overflow menu emptied.
+void
+BMenuBar::_RestoreOverflow()
+{
+	if (fOverflowItem == nullptr || fFirstHidden < 0)
+		return;
+	BMenu* overflow = fOverflowItem->Submenu();
+	for (std::size_t i = 0; i < fProxied.size(); i++) {
+		BMenuItem* proxy = overflow->ItemAt(static_cast<int32>(i));
+		BMenuItem* original = fProxied[i];
+		if (proxy == nullptr || proxy->fOwnedSubmenu == nullptr)
+			continue;
+		BMenu* submenu = proxy->fOwnedSubmenu.get();
+		original->fOwnedSubmenu = std::move(proxy->fOwnedSubmenu);
+		proxy->fSubmenu = nullptr;
+		submenu->fSuperitem = original;
+		submenu->fSuper = this;
+	}
+	(void)overflow->RemoveItems(0, overflow->CountItems());
+	fProxied.clear();
+	fFirstHidden = -1;
+}
+
+
+// The stand-ins as their items are now, before the overflow menu opens.
+void
+BMenuBar::_SyncOverflow()
+{
+	if (!_HasOverflow())
+		return;
+	BMenu* overflow = fOverflowItem->Submenu();
+	for (std::size_t i = 0; i < fProxied.size(); i++) {
+		BMenuItem* proxy = overflow->ItemAt(static_cast<int32>(i));
+		const BMenuItem* original = fProxied[i];
+		if (proxy == nullptr)
+			continue;
+		if (proxy->Label() != original->Label())
+			proxy->SetLabel(original->Label());
+		if (proxy->IsEnabled() != original->IsEnabled())
+			proxy->SetEnabled(original->IsEnabled());
+		if (proxy->IsMarked() != original->IsMarked())
+			proxy->SetMarked(original->IsMarked());
+	}
 }
 
 

@@ -8,6 +8,7 @@
 
 
 #include <memory>
+#include <vector>
 #include <string_view>
 
 #include <ngui/ControlLook.h>
@@ -48,6 +49,13 @@ enum class BMenuBarBorder : std::uint8_t {
 	hides in the window; SetUsesSystemMenuBar(false) keeps it in the
 	window.
 
+	A bar in a row that is too narrow for its items shows an item "»" at
+	the right end instead of those that do not fit; it opens a menu of
+	them, with their submenus (NewGUI; Haiku cut them off). The bar's items
+	stay as they are (CountItems(), ItemAt()); while an item is in that
+	menu, its submenu's Superitem() is the item standing in for it there.
+	In a layout the bar may be as narrow as its first item and "»".
+
 	Differences to Haiku: tracking runs on the window's thread, driven by
 	events (Haiku: a thread of its own that polls the mouse); the window
 	hands it all mouse events and the keys while it runs. Enter, Space and
@@ -77,6 +85,11 @@ public:
 			void				MouseDown(gfx::Point where) override;
 									/*!< Starts tracking the menus. */
 
+			void				FrameResized(float width, float height) override;
+									/*!< Lays the items out anew (which fit). */
+			gfx::Size			MinSize() override;
+									/*!< NewGUI: a row as narrow as its first item and
+										"»". */
 			gfx::Size			MaxSize() override;
 									/*!< Unlimited width. */
 
@@ -91,6 +104,9 @@ public:
 
 			bool				IsTracking() const;
 									/*!< Whether its menus are open. */
+			BMenuItem*			OverflowItem() const;
+									/*!< NewGUI: the item "»" while not all items fit, its
+										submenu holding the others; nullptr while all fit. */
 
 			void				SetUsesSystemMenuBar(bool uses);
 									/*!< Whether, as the key menu bar, it goes into the
@@ -110,11 +126,17 @@ public:
 
 
 private:
+	friend class BMenu;
 	friend class MenuTracker;
 	friend class BWindow;
 	friend class BMenuField;
 
 			void				_InitData();
+			int32				_VisibleCount() const;
+			bool				_HasOverflow() const;
+			void				_UpdateOverflow();
+			void				_RestoreOverflow();
+			void				_SyncOverflow();
 			void				StartMenuBar(int32 menuIndex, bool sticky = true,
 									bool showMenu = false, gfx::Rect* specialRect = nullptr);
 
@@ -124,6 +146,12 @@ private:
 			bool				fUsesSystemMenuBar = true;
 			bool				fHiddenForSystemMenuBar = false;
 									// hidden by the window for the system's menu bar
+			std::unique_ptr<BMenuItem> fOverflowItem;
+									// "»", made the first time items do not fit
+			int32				fFirstHidden = -1;
+									// the first item in the overflow menu, -1 for none
+			std::vector<BMenuItem*> fProxied;
+									// the items in the overflow menu, in order
 };
 
 

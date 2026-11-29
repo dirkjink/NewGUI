@@ -13,6 +13,8 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <optional>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -772,6 +774,224 @@ constexpr std::uint32_t kPopUpMode = FourCharCode("PMOD");
 
 // Pop-up menus destroyed so far.
 std::atomic<int> sMenusDestroyed = 0;
+
+
+constexpr std::uint32_t kResize = FourCharCode("RSZE");
+constexpr std::uint32_t kRemoveView = FourCharCode("RMVV");
+
+
+// A running window whose bar (its width) has "File" (New: 1), "Edit"
+// (Cut: 2), "View" (Zoom: 3) and "Help" (4, no submenu). kResize makes
+// the window "width" wide; kRemoveView takes "View" out of the bar. It
+// answers kAsk with the items in the overflow menu, the frames of "Edit"
+// and "»", the open popups, the selected items from the bar down, what it
+// got, whether each submenu's superitem is its item, how "View" came out
+// and the bar's minimum width.
+class OverflowWindow : public BWindow {
+public:
+	OverflowWindow()
+		:
+		BWindow({0, 0, 150, 200}, "overflow")
+	{
+		auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 150, 20}, "bar");
+		for (const auto& [name, label, what] : {std::tuple{"File", "New", 1},
+				std::tuple{"Edit", "Cut", 2}, std::tuple{"View", "Zoom", 3}}) {
+			auto menu = std::make_unique<BMenu>(name);
+			menu->AddItem(Item(label, static_cast<std::uint32_t>(what)));
+			bar->AddItem(std::move(menu));
+		}
+		bar->AddItem(Item("Help", 4));
+		fBar = static_cast<BMenuBar*>(AddChild(std::move(bar)));
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what >= 1 && message->what <= 4) {
+			fChosen.push_back(static_cast<std::int32_t>(message->what));
+			return;
+		}
+		if (message->what == kResize) {
+			ResizeTo(message->GetFloat("width", 150), 200);
+			UpdateIfNeeded();
+			return;
+		}
+		if (message->what == kRemoveView) {
+			std::unique_ptr<BMenuItem> view = fBar->RemoveItem(2);
+			fRemovedWhole = view != nullptr && view->Submenu() != nullptr
+				&& view->Submenu()->Superitem() == view.get()
+				&& view->Submenu()->Supermenu() == nullptr;
+			return;
+		}
+		if (message->what != kAsk) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		UpdateIfNeeded();
+		BMessage reply(kAsk);
+		if (BMenuItem* overflow = fBar->OverflowItem(); overflow != nullptr) {
+			(void)reply.AddRect("overflow", overflow->Frame());
+			for (std::int32_t i = 0; i < overflow->Submenu()->CountItems(); i++)
+				(void)reply.AddString("hidden", overflow->Submenu()->ItemAt(i)->Label());
+		}
+		(void)reply.AddRect("edit", fBar->ItemAt(1)->Frame());
+		(void)reply.AddInt32("popups", CountPopups());
+		for (BMenu* menu = fBar; menu != nullptr;) {
+			BMenu* next = nullptr;
+			std::vector<BMenuItem*> items;
+			for (std::int32_t i = 0; i < menu->CountItems(); i++)
+				items.push_back(menu->ItemAt(i));
+			if (menu == fBar && fBar->OverflowItem() != nullptr)
+				items.push_back(fBar->OverflowItem());
+			for (BMenuItem* item : items) {
+				if (!SelectedItem::Of(item))
+					continue;
+				(void)reply.AddString("selected", item->Label());
+				if (item->Submenu() != nullptr && item->Submenu()->Window() != nullptr)
+					next = item->Submenu();
+			}
+			menu = next;
+		}
+		for (std::int32_t chosen : fChosen)
+			(void)reply.AddInt32("chosen", chosen);
+		bool own = true;
+		for (std::int32_t i = 0; i < fBar->CountItems(); i++) {
+			BMenu* submenu = fBar->ItemAt(i)->Submenu();
+			if (submenu != nullptr && submenu->Superitem() != fBar->ItemAt(i))
+				own = false;
+		}
+		(void)reply.AddBool("own", own);
+		(void)reply.AddBool("removedWhole", fRemovedWhole);
+		(void)reply.AddFloat("minWidth", fBar->MinSize().w);
+		(void)reply.AddFloat("preferredWidth", fBar->PreferredSize().w);
+		(void)message->SendReply(reply);
+	}
+
+private:
+	BMenuBar* fBar = nullptr;
+	std::vector<std::int32_t> fChosen;
+	bool fRemovedWhole = false;
+};
+
+
+// The state an OverflowWindow answers.
+struct OverflowState {
+	std::vector<std::string> hidden;
+	std::optional<gfx::Rect> overflow;
+	gfx::Rect edit;
+	std::int32_t popups = -1;
+	std::vector<std::string> selected;
+	std::vector<std::int32_t> chosen;
+	bool own = false;
+	bool removedWhole = false;
+	float minWidth = 0;
+	float preferredWidth = 0;
+};
+
+
+TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu)
+{
+	// What is tested: A running window 150 wide (placeholder font) whose
+	// bar has "File", "Edit", "View" and "Help": its layout; a click on
+	// "»"; Escape; Command+Escape, Left, Down, Right and Enter; the same to
+	// "Help" (Down twice, Enter); the window 400 wide, then 150 again;
+	// "View" taken out of the bar.
+	// Success criteria: "View" and "Help" do not fit: "»" right after "Edit"
+	// and opens a menu with "View" and "Help"; the bar keeps its four
+	// items. The keyboard reaches "»" from "File" to the left (it wraps
+	// around), "View" opens its submenu there and Enter on "Zoom" sends 3;
+	// "Help" stands in for its item and sends 4. 400 wide, all fit: no
+	// "»" and every submenu belongs to its item again; 150 wide, "»" is
+	// back. "View" leaves with its submenu. The bar's minimum width is
+	// below its preferred width (a layout may make it narrower).
+	// Why it matters: NewGUI goes beyond Haiku, which cut off what did not
+	// fit: every menu stays reachable in a narrow window.
+	//
+	// Given
+	const BMessenger window = *BLooper::Run(std::make_unique<OverflowWindow>());
+	const auto ask = [&window] {
+		BMessage reply;
+		EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+		EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+		OverflowState state;
+		for (std::int32_t i = 0; auto hidden = reply.FindString("hidden", i); i++)
+			state.hidden.emplace_back(*hidden);
+		if (reply.HasRect("overflow"))
+			state.overflow = reply.GetRect("overflow", {});
+		state.edit = reply.GetRect("edit", {});
+		state.popups = reply.GetInt32("popups", -1);
+		for (std::int32_t i = 0; auto selected = reply.FindString("selected", i); i++)
+			state.selected.emplace_back(*selected);
+		for (std::int32_t i = 0; auto chosen = reply.FindInt32("chosen", i); i++)
+			state.chosen.push_back(*chosen);
+		state.own = reply.GetBool("own", false);
+		state.removedWhole = reply.GetBool("removedWhole", false);
+		state.minWidth = reply.GetFloat("minWidth", 0);
+		state.preferredWidth = reply.GetFloat("preferredWidth", 0);
+		return state;
+	};
+	const auto key = [&window](char byte, BModifierFlags modifiers = {}) {
+		BMessage message(kKeyDown);
+		(void)message.AddString("bytes", std::string(1, byte));
+		(void)message.AddInt32("modifiers", static_cast<std::int32_t>(modifiers.Raw()));
+		EXPECT_TRUE(window.SendMessage(message).has_value());
+	};
+	const auto mouse = [&window](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+		BMessage message(what);
+		(void)message.AddPoint("where", where);
+		(void)message.AddInt32("buttons", buttons);
+		EXPECT_TRUE(window.SendMessage(message).has_value());
+	};
+	const auto resize = [&window](float width) {
+		BMessage message(kResize);
+		(void)message.AddFloat("width", width);
+		EXPECT_TRUE(window.SendMessage(message).has_value());
+	};
+
+	// When
+	const OverflowState narrow = ask();
+	ASSERT_TRUE(narrow.overflow.has_value());
+	const gfx::Point overflowMiddle = {(narrow.overflow->x0 + narrow.overflow->x1) / 2, 8};
+	mouse(kMouseDown, overflowMiddle, 1);
+	mouse(kMouseUp, overflowMiddle, 0);
+	const OverflowState clicked = ask();
+	key(keys::kEscape);
+	key(keys::kEscape, BModifier::Command);
+	key(keys::kLeftArrow);
+	key(keys::kDownArrow);
+	key(keys::kRightArrow);
+	const OverflowState submenu = ask();
+	key(keys::kEnter);
+	key(keys::kEscape, BModifier::Command);
+	key(keys::kLeftArrow);
+	key(keys::kDownArrow);
+	key(keys::kDownArrow);
+	key(keys::kEnter);
+	const OverflowState chosen = ask();
+	resize(400);
+	const OverflowState wide = ask();
+	resize(150);
+	const OverflowState again = ask();
+	EXPECT_TRUE(window.SendMessage(BMessage(kRemoveView)).has_value());
+	const OverflowState removed = ask();
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+
+	// Then
+	EXPECT_EQ(narrow.hidden, (std::vector<std::string>{"View", "Help"}));
+	EXPECT_EQ(narrow.overflow->x0, narrow.edit.x1);
+	EXPECT_EQ(clicked.popups, 1);
+	EXPECT_EQ(clicked.selected, (std::vector<std::string>{"»"}));
+	EXPECT_EQ(submenu.popups, 2);
+	EXPECT_EQ(submenu.selected, (std::vector<std::string>{"»", "View", "Zoom"}));
+	EXPECT_EQ(chosen.chosen, (std::vector<std::int32_t>{3, 4}));
+	EXPECT_EQ(chosen.popups, 0);
+	EXPECT_FALSE(wide.overflow.has_value());
+	EXPECT_TRUE(wide.hidden.empty());
+	EXPECT_TRUE(wide.own);
+	EXPECT_EQ(again.hidden, (std::vector<std::string>{"View", "Help"}));
+	EXPECT_TRUE(removed.removedWhole);
+	EXPECT_LT(narrow.minWidth, narrow.preferredWidth);
+}
 
 
 // A pop-up menu that counts its destruction.

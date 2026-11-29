@@ -48,6 +48,8 @@
 #include <ngui/platform/Platform.h>
 
 #include "MenuFieldBar.h"
+#include <ngui/MenuBar.h>
+#include "MenuTracker.h"
 #include "MenuPrivate.h"
 #include "MenuSymbols.h"
 #include "ScreenFrame.h"
@@ -734,9 +736,13 @@ BMenu::DrawBackground(DrawContext& context)
 void
 BMenu::DrawItems(DrawContext& context)
 {
-	int32 itemCount = CountItems();
+	// NewGUI: a menu bar draws the items that fit, then "»" for the others
+	const auto* bar = dynamic_cast<const BMenuBar*>(this);
+	int32 itemCount = bar != nullptr ? bar->_VisibleCount() : CountItems();
 	for (int32 i = 0; i < itemCount; i++)
 		ItemAt(i)->Draw(context);
+	if (bar != nullptr && bar->_HasOverflow())
+		bar->fOverflowItem->Draw(context);
 }
 
 
@@ -856,6 +862,14 @@ BMenu::_RemoveItemAt(int32 index)
 	if (index < 0 || index >= CountItems())
 		return nullptr;
 
+	// NewGUI: a menu bar's item leaves with its submenu, which the overflow
+	// menu may have borrowed
+	if (auto* bar = dynamic_cast<BMenuBar*>(this); bar != nullptr && bar->_HasOverflow()) {
+		if (bar->IsTracking())
+			bar->fTracker->Stop(nullptr);
+		bar->_RestoreOverflow();
+	}
+
 	std::unique_ptr<BMenuItem> item = std::move(fItems[static_cast<std::size_t>(index)]);
 	fItems.erase(fItems.begin() + index);
 
@@ -906,6 +920,12 @@ BMenu::_LayoutItems(int32 index)
 			menuFrame->ContentResized(height + 1);
 		} else
 			ResizeTo(width + 1, height + 1);
+	}
+
+	// NewGUI: a menu bar in a row puts what does not fit into "»"
+	if (auto* bar = dynamic_cast<BMenuBar*>(this); bar != nullptr
+		&& fLayout == BMenuLayout::InRow && dynamic_cast<MenuFieldBar*>(this) == nullptr) {
+		bar->_UpdateOverflow();
 	}
 }
 
@@ -1437,6 +1457,11 @@ BMenu::_SelectItem(BMenuItem* item, bool showSubmenu, bool selectFirstItem)
 	}
 
 	if (fSelected != nullptr && showSubmenu) {
+		// NewGUI: the overflow menu as the bar's items are now
+		if (auto* bar = dynamic_cast<BMenuBar*>(this); bar != nullptr
+			&& fSelected == bar->fOverflowItem.get()) {
+			bar->_SyncOverflow();
+		}
 		BMenu* subMenu = fSelected->Submenu();
 		if (subMenu != nullptr && !subMenu->_IsShown()) {
 			if (!subMenu->_Show(selectFirstItem)) {
@@ -1457,7 +1482,9 @@ BMenu::_HitTestItems(gfx::Point where) const
 	if (!Bounds().Contains(where))
 		return nullptr;
 
-	int32 itemCount = CountItems();
+	// NewGUI: of a menu bar the items that fit, and "»"
+	const auto* bar = dynamic_cast<const BMenuBar*>(this);
+	int32 itemCount = bar != nullptr ? bar->_VisibleCount() : CountItems();
 	for (int32 i = 0; i < itemCount; i++) {
 		BMenuItem* item = ItemAt(i);
 		if (item->Frame().Contains(where)
@@ -1465,6 +1492,8 @@ BMenu::_HitTestItems(gfx::Point where) const
 			return item;
 		}
 	}
+	if (bar != nullptr && bar->_HasOverflow() && bar->fOverflowItem->Frame().Contains(where))
+		return bar->fOverflowItem.get();
 
 	return nullptr;
 }
