@@ -372,6 +372,21 @@ TextSystem::Height(const FontSpec& font) const
 }
 
 
+gfx::Rect
+TextSystem::FontBounds(const FontSpec& font) const
+{
+	return DoFontBounds(font);
+}
+
+
+gfx::Rect
+TextSystem::DoFontBounds(const FontSpec& font) const
+{
+	const FontHeight height = DoHeight(font);
+	return {0, -height.ascent, font.size, height.descent};
+}
+
+
 float
 TextSystem::StringWidth(std::string_view text, const FontSpec& font) const
 {

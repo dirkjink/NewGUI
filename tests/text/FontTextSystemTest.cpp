@@ -19,6 +19,7 @@
 #include <gtest/gtest.h>
 
 #include <ngui/Font.h>
+#include <ngui/Shape.h>
 #include <ngui/TextLayout.h>
 #include <ngui/gfx/Canvas.h>
 #include <ngui/gfx/SvgExportBackend.h>
@@ -463,5 +464,81 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation)
 	TextSystem::SetDefault(nullptr);
 }
 
+
+TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont)
+{
+	// What is tested: The measuring of BFont with the bundled Noto Sans at
+	// 12 px: BoundingBox(); escapements of "OK é", also with a delta of 1.2
+	// after others and 2.4 after white space; edges of "O", "K" and " ";
+	// the boxes of "OK" as glyphs, as a string and for the string; the
+	// shape of "O"; has-glyphs of "O" and U+E000 (private use).
+	// Success criteria: The values of the font file (head, hmtx, glyf, read
+	// independently): the font's box is (-621, -1067, 2800, 389) units at
+	// 12/1000 px, y down; escapements 0.781, 0.619, 0.26, 0.564 em, with
+	// the delta 0.881 for O and 0.46 for the space; edges O (0.061,
+	// -0.061), K (0.097, 0), the space none; the box of O (61, -725, 720,
+	// 10) units, of K moved by O's advance in the string; the string's box
+	// their union; the shape covers O's box; O has a glyph, U+E000 none.
+	// Why it matters: Haiku's BFont gives these per character for ported
+	// code; they must be the font's own, the same on every system.
+	//
+	// Given
+	const test::ScopedLook noto("haiku");
+	const auto text = Bundled(12);
+	TextSystem::SetDefault(text.get());
+	BFont font = BFont::Plain();
+	font.SetSize(12);
+	const BEscapementDelta delta{1.2f, 2.4f};
+	const std::vector<std::string_view> strings = {"OK"};
+
+	// When
+	const gfx::Rect box = font.BoundingBox();
+	const std::vector<float> escapements = font.GetEscapements("OK \u00e9");
+	const std::vector<float> spaced = font.GetEscapements("OK \u00e9", &delta);
+	const std::vector<BEdgeInfo> edges = font.GetEdges("OK ");
+	const std::vector<gfx::Rect> glyphs = font.GetBoundingBoxesAsGlyphs("OK");
+	const std::vector<gfx::Rect> string = font.GetBoundingBoxesAsString("OK");
+	const std::vector<gfx::Rect> whole = font.GetBoundingBoxesForStrings(strings);
+	const auto shapes = font.GetGlyphShapes("O");
+	const std::vector<bool> has = font.GetHasGlyphs("O\ue000");
+	const std::vector<bool> hasHere = font.GetHasGlyphs("O\ue000", false);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	constexpr float kUnit = 0.012f;
+	const auto expectRect = [](const gfx::Rect& actual, const gfx::Rect& expected) {
+		EXPECT_NEAR(actual.x0, expected.x0, kTolerance);
+		EXPECT_NEAR(actual.y0, expected.y0, kTolerance);
+		EXPECT_NEAR(actual.x1, expected.x1, kTolerance);
+		EXPECT_NEAR(actual.y1, expected.y1, kTolerance);
+	};
+	expectRect(box, {-621 * kUnit, -1067 * kUnit, 2800 * kUnit, 389 * kUnit});
+	ASSERT_EQ(escapements.size(), 4u);
+	EXPECT_NEAR(escapements[0], 0.781f, kTolerance);
+	EXPECT_NEAR(escapements[1], 0.619f, kTolerance);
+	EXPECT_NEAR(escapements[2], 0.26f, kTolerance);
+	EXPECT_NEAR(escapements[3], 0.564f, kTolerance);
+	ASSERT_EQ(spaced.size(), 4u);
+	EXPECT_NEAR(spaced[0], 0.881f, kTolerance);
+	EXPECT_NEAR(spaced[2], 0.46f, kTolerance);
+	ASSERT_EQ(edges.size(), 3u);
+	EXPECT_NEAR(edges[0].left, 0.061f, kTolerance);
+	EXPECT_NEAR(edges[0].right, -0.061f, kTolerance);
+	EXPECT_NEAR(edges[1].left, 0.097f, kTolerance);
+	EXPECT_NEAR(edges[1].right, 0, kTolerance);
+	EXPECT_EQ(edges[2], (BEdgeInfo{0, 0}));
+	ASSERT_EQ(glyphs.size(), 2u);
+	const gfx::Rect o = {61 * kUnit, -725 * kUnit, 720 * kUnit, 10 * kUnit};
+	expectRect(glyphs[0], o);
+	expectRect(glyphs[1], {97 * kUnit, -714 * kUnit, 619 * kUnit, 0});
+	ASSERT_EQ(string.size(), 2u);
+	expectRect(string[1], {(781 + 97) * kUnit, -714 * kUnit, (781 + 619) * kUnit, 0});
+	ASSERT_EQ(whole.size(), 1u);
+	expectRect(whole[0], {o.x0, o.y0, (781 + 619) * kUnit, o.y1});
+	ASSERT_EQ(shapes.size(), 1u);
+	expectRect(shapes[0]->Bounds(), o);
+	EXPECT_EQ(has, (std::vector<bool>{true, false}));
+	EXPECT_EQ(hasHere, (std::vector<bool>{true, false}));
+}
 
 } // namespace

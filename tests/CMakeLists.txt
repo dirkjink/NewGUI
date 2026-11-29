@@ -12,7 +12,7 @@ file(GLOB fuzzTargetSources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/fuzz/*Fuzz.cpp")
 # Targets of optional libraries are left out when those are not built.
 if(NOT NGUI_WITH_TEXT)
-    list(FILTER fuzzTargetSources EXCLUDE REGEX "/(Text|TextLayout)Fuzz\\.cpp$")
+    list(FILTER fuzzTargetSources EXCLUDE REGEX "/(Text|TextLayout|FontMeasure)Fuzz\\.cpp$")
 endif()
 if(NOT NGUI_WITH_SVG)
     list(FILTER fuzzTargetSources EXCLUDE REGEX "/(VectorIcon|MediaQueries)Fuzz\\.cpp$")

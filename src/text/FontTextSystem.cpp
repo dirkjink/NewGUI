@@ -684,6 +684,46 @@ FontTextSystem::GlyphOutline(gfx::FontId id, std::uint32_t glyph, float sizePx) 
 }
 
 
+gfx::Rect
+FontTextSystem::DoFontBounds(const FontSpec& spec) const
+{
+	const Font* font = nullptr;
+	{
+		std::scoped_lock lock(fLock);
+		for (const std::unique_ptr<Font>& loaded : fFonts) {
+			if (loaded->file.id == spec.font)
+				font = loaded.get();
+		}
+		for (const std::unique_ptr<Known>& known : fKnown) {
+			if (font == nullptr && known->id == spec.font)
+				font = _LoadLocked(*known);
+		}
+	}
+	if (font == nullptr)
+		return TextSystem::DoFontBounds(spec);
+
+	// "head": xMin, yMin, xMax, yMax as big-endian int16 at byte 36 (the
+	// font units, y up)
+	hb_blob_t* head = hb_face_reference_table(font->face, HB_TAG('h', 'e', 'a', 'd'));
+	unsigned int length = 0;
+	const char* data = hb_blob_get_data(head, &length);
+	gfx::Rect bounds = TextSystem::DoFontBounds(spec);
+	if (data != nullptr && length >= 44) {
+		const auto value = [data](unsigned int at) {
+			const auto high = static_cast<std::uint8_t>(data[at]);
+			const auto low = static_cast<std::uint8_t>(data[at + 1]);
+			return static_cast<float>(static_cast<std::int16_t>(
+				static_cast<std::uint16_t>((high << 8) | low)));
+		};
+		const float scale = spec.size / font->unitsPerEm;
+		bounds = {value(36) * scale, -value(42) * scale, value(40) * scale,
+			-value(38) * scale};
+	}
+	hb_blob_destroy(head);
+	return bounds;
+}
+
+
 std::vector<FontFamilyStyle>
 FontTextSystem::Styles() const
 {
