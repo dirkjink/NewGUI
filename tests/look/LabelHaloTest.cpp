@@ -1,0 +1,137 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <ngui/ControlLook.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/BeLook.h>
+#include <ngui/FlatLook.h>
+#include <ngui/HaikuLook.h>
+#include <ngui/Palette.h>
+#include <ngui/gfx/Canvas.h>
+#include <ngui/gfx/DisplayList.h>
+
+#include "support/FixedTextSystem.h"
+
+
+namespace {
+
+
+using namespace ngui;
+
+
+// A glyph run of a recording: its false bold width, color and origin.
+struct LabelRun {
+	float				bold;
+	gfx::Color			color;
+	gfx::Point			origin;
+};
+
+
+// The glyph runs \a look draws for the label "Desk" at (10, 20) on \a base
+// with \a flags (fixed text system), nested lists included.
+std::vector<LabelRun>
+RunsOf(const ControlLook& look, gfx::Color base, ControlStateFlags flags)
+{
+	const test::FixedTextSystem text;
+	const gfx::Caps caps;
+	gfx::Canvas canvas({0, 0, 100, 40});
+	DrawContext context{canvas, caps, Palette::Default(), text, 1};
+	look.DrawLabel(context, "Desk", base, flags, gfx::Point{10, 20});
+	std::vector<LabelRun> runs;
+	const auto collect = [&runs](const auto& self, const gfx::DisplayList& list) -> void {
+		for (const gfx::Op op : list.Ops()) {
+			if (op.Code() == gfx::OpCode::DrawGlyphRun) {
+				const auto& record = op.As<gfx::GlyphRunRecord>();
+				runs.push_back({op.FalseBoldWidth(), record.color, record.origin});
+			} else if (op.Code() == gfx::OpCode::DrawList) {
+				self(self, *list.Children()[op.As<gfx::ListRecord>().child]);
+			}
+		}
+	};
+	collect(collect, *canvas.Finish());
+	return runs;
+}
+
+
+TEST(LabelHaloTest, LabelsGetHaikusHalo)
+{
+	// What is tested: The label "Desk" drawn by the Haiku, BeOS and Flat
+	// looks with ControlState::LabelHalo on a light (light grey) and on a
+	// dark (dark blue) background color; with LabelHalo and IgnoreOutline;
+	// and without LabelHalo.
+	// Success criteria: As Haiku's DrawLabel() on its desktop: on the light
+	// background black text over a white glow, drawn with false bold 2 at
+	// alpha 30/255 and 1 at 65/255; on the dark one white text with a black
+	// outline (false bold 1 at 30/255) and a black shadow one pixel right
+	// and down (alpha 200/255). With IgnoreOutline only the text, in black
+	// or white; without LabelHalo only the text in the panel text color, as
+	// before.
+	// Why it matters: Labels stay readable on any background image by this
+	// halo (false bold), as Haiku's on its desktop; NewGUI draws it where
+	// the caller asks for it.
+	//
+	// Given
+	const gfx::Color light = gfx::Color::FromRgba8(216, 216, 216);
+	const gfx::Color dark = gfx::Color::FromRgba8(20, 40, 90);
+	const gfx::Color black = gfx::Color::FromRgba8(0, 0, 0);
+	const gfx::Color white = gfx::Color::FromRgba8(255, 255, 255);
+	const auto withAlpha = [](gfx::Color color, int alpha) {
+		color.a = static_cast<float>(alpha) / 255;
+		return color;
+	};
+	const auto expectColor = [](gfx::Color actual, gfx::Color expected) {
+		EXPECT_NEAR(actual.r, expected.r, 1e-3f);
+		EXPECT_NEAR(actual.g, expected.g, 1e-3f);
+		EXPECT_NEAR(actual.b, expected.b, 1e-3f);
+		EXPECT_NEAR(actual.a, expected.a, 1e-3f);
+	};
+
+	for (const auto& look : {CreateHaikuLook(), CreateBeLook(), CreateFlatLook()}) {
+		SCOPED_TRACE(std::string(look->Info().id));
+
+		// When
+		const std::vector<LabelRun> glow = RunsOf(*look, light, ControlState::LabelHalo);
+		const std::vector<LabelRun> outline = RunsOf(*look, dark, ControlState::LabelHalo);
+		const std::vector<LabelRun> ignored = RunsOf(*look, dark,
+			ControlState::LabelHalo | ControlState::IgnoreOutline);
+		const std::vector<LabelRun> plain = RunsOf(*look, light, {});
+
+		// Then
+		ASSERT_EQ(glow.size(), 3u);
+		EXPECT_EQ(glow[0].bold, 2.0f);
+		expectColor(glow[0].color, withAlpha(white, 30));
+		EXPECT_EQ(glow[1].bold, 1.0f);
+		expectColor(glow[1].color, withAlpha(white, 65));
+		EXPECT_EQ(glow[2].bold, 0.0f);
+		expectColor(glow[2].color, black);
+		EXPECT_EQ(glow[2].origin, glow[0].origin);
+
+		ASSERT_EQ(outline.size(), 3u);
+		EXPECT_EQ(outline[0].bold, 1.0f);
+		expectColor(outline[0].color, withAlpha(black, 30));
+		EXPECT_EQ(outline[1].bold, 0.0f);
+		expectColor(outline[1].color, withAlpha(black, 200));
+		EXPECT_EQ(outline[1].origin.x, outline[0].origin.x + 1);
+		EXPECT_EQ(outline[1].origin.y, outline[0].origin.y + 1);
+		expectColor(outline[2].color, white);
+
+		ASSERT_EQ(ignored.size(), 1u);
+		EXPECT_EQ(ignored[0].bold, 0.0f);
+		ASSERT_EQ(plain.size(), 1u);
+		EXPECT_EQ(plain[0].bold, 0.0f);
+		expectColor(plain[0].color, Palette::Default().Get(BColorWhich::PanelText));
+	}
+}
+
+
+} // namespace

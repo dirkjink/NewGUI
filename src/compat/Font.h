@@ -46,6 +46,8 @@ public:
 
 			float				Size() const;
 			void				SetSize(float size);
+			float				FalseBoldWidth() const;
+			void				SetFalseBoldWidth(float width);
 			FontRole			Role() const;
 			const TextSystem&	Text() const;
 
@@ -63,6 +65,7 @@ private:
 			const TextSystem*	fText;
 			FontRole			fRole;
 			float				fSize;
+			float				fFalseBoldWidth = 0;
 };
 
 
@@ -132,6 +135,20 @@ BFont::SetSize(float size)
 {
 	if (size > 0)
 		fSize = size;
+}
+
+
+inline float
+BFont::FalseBoldWidth() const
+{
+	return fFalseBoldWidth;
+}
+
+
+inline void
+BFont::SetFalseBoldWidth(float width)
+{
+	fFalseBoldWidth = width > 0 ? width : 0;
 }
 
 

@@ -80,6 +80,7 @@ public:
 		B_FLAT					= 1 << 8, // flat look (e.g. button background)
 		B_INVALID				= 1 << 9, // invalid value, use B_FAILURE_COLOR
 		B_IS_CONTROL			= 1 << 10, // use control colors
+		B_LABEL_HALO			= 1 << 11, // NewGUI: a label with a halo (Haiku: desktop)
 
 		B_BLEND_FRAME			= 1 << 16,
 	};

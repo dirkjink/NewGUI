@@ -92,6 +92,8 @@ public:
 			void				MovePenTo(BPoint point);
 			BPoint				PenLocation() const;
 			void				SetFont(const BFont* font);
+			void				SetFont(const BFont* font, uint32 mask);
+			void				SetBlendingMode(source_alpha source, alpha_function function);
 			void				GetFont(BFont* font) const;
 			uint32				Flags() const;
 			void				SetFlags(uint32 flags);
