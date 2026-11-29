@@ -18,6 +18,7 @@
 #include <vector>
 
 #include <ngui/Error.h>
+#include <ngui/InterfaceDefs.h>
 #include <ngui/Messenger.h>
 #include <ngui/gfx/Color.h>
 #include <ngui/gfx/Point.h>
@@ -65,6 +66,9 @@ enum class BTypeCode : std::uint32_t {
 	Color = FourCharCode("RGBF"),		/*!< gfx::Color, four floats; Haiku's 'RGBC' is
 											rgb_color */
 	Pointer = FourCharCode("PNTR"),		/*!< B_POINTER_TYPE, not flattenable */
+	Messenger = FourCharCode("MSNG"),	/*!< B_MESSENGER_TYPE, as BMessenger; not
+											flattenable */
+	Alignment = FourCharCode("ALGN"),	/*!< B_ALIGNMENT_TYPE, as BAlignment */
 	Message = FourCharCode("MSGG"),		/*!< B_MESSAGE_TYPE */
 	Mime = FourCharCode("MIME"),		/*!< B_MIME_TYPE: data named by its MIME type
 											(clipboard, drag and drop) */
@@ -128,8 +132,8 @@ struct BFieldInfo {
 	  typed methods are the only way to the built-in types.
 	- Flatten() writes a format of NewGUI's own, not Haiku's: versioned,
 	  little-endian, canonical (equal messages give equal bytes), with the
-	  fields in the order they were added. Pointer fields cannot be
-	  flattened.
+	  fields in the order they were added. Pointer and messenger fields
+	  cannot be flattened.
 	- A copy of a message carries no delivery: it is not a reply and owes
 	  none. To reply later, keep the delivered message itself
 	  (BLooper::DetachCurrentMessage()).
@@ -279,6 +283,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasBool(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a bool at \a index. */
+			std::expected<void, Error> SetBool(std::string_view name, bool value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetBool()). */
 
 	// Int8
 
@@ -296,6 +303,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasInt8(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds an int8 at \a index. */
+			std::expected<void, Error> SetInt8(std::string_view name, std::int8_t value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetInt8()). */
 
 	// UInt8
 
@@ -313,6 +323,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasUInt8(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a uint8 at \a index. */
+			std::expected<void, Error> SetUInt8(std::string_view name, std::uint8_t value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetUInt8()). */
 
 	// Int16
 
@@ -330,6 +343,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasInt16(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds an int16 at \a index. */
+			std::expected<void, Error> SetInt16(std::string_view name, std::int16_t value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetInt16()). */
 
 	// UInt16
 
@@ -347,6 +363,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasUInt16(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a uint16 at \a index. */
+			std::expected<void, Error> SetUInt16(std::string_view name, std::uint16_t value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetUInt16()). */
 
 	// Int32
 
@@ -364,6 +383,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasInt32(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds an int32 at \a index. */
+			std::expected<void, Error> SetInt32(std::string_view name, std::int32_t value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetInt32()). */
 
 	// UInt32
 
@@ -381,6 +403,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasUInt32(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a uint32 at \a index. */
+			std::expected<void, Error> SetUInt32(std::string_view name, std::uint32_t value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetUInt32()). */
 
 	// Int64
 
@@ -398,6 +423,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasInt64(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds an int64 at \a index. */
+			std::expected<void, Error> SetInt64(std::string_view name, std::int64_t value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetInt64()). */
 
 	// UInt64
 
@@ -415,6 +443,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasUInt64(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a uint64 at \a index. */
+			std::expected<void, Error> SetUInt64(std::string_view name, std::uint64_t value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetUInt64()). */
 
 	// Float
 
@@ -432,6 +463,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasFloat(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a float at \a index. */
+			std::expected<void, Error> SetFloat(std::string_view name, float value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetFloat()). */
 
 	// Double
 
@@ -449,6 +483,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasDouble(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a double at \a index. */
+			std::expected<void, Error> SetDouble(std::string_view name, double value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetDouble()). */
 
 	// String
 
@@ -467,6 +504,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasString(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a string at \a index. */
+			std::expected<void, Error> SetString(std::string_view name, std::string_view value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetString()). */
 
 	// Point
 
@@ -485,6 +525,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasPoint(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a point at \a index. */
+			std::expected<void, Error> SetPoint(std::string_view name, const gfx::Point& value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetPoint()). */
 
 	// Rect
 
@@ -502,6 +545,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasRect(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a rectangle at \a index. */
+			std::expected<void, Error> SetRect(std::string_view name, const gfx::Rect& value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetRect()). */
 
 	// Size
 
@@ -519,6 +565,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasSize(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a size at \a index. */
+			std::expected<void, Error> SetSize(std::string_view name, const gfx::Size& value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetSize()). */
 
 	// Color
 
@@ -537,6 +586,9 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasColor(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a color at \a index. */
+			std::expected<void, Error> SetColor(std::string_view name, const gfx::Color& value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetColor()). */
 
 	// Pointer
 
@@ -554,6 +606,67 @@ public:
 									/*!< Replaces item \a index of field \a name. */
 			bool				HasPointer(std::string_view name, std::int32_t index = 0) const;
 									/*!< Whether field \a name holds a pointer at \a index. */
+			std::expected<void, Error> SetPointer(std::string_view name, const void* value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field (Haiku's SetPointer()). */
+
+	// Alignment
+
+			std::expected<void, Error> AddAlignment(std::string_view name,
+									const BAlignment& value);
+									/*!< Appends an alignment to field \a name. */
+			std::expected<BAlignment, Error> FindAlignment(std::string_view name,
+									std::int32_t index = 0) const;
+									/*!< Item \a index of field \a name. */
+			BAlignment			GetAlignment(std::string_view name,
+									const BAlignment& defaultValue) const;
+									/*!< Item 0 of field \a name, or \a defaultValue. */
+			std::expected<void, Error> ReplaceAlignment(std::string_view name,
+									const BAlignment& value);
+									/*!< Replaces item 0 of field \a name. */
+			std::expected<void, Error> ReplaceAlignment(std::string_view name,
+									std::int32_t index, const BAlignment& value);
+									/*!< Replaces item \a index of field \a name. */
+			bool				HasAlignment(std::string_view name, std::int32_t index = 0)
+									const;
+									/*!< Whether field \a name holds an alignment at
+										\a index. */
+			std::expected<void, Error> SetAlignment(std::string_view name,
+									const BAlignment& value);
+									/*!< Replaces item 0 of field \a name, or adds it if
+										there is no such field. */
+
+	// Messenger
+
+			std::expected<void, Error> AddMessenger(std::string_view name,
+									const BMessenger& value);
+									/*!< Appends a messenger to field \a name; such a field
+										cannot be flattened. */
+			std::expected<BMessenger, Error> FindMessenger(std::string_view name,
+									std::int32_t index = 0) const;
+									/*!< Item \a index of field \a name. */
+			BMessenger			GetMessenger(std::string_view name,
+									const BMessenger& defaultValue) const;
+									/*!< Item 0 of field \a name, or \a defaultValue. */
+			std::expected<void, Error> ReplaceMessenger(std::string_view name,
+									const BMessenger& value);
+									/*!< Replaces item 0 of field \a name. */
+			std::expected<void, Error> ReplaceMessenger(std::string_view name,
+									std::int32_t index, const BMessenger& value);
+									/*!< Replaces item \a index of field \a name. */
+			bool				HasMessenger(std::string_view name, std::int32_t index = 0)
+									const;
+									/*!< Whether field \a name holds a messenger at
+										\a index. */
+
+	// Strings (Haiku's BStringList)
+
+			std::expected<void, Error> AddStrings(std::string_view name,
+									std::span<const std::string> strings);
+									/*!< Appends each of \a strings to field \a name. */
+			std::expected<std::vector<std::string>, Error> FindStrings(std::string_view name)
+									const;
+									/*!< All strings of field \a name. */
 
 	// Message
 
@@ -582,6 +695,10 @@ public:
 			std::expected<void, Error> ReplaceData(std::string_view name, BTypeCode type,
 									std::int32_t index, std::span<const std::byte> data);
 									/*!< Replaces the bytes of item \a index. */
+			std::expected<void, Error> SetData(std::string_view name, BTypeCode type,
+									std::span<const std::byte> data);
+									/*!< Replaces the bytes of item 0, or adds them if there
+										is no such field (Haiku's SetData()). */
 
 	// Flattening
 
@@ -597,12 +714,30 @@ public:
 
 			std::string			ToString() const;
 									/*!< A readable listing for diagnostics. */
+			void				PrintToStream() const;
+									/*!< Writes ToString() to the standard output (Haiku's
+										PrintToStream()). */
+
+	// Comparing and joining
+
+			bool				HasSameData(const BMessage& other,
+									bool ignoreFieldOrder = true, bool deep = false) const;
+									/*!< Whether both have the same fields with the same
+										items, whatever their `what`: in any order with
+										\a ignoreFieldOrder; nested messages compared with
+										HasSameData() too with \a deep, else exactly
+										(operator==). */
+			std::expected<void, Error> Append(const BMessage& other);
+									/*!< Adds every item of \a other to the field of its
+										name; BadType for a field of another type (the items
+										before it stay added, as in Haiku). */
 
 private:
 			using Item = std::variant<bool, std::int8_t, std::uint8_t, std::int16_t,
 				std::uint16_t, std::int32_t, std::uint32_t, std::int64_t, std::uint64_t,
 				float, double, std::string, gfx::Point, gfx::Rect, gfx::Size, gfx::Color,
-				const void*, std::shared_ptr<const BMessage>, std::vector<std::byte>>;
+				const void*, std::shared_ptr<const BMessage>, std::vector<std::byte>,
+				BAlignment, BMessenger>;
 
 			struct Field {
 				std::string		name;
