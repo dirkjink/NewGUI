@@ -22,6 +22,7 @@
 #include <cmath>
 
 #include <ngui/AppDefs.h>
+#include <ngui/Bitmap.h>
 #include <ngui/LayoutUtils.h>
 #include <ngui/Message.h>
 #include <ngui/TextSystem.h>
@@ -99,8 +100,10 @@ BCheckBox::Draw(DrawContext& context)
 	gfx::Rect labelRect = Bounds();
 	labelRect.x0 = checkBoxRect.x1 + look.DefaultLabelSpacing(context.text);
 
+	const BBitmap* icon = IconBitmap(BIconState::Inactive, !IsEnabled());
 	const BAlignment alignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle};
-	look.DrawLabel(context, Label(), 0, labelRect, base, flags, alignment);
+	look.DrawLabel(context, Label(), icon != nullptr ? icon->Image() : 0, labelRect, base,
+		flags, alignment);
 }
 
 
@@ -308,6 +311,13 @@ BCheckBox::_ValidatePreferredSize()
 		float width = (rect.x1 - 1) + rect.x0;
 		float height = (rect.y1 - 1) + rect.y0;
 
+		const BBitmap* icon = IconBitmap(BIconState::Inactive);
+		if (icon != nullptr) {
+			width += Look().DefaultLabelSpacing(text) + icon->Bounds().Width();
+			// Haiku: the icon's inclusive height
+			height = std::max(height, icon->Bounds().Height() - 1);
+		}
+
 		if (!Label().empty()) {
 			width += Look().DefaultLabelSpacing(text)
 				+ std::ceil(text.StringWidth(Label(), FontRole::Plain));
@@ -354,6 +364,13 @@ BCheckBox::GetAccessibleInfo(AccessibleInfo* info) const
 		info->states |= AccessibleState::Checked;
 	else if (Value() == kControlPartiallyOn)
 		info->states |= AccessibleState::Mixed;
+}
+
+
+std::expected<void, Error>
+BCheckBox::SetIcon(const BBitmap* bitmap, BIconFlags flags)
+{
+	return BControl::SetIcon(bitmap, flags | BIconFlag::CreateDisabled);
 }
 
 

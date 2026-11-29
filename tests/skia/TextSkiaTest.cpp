@@ -1302,6 +1302,96 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots)
 }
 
 
+// An RGBA32 icon of 16 × 16 pixels: an orange disc with a soft edge on
+// transparency.
+std::unique_ptr<BBitmap>
+DiscIcon()
+{
+	auto icon = std::make_unique<BBitmap>(gfx::Rect{0, 0, 16, 16}, BColorSpace::RGBA32);
+	for (int32 y = 0; y < 16; y++) {
+		for (int32 x = 0; x < 16; x++) {
+			const float dx = static_cast<float>(x) + 0.5f - 8;
+			const float dy = static_cast<float>(y) + 0.5f - 8;
+			const float coverage = std::clamp(7.5f - std::sqrt(dx * dx + dy * dy), 0.0f, 1.0f);
+			std::uint8_t* pixel = icon->Bits().data() + y * icon->BytesPerRow() + x * 4;
+			pixel[0] = 30;
+			pixel[1] = 140;
+			pixel[2] = 240;
+			pixel[3] = static_cast<std::uint8_t>(coverage * 255);
+		}
+	}
+	return icon;
+}
+
+
+TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots)
+{
+	// What is tested: A view of 300 × 120 on the panel background in a
+	// window, in each look (be, haiku, flat), with a 16 × 16 icon (an
+	// orange disc) on: buttons "Play" (off), "Record" (a toggle button, on)
+	// and "Stop" (disabled), a button with the icon alone, a check box
+	// "Loop" and a disabled radio button "Shuffle" ("ControlIcons");
+	// recorded with their children, with the bundled fonts, rendered by
+	// Skia at scale 1 and 2.
+	// Success criteria: Within the text tolerance of 21.2: the icon left of
+	// each label as the look places it (Haiku's DrawLabel()): darker on the
+	// pressed toggle button, pale where disabled.
+	// Why it matters: Haiku's controls show icons through SetIcon(); its
+	// derived bitmaps mark the state.
+	//
+	// Given
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+	const std::unique_ptr<BBitmap> icon = DiscIcon();
+
+	for (const char* look : {"be", "haiku", "flat"}) {
+		const test::ScopedLook scoped(look);
+		BWindow window({0, 0, 320, 160}, "icons");
+		BView& form = *window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 300, 120},
+			"form", kFollowLeftTop, BViewFlag::WillDraw));
+		form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+		const auto add = [&form, &icon](std::unique_ptr<BControl> control) {
+			BControl* added = static_cast<BControl*>(form.AddChild(std::move(control)));
+			EXPECT_TRUE(added->SetIcon(icon.get()).has_value());
+			return added;
+		};
+		(void)add(std::make_unique<BButton>(gfx::Rect{5, 5, 95, 35}, "play", "Play", nullptr));
+		auto* record = static_cast<BButton*>(add(std::make_unique<BButton>(
+			gfx::Rect{100, 5, 195, 35}, "record", "Record", nullptr)));
+		record->SetBehavior(BButton::BBehavior::Toggle);
+		record->SetValue(kControlOn);
+		add(std::make_unique<BButton>(gfx::Rect{200, 5, 290, 35}, "stop", "Stop",
+			nullptr))->SetEnabled(false);
+		(void)add(std::make_unique<BButton>(gfx::Rect{5, 45, 45, 75}, "alone", "", nullptr));
+		(void)add(std::make_unique<BCheckBox>(gfx::Rect{60, 50, 160, 70}, "loop", "Loop",
+			nullptr));
+		add(std::make_unique<BRadioButton>(gfx::Rect{170, 50, 290, 70}, "shuffle", "Shuffle",
+			nullptr))->SetEnabled(false);
+		form.Layout(false);
+
+		// When
+		const gfx::Rect bounds = form.Bounds();
+		Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
+		canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
+			gfx::Paint{.color = Palette::Default().Get(BColorWhich::PanelBackground)});
+		canvas.DrawList(RecordTree(form, *text), {0, 0});
+		const DisplayListRef list = canvas.Finish();
+
+		// Then
+		for (const float scale : {1.0f, 2.0f}) {
+			SkiaBackend backend;
+			for (const FontFile& font : text->Fonts())
+				ASSERT_TRUE(backend.AddFont(font.id, font.data));
+			const auto image = RenderToImage(backend, *list, scale);
+			ASSERT_TRUE(image.has_value()) << image.error().message;
+			EXPECT_IMAGE_SNAPSHOT(*image, "ControlIcons", {.look = look, .backend = "skia",
+				.scale = scale, .tolerance = Tolerance::Text()});
+		}
+	}
+	TextSystem::SetDefault(nullptr);
+}
+
+
 TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots)
 {
 	// What is tested: In each look (be, haiku, flat), on the panel

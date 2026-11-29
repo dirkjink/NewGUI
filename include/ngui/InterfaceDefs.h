@@ -128,6 +128,34 @@ enum class BModifier : std::uint32_t {
 };
 NGUI_FLAG_ENUM(BModifier)
 
+
+/*!	Which of a control's icon bitmaps (Haiku's B_INACTIVE_ICON_BITMAP ...;
+	B_DISABLED_ICON_BITMAP is the extra argument of BControl::IconBitmap()). */
+enum class BIconState : std::uint8_t {
+	Inactive = 0,			/*!< B_INACTIVE_ICON_BITMAP: off, as drawn normally. */
+	Active = 1,				/*!< B_ACTIVE_ICON_BITMAP: on or pressed. */
+	PartiallyActive = 2		/*!< B_PARTIALLY_ACTIVATE_ICON_BITMAP */
+};
+
+
+/*!	How BControl::SetIcon() prepares a control's icon (Haiku's flags of
+	SetIcon()). */
+enum class BIconFlag : std::uint32_t {
+	Trim = 0x0100,					/*!< B_TRIM_ICON_BITMAP: cut to the not fully
+										transparent part (the icon may get smaller). */
+	TrimKeepAspect = 0x0200,		/*!< B_TRIM_ICON_BITMAP_KEEP_ASPECT: so, but by the
+										same margin on every side. */
+	CreateActive = 0x0400,			/*!< B_CREATE_ACTIVE_ICON_BITMAP: a darker one when
+										on. */
+	CreatePartiallyActive = 0x0800,	/*!< B_CREATE_PARTIALLY_ACTIVE_ICON_BITMAP */
+	CreateDisabled = 0x1000			/*!< B_CREATE_DISABLED_ICON_BITMAPS: paler ones while
+										disabled. */
+};
+NGUI_FLAG_ENUM(BIconFlag)
+
+/*!	A set of BIconFlag values. */
+using BIconFlags = Flags<BIconFlag>;
+
 /*!	A set of BModifier keys. */
 using BModifierFlags = Flags<BModifier>;
 

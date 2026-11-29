@@ -27,6 +27,7 @@
 #include <cmath>
 
 #include <ngui/AppDefs.h>
+#include <ngui/Bitmap.h>
 #include <ngui/LayoutUtils.h>
 #include <ngui/Message.h>
 #include <ngui/TextSystem.h>
@@ -134,7 +135,9 @@ BButton::Draw(DrawContext& context)
 	else
 		look.DrawButtonBackground(context, rect, base, flags);
 
-	look.DrawLabel(context, Label(), 0, rect, base, flags,
+	const BBitmap* icon = IconBitmap(Value() == kControlOff ? BIconState::Inactive
+		: BIconState::Active, !IsEnabled());
+	look.DrawLabel(context, Label(), icon != nullptr ? icon->Image() : 0, rect, base, flags,
 		BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle}, &text);
 }
 
@@ -435,6 +438,13 @@ BButton::_ValidatePreferredSize()
 			width += std::ceil(text.StringWidth(Label(), FontRole::Plain));
 		}
 
+		const BBitmap* icon = IconBitmap(BIconState::Inactive);
+		if (icon != nullptr)
+			width += icon->Bounds().Width();
+
+		if (hasLabel && icon != nullptr)
+			width += labelSpacing;
+
 		// height
 		float minHorizontalMargins = insets.top + insets.bottom + labelSpacing;
 		float height = -1;
@@ -446,6 +456,11 @@ BButton::_ValidatePreferredSize()
 			float margins = height - std::ceil(textHeight);
 			if (margins < minHorizontalMargins)
 				height += minHorizontalMargins - margins;
+		}
+
+		if (icon != nullptr) {
+			// Haiku: the icon's inclusive height
+			height = std::max(height, icon->Bounds().Height() - 1 + minHorizontalMargins);
 		}
 
 		// force some minimum width/height values
@@ -520,6 +535,13 @@ BButton::GetAccessibleInfo(AccessibleInfo* info) const
 		info->role = AccessibleRole::Button;
 	if (IsDefault())
 		info->states |= AccessibleState::Default;
+}
+
+
+std::expected<void, Error>
+BButton::SetIcon(const BBitmap* bitmap, BIconFlags flags)
+{
+	return BControl::SetIcon(bitmap, flags | BIconFlag::CreateActive | BIconFlag::CreateDisabled);
 }
 
 
