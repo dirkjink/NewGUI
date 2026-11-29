@@ -179,6 +179,22 @@ CompatView::SetFont(const BFont* font)
 
 
 void
+CompatView::SetFont(const BFont* font, uint32 /*mask*/)
+{
+	// the ported code passes a font it took from GetFont()
+	SetFont(font);
+}
+
+
+void
+CompatView::SetBlendingMode(source_alpha /*source*/, alpha_function /*function*/)
+{
+	// Everything is SrcOver with the color's alpha (specification 4.3):
+	// B_CONSTANT_ALPHA with B_ALPHA_OVERLAY, as the looks use it.
+}
+
+
+void
 CompatView::GetFont(BFont* font) const
 {
 	if (font != nullptr)
@@ -516,6 +532,8 @@ CompatView::DrawString(const char* string, BPoint where)
 		position.x *= scale;
 		position.y *= scale;
 	}
+	// Haiku's false bold, in pixels of the view (extended profile)
+	shaped.falseBoldWidth = fState.font.FalseBoldWidth();
 	shaped.Draw(fContext.canvas, {where.x, where.y}, _Paint(B_SOLID_HIGH));
 	fState.pen = BPoint(where.x + shaped.advance * scale, where.y);
 }

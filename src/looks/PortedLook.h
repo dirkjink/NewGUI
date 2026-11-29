@@ -75,6 +75,7 @@ ToHaiku(ControlStateFlags flags)
 		{ControlState::Flat, compat::BControlLook::B_FLAT},
 		{ControlState::Invalid, compat::BControlLook::B_INVALID},
 		{ControlState::IsControl, compat::BControlLook::B_IS_CONTROL},
+		{ControlState::Desktop, compat::BControlLook::B_DESKTOP},
 		{ControlState::BlendFrame, compat::BControlLook::B_BLEND_FRAME}
 	};
 	uint32 haiku = 0;

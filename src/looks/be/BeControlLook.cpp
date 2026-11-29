@@ -10,8 +10,10 @@
  * BeLook makes an ngui::ControlLook of it.
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
- * - Labels on the Tracker desktop (glow, outline) are left out, and with
- *   them the mutable members (specification 18.3, L4).
+ * - Labels on a desktop (glow, outline) come with ControlState::Desktop
+ *   (B_DESKTOP), which the caller sets (Haiku: views in its desktop window);
+ *   the outline is always drawn then, without Haiku's mutable cache of the
+ *   workspace's background settings (specification 18.3, L4).
  * - Flags(BControl*) comes with the controls (module W2, L8).
  * - B_OP_INVERT for the pressed button is replaced by a darkened, half
  *   transparent rectangle (specification 16).
@@ -45,8 +47,8 @@ namespace ngui::compat {
 
 static const float kButtonPopUpIndicatorWidth = 11;
 
-// NewGUI: kBlack and kWhite are left out with the desktop labels, their
-// only use.
+static const rgb_color kBlack = { 0, 0, 0, 255 };
+static const rgb_color kWhite = { 255, 255, 255, 255 };
 
 
 BeControlLook::BeControlLook(const TextSystem& text, const Palette& palette)
@@ -2154,21 +2156,82 @@ void
 BeControlLook::DrawLabel(BView* view, const char* label, const rgb_color& base,
 	uint32 flags, const BPoint& where, const rgb_color* textColor)
 {
-	// NewGUI: no labels on the Tracker desktop (specification 18.3, L4), so
-	// no glow or outline; and no parent view, so no parent's high color.
+	// NewGUI: on a desktop by ControlState::Desktop, with \a base the
+	// desktop's color (Haiku: a view in its desktop window, the parent's
+	// view color); no parent view, so no parent's high color.
+	bool isDesktop = (flags & B_DESKTOP) != 0 && (flags & B_IGNORE_OUTLINE) == 0;
+
 	rgb_color low;
 	rgb_color color;
+	rgb_color glowColor;
 
 	if (textColor != NULL)
-		color = *textColor;
+		glowColor = *textColor;
 	else if ((flags & B_IS_CONTROL) != 0)
-		color = view->UiColor(B_CONTROL_TEXT_COLOR);
+		glowColor = view->UiColor(B_CONTROL_TEXT_COLOR);
 	else
-		color = view->UiColor(B_PANEL_TEXT_COLOR);
+		glowColor = view->UiColor(B_PANEL_TEXT_COLOR);
+
+	color = glowColor;
 
 	low = base;
 
 	view->PushState();
+
+	if (isDesktop) {
+		// enforce proper use of desktop label colors
+		if (low.Brightness() <= view->UiColor(B_DESKTOP_COLOR).Brightness()) {
+			color = kWhite;
+			glowColor = kBlack;
+		} else {
+			color = kBlack;
+			glowColor = kWhite;
+		}
+
+		// NewGUI: the outline is always wanted (Haiku asked the background
+		// settings of the current workspace, cached in a mutable member)
+		{
+			BFont font;
+			view->GetFont(&font);
+
+			view->SetDrawingMode(B_OP_ALPHA);
+			view->SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
+
+			// Draw glow or outline
+			if (glowColor.IsLight()) {
+				font.SetFalseBoldWidth(2.0);
+				view->SetFont(&font, B_FONT_FALSE_BOLD_WIDTH);
+
+				glowColor.alpha = 30;
+				view->SetHighColor(glowColor);
+				view->DrawString(label, where);
+
+				font.SetFalseBoldWidth(1.0);
+				view->SetFont(&font, B_FONT_FALSE_BOLD_WIDTH);
+
+				glowColor.alpha = 65;
+				view->SetHighColor(glowColor);
+				view->DrawString(label, where);
+
+				font.SetFalseBoldWidth(0.0);
+				view->SetFont(&font, B_FONT_FALSE_BOLD_WIDTH);
+			} else {
+				font.SetFalseBoldWidth(1.0);
+				view->SetFont(&font, B_FONT_FALSE_BOLD_WIDTH);
+
+				glowColor.alpha = 30;
+				view->SetHighColor(glowColor);
+				view->DrawString(label, where);
+
+				font.SetFalseBoldWidth(0.0);
+				view->SetFont(&font, B_FONT_FALSE_BOLD_WIDTH);
+
+				glowColor.alpha = 200;
+				view->SetHighColor(glowColor);
+				view->DrawString(label, BPoint(where.x + 1, where.y + 1));
+			}
+		}
+	}
 
 	if ((flags & B_DISABLED) != 0)
 		color = disable_color(color, low);

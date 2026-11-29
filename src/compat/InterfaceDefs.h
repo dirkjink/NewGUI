@@ -188,6 +188,36 @@ enum pattern_kind {
 
 // Drawing modes: everything is SrcOver (specification 4.3); B_OP_INVERT is
 // not supported (16) and warned about in debug builds.
+// Which parts of a font BView::SetFont() sets (Haiku's B_FONT_FAMILY_AND_STYLE
+// ...); the layer sets the whole font, which the ported code took from
+// GetFont() first.
+inline constexpr uint32 B_FONT_FALSE_BOLD_WIDTH = 0x00000400;
+inline constexpr uint32 B_FONT_ALL = 0x00001fff;
+
+
+// How alpha blends with B_OP_ALPHA (Haiku's source_alpha and alpha_function);
+// the layer always blends the high color's alpha over (SrcOver).
+enum source_alpha {
+	B_PIXEL_ALPHA = 0,
+	B_CONSTANT_ALPHA
+};
+
+enum alpha_function {
+	B_ALPHA_OVERLAY = 0,
+	B_ALPHA_COMPOSITE,
+	B_ALPHA_COMPOSITE_SOURCE_IN,
+	B_ALPHA_COMPOSITE_SOURCE_OUT,
+	B_ALPHA_COMPOSITE_DESTINATION_IN,
+	B_ALPHA_COMPOSITE_DESTINATION_OUT,
+	B_ALPHA_COMPOSITE_DESTINATION_ATOP,
+	B_ALPHA_COMPOSITE_XOR,
+	B_ALPHA_COMPOSITE_CLEAR,
+	B_ALPHA_COMPOSITE_DIFFERENCE,
+	B_ALPHA_COMPOSITE_LIGHTEN,
+	B_ALPHA_COMPOSITE_DARKEN
+};
+
+
 enum drawing_mode {
 	B_OP_COPY,
 	B_OP_OVER,

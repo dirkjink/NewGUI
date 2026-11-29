@@ -44,6 +44,12 @@ enum class ControlState : std::uint32_t {
 	Flat = 1u << 8,					/*!< Flat appearance (e.g. a toolbar button). */
 	Invalid = 1u << 9,				/*!< Invalid value; drawn with the failure color. */
 	IsControl = 1u << 10,			/*!< Use the control colors. */
+	Desktop = 1u << 11,				/*!< NewGUI: a label drawn on a desktop background,
+										the base color the desktop's: in white or black
+										against it, with Haiku's glow or outline unless
+										IgnoreOutline (Haiku decided by the window: views
+										in its desktop window). The controls never set
+										it. */
 	BlendFrame = 1u << 16			/*!< Blend the frame with the background. */
 };
 NGUI_FLAG_ENUM(ControlState)

@@ -37,6 +37,7 @@
 #include <ngui/DecimalSpinner.h>
 #include <ngui/ColumnListView.h>
 #include <ngui/ColumnTypes.h>
+#include <ngui/HaikuLook.h>
 #include <ngui/InterfaceDefs.h>
 #include <ngui/PictureButton.h>
 #include <ngui/Font.h>
@@ -967,6 +968,48 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot)
 			.scale = scale, .tolerance = Tolerance::Text()});
 	}
 	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(TextSkiaTest, DesktopLabelsMatchTheirSnapshot)
+{
+	// What is tested: The Haiku look's label "Desktop" drawn with
+	// ControlState::Desktop on a dark blue and on a light grey desktop
+	// color, side by side ("LabelGlow"); with the bundled font, rendered by
+	// Skia at scale 1 and 2.
+	// Success criteria: Within the text tolerance of 21.2: on the dark
+	// desktop white text with a thin black outline and a shadow one pixel
+	// right and down; on the light desktop black text with a soft white
+	// glow around it.
+	// Why it matters: Haiku keeps labels on any desktop background readable
+	// this way (false bold); it must look like a halo, not like bold text.
+	//
+	// Given
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	const auto look = CreateHaikuLook();
+	const gfx::Color dark = gfx::Color::FromRgba8(20, 40, 90);
+	const gfx::Color light = gfx::Color::FromRgba8(216, 216, 216);
+	const gfx::Caps caps;
+	Canvas canvas({0, 0, 200, 30});
+	canvas.FillRect({0, 0, 100, 30}, gfx::Paint{.color = dark});
+	canvas.FillRect({100, 0, 200, 30}, gfx::Paint{.color = light});
+	DrawContext context{canvas, caps, Palette::Default(), *text, 1};
+
+	// When
+	look->DrawLabel(context, "Desktop", dark, ControlState::Desktop, gfx::Point{20, 20});
+	look->DrawLabel(context, "Desktop", light, ControlState::Desktop, gfx::Point{120, 20});
+	const DisplayListRef list = canvas.Finish();
+
+	// Then
+	for (const float scale : {1.0f, 2.0f}) {
+		SkiaBackend backend;
+		for (const FontFile& font : text->Fonts())
+			ASSERT_TRUE(backend.AddFont(font.id, font.data));
+		const auto image = RenderToImage(backend, *list, scale);
+		ASSERT_TRUE(image.has_value()) << image.error().message;
+		EXPECT_IMAGE_SNAPSHOT(*image, "LabelGlow", {.look = "haiku", .backend = "skia",
+			.scale = scale, .tolerance = Tolerance::Text()});
+	}
 }
 
 
