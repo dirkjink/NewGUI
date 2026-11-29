@@ -2,10 +2,18 @@ version: 2
 updates:
   # vcpkg: Dependabot moves the builtin-baseline of vcpkg.json forward as a
   # whole. A baseline update is its own, traceable change (CONVENTIONS.md 8.2).
+  # The baseline is a master commit, which Dependabot takes for older than
+  # any release tag: it proposes tags that are older than the baseline (a
+  # step back to known vulnerabilities, see #181). Those tags are ignored
+  # here; when the baseline moves past a newer tag by hand, add that tag.
   - package-ecosystem: vcpkg
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "github.com/microsoft/vcpkg"
+        # older than the baseline 277978a of 2026-11-22
+        versions: ["2026.10.16"]
   # The workflows and the composite action under .github/actions.
   - package-ecosystem: github-actions
     directories:
