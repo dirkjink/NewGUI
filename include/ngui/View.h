@@ -607,6 +607,10 @@ public:
 										as usual. */
 	virtual	void				WindowActivated(bool active);
 									/*!< Its window became active or inactive. */
+	virtual	void				Pulse();
+									/*!< Called at the window's pulse rate
+										(BWindow::SetPulseRate()) while the view has
+										BViewFlag::PulseNeeded; nothing by default. */
 			void				MessageReceived(BMessage* message) override;
 									/*!< The mouse wheel (kMouseWheelChanged) scrolls it with
 										its scroll bars; without any, the message goes on

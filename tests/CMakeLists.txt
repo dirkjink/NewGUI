@@ -72,6 +72,7 @@ add_executable(ngui_tests
     MessengerTest.cpp
     NotificationTest.cpp
     WindowFramesTest.cpp
+    WindowPlacementTest.cpp
     OutlineListViewTest.cpp
     PaletteTest.cpp
     PrintJobTest.cpp
