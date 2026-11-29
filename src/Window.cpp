@@ -814,6 +814,93 @@ BWindow::ResizeTo(float width, float height)
 
 
 void
+BWindow::MoveBy(float dx, float dy)
+{
+	if (dx != 0 || dy != 0)
+		MoveTo({fFrame.x0 + dx, fFrame.y0 + dy});
+}
+
+
+void
+BWindow::ResizeBy(float dw, float dh)
+{
+	if (dw != 0 || dh != 0)
+		ResizeTo(fFrame.Width() + dw, fFrame.Height() + dh);
+}
+
+
+void
+BWindow::CenterIn(const gfx::Rect& rect)
+{
+	// Haiku's BLayoutUtils::AlignInFrame() with both centered, on whole
+	// pixels
+	const float x = std::round(rect.x0 + (rect.Width() - fFrame.Width()) / 2);
+	const float y = std::round(rect.y0 + (rect.Height() - fFrame.Height()) / 2);
+	MoveTo({x, y});
+}
+
+
+void
+BWindow::CenterOnScreen()
+{
+	if (const std::optional<gfx::Rect> area = _ScreenArea())
+		CenterIn(*area);
+}
+
+
+std::optional<gfx::Rect>
+BWindow::_ScreenArea() const
+{
+	// the screen with the window's middle, else the first; without the
+	// system's panels
+	platform::Platform* platform = platform::Current();
+	if (platform == nullptr)
+		return std::nullopt;
+	const std::vector<platform::DisplayInfo> displays = platform->Displays();
+	if (displays.empty())
+		return std::nullopt;
+	const gfx::Point center = {(fFrame.x0 + fFrame.x1) / 2, (fFrame.y0 + fFrame.y1) / 2};
+	const platform::DisplayInfo* screen = &displays.front();
+	for (const platform::DisplayInfo& display : displays) {
+		if (display.frame.Contains(center))
+			screen = &display;
+	}
+	return screen->usable.Width() > 0 && screen->usable.Height() > 0 ? screen->usable
+		: screen->frame;
+}
+
+
+gfx::Point
+BWindow::ConvertToScreen(gfx::Point point) const
+{
+	return {point.x + fFrame.x0, point.y + fFrame.y0};
+}
+
+
+gfx::Rect
+BWindow::ConvertToScreen(const gfx::Rect& rect) const
+{
+	return {rect.x0 + fFrame.x0, rect.y0 + fFrame.y0, rect.x1 + fFrame.x0,
+		rect.y1 + fFrame.y0};
+}
+
+
+gfx::Point
+BWindow::ConvertFromScreen(gfx::Point point) const
+{
+	return {point.x - fFrame.x0, point.y - fFrame.y0};
+}
+
+
+gfx::Rect
+BWindow::ConvertFromScreen(const gfx::Rect& rect) const
+{
+	return {rect.x0 - fFrame.x0, rect.y0 - fFrame.y0, rect.x1 - fFrame.x0,
+		rect.y1 - fFrame.y0};
+}
+
+
+void
 BWindow::Zoom()
 {
 	// Haiku's BWindow::Zoom(): the smallest of the zoom limits, the size
@@ -822,22 +909,12 @@ BWindow::Zoom()
 	float maxZoomWidth = std::min(fMaxZoom.w, fMaxSize.w);
 	float maxZoomHeight = std::min(fMaxZoom.h, fMaxSize.h);
 
-	platform::Platform* platform = platform::Current();
-	if (platform == nullptr)
-		return;
-	const std::vector<platform::DisplayInfo> displays = platform->Displays();
-	if (displays.empty())
-		return;
-	const gfx::Point center = {(fFrame.x0 + fFrame.x1) / 2, (fFrame.y0 + fFrame.y1) / 2};
-	const platform::DisplayInfo* screen = &displays.front();
-	for (const platform::DisplayInfo& display : displays) {
-		if (display.frame.Contains(center))
-			screen = &display;
-	}
 	// NewGUI: the part free of the system's panels, as Haiku removes the
 	// area taken up by Deskbar
-	const gfx::Rect screenFrame = screen->usable.Width() > 0 && screen->usable.Height() > 0
-		? screen->usable : screen->frame;
+	const std::optional<gfx::Rect> screenArea = _ScreenArea();
+	if (!screenArea.has_value())
+		return;
+	const gfx::Rect screenFrame = *screenArea;
 	maxZoomWidth = std::min(maxZoomWidth, screenFrame.Width());
 	maxZoomHeight = std::min(maxZoomHeight, screenFrame.Height());
 
@@ -958,6 +1035,27 @@ BWindow::Feel() const
 }
 
 
+bool
+BWindow::IsModal() const
+{
+	return fFeel == BWindowFeel::ModalApp;
+}
+
+
+bool
+BWindow::IsFloating() const
+{
+	return false;
+}
+
+
+BView*
+BWindow::LastMouseMovedView() const
+{
+	return fMouseView;
+}
+
+
 void
 BWindow::_UpdateModal()
 {
@@ -1004,6 +1102,84 @@ BWindow::UpdateIfNeeded()
 {
 	if (fUpdatePending)
 		_Update();
+}
+
+
+void
+BWindow::DisableUpdates()
+{
+	fUpdatesDisabled = true;
+}
+
+
+void
+BWindow::EnableUpdates()
+{
+	if (!fUpdatesDisabled)
+		return;
+	fUpdatesDisabled = false;
+	if (std::exchange(fUpdateDeferred, false))
+		_ScheduleUpdate();
+}
+
+
+void
+BWindow::SetPulseRate(Clock::Time rate)
+{
+	// Haiku's: a negative rate is refused
+	if (rate < Clock::Time::zero())
+		return;
+	fPulseRate = rate;
+	if (rate == Clock::Time::zero()) {
+		fPulseRunner.reset();
+		return;
+	}
+	if (fPulseRunner != nullptr) {
+		(void)fPulseRunner->SetInterval(rate);
+		return;
+	}
+	if (_Pulse(nullptr))
+		fPulseRunner = std::make_unique<BMessageRunner>(BMessenger(this), BMessage(kPulse),
+			rate);
+}
+
+
+Clock::Time
+BWindow::PulseRate() const
+{
+	return fPulseRate;
+}
+
+
+void
+BWindow::_NeedPulse()
+{
+	// a view with BViewFlag::PulseNeeded came (Haiku's BView::_Attach())
+	if (fPulseRunner == nullptr && fPulseRate > Clock::Time::zero())
+		fPulseRunner = std::make_unique<BMessageRunner>(BMessenger(this), BMessage(kPulse),
+			fPulseRate);
+}
+
+
+bool
+BWindow::_Pulse(BView* view)
+{
+	// Haiku's BView::_Pulse() for \a view and its children, or with nullptr
+	// only whether a view needs it; true if one has BViewFlag::PulseNeeded.
+	const auto walk = [](const auto& self, BView* node, bool call) -> bool {
+		bool needed = node->Flags().Has(BViewFlag::PulseNeeded);
+		if (needed && call)
+			node->Pulse();
+		for (std::int32_t i = 0; i < node->CountChildren(); i++)
+			needed = self(self, node->ChildAt(i), call) || needed;
+		return needed;
+	};
+	if (view != nullptr)
+		return walk(walk, view, true);
+	bool needed = walk(walk, fRoot.get(), false);
+	for (const std::unique_ptr<PopupSurface>& popup : fPopups)
+		needed = walk(walk, popup->root.get(), false) || needed;
+	return needed;
 }
 
 
@@ -1075,6 +1251,17 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			if (fUpdatePending)
 				_Update();
 			return;
+		case kPulse:
+		{
+			// Haiku's B_PULSE: the views that need it; the pulse ends once
+			// none does
+			bool needed = _Pulse(fRoot.get());
+			for (std::size_t i = 0; i < fPopups.size(); i++)
+				needed = _Pulse(fPopups[i]->root.get()) || needed;
+			if (!needed)
+				fPulseRunner.reset();
+			return;
+		}
 		case kActivateRequest:
 			Activate();
 			return;
@@ -2737,6 +2924,11 @@ BWindow::_Update()
 			popup->root->Layout(false);
 	}
 	fUpdatePending = false;
+	// DisableUpdates(): the frame waits, with its areas, for EnableUpdates()
+	if (fUpdatesDisabled) {
+		fUpdateDeferred = true;
+		return;
+	}
 	// The platform renders the frames itself (phase G, on the GPU): the
 	// window hands over its list.
 	const bool platformDraws = fPlatformWindow != nullptr && fPlatformWindow->DrawsLists();

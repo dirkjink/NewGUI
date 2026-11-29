@@ -144,6 +144,10 @@ public:
 										nullptr outside. */
 			BView*				CurrentFocus() const;
 									/*!< The view with the focus, nullptr if none. */
+			BView*				LastMouseMovedView() const;
+									/*!< The view the mouse was last over in the content
+										area (the one that got MouseMoved()), nullptr if
+										none or it was removed. On the window's thread. */
 			BView*				RootView() const;
 									/*!< The view that covers the content area. */
 
@@ -213,6 +217,27 @@ public:
 									/*!< Moves the content area's left top corner. */
 			void				ResizeTo(float width, float height);
 									/*!< Resizes the content area, within the size limits. */
+			void				MoveBy(float dx, float dy);
+									/*!< Moves the content area by \a dx, \a dy. */
+			void				ResizeBy(float dw, float dh);
+									/*!< Grows the content area by \a dw, \a dh, within the
+										size limits. */
+			void				CenterIn(const gfx::Rect& rect);
+									/*!< Moves the content area into the middle of \a rect (on
+										the desktop), on whole pixels; it keeps its size. */
+			void				CenterOnScreen();
+									/*!< CenterIn() the screen the window is on (its middle;
+										else the first screen), without the system's panels
+										(Haiku: the whole screen). Nothing without a
+										platform. */
+			gfx::Point			ConvertToScreen(gfx::Point point) const;
+									/*!< \a point of the content area on the desktop. */
+			gfx::Rect			ConvertToScreen(const gfx::Rect& rect) const;
+									/*!< \a rect of the content area on the desktop. */
+			gfx::Point			ConvertFromScreen(gfx::Point point) const;
+									/*!< \a point of the desktop in the content area. */
+			gfx::Rect			ConvertFromScreen(const gfx::Rect& rect) const;
+									/*!< \a rect of the desktop in the content area. */
 			void				Zoom();
 									/*!< Haiku's Zoom(): makes the window as large as the
 										screen allows without the system's panels (Haiku:
@@ -240,6 +265,11 @@ public:
 									/*!< How it behaves towards the other windows. */
 			BWindowFeel			Feel() const;
 									/*!< Its feel. */
+			bool				IsModal() const;
+									/*!< Its feel is modal (BWindowFeel::ModalApp). */
+			bool				IsFloating() const;
+									/*!< Its feel is floating; always false, there are no
+										floating feels yet. */
 
 			gfx::DisplayListRef	DisplayList() const;
 									/*!< The DisplayList of the last frame (for screenshots,
@@ -248,6 +278,21 @@ public:
 									/*!< Frames drawn so far. */
 			void				UpdateIfNeeded();
 									/*!< Draws a frame now if one is due, as Haiku's. */
+			void				DisableUpdates();
+									/*!< Draws no frames until EnableUpdates(), as Haiku's:
+										the changes meanwhile (invalidations, layout) show
+										together afterwards. Not counted: one
+										EnableUpdates() ends any number of these. */
+			void				EnableUpdates();
+									/*!< Draws again, at once what changed meanwhile. */
+
+			void				SetPulseRate(Clock::Time rate);
+									/*!< The interval at which the views with
+										BViewFlag::PulseNeeded get BView::Pulse(); 0 stops
+										it. 500 ms by default, as Haiku's. The pulse runs
+										only while such a view is in the window. */
+			Clock::Time			PulseRate() const;
+									/*!< The interval of the views' Pulse(). */
 
 			std::future<std::expected<BBitmap, Error>> Snapshot(
 									const BSnapshotOptions& options = {});
@@ -464,6 +509,9 @@ private:
 			void				_Resized(float width, float height, float scale);
 			void				_LayoutInvalidated();
 			void				_TakeLook();
+			std::optional<gfx::Rect> _ScreenArea() const;
+			void				_NeedPulse();
+			bool				_Pulse(BView* view);
 			const Palette&		_FramePalette() const;
 			void				_LookChanged();
 
@@ -498,6 +546,11 @@ private:
 			std::uint32_t		fButtons = 0;
 			int					fHideLevel = 1;
 			bool				fUpdatePending = false;
+			bool				fUpdatesDisabled = false;
+									// DisableUpdates(); a frame waits meanwhile
+			bool				fUpdateDeferred = false;
+			Clock::Time			fPulseRate = std::chrono::milliseconds(500);
+			std::unique_ptr<BMessageRunner> fPulseRunner;
 			std::shared_ptr<const ControlLook> fLook;
 			Palette				fPalette;
 									// the application's colors for this frame

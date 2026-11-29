@@ -645,7 +645,12 @@ BView::SetFlags(BViewFlags flags)
 		|| flags.Has(BViewFlag::DrawOnChildren) != fFlags.Has(BViewFlag::DrawOnChildren)) {
 		Invalidate();
 	}
+	const bool pulse = flags.Has(BViewFlag::PulseNeeded)
+		&& !fFlags.Has(BViewFlag::PulseNeeded);
 	fFlags = flags;
+	// as Haiku's: the window's pulse starts for it
+	if (pulse && fWindow != nullptr)
+		fWindow->_NeedPulse();
 }
 
 
@@ -1075,6 +1080,12 @@ BView::WindowActivated(bool)
 
 
 void
+BView::Pulse()
+{
+}
+
+
+void
 BView::FrameMoved(gfx::Point)
 {
 }
@@ -1097,6 +1108,8 @@ BView::_Attach(BWindow* window)
 	if (fParent != nullptr)
 		SetNextHandler(fParent);
 	AttachedToWindow();
+	if (fFlags.Has(BViewFlag::PulseNeeded))
+		window->_NeedPulse();
 	for (std::unique_ptr<BView>& child : fChildren)
 		child->_Attach(window);
 	AllAttached();
