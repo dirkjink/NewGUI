@@ -164,6 +164,10 @@ NativeOf(SDL_Window* window)
 		native.kind = gfx::NativeWindow::Kind::Win32;
 		native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(properties,
 			SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+	} else if (driver == "cocoa") {
+		native.kind = gfx::NativeWindow::Kind::Cocoa;
+		native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(properties,
+			SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr));
 	}
 	return native;
 }
