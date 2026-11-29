@@ -99,6 +99,39 @@ TEST(DumpTest, JsonResolvesClipsAndNests)
 }
 
 
+TEST(DumpTest, TurnedTextShowsItsTurn)
+{
+	// What is tested: DumpText() and DumpJson() of a glyph run turned
+	// clockwise and one upright.
+	// Success criteria: The turned run has "turn=90" (JSON "turn":90)
+	// before its glyphs; the upright one has no turn at all, so dumps of
+	// lists without turns stay as they were.
+	// Why it matters: Snapshot tests of side tabs compare dumps; the turn
+	// must show (specification 15).
+	//
+	// Given
+	Canvas canvas({0, 0, 40, 40});
+	const std::array<std::uint32_t, 1> glyph = {7};
+	const std::array<Point, 1> position = {Point{0, 0}};
+	canvas.SetTextTurn(QuarterTurn::Clockwise, {10, 10});
+	canvas.DrawGlyphRun({1, 12, glyph, position, {}, {}}, {10, 10}, Paint{.color = kRed});
+	canvas.SetTextTurn(QuarterTurn::None, {0, 0});
+	canvas.DrawGlyphRun({1, 12, glyph, position, {}, {}}, {10, 10}, Paint{.color = kRed});
+	const DisplayListRef list = canvas.Finish();
+
+	// When
+	const std::string text = DumpText(*list);
+	const std::string json = DumpJson(*list);
+
+	// Then
+	EXPECT_NE(text.find("color=(1 0 0 1) turn=90 glyphs=7@(0 0)\n"), std::string::npos) << text;
+	EXPECT_NE(text.find("color=(1 0 0 1) glyphs=7@(0 0)\n"), std::string::npos) << text;
+	EXPECT_EQ(text.find("turn=0"), std::string::npos);
+	EXPECT_NE(json.find(",\"turn\":90,\"glyphs\":["), std::string::npos) << json;
+	EXPECT_EQ(json.find("\"turn\":0"), std::string::npos);
+}
+
+
 TEST(DumpTest, GlyphTextIsEscaped)
 {
 	// What is tested: The text of a glyph run with a quote, a newline and an

@@ -696,7 +696,18 @@ Writer::_Op(const DisplayList& list, const Op& op, int depth)
 			break;
 		}
 		case OpCode::DrawGlyphRun:
-			_GlyphRun(op);
+			if (op.Turn() == QuarterTurn::None) {
+				_GlyphRun(op);
+				break;
+			}
+			{
+				// turned clockwise around its origin (extended profile)
+				const Point origin = op.As<GlyphRunRecord>().origin;
+				_Open("<g transform=\"rotate(" + Number(static_cast<float>(op.Turn()) * 90.0f)
+					+ " " + Number(origin.x) + " " + Number(origin.y) + ")\">");
+				_GlyphRun(op);
+				_Close("</g>");
+			}
 			break;
 		case OpCode::DrawList:
 		{

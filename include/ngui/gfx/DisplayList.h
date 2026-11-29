@@ -51,10 +51,22 @@ enum class OpCode : std::uint16_t {
 	StrokeArc = 9,			/*!< ArcRecord */
 	DrawLines = 10,			/*!< LinesRecord, then the lines */
 	DrawImage = 11,			/*!< ImageRecord */
-	DrawGlyphRun = 12,		/*!< GlyphRunRecord, then glyphs, positions, clusters, text */
+	DrawGlyphRun = 12,		/*!< GlyphRunRecord, then glyphs, positions, clusters, text;
+								the flags: its QuarterTurn (extended profile) */
 	DrawList = 13,			/*!< ListRecord */
 	FillPath = 14,			/*!< PathRecord, then the verbs and points (extended profile) */
 	StrokePath = 15			/*!< PathRecord, then the verbs and points (extended profile) */
+};
+
+
+/*!	How far a glyph run is turned clockwise around its origin, in the flags
+	of DrawGlyphRun (extended profile, specification 16: the labels of side
+	tabs). The values are part of the binary format. */
+enum class QuarterTurn : std::uint8_t {
+	None = 0,				/*!< Upright. */
+	Clockwise = 1,			/*!< 90 degrees: read from top to bottom. */
+	Half = 2,				/*!< 180 degrees: upside down. */
+	Counterclockwise = 3	/*!< 270 degrees: read from bottom to top. */
 };
 
 
@@ -188,7 +200,11 @@ public:
 			OpCode				Code() const;
 									/*!< The opcode; may be one this version does not know. */
 			std::uint16_t		Flags() const;
-									/*!< Reserved for the extended profile, kept as recorded. */
+									/*!< For the extended profile (DrawGlyphRun: its
+										QuarterTurn), kept as recorded. */
+			QuarterTurn			Turn() const;
+									/*!< DrawGlyphRun: how far it is turned around its
+										origin. */
 			std::uint32_t		ClipIndex() const;
 									/*!< Index of the clip region, see DisplayList::Clip(). */
 			std::span<const std::byte> Payload() const;

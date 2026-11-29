@@ -12,7 +12,6 @@
  * - The geometry is Haiku's, computed with inclusive rectangles
  *   (compat::BRect) and given out half-open: TabFrame() covers the same
  *   pixels, neighbouring tabs share one. Sizes are pixel counts.
- * - Labels of tabs on the left or right are not rotated.
  * - fTabOffset is not ported: Haiku computes it in Select() but never
  *   uses it.
  * - RemoveTab() of the last tab also clears the selection; Haiku kept it,
@@ -312,8 +311,25 @@ BTab::DrawLabel(DrawContext& context, gfx::Rect frame)
 	if (fTabView == nullptr)
 		return;
 
-	// NewGUI: not rotated for tabs on the left or right (no rotation in the
-	// Canvas); Haiku turned the label by 270 or 90 degrees.
+	// On the left the label reads from bottom to top, on the right from top
+	// to bottom: Haiku turned it by 270 or 90 degrees around the middle of
+	// the tab, drawing it in the frame turned the other way. NewGUI turns
+	// the text alone (Canvas::SetTextTurn()).
+	gfx::QuarterTurn turn = gfx::QuarterTurn::None;
+	if (fTabView->TabSide() == BTabSide::Left)
+		turn = gfx::QuarterTurn::Counterclockwise;
+	else if (fTabView->TabSide() == BTabSide::Right)
+		turn = gfx::QuarterTurn::Clockwise;
+	gfx::Canvas& canvas = context.canvas;
+	canvas.Save();
+	if (turn != gfx::QuarterTurn::None) {
+		const gfx::Point center = {(frame.x0 + frame.x1) / 2, (frame.y0 + frame.y1) / 2};
+		const float halfWidth = frame.Width() / 2;
+		const float halfHeight = frame.Height() / 2;
+		frame = {center.x - halfHeight, center.y - halfWidth, center.x + halfHeight,
+			center.y + halfWidth};
+		canvas.SetTextTurn(turn, center);
+	}
 	const gfx::Color highColor = context.palette.Get(BColorWhich::PanelText);
 	ControlStateFlags flags;
 	if (!IsEnabled())
@@ -321,6 +337,7 @@ BTab::DrawLabel(DrawContext& context, gfx::Rect frame)
 	fTabView->Look().DrawLabel(context, Label(), frame,
 		context.palette.Get(BColorWhich::PanelBackground), flags,
 		BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle}, &highColor);
+	canvas.Restore();
 }
 
 

@@ -306,6 +306,63 @@ TEST(CanvasTest, GlyphRunsAreCopied)
 }
 
 
+TEST(CanvasTest, TextTurnsAroundItsPivot)
+{
+	// What is tested: After Translate(1, 2), a glyph run at (30, 20) drawn
+	// with each quarter turn around (20, 20), a rectangle while turned; the
+	// turn after Save(), Restore() and an invalid pivot.
+	// Success criteria: The runs' origins turn around the translated pivot
+	// (21, 22): upright (31, 22), clockwise (21, 32), half (11, 22),
+	// counterclockwise (21, 12), each with its QuarterTurn in the flags.
+	// The rectangle is not turned. Restore() brings back the turn from
+	// before Save(); a pivot that is not finite is dropped and keeps the
+	// turn; a run whose turned origin would be beyond float is dropped.
+	// Why it matters: Haiku turned the labels of side tabs with
+	// SetTransform(); NewGUI turns glyph runs alone (specification 16).
+	//
+	// Given
+	Canvas canvas({0, 0, 100, 100});
+	const std::array<std::uint32_t, 1> glyph = {7};
+	const std::array<Point, 1> position = {Point{0, 0}};
+	const GlyphRun run = {1, 12, glyph, position, {}, {}};
+	const auto draw = [&] { canvas.DrawGlyphRun(run, {30, 20}, Paint{.color = kRed}); };
+
+	// When
+	canvas.Translate(1, 2);
+	for (const QuarterTurn turn : {QuarterTurn::None, QuarterTurn::Clockwise,
+			QuarterTurn::Half, QuarterTurn::Counterclockwise}) {
+		canvas.SetTextTurn(turn, {20, 20});
+		draw();
+	}
+	canvas.FillRect({0, 0, 5, 5}, Paint{.color = kRed});
+	canvas.Save();
+	canvas.SetTextTurn(QuarterTurn::None, {0, 0});
+	canvas.Restore();
+	draw();
+	canvas.SetTextTurn(QuarterTurn::Half, {std::numeric_limits<float>::infinity(), 0});
+	draw();
+	canvas.SetTextTurn(QuarterTurn::Clockwise, {-3e38f, 0});
+	canvas.DrawGlyphRun(run, {3e38f, 0}, Paint{.color = kRed});
+	const DisplayListRef list = canvas.Finish();
+
+	// Then
+	const std::vector<Op> ops = Operations(*list);
+	ASSERT_EQ(ops.size(), 7u);
+	const std::array<Point, 4> origins = {Point{31, 22}, Point{21, 32}, Point{11, 22},
+		Point{21, 12}};
+	for (std::size_t i = 0; i < 4; i++) {
+		EXPECT_EQ(ops[i].As<GlyphRunRecord>().origin, origins[i]) << i;
+		EXPECT_EQ(ops[i].Turn(), static_cast<QuarterTurn>(i)) << i;
+		EXPECT_EQ(ops[i].Flags(), i);
+	}
+	EXPECT_EQ(ops[4].As<RectRecord>().rect, (Rect{1, 2, 6, 7}));
+	EXPECT_EQ(ops[4].Flags(), 0u);
+	EXPECT_EQ(ops[5].Turn(), QuarterTurn::Counterclockwise);
+	EXPECT_EQ(ops[5].As<GlyphRunRecord>().origin, (Point{21, 12}));
+	EXPECT_EQ(ops[6].Turn(), QuarterTurn::Counterclockwise);
+}
+
+
 TEST(CanvasTest, NestedListsAndFinish)
 {
 	// What is tested: DrawList() of a finished child list under a

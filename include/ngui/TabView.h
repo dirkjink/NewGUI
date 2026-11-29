@@ -120,8 +120,9 @@ private:
 
 	Differences to Haiku: tabs and views are owned (AddTab() takes them as
 	std::unique_ptr, RemoveTab() gives the tab back with its view); the
-	labels of tabs on the left or right side are not rotated (the Canvas
-	has no rotation); no scripting. Sizes are pixel counts.
+	labels of tabs on the left or right side are turned as in Haiku, but
+	only their text (Canvas::SetTextTurn(); Haiku turned all the look
+	drew); no scripting. Sizes are pixel counts.
 */
 class BTabView : public BView {
 public:

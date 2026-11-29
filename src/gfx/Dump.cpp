@@ -364,8 +364,11 @@ TextWriter::_Op(const Op& op)
 		case OpCode::DrawGlyphRun:
 		{
 			const GlyphRunRecord& record = op.As<GlyphRunRecord>();
-			text += std::format(" font={} size={} origin={} color={} glyphs=", record.font,
+			text += std::format(" font={} size={} origin={} color={}", record.font,
 				DumpNumber(record.sizePx), _Point(record.origin), _Color(record.color));
+			if (op.Turn() != QuarterTurn::None)
+				text += std::format(" turn={}", static_cast<int>(op.Turn()) * 90);
+			text += " glyphs=";
 			const std::span<const std::uint32_t> glyphs = op.Glyphs();
 			const std::span<const Point> positions = op.Positions();
 			for (std::size_t i = 0; i < glyphs.size(); i++)
@@ -537,9 +540,12 @@ JsonWriter::_Op(const DisplayList& list, const Op& op)
 		case OpCode::DrawGlyphRun:
 		{
 			const GlyphRunRecord& record = op.As<GlyphRunRecord>();
-			fOut += std::format(",\"font\":{},\"size\":{},\"origin\":{},\"color\":{},\"glyphs\":[",
+			fOut += std::format(",\"font\":{},\"size\":{},\"origin\":{},\"color\":{}",
 				record.font, _JsonNumber(record.sizePx), _Point(record.origin),
 				_Color(record.color));
+			if (op.Turn() != QuarterTurn::None)
+				fOut += std::format(",\"turn\":{}", static_cast<int>(op.Turn()) * 90);
+			fOut += ",\"glyphs\":[";
 			const std::span<const std::uint32_t> glyphs = op.Glyphs();
 			const std::span<const Point> positions = op.Positions();
 			for (std::size_t i = 0; i < glyphs.size(); i++) {

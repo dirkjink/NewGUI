@@ -219,8 +219,9 @@ public:
 
 | Operation | Semantik |
 |---|---|
-| `Save`/`Restore` | Sichert bzw. stellt wieder her: Translation und Clip-Region. Ein `Restore` ohne passendes `Save` ist ein Programmierfehler (Assertion). `Finish()` schließt offene `Save`s implizit. |
+| `Save`/`Restore` | Sichert bzw. stellt wieder her: Translation, Clip-Region und Textdrehung. Ein `Restore` ohne passendes `Save` ist ein Programmierfehler (Assertion). `Finish()` schließt offene `Save`s implizit. |
 | `Translate` | Verschiebt alle folgenden Koordinaten. Die Wirkung ist kumulativ. Im Core-Profil gibt es **keine** Skalierung und keine Rotation. |
+| `SetTextTurn` | Extended-Profil (Abschnitt 16): Dreht die folgenden Glyph-Runs um eine Vierteldrehung (`QuarterTurn`: 0°, 90°, 180°, 270° im Uhrzeigersinn) um einen Drehpunkt; ersetzt eine frühere Drehung. Der Ursprung des Runs wird um den Drehpunkt gedreht, die Glyphen um den Ursprung. Andere Operationen und der Clip werden nicht gedreht. |
 | `FillRect` | Füllt das halboffene Rechteck gemäß Regel A1 |
 | `FillRRect` | Füllt das abgerundete Rechteck. Die Ecken sind Viertelellipsen mit den Halbachsen `radius × radius`. |
 | `FillRing` | Füllt die Fläche zwischen `outer` und `inner`. `inner` MUSS vollständig in `outer` liegen, sonst ist das Ergebnis undefiniert. Typischer Fall: Rahmen mit 1–2 px Breite um abgerundete Controls. |
@@ -332,6 +333,7 @@ DisplayList
 - Jede Operation verweist auf einen Eintrag der Clip-Tabelle. Aufeinanderfolgende Operationen mit derselben Region teilen sich diesen Eintrag.
 - Opcodes im Core-Profil: `FillRect`, `FillRRect`, `FillRing`, `FillEllipse`, `FillConvexPolygon`, `StrokeRect`, `StrokeRRect`, `StrokePolyline`, `StrokeArc`, `DrawLines`, `DrawImage`, `DrawGlyphRun`, `DrawList`.
 - Unbekannte Opcodes (z. B. aus dem Extended-Profil auf einem Backend ohne Unterstützung) werden über `size` übersprungen.
+- `flags` ist für das Extended-Profil reserviert. Belegt ist es bisher nur bei `DrawGlyphRun`: die `QuarterTurn` des Runs (0 bis 3, größere Werte lehnt `Deserialize()` ab); bei allen anderen Opcodes ist es 0.
 
 ### 11.3 Serialisierung
 
@@ -492,7 +494,7 @@ Gemeldet werden das Core-Profil sowie `affineTransform`, `bezierPaths`, `concave
 |---|---|---|
 | Invert (`B_OP_INVERT`, `InvertRect`) | BeControlLook (1-mal, gedrückter Zustand, `BeControlLook.cpp:2737`), ColumnListView (4), TextView (1) | Hervorhebung mit Highlight-Farbe und Alpha. Im BeControlLook-Port wird das invertierte Rechteck durch `FillRect` mit `tint_color(base, B_DARKEN_2_TINT)` bei Alpha 0.5 ersetzt. Das ist eine bewusste und dokumentierte optische Abweichung. |
 | Konstante Alpha-Überlagerung, False-Bold, Glow | HaikuControlLook, Leuchten bzw. Umriss von Labels | Glyph-Run mehrfach versetzt mit reduziertem Alpha zeichnen. Später `blurFilter`. |
-| Affine Transformation | TabView (`RotateBy`, vertikale Tabs) | Rotation um 90° als Sonderfall über einen gedrehten Glyph-Run |
+| Affine Transformation | TabView (`RotateBy`, vertikale Tabs) | Rotation um 90° als Sonderfall über einen gedrehten Glyph-Run. **Umgesetzt (2026-11-29):** Vierteldrehungen von Glyph-Runs (`Canvas::SetTextTurn()`, die `flags` von `DrawGlyphRun`) in Skia, Blend2D, Dump- und SVG-Export; die Beschriftung seitlicher Tabs ist gedreht. Eine allgemeine Drehung gibt es weiterhin nicht. |
 | Clipping über Pfade oder abgerundete Rechtecke | keiner der ControlLooks | — |
 | Bézier-Pfade, konkave Polygone | keiner der ControlLooks | — |
 | Radiale und konische Gradienten | keiner der ControlLooks | — |

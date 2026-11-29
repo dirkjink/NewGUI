@@ -32,9 +32,10 @@ class DisplayListBuilder;
 	The Canvas replaces the drawing calls of Haiku's BView: it has no drawing
 	state besides translation and clip, every operation gets its Paint.
 
-	- **State:** Save() and Restore() keep translation and clip on a stack;
-	  Translate() moves all following coordinates (no scaling or rotation in
-	  the core profile).
+	- **State:** Save() and Restore() keep translation, clip and text turn
+	  on a stack; Translate() moves all following coordinates (no scaling or
+	  rotation in the core profile). SetTextTurn() turns the text drawn
+	  after it by quarter turns (extended profile, specification 16).
 	- **Clip:** a Region in whole pixels, initially the rounded bounds.
 	  ClipRect() intersects, ClipOutRect() subtracts; the rectangle is
 	  translated first and then rounded with `floor(v + 0.5)`
@@ -72,6 +73,13 @@ public:
 										ignored otherwise). */
 			void				Translate(float dx, float dy);
 									/*!< Moves all following coordinates by `(dx, dy)`. */
+
+			void				SetTextTurn(QuarterTurn turn, Point pivot);
+									/*!< Turns the glyph runs drawn after it by \a turn
+										clockwise around \a pivot (instead of an earlier
+										turn; QuarterTurn::None for none), as Haiku's
+										SetTransform() turned the labels of side tabs.
+										Other operations and the clip are not turned. */
 
 			void				ClipRect(const Rect& rect);
 									/*!< `clip := clip ∩ round(rect)`. */
@@ -149,6 +157,8 @@ private:
 			struct State {
 				Point			translation;
 				Region			clip;
+				QuarterTurn		textTurn;
+				Point			textPivot;	// translated
 			};
 
 			bool				_Accept(bool valid, const char* operation);

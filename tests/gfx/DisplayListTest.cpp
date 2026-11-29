@@ -302,6 +302,44 @@ TEST(DisplayListTest, UnknownOpcodesAreKept)
 }
 
 
+TEST(DisplayListTest, TurnedGlyphRunsKeepTheirTurn)
+{
+	// What is tested: A glyph run turned by half a turn, serialized and read
+	// back; the same bytes with the flags of the run set to 4.
+	// Success criteria: The turn survives the round trip and the bytes are
+	// written back unchanged; flags beyond a QuarterTurn are BadData.
+	// Why it matters: The turn of a glyph run (specification 16) lives in
+	// the flags of its operation; lists read from elsewhere (remote
+	// rendering, files) must not carry values the backends do not know.
+	//
+	// Given
+	DisplayListBuilder builder({0, 0, 10, 10});
+	const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 10, 10}));
+	const std::array<std::uint32_t, 1> glyph = {3};
+	const std::array<Point, 1> position = {Point{0, 0}};
+	builder.DrawGlyphRun(clip, {1, 10, glyph, position, {}, {}}, {5, 5}, kRed,
+		QuarterTurn::Half);
+	std::vector<std::byte> bytes = builder.Finish()->Serialize();
+
+	// When
+	const auto list = DisplayList::Deserialize(bytes);
+	// The run starts behind the header and the clip; its flags follow the
+	// opcode.
+	const std::uint16_t tooFar = 4;
+	std::memcpy(bytes.data() + 48 + 20 + 2, &tooFar, sizeof(tooFar));
+	const auto damaged = DisplayList::Deserialize(bytes);
+
+	// Then
+	ASSERT_TRUE(list.has_value()) << list.error().message;
+	EXPECT_EQ((*(*list)->Ops().begin()).Turn(), QuarterTurn::Half);
+	std::vector<std::byte> again = (*list)->Serialize();
+	again[48 + 20 + 2] = std::byte{4};
+	EXPECT_EQ(again, bytes);
+	ASSERT_FALSE(damaged.has_value());
+	EXPECT_EQ(damaged.error().code, ngui::ErrorCode::BadData);
+}
+
+
 TEST(DisplayListTest, NestingDepthIsLimited)
 {
 	// What is tested: Deserialize() of lists nested kMaxDepth and

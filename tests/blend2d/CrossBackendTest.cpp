@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <set>
@@ -238,6 +239,68 @@ TEST(CrossBackendTest, TextLooksTheSame)
 	// Then
 	const RasterizerComparison alike = CompareRasterizers(reference, actual);
 	EXPECT_TRUE(alike.passed) << alike.Describe();
+}
+
+
+TEST(CrossBackendTest, TurnedTextLooksTheSame)
+{
+	// What is tested: "Tabs" in the bundled Noto Sans, 12 px, drawn four
+	// times around the middle of 120 × 120 pixels: upright above it, turned
+	// clockwise right of it, half a turn below it, counterclockwise left of
+	// it (Canvas::SetTextTurn()); rendered by Skia and Blend2D; then the
+	// clockwise one alone by each.
+	// Success criteria: Both backends draw the turned text alike; the ink
+	// of the clockwise text alone is higher than wide with each backend.
+	// Why it matters: The labels of side tabs are turned glyph runs
+	// (specification 16); every backend must turn them, the same way.
+	//
+	// Given
+	const auto text = text::FontTextSystem::CreateBundled(12);
+	ASSERT_TRUE(text.has_value());
+	const auto word = (*text)->Shape("Tabs", FontRole::Plain);
+	const auto turned = [&](std::initializer_list<QuarterTurn> turns) {
+		Canvas canvas({0, 0, 120, 120});
+		canvas.FillRect({0, 0, 120, 120}, {.color = {1, 1, 1, 1}});
+		for (const QuarterTurn turn : turns) {
+			canvas.SetTextTurn(turn, {60, 60});
+			word.Draw(canvas, {45, 30}, {.color = {0, 0, 0, 1}});
+		}
+		return canvas.Finish();
+	};
+	const DisplayListRef all = turned({QuarterTurn::None, QuarterTurn::Clockwise,
+		QuarterTurn::Half, QuarterTurn::Counterclockwise});
+	const DisplayListRef clockwise = turned({QuarterTurn::Clockwise});
+	// the size of the ink (not white) of \a image
+	const auto ink = [](const Image& image) {
+		std::int32_t x0 = image.Width();
+		std::int32_t y0 = image.Height();
+		std::int32_t x1 = -1;
+		std::int32_t y1 = -1;
+		for (std::int32_t y = 0; y < image.Height(); y++) {
+			for (std::int32_t x = 0; x < image.Width(); x++) {
+				if (image.At(x, y).r < 200) {
+					x0 = std::min(x0, x);
+					y0 = std::min(y0, y);
+					x1 = std::max(x1, x);
+					y1 = std::max(y1, y);
+				}
+			}
+		}
+		return std::pair{x1 - x0 + 1, y1 - y0 + 1};
+	};
+
+	// When
+	const auto [reference, actual] = RenderBoth(*all, 1, (*text)->Fonts());
+	const auto [skiaTurned, blend2dTurned] = RenderBoth(*clockwise, 1, (*text)->Fonts());
+
+	// Then
+	const RasterizerComparison alike = CompareRasterizers(reference, actual);
+	EXPECT_TRUE(alike.passed) << alike.Describe();
+	for (const Image* image : {&skiaTurned, &blend2dTurned}) {
+		const auto [width, height] = ink(*image);
+		EXPECT_GT(height, 2 * width) << width << " x " << height;
+		EXPECT_GT(width, 4);
+	}
 }
 
 

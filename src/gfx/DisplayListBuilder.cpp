@@ -231,7 +231,7 @@ DisplayListBuilder::DrawImage(std::uint32_t clip, ImageHandle image, const Rect&
 
 void
 DisplayListBuilder::DrawGlyphRun(std::uint32_t clip, const GlyphRun& run, Point origin,
-	const Color& color)
+	const Color& color, QuarterTurn turn)
 {
 	const GlyphRunRecord record = {run.font, run.sizePx, origin, color,
 		static_cast<std::uint32_t>(run.glyphs.size()),
@@ -239,7 +239,8 @@ DisplayListBuilder::DrawGlyphRun(std::uint32_t clip, const GlyphRun& run, Point 
 		static_cast<std::uint32_t>(run.text.size())};
 	const std::size_t trailing = run.glyphs.size_bytes() + run.positions.size_bytes()
 		+ run.clusters.size_bytes() + _Padded(run.text.size());
-	std::size_t offset = _BeginOp(OpCode::DrawGlyphRun, clip, record, trailing);
+	std::size_t offset = _BeginOp(OpCode::DrawGlyphRun, clip, record, trailing,
+		static_cast<std::uint16_t>(turn));
 	_Write(offset, run.glyphs.data(), run.glyphs.size_bytes());
 	offset += run.glyphs.size_bytes();
 	_Write(offset, run.positions.data(), run.positions.size_bytes());
@@ -277,11 +278,10 @@ DisplayListBuilder::Finish()
 template<typename Record>
 std::size_t
 DisplayListBuilder::_BeginOp(OpCode code, std::uint32_t clip, const Record& record,
-	std::size_t trailingBytes)
+	std::size_t trailingBytes, std::uint16_t flags)
 {
 	const std::size_t payload = sizeof(Record) + _Padded(trailingBytes);
 	const std::uint16_t opcode = static_cast<std::uint16_t>(code);
-	const std::uint16_t flags = 0;
 	const auto size = static_cast<std::uint32_t>(payload);
 
 	const std::size_t start = fList->fOps.size();
