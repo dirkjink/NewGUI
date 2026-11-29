@@ -307,7 +307,8 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 	BLooper(title),
 	fTitle(title),
 	fFlags(flags),
-	fFrame(frame)
+	fFrame(frame),
+	fWindowLook(look)
 {
 	{
 		std::scoped_lock lock(sWindowsLock);
@@ -343,6 +344,7 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 		spec.frame = _PlatformFrame(frame);
 		spec.decorated = look != BWindowLook::NoBorder && fDecorator == nullptr;
 		spec.transparent = fDecorator != nullptr;
+		fLookFrames = spec.transparent;
 		spec.resizable = !flags.Has(BWindowFlag::NotResizable);
 		spec.target = BMessenger(this);
 		auto window = platform->CreateWindow(spec);
@@ -1028,6 +1030,95 @@ BWindow::Activate(bool active)
 		Minimize(false);
 	if (active && fPlatformWindow != nullptr)
 		fPlatformWindow->Activate();
+}
+
+
+void
+BWindow::SetLook(BWindowLook look)
+{
+	if (look == fWindowLook)
+		return;
+	fWindowLook = look;
+	if (!fLookFrames) {
+		// the window system's frame
+		if (fPlatformWindow != nullptr)
+			fPlatformWindow->SetDecorated(look != BWindowLook::NoBorder);
+		return;
+	}
+	// NewGUI's frame, made, changed or taken away (the window is
+	// transparent, so it can go without)
+	if (look == BWindowLook::NoBorder) {
+		fDecorator.reset();
+	} else {
+		if (fDecorator == nullptr) {
+			fDecorator = detail::MakeDecorator(fLook->Info().id, TextSystem::Default());
+			if (fDecorator == nullptr)
+				return;
+			fDecorator->SetFlags(!fFlags.Has(BWindowFlag::NotClosable),
+				!fFlags.Has(BWindowFlag::NotZoomable), !fFlags.Has(BWindowFlag::NotResizable));
+			fDecorator->SetTitle(fTitle);
+			fDecorator->SetFocus(fActive);
+			fDecorator->SetContentSize(fFrame.Width(), fFrame.Height());
+		}
+		fDecorator->SetLook(look == BWindowLook::Bordered
+			? detail::Decorator::Look::Bordered : detail::Decorator::Look::Titled);
+	}
+	// the content stays where it is; the window around it changes
+	if (fPlatformWindow != nullptr) {
+		const gfx::Rect outer = _PlatformFrame(fFrame);
+		fPlatformWindow->MoveTo({outer.x0, outer.y0});
+		fPlatformWindow->ResizeTo({outer.Width(), outer.Height()});
+		SetSizeLimits(fMinSize.w, fMaxSize.w, fMinSize.h, fMaxSize.h);
+		if (fDecorator == nullptr)
+			fPlatformWindow->SetFrameLayout({});
+	}
+	fSurface.reset();
+	fMainUpdateWanted = true;
+	_FrameChanged();
+	_ScheduleUpdate();
+}
+
+
+BWindowLook
+BWindow::WindowLook() const
+{
+	return fWindowLook;
+}
+
+
+void
+BWindow::SetType(BWindowType type)
+{
+	switch (type) {
+		case BWindowType::Titled:
+		case BWindowType::Document:
+			SetLook(BWindowLook::Titled);
+			SetFeel(BWindowFeel::Normal);
+			break;
+		case BWindowType::Modal:
+			SetLook(BWindowLook::Bordered);
+			SetFeel(BWindowFeel::ModalApp);
+			break;
+		case BWindowType::Bordered:
+			SetLook(BWindowLook::Bordered);
+			SetFeel(BWindowFeel::Normal);
+			break;
+		case BWindowType::Untyped:
+			break;
+	}
+}
+
+
+BWindowType
+BWindow::Type() const
+{
+	if (fFeel == BWindowFeel::Normal && fWindowLook == BWindowLook::Titled)
+		return BWindowType::Titled;
+	if (fFeel == BWindowFeel::ModalApp && fWindowLook == BWindowLook::Bordered)
+		return BWindowType::Modal;
+	if (fFeel == BWindowFeel::Normal && fWindowLook == BWindowLook::Bordered)
+		return BWindowType::Bordered;
+	return BWindowType::Untyped;
 }
 
 
