@@ -9,6 +9,8 @@
 
 #include <cstdint>
 #include <expected>
+#include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,6 +21,9 @@
 
 
 namespace ngui {
+
+
+class BShape;
 
 
 /*!	Which properties of a font a call sets, as Haiku's B_FONT_* mode
@@ -45,6 +50,35 @@ using BFontModeFlags = Flags<BFontMode>;
 inline constexpr BFontModeFlags kFontAll = BFontModeFlags::FromRaw(0x01ff);
 
 
+/*!	How far a character's glyph reaches beyond its escapement, in ems
+	(Haiku's edge_info): \a left from the origin to the glyph's left edge,
+	\a right from the escapement to its right edge (negative where the glyph
+	ends before it). */
+struct BEdgeInfo {
+			float				left = 0;	/*!< The left edge from the origin. */
+			float				right = 0;	/*!< The right edge from the escapement. */
+
+			bool				operator==(const BEdgeInfo&) const = default;
+									/*!< Both edges equal. */
+};
+
+
+/*!	Extra space after each character, in pixels (Haiku's escapement_delta):
+	\a space after white space, \a nonspace after the others. */
+struct BEscapementDelta {
+			float				nonspace = 0;	/*!< After the other characters. */
+			float				space = 0;		/*!< After white space. */
+};
+
+
+/*!	Metrics for the screen or for printing (Haiku's font_metric_mode); kept
+	for ported code, both give the same (as in Haiku). */
+enum class BFontMetricMode : std::uint8_t {
+	Screen,		/*!< B_SCREEN_METRIC */
+	Printing	/*!< B_PRINTING_METRIC */
+};
+
+
 /*!	A font: a family and style at a size (Haiku's BFont), a facade to the
 	text system (TextSystem::Default()). It names its font; measuring
 	resolves the name to the text system's font file (Spec()), so a BFont
@@ -55,8 +89,17 @@ inline constexpr BFontModeFlags kFontAll = BFontModeFlags::FromRaw(0x01ff);
 	there are: Families() and Styles() (Haiku's count_font_families(),
 	get_font_family() and the style counterparts).
 
-	Differences to Haiku: no shear, rotation, spacing, encoding, flags or
-	escapements (the text system draws neither slanted nor rotated text);
+	The measuring of characters (GetEscapements(), GetEdges(), the bounding
+	boxes, GetGlyphShapes(), GetHasGlyphs()) lays them out one by one, each
+	shaped alone with the text system's fallback fonts and without kerning,
+	as Haiku's app_server did; "character" is a code point of UTF-8.
+
+	Differences to Haiku: no shear, rotation, spacing, encoding or flags
+	(the text system draws neither slanted nor rotated text); the results
+	come back as vectors (Haiku filled arrays); escapements only as widths
+	(Haiku's BPoint variants gave y 0 and offsets 0); BoundingBox() is the
+	box in pixels at the size from the baseline origin (Haiku's was centered
+	oddly);
 	SetFamilyAndStyle() and SetFamilyAndFace() report an unknown family or
 	style as NotFound (Haiku: B_ERROR) and leave the font as it was; a face
 	the family has no style for leaves the style (Haiku asks the
@@ -111,6 +154,48 @@ public:
 									float width) const;
 									/*!< Shortens \a inOut with an ellipsis to fit
 										\a width. */
+
+			gfx::Rect			BoundingBox() const;
+									/*!< The box every glyph fits in, at the size: the
+										origin on the baseline, y down. */
+			std::vector<std::string> GetTruncatedStrings(
+									std::span<const std::string_view> strings,
+									TruncationMode mode, float width) const;
+									/*!< TruncateString() of each. */
+			std::vector<float>	GetStringWidths(std::span<const std::string_view> strings)
+									const;
+									/*!< StringWidth() of each. */
+			std::vector<float>	GetEscapements(std::string_view characters,
+									const BEscapementDelta* delta = nullptr) const;
+									/*!< The width of each character in ems (its advance,
+										with \a delta, divided by the size). */
+			std::vector<BEdgeInfo> GetEdges(std::string_view characters) const;
+									/*!< How far each character's glyph reaches beyond its
+										escapement (0 for none). */
+			std::vector<gfx::Rect> GetBoundingBoxesAsGlyphs(std::string_view characters,
+									BFontMetricMode mode = BFontMetricMode::Screen) const;
+									/*!< Each character's glyph box in pixels from its own
+										origin (empty for none). */
+			std::vector<gfx::Rect> GetBoundingBoxesAsString(std::string_view characters,
+									BFontMetricMode mode = BFontMetricMode::Screen,
+									const BEscapementDelta* delta = nullptr) const;
+									/*!< Each character's glyph box in pixels from the
+										string's origin. */
+			std::vector<gfx::Rect> GetBoundingBoxesForStrings(
+									std::span<const std::string_view> strings,
+									BFontMetricMode mode = BFontMetricMode::Screen,
+									std::span<const BEscapementDelta> deltas = {}) const;
+									/*!< The box of each string's glyphs (with its delta, if
+										given). */
+			std::vector<std::unique_ptr<BShape>> GetGlyphShapes(
+									std::string_view characters) const;
+									/*!< Each character's outline at the size from its
+										origin, y down (empty without one). */
+			std::vector<bool>	GetHasGlyphs(std::string_view characters,
+									bool useFallbacks = true) const;
+									/*!< Whether there is a glyph for each character, in
+										this font or, with \a useFallbacks, in the text
+										system's fallback fonts. */
 
 			FontSpec			Spec() const;
 									/*!< The text system's font file and the size: what it

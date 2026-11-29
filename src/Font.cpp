@@ -13,8 +13,17 @@
 #include <ngui/Font.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <memory>
 #include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
+
+#include <ngui/Shape.h>
+#include <ngui/gfx/Path.h>
 
 
 namespace ngui {
@@ -223,6 +232,286 @@ BFont::TruncateString(std::string* inOut, TruncationMode mode, float width) cons
 	std::string shown = TextSystem::Default().Truncate(*inOut, width, mode, Spec());
 	TextSystem::ReportTruncation(*inOut, shown);
 	*inOut = std::move(shown);
+}
+
+
+// #pragma mark - measuring characters
+
+
+namespace {
+
+
+// Haiku's GlyphLayoutEngine::IsWhiteSpace()
+bool
+IsWhiteSpace(std::string_view character)
+{
+	for (const std::string_view space : {"\t", "\v", "\f", " ", "\u00a0", "\n", "\r",
+			"\u2028", "\u2029"}) {
+		if (character == space)
+			return true;
+	}
+	return false;
+}
+
+
+// The characters of \a text: a lead byte and its continuation bytes each.
+std::vector<std::string_view>
+Characters(std::string_view text)
+{
+	std::vector<std::string_view> characters;
+	std::size_t start = 0;
+	for (std::size_t i = 1; i <= text.size(); i++) {
+		if (i == text.size() || (static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
+			characters.push_back(text.substr(start, i - start));
+			start = i;
+		}
+	}
+	return characters;
+}
+
+
+// One character shaped alone: its advance, the box of its glyphs' outlines
+// from its origin (empty without one) and the outline itself.
+struct Laid {
+	float				advance = 0;
+	gfx::Rect			bounds = {0, 0, 0, 0};
+	gfx::Path			outline;
+	bool				hasGlyph = false;
+	bool				inFont = false;
+};
+
+
+Laid
+LayOut(std::string_view character, const FontSpec& spec)
+{
+	const TextSystem& text = TextSystem::Default();
+	const ShapedText shaped = text.Shape(character, spec);
+	Laid laid;
+	laid.advance = shaped.advance;
+	laid.inFont = !shaped.glyphs.empty();
+	bool first = true;
+	for (std::size_t i = 0; i < shaped.glyphs.size(); i++) {
+		const gfx::FontId font = shaped.FontOf(i);
+		if (shaped.glyphs[i] != 0)
+			laid.hasGlyph = true;
+		if (shaped.glyphs[i] == 0 || font != spec.font)
+			laid.inFont = false;
+		const std::optional<gfx::Path> outline = text.GlyphOutline(font, shaped.glyphs[i],
+			spec.size);
+		if (!outline.has_value())
+			continue;
+		const gfx::Point at = i < shaped.positions.size() ? shaped.positions[i]
+			: gfx::Point{0, 0};
+		const std::span<const gfx::PathVerb> verbs = outline->Verbs();
+		const std::span<const gfx::Point> points = outline->Points();
+		std::size_t point = 0;
+		const auto next = [&]() {
+			const gfx::Point p = points[point++];
+			return gfx::Point{p.x + at.x, p.y + at.y};
+		};
+		for (const gfx::PathVerb verb : verbs) {
+			switch (verb) {
+				case gfx::PathVerb::Move:
+					laid.outline.MoveTo(next());
+					break;
+				case gfx::PathVerb::Line:
+					laid.outline.LineTo(next());
+					break;
+				case gfx::PathVerb::Cubic:
+				{
+					const gfx::Point c1 = next();
+					const gfx::Point c2 = next();
+					laid.outline.CubicTo(c1, c2, next());
+					break;
+				}
+				case gfx::PathVerb::Close:
+					laid.outline.Close();
+					break;
+			}
+		}
+		if (outline->Points().empty())
+			continue;
+		gfx::Rect box = outline->Bounds();
+		box = {box.x0 + at.x, box.y0 + at.y, box.x1 + at.x, box.y1 + at.y};
+		laid.bounds = first ? box : (laid.bounds | box);
+		first = false;
+	}
+	return laid;
+}
+
+
+// The advance of \a character with \a delta (Haiku's escapement_delta).
+float
+WithDelta(float advance, std::string_view character, const BEscapementDelta* delta)
+{
+	if (delta == nullptr)
+		return advance;
+	return advance + (IsWhiteSpace(character) ? delta->space : delta->nonspace);
+}
+
+
+} // namespace
+
+
+gfx::Rect
+BFont::BoundingBox() const
+{
+	return TextSystem::Default().FontBounds(Spec());
+}
+
+
+std::vector<std::string>
+BFont::GetTruncatedStrings(std::span<const std::string_view> strings, TruncationMode mode,
+	float width) const
+{
+	std::vector<std::string> truncated;
+	for (const std::string_view string : strings) {
+		std::string shown(string);
+		TruncateString(&shown, mode, width);
+		truncated.push_back(std::move(shown));
+	}
+	return truncated;
+}
+
+
+std::vector<float>
+BFont::GetStringWidths(std::span<const std::string_view> strings) const
+{
+	std::vector<float> widths;
+	for (const std::string_view string : strings)
+		widths.push_back(StringWidth(string));
+	return widths;
+}
+
+
+std::vector<float>
+BFont::GetEscapements(std::string_view characters, const BEscapementDelta* delta) const
+{
+	const FontSpec spec = Spec();
+	std::vector<float> escapements;
+	for (const std::string_view character : Characters(characters)) {
+		const Laid laid = LayOut(character, spec);
+		escapements.push_back(spec.size > 0
+			? WithDelta(laid.advance, character, delta) / spec.size : 0);
+	}
+	return escapements;
+}
+
+
+std::vector<BEdgeInfo>
+BFont::GetEdges(std::string_view characters) const
+{
+	const FontSpec spec = Spec();
+	std::vector<BEdgeInfo> edges;
+	for (const std::string_view character : Characters(characters)) {
+		const Laid laid = LayOut(character, spec);
+		if (laid.outline.Points().empty() || !(spec.size > 0)) {
+			edges.push_back({});
+			continue;
+		}
+		edges.push_back({laid.bounds.x0 / spec.size,
+			(laid.bounds.x1 - laid.advance) / spec.size});
+	}
+	return edges;
+}
+
+
+std::vector<gfx::Rect>
+BFont::GetBoundingBoxesAsGlyphs(std::string_view characters, BFontMetricMode /*mode*/) const
+{
+	const FontSpec spec = Spec();
+	std::vector<gfx::Rect> boxes;
+	for (const std::string_view character : Characters(characters))
+		boxes.push_back(LayOut(character, spec).bounds);
+	return boxes;
+}
+
+
+std::vector<gfx::Rect>
+BFont::GetBoundingBoxesAsString(std::string_view characters, BFontMetricMode /*mode*/,
+	const BEscapementDelta* delta) const
+{
+	const FontSpec spec = Spec();
+	std::vector<gfx::Rect> boxes;
+	float x = 0;
+	for (const std::string_view character : Characters(characters)) {
+		const Laid laid = LayOut(character, spec);
+		gfx::Rect box = laid.bounds;
+		if (!laid.outline.Points().empty())
+			box = {box.x0 + x, box.y0, box.x1 + x, box.y1};
+		boxes.push_back(box);
+		x += WithDelta(laid.advance, character, delta);
+	}
+	return boxes;
+}
+
+
+std::vector<gfx::Rect>
+BFont::GetBoundingBoxesForStrings(std::span<const std::string_view> strings,
+	BFontMetricMode mode, std::span<const BEscapementDelta> deltas) const
+{
+	std::vector<gfx::Rect> boxes;
+	for (std::size_t i = 0; i < strings.size(); i++) {
+		const BEscapementDelta* delta = i < deltas.size() ? &deltas[i] : nullptr;
+		gfx::Rect box = {0, 0, 0, 0};
+		bool first = true;
+		const std::vector<gfx::Rect> each = GetBoundingBoxesAsString(strings[i], mode,
+			delta);
+		for (std::size_t j = 0; j < each.size(); j++) {
+			if (each[j].IsEmpty())
+				continue;
+			box = first ? each[j] : (box | each[j]);
+			first = false;
+		}
+		boxes.push_back(box);
+	}
+	return boxes;
+}
+
+
+std::vector<std::unique_ptr<BShape>>
+BFont::GetGlyphShapes(std::string_view characters) const
+{
+	const FontSpec spec = Spec();
+	std::vector<std::unique_ptr<BShape>> shapes;
+	for (const std::string_view character : Characters(characters)) {
+		const Laid laid = LayOut(character, spec);
+		auto shape = std::make_unique<BShape>();
+		const std::span<const gfx::Point> points = laid.outline.Points();
+		std::size_t point = 0;
+		for (const gfx::PathVerb verb : laid.outline.Verbs()) {
+			switch (verb) {
+				case gfx::PathVerb::Move:
+					shape->MoveTo(points[point++]);
+					break;
+				case gfx::PathVerb::Line:
+					shape->LineTo(points[point++]);
+					break;
+				case gfx::PathVerb::Cubic:
+					shape->BezierTo(points[point], points[point + 1], points[point + 2]);
+					point += 3;
+					break;
+				case gfx::PathVerb::Close:
+					shape->Close();
+					break;
+			}
+		}
+		shapes.push_back(std::move(shape));
+	}
+	return shapes;
+}
+
+
+std::vector<bool>
+BFont::GetHasGlyphs(std::string_view characters, bool useFallbacks) const
+{
+	const FontSpec spec = Spec();
+	std::vector<bool> has;
+	for (const std::string_view character : Characters(characters)) {
+		const Laid laid = LayOut(character, spec);
+		has.push_back(useFallbacks ? laid.hasGlyph : laid.inFont);
+	}
+	return has;
 }
 
 

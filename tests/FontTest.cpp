@@ -8,9 +8,12 @@
 #include <ngui/Font.h>
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
+
+#include <ngui/Shape.h>
 
 #include "support/FixedTextSystem.h"
 
@@ -157,5 +160,68 @@ TEST(FontTest, MetricsFollowTheSize)
 	TextSystem::SetDefault(nullptr);
 }
 
+
+TEST(FontTest, CharactersAreMeasuredOneByOne)
+{
+	// What is tested: With the fixed text system (7 px per byte, ascent 9,
+	// descent 3 at 12, no outlines): the plain font at 14: escapements of
+	// "ab c", also with a delta of 1.4 after others and 2.8 after white
+	// space; edges, boxes and shapes of "ab"; has-glyphs of "ab";
+	// BoundingBox(); the widths and truncations of two strings.
+	// Success criteria: Each character is 7/12 em wide (7 px at 12, scaled),
+	// with the delta (7/12 · 14 + 1.4) / 14 for letters and (7/12 · 14 +
+	// 2.8) / 14 for the space; without outlines the
+	// edges are 0, the boxes and shapes empty; both characters have glyphs;
+	// the font's box falls back to one em from the ascent (10.5) to the
+	// descent (3.5); the widths and truncations are StringWidth()'s and
+	// TruncateString()'s.
+	// Why it matters: Haiku's BFont measures characters for ported code
+	// (text layout of their own, glyph tables); a text system without
+	// outlines must still give sensible values.
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BFont font = BFont::Plain();
+	font.SetSize(14);
+	const BEscapementDelta delta{1.4f, 2.8f};
+	const std::vector<std::string_view> strings = {"abcdef", "ab"};
+
+	// When
+	const std::vector<float> plain = font.GetEscapements("ab c");
+	const std::vector<float> spaced = font.GetEscapements("ab c", &delta);
+	const std::vector<BEdgeInfo> edges = font.GetEdges("ab");
+	const std::vector<gfx::Rect> boxes = font.GetBoundingBoxesAsString("ab");
+	const auto shapes = font.GetGlyphShapes("ab");
+	const std::vector<bool> has = font.GetHasGlyphs("ab");
+	const gfx::Rect box = font.BoundingBox();
+	const std::vector<float> widths = font.GetStringWidths(strings);
+	const std::vector<std::string> truncated = font.GetTruncatedStrings(strings,
+		TruncationMode::End, 30);
+	const std::vector<float> expectedWidths = {font.StringWidth("abcdef"),
+		font.StringWidth("ab")};
+	std::string first = "abcdef";
+	font.TruncateString(&first, TruncationMode::End, 30);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_EQ(plain.size(), 4u);
+	for (const float escapement : plain)
+		EXPECT_FLOAT_EQ(escapement, 7.0f / 12);
+	ASSERT_EQ(spaced.size(), 4u);
+	EXPECT_FLOAT_EQ(spaced[0], (7.0f / 12 * 14 + 1.4f) / 14);
+	EXPECT_FLOAT_EQ(spaced[2], (7.0f / 12 * 14 + 2.8f) / 14);
+	EXPECT_EQ(edges, (std::vector<BEdgeInfo>{{0, 0}, {0, 0}}));
+	ASSERT_EQ(boxes.size(), 2u);
+	EXPECT_TRUE(boxes[1].IsEmpty());
+	ASSERT_EQ(shapes.size(), 2u);
+	EXPECT_TRUE(shapes[0]->Bounds().IsEmpty());
+	EXPECT_EQ(has, (std::vector<bool>{true, true}));
+	EXPECT_EQ(box, (gfx::Rect{0, -10.5f, 14, 3.5f}));
+	EXPECT_EQ(widths, expectedWidths);
+	ASSERT_EQ(truncated.size(), 2u);
+	EXPECT_EQ(truncated[0], first);
+	EXPECT_EQ(truncated[1], "ab");
+}
 
 } // namespace

@@ -257,6 +257,10 @@ public:
 			std::vector<float>	CaretPositions(std::string_view text,
 									const FontSpec& font) const;
 									/*!< CaretPositions() in \a font. */
+			gfx::Rect			FontBounds(const FontSpec& font) const;
+									/*!< The box every glyph of \a font fits in, at its
+										size, the origin on the baseline, y down
+										(DoFontBounds()). */
 
 			ShapedText			ShapeRun(std::string_view text, const FontSpec& font,
 									TextDirection direction) const;
@@ -346,6 +350,9 @@ protected:
 									TextDirection direction) const;
 									/*!< ShapeRun(); by default DoShape(), which is left to
 										right in the defaults. */
+	virtual	gfx::Rect			DoFontBounds(const FontSpec& font) const;
+									/*!< FontBounds(); by default one em wide, from the
+										ascent to the descent of DoHeight(). */
 	static	FontRole			RoleOf(gfx::FontId font);
 									/*!< The role of font 1, 2 or 3 (others: Plain), for
 										the defaults. */

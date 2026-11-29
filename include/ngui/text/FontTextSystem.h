@@ -148,6 +148,8 @@ protected:
 			ShapedText			DoShapeRun(std::string_view text, const FontSpec& font,
 									TextDirection direction) const override;
 									/*!< One run in \a direction. */
+			gfx::Rect			DoFontBounds(const FontSpec& font) const override;
+									/*!< The font's box from its "head" table. */
 
 private:
 			struct Font;
