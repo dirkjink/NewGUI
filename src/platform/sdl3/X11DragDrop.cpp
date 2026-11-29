@@ -6,6 +6,7 @@
 
 
 #include "platform/sdl3/X11DragDrop.h"
+#include "platform/sdl3/WindowStacking.h"
 
 #include <cstddef>
 #include <deque>
@@ -64,6 +65,9 @@ struct Xlib {
 	int			(*DefineCursor)(Display*, Window, Cursor) = nullptr;
 	Cursor		(*CreateFontCursor)(Display*, unsigned int) = nullptr;
 	int			(*FreeCursor)(Display*, Cursor) = nullptr;
+	// restacking (WindowStacking.h)
+	Status		(*ReconfigureWMWindow)(Display*, Window, int, unsigned int,
+					XWindowChanges*) = nullptr;
 	// the cursors of the desktop's theme by name, if libXcursor is there
 	void*		cursorLibrary = nullptr;
 	Cursor		(*LoadCursorNamed)(Display*, const char*) = nullptr;
@@ -101,6 +105,7 @@ struct Xlib {
 		bind(DefineCursor, "XDefineCursor");
 		bind(CreateFontCursor, "XCreateFontCursor");
 		bind(FreeCursor, "XFreeCursor");
+		bind(ReconfigureWMWindow, "XReconfigureWMWindow");
 		cursorLibrary = dlopen("libXcursor.so.1", RTLD_NOW | RTLD_LOCAL);
 		if (cursorLibrary != nullptr) {
 			LoadCursorNamed = reinterpret_cast<Cursor (*)(Display*, const char*)>(
@@ -993,6 +998,29 @@ StartX11Drag(SDL_Window* window, const std::vector<DragItem>& items)
 	sDrag.emplace(std::move(drag));
 	Track(*x, *sDrag);
 	return true;
+}
+
+
+bool
+StackBehindX11(void* display, std::uintptr_t window, std::uintptr_t sibling)
+{
+	const Xlib* x = Library();
+	auto* connection = static_cast<Display*>(display);
+	if (x == nullptr || connection == nullptr || window == 0)
+		return false;
+	// ICCCM 4.1.5: the window manager restacks its frames; without one the
+	// window itself moves
+	XWindowChanges changes{};
+	changes.stack_mode = Below;
+	unsigned int mask = CWStackMode;
+	if (sibling != 0) {
+		changes.sibling = static_cast<Window>(sibling);
+		mask |= CWSibling;
+	}
+	const Status done = x->ReconfigureWMWindow(connection, static_cast<Window>(window),
+		x->ScreenOf(connection), mask, &changes);
+	x->Flush(connection);
+	return done != 0;
 }
 
 

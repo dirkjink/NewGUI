@@ -534,6 +534,13 @@ platform::PlatformWindow::Minimize(bool /*minimize*/)
 }
 
 
+std::expected<void, Error>
+platform::PlatformWindow::SendBehind(PlatformWindow* /*other*/)
+{
+	return Failure(ErrorCode::NotSupported, "the window system does not restack windows");
+}
+
+
 void
 platform::PlatformWindow::SetTextInputArea(gfx::Rect /*rect*/, int32 /*cursor*/)
 {

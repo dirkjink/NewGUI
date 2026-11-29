@@ -75,6 +75,8 @@ struct WindowPlace {
 	gfx::Rect		frame = {0, 0, 0, 0};
 	bool			shown = false;
 	std::uint64_t	front = 0;	// larger: activated or shown later
+	// its platform window, while the window lives (SendBehind())
+	platform::PlatformWindow* platformWindow = nullptr;
 };
 std::vector<WindowPlace> sWindowPlaces;
 std::uint64_t sNextFront = 1;
@@ -347,6 +349,12 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 		if (window.has_value()) {
 			fPlatformWindow = std::move(*window);
 			fScale = fPlatformWindow->Scale();
+			std::scoped_lock lock(sWindowsLock);
+			const auto own = std::ranges::find(sWindows, BMessenger(this));
+			if (own != sWindows.end()) {
+				sWindowPlaces[static_cast<std::size_t>(own - sWindows.begin())].platformWindow
+					= fPlatformWindow.get();
+			}
 		}
 		if (fDecorator != nullptr)
 			_FrameChanged();
@@ -1052,6 +1060,51 @@ BWindow::IsFront() const
 	return std::ranges::none_of(sWindowPlaces, [&own](const WindowPlace& place) {
 		return place.shown && place.front > own.front;
 	});
+}
+
+
+std::expected<void, Error>
+BWindow::SendBehind(const BMessenger& window)
+{
+	const BMessenger self(this);
+	std::scoped_lock lock(sWindowsLock);
+	const auto own = std::ranges::find(sWindows, self);
+	if (own == sWindows.end())
+		return Failure(ErrorCode::InvalidArgument, "the window is not registered");
+	const auto other = window.IsValid() ? std::ranges::find(sWindows, window) : sWindows.end();
+	if (window.IsValid() && (other == sWindows.end() || other == own))
+		return Failure(ErrorCode::InvalidArgument, "no other window of the application");
+	WindowPlace& place = sWindowPlaces[static_cast<std::size_t>(own - sWindows.begin())];
+	WindowPlace* behind = other != sWindows.end()
+		? &sWindowPlaces[static_cast<std::size_t>(other - sWindows.begin())] : nullptr;
+	// under the lock: the other window's platform window lives meanwhile
+	if (fPlatformWindow != nullptr) {
+		const std::expected<void, Error> sent = fPlatformWindow->SendBehind(
+			behind != nullptr ? behind->platformWindow : nullptr);
+		if (!sent.has_value())
+			return sent;
+	}
+	// the order of the application's windows: right behind, or behind all
+	if (behind == nullptr) {
+		std::uint64_t lowest = place.front;
+		for (const WindowPlace& each : sWindowPlaces)
+			lowest = std::min(lowest, each.front);
+		for (WindowPlace& each : sWindowPlaces) {
+			if (&each != &place)
+				each.front++;
+		}
+		place.front = lowest;
+		sNextFront++;
+		return {};
+	}
+	const std::uint64_t target = behind->front;
+	for (WindowPlace& each : sWindowPlaces) {
+		if (&each != &place && each.front >= target)
+			each.front++;
+	}
+	place.front = target;
+	sNextFront++;
+	return {};
 }
 
 

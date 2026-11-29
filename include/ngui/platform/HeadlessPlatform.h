@@ -50,7 +50,8 @@ public:
 			void				SetTitle(std::string_view title) override;
 									/*!< Keeps the title. */
 			void				Show() override;
-									/*!< Marks it shown. */
+									/*!< Marks it shown and puts it in front
+										(HeadlessPlatform::StackingOrder()). */
 			void				Hide() override;
 									/*!< Marks it hidden. */
 			void				MoveTo(gfx::Point where) override;
@@ -68,14 +69,18 @@ public:
 										into CPU surfaces. */
 			void				SetTarget(BMessenger target) override;
 									/*!< Where Send() sends. */
+			std::expected<void, Error> SendBehind(PlatformWindow* other) override;
+									/*!< Puts it right behind \a other (a window of this
+										platform), or with nullptr behind all, in
+										HeadlessPlatform::StackingOrder(). */
 			void				Minimize(bool minimize) override;
 									/*!< Records it and answers, as a window system,
 										with kMinimize to the target. */
 			void				Activate() override;
-									/*!< Makes it the active window: kWindowActivated to
-										it, and with "active" false to the one before; if
-										no window was active, kAppActivated to the
-										application. */
+									/*!< Puts it in front and makes it the active window:
+										kWindowActivated to it, and with "active" false to
+										the one before; if no window was active,
+										kAppActivated to the application. */
 			std::expected<void, Error> Present(const gfx::CpuPixels& pixels,
 									std::span<const gfx::IntRect> dirty) override;
 									/*!< Keeps a copy of \a pixels as the last frame. */
@@ -152,6 +157,8 @@ public:
 private:
 	friend class HeadlessPlatform;
 			struct Shared;
+
+			void				_ToFront();
 
 								HeadlessWindow(std::shared_ptr<Shared> shared,
 									const WindowSpec& spec, float scale);
@@ -273,6 +280,10 @@ public:
 										pointers are valid while the windows live. */
 			HeadlessWindow*		ActiveWindow() const;
 									/*!< The window activated last, nullptr if none. */
+			std::vector<HeadlessWindow*> StackingOrder() const;
+									/*!< Its windows from front to back, as Show(),
+										Activate() and SendBehind() put them; valid while
+										the windows live. */
 			void				DeactivateAll();
 									/*!< Acts as a user switching to another application:
 										kWindowActivated with "active" false to the active

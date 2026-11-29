@@ -1,0 +1,148 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+// BWindow::SendBehind() with SDL's Cocoa windows: their order as AppKit
+// keeps it (NSApp.orderedWindows, front to back). The application runs on
+// the test's main thread, as Cocoa requires.
+
+
+#include <ngui/platform/SdlPlatform.h>
+
+#import <AppKit/AppKit.h>
+
+#include <chrono>
+#include <functional>
+#include <future>
+#include <memory>
+#include <thread>
+
+#include <gtest/gtest.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/Clock.h>
+#include <ngui/Looper.h>
+#include <ngui/Messenger.h>
+#include <ngui/Window.h>
+
+#include "sdl3/StackWindow.h"
+#include "support/ScopedEnvironment.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::platform;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+
+// The place of the window titled \a title in NSApp.orderedWindows (front
+// to back), -1 if it is not there. On the main thread.
+NSInteger
+PlaceOf(NSString* title)
+{
+	NSArray<NSWindow*>* windows = NSApp.orderedWindows;
+	for (NSUInteger i = 0; i < windows.count; i++) {
+		if ([windows[i].title isEqualToString:title])
+			return static_cast<NSInteger>(i);
+	}
+	return -1;
+}
+
+
+TEST(SdlCocoaStackingTest, WindowsGoBehindOthers)
+{
+	// What is tested: SDL's Cocoa driver; two shown windows; the second
+	// sent behind the first, then the first sent behind all.
+	// Success criteria: SendBehind() succeeds both times; in AppKit's
+	// order the second is then behind the first, and after that the first
+	// behind the second. Skipped without a window server.
+	// Why it matters: SDL cannot restack windows; NewGUI orders them with
+	// orderWindow:relativeTo: so that Haiku's SendBehind() works on macOS.
+	//
+	// Given
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "cocoa");
+	auto platform = SdlPlatform::Create();
+	if (!platform.has_value())
+		GTEST_SKIP() << "no Cocoa video: " << platform.error().message;
+	SdlPlatform* raw = platform->get();
+	BApplication app("application/x-vnd.ngui-cocoa-stacking-test");
+	app.SetPulseRate(Clock::Time::zero());
+	(void)app.UsePlatform(std::move(*platform));
+	bool shown = false;
+	bool twoSent = false;
+	bool twoBehind = false;
+	bool oneSent = false;
+	bool oneBehind = false;
+
+	// When
+	std::thread steps([&] {
+		const auto deadline = std::chrono::steady_clock::now() + 10s;
+		// until Run() has made the platform the current one: a window made
+		// before gets no Cocoa window
+		while (ngui::platform::Current() != raw && std::chrono::steady_clock::now() < deadline)
+			std::this_thread::sleep_for(10ms);
+		const auto onMain = [raw](std::function<void()> work) {
+			std::promise<void> done;
+			raw->RunOnMainThread([&work, &done] {
+				work();
+				done.set_value();
+			});
+			done.get_future().wait();
+		};
+		// whether \a lower is behind \a upper, waited for
+		const auto behind = [&](NSString* lower, NSString* upper) {
+			bool is = false;
+			while (!is && std::chrono::steady_clock::now() < deadline) {
+				onMain([&] {
+					const NSInteger lowerAt = PlaceOf(lower);
+					const NSInteger upperAt = PlaceOf(upper);
+					is = lowerAt >= 0 && upperAt >= 0 && lowerAt > upperAt;
+				});
+				if (!is)
+					std::this_thread::sleep_for(20ms);
+			}
+			return is;
+		};
+		auto ownedOne = std::make_unique<StackWindow>(gfx::Rect{100, 100, 300, 200}, "One");
+		ownedOne->Show();
+		const BMessenger one = *BLooper::Run(std::move(ownedOne));
+		auto ownedTwo = std::make_unique<StackWindow>(gfx::Rect{150, 150, 350, 250}, "Two");
+		ownedTwo->Show();
+		const BMessenger two = *BLooper::Run(std::move(ownedTwo));
+		while (!shown && std::chrono::steady_clock::now() < deadline) {
+			onMain([&] {
+				shown = PlaceOf(@"One") >= 0 && PlaceOf(@"Two") >= 0;
+			});
+			if (!shown)
+				std::this_thread::sleep_for(20ms);
+		}
+		twoSent = AskSendBehind(two, one);
+		twoBehind = behind(@"Two", @"One");
+		oneSent = AskSendBehind(one, BMessenger());
+		oneBehind = behind(@"One", @"Two");
+		(void)one.SendMessage(kQuitRequested);
+		(void)one.WaitForLooperQuit(5s);
+		(void)two.SendMessage(kQuitRequested);
+		(void)two.WaitForLooperQuit(5s);
+		(void)AppMessenger().SendMessage(kQuitRequested);
+	});
+	(void)app.Run();
+	steps.join();
+
+	// Then
+	ASSERT_TRUE(shown);
+	EXPECT_TRUE(twoSent);
+	EXPECT_TRUE(twoBehind);
+	EXPECT_TRUE(oneSent);
+	EXPECT_TRUE(oneBehind);
+}
+
+
+} // namespace

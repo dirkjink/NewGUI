@@ -271,6 +271,15 @@ public:
 										or brings it back. */
 			bool				IsMinimized() const;
 									/*!< It is minimized. */
+			std::expected<void, Error> SendBehind(const BMessenger& window);
+									/*!< Puts it right behind \a window, another window of
+										the application (Haiku takes a BWindow*), or with an
+										invalid messenger behind all windows; IsFront()
+										follows. InvalidArgument for itself or a messenger
+										that is no window of the application;
+										NotSupported where the window system does not let a
+										program restack its windows (Wayland), the order then
+										unchanged. */
 			void				Activate(bool active = true);
 									/*!< Brings it to the front with the focus (Haiku: false
 										gives the focus away; NewGUI: does nothing). */

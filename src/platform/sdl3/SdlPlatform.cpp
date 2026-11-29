@@ -39,6 +39,7 @@
 #include "platform/sdl3/DropPayload.h"
 #include "platform/sdl3/FrameHit.h"
 #include "platform/sdl3/SystemAccent.h"
+#include "platform/sdl3/WindowStacking.h"
 #ifdef NGUI_WITH_ACCESSKIT
 #include "platform/sdl3/AccessKitBridge.h"
 #endif
@@ -163,6 +164,10 @@ NativeOf(SDL_Window* window)
 		native.kind = gfx::NativeWindow::Kind::Win32;
 		native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(properties,
 			SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+	} else if (driver == "cocoa") {
+		native.kind = gfx::NativeWindow::Kind::Cocoa;
+		native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(properties,
+			SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr));
 	}
 	return native;
 }
@@ -215,6 +220,54 @@ ScreenOf(WindowState& state)
 	state.screenFrame = frame;
 	state.screenScale = scale;
 	return true;
+}
+
+
+// Whether windows of \a kind can be restacked (WindowStacking.h).
+bool
+CanRestack(gfx::NativeWindow::Kind kind)
+{
+	switch (kind) {
+#ifdef NGUI_WITH_X11_DND
+		case gfx::NativeWindow::Kind::X11:
+			return true;
+#endif
+#ifdef _WIN32
+		case gfx::NativeWindow::Kind::Win32:
+			return true;
+#endif
+#ifdef __APPLE__
+		case gfx::NativeWindow::Kind::Cocoa:
+			return true;
+#endif
+		default:
+			return false;
+	}
+}
+
+
+// Puts \a window right behind the window with the handle \a sibling, or
+// behind all with 0; false if the window system refused.
+bool
+StackBehind(const gfx::NativeWindow& window, std::uintptr_t sibling)
+{
+	switch (window.kind) {
+#ifdef NGUI_WITH_X11_DND
+		case gfx::NativeWindow::Kind::X11:
+			return sdl3::StackBehindX11(window.display, window.window, sibling);
+#endif
+#ifdef _WIN32
+		case gfx::NativeWindow::Kind::Win32:
+			return sdl3::StackBehindWin32(window.window, sibling);
+#endif
+#ifdef __APPLE__
+		case gfx::NativeWindow::Kind::Cocoa:
+			return sdl3::StackBehindCocoa(window.window, sibling);
+#endif
+		default:
+			(void)sibling;
+			return false;
+	}
 }
 
 
@@ -1113,6 +1166,35 @@ public:
 			if (state->window != nullptr)
 				SDL_HideWindow(state->window);
 		});
+	}
+
+	std::expected<void, Error> SendBehind(PlatformWindow* other) override
+	{
+		std::shared_ptr<WindowState> behind;
+		if (other != nullptr) {
+			auto* window = dynamic_cast<SdlWindow*>(other);
+			if (window == nullptr || window == this)
+				return Failure(ErrorCode::InvalidArgument, "no other window of this platform");
+			behind = window->fState;
+		}
+		gfx::NativeWindow::Kind kind = gfx::NativeWindow::Kind::None;
+		{
+			std::scoped_lock lock(fState->lock);
+			kind = fState->native.kind;
+		}
+		if (!CanRestack(kind))
+			return Failure(ErrorCode::NotSupported, "the window system does not restack windows");
+		_Main([state = fState, behind] {
+			std::uintptr_t sibling = 0;
+			if (behind != nullptr) {
+				std::scoped_lock lock(behind->lock);
+				sibling = behind->native.window;
+			}
+			std::scoped_lock lock(state->lock);
+			if (state->window != nullptr)
+				(void)StackBehind(state->native, sibling);
+		});
+		return {};
 	}
 
 	void Minimize(bool minimize) override
