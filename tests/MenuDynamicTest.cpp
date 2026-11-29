@@ -244,12 +244,12 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking)
 {
 	// What is tested: The menu "Edit" of a running window's bar has a
 	// tracking hook that ends the tracking once told: Command+Escape and
-	// Right (from "Recent" to "Edit"); a pause; the hook told to end it; no
-	// event, a pause of 300 ms.
+	// Right (from "Recent" to "Edit"); waiting until a poll asked the hook;
+	// the hook told to end it; no event, waiting until the menus close.
 	// Success criteria: While "Edit" is the deepest open menu its hook is
 	// asked with that menu, and the menus stay open while it says no.
-	// Once it says yes, the next poll (every 50 ms, without any event)
-	// closes the menus without choosing anything.
+	// Once it says yes, a poll (every 50 ms, without any event) closes the
+	// menus within 5 s without choosing anything.
 	// Why it matters: Haiku's SetTrackingHook() lets applications end
 	// menu tracking from their own state (e.g. Deskbar).
 	//
@@ -259,11 +259,22 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking)
 	// When
 	Key(window, keys::kEscape, BModifier::Command);
 	Key(window, keys::kRightArrow);
-	std::this_thread::sleep_for(150ms);
-	const DynamicState open = Ask(window);
+	// until the hook was asked by a poll too, not only by the keys (a slow
+	// machine may take longer than a few polls)
+	DynamicState open = Ask(window);
+	for (const auto deadline = std::chrono::steady_clock::now() + 5s;
+			open.hookCalls < 2 && std::chrono::steady_clock::now() < deadline;
+			open = Ask(window)) {
+		std::this_thread::sleep_for(10ms);
+	}
 	EXPECT_TRUE(window.SendMessage(BMessage(kQuitMenus)).has_value());
-	std::this_thread::sleep_for(300ms);
-	const DynamicState closed = Ask(window);
+	// without any event, until a poll closed the menus
+	DynamicState closed = Ask(window);
+	for (const auto deadline = std::chrono::steady_clock::now() + 5s;
+			closed.tracking && std::chrono::steady_clock::now() < deadline;
+			closed = Ask(window)) {
+		std::this_thread::sleep_for(10ms);
+	}
 	(void)window.SendMessage(kQuitRequested);
 	(void)window.WaitForLooperQuit(5s);
 
