@@ -635,6 +635,12 @@ Blend2DBackend::Data::Draw(const DisplayList& list, const Op& op, const Transfor
 			run.size = glyphs.size();
 			run.placementType = BL_GLYPH_PLACEMENT_TYPE_USER_UNITS;
 			Under(transform);
+			// turned clockwise around its origin (extended profile); the next
+			// operation sets its transform anew
+			if (op.Turn() != QuarterTurn::None) {
+				(void)context.rotate(static_cast<double>(op.Turn()) * std::numbers::pi / 2,
+					BLPoint(record.origin.x, record.origin.y));
+			}
 			(void)context.setFillStyle(ToRgba32(record.color));
 			(void)context.fillGlyphRun(BLPoint(record.origin.x, record.origin.y), sized, run);
 			break;

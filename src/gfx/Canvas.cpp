@@ -98,7 +98,7 @@ Canvas::Canvas(const Rect& bounds)
 	// such a Canvas records into nothing.
 	fBounds(bounds.IsFinite() ? bounds : Rect{0, 0, 0, 0}),
 	fBuilder(std::make_unique<DisplayListBuilder>(fBounds)),
-	fState{{0, 0}, Region(IntRect::RoundedFrom(fBounds))}
+	fState{{0, 0}, Region(IntRect::RoundedFrom(fBounds)), QuarterTurn::None, {0, 0}}
 {
 }
 
@@ -123,6 +123,19 @@ Canvas::Restore()
 		return;
 	fState = std::move(fStack.back());
 	fStack.pop_back();
+}
+
+
+void
+Canvas::SetTextTurn(QuarterTurn turn, Point pivot)
+{
+	const Point moved = _Moved(pivot);
+	if (fBuilder == nullptr
+		|| !_Accept(moved.IsFinite() && static_cast<std::uint8_t>(turn) <= 3, "SetTextTurn")) {
+		return;
+	}
+	fState.textTurn = turn;
+	fState.textPivot = moved;
 }
 
 
@@ -369,7 +382,29 @@ Canvas::DrawGlyphRun(const GlyphRun& run, Point origin, const Paint& paint)
 		recorded.text = {};
 		recorded.clusters = {};
 	}
-	fBuilder->DrawGlyphRun(_Clip(), recorded, moved, paint.color);
+	// turned: the origin around the pivot, the glyphs around the origin (by
+	// the backends)
+	const Point pivot = fState.textPivot;
+	const float dx = moved.x - pivot.x;
+	const float dy = moved.y - pivot.y;
+	Point turned = moved;
+	switch (fState.textTurn) {
+		case QuarterTurn::None:
+			break;
+		case QuarterTurn::Clockwise:
+			turned = {pivot.x - dy, pivot.y + dx};
+			break;
+		case QuarterTurn::Half:
+			turned = {pivot.x - dx, pivot.y - dy};
+			break;
+		case QuarterTurn::Counterclockwise:
+			turned = {pivot.x + dy, pivot.y - dx};
+			break;
+	}
+	// far from the pivot the turned origin may be beyond float
+	if (!_Accept(turned.IsFinite(), "DrawGlyphRun"))
+		return;
+	fBuilder->DrawGlyphRun(_Clip(), recorded, turned, paint.color, fState.textTurn);
 }
 
 

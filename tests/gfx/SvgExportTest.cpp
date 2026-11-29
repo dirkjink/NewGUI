@@ -266,6 +266,39 @@ TEST(SvgExportTest, TextIsTextWhereItMapsToCharacters)
 }
 
 
+TEST(SvgExportTest, TurnedTextIsRotatedAroundItsOrigin)
+{
+	// What is tested: The glyph run "Ab" at (10, 50) turned
+	// counterclockwise around its origin, exported as text and as paths.
+	// Success criteria: Both times the run is in a group rotated by 270
+	// degrees around (10, 50), the text or glyphs inside at their upright
+	// places.
+	// Why it matters: The labels of side tabs are turned glyph runs
+	// (specification 16); an exported window must show them as drawn.
+	//
+	// Given
+	Canvas canvas({0, 0, 60, 60});
+	canvas.SetTextTurn(QuarterTurn::Counterclockwise, {10, 50});
+	DrawText(canvas, {65, 98});
+	const DisplayListRef list = canvas.Finish();
+	const OutlineText text;
+
+	// When
+	const auto written = ExportSvg(*list, list->Bounds(),
+		{.text = ExportOptions::TextMode::Text}, &text);
+	const auto outlined = ExportSvg(*list, list->Bounds(), {}, &text);
+
+	// Then
+	ASSERT_TRUE(written.has_value() && outlined.has_value());
+	EXPECT_NE(written->find("<g transform=\"rotate(270 10 50)\">"), std::string::npos)
+		<< *written;
+	EXPECT_NE(written->find("<text x=\"10 17\" y=\"50 50\""), std::string::npos);
+	EXPECT_NE(outlined->find("<g transform=\"rotate(270 10 50)\">"), std::string::npos)
+		<< *outlined;
+	EXPECT_EQ(Count(*outlined, "<use "), 2u);
+}
+
+
 TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors)
 {
 	// What is tested: Export() with empty bounds, a scale of 0, and a

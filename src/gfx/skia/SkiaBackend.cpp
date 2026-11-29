@@ -693,8 +693,13 @@ SkiaBackend::Data::Draw(SkCanvas* canvas, const DisplayList& list, const Op& op,
 			SkPaint paint;
 			paint.setColor4f(_Color(record.color), nullptr);
 			paint.setAntiAlias(true);
-			underMatrix([&] { canvas->drawTextBlob(blob, record.origin.x, record.origin.y,
-				paint); });
+			// turned clockwise around its origin (extended profile)
+			const auto degrees = static_cast<float>(op.Turn()) * 90.0f;
+			underMatrix([&] {
+				if (degrees != 0)
+					canvas->rotate(degrees, record.origin.x, record.origin.y);
+				canvas->drawTextBlob(blob, record.origin.x, record.origin.y, paint);
+			});
 			break;
 		}
 		case OpCode::DrawList:

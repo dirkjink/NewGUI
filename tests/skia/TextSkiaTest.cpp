@@ -805,11 +805,15 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots)
 	// What is tested: A tab view 260 × 110 for a layout with the tabs
 	// "General", "Advanced" and "About", the second selected ("TabView");
 	// and one with the tabs at the bottom, as wide as their labels, and a
-	// plain border ("TabViewBottom"); with the bundled font, laid out and
-	// recorded with their children, rendered by Skia at scale 1 and 2.
+	// plain border ("TabViewBottom"); 160 × 260 ones with the tabs on the
+	// left and on the right, as long as their labels ("TabViewLeft",
+	// "TabViewRight"); with the bundled font, laid out and recorded with
+	// their children, rendered by Skia at scale 1 and 2.
 	// Success criteria: Within the text tolerance of 21.2: the BeOS tabs
 	// with the selected one in front and joined to the box, the labels
-	// centered, the frame around the page.
+	// centered, the frame around the page; on the left the labels read
+	// from bottom to top, on the right from top to bottom, each within its
+	// tab (as Haiku turned them).
 	// Why it matters: The tab view combines the look's tab methods with
 	// Haiku's tab geometry.
 	//
@@ -817,19 +821,26 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots)
 	const auto text = std::move(*text::FontTextSystem::CreateBundled());
 	TextSystem::SetDefault(text.get());
 
-	for (const char* kind : {"", "Bottom"}) {
+	for (const char* kind : {"", "Bottom", "Left", "Right"}) {
 		const bool bottom = std::string_view(kind) == "Bottom";
+		const bool left = std::string_view(kind) == "Left";
+		const bool side = left || std::string_view(kind) == "Right";
 		BWindow window({0, 0, 400, 300}, "tabs");
 		auto* tabs = static_cast<BTabView*>(window.AddChild(std::make_unique<BTabView>(
-			"tabs", bottom ? BButtonWidth::FromLabel : BButtonWidth::FromWidest)));
+			"tabs", bottom || side ? BButtonWidth::FromLabel : BButtonWidth::FromWidest)));
 		if (bottom) {
 			tabs->SetTabSide(BTabSide::Bottom);
 			tabs->SetBorder(BBorderStyle::Plain);
 		}
+		if (side)
+			tabs->SetTabSide(left ? BTabSide::Left : BTabSide::Right);
 		for (const char* name : {"General", "Advanced", "About"})
 			tabs->AddTab(std::make_unique<BView>(name));
 		tabs->Select(bottom ? 0 : 1);
-		tabs->ResizeTo(260, 110);
+		if (side)
+			tabs->ResizeTo(160, 260);
+		else
+			tabs->ResizeTo(260, 110);
 		tabs->Layout(true);
 		const DisplayListRef list = RecordTree(*tabs, *text);
 

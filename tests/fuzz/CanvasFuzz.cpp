@@ -158,7 +158,8 @@ WithinBounds(const DisplayList& list)
 NGUI_FUZZ_TARGET(Canvas)
 {
 	// What is tested: Arbitrary sequences of Canvas calls (state, clip and
-	// every drawing operation, paths of the extended profile included) with
+	// every drawing operation, paths and text turns of the extended profile
+	// included) with
 	// arbitrary arguments, NaN, infinity and extreme values included.
 	// Success criteria: No call crashes (checked by the sanitizers); the
 	// finished list is accepted by DisplayList::Deserialize() and serializes
@@ -183,7 +184,7 @@ NGUI_FUZZ_TARGET(Canvas)
 
 	// When
 	for (int step = 0; step < 48 && !reader.AtEnd(); step++) {
-		switch (reader.Byte() % 22) {
+		switch (reader.Byte() % 23) {
 			case 0:
 				canvas.Save();
 				saved++;
@@ -304,6 +305,11 @@ NGUI_FUZZ_TARGET(Canvas)
 				canvas.ClipRect(reader.NextRect());
 				break;
 			case 20:
+			case 22:
+				// text turned around a point (extended profile); a byte
+				// beyond the four turns is dropped
+				canvas.SetTextTurn(static_cast<QuarterTurn>(reader.Byte() % 5), reader.NextPoint());
+				break;
 			case 21:
 			{
 				// a path of up to 6 steps (extended profile)
