@@ -13,7 +13,7 @@
 #include <string>
 
 #include "../Environment.h"
-#include "../Process.h"
+#include "../ProcessInfo.h"
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN

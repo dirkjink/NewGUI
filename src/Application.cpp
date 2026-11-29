@@ -32,7 +32,7 @@
 #include "record/Recorder.h"
 #include "ApplicationPrivate.h"
 #include "CursorState.h"
-#include "Process.h"
+#include "ProcessInfo.h"
 #include "Environment.h"
 #include "LooperPort.h"
 #include "remote/RemoteServer.h"
