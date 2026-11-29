@@ -13,6 +13,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include <ngui/Clock.h>
@@ -47,6 +48,20 @@ enum class BWindowFrames : std::uint8_t {
 	Look	/*!< NewGUI, as the look's decorator: Haiku's (the yellow tab of
 				"be") where the platform has transparent windows and the look a
 				decorator, the window system's otherwise. */
+};
+
+
+/*!	What identifies a running application (Haiku's app_info, without the
+	launch flags and the port, which have no counterpart here). */
+struct BAppInfo {
+	std::string				signature;	/*!< The MIME type (Signature()). */
+	std::int64_t			process = 0;
+										/*!< The id of its process (Haiku's team). */
+	std::thread::id			thread;		/*!< The thread that runs the application's
+											loop (Thread()); std::thread::id() before
+											Run(). */
+	std::filesystem::path	executable;	/*!< The running executable (Haiku's ref),
+											empty if the system does not tell it. */
 };
 
 
@@ -122,6 +137,11 @@ public:
 									/*!< The application is about to process messages. */
 	virtual	void				Pulse();
 									/*!< Called at the pulse rate. */
+	virtual	void				AppActivated(bool active);
+									/*!< The application became active (one of its windows
+										has the input focus) or inactive (none has it);
+										nothing by default. Not called when the focus moves
+										between its windows. */
 	virtual	void				AboutRequested();
 									/*!< The user asks for the about box; nothing by
 										default until alerts exist (W6). */
@@ -137,6 +157,9 @@ public:
 									/*!< Messengers to its windows, in the order they were
 										made; there are no pointers to them (CONVENTIONS.md
 										3.4). */
+			BMessenger			WindowAt(std::int32_t index) const;
+									/*!< Window \a index of Windows(), an invalid messenger
+										if there is none (Haiku returns a BWindow*). */
 
 	// Cursor control
 
@@ -188,6 +211,9 @@ public:
 									/*!< True until ReadyToRun() has returned. */
 			const std::string&	Signature() const;
 									/*!< The MIME type given to the constructor. */
+			BAppInfo			GetAppInfo() const;
+									/*!< What identifies the running application (Haiku's
+										GetAppInfo() into an app_info). */
 
 			void				DispatchMessage(BMessage* message, BHandler* handler) override;
 									/*!< The system commands of AppDefs.h, then as

@@ -41,6 +41,22 @@ struct HeadlessWindow::Shared {
 };
 
 
+namespace {
+
+
+// The application became active or inactive, as a window system tells it.
+void
+SendAppActivated(bool active)
+{
+	BMessage message(kAppActivated);
+	(void)message.AddBool("active", active);
+	(void)AppMessenger().SendMessage(message);
+}
+
+
+} // namespace
+
+
 // #pragma mark - HeadlessWindow
 
 
@@ -60,10 +76,16 @@ HeadlessWindow::HeadlessWindow(std::shared_ptr<Shared> shared, const WindowSpec&
 
 HeadlessWindow::~HeadlessWindow()
 {
-	std::scoped_lock lock(fShared->lock);
-	std::erase(fShared->windows, this);
-	if (fShared->active == this)
-		fShared->active = nullptr;
+	bool wasActive = false;
+	{
+		std::scoped_lock lock(fShared->lock);
+		std::erase(fShared->windows, this);
+		wasActive = fShared->active == this;
+		if (wasActive)
+			fShared->active = nullptr;
+	}
+	if (wasActive)
+		SendAppActivated(false);
 }
 
 
@@ -169,6 +191,8 @@ HeadlessWindow::Activate()
 	BMessage active(kWindowActivated);
 	(void)active.AddBool("active", true);
 	(void)Send(active);
+	if (previous == nullptr)
+		SendAppActivated(true);
 }
 
 
@@ -627,6 +651,23 @@ HeadlessPlatform::Windows() const
 {
 	std::scoped_lock lock(fShared->lock);
 	return fShared->windows;
+}
+
+
+void
+HeadlessPlatform::DeactivateAll()
+{
+	HeadlessWindow* previous = nullptr;
+	{
+		std::scoped_lock lock(fShared->lock);
+		previous = std::exchange(fShared->active, nullptr);
+	}
+	if (previous == nullptr)
+		return;
+	BMessage inactive(kWindowActivated);
+	(void)inactive.AddBool("active", false);
+	(void)previous->Send(inactive);
+	SendAppActivated(false);
 }
 
 

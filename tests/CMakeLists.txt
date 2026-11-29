@@ -24,6 +24,7 @@ endif()
 add_executable(ngui_tests
     AccessibilityTest.cpp
     AlertTest.cpp
+    ApplicationActivationTest.cpp
     ApplicationTest.cpp
     BitmapTest.cpp
     CatalogTest.cpp

@@ -129,6 +129,12 @@ inline constexpr std::uint32_t kWindowMoved = FourCharCode("_WMV");
 	"active". */
 inline constexpr std::uint32_t kWindowActivated = FourCharCode("_ACT");
 
+/*!	The application became active or inactive (B_APP_ACTIVATED, the same
+	code as kWindowActivated): the bool "active". The window system sends
+	it to the application when the input focus enters its windows or leaves
+	them all, not when it moves between them. */
+inline constexpr std::uint32_t kAppActivated = kWindowActivated;
+
 /*!	The current look changed (LOOK_CHANGED, specification 18.5): sent by
 	LookRegistry::SetCurrent() to every window; a window without a look of
 	its own lays out and draws anew with the new look (L11). */

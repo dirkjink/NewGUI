@@ -296,6 +296,9 @@ public:
 	std::uint32_t			wakeEvent = 0;
 	// a drop with all its data (DropPayload), pushed by the Cocoa drop target
 	std::uint32_t			dropDataEvent = 0;
+	// whether one of the windows had the input focus after the last events
+	// (kAppActivated); only the main thread uses it
+	bool					appActive = false;
 	std::atomic<bool>		wakePending = false;
 	std::mutex				lock;
 	std::deque<std::function<void()>> work;
@@ -1563,6 +1566,17 @@ SdlPlatform::ProcessEvents()
 			}
 #endif
 			(void)target.SendMessage(translated.message);
+		}
+		// The application is active while one of its windows has the input
+		// focus; looked at after all events, since the focus moving between
+		// its windows comes as a loss and a gain.
+		const bool appActive = SDL_GetKeyboardFocus() != nullptr;
+		if (appActive != fData->appActive) {
+			fData->appActive = appActive;
+			BMessage activated(kAppActivated);
+			(void)activated.AddBool("active", appActive);
+			PlatformEventMark::Set(activated);
+			(void)AppMessenger().SendMessage(activated);
 		}
 	}
 

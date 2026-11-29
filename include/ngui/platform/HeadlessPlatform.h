@@ -70,7 +70,9 @@ public:
 									/*!< Where Send() sends. */
 			void				Activate() override;
 									/*!< Makes it the active window: kWindowActivated to
-										it, and with "active" false to the one before. */
+										it, and with "active" false to the one before; if
+										no window was active, kAppActivated to the
+										application. */
 			std::expected<void, Error> Present(const gfx::CpuPixels& pixels,
 									std::span<const gfx::IntRect> dirty) override;
 									/*!< Keeps a copy of \a pixels as the last frame. */
@@ -265,6 +267,12 @@ public:
 										pointers are valid while the windows live. */
 			HeadlessWindow*		ActiveWindow() const;
 									/*!< The window activated last, nullptr if none. */
+			void				DeactivateAll();
+									/*!< Acts as a user switching to another application:
+										kWindowActivated with "active" false to the active
+										window, and kAppActivated with "active" false to the
+										application. Nothing if no window is active; so it
+										is when the active window goes away. */
 			CursorShape			Cursor() const;
 									/*!< The cursor set last. */
 			bool				CursorVisible() const;

@@ -36,6 +36,19 @@ BMessenger::BMessenger(const BHandler* handler, const BLooper* looper)
 }
 
 
+std::expected<void, Error>
+BMessenger::SetTo(const BHandler* handler, const BLooper* looper)
+{
+	*this = BMessenger();
+	if (handler != nullptr && looper != nullptr && handler->fLooper != looper)
+		return Failure(ErrorCode::InvalidArgument, "the handler belongs to another looper");
+	*this = BMessenger(handler, looper);
+	if (fPort.expired())
+		return Failure(ErrorCode::InvalidArgument, "neither handler nor looper is in a looper");
+	return {};
+}
+
+
 bool
 BMessenger::IsValid() const
 {
