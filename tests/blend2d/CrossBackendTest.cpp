@@ -304,6 +304,58 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame)
 }
 
 
+TEST(CrossBackendTest, FalseBoldLooksTheSame)
+{
+	// What is tested: "Haiku" in the bundled Noto Sans, 16 px, once plain
+	// and once with a false bold width of 0.75 pixels, rendered by Skia and
+	// Blend2D.
+	// Success criteria: The plain text looks alike (the usual limits of
+	// 21.2); the false bold text differs between the backends at most a
+	// quarter more than the plain one (thickened glyphs have more edge
+	// pixels and close narrow counters, where the rasterizers' coverage
+	// differs most), with at most 1 % of the pixels more than 64/255 apart;
+	// with each backend its ink (pixels darker than the middle grey) covers
+	// clearly more than the plain text's.
+	// Why it matters: False bold (Haiku's SetFalseBoldWidth(),
+	// specification 16) thickens the glyphs on every backend, the same way.
+	//
+	// Given
+	const auto text = text::FontTextSystem::CreateBundled(16);
+	ASSERT_TRUE(text.has_value());
+	const auto drawn = [&](float bold) {
+		Canvas canvas({0, 0, 80, 30});
+		canvas.FillRect({0, 0, 80, 30}, {.color = {1, 1, 1, 1}});
+		ShapedText shaped = (*text)->Shape("Haiku", FontRole::Plain);
+		shaped.falseBoldWidth = bold;
+		shaped.Draw(canvas, {4, 22}, {.color = {0, 0, 0, 1}});
+		return canvas.Finish();
+	};
+	const auto ink = [](const Image& image) {
+		std::int32_t count = 0;
+		for (std::int32_t y = 0; y < image.Height(); y++) {
+			for (std::int32_t x = 0; x < image.Width(); x++)
+				count += image.At(x, y).r < 128 ? 1 : 0;
+		}
+		return count;
+	};
+
+	// When
+	const auto [skiaPlain, blend2dPlain] = RenderBoth(*drawn(0), 1, (*text)->Fonts());
+	const auto [skiaBold, blend2dBold] = RenderBoth(*drawn(0.75f), 1, (*text)->Fonts());
+
+	// Then
+	const RasterizerComparison plain = CompareRasterizers(skiaPlain, blend2dPlain);
+	const RasterizerComparison bold = CompareRasterizers(skiaBold, blend2dBold);
+	EXPECT_TRUE(plain.passed) << plain.Describe();
+	EXPECT_LE(bold.meanDifference, plain.meanDifference * 1.25) << bold.Describe();
+	EXPECT_LE(bold.strongPixels, skiaBold.Width() * skiaBold.Height() / 100)
+		<< bold.Describe();
+	EXPECT_GT(ink(skiaBold), ink(skiaPlain) * 5 / 4) << ink(skiaBold) << " " << ink(skiaPlain);
+	EXPECT_GT(ink(blend2dBold), ink(blend2dPlain) * 5 / 4)
+		<< ink(blend2dBold) << " " << ink(blend2dPlain);
+}
+
+
 // Two frames on one surface of \a BackendT at \a scale: the first all red,
 // the second only \a damage anew, its list all blue; the pixels read.
 template<typename BackendT>

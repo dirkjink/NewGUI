@@ -13,6 +13,7 @@
 #include <ngui/Font.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -166,6 +167,34 @@ BFont::SetSize(float size)
 {
 	if (size > 0)
 		fSize = size;
+}
+
+
+void
+BFont::SetSpacing(BFontSpacing spacing)
+{
+	fSpacing = spacing;
+}
+
+
+BFontSpacing
+BFont::Spacing() const
+{
+	return fSpacing;
+}
+
+
+void
+BFont::SetFalseBoldWidth(float width)
+{
+	fFalseBoldWidth = std::isfinite(width) && width > 0 ? width : 0;
+}
+
+
+float
+BFont::FalseBoldWidth() const
+{
+	return fFalseBoldWidth;
 }
 
 
@@ -520,17 +549,18 @@ BFont::Spec() const
 {
 	const TextSystem& text = TextSystem::Default();
 	if (const std::optional<FontFamilyStyle> entry = text.Style(fFamily, fStyle))
-		return {entry->font, fSize};
+		return {entry->font, fSize, fSpacing, fFalseBoldWidth};
 
 	// a font the text system does not have: its plain font
-	return {text.RoleFont(FontRole::Plain).font, fSize};
+	return {text.RoleFont(FontRole::Plain).font, fSize, fSpacing, fFalseBoldWidth};
 }
 
 
 bool
 BFont::operator==(const BFont& other) const
 {
-	return fFamily == other.fFamily && fStyle == other.fStyle && fSize == other.fSize;
+	return fFamily == other.fFamily && fStyle == other.fStyle && fSize == other.fSize
+		&& fSpacing == other.fSpacing && fFalseBoldWidth == other.fFalseBoldWidth;
 }
 
 

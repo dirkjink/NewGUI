@@ -8,7 +8,9 @@
 #include <ngui/text/FontTextSystem.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -857,7 +859,7 @@ FontTextSystem::DoShape(std::string_view text, const FontSpec& spec) const
 	std::vector<ShapedFontRun> fonts;
 	float pen = 0;
 	for (const DirectionRun& run : runs)
-		_ShapeRange(&shaped, &fonts, text, run, primary, &pen);
+		_ShapeRange(&shaped, &fonts, text, run, primary, &pen, spec.spacing);
 	_SetFontRuns(&shaped, std::move(fonts));
 	shaped.advance = pen;
 	return shaped;
@@ -876,7 +878,8 @@ FontTextSystem::DoShapeRun(std::string_view text, const FontSpec& spec,
 	std::vector<ShapedFontRun> fonts;
 	float pen = 0;
 	if (!text.empty())
-		_ShapeRange(&shaped, &fonts, text, {0, text.size(), direction}, primary, &pen);
+		_ShapeRange(&shaped, &fonts, text, {0, text.size(), direction}, primary, &pen,
+			spec.spacing);
 	_SetFontRuns(&shaped, std::move(fonts));
 	shaped.advance = pen;
 	return shaped;
@@ -890,8 +893,19 @@ FontTextSystem::DoShapeRun(std::string_view text, const FontSpec& spec,
 // gives their glyphs in visual order, mirrored where Unicode says so.
 void
 FontTextSystem::_ShapeRange(ShapedText* shaped, std::vector<ShapedFontRun>* fonts,
-	std::string_view text, const DirectionRun& run, const Font& primary, float* pen) const
+	std::string_view text, const DirectionRun& run, const Font& primary, float* pen,
+	BFontSpacing spacing) const
 {
+	// Haiku's spacing: String as the font shapes; the others character by
+	// character (no kerning, no ligatures), Bitmap and Fixed on whole pixels
+	const bool byCharacter = spacing != BFontSpacing::String;
+	const bool wholePixels = spacing == BFontSpacing::Bitmap
+		|| spacing == BFontSpacing::Fixed;
+	static const hb_feature_t kByCharacter[] = {
+		{HB_TAG('k', 'e', 'r', 'n'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END},
+		{HB_TAG('l', 'i', 'g', 'a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END},
+		{HB_TAG('c', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END},
+	};
 	const bool rightToLeft = run.direction == TextDirection::RightToLeft;
 	struct Piece {
 		std::size_t		begin;
@@ -914,23 +928,25 @@ FontTextSystem::_ShapeRange(ShapedText* shaped, std::vector<ShapedFontRun>* font
 			static_cast<unsigned int>(piece.begin), static_cast<int>(piece.end - piece.begin));
 		hb_buffer_set_direction(buffer, rightToLeft ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
 		hb_buffer_guess_segment_properties(buffer);
-		hb_shape(piece.font->font, buffer, nullptr, 0);
+		hb_shape(piece.font->font, buffer, byCharacter ? kByCharacter : nullptr,
+			byCharacter ? static_cast<unsigned int>(std::size(kByCharacter)) : 0);
 
 		unsigned int count = 0;
 		const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
 		const hb_glyph_position_t* positions = hb_buffer_get_glyph_positions(buffer, &count);
 		const float scale = shaped->sizePx / piece.font->unitsPerEm;
-		float x = 0;
+		float x = 0;	// in pixels
 		for (unsigned int i = 0; i < count; i++) {
 			shaped->glyphs.push_back(infos[i].codepoint);
 			// HarfBuzz's y grows upwards, the Canvas's downwards.
 			shaped->positions.push_back(
-				{*pen + (x + static_cast<float>(positions[i].x_offset)) * scale,
+				{*pen + x + static_cast<float>(positions[i].x_offset) * scale,
 					-static_cast<float>(positions[i].y_offset) * scale});
 			shaped->clusters.push_back(infos[i].cluster);
-			x += static_cast<float>(positions[i].x_advance);
+			const float advance = static_cast<float>(positions[i].x_advance) * scale;
+			x += wholePixels ? std::round(advance) : advance;
 		}
-		*pen += x * scale;
+		*pen += x;
 		hb_buffer_destroy(buffer);
 		fonts->push_back({piece.font->file.id, shaped->glyphs.size()});
 	}

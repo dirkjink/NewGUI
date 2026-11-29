@@ -60,6 +60,8 @@ public:
 			void				DrawGlyphRun(std::uint32_t clip, const GlyphRun& run,
 									Point origin, const Color& color,
 									QuarterTurn turn = QuarterTurn::None);
+									// run.falseBoldWidth goes into the flags, rounded to
+									// 1/16 pixels
 			void				DrawList(std::uint32_t clip, const DisplayListRef& child,
 									Point offset);
 

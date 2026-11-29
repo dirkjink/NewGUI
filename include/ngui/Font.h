@@ -94,8 +94,14 @@ enum class BFontMetricMode : std::uint8_t {
 	shaped alone with the text system's fallback fonts and without kerning,
 	as Haiku's app_server did; "character" is a code point of UTF-8.
 
-	Differences to Haiku: no shear, rotation, spacing, encoding or flags
-	(the text system draws neither slanted nor rotated text); the results
+	Spacing (SetSpacing()) changes how text in the font is shaped, false
+	bold (SetFalseBoldWidth()) how thick its glyphs are drawn; both go with
+	Spec() to the text system and from there into the drawing.
+
+	Differences to Haiku: no shear, rotation, encoding or flags (the text
+	system draws neither slanted nor rotated text); the default spacing is
+	BFontSpacing::String, which is how NewGUI always shaped (Haiku's is
+	Bitmap); the results
 	come back as vectors (Haiku filled arrays); escapements only as widths
 	(Haiku's BPoint variants gave y 0 and offsets 0); BoundingBox() is the
 	box in pixels at the size from the baseline origin (Haiku's was centered
@@ -132,6 +138,17 @@ public:
 			void				SetSize(float size);
 									/*!< In logical pixels; a size not above 0 is
 										ignored. */
+			void				SetSpacing(BFontSpacing spacing);
+									/*!< How the characters are spaced (BFontSpacing). */
+			BFontSpacing		Spacing() const;
+									/*!< How the characters are spaced; String by
+										default. */
+			void				SetFalseBoldWidth(float width);
+									/*!< Draws the glyphs thickened by \a width pixels on
+										each side (0: not; below 0 or not finite: 0); the
+										advances stay. */
+			float				FalseBoldWidth() const;
+									/*!< The false bold width; 0 by default. */
 			void				SetFace(BFontFaceFlags face);
 									/*!< The style of the family with \a face (only Bold
 										and Italic choose; other flags are ignored). */
@@ -202,7 +219,8 @@ public:
 										measures and shapes. */
 
 			bool				operator==(const BFont& other) const;
-									/*!< Same family, style and size. */
+									/*!< Same family, style, size, spacing and false
+										bold. */
 
 	static	std::vector<std::string> Families();
 									/*!< The font families, in the text system's order. */
@@ -215,6 +233,8 @@ private:
 			std::string			fFamily;
 			std::string			fStyle;
 			float				fSize;
+			BFontSpacing		fSpacing = BFontSpacing::String;
+			float				fFalseBoldWidth = 0;
 };
 
 

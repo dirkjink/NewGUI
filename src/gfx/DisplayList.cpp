@@ -364,6 +364,13 @@ Op::Turn() const
 }
 
 
+float
+Op::FalseBoldWidth() const
+{
+	return static_cast<float>(Flags() >> 2) / 16.0f;
+}
+
+
 std::uint32_t
 Op::ClipIndex() const
 {
@@ -714,9 +721,6 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth)
 		const Op op(opHeader);
 		if (!_IsValidPayload(op.Code(), op.Payload(), childCount, childOrder))
 			return _Bad("operation payload invalid");
-		// a glyph run's flags are its QuarterTurn
-		if (op.Code() == OpCode::DrawGlyphRun && op.Flags() > 3)
-			return _Bad("glyph run turned too far");
 		if (op.Code() == OpCode::DrawImage) {
 			const ImageHandle image = op.As<ImageRecord>().image;
 			if (std::ranges::find(usedImages, image) == usedImages.end())

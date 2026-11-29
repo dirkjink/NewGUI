@@ -302,41 +302,45 @@ TEST(DisplayListTest, UnknownOpcodesAreKept)
 }
 
 
-TEST(DisplayListTest, TurnedGlyphRunsKeepTheirTurn)
+TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold)
 {
-	// What is tested: A glyph run turned by half a turn, serialized and read
-	// back; the same bytes with the flags of the run set to 4.
-	// Success criteria: The turn survives the round trip and the bytes are
-	// written back unchanged; flags beyond a QuarterTurn are BadData.
-	// Why it matters: The turn of a glyph run (specification 16) lives in
-	// the flags of its operation; lists read from elsewhere (remote
-	// rendering, files) must not carry values the backends do not know.
+	// What is tested: Glyph runs recorded turned by half a turn with a false
+	// bold width of 1.53 pixels, of 2000 pixels and of none; serialized and
+	// read back.
+	// Success criteria: The turn survives in the flags' two low bits and
+	// the width in the others in 1/16 pixels: 1.5 (1.53 rounded), the
+	// largest 1023.9375 for 2000, 0 for none; the bytes are written back
+	// unchanged.
+	// Why it matters: The turn and the false bold width of a glyph run
+	// (specification 16) live in the flags of its operation; they must
+	// survive the binary form (remote rendering, files).
 	//
 	// Given
 	DisplayListBuilder builder({0, 0, 10, 10});
 	const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 10, 10}));
 	const std::array<std::uint32_t, 1> glyph = {3};
 	const std::array<Point, 1> position = {Point{0, 0}};
-	builder.DrawGlyphRun(clip, {1, 10, glyph, position, {}, {}}, {5, 5}, kRed,
-		QuarterTurn::Half);
-	std::vector<std::byte> bytes = builder.Finish()->Serialize();
+	for (const float bold : {1.53f, 2000.0f, 0.0f}) {
+		builder.DrawGlyphRun(clip, {1, 10, glyph, position, {}, {}, bold}, {5, 5}, kRed,
+			QuarterTurn::Half);
+	}
+	const std::vector<std::byte> bytes = builder.Finish()->Serialize();
 
 	// When
 	const auto list = DisplayList::Deserialize(bytes);
-	// The run starts behind the header and the clip; its flags follow the
-	// opcode.
-	const std::uint16_t tooFar = 4;
-	std::memcpy(bytes.data() + 48 + 20 + 2, &tooFar, sizeof(tooFar));
-	const auto damaged = DisplayList::Deserialize(bytes);
 
 	// Then
 	ASSERT_TRUE(list.has_value()) << list.error().message;
-	EXPECT_EQ((*(*list)->Ops().begin()).Turn(), QuarterTurn::Half);
-	std::vector<std::byte> again = (*list)->Serialize();
-	again[48 + 20 + 2] = std::byte{4};
-	EXPECT_EQ(again, bytes);
-	ASSERT_FALSE(damaged.has_value());
-	EXPECT_EQ(damaged.error().code, ngui::ErrorCode::BadData);
+	std::vector<Op> ops;
+	for (const Op op : (*list)->Ops())
+		ops.push_back(op);
+	ASSERT_EQ(ops.size(), 3u);
+	for (const Op& op : ops)
+		EXPECT_EQ(op.Turn(), QuarterTurn::Half);
+	EXPECT_EQ(ops[0].FalseBoldWidth(), 1.5f);
+	EXPECT_EQ(ops[1].FalseBoldWidth(), 1023.9375f);
+	EXPECT_EQ(ops[2].FalseBoldWidth(), 0.0f);
+	EXPECT_EQ((*list)->Serialize(), bytes);
 }
 
 

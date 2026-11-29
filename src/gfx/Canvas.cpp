@@ -74,7 +74,8 @@ bool
 _IsValidRun(const GlyphRun& run)
 {
 	if (run.glyphs.empty() || run.positions.size() != run.glyphs.size()
-		|| !std::isfinite(run.sizePx) || run.sizePx <= 0 || !_AllFinite(run.positions)) {
+		|| !std::isfinite(run.sizePx) || run.sizePx <= 0 || !_AllFinite(run.positions)
+		|| !std::isfinite(run.falseBoldWidth) || run.falseBoldWidth < 0) {
 		return false;
 	}
 	if (run.clusters.empty())
