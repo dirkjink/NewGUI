@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <string>
 #include <vector>
@@ -539,6 +540,182 @@ TEST(MessageTest, ToStringShowsEveryType)
 	EXPECT_NE(text.find(" (1 0 0 1)"), std::string::npos);
 	EXPECT_NE(text.find(" 3 bytes"), std::string::npos);
 	EXPECT_NE(text.find(" false"), std::string::npos);
+}
+
+
+TEST(MessageTest, SetReplacesTheFirstItemOrAdds)
+{
+	// What is tested: SetInt32() on a message without the field, then twice
+	// on it after a second item was added; SetString(), SetPoint(),
+	// SetAlignment() and SetData() (an own type) the same way; SetInt32() on
+	// a field of strings.
+	// Success criteria: The first Set adds the field; later ones replace
+	// item 0 and leave the others (Haiku's SetData(): ReplaceData(), else
+	// AddData()); a field of another type is BadType and stays.
+	// Why it matters: Ported code sets fields without asking first whether
+	// they exist.
+	//
+	// Given
+	BMessage message(kWhat);
+	const std::array<std::byte, 2> first = {std::byte{1}, std::byte{2}};
+	const std::array<std::byte, 1> second = {std::byte{9}};
+	const auto own = static_cast<BTypeCode>(FourCharCode("MyTy"));
+
+	// When
+	ASSERT_TRUE(message.SetInt32("count", 1).has_value());
+	(void)message.AddInt32("count", 2);
+	ASSERT_TRUE(message.SetInt32("count", 3).has_value());
+	ASSERT_TRUE(message.SetString("name", "a").has_value());
+	ASSERT_TRUE(message.SetString("name", "b").has_value());
+	ASSERT_TRUE(message.SetPoint("where", {1, 2}).has_value());
+	ASSERT_TRUE(message.SetAlignment("align", {BHorizontalAlignment::Left,
+		BVerticalAlignment::Top}).has_value());
+	ASSERT_TRUE(message.SetAlignment("align", {BHorizontalAlignment::Right,
+		BVerticalAlignment::Bottom}).has_value());
+	ASSERT_TRUE(message.SetData("raw", own, first).has_value());
+	ASSERT_TRUE(message.SetData("raw", own, second).has_value());
+	const auto wrong = message.SetInt32("name", 5);
+
+	// Then
+	EXPECT_EQ(message.FindInt32("count", 0).value_or(-1), 3);
+	EXPECT_EQ(message.FindInt32("count", 1).value_or(-1), 2);
+	EXPECT_EQ(message.GetString("name", ""), "b");
+	EXPECT_EQ(message.GetPoint("where", {}), (gfx::Point{1, 2}));
+	EXPECT_EQ(message.GetAlignment("align", {}), (BAlignment{BHorizontalAlignment::Right,
+		BVerticalAlignment::Bottom}));
+	ASSERT_TRUE(message.FindData("raw", own).has_value());
+	EXPECT_EQ(message.FindData("raw", own)->size(), 1u);
+	ASSERT_FALSE(wrong.has_value());
+	EXPECT_EQ(wrong.error().code, ErrorCode::BadType);
+	EXPECT_EQ(message.GetString("name", ""), "b");
+}
+
+
+TEST(MessageTest, AlignmentsFlattenMessengersDoNot)
+{
+	// What is tested: An alignment field (two items) flattened and read
+	// back; its bytes with a horizontal part of 9; a messenger field: Add,
+	// Find, Get, Replace, Has, Flatten(); bytes that name a messenger field.
+	// Success criteria: The alignments come back equal; 9 is no
+	// BHorizontalAlignment, BadData; a messenger is found as added, its
+	// field cannot be flattened (NotSupported, as pointers), and data that
+	// claims one is BadData.
+	// Why it matters: Haiku's messages carry alignments (B_ALIGNMENT_TYPE)
+	// and messengers (B_MESSENGER_TYPE) for replies to other handlers;
+	// messengers point into this process and must not travel.
+	//
+	// Given
+	BMessage message(kWhat);
+	(void)message.AddAlignment("align", {BHorizontalAlignment::Center,
+		BVerticalAlignment::Middle});
+	(void)message.AddAlignment("align", {BHorizontalAlignment::UseFullWidth,
+		BVerticalAlignment::Unset});
+	BMessage withMessenger(kWhat);
+	const BMessenger none;
+
+	// When
+	const std::vector<std::byte> bytes = *message.Flatten();
+	const auto back = BMessage::FromFlattened(bytes);
+	std::vector<std::byte> bad = bytes;
+	// the first item behind the header (13: "NGMS", version, what, field
+	// count), the name (4 + 5), type and count (8)
+	bad[13 + 4 + 5 + 8] = std::byte{9};
+	const auto refused = BMessage::FromFlattened(bad);
+	ASSERT_TRUE(withMessenger.AddMessenger("reply", none).has_value());
+	const bool has = withMessenger.HasMessenger("reply");
+	const BMessenger found = withMessenger.GetMessenger("reply", BMessenger());
+	ASSERT_TRUE(withMessenger.ReplaceMessenger("reply", none).has_value());
+	const auto flattened = withMessenger.Flatten();
+	std::vector<std::byte> forged = *message.Flatten();
+	// the field's type: 'ALGN' becomes 'MSNG' (little-endian)
+	const std::uint32_t messengerType = FourCharCode("MSNG");
+	std::memcpy(forged.data() + 13 + 4 + 5, &messengerType, 4);
+	const auto forgedBack = BMessage::FromFlattened(forged);
+
+	// Then
+	ASSERT_TRUE(back.has_value()) << back.error().message;
+	EXPECT_EQ(*back, message);
+	ASSERT_FALSE(refused.has_value());
+	EXPECT_EQ(refused.error().code, ErrorCode::BadData);
+	EXPECT_EQ(refused.error().message, "an alignment out of range");
+	EXPECT_TRUE(has);
+	EXPECT_TRUE(found == none);
+	EXPECT_FALSE(withMessenger.HasAlignment("reply"));
+	ASSERT_FALSE(flattened.has_value());
+	EXPECT_EQ(flattened.error().code, ErrorCode::NotSupported);
+	ASSERT_FALSE(forgedBack.has_value());
+	EXPECT_EQ(forgedBack.error().code, ErrorCode::BadData);
+	EXPECT_EQ(forgedBack.error().message, "a field of type 'MSNG'");
+}
+
+
+TEST(MessageTest, StringListsComparingAndAppending)
+{
+	// What is tested: AddStrings() and FindStrings(); HasSameData() of
+	// messages that differ in what, in the order of their fields, and in a
+	// nested message's field order, with and without ignoring the order
+	// and deep; Append() of a message to one that shares a field, to
+	// itself, and to one with that field in another type; PrintToStream().
+	// Success criteria: The strings come back in order, FindStrings() of
+	// another type is BadType. what does not count; the field order counts
+	// only without ignoreFieldOrder; nested messages are compared exactly
+	// unless deep. Append() adds each item to the field of its name (the
+	// shared field gets both), doubles a message appended to itself, and
+	// stops with BadType at a field of another type. PrintToStream() writes
+	// ToString().
+	// Why it matters: Haiku's BMessage offers these for ported code
+	// (settings, scripting replies, tests of their own).
+	//
+	// Given
+	const std::vector<std::string> names = {"a", "b", "c"};
+	BMessage list(kWhat);
+	BMessage ab(1);
+	(void)ab.AddInt32("a", 1);
+	(void)ab.AddString("b", "x");
+	BMessage ba(2);
+	(void)ba.AddString("b", "x");
+	(void)ba.AddInt32("a", 1);
+	BMessage outerAb(3);
+	(void)outerAb.AddMessage("inner", ab);
+	BMessage outerBa(3);
+	(void)outerBa.AddMessage("inner", ba);
+	BMessage target(4);
+	(void)target.AddInt32("a", 0);
+	BMessage clash(5);
+	(void)clash.AddString("a", "text");
+
+	// When
+	ASSERT_TRUE(list.AddStrings("names", names).has_value());
+	const auto strings = list.FindStrings("names");
+	(void)list.AddInt32("number", 1);
+	const auto wrongType = list.FindStrings("number");
+	ASSERT_TRUE(target.Append(ab).has_value());
+	BMessage doubled = ab;
+	ASSERT_TRUE(doubled.Append(doubled).has_value());
+	const auto clashed = clash.Append(ab);
+	testing::internal::CaptureStdout();
+	ab.PrintToStream();
+	const std::string printed = testing::internal::GetCapturedStdout();
+
+	// Then
+	ASSERT_TRUE(strings.has_value());
+	EXPECT_EQ(*strings, names);
+	ASSERT_FALSE(wrongType.has_value());
+	EXPECT_EQ(wrongType.error().code, ErrorCode::BadType);
+	EXPECT_TRUE(ab.HasSameData(ba));
+	EXPECT_FALSE(ab.HasSameData(ba, false));
+	EXPECT_FALSE(ab == ba);
+	EXPECT_FALSE(outerAb.HasSameData(outerBa));
+	EXPECT_TRUE(outerAb.HasSameData(outerBa, true, true));
+	EXPECT_FALSE(outerAb.HasSameData(outerBa, false, true));
+	EXPECT_EQ(target.FindInt32("a", 0).value_or(-1), 0);
+	EXPECT_EQ(target.FindInt32("a", 1).value_or(-1), 1);
+	EXPECT_EQ(target.GetString("b", ""), "x");
+	EXPECT_EQ(doubled.FindInt32("a", 1).value_or(-1), 1);
+	EXPECT_TRUE(doubled.FindString("b", 1).has_value());
+	ASSERT_FALSE(clashed.has_value());
+	EXPECT_EQ(clashed.error().code, ErrorCode::BadType);
+	EXPECT_EQ(printed, ab.ToString());
 }
 
 

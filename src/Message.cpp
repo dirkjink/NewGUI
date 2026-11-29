@@ -73,6 +73,10 @@ TypeOf()
 		return BTypeCode::Color;
 	else if constexpr (std::is_same_v<T, const void*>)
 		return BTypeCode::Pointer;
+	else if constexpr (std::is_same_v<T, BAlignment>)
+		return BTypeCode::Alignment;
+	else if constexpr (std::is_same_v<T, BMessenger>)
+		return BTypeCode::Messenger;
 	else
 		return BTypeCode::Message;
 }
@@ -81,7 +85,8 @@ TypeOf()
 constexpr std::array kTypedCodes = {BTypeCode::Bool, BTypeCode::Int8, BTypeCode::UInt8,
 	BTypeCode::Int16, BTypeCode::UInt16, BTypeCode::Int32, BTypeCode::UInt32, BTypeCode::Int64,
 	BTypeCode::UInt64, BTypeCode::Float, BTypeCode::Double, BTypeCode::String, BTypeCode::Point,
-	BTypeCode::Rect, BTypeCode::Size, BTypeCode::Color, BTypeCode::Pointer, BTypeCode::Message};
+	BTypeCode::Rect, BTypeCode::Size, BTypeCode::Color, BTypeCode::Pointer, BTypeCode::Message,
+	BTypeCode::Alignment, BTypeCode::Messenger};
 
 
 bool
@@ -130,6 +135,38 @@ SameBits(F a, F b)
 }
 
 
+// Whether two items of the same field type are equal: floats by their bits
+// (NaN equals NaN), nested messages with operator==.
+template<typename Item>
+bool
+SameItem(const Item& a, const Item& b)
+{
+	if (a.index() != b.index())
+		return false;
+	return std::visit([&](const auto& value) {
+		using T = std::decay_t<decltype(value)>;
+		const T& otherValue = std::get<T>(b);
+		if constexpr (std::is_floating_point_v<T>) {
+			return SameBits(value, otherValue);
+		} else if constexpr (std::is_same_v<T, gfx::Point>) {
+			return SameBits(value.x, otherValue.x) && SameBits(value.y, otherValue.y);
+		} else if constexpr (std::is_same_v<T, gfx::Rect>) {
+			return SameBits(value.x0, otherValue.x0) && SameBits(value.y0, otherValue.y0)
+				&& SameBits(value.x1, otherValue.x1) && SameBits(value.y1, otherValue.y1);
+		} else if constexpr (std::is_same_v<T, gfx::Size>) {
+			return SameBits(value.w, otherValue.w) && SameBits(value.h, otherValue.h);
+		} else if constexpr (std::is_same_v<T, gfx::Color>) {
+			return SameBits(value.r, otherValue.r) && SameBits(value.g, otherValue.g)
+				&& SameBits(value.b, otherValue.b) && SameBits(value.a, otherValue.a);
+		} else if constexpr (std::is_same_v<T, std::shared_ptr<const BMessage>>) {
+			return *value == *otherValue;
+		} else {
+			return value == otherValue;
+		}
+	}, a);
+}
+
+
 std::string
 CodeText(BTypeCode type)
 {
@@ -152,7 +189,8 @@ CodeText(BTypeCode type)
 //   per field: u32 nameLength, name, u32 type, u32 itemCount (>= 1), items
 //   items: bool u8 (0 or 1); integers in their width; float, double and the
 //   floats of Point (2), Rect (4), Size (2), Color (4) as IEEE bits;
-//   String, Message (flattened) and raw data as u32 length and bytes.
+//   String, Message (flattened) and raw data as u32 length and bytes;
+//   Alignment as two i8 (BHorizontalAlignment, BVerticalAlignment).
 class MessageFlattener {
 public:
 	static constexpr std::uint8_t kVersion = 1;
@@ -217,8 +255,10 @@ public:
 				return Failure(ErrorCode::BadData, "empty or repeated field name");
 			if (itemCount == 0 || itemCount > reader.Left())
 				return Truncated();
-			if (field.type == BTypeCode::Any || field.type == BTypeCode::Pointer)
+			if (field.type == BTypeCode::Any || field.type == BTypeCode::Pointer
+				|| field.type == BTypeCode::Messenger) {
 				return Failure(ErrorCode::BadData, "a field of type " + CodeText(field.type));
+			}
 			field.items.reserve(itemCount);
 			for (std::uint32_t i = 0; i < itemCount; i++) {
 				std::expected<BMessage::Item, Error> item = ReadItem(field.type, reader, depth);
@@ -331,6 +371,11 @@ private:
 				Put(out, value.a);
 			} else if constexpr (std::is_same_v<T, const void*>) {
 				return Failure(ErrorCode::NotSupported, "pointers cannot be flattened");
+			} else if constexpr (std::is_same_v<T, BMessenger>) {
+				return Failure(ErrorCode::NotSupported, "messengers cannot be flattened");
+			} else if constexpr (std::is_same_v<T, BAlignment>) {
+				Put(out, static_cast<std::int8_t>(value.horizontal));
+				Put(out, static_cast<std::int8_t>(value.vertical));
 			} else if constexpr (std::is_same_v<T, std::shared_ptr<const BMessage>>) {
 				std::vector<std::byte> nested;
 				const std::expected<void, Error> written = Write(*value, nested);
@@ -417,6 +462,21 @@ private:
 					return Truncated();
 				}
 				return BMessage::Item(color);
+			}
+			case BTypeCode::Alignment:
+			{
+				std::int8_t horizontal = 0;
+				std::int8_t vertical = 0;
+				if (!reader.Get(horizontal) || !reader.Get(vertical))
+					return Truncated();
+				if (horizontal < 0 || horizontal > static_cast<std::int8_t>(
+						BHorizontalAlignment::UseFullWidth)
+					|| vertical < 0 || vertical > static_cast<std::int8_t>(
+						BVerticalAlignment::UseFullHeight)) {
+					return Failure(ErrorCode::BadData, "an alignment out of range");
+				}
+				return BMessage::Item(BAlignment{static_cast<BHorizontalAlignment>(horizontal),
+					static_cast<BVerticalAlignment>(vertical)});
 			}
 			default:
 				break;
@@ -578,28 +638,7 @@ BMessage::operator==(const BMessage& other) const
 		if (a.name != b.name || a.type != b.type || a.items.size() != b.items.size())
 			return false;
 		for (std::size_t i = 0; i < a.items.size(); i++) {
-			const bool equal = std::visit([&](const auto& value) {
-				using T = std::decay_t<decltype(value)>;
-				const T& otherValue = std::get<T>(b.items[i]);
-				if constexpr (std::is_floating_point_v<T>) {
-					return SameBits(value, otherValue);
-				} else if constexpr (std::is_same_v<T, gfx::Point>) {
-					return SameBits(value.x, otherValue.x) && SameBits(value.y, otherValue.y);
-				} else if constexpr (std::is_same_v<T, gfx::Rect>) {
-					return SameBits(value.x0, otherValue.x0) && SameBits(value.y0, otherValue.y0)
-						&& SameBits(value.x1, otherValue.x1) && SameBits(value.y1, otherValue.y1);
-				} else if constexpr (std::is_same_v<T, gfx::Size>) {
-					return SameBits(value.w, otherValue.w) && SameBits(value.h, otherValue.h);
-				} else if constexpr (std::is_same_v<T, gfx::Color>) {
-					return SameBits(value.r, otherValue.r) && SameBits(value.g, otherValue.g)
-						&& SameBits(value.b, otherValue.b) && SameBits(value.a, otherValue.a);
-				} else if constexpr (std::is_same_v<T, std::shared_ptr<const BMessage>>) {
-					return *value == *otherValue;
-				} else {
-					return value == otherValue;
-				}
-			}, a.items[i]);
-			if (!equal)
+			if (!SameItem(a.items[i], b.items[i]))
 				return false;
 		}
 	}
@@ -854,6 +893,42 @@ NGUI_MESSAGE_GET(Color, const gfx::Color&, gfx::Color)
 NGUI_MESSAGE_TYPED(Message, const BMessage&, std::shared_ptr<const BMessage>, BMessage,
 	NGUI_TO_SHARED, NGUI_TO_COPY)
 
+NGUI_MESSAGE_TYPED(Alignment, const BAlignment&, BAlignment, BAlignment, NGUI_SAME, NGUI_SAME)
+NGUI_MESSAGE_GET(Alignment, const BAlignment&, BAlignment)
+NGUI_MESSAGE_TYPED(Messenger, const BMessenger&, BMessenger, BMessenger, NGUI_SAME, NGUI_SAME)
+NGUI_MESSAGE_GET(Messenger, const BMessenger&, BMessenger)
+
+// Haiku's Set...(): item 0 replaced, or added where there is no such field
+#define NGUI_MESSAGE_SET(Name, Param) \
+	std::expected<void, Error> \
+	BMessage::Set##Name(std::string_view name, Param value) \
+	{ \
+		if (_FindField(name) != nullptr) \
+			return Replace##Name(name, value); \
+		return Add##Name(name, value); \
+	}
+
+NGUI_MESSAGE_SET(Bool, bool)
+NGUI_MESSAGE_SET(Int8, std::int8_t)
+NGUI_MESSAGE_SET(UInt8, std::uint8_t)
+NGUI_MESSAGE_SET(Int16, std::int16_t)
+NGUI_MESSAGE_SET(UInt16, std::uint16_t)
+NGUI_MESSAGE_SET(Int32, std::int32_t)
+NGUI_MESSAGE_SET(UInt32, std::uint32_t)
+NGUI_MESSAGE_SET(Int64, std::int64_t)
+NGUI_MESSAGE_SET(UInt64, std::uint64_t)
+NGUI_MESSAGE_SET(Float, float)
+NGUI_MESSAGE_SET(Double, double)
+NGUI_MESSAGE_SET(String, std::string_view)
+NGUI_MESSAGE_SET(Point, const gfx::Point&)
+NGUI_MESSAGE_SET(Rect, const gfx::Rect&)
+NGUI_MESSAGE_SET(Size, const gfx::Size&)
+NGUI_MESSAGE_SET(Color, const gfx::Color&)
+NGUI_MESSAGE_SET(Pointer, const void*)
+NGUI_MESSAGE_SET(Alignment, const BAlignment&)
+
+#undef NGUI_MESSAGE_SET
+
 #undef NGUI_MESSAGE_SIMPLE
 #undef NGUI_TO_COPY
 #undef NGUI_TO_SHARED
@@ -891,6 +966,101 @@ BMessage::ReplaceData(std::string_view name, BTypeCode type, std::int32_t index,
 	if (type == BTypeCode::Any || IsTyped(type))
 		return Failure(ErrorCode::BadType, CodeText(type) + " has typed methods");
 	return _Replace(name, type, index, std::vector<std::byte>(data.begin(), data.end()));
+}
+
+
+std::expected<void, Error>
+BMessage::SetData(std::string_view name, BTypeCode type, std::span<const std::byte> data)
+{
+	if (_FindField(name) != nullptr)
+		return ReplaceData(name, type, 0, data);
+	return AddData(name, type, data);
+}
+
+
+std::expected<void, Error>
+BMessage::AddStrings(std::string_view name, std::span<const std::string> strings)
+{
+	for (const std::string& string : strings) {
+		if (std::expected<void, Error> added = AddString(name, string); !added.has_value())
+			return added;
+	}
+	return {};
+}
+
+
+std::expected<std::vector<std::string>, Error>
+BMessage::FindStrings(std::string_view name) const
+{
+	const Field* field = _FindField(name);
+	if (field == nullptr)
+		return std::unexpected(MissingField(name));
+	if (field->type != BTypeCode::String)
+		return std::unexpected(WrongType(name));
+	std::vector<std::string> strings;
+	for (const Item& item : field->items)
+		strings.push_back(std::get<std::string>(item));
+	return strings;
+}
+
+
+bool
+BMessage::HasSameData(const BMessage& other, bool ignoreFieldOrder, bool deep) const
+{
+	if (this == &other)
+		return true;
+	if (fFields.size() != other.fFields.size())
+		return false;
+	for (std::size_t f = 0; f < fFields.size(); f++) {
+		const Field& field = fFields[f];
+		const Field* otherField = ignoreFieldOrder ? other._FindField(field.name)
+			: &other.fFields[f];
+		if (otherField == nullptr || otherField->name != field.name
+			|| otherField->type != field.type
+			|| otherField->items.size() != field.items.size()) {
+			return false;
+		}
+		for (std::size_t i = 0; i < field.items.size(); i++) {
+			const auto* nested = std::get_if<std::shared_ptr<const BMessage>>(&field.items[i]);
+			if (deep && nested != nullptr) {
+				const auto& otherNested
+					= std::get<std::shared_ptr<const BMessage>>(otherField->items[i]);
+				if (!(*nested)->HasSameData(*otherNested, ignoreFieldOrder, deep))
+					return false;
+				continue;
+			}
+			if (!SameItem(field.items[i], otherField->items[i]))
+				return false;
+		}
+	}
+	return true;
+}
+
+
+std::expected<void, Error>
+BMessage::Append(const BMessage& other)
+{
+	// copied first: \a other may be this message
+	const std::vector<Field> fields = other.fFields;
+	for (const Field& field : fields) {
+		Field* own = _FindField(field.name);
+		if (own == nullptr) {
+			fFields.push_back(field);
+			continue;
+		}
+		if (own->type != field.type)
+			return std::unexpected(WrongType(field.name));
+		own->items.insert(own->items.end(), field.items.begin(), field.items.end());
+	}
+	return {};
+}
+
+
+void
+BMessage::PrintToStream() const
+{
+	std::fputs(ToString().c_str(), stdout);
+	std::fflush(stdout);
 }
 
 
@@ -1096,6 +1266,12 @@ BMessage::ToString() const
 				} else if constexpr (std::is_same_v<T, const void*>) {
 					std::snprintf(buffer, sizeof(buffer), " %p", value);
 					text += buffer;
+				} else if constexpr (std::is_same_v<T, BAlignment>) {
+					std::snprintf(buffer, sizeof(buffer), " (%d %d)",
+						static_cast<int>(value.horizontal), static_cast<int>(value.vertical));
+					text += buffer;
+				} else if constexpr (std::is_same_v<T, BMessenger>) {
+					text += value.IsValid() ? " messenger" : " invalid messenger";
 				} else if constexpr (std::is_same_v<T, std::shared_ptr<const BMessage>>) {
 					std::string nested = value->ToString();
 					std::string indented;
