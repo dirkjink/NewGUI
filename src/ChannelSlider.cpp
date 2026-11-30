@@ -33,6 +33,7 @@
 #include <ngui/Window.h>
 #include <ngui/gfx/Paint.h>
 
+#include "ViewText.h"
 #include "ScriptingSupport.h"
 
 
@@ -144,7 +145,8 @@ BChannelSlider::Draw(DrawContext& context)
 
 	const gfx::Paint paint{.color = context.palette.Get(BColorWhich::PanelText)};
 	const auto draw = [&context, &paint](std::string_view text, gfx::Point where) {
-		context.text.Shape(text, FontRole::Plain).Draw(context.canvas, where, paint);
+		detail::ViewText::Shape(context.font, context.text, text).Draw(context.canvas, where,
+			paint);
 	};
 
 	// NewGUI: Haiku's inclusive right and bottom edges, one less
@@ -609,7 +611,7 @@ BChannelSlider::_FinishChange(bool update)
 void
 BChannelSlider::_UpdateFontDimens()
 {
-	const FontHeight height = TextSystem::Default().Height(FontRole::Plain);
+	const FontHeight height = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
 	fBaseLine = height.ascent + height.leading;
 	fLineFeed = fBaseLine + height.descent;
 }
@@ -622,7 +624,7 @@ BChannelSlider::_ChannelArea() const
 {
 	const gfx::Rect bounds = Bounds();
 	const gfx::Size thumb = _ThumbSize();
-	const FontHeight height = TextSystem::Default().Height(FontRole::Plain);
+	const FontHeight height = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
 	const float lineFeed = height.ascent + height.leading + height.descent;
 	const float lanes = static_cast<float>(std::max(CountChannels() - 1, 0)) * kLane;
 

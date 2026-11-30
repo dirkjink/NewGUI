@@ -27,6 +27,9 @@
 #include <ngui/TextSystem.h>
 
 
+#include "ViewText.h"
+
+
 namespace ngui {
 
 
@@ -239,7 +242,7 @@ BOptionPopUp::GetPreferredSize(float* _width, float* _height)
 	fMenuField->GetPreferredSize(&width, &height);
 
 	if (_height != nullptr) {
-		const FontHeight fontHeight = TextSystem::Default().Height(FontRole::Plain);
+		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
 
 		// NewGUI: a pixel count
 		*_height = std::max(height, fontHeight.ascent + fontHeight.descent

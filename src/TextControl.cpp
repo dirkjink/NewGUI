@@ -39,6 +39,7 @@
 #include <ngui/TextView.h>
 #include <ngui/Window.h>
 
+#include "ViewText.h"
 #include "TextInput.h"
 #include "ScriptingSupport.h"
 #include "compat/InterfaceDefs.h"
@@ -599,7 +600,8 @@ BTextControl::ResizeToPreferred()
 
 	fDivider = 0.0f;
 	if (!Label().empty())
-		fDivider = std::ceil(TextSystem::Default().StringWidth(Label(), FontRole::Plain)) + 2.0f;
+		fDivider = std::ceil(detail::ViewText::Width(_OwnFont(), TextSystem::Default(),
+			Label())) + 2.0f;
 
 	_LayoutTextView();
 }
@@ -875,8 +877,8 @@ BTextControl::_ValidateLayoutData()
 
 	const TextSystem& system = TextSystem::Default();
 	if (!Label().empty()) {
-		const FontHeight fh = system.Height(FontRole::Plain);
-		fLayoutData.labelWidth = std::ceil(system.StringWidth(Label(), FontRole::Plain));
+		const FontHeight fh = detail::ViewText::Height(_OwnFont(), system);
+		fLayoutData.labelWidth = std::ceil(detail::ViewText::Width(_OwnFont(), system, Label()));
 		// NewGUI: a pixel count, one more than Haiku's height
 		fLayoutData.labelHeight = std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;
 	} else {

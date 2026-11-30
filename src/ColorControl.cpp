@@ -46,6 +46,8 @@
 #include <ngui/gfx/Canvas.h>
 #include <ngui/gfx/Paint.h>
 
+#include "ViewText.h"
+
 
 namespace ngui {
 
@@ -270,12 +272,12 @@ BColorControl::_InitData(BColorControlLayout layout, float size)
 	const char* blue = "Blue:";
 
 	const TextSystem& text = TextSystem::Default();
-	const auto width = [&text](std::string_view string) {
-		return text.StringWidth(string, FontRole::Plain);
+	const auto width = [this, &text](std::string_view string) {
+		return detail::ViewText::Width(_OwnFont(), text, string);
 	};
 	const float labelWidth = std::max(width(red), std::max(width(green), width(blue)))
 		+ kTextFieldsHSpacing;
-	const FontHeight fontHeight = text.Height(FontRole::Plain);
+	const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
 	const float labelHeight = fontHeight.ascent + fontHeight.descent;
 	// enough room for 3 digits plus 3 digits of padding; NewGUI: pixel
 	// counts

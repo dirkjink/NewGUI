@@ -731,8 +731,15 @@ public:
 protected:
 			const BFont*		_OwnFont() const;
 									/*!< The font SetFont() gave it, nullptr without one
-										(it then has the plain role's): for the toolkit's
-										controls, which measure as the look then does. */
+										(it then has its role's, _FontRole()): for the
+										toolkit's controls, which measure as the look then
+										does. */
+			void				_SetFontRole(FontRole role);
+									/*!< The role of its font while it has none of its own:
+										Plain by default, Bold for a box's and a separator's
+										label (Haiku sets be_bold_font). */
+			FontRole			_FontRole() const;
+									/*!< The role of _SetFontRole(). */
 			bool				ScrollWithMouseWheelDelta(BScrollBar* scrollBar,
 									float delta);
 									/*!< Moves \a scrollBar by \a delta wheel steps: three
@@ -784,6 +791,7 @@ private:
 			BResizingMode		fResizingMode;
 			BEventMaskFlags		fEventMask;
 			std::optional<BFont> fFont;
+			FontRole			fFontRole = FontRole::Plain;
 									// SetFont(); none: the look's plain font
 			BViewFlags			fFlags;
 			std::optional<gfx::Color> fViewColor;

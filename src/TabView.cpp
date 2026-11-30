@@ -41,6 +41,7 @@
 #include <ngui/TextSystem.h>
 #include <ngui/Window.h>
 
+#include "ViewText.h"
 #include "compat/CompatView.h"
 
 
@@ -264,7 +265,7 @@ BTab::DrawFocusMark(DrawContext& context, gfx::Rect halfOpen)
 		return;
 
 	const BRect frame = ToBRect(halfOpen);
-	float width = context.text.StringWidth(Label(), FontRole::Plain);
+	float width = detail::ViewText::Width(context.font, context.text, Label());
 
 	compat::CompatView owner(context);
 	owner.SetHighColor(owner.UiColor(compat::B_KEYBOARD_NAVIGATION_COLOR));
@@ -1016,7 +1017,7 @@ BTabView::_InitObject(bool layouted, BButtonWidth width)
 	SetViewUIColor(BColorWhich::PanelBackground);
 
 	const TextSystem& text = TextSystem::Default();
-	const FontHeight fh = text.Height(FontRole::Plain);
+	const FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
 	fTabHeight = std::ceil(fh.ascent + fh.descent + fh.leading
 		+ (Look().DefaultLabelSpacing(text) * 1.3f));
 

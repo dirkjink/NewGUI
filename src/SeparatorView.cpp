@@ -32,6 +32,9 @@
 #include <ngui/gfx/Paint.h>
 
 
+#include "ViewText.h"
+
+
 namespace ngui {
 
 
@@ -124,9 +127,11 @@ BSeparatorView::Draw(DrawContext& context)
 	}
 
 	if (!fLabel.empty()) {
-		const FontHeight fontHeight = context.text.Height(FontRole::Bold);
+		const FontHeight fontHeight = detail::ViewText::Height(context.font, context.text,
+			_FontRole());
 		const gfx::Paint paint{.color = context.palette.Get(BColorWhich::PanelText)};
-		const ShapedText shaped = context.text.Shape(fLabel, FontRole::Bold);
+		const ShapedText shaped = detail::ViewText::Shape(context.font, context.text, fLabel,
+			_FontRole());
 		shaped.Draw(canvas, {labelBounds.x0, labelBounds.y0 + std::ceil(fontHeight.ascent)},
 			paint);
 	}
@@ -143,8 +148,8 @@ BSeparatorView::GetPreferredSize(float* _width, float* _height)
 		fLabelView->GetPreferredSize(&width, &height);
 	} else if (!fLabel.empty()) {
 		const TextSystem& text = TextSystem::Default();
-		width = text.StringWidth(fLabel, FontRole::Bold);
-		const FontHeight fontHeight = text.Height(FontRole::Bold);
+		width = detail::ViewText::Width(_OwnFont(), text, fLabel, _FontRole());
+		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text, _FontRole());
 		// NewGUI: a pixel count
 		height = std::ceil(fontHeight.ascent) + std::ceil(fontHeight.descent) + 1;
 		// NewGUI: not swapped for a vertical line, the label stays upright
@@ -359,7 +364,9 @@ BSeparatorView::_Init(std::string_view label, std::unique_ptr<BView> labelView,
 	fAlignment = alignment;
 	fBorder = border;
 
-	// NewGUI: the bold font is the text system's role
+	// Haiku's SetFont(be_bold_font): the bold role while the program sets no
+	// font
+	_SetFontRole(FontRole::Bold);
 	SetViewColor(std::nullopt);
 
 	SetLabel(label);
@@ -411,7 +418,7 @@ BSeparatorView::_LabelBounds() const
 
 	gfx::Rect labelBounds = _MaxLabelBounds();
 	const TextSystem& text = TextSystem::Default();
-	const float labelWidth = text.StringWidth(fLabel, FontRole::Bold);
+	const float labelWidth = detail::ViewText::Width(_OwnFont(), text, fLabel, _FontRole());
 	if (fOrientation == BOrientation::Horizontal) {
 		switch (fAlignment.horizontal) {
 			case BHorizontalAlignment::Left:
@@ -430,7 +437,7 @@ BSeparatorView::_LabelBounds() const
 		}
 	} else {
 		// NewGUI: upright, centered on the line, one line high
-		const FontHeight fontHeight = text.Height(FontRole::Bold);
+		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text, _FontRole());
 		const float labelHeight = std::ceil(fontHeight.ascent) + std::ceil(fontHeight.descent)
 			+ 1;
 		switch (fAlignment.vertical) {
