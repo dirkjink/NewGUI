@@ -1,3 +1,6 @@
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
 """Minimal reader for flattened Haiku BMessages (native 'HMF1', BeOS R5 '1BOF' and Dano '2BOF').
 
 Layout follows headers/private/app/MessagePrivate.h and
