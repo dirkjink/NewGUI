@@ -1,0 +1,315 @@
+{
+  "ContextMenu": {
+    "haiku_cursor_id": "B_CURSOR_ID_CONTEXT_MENU",
+    "hotspot_px_at_22": [
+      1,
+      1
+    ],
+    "hotspot_svg_units": [
+      2.0,
+      2.0
+    ]
+  },
+  "Copy": {
+    "haiku_cursor_id": "B_CURSOR_ID_COPY",
+    "hotspot_px_at_22": [
+      1,
+      1
+    ],
+    "hotspot_svg_units": [
+      2.0,
+      2.0
+    ]
+  },
+  "CreateLink": {
+    "haiku_cursor_id": "B_CURSOR_ID_CREATE_LINK",
+    "hotspot_px_at_22": [
+      1,
+      1
+    ],
+    "hotspot_svg_units": [
+      2.0,
+      2.0
+    ]
+  },
+  "Cross": {
+    "haiku_cursor_id": "B_CURSOR_ID_CROSS_HAIR",
+    "hotspot_px_at_22": [
+      10,
+      10
+    ],
+    "hotspot_svg_units": [
+      20.0,
+      20.0
+    ]
+  },
+  "FollowLink": {
+    "haiku_cursor_id": "B_CURSOR_ID_FOLLOW_LINK",
+    "hotspot_px_at_22": [
+      5,
+      0
+    ],
+    "hotspot_svg_units": [
+      10.0,
+      0.0
+    ]
+  },
+  "Grab": {
+    "haiku_cursor_id": "B_CURSOR_ID_GRAB",
+    "hotspot_px_at_22": [
+      1,
+      1
+    ],
+    "hotspot_svg_units": [
+      2.0,
+      2.0
+    ]
+  },
+  "Grabbing": {
+    "haiku_cursor_id": "B_CURSOR_ID_GRABBING",
+    "hotspot_px_at_22": [
+      1,
+      1
+    ],
+    "hotspot_svg_units": [
+      2.0,
+      2.0
+    ]
+  },
+  "Help": {
+    "haiku_cursor_id": "B_CURSOR_ID_HELP",
+    "hotspot_px_at_22": [
+      0,
+      8
+    ],
+    "hotspot_svg_units": [
+      0.0,
+      16.0
+    ]
+  },
+  "IBeam": {
+    "haiku_cursor_id": "B_CURSOR_ID_I_BEAM",
+    "hotspot_px_at_22": [
+      7,
+      9
+    ],
+    "hotspot_svg_units": [
+      14.0,
+      18.0
+    ]
+  },
+  "IBeamHorizontal": {
+    "haiku_cursor_id": "B_CURSOR_ID_I_BEAM_HORIZONTAL",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "Move": {
+    "haiku_cursor_id": "B_CURSOR_ID_MOVE",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "NotAllowed": {
+    "haiku_cursor_id": "B_CURSOR_ID_NOT_ALLOWED",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "Pointer": {
+    "haiku_cursor_id": "B_CURSOR_ID_SYSTEM_DEFAULT",
+    "hotspot_px_at_22": [
+      1,
+      1
+    ],
+    "hotspot_svg_units": [
+      2.0,
+      2.0
+    ]
+  },
+  "Progress": {
+    "haiku_cursor_id": "B_CURSOR_ID_PROGRESS",
+    "hotspot_px_at_22": [
+      7,
+      10
+    ],
+    "hotspot_svg_units": [
+      14.0,
+      20.0
+    ]
+  },
+  "ResizeEast": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_EAST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeEastWest": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_EAST_WEST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeNorth": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_NORTH",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeNorthEast": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_NORTH_EAST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeNorthEastSouthWest": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_NORTH_EAST_SOUTH_WEST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeNorthSouth": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_NORTH_SOUTH",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeNorthWest": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_NORTH_WEST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeNorthWestSouthEast": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_NORTH_WEST_SOUTH_EAST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeSouth": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_SOUTH",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeSouthEast": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_SOUTH_EAST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeSouthWest": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_SOUTH_WEST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "ResizeWest": {
+    "haiku_cursor_id": "B_CURSOR_ID_RESIZE_WEST",
+    "hotspot_px_at_22": [
+      8,
+      8
+    ],
+    "hotspot_svg_units": [
+      16.0,
+      16.0
+    ]
+  },
+  "VerticalText": {
+    "haiku_cursor_id": null,
+    "hotspot_px_at_22": null,
+    "hotspot_svg_units": null
+  },
+  "ZoomIn": {
+    "haiku_cursor_id": "B_CURSOR_ID_ZOOM_IN",
+    "hotspot_px_at_22": [
+      6,
+      6
+    ],
+    "hotspot_svg_units": [
+      12.0,
+      12.0
+    ]
+  },
+  "ZoomOut": {
+    "haiku_cursor_id": "B_CURSOR_ID_ZOOM_OUT",
+    "hotspot_px_at_22": [
+      6,
+      6
+    ],
+    "hotspot_svg_units": [
+      12.0,
+      12.0
+    ]
+  }
+}

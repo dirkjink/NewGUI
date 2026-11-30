@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>FollowLink</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.21875 -0.53125 0 34.000004 19)" color-interpolation="sRGB"><stop offset="0" stop-color="#ffffff"/><stop offset="0.125" stop-color="#ffffff"/><stop offset="0.25" stop-color="#fefefe"/><stop offset="0.375" stop-color="#fefefe"/><stop offset="0.5" stop-color="#fdfdfd"/><stop offset="0.625" stop-color="#fcfcfc"/><stop offset="0.75" stop-color="#fcfcfc"/><stop offset="0.875" stop-color="#fbfbfb"/><stop offset="1" stop-color="#fbfbfb"/></linearGradient>
+</defs>
+<path d="M27 35C27 35 30 31 30 28L30 22C30 20 30 20 29 19C28.293 18.293 27.669 19 27 19C26 19 27 16 25 15C23.211 14.106 24 17 22 17C22 17 21.308 12 19 12C17 12 15 17 14 18C14 18 14 15 14 13L14 7C14 5 14 2 12 2C10 2 10 5 10 8L10 21C10 23.802 6 27 6 25C6 24 8 23 8 19C8 17.846 4 21 4 22C4 23.097 4 25 4 27C4 29 9.85 33.275 11 35" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M6 25C6 24 8 23 8 19C8 17.846 4 21 4 22C4 23.097 4 25 4 27C4 29 9.85 33.275 11 35C11 35 15 36 19 36C23.537 36 27 35 27 35C27 35 30 31 30 28L30 22C30 20 30 20 29 19C28.293 18.293 27.669 19 27 19C26 19 27 16 25 15C23.211 14.106 24 17 22 17C22 17 21.308 12 19 12C17 12 15 17 14 18C14 18 14 15 14 13L14 7C14 5 14 2 12 2C10 2 10 5 10 8L10 21C10 23.802 6 27 6 25Z" fill="url(#g1)"/>
+</svg>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44" color-interpolation="linearRGB">
+<title>Progress</title>
+<desc>Haiku cursor B_CURSOR_ID_PROGRESS, hotspot x=7 y=10 (pixels at 22x22)</desc>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.28125 -0.53125 0 34.000004 16)" color-interpolation="sRGB"><stop offset="0" stop-color="#ffffff"/><stop offset="0.125" stop-color="#fefefe"/><stop offset="0.25" stop-color="#fdfdfd"/><stop offset="0.375" stop-color="#fafafa"/><stop offset="0.5" stop-color="#f6f6f6"/><stop offset="0.625" stop-color="#f2f2f2"/><stop offset="0.75" stop-color="#efefef"/><stop offset="0.875" stop-color="#eeeeee"/><stop offset="1" stop-color="#ededed"/></linearGradient>
+</defs>
+<path d="M16 2C11.61 2 10 2 10 4C10 6 12 6 12 6L11.905 8.717C7.294 10.391 4 14.811 4 20C4 26.627 9.373 32 16 32C22.627 32 28 26.627 28 20C28 14.797 24.689 10.368 20.06 8.704L20 6C20 6 22 6 22 4C22 2 20.87 2 16 2Z" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M16 2C11.61 2 10 2 10 4C10 6 12 6 12 6L11.905 8.717C7.294 10.391 4 14.811 4 20C4 26.627 9.373 32 16 32C22.627 32 28 26.627 28 20C28 14.797 24.689 10.368 20.06 8.704L20 6C20 6 22 6 22 4C22 2 20.87 2 16 2Z" fill="url(#g1)"/>
+<path d="M16 11C11.029 11 7 15.029 7 20C7 24.971 11.029 29 16 29C20.971 29 25 24.971 25 20C25 15.029 20.971 11 16 11Z" stroke="#000000" fill="none" stroke-width="1" stroke-linecap="round"/>
+<path d="M15 21L19 15" stroke="#000000" fill="none" stroke-width="2" stroke-linecap="round"/>
+<circle id="ngui.hotspot" cx="15" cy="21" r="0"/>
+</svg>

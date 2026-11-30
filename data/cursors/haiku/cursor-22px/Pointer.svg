@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44" color-interpolation="linearRGB">
+<title>Pointer</title>
+<desc>Haiku cursor B_CURSOR_ID_SYSTEM_DEFAULT, hotspot x=1 y=1 (pixels at 22x22)</desc>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.21875 -0.53125 0 34.000004 19)" color-interpolation="sRGB"><stop offset="0" stop-color="#ffffff"/><stop offset="0.125" stop-color="#ffffff"/><stop offset="0.25" stop-color="#fefefe"/><stop offset="0.375" stop-color="#fefefe"/><stop offset="0.5" stop-color="#fdfdfd"/><stop offset="0.625" stop-color="#fcfcfc"/><stop offset="0.75" stop-color="#fcfcfc"/><stop offset="0.875" stop-color="#fbfbfb"/><stop offset="1" stop-color="#fbfbfb"/></linearGradient>
+</defs>
+<path d="M32 28C32 28 32 19.308 32 17C32 15.176 28.911 11.906 28 12C26.409 12.164 29.692 15.538 28.538 15.538C27.385 15.538 25.058 10 22.75 10C20.442 10 23.923 14.385 22.769 14.385C21.615 14.385 18.308 10 16 10C14 10 18.154 15 17 15C16.382 15 13.557 13.946 11.249 10.603C9.625 8.25 7.375 4 4.837 4C2.375 4 5.548 8.923 7.087 11.462C8.625 14 15 24 15 24C15 24 7.308 20 5 20C3.846 20 2 20.442 2 21.596C2 23 4.002 22.886 5.462 23.615C7.769 24.769 13 26 16 31" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M7.087 11.462C8.625 14 15 24 15 24C15 24 7.308 20 5 20C3.846 20 2 20.442 2 21.596C2 23 4.002 22.886 5.462 23.615C7.769 24.769 13.75 26.406 16.75 31.406C16.75 31.406 22.141 32.094 25.141 31.094C29.445 29.659 32 28.531 32 28.531C32 28.531 32 19.308 32 17C32 15.176 28.911 11.906 28 12C26.409 12.164 29.692 15.538 28.538 15.538C27.385 15.538 25.058 10 22.75 10C20.442 10 23.923 14.385 22.769 14.385C21.615 14.385 18.308 10 16 10C14 10 18.154 15 17 15C16.382 15 13.557 13.946 11.249 10.603C9.625 8.25 7.375 4 4.837 4C2.375 4 5.548 8.923 7.087 11.462Z" fill="url(#g1)"/>
+<circle id="ngui.hotspot" cx="3" cy="3" r="0"/>
+</svg>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>ResizeSouthWest</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.28125 -0.53125 0 34.000004 16)" color-interpolation="sRGB"><stop offset="0" stop-color="#ffffff"/><stop offset="0.125" stop-color="#fefefe"/><stop offset="0.25" stop-color="#fdfdfd"/><stop offset="0.375" stop-color="#fafafa"/><stop offset="0.5" stop-color="#f6f6f6"/><stop offset="0.625" stop-color="#f2f2f2"/><stop offset="0.75" stop-color="#efefef"/><stop offset="0.875" stop-color="#eeeeee"/><stop offset="1" stop-color="#ededed"/></linearGradient>
+</defs>
+<path d="M24.5 2.5L8.5 18.5L4 14L4 28L18 28L13.5 23.5L29.5 7.5Z" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M24.5 2.5L8.5 18.5L4 14L4 28L18 28L13.5 23.5L29.5 7.5Z" fill="url(#g1)"/>
+</svg>
