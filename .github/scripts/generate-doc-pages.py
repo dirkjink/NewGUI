@@ -4,11 +4,14 @@
 # SPDX-License-Identifier: MIT
 """Copy the project documents into the MkDocs docs_dir.
 
-The specification, the estimate and the conventions live in the repository
-root, where the README links them and where they are reviewed. This script
-copies them to docs/project/ for the site and rewrites every relative link
-that points at a file not on the site (LICENSE, sources ...) to its GitHub
-URL; links between the copied documents stay relative.
+The conventions and the security policy live in the repository root, where
+GitHub and the sources expect them; the other project documents live in
+docs/ itself. This script copies the two to docs/project/ for the site and
+rewrites their relative links: to a document in docs/ onto its page of the
+site, to any other file not on the site (LICENSE, sources ...) onto its
+GitHub URL; links between the copied documents stay relative. The links of
+the pages in docs/ are rewritten while the site is built, by the MkDocs hook
+mkdocs_links.py next to this script.
 
 The copies are GENERATED - they must never be checked in or edited by hand,
 otherwise they drift from the originals. MkDocs' --strict build fails if this
@@ -24,8 +27,6 @@ from pathlib import Path
 OUTPUT = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/project")
 REPO_URL = "https://github.com/dirkjink/NewGUI"
 DOCUMENTS = [
-    "canvas-core-profil-spezifikation.md",
-    "toolkit-gesamtumfang.md",
     "CONVENTIONS.md",
     "SECURITY.md",
 ]
@@ -41,6 +42,10 @@ def rewrite(match: re.Match) -> str:
     path, _, anchor = target.partition("#")
     if path in DOCUMENTS:
         return match.group(0)
+    # a document in docs/: its page, from docs/project/ one level up
+    if path.startswith("docs/") and Path(path).is_file():
+        return f"{match.group(1)}../{path.removeprefix('docs/')}" + (
+            f"#{anchor}" if anchor else "") + match.group(3)
     url = f"{REPO_URL}/blob/main/{path.removeprefix('./')}" + (f"#{anchor}" if anchor else "")
     return f"{match.group(1)}{url}{match.group(3)}"
 
