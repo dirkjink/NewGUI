@@ -287,4 +287,61 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows)
 }
 
 
+TEST(SdlX11WindowTest, FloatingWindowsStayAbove)
+{
+	// What is tested: SDL's X11 driver; a window with the feel FloatingAll;
+	// its _NET_WM_STATE. Skipped without an X server.
+	// Success criteria: The state holds _NET_WM_STATE_ABOVE.
+	// Why it matters: The window manager keeps floating windows
+	// (B_FLOATING_ALL_WINDOW_FEEL, palettes) above the others.
+	//
+	// Given
+	Display* display = XOpenDisplay(nullptr);
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	RunningApp app;
+	if (app.Platform() == nullptr) {
+		XCloseDisplay(display);
+		GTEST_SKIP() << "no X11 video";
+	}
+	auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200}, "Above",
+		BWindowLook::Floating, BWindowFeel::FloatingAll);
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+
+	// When
+	const Atom stateAtom = XInternAtom(display, "_NET_WM_STATE", False);
+	const Atom above = XInternAtom(display, "_NET_WM_STATE_ABOVE", False);
+	Window handle = 0;
+	bool isAbove = false;
+	const auto deadline = std::chrono::steady_clock::now() + 5s;
+	while (!isAbove && std::chrono::steady_clock::now() < deadline) {
+		if (handle == 0)
+			handle = HandleOf(app, "Above");
+		Atom actualType = 0;
+		int format = 0;
+		unsigned long count = 0;
+		unsigned long after = 0;
+		unsigned char* data = nullptr;
+		if (handle != 0 && XGetWindowProperty(display, handle, stateAtom, 0, 16, False,
+				XA_ATOM, &actualType, &format, &count, &after, &data) == Success
+			&& data != nullptr) {
+			for (unsigned long i = 0; i < count; i++)
+				isAbove = isAbove || reinterpret_cast<Atom*>(data)[i] == above;
+			XFree(data);
+		}
+		if (!isAbove)
+			std::this_thread::sleep_for(20ms);
+	}
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+	XCloseDisplay(display);
+
+	// Then
+	ASSERT_NE(handle, 0u);
+	EXPECT_TRUE(isAbove);
+}
+
+
 } // namespace

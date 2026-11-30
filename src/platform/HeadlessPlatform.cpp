@@ -261,6 +261,22 @@ HeadlessWindow::IsShown() const
 
 
 void
+HeadlessWindow::SetAlwaysOnTop(bool onTop)
+{
+	std::scoped_lock lock(fLock);
+	fOnTop = onTop;
+}
+
+
+bool
+HeadlessWindow::IsAlwaysOnTop() const
+{
+	std::scoped_lock lock(fLock);
+	return fOnTop;
+}
+
+
+void
 HeadlessWindow::SetDecorated(bool decorated)
 {
 	std::scoped_lock lock(fLock);

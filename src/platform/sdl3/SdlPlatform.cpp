@@ -1197,6 +1197,15 @@ public:
 		return {};
 	}
 
+	void SetAlwaysOnTop(bool onTop) override
+	{
+		_Main([state = fState, onTop] {
+			std::scoped_lock lock(state->lock);
+			if (state->window != nullptr)
+				(void)SDL_SetWindowAlwaysOnTop(state->window, onTop);
+		});
+	}
+
 	void SetDecorated(bool decorated) override
 	{
 		_Main([state = fState, decorated] {

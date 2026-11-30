@@ -62,10 +62,16 @@ enum class BWindowLook : std::uint8_t {
 /*!	How a window behaves towards the other windows (Haiku's window_feel). */
 enum class BWindowFeel : std::uint8_t {
 	Normal,		/*!< B_NORMAL_WINDOW_FEEL */
-	ModalApp	/*!< B_MODAL_APP_WINDOW_FEEL: while it is shown, the other windows of the
+	ModalApp,	/*!< B_MODAL_APP_WINDOW_FEEL: while it is shown, the other windows of the
 					application take no mouse and keyboard input; a click on one of them
 					brings it to the front. Of several, the one shown last has the
 					input. */
+	FloatingApp,	/*!< B_FLOATING_APP_WINDOW_FEEL: above the application's other
+					windows (a palette) while the application is active; hidden while
+					it is not, without IsHidden() changing (Haiku's app_server does
+					so). */
+	FloatingAll	/*!< B_FLOATING_ALL_WINDOW_FEEL: above all windows, of all
+					applications. */
 };
 
 
@@ -326,8 +332,7 @@ public:
 			bool				IsModal() const;
 									/*!< Its feel is modal (BWindowFeel::ModalApp). */
 			bool				IsFloating() const;
-									/*!< Its feel is floating; always false, there are no
-										floating feels yet. */
+									/*!< Its feel is floating (FloatingApp, FloatingAll). */
 
 			gfx::DisplayListRef	DisplayList() const;
 									/*!< The DisplayList of the last frame (for screenshots,
@@ -575,6 +580,7 @@ private:
 			void				_TakeLook();
 			std::optional<gfx::Rect> _ScreenArea() const;
 			void				_NeedPulse();
+			void				_ApplyFeel();
 			void				_SetEventMask(BView* view, BEventMaskFlags mask);
 			void				_SetKeyCapture(BView* view);
 			void				_BeginRectTracking(gfx::Rect rect, BRectTracking style);
@@ -631,6 +637,9 @@ private:
 			int					fHideLevel = 1;
 			bool				fUpdatePending = false;
 			bool				fMinimized = false;
+			bool				fHiddenByFeel = false;
+									// FloatingApp while the application is inactive
+			bool				fOnTop = false;
 			BWindowLook			fWindowLook = BWindowLook::Titled;
 			bool				fLookFrames = false;
 									// made for NewGUI's frames (transparent): SetLook()

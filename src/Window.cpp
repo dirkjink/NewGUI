@@ -34,6 +34,7 @@
 #include <ngui/gfx/Canvas.h>
 
 #include "LooperPort.h"
+#include "ApplicationPrivate.h"
 #include "CursorState.h"
 #include "MenuPrivate.h"
 #include "ToolTipPopup.h"
@@ -404,6 +405,7 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 	BWindow(frame, title, look, flags)
 {
 	fFeel = feel;
+	_ApplyFeel();
 }
 
 
@@ -763,7 +765,9 @@ BWindow::Show()
 	if (fHideLevel == 0)
 		return;
 	if (--fHideLevel == 0) {
-		if (fPlatformWindow != nullptr)
+		// a FloatingApp window of an inactive application waits
+		fHiddenByFeel = fFeel == BWindowFeel::FloatingApp && !detail::AppIsActive();
+		if (fPlatformWindow != nullptr && !fHiddenByFeel)
 			fPlatformWindow->Show();
 		_AddDirty(Bounds());
 		_UpdateModal();
@@ -778,8 +782,9 @@ BWindow::Hide()
 	if (fHideLevel++ == 0) {
 		if (fToolTip != nullptr)
 			fToolTip->Close();
-		if (fPlatformWindow != nullptr)
+		if (fPlatformWindow != nullptr && !fHiddenByFeel)
 			fPlatformWindow->Hide();
+		fHiddenByFeel = false;
 		_UpdateModal();
 		_PublishPlace(false);
 	}
@@ -1154,6 +1159,30 @@ BWindow::SetFeel(BWindowFeel feel)
 {
 	fFeel = feel;
 	_UpdateModal();
+	_ApplyFeel();
+}
+
+
+void
+BWindow::_ApplyFeel()
+{
+	// floating windows lie above the others; FloatingApp hides while the
+	// application is inactive (Haiku's app_server), IsHidden() unchanged
+	const bool onTop = fFeel == BWindowFeel::FloatingApp || fFeel == BWindowFeel::FloatingAll;
+	if (onTop != fOnTop && fPlatformWindow != nullptr)
+		fPlatformWindow->SetAlwaysOnTop(onTop);
+	fOnTop = onTop;
+	const bool away = fFeel == BWindowFeel::FloatingApp && !detail::AppIsActive();
+	if (IsHidden() || away == fHiddenByFeel)
+		return;
+	fHiddenByFeel = away;
+	if (fPlatformWindow != nullptr) {
+		if (away)
+			fPlatformWindow->Hide();
+		else
+			fPlatformWindow->Show();
+	}
+	_PublishPlace(!away);
 }
 
 
@@ -1263,7 +1292,7 @@ BWindow::IsModal() const
 bool
 BWindow::IsFloating() const
 {
-	return false;
+	return fFeel == BWindowFeel::FloatingApp || fFeel == BWindowFeel::FloatingAll;
 }
 
 
@@ -1476,6 +1505,9 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 		case kUpdate:
 			if (fUpdatePending)
 				_Update();
+			return;
+		case detail::kAppActiveChanged:
+			_ApplyFeel();
 			return;
 		case kMinimize:
 		{
@@ -2477,8 +2509,9 @@ BWindow::_PublishPlace(bool toFront)
 		return;
 	WindowPlace& place = sWindowPlaces[static_cast<std::size_t>(found - sWindows.begin())];
 	place.frame = fFrame;
-	// on the screen: neither hidden nor minimized
-	place.shown = !IsHidden() && !fMinimized;
+	// on the screen: neither hidden nor minimized nor away with the
+	// application
+	place.shown = !IsHidden() && !fMinimized && !fHiddenByFeel;
 	if (toFront)
 		place.front = sNextFront++;
 }

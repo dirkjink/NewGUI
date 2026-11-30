@@ -73,6 +73,8 @@ public:
 									/*!< Puts it right behind \a other (a window of this
 										platform), or with nullptr behind all, in
 										HeadlessPlatform::StackingOrder(). */
+			void				SetAlwaysOnTop(bool onTop) override;
+									/*!< Records it (IsAlwaysOnTop()). */
 			void				SetDecorated(bool decorated) override;
 									/*!< Records it (IsDecorated()). */
 			void				Minimize(bool minimize) override;
@@ -111,6 +113,8 @@ public:
 									/*!< Whether Show() was called last. */
 			bool				IsMinimized() const;
 									/*!< Whether Minimize() was called last with true. */
+			bool				IsAlwaysOnTop() const;
+									/*!< As SetAlwaysOnTop() set it last; false as made. */
 			bool				IsDecorated() const;
 									/*!< With the window system's frame: as made
 										(WindowSpec::decorated) or as SetDecorated() set it
@@ -182,6 +186,7 @@ private:
 			bool				fShown = false;
 			bool				fMinimized = false;
 			bool				fDecorated = true;
+			bool				fOnTop = false;
 			std::shared_ptr<const PresentedFrame> fLastFrame;
 			std::size_t			fFrames = 0;
 			bool				fAccessibilityActive = false;
