@@ -7,6 +7,8 @@
 
 #include "CompatView.h"
 
+#include <ngui/Font.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -25,7 +27,10 @@ CompatView::CompatView(DrawContext& context)
 	// BView's defaults: black on white, pen size 1, B_OP_COPY, butt caps
 	// and miter joins.
 	fState{{0, 0, 0, 255}, {255, 255, 255, 255}, 1.0f, gfx::Paint::Cap::Butt,
-		gfx::Paint::Join::Miter, B_OP_COPY, BPoint(0, 0), BFont(context.text)}
+		gfx::Paint::Join::Miter, B_OP_COPY, BPoint(0, 0),
+		// the view's font (BView::SetFont()), else the plain one
+		context.font != nullptr ? BFont(context.text, context.font->Spec())
+			: BFont(context.text)}
 {
 }
 
@@ -525,17 +530,11 @@ CompatView::DrawString(const char* string, BPoint where)
 		return;
 	// Shaped by the text subsystem, scaled to the size of the current font,
 	// drawn at the baseline point \a where (specification 17.2).
-	ShapedText shaped = fState.font.Text().Shape(string, fState.font.Role());
-	const float scale = fState.font.Scale();
-	shaped.sizePx *= scale;
-	for (gfx::Point& position : shaped.positions) {
-		position.x *= scale;
-		position.y *= scale;
-	}
+	ShapedText shaped = fState.font.Shape(string);
 	// Haiku's false bold, in pixels of the view (extended profile)
 	shaped.falseBoldWidth = fState.font.FalseBoldWidth();
 	shaped.Draw(fContext.canvas, {where.x, where.y}, _Paint(B_SOLID_HIGH));
-	fState.pen = BPoint(where.x + shaped.advance * scale, where.y);
+	fState.pen = BPoint(where.x + shaped.advance, where.y);
 }
 
 

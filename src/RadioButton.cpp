@@ -28,6 +28,9 @@
 #include <ngui/Window.h>
 
 
+#include "ViewText.h"
+
+
 namespace ngui {
 
 
@@ -73,7 +76,7 @@ BRadioButton::Draw(DrawContext& context)
 		context.palette.Get(BColorWhich::PanelBackground));
 
 	// its size depends on the text height
-	const FontHeight fontHeight = context.text.Height(FontRole::Plain);
+	const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), context.text);
 
 	const ControlLook& look = Look();
 	ControlStateFlags flags = look.Flags(*this);
@@ -162,7 +165,7 @@ void
 BRadioButton::GetPreferredSize(float* _width, float* _height)
 {
 	const TextSystem& text = TextSystem::Default();
-	const FontHeight fontHeight = text.Height(FontRole::Plain);
+	const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
 
 	// Haiku: rect.right + rect.left and rect.bottom + rect.top of its
 	// inclusive knob frame
@@ -179,7 +182,7 @@ BRadioButton::GetPreferredSize(float* _width, float* _height)
 
 	if (!Label().empty()) {
 		width += Look().DefaultLabelSpacing(text)
-			+ std::ceil(text.StringWidth(Label(), FontRole::Plain));
+			+ std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
 		height = std::max(height,
 			std::ceil(6.0f + fontHeight.ascent + fontHeight.descent));
 	}
@@ -259,7 +262,7 @@ BRadioButton::LayoutAlignment()
 gfx::Rect
 BRadioButton::_KnobFrame() const
 {
-	return _KnobFrame(TextSystem::Default().Height(FontRole::Plain));
+	return _KnobFrame(detail::ViewText::Height(_OwnFont(), TextSystem::Default()));
 }
 
 

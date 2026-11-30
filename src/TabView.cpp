@@ -80,12 +80,6 @@ SideBorder(BTabSide side)
 }
 
 
-float
-StringWidth(std::string_view text)
-{
-	return TextSystem::Default().StringWidth(text, FontRole::Plain);
-}
-
 
 // B_MOUSE_BUTTON(4) and B_MOUSE_BUTTON(5): back and forward.
 constexpr std::int32_t kBackMouseButton = 1 << 3;

@@ -59,17 +59,14 @@ ToBRect(const gfx::Rect& rect)
 }
 
 
-float
-StringWidth(std::string_view text)
-{
-	return TextSystem::Default().StringWidth(text, FontRole::Plain);
-}
 
-
+// The height of \a view's font (BView::FontHeightOf(*this)).
 FontHeight
-GetFontHeight()
+FontHeightOf(const BView& view)
 {
-	return TextSystem::Default().Height(FontRole::Plain);
+	FontHeight height;
+	view.GetFontHeight(&height);
+	return height;
 }
 
 
@@ -660,7 +657,7 @@ BSlider::BarFrame() const
 {
 	BRect frame(ToBRect(Bounds()));
 
-	const FontHeight fontHeight = GetFontHeight();
+	const FontHeight fontHeight = FontHeightOf(*this);
 
 	float textHeight = std::ceil(fontHeight.ascent) + std::ceil(fontHeight.descent);
 	float leading = std::ceil(fontHeight.leading);
@@ -731,7 +728,7 @@ BSlider::ThumbFrame() const
 
 	BRect frame(ToBRect(Bounds()));
 
-	const FontHeight fontHeight = GetFontHeight();
+	const FontHeight fontHeight = FontHeightOf(*this);
 
 	float textHeight = std::ceil(fontHeight.ascent) + std::ceil(fontHeight.descent);
 
@@ -1156,7 +1153,7 @@ BSlider::_ValidateMinSize()
 		return fMinSize;
 	}
 
-	const FontHeight fontHeight = GetFontHeight();
+	const FontHeight fontHeight = FontHeightOf(*this);
 
 	float width = 0.0f;
 	float height = 0.0f;

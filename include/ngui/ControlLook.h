@@ -25,6 +25,7 @@ namespace ngui {
 
 
 class BControl;
+class BFont;
 
 
 // The vocabulary shared by all looks (specification 18.3, L5): the meaning
@@ -184,6 +185,10 @@ struct DrawContext {
 			const Palette&		palette;	/*!< System colors. */
 			const TextSystem&	text;		/*!< Metrics and shaping. */
 			float				scale;		/*!< Only informative, e.g. for icon sizes. */
+			const BFont*		font = nullptr;
+									/*!< The font of the view being drawn
+										(BView::SetFont()); nullptr for the plain one. The
+										looks draw labels in it. */
 };
 
 

@@ -54,12 +54,6 @@ ToBRect(const gfx::Rect& rect)
 }
 
 
-float
-StringWidth(std::string_view text)
-{
-	return TextSystem::Default().StringWidth(text, FontRole::Plain);
-}
-
 
 } // namespace
 

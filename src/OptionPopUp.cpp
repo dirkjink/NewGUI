@@ -38,12 +38,6 @@ constexpr float kWidthModifier = 25.0;
 constexpr float kHeightModifier = 10.0;
 
 
-float
-StringWidth(std::string_view text)
-{
-	return TextSystem::Default().StringWidth(text, FontRole::Plain);
-}
-
 
 } // namespace
 

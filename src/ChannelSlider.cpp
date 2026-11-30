@@ -61,12 +61,6 @@ constexpr gfx::Size kHorizontalThumb{15, 12};
 constexpr std::size_t kMaxChannels = 32;
 
 
-float
-StringWidth(std::string_view text)
-{
-	return text.empty() ? 0 : TextSystem::Default().StringWidth(text, FontRole::Plain);
-}
-
 
 } // namespace
 
