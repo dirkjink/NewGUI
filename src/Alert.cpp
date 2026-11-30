@@ -262,7 +262,7 @@ private:
 
 BAlert::BAlert()
 	:
-	BWindow({0, 0, 100, 100}, "", BWindowLook::Bordered, BWindowFeel::ModalApp,
+	BWindow({0, 0, 100, 100}, "", BWindowLook::Modal, BWindowFeel::ModalApp,
 		BWindowFlag::NotClosable | BWindowFlag::NotResizable)
 {
 	_Init({}, {}, {}, {}, BButtonWidth::FromWidest, BButtonSpacing::Even, BAlertType::Info);
@@ -272,7 +272,7 @@ BAlert::BAlert()
 BAlert::BAlert(std::string_view title, std::string_view text, std::string_view button1,
 	std::string_view button2, std::string_view button3, BButtonWidth width, BAlertType type)
 	:
-	BWindow({0, 0, 100, 100}, title, BWindowLook::Bordered, BWindowFeel::ModalApp,
+	BWindow({0, 0, 100, 100}, title, BWindowLook::Modal, BWindowFeel::ModalApp,
 		BWindowFlag::NotClosable | BWindowFlag::NotResizable)
 {
 	_Init(text, button1, button2, button3, width, BButtonSpacing::Even, type);
@@ -283,7 +283,7 @@ BAlert::BAlert(std::string_view title, std::string_view text, std::string_view b
 	std::string_view button2, std::string_view button3, BButtonWidth width,
 	BButtonSpacing spacing, BAlertType type)
 	:
-	BWindow({0, 0, 100, 100}, title, BWindowLook::Bordered, BWindowFeel::ModalApp,
+	BWindow({0, 0, 100, 100}, title, BWindowLook::Modal, BWindowFeel::ModalApp,
 		BWindowFlag::NotClosable | BWindowFlag::NotResizable)
 {
 	_Init(text, button1, button2, button3, width, spacing, type);

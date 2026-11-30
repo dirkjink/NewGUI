@@ -1498,6 +1498,8 @@ SdlPlatform::CreateWindow(const WindowSpec& spec)
 				flags |= SDL_WINDOW_RESIZABLE;
 			if (!spec.decorated)
 				flags |= SDL_WINDOW_BORDERLESS;
+			else if (spec.utility)
+				flags |= SDL_WINDOW_UTILITY;
 			// NewGUI's frame: the desktop shows beside the tab
 			if (spec.transparent)
 				flags |= SDL_WINDOW_TRANSPARENT;

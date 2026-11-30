@@ -67,7 +67,12 @@ public:
 	enum class Look : std::uint8_t {
 		Titled,		/*!< B_TITLED_WINDOW_LOOK */
 		Bordered,	/*!< B_BORDERED_WINDOW_LOOK */
-		NoBorder	/*!< B_NO_BORDER_WINDOW_LOOK */
+		NoBorder,	/*!< B_NO_BORDER_WINDOW_LOOK */
+		Document,	/*!< B_DOCUMENT_WINDOW_LOOK: titled, the resize knob in the
+						content's corner */
+		Modal,		/*!< B_MODAL_WINDOW_LOOK: the titled border without a tab */
+		Floating	/*!< B_FLOATING_WINDOW_LOOK: a thinner border, a smaller tab
+						in the plain font */
 	};
 
 	explicit					Decorator(const TextSystem& text);
@@ -75,6 +80,12 @@ public:
 
 								Decorator(const Decorator&) = delete;
 			Decorator&			operator=(const Decorator&) = delete;
+
+	/*!	Whether \a look has a tab (Titled, Document, Floating). */
+	static	bool				HasTab(Look look);
+	/*!	Whether \a look's border is the full one of titled windows, with
+		its resize corner (Titled, Document, Modal). */
+	static	bool				HasTitledBorder(Look look);
 
 			void				SetLook(Look look);
 			Look				GetLook() const;
@@ -101,6 +112,9 @@ public:
 			gfx::Rect			Bounds() const;
 									// The frame and the content, half-open.
 			std::vector<gfx::Rect> Footprint() const;
+			gfx::Rect			ContentCutout() const;
+								// the part of the content the frame covers: a
+								// resizable document window's knob; empty else
 									// The areas the frame covers (borders, tab).
 			gfx::Rect			TabRect() const;
 			gfx::Rect			CloseRect() const;

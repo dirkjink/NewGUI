@@ -14,6 +14,7 @@
 
 
 #include <atomic>
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -645,8 +646,8 @@ TEST(WindowFramesTest, TypesAreLooksAndFeels)
 {
 	// What is tested: SetType() of a titled window to Modal, Document,
 	// Bordered and Untyped; the type of a window without a border.
-	// Success criteria: Modal is bordered and modal, Document titled and
-	// normal (and reported as Titled), Bordered bordered and normal;
+	// Success criteria: Modal has the modal look and feel, Document the
+	// document look and the normal feel, Bordered is bordered and normal;
 	// Untyped changes nothing; without a border the type is Untyped.
 	// Why it matters: Haiku's code makes and changes windows by type
 	// (B_MODAL_WINDOW for dialogs).
@@ -671,18 +672,78 @@ TEST(WindowFramesTest, TypesAreLooksAndFeels)
 	const BMessage borderless = app.ChangeLook(BWindowLook::NoBorder);
 
 	// Then
-	EXPECT_EQ(look(modal), BWindowLook::Bordered);
+	EXPECT_EQ(look(modal), BWindowLook::Modal);
 	EXPECT_EQ(feel(modal), BWindowFeel::ModalApp);
 	EXPECT_EQ(type(modal), BWindowType::Modal);
-	EXPECT_EQ(look(document), BWindowLook::Titled);
+	EXPECT_EQ(look(document), BWindowLook::Document);
 	EXPECT_EQ(feel(document), BWindowFeel::Normal);
-	EXPECT_EQ(type(document), BWindowType::Titled);
+	EXPECT_EQ(type(document), BWindowType::Document);
 	EXPECT_EQ(look(bordered), BWindowLook::Bordered);
 	EXPECT_EQ(feel(bordered), BWindowFeel::Normal);
 	EXPECT_EQ(type(bordered), BWindowType::Bordered);
 	EXPECT_EQ(look(untyped), BWindowLook::Bordered);
 	EXPECT_EQ(type(untyped), BWindowType::Bordered);
 	EXPECT_EQ(type(borderless), BWindowType::Untyped);
+}
+
+
+TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry)
+{
+	// What is tested: Windows "Frames" of 200 × 100 at (100, 100) with the
+	// look "be"'s frames in the window looks Floating, Modal and Document;
+	// for the document window a press on its resize knob inside the
+	// content's corner.
+	// Success criteria: Floating: a border of 3 and a smaller tab than the
+	// titled one (outer frame {97, 84, 303, 203}); Modal: the titled border
+	// of 5 without a tab ({95, 95, 305, 205}, four border areas); Document:
+	// the titled frame and the knob as a sixth area of the frame's shape,
+	// whose press resizes the window instead of reaching the views.
+	// Why it matters: Haiku's palettes (floating), dialogs (modal) and
+	// document windows (the knob where the scroll bars meet) keep their
+	// frames.
+	//
+	// Given
+	const LookFrames frames;
+	gfx::Rect floating;
+	gfx::Rect modal;
+	std::size_t modalShapes = 0;
+	std::size_t documentShapes = 0;
+	gfx::Rect knob;
+	std::vector<WindowFrameArea> documentAreas;
+
+	// When
+	{
+		FramedApp app({}, BWindowLook::Floating);
+		floating = app.Platform()->Frame();
+	}
+	{
+		FramedApp app({}, BWindowLook::Modal);
+		modal = app.Platform()->Frame();
+		modalShapes = app.Platform()->FrameLayout().shape.size();
+	}
+	{
+		FramedApp app({}, BWindowLook::Document);
+		const WindowFrameLayout layout = app.Platform()->FrameLayout();
+		documentShapes = layout.shape.size();
+		knob = layout.shape.back();
+		documentAreas = layout.areas;
+	}
+
+	// Then
+	EXPECT_EQ(floating, (gfx::Rect{97, 84, 303, 203}));
+	EXPECT_EQ(modal, (gfx::Rect{95, 95, 305, 205}));
+	EXPECT_EQ(modalShapes, 4u);
+	EXPECT_EQ(documentShapes, 6u);
+	// the knob lies in the content's corner (content at {5, 24} in the window)
+	EXPECT_GT(knob.x0, 5 + 200 - 20);
+	EXPECT_EQ(knob.x1, 5 + 200);
+	EXPECT_EQ(knob.y1, 24 + 100);
+	const bool knobResizes = std::ranges::any_of(documentAreas,
+		[&knob](const WindowFrameArea& area) {
+			return area.hit == WindowFrameHit::ResizeBottomRight && area.rect.x0 <= knob.x0
+				&& area.rect.y0 <= knob.y0;
+		});
+	EXPECT_TRUE(knobResizes);
 }
 
 
