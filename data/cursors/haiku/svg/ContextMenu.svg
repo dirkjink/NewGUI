@@ -11,4 +11,5 @@
 <path d="M24 22L24 36L36 36L36 22Z" transform="matrix(1 0 0 1 -2 0)" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
 <path d="M24 22L24 36L36 36L36 22Z" transform="matrix(1 0 0 1 -2 0)" fill="url(#g1)"/>
 <path d="M26 24L34 24M26 28L34 28M26 32L34 32" transform="matrix(1 0 0 1 -2 1)" stroke="#a9a9a9" fill="none" stroke-width="2"/>
+<circle id="ngui.hotspot" cx="3" cy="3" r="0"/>
 </svg>

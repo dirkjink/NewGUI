@@ -10,4 +10,5 @@
 <path d="M16 16L16 40L41 40L41 16Z" fill="url(#g2)"/>
 <path d="M22 26L22 30L26 30L26 34L30 34L30 30L34 30L34 26L30 26L30 22L26 22L26 26Z" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
 <path d="M22 26L22 30L26 30L26 34L30 34L30 30L34 30L34 26L30 26L30 22L26 22L26 26Z" fill="url(#g1)"/>
+<circle id="ngui.hotspot" cx="3" cy="3" r="0"/>
 </svg>
