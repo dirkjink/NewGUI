@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>weather_few_clouds</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.296875 -1 0 64 21)" color-interpolation="sRGB"><stop offset="0" stop-color="#fdff80"/><stop offset="1" stop-color="#ffd500"/></linearGradient>
+</defs>
+<path d="M32 16C23.163 16 16 23.163 16 32C16 40.837 23.163 48 32 48C40.837 48 48 40.837 48 32C48 23.163 40.837 16 32 16Z" transform="matrix(1.052631 0 0 1.052631 -0.631555 -0.631555)" stroke="#000000" stroke-opacity="0.4" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 16C23.163 16 16 23.163 16 32C16 40.837 23.163 48 32 48C40.837 48 48 40.837 48 32C48 23.163 40.837 16 32 16Z" transform="matrix(1.052631 0 0 1.052631 -2.736816 -2.736816)" stroke="#bf5000" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 16C23.163 16 16 23.163 16 32C16 40.837 23.163 48 32 48C40.837 48 48 40.837 48 32C48 23.163 40.837 16 32 16Z" transform="matrix(1.052631 0 0 1.052631 -2.736816 -2.736816)" fill="url(#g1)"/>
+<path d="M61 21C63 20 66 33 60 33C53 33 22 36 12 32C6 30 10 28 10 28C10 28 59 22 61 21Z" transform="matrix(0.9343 0 0 0.9343 -1.823945 31.242012)" fill="#000000" fill-opacity="0.4"/>
+<path d="M12 52C16 54 44 52 44 52C47 52 48 51 48 48C48 45 47 44 44 44C44 40 36 39 36 44C36 37 31 32 24 32C17 32 12 37 12 44C10 44 8 46 8 48C8 50 10.211 51.106 12 52Z" transform="matrix(1.199897 0 0 1.199897 -3.417067 -4.754849)" stroke="#767676" stroke-opacity="0.9373" fill="none" stroke-width="3"/>
+<path d="M12 52C16 54 44 52 44 52C47 52 48 51 48 48C48 45 47 44 44 44C44 40 36 39 36 44C36 37 31 32 24 32C17 32 12 37 12 44C10 44 8 46 8 48C8 50 10.211 51.106 12 52Z" transform="matrix(1.199897 0 0 1.199897 -3.417067 -4.754849)" fill="#ffffff"/>
+</svg>

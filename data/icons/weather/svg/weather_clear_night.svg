@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>weather_clear_night</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.296953 -0.296953 0 108.995003 20.995001)" color-interpolation="sRGB"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e5e5e5"/></linearGradient>
+</defs>
+<path d="M16 21C16 13.81 21.8 8 29 8C32.02 8 34.79 9.02 37 10.76C33.63 5.48 27.7 2 21 2C10.5 2 2 10.5 2 21C2 31.5 10.5 40 21 40C27.7 40 33.63 36.52 37 31.23C34.79 32.97 32.02 34 29 34C21.8 34 16 28.18 16 21" transform="matrix(0.975609 0 0 0.909092 11.999993 11.999967)" stroke="#545454" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M16 21C16 13.81 21.8 8 29 8C32.02 8 34.79 9.02 37 10.76C33.63 5.48 27.7 2 21 2C10.5 2 2 10.5 2 21C2 31.5 10.5 40 21 40C27.7 40 33.63 36.52 37 31.23C34.79 32.97 32.02 34 29 34C21.8 34 16 28.18 16 21" transform="matrix(0.975609 0 0 0.909092 11.999993 11.999967)" fill="url(#g1)"/>
+</svg>

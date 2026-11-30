@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>weather_night_few_clouds</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.296953 -0.296953 0 108.995003 20.995001)" color-interpolation="sRGB"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e5e5e5"/></linearGradient>
+</defs>
+<path d="M16 20C16 12.81 21.8 7 29 7C32.02 7 34.79 8.02 37 9.76C33.63 4.48 27.7 1 21 1C10.5 1 2 9.5 2 20C2 30.5 10.5 39 21 39C27.7 39 33.63 35.52 37 30.23C34.79 31.97 32.02 33 29 33C21.8 33 16 27.18 16 20Z" transform="matrix(0.975609 0 0 0.909092 13.951212 11.818151)" stroke="#000000" stroke-opacity="0.4" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M16 20C16 12.81 21.8 7 29 7C32.02 7 34.79 8.02 37 9.76C33.63 4.48 27.7 1 21 1C10.5 1 2 9.5 2 20C2 30.5 10.5 39 21 39C27.7 39 33.63 35.52 37 30.23C34.79 31.97 32.02 33 29 33C21.8 33 16 27.18 16 20Z" transform="matrix(0.975609 0 0 0.909092 11.999993 9.999967)" stroke="#545454" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M16 20C16 12.81 21.8 7 29 7C32.02 7 34.79 8.02 37 9.76C33.63 4.48 27.7 1 21 1C10.5 1 2 9.5 2 20C2 30.5 10.5 39 21 39C27.7 39 33.63 35.52 37 30.23C34.79 31.97 32.02 33 29 33C21.8 33 16 27.18 16 20Z" transform="matrix(0.975609 0 0 0.909092 11.999993 9.999967)" fill="url(#g1)"/>
+<path d="M12 52C14.235 53.788 23 54 27 52C29 53 44 52 44 52C47 52 48 51 48 48C48 45 47 44 44 44C44 40 36 39 36 44C36 37 31 32 24 32C17 32 12 37 12 44C10 44 8 46 8 48C8 50 10 52 12 52Z" transform="matrix(1.172206 0 0 1.134879 -0.325903 2.446737)" fill="#000000" fill-opacity="0.3255"/>
+<path d="M12 52C14.235 53.788 23 54 27 52C29 53 44 52 44 52C47 52 48 51 48 48C48 45 47 44 44 44C44 40 36 39 36 44C36 37 31 32 24 32C17 32 12 37 12 44C10 44 8 46 8 48C8 50 10 52 12 52Z" transform="matrix(1.172206 0 0 1.134879 -3.976857 -1.97163)" stroke="#767676" fill="none" stroke-width="3"/>
+<path d="M12 52C14.235 53.788 23 54 27 52C29 53 44 52 44 52C47 52 48 51 48 48C48 45 47 44 44 44C44 40 36 39 36 44C36 37 31 32 24 32C17 32 12 37 12 44C10 44 8 46 8 48C8 50 10 52 12 52Z" transform="matrix(1.172206 0 0 1.134879 -3.976857 -1.97163)" fill="#ececec"/>
+</svg>

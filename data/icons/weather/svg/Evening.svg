@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>Evening</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" color-interpolation="sRGB"><stop offset="0.5323" stop-color="#eda53f"/><stop offset="0.5907" stop-color="#eda640"/><stop offset="0.6492" stop-color="#eda843"/><stop offset="0.7077" stop-color="#ecab48"/><stop offset="0.7661" stop-color="#ecb04f"/><stop offset="0.8246" stop-color="#ecb556"/><stop offset="0.8831" stop-color="#ebb85b"/><stop offset="0.9415" stop-color="#ebba5e"/><stop offset="1" stop-color="#ebbb5f"/></linearGradient>
+</defs>
+<path d="M0 0L0 64L64 64L64 0Z" transform="matrix(0.002383 0.999997 -0.999997 0.002383 63.923676 -0.076149)" fill="url(#g1)"/>
+</svg>

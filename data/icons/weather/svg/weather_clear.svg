@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>weather_clear</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.296875 -1 0 64 21)" color-interpolation="sRGB"><stop offset="0" stop-color="#fdff80"/><stop offset="1" stop-color="#ffd500"/></linearGradient>
+</defs>
+<path d="M32 16C23.163 16 16 23.163 16 32C16 40.837 23.163 48 32 48C40.837 48 48 40.837 48 32C48 23.163 40.837 16 32 16Z" transform="matrix(1.052631 0 0 1.052631 -0.631555 -0.631555)" stroke="#000000" stroke-opacity="0.4" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 16C23.163 16 16 23.163 16 32C16 40.837 23.163 48 32 48C40.837 48 48 40.837 48 32C48 23.163 40.837 16 32 16Z" transform="matrix(1.052631 0 0 1.052631 -2.736816 -2.736816)" stroke="#bf5000" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 16C23.163 16 16 23.163 16 32C16 40.837 23.163 48 32 48C40.837 48 48 40.837 48 32C48 23.163 40.837 16 32 16Z" transform="matrix(1.052631 0 0 1.052631 -2.736816 -2.736816)" fill="url(#g1)"/>
+</svg>

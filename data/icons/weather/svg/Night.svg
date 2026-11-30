@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>Night</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" color-interpolation="sRGB"><stop offset="0.5323" stop-color="#160e36"/><stop offset="0.5907" stop-color="#160e38"/><stop offset="0.6492" stop-color="#160c3f"/><stop offset="0.7077" stop-color="#170a4b"/><stop offset="0.7661" stop-color="#17075a"/><stop offset="0.8246" stop-color="#17046a"/><stop offset="0.8831" stop-color="#180276"/><stop offset="0.9415" stop-color="#18007d"/><stop offset="1" stop-color="#18007f"/></linearGradient>
+<linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" color-interpolation="sRGB"><stop offset="0.5191" stop-color="#dcbc29"/><stop offset="0.5792" stop-color="#dcbd29"/><stop offset="0.6393" stop-color="#dcc128"/><stop offset="0.6994" stop-color="#ddc728"/><stop offset="0.7595" stop-color="#decf26"/><stop offset="0.8196" stop-color="#ded725"/><stop offset="0.8798" stop-color="#dfdd25"/><stop offset="0.9399" stop-color="#dfe124"/><stop offset="1" stop-color="#dfe224"/></linearGradient>
+</defs>
+<path d="M0 0L0 64L64 64L64 0Z" transform="matrix(0.002383 0.999997 -0.999997 0.002383 63.923676 -0.076149)" fill="url(#g1)"/>
+<path d="M31 7L27 19L15 23L27 27L31 39L35 27L47 23L35 19Z" transform="matrix(0.28125 0 0 0.28125 1.78125 7.03125)" fill="url(#g2)"/>
+<path d="M31 7L27 19L15 23L27 27L31 39L35 27L47 23L35 19Z" transform="matrix(0.28125 0 0 0.28125 45.78125 16.03125)" fill="url(#g2)"/>
+<path d="M31 7L27 19L15 23L27 27L31 39L35 27L47 23L35 19Z" transform="matrix(0.28125 0 0 0.28125 20.78125 23.03125)" fill="url(#g2)"/>
+<path d="M31 7L27 19L15 23L27 27L31 39L35 27L47 23L35 19Z" transform="matrix(0.28125 0 0 0.28125 38.78125 40.03125)" fill="url(#g2)"/>
+</svg>

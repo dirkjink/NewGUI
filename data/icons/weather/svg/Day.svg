@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>Day</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" color-interpolation="sRGB"><stop offset="0" stop-color="#00aaff"/><stop offset="0.125" stop-color="#04aafd"/><stop offset="0.25" stop-color="#11aaf7"/><stop offset="0.375" stop-color="#26abee"/><stop offset="0.5" stop-color="#44ace0"/><stop offset="0.625" stop-color="#61acd2"/><stop offset="0.75" stop-color="#76adc9"/><stop offset="0.875" stop-color="#83adc3"/><stop offset="1" stop-color="#87adc1"/></linearGradient>
+</defs>
+<path d="M0 0L0 64L64 64L64 0Z" transform="matrix(0.002383 0.999997 -0.999997 0.002383 63.923676 -0.076149)" fill="url(#g1)"/>
+</svg>
