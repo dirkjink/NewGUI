@@ -87,6 +87,7 @@ add_executable(ngui_tests
     TextViewTest.cpp
     ToolTipTest.cpp
     TruncateStringTest.cpp
+    UnicodeBlockTest.cpp
     VersionTest.cpp
     ViewBitmapTest.cpp
     ViewFontTest.cpp
@@ -195,7 +196,7 @@ endif()
 # The text subsystem with its bundled fonts (vcpkg feature text).
 if(NGUI_WITH_TEXT)
     target_sources(ngui_tests PRIVATE text/FontTextSystemTest.cpp text/FontFallbackTest.cpp
-        text/FontLoadTest.cpp
+        text/FontLoadTest.cpp text/FontBlockTest.cpp
         text/FontconfigSourceTest.cpp text/DirectWriteSourceTest.cpp text/BidiTest.cpp)
     target_link_libraries(ngui_tests PRIVATE ngui::text)
 endif()

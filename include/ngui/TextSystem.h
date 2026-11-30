@@ -154,6 +154,13 @@ enum class TruncationMode : std::uint8_t {
 };
 
 
+/*!	Code points from \a first to \a last, both included. */
+struct CodePointRange {
+			char32_t			first;		/*!< The first code point. */
+			char32_t			last;		/*!< The last code point. */
+};
+
+
 /*!	A font file of a text system, for the backends that draw its glyph runs:
 	a backend makes its own font from the same file (specification 13.4,
 	Backend::AddFont()). BWindow hands the fonts of TextSystem::Default() to
@@ -330,6 +337,11 @@ public:
 										fallback); it only appends them, so a caller
 										that has handed the first n to a backend hands
 										the rest. */
+	virtual	std::optional<std::vector<CodePointRange>> CodePoints(gfx::FontId font) const;
+									/*!< The code points \a font has a glyph for (its cmap),
+										ascending; for BFont::Blocks() and IncludesBlock().
+										nullopt if the text system cannot tell, by default.
+										*/
 	virtual	std::expected<FontFamilyStyle, Error> AddFont(const std::filesystem::path& file,
 									std::uint32_t faceIndex = 0) const;
 									/*!< Adds the font \a faceIndex of \a file (a

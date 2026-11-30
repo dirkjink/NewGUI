@@ -19,6 +19,7 @@
 #include <ngui/Error.h>
 #include <ngui/Flags.h>
 #include <ngui/TextSystem.h>
+#include <ngui/UnicodeBlock.h>
 
 
 namespace ngui {
@@ -218,6 +219,16 @@ public:
 									/*!< Whether there is a glyph for each character, in
 										this font or, with \a useFallbacks, in the text
 										system's fallback fonts. */
+
+			BUnicodeBlock		Blocks() const;
+									/*!< The blocks of kUnicodeBlockRanges that it has a
+										glyph in (Haiku: those of its character map); all of
+										them if the text system cannot tell, as Haiku's
+										when the app_server cannot. */
+			bool				IncludesBlock(char32_t start, char32_t end) const;
+									/*!< Whether it has a glyph for a code point from \a
+										start to \a end; false if the text system cannot
+										tell. */
 
 			std::expected<void, Error> LoadFont(const std::filesystem::path& file,
 									std::uint32_t index = 0);

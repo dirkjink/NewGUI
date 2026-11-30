@@ -122,6 +122,10 @@ public:
 										(hb_font_draw_glyph()), quadratic curves as cubic
 										ones. */
 			std::vector<FontFile> Fonts() const override;
+			std::optional<std::vector<CodePointRange>> CodePoints(gfx::FontId font)
+									const override;
+									/*!< From the font's cmap; an unknown font has the
+										plain font's. */
 			std::expected<FontFamilyStyle, Error> AddFont(const std::filesystem::path& file,
 									std::uint32_t faceIndex = 0) const override;
 			std::expected<FontFamilyStyle, Error> AddFont(std::span<const std::byte> data,

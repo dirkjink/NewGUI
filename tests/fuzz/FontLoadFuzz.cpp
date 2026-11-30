@@ -17,6 +17,7 @@
 
 #include <ngui/Font.h>
 #include <ngui/Shape.h>
+#include <ngui/UnicodeBlock.h>
 #include <ngui/text/FontTextSystem.h>
 
 
@@ -25,12 +26,14 @@ NGUI_FUZZ_TARGET(FontLoad)
 	// What is tested: BFont::LoadFont() with arbitrary bytes as a font file
 	// (the first byte chooses the face, 0 to 3), with a new bundled text
 	// system each time; if it loads, the font measures and shapes a text of
-	// Latin, Hebrew, Hangul and an emoji and is unloaded twice.
+	// Latin, Hebrew, Hangul and an emoji, tells its Unicode blocks and is
+	// unloaded twice.
 	// Success criteria: No crash or sanitizer report. A failed load leaves
 	// the plain font. A loaded font has a family and style that Styles()
 	// lists; its height, widths, bounds and glyph shapes are finite, one per
-	// character; the first unload succeeds and gives the plain font, the
-	// second gives NotFound.
+	// character; IncludesBlock() of each block's range agrees with Blocks();
+	// the first unload succeeds and gives the plain font, the second gives
+	// NotFound.
 	// Why it matters: Programs load fonts from files and memory they do not
 	// control; the name, style and post tables are read by NewGUI's own
 	// code.
@@ -62,6 +65,12 @@ NGUI_FUZZ_TARGET(FontLoad)
 	const std::vector<float> escapements = font.GetEscapements(sample);
 	const ngui::gfx::Rect bounds = font.BoundingBox();
 	const auto shapes = font.GetGlyphShapes(sample);
+	const ngui::BUnicodeBlock blocks = font.Blocks();
+	bool blocksAgree = true;
+	for (const ngui::BUnicodeBlockRange& range : ngui::kUnicodeBlockRanges) {
+		blocksAgree = blocksAgree
+			&& font.IncludesBlock(range.start, range.end) == blocks.Includes(range.block);
+	}
 	const auto unloaded = font.UnloadFont();
 	const bool plain = font == ngui::BFont::Plain();
 	const auto again = font.UnloadFont();
@@ -77,6 +86,7 @@ NGUI_FUZZ_TARGET(FontLoad)
 		NGUI_FUZZ_CHECK(std::isfinite(escapement));
 	NGUI_FUZZ_CHECK(std::isfinite(bounds.x0) && std::isfinite(bounds.y0)
 		&& std::isfinite(bounds.x1) && std::isfinite(bounds.y1));
+	NGUI_FUZZ_CHECK(blocksAgree);
 	NGUI_FUZZ_CHECK(unloaded.has_value() && plain);
 	NGUI_FUZZ_CHECK(!again.has_value() && again.error().code == ngui::ErrorCode::NotFound);
 }

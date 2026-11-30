@@ -547,6 +547,42 @@ BFont::GetHasGlyphs(std::string_view characters, bool useFallbacks) const
 }
 
 
+BUnicodeBlock
+BFont::Blocks() const
+{
+	const std::optional<std::vector<CodePointRange>> ranges
+		= TextSystem::Default().CodePoints(Spec().font);
+	if (!ranges)
+		return {~std::uint64_t{0}, ~std::uint64_t{0}};
+
+	// each block that a range of the font overlaps; both lists ascend
+	BUnicodeBlock blocks;
+	std::size_t at = 0;
+	for (const BUnicodeBlockRange& block : kUnicodeBlockRanges) {
+		while (at < ranges->size() && (*ranges)[at].last < block.start)
+			at++;
+		if (at == ranges->size())
+			break;
+		if ((*ranges)[at].first <= block.end)
+			blocks = blocks | block.block;
+	}
+	return blocks;
+}
+
+
+bool
+BFont::IncludesBlock(char32_t start, char32_t end) const
+{
+	const std::optional<std::vector<CodePointRange>> ranges
+		= TextSystem::Default().CodePoints(Spec().font);
+	if (!ranges)
+		return false;
+	return std::ranges::any_of(*ranges, [start, end](const CodePointRange& range) {
+		return range.first <= end && range.last >= start;
+	});
+}
+
+
 std::expected<void, Error>
 BFont::LoadFont(const std::filesystem::path& file, std::uint32_t index)
 {
