@@ -319,6 +319,27 @@ BApplication::DispatchMessage(BMessage* message, BHandler* handler)
 		case kAboutRequested:
 			AboutRequested();
 			break;
+		case kRefsReceived:
+			RefsReceived(message);
+			break;
+		// a drop without a window: files the system gives the application
+		// to open (macOS: the Finder, the Dock icon), as Haiku's Tracker
+		// sends B_REFS_RECEIVED
+		case kDropBegin:
+			fDroppedPaths.clear();
+			break;
+		case kDropFile:
+			if (const auto path = message->FindString("path"); path.has_value())
+				fDroppedPaths.emplace_back(*path);
+			break;
+		case kDropComplete:
+			if (!fDroppedPaths.empty()) {
+				BMessage refs(kRefsReceived);
+				(void)refs.AddStrings("paths", fDroppedPaths);
+				fDroppedPaths.clear();
+				(void)PostMessage(refs);
+			}
+			break;
 		case kAppActivated:
 			AppActivated(message->GetBool("active", false));
 			break;
@@ -358,6 +379,12 @@ BApplication::AppActivated(bool)
 
 void
 BApplication::AboutRequested()
+{
+}
+
+
+void
+BApplication::RefsReceived(BMessage*)
 {
 }
 
