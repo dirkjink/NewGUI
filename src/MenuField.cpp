@@ -43,6 +43,7 @@
 #include <ngui/TextSystem.h>
 #include <ngui/Window.h>
 
+#include "ViewText.h"
 #include "MenuFieldBar.h"
 
 
@@ -918,8 +919,8 @@ BMenuField::_ValidateLayoutData()
 
 	const TextSystem& text = TextSystem::Default();
 	if (!fLabel.empty()) {
-		const FontHeight fh = text.Height(FontRole::Plain);
-		fLayoutData.labelWidth = std::ceil(text.StringWidth(fLabel, FontRole::Plain));
+		const FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
+		fLayoutData.labelWidth = std::ceil(detail::ViewText::Width(_OwnFont(), text, fLabel));
 		// NewGUI: a pixel count, one more than Haiku's height
 		fLayoutData.labelHeight = std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;
 	} else {

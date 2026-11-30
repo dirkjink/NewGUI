@@ -34,6 +34,7 @@
 #include <ngui/Palette.h>
 #include <ngui/TextSystem.h>
 
+#include "ViewText.h"
 #include "compat/CompatView.h"
 
 
@@ -119,7 +120,8 @@ BStatusBar::GetPreferredSize(float* _width, float* _height)
 	if (_height) {
 		float labelHeight = 0;
 		if (_HasText()) {
-			const FontHeight fontHeight = TextSystem::Default().Height(FontRole::Plain);
+			const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(),
+				TextSystem::Default());
 			labelHeight = std::ceil(fontHeight.ascent + fontHeight.descent) + 6;
 		}
 
@@ -165,7 +167,7 @@ BStatusBar::Draw(DrawContext& context)
 	const gfx::Color backgroundColor = _Background(context);
 
 	const TextSystem& textSystem = context.text;
-	const FontHeight fontHeight = textSystem.Height(FontRole::Plain);
+	const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), textSystem);
 	BRect barFrame = ToBRect(_BarFrame());
 	BRect outerFrame = barFrame.InsetByCopy(-2, -2);
 
@@ -187,17 +189,17 @@ BStatusBar::Draw(DrawContext& context)
 
 		if (!rightText.empty()) {
 			const std::string original = rightText;
-			rightText = textSystem.Truncate(rightText, rect.Width(),
-				TruncationMode::Beginning, FontRole::Plain);
+			rightText = detail::ViewText::Truncate(_OwnFont(), textSystem, rightText, rect.Width(),
+				TruncationMode::Beginning);
 			TextSystem::ReportTruncation(original, rightText);
-			textDivider -= textSystem.StringWidth(rightText, FontRole::Plain);
+			textDivider -= detail::ViewText::Width(_OwnFont(), textSystem, rightText);
 		}
 
 		if (!leftText.empty()) {
 			float width = std::max(0.0f, textDivider - rect.left);
 			const std::string original = leftText;
-			leftText = textSystem.Truncate(leftText, width, TruncationMode::End,
-				FontRole::Plain);
+			leftText = detail::ViewText::Truncate(_OwnFont(), textSystem, leftText, width,
+				TruncationMode::End);
 			TextSystem::ReportTruncation(original, leftText);
 		}
 
@@ -212,12 +214,12 @@ BStatusBar::Draw(DrawContext& context)
 
 		const gfx::Paint paint{.color = textColor};
 		if (!leftText.empty()) {
-			const ShapedText shaped = textSystem.Shape(leftText, FontRole::Plain);
+			const ShapedText shaped = detail::ViewText::Shape(_OwnFont(), textSystem, leftText);
 			shaped.Draw(context.canvas, {rect.left, baseLine}, paint);
 		}
 
 		if (!rightText.empty()) {
-			const ShapedText shaped = textSystem.Shape(rightText, FontRole::Plain);
+			const ShapedText shaped = detail::ViewText::Shape(_OwnFont(), textSystem, rightText);
 			shaped.Draw(context.canvas, {textDivider, baseLine}, paint);
 		}
 	}
@@ -404,7 +406,7 @@ BStatusBar::BarHeight() const
 {
 	if (!fCustomBarHeight && fBarHeight == -1) {
 		// the default bar height is as height as the label
-		const FontHeight fontHeight = TextSystem::Default().Height(FontRole::Plain);
+		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
 		fBarHeight = fontHeight.ascent + fontHeight.descent + 5;
 	}
 
@@ -468,7 +470,7 @@ BStatusBar::_BarFrame() const
 {
 	float top = 2;
 	if (_HasText()) {
-		const FontHeight height = TextSystem::Default().Height(FontRole::Plain);
+		const FontHeight height = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
 		top = std::ceil(height.ascent + height.descent) + 6;
 	}
 

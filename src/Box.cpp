@@ -35,6 +35,7 @@
 #include <ngui/Palette.h>
 #include <ngui/TextSystem.h>
 
+#include "ViewText.h"
 #include "compat/CompatView.h"
 
 
@@ -223,14 +224,16 @@ BBox::Draw(DrawContext& context)
 	canvas.Restore();
 
 	if (!fLabel.empty()) {
-		const FontHeight fontHeight = context.text.Height(FontRole::Bold);
+		const FontHeight fontHeight = detail::ViewText::Height(context.font, context.text,
+			_FontRole());
 
 		// offset label up by 1/6 the font height
 		float lineHeight = fontHeight.ascent + fontHeight.descent;
 		float yOffset = std::round(lineHeight / 6.0f);
 
 		const gfx::Paint paint{.color = context.palette.Get(BColorWhich::PanelText)};
-		const ShapedText shaped = context.text.Shape(fLabel, FontRole::Bold);
+		const ShapedText shaped = detail::ViewText::Shape(context.font, context.text, fLabel,
+			_FontRole());
 		shaped.Draw(canvas, {10.0f, fontHeight.ascent - yOffset}, paint);
 	}
 }
@@ -408,6 +411,9 @@ BBox::_InitObject()
 	fLabelView = nullptr;
 	fLayoutData = LayoutData();
 
+	// Haiku's be_bold_font, as long as the program sets no font
+	_SetFontRole(FontRole::Bold);
+
 	// AdoptSystemColors()
 	SetViewUIColor(BColorWhich::PanelBackground);
 }
@@ -512,9 +518,10 @@ BBox::_ValidateLayoutData()
 		// leave 6 pixels of the frame, and have a gap of 4 pixels between
 		// the frame and the text on either side
 		const TextSystem& text = TextSystem::Default();
-		const FontHeight fontHeight = text.Height(FontRole::Bold);
+		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text, _FontRole());
 		fLayoutData.labelBox = FromBRect(BRect(6.0f, 0, 14.0f
-			+ text.StringWidth(fLabel, FontRole::Bold), std::ceil(fontHeight.ascent)));
+			+ detail::ViewText::Width(_OwnFont(), text, fLabel, _FontRole()),
+				std::ceil(fontHeight.ascent)));
 		labelHeight = std::ceil(fontHeight.ascent + fontHeight.descent) + 1;
 	} else if (fLabelView != nullptr) {
 		// the label view is placed at (10, 0) at its preferred size

@@ -37,6 +37,7 @@
 #include <ngui/Palette.h>
 #include <ngui/TextSystem.h>
 
+#include "ViewText.h"
 #include "compat/CompatView.h"
 
 
@@ -561,9 +562,9 @@ BSlider::DrawText(DrawContext& context)
 	ControlStateFlags flags = look.Flags(*this);
 
 	const TextSystem& textSystem = context.text;
-	const FontHeight fontHeight = textSystem.Height(FontRole::Plain);
+	const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), textSystem);
 	const auto stringWidth = [&](std::string_view string) {
-		return textSystem.StringWidth(string, FontRole::Plain);
+		return detail::ViewText::Width(_OwnFont(), textSystem, string);
 	};
 
 	if (Orientation() == BOrientation::Horizontal) {

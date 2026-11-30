@@ -45,6 +45,7 @@
 #include <ngui/gfx/Canvas.h>
 #include <ngui/gfx/Paint.h>
 
+#include "ViewText.h"
 #include "ScriptingSupport.h"
 #include "compat/InterfaceDefs.h"
 
@@ -793,7 +794,7 @@ BAbstractSpinner::ResizeToPreferred()
 
 	if (!Label().empty()) {
 		const TextSystem& text = TextSystem::Default();
-		fDivider = std::ceil(text.StringWidth(Label(), FontRole::Plain))
+		fDivider = std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()))
 			+ Look().DefaultLabelSpacing(text);
 	} else
 		fDivider = 0.0f;
@@ -1138,7 +1139,7 @@ BAbstractSpinner::_DrawLabel(DrawContext& context)
 	}
 
 	// vertical position
-	const FontHeight fontHeight = context.text.Height(FontRole::Plain);
+	const FontHeight fontHeight = detail::ViewText::Height(context.font, context.text);
 	const gfx::Rect rect = Bounds();
 	const float y = rect.y0
 		+ std::round((rect.Height() - fontHeight.ascent - fontHeight.descent) / 2.0f)
@@ -1184,7 +1185,7 @@ BAbstractSpinner::_InitObject()
 
 	if (!Label().empty()) {
 		const TextSystem& text = TextSystem::Default();
-		fDivider = text.StringWidth(Label(), FontRole::Plain)
+		fDivider = detail::ViewText::Width(_OwnFont(), text, Label())
 			+ Look().DefaultLabelSpacing(text);
 	} else
 		fDivider = 0.0f;
@@ -1305,8 +1306,8 @@ BAbstractSpinner::_ValidateLayoutData()
 
 	const TextSystem& text = TextSystem::Default();
 	if (!Label().empty()) {
-		const FontHeight fontHeight = text.Height(FontRole::Plain);
-		fLayoutData.labelWidth = text.StringWidth(Label(), FontRole::Plain);
+		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
+		fLayoutData.labelWidth = detail::ViewText::Width(_OwnFont(), text, Label());
 		// NewGUI: a pixel count
 		fLayoutData.labelHeight = std::ceil(fontHeight.ascent + fontHeight.descent
 			+ fontHeight.leading) + 1;
@@ -1323,7 +1324,7 @@ BAbstractSpinner::_ValidateLayoutData()
 	if (!Flags().Has(BViewFlag::SupportsLayout))
 		divider = std::max(divider, fDivider);
 
-	const float minTextWidth = text.StringWidth("99999", FontRole::Plain);
+	const float minTextWidth = detail::ViewText::Width(_OwnFont(), text, "99999");
 
 	// NewGUI: pixel counts, one more than Haiku's
 	const float textViewHeight = std::ceil(fTextView->LineHeight(0)) + kFrameMargin * 2 + 1;

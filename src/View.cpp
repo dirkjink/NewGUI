@@ -802,12 +802,27 @@ BView::IsValid() const
 }
 
 
+// The font of \a role (be_plain_font, be_bold_font, be_fixed_font).
+static BFont
+RoleFont(FontRole role)
+{
+	switch (role) {
+		case FontRole::Bold:
+			return BFont::Bold();
+		case FontRole::Fixed:
+			return BFont::Fixed();
+		default:
+			return BFont::Plain();
+	}
+}
+
+
 void
 BView::SetFont(const BFont& font, BFontModeFlags mode)
 {
 	// Haiku's SetFont(): the parts \a mode names; NewGUI's fonts have the
 	// family and style, the face, the size, the spacing and false bold
-	BFont changed = fFont.value_or(BFont::Plain());
+	BFont changed = fFont.value_or(RoleFont(fFontRole));
 	if (mode.Has(BFontMode::FamilyAndStyle)) {
 		std::string family;
 		std::string style;
@@ -826,8 +841,12 @@ BView::SetFont(const BFont& font, BFontModeFlags mode)
 		return;
 	fFont = std::move(changed);
 	// the text's size changes the view's (Haiku relayouts on the next
-	// frame too)
-	InvalidateLayout();
+	// frame too); a view whose sizes were never asked for through the
+	// layout drops what it measured all the same
+	if (fMinMaxValid)
+		InvalidateLayout();
+	else
+		LayoutInvalidated(false);
 	Invalidate();
 }
 
@@ -840,10 +859,24 @@ BView::_OwnFont() const
 
 
 void
+BView::_SetFontRole(FontRole role)
+{
+	fFontRole = role;
+}
+
+
+FontRole
+BView::_FontRole() const
+{
+	return fFontRole;
+}
+
+
+void
 BView::GetFont(BFont* font) const
 {
 	if (font != nullptr)
-		*font = fFont.value_or(BFont::Plain());
+		*font = fFont.value_or(RoleFont(fFontRole));
 }
 
 
@@ -863,7 +896,7 @@ BView::GetFontHeight(FontHeight* height) const
 		return;
 	// without a font of its own the plain role, as the look measures
 	const TextSystem& text = TextSystem::Default();
-	*height = fFont.has_value() ? text.Height(fFont->Spec()) : text.Height(FontRole::Plain);
+	*height = fFont.has_value() ? text.Height(fFont->Spec()) : text.Height(fFontRole);
 }
 
 
@@ -872,7 +905,7 @@ BView::StringWidth(std::string_view string) const
 {
 	const TextSystem& text = TextSystem::Default();
 	return fFont.has_value() ? text.StringWidth(string, fFont->Spec())
-		: text.StringWidth(string, FontRole::Plain);
+		: text.StringWidth(string, fFontRole);
 }
 
 

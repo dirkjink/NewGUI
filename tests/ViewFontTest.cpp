@@ -14,12 +14,18 @@
 
 #include <gtest/gtest.h>
 
+#include <ngui/Box.h>
 #include <ngui/Button.h>
 #include <ngui/CheckBox.h>
 #include <ngui/Font.h>
 #include <ngui/Palette.h>
 #include <ngui/RadioButton.h>
+#include <ngui/SeparatorView.h>
+#include <ngui/Slider.h>
+#include <ngui/Spinner.h>
+#include <ngui/StatusBar.h>
 #include <ngui/StringView.h>
+#include <ngui/TextControl.h>
 #include <ngui/TextSystem.h>
 #include <ngui/View.h>
 #include <ngui/gfx/Dump.h>
@@ -151,6 +157,73 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont)
 	}
 	EXPECT_EQ(onlySize.Size(), 18);
 	EXPECT_FALSE(onlySize.IsFixed());
+}
+
+
+TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont)
+{
+	// What is tested: A status bar, a text control, a slider, a spinner (each
+	// labelled "Label"), a box and a separator (labelled "Title"): their
+	// fonts before, their preferred sizes (PreferredSize(), as a layout
+	// asks) and the sizes of the glyph runs
+	// the box and the separator record, before and after SetFontSize(24).
+	// Success criteria: The box and the separator have the bold font
+	// (Haiku's be_bold_font), the others the plain one. Each grows in width
+	// or height with the larger font; the box's and separator's titles are
+	// drawn at 24 instead of 12.
+	// Why it matters: Haiku's controls lay out their labels in the view's
+	// font; a larger font must give a larger control.
+	//
+	// Given
+	const FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BStatusBar status({0, 0, 100, 20}, "status", "Label");
+	BTextControl field({0, 0, 100, 20}, "field", "Label", "text", nullptr);
+	BSlider slider({0, 0, 100, 20}, "slider", "Label", nullptr, 0, 10);
+	BSpinner spinner({0, 0, 100, 20}, "spinner", "Label", nullptr);
+	BBox box({0, 0, 100, 60}, "box");
+	box.SetLabel("Title");
+	BSeparatorView separator("separator", "Title");
+	separator.ResizeToPreferred();
+	BView* views[] = {&status, &field, &slider, &spinner, &box, &separator};
+	// the size the layout asks for (the spinner measures only there)
+	const auto preferred = [](BView& view) {
+		return view.PreferredSize();
+	};
+	BFont boxFont;
+	box.GetFont(&boxFont);
+	BFont separatorFont;
+	separator.GetFont(&separatorFont);
+	BFont statusFont;
+	status.GetFont(&statusFont);
+	gfx::Size before[6];
+	for (int i = 0; i < 6; i++)
+		before[i] = preferred(*views[i]);
+	const std::string boxBefore = GlyphSizes(box, text);
+	const std::string separatorBefore = GlyphSizes(separator, text);
+
+	// When
+	for (BView* view : views)
+		view->SetFontSize(24);
+	gfx::Size after[6];
+	for (int i = 0; i < 6; i++)
+		after[i] = preferred(*views[i]);
+	const std::string boxAfter = GlyphSizes(box, text);
+	const std::string separatorAfter = GlyphSizes(separator, text);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(boxFont, BFont::Bold());
+	EXPECT_EQ(separatorFont, BFont::Bold());
+	EXPECT_EQ(statusFont, BFont::Plain());
+	for (int i = 0; i < 6; i++) {
+		SCOPED_TRACE(views[i]->Name());
+		EXPECT_TRUE(after[i].w > before[i].w || after[i].h > before[i].h);
+	}
+	EXPECT_EQ(boxBefore, "12 ");
+	EXPECT_EQ(boxAfter, "24 ");
+	EXPECT_EQ(separatorBefore, "12 ");
+	EXPECT_EQ(separatorAfter, "24 ");
 }
 
 
