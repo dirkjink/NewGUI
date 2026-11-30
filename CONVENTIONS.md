@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Entwurf 0.1 |
 | **Datum** | 2026-11-22 |
-| **Bezug** | [`canvas-core-profil-spezifikation.md`](canvas-core-profil-spezifikation.md), Grundsätze K1, K4 und K5 |
+| **Bezug** | [`canvas-core-profil-spezifikation.md`](docs/canvas-core-profil-spezifikation.md), Grundsätze K1, K4 und K5 |
 
 Die Schlüsselwörter **MUSS**, **DARF NICHT**, **SOLL** und **KANN** sind im Sinne von RFC 2119 zu lesen.
 
@@ -191,6 +191,7 @@ Grobe Größenordnung: Tage bis zwei Wochen, solange die Regeln aus Abschnitt 3 
 | `src/` | Implementierung mit derselben Unterstruktur. Private Header liegen neben den Quelldateien. |
 | `tests/` | Tests mit derselben Unterstruktur, eine Datei `<Klasse>Test.cpp` je getesteter Klasse |
 | `cmake/` | CMake-Module (`Ngui*.cmake`) und Vorlagen (`cmake/templates/`) |
+| `docs/` | Projektdokumente (Spezifikation, Funktionsübersicht) und die Quellen der Doku-Site. Im Wurzelverzeichnis bleiben nur `README.md`, `LICENSE`, `CONVENTIONS.md` und `SECURITY.md`. |
 
 **Dateinamen** folgen wie in Haiku der wichtigsten Klasse der Datei, in UpperCamelCase und ohne `B`-Präfix: `Rect.h`/`Rect.cpp`, `Button.h`/`Button.cpp` für `BButton`. So bleiben die Dateinamen bei der Umstellung in Abschnitt 7 unverändert. Generierte Header (z. B. `ngui/Version.h`) entstehen im Build-Verzeichnis und werden nicht eingecheckt.
 

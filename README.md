@@ -20,8 +20,8 @@ Die Doku-Site **<https://dirkjink.github.io/NewGUI/>** enthält diese Dokumente,
 
 | Dokument | Inhalt |
 |---|---|
-| [`canvas-core-profil-spezifikation.md`](canvas-core-profil-spezifikation.md) | Spezifikation der Canvas-Schicht, der Backends, Looks, Export, Screenshots und des Test-Kits |
-| [`toolkit-gesamtumfang.md`](toolkit-gesamtumfang.md) | Abschätzung für Grundgerüst, Controls, Text-Subsystem und Plattformschicht |
+| [`docs/feature-uebersicht.md`](docs/feature-uebersicht.md) | Was die Bibliothek kann, für Leser ohne Vorwissen erklärt, mit Abhängigkeiten, Einstellungen und Glossar |
+| [`docs/canvas-core-profil-spezifikation.md`](docs/canvas-core-profil-spezifikation.md) | Spezifikation der Canvas-Schicht, der Backends, Looks, Export, Screenshots und des Test-Kits |
 | [`CONVENTIONS.md`](CONVENTIONS.md) | Konventionen für Code und Projekt (Port-Phase und Ziel-Phase) |
 
 ## Bauen

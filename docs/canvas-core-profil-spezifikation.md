@@ -4,6 +4,7 @@
 |---|---|
 | **Status** | Entwurf 0.7 (0.2: BeOS-Look als erster Port; 0.3: Austauschbarkeit der Looks; 0.4: Skia statt ImGui als erstes Backend, Blend2D als zweites; 0.5: Export, Screenshots und Test-Kit; 0.6: keine BeAPI-Kompatibilität, Kompatibilitätsschicht nur intern; 0.7: Namensraum `ngui`, C++23, MIT, Port-Phase nach CONVENTIONS.md) |
 | **Datum** | 2026-11-22 |
+| **Stand** | 2026-11-30, laufend fortgeschrieben. Die Phasen 1 bis 4, G und die Blöcke danach sind umgesetzt, alle offenen Punkte in Abschnitt 24 entschieden. Abschnitt 23 (Umfangsabschätzung) und Anhang A (verworfenes ImGui-Backend) sind Planungsstand und bleiben zur Nachvollziehbarkeit stehen. Was die Bibliothek heute kann, beschreibt die [Funktionsübersicht](feature-uebersicht.md). |
 | **Grundlage** | Analyse des Haiku-Quellstands (Commit `b1d497bb69`): `src/kits/interface/HaikuControlLook.cpp`, `src/add-ons/control_look/FlatControlLook`, `src/add-ons/control_look/BeControlLook` sowie Stichproben aus dem übrigen Interface Kit |
 | **Herkunft** | Mit KI-Unterstützung erstellt. Nicht als Beitrag zum Haiku-Projekt geeignet (siehe `AGENTS.md` im Haiku-Repository). |
 
@@ -64,7 +65,7 @@ Die Phasen und Konformitätsstufen sind in den Abschnitten 21.4 und 23.3 beschri
 - **Kompatibilität nur intern und gezielt:** dort, wo sie die 1:1-Ports von Haikus Zeichencode trägt, und zwar über die interne Kompatibilitätsschicht (Abschnitt 17).
 - **Herkunft:** Wörtlich übernommener Haiku-Code (z. B. Layout-Engine, Region, ControlLooks) behält seine MIT-Copyright-Hinweise.
 - **Stabilität:** Ab Version 1.0 gilt Semantic Versioning für die Quell-API. Eine stabile ABI wird nicht zugesagt (vgl. 18.6).
-- **K4: Port-Phase.** Bis zur ersten öffentlichen Freigabe gelten für Namen und Formatierung die Coding Guidelines von Haiku, einschließlich des `B`-Präfixes für portierte Klassen. Der Code liegt dabei bereits im Namensraum `ngui` (z. B. `ngui::BWindow`). Regeln zu Semantik und API-Gestalt (halboffene Rechtecke, `std::expected`, Besitzregeln, Nachrichten statt Locking von außen, `enum class`) gelten von Anfang an. Vor der Freigabe werden Namen und Konventionen mechanisch auf die Zielform umgestellt. Einzelheiten stehen in [`CONVENTIONS.md`](CONVENTIONS.md).
+- **K4: Port-Phase.** Bis zur ersten öffentlichen Freigabe gelten für Namen und Formatierung die Coding Guidelines von Haiku, einschließlich des `B`-Präfixes für portierte Klassen. Der Code liegt dabei bereits im Namensraum `ngui` (z. B. `ngui::BWindow`). Regeln zu Semantik und API-Gestalt (halboffene Rechtecke, `std::expected`, Besitzregeln, Nachrichten statt Locking von außen, `enum class`) gelten von Anfang an. Vor der Freigabe werden Namen und Konventionen mechanisch auf die Zielform umgestellt. Einzelheiten stehen in [`CONVENTIONS.md`](../CONVENTIONS.md).
 - **K5: Gleicher Name nur bei gleicher Bedeutung.** Ein Haiku-Name wird nur für ein Element verwendet, dessen Verhalten dem Original entspricht. Bei geänderter Semantik gibt es einen neuen Namen, z. B. `ngui::gfx::Rect` statt `BRect` oder `ngui::ControlLook` statt `BControlLook`.
 - **Namen in den Codebeispielen** dieser Spezifikation folgen der Port-Phase: portierte Klassen mit `B`-Präfix (`BWindow`, `BView` …), neue Klassen ohne (`Canvas`, `ControlLook`, `DrawContext` …).
 
@@ -989,6 +990,8 @@ Weitere Befunde:
 
 ## 23. Umfangsabschätzung in Codezeilen
 
+> **Planungsstand vom 2026-11-22.** Die Abschätzung diente der Planung vor der Umsetzung; die Zahlen sind nicht nachgeführt.
+
 ### 23.1 Vorbemerkungen
 
 - Gezählt werden **Netto-Codezeilen** inklusive Headern, ohne Leer- und Kommentarzeilen.
@@ -996,7 +999,7 @@ Weitere Befunde:
 - Externe Bibliotheken (Skia, Blend2D, FreeType, HarfBuzz) sind **nicht** mitgezählt.
 - Wo Haiku-Code wiederverwendet werden kann, ist die Größe des Originals als Bezug angegeben. Haiku steht unter MIT-Lizenz, Copyright-Hinweise müssen erhalten bleiben.
 - Alle Schätzungen setzen die modernisierte API nach Grundsatz K1 voraus.
-- Grundgerüst, Controls, Text-Subsystem und Plattformschicht sind in einem eigenen Dokument abgeschätzt: [`toolkit-gesamtumfang.md`](toolkit-gesamtumfang.md).
+- Grundgerüst, Controls, Text-Subsystem und Plattformschicht waren in einem eigenen Dokument abgeschätzt (`toolkit-gesamtumfang.md`). Es ist überholt und seit 2026-11-30 nicht mehr im Repository; die Git-Historie enthält es.
 
 ### 23.2 Module
 
@@ -1078,6 +1081,8 @@ Grob gesagt umfasst die austauschbare Canvas-Schicht ohne ControlLook, Text und 
 - Codezeilen sagen nur bedingt etwas über den Aufwand. Der Port des Region-Codes (M2) ist pro Zeile einfach. Aufwendiger sind der Pfadaufbau im Blend2D-Backend und die Pixelsemantik (A1/A3), die in allen Backends exakt stimmen muss.
 
 ## 24. Offene Punkte
+
+Alle Punkte sind entschieden (Stand 2026-11-30); die Entscheidungen stehen bei den Punkten.
 
 1. **Lineares Blending:** ~~gammanaiv wie Haiku (Voreinstellung) oder linear wie modernes Skia?~~ **Entschieden (2026-11-28): beides, wie bei Haiku.** Die Zeichenfläche blendet gammanaiv wie Haikus app_server (Voreinstellung, 4.3); `BApplication::SetBlending(gfx::Blending::Linear)` oder `NGUI_BLENDING=linear` schaltet alle Fenster auf lineares Licht (Skia mit `kSRGBA_8888`, auf der CPU wie auf der GPU). Ein Backend ohne `Caps::linearBlending` bleibt gammanaiv. Icons blenden immer linear wie Haikus IconRenderer (Gamma-Tabelle 2.2).
 2. **Fraktionale Skalierung:** ~~Rundungsregel für Clips und A1-Primitive bei `scale = 1.25/1.5`. Mögliche Regeln: auf Geräte-Pixel runden oder logisch runden und dann skalieren.~~ **Umgesetzt (2026-11-23): erst skalieren, dann auf Geräte-Pixel runden.** Skia und Blend2D bilden jede Kante von A1-Primitiven und Clip-Rechtecken mit `floor((v + Verschiebung) · scale + 0.5)` ab (A1 in 4.4, Clips in 13.2); bei Skalierung 1,5 wird `[1, 3)` zu `[2, 5)` (`SkiaBackendTest`, `CrossBackendTest`).
