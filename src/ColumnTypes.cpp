@@ -18,6 +18,7 @@
 #include <ngui/Palette.h>
 #include <ngui/gfx/Canvas.h>
 
+#include "ViewText.h"
 #include "ColumnListViewPrivate.h"
 
 
@@ -31,10 +32,13 @@ namespace {
 constexpr int kDateForms = 3;
 
 
+// The width of text in the font of parent, the view the column measures for
+// (Haiku: parent->StringWidth()).
 float
-TextWidth(std::string_view text)
+TextWidth(const BView* parent, std::string_view text)
 {
-	return TextSystem::Default().StringWidth(text, FontRole::Plain);
+	return parent != nullptr ? parent->StringWidth(text)
+		: TextSystem::Default().StringWidth(text, FontRole::Plain);
 }
 
 
@@ -90,7 +94,7 @@ BTitledColumn::GetPreferredWidth(BField* field, BView* parent) const
 {
 	if (field != nullptr)
 		return BColumn::GetPreferredWidth(field, parent);
-	return TextWidth(fTitle) + 2 * kTextMargin;
+	return TextWidth(parent, fTitle) + 2 * kTextMargin;
 }
 
 
@@ -104,9 +108,11 @@ BTitledColumn::DrawString(std::string_view string, BView* /*owner*/, DrawContext
 		return;
 
 	std::string shown(string);
-	if (text.StringWidth(shown, FontRole::Plain) > available)
-		shown = text.Truncate(string, available, TruncationMode::End, FontRole::Plain);
-	const float width = text.StringWidth(shown, FontRole::Plain);
+	// in the font of the view drawn (Haiku: owner's)
+	const BFont* font = context.font;
+	if (detail::ViewText::Width(font, text, shown) > available)
+		shown = detail::ViewText::Truncate(font, text, string, available, TruncationMode::End);
+	const float width = detail::ViewText::Width(font, text, shown);
 
 	float x = rect.x0 + kTextMargin;
 	switch (Alignment()) {
@@ -122,8 +128,9 @@ BTitledColumn::DrawString(std::string_view string, BView* /*owner*/, DrawContext
 			break;
 	}
 
-	text.Shape(shown, FontRole::Plain).Draw(context.canvas,
-		{std::round(x), ColumnTextBaseline(rect, text)}, gfx::Paint{.color = color});
+	detail::ViewText::Shape(font, text, shown).Draw(context.canvas,
+		{std::round(x), ColumnTextBaseline(rect, detail::ViewText::Height(font, text))},
+		gfx::Paint{.color = color});
 }
 
 
@@ -186,11 +193,11 @@ BStringColumn::DrawField(BField* field, BView* owner, DrawContext& context, gfx:
 	if (available <= 0)
 		return;
 
-	if (context.text.StringWidth(string, FontRole::Plain) <= available)
+	if (detail::ViewText::Width(context.font, context.text, string) <= available)
 		DrawString(string, owner, context, rect, textColor);
 	else {
-		DrawString(context.text.Truncate(string, available, fTruncate, FontRole::Plain), owner,
-			context, rect, textColor);
+		DrawString(detail::ViewText::Truncate(context.font, context.text, string, available,
+			fTruncate), owner, context, rect, textColor);
 	}
 }
 
@@ -231,7 +238,7 @@ BStringColumn::GetPreferredWidth(BField* field, BView* parent) const
 {
 	if (field == nullptr)
 		return BTitledColumn::GetPreferredWidth(field, parent);
-	return TextWidth(static_cast<BStringField*>(field)->String()) + 2 * kTextMargin;
+	return TextWidth(parent, static_cast<BStringField*>(field)->String()) + 2 * kTextMargin;
 }
 
 
@@ -278,7 +285,7 @@ BDateColumn::DrawField(BField* field, BView* owner, DrawContext& context, gfx::R
 	const float available = rect.Width() - 2 * kTextMargin;
 	for (int form = 0; form < kDateForms - 1; form++) {
 		const std::string text = _Form(time, form);
-		if (context.text.StringWidth(text, FontRole::Plain) <= available) {
+		if (detail::ViewText::Width(context.font, context.text, text) <= available) {
 			DrawString(text, owner, context, rect, textColor);
 			return;
 		}
@@ -316,7 +323,8 @@ BDateColumn::GetPreferredWidth(BField* field, BView* parent) const
 {
 	if (field == nullptr)
 		return BTitledColumn::GetPreferredWidth(field, parent);
-	return TextWidth(_Form(static_cast<BDateField*>(field)->UnixTime(), 0)) + 2 * kTextMargin;
+	return TextWidth(parent, _Form(static_cast<BDateField*>(field)->UnixTime(), 0))
+		+ 2 * kTextMargin;
 }
 
 
@@ -408,7 +416,8 @@ BSizeColumn::GetPreferredWidth(BField* field, BView* parent) const
 {
 	if (field == nullptr)
 		return BTitledColumn::GetPreferredWidth(field, parent);
-	return TextWidth(FormatSize(static_cast<BSizeField*>(field)->Size())) + 2 * kTextMargin;
+	return TextWidth(parent, FormatSize(static_cast<BSizeField*>(field)->Size()))
+		+ 2 * kTextMargin;
 }
 
 
@@ -501,7 +510,7 @@ BIntegerColumn::GetPreferredWidth(BField* field, BView* parent) const
 {
 	if (field == nullptr)
 		return BTitledColumn::GetPreferredWidth(field, parent);
-	return TextWidth(fNumberFormat.Format(
+	return TextWidth(parent, fNumberFormat.Format(
 		std::int64_t{static_cast<BIntegerField*>(field)->Value()})) + 2 * kTextMargin;
 }
 

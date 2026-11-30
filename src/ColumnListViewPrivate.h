@@ -88,8 +88,9 @@ private:
 };
 
 
-// The baseline of a line of the plain font centered vertically in rect.
-float							ColumnTextBaseline(const gfx::Rect& rect, const TextSystem& text);
+// The baseline of a line of a font of \a height centered vertically in rect.
+float							ColumnTextBaseline(const gfx::Rect& rect,
+									const FontHeight& height);
 
 
 // The horizontal scroll bar: scrolls the titles along with the rows.

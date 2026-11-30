@@ -78,6 +78,14 @@ enum class BColumnListViewColor : std::uint8_t {
 	SeparatorBorder		/*!< B_COLOR_SEPARATOR_BORDER: the light line beside it. */
 };
 
+
+/*!	The fonts of a column list view (Haiku's ColumnListViewFont): its rows'
+	and its titles'. Each is the plain font until set. */
+enum class BColumnListViewFont : std::uint8_t {
+	Row,				/*!< B_FONT_ROW: the fields. */
+	Header,				/*!< B_FONT_HEADER: the column titles. */
+};
+
 /*!	The number of BColumnListViewColor values (B_COLOR_TOTAL). */
 inline constexpr std::size_t kColumnListViewColorCount = 12;
 
@@ -488,6 +496,17 @@ public:
 
 	// Appearance
 
+			void				SetFont(const BFont& font, BFontModeFlags mode = kFontAll) override;
+									/*!< The font of the rows and of the titles (Haiku:
+										deprecated, but kept). */
+			void				SetFont(BColumnListViewFont which, const BFont& font,
+									BFontModeFlags mode = kFontAll);
+									/*!< The font of the rows or of the titles; the titles'
+										height follows theirs (Haiku: the plain font's,
+										and row heights stay as set, as Haiku's). */
+			void				GetFont(BColumnListViewFont which, BFont* font) const;
+									/*!< The font of the rows or of the titles. */
+			using				BView::GetFont;
 			void				SetColor(BColumnListViewColor which, gfx::Color color);
 									/*!< Sets a color instead of the palette's. */
 			void				ResetColors();
