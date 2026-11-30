@@ -1570,6 +1570,10 @@ SdlPlatform::CreateWindow(const WindowSpec& spec)
 		state->window = window;
 		state->id = SDL_GetWindowID(window);
 		state->target = spec.target;
+		// the final native window: SDL made a CPU window anew for its
+		// surface, if at all, already in CreateCpuWindow() (see there); the
+		// handle and what follows (drops, accessibility) would otherwise
+		// belong to a replaced one
 		state->native = NativeOf(window);
 		state->gl = gl;
 		state->gpuSurface = std::move(gpuSurface);
