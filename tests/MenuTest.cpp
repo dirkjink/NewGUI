@@ -1563,4 +1563,21 @@ TEST(MenuFieldTest, ChoosingAnItemChangesTheLabel)
 }
 
 
+TEST(MenuTest, AMenuIsNotRedrawnAfterSticky)
+{
+	// What is tested: IsRedrawAfterSticky() of a new menu.
+	// Success criteria: False.
+	// Why it matters: Haiku's BMenu answers false; ported code that asks
+	// must get the same answer.
+	//
+	// Given
+	const BMenu menu("menu");
+
+	// When
+	const bool redraw = menu.IsRedrawAfterSticky();
+
+	// Then
+	EXPECT_FALSE(redraw);
+}
+
 } // namespace

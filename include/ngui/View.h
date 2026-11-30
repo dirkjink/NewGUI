@@ -319,6 +319,11 @@ public:
 									/*!< Hides it and its subtree; nested, as in Haiku. */
 			bool				IsHidden() const;
 									/*!< Hidden itself or through a parent. */
+			bool				IsPrinting() const;
+									/*!< Whether it is being drawn for a print job
+										(BPrintJob::DrawView()), so that Draw() can leave
+										out what belongs on the screen only, e.g. the focus
+										mark. */
 
 	// Drawing
 

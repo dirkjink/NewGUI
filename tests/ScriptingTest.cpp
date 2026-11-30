@@ -283,4 +283,46 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting)
 }
 
 
+TEST(ScriptingTest, PropertyTablesNameTheirValues)
+{
+	// What is tested: A BPropertyInfo with a property and two named values,
+	// a command and a type code; its values and the table as a message.
+	// Success criteria: Values() gives both in order and CountValues() is 2;
+	// the message has a "value" for each with name, value, kind (0 command,
+	// 1 type code), usage and extra data; one without values has none.
+	// Why it matters: Haiku's handlers describe the commands and types of
+	// their suites with value_info; hey's help shows them.
+	//
+	// Given
+	const std::vector<BPropertyInfoEntry> table = {
+		{"Value", {kGetProperty}, {kDirectSpecifier}, "The value.", 0, {BTypeCode::Int32}},
+	};
+	const std::vector<BPropertyValue> values = {
+		{"Invoke", 0x494e564bu, BPropertyValueKind::Command, "Invokes it.", 7},
+		{"Int32", static_cast<std::uint32_t>(BTypeCode::Int32), BPropertyValueKind::TypeCode,
+			"A number.", 0},
+	};
+
+	// When
+	const BPropertyInfo properties(table, values);
+	const BMessage described = properties.ToMessage();
+	const BMessage plain = BPropertyInfo(table).ToMessage();
+
+	// Then
+	ASSERT_EQ(properties.CountValues(), 2);
+	EXPECT_EQ(properties.Values()[0].name, "Invoke");
+	EXPECT_EQ(properties.Values()[1].kind, BPropertyValueKind::TypeCode);
+	const auto first = described.FindMessage("value", 0);
+	const auto second = described.FindMessage("value", 1);
+	ASSERT_TRUE(first.has_value());
+	ASSERT_TRUE(second.has_value());
+	EXPECT_EQ(first->GetString("name", ""), "Invoke");
+	EXPECT_EQ(first->GetUInt32("value", 0), 0x494e564bu);
+	EXPECT_EQ(first->GetInt32("kind", -1), 0);
+	EXPECT_EQ(first->GetString("usage", ""), "Invokes it.");
+	EXPECT_EQ(first->GetUInt32("extra", 0), 7u);
+	EXPECT_EQ(second->GetInt32("kind", -1), 1);
+	EXPECT_FALSE(plain.FindMessage("value", 0).has_value());
+}
+
 } // namespace

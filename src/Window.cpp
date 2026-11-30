@@ -3843,6 +3843,21 @@ BWindow::_RecordForExport(const BSnapshotOptions& options, BView* view)
 }
 
 
+
+// \a view and its children recorded for a print job: drawn anew while
+// BView::IsPrinting() is true, and anew for the screen afterwards.
+std::expected<gfx::DisplayListRef, Error>
+BWindow::_RecordForPrint(const BSnapshotOptions& options, BView* view)
+{
+	BView* root = view != nullptr ? view : fRoot.get();
+	ForEachView(root, [](BView* each) { each->Invalidate(); });
+	fPrinting = true;
+	auto recorded = _RecordForExport(options, view);
+	fPrinting = false;
+	ForEachView(root, [](BView* each) { each->Invalidate(); });
+	return recorded;
+}
+
 // The window, or \a view and its children, rendered anew into an
 // offscreen CPU surface (specification 19.1, level a).
 std::expected<BBitmap, Error>

@@ -2323,6 +2323,20 @@ BTextView::DoesAutoindent() const
 }
 
 
+void
+BTextView::SetColorSpace(BColorSpace colors)
+{
+	fColorSpace = colors;
+}
+
+
+BColorSpace
+BTextView::ColorSpace() const
+{
+	return fColorSpace;
+}
+
+
 // #pragma mark - layout
 
 

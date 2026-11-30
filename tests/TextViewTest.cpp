@@ -981,4 +981,24 @@ TEST(TextViewTest, SizesForTheLayout)
 }
 
 
+TEST(TextViewTest, TheColorSpaceIsKept)
+{
+	// What is tested: ColorSpace() of a new text view, then after
+	// SetColorSpace(BColorSpace::RGBA32).
+	// Success criteria: RGB32 at first, then RGBA32.
+	// Why it matters: Ported code sets the color space of Haiku's offscreen
+	// drawing; NewGUI has none, but must answer as it was set.
+	//
+	// Given
+	BTextView view({0, 0, 100, 50}, "text", {0, 0, 100, 50});
+	const BColorSpace first = view.ColorSpace();
+
+	// When
+	view.SetColorSpace(BColorSpace::RGBA32);
+
+	// Then
+	EXPECT_EQ(first, BColorSpace::RGB32);
+	EXPECT_EQ(view.ColorSpace(), BColorSpace::RGBA32);
+}
+
 } // namespace
