@@ -8,6 +8,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <span>
@@ -15,6 +17,7 @@
 #include <string_view>
 #include <vector>
 
+#include <ngui/Error.h>
 #include <ngui/Flags.h>
 #include <ngui/gfx/GlyphRun.h>
 #include <ngui/gfx/Path.h>
@@ -327,6 +330,26 @@ public:
 										fallback); it only appends them, so a caller
 										that has handed the first n to a backend hands
 										the rest. */
+	virtual	std::expected<FontFamilyStyle, Error> AddFont(const std::filesystem::path& file,
+									std::uint32_t faceIndex = 0) const;
+									/*!< Adds the font \a faceIndex of \a file (a
+										collection has several) for the process (Haiku's
+										BFont::LoadFont(), BFont's way to it): its family
+										and style from its name table, now in Styles().
+										InvalidArgument if a font of that family and style
+										exists, NotFound or BadData if the file cannot be
+										read or is no font; NotSupported by default. */
+	virtual	std::expected<FontFamilyStyle, Error> AddFont(std::span<const std::byte> data,
+									std::uint32_t faceIndex = 0) const;
+									/*!< As above, from the bytes of a font file (copied).
+										*/
+	virtual	std::expected<void, Error> RemoveFont(std::string_view family,
+									std::string_view style) const;
+									/*!< Takes a font that AddFont() added out of Styles()
+										(Haiku's BFont::UnloadFont()); the file stays
+										loaded, since glyph runs and backends may still
+										draw it. NotFound for any other font; NotSupported
+										by default. */
 
 	static	const TextSystem&	Default();
 									/*!< The text system of the process: the one given to

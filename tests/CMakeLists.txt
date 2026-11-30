@@ -12,7 +12,7 @@ file(GLOB fuzzTargetSources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/fuzz/*Fuzz.cpp")
 # Targets of optional libraries are left out when those are not built.
 if(NOT NGUI_WITH_TEXT)
-    list(FILTER fuzzTargetSources EXCLUDE REGEX "/(Text|TextLayout|FontMeasure)Fuzz\\.cpp$")
+    list(FILTER fuzzTargetSources EXCLUDE REGEX "/(Text|TextLayout|FontMeasure|FontLoad)Fuzz\\.cpp$")
 endif()
 if(NOT NGUI_WITH_SVG)
     list(FILTER fuzzTargetSources EXCLUDE REGEX "/(VectorIcon|MediaQueries)Fuzz\\.cpp$")
@@ -195,6 +195,7 @@ endif()
 # The text subsystem with its bundled fonts (vcpkg feature text).
 if(NGUI_WITH_TEXT)
     target_sources(ngui_tests PRIVATE text/FontTextSystemTest.cpp text/FontFallbackTest.cpp
+        text/FontLoadTest.cpp
         text/FontconfigSourceTest.cpp text/DirectWriteSourceTest.cpp text/BidiTest.cpp)
     target_link_libraries(ngui_tests PRIVATE ngui::text)
 endif()

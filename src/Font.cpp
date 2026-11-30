@@ -15,6 +15,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <span>
@@ -541,6 +544,47 @@ BFont::GetHasGlyphs(std::string_view characters, bool useFallbacks) const
 		has.push_back(useFallbacks ? laid.hasGlyph : laid.inFont);
 	}
 	return has;
+}
+
+
+std::expected<void, Error>
+BFont::LoadFont(const std::filesystem::path& file, std::uint32_t index)
+{
+	const std::expected<FontFamilyStyle, Error> added
+		= TextSystem::Default().AddFont(file, index);
+	if (!added)
+		return std::unexpected(added.error());
+	fFamily = added->family;
+	fStyle = added->style;
+	return {};
+}
+
+
+std::expected<void, Error>
+BFont::LoadFont(std::span<const std::byte> data, std::uint32_t index)
+{
+	const std::expected<FontFamilyStyle, Error> added
+		= TextSystem::Default().AddFont(data, index);
+	if (!added)
+		return std::unexpected(added.error());
+	fFamily = added->family;
+	fStyle = added->style;
+	return {};
+}
+
+
+std::expected<void, Error>
+BFont::UnloadFont()
+{
+	if (std::expected<void, Error> removed = TextSystem::Default().RemoveFont(fFamily, fStyle);
+			!removed) {
+		return removed;
+	}
+	// the plain font, at this size (Haiku: family, style and face)
+	const BFont plain = Plain();
+	fFamily = plain.fFamily;
+	fStyle = plain.fStyle;
+	return {};
 }
 
 

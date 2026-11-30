@@ -469,6 +469,27 @@ TextSystem::Fonts() const
 }
 
 
+std::expected<FontFamilyStyle, Error>
+TextSystem::AddFont(const std::filesystem::path& /*file*/, std::uint32_t /*faceIndex*/) const
+{
+	return Failure(ErrorCode::NotSupported, "this text system cannot add fonts");
+}
+
+
+std::expected<FontFamilyStyle, Error>
+TextSystem::AddFont(std::span<const std::byte> /*data*/, std::uint32_t /*faceIndex*/) const
+{
+	return Failure(ErrorCode::NotSupported, "this text system cannot add fonts");
+}
+
+
+std::expected<void, Error>
+TextSystem::RemoveFont(std::string_view /*family*/, std::string_view /*style*/) const
+{
+	return Failure(ErrorCode::NotSupported, "this text system cannot remove fonts");
+}
+
+
 namespace {
 
 thread_local TextSystem::TruncationObserver sTruncationObserver;

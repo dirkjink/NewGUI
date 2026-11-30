@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -121,6 +122,12 @@ public:
 										(hb_font_draw_glyph()), quadratic curves as cubic
 										ones. */
 			std::vector<FontFile> Fonts() const override;
+			std::expected<FontFamilyStyle, Error> AddFont(const std::filesystem::path& file,
+									std::uint32_t faceIndex = 0) const override;
+			std::expected<FontFamilyStyle, Error> AddFont(std::span<const std::byte> data,
+									std::uint32_t faceIndex = 0) const override;
+			std::expected<void, Error> RemoveFont(std::string_view family,
+									std::string_view style) const override;
 									/*!< The six bundled fonts, ids 1 to 6, then the
 										fallback fonts loaded so far. */
 
@@ -162,6 +169,7 @@ private:
 			const Font*			_SourceFont(const Font& primary, char32_t codePoint) const;
 			struct Known;
 
+			std::expected<FontFamilyStyle, Error> _Add(std::unique_ptr<Font> font) const;
 			const Font*			_Load(const FontLocation& location) const;
 			Known&				_KnownLocked(const FontLocation& location) const;
 			const Font*			_LoadLocked(Known& known) const;
@@ -187,6 +195,8 @@ private:
 									// the bundled and the source's fonts, once listed
 			mutable std::map<std::pair<std::string, std::string>, std::size_t> fStyleIndex;
 			mutable bool		fListed = false;
+			mutable std::vector<gfx::FontId> fAdded;
+									// AddFont()'s fonts still in fStyles
 			std::unique_ptr<FontSource> fSource;
 			float				fSize = kDefaultSize;
 };
