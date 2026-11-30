@@ -11,6 +11,7 @@
 
 
 #include <chrono>
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <mutex>
@@ -44,6 +45,28 @@ struct StateRecord {
 	std::mutex lock;
 	std::vector<bool> minimized;
 	std::vector<std::pair<gfx::Rect, float>> screens;
+	std::vector<std::string> clicks;	// the titles of the windows clicked
+};
+
+
+// The content of a StateWindow: it notes the clicks it gets.
+class ClickView : public BView {
+public:
+	ClickView(gfx::Rect frame, std::shared_ptr<StateRecord> record)
+		:
+		BView(frame, "content", kFollowAll, BViewFlags()),
+		fRecord(std::move(record))
+	{
+	}
+
+	void MouseDown(gfx::Point) override
+	{
+		std::scoped_lock lock(fRecord->lock);
+		fRecord->clicks.emplace_back(Window()->Title());
+	}
+
+private:
+	std::shared_ptr<StateRecord> fRecord;
 };
 
 
@@ -57,7 +80,7 @@ public:
 		fRecord(std::move(record))
 	{
 		(void)UseBackend(std::make_unique<PixelBackend>());
-		AddChild(std::make_unique<BView>(Bounds(), "content", kFollowAll, BViewFlags()));
+		AddChild(std::make_unique<ClickView>(Bounds(), fRecord));
 	}
 
 	void Minimize(bool minimize) override
@@ -479,6 +502,154 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication)
 	EXPECT_TRUE(allShown);
 	EXPECT_TRUE(shownWhenActive);
 	EXPECT_FALSE(onTopAsNormal);
+}
+
+
+// A click at (50, 50) into the window \a title, as the platform sends it.
+void
+ClickInto(Driver& driver, const char* title)
+{
+	HeadlessWindow* window = driver.Window(title).PlatformWindow();
+	for (const std::uint32_t what : {kMouseDown, kMouseUp}) {
+		BMessage message(what);
+		(void)message.AddPoint("where", {50, 50});
+		(void)message.AddInt32("buttons", what == kMouseDown ? 1 : 0);
+		if (what == kMouseDown)
+			(void)message.AddInt32("clicks", 1);
+		(void)window->Send(message);
+	}
+	(void)driver.WaitForIdle();
+}
+
+
+TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows)
+{
+	// What is tested: Windows "A" and "B" and a ModalSubset window "Dialog"
+	// with A in its subset; clicks into A and B. AddToSubset() of a normal
+	// window, of Dialog itself and of a palette (FloatingApp);
+	// RemoveFromSubset() of a window not in it; a ModalAll window.
+	// Success criteria: The click into A does not reach it (the dialog takes
+	// the input); B hears its click. A normal window has no subset, Dialog
+	// cannot hold itself or a window of another feel than the normal one,
+	// and B is not in the subset: all InvalidArgument. ModalAll is modal and
+	// above all windows.
+	// Why it matters: Haiku's document dialogs (B_MODAL_SUBSET_WINDOW_FEEL)
+	// block their document only, the application's other windows go on.
+	//
+	// Given
+	TestEnvironment environment;
+	BApplication app("application/x-vnd.ngui-window-state-test");
+	Driver driver(app);
+	auto record = std::make_shared<StateRecord>();
+	const BMessenger a = ShowWindow("A", record);
+	const BMessenger b = ShowWindow("B", record);
+	const BMessenger palette = ShowWindow("Palette", record, BWindowFeel::FloatingApp);
+	const BMessenger dialog = ShowWindow("Dialog", record, BWindowFeel::ModalSubset);
+	(void)driver.WaitForIdle();
+	std::expected<void, Error> added;
+	std::expected<void, Error> normalSubset;
+	std::expected<void, Error> itself;
+	std::expected<void, Error> floatingMember;
+	std::expected<void, Error> notIn;
+
+	// When
+	OnWindow(driver, "Dialog", [&](BWindow& window) {
+		added = window.AddToSubset(a);
+		itself = window.AddToSubset(dialog);
+		floatingMember = window.AddToSubset(palette);
+		notIn = window.RemoveFromSubset(b);
+	});
+	OnWindow(driver, "A", [&](BWindow& window) {
+		normalSubset = window.AddToSubset(b);
+	});
+	ClickInto(driver, "A");
+	ClickInto(driver, "B");
+	std::vector<std::string> clicks;
+	{
+		std::scoped_lock lock(record->lock);
+		clicks = record->clicks;
+	}
+	const BMessenger all = ShowWindow("All", record, BWindowFeel::ModalAll);
+	(void)driver.WaitForIdle();
+	bool allModal = false;
+	OnWindow(driver, "All", [&allModal](BWindow& window) {
+		allModal = window.IsModal();
+	});
+	const bool allOnTop = driver.Window("All").PlatformWindow()->IsAlwaysOnTop();
+	Quit(all);
+	Quit(dialog);
+	Quit(palette);
+	Quit(b);
+	Quit(a);
+
+	// Then
+	ASSERT_TRUE(added.has_value()) << added.error().message;
+	EXPECT_EQ(clicks, std::vector<std::string>{"B"});
+	EXPECT_EQ(normalSubset.error().code, ErrorCode::InvalidArgument);
+	EXPECT_EQ(itself.error().code, ErrorCode::InvalidArgument);
+	EXPECT_EQ(floatingMember.error().code, ErrorCode::InvalidArgument);
+	EXPECT_EQ(notIn.error().code, ErrorCode::InvalidArgument);
+	EXPECT_TRUE(allModal);
+	EXPECT_TRUE(allOnTop);
+}
+
+
+TEST(WindowStateTest, AFloatingSubsetFollowsItsFront)
+{
+	// What is tested: Windows "A" and "B" and a FloatingSubset window
+	// "Tools" with A in its subset: A activated, then B, then A again; A
+	// taken out of the subset while in front.
+	// Success criteria: Tools is on the screen while A is in front, gone
+	// while B is, back with A; out of the subset it goes. IsHidden() stays
+	// false; it floats above (always on top).
+	// Why it matters: Haiku's tool palettes of a document
+	// (B_FLOATING_SUBSET_WINDOW_FEEL) show only with their document.
+	//
+	// Given
+	TestEnvironment environment;
+	BApplication app("application/x-vnd.ngui-window-state-test");
+	Driver driver(app);
+	auto record = std::make_shared<StateRecord>();
+	const BMessenger a = ShowWindow("A", record);
+	const BMessenger b = ShowWindow("B", record);
+	const BMessenger tools = ShowWindow("Tools", record, BWindowFeel::FloatingSubset);
+	(void)driver.WaitForIdle();
+	HeadlessWindow* toolsWindow = driver.Window("Tools").PlatformWindow();
+	OnWindow(driver, "Tools", [&a](BWindow& window) {
+		(void)window.AddToSubset(a);
+	});
+	const auto activate = [&driver](const char* title) {
+		driver.Window(title).PlatformWindow()->Activate();
+		(void)driver.WaitForIdle();
+	};
+
+	// When
+	activate("A");
+	const bool withA = toolsWindow->IsShown();
+	activate("B");
+	const bool withB = toolsWindow->IsShown();
+	bool hiddenWithB = true;
+	OnWindow(driver, "Tools", [&hiddenWithB](BWindow& window) {
+		hiddenWithB = window.IsHidden();
+	});
+	activate("A");
+	const bool withAAgain = toolsWindow->IsShown();
+	OnWindow(driver, "Tools", [&a](BWindow& window) {
+		(void)window.RemoveFromSubset(a);
+	});
+	const bool outOfSubset = toolsWindow->IsShown();
+	const bool onTop = toolsWindow->IsAlwaysOnTop();
+	Quit(tools);
+	Quit(b);
+	Quit(a);
+
+	// Then
+	EXPECT_TRUE(withA);
+	EXPECT_FALSE(withB);
+	EXPECT_FALSE(hiddenWithB);
+	EXPECT_TRUE(withAAgain);
+	EXPECT_FALSE(outOfSubset);
+	EXPECT_TRUE(onTop);
 }
 
 

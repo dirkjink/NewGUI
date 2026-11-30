@@ -70,8 +70,15 @@ enum class BWindowFeel : std::uint8_t {
 					windows (a palette) while the application is active; hidden while
 					it is not, without IsHidden() changing (Haiku's app_server does
 					so). */
-	FloatingAll	/*!< B_FLOATING_ALL_WINDOW_FEEL: above all windows, of all
+	FloatingAll,	/*!< B_FLOATING_ALL_WINDOW_FEEL: above all windows, of all
 					applications. */
+	ModalSubset,	/*!< B_MODAL_SUBSET_WINDOW_FEEL: as ModalApp, but it takes the input
+					only of the windows of its subset (AddToSubset()). */
+	ModalAll,	/*!< B_MODAL_ALL_WINDOW_FEEL: as ModalApp, and above all windows
+					(Haiku blocks all applications; here the others go on). */
+	FloatingSubset	/*!< B_FLOATING_SUBSET_WINDOW_FEEL: floats while the front window
+					of the application is one of its subset (AddToSubset()), hidden
+					otherwise, IsHidden() unchanged. */
 };
 
 
@@ -330,9 +337,21 @@ public:
 			BWindowFeel			Feel() const;
 									/*!< Its feel. */
 			bool				IsModal() const;
-									/*!< Its feel is modal (BWindowFeel::ModalApp). */
+									/*!< Its feel is modal (ModalApp, ModalSubset,
+										ModalAll). */
 			bool				IsFloating() const;
-									/*!< Its feel is floating (FloatingApp, FloatingAll). */
+									/*!< Its feel is floating (FloatingApp, FloatingAll,
+										FloatingSubset). */
+			std::expected<void, Error> AddToSubset(const BMessenger& window);
+									/*!< Adds \a window, another window of the application
+										with the normal feel, to its subset, as Haiku's
+										(which takes a BWindow*): a ModalSubset window then
+										takes its input, a FloatingSubset window floats
+										above it. InvalidArgument for another feel of
+										either, or a messenger that is no window. */
+			std::expected<void, Error> RemoveFromSubset(const BMessenger& window);
+									/*!< Takes \a window out of its subset; InvalidArgument
+										if it is not in it. */
 
 			gfx::DisplayListRef	DisplayList() const;
 									/*!< The DisplayList of the last frame (for screenshots,
@@ -581,6 +600,8 @@ private:
 			std::optional<gfx::Rect> _ScreenArea() const;
 			void				_NeedPulse();
 			void				_ApplyFeel();
+			bool				_FrontInSubset() const;
+			void				_TellFloatingSubsets() const;
 			void				_SetEventMask(BView* view, BEventMaskFlags mask);
 			void				_SetKeyCapture(BView* view);
 			void				_BeginRectTracking(gfx::Rect rect, BRectTracking style);
@@ -640,6 +661,8 @@ private:
 			bool				fHiddenByFeel = false;
 									// FloatingApp while the application is inactive
 			bool				fOnTop = false;
+			std::vector<BMessenger> fSubset;
+									// AddToSubset(): the windows a subset feel is for
 			BWindowLook			fWindowLook = BWindowLook::Titled;
 			bool				fLookFrames = false;
 									// made for NewGUI's frames (transparent): SetLook()
