@@ -230,7 +230,8 @@ public:
 										Ctrl and Alt swap their roles: Ctrl+C copies and
 										Alt is Control. Menus show the key's symbol
 										beside their shortcuts. Without effect on macOS,
-										whose keyboards have their own Command key. */
+										whose keyboards have their own Command key (Cmd,
+										⌘ in menus). */
 	static	BCommandKey			CommandKey();
 									/*!< Which key of a PC keyboard is Command. */
 			Clock::Time			PulseRate() const;
