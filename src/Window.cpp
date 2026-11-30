@@ -77,6 +77,7 @@ struct WindowPlace {
 	gfx::Rect		frame = {0, 0, 0, 0};
 	bool			shown = false;
 	std::uint64_t	front = 0;	// larger: activated or shown later
+	BWindowFeel		feel = BWindowFeel::Normal;
 	// its platform window, while the window lives (SendBehind())
 	platform::PlatformWindow* platformWindow = nullptr;
 };
@@ -163,6 +164,8 @@ DragItemsOf(const BMessage& message)
 struct ModalWindow {
 	const BWindow*	window;
 	BMessenger		messenger;
+	BWindowFeel		feel;
+	std::vector<BMessenger> subset;	// ModalSubset: the windows it blocks
 };
 std::vector<ModalWindow> sModalWindows;
 
@@ -425,6 +428,8 @@ BWindow::~BWindow()
 			return modal.window == this;
 		});
 	}
+	// another window may be in front now
+	_TellFloatingSubsets();
 	// Open menus give their popups back before the popups close; so does
 	// the tooltip.
 	if (fMenuTracking != nullptr)
@@ -765,13 +770,17 @@ BWindow::Show()
 	if (fHideLevel == 0)
 		return;
 	if (--fHideLevel == 0) {
-		// a FloatingApp window of an inactive application waits
-		fHiddenByFeel = fFeel == BWindowFeel::FloatingApp && !detail::AppIsActive();
+		// a FloatingApp window of an inactive application waits, a
+		// FloatingSubset one also for a window of its subset in front
+		fHiddenByFeel = (fFeel == BWindowFeel::FloatingApp && !detail::AppIsActive())
+			|| (fFeel == BWindowFeel::FloatingSubset
+				&& (!detail::AppIsActive() || !_FrontInSubset()));
 		if (fPlatformWindow != nullptr && !fHiddenByFeel)
 			fPlatformWindow->Show();
 		_AddDirty(Bounds());
 		_UpdateModal();
 		_PublishPlace(true);
+		_TellFloatingSubsets();
 	}
 }
 
@@ -787,6 +796,7 @@ BWindow::Hide()
 		fHiddenByFeel = false;
 		_UpdateModal();
 		_PublishPlace(false);
+		_TellFloatingSubsets();
 	}
 }
 
@@ -1168,11 +1178,15 @@ BWindow::_ApplyFeel()
 {
 	// floating windows lie above the others; FloatingApp hides while the
 	// application is inactive (Haiku's app_server), IsHidden() unchanged
-	const bool onTop = fFeel == BWindowFeel::FloatingApp || fFeel == BWindowFeel::FloatingAll;
+	const bool onTop = fFeel == BWindowFeel::FloatingApp || fFeel == BWindowFeel::FloatingAll
+		|| fFeel == BWindowFeel::FloatingSubset || fFeel == BWindowFeel::ModalAll;
 	if (onTop != fOnTop && fPlatformWindow != nullptr)
 		fPlatformWindow->SetAlwaysOnTop(onTop);
 	fOnTop = onTop;
-	const bool away = fFeel == BWindowFeel::FloatingApp && !detail::AppIsActive();
+	_PublishPlace(false);
+	const bool away = (fFeel == BWindowFeel::FloatingApp && !detail::AppIsActive())
+		|| (fFeel == BWindowFeel::FloatingSubset
+			&& (!detail::AppIsActive() || !_FrontInSubset()));
 	if (IsHidden() || away == fHiddenByFeel)
 		return;
 	fHiddenByFeel = away;
@@ -1214,7 +1228,7 @@ std::expected<void, Error>
 BWindow::SendBehind(const BMessenger& window)
 {
 	const BMessenger self(this);
-	std::scoped_lock lock(sWindowsLock);
+	std::unique_lock lock(sWindowsLock);
 	const auto own = std::ranges::find(sWindows, self);
 	if (own == sWindows.end())
 		return Failure(ErrorCode::InvalidArgument, "the window is not registered");
@@ -1242,6 +1256,8 @@ BWindow::SendBehind(const BMessenger& window)
 		}
 		place.front = lowest;
 		sNextFront++;
+		lock.unlock();
+		_TellFloatingSubsets();
 		return {};
 	}
 	const std::uint64_t target = behind->front;
@@ -1251,6 +1267,8 @@ BWindow::SendBehind(const BMessenger& window)
 	}
 	place.front = target;
 	sNextFront++;
+	lock.unlock();
+	_TellFloatingSubsets();
 	return {};
 }
 
@@ -1266,6 +1284,7 @@ BWindow::Minimize(bool minimize)
 		fPlatformWindow->Minimize(minimize);
 	// brought back, it comes to the front
 	_PublishPlace(!minimize);
+	_TellFloatingSubsets();
 }
 
 
@@ -1285,14 +1304,88 @@ BWindow::ScreenChanged(gfx::Rect, float)
 bool
 BWindow::IsModal() const
 {
-	return fFeel == BWindowFeel::ModalApp;
+	return fFeel == BWindowFeel::ModalApp || fFeel == BWindowFeel::ModalSubset
+		|| fFeel == BWindowFeel::ModalAll;
+}
+
+
+std::expected<void, Error>
+BWindow::AddToSubset(const BMessenger& window)
+{
+	// as Haiku's: a subset feel takes windows of the normal feel
+	if (fFeel != BWindowFeel::ModalSubset && fFeel != BWindowFeel::FloatingSubset)
+		return Failure(ErrorCode::InvalidArgument, "the window has no subset feel");
+	{
+		std::scoped_lock lock(sWindowsLock);
+		const auto found = std::ranges::find(sWindows, window);
+		if (found == sWindows.end() || window == BMessenger(this))
+			return Failure(ErrorCode::InvalidArgument, "no other window of the application");
+		if (sWindowPlaces[static_cast<std::size_t>(found - sWindows.begin())].feel
+				!= BWindowFeel::Normal) {
+			return Failure(ErrorCode::InvalidArgument, "the window has not the normal feel");
+		}
+	}
+	if (std::ranges::find(fSubset, window) == fSubset.end())
+		fSubset.push_back(window);
+	_UpdateModal();
+	_ApplyFeel();
+	return {};
+}
+
+
+std::expected<void, Error>
+BWindow::RemoveFromSubset(const BMessenger& window)
+{
+	if (std::erase(fSubset, window) == 0)
+		return Failure(ErrorCode::InvalidArgument, "the window is not in the subset");
+	_UpdateModal();
+	_ApplyFeel();
+	return {};
+}
+
+
+bool
+BWindow::_FrontInSubset() const
+{
+	// the application's front window of the normal feel is in the subset
+	std::scoped_lock lock(sWindowsLock);
+	std::uint64_t front = 0;
+	BMessenger frontWindow;
+	for (std::size_t i = 0; i < sWindows.size(); i++) {
+		const WindowPlace& place = sWindowPlaces[i];
+		if (place.shown && place.feel == BWindowFeel::Normal && place.front >= front) {
+			front = place.front;
+			frontWindow = sWindows[i];
+		}
+	}
+	return frontWindow.IsValid() && std::ranges::find(fSubset, frontWindow) != fSubset.end();
+}
+
+
+void
+BWindow::_TellFloatingSubsets() const
+{
+	// the front window may have changed: the FloatingSubset windows look
+	if (fFeel != BWindowFeel::Normal)
+		return;
+	std::vector<BMessenger> floating;
+	{
+		std::scoped_lock lock(sWindowsLock);
+		for (std::size_t i = 0; i < sWindows.size(); i++) {
+			if (sWindowPlaces[i].feel == BWindowFeel::FloatingSubset)
+				floating.push_back(sWindows[i]);
+		}
+	}
+	for (const BMessenger& window : floating)
+		(void)window.SendMessage(detail::kAppActiveChanged);
 }
 
 
 bool
 BWindow::IsFloating() const
 {
-	return fFeel == BWindowFeel::FloatingApp || fFeel == BWindowFeel::FloatingAll;
+	return fFeel == BWindowFeel::FloatingApp || fFeel == BWindowFeel::FloatingAll
+		|| fFeel == BWindowFeel::FloatingSubset;
 }
 
 
@@ -1311,8 +1404,8 @@ BWindow::_UpdateModal()
 	std::erase_if(sModalWindows, [this](const ModalWindow& modal) {
 		return modal.window == this;
 	});
-	if (fFeel == BWindowFeel::ModalApp && !IsHidden())
-		sModalWindows.push_back({this, BMessenger(this)});
+	if (IsModal() && !IsHidden())
+		sModalWindows.push_back({this, BMessenger(this), fFeel, fSubset});
 }
 
 
@@ -1320,13 +1413,22 @@ bool
 BWindow::_BlockedByModal(BMessenger* modal) const
 {
 	// The modal window shown last takes the input; the others, earlier
-	// modal ones too, are blocked.
+	// modal ones too, are blocked. A ModalSubset window only those of its
+	// subset.
+	const BMessenger self(this);
 	std::scoped_lock lock(sWindowsLock);
-	if (sModalWindows.empty() || sModalWindows.back().window == this)
-		return false;
-	if (modal != nullptr)
-		*modal = sModalWindows.back().messenger;
-	return true;
+	for (auto it = sModalWindows.rbegin(); it != sModalWindows.rend(); ++it) {
+		if (it->window == this)
+			return false;
+		if (it->feel == BWindowFeel::ModalSubset
+			&& std::ranges::find(it->subset, self) == it->subset.end()) {
+			continue;
+		}
+		if (modal != nullptr)
+			*modal = it->messenger;
+		return true;
+	}
+	return false;
 }
 
 
@@ -1696,8 +1798,10 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 		case kWindowActivated:
 		{
 			fActive = message->GetBool("active", false);
-			if (fActive)
+			if (fActive) {
 				_PublishPlace(true);
+				_TellFloatingSubsets();
+			}
 			if (!fActive && fMenuTracking != nullptr)
 				fMenuTracking->CancelTracking();
 			if (fActive) {
@@ -2512,6 +2616,7 @@ BWindow::_PublishPlace(bool toFront)
 	// on the screen: neither hidden nor minimized nor away with the
 	// application
 	place.shown = !IsHidden() && !fMinimized && !fHiddenByFeel;
+	place.feel = fFeel;
 	if (toFront)
 		place.front = sNextFront++;
 }
