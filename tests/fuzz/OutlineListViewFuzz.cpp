@@ -38,7 +38,7 @@ public:
 	{
 	}
 
-	void Update(ngui::BView*, const ngui::TextSystem&) override
+	void Update(ngui::BView*, const ngui::TextSystem&, const ngui::BFont*) override
 	{
 		SetHeight(static_cast<float>(fKey % 32) / 2.0f);
 	}

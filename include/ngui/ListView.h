@@ -71,6 +71,9 @@ public:
 									/*!< Measures the items; the window is the target if
 										none is set. */
 			void				FrameResized(float newWidth, float newHeight) override;
+			void				SetFont(const BFont& font, BFontModeFlags mode = kFontAll) override;
+									/*!< As BView's; the items are measured anew in it
+										(Haiku: while in a window; NewGUI: always). */
 			void				TargetedByScrollView(BScrollView* view) override;
 			void				KeyDown(std::string_view bytes) override;
 									/*!< Up, Down, Home, End select; Page Up and Down

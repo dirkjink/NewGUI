@@ -661,7 +661,7 @@ BOutlineListView::ExpandOrCollapse(BListItem* item, bool expand)
 				fList.insert(fList.begin() + index++, _TakeHidden(subItem));
 				subItem->SetItemVisible(true);
 				if (Window() != nullptr)
-					subItem->Update(this, text);
+					subItem->Update(this, text, _OwnFont());
 			}
 
 			// skip the subitems of a collapsed subitem
@@ -934,7 +934,7 @@ BOutlineListView::_Restructure()
 	if (Window() != nullptr) {
 		const TextSystem& text = TextSystem::Default();
 		for (BListItem* item : shown)
-			item->Update(this, text);
+			item->Update(this, text, _OwnFont());
 	}
 
 	_RecalcItemTops(0);

@@ -19,6 +19,8 @@
 #include <ngui/TextSystem.h>
 #include <ngui/View.h>
 
+#include "ViewText.h"
+
 
 namespace ngui {
 
@@ -100,9 +102,9 @@ BListItem::SetWidth(float width)
 
 
 void
-BListItem::Update(BView* owner, const TextSystem& text)
+BListItem::Update(BView* owner, const TextSystem& text, const BFont* font)
 {
-	const FontHeight fh = text.Height(FontRole::Plain);
+	const FontHeight fh = detail::ViewText::Height(font, text);
 	SetWidth(owner->Bounds().Width());
 	SetHeight(std::ceil(fh.ascent + fh.descent + fh.leading));
 }

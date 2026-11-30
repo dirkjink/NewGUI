@@ -19,6 +19,7 @@ namespace ngui {
 
 class BView;
 class TextSystem;
+class BFont;
 struct DrawContext;
 
 
@@ -27,9 +28,9 @@ struct DrawContext;
 	and whether it is expanded. Subclasses draw it (DrawItem()) and measure
 	it (Update()).
 
-	Differences to Haiku: DrawItem() draws into a DrawContext and gets the
-	text color the list chose (Haiku: the owner's high color); Update()
-	gets the text system (Haiku: the owner's font, here the plain one). No
+	Differences to Haiku: DrawItem() draws into a DrawContext (its font is
+	the list's) and gets the text color the list chose (Haiku: the owner's
+	high color); Update() gets the text system and the list's font. No
 	archiving.
 */
 class BListItem {
@@ -66,9 +67,10 @@ public:
 									const gfx::Color& textColor, bool complete = false) = 0;
 									/*!< Draws it into \a frame of \a owner; \a complete
 										asks for the background too. */
-	virtual	void				Update(BView* owner, const TextSystem& text);
+	virtual	void				Update(BView* owner, const TextSystem& text, const BFont* font);
 									/*!< Measures it for \a owner: the owner's width and
-										the height of a line of the plain font. */
+										the height of a line of \a font, the list's
+										(BView::SetFont()); nullptr for the plain one. */
 
 			bool				IsExpanded() const;
 									/*!< Whether its subitems show (BOutlineListView). */

@@ -25,6 +25,8 @@
 #include <ngui/View.h>
 #include <ngui/gfx/Canvas.h>
 
+#include "ViewText.h"
+
 
 namespace ngui {
 
@@ -61,7 +63,7 @@ BStringItem::DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
 		context.canvas.FillRect(frame, gfx::Paint{.color = color});
 	}
 
-	const ShapedText shaped = context.text.Shape(fText, FontRole::Plain);
+	const ShapedText shaped = detail::ViewText::Shape(context.font, context.text, fText);
 	shaped.Draw(context.canvas,
 		{frame.x0 + owner->Look().DefaultLabelSpacing(context.text), frame.y0 + fBaselineOffset},
 		gfx::Paint{.color = textColor});
@@ -83,14 +85,14 @@ BStringItem::Text() const
 
 
 void
-BStringItem::Update(BView* owner, const TextSystem& text)
+BStringItem::Update(BView* owner, const TextSystem& text, const BFont* font)
 {
 	if (!fText.empty()) {
-		SetWidth(text.StringWidth(fText, FontRole::Plain)
+		SetWidth(detail::ViewText::Width(font, text, fText)
 			+ owner->Look().DefaultLabelSpacing(text));
 	}
 
-	const FontHeight fheight = text.Height(FontRole::Plain);
+	const FontHeight fheight = detail::ViewText::Height(font, text);
 
 	fBaselineOffset = 2 + std::ceil(fheight.ascent + fheight.leading / 2);
 

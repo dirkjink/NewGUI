@@ -33,7 +33,8 @@ public:
 									/*!< The text it shows. */
 			const std::string&	Text() const;
 									/*!< The text. */
-			void				Update(BView* owner, const TextSystem& text) override;
+			void				Update(BView* owner, const TextSystem& text, const BFont* font)
+									override;
 									/*!< As wide as the text plus the label spacing, a
 										line and 4 pixels high. */
 
