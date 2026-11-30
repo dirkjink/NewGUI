@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>weather_fog</title>
+<defs>
+<radialGradient id="g1" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="64" color-interpolation="sRGB"><stop offset="0.6355" stop-color="#cacaca" stop-opacity="0.4118"/><stop offset="0.6709" stop-color="#cbcbcb" stop-opacity="0.419"/><stop offset="0.7062" stop-color="#cccccc" stop-opacity="0.4407"/><stop offset="0.7415" stop-color="#cfcfcf" stop-opacity="0.4768"/><stop offset="0.7769" stop-color="#d2d2d2" stop-opacity="0.5275"/><stop offset="0.8122" stop-color="#d6d6d6" stop-opacity="0.5781"/><stop offset="0.8475" stop-color="#d9d9d9" stop-opacity="0.6142"/><stop offset="0.8829" stop-color="#dadada" stop-opacity="0.6359"/><stop offset="0.9182" stop-color="#dbdbdb" stop-opacity="0.6431"/></radialGradient>
+</defs>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 2 -10.256408)" stroke="#010101" stroke-opacity="0.2667" fill="none" stroke-width="4"/>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 0 -12.256408)" stroke="#7b7b7b" stroke-opacity="0.4824" fill="none" stroke-width="4"/>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 0 -12.256408)" fill="url(#g1)"/>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 2 -26.256406)" stroke="#010101" stroke-opacity="0.2667" fill="none" stroke-width="4"/>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 0 -28.256406)" stroke="#7b7b7b" stroke-opacity="0.4824" fill="none" stroke-width="4"/>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 0 -28.256406)" fill="url(#g1)"/>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 2 -42.256407)" stroke="#010101" stroke-opacity="0.2667" fill="none" stroke-width="4"/>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 0 -44.256407)" stroke="#7b7b7b" stroke-opacity="0.4824" fill="none" stroke-width="4"/>
+<path d="M8 48C13 52 15 52 20 48C25 44 27 44 32 48C37 52 39 52 44 48C49 44 51 44 56 48L56 52C51 48 49 48 44 52C39 56 37 56 32 52C27 48 25 48 20 52C15 56 13 56 8 52Z" transform="matrix(1 0 0 1.205128 0 -44.256407)" fill="url(#g1)"/>
+</svg>
