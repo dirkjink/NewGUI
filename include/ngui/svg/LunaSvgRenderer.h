@@ -8,7 +8,9 @@
 
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <span>
+#include <string_view>
 
 #include <ngui/Error.h>
 #include <ngui/IconUtils.h>
@@ -45,6 +47,20 @@ public:
 										InvalidArgument for another bitmap, BadData for an
 										SVG lunasvg cannot read, without size or reaching
 										too far. */
+			std::expected<gfx::Size, Error> IntrinsicSize(
+									std::span<const std::uint8_t> icon) const override;
+									/*!< The SVG's width and height (from its view box
+										where it has none); BadData for an SVG lunasvg
+										cannot read or without size. */
+			std::expected<std::optional<gfx::Point>, Error> CircleCenter(
+									std::span<const std::uint8_t> icon, std::string_view id,
+									gfx::Size size) const override;
+									/*!< The point cx, cy of the element \a id (a circle;
+										numbers in user units, alone or in px), through its
+										transforms and the view box, where Render() would
+										put it in a bitmap of \a size. BadData for an SVG
+										lunasvg cannot read, without size, or a center in
+										other units. */
 };
 
 

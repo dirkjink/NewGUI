@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -23,6 +24,116 @@
 
 
 namespace ngui::svg {
+
+
+namespace {
+
+
+// How Render() places an icon in a bitmap: scaled evenly to fit, centered.
+struct Fit {
+	float				scale;
+	float				x;
+	float				y;
+};
+
+
+Fit
+FitInto(float iconWidth, float iconHeight, int width, int height)
+{
+	const float scale = std::min(static_cast<float>(width) / iconWidth,
+		static_cast<float>(height) / iconHeight);
+	return {scale, (static_cast<float>(width) - iconWidth * scale) / 2,
+		(static_cast<float>(height) - iconHeight * scale) / 2};
+}
+
+
+// \a icon read by lunasvg, with a finite, positive size; BadData otherwise.
+std::expected<std::unique_ptr<lunasvg::Document>, Error>
+Load(std::span<const std::uint8_t> icon)
+{
+	if (icon.empty())
+		return Failure(ErrorCode::BadData, "no SVG");
+	std::unique_ptr<lunasvg::Document> document = lunasvg::Document::loadFromData(
+		reinterpret_cast<const char*>(icon.data()), icon.size());
+	if (document == nullptr)
+		return Failure(ErrorCode::BadData, "not an SVG lunasvg can read");
+	const float width = document->width();
+	const float height = document->height();
+	if (!(width > 0) || !(height > 0) || !std::isfinite(width) || !std::isfinite(height))
+		return Failure(ErrorCode::BadData, "the SVG has no size");
+	return document;
+}
+
+
+// An SVG coordinate in user units: a number ("2", "-1.5", ".5", "3e1"),
+// alone or in px, with white space around it; nothing (the attribute's
+// absence) is 0. std::nullopt for anything else, such as other units or
+// percentages. By hand: libc++ before LLVM 20 (Xcode's) has no
+// from_chars() for floats, and strtof() would follow the locale.
+std::optional<float>
+UserUnits(std::string_view text)
+{
+	const auto isSpace = [](char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; };
+	while (!text.empty() && isSpace(text.front()))
+		text.remove_prefix(1);
+	while (!text.empty() && isSpace(text.back()))
+		text.remove_suffix(1);
+	if (text.empty())
+		return 0.0f;
+	if (text.ends_with("px"))
+		text.remove_suffix(2);
+
+	std::size_t at = 0;
+	double sign = 1;
+	if (at < text.size() && (text[at] == '-' || text[at] == '+'))
+		sign = text[at++] == '-' ? -1 : 1;
+	double value = 0;
+	double fraction = 1;
+	bool point = false;
+	bool digits = false;
+	for (; at < text.size(); at++) {
+		const char c = text[at];
+		if (c == '.' && !point) {
+			point = true;
+		} else if (c >= '0' && c <= '9') {
+			digits = true;
+			if (point) {
+				fraction /= 10;
+				value += (c - '0') * fraction;
+			} else {
+				value = value * 10 + (c - '0');
+			}
+		} else {
+			break;
+		}
+	}
+	if (!digits)
+		return std::nullopt;
+	if (at < text.size() && (text[at] == 'e' || text[at] == 'E')) {
+		at++;
+		int exponentSign = 1;
+		if (at < text.size() && (text[at] == '-' || text[at] == '+'))
+			exponentSign = text[at++] == '-' ? -1 : 1;
+		int exponent = 0;
+		bool exponentDigits = false;
+		for (; at < text.size() && text[at] >= '0' && text[at] <= '9'; at++) {
+			exponentDigits = true;
+			exponent = std::min(exponent * 10 + (text[at] - '0'), 1000);
+		}
+		if (!exponentDigits)
+			return std::nullopt;
+		value *= std::pow(10.0, exponentSign * exponent);
+	}
+	if (at != text.size())
+		return std::nullopt;
+	const double result = sign * value;
+	if (!std::isfinite(result) || std::fabs(result) > 1e30)
+		return std::nullopt;
+	return static_cast<float>(result);
+}
+
+
+} // namespace
 
 
 std::expected<void, Error>
@@ -53,10 +164,7 @@ LunaSvgRenderer::Render(std::span<const std::uint8_t> icon, BBitmap& result) con
 	const gfx::Rect bounds = result.Bounds();
 	const auto width = static_cast<int>(bounds.Width());
 	const auto height = static_cast<int>(bounds.Height());
-	const float scale = std::min(static_cast<float>(width) / iconWidth,
-		static_cast<float>(height) / iconHeight);
-	const float x = (static_cast<float>(width) - iconWidth * scale) / 2;
-	const float y = (static_cast<float>(height) - iconHeight * scale) / 2;
+	const auto [scale, x, y] = FitInto(iconWidth, iconHeight, width, height);
 
 	// The level of detail of Haiku's icons: media queries on the width drawn,
 	// which lunasvg does not evaluate, resolved before it reads the icon anew.
@@ -119,6 +227,47 @@ LunaSvgRenderer::Render(std::span<const std::uint8_t> icon, BBitmap& result) con
 		}
 	}
 	return {};
+}
+
+
+std::expected<gfx::Size, Error>
+LunaSvgRenderer::IntrinsicSize(std::span<const std::uint8_t> icon) const
+{
+	const auto document = Load(icon);
+	if (!document.has_value())
+		return std::unexpected(document.error());
+	return gfx::Size{(*document)->width(), (*document)->height()};
+}
+
+
+std::expected<std::optional<gfx::Point>, Error>
+LunaSvgRenderer::CircleCenter(std::span<const std::uint8_t> icon, std::string_view id,
+	gfx::Size size) const
+{
+	const auto document = Load(icon);
+	if (!document.has_value())
+		return std::unexpected(document.error());
+	const lunasvg::Element element = (*document)->getElementById(std::string(id));
+	if (element.isNull())
+		return std::optional<gfx::Point>();
+	// The center in the circle's user units; lunasvg gives the attributes
+	// as written. Its bounding box does not do: a circle of radius 0 has
+	// none.
+	const std::optional<float> cx = UserUnits(element.getAttribute("cx"));
+	const std::optional<float> cy = UserUnits(element.getAttribute("cy"));
+	if (!cx.has_value() || !cy.has_value())
+		return Failure(ErrorCode::BadData, "the circle's center is no number in user units");
+	// Through its transforms and the view box into the document's pixels,
+	// then placed as Render() places the document.
+	const lunasvg::Matrix matrix = element.getGlobalMatrix();
+	const float documentX = matrix.a * *cx + matrix.c * *cy + matrix.e;
+	const float documentY = matrix.b * *cx + matrix.d * *cy + matrix.f;
+	const auto [scale, x, y] = FitInto((*document)->width(), (*document)->height(),
+		static_cast<int>(size.w), static_cast<int>(size.h));
+	const gfx::Point center{documentX * scale + x, documentY * scale + y};
+	if (!std::isfinite(center.x) || !std::isfinite(center.y))
+		return Failure(ErrorCode::BadData, "the circle's center is not finite");
+	return std::optional<gfx::Point>(center);
 }
 
 

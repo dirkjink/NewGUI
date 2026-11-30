@@ -15,7 +15,7 @@ if(NOT NGUI_WITH_TEXT)
     list(FILTER fuzzTargetSources EXCLUDE REGEX "/(Text|TextLayout|FontMeasure|FontLoad)Fuzz\\.cpp$")
 endif()
 if(NOT NGUI_WITH_SVG)
-    list(FILTER fuzzTargetSources EXCLUDE REGEX "/(VectorIcon|MediaQueries)Fuzz\\.cpp$")
+    list(FILTER fuzzTargetSources EXCLUDE REGEX "/(VectorIcon|MediaQueries|SvgCursor)Fuzz\\.cpp$")
 endif()
 if(NOT NGUI_WITH_SKIA)
     list(FILTER fuzzTargetSources EXCLUDE REGEX "/(PdfExport|PartialFrame)Fuzz\\.cpp$")
@@ -204,7 +204,7 @@ endif()
 # The vector icon renderer (vcpkg feature svg).
 if(NGUI_WITH_SVG)
     target_sources(ngui_tests PRIVATE AlertIconTest.cpp IconGammaTest.cpp IconUtilsTest.cpp
-        MediaQueriesTest.cpp NotificationIconTest.cpp)
+        MediaQueriesTest.cpp NotificationIconTest.cpp SvgCursorTest.cpp)
     target_link_libraries(ngui_tests PRIVATE ngui::svg)
     # Haiku's icons as SVG, all of them drawn by the tests
     target_compile_definitions(ngui_tests

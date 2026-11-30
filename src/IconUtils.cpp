@@ -147,6 +147,21 @@ ReadIcon(std::string_view name)
 } // namespace
 
 
+std::expected<gfx::Size, Error>
+VectorIconRenderer::IntrinsicSize(std::span<const std::uint8_t>) const
+{
+	return Failure(ErrorCode::NotSupported, "the icon renderer tells no sizes");
+}
+
+
+std::expected<std::optional<gfx::Point>, Error>
+VectorIconRenderer::CircleCenter(std::span<const std::uint8_t>, std::string_view,
+	gfx::Size) const
+{
+	return Failure(ErrorCode::NotSupported, "the icon renderer finds no circles");
+}
+
+
 const VectorIconRenderer*
 VectorIconRenderer::Default()
 {
