@@ -136,16 +136,22 @@ ByteOffset(std::string_view text, std::int32_t characters)
 std::uint32_t
 Modifiers(SDL_Keymod modifiers)
 {
-	// Alt is Command and Ctrl Control, as in Haiku's default keymap; with
-	// BCommandKey::Control the two swap, as usual under Windows and Linux
-	// (not on macOS, BApplication::SetCommandKey()).
 #ifdef __APPLE__
-	const bool ctrlIsCommand = false;
+	// Mac keyboards: Cmd (SDL's GUI) is Command and Option (SDL's Alt) is
+	// Option, as in Haiku's keymaps for them; Ctrl is Control.
+	const auto command = static_cast<SDL_Keymod>(SDL_KMOD_GUI);
+	const auto control = static_cast<SDL_Keymod>(SDL_KMOD_CTRL);
+	const auto option = static_cast<SDL_Keymod>(SDL_KMOD_ALT);
 #else
+	// PC keyboards: Alt is Command and Ctrl Control, as in Haiku's default
+	// keymap; with BCommandKey::Control the two swap, as usual under Windows
+	// and Linux (BApplication::SetCommandKey()). The Windows or Super key is
+	// Option.
 	const bool ctrlIsCommand = BApplication::CommandKey() == BCommandKey::Control;
-#endif
 	const auto command = static_cast<SDL_Keymod>(ctrlIsCommand ? SDL_KMOD_CTRL : SDL_KMOD_ALT);
 	const auto control = static_cast<SDL_Keymod>(ctrlIsCommand ? SDL_KMOD_ALT : SDL_KMOD_CTRL);
+	const auto option = static_cast<SDL_Keymod>(SDL_KMOD_GUI);
+#endif
 	BModifierFlags flags;
 	if ((modifiers & SDL_KMOD_SHIFT) != 0)
 		flags.Set(BModifier::Shift);
@@ -153,7 +159,7 @@ Modifiers(SDL_Keymod modifiers)
 		flags.Set(BModifier::Command);
 	if ((modifiers & control) != 0)
 		flags.Set(BModifier::Control);
-	if ((modifiers & SDL_KMOD_GUI) != 0)
+	if ((modifiers & option) != 0)
 		flags.Set(BModifier::Option);
 	if ((modifiers & SDL_KMOD_CAPS) != 0)
 		flags.Set(BModifier::CapsLock);
