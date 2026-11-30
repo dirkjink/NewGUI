@@ -46,9 +46,16 @@ class Decorator;
 /*!	How a window looks (Haiku's window_look, as far as the platform can
 	show it). */
 enum class BWindowLook : std::uint8_t {
-	Titled,		/*!< B_TITLED_WINDOW_LOOK and B_DOCUMENT_WINDOW_LOOK */
+	Titled,		/*!< B_TITLED_WINDOW_LOOK */
 	Bordered,	/*!< B_BORDERED_WINDOW_LOOK: a frame without a title bar. */
-	NoBorder	/*!< B_NO_BORDER_WINDOW_LOOK */
+	NoBorder,	/*!< B_NO_BORDER_WINDOW_LOOK */
+	Document,	/*!< B_DOCUMENT_WINDOW_LOOK: titled, with the resize knob in the
+					content's corner (where scroll bars meet). */
+	Modal,		/*!< B_MODAL_WINDOW_LOOK: the border of a titled window without a
+					title bar, for dialogs. */
+	Floating	/*!< B_FLOATING_WINDOW_LOOK: a thinner border and a smaller title
+					bar, for palettes; with the window system's frame its
+					utility window (SDL_WINDOW_UTILITY: not in the task bar). */
 };
 
 
@@ -65,9 +72,8 @@ enum class BWindowFeel : std::uint8_t {
 /*!	A look and a feel together (Haiku's window_type), for SetType(). */
 enum class BWindowType : std::uint8_t {
 	Titled,		/*!< B_TITLED_WINDOW: BWindowLook::Titled, BWindowFeel::Normal. */
-	Document,	/*!< B_DOCUMENT_WINDOW: the same here (Haiku's document look has
-					its resize corner in the scroll bars' corner). */
-	Modal,		/*!< B_MODAL_WINDOW: BWindowLook::Bordered, BWindowFeel::ModalApp. */
+	Document,	/*!< B_DOCUMENT_WINDOW: BWindowLook::Document, BWindowFeel::Normal. */
+	Modal,		/*!< B_MODAL_WINDOW: BWindowLook::Modal, BWindowFeel::ModalApp. */
 	Bordered,	/*!< B_BORDERED_WINDOW: BWindowLook::Bordered, BWindowFeel::Normal. */
 	Untyped		/*!< B_UNTYPED_WINDOW: any other pair; SetType() leaves the
 					window as it is. */
@@ -301,7 +307,9 @@ public:
 										the frame NewGUI draws (BWindowFrames::Look) or the
 										window system's follows, the content keeps its
 										place and size. A window made without a frame of
-										NewGUI's gets the system's. */
+										NewGUI's gets the system's; the system's utility
+										window of Floating comes only with the window as
+										made (SDL). */
 			BWindowLook			WindowLook() const;
 									/*!< How it looks (Haiku's Look(); here Look() is the
 										control look of its views). */
@@ -309,9 +317,8 @@ public:
 									/*!< Its look and feel as \a type says (Haiku's
 										SetType()); nothing for BWindowType::Untyped. */
 			BWindowType			Type() const;
-									/*!< The type of its look and feel; Titled for both
-										Titled and Document, Untyped for a pair no type
-										has. */
+									/*!< The type of its look and feel, Untyped for a pair
+										no type has. */
 			void				SetFeel(BWindowFeel feel);
 									/*!< How it behaves towards the other windows. */
 			BWindowFeel			Feel() const;

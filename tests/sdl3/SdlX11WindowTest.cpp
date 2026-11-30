@@ -29,6 +29,7 @@
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
+#include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
@@ -226,6 +227,63 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers)
 	EXPECT_TRUE(twoBelow);
 	EXPECT_TRUE(oneSent);
 	EXPECT_TRUE(oneBelow);
+}
+
+
+TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows)
+{
+	// What is tested: SDL's X11 driver; a window with the window look
+	// Floating and the window system's frame; its _NET_WM_WINDOW_TYPE.
+	// Skipped without an X server.
+	// Success criteria: The type is _NET_WM_WINDOW_TYPE_UTILITY.
+	// Why it matters: Window managers give palettes (Haiku's
+	// B_FLOATING_WINDOW_LOOK) a smaller frame and keep them out of the task
+	// bar when they know the type.
+	//
+	// Given
+	Display* display = XOpenDisplay(nullptr);
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	RunningApp app;
+	if (app.Platform() == nullptr) {
+		XCloseDisplay(display);
+		GTEST_SKIP() << "no X11 video";
+	}
+	auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200}, "Palette",
+		BWindowLook::Floating);
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+
+	// When
+	Window handle = 0;
+	const auto deadline = std::chrono::steady_clock::now() + 5s;
+	while (handle == 0 && std::chrono::steady_clock::now() < deadline) {
+		handle = HandleOf(app, "Palette");
+		if (handle == 0)
+			std::this_thread::sleep_for(20ms);
+	}
+	const Atom typeAtom = XInternAtom(display, "_NET_WM_WINDOW_TYPE", False);
+	const Atom utility = XInternAtom(display, "_NET_WM_WINDOW_TYPE_UTILITY", False);
+	Atom type = 0;
+	Atom actualType = 0;
+	int format = 0;
+	unsigned long count = 0;
+	unsigned long after = 0;
+	unsigned char* data = nullptr;
+	if (handle != 0 && XGetWindowProperty(display, handle, typeAtom, 0, 1, False, XA_ATOM,
+			&actualType, &format, &count, &after, &data) == Success && data != nullptr) {
+		if (count > 0)
+			type = reinterpret_cast<Atom*>(data)[0];
+		XFree(data);
+	}
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+	XCloseDisplay(display);
+
+	// Then
+	ASSERT_NE(handle, 0u);
+	EXPECT_EQ(type, utility);
 }
 
 

@@ -98,6 +98,28 @@ std::map<std::int64_t, BMessenger> sDragReplies;
 std::int64_t sNextDrag = 1;
 
 
+// The look of NewGUI's frame for a window's look.
+detail::Decorator::Look
+DecoratorLook(BWindowLook look)
+{
+	switch (look) {
+		case BWindowLook::Bordered:
+			return detail::Decorator::Look::Bordered;
+		case BWindowLook::NoBorder:
+			return detail::Decorator::Look::NoBorder;
+		case BWindowLook::Document:
+			return detail::Decorator::Look::Document;
+		case BWindowLook::Modal:
+			return detail::Decorator::Look::Modal;
+		case BWindowLook::Floating:
+			return detail::Decorator::Look::Floating;
+		case BWindowLook::Titled:
+			break;
+	}
+	return detail::Decorator::Look::Titled;
+}
+
+
 // The window of the application in front at \a screen, if any.
 BMessenger
 WindowAt(gfx::Point screen)
@@ -333,8 +355,7 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 			fDecorator = detail::MakeDecorator(fLook->Info().id, TextSystem::Default());
 		}
 		if (fDecorator != nullptr) {
-			fDecorator->SetLook(look == BWindowLook::Bordered
-				? detail::Decorator::Look::Bordered : detail::Decorator::Look::Titled);
+			fDecorator->SetLook(DecoratorLook(look));
 			fDecorator->SetFlags(!flags.Has(BWindowFlag::NotClosable),
 				!flags.Has(BWindowFlag::NotZoomable), !flags.Has(BWindowFlag::NotResizable));
 			fDecorator->SetTitle(fTitle);
@@ -344,6 +365,7 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 		spec.title = fTitle;
 		spec.frame = _PlatformFrame(frame);
 		spec.decorated = look != BWindowLook::NoBorder && fDecorator == nullptr;
+		spec.utility = look == BWindowLook::Floating;
 		spec.transparent = fDecorator != nullptr;
 		fLookFrames = spec.transparent;
 		spec.resizable = !flags.Has(BWindowFlag::NotResizable);
@@ -1061,8 +1083,7 @@ BWindow::SetLook(BWindowLook look)
 			fDecorator->SetFocus(fActive);
 			fDecorator->SetContentSize(fFrame.Width(), fFrame.Height());
 		}
-		fDecorator->SetLook(look == BWindowLook::Bordered
-			? detail::Decorator::Look::Bordered : detail::Decorator::Look::Titled);
+		fDecorator->SetLook(DecoratorLook(look));
 	}
 	// the content stays where it is; the window around it changes
 	if (fPlatformWindow != nullptr) {
@@ -1092,12 +1113,15 @@ BWindow::SetType(BWindowType type)
 {
 	switch (type) {
 		case BWindowType::Titled:
-		case BWindowType::Document:
 			SetLook(BWindowLook::Titled);
 			SetFeel(BWindowFeel::Normal);
 			break;
+		case BWindowType::Document:
+			SetLook(BWindowLook::Document);
+			SetFeel(BWindowFeel::Normal);
+			break;
 		case BWindowType::Modal:
-			SetLook(BWindowLook::Bordered);
+			SetLook(BWindowLook::Modal);
 			SetFeel(BWindowFeel::ModalApp);
 			break;
 		case BWindowType::Bordered:
@@ -1115,7 +1139,9 @@ BWindow::Type() const
 {
 	if (fFeel == BWindowFeel::Normal && fWindowLook == BWindowLook::Titled)
 		return BWindowType::Titled;
-	if (fFeel == BWindowFeel::ModalApp && fWindowLook == BWindowLook::Bordered)
+	if (fFeel == BWindowFeel::Normal && fWindowLook == BWindowLook::Document)
+		return BWindowType::Document;
+	if (fFeel == BWindowFeel::ModalApp && fWindowLook == BWindowLook::Modal)
 		return BWindowType::Modal;
 	if (fFeel == BWindowFeel::Normal && fWindowLook == BWindowLook::Bordered)
 		return BWindowType::Bordered;
@@ -3123,8 +3149,17 @@ BWindow::_WithFrame(const gfx::DisplayListRef& content, const DrawEnvironment& e
 	canvas.Translate(offset.x, offset.y);
 	fDecorator->Draw(context);
 	canvas.Restore();
-	if (content != nullptr)
+	if (content != nullptr) {
+		// the content leaves out what the frame covers (a document window's
+		// resize knob), as Haiku's footprint does
+		canvas.Save();
+		if (const gfx::Rect cutout = fDecorator->ContentCutout(); cutout.x1 > cutout.x0) {
+			canvas.ClipOutRect({cutout.x0 + offset.x, cutout.y0 + offset.y,
+				cutout.x1 + offset.x, cutout.y1 + offset.y});
+		}
 		canvas.DrawList(content, offset);
+		canvas.Restore();
+	}
 	return canvas.Finish();
 }
 

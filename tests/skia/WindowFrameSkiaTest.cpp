@@ -13,6 +13,7 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -53,9 +54,9 @@ Shown(const WindowRef& window)
 // A window "Frames" of 240 × 120 with a button, drawn by Skia.
 class FramedWindow : public BWindow {
 public:
-	FramedWindow()
+	explicit FramedWindow(BWindowLook look = BWindowLook::Titled)
 		:
-		BWindow({100, 100, 340, 220}, "Frames", BWindowLook::Titled)
+		BWindow({100, 100, 340, 220}, "Frames", look)
 	{
 		(void)UseBackend(std::make_unique<gfx::SkiaBackend>());
 		AddChild(std::make_unique<BButton>(gfx::Rect{10, 10, 90, 35}, "ok", "OK",
@@ -192,6 +193,58 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots)
 		(void)otherWindow.WaitForLooperQuit(5s);
 		(void)framed.WaitForLooperQuit(5s);
 		driver.reset();
+	}
+
+	(void)LookRegistry::Default().SetCurrent("be");
+	BApplication::SetWindowFrames(BWindowFrames::System);
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots)
+{
+	// What is tested: The window "Frames" of TheBeFrameMatchesItsSnapshot,
+	// active, with the frames of the looks "be", "haiku" and "flat" in the
+	// window looks Floating, Modal and Document.
+	// Success criteria: Each matches WindowFrameSkiaTest_<look>.<control
+	// look>.skia.1x.png within the text tolerance: floating with a border
+	// of three shades and a smaller tab in the plain font, modal with the
+	// titled border and no tab, document with the titled frame and the
+	// resize knob in the content's right bottom corner.
+	// Why it matters: These are the cases of Haiku's decorators for
+	// B_FLOATING_WINDOW_LOOK, B_MODAL_WINDOW_LOOK and B_DOCUMENT_WINDOW_LOOK,
+	// ported line by line; palettes and dialogs look so in Haiku.
+	//
+	// Given
+	TestEnvironment environment;
+	auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+	(void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+	BApplication::SetWindowFrames(BWindowFrames::Look);
+
+	for (const char* look : {"be", "haiku", "flat"}) {
+		(void)LookRegistry::Default().SetCurrent(look);
+		for (const auto& [windowLook, name] : {std::pair{BWindowLook::Floating, "Floating"},
+				std::pair{BWindowLook::Modal, "Modal"},
+				std::pair{BWindowLook::Document, "Document"}}) {
+			BApplication app("application/x-vnd.ngui-window-frame-skia-test");
+			auto driver = std::make_unique<Driver>(app);
+			auto owned = std::make_unique<FramedWindow>(windowLook);
+			owned->Show();
+			const BMessenger framed = *BLooper::Run(std::move(owned));
+			ASSERT_TRUE(driver->WaitForIdle().has_value());
+			WindowRef window = driver->Window("Frames");
+			window.PlatformWindow()->Activate();
+			ASSERT_TRUE(driver->WaitForIdle().has_value());
+
+			// When / Then
+			EXPECT_IMAGE_SNAPSHOT(Shown(window), name,
+				{.look = look, .backend = "skia", .tolerance = Tolerance::Text()});
+
+			(void)framed.SendMessage(kQuitRequested);
+			(void)framed.WaitForLooperQuit(5s);
+			driver.reset();
+		}
 	}
 
 	(void)LookRegistry::Default().SetCurrent("be");

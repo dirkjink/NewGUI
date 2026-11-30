@@ -127,6 +127,10 @@ struct WindowSpec {
 			bool				decorated = true;		/*!< With the frame of the window
 															system. */
 			bool				resizable = true;		/*!< The user may resize it. */
+			bool				utility = false;		/*!< With #decorated: a utility
+															window (a palette): a smaller
+															frame where the system has
+															one, not in the task bar. */
 			BMessenger			target;					/*!< Where its events go. */
 			PlatformWindow*		parent = nullptr;		/*!< For a popup: the window it
 															belongs to, which must

@@ -70,12 +70,29 @@ Decorator::Decorator(const TextSystem& text)
 Decorator::~Decorator() = default;
 
 
+bool
+Decorator::HasTab(Look look)
+{
+	return look == Look::Titled || look == Look::Document || look == Look::Floating;
+}
+
+
+bool
+Decorator::HasTitledBorder(Look look)
+{
+	return look == Look::Titled || look == Look::Document || look == Look::Modal;
+}
+
+
 void
 Decorator::SetLook(Look look)
 {
 	if (fTab.look == look)
 		return;
 	fTab.look = look;
+	// TabDecorator::_UpdateFont(): a floating window's tab in the plain
+	// font, the others in the bold one
+	fFont = compat::BFont(fText, look == Look::Floating ? FontRole::Plain : FontRole::Bold);
 	_DoLayout();
 }
 
@@ -260,7 +277,23 @@ Decorator::Footprint() const
 		return footprint;
 	if (fTitleBarRect.IsValid())
 		footprint.push_back(HalfOpen(fTitleBarRect));
+	// include the rectangular resize knob on the bottom right
+	if (const gfx::Rect knob = ContentCutout(); knob.x1 > knob.x0)
+		footprint.push_back(knob);
 	return footprint;
+}
+
+
+gfx::Rect
+Decorator::ContentCutout() const
+{
+	// TabDecorator::_GetFootprint()'s knob of B_DOCUMENT_WINDOW_LOOK; NewGUI:
+	// only when it is drawn (resizable)
+	if (fTopTab->look != Look::Document || !fResizable || fBorderWidth <= 0)
+		return {0, 0, 0, 0};
+	const float knobSize = fResizeKnobSize - static_cast<float>(fBorderWidth);
+	return HalfOpen(BRect(fFrame.right - knobSize, fFrame.bottom - knobSize, fFrame.right,
+		fFrame.bottom));
 }
 
 
@@ -288,9 +321,16 @@ Decorator::ZoomRect() const
 gfx::Rect
 Decorator::ResizeRect() const
 {
-	// TabDecorator::RegionAt()'s resize area of the bottom and right borders
-	if (!fResizable || fTopTab->look != Look::Titled || fBorderWidth <= 0)
+	// TabDecorator::RegionAt()'s resize area of the bottom and right borders;
+	// a document window's knob covers the content's corner
+	if (!fResizable || fBorderWidth <= 0)
 		return {0, 0, 0, 0};
+	if (fTopTab->look == Look::Document)
+		return HalfOpen(fResizeRect);
+	if (fTopTab->look != Look::Titled && fTopTab->look != Look::Floating
+		&& fTopTab->look != Look::Modal) {
+		return {0, 0, 0, 0};
+	}
 	return HalfOpen(BRect(BPoint(fBottomBorder.right - fBorderResizeLength,
 		fBottomBorder.bottom - fBorderResizeLength), fBottomBorder.RightBottom()));
 }
@@ -319,7 +359,7 @@ Decorator::RegionAt(gfx::Point where) const
 	const BPoint point(std::floor(where.x), std::floor(where.y));
 
 	// Decorator::RegionAt(): the buttons and the tab
-	if (fTopTab->look == Look::Titled) {
+	if (HasTab(fTopTab->look)) {
 		if (fTab.closeRect.Contains(point))
 			return Region::CloseButton;
 		if (fTab.zoomRect.Contains(point))
@@ -330,8 +370,10 @@ Decorator::RegionAt(gfx::Point where) const
 	if (fBorderWidth <= 0)
 		return Region::None;
 
-	// TabDecorator::RegionAt(): the borders; NewGUI's titled windows have
-	// no resize knob of B_DOCUMENT_WINDOW_LOOK
+	// TabDecorator::RegionAt(): the resize corner of a document window,
+	// then the borders
+	if (fTopTab->look == Look::Document && fResizable && fResizeRect.Contains(point))
+		return Region::RightBottomCorner;
 	if (fLeftBorder.Contains(point))
 		return Region::LeftBorder;
 	if (fTopBorder.Contains(point))
@@ -348,7 +390,8 @@ Decorator::RegionAt(gfx::Point where) const
 		return Region::None;
 
 	// check resize area
-	if (fResizable && fTopTab->look == Look::Titled) {
+	if (fResizable && (fTopTab->look == Look::Titled || fTopTab->look == Look::Floating
+			|| fTopTab->look == Look::Modal)) {
 		const BRect resizeRect(BPoint(fBottomBorder.right - fBorderResizeLength,
 			fBottomBorder.bottom - fBorderResizeLength), fBottomBorder.RightBottom());
 		if (resizeRect.Contains(point))
@@ -378,8 +421,9 @@ Decorator::_GetButtonSizeAndOffset(const BRect& tabRect, float* _offset, float* 
 {
 	// TabDecorator::_GetButtonSizeAndOffset()
 	const float tabSize = tabRect.Height();
-	*_offset = std::floor(fFont.Size() / 2.3f);
-	*_inset = std::floor(fFont.Size() / 6.0f);
+	const bool smallTab = fTopTab->look == Look::Floating;
+	*_offset = smallTab ? std::floor(fFont.Size() / 2.6f) : std::floor(fFont.Size() / 2.3f);
+	*_inset = smallTab ? std::floor(fFont.Size() / 5.0f) : std::floor(fFont.Size() / 6.0f);
 	// "+ 2" so that the rects are centered within the solid area
 	// (without the 2 pixels for the top border)
 	*_size = tabSize - 2 * *_offset + *_inset;
@@ -440,9 +484,17 @@ Decorator::_DoLayout()
 	const float scaleFactor = std::max(fFont.Size() / 12.0f, 1.0f);
 
 	switch (fTopTab->look) {
+		case Look::Modal:
+			fBorderWidth = 5;
+			break;
 		case Look::Titled:
+		case Look::Document:
 			hasTab = true;
 			fBorderWidth = 5;
+			break;
+		case Look::Floating:
+			hasTab = true;
+			fBorderWidth = 3;
 			break;
 		case Look::Bordered:
 			fBorderWidth = 1;
@@ -521,6 +573,12 @@ Decorator::_DoTabLayout()
 		((fFrame.right - fFrame.left) < (spacing * 5)
 			? fFrame.left + (spacing * 5) : fFrame.right) + border,
 		fFrame.top - border);
+
+	// format tab rect for a floating window - make the rect smaller
+	if (tab->look == Look::Floating) {
+		tabRect.InsetBy(0, 2);
+		tabRect.OffsetBy(0, 2);
+	}
 
 	float offset;
 	float size;

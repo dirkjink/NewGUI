@@ -37,6 +37,7 @@ using compat::rgb_color;
 using compat::tint_color;
 using decor::FillRect;
 using decor::StrokeLine;
+using decor::StrokePoint;
 using decor::StrokeRect;
 
 
@@ -141,6 +142,8 @@ HaikuDecorator::_DrawFrame(CompatView& view, BRect rect)
 	BRect border = BRect(fTopBorder.LeftTop(), fBottomBorder.RightBottom());
 	switch (fTopTab->look) {
 		case Look::Titled:
+		case Look::Document:
+		case Look::Modal:
 		{
 			// top
 			if (rect.Intersects(fTopBorder)) {
@@ -208,6 +211,74 @@ HaikuDecorator::_DrawFrame(CompatView& view, BRect rect)
 			break;
 		}
 
+		case Look::Floating:
+		{
+			// top
+			if (rect.Intersects(fTopBorder)) {
+				ComponentColors colors;
+				_GetComponentColors(COMPONENT_TOP_BORDER, colors, fTopTab);
+
+				for (int i = 0; i < fBorderWidth; i++) {
+					const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
+					const auto step = static_cast<float>(i);
+					StrokeLine(view, BPoint(border.left + step, border.top + step),
+						BPoint(border.right - step, border.top + step), colors[colorsIndex * 2]);
+				}
+				if (fTitleBarRect.IsValid()) {
+					// grey along the bottom of the tab
+					// (overwrites "white" from frame)
+					const int overdraw
+						= static_cast<int>(std::ceil(static_cast<float>(fBorderWidth) / 5.0f));
+					for (int i = 1; i <= overdraw; i++) {
+						const auto step = static_cast<float>(i);
+						StrokeLine(view,
+							BPoint(fTitleBarRect.left + 2, fTitleBarRect.bottom + step),
+							BPoint(fTitleBarRect.right - 2, fTitleBarRect.bottom + step),
+							colors[2]);
+					}
+				}
+			}
+			// left
+			if (rect.Intersects(fLeftBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+				ComponentColors colors;
+				_GetComponentColors(COMPONENT_LEFT_BORDER, colors, fTopTab);
+
+				for (int i = 0; i < fBorderWidth; i++) {
+					const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
+					const auto step = static_cast<float>(i);
+					StrokeLine(view, BPoint(border.left + step, border.top + step),
+						BPoint(border.left + step, border.bottom - step), colors[colorsIndex * 2]);
+				}
+			}
+			// bottom
+			if (rect.Intersects(fBottomBorder)) {
+				ComponentColors colors;
+				_GetComponentColors(COMPONENT_BOTTOM_BORDER, colors, fTopTab);
+
+				for (int i = 0; i < fBorderWidth; i++) {
+					const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
+					const auto step = static_cast<float>(i);
+					StrokeLine(view, BPoint(border.left + step, border.bottom - step),
+						BPoint(border.right - step, border.bottom - step),
+						colors[(2 - colorsIndex) == 2 ? 5 : (2 - colorsIndex) * 2]);
+				}
+			}
+			// right
+			if (rect.Intersects(fRightBorder.InsetByCopy(0, -static_cast<float>(fBorderWidth)))) {
+				ComponentColors colors;
+				_GetComponentColors(COMPONENT_RIGHT_BORDER, colors, fTopTab);
+
+				for (int i = 0; i < fBorderWidth; i++) {
+					const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
+					const auto step = static_cast<float>(i);
+					StrokeLine(view, BPoint(border.right - step, border.top + step),
+						BPoint(border.right - step, border.bottom - step),
+						colors[(2 - colorsIndex) == 2 ? 5 : (2 - colorsIndex) * 2]);
+				}
+			}
+			break;
+		}
+
 		case Look::Bordered:
 		{
 			// TODO: Draw the borders individually!
@@ -223,8 +294,46 @@ HaikuDecorator::_DrawFrame(CompatView& view, BRect rect)
 			break;
 	}
 
-	// Draw the resize knob if we're supposed to
-	if (fResizable && fTopTab->look == Look::Titled) {
+	// Draw the resize knob if we're supposed to: a document window's
+	// (DefaultDecorator::_DrawResizeKnob()) in the content's corner
+	if (fResizable && fTopTab->look == Look::Document && rect.Intersects(fResizeRect)) {
+		ComponentColors colors;
+		_GetComponentColors(COMPONENT_RESIZE_CORNER, colors, fTopTab);
+		BRect knob = fResizeRect;
+		const float x = knob.right -= 3;
+		const float y = knob.bottom -= 3;
+
+		BGradientLinear gradient;
+		gradient.SetStart(knob.LeftTop());
+		gradient.SetEnd(knob.RightBottom());
+		gradient.AddColor(colors[1], 0);
+		gradient.AddColor(colors[2], 255);
+		FillRect(view, knob, gradient);
+
+		const BPoint offset1(knob.Width(), knob.Height());
+		const BPoint offset2(knob.Width() - 1, knob.Height() - 1);
+		StrokeLine(view, BPoint(x - offset1.x, y - offset1.y), BPoint(x - offset1.x, y - 2),
+			colors[0]);
+		StrokeLine(view, BPoint(x - offset2.x, y - offset2.y), BPoint(x - offset2.x, y - 1),
+			colors[1]);
+		StrokeLine(view, BPoint(x - offset1.x, y - offset1.y), BPoint(x - 2, y - offset1.y),
+			colors[0]);
+		StrokeLine(view, BPoint(x - offset2.x, y - offset2.y), BPoint(x - 1, y - offset2.y),
+			colors[1]);
+		if (_IsFocus(fTopTab)) {
+			const compat::rgb_color white = {255, 255, 255, 255};
+			for (int i = 1; i <= 4; i++) {
+				for (int j = 1; j <= i; j++) {
+					const auto fj = static_cast<float>(j);
+					const auto fi = static_cast<float>(5 - i);
+					StrokePoint(view, BPoint(x - 3 * fj + 1, y - 3 * fi + 1), colors[0]);
+					StrokePoint(view, BPoint(x - 3 * fj + 2, y - 3 * fi + 2), white);
+				}
+			}
+		}
+	}
+	if (fResizable && (fTopTab->look == Look::Titled || fTopTab->look == Look::Floating
+			|| fTopTab->look == Look::Modal)) {
 		ComponentColors colors;
 		_GetComponentColors(COMPONENT_RESIZE_CORNER, colors, fTopTab);
 
