@@ -16,7 +16,10 @@
 - `wonderbrush-png/` – `Overlays_Tracker` is not an Icon-O-Matic file but a WonderBrush document
   of 16 × 16 pixel overlays (link, move, copy, help, hand). Exported as the visible composite
   (hand + copy, as Haiku's WonderBrush translator composes it) and as one PNG per layer.
-- `tools/` – converter scripts. `set_hotspots.py` puts the `ngui.hotspot` circles into
+- `tools/` – converter scripts; they need numpy, shapely and Pillow, pinned with hashes in
+  `tools/requirements.txt` (`pip install --require-hashes -r tools/requirements.txt`; the
+  direct dependencies are in `tools/requirements.in`, Dependabot keeps both current).
+  `set_hotspots.py` puts the `ngui.hotspot` circles into
   `cursor-22px/` from `hotspots.json` (`python3 tools/set_hotspots.py`, again after
   `build_cursors.py`; an existing circle is replaced).
 

@@ -31,9 +31,15 @@ updates:
       codeql-action:
         patterns:
           - github/codeql-action*
-  # The hash-pinned documentation toolchain (MkDocs Material, gcovr): pinning
-  # keeps a compromised release out, Dependabot keeps the pin from going stale.
+  # The hash-pinned Python dependencies: the documentation toolchain (MkDocs
+  # Material, gcovr) and the converters of Haiku's icons and cursors (numpy,
+  # shapely, Pillow; requirements.in compiled to requirements.txt). Pinning
+  # keeps a compromised release out, Dependabot keeps the pins from going
+  # stale.
   - package-ecosystem: pip
-    directory: /.github
+    directories:
+      - /.github
+      - /data/icons/haiku/tools
+      - /data/cursors/haiku/tools
     schedule:
       interval: weekly

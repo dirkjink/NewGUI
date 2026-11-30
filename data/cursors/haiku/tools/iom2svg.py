@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
 """Convert Haiku Icon-O-Matic native icon files (IOM) to SVG.
 
 The semantics follow Haiku's own icon library (src/libs/icon) rather than

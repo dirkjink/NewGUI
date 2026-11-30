@@ -16,7 +16,10 @@ ported.
   NewGUI does not use them.
 - `index.html` – gallery showing every icon at 16, 32 and 64 px.
 - `tools/` – the converter (`python3 iom2svg.py <in-file-or-dir>
-  <out-file-or-dir>`, needs `numpy` and `shapely`).
+  <out-file-or-dir>`). It needs numpy, shapely and Pillow, pinned with hashes
+  in `tools/requirements.txt` (`pip install --require-hashes -r
+  tools/requirements.txt`; the direct dependencies are in
+  `tools/requirements.in`, Dependabot keeps both current).
 - `SHA256SUMS` – the checksum of each SVG (`sha256sum -c SHA256SUMS` in this
   directory).
 
