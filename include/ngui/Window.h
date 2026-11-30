@@ -562,6 +562,8 @@ private:
 									const gfx::Caps& caps, float scale, bool background);
 			std::expected<gfx::DisplayListRef, Error> _RecordForExport(
 									const BSnapshotOptions& options, BView* view);
+			std::expected<gfx::DisplayListRef, Error> _RecordForPrint(
+									const BSnapshotOptions& options, BView* view);
 			void				_ScheduleUpdate();
 			void				_UpdateSystemMenuBar();
 			BMenuItem*			_SystemMenuItem(std::uint64_t id) const;
@@ -712,6 +714,8 @@ private:
 			std::unique_ptr<BMessageRunner> fIdleRunner;
 			Clock::Time			fLastMove{0};
 			bool				fIdlePending = false;
+			bool				fPrinting = false;
+									// views are drawn for BPrintJob (BView::IsPrinting())
 									// the mouse moved and has not rested yet
 			bool				fMainUpdateWanted = true;
 									// The content area needs a frame (not only popups).

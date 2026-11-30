@@ -739,6 +739,13 @@ BView::IsHidden() const
 }
 
 
+bool
+BView::IsPrinting() const
+{
+	return fWindow != nullptr && fWindow->fPrinting;
+}
+
+
 void
 BView::Draw(DrawContext&)
 {

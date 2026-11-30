@@ -681,6 +681,13 @@ BMenu::AreTriggersEnabled() const
 }
 
 
+bool
+BMenu::IsRedrawAfterSticky() const
+{
+	return false;
+}
+
+
 float
 BMenu::MaxContentWidth() const
 {

@@ -36,13 +36,36 @@ struct BPropertyInfoEntry {
 };
 
 
+/*!	What a BPropertyValue names (Haiku's value_kind). */
+enum class BPropertyValueKind : std::uint8_t {
+	Command,		/*!< B_COMMAND_KIND: a command, e.g. kGetProperty. */
+	TypeCode		/*!< B_TYPE_CODE_KIND: a type code. */
+};
+
+
+/*!	A named value of a handler's scripting suite (Haiku's value_info): a
+	command or type it understands besides its properties, for humans (hey's
+	help). */
+struct BPropertyValue {
+			std::string_view	name;		/*!< E.g. "Invoke". */
+			std::uint32_t		value = 0;	/*!< The command or type code. */
+			BPropertyValueKind	kind = BPropertyValueKind::Command;
+									/*!< What \a value is. */
+			std::string_view	usage;		/*!< What it does. */
+			std::uint32_t		extraData = 0;
+									/*!< A value of the handler's. */
+};
+
+
 /*!	A table of properties (Haiku's BPropertyInfo): what a handler
 	understands, for ResolveSpecifier() to match and GetSupportedSuites() to
 	report. */
 class BPropertyInfo {
 public:
-	explicit					BPropertyInfo(std::span<const BPropertyInfoEntry> properties);
-									/*!< Over \a properties, which must outlive it. */
+	explicit					BPropertyInfo(std::span<const BPropertyInfoEntry> properties,
+									std::span<const BPropertyValue> values = {});
+									/*!< Over \a properties and \a values, which must
+										outlive it. */
 
 			std::int32_t		FindMatch(const BMessage& message, std::int32_t index,
 									std::uint32_t form, std::string_view property,
@@ -56,14 +79,22 @@ public:
 									/*!< The table. */
 			std::int32_t		CountProperties() const;
 									/*!< Its entries (Haiku's CountProperties()). */
+			std::span<const BPropertyValue> Values() const;
+									/*!< The named values (Haiku's Values()). */
+			std::int32_t		CountValues() const;
+									/*!< How many there are (Haiku's CountValues()). */
 			BMessage			ToMessage() const;
 									/*!< The table as a message, one message "property" per
 										entry with "name", "commands", "specifiers", "usage"
-										and "types"; what kGetSupportedSuites replies in
-										"messages" (Haiku flattens the BPropertyInfo). */
+										and "types", and one message "value" per named value
+										with "name", "value", "kind" (0 command, 1 type
+										code), "usage" and "extra"; what
+										kGetSupportedSuites replies in "messages" (Haiku
+										flattens the BPropertyInfo). */
 
 private:
 			std::span<const BPropertyInfoEntry> fProperties;
+			std::span<const BPropertyValue> fValues;
 };
 
 

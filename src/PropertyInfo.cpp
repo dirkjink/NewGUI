@@ -48,9 +48,11 @@ FindSpecifier(std::uint32_t form, const BPropertyInfoEntry& entry)
 } // namespace
 
 
-BPropertyInfo::BPropertyInfo(std::span<const BPropertyInfoEntry> properties)
+BPropertyInfo::BPropertyInfo(std::span<const BPropertyInfoEntry> properties,
+	std::span<const BPropertyValue> values)
 	:
-	fProperties(properties)
+	fProperties(properties),
+	fValues(values)
 {
 }
 
@@ -86,6 +88,20 @@ BPropertyInfo::CountProperties() const
 }
 
 
+std::span<const BPropertyValue>
+BPropertyInfo::Values() const
+{
+	return fValues;
+}
+
+
+std::int32_t
+BPropertyInfo::CountValues() const
+{
+	return static_cast<std::int32_t>(fValues.size());
+}
+
+
 BMessage
 BPropertyInfo::ToMessage() const
 {
@@ -101,6 +117,15 @@ BPropertyInfo::ToMessage() const
 		for (const BTypeCode type : entry.types)
 			(void)property.AddUInt32("types", static_cast<std::uint32_t>(type));
 		(void)table.AddMessage("property", property);
+	}
+	for (const BPropertyValue& entry : fValues) {
+		BMessage value;
+		(void)value.AddString("name", entry.name);
+		(void)value.AddUInt32("value", entry.value);
+		(void)value.AddInt32("kind", static_cast<std::int32_t>(entry.kind));
+		(void)value.AddString("usage", entry.usage);
+		(void)value.AddUInt32("extra", entry.extraData);
+		(void)table.AddMessage("value", value);
 	}
 	return table;
 }

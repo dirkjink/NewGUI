@@ -225,7 +225,10 @@ BPrintJob::DrawView(BView* view, gfx::Rect rect, gfx::Point where)
 	BSnapshotOptions options;
 	options.area = rect;
 	options.scale = 1;
-	auto recorded = view->Record(options);
+	if (view->Window() == nullptr)
+		return Failure(ErrorCode::InvalidArgument, "the view has no window");
+	// drawn anew with BView::IsPrinting() true
+	auto recorded = view->Window()->_RecordForPrint(options, view);
 	if (!recorded.has_value())
 		return std::unexpected(recorded.error());
 	return DrawList(std::move(*recorded), rect, where);

@@ -153,6 +153,9 @@ public:
 									/*!< Whether at most one item is marked. */
 			bool				AreTriggersEnabled() const;
 									/*!< Whether the triggers are underlined. */
+			bool				IsRedrawAfterSticky() const;
+									/*!< Always false, as Haiku's: a menu that stays open
+										is not redrawn for it. */
 			float				MaxContentWidth() const;
 									/*!< The widest label shown, or 0. */
 

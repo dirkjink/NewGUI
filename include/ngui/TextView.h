@@ -400,6 +400,13 @@ public:
 										one before. */
 			bool				DoesAutoindent() const;
 									/*!< Whether new lines are indented. */
+			void				SetColorSpace(BColorSpace colors);
+									/*!< Kept for ColorSpace() only: the view draws without
+										an offscreen bitmap (Haiku: the color space of the
+										one it draws into while being resized). */
+			BColorSpace			ColorSpace() const;
+									/*!< As set; BColorSpace::RGB32 at first (Haiku: B_CMAP8,
+										which NewGUI does not have). */
 
 			void				ResizeToPreferred() override;
 			void				GetPreferredSize(float* width, float* height) override;
@@ -614,6 +621,7 @@ private:
 			std::vector<uint32>	fDisallowedChars;
 			BHorizontalAlignment fAlignment = BHorizontalAlignment::Left;
 			bool				fAutoindent = false;
+			BColorSpace			fColorSpace = BColorSpace::RGB32;
 			std::optional<TrackState> fTrackingMouse;
 			LayoutData			fLayoutData;
 			int32				fLastClickOffset = -1;

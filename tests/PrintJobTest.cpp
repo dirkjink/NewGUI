@@ -10,7 +10,10 @@
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -172,6 +175,33 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService)
 }
 
 
+// A view that notes IsPrinting() whenever it draws, into \a log ("P" or
+// "S" and its name).
+class PrintSpy : public BView {
+public:
+	PrintSpy(gfx::Rect frame, std::string_view name, std::shared_ptr<std::vector<std::string>> log)
+		:
+		BView(frame, name, kFollowLeftTop, BViewFlag::WillDraw),
+		fLog(std::move(log))
+	{
+	}
+
+	void Draw(DrawContext&) override
+	{
+		const std::scoped_lock lock(sLogLock);
+		fLog->push_back((IsPrinting() ? "P" : "S") + std::string(Name()));
+	}
+
+	static std::mutex sLogLock;
+
+private:
+	std::shared_ptr<std::vector<std::string>> fLog;
+};
+
+
+std::mutex PrintSpy::sLogLock;
+
+
 // A window of 120 × 80 with a view, on the pixel backend.
 BMessenger
 OpenWindow()
@@ -185,6 +215,74 @@ OpenWindow()
 	return *BLooper::Run(std::move(window));
 }
 
+
+TEST(PrintJobTest, AViewKnowsThatItIsPrinted)
+{
+	// What is tested: DrawView() of a view with a child, both noting
+	// IsPrinting() when they draw; IsPrinting() asked before and after; the
+	// window is left to draw again afterwards.
+	// Success criteria: Both draw for the job with IsPrinting() true; it is
+	// false before and after; afterwards both draw again for the screen with
+	// it false.
+	// Why it matters: Haiku's views leave out what belongs on screen only
+	// (focus marks, carets) when BView::IsPrinting() says they are printed.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-print-test");
+	Driver driver(app);
+	const auto log = std::make_shared<std::vector<std::string>>();
+	auto made = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Spy",
+		BWindowLook::Titled);
+	(void)made->UseBackend(std::make_unique<PixelBackend>());
+	BView* outer = made->AddChild(std::make_unique<PrintSpy>(gfx::Rect{10, 10, 90, 60}, "outer",
+		log));
+	outer->AddChild(std::make_unique<PrintSpy>(gfx::Rect{5, 5, 25, 25}, "inner", log));
+	made->Show();
+	const BMessenger window = *BLooper::Run(std::move(made));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	RecordingService service;
+	const ScopedService installed(&service);
+	BPrintJob job("Spy");
+
+	// When
+	ASSERT_TRUE(job.BeginJob().has_value());
+	bool before = true;
+	bool after = true;
+	std::vector<std::string> printed;
+	(void)driver.Window("Spy").Find("outer").Run([&](BView& view) {
+		before = view.IsPrinting();
+		{
+			const std::scoped_lock lock(PrintSpy::sLogLock);
+			log->clear();
+		}
+		(void)job.DrawView(&view, view.Bounds(), {0, 0});
+		{
+			const std::scoped_lock lock(PrintSpy::sLogLock);
+			printed = *log;
+			log->clear();
+		}
+		after = view.IsPrinting();
+	});
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	std::vector<std::string> redrawn;
+	{
+		const std::scoped_lock lock(PrintSpy::sLogLock);
+		redrawn = *log;
+	}
+	(void)job.CommitJob();
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_FALSE(before);
+	EXPECT_FALSE(after);
+	EXPECT_EQ(printed, (std::vector<std::string>{"Pouter", "Pinner"}));
+	EXPECT_EQ(redrawn, (std::vector<std::string>{"Souter", "Sinner"}));
+}
 
 TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows)
 {
