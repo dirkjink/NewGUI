@@ -2383,7 +2383,9 @@ BTextView::GetHeightForWidth(float width, float* min, float* max, float* preferr
 	if (fLayoutData.overridden)
 		textWidth -= fLayoutData.leftInset + fLayoutData.rightInset;
 	const TextLayout layout(TextSystem::Default(), fText, _LayoutRuns(),
-		{.width = textWidth, .wrap = fWrap, .tabWidth = fTabWidth, .alignment = fAlignment});
+		{.width = textWidth, .wrap = fWrap, .tabWidth = fTabWidth, .alignment = fAlignment,
+			.lineBreaks = _LineBreaks()});
+	fProposedLineBreak.reset();
 	float height = layout.Height();
 	if (fLayoutData.overridden)
 		height += fLayoutData.topInset + fLayoutData.bottomInset;
@@ -2561,6 +2563,31 @@ BTextView::_ResetTextRect()
 }
 
 
+// Haiku's CanEndLine() for the layout, while the lines wrap.
+std::function<bool(std::size_t, bool)>
+BTextView::_LineBreaks()
+{
+	if (!fWrap || fHideTyping)
+		return nullptr;
+	return [this](std::size_t offset, bool proposed) {
+		fProposedLineBreak = proposed;
+		return CanEndLine(static_cast<int32>(offset));
+	};
+}
+
+
+bool
+BTextView::CanEndLine(int32 offset)
+{
+	// during the layout UAX #14's answer; otherwise the laid-out lines'
+	if (offset < 0 || static_cast<std::size_t>(offset) > fText.size())
+		return false;
+	if (fProposedLineBreak.has_value())
+		return *fProposedLineBreak;
+	return fLayout.IsBoundary(static_cast<std::size_t>(offset), TextBoundary::Line);
+}
+
+
 void
 BTextView::_Relayout()
 {
@@ -2580,10 +2607,12 @@ BTextView::_Relayout()
 	fTextRect.y0 = fLayoutData.topInset;
 	TextLayoutOptions options{.width = std::max(fTextRect.Width(), 0.0f), .wrap = fWrap,
 		.tabWidth = fTabWidth, .alignment = fAlignment, .hideText = fHideTyping};
+	options.lineBreaks = _LineBreaks();
 
 	if (!fWrap) {
 		const TextLayout measured(system, fText, runs,
-			{.width = 0, .wrap = false, .tabWidth = fTabWidth, .hideText = fHideTyping});
+			{.width = 0, .wrap = false, .tabWidth = fTabWidth, .hideText = fHideTyping,
+				.lineBreaks = nullptr});
 		const float minTextRectWidth = std::max(std::round(measured.MaxWidth()), 1.0f);
 		switch (fAlignment) {
 			default:
@@ -2612,6 +2641,7 @@ BTextView::_Relayout()
 	}
 
 	fLayout = TextLayout(system, fText, runs, options);
+	fProposedLineBreak.reset();
 
 	// always set text rect bottom (Haiku's _ValidateTextRect(): at least
 	// one pixel)

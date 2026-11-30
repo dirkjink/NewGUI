@@ -271,6 +271,9 @@ BView::ResizeBy(float dw, float dh)
 		return;
 	_Damage(fFrame);
 	fFrame = {fFrame.x0, fFrame.y0, fFrame.x1 + dw, fFrame.y1 + dh};
+	// the view bitmap follows its rule (Haiku's resize_frame())
+	if (fViewBitmap != nullptr)
+		fBitmapDestination = _Followed(fBitmapDestination, fBitmapFollow, dw, dh);
 	// A popup's root resizes its popup.
 	if (_IsSurfaceRoot())
 		fWindow->_RootFrameChanged(this);
@@ -658,8 +661,16 @@ void
 BView::_ParentResized(float dw, float dh)
 {
 	// As Haiku's BView::_ParentResizedBy(): each side follows its rule.
-	gfx::Rect frame = fFrame;
-	switch (fResizingMode.horizontal) {
+	const gfx::Rect frame = _Followed(fFrame, fResizingMode, dw, dh);
+	MoveTo({frame.x0, frame.y0});
+	ResizeTo(frame.Width(), frame.Height());
+}
+
+
+gfx::Rect
+BView::_Followed(gfx::Rect frame, BResizingMode mode, float dw, float dh)
+{
+	switch (mode.horizontal) {
 		case BHorizontalFollow::Left:
 			break;
 		case BHorizontalFollow::Right:
@@ -674,7 +685,7 @@ BView::_ParentResized(float dw, float dh)
 			frame.x1 += Half(dw);
 			break;
 	}
-	switch (fResizingMode.vertical) {
+	switch (mode.vertical) {
 		case BVerticalFollow::Top:
 			break;
 		case BVerticalFollow::Bottom:
@@ -689,8 +700,7 @@ BView::_ParentResized(float dw, float dh)
 			frame.y1 += Half(dh);
 			break;
 	}
-	MoveTo({frame.x0, frame.y0});
-	ResizeTo(frame.Width(), frame.Height());
+	return frame;
 }
 
 
@@ -797,6 +807,7 @@ BView::SetViewColor(std::optional<gfx::Color> color)
 		Invalidate();
 	fViewColor = color;
 	fViewUIColor.reset();
+	fColorsSet = true;
 }
 
 
@@ -821,6 +832,7 @@ BView::SetViewUIColor(BColorWhich which, float tint)
 	fViewUIColor = which;
 	fViewUITint = tint;
 	fViewColor.reset();
+	fColorsSet = true;
 }
 
 
@@ -836,13 +848,119 @@ BView::ViewUIColor(float* tint) const
 void
 BView::AdoptParentColors()
 {
-	if (Parent() == nullptr)
+	AdoptViewColors(Parent());
+}
+
+
+void
+BView::AdoptViewColors(const BView* view)
+{
+	if (view == nullptr)
 		return;
 	float tint = kNoTint;
-	if (const std::optional<BColorWhich> which = Parent()->ViewUIColor(&tint))
+	if (const std::optional<BColorWhich> which = view->ViewUIColor(&tint))
 		SetViewUIColor(*which, tint);
 	else
-		SetViewColor(Parent()->ViewColor());
+		SetViewColor(view->ViewColor());
+}
+
+
+bool
+BView::HasDefaultColors() const
+{
+	return !fColorsSet;
+}
+
+
+bool
+BView::HasSystemColors() const
+{
+	return fViewUIColor == BColorWhich::PanelBackground && fViewUITint == kNoTint;
+}
+
+
+gfx::Point
+BView::LeftTop() const
+{
+	const gfx::Rect bounds = Bounds();
+	return {bounds.x0, bounds.y0};
+}
+
+
+void
+BView::SetViewBitmap(const BBitmap& bitmap, gfx::Rect source, gfx::Rect destination,
+	BResizingMode follow, BViewBitmapTiling tiling)
+{
+	fViewBitmap = std::make_shared<const BBitmap>(bitmap);
+	fBitmapSource = source;
+	fBitmapDestination = destination;
+	fBitmapFollow = follow;
+	fBitmapTiling = tiling;
+	Invalidate();
+}
+
+
+void
+BView::SetViewBitmap(const BBitmap& bitmap, BResizingMode follow, BViewBitmapTiling tiling)
+{
+	const gfx::Rect bounds = bitmap.Bounds();
+	const gfx::Rect at = Bounds();
+	SetViewBitmap(bitmap, bounds, {at.x0, at.y0, at.x0 + bounds.Width(),
+		at.y0 + bounds.Height()}, follow, tiling);
+}
+
+
+void
+BView::ClearViewBitmap()
+{
+	if (fViewBitmap == nullptr)
+		return;
+	fViewBitmap.reset();
+	Invalidate();
+}
+
+
+void
+BView::_DrawViewBitmap(gfx::Canvas& canvas) const
+{
+	// Haiku's app_server (View::Draw()): the destination moved to the
+	// view's left or top edge, then repeated across it
+	gfx::Rect tile = fBitmapDestination;
+	const float width = tile.Width();
+	const float height = tile.Height();
+	if (fViewBitmap == nullptr || width <= 0 || height <= 0 || fBitmapSource.Width() <= 0
+		|| fBitmapSource.Height() <= 0) {
+		return;
+	}
+	const gfx::Rect bounds = Bounds();
+	const bool acrossX = fBitmapTiling == BViewBitmapTiling::Horizontal
+		|| fBitmapTiling == BViewBitmapTiling::Both;
+	const bool acrossY = fBitmapTiling == BViewBitmapTiling::Vertical
+		|| fBitmapTiling == BViewBitmapTiling::Both;
+	// the first tile at the left or top edge: tile.x0 <= bounds.x0 < tile.x1
+	if (acrossX) {
+		const float steps = std::floor((bounds.x0 - tile.x0) / width);
+		tile = {tile.x0 + steps * width, tile.y0, tile.x1 + steps * width, tile.y1};
+	}
+	if (acrossY) {
+		const float steps = std::floor((bounds.y0 - tile.y0) / height);
+		tile = {tile.x0, tile.y0 + steps * height, tile.x1, tile.y1 + steps * height};
+	}
+	constexpr int kMaxTiles = 65536;
+	int tiles = 0;
+	canvas.Save();
+	canvas.ClipRect(bounds);
+	for (float y = tile.y0; tiles < kMaxTiles; y += height) {
+		for (float x = tile.x0; tiles < kMaxTiles; x += width) {
+			canvas.DrawImage(fViewBitmap->Image(), fBitmapSource, {x, y, x + width, y + height});
+			tiles++;
+			if (!acrossX || x + width >= bounds.x1)
+				break;
+		}
+		if (!acrossY || y + height >= bounds.y1)
+			break;
+	}
+	canvas.Restore();
 }
 
 
@@ -856,6 +974,8 @@ BView::_RecordOwn(const DrawEnvironment& environment)
 	} else if (fViewColor.has_value()) {
 		canvas.FillRect(Bounds(), gfx::Paint{.color = *fViewColor});
 	}
+	// Haiku's view bitmap: over the background, under Draw()
+	_DrawViewBitmap(canvas);
 	if (fFlags.Has(BViewFlag::WillDraw)) {
 		DrawContext context{canvas, environment.caps, environment.palette, environment.text,
 			environment.scale};

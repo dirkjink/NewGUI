@@ -155,6 +155,15 @@ struct DrawEnvironment {
 };
 
 
+/*!	How SetViewBitmap() repeats its bitmap (Haiku's bitmap_tiling). */
+enum class BViewBitmapTiling : std::uint8_t {
+	None = 0,			/*!< Once, at its destination. */
+	Horizontal = 1,		/*!< B_TILE_BITMAP_X: in a row across the view. */
+	Vertical = 2,		/*!< B_TILE_BITMAP_Y: in a column across the view. */
+	Both = 3			/*!< B_TILE_BITMAP: over the whole view. */
+};
+
+
 /*!	A rectangle in a window that draws and handles events (module G8), as
 	Haiku's BView: views form a tree, each placed by its frame in its
 	parent's coordinates.
@@ -236,6 +245,9 @@ public:
 			gfx::Rect			Bounds() const;
 									/*!< Its rectangle in its own coordinates: the size of
 										the frame at the scroll position. */
+			gfx::Point			LeftTop() const;
+									/*!< The left top corner of Bounds(): the scroll
+										position. */
 			void				MoveBy(float dx, float dy);
 									/*!< Moves the frame. */
 			void				MoveTo(gfx::Point where);
@@ -329,6 +341,35 @@ public:
 			std::optional<BColorWhich> ViewUIColor(float* tint = nullptr) const;
 									/*!< The UI color of the background and its tint,
 										std::nullopt if it is none (SetViewColor()). */
+			void				AdoptViewColors(const BView* view);
+									/*!< Haiku's AdoptViewColors(): the background of
+										\a view, its UI color if it has one. Nothing for
+										nullptr. On the thread of both views' windows. */
+			bool				HasDefaultColors() const;
+									/*!< The background was never set (white, as made). */
+			bool				HasSystemColors() const;
+									/*!< The background is the UI color of panels without a
+										tint (Haiku also asks for the panel's text and
+										background as high and low color, which views do not
+										keep here). */
+			void				SetViewBitmap(const BBitmap& bitmap, gfx::Rect source,
+									gfx::Rect destination,
+									BResizingMode follow = kFollowLeftTop,
+									BViewBitmapTiling tiling = BViewBitmapTiling::Both);
+									/*!< Haiku's SetViewBitmap(): the part \a source of a copy
+										of \a bitmap, scaled to \a destination (its own
+										coordinates), drawn over the background before
+										Draw(), repeated as \a tiling says. \a destination
+										follows the view's size as a child's frame with
+										\a follow would. At most 65,536 tiles: a smaller tile
+										stops there. Nothing for empty rectangles. */
+			void				SetViewBitmap(const BBitmap& bitmap,
+									BResizingMode follow = kFollowLeftTop,
+									BViewBitmapTiling tiling = BViewBitmapTiling::Both);
+									/*!< As above with all of \a bitmap at its own size, at
+										the view's left top. */
+			void				ClearViewBitmap();
+									/*!< No bitmap behind the view any more. */
 			void				AdoptParentColors();
 									/*!< Haiku's AdoptParentColors(): the parent's
 										background, its UI color if it has one. Nothing
@@ -664,6 +705,9 @@ private:
 			void				_DropLayout();
 
 			void				_ParentResized(float dw, float dh);
+	static	gfx::Rect			_Followed(gfx::Rect frame, BResizingMode mode, float dw,
+									float dh);
+			void				_DrawViewBitmap(gfx::Canvas& canvas) const;
 			void				_Attach(BWindow* window);
 			void				_Detach();
 			void				_Damage(const gfx::Rect& rect);
@@ -679,6 +723,13 @@ private:
 			std::optional<gfx::Color> fViewColor;
 			std::optional<BColorWhich> fViewUIColor;
 			float				fViewUITint = kNoTint;
+			bool				fColorsSet = false;
+									// SetViewColor() or SetViewUIColor() was called
+			std::shared_ptr<const BBitmap> fViewBitmap;
+			gfx::Rect			fBitmapSource = {0, 0, 0, 0};
+			gfx::Rect			fBitmapDestination = {0, 0, 0, 0};
+			BResizingMode		fBitmapFollow;
+			BViewBitmapTiling	fBitmapTiling = BViewBitmapTiling::Both;
 			int					fHideLevel = 0;
 			BView*				fParent = nullptr;
 			BWindow*			fWindow = nullptr;
