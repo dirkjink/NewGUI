@@ -37,7 +37,7 @@ public:
 	{
 	}
 
-	void Update(ngui::BView*, const ngui::TextSystem&) override
+	void Update(ngui::BView*, const ngui::TextSystem&, const ngui::BFont*) override
 	{
 		SetHeight(fFixedHeight);
 	}

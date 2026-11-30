@@ -47,6 +47,7 @@
 #include <ngui/Window.h>
 #include <ngui/platform/Platform.h>
 
+#include "ViewText.h"
 #include "MenuFieldBar.h"
 #include <ngui/MenuBar.h>
 #include "MenuTracker.h"
@@ -292,6 +293,17 @@ BMenu::PreferredSize()
 		: gfx::Size{fPreferred.w + 1, fPreferred.h + 1});
 
 	return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), size);
+}
+
+
+void
+BMenu::SetFont(const BFont& font, BFontModeFlags mode)
+{
+	BView::SetFont(font, mode);
+	// the items' sizes follow the font (Haiku: InvalidateLayout())
+	fUseCachedMenuLayout = false;
+	InvalidateLayout();
+	Invalidate();
 }
 
 
@@ -1070,7 +1082,8 @@ BMenu::_ComputeColumnLayout(int32 index, bool /*bestFit*/, bool moveItems,
 	else
 		frame = {0, 0, 0, -1};
 
-	const float fontSize = TextSystem::Default().FontSize(FontRole::Plain);
+	const float fontSize = _OwnFont() != nullptr ? _OwnFont()->Size()
+		: TextSystem::Default().FontSize(FontRole::Plain);
 
 	// Loop over all items to set their top, bottom and left coordinates,
 	// all while computing the width of the menu
@@ -1146,7 +1159,7 @@ BMenu::_ComputeColumnLayout(int32 index, bool /*bestFit*/, bool moveItems,
 void
 BMenu::_ComputeRowLayout(int32 /*index*/, bool bestFit, bool moveItems, gfx::Rect& frame)
 {
-	const FontHeight fh = TextSystem::Default().Height(FontRole::Plain);
+	const FontHeight fh = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
 	frame = {0.0f, 0.0f, 0.0f, std::ceil(fh.ascent + fh.descent + fPad.y0 + fPad.y1)};
 
 	for (int32 i = 0; i < CountItems(); i++) {
@@ -1194,7 +1207,7 @@ BMenu::_ComputeMatrixLayout(gfx::Rect& frame)
 void
 BMenu::_CacheFontInfo()
 {
-	const FontHeight fh = TextSystem::Default().Height(FontRole::Plain);
+	const FontHeight fh = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
 	fAscent = fh.ascent;
 	fDescent = fh.descent;
 	fFontHeight = std::ceil(fh.ascent + fh.descent + fh.leading);
@@ -1401,7 +1414,8 @@ BMenu::_Show(bool selectFirstItem, BWindow* window)
 	_RelayoutIfNeeded();
 	if (CountItems() == 0) {
 		// room for "<empty>"
-		const float width = TextSystem::Default().StringWidth("<empty>", FontRole::Plain);
+		const float width = detail::ViewText::Width(_OwnFont(), TextSystem::Default(),
+			"<empty>");
 		ResizeTo(std::ceil(width + fPad.x0 + fPad.x1) + 1,
 			fFontHeight + fPad.y0 + fPad.y1 + 1);
 	}
@@ -1569,11 +1583,12 @@ MenuFrame::Draw(DrawContext& context)
 			context.palette.Get(BColorWhich::MenuBackground));
 		float left, top;
 		fMenu->GetItemMargins(&left, &top, nullptr, nullptr);
-		const FontHeight height = context.text.Height(FontRole::Plain);
+		const FontHeight height = detail::ViewText::Height(fMenu->_OwnFont(), context.text);
 		const compat::rgb_color disabled = compat::tint_color(
 			compat::ToRgbColor(context.palette.Get(BColorWhich::MenuBackground)),
 			compat::B_DISABLED_LABEL_TINT);
-		const ShapedText shaped = context.text.Shape("<empty>", FontRole::Plain);
+		const ShapedText shaped = detail::ViewText::Shape(fMenu->_OwnFont(), context.text,
+			"<empty>");
 		shaped.Draw(context.canvas, {1 + left, 1 + top + height.ascent},
 			gfx::Paint{.color = compat::ToColor(disabled)});
 	}

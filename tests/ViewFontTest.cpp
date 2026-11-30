@@ -10,6 +10,7 @@
 // it.
 
 
+#include <memory>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -18,12 +19,16 @@
 #include <ngui/Button.h>
 #include <ngui/CheckBox.h>
 #include <ngui/Font.h>
+#include <ngui/ListView.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
 #include <ngui/Palette.h>
 #include <ngui/RadioButton.h>
 #include <ngui/SeparatorView.h>
 #include <ngui/Slider.h>
 #include <ngui/Spinner.h>
 #include <ngui/StatusBar.h>
+#include <ngui/StringItem.h>
 #include <ngui/StringView.h>
 #include <ngui/TextControl.h>
 #include <ngui/TextSystem.h>
@@ -224,6 +229,63 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont)
 	EXPECT_EQ(boxAfter, "24 ");
 	EXPECT_EQ(separatorBefore, "12 ");
 	EXPECT_EQ(separatorAfter, "24 ");
+}
+
+
+TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont)
+{
+	// What is tested: A list view with two string items (at size 12 first,
+	// so that they are measured outside a window) and a menu with two
+	// items: the first item's height, the menu's preferred size and the
+	// sizes of the glyph runs both record, before and after SetFontSize(24).
+	// Success criteria: The list's item and the menu grow with the font;
+	// their items are drawn at 24 instead of 12.
+	// Why it matters: Haiku's list items measure with their list's font
+	// (BListItem::Update(owner, font)) and menu items with their menu's; a
+	// larger font must not cut them off.
+	//
+	// Given
+	const FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BListView list({0, 0, 100, 60}, "list");
+	(void)list.AddItem(std::make_unique<BStringItem>("One"));
+	(void)list.AddItem(std::make_unique<BStringItem>("Two"));
+	BMenu menu("menu");
+	(void)menu.AddItem(std::make_unique<BMenuItem>("Open", nullptr));
+	(void)menu.AddItem(std::make_unique<BMenuItem>("Save", nullptr));
+	const auto menuSize = [&menu] {
+		float width = 0;
+		float height = 0;
+		menu.GetPreferredSize(&width, &height);
+		return gfx::Size{width, height};
+	};
+	// outside a window the list measures its items only when its font is
+	// set; at the plain size first
+	list.SetFontSize(12);
+	const float itemBefore = list.ItemAt(0)->Height();
+	const gfx::Size menuBefore = menuSize();
+	menu.ResizeToPreferred();
+	const std::string listGlyphsBefore = GlyphSizes(list, text);
+	const std::string menuGlyphsBefore = GlyphSizes(menu, text);
+
+	// When
+	list.SetFontSize(24);
+	menu.SetFontSize(24);
+	const float itemAfter = list.ItemAt(0)->Height();
+	const gfx::Size menuAfter = menuSize();
+	menu.ResizeToPreferred();
+	const std::string listGlyphsAfter = GlyphSizes(list, text);
+	const std::string menuGlyphsAfter = GlyphSizes(menu, text);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_GT(itemAfter, itemBefore);
+	EXPECT_GT(menuAfter.w, menuBefore.w);
+	EXPECT_GT(menuAfter.h, menuBefore.h);
+	EXPECT_EQ(listGlyphsBefore, "12 12 ");
+	EXPECT_EQ(listGlyphsAfter, "24 24 ");
+	EXPECT_EQ(menuGlyphsBefore, "12 12 ");
+	EXPECT_EQ(menuGlyphsAfter, "24 24 ");
 }
 
 

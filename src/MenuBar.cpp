@@ -180,7 +180,7 @@ BMenuBar::MinSize()
 		_ValidatePreferredSize();
 		float width = 0;
 		ItemAt(0)->GetContentSize(&width, nullptr);
-		const float overflow = TextSystem::Default().StringWidth("»", FontRole::Plain);
+		const float overflow = StringWidth("»");
 		size.w = std::min(size.w, std::ceil(width + overflow + 2 * (fPad.x0 + fPad.x1)) + 2);
 	}
 	return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
@@ -271,8 +271,7 @@ BMenuBar::_UpdateOverflow()
 	if (count == 0 || ItemAt(count - 1)->fBounds.x1 <= last)
 		return;
 
-	const float width = std::ceil(TextSystem::Default().StringWidth("»", FontRole::Plain)
-		+ fPad.x0 + fPad.x1);
+	const float width = std::ceil(StringWidth("»") + fPad.x0 + fPad.x1);
 	int32 first = 0;
 	while (first < count && ItemAt(first)->fBounds.x1 + width + 1 <= last)
 		first++;
