@@ -19,6 +19,7 @@
 #include <ngui/LayoutContext.h>
 #include <ngui/LookRegistry.h>
 #include <ngui/Message.h>
+#include <ngui/MessageRunner.h>
 #include <ngui/PropertyInfo.h>
 #include <ngui/ScrollBar.h>
 #include <ngui/ToolTip.h>
@@ -28,6 +29,7 @@
 
 #include "ScriptingSupport.h"
 #include "ToolTipPopup.h"
+#include "ViewPrivate.h"
 
 
 namespace ngui {
@@ -1124,8 +1126,73 @@ BView::IsFocus() const
 void
 BView::SetMouseEventMask(BEventMaskFlags mask)
 {
-	if (fWindow != nullptr && mask.Has(BEventMask::Pointer))
+	if (fWindow == nullptr)
+		return;
+	if (mask.Has(BEventMask::Pointer))
 		fWindow->_SetMouseCapture(this);
+	if (mask.Has(BEventMask::Keyboard))
+		fWindow->_SetKeyCapture(this);
+}
+
+
+void
+BView::SetEventMask(BEventMaskFlags mask)
+{
+	fEventMask = mask;
+	if (fWindow != nullptr)
+		fWindow->_SetEventMask(this, mask);
+}
+
+
+BEventMaskFlags
+BView::EventMask() const
+{
+	return fEventMask;
+}
+
+
+void
+BView::GetMouse(gfx::Point* location, std::uint32_t* buttons) const
+{
+	gfx::Point where = {0, 0};
+	std::uint32_t pressed = 0;
+	if (fWindow != nullptr) {
+		if (fWindow->fLastMouse.has_value())
+			where = ConvertFromScreen(*fWindow->fLastMouse);
+		pressed = fWindow->fButtons;
+	}
+	if (location != nullptr)
+		*location = where;
+	if (buttons != nullptr)
+		*buttons = pressed;
+}
+
+
+void
+BView::DelayedInvalidate(Clock::Time delay)
+{
+	if (fWindow == nullptr)
+		return;
+	// the window takes it before the view's MessageReceived(), as Haiku's
+	// app_server does it
+	(void)BMessageRunner::StartSending(BMessenger(this), BMessage(detail::kDelayedInvalidate),
+		delay, 1);
+}
+
+
+void
+BView::BeginRectTracking(gfx::Rect startRect, BRectTracking style)
+{
+	if (fWindow != nullptr)
+		fWindow->_BeginRectTracking(ConvertToWindow(startRect), style);
+}
+
+
+void
+BView::EndRectTracking()
+{
+	if (fWindow != nullptr)
+		fWindow->_EndRectTracking();
 }
 
 
@@ -1230,6 +1297,8 @@ BView::_Attach(BWindow* window)
 	AttachedToWindow();
 	if (fFlags.Has(BViewFlag::PulseNeeded))
 		window->_NeedPulse();
+	if (!fEventMask.IsEmpty())
+		window->_SetEventMask(this, fEventMask);
 	for (std::unique_ptr<BView>& child : fChildren)
 		child->_Attach(window);
 	AllAttached();

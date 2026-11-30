@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <future>
 #include <memory>
 #include <string>
@@ -567,6 +568,14 @@ private:
 			void				_TakeLook();
 			std::optional<gfx::Rect> _ScreenArea() const;
 			void				_NeedPulse();
+			void				_SetEventMask(BView* view, BEventMaskFlags mask);
+			void				_SetKeyCapture(BView* view);
+			void				_BeginRectTracking(gfx::Rect rect, BRectTracking style);
+			void				_EndRectTracking();
+			void				_TrackRect(gfx::Point screen);
+			gfx::DisplayListRef	_WithTracking(gfx::DisplayListRef content) const;
+			void				_ToListeners(const std::vector<BView*>& listeners,
+									const BView* skip, const std::function<void(BView&)>& send);
 			bool				_Pulse(BView* view);
 			const Palette&		_FramePalette() const;
 			void				_LookChanged();
@@ -600,6 +609,18 @@ private:
 			BView*				fMouseView = nullptr;
 			BView*				fCapture = nullptr;
 			std::uint32_t		fButtons = 0;
+			// SetEventMask(): the views that get every mouse or key event;
+			// SetMouseEventMask(Keyboard): the one that gets the keys until
+			// the buttons are up
+			std::vector<BView*>	fPointerListeners;
+			std::vector<BView*>	fKeyListeners;
+			BView*				fKeyCapture = nullptr;
+			// BeginRectTracking(): the rectangle over the content
+			struct RectTracking {
+				gfx::Rect		rect;
+				BRectTracking	style;
+			};
+			std::optional<RectTracking> fRectTracking;
 			int					fHideLevel = 1;
 			bool				fUpdatePending = false;
 			bool				fMinimized = false;

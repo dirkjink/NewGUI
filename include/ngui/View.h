@@ -15,6 +15,7 @@
 
 #include <ngui/Accessibility.h>
 #include <ngui/Bitmap.h>
+#include <ngui/Clock.h>
 #include <ngui/ControlLook.h>
 #include <ngui/Error.h>
 #include <ngui/Flags.h>
@@ -128,6 +129,15 @@ NGUI_FLAG_ENUM(BEventMask)
 
 /*!	A set of BEventMask. */
 using BEventMaskFlags = Flags<BEventMask>;
+
+
+/*!	What BeginRectTracking()'s rectangle does while the mouse moves
+	(Haiku's B_TRACK_WHOLE_RECT, B_TRACK_RECT_CORNER). */
+enum class BRectTracking : std::uint8_t {
+	WholeRect,		/*!< It moves with the mouse. */
+	Corner			/*!< Its left top corner stays, the opposite one follows the
+						mouse (a rubber band). */
+};
 
 
 /*!	What a snapshot of a window or view shows (specification 19.1). */
@@ -429,8 +439,40 @@ public:
 			bool				IsFocus() const;
 									/*!< It has the focus. */
 			void				SetMouseEventMask(BEventMaskFlags mask);
-									/*!< In MouseDown(): \a mask (Pointer) sends it all mouse
-										events until the buttons are up, as Haiku's. */
+									/*!< In MouseDown(): \a mask sends it all mouse events
+										(Pointer), all key events too (Keyboard), until the
+										buttons are up, as Haiku's. */
+			void				SetEventMask(BEventMaskFlags mask);
+									/*!< As Haiku's SetEventMask(): while it is in a window,
+										it gets all mouse events (Pointer) or all key events
+										(Keyboard) besides the view they are for, also
+										outside it and without the focus; empty to stop.
+										Not while menus are open, nor keys the window took
+										(shortcuts, navigation). Haiku's options
+										(B_LOCK_WINDOW_FOCUS …) have no counterpart. */
+			BEventMaskFlags		EventMask() const;
+									/*!< What SetEventMask() asked for. */
+			void				GetMouse(gfx::Point* location, std::uint32_t* buttons)
+									const;
+									/*!< Where the mouse is, in its coordinates, and its
+										buttons, as the window's events last told; (0, 0)
+										and none outside a window. Haiku could also look
+										into the message queue; here it is the state of the
+										events handled so far. */
+			void				DelayedInvalidate(Clock::Time delay);
+									/*!< Invalidate() after \a delay (Haiku's
+										DelayedInvalidate(); the whole view, as its list is
+										recorded whole), by Clock::Default(). Nothing
+										outside a window. */
+			void				BeginRectTracking(gfx::Rect startRect,
+									BRectTracking style = BRectTracking::WholeRect);
+									/*!< Shows a dotted rectangle at \a startRect (its
+										coordinates) over the window that follows the mouse
+										as \a style says, until EndRectTracking() (Haiku's
+										rubber band of the app_server). One per window: a
+										new one replaces it. */
+			void				EndRectTracking();
+									/*!< Takes the rectangle away. */
 
 	// Cursor (module P2)
 
@@ -719,6 +761,7 @@ private:
 			BScrollBar*			fVerScroller = nullptr;
 			BScrollBar*			fHorScroller = nullptr;
 			BResizingMode		fResizingMode;
+			BEventMaskFlags		fEventMask;
 			BViewFlags			fFlags;
 			std::optional<gfx::Color> fViewColor;
 			std::optional<BColorWhich> fViewUIColor;

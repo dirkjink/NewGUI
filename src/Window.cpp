@@ -37,6 +37,7 @@
 #include "CursorState.h"
 #include "MenuPrivate.h"
 #include "ToolTipPopup.h"
+#include "ViewPrivate.h"
 #include "ScriptingSupport.h"
 #include "DragData.h"
 #include "decor/Decorator.h"
@@ -1421,6 +1422,14 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 		}
 	} scope(this);
 
+	// BView::DelayedInvalidate(): before the view's own MessageReceived()
+	if (message->what == detail::kDelayedInvalidate) {
+		if (auto* view = dynamic_cast<BView*>(handler); view != nullptr
+				&& view->Window() == this) {
+			view->Invalidate();
+		}
+		return;
+	}
 	if (handler != this) {
 		BLooper::DispatchMessage(message, handler);
 		return;
@@ -1905,6 +1914,10 @@ BWindow::_ViewDetached(BView* view)
 		fMouseView = nullptr;
 	if (fCapture == view)
 		fCapture = nullptr;
+	if (fKeyCapture == view)
+		fKeyCapture = nullptr;
+	std::erase(fPointerListeners, view);
+	std::erase(fKeyListeners, view);
 	if (fDefaultButton == view)
 		fDefaultButton = nullptr;
 	if (fKeyMenuBar == view)
@@ -1942,6 +1955,131 @@ BWindow::_SetMouseCapture(BView* view)
 	// MouseDown().
 	if (fButtons != 0)
 		fCapture = view;
+}
+
+
+void
+BWindow::_SetKeyCapture(BView* view)
+{
+	// the keys until the buttons are up (SetMouseEventMask(Keyboard))
+	if (fButtons != 0)
+		fKeyCapture = view;
+}
+
+
+void
+BWindow::_SetEventMask(BView* view, BEventMaskFlags mask)
+{
+	std::erase(fPointerListeners, view);
+	std::erase(fKeyListeners, view);
+	if (mask.Has(BEventMask::Pointer))
+		fPointerListeners.push_back(view);
+	if (mask.Has(BEventMask::Keyboard))
+		fKeyListeners.push_back(view);
+}
+
+
+void
+BWindow::_ToListeners(const std::vector<BView*>& listeners, const BView* skip,
+	const std::function<void(BView&)>& send)
+{
+	// a copy: a hook may change the views; each still listening hears it
+	// once
+	const std::vector<BView*> copy = listeners;
+	for (BView* view : copy) {
+		if (view != skip && std::ranges::find(listeners, view) != listeners.end())
+			send(*view);
+	}
+}
+
+
+// \a rect with its edges in order (a rubber band drawn up or left), one
+// pixel at least.
+static gfx::Rect
+Ordered(const gfx::Rect& rect)
+{
+	const float x0 = std::min(rect.x0, rect.x1);
+	const float y0 = std::min(rect.y0, rect.y1);
+	return {x0, y0, std::max(std::max(rect.x0, rect.x1), x0 + 1),
+		std::max(std::max(rect.y0, rect.y1), y0 + 1)};
+}
+
+
+void
+BWindow::_BeginRectTracking(gfx::Rect rect, BRectTracking style)
+{
+	if (fRectTracking.has_value())
+		_AddDirty(Ordered(fRectTracking->rect));
+	fRectTracking = RectTracking{rect, style};
+	_AddDirty(Ordered(rect));
+}
+
+
+void
+BWindow::_EndRectTracking()
+{
+	if (!fRectTracking.has_value())
+		return;
+	_AddDirty(Ordered(fRectTracking->rect));
+	fRectTracking.reset();
+}
+
+
+void
+BWindow::_TrackRect(gfx::Point screen)
+{
+	// the rectangle follows the mouse: moved by its motion, or its corner
+	// to it (Haiku's app_server)
+	if (!fRectTracking.has_value() || !fLastMouse.has_value())
+		return;
+	const gfx::Point before = {fLastMouse->x - fFrame.x0, fLastMouse->y - fFrame.y0};
+	const gfx::Point now = {screen.x - fFrame.x0, screen.y - fFrame.y0};
+	gfx::Rect& rect = fRectTracking->rect;
+	const gfx::Rect old = rect;
+	if (fRectTracking->style == BRectTracking::WholeRect) {
+		const float dx = now.x - before.x;
+		const float dy = now.y - before.y;
+		rect = {rect.x0 + dx, rect.y0 + dy, rect.x1 + dx, rect.y1 + dy};
+	} else {
+		rect.x1 = now.x;
+		rect.y1 = now.y;
+	}
+	_AddDirty(Ordered(old));
+	_AddDirty(Ordered(rect));
+}
+
+
+gfx::DisplayListRef
+BWindow::_WithTracking(gfx::DisplayListRef content) const
+{
+	if (!fRectTracking.has_value() || content == nullptr)
+		return content;
+	// a dotted frame of one pixel: dark dashes on light (Haiku inverts a
+	// dotted pattern; a list cannot invert)
+	const gfx::Rect bounds = Bounds();
+	const gfx::Rect rect = Ordered(fRectTracking->rect);
+	gfx::Canvas canvas(bounds);
+	canvas.DrawList(content, {0, 0});
+	const gfx::Paint light{.color = gfx::Color{1, 1, 1, 1}};
+	const gfx::Paint dark{.color = gfx::Color{0, 0, 0, 1}};
+	const float width = std::max(rect.Width(), 1.0f);
+	const float height = std::max(rect.Height(), 1.0f);
+	const std::array<gfx::Rect, 4> edges = {gfx::Rect{rect.x0, rect.y0, rect.x0 + width,
+		rect.y0 + 1}, gfx::Rect{rect.x0, rect.y0 + height - 1, rect.x0 + width,
+		rect.y0 + height}, gfx::Rect{rect.x0, rect.y0, rect.x0 + 1, rect.y0 + height},
+		gfx::Rect{rect.x0 + width - 1, rect.y0, rect.x0 + width, rect.y0 + height}};
+	constexpr float kDash = 2;
+	for (const gfx::Rect& edge : edges) {
+		canvas.FillRect(edge, light);
+		const bool across = edge.Width() >= edge.Height();
+		const float length = across ? edge.Width() : edge.Height();
+		for (float at = 0; at < length; at += 2 * kDash) {
+			const float end = std::min(at + kDash, length);
+			canvas.FillRect(across ? gfx::Rect{edge.x0 + at, edge.y0, edge.x0 + end, edge.y1}
+				: gfx::Rect{edge.x0, edge.y0 + at, edge.x1, edge.y0 + end}, dark);
+		}
+	}
+	return canvas.Finish();
 }
 
 
@@ -2349,6 +2487,8 @@ BWindow::_MouseEvent(BMessage* message, BView* root)
 	const gfx::Point origin = _SurfaceOrigin(root);
 	const gfx::Point screen = {where.x + origin.x, where.y + origin.y};
 	const bool exited = message->GetBool("be:exited", false);
+	if (message->what == kMouseMoved && message->HasPoint("where") && root == fRoot.get())
+		_TrackRect(screen);
 	if (message->HasPoint("where"))
 		fLastMouse = screen;
 	if (message->what == kMouseMoved)
@@ -2392,21 +2532,39 @@ BWindow::_MouseEvent(BMessage* message, BView* root)
 			BView* target = fCapture != nullptr ? fCapture : under;
 			if (target != nullptr)
 				target->MouseDown(target->ConvertFromScreen(screen));
+			// SetEventMask(Pointer): the listeners hear it too
+			_ToListeners(fPointerListeners, target, [&screen](BView& view) {
+				view.MouseDown(view.ConvertFromScreen(screen));
+			});
 			break;
 		}
 		case kMouseUp:
 		{
 			fButtons = static_cast<std::uint32_t>(message->GetInt32("buttons", 0));
 			BView* target = fCapture != nullptr ? fCapture : under;
-			if (fButtons == 0)
+			if (fButtons == 0) {
 				fCapture = nullptr;
+				fKeyCapture = nullptr;
+			}
 			if (target != nullptr)
 				target->MouseUp(target->ConvertFromScreen(screen));
+			_ToListeners(fPointerListeners, target, [&screen](BView& view) {
+				view.MouseUp(view.ConvertFromScreen(screen));
+			});
 			break;
 		}
 		case kMouseMoved:
 		{
 			_CheckToolTipOwner(under);
+			// SetEventMask(Pointer): the listeners hear it, inside or
+			// outside them (not the view under the mouse, which hears it
+			// anyway)
+			_ToListeners(fPointerListeners, fCapture != nullptr ? fCapture : under,
+				[&screen, exited](BView& view) {
+					const gfx::Point local = view.ConvertFromScreen(screen);
+					view.MouseMoved(local, view.Bounds().Contains(local) && !exited
+						? BMouseTransit::Inside : BMouseTransit::Outside, nullptr);
+				});
 			if (fCapture != nullptr) {
 				const gfx::Point local = fCapture->ConvertFromScreen(screen);
 				fCapture->MouseMoved(local, fCapture->Bounds().Contains(local) && !exited
@@ -2482,16 +2640,29 @@ BWindow::_KeyEvent(BMessage* message)
 			fDefaultButton->KeyUp(bytes);
 		return;
 	}
+	// SetMouseEventMask(Keyboard) while the buttons are down, and
+	// SetEventMask(Keyboard): they hear the key besides the focus
+	const auto toListener = [&](BView& view) {
+		if (message->what == kKeyDown)
+			view.KeyDown(bytes);
+		else
+			view.KeyUp(bytes);
+	};
 	if (fFocus == nullptr) {
 		// Without a focus the window navigates, as Haiku's MessageReceived().
 		if (message->what == kKeyDown)
 			_KeyboardNavigation();
-		return;
-	}
-	if (message->what == kKeyDown)
+	} else if (message->what == kKeyDown) {
 		fFocus->KeyDown(bytes);
-	else
+	} else {
 		fFocus->KeyUp(bytes);
+	}
+	// after the focus; the hook may have removed them
+	if (fKeyCapture != nullptr && fKeyCapture != fFocus
+			&& std::ranges::find(fKeyListeners, fKeyCapture) == fKeyListeners.end()) {
+		toListener(*fKeyCapture);
+	}
+	_ToListeners(fKeyListeners, fFocus, toListener);
 }
 
 
@@ -3155,7 +3326,7 @@ BWindow::_Update()
 
 	if (drawMain && platformDraws) {
 		const DrawEnvironment environment{caps, fPalette, text, fScale};
-		fLastFrame = fRoot->RecordTree(environment);
+		fLastFrame = _WithTracking(fRoot->RecordTree(environment));
 		fFrameCount++;
 		if (fDecorator != nullptr) {
 			// NewGUI's frame around the content, on a transparent window
@@ -3187,7 +3358,7 @@ BWindow::_Update()
 		}
 
 		const DrawEnvironment environment{caps, fPalette, text, fScale};
-		fLastFrame = fRoot->RecordTree(environment);
+		fLastFrame = _WithTracking(fRoot->RecordTree(environment));
 		_AddFonts(text);
 		fFrameCount++;
 		// the surface's changed areas: with NewGUI's frame the content's
