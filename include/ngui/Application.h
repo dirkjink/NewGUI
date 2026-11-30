@@ -133,6 +133,13 @@ public:
 
 	virtual	void				ArgvReceived(std::span<const std::string> arguments);
 									/*!< The arguments after the program name. */
+	virtual	void				RefsReceived(BMessage* message);
+									/*!< Files to open (kRefsReceived, their paths in
+										"paths"): from a BFilePanel whose target is the
+										application, or from the system, such as documents
+										opened with it in the Finder or dropped on its Dock
+										icon (macOS; SDL reports them as a drop without a
+										window). Nothing by default. */
 	virtual	void				ReadyToRun();
 									/*!< The application is about to process messages. */
 	virtual	void				Pulse();
@@ -279,6 +286,9 @@ private:
 			bool				fValidSignature;
 			std::unique_ptr<remote::detail::RemoteServer> fRemote;
 			bool				fRecording = false;
+			std::vector<std::string> fDroppedPaths;
+									// the files of a drop without a window, until it
+									// completes (kRefsReceived)
 };
 
 
