@@ -386,4 +386,100 @@ TEST(WindowStateTest, WindowsGoBehindOthers)
 }
 
 
+TEST(WindowStateTest, FloatingWindowsFollowTheApplication)
+{
+	// What is tested: A document window and a palette (FloatingApp) shown;
+	// the user switching to another application (DeactivateAll()); the
+	// document activated again; the palette hidden while the application is
+	// inactive, then the application active again; the palette shown while
+	// inactive; a FloatingAll window while inactive; the palette made
+	// normal (SetFeel()).
+	// Success criteria: The palette floats (IsFloating(), always on top). It
+	// leaves the screen while the application is inactive and comes back
+	// with it, IsHidden() false all the while; hidden by the program it
+	// stays hidden; shown while inactive it waits for the application.
+	// FloatingAll stays. Made normal it is no longer on top.
+	// Why it matters: Haiku's palettes (B_FLOATING_APP_WINDOW_FEEL) float
+	// above their application's windows and vanish when another program is
+	// in front, as the app_server does.
+	//
+	// Given
+	TestEnvironment environment;
+	BApplication app("application/x-vnd.ngui-window-state-test");
+	Driver driver(app);
+	auto record = std::make_shared<StateRecord>();
+	const BMessenger doc = ShowWindow("Doc", record);
+	const BMessenger palette = ShowWindow("Palette", record, BWindowFeel::FloatingApp);
+	(void)driver.WaitForIdle();
+	HeadlessWindow* docWindow = driver.Window("Doc").PlatformWindow();
+	HeadlessWindow* paletteWindow = driver.Window("Palette").PlatformWindow();
+	ASSERT_NE(docWindow, nullptr);
+	ASSERT_NE(paletteWindow, nullptr);
+	docWindow->Activate();
+	(void)driver.WaitForIdle();
+	const auto hidden = [&driver](const char* title) {
+		bool isHidden = true;
+		OnWindow(driver, title, [&isHidden](BWindow& window) {
+			isHidden = window.IsHidden();
+		});
+		return isHidden;
+	};
+	bool floats = false;
+	OnWindow(driver, "Palette", [&floats](BWindow& window) {
+		floats = window.IsFloating();
+	});
+
+	// When
+	const bool onTop = paletteWindow->IsAlwaysOnTop();
+	const bool shownActive = paletteWindow->IsShown();
+	driver.Platform().DeactivateAll();
+	(void)driver.WaitForIdle();
+	const bool shownInactive = paletteWindow->IsShown();
+	const bool hiddenInactive = hidden("Palette");
+	docWindow->Activate();
+	(void)driver.WaitForIdle();
+	const bool shownAgain = paletteWindow->IsShown();
+	driver.Platform().DeactivateAll();
+	(void)driver.WaitForIdle();
+	OnWindow(driver, "Palette", [](BWindow& window) {
+		window.Hide();
+	});
+	docWindow->Activate();
+	(void)driver.WaitForIdle();
+	const bool hiddenByProgram = paletteWindow->IsShown();
+	driver.Platform().DeactivateAll();
+	(void)driver.WaitForIdle();
+	OnWindow(driver, "Palette", [](BWindow& window) {
+		window.Show();
+	});
+	const bool shownWhileInactive = paletteWindow->IsShown();
+	const BMessenger all = ShowWindow("All", record, BWindowFeel::FloatingAll);
+	(void)driver.WaitForIdle();
+	const bool allShown = driver.Window("All").PlatformWindow()->IsShown();
+	docWindow->Activate();
+	(void)driver.WaitForIdle();
+	const bool shownWhenActive = paletteWindow->IsShown();
+	OnWindow(driver, "Palette", [](BWindow& window) {
+		window.SetFeel(BWindowFeel::Normal);
+	});
+	const bool onTopAsNormal = paletteWindow->IsAlwaysOnTop();
+	Quit(all);
+	Quit(palette);
+	Quit(doc);
+
+	// Then
+	EXPECT_TRUE(floats);
+	EXPECT_TRUE(onTop);
+	EXPECT_TRUE(shownActive);
+	EXPECT_FALSE(shownInactive);
+	EXPECT_FALSE(hiddenInactive);
+	EXPECT_TRUE(shownAgain);
+	EXPECT_FALSE(hiddenByProgram);
+	EXPECT_FALSE(shownWhileInactive);
+	EXPECT_TRUE(allShown);
+	EXPECT_TRUE(shownWhenActive);
+	EXPECT_FALSE(onTopAsNormal);
+}
+
+
 } // namespace

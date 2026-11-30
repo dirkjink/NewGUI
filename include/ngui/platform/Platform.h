@@ -234,6 +234,9 @@ public:
 									/*!< Raises it and gives it the focus, as far as the
 										window system lets a program do that. Nothing by
 										default. */
+	virtual	void				SetAlwaysOnTop(bool onTop);
+									/*!< Above all other windows, also of other programs
+										(a floating window), or not. Nothing by default. */
 	virtual	void				SetDecorated(bool decorated);
 									/*!< With or without the window system's frame
 										(WindowSpec::decorated), after it was made. Nothing

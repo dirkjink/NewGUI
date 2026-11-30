@@ -53,6 +53,9 @@ bool sExists = false;
 BMessenger sMessenger;
 std::string sSignature;
 platform::Platform* sPlatform = nullptr;
+// whether the application is active (kAppActivated); floating windows
+// follow it
+std::atomic<bool> sAppActive = true;
 // who draws the frames of new windows (from any thread)
 std::atomic<BWindowFrames> sWindowFrames = BWindowFrames::System;
 // which colors the application shows (from any thread)
@@ -115,6 +118,8 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
 		if (!sExists) {
 			sExists = true;
 			sMessenger = BMessenger(this);
+			// active until told otherwise (floating windows show)
+			sAppActive = true;
 			sSignature = fSignature;
 			fRegistered = true;
 		}
@@ -341,8 +346,15 @@ BApplication::DispatchMessage(BMessage* message, BHandler* handler)
 			}
 			break;
 		case kAppActivated:
-			AppActivated(message->GetBool("active", false));
+		{
+			const bool active = message->GetBool("active", false);
+			sAppActive = active;
+			AppActivated(active);
+			// the windows show or hide their floating ones (FloatingApp)
+			for (const BMessenger& window : Windows())
+				(void)window.SendMessage(detail::kAppActiveChanged);
 			break;
+		}
 		case platform::kSystemColorsChanged:
 			// the user switched the system's colors
 			detail::ApplyColorScheme();
@@ -469,6 +481,13 @@ BApplication::Signature() const
 }
 
 
+bool
+detail::AppIsActive()
+{
+	return sAppActive;
+}
+
+
 BMessenger
 AppMessenger()
 {
@@ -551,6 +570,12 @@ detail::AppSignature()
 
 void
 platform::PlatformWindow::Activate()
+{
+}
+
+
+void
+platform::PlatformWindow::SetAlwaysOnTop(bool /*onTop*/)
 {
 }
 
