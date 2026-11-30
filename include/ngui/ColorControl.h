@@ -160,7 +160,10 @@ private:
 			std::uint8_t		_Shade(gfx::Point where) const;
 			void				_ChoosePaletteCell(gfx::Point where);
 
-			gfx::Rect			fPaletteFrame;
+			gfx::Rect			fPaletteFrame = {0, 0, 0, 0};
+									// empty until _LayoutView(); the constructor's
+									// _TextRectOffset() reads it before (Haiku's BRect is
+									// (0, 0, -1, -1) then)
 			int16				fSelectedPaletteColorIndex = -1;
 			float				fCellSize = 0;
 			int32				fRows = 0;

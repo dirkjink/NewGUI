@@ -7,6 +7,7 @@
 
 
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -60,6 +61,12 @@ struct TextLayoutOptions {
 										no other boundary (words, line breaks, right to
 										left) tells what they are: a word is the whole
 										text, and lines only wrap where they must. */
+			std::function<bool(std::size_t offset, bool proposed)> lineBreaks = nullptr;
+									/*!< With a function: asked at each caret position
+										inside the text (not at mandatory breaks) whether a
+										line may begin there, with UAX #14's answer as
+										\a proposed; its answer counts instead
+										(BTextView::CanEndLine()). Not with #hideText. */
 };
 
 

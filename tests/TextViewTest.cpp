@@ -392,6 +392,64 @@ TEST(TextViewTest, LimitsWrappingAndGeometry)
 }
 
 
+// A text view whose lines may begin only at \a only.
+class OneBreakTextView : public BTextView {
+public:
+	explicit OneBreakTextView(int32 only)
+		:
+		BTextView({0, 0, 120, 50}, "view", {0, 0, 120, 50}),
+		fOnly(only)
+	{
+	}
+
+	bool CanEndLine(int32 offset) override
+	{
+		return offset == fOnly;
+	}
+
+private:
+	int32 fOnly;
+};
+
+
+TEST(TextViewTest, ASubclassChoosesWhereLinesBreak)
+{
+	// What is tested: "aaaa bbbb cccc dddd" in a text view of 120 (16
+	// characters of the fixed text system per line) with the default
+	// CanEndLine(), and in a subclass that lets a line begin only at 5;
+	// the default's answer for 5 and 2 afterwards.
+	// Success criteria: By default the second line begins at 15 (UAX #14,
+	// after the last space that fits); in the subclass at 5, although more
+	// would fit. Afterwards the default tells the laid-out lines: 5 may
+	// begin a line, 2 (inside a word) not.
+	// Why it matters: Haiku's code overrides CanEndLine() to break lines its
+	// own way (code, paths); NewGUI breaks by UAX #14 and asks the hook.
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BTextView plain({0, 0, 120, 50}, "view", {0, 0, 120, 50});
+	OneBreakTextView chosen(5);
+
+	// When
+	plain.SetText("aaaa bbbb cccc dddd");
+	chosen.SetText("aaaa bbbb cccc dddd");
+	const int32 plainSecond = plain.OffsetAt(1);
+	const int32 chosenSecond = chosen.OffsetAt(1);
+	const bool atFive = plain.CanEndLine(5);
+	const bool atTwo = plain.CanEndLine(2);
+
+	// Then
+	EXPECT_EQ(plain.CountLines(), 2);
+	EXPECT_EQ(plainSecond, 15);
+	EXPECT_EQ(chosen.CountLines(), 2);
+	EXPECT_EQ(chosenSecond, 5);
+	EXPECT_TRUE(atFive);
+	EXPECT_FALSE(atTwo);
+	TextSystem::SetDefault(nullptr);
+}
+
+
 // The "text/plain" of the system clipboard.
 std::string
 ClipboardText()

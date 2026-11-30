@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <functional>
 #include <optional>
 #include <string>
 #include <span>
@@ -349,6 +350,13 @@ public:
 									/*!< Whether lines wrap at the text rectangle. */
 			bool				DoesWordWrap() const;
 									/*!< Whether lines wrap. */
+	virtual	bool				CanEndLine(int32 offset);
+									/*!< Whether a line may begin at the byte \a offset when
+										the text wraps: by default as UAX #14 says. Asked at
+										each caret position inside the text, not at line
+										breaks, while the lines are laid out. Haiku asks
+										whether a line may end after the character at
+										\a offset, by its own character classes. */
 			void				MakeResizable(bool resize, BView* resizeView = nullptr);
 									/*!< With \a resize, \a resizeView (usually a parent
 										of this view, laid out so that the view follows it)
@@ -494,6 +502,7 @@ private:
 			void				_ValidateLayoutData();
 			void				_ResetTextRect();
 			void				_Relayout();
+			std::function<bool(std::size_t, bool)> _LineBreaks();
 			void				_Refresh(std::optional<int32> scrollTo = std::nullopt);
 			void				_HandleBackspace(int32 modifiers = -1);
 			void				_HandleArrowKey(uint8 arrowKey, int32 modifiers = -1);
@@ -581,6 +590,9 @@ private:
 			bool				fResizable = false;
 			BView*				fContainerView = nullptr;	// resized with the text
 			bool				fHideTyping = false;
+			std::optional<bool>	fProposedLineBreak;
+									// UAX #14's answer, while the layout asks
+									// CanEndLine()
 			int32				fMaxBytes = INT32_MAX;
 			std::vector<uint32>	fDisallowedChars;
 			BHorizontalAlignment fAlignment = BHorizontalAlignment::Left;

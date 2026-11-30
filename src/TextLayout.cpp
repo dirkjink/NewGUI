@@ -537,8 +537,21 @@ TextLayout::_Layout(const TextSystem& system)
 		}
 		fBoundaries.front() = TextBoundary::Grapheme | TextBoundary::Word;
 		fBoundaries.back() = TextBoundary::Grapheme | TextBoundary::Word;
-	} else
+	} else {
 		fBoundaries = system.Boundaries(fText);
+		// the owner's say on where lines may break (Haiku's CanEndLine())
+		if (fOptions.lineBreaks) {
+			for (std::size_t i = 1; i < fText.size(); i++) {
+				TextBoundaryFlags& flags = fBoundaries[i];
+				if (!flags.Has(TextBoundary::Grapheme) || flags.Has(TextBoundary::MandatoryLine))
+					continue;
+				if (fOptions.lineBreaks(i, flags.Has(TextBoundary::Line)))
+					flags = flags | TextBoundary::Line;
+				else
+					flags = flags & ~TextBoundaryFlags(TextBoundary::Line);
+			}
+		}
+	}
 	fLines.clear();
 
 	const std::size_t textLength = fText.size();
