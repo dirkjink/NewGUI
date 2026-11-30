@@ -27,6 +27,17 @@ using namespace ngui::platform::sdl3;
 
 constexpr SDL_WindowID kWindow = 7;
 
+// What SDL's Alt and GUI modifiers become: on PC keyboards (Alt, Windows or
+// Super key) Command and Option, on Mac keyboards (Option, Cmd) Option and
+// Command.
+#ifdef __APPLE__
+constexpr BModifier kFromAlt = BModifier::Option;
+constexpr BModifier kFromGui = BModifier::Command;
+#else
+constexpr BModifier kFromAlt = BModifier::Command;
+constexpr BModifier kFromGui = BModifier::Option;
+#endif
+
 
 TranslationContext
 Context()
@@ -222,8 +233,9 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter)
 	// What is tested: N with Alt, W with Ctrl and K with the Super key, for
 	// which SDL types no text; N without a modifier and without text.
 	// Success criteria: The keys with a modifier carry the character of
-	// their key code ("n", "w", "k") and Command, Control or Option; the
-	// plain key carries no bytes.
+	// their key code ("n", "w", "k") and Command, Control or Option (on
+	// macOS SDL's Alt is Option and its GUI key Command); the plain key
+	// carries no bytes.
 	// Why it matters: Shortcuts (Command+N) are found by the character, as
 	// in Haiku, where the keymap gives it with Command held too.
 	//
@@ -241,13 +253,13 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter)
 	ASSERT_EQ(messages.size(), 4u);
 	EXPECT_EQ(messages[0].message.GetString("bytes", "?"), "n");
 	EXPECT_EQ(messages[0].message.GetInt32("modifiers", 0),
-		static_cast<std::int32_t>(BModifierFlags(BModifier::Command).Raw()));
+		static_cast<std::int32_t>(BModifierFlags(kFromAlt).Raw()));
 	EXPECT_EQ(messages[1].message.GetString("bytes", "?"), "w");
 	EXPECT_EQ(messages[1].message.GetInt32("modifiers", 0),
 		static_cast<std::int32_t>(BModifierFlags(BModifier::Control).Raw()));
 	EXPECT_EQ(messages[2].message.GetString("bytes", "?"), "k");
 	EXPECT_EQ(messages[2].message.GetInt32("modifiers", 0),
-		static_cast<std::int32_t>(BModifierFlags(BModifier::Option).Raw()));
+		static_cast<std::int32_t>(BModifierFlags(kFromGui).Raw()));
 	EXPECT_EQ(messages[3].message.GetString("bytes", "?"), "");
 }
 
@@ -303,7 +315,8 @@ TEST(SdlEventsTest, WindowEventsAndModifiers)
 	// Success criteria: kWindowResized with the logical size and the scale;
 	// kWindowMoved with "where"; kWindowActivated with "active"; a
 	// kMouseMoved with "be:exited"; the close button asks to quit; Alt is
-	// Command, Ctrl Control and the GUI key Option.
+	// Command, Ctrl Control and the GUI key Option, on macOS the GUI key
+	// (Cmd) Command and Alt (Option) Option.
 	// Why it matters: The window (G9) relayouts, tracks activation and
 	// asks QuitRequested() from these messages.
 	//
@@ -328,9 +341,9 @@ TEST(SdlEventsTest, WindowEventsAndModifiers)
 	EXPECT_TRUE(messages[4].message.GetBool("be:exited", false));
 	EXPECT_EQ(messages[5].message.what, kQuitRequested);
 
-	EXPECT_EQ(Modifiers(SDL_KMOD_RALT), BModifierFlags(BModifier::Command).Raw());
+	EXPECT_EQ(Modifiers(SDL_KMOD_RALT), BModifierFlags(kFromAlt).Raw());
 	EXPECT_EQ(Modifiers(SDL_KMOD_LCTRL), BModifierFlags(BModifier::Control).Raw());
-	EXPECT_EQ(Modifiers(SDL_KMOD_LGUI), BModifierFlags(BModifier::Option).Raw());
+	EXPECT_EQ(Modifiers(SDL_KMOD_LGUI), BModifierFlags(kFromGui).Raw());
 	EXPECT_EQ(Modifiers(SDL_KMOD_CAPS | SDL_KMOD_NUM | SDL_KMOD_SCROLL),
 		(BModifier::CapsLock | BModifier::NumLock | BModifier::ScrollLock).Raw());
 	EXPECT_EQ(Buttons(SDL_BUTTON_LMASK | SDL_BUTTON_MMASK), 5);
@@ -472,7 +485,7 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey)
 	// modifier keys, with BCommandKey::Control.
 	// Success criteria: Off macOS Ctrl is Command and Alt is Control, so
 	// Ctrl+C carries "c" with Command; the Super key stays Option. On macOS
-	// the mapping is the same as without the setting.
+	// the mapping is the same as without the setting (Cmd is Command).
 	// Why it matters: Under Windows and Linux Ctrl+C copies; with the
 	// setting NewGUI's shortcuts (Command+C) follow that habit.
 	//
@@ -492,7 +505,7 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey)
 	// Then
 #ifdef __APPLE__
 	const BModifier fromCtrl = BModifier::Control;
-	const BModifier fromAlt = BModifier::Command;
+	const BModifier fromAlt = kFromAlt;
 #else
 	const BModifier fromCtrl = BModifier::Command;
 	const BModifier fromAlt = BModifier::Control;
@@ -506,7 +519,7 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey)
 		static_cast<std::int32_t>(BModifierFlags(fromAlt).Raw()));
 	EXPECT_EQ(ctrl, BModifierFlags(fromCtrl).Raw());
 	EXPECT_EQ(alt, BModifierFlags(fromAlt).Raw());
-	EXPECT_EQ(super, BModifierFlags(BModifier::Option).Raw());
+	EXPECT_EQ(super, BModifierFlags(kFromGui).Raw());
 }
 
 

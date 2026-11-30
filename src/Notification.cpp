@@ -59,7 +59,7 @@ KindOf(BNotificationType type)
 }
 
 
-// Haiku's notification icon of \a type (data/icons/haiku/Notify_*, by
+// Haiku's notification icon of \a type (data/icons/haiku/svg/Notify_*, by
 // Humdinger's grading: Notice "your normal info", Achtung "slightly more
 // interesting than a notice", Danger the last level of escalation).
 std::string_view

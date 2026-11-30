@@ -208,7 +208,7 @@ if(NGUI_WITH_SVG)
     target_link_libraries(ngui_tests PRIVATE ngui::svg)
     # Haiku's icons as SVG, all of them drawn by the tests
     target_compile_definitions(ngui_tests
-        PRIVATE NGUI_HAIKU_ICONS_DIR="${PROJECT_SOURCE_DIR}/data/icons/haiku")
+        PRIVATE NGUI_HAIKU_ICONS_DIR="${PROJECT_SOURCE_DIR}/data/icons/haiku/svg")
 endif()
 
 ngui_configure_target(ngui_tests)

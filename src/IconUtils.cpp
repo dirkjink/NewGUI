@@ -9,7 +9,7 @@
 // b1d497bb69) that NewGUI has: GetVectorIcon() and GetSystemIcon(), for SVG
 // instead of HVIF. Haiku drew an icon of another color space than B_RGBA32
 // into a temporary B_RGBA32 bitmap and converted it; so does NewGUI. The
-// system icons are Haiku's as SVG (data/icons/haiku/): those NewGUI shows
+// system icons are Haiku's as SVG (data/icons/haiku/svg/): those NewGUI shows
 // itself built in, the others read from the icon directory.
 
 #include <ngui/IconUtils.h>

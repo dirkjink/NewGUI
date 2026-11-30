@@ -327,7 +327,7 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons)
 {
 	// What is tested: Haiku's icons not built in (Folder_generic, a flag in
 	// a subdirectory with spaces, "flags/DE Germany"), asked with the icon
-	// directory set to data/icons/haiku/, then with NGUI_ICON_DIR only, then
+	// directory set to data/icons/haiku/svg/, then with NGUI_ICON_DIR only, then
 	// without either; names leading out of the directory ("../README",
 	// "/etc/passwd", "flags/../Alert_Info", "a\b", "C:x"); an unknown
 	// name.
@@ -376,7 +376,7 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons)
 
 TEST(IconUtilsTest, EveryHaikuIconDraws)
 {
-	// What is tested: Each of the SVGs in data/icons/haiku/ (708, with
+	// What is tested: Each of the SVGs in data/icons/haiku/svg/ (708, with
 	// flags/ and Pulse/), drawn at 16, 32 and 64 pixels.
 	// Success criteria: Every one draws without an error and shows something
 	// at each size, except Misc_Hand at 16 pixels, which Haiku's icon hides

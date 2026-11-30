@@ -75,10 +75,10 @@ public:
 	Differences to Haiku: icons are SVG, not HVIF, drawn by
 	VectorIconRenderer::Default(); there are no icon attributes of files, no
 	CMAP8 and no archived bitmaps. The system icons are Haiku's, converted to
-	SVG (data/icons/haiku/): those NewGUI shows itself are built into the
+	SVG (data/icons/haiku/svg/): those NewGUI shows itself are built into the
 	library, the others are read from the icon directory
-	(SetSystemIconDirectory()), where an application installs
-	data/icons/haiku/.
+	(SetSystemIconDirectory()), where an application installs the contents of
+	data/icons/haiku/svg/.
 */
 class BIconUtils {
 public:
@@ -124,7 +124,7 @@ public:
 	static	void				SetSystemIconDirectory(
 									const std::filesystem::path& directory);
 									/*!< NewGUI: the directory of the system icons that are
-										not built in, a copy of data/icons/haiku/;
+										not built in, a copy of data/icons/haiku/svg/;
 										overrides NGUI_ICON_DIR, an empty path returns to
 										it. */
 	static	std::filesystem::path SystemIconDirectory();

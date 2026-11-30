@@ -966,7 +966,7 @@ main(int argc, char** argv)
 	// NGUI_LANGUAGE=x-pseudo shows them pseudo-localized.
 	(void)BLocaleRoster::Default()->LoadCatalog("newgui-demo");
 	// Vector icons (Haiku's, as SVG) drawn by lunasvg; those not built into
-	// NewGUI from icons/haiku beside the executable (data/icons/haiku).
+	// NewGUI from icons/haiku beside the executable (data/icons/haiku/svg).
 	const svg::LunaSvgRenderer icons;
 	VectorIconRenderer::SetDefault(&icons);
 	if (argc > 0) {

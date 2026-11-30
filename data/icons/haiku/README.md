@@ -5,12 +5,29 @@ Haiku's vector icons (`data/artwork/icons` of the Haiku repository, commit
 draws every icon from SVG (lunasvg, module W7); Haiku's HVIF format is not
 ported.
 
-- 708 icons, with `flags/` and `Pulse/`.
-- The icons NewGUI shows itself are embedded into the library
-  (`src/CMakeLists.txt`); `BIconUtils::GetSystemIcon()` finds the others by
-  name in this directory, wherever an application installs it
-  (`BIconUtils::SetSystemIconDirectory()`, `NGUI_ICON_DIR`).
-- `SHA256SUMS` lists the checksum of each file (`sha256sum -c SHA256SUMS`).
+## Contents
+
+- `svg/` – 708 SVGs converted from Icon-O-Matic native files (`IMSG` +
+  flattened BMessage; native `HMF1`, BeOS R5 `1BOF` and Dano `2BOF` message
+  formats), including `flags/` and `Pulse/`.
+- `wonderbrush-png/` – the 6 `*.wonderbrush` documents flattened to PNG. They
+  consist of imported bitmaps, shapes and text, so there is no vector source;
+  the PNGs are composited from the layer renderings stored in each document.
+  NewGUI does not use them.
+- `index.html` – gallery showing every icon at 16, 32 and 64 px.
+- `tools/` – the converter (`python3 iom2svg.py <in-file-or-dir>
+  <out-file-or-dir>`, needs `numpy` and `shapely`).
+- `SHA256SUMS` – the checksum of each SVG (`sha256sum -c SHA256SUMS` in this
+  directory).
+
+## In NewGUI
+
+- The icons NewGUI shows itself are embedded into the library from `svg/`
+  (`src/CMakeLists.txt`).
+- `BIconUtils::GetSystemIcon()` finds the others by name in the icon
+  directory, wherever an application installs the contents of `svg/`
+  (`BIconUtils::SetSystemIconDirectory()`, `NGUI_ICON_DIR`); the demo copies
+  them to `icons/haiku/` beside its executable.
 
 ## Names
 
@@ -80,7 +97,7 @@ Icon-O-Matic's SVG exporter:
 | Linear / radial gradients | native; "smooth" interpolation sampled with intermediate stops |
 | Diamond gradients | four triangles with linear ramps (exact) |
 | Conic gradients | 2 × 96 angular wedges (approximation) |
-| Level of detail (min/max visibility scale) | CSS media queries on the SVG's own width |
+| Level of detail (min/max visibility scale) | CSS media queries on the SVG's own width; without media-query support the 64 px variant is shown |
 
 lunasvg does not evaluate media queries; NewGUI resolves them for the size
 it draws an icon at before handing it over (`svg::ResolveMediaQueries()`),

@@ -23,7 +23,9 @@ enum class MenuSymbol : std::uint8_t {
 	Control,
 	Option,
 	Alt,
-	Menu
+	Menu,
+	Command		// NewGUI: ⌘, the Command key of Mac keyboards; stays the last
+				// (MenuSymbolImage() keeps one image per symbol)
 };
 
 
@@ -34,8 +36,8 @@ gfx::ImageHandle				MenuSymbolImage(MenuSymbol symbol);
 float							MenuSymbolWidth(MenuSymbol symbol);
 
 // The symbols of the keys that are Command and Control: Alt and Ctrl as in
-// Haiku's default keymap, Ctrl and Alt with BCommandKey::Control (not on
-// macOS, BApplication::SetCommandKey()).
+// Haiku's default keymap, Ctrl and Alt with BCommandKey::Control
+// (BApplication::SetCommandKey()); on macOS ⌘ and Ctrl.
 MenuSymbol						CommandSymbol();
 MenuSymbol						ControlSymbol();
 

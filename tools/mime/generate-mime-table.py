@@ -8,7 +8,7 @@ Usage: generate-mime-table.py <haiku checkout> <output file>
 
 Takes each type's META:TYPE, META:S:DESC and file extensions (META:EXTENS).
 Haiku's types carry their icon as HVIF data (META:ICON), the icons of
-data/icons/haiku/ are SVG converted from Icon-O-Matic files, so the two
+data/icons/haiku/svg/ are SVG converted from Icon-O-Matic files, so the two
 cannot be compared byte for byte: ICONS names the SVG of each type with an
 icon. It was picked by comparing the colors and the path coordinates of
 the HVIF data with those of the SVGs; where both left a tie, the name of

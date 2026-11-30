@@ -1591,7 +1591,9 @@ TEST(MenuTest, ShortcutSymbolsFollowTheCommandKey)
 	// Success criteria: With Alt the Command shortcut shows the Alt symbol
 	// (17 pixels wide) and the Control shortcut the Ctrl symbol (22 pixels);
 	// with Control the two swap, so the Command menu grows by 5 pixels and
-	// the Control menu shrinks by 5. On macOS nothing changes.
+	// the Control menu shrinks by 5. On macOS the Command shortcut shows ⌘,
+	// as wide as Alt, and the setting changes nothing. ⌘ is an image of its
+	// own.
 	// Why it matters: A menu shows the key the user presses; with Ctrl as
 	// Command it must say Ctrl, not Alt.
 	//
@@ -1615,15 +1617,20 @@ TEST(MenuTest, ShortcutSymbolsFollowTheCommandKey)
 	BApplication::SetCommandKey(BCommandKey::Alt);
 
 	// Then
-	EXPECT_EQ(commandSymbolWithAlt, MenuSymbol::Alt);
+	EXPECT_EQ(MenuSymbolWidth(MenuSymbol::Command), MenuSymbolWidth(MenuSymbol::Alt));
+	EXPECT_NE(MenuSymbolImage(MenuSymbol::Command), gfx::ImageHandle{});
+	EXPECT_NE(MenuSymbolImage(MenuSymbol::Command), MenuSymbolImage(MenuSymbol::Alt));
+	EXPECT_NE(MenuSymbolImage(MenuSymbol::Command), MenuSymbolImage(MenuSymbol::Menu));
 	EXPECT_EQ(controlSymbolWithAlt, MenuSymbol::Control);
 	EXPECT_EQ(controlWithAlt - commandWithAlt, 5);
 #ifdef __APPLE__
-	EXPECT_EQ(commandSymbolWithCtrl, MenuSymbol::Alt);
+	EXPECT_EQ(commandSymbolWithAlt, MenuSymbol::Command);
+	EXPECT_EQ(commandSymbolWithCtrl, MenuSymbol::Command);
 	EXPECT_EQ(controlSymbolWithCtrl, MenuSymbol::Control);
 	EXPECT_EQ(commandWithCtrl, commandWithAlt);
 	EXPECT_EQ(controlWithCtrl, controlWithAlt);
 #else
+	EXPECT_EQ(commandSymbolWithAlt, MenuSymbol::Alt);
 	EXPECT_EQ(commandSymbolWithCtrl, MenuSymbol::Control);
 	EXPECT_EQ(controlSymbolWithCtrl, MenuSymbol::Alt);
 	EXPECT_EQ(commandWithCtrl, commandWithAlt + 5);
