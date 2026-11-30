@@ -67,7 +67,8 @@ public:
 
 
 // A window "Frames" of 200 × 100 at (100, 100) with \a flags, drawing into
-// pixel buffers; it counts its quit requests that were granted.
+// pixel buffers, with an empty view "probe"; it counts its quit requests
+// that were granted.
 class FramedWindow : public BWindow {
 public:
 	explicit FramedWindow(BWindowFlags flags = {},
@@ -76,6 +77,9 @@ public:
 		BWindow({100, 100, 300, 200}, "Frames", look, flags)
 	{
 		(void)UseBackend(std::make_unique<PixelBackend>());
+		// an empty view to run code on the window's thread with
+		AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 0, 0}, "probe", kFollowLeftTop,
+			BViewFlags()));
 	}
 
 	// kChangeLook: SetLook() with the int32 "look", or SetType() with the
@@ -744,6 +748,52 @@ TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry)
 				&& area.rect.y0 <= knob.y0;
 		});
 	EXPECT_TRUE(knobResizes);
+}
+
+
+TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings)
+{
+	// What is tested: A titled window "Frames" of 200 × 100 at (100, 100) in
+	// the frame of the look "be": DecoratorFrame(), GetDecoratorSettings(),
+	// then SetDecoratorSettings() with a "tab location" of 30 and the
+	// settings again.
+	// Success criteria: The frame is the platform's window, {95, 76, 305,
+	// 205}; the settings have the tab on the desktop ({95, 76, 208, 96}),
+	// border width 5 and tab location 0; afterwards the tab lies 30 pixels
+	// further right and the tab location is 30.
+	// Why it matters: Haiku's programs read the frame and the tab from the
+	// decorator settings and move the tab with them (e.g. to stack windows
+	// side by side).
+	//
+	// Given
+	const LookFrames frames;
+	FramedApp app;
+	gfx::Rect frame;
+	BMessage before;
+	BMessage after;
+	std::expected<void, Error> set = Failure(ErrorCode::NotFound);
+
+	// When
+	(void)app.Window().Find("probe").Run([&](BView& view) {
+		BWindow& window = *view.Window();
+		frame = window.DecoratorFrame();
+		(void)window.GetDecoratorSettings(&before);
+		BMessage settings;
+		(void)settings.AddFloat("tab location", 30);
+		set = window.SetDecoratorSettings(settings);
+		(void)window.GetDecoratorSettings(&after);
+	});
+	const gfx::Rect outer = app.Platform()->Frame();
+
+	// Then
+	EXPECT_EQ(frame, (gfx::Rect{95, 76, 305, 205}));
+	EXPECT_EQ(frame, outer);
+	EXPECT_EQ(before.GetRect("tab frame", {}), (gfx::Rect{95, 76, 208, 96}));
+	EXPECT_EQ(before.GetFloat("border width", 0), 5);
+	EXPECT_EQ(before.GetFloat("tab location", -1), 0);
+	EXPECT_TRUE(set.has_value());
+	EXPECT_EQ(after.GetRect("tab frame", {}), (gfx::Rect{125, 76, 238, 96}));
+	EXPECT_EQ(after.GetFloat("tab location", -1), 30);
 }
 
 

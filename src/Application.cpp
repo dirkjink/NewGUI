@@ -580,6 +580,13 @@ platform::PlatformWindow::SetAlwaysOnTop(bool /*onTop*/)
 }
 
 
+std::optional<gfx::Rect>
+platform::PlatformWindow::OuterFrame() const
+{
+	return std::nullopt;
+}
+
+
 void
 platform::PlatformWindow::SetDecorated(bool /*decorated*/)
 {

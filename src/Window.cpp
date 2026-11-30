@@ -896,6 +896,176 @@ BWindow::CenterOnScreen()
 }
 
 
+void
+BWindow::MoveOnScreen(BMoveOnScreenFlags flags)
+{
+	const std::optional<gfx::Rect> area = _ScreenArea();
+	if (!area)
+		return;
+	const gfx::Rect screen = *area;
+	gfx::Rect frame = DecoratorFrame();
+	// the frame around the content
+	const float left = fFrame.x0 - frame.x0;
+	const float top = fFrame.y0 - frame.y0;
+	const float right = frame.x1 - fFrame.x1;
+	const float bottom = frame.y1 - fFrame.y1;
+
+	if (!flags.Has(BMoveOnScreenFlag::DoNotResizeToFit)) {
+		// fits onto the screen
+		if (frame.Width() > screen.Width())
+			frame.x1 = frame.x0 + screen.Width();
+		if (frame.Height() > screen.Height())
+			frame.y1 = frame.y0 + screen.Height();
+		ResizeTo(frame.Width() - left - right, frame.Height() - top - bottom);
+	}
+
+	const bool contained = screen.x0 <= frame.x0 && screen.y0 <= frame.y0
+		&& frame.x1 <= screen.x1 && frame.y1 <= screen.y1;
+	const bool intersects = frame.x0 < screen.x1 && screen.x0 < frame.x1
+		&& frame.y0 < screen.y1 && screen.y0 < frame.y1;
+	if ((!flags.Has(BMoveOnScreenFlag::MoveIfPartiallyOffscreen) && !contained)
+		|| !intersects) {
+		// off and away
+		CenterOnScreen();
+		return;
+	}
+
+	// so that the left top corner and most of the window are visible (Haiku
+	// limits at 0, NewGUI at the screen's edge)
+	float x = frame.x0;
+	if (x < screen.x0)
+		x = screen.x0;
+	else if (frame.x1 > screen.x1)
+		x = std::max(screen.x0, screen.x1 - frame.Width());
+	float y = frame.y0;
+	if (y < screen.y0)
+		y = screen.y0;
+	else if (frame.y1 > screen.y1)
+		y = std::max(screen.y0, screen.y1 - frame.Height());
+	if (x != frame.x0 || y != frame.y0)
+		MoveTo({x + left, y + top});
+}
+
+
+gfx::Rect
+BWindow::DecoratorFrame() const
+{
+	if (fDecorator != nullptr)
+		return _PlatformFrame(fFrame);
+	if (fPlatformWindow != nullptr) {
+		if (const std::optional<gfx::Rect> outer = fPlatformWindow->OuterFrame())
+			return *outer;
+	}
+	// Haiku's values without decorator settings: a border, no tab
+	const float border = fWindowLook == BWindowLook::NoBorder ? 0.0f
+		: fWindowLook == BWindowLook::Bordered ? 1.0f : 5.0f;
+	return {fFrame.x0 - border, fFrame.y0 - border, fFrame.x1 + border, fFrame.y1 + border};
+}
+
+
+bool
+BWindow::IsOffscreenWindow() const
+{
+	return false;
+}
+
+
+bool
+BWindow::NeedsUpdate() const
+{
+	return fUpdatePending || fUpdateDeferred;
+}
+
+
+void
+BWindow::BeginViewTransaction()
+{
+	fInViewTransaction = true;
+}
+
+
+void
+BWindow::EndViewTransaction()
+{
+	if (!std::exchange(fInViewTransaction, false))
+		return;
+	if (!fUpdatesDisabled && std::exchange(fUpdateDeferred, false))
+		_ScheduleUpdate();
+}
+
+
+bool
+BWindow::InViewTransaction() const
+{
+	return fInViewTransaction;
+}
+
+
+void
+BWindow::Flush() const
+{
+}
+
+
+void
+BWindow::Sync() const
+{
+}
+
+
+std::expected<void, Error>
+BWindow::SetDecoratorSettings(const BMessage& settings)
+{
+	if (fDecorator == nullptr)
+		return Failure(ErrorCode::NotSupported, "the window system draws the frame");
+	if (const std::expected<float, Error> location = settings.FindFloat("tab location")) {
+		if (fDecorator->SetTabLocation(*location))
+			_FrameChanged();
+	}
+	return {};
+}
+
+
+std::expected<void, Error>
+BWindow::GetDecoratorSettings(BMessage* settings) const
+{
+	if (fDecorator == nullptr)
+		return Failure(ErrorCode::NotSupported, "the window system draws the frame");
+	if (settings == nullptr)
+		return Failure(ErrorCode::InvalidArgument, "no message");
+	// the tab on the desktop, as Haiku's decorators give it
+	const gfx::Rect tab = fDecorator->TabRect();
+	(void)settings->AddRect("tab frame", {fFrame.x0 + tab.x0, fFrame.y0 + tab.y0,
+		fFrame.x0 + tab.x1, fFrame.y0 + tab.y1});
+	(void)settings->AddFloat("border width", fDecorator->BorderWidth());
+	(void)settings->AddFloat("tab location", fDecorator->TabOffset());
+	return {};
+}
+
+
+std::expected<void, Error>
+BWindow::SetWindowAlignment(BWindowAlignment mode, int32 h, int32 hOffset, int32 width,
+	int32 widthOffset, int32 v, int32 vOffset, int32 height, int32 heightOffset)
+{
+	// each step 0 (none) or more, each offset from 0 to below its step
+	const auto valid = [](int32 step, int32 offset) {
+		return step >= 0 && offset >= 0 && (step == 0 ? offset == 0 : offset < step);
+	};
+	if (!valid(h, hOffset) || !valid(width, widthOffset) || !valid(v, vOffset)
+		|| !valid(height, heightOffset)) {
+		return Failure(ErrorCode::InvalidArgument, "an alignment step or offset is out of range");
+	}
+	fAlignment = {mode, h, hOffset, width, widthOffset, v, vOffset, height, heightOffset};
+	return {};
+}
+
+
+BWindowAlignmentInfo
+BWindow::GetWindowAlignment() const
+{
+	return fAlignment;
+}
+
 std::optional<gfx::Rect>
 BWindow::_ScreenArea() const
 {
@@ -1467,7 +1637,7 @@ BWindow::EnableUpdates()
 	if (!fUpdatesDisabled)
 		return;
 	fUpdatesDisabled = false;
-	if (std::exchange(fUpdateDeferred, false))
+	if (!fInViewTransaction && std::exchange(fUpdateDeferred, false))
 		_ScheduleUpdate();
 }
 
@@ -3471,8 +3641,9 @@ BWindow::_Update()
 			popup->root->Layout(false);
 	}
 	fUpdatePending = false;
-	// DisableUpdates(): the frame waits, with its areas, for EnableUpdates()
-	if (fUpdatesDisabled) {
+	// DisableUpdates() or a view transaction: the frame waits, with its
+	// areas, for EnableUpdates() or EndViewTransaction()
+	if (fUpdatesDisabled || fInViewTransaction) {
 		fUpdateDeferred = true;
 		return;
 	}

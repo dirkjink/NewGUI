@@ -111,6 +111,48 @@ NGUI_FLAG_ENUM(BWindowFlag)
 using BWindowFlags = Flags<BWindowFlag>;
 
 
+/*!	How BWindow::MoveOnScreen() brings a window onto the screen. */
+enum class BMoveOnScreenFlag : std::uint32_t {
+	DoNotResizeToFit = 1u << 0,	/*!< B_DO_NOT_RESIZE_TO_FIT: keeps the size, also if the
+									window is larger than the screen. */
+	MoveIfPartiallyOffscreen = 1u << 1
+								/*!< B_MOVE_IF_PARTIALLY_OFFSCREEN: moves a window that is
+									partly off the screen just as far as needed (else it
+									is centered). */
+};
+NGUI_FLAG_ENUM(BMoveOnScreenFlag)
+
+/*!	A set of BMoveOnScreenFlag. */
+using BMoveOnScreenFlags = Flags<BMoveOnScreenFlag>;
+
+
+/*!	What BWindow::SetWindowAlignment() counts in (Haiku's
+	window_alignment). */
+enum class BWindowAlignment : std::uint8_t {
+	Byte,		/*!< B_BYTE_ALIGNMENT: bytes of the frame buffer. */
+	Pixel		/*!< B_PIXEL_ALIGNMENT: pixels. */
+};
+
+
+/*!	A window alignment as BWindow::GetWindowAlignment() gives it: steps and
+	offsets of the content area's left edge, width, top edge and height. */
+struct BWindowAlignmentInfo {
+			BWindowAlignment	mode = BWindowAlignment::Pixel;
+									/*!< What the values count. */
+			int32				h = 0;			/*!< Step of the left edge; 0 none. */
+			int32				hOffset = 0;	/*!< Offset of the left edge. */
+			int32				width = 0;		/*!< Step of the width; 0 none. */
+			int32				widthOffset = 0;	/*!< Offset of the width. */
+			int32				v = 0;			/*!< Step of the top edge; 0 none. */
+			int32				vOffset = 0;	/*!< Offset of the top edge. */
+			int32				height = 0;		/*!< Step of the height; 0 none. */
+			int32				heightOffset = 0;	/*!< Offset of the height. */
+
+			bool				operator==(const BWindowAlignmentInfo&) const = default;
+									/*!< All the same. */
+};
+
+
 /*!	A window (module G9), as Haiku's BWindow: a looper with a window of the
 	platform and a tree of views below its root view, which covers the
 	content area. It distributes the platform's events to the views and
@@ -243,6 +285,12 @@ public:
 									/*!< Hidden. */
 			gfx::Rect			Frame() const;
 									/*!< The content area on the desktop. */
+			gfx::Rect			DecoratorFrame() const;
+									/*!< The window with its frame (border and tab) on the
+										desktop: the one NewGUI draws (BWindowFrames::Look),
+										else the window system's if it tells it; else, as
+										Haiku without decorator settings, a border of 5
+										(Bordered: 1, NoBorder: none) and no tab. */
 			gfx::Rect			Bounds() const;
 									/*!< The content area in its own coordinates. */
 			void				MoveTo(gfx::Point where);
@@ -262,6 +310,14 @@ public:
 										else the first screen), without the system's panels
 										(Haiku: the whole screen). Nothing without a
 										platform. */
+			void				MoveOnScreen(BMoveOnScreenFlags flags = {});
+									/*!< Brings the window with its frame (DecoratorFrame())
+										onto the screen it is on, without the system's
+										panels, as Haiku's: first shrinks it to fit (unless
+										DoNotResizeToFit); a window wholly off the screen,
+										or partly without MoveIfPartiallyOffscreen, is
+										centered (CenterOnScreen()), else moved just as far
+										as needed. Nothing without a platform. */
 			gfx::Point			ConvertToScreen(gfx::Point point) const;
 									/*!< \a point of the content area on the desktop. */
 			gfx::Rect			ConvertToScreen(const gfx::Rect& rect) const;
@@ -342,6 +398,9 @@ public:
 			bool				IsFloating() const;
 									/*!< Its feel is floating (FloatingApp, FloatingAll,
 										FloatingSubset). */
+			bool				IsOffscreenWindow() const;
+									/*!< Always false: NewGUI has no windows that draw into
+										a bitmap (Haiku: those of BBitmap's views). */
 			std::expected<void, Error> AddToSubset(const BMessenger& window);
 									/*!< Adds \a window, another window of the application
 										with the normal feel, to its subset, as Haiku's
@@ -367,6 +426,45 @@ public:
 										EnableUpdates() ends any number of these. */
 			void				EnableUpdates();
 									/*!< Draws again, at once what changed meanwhile. */
+			bool				NeedsUpdate() const;
+									/*!< Whether a frame is due that has not been drawn yet
+										(also one DisableUpdates() or a view transaction
+										holds back). */
+			void				BeginViewTransaction();
+									/*!< Holds the frames back, like DisableUpdates(), until
+										EndViewTransaction(), so that changes to several
+										views show together (Haiku: they reach the
+										app_server together). */
+			void				EndViewTransaction();
+									/*!< Ends it; a held back frame is drawn. */
+			bool				InViewTransaction() const;
+									/*!< Between the two. */
+			void				Flush() const;
+									/*!< Nothing: NewGUI talks to no app_server; each frame
+										goes out when it is drawn. */
+			void				Sync() const;
+									/*!< Nothing, as Flush(). */
+			std::expected<void, Error> SetDecoratorSettings(const BMessage& settings);
+									/*!< Sets the float "tab location" (pixels from the left
+										of the frame) of the frame NewGUI draws, as Haiku's
+										decorators take it. NotSupported for a window in the
+										window system's frame. */
+			std::expected<void, Error> GetDecoratorSettings(BMessage* settings) const;
+									/*!< The rect "tab frame" (on the desktop, as Haiku's),
+										float "border width" and float "tab location" of the
+										frame NewGUI draws, added to \a settings.
+										NotSupported for a window in the window system's
+										frame. */
+			std::expected<void, Error> SetWindowAlignment(BWindowAlignment mode, int32 h,
+									int32 hOffset = 0, int32 width = 0,
+									int32 widthOffset = 0, int32 v = 0, int32 vOffset = 0,
+									int32 height = 0, int32 heightOffset = 0);
+									/*!< Keeps the alignment for GetWindowAlignment(); it
+										does not move or size the window, as Haiku's
+										app_server does not either. InvalidArgument for a
+										negative step or an offset not below its step. */
+			BWindowAlignmentInfo GetWindowAlignment() const;
+									/*!< As set; no steps at first. */
 
 			void				SetPulseRate(Clock::Time rate);
 									/*!< The interval at which the views with
@@ -714,6 +812,8 @@ private:
 			std::unique_ptr<BMessageRunner> fIdleRunner;
 			Clock::Time			fLastMove{0};
 			bool				fIdlePending = false;
+			bool				fInViewTransaction = false;
+			BWindowAlignmentInfo fAlignment;
 			bool				fPrinting = false;
 									// views are drawn for BPrintJob (BView::IsPrinting())
 									// the mouse moved and has not rested yet
