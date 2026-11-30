@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44" color-interpolation="linearRGB">
+<title>IBeam</title>
+<desc>Haiku cursor B_CURSOR_ID_I_BEAM, hotspot x=7 y=9 (pixels at 22x22)</desc>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.28125 -0.53125 0 34.000004 16)" color-interpolation="sRGB"><stop offset="0" stop-color="#ffffff"/><stop offset="0.125" stop-color="#fefefe"/><stop offset="0.25" stop-color="#fdfdfd"/><stop offset="0.375" stop-color="#fafafa"/><stop offset="0.5" stop-color="#f6f6f6"/><stop offset="0.625" stop-color="#f2f2f2"/><stop offset="0.75" stop-color="#efefef"/><stop offset="0.875" stop-color="#eeeeee"/><stop offset="1" stop-color="#ededed"/></linearGradient>
+</defs>
+<path d="M19 4L17 4L15 5L13 4L11 4C10 4 10 6 10 6L14 6L14 32L10 32C10 32 10 34 11 34L13 34L15 33L17 34L19 34C20 34 20 32 20 32L16 32L16 6L20 6C20 6 20 4 19 4Z" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M19 4L17 4L15 5L13 4L11 4C10 4 10 6 10 6L14 6L14 32L10 32C10 32 10 34 11 34L13 34L15 33L17 34L19 34C20 34 20 32 20 32L16 32L16 6L20 6C20 6 20 4 19 4Z" fill="url(#g1)"/>
+<circle id="ngui.hotspot" cx="15" cy="19" r="0"/>
+</svg>

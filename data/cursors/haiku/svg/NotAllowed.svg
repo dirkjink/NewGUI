@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>NotAllowed</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0 0.21875 -0.53125 0 32.000004 19)" color-interpolation="sRGB"><stop offset="0" stop-color="#ffffff"/><stop offset="0.125" stop-color="#ffffff"/><stop offset="0.25" stop-color="#fefefe"/><stop offset="0.375" stop-color="#fefefe"/><stop offset="0.5" stop-color="#fdfdfd"/><stop offset="0.625" stop-color="#fcfcfc"/><stop offset="0.75" stop-color="#fcfcfc"/><stop offset="0.875" stop-color="#fbfbfb"/><stop offset="1" stop-color="#fbfbfb"/></linearGradient>
+</defs>
+<path d="M17 2C8.716 2 2 8.716 2 17C2 25.284 8.716 32 17 32C25.284 32 32 25.284 32 17C32 8.716 25.284 2 17 2ZM7.099 21.799C5.112 17.701 5.82 12.624 9.222 9.222C12.624 5.82 17.701 5.112 21.799 7.099ZM26.968 12.341C28.872 16.415 28.142 21.415 24.778 24.778C21.402 28.155 16.376 28.877 12.294 26.946Z" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
+<path d="M17 2C8.716 2 2 8.716 2 17C2 25.284 8.716 32 17 32C25.284 32 32 25.284 32 17C32 8.716 25.284 2 17 2ZM7.099 21.799C5.112 17.701 5.82 12.624 9.222 9.222C12.624 5.82 17.701 5.112 21.799 7.099ZM26.968 12.341C28.872 16.415 28.142 21.415 24.778 24.778C21.402 28.155 16.376 28.877 12.294 26.946Z" fill="url(#g1)"/>
+</svg>
