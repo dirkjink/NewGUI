@@ -44,6 +44,7 @@ add_executable(ngui_tests
     DragTest.cpp
     DropTest.cpp
     ErrorTest.cpp
+    EventMaskTest.cpp
     FontTest.cpp
     FormatsTest.cpp
     FilePanelTest.cpp
