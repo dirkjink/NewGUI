@@ -68,7 +68,16 @@ public:
 	// over a look at all States(), nothing happened in between.
 	static std::uint64_t Activity();
 
+	// A number no other port of the process has; it stays when the port
+	// closes (BMessenger::HashValue()).
+	std::uint64_t Serial() const
+	{
+		return fSerial;
+	}
+
 	void SetName(std::string name);
+	// Whether a message waits in the queue.
+	bool HasQueued() const;
 	std::expected<void, Error> Push(std::unique_ptr<BMessage> message);
 	std::unique_ptr<BMessage> Pop();
 	// The next message, or nullptr at once if there is none.
@@ -92,6 +101,9 @@ private:
 	void _Dispatched();
 
 	static inline std::atomic<std::uint64_t> sActivity{0};
+	static inline std::atomic<std::uint64_t> sNextSerial{1};
+
+	const std::uint64_t fSerial = sNextSerial++;
 
 	mutable std::mutex fLock;
 	std::condition_variable fAvailable;
@@ -151,6 +163,8 @@ struct MessageDelivery {
 	std::unique_ptr<ReplyToken> reply;
 	bool isReply = false;
 	bool delivered = false;
+	// a reply: the message it answers (BMessage::Previous())
+	std::shared_ptr<const BMessage> previous;
 };
 
 

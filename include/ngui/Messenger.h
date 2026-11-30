@@ -7,8 +7,10 @@
 
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <memory>
 
 #include <ngui/Error.h>
@@ -92,6 +94,9 @@ public:
 
 			bool				operator==(const BMessenger& other) const;
 									/*!< Same looper and same handler. */
+			std::size_t			HashValue() const;
+									/*!< A hash that is equal for equal messengers (Haiku's
+										HashValue()); std::hash<BMessenger> uses it. */
 
 private:
 	friend class BLooper;
@@ -100,8 +105,27 @@ private:
 			std::expected<void, Error> _Send(std::unique_ptr<BMessage> message) const;
 
 			std::weak_ptr<LooperPort> fPort;
+			std::uint64_t		fPortSerial = 0;
+									// the port's LooperPort::Serial(), for HashValue()
 			std::int32_t		fToken = 0;
 };
 
 
 } // namespace ngui
+
+
+namespace std {
+
+
+/*!	Messengers as keys of unordered containers. */
+template<>
+struct hash<ngui::BMessenger> {
+	/*!	BMessenger::HashValue() of \a messenger. */
+	size_t operator()(const ngui::BMessenger& messenger) const noexcept
+	{
+		return messenger.HashValue();
+	}
+};
+
+
+} // namespace std

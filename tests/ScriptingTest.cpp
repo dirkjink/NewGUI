@@ -170,13 +170,13 @@ TEST(ScriptingTest, PropertyTablesMatchLikeHaikus)
 {
 	// What is tested: BPropertyInfo::FindMatch() over a table with a
 	// property that leads on (no commands), one with commands and forms,
-	// and the table as a message.
+	// the table as a message and its number of entries.
 	// Success criteria: An entry without commands matches any command but
 	// only for a specifier that is not the last one (index 1), an entry
 	// with commands only the last one (index 0) and only its commands; the
 	// forms must fit; the first match wins and gives its extra data. The
 	// message has one "property" per entry with its name, commands, forms
-	// and usage.
+	// and usage; CountProperties() is 2.
 	// Why it matters: These are Haiku's FindCommand() and FindSpecifier();
 	// ported handlers rely on exactly them to tell "View 2 (of …)" from
 	// "Value (of View 2)".
@@ -208,6 +208,7 @@ TEST(ScriptingTest, PropertyTablesMatchLikeHaikus)
 	EXPECT_EQ(second->GetString("name", ""), "Value");
 	EXPECT_EQ(second->GetUInt32("commands", 0), kGetProperty);
 	EXPECT_EQ(second->GetString("usage", ""), "The value.");
+	EXPECT_EQ(properties.CountProperties(), 2);
 }
 
 

@@ -7,6 +7,7 @@
 
 #include <ngui/Messenger.h>
 
+#include <functional>
 #include <optional>
 #include <thread>
 #include <utility>
@@ -26,11 +27,13 @@ BMessenger::BMessenger(const BHandler* handler, const BLooper* looper)
 		if (handler->fLooper == nullptr)
 			return;
 		fPort = handler->fLooper->fPort;
+		fPortSerial = handler->fLooper->fPort->Serial();
 		// The looper itself as target means its preferred handler only if
 		// asked for with nullptr; as a handler it has a token of its own.
 		fToken = handler->fToken;
 	} else if (looper != nullptr) {
 		fPort = looper->fPort;
+		fPortSerial = looper->fPort->Serial();
 		fToken = 0;
 	}
 }
@@ -162,6 +165,15 @@ BMessenger::operator==(const BMessenger& other) const
 {
 	return !fPort.owner_before(other.fPort) && !other.fPort.owner_before(fPort)
 		&& fToken == other.fToken;
+}
+
+
+std::size_t
+BMessenger::HashValue() const
+{
+	// stable while the messenger lives, also after its looper ended
+	return std::hash<std::uint64_t>{}(fPortSerial * 0x9e3779b97f4a7c15ull
+		^ static_cast<std::uint32_t>(fToken));
 }
 
 

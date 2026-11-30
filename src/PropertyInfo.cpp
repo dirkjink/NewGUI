@@ -79,6 +79,13 @@ BPropertyInfo::Properties() const
 }
 
 
+std::int32_t
+BPropertyInfo::CountProperties() const
+{
+	return static_cast<std::int32_t>(fProperties.size());
+}
+
+
 BMessage
 BPropertyInfo::ToMessage() const
 {

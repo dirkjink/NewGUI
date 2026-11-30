@@ -189,6 +189,17 @@ public:
 									/*!< Its sender waits for a reply that is not sent yet. */
 			bool				IsReply() const;
 									/*!< It is a reply to another message. */
+			const BMessage*		Previous() const;
+									/*!< For a reply: a copy of the message it answers, as
+										SendReply() was called on it; nullptr otherwise. */
+			bool				IsSourceRemote() const;
+									/*!< It came from another process through remote control
+										(BApplication::EnableRemoteControl()), or is a copy of
+										such a message (Haiku: sent by another team). */
+			bool				IsSystem() const;
+									/*!< Its `what` is one of the toolkit's codes, as
+										Haiku tells them: '_' and three capital letters
+										(kQuitRequested '_QRQ'). */
 			BMessenger			ReturnAddress() const;
 									/*!< Where asynchronous replies go; invalid if nowhere. */
 			std::expected<void, Error> SendReply(const BMessage& reply);
@@ -704,7 +715,10 @@ public:
 
 			std::expected<std::vector<std::byte>, Error> Flatten() const;
 									/*!< The message as bytes; NotSupported if it holds
-										pointers, also in nested messages. */
+										pointers or messengers, also in nested messages. */
+			std::expected<std::size_t, Error> FlattenedSize() const;
+									/*!< The size of Flatten()'s bytes; its error if it
+										cannot flatten. */
 			std::expected<void, Error> Unflatten(std::span<const std::byte> data);
 									/*!< Replaces this message by the flattened one;
 										BadData if \a data is not exactly one, OutOfRange
@@ -765,6 +779,7 @@ private:
 			std::int32_t		fCurrentSpecifier = -1;
 									// the specifier left to resolve, -1 for none
 			bool				fPlatformEvent = false;
+			bool				fFromRemote = false;
 									// sent by the platform (Record & Replay),
 									// until its looper takes it
 
@@ -773,6 +788,7 @@ private:
 			friend class BMessenger;
 			friend class MessageFlattener;
 			friend struct PlatformEventMark;
+			friend struct RemoteSourceMark;
 };
 
 

@@ -18,6 +18,8 @@
 
 #include <gtest/gtest.h>
 
+#include <ngui/AppDefs.h>
+
 
 namespace {
 
@@ -718,5 +720,37 @@ TEST(MessageTest, StringListsComparingAndAppending)
 	EXPECT_EQ(printed, ab.ToString());
 }
 
+
+TEST(MessageTest, SystemCodesAndTheFlattenedSize)
+{
+	// What is tested: IsSystem() of kQuitRequested ('_QRQ'), of 'TEST', of
+	// '_qrq' and of '_QR1'; FlattenedSize() of a message with every
+	// flattenable type and of one with a pointer.
+	// Success criteria: Only '_' with three capital letters is a system
+	// code; FlattenedSize() is the size Flatten() gives, and a pointer field
+	// is NotSupported as in Flatten().
+	// Why it matters: Haiku's code tells its own messages from the
+	// system's with IsSystem(), and sizes buffers with FlattenedSize().
+	//
+	// Given
+	const BMessage everyType = EveryType();
+	BMessage withPointer(kWhat);
+	int target = 0;
+	(void)withPointer.AddPointer("pointer", &target);
+
+	// When
+	const auto size = everyType.FlattenedSize();
+	const auto pointerSize = withPointer.FlattenedSize();
+
+	// Then
+	EXPECT_TRUE(BMessage(kQuitRequested).IsSystem());
+	EXPECT_FALSE(BMessage(kWhat).IsSystem());
+	EXPECT_FALSE(BMessage(FourCharCode("_qrq")).IsSystem());
+	EXPECT_FALSE(BMessage(FourCharCode("_QR1")).IsSystem());
+	ASSERT_TRUE(size.has_value());
+	EXPECT_EQ(*size, everyType.Flatten()->size());
+	ASSERT_FALSE(pointerSize.has_value());
+	EXPECT_EQ(pointerSize.error().code, ErrorCode::NotSupported);
+}
 
 } // namespace

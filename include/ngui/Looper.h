@@ -128,6 +128,10 @@ public:
 									/*!< Unlocks one level. */
 			bool				IsLocked() const;
 									/*!< Whether the calling thread holds the lock. */
+			bool				IsMessageWaiting() const;
+									/*!< A message waits in its queue, besides the one being
+										dispatched (Haiku's IsMessageWaiting()). From any
+										thread; the answer may be old at once. */
 			std::thread::id		Thread() const;
 									/*!< Its thread; std::thread::id() before Run(). */
 
