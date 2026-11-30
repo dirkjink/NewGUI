@@ -10,10 +10,14 @@
 // test is skipped.
 
 
+#include <array>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <memory>
 #include <thread>
+#include <vector>
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
@@ -341,6 +345,61 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove)
 	// Then
 	ASSERT_NE(handle, 0u);
 	EXPECT_TRUE(isAbove);
+}
+
+
+TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow)
+{
+	// What is tested: SDL's X11 driver; a window of the platform, shown and
+	// with a frame presented (ShowFrame(): SDL's window surface); its native
+	// handle (PlatformWindow::Native()) against the X11 window SDL has then.
+	// Success criteria: Both are the same X11 window, not 0. Skipped without
+	// an X server.
+	// Why it matters: SDL may back the window surface with an OpenGL
+	// renderer and make the window anew for it (a new X11 window). The
+	// handle NewGUI keeps for restacking and XDND pointed at the replaced,
+	// destroyed window when that happened at the first frame (seen under
+	// GNOME's XWayland).
+	//
+	// Given
+	Display* display = XOpenDisplay(nullptr);
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	XCloseDisplay(display);
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	RunningApp app;
+	if (app.Platform() == nullptr)
+		GTEST_SKIP() << "no X11 video";
+	platform::WindowSpec spec;
+	spec.title = "Native";
+	spec.frame = {10, 20, 110, 120};
+	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	window->Show();
+	const auto side = static_cast<std::int32_t>(100 * window->Scale());
+	const std::vector<std::byte> pixels(static_cast<std::size_t>(side * side * 4),
+		std::byte{255});
+	const std::array<gfx::IntRect, 1> all = {{{0, 0, side, side}}};
+
+	// When
+	const bool presented = window->Present({side, side, static_cast<std::uint32_t>(side) * 4u,
+		gfx::PixelFormat::Bgra8Premul, pixels}, all).has_value();
+	// the frame is shown on the main thread, before this work
+	const auto shown = app.OnMain([] {
+		int count = 0;
+		SDL_Window** windows = SDL_GetWindows(&count);
+		SDL_Window* found = count > 0 ? windows[0] : nullptr;
+		SDL_free(windows);
+		return found == nullptr ? std::uintptr_t{0}
+			: static_cast<std::uintptr_t>(SDL_GetNumberProperty(
+				SDL_GetWindowProperties(found), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
+	});
+	const gfx::NativeWindow native = window->Native();
+	window.reset();
+
+	// Then
+	EXPECT_TRUE(presented);
+	EXPECT_NE(shown, 0u);
+	EXPECT_EQ(native.window, shown);
 }
 
 
