@@ -782,6 +782,13 @@ CreateCpuWindow(const std::string& title, int width, int height, SDL_WindowFlags
 	}
 	SDL_Window* window = SDL_CreateWindowWithProperties(properties);
 	SDL_DestroyProperties(properties);
+	// The surface now, while the window is hidden: SDL may back it with an
+	// OpenGL renderer and then makes the window anew (SDL_RecreateWindow()),
+	// which hides and shows it again. Done at the first frame, after Show(),
+	// that took the focus away for a moment (a window that closes when it
+	// loses the focus closed at once).
+	if (window != nullptr)
+		(void)SDL_GetWindowSurface(window);
 	return window;
 }
 

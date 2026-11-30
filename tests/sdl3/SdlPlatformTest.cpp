@@ -202,6 +202,43 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented)
 }
 
 
+TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow)
+{
+	// What is tested: A window of the platform right after CreateWindow(),
+	// before Show(): its SDL window and SDL's window surface.
+	// Success criteria: The SDL window is still hidden and already has its
+	// surface (SDL_WindowHasSurface()).
+	// Why it matters: SDL may back the surface with an OpenGL renderer and
+	// make the window anew for it (SDL_RecreateWindow()), which hides and
+	// shows a shown window: it lost the focus for a moment, and a window
+	// that closes when it loses the focus closed right after it opened.
+	//
+	// Given
+	RunningApp app;
+	ASSERT_NE(app.Platform(), nullptr);
+	WindowSpec spec;
+	spec.title = "hidden";
+	spec.frame = {10, 20, 110, 120};
+
+	// When
+	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	const auto [hidden, hasSurface] = app.OnMain([] {
+		int count = 0;
+		SDL_Window** windows = SDL_GetWindows(&count);
+		SDL_Window* found = count > 0 ? windows[0] : nullptr;
+		SDL_free(windows);
+		return std::pair<bool, bool>{found != nullptr
+				&& (SDL_GetWindowFlags(found) & SDL_WINDOW_HIDDEN) != 0,
+			found != nullptr && SDL_WindowHasSurface(found)};
+	});
+
+	// Then
+	EXPECT_TRUE(hidden);
+	EXPECT_TRUE(hasSurface);
+	window.reset();
+}
+
+
 TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent)
 {
 	// What is tested: A window at (10, 20, 40, 30) and a popup of it at
