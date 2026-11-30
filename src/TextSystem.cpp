@@ -469,6 +469,12 @@ TextSystem::Fonts() const
 }
 
 
+std::optional<std::vector<CodePointRange>>
+TextSystem::CodePoints(gfx::FontId /*font*/) const
+{
+	return std::nullopt;
+}
+
 std::expected<FontFamilyStyle, Error>
 TextSystem::AddFont(const std::filesystem::path& /*file*/, std::uint32_t /*faceIndex*/) const
 {

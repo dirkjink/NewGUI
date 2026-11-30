@@ -71,7 +71,7 @@ struct CodePoint {
 // The UTF-8 decoding HarfBuzz does: the code points of \a text, invalid
 // bytes as U+FFFD.
 std::vector<CodePoint>
-CodePoints(std::string_view text)
+DecodedCodePoints(std::string_view text)
 {
 	std::vector<CodePoint> codePoints;
 	hb_buffer_t* buffer = hb_buffer_create();
@@ -618,7 +618,7 @@ FontTextSystem::_ListLocked(std::vector<SourceFont> listed) const
 std::vector<std::pair<std::size_t, const FontTextSystem::Font*>>
 FontTextSystem::_Itemize(std::string_view text, const Font& primary) const
 {
-	const std::vector<CodePoint> codePoints = CodePoints(text);
+	const std::vector<CodePoint> codePoints = DecodedCodePoints(text);
 	if (std::ranges::all_of(codePoints, [&](const CodePoint& c) { return primary.Has(c.value); }))
 		return {{text.size(), &primary}};
 
@@ -1106,7 +1106,7 @@ FontTextSystem::DoTruncate(std::string_view text, float width, TruncationMode mo
 	// ellipsis.
 	const Font& primary = _Font(spec.font);
 	std::vector<float> escapements;
-	for (const CodePoint& codePoint : CodePoints(text)) {
+	for (const CodePoint& codePoint : DecodedCodePoints(text)) {
 		const char32_t single[] = {codePoint.value};
 		const Font* font = _FontFor(primary, single);
 		if (font == nullptr)
@@ -1175,6 +1175,21 @@ FontTextSystem::Fonts() const
 	for (const std::unique_ptr<Font>& font : fFonts)
 		files.push_back(font->file);
 	return files;
+}
+
+
+std::optional<std::vector<CodePointRange>>
+FontTextSystem::CodePoints(gfx::FontId font) const
+{
+	hb_set_t* set = hb_set_create();
+	hb_face_collect_unicodes(_Font(font).face, set);
+	std::vector<CodePointRange> ranges;
+	hb_codepoint_t first = HB_SET_VALUE_INVALID;
+	hb_codepoint_t last = HB_SET_VALUE_INVALID;
+	while (hb_set_next_range(set, &first, &last))
+		ranges.push_back({static_cast<char32_t>(first), static_cast<char32_t>(last)});
+	hb_set_destroy(set);
+	return ranges;
 }
 
 
