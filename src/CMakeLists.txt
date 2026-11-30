@@ -7,7 +7,7 @@ configure_file(
     "${PROJECT_BINARY_DIR}/include/ngui/Version.h"
     @ONLY)
 
-# The system icons NewGUI shows itself, Haiku's (data/icons/haiku/),
+# The system icons NewGUI shows itself, Haiku's (data/icons/haiku/svg/),
 # embedded as generated sources; drawn by the vector icon renderer
 # (ngui_svg). The list matches kSystemIcons in IconUtils.cpp.
 set(embeddedIcons)
@@ -22,7 +22,7 @@ foreach(icon IN ITEMS
     string(REPLACE "|" ";" parts "${icon}")
     list(GET parts 0 file)
     list(GET parts 1 symbol)
-    set(input "${PROJECT_SOURCE_DIR}/data/icons/haiku/${file}.svg")
+    set(input "${PROJECT_SOURCE_DIR}/data/icons/haiku/svg/${file}.svg")
     set(output "${CMAKE_CURRENT_BINARY_DIR}/icons/${file}.cpp")
     add_custom_command(
         OUTPUT "${output}"

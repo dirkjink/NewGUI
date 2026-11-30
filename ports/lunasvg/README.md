@@ -39,7 +39,7 @@ An icon file of 30 bytes hangs the application's thread that draws it.
 `value.erase(start)` and the loop ends.
 
 **Found by:** NewGUI's fuzz target `VectorIcon` (`tests/fuzz/VectorIconFuzz.cpp`),
-seeded with Haiku's icons (`data/icons/haiku/`).
+seeded with Haiku's icons (`data/icons/haiku/svg/`).
 
 **Regression tests:** The two SVGs above are in the fuzz corpus
 (`tests/fuzz/corpus/VectorIcon/unclosed-style-comment.bin`,
