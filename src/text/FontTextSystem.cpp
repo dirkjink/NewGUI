@@ -9,8 +9,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -239,6 +241,47 @@ FaceName(hb_face_t* face, hb_ot_name_id_t id)
 }
 
 
+// How a font looks by its OS/2 weight and slant (HarfBuzz's style values),
+// as the font sources tell it.
+BFontFaceFlags
+FaceOf(hb_font_t* font)
+{
+	const float weight = hb_style_get_value(font, HB_STYLE_TAG_WEIGHT);
+	const float italic = hb_style_get_value(font, HB_STYLE_TAG_ITALIC);
+	BFontFaceFlags face;
+	if (weight >= 800)
+		face |= BFontFace::Heavy;
+	else if (weight >= 600)
+		face |= BFontFace::Bold;
+	else if (weight <= 300)
+		face |= BFontFace::Light;
+	if (italic > 0 || hb_style_get_value(font, HB_STYLE_TAG_SLANT_ANGLE) != 0)
+		face |= BFontFace::Italic;
+	if (face.IsEmpty())
+		face = BFontFace::Regular;
+	return face;
+}
+
+
+// Whether a face is monospaced: isFixedPitch of its post table.
+bool
+IsFixedPitch(hb_face_t* face)
+{
+	hb_blob_t* post = hb_face_reference_table(face, HB_TAG('p', 'o', 's', 't'));
+	unsigned int length = 0;
+	const char* data = hb_blob_get_data(post, &length);
+	bool fixed = false;
+	if (length >= 16) {
+		const auto at = [data](unsigned int index) {
+			return static_cast<std::uint32_t>(static_cast<unsigned char>(data[index]));
+		};
+		fixed = (at(12) << 24 | at(13) << 16 | at(14) << 8 | at(15)) != 0;
+	}
+	hb_blob_destroy(post);
+	return fixed;
+}
+
+
 } // namespace
 
 
@@ -463,6 +506,44 @@ FontTextSystem::_KnownLocked(const FontLocation& location) const
 	known->id = fNextId++;
 	fKnown.push_back(std::move(known));
 	return *fKnown.back();
+}
+
+
+// Adds \a font (opened, with its face index) under the family and style of
+// its name table, unless a font has them.
+std::expected<FontFamilyStyle, Error>
+FontTextSystem::_Add(std::unique_ptr<Font> font) const
+{
+	std::string family = FaceName(font->face, HB_OT_NAME_ID_TYPOGRAPHIC_FAMILY);
+	if (family.empty())
+		family = FaceName(font->face, HB_OT_NAME_ID_FONT_FAMILY);
+	std::string style = FaceName(font->face, HB_OT_NAME_ID_TYPOGRAPHIC_SUBFAMILY);
+	if (style.empty())
+		style = FaceName(font->face, HB_OT_NAME_ID_FONT_SUBFAMILY);
+	if (family.empty())
+		return Failure(ErrorCode::BadData, "the font has no family name");
+	if (style.empty())
+		style = "Regular";
+	const BFontFaceFlags face = FaceOf(font->font);
+	const bool fixed = IsFixedPitch(font->face);
+
+	(void)Styles();
+	std::scoped_lock lock(fLock);
+	const std::pair key(family, style);
+	if (fStyleIndex.contains(key))
+		return Failure(ErrorCode::InvalidArgument, "a font of this family and style exists");
+	const gfx::FontId id = fNextId++;
+	unsigned int length = 0;
+	const char* data = hb_blob_get_data(font->blob, &length);
+	font->file = {id, FontRole::Plain, std::as_bytes(std::span(data, length)),
+		font->file.faceIndex};
+	font->look = {std::move(family), std::move(style), id, face, fixed};
+	const FontFamilyStyle look = font->look;
+	fFonts.push_back(std::move(font));
+	fStyleIndex.emplace(key, fStyles.size());
+	fStyles.push_back(look);
+	fAdded.push_back(id);
+	return look;
 }
 
 
@@ -1094,6 +1175,65 @@ FontTextSystem::Fonts() const
 	for (const std::unique_ptr<Font>& font : fFonts)
 		files.push_back(font->file);
 	return files;
+}
+
+
+std::expected<FontFamilyStyle, Error>
+FontTextSystem::AddFont(const std::filesystem::path& file, std::uint32_t faceIndex) const
+{
+	// HarfBuzz maps the file (and reads UTF-8 paths under Windows too)
+	hb_blob_t* blob = hb_blob_create_from_file_or_fail(
+		reinterpret_cast<const char*>(file.u8string().c_str()));
+	if (blob == nullptr)
+		return Failure(ErrorCode::NotFound, "the font file cannot be read");
+	auto font = std::make_unique<Font>();
+	if (faceIndex >= hb_face_count(blob) || !font->Open(blob, faceIndex)) {
+		if (font->blob == nullptr)
+			hb_blob_destroy(blob);
+		return Failure(ErrorCode::BadData, "no font at this index of the file");
+	}
+	font->file.faceIndex = faceIndex;
+	return _Add(std::move(font));
+}
+
+
+std::expected<FontFamilyStyle, Error>
+FontTextSystem::AddFont(std::span<const std::byte> data, std::uint32_t faceIndex) const
+{
+	if (data.empty() || data.size() > std::numeric_limits<unsigned int>::max())
+		return Failure(ErrorCode::BadData, "no font in these bytes");
+	// a copy, freed with the blob: the caller's bytes may go
+	auto* copy = new std::vector<std::byte>(data.begin(), data.end());
+	hb_blob_t* blob = hb_blob_create(reinterpret_cast<const char*>(copy->data()),
+		static_cast<unsigned int>(copy->size()), HB_MEMORY_MODE_READONLY, copy,
+		[](void* owned) { delete static_cast<std::vector<std::byte>*>(owned); });
+	auto font = std::make_unique<Font>();
+	if (faceIndex >= hb_face_count(blob) || !font->Open(blob, faceIndex)) {
+		if (font->blob == nullptr)
+			hb_blob_destroy(blob);
+		return Failure(ErrorCode::BadData, "no font at this index of the bytes");
+	}
+	font->file.faceIndex = faceIndex;
+	return _Add(std::move(font));
+}
+
+
+std::expected<void, Error>
+FontTextSystem::RemoveFont(std::string_view family, std::string_view style) const
+{
+	(void)Styles();
+	std::scoped_lock lock(fLock);
+	const auto found = fStyleIndex.find(std::pair(std::string(family), std::string(style)));
+	if (found == fStyleIndex.end()
+		|| std::ranges::find(fAdded, fStyles[found->second].font) == fAdded.end()) {
+		return Failure(ErrorCode::NotFound, "no font added with this family and style");
+	}
+	std::erase(fAdded, fStyles[found->second].font);
+	fStyles.erase(fStyles.begin() + static_cast<std::ptrdiff_t>(found->second));
+	fStyleIndex.clear();
+	for (std::size_t i = 0; i < fStyles.size(); i++)
+		fStyleIndex.emplace(std::pair(fStyles[i].family, fStyles[i].style), i);
+	return {};
 }
 
 

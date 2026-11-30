@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <span>
 #include <string>
@@ -109,7 +110,11 @@ enum class BFontMetricMode : std::uint8_t {
 	SetFamilyAndStyle() and SetFamilyAndFace() report an unknown family or
 	style as NotFound (Haiku: B_ERROR) and leave the font as it was; a face
 	the family has no style for leaves the style (Haiku asks the
-	app_server, which picks the nearest).
+	app_server, which picks the nearest). LoadFont() reads a file or its
+	bytes (Haiku: a file or an area), without Haiku's variable font
+	instance; the fonts it adds belong to the process (Haiku: to the
+	application), and UnloadFont() leaves the file loaded until the process
+	ends, so that text already drawn in it stays valid.
 */
 class BFont {
 public:
@@ -213,6 +218,26 @@ public:
 									/*!< Whether there is a glyph for each character, in
 										this font or, with \a useFallbacks, in the text
 										system's fallback fonts. */
+
+			std::expected<void, Error> LoadFont(const std::filesystem::path& file,
+									std::uint32_t index = 0);
+									/*!< Adds the font \a index of \a file (a collection has
+										several) to the text system and becomes it, at its
+										size: its family and style are the file's, and
+										Families() lists them. InvalidArgument if a font of
+										that family and style exists, NotFound or BadData if
+										the file cannot be read or is no font, NotSupported
+										if the text system cannot add fonts; the font stays
+										as it was then. */
+			std::expected<void, Error> LoadFont(std::span<const std::byte> data,
+									std::uint32_t index = 0);
+									/*!< As above, from the bytes of a font file; they are
+										copied. */
+			std::expected<void, Error> UnloadFont();
+									/*!< Takes the font that LoadFont() added out of the
+										text system and becomes the plain font, at its size
+										(Haiku resets the family and style too). NotFound if
+										this font was not loaded or is gone already. */
 
 			FontSpec			Spec() const;
 									/*!< The text system's font file and the size: what it
