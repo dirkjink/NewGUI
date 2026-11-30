@@ -19,6 +19,7 @@
 #include <ngui/Window.h>
 
 #include "support/RecordingLooper.h"
+#include "support/ScopedEnvironment.h"
 
 
 namespace {
@@ -300,6 +301,35 @@ TEST(ApplicationTest, QuittingAsksTheWindows)
 	}
 	EXPECT_EQ(asked, (std::vector<std::string>{"first asked", "second asked", "second asked",
 		"third asked"}));
+}
+
+
+TEST(ApplicationTest, TheEnvironmentChoosesTheCommandKey)
+{
+	// What is tested: An application started with NGUI_COMMAND_KEY=ctrl,
+	// then SetCommandKey(Alt) and SetCommandKey(Control).
+	// Success criteria: CommandKey() is Control after the start, then Alt,
+	// then Control again.
+	// Why it matters: Users of Windows and Linux expect Ctrl+C to copy;
+	// the variable lets them choose that without a change to the program,
+	// SetCommandKey() lets a program offer it as a setting.
+	//
+	// Given
+	const ScopedEnvironment variable("NGUI_COMMAND_KEY", "ctrl");
+	BApplication app("application/x-vnd.ngui-command-key-test");
+
+	// When
+	const BCommandKey started = BApplication::CommandKey();
+	BApplication::SetCommandKey(BCommandKey::Alt);
+	const BCommandKey alt = BApplication::CommandKey();
+	BApplication::SetCommandKey(BCommandKey::Control);
+	const BCommandKey control = BApplication::CommandKey();
+	BApplication::SetCommandKey(BCommandKey::Alt);
+
+	// Then
+	EXPECT_EQ(started, BCommandKey::Control);
+	EXPECT_EQ(alt, BCommandKey::Alt);
+	EXPECT_EQ(control, BCommandKey::Control);
 }
 
 

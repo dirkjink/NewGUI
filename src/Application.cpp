@@ -61,6 +61,9 @@ std::atomic<BWindowFrames> sWindowFrames = BWindowFrames::System;
 // which colors the application shows (from any thread)
 std::atomic<BColorScheme> sColorScheme = BColorScheme::System;
 std::atomic<gfx::Blending> sBlending = gfx::Blending::Encoded;
+// which key of a PC keyboard is Command (from any thread: the platform's
+// events, the menus' symbols)
+std::atomic<BCommandKey> sCommandKey = BCommandKey::Alt;
 
 
 bool
@@ -180,6 +183,14 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
 			sBlending = gfx::Blending::Linear;
 		else if (*blending == "encoded")
 			sBlending = gfx::Blending::Encoded;
+	}
+	// which key is Command (BCommandKey)
+	if (const std::optional<std::string> key = detail::EnvironmentVariable(
+			"NGUI_COMMAND_KEY")) {
+		if (*key == "ctrl")
+			sCommandKey = BCommandKey::Control;
+		else if (*key == "alt")
+			sCommandKey = BCommandKey::Alt;
 	}
 	// Remote control only when asked (rule T4): here by the environment.
 	if (detail::EnvironmentVariable("NGUI_REMOTE_CONTROL").value_or("") == "1") {
@@ -524,6 +535,20 @@ gfx::Blending
 BApplication::Blending()
 {
 	return sBlending;
+}
+
+
+void
+BApplication::SetCommandKey(BCommandKey key)
+{
+	sCommandKey = key;
+}
+
+
+BCommandKey
+BApplication::CommandKey()
+{
+	return sCommandKey;
 }
 
 

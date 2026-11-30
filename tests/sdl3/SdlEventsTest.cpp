@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <ngui/AppDefs.h>
+#include <ngui/Application.h>
 #include <ngui/platform/SdlPlatform.h>
 
 
@@ -462,6 +463,50 @@ TEST(SdlEventsTest, DropsBecomePlatformEvents)
 	EXPECT_EQ(messages[4].message.GetString("text", ""), "Hello");
 	EXPECT_EQ(messages[5].message.GetPoint("where", {}), (gfx::Point{13, 23}));
 	EXPECT_FALSE(messages[5].message.HasString("path"));
+}
+
+
+TEST(SdlEventsTest, CtrlCanBeTheCommandKey)
+{
+	// What is tested: C with Ctrl and with Alt, and the mapping of the
+	// modifier keys, with BCommandKey::Control.
+	// Success criteria: Off macOS Ctrl is Command and Alt is Control, so
+	// Ctrl+C carries "c" with Command; the Super key stays Option. On macOS
+	// the mapping is the same as without the setting.
+	// Why it matters: Under Windows and Linux Ctrl+C copies; with the
+	// setting NewGUI's shortcuts (Command+C) follow that habit.
+	//
+	// Given
+	BApplication::SetCommandKey(BCommandKey::Control);
+	const std::vector<SDL_Event> events = {
+		Key(true, SDL_SCANCODE_C, SDL_KMOD_LCTRL, false, SDLK_C),
+		Key(true, SDL_SCANCODE_C, SDL_KMOD_LALT, false, SDLK_C)};
+
+	// When
+	const std::vector<TranslatedEvent> messages = Translate(events, Context());
+	const std::uint32_t ctrl = Modifiers(SDL_KMOD_RCTRL);
+	const std::uint32_t alt = Modifiers(SDL_KMOD_LALT);
+	const std::uint32_t super = Modifiers(SDL_KMOD_LGUI);
+	BApplication::SetCommandKey(BCommandKey::Alt);
+
+	// Then
+#ifdef __APPLE__
+	const BModifier fromCtrl = BModifier::Control;
+	const BModifier fromAlt = BModifier::Command;
+#else
+	const BModifier fromCtrl = BModifier::Command;
+	const BModifier fromAlt = BModifier::Control;
+#endif
+	ASSERT_EQ(messages.size(), 2u);
+	EXPECT_EQ(messages[0].message.GetString("bytes", "?"), "c");
+	EXPECT_EQ(messages[0].message.GetInt32("modifiers", 0),
+		static_cast<std::int32_t>(BModifierFlags(fromCtrl).Raw()));
+	EXPECT_EQ(messages[1].message.GetString("bytes", "?"), "c");
+	EXPECT_EQ(messages[1].message.GetInt32("modifiers", 0),
+		static_cast<std::int32_t>(BModifierFlags(fromAlt).Raw()));
+	EXPECT_EQ(ctrl, BModifierFlags(fromCtrl).Raw());
+	EXPECT_EQ(alt, BModifierFlags(fromAlt).Raw());
+	EXPECT_EQ(super, BModifierFlags(BModifier::Option).Raw());
 }
 
 

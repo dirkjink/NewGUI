@@ -42,6 +42,16 @@ enum class BColorScheme : std::uint8_t {
 };
 
 
+/*!	Which key of a PC keyboard is the Command key (BModifier::Command), the key
+	of the shortcuts: Command+C copies, Command+Q quits. */
+enum class BCommandKey : std::uint8_t {
+	Alt,	/*!< Alt is Command and Ctrl is Control, as in Haiku's default
+				keymap. */
+	Control	/*!< Ctrl is Command and Alt is Control, as usual under Windows and
+				Linux (Haiku's keymap option for Windows/Linux shortcuts). */
+};
+
+
 /*!	Who draws the frames of the windows (title tab, borders). */
 enum class BWindowFrames : std::uint8_t {
 	System,	/*!< The window system, as it draws them for other programs. */
@@ -212,6 +222,17 @@ public:
 										always blend in linear light, as Haiku's. */
 	static	gfx::Blending		Blending();
 									/*!< How the windows blend. */
+	static	void				SetCommandKey(BCommandKey key);
+									/*!< NewGUI: which key of a PC keyboard is Command,
+										for the keys pressed from now on: Alt by default
+										(as Haiku), or as the environment variable
+										NGUI_COMMAND_KEY=alt or ctrl says. With Control,
+										Ctrl and Alt swap their roles: Ctrl+C copies and
+										Alt is Control. Menus show the key's symbol
+										beside their shortcuts. Without effect on macOS,
+										whose keyboards have their own Command key. */
+	static	BCommandKey			CommandKey();
+									/*!< Which key of a PC keyboard is Command. */
 			Clock::Time			PulseRate() const;
 									/*!< The interval of Pulse(), 0 if stopped. */
 			bool				IsLaunching() const;

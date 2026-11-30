@@ -20,6 +20,7 @@
 #include <gtest/gtest.h>
 
 #include <ngui/AppDefs.h>
+#include <ngui/Application.h>
 #include <ngui/Button.h>
 #include <ngui/Clock.h>
 #include <ngui/InterfaceDefs.h>
@@ -33,6 +34,7 @@
 #include <ngui/TextSystem.h>
 #include <ngui/Window.h>
 
+#include "MenuSymbols.h"
 #include "support/RecordingLooper.h"
 
 
@@ -1578,6 +1580,55 @@ TEST(MenuTest, AMenuIsNotRedrawnAfterSticky)
 
 	// Then
 	EXPECT_FALSE(redraw);
+}
+
+
+TEST(MenuTest, ShortcutSymbolsFollowTheCommandKey)
+{
+	// What is tested: A menu with a Command shortcut and one with a Control
+	// shortcut, each laid out with Alt as the Command key (the default) and
+	// with BCommandKey::Control; the symbols beside the shortcuts.
+	// Success criteria: With Alt the Command shortcut shows the Alt symbol
+	// (17 pixels wide) and the Control shortcut the Ctrl symbol (22 pixels);
+	// with Control the two swap, so the Command menu grows by 5 pixels and
+	// the Control menu shrinks by 5. On macOS nothing changes.
+	// Why it matters: A menu shows the key the user presses; with Ctrl as
+	// Command it must say Ctrl, not Alt.
+	//
+	// Given
+	const auto widthOf = [](BModifier modifier) {
+		BMenu menu("Edit");
+		menu.AddItem(Item("Copy", 1, 'C', modifier));
+		return menu.PreferredSize().w;
+	};
+	const float commandWithAlt = widthOf(BModifier::Command);
+	const float controlWithAlt = widthOf(BModifier::Control);
+	const MenuSymbol commandSymbolWithAlt = CommandSymbol();
+	const MenuSymbol controlSymbolWithAlt = ControlSymbol();
+
+	// When
+	BApplication::SetCommandKey(BCommandKey::Control);
+	const float commandWithCtrl = widthOf(BModifier::Command);
+	const float controlWithCtrl = widthOf(BModifier::Control);
+	const MenuSymbol commandSymbolWithCtrl = CommandSymbol();
+	const MenuSymbol controlSymbolWithCtrl = ControlSymbol();
+	BApplication::SetCommandKey(BCommandKey::Alt);
+
+	// Then
+	EXPECT_EQ(commandSymbolWithAlt, MenuSymbol::Alt);
+	EXPECT_EQ(controlSymbolWithAlt, MenuSymbol::Control);
+	EXPECT_EQ(controlWithAlt - commandWithAlt, 5);
+#ifdef __APPLE__
+	EXPECT_EQ(commandSymbolWithCtrl, MenuSymbol::Alt);
+	EXPECT_EQ(controlSymbolWithCtrl, MenuSymbol::Control);
+	EXPECT_EQ(commandWithCtrl, commandWithAlt);
+	EXPECT_EQ(controlWithCtrl, controlWithAlt);
+#else
+	EXPECT_EQ(commandSymbolWithCtrl, MenuSymbol::Control);
+	EXPECT_EQ(controlSymbolWithCtrl, MenuSymbol::Alt);
+	EXPECT_EQ(commandWithCtrl, commandWithAlt + 5);
+	EXPECT_EQ(controlWithCtrl, controlWithAlt - 5);
+#endif
 }
 
 } // namespace

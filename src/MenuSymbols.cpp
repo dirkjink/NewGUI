@@ -24,6 +24,7 @@
 #include <span>
 #include <vector>
 
+#include <ngui/Application.h>
 #include <ngui/gfx/ImageRegistry.h>
 
 
@@ -236,6 +237,37 @@ MenuSymbolWidth(MenuSymbol symbol)
 {
 	// Haiku's Bounds().Width(): pixels - 1
 	return static_cast<float>(BitsOf(symbol).width - 1);
+}
+
+
+namespace {
+
+
+bool
+CtrlIsCommand()
+{
+#ifdef __APPLE__
+	return false;
+#else
+	return BApplication::CommandKey() == BCommandKey::Control;
+#endif
+}
+
+
+} // namespace
+
+
+MenuSymbol
+CommandSymbol()
+{
+	return CtrlIsCommand() ? MenuSymbol::Control : MenuSymbol::Alt;
+}
+
+
+MenuSymbol
+ControlSymbol()
+{
+	return CtrlIsCommand() ? MenuSymbol::Alt : MenuSymbol::Control;
 }
 
 
