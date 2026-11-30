@@ -19,6 +19,7 @@
 #include <ngui/ControlLook.h>
 #include <ngui/Error.h>
 #include <ngui/Flags.h>
+#include <ngui/Font.h>
 #include <ngui/Handler.h>
 #include <ngui/Layout.h>
 #include <ngui/LayoutUtils.h>
@@ -336,6 +337,22 @@ public:
 										again. */
 			bool				IsValid() const;
 									/*!< It has a recorded DisplayList. */
+	virtual	void				SetFont(const BFont& font, BFontModeFlags mode = kFontAll);
+									/*!< Haiku's SetFont(): the parts of \a font that \a mode
+										names (family and style, size, face, spacing, false
+										bold) become the view's font, in which it and the
+										look measure and draw its text. Until then the view
+										has the look's plain font and follows it when the
+										look or the system's fonts change. */
+			void				GetFont(BFont* font) const;
+									/*!< Its font: as SetFont() set it, else the plain one. */
+			void				SetFontSize(float size);
+									/*!< SetFont() of only the size. */
+			void				GetFontHeight(FontHeight* height) const;
+									/*!< The ascent, descent and leading of its font. */
+			float				StringWidth(std::string_view string) const;
+									/*!< The width of \a string in its font. */
+
 			void				SetViewColor(std::optional<gfx::Color> color);
 									/*!< The background filled before Draw(); std::nullopt
 										for none (B_TRANSPARENT_COLOR). White by default. */
@@ -712,6 +729,10 @@ public:
 									/*!< "suite/vnd.Be-view" and BHandler's. */
 
 protected:
+			const BFont*		_OwnFont() const;
+									/*!< The font SetFont() gave it, nullptr without one
+										(it then has the plain role's): for the toolkit's
+										controls, which measure as the look then does. */
 			bool				ScrollWithMouseWheelDelta(BScrollBar* scrollBar,
 									float delta);
 									/*!< Moves \a scrollBar by \a delta wheel steps: three
@@ -762,6 +783,8 @@ private:
 			BScrollBar*			fHorScroller = nullptr;
 			BResizingMode		fResizingMode;
 			BEventMaskFlags		fEventMask;
+			std::optional<BFont> fFont;
+									// SetFont(); none: the look's plain font
 			BViewFlags			fFlags;
 			std::optional<gfx::Color> fViewColor;
 			std::optional<BColorWhich> fViewUIColor;

@@ -156,7 +156,7 @@ TEST(CompatViewTest, TextGoesThroughTheTextSystem)
 		plainWidth = view.StringWidth("OK");
 		// Any BFont to copy the view's font into; GetFont() overwrites it.
 		static const FixedTextSystem kOther;
-		BFont large(kOther);
+		compat::BFont large(kOther);
 		view.GetFont(&large);
 		large.SetSize(24);
 		view.SetFont(&large);

@@ -8,8 +8,9 @@
  * NewGUI (see Button.h): the mouse is followed asynchronously; no pause
  * before invoking; no icons, archiving or scripting. Sizes are pixel
  * counts: the preferred size and the minimum height of the frame
- * constructor are Haiku's plus 1. Measured with TextSystem::Default() and
- * the plain font role (Haiku: the view's font).
+ * constructor are Haiku's plus 1. Measured with TextSystem::Default() in
+ * the view's font (BView::SetFont(); the plain role without one); the
+ * frame constructor's minimum height in the plain font, as Haiku's.
  *
  * Authors (Haiku):
  *		Marc Flerackers (mflerackers@androme.be)
@@ -32,6 +33,9 @@
 #include <ngui/Message.h>
 #include <ngui/TextSystem.h>
 #include <ngui/Window.h>
+
+
+#include "ViewText.h"
 
 
 namespace ngui {
@@ -435,7 +439,7 @@ BButton::_ValidatePreferredSize()
 		const bool hasLabel = !Label().empty();
 		if (hasLabel) {
 			width = std::max(width, std::ceil(labelSpacing * 3.3f));
-			width += std::ceil(text.StringWidth(Label(), FontRole::Plain));
+			width += std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
 		}
 
 		const BBitmap* icon = IconBitmap(BIconState::Inactive);
@@ -450,7 +454,7 @@ BButton::_ValidatePreferredSize()
 		float height = -1;
 
 		if (hasLabel) {
-			const FontHeight fontHeight = text.Height(FontRole::Plain);
+			const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
 			float textHeight = fontHeight.ascent + fontHeight.descent;
 			height = std::ceil(textHeight * 1.8f);
 			float margins = height - std::ceil(textHeight);

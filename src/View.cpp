@@ -803,6 +803,80 @@ BView::IsValid() const
 
 
 void
+BView::SetFont(const BFont& font, BFontModeFlags mode)
+{
+	// Haiku's SetFont(): the parts \a mode names; NewGUI's fonts have the
+	// family and style, the face, the size, the spacing and false bold
+	BFont changed = fFont.value_or(BFont::Plain());
+	if (mode.Has(BFontMode::FamilyAndStyle)) {
+		std::string family;
+		std::string style;
+		font.GetFamilyAndStyle(&family, &style);
+		(void)changed.SetFamilyAndStyle(family, style);
+	}
+	if (mode.Has(BFontMode::Face))
+		changed.SetFace(font.Face());
+	if (mode.Has(BFontMode::Size))
+		changed.SetSize(font.Size());
+	if (mode.Has(BFontMode::Spacing))
+		changed.SetSpacing(font.Spacing());
+	if (mode.Has(BFontMode::FalseBoldWidth))
+		changed.SetFalseBoldWidth(font.FalseBoldWidth());
+	if (fFont.has_value() && *fFont == changed)
+		return;
+	fFont = std::move(changed);
+	// the text's size changes the view's (Haiku relayouts on the next
+	// frame too)
+	InvalidateLayout();
+	Invalidate();
+}
+
+
+const BFont*
+BView::_OwnFont() const
+{
+	return fFont.has_value() ? &*fFont : nullptr;
+}
+
+
+void
+BView::GetFont(BFont* font) const
+{
+	if (font != nullptr)
+		*font = fFont.value_or(BFont::Plain());
+}
+
+
+void
+BView::SetFontSize(float size)
+{
+	BFont font;
+	font.SetSize(size);
+	SetFont(font, BFontMode::Size);
+}
+
+
+void
+BView::GetFontHeight(FontHeight* height) const
+{
+	if (height == nullptr)
+		return;
+	// without a font of its own the plain role, as the look measures
+	const TextSystem& text = TextSystem::Default();
+	*height = fFont.has_value() ? text.Height(fFont->Spec()) : text.Height(FontRole::Plain);
+}
+
+
+float
+BView::StringWidth(std::string_view string) const
+{
+	const TextSystem& text = TextSystem::Default();
+	return fFont.has_value() ? text.StringWidth(string, fFont->Spec())
+		: text.StringWidth(string, FontRole::Plain);
+}
+
+
+void
 BView::SetViewColor(std::optional<gfx::Color> color)
 {
 	if (color != fViewColor || fViewUIColor.has_value())
@@ -980,7 +1054,7 @@ BView::_RecordOwn(const DrawEnvironment& environment)
 	_DrawViewBitmap(canvas);
 	if (fFlags.Has(BViewFlag::WillDraw)) {
 		DrawContext context{canvas, environment.caps, environment.palette, environment.text,
-			environment.scale};
+			environment.scale, fFont.has_value() ? &*fFont : nullptr};
 		Draw(context);
 	}
 	return canvas.Finish();
@@ -992,7 +1066,7 @@ BView::_RecordChildrenOver(const DrawEnvironment& environment)
 {
 	gfx::Canvas canvas(Bounds());
 	DrawContext context{canvas, environment.caps, environment.palette, environment.text,
-		environment.scale};
+		environment.scale, fFont.has_value() ? &*fFont : nullptr};
 	DrawAfterChildren(context);
 	return canvas.Finish();
 }

@@ -51,6 +51,9 @@ public:
 										(B_NO_TRUNCATION). */
 			std::optional<TruncationMode> Truncation() const;
 									/*!< How too wide lines are shortened. */
+			void				SetFont(const BFont& font, BFontModeFlags mode = kFontAll) override;
+									/*!< As BView's; the preferred width follows the text in
+										the new font. */
 
 			void				AttachedToWindow() override;
 									/*!< Takes the parent's background color. */

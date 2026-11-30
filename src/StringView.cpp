@@ -8,7 +8,7 @@
  * without archiving and scripting. NewGUI: sizes are pixel counts (Haiku's
  * plus 1); Draw() places the lines on the same pixels as Haiku, whose
  * inclusive Bounds() end one pixel before the half-open ones; measured and
- * drawn with the plain font of the text system.
+ * drawn in the view's font (BView::SetFont(); the plain one without).
  *
  * Authors (Haiku):
  *		Stephan Aßmus <superstippi@gmx.de>
@@ -27,6 +27,9 @@
 #include <ngui/LayoutUtils.h>
 #include <ngui/gfx/Canvas.h>
 #include <ngui/gfx/Paint.h>
+
+
+#include "ViewText.h"
 
 
 namespace ngui {
@@ -159,7 +162,7 @@ BStringView::Draw(DrawContext& context)
 		return;
 
 	const TextSystem& text = context.text;
-	const FontHeight fontHeight = text.Height(FontRole::Plain);
+	const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
 
 	const gfx::Rect bounds = Bounds();
 	// Haiku's inclusive bounds: the last column and row of pixels.
@@ -170,14 +173,14 @@ BStringView::Draw(DrawContext& context)
 	const gfx::Paint paint{.color = context.palette.Get(BColorWhich::PanelText)};
 	for (std::size_t i = 0; i < lines.size(); i++) {
 		std::string line(lines[i]);
-		float width = text.StringWidth(line, FontRole::Plain);
+		float width = detail::ViewText::Width(_OwnFont(), text, line);
 		if (fTruncation.has_value() && width > boundsWidth) {
 			// The string needs to be truncated
 			// TODO: we should cache this
 			const std::string original = line;
-			line = text.Truncate(line, boundsWidth, *fTruncation, FontRole::Plain);
+			line = detail::ViewText::Truncate(_OwnFont(), text, line, boundsWidth, *fTruncation);
 			TextSystem::ReportTruncation(original, line);
-			width = text.StringWidth(line, FontRole::Plain);
+			width = detail::ViewText::Width(_OwnFont(), text, line);
 		}
 
 		float y = (bounds.y0 + boundsBottom - std::ceil(fontHeight.descent))
@@ -198,7 +201,7 @@ BStringView::Draw(DrawContext& context)
 				break;
 		}
 
-		const ShapedText shaped = text.Shape(line, FontRole::Plain);
+		const ShapedText shaped = detail::ViewText::Shape(_OwnFont(), text, line);
 		shaped.Draw(context.canvas, {x, y}, paint);
 	}
 }
@@ -262,6 +265,19 @@ BStringView::Truncation() const
 
 
 void
+BStringView::SetFont(const BFont& font, BFontModeFlags mode)
+{
+	BView::SetFont(font, mode);
+
+	// NewGUI: a pixel count, as SetText()
+	fPreferredSize.w = _StringWidth(fText) + 1;
+
+	Invalidate();
+	InvalidateLayout();
+}
+
+
+void
 BStringView::LayoutInvalidated(bool /*descendants*/)
 {
 	// invalidate cached preferred size
@@ -274,7 +290,7 @@ BStringView::_ValidatePreferredSize()
 {
 	if (fPreferredSize.h < 0) {
 		// height
-		const FontHeight fontHeight = TextSystem::Default().Height(FontRole::Plain);
+		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
 
 		const float lines = static_cast<float>(Lines(fText).size());
 		fPreferredSize.h = std::ceil(fontHeight.ascent + fontHeight.descent
@@ -297,7 +313,7 @@ BStringView::_StringWidth(std::string_view text)
 
 	float maxWidth = 0.0f;
 	for (std::string_view line : Lines(text)) {
-		float width = TextSystem::Default().StringWidth(line, FontRole::Plain);
+		float width = detail::ViewText::Width(_OwnFont(), TextSystem::Default(), line);
 		if (maxWidth < width)
 			maxWidth = width;
 	}

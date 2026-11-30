@@ -89,6 +89,7 @@ add_executable(ngui_tests
     TruncateStringTest.cpp
     VersionTest.cpp
     ViewBitmapTest.cpp
+    ViewFontTest.cpp
     ViewTest.cpp
     LookSwitchTest.cpp
     WindowSnapshotTest.cpp

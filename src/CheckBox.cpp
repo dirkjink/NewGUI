@@ -8,7 +8,8 @@
  * NewGUI (see CheckBox.h): asynchronous tracking only, no icons, archiving
  * or scripting. Sizes are pixel counts (Haiku's plus 1); the box frame is
  * Haiku's inclusive one as a half-open rectangle, on the same pixels.
- * Measured with TextSystem::Default() and the plain font role.
+ * Measured with TextSystem::Default() in the view's font (BView::SetFont();
+ * the plain role without one).
  *
  * Authors (Haiku):
  *		Marc Flerackers (mflerackers@androme.be)
@@ -26,6 +27,9 @@
 #include <ngui/LayoutUtils.h>
 #include <ngui/Message.h>
 #include <ngui/TextSystem.h>
+
+
+#include "ViewText.h"
 
 
 namespace ngui {
@@ -294,7 +298,7 @@ BCheckBox::_CheckBoxFrame(const FontHeight& fontHeight) const
 gfx::Rect
 BCheckBox::_CheckBoxFrame() const
 {
-	return _CheckBoxFrame(TextSystem::Default().Height(FontRole::Plain));
+	return _CheckBoxFrame(detail::ViewText::Height(_OwnFont(), TextSystem::Default()));
 }
 
 
@@ -303,7 +307,7 @@ BCheckBox::_ValidatePreferredSize()
 {
 	if (!BLayoutUtils::IsSet(fPreferredSize.w)) {
 		const TextSystem& text = TextSystem::Default();
-		const FontHeight fontHeight = text.Height(FontRole::Plain);
+		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
 
 		// Haiku: rect.right + rect.left and rect.bottom + rect.top of its
 		// inclusive box frame
@@ -320,7 +324,7 @@ BCheckBox::_ValidatePreferredSize()
 
 		if (!Label().empty()) {
 			width += Look().DefaultLabelSpacing(text)
-				+ std::ceil(text.StringWidth(Label(), FontRole::Plain));
+				+ std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
 			height = std::max(height,
 				std::ceil(6.0f + fontHeight.ascent + fontHeight.descent));
 		}

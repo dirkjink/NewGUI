@@ -64,6 +64,7 @@
 #include <ngui/SplitView.h>
 #include <ngui/StatusBar.h>
 #include <ngui/StringItem.h>
+#include <ngui/StringView.h>
 #include <ngui/TabView.h>
 #include <ngui/TextControl.h>
 #include <ngui/TextLayout.h>
@@ -1430,6 +1431,71 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots)
 			EXPECT_IMAGE_SNAPSHOT(*image, "ControlIcons", {.look = look, .backend = "skia",
 				.scale = scale, .tolerance = Tolerance::Text()});
 		}
+	}
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots)
+{
+	// What is tested: In the look "be", on the panel background: a string
+	// view in Liberation Mono at 18, a button in Noto Sans Bold at 16 and a
+	// check box without a font of its own, laid out by their preferred
+	// sizes; rendered by Skia at scale 1 and 2.
+	// Success criteria: Within the text tolerance of
+	// TextSkiaTest_ViewFonts.be.skia: the monospaced text, the bold label
+	// inside a button grown to fit it, the check box's label in the plain
+	// font as before.
+	// Why it matters: Haiku's views draw their text and their controls'
+	// labels in the view's font (BView::SetFont()); the look's DrawLabel()
+	// takes it from the DrawContext.
+	//
+	// Given
+	const auto text = std::move(*text::FontTextSystem::CreateBundled());
+	TextSystem::SetDefault(text.get());
+	const test::ScopedLook scoped("be");
+	BView form({0, 0, 300, 120}, "form", kFollowLeftTop, BViewFlag::WillDraw);
+	form.SetViewColor(Palette::Default().Get(BColorWhich::PanelBackground));
+	BFont mono;
+	ASSERT_TRUE(mono.SetFamilyAndStyle("Liberation Mono", "Regular").has_value());
+	mono.SetSize(18);
+	BFont bold;
+	ASSERT_TRUE(bold.SetFamilyAndStyle("Noto Sans", "Bold").has_value());
+	bold.SetSize(16);
+	auto* string = static_cast<BStringView*>(form.AddChild(std::make_unique<BStringView>(
+		gfx::Rect{5, 5, 6, 6}, "string", "Mono 18")));
+	string->SetFont(mono);
+	auto* button = static_cast<BButton*>(form.AddChild(std::make_unique<BButton>(
+		gfx::Rect{5, 35, 6, 36}, "button", "Bold 16", nullptr)));
+	button->SetFont(bold);
+	auto* check = static_cast<BCheckBox*>(form.AddChild(std::make_unique<BCheckBox>(
+		gfx::Rect{5, 80, 6, 81}, "check", "Plain", nullptr)));
+	for (BView* view : {static_cast<BView*>(string), static_cast<BView*>(button),
+			static_cast<BView*>(check)}) {
+		view->ResizeToPreferred();
+	}
+
+	// When
+	const gfx::Rect bounds = form.Bounds();
+	Canvas canvas({0, 0, bounds.Width(), bounds.Height()});
+	canvas.FillRect({0, 0, bounds.Width(), bounds.Height()},
+		gfx::Paint{.color = Palette::Default().Get(BColorWhich::PanelBackground)});
+	// recorded as a window does (BView::RecordTree()), which gives each view
+	// its font
+	const gfx::Caps caps;
+	const DrawEnvironment environment{caps, Palette::Default(), *text, 1};
+	canvas.DrawList(form.RecordTree(environment), {0, 0});
+	const DisplayListRef list = canvas.Finish();
+
+	// Then
+	for (const float scale : {1.0f, 2.0f}) {
+		SkiaBackend backend;
+		for (const FontFile& font : text->Fonts())
+			ASSERT_TRUE(backend.AddFont(font.id, font.data));
+		const auto image = RenderToImage(backend, *list, scale);
+		ASSERT_TRUE(image.has_value()) << image.error().message;
+		EXPECT_IMAGE_SNAPSHOT(*image, "ViewFonts", {.look = "be", .backend = "skia",
+			.scale = scale, .tolerance = Tolerance::Text()});
 	}
 	TextSystem::SetDefault(nullptr);
 }
