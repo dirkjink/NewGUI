@@ -14,6 +14,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <string>
 
@@ -273,6 +274,188 @@ TEST(WindowPlacementTest, UpdatesWaitWhileDisabled)
 	EXPECT_EQ(afterSecond, afterEnabled);
 }
 
+
+TEST(WindowPlacementTest, ViewTransactionsHoldTheFramesBack)
+{
+	// What is tested: BeginViewTransaction(), a view invalidated and the
+	// window waited for, another invalidation, EndViewTransaction(); then
+	// NeedsUpdate() of a window right after an invalidation and after its
+	// frame. Flush() and Sync() in between.
+	// Success criteria: InViewTransaction() is true between the two; no
+	// frame is drawn during the transaction, while NeedsUpdate() is true;
+	// one frame follows its end. NeedsUpdate() is true right after an
+	// invalidation and false once the frame is drawn.
+	// Why it matters: Haiku's code groups changes to several views in a
+	// transaction so that they show together.
+	//
+	// Given
+	PlaceApp app;
+	std::uint64_t before = 0;
+	std::uint64_t during = 0;
+	std::uint64_t after = 0;
+	bool inside = false;
+	bool needsDuring = false;
+	bool outside = true;
+	bool needsAfterInvalidate = false;
+	bool needsAfterFrame = true;
+
+	// When
+	app.OnWindow([&](BWindow& window) {
+		before = window.FrameCount();
+		window.BeginViewTransaction();
+		window.FindView("pulsing")->Invalidate();
+		window.Flush();
+	});
+	app.OnWindow([&](BWindow& window) {
+		window.FindView("still")->Invalidate();
+		window.Sync();
+		inside = window.InViewTransaction();
+		needsDuring = window.NeedsUpdate();
+		during = window.FrameCount();
+		window.EndViewTransaction();
+		outside = window.InViewTransaction();
+	});
+	app.OnWindow([&](BWindow& window) {
+		after = window.FrameCount();
+		window.FindView("pulsing")->Invalidate();
+		needsAfterInvalidate = window.NeedsUpdate();
+	});
+	app.OnWindow([&](BWindow& window) {
+		needsAfterFrame = window.NeedsUpdate();
+	});
+
+	// Then
+	EXPECT_TRUE(inside);
+	EXPECT_TRUE(needsDuring);
+	EXPECT_EQ(during, before);
+	EXPECT_FALSE(outside);
+	EXPECT_EQ(after, before + 1);
+	EXPECT_TRUE(needsAfterInvalidate);
+	EXPECT_FALSE(needsAfterFrame);
+}
+
+
+TEST(WindowPlacementTest, MoveOnScreenBringsTheWindowBack)
+{
+	// What is tested: MoveOnScreen() of the window of 200 × 100 (frame of
+	// the window system unknown: a border of 5 around it, as Haiku's
+	// fallback) on a screen of 1920 × 1080 with a panel of 30 on top: partly
+	// off at the right; partly off with MoveIfPartiallyOffscreen; wholly
+	// off with it; larger than the screen with it; larger with
+	// DoNotResizeToFit and MoveIfPartiallyOffscreen.
+	// Success criteria: Partly off without the flag, it is centered below
+	// the panel; with the flag, moved just so far that its frame ends at the
+	// right edge; wholly off, centered; too large, shrunk to the screen
+	// without the panel (frame included) and placed at its left top; with
+	// DoNotResizeToFit it keeps its size and goes to that corner too.
+	// Why it matters: Haiku's programs call MoveOnScreen() after restoring a
+	// saved position that may lie on a screen that is gone.
+	//
+	// Given
+	PlaceApp app;
+	gfx::Rect centered;
+	gfx::Rect moved;
+	gfx::Rect away;
+	gfx::Rect shrunk;
+	gfx::Rect kept;
+	const BMoveOnScreenFlags partly = BMoveOnScreenFlag::MoveIfPartiallyOffscreen;
+
+	// When
+	app.OnWindow([&](BWindow& window) {
+		window.MoveTo({1800, 500});
+		window.MoveOnScreen();
+		centered = window.Frame();
+		window.MoveTo({1800, 500});
+		window.MoveOnScreen(partly);
+		moved = window.Frame();
+		window.MoveTo({5000, 5000});
+		window.MoveOnScreen(partly);
+		away = window.Frame();
+		window.MoveTo({0, 40});
+		window.ResizeTo(3000, 2000);
+		window.MoveOnScreen(partly);
+		shrunk = window.Frame();
+		window.ResizeTo(3000, 2000);
+		window.MoveTo({100, 100});
+		window.MoveOnScreen(partly | BMoveOnScreenFlag::DoNotResizeToFit);
+		kept = window.Frame();
+	});
+
+	// Then
+	// (1920 - 200) / 2 = 860, 30 + (1050 - 100) / 2 = 505
+	EXPECT_EQ(centered, (gfx::Rect{860, 505, 1060, 605}));
+	// the frame (5 wide) ends at 1920: 1920 - 210 + 5 = 1715
+	EXPECT_EQ(moved, (gfx::Rect{1715, 500, 1915, 600}));
+	EXPECT_EQ(away, (gfx::Rect{860, 505, 1060, 605}));
+	// the frame fills 0..1920 × 30..1080
+	EXPECT_EQ(shrunk, (gfx::Rect{5, 35, 1915, 1075}));
+	// it reaches over the right and bottom edges: its frame goes to the
+	// left top corner below the panel, at its size
+	EXPECT_EQ(kept, (gfx::Rect{5, 35, 3005, 2035}));
+}
+
+
+TEST(WindowPlacementTest, TheFrameAroundTheWindowAndItsAlignment)
+{
+	// What is tested: DecoratorFrame() of the titled window, the window
+	// made Bordered and NoBorder (in the window system's frame, whose size
+	// the headless platform does not tell); the decorator settings;
+	// IsOffscreenWindow(); SetWindowAlignment() valid and with an offset not
+	// below its step, and GetWindowAlignment().
+	// Success criteria: The frame is the content with a border of 5, 1 and
+	// none, as Haiku's fallback; the decorator settings are NotSupported;
+	// the window is no offscreen window; the alignment is kept as set and a
+	// wrong one is InvalidArgument and changes nothing.
+	// Why it matters: Haiku's code places windows by the frame around them
+	// and asks for these when it is ported.
+	//
+	// Given
+	PlaceApp app;
+	gfx::Rect titled;
+	gfx::Rect bordered;
+	gfx::Rect none;
+	std::expected<void, Error> setSettings;
+	std::expected<void, Error> getSettings;
+	bool offscreen = true;
+	std::expected<void, Error> aligned;
+	std::expected<void, Error> wrong;
+	BWindowAlignmentInfo initial;
+	BWindowAlignmentInfo alignment;
+
+	// When
+	app.OnWindow([&](BWindow& window) {
+		titled = window.DecoratorFrame();
+		window.SetLook(BWindowLook::Bordered);
+		bordered = window.DecoratorFrame();
+		window.SetLook(BWindowLook::NoBorder);
+		none = window.DecoratorFrame();
+		BMessage settings;
+		(void)settings.AddFloat("tab location", 20);
+		setSettings = window.SetDecoratorSettings(settings);
+		getSettings = window.GetDecoratorSettings(&settings);
+		offscreen = window.IsOffscreenWindow();
+		initial = window.GetWindowAlignment();
+		aligned = window.SetWindowAlignment(BWindowAlignment::Pixel, 8, 2, 4, 0, 16);
+		wrong = window.SetWindowAlignment(BWindowAlignment::Byte, 8, 8);
+		alignment = window.GetWindowAlignment();
+	});
+
+	// Then
+	EXPECT_EQ(titled, (gfx::Rect{95, 95, 305, 205}));
+	EXPECT_EQ(bordered, (gfx::Rect{99, 99, 301, 201}));
+	EXPECT_EQ(none, (gfx::Rect{100, 100, 300, 200}));
+	ASSERT_FALSE(setSettings.has_value());
+	EXPECT_EQ(setSettings.error().code, ErrorCode::NotSupported);
+	ASSERT_FALSE(getSettings.has_value());
+	EXPECT_EQ(getSettings.error().code, ErrorCode::NotSupported);
+	EXPECT_FALSE(offscreen);
+	EXPECT_EQ(initial, BWindowAlignmentInfo{});
+	EXPECT_TRUE(aligned.has_value());
+	ASSERT_FALSE(wrong.has_value());
+	EXPECT_EQ(wrong.error().code, ErrorCode::InvalidArgument);
+	EXPECT_EQ(alignment, (BWindowAlignmentInfo{BWindowAlignment::Pixel, 8, 2, 4, 0, 16, 0, 0,
+		0}));
+}
 
 TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse)
 {

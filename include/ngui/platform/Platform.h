@@ -224,6 +224,10 @@ public:
 										kSizeUnlimited or more mean no limit. */
 	virtual	gfx::Rect			Frame() const = 0;
 									/*!< The content area, logical pixels on the desktop. */
+	virtual	std::optional<gfx::Rect> OuterFrame() const;
+									/*!< The window with the window system's frame around
+										the content area, if the window system tells it;
+										nullopt by default. */
 	virtual	float				Scale() const = 0;
 									/*!< Device pixels per logical pixel. */
 	virtual	gfx::NativeWindow	Native() const = 0;

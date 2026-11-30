@@ -79,6 +79,8 @@ struct WindowState {
 	std::weak_ptr<WindowState> parent;
 	BMessenger				target;
 	gfx::Rect				frame = {0, 0, 0, 0};
+	// the window with the window system's frame, if SDL tells it
+	std::optional<gfx::Rect> outer;
 	float					scale = 1;
 	gfx::NativeWindow		native;
 	// the screen it is on, as kScreenChanged told it last (main thread)
@@ -196,6 +198,18 @@ UpdateGeometry(WindowState& state)
 		static_cast<float>(x + width), static_cast<float>(y + height)};
 	state.native.size = {static_cast<float>(width), static_cast<float>(height)};
 	state.native.scale = state.scale;
+	// the window system's frame (not under every window system, e.g. not
+	// under Wayland)
+	int top = 0;
+	int left = 0;
+	int bottom = 0;
+	int right = 0;
+	state.outer.reset();
+	if (SDL_GetWindowBordersSize(state.window, &top, &left, &bottom, &right)) {
+		state.outer = gfx::Rect{state.frame.x0 - static_cast<float>(left),
+			state.frame.y0 - static_cast<float>(top), state.frame.x1 + static_cast<float>(right),
+			state.frame.y1 + static_cast<float>(bottom)};
+	}
 }
 
 
@@ -1322,6 +1336,12 @@ public:
 	{
 		std::scoped_lock lock(fState->lock);
 		return fState->frame;
+	}
+
+	std::optional<gfx::Rect> OuterFrame() const override
+	{
+		std::scoped_lock lock(fState->lock);
+		return fState->outer;
 	}
 
 	float Scale() const override
