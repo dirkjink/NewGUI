@@ -766,9 +766,9 @@ Haiku kennt den Typ jeder Datei als **MIME-Typ**, etwa `text/plain` oder `image/
 
 ### 13.5 Mauszeiger
 
-Der Mauszeiger (englisch Cursor, Klasse **`BCursor`**) zeigt, wo die Maus steht und was ein Klick dort bewirkt: ein Pfeil zum Auswählen, eine Hand über einem Link, ein Doppelpfeil am Rand eines Splitters. Ein `BCursor` entsteht auf eine von drei Arten, in drei Formaten.
+Der Mauszeiger (englisch Cursor, Klasse **`BCursor`**) zeigt, wo die Maus steht und was ein Klick dort bewirkt: ein Pfeil zum Auswählen, eine Hand über einem Link, ein Doppelpfeil am Rand eines Splitters. Ein `BCursor` entsteht auf eine von vier Arten, in vier Formaten.
 
-**1. Systemzeiger nach Kennung.** `BCursor(BCursorID::IBeam)` wählt einen der 29 Standardzeiger, die Haiku kennt (`BCursorID`, mit Haikus Zahlenwerten). Dafür bringt NewGUI keine Bilder mit. Die Plattformschicht nimmt den passenden Zeiger des Betriebssystems, unter SDL3 über `SDL_CreateSystemCursor()`. Die Zeiger sehen deshalb so aus, wie der Benutzer es von seinem System kennt: unter Windows wie unter Windows, unter macOS wie unter macOS, unter Linux wie im eingestellten Zeigerthema des Desktops. Haikus eigene Zeigerbilder erscheinen nicht.
+**1. Systemzeiger nach Kennung.** `BCursor(BCursorID::IBeam)` wählt einen der 29 Standardzeiger, die Haiku kennt (`BCursorID`, mit Haikus Zahlenwerten). Dafür bringt NewGUI keine Bilder mit. Die Plattformschicht nimmt den passenden Zeiger des Betriebssystems, unter SDL3 über `SDL_CreateSystemCursor()`. Die Zeiger sehen deshalb so aus, wie der Benutzer es von seinem System kennt: unter Windows wie unter Windows, unter macOS wie unter macOS, unter Linux wie im eingestellten Zeigerthema des Desktops. Haikus eigene Zeigerbilder erscheinen dabei nicht; wer sie zeigen will, zeichnet sie aus SVG (Punkt 4).
 
 Nicht für jeden Haiku-Zeiger hat SDL ein Gegenstück. Dann zeigt NewGUI den nächstliegenden:
 
@@ -789,13 +789,34 @@ Nicht für jeden Haiku-Zeiger hat SDL ein Gegenstück. Dann zeigt NewGUI den nä
 
 **3. BeOS-Zeigerdaten.** `BCursor(daten)` nimmt das alte Format von BeOS R5, damit Code aus BeOS- und Haiku-Programmen unverändert funktioniert. Es besteht aus genau 68 Bytes: der Größe 16, der Farbtiefe 1, der Position des Hotspots, 32 Bytes Farbe (je Pixel ein Bit, 1 für Schwarz) und 32 Bytes Maske (1 für sichtbar). Das ergibt einen schwarz-weißen Zeiger mit 16 × 16 Pixeln. NewGUI rechnet ihn ebenfalls in ein RGBA-Bild um. Daten in anderer Form lehnt `InitCheck()` ab.
 
+**4. Aus SVG, mit dem Hotspot in der Datei.** `BCursor::FromSvg(svg, scale)` zeichnet einen Zeiger aus einer SVG-Datei. So bleibt er auf jedem Bildschirm scharf, weil er für jede Pixeldichte neu gezeichnet werden kann. Der Hotspot steht in der SVG-Datei selbst, als Kreis mit dem Radius 0, der nichts zeichnet:
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44">
+  <path d="M2 2L2 34L24 24Z"/>
+  <circle id="ngui.hotspot" cx="3" cy="3" r="0"/>
+</svg>
+```
+
+- **Größe:** die Breite und Höhe der SVG-Datei mal `scale`, auf ganze Pixel aufgerundet; `scale` ist 1 auf einem normalen Bildschirm und 2 auf einem mit doppelter Pixeldichte. Größer als 512 Pixel je Richtung wird ein Zeiger nicht.
+- **Hotspot:** der Mittelpunkt des Kreises `ngui.hotspot` (`BCursor::kSvgHotspotId`), angegeben in den Einheiten der SVG-Datei. Transformationen von Gruppen und der `viewBox` werden mitgerechnet, sodass der Hotspot bei jeder Größe auf demselben Punkt der Zeichnung liegt. Fehlt der Kreis, ist es das Pixel oben links. Legt man den Kreis in die Mitte des gemeinten Pixels, wie im Beispiel, trifft er auch bei vergrößerter Darstellung das richtige.
+- **Zeichnen:** Gezeichnet wird mit dem Icon-Renderer (Abschnitt 13.2), ohne ihn gibt es keinen Zeiger. `cx` und `cy` sind Zahlen, wahlweise mit `px`; Prozentangaben und andere Einheiten lehnt `FromSvg()` als Fehler ab, ebenso eine Datei, die sich nicht lesen lässt.
+
+**Haikus Zeiger als SVG.** Im Verzeichnis `data/cursors/haiku/` liegen Haikus 29 Zeiger als SVG, in `cursor-22px/` so zugeschnitten, wie Haikus app_server sie zeigt (22 × 22 Pixel). 28 davon tragen den Kreis `ngui.hotspot` mit Haikus Hotspot; nur `VerticalText` hat keinen, weil er kein Zeiger des app_servers ist. Gesetzt werden die Kreise von `tools/set_hotspots.py` aus `hotspots.json`. Ein Programm, das wie Haiku aussehen soll, kann damit Haikus eigene Zeiger zeigen statt der des Betriebssystems:
+
+```cpp
+const std::expected<BCursor, Error> crossHair = BCursor::FromSvg(crossSvg, 2);
+if (crossHair.has_value())
+    canvasView->SetViewCursor(*crossHair);
+```
+
 **Wo welcher Zeiger gilt.** `BView::SetViewCursor()` legt den Zeiger fest, der erscheint, solange die Maus über einer View steht. Wie bei Haiku gilt er nicht über ihren Kindern: Eine Kind-View ohne eigenen Zeiger zeigt den der Anwendung. Den Zeiger der Anwendung setzt `BApplication::SetCursor()`. `HideCursor()` und `ShowCursor()` blenden ihn aus und wieder ein (gezählt, wie bei Haiku), und `ObscureCursor()` versteckt ihn, bis die Maus sich wieder bewegt, etwa während der Benutzer tippt.
 
 **Zeiger beim Drag & Drop.** Zieht der Benutzer unter X11 etwas zu einem anderen Programm, zeigt der Zeiger, ob das Ziel die Daten annimmt („Kopieren“) oder nicht („Ablegen nicht möglich“). Diese beiden Zeiger kommen aus dem Zeigerthema des Desktops, über libXcursor, das erst zur Laufzeit geladen wird. Ohne Thema nimmt NewGUI die Zeiger der Zeigerschrift von X.
 
 **Tests.** Die Headless-Plattform zeigt keinen Zeiger, merkt sich aber den zuletzt gesetzten. Ein Test kann so prüfen, welcher Zeiger über einer View erscheinen würde.
 
-<sub>Entstanden in PRs #77–#81, #151–#153, #176, #180.</sub>
+<sub>Entstanden in PRs #77–#81, #151–#153, #176, #180, #220, #223.</sub>
 
 ---
 
