@@ -18,6 +18,8 @@
 #include <ngui/Box.h>
 #include <ngui/Button.h>
 #include <ngui/CheckBox.h>
+#include <ngui/ColumnListView.h>
+#include <ngui/ColumnTypes.h>
 #include <ngui/Font.h>
 #include <ngui/ListView.h>
 #include <ngui/Menu.h>
@@ -32,6 +34,7 @@
 #include <ngui/StringView.h>
 #include <ngui/TextControl.h>
 #include <ngui/TextSystem.h>
+#include <ngui/TextView.h>
 #include <ngui/View.h>
 #include <ngui/gfx/Dump.h>
 
@@ -286,6 +289,111 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont)
 	EXPECT_EQ(listGlyphsAfter, "24 24 ");
 	EXPECT_EQ(menuGlyphsBefore, "12 12 ");
 	EXPECT_EQ(menuGlyphsAfter, "24 24 ");
+}
+
+
+TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont)
+{
+	// What is tested: A column list view with a column "Name" and the rows
+	// "One" and "Two": the sizes of the glyph runs, its preferred height and
+	// the column's width after ResizeColumnToPreferred() (the rows are drawn
+	// first, then the title); first with the
+	// plain font, then with a row font of 24, then a header font of 24 too.
+	// Success criteria: The rows are drawn at 24 after the row font is set,
+	// the title still at 12; the column grows to the wider rows. After the
+	// header font is set the title is drawn at 24 too, the titles are higher
+	// and GetFont() gives both fonts.
+	// Why it matters: Haiku's column list view has its own fonts for the rows
+	// and the titles (B_FONT_ROW, B_FONT_HEADER); larger text must fit.
+	//
+	// Given
+	const FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BColumnListView list({0, 0, 300, 200}, "list", kFollowLeftTop, BViewFlag::WillDraw);
+	auto column = std::make_unique<BStringColumn>("Name", 10.0f, 10.0f, 400.0f);
+	BColumn* name = column.get();
+	list.AddColumn(std::move(column), 0);
+	for (const std::string_view string : {"One", "Two"}) {
+		auto row = std::make_unique<BRow>();
+		row->SetField(std::make_unique<BStringField>(string), 0);
+		ASSERT_TRUE(list.AddRow(std::move(row)));
+	}
+	BFont large = BFont::Plain();
+	large.SetSize(24);
+	list.ResizeColumnToPreferred(0);
+	const float widthPlain = name->Width();
+	const std::string glyphsPlain = GlyphSizes(list, text);
+	const float heightPlain = list.PreferredSize().h;
+
+	// When
+	list.SetFont(BColumnListViewFont::Row, large);
+	list.ResizeColumnToPreferred(0);
+	const float widthRow = name->Width();
+	const std::string glyphsRow = GlyphSizes(list, text);
+	list.SetFont(BColumnListViewFont::Header, large);
+	const std::string glyphsBoth = GlyphSizes(list, text);
+	const float heightBoth = list.PreferredSize().h;
+	BFont row;
+	BFont header;
+	list.GetFont(BColumnListViewFont::Row, &row);
+	list.GetFont(BColumnListViewFont::Header, &header);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(glyphsPlain, "12 12 12 ");
+	EXPECT_EQ(glyphsRow, "24 24 12 ");
+	EXPECT_EQ(glyphsBoth, "24 24 24 ");
+	EXPECT_GT(widthRow, widthPlain);
+	EXPECT_GT(heightBoth, heightPlain);
+	EXPECT_EQ(row.Size(), 24);
+	EXPECT_EQ(header.Size(), 24);
+}
+
+
+TEST(ViewFontTest, ATextViewStartsInItsInitialFont)
+{
+	// What is tested: A text view constructed with a bold font of 24 and a
+	// color, and one constructed without, both with the text "ab"; then
+	// SetFont() with size 30 on the second.
+	// Success criteria: The first one's text has the bold font of 24 and the
+	// color, its line is higher than the second one's; the second one's text
+	// has the plain font, also after SetFont() (as Haiku's).
+	// Why it matters: Haiku's BTextView takes its first style from the
+	// constructor's initialFont and initialColor or the view's font;
+	// programs that pass them expect their text in it.
+	//
+	// Given
+	const FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BFont large = BFont::Bold();
+	large.SetSize(24);
+	const gfx::Color red{1, 0, 0, 1};
+	BTextView styled({0, 0, 200, 100}, "styled", {0, 0, 200, 100}, &large, &red);
+	BTextView plain({0, 0, 200, 100}, "plain", {0, 0, 200, 100});
+
+	// When
+	styled.SetText("ab");
+	plain.SetText("ab");
+	BFont plainBefore;
+	plain.GetFontAndColor(0, &plainBefore, nullptr);
+	BFont bigger = BFont::Plain();
+	bigger.SetSize(30);
+	plain.SetFont(bigger);
+	BFont styledFont;
+	gfx::Color styledColor{};
+	styled.GetFontAndColor(0, &styledFont, &styledColor);
+	BFont plainAfter;
+	plain.GetFontAndColor(0, &plainAfter, nullptr);
+	const float styledLine = styled.LineHeight(0);
+	const float plainLine = plain.LineHeight(0);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_TRUE(styledFont == large);
+	EXPECT_EQ(styledColor, red);
+	EXPECT_GT(styledLine, plainLine);
+	EXPECT_TRUE(plainBefore == BFont::Plain());
+	EXPECT_TRUE(plainAfter == BFont::Plain());
 }
 
 

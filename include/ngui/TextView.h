@@ -77,7 +77,9 @@ enum class BUndoState : std::uint8_t {
 	SetFontAndColor() gave the caret (Haiku's "null style"). Copying puts
 	the runs on the clipboard too ("application/x-vnd.Be-text_run_array",
 	Haiku's flattened format), pasting into a stylable view takes them;
-	undoing restores them.
+	undoing restores them. The text starts in the font given to the
+	constructor or the view's (BView::SetFont() afterwards does not change
+	it, as Haiku's); the plain, bold and fixed fonts follow the look.
 
 	Differences to Haiku: the text is laid out by TextLayout, again after
 	each change (Haiku: only the changed lines), and is kept in a
@@ -110,9 +112,22 @@ public:
 									BViewFlags flags = BViewFlag::WillDraw);
 									/*!< A text view at \a frame whose text goes into
 										\a textRect (its own coordinates). */
+								BTextView(gfx::Rect frame, std::string_view name,
+									gfx::Rect textRect, const BFont* initialFont,
+									const gfx::Color* initialColor,
+									BResizingMode resizingMode = kFollowLeftTop,
+									BViewFlags flags = BViewFlag::WillDraw);
+									/*!< As above; its text has \a initialFont (nullptr:
+										the view's font) and \a initialColor (nullptr:
+										the text color). */
 	explicit					BTextView(std::string_view name,
 									BViewFlags flags = BViewFlag::WillDraw);
 									/*!< A text view for a layout. */
+								BTextView(std::string_view name, const BFont* initialFont,
+									const gfx::Color* initialColor,
+									BViewFlags flags = BViewFlag::WillDraw);
+									/*!< As above, with \a initialFont and \a initialColor
+										as for the other constructor. */
 								~BTextView() override;
 									/*!< Destroys the view and its text. */
 
@@ -498,7 +513,9 @@ private:
 		gfx::Point			pressed;	// where, in the view
 	};
 
-			void				_InitObject(gfx::Rect textRect);
+			void				_InitObject(gfx::Rect textRect,
+									const BFont* initialFont = nullptr,
+									const gfx::Color* initialColor = nullptr);
 			void				_ValidateLayoutData();
 			void				_ResetTextRect();
 			void				_Relayout();

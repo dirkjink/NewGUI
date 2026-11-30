@@ -84,9 +84,8 @@ IsInSubtree(const BRow* row, const BRow* root, BRow* const BRow::*parent)
 
 
 float
-ColumnTextBaseline(const gfx::Rect& rect, const TextSystem& text)
+ColumnTextBaseline(const gfx::Rect& rect, const FontHeight& height)
 {
-	const FontHeight height = text.Height(FontRole::Plain);
 	return std::round(rect.y0 + (rect.Height() - height.ascent - height.descent) / 2
 		+ height.ascent);
 }
@@ -878,7 +877,8 @@ BColumnListView::ResizeColumnToPreferred(int32 index)
 	if (column == nullptr)
 		return;
 
-	float width = column->fShowHeading ? column->GetPreferredWidth(nullptr, fRowView) : 0.0f;
+	// the title in the titles' font (Haiku: the rows')
+	float width = column->fShowHeading ? column->GetPreferredWidth(nullptr, fTitleView) : 0.0f;
 	const bool indented = column == _FirstVisibleColumn();
 
 	// all rows, also hidden ones: expanding must not cut fields off
@@ -1162,6 +1162,39 @@ BColumnListView::ScrollTo(const BRow* row)
 
 
 void
+BColumnListView::SetFont(const BFont& font, BFontModeFlags mode)
+{
+	BView::SetFont(font, mode);
+	SetFont(BColumnListViewFont::Row, font, mode);
+	SetFont(BColumnListViewFont::Header, font, mode);
+}
+
+
+void
+BColumnListView::SetFont(BColumnListViewFont which, const BFont& font, BFontModeFlags mode)
+{
+	if (which == BColumnListViewFont::Row)
+		fRowView->SetFont(font, mode);
+	else {
+		fTitleView->SetFont(font, mode);
+		InvalidateLayout();
+		_LayoutChildren();
+	}
+	Invalidate();
+}
+
+
+void
+BColumnListView::GetFont(BColumnListViewFont which, BFont* font) const
+{
+	if (which == BColumnListViewFont::Row)
+		fRowView->GetFont(font);
+	else
+		fTitleView->GetFont(font);
+}
+
+
+void
 BColumnListView::SetColor(BColumnListViewColor which, gfx::Color color)
 {
 	fColors[static_cast<std::size_t>(which)] = color;
@@ -1197,7 +1230,9 @@ BColumnListView::SuggestTextPosition(const BRow* row, const BColumn* column) con
 	const gfx::Rect rect = GetFieldRect(row, column);
 	if (rect.IsEmpty())
 		return {0, 0};
-	return {rect.x0 + kTextMargin, ColumnTextBaseline(rect, TextSystem::Default())};
+	FontHeight height;
+	fRowView->GetFontHeight(&height);
+	return {rect.x0 + kTextMargin, ColumnTextBaseline(rect, height)};
 }
 
 
@@ -1234,7 +1269,9 @@ BColumnListView::DrawLatch(BView* view, DrawContext& context, gfx::Rect frame, B
 		return;
 
 	// a square as large as the font, centered
-	const float size = std::min({context.text.FontSize(FontRole::Plain), frame.Width(),
+	const float fontSize = context.font != nullptr ? context.font->Size()
+		: context.text.FontSize(FontRole::Plain);
+	const float size = std::min({fontSize, frame.Width(),
 		frame.Height()});
 	const float left = std::floor(frame.x0 + (frame.Width() - size) / 2);
 	const float top = std::floor(frame.y0 + (frame.Height() - size) / 2);
@@ -1915,7 +1952,12 @@ BColumnListView::_FieldRect(const VisibleRow& row, const BColumn* column) const
 float
 BColumnListView::_TitleHeight() const
 {
-	const FontHeight height = TextSystem::Default().Height(FontRole::Plain);
+	// a line of the titles' font
+	FontHeight height;
+	if (fTitleView != nullptr)
+		fTitleView->GetFontHeight(&height);
+	else
+		height = TextSystem::Default().Height(FontRole::Plain);
 	return std::ceil(height.ascent) + std::ceil(height.descent) + std::ceil(height.leading)
 		+ kTitleExtra;
 }

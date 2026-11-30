@@ -489,11 +489,30 @@ BTextView::BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
 }
 
 
+BTextView::BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
+	const BFont* initialFont, const gfx::Color* initialColor, BResizingMode resizingMode,
+	BViewFlags flags)
+	:
+	BView(frame, name, resizingMode, flags)
+{
+	_InitObject(textRect, initialFont, initialColor);
+}
+
+
 BTextView::BTextView(std::string_view name, BViewFlags flags)
 	:
 	BView(name, flags)
 {
 	_InitObject(Bounds());
+}
+
+
+BTextView::BTextView(std::string_view name, const BFont* initialFont,
+	const gfx::Color* initialColor, BViewFlags flags)
+	:
+	BView(name, flags)
+{
+	_InitObject(Bounds(), initialFont, initialColor);
 }
 
 
@@ -2507,10 +2526,20 @@ BTextView::DeleteText(int32 fromOffset, int32 toOffset)
 
 
 void
-BTextView::_InitObject(gfx::Rect textRect)
+BTextView::_InitObject(gfx::Rect textRect, const BFont* initialFont,
+	const gfx::Color* initialColor)
 {
 	fTextRect = textRect;
-	fStyles = std::make_unique<TextStyleBuffer>(BFont::Plain(), std::nullopt);
+	// the view's font unless given, as Haiku's (a role font of it follows
+	// the look, see fRoleFonts)
+	BFont font;
+	if (initialFont != nullptr)
+		font = *initialFont;
+	else
+		GetFont(&font);
+	const std::optional<gfx::Color> color = initialColor != nullptr
+		? std::optional<gfx::Color>(*initialColor) : std::nullopt;
+	fStyles = std::make_unique<TextStyleBuffer>(font, color);
 	fRoleFonts = {BFont::Plain(), BFont::Bold(), BFont::Fixed()};
 	_UpdateInsets(textRect);
 	AdoptSystemColors();
