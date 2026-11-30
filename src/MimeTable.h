@@ -21,7 +21,7 @@ struct MimeTableEntry {
 	std::string_view	type;				// META:TYPE
 	std::string_view	shortDescription;	// META:S:DESC
 	std::string_view	extensions;			// META:EXTENS, separated by spaces
-	std::string_view	icon;				// the system icon (data/icons/haiku/), or none
+	std::string_view	icon;				// the system icon (data/icons/haiku/svg/), or none
 };
 
 

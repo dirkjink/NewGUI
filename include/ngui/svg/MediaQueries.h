@@ -16,7 +16,7 @@ namespace ngui::svg {
 /*!	\a svg with its CSS media queries resolved for an icon drawn \a width
 	pixels wide: each `@media` rule whose condition holds is replaced by the
 	rules inside it, each other one removed (library ngui_svg). lunasvg does
-	not evaluate media queries; Haiku's icons (data/icons/haiku/) say their
+	not evaluate media queries; Haiku's icons (data/icons/haiku/svg/) say their
 	levels of detail with them, as `@media (max-width:21.07px){...}`.
 
 	Conditions: a comma-separated list, any of which may hold; each the media

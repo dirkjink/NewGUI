@@ -21,7 +21,7 @@ using ngui::svg::ResolveMediaQueries;
 TEST(MediaQueriesTest, TheWidthDrawnChoosesTheRules)
 {
 	// What is tested: The levels of detail as Haiku's icons say them
-	// (data/icons/haiku/App_CD-Burner.svg): ".lod1" hidden up to 21.07 px,
+	// (data/icons/haiku/svg/App_CD-Burner.svg): ".lod1" hidden up to 21.07 px,
 	// ".lod2" shown up to 21.08 px; and a range, ".lod3" from 21.12 to
 	// 38.4 px; resolved for 16, 32 and 64 pixels.
 	// Success criteria: At 16 px the first two rules stand alone; at 32 px
