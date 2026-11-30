@@ -460,8 +460,17 @@ jobs:
           SKIA_MACOS: ${{ needs.skia-macos.result }}
           REPRODUCIBLE: ${{ needs.reproducible.result }}
           RATIONALE: ${{ needs.test-rationale.result }}
+        # Workaround (2026-11-30): the macOS jobs only warn. GitHub's hosted
+        # macOS arm64 runners are short of capacity; the jobs of PRs #219 to
+        # #221 were cancelled unstarted ("not acquired by Runner of type
+        # hosted"). Remove it, so that macOS fails the check again, once they
+        # run reliably.
         run: |
           echo "linux: $LINUX, windows: $WINDOWS, skia: $SKIA, macos: $MACOS, skia-macos: $SKIA_MACOS, reproducible: $REPRODUCIBLE, test rationale: $RATIONALE"
+          for job in "macos:$MACOS" "skia-macos:$SKIA_MACOS"; do
+            if test "${job#*:}" != success; then
+              echo "::warning title=macOS not required::${job%%:*} is ${job#*:}; macOS is left out of this check for now"
+            fi
+          done
           test "$LINUX" = success && test "$WINDOWS" = success && test "$SKIA" = success \
-            && test "$MACOS" = success && test "$SKIA_MACOS" = success \
             && test "$REPRODUCIBLE" = success && test "$RATIONALE" = success
