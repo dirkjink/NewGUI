@@ -679,17 +679,18 @@ BMenuItem::_DrawShortcutSymbol(DrawContext& context, bool submenus)
 
 	// TODO: It would be nice to draw these taking into account the text (low)
 	// color.
-	// NewGUI: the symbols of Haiku's default keymap (Command is left Alt).
+	// NewGUI: the symbols of the keys that are Command and Control (Alt and
+	// Ctrl as in Haiku's default keymap, BApplication::SetCommandKey()).
 	compat::CompatView view(context);
 	const auto drawSymbol = [&](MenuSymbol key) {
 		where.x -= MenuSymbolWidth(key) + 1;
 		view.DrawBitmap(MenuSymbolImage(key), where);
 	};
 	if (fModifiers.Has(BModifier::Command))
-		drawSymbol(MenuSymbol::Alt);
+		drawSymbol(CommandSymbol());
 
 	if (fModifiers.Has(BModifier::Control))
-		drawSymbol(MenuSymbol::Control);
+		drawSymbol(ControlSymbol());
 
 	if (fModifiers.Has(BModifier::Option))
 		drawSymbol(MenuSymbol::Option);

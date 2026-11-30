@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include <ngui/AppDefs.h>
+#include <ngui/Application.h>
 #include <ngui/InterfaceDefs.h>
 #include <ngui/platform/SdlPlatform.h>
 
@@ -135,12 +136,22 @@ ByteOffset(std::string_view text, std::int32_t characters)
 std::uint32_t
 Modifiers(SDL_Keymod modifiers)
 {
+	// Alt is Command and Ctrl Control, as in Haiku's default keymap; with
+	// BCommandKey::Control the two swap, as usual under Windows and Linux
+	// (not on macOS, BApplication::SetCommandKey()).
+#ifdef __APPLE__
+	const bool ctrlIsCommand = false;
+#else
+	const bool ctrlIsCommand = BApplication::CommandKey() == BCommandKey::Control;
+#endif
+	const auto command = static_cast<SDL_Keymod>(ctrlIsCommand ? SDL_KMOD_CTRL : SDL_KMOD_ALT);
+	const auto control = static_cast<SDL_Keymod>(ctrlIsCommand ? SDL_KMOD_ALT : SDL_KMOD_CTRL);
 	BModifierFlags flags;
 	if ((modifiers & SDL_KMOD_SHIFT) != 0)
 		flags.Set(BModifier::Shift);
-	if ((modifiers & SDL_KMOD_ALT) != 0)
+	if ((modifiers & command) != 0)
 		flags.Set(BModifier::Command);
-	if ((modifiers & SDL_KMOD_CTRL) != 0)
+	if ((modifiers & control) != 0)
 		flags.Set(BModifier::Control);
 	if ((modifiers & SDL_KMOD_GUI) != 0)
 		flags.Set(BModifier::Option);

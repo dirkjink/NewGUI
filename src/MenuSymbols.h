@@ -33,5 +33,11 @@ gfx::ImageHandle				MenuSymbolImage(MenuSymbol symbol);
 // Haiku's width of \a symbol: its pixels - 1.
 float							MenuSymbolWidth(MenuSymbol symbol);
 
+// The symbols of the keys that are Command and Control: Alt and Ctrl as in
+// Haiku's default keymap, Ctrl and Alt with BCommandKey::Control (not on
+// macOS, BApplication::SetCommandKey()).
+MenuSymbol						CommandSymbol();
+MenuSymbol						ControlSymbol();
+
 
 } // namespace ngui

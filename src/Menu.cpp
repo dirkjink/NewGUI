@@ -1128,12 +1128,13 @@ BMenu::_ComputeColumnLayout(int32 index, bool /*bestFit*/, bool moveItems,
 	}
 
 	// Compute the extra space needed for shortcuts and submenus
-	// NewGUI: the symbols of Haiku's default keymap (Command is left Alt)
+	// NewGUI: the symbols of the keys that are Command and Control (Alt and
+	// Ctrl as in Haiku's default keymap, BApplication::SetCommandKey())
 	if (command)
-		frame.x1 += MenuSymbolWidth(MenuSymbol::Alt) + 1;
+		frame.x1 += MenuSymbolWidth(CommandSymbol()) + 1;
 
 	if (control)
-		frame.x1 += MenuSymbolWidth(MenuSymbol::Control) + 1;
+		frame.x1 += MenuSymbolWidth(ControlSymbol()) + 1;
 
 	if (option)
 		frame.x1 += MenuSymbolWidth(MenuSymbol::Option) + 1;
