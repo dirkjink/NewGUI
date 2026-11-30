@@ -11,7 +11,8 @@
 # packages are found by the next run. vcpkg's own CMake (pinned by the
 # baseline) builds the ports: the runners' CMake changes with their images,
 # and vcpkg hashes its version into every package, so that a new image found
-# none of the old ones (macOS, while two images were rolled out).
+# none of the old ones (macOS, while two images were rolled out). Those
+# tools come from a cache of their own (step "Restore vcpkg's tools").
 # Sets VCPKG_ROOT and VCPKG_BINARY_SOURCES for the following steps. The
 # repository itself must already be checked out.
 
@@ -44,6 +45,21 @@ runs:
         ref: ${{ steps.baseline.outputs.sha }}
         path: vcpkg
         persist-credentials: false
+
+    # vcpkg's own tools (CMake, Ninja, ...), unpacked under downloads/tools,
+    # which it would download from GitHub's releases in every job to detect
+    # the compiler. Such a download failed now and then ("curl operation
+    # failed with response code 618", which vcpkg does not retry), and with
+    # it the job. vcpkg takes an unpacked tool without its archive. The
+    # baseline pins the tools' versions (scripts/vcpkg-tools.json), so the
+    # key names it; one cache per system, as all its jobs use the same tools
+    # (the repository's caches are near their limit). Saved after the job,
+    # only when it succeeded, so it holds the tools the configure step needs.
+    - name: Restore vcpkg's tools
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: vcpkg/downloads/tools
+        key: vcpkg-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.baseline.outputs.sha }}
 
     - name: Bootstrap vcpkg (Linux, macOS)
       if: runner.os != 'Windows'
