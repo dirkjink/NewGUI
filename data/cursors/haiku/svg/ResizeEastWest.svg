@@ -6,4 +6,5 @@
 </defs>
 <path d="M2 16L12 26L12 20L26 20L26 26L36 16L26 6L26 12L12 12L12 6Z" stroke="#000000" fill="none" stroke-width="4" stroke-linejoin="round"/>
 <path d="M2 16L12 26L12 20L26 20L26 26L36 16L26 6L26 12L12 12L12 6Z" fill="url(#g1)"/>
+<circle id="ngui.hotspot" cx="17" cy="17" r="0"/>
 </svg>
