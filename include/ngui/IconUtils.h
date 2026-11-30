@@ -10,10 +10,13 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string_view>
 
 #include <ngui/Error.h>
+#include <ngui/gfx/Point.h>
+#include <ngui/gfx/Size.h>
 
 
 namespace ngui {
@@ -38,6 +41,24 @@ public:
 										BColorSpace::RGBA32 bitmap: scaled evenly to fit,
 										centered, transparent around it. BadData for an
 										icon it cannot read. Thread-safe. */
+	virtual	std::expected<gfx::Size, Error> IntrinsicSize(
+									std::span<const std::uint8_t> icon) const;
+									/*!< The size \a icon is meant to be drawn at, in
+										pixels (an SVG's width and height). NotSupported
+										by default, BadData for an icon the renderer cannot
+										read. Thread-safe. */
+	virtual	std::expected<std::optional<gfx::Point>, Error> CircleCenter(
+									std::span<const std::uint8_t> icon, std::string_view id,
+									gfx::Size size) const;
+									/*!< Where the center of the circle with the id \a id
+										lies when Render() draws \a icon into a bitmap of
+										\a size, in that bitmap's pixels, with every
+										transform on the way; nullopt if \a icon has no
+										element \a id. A circle of radius 0 draws nothing,
+										so it can mark a point, such as a cursor's hot
+										spot (BCursor::FromSvg()). NotSupported by default,
+										BadData for an icon the renderer cannot read or a
+										center it cannot tell. Thread-safe. */
 
 	static	const VectorIconRenderer* Default();
 									/*!< The renderer of the process, nullptr if none was

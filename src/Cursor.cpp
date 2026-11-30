@@ -15,8 +15,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include <ngui/Bitmap.h>
+#include <ngui/IconUtils.h>
 
 #include "CursorState.h"
 
@@ -81,6 +83,41 @@ BCursor::BCursor(const BBitmap& bitmap, gfx::Point hotspot)
 		}
 	}
 	fShape.image = std::move(image);
+}
+
+
+std::expected<BCursor, Error>
+BCursor::FromSvg(std::span<const std::uint8_t> svg, float scale)
+{
+	if (!(scale > 0) || !std::isfinite(scale))
+		return Failure(ErrorCode::InvalidArgument, "the scale is not positive");
+	const VectorIconRenderer* renderer = VectorIconRenderer::Default();
+	if (renderer == nullptr)
+		return Failure(ErrorCode::NotSupported, "no vector icon renderer");
+	const std::expected<gfx::Size, Error> intrinsic = renderer->IntrinsicSize(svg);
+	if (!intrinsic.has_value())
+		return std::unexpected(intrinsic.error());
+	const float width = std::ceil(intrinsic->w * scale);
+	const float height = std::ceil(intrinsic->h * scale);
+	if (!(width >= 1) || !(height >= 1) || !(width <= kSvgMaxSize)
+		|| !(height <= kSvgMaxSize)) {
+		return Failure(ErrorCode::InvalidArgument, "the cursor is too large or empty");
+	}
+
+	BBitmap bitmap({0, 0, width, height}, BColorSpace::RGBA32);
+	if (!bitmap.IsValid())
+		return Failure(ErrorCode::OutOfMemory, "no bitmap for the cursor");
+	if (const auto drawn = renderer->Render(svg, bitmap); !drawn.has_value())
+		return std::unexpected(drawn.error());
+	const std::expected<std::optional<gfx::Point>, Error> center
+		= renderer->CircleCenter(svg, kSvgHotspotId, {width, height});
+	if (!center.has_value())
+		return std::unexpected(center.error());
+
+	BCursor cursor(bitmap, center->value_or(gfx::Point{0, 0}));
+	if (!cursor.InitCheck().has_value())
+		return std::unexpected(cursor.InitCheck().error());
+	return cursor;
 }
 
 

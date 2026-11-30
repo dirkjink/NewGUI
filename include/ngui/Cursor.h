@@ -11,6 +11,7 @@
 #include <expected>
 #include <memory>
 #include <span>
+#include <string_view>
 
 #include <ngui/Error.h>
 #include <ngui/gfx/Point.h>
@@ -67,7 +68,8 @@ enum class BCursorID : std::uint8_t {
 	Differences to Haiku: no archiving; a cursor is a value without a server
 	token (copies share the image); an image cursor is made from a
 	BBitmap's pixels at the time (Haiku: B_RGBA32 or B_CMAP8 only, here any
-	color space). The R5 cursor data (68 bytes) is taken as a span.
+	color space). The R5 cursor data (68 bytes) is taken as a span. New in
+	NewGUI: cursors drawn from SVG (FromSvg()), with the hot spot in the SVG.
 */
 class BCursor {
 public:
@@ -83,6 +85,30 @@ public:
 										size 16, depth 1, the hot spot's y and x, 32 bytes
 										of colors (1 for black), 32 bytes of mask (1 for
 										shown). InitCheck() fails for other data. */
+	static	std::expected<BCursor, Error> FromSvg(std::span<const std::uint8_t> svg,
+									float scale = 1);
+									/*!< NewGUI: a cursor drawn from the SVG \a svg by
+										VectorIconRenderer::Default(), at the SVG's width
+										and height times \a scale (2 on a screen of double
+										density), whole pixels rounded up. The hot spot is
+										the center of a circle element in the SVG whose id
+										is kSvgHotspotId, given with cx and cy in the
+										SVG's user units and r="0", so that it draws
+										nothing; its transforms and the view box count.
+										Without one it is the top left pixel. The hot spot
+										lies on the pixel it falls into, as the
+										BBitmap constructor places it. NotSupported
+										without a renderer, InvalidArgument for a scale
+										that is not positive or a cursor larger than
+										kSvgMaxSize pixels, BadData for an SVG the
+										renderer cannot read or a hot spot it cannot
+										tell. */
+	static constexpr std::string_view kSvgHotspotId = "ngui.hotspot";
+									/*!< The id of the circle that marks the hot spot of a
+										cursor drawn from SVG (FromSvg()). */
+	static constexpr float		kSvgMaxSize = 512;
+									/*!< The largest width and height of a cursor drawn from
+										SVG, in pixels. */
 
 			std::expected<void, Error> InitCheck() const;
 									/*!< Whether the cursor was made; InvalidArgument
