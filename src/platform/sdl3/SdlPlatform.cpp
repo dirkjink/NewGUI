@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <deque>
+#include <exception>
 #include <future>
 #include <map>
 #include <memory>
@@ -20,6 +21,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <type_traits>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -520,16 +522,38 @@ public:
 	}
 
 	// Runs \a task on the main thread and returns its result; from the
-	// main thread directly.
+	// main thread directly. An exception of \a task reaches the caller; a
+	// task dropped unrun (the platform shuts down) gives
+	// std::future_error (broken_promise).
+	//
+	// A promise, not std::packaged_task: the packaged task moves the
+	// result out of a temporary and destroys that, and GCC 13 at -O3
+	// misreads the destruction of a moved-from std::vector in it as
+	// operator delete on an object not on the heap (-Wfree-nonheap-object,
+	// for ReadShownFrame()'s ShownFrame).
 	template<typename Task>
 	auto OnMain(Task task) -> decltype(task())
 	{
+		using Result = decltype(task());
 		if (OnMainThread())
 			return task();
-		std::packaged_task<decltype(task())()> packaged(std::move(task));
-		auto result = packaged.get_future();
-		auto shared = std::make_shared<decltype(packaged)>(std::move(packaged));
-		Queue([shared] { (*shared)(); });
+		struct Call {
+			Task					task;
+			std::promise<Result>	promise;
+		};
+		auto call = std::make_shared<Call>(std::move(task), std::promise<Result>{});
+		auto result = call->promise.get_future();
+		Queue([call] {
+			try {
+				if constexpr (std::is_void_v<Result>) {
+					call->task();
+					call->promise.set_value();
+				} else
+					call->promise.set_value(call->task());
+			} catch (...) {
+				call->promise.set_exception(std::current_exception());
+			}
+		});
 		return result.get();
 	}
 
