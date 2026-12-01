@@ -234,6 +234,37 @@ TEST(FontTextSystemTest, BoundariesFollowUnicode)
 }
 
 
+TEST(FontTextSystemTest, ALineBreakAfterABrokenLeadByteStillBreaks)
+{
+	// What is tested: Boundaries() and a TextLayout of "\xC3\nfoo": a UTF-8
+	// lead byte without its continuation, a line break, then "foo".
+	// Success criteria: A line must begin at "foo" (offset 2); the layout
+	// has two lines, the second from 2 to 5 and as wide as "foo"; the caret
+	// after "foo" stands where the line ends.
+	// Why it matters: Open question Q3 of the defect analysis: if
+	// libunibreak swallowed the line break into the broken character, the
+	// text after it would get no segment, invisible and without carets.
+	//
+	// Given
+	const auto text = Bundled();
+	const std::string_view broken = "\xC3\nfoo";
+
+	// When
+	const auto boundaries = text->Boundaries(broken);
+	const TextLayout layout(*text, broken, FontRole::Plain);
+	const float foo = TextLayout(*text, "foo", FontRole::Plain).LineAt(0).width;
+
+	// Then
+	EXPECT_EQ(With(boundaries, TextBoundary::MandatoryLine), (std::vector<std::size_t>{2}));
+	ASSERT_EQ(layout.CountLines(), 2);
+	EXPECT_EQ(layout.LineAt(1).start, 2u);
+	EXPECT_EQ(layout.LineAt(1).end, 5u);
+	EXPECT_GT(foo, 0.0f);
+	EXPECT_FLOAT_EQ(layout.LineAt(1).width, foo);
+	EXPECT_FLOAT_EQ(layout.PointAt(5).x, std::round(foo));
+}
+
+
 TEST(FontTextSystemTest, TextIsLaidOutWithTheShapedWidths)
 {
 	// What is tested: A TextLayout of "The quick brown fox jumps" in the
