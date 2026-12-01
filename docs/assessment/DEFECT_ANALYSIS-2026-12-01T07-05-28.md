@@ -160,7 +160,7 @@ The numbers refer to the base report. Only the fields that changed are given. Ev
 ### 🟡 Medium
 
 - [x] 12. [./src/MessageFilter.cpp:79] {Medium} {Confidence: high} {Runtime defect} {correctness}
-  - **Fix:** PR #236 (`fix/messaging`); `Applies()` is fixed; `BWindow` still hands drops to `MessageReceived()` past the filters (follow-up)
+  - **Fix:** PR #236 (`fix/messaging`); `Applies()` is fixed; drops pass the looper and handler filters since PR #246 (`fix/drops-through-filters`)
   - Source filters treat every message as local.
     - Evidence status: **confirmed by execution.** A `BMessage` marked remote (`RemoteSourceMark::Set`, `./src/RemoteSource.h`, the mark remote control sets) reports `IsSourceRemote()` = true. Yet `BMessageFilter(Any, Remote).Applies(it)` = false, and `BMessageFilter(Any, Local).Applies(it)` = true.
 
@@ -183,4 +183,4 @@ Unchanged (13); see the base report, section 6. The executions support patterns 
 
 ## 7. Fix status (added 2026-12-01)
 
-All nine findings confirmed by execution here are fixed, each with a regression test that fails without its fix. The **Fix** lines above name the pull request; the full table for all findings is in section 7 of the base report. Merge state when this section was written: #234 merged; #235, #236, #238, #240 open (CI green; #235 re-running after a test fix for MSVC).
+All nine findings confirmed by execution here are fixed, each with a regression test that fails without its fix. The **Fix** lines above name the pull request; the full table for all findings is in section 7 of the base report. Merge state: all of them are merged (last update 2026-12-01).
