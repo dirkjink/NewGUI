@@ -40,6 +40,11 @@ using NativeSocket = int;
 // not make the application allocate what it likes.
 inline constexpr std::uint32_t kMaxFrameSize = 16u * 1024 * 1024;
 
+// The largest first frame of a connection (kRemoteHello with the token):
+// before it proves itself, a peer must not make the application allocate
+// more than a hello needs.
+inline constexpr std::uint32_t kMaxHelloSize = 64u * 1024;
+
 
 class Socket {
 public:
@@ -102,8 +107,10 @@ std::expected<BMessage, Error> DecodeFrame(std::span<const std::byte> frame);
 
 std::expected<void, Error> WriteFrame(Socket& socket, const BMessage& message,
 	std::chrono::milliseconds timeout, const std::atomic<bool>* stop = nullptr);
+// The next frame's message: BadData if its length is larger than \a limit
+// (nothing more is read then) or the payload is no message.
 std::expected<BMessage, Error> ReadFrame(Socket& socket, std::chrono::milliseconds timeout,
-	const std::atomic<bool>* stop = nullptr);
+	const std::atomic<bool>* stop = nullptr, std::uint32_t limit = kMaxFrameSize);
 
 
 } // namespace ngui::remote::detail

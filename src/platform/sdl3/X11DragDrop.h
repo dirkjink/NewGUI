@@ -15,7 +15,8 @@
 // it follows the pointer while the button is down (SDL keeps it grabbed),
 // shows whether the target under it takes the drag (a copy cursor, or one
 // of no drop) and gives the data on request; either way data larger than
-// 256 KiB goes in pieces (INCR). Xlib is loaded with dlopen() when it is
+// 256 KiB goes in pieces (INCR). A drop takes at most 64 MiB of a type; a
+// type with more is left out. Xlib is loaded with dlopen() when it is
 // needed. Main thread only, X11 driver only.
 
 
