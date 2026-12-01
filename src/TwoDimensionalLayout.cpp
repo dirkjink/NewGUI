@@ -764,6 +764,12 @@ BTwoDimensionalLayout::VerticalCompoundLayouter::InternalGetHeightForWidth(
 	LocalLayouter* localLayouter, BLayoutContext* context, bool /*realLayout*/,
 	float* minHeight, float* maxHeight, float* preferredHeight)
 {
+	// NewGUI: the aligned layouts are validated first; one changed since
+	// its last validation still listed its old height-for-width items,
+	// destroyed ones too (open question Q17 of the defect analysis)
+	for (LocalLayouter* layouter : std::vector<LocalLayouter*>(fLocalLayouters))
+		layouter->ValidateMinMax();
+
 	bool updateCachedInfo = false;
 
 	if (_SetHeightForWidthLayoutContext(context)
@@ -1135,7 +1141,12 @@ BTwoDimensionalLayout::LocalLayouter::AddHeightForWidthConstraints(
 	if (fHeightForWidthConstraintsAdded)
 		return false;
 
+	// NewGUI: not laid out horizontally since its last change, it has no
+	// widths yet (Haiku read a null layout info); its next horizontal
+	// layout invalidates the height for width, which adds them then
 	LayoutInfo* hLayoutInfo = fHLayouter->GetLayoutInfo();
+	if (hLayoutInfo == nullptr || fHorizontalLayoutWidth < 0)
+		return false;
 
 	// add the children's height for width constraints
 	for (BLayoutItem* item : fHeightForWidthItems) {
