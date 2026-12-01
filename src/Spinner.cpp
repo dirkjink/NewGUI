@@ -14,10 +14,12 @@
 
 #include <ngui/Spinner.h>
 
-#include <cstdlib>
+#include <algorithm>
+#include <charconv>
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -239,10 +241,22 @@ BSpinner::SetValue(int32 value)
 void
 BSpinner::SetValueFromText()
 {
-	// NewGUI: atol() of a copy (the text is a string_view), within int32
-	const std::string text(TextView()->Text());
-	const long value = std::atol(text.c_str());
-	SetValue(static_cast<int32>(std::clamp<long>(value, std::numeric_limits<int32>::min(),
+	// NewGUI: read as atol() reads (white space, a sign, digits; else 0),
+	// but in 64 bits and saturated, since atol() is undefined for a number
+	// it cannot represent; then within int32
+	std::string_view text = TextView()->Text();
+	const std::size_t start = text.find_first_not_of(" \t\n\v\f\r");
+	text.remove_prefix(start != std::string_view::npos ? start : text.size());
+	if (text.size() > 1 && text[0] == '+' && text[1] != '-')
+		text.remove_prefix(1);
+	int64 value = 0;
+	const std::from_chars_result result = std::from_chars(text.data(),
+		text.data() + text.size(), value);
+	if (result.ec == std::errc::result_out_of_range) {
+		value = text.starts_with('-') ? std::numeric_limits<int64>::min()
+			: std::numeric_limits<int64>::max();
+	}
+	SetValue(static_cast<int32>(std::clamp<int64>(value, std::numeric_limits<int32>::min(),
 		std::numeric_limits<int32>::max())));
 }
 

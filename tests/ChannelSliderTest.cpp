@@ -9,6 +9,7 @@
 
 #include <array>
 #include <chrono>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -292,6 +293,87 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel)
 	EXPECT_EQ(messages[3].what, kModified);
 	EXPECT_EQ(messages[4].what, kChanged);
 	EXPECT_EQ(messages[4].FindInt32("be:channel_value", 0).value_or(-1), 0);
+}
+
+
+TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes)
+{
+	// What is tested: The horizontal sliders of three channels outside a
+	// window (grooves from x 10.5, range 179; lanes from y 20, 11 apart):
+	// channel 2 pressed halfway along, the channels reduced to one, the
+	// mouse moved to the left end of the groove and released.
+	// Success criteria: The press sets all channels to 50. After the
+	// reduction the move changes nothing: channel 0 stays at 50.
+	// Why it matters: The drag kept the index of the removed channel; the
+	// move read its limits past the end of the shrunk lists and set the
+	// remaining channel from them.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+	const float laneTwo = 20 + 22 + 6;
+
+	// When
+	slider.MouseDown({10.5f + 89.5f, laneTwo});
+	const int32 pressed = slider.ValueFor(0);
+	const auto reduced = slider.SetChannelCount(1);
+	slider.MouseMoved({10.5f, laneTwo}, BMouseTransit::Inside, nullptr);
+	const int32 moved = slider.ValueFor(0);
+	slider.MouseUp({10.5f, laneTwo});
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(pressed, 50);
+	EXPECT_TRUE(reduced.has_value());
+	EXPECT_EQ(slider.CountChannels(), 1);
+	EXPECT_EQ(moved, 50);
+}
+
+
+TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow)
+{
+	// What is tested: The horizontal sliders of three channels outside a
+	// window with the limits of int32 (-2^31 to 2^31 - 1), all at 0: the
+	// thumb of channel 0; channel 0 pressed at the right end of its groove,
+	// moved halfway back and released; then channel 1 set to the maximum
+	// and stepped up by assistive technology.
+	// Success criteria: At 0 the thumb is half the thumb range along. The
+	// press gives the maximum, halfway gives 0; the step keeps channel 1
+	// at the maximum.
+	// Why it matters: Any limits with minimum <= maximum are allowed; the
+	// differences were computed in int32 (undefined overflow), which put
+	// the thumb at the start, made the right end the minimum and wrapped
+	// the step around.
+	//
+	// Given
+	constexpr int32 kMin = std::numeric_limits<int32>::min();
+	constexpr int32 kMax = std::numeric_limits<int32>::max();
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+	const float laneZero = 20 + 6;
+
+	// When
+	const auto limited = slider.SetLimits(kMin, kMax);
+	const float delta = slider.ThumbDeltaFor(0);
+	slider.MouseDown({10.5f + 179, laneZero});
+	const int32 atRight = slider.ValueFor(0);
+	slider.MouseMoved({10.5f + 89.5f, laneZero}, BMouseTransit::Inside, nullptr);
+	const int32 halfway = slider.ValueFor(0);
+	slider.MouseUp({10.5f + 89.5f, laneZero});
+	(void)slider.SetValueFor(1, kMax);
+	const auto stepped = slider.PerformAccessibleItemAction(1, AccessibleAction::Increment,
+		BMessage());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_TRUE(limited.has_value());
+	EXPECT_FLOAT_EQ(delta, slider.ThumbRangeFor(0) / 2);
+	EXPECT_EQ(atRight, kMax);
+	EXPECT_EQ(halfway, 0);
+	EXPECT_TRUE(stepped.has_value());
+	EXPECT_EQ(slider.ValueFor(1), kMax);
 }
 
 

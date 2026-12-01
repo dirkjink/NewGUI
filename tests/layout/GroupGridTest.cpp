@@ -8,7 +8,9 @@
 #include <ngui/GridLayout.h>
 #include <ngui/GroupLayout.h>
 
+#include <cfloat>
 #include <cmath>
+#include <limits>
 #include <memory>
 
 #include <gtest/gtest.h>
@@ -50,6 +52,30 @@ AddCell(BGridLayout* grid, gfx::Size min, int32 column, int32 row, int32 columns
 	view->SetExplicitMinSize(min);
 	return view;
 }
+
+
+// A view with frame events that removes \a victim from \a layout when its
+// size first changes, and keeps it in removed.
+class RemovesOnResize : public BView {
+public:
+	RemovesOnResize()
+		:
+		BView("remover", BViewFlag::FrameEvents)
+	{
+	}
+
+	void FrameResized(float /*newWidth*/, float /*newHeight*/) override
+	{
+		if (layout != nullptr && victim != nullptr) {
+			removed = layout->RemoveView(victim);
+			victim = nullptr;
+		}
+	}
+
+	BLayout* layout = nullptr;
+	BView* victim = nullptr;
+	std::unique_ptr<BView> removed;
+};
 
 
 TEST(GroupLayoutTest, ARowSharesItsWidthByWeight)
@@ -420,6 +446,86 @@ TEST(GroupLayoutTest, GroupAndGridViewsKeepTheirKindOfLayout)
 	EXPECT_EQ(gridView.GridLayout()->HorizontalSpacing(), 4);
 	EXPECT_EQ(gridView.GridLayout()->VerticalSpacing(), 5);
 	EXPECT_EQ(groupView.ViewColor(), Palette::Default().Get(BColorWhich::PanelBackground));
+}
+
+
+TEST(GroupLayoutTest, AFrameHookThatRemovesAnItemLaysOutAnew)
+{
+	// What is tested: A horizontal group with spacing 10 in a view of
+	// 300 × 50 with three items of at least 40 × 20: the first one removes
+	// the third from the group when its size first changes; laid out.
+	// Success criteria: The group has two items, the third view is out of
+	// the owner, and the layout is done anew for the two: they share the
+	// width, (0, 0, 145, 50) and (155, 0, 300, 50).
+	// Why it matters: FrameResized() is called during the layout; the loop
+	// kept the old item count and used the dropped layout (a null
+	// dereference).
+	//
+	// Given
+	BView owner({0, 0, 300, 50}, "owner");
+	auto* group = static_cast<BGroupLayout*>(owner.SetLayout(
+		std::make_unique<BGroupLayout>(BOrientation::Horizontal, 10.0f)));
+	auto* remover = static_cast<RemovesOnResize*>(
+		group->AddView(std::make_unique<RemovesOnResize>())->View());
+	remover->SetExplicitMinSize({40, 20});
+	BView* second = AddBox(group, {40, 20});
+	BView* third = AddBox(group, {40, 20});
+	remover->layout = group;
+	remover->victim = third;
+
+	// When
+	owner.Layout(false);
+
+	// Then
+	EXPECT_EQ(group->CountItems(), 2);
+	EXPECT_EQ(remover->removed.get(), third);
+	EXPECT_EQ(third->Parent(), nullptr);
+	EXPECT_EQ(remover->Frame(), (gfx::Rect{0, 0, 145, 50}));
+	EXPECT_EQ(second->Frame(), (gfx::Rect{155, 0, 300, 50}));
+}
+
+
+TEST(GroupLayoutTest, SizesBeyondInt32CountAsUnlimited)
+{
+	// What is tested: Explicit maxima of FLT_MAX ("no limit") and NaN: a
+	// horizontal group with spacing 10 in a view of 300 × 50, item a at
+	// least 40 × 20 and at most FLT_MAX, item b 60 × 20 to 100 wide; then a
+	// grid without spacing in a view of 300 × 50: column 0 at most FLT_MAX
+	// wide with a cell of at least 40, column 1 a cell of 60 to 100 wide,
+	// and in row 1 a cell over both columns at most NaN wide.
+	// Success criteria: As with unlimited maxima: in the group b gets 100
+	// and a the rest, (0, 0, 190, 50); in the grid column 0 is 200 wide and
+	// the spanning cell covers both, (0, 25, 300, 50).
+	// Why it matters: The layouters counted the sizes in int32 and cast
+	// larger floats (undefined), which on x86 pinned the item to its
+	// minimum.
+	//
+	// Given
+	BView groupOwner({0, 0, 300, 50}, "group");
+	auto* group = static_cast<BGroupLayout*>(groupOwner.SetLayout(
+		std::make_unique<BGroupLayout>(BOrientation::Horizontal, 10.0f)));
+	BView* a = AddBox(group, {40, 20}, {FLT_MAX, FLT_MAX});
+	BView* b = AddBox(group, {60, 20}, {100, kSizeUnlimited});
+	BView gridOwner({0, 0, 300, 50}, "grid");
+	auto* grid = static_cast<BGridLayout*>(gridOwner.SetLayout(
+		std::make_unique<BGridLayout>(0.0f, 0.0f)));
+	grid->SetMaxColumnWidth(0, FLT_MAX);
+	BView* first = AddCell(grid, {40, 20}, 0, 0);
+	BView* second = AddCell(grid, {60, 20}, 1, 0);
+	second->SetExplicitMaxSize({100, kSizeUnlimited});
+	BView* spanning = AddCell(grid, {0, 20}, 0, 1, 2);
+	spanning->SetExplicitMaxSize({std::numeric_limits<float>::quiet_NaN(), kSizeUnlimited});
+
+	// When
+	groupOwner.Layout(false);
+	gridOwner.Layout(false);
+
+	// Then
+	EXPECT_EQ(a->Frame(), (gfx::Rect{0, 0, 190, 50}));
+	EXPECT_EQ(b->Frame(), (gfx::Rect{200, 0, 300, 50}));
+	EXPECT_EQ(first->Frame(), (gfx::Rect{0, 0, 200, 25}));
+	EXPECT_EQ(second->Frame(), (gfx::Rect{200, 0, 300, 25}));
+	EXPECT_EQ(spanning->Frame(), (gfx::Rect{0, 25, 300, 50}));
 }
 
 

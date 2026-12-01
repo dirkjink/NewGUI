@@ -16,6 +16,8 @@
  * - A column or row constraint with only one of minimum and maximum set
  *   has no limit on the other side; Haiku passed the unset maximum (-2) on,
  *   which made it the minimum.
+ * - DoLayout() lays out anew when a frame hook of an item added or
+ *   removed items.
  */
 
 
@@ -36,6 +38,7 @@ namespace ngui {
 
 
 using layout::CollapsingLayouter;
+using layout::kMaxLayoutPasses;
 using layout::LayoutInfo;
 using layout::Layouter;
 
@@ -387,31 +390,43 @@ BTwoDimensionalLayout::LayoutInvalidated(bool /*children*/)
 void
 BTwoDimensionalLayout::DoLayout()
 {
-	_ValidateMinMax();
+	// NewGUI: a frame hook (FrameMoved(), FrameResized()) of an item may add
+	// or remove items, and a layout in progress takes no invalidation. The
+	// count is read anew; when it changed, the layout is computed anew and
+	// the items are placed again, in kMaxLayoutPasses passes at most.
+	for (int32 pass = 0; pass < kMaxLayoutPasses; pass++) {
+		if (pass > 0)
+			LayoutInvalidated(false);
 
-	// layout the horizontal/vertical elements
-	const gfx::Rect area = LayoutArea();
-	gfx::Size size = SubtractInsets({area.Width(), area.Height()});
+		_ValidateMinMax();
 
-	fLocalLayouter->Layout(size);
+		// layout the horizontal/vertical elements
+		const gfx::Rect area = LayoutArea();
+		gfx::Size size = SubtractInsets({area.Width(), area.Height()});
 
-	// layout the items
-	const float left = BLayoutUtils::ComposeSpacing(fLeftInset);
-	const float top = BLayoutUtils::ComposeSpacing(fTopInset);
-	int itemCount = CountItems();
-	for (int i = 0; i < itemCount; i++) {
-		BLayoutItem* item = ItemAt(i);
-		if (item->IsVisible()) {
-			Dimensions itemDimensions;
-			GetItemDimensions(item, &itemDimensions);
-			gfx::Rect frame = fLocalLayouter->ItemFrame(itemDimensions);
-			frame.x0 += left + area.x0;
-			frame.y0 += top + area.y0;
-			frame.x1 += left + area.x0;
-			frame.y1 += top + area.y0;
+		fLocalLayouter->Layout(size);
 
-			item->AlignInFrame(frame);
+		// layout the items
+		const float left = BLayoutUtils::ComposeSpacing(fLeftInset);
+		const float top = BLayoutUtils::ComposeSpacing(fTopInset);
+		const int32 itemCount = CountItems();
+		for (int32 i = 0; i < itemCount && CountItems() == itemCount; i++) {
+			BLayoutItem* item = ItemAt(i);
+			if (item->IsVisible()) {
+				Dimensions itemDimensions;
+				GetItemDimensions(item, &itemDimensions);
+				gfx::Rect frame = fLocalLayouter->ItemFrame(itemDimensions);
+				frame.x0 += left + area.x0;
+				frame.y0 += top + area.y0;
+				frame.x1 += left + area.x0;
+				frame.y1 += top + area.y0;
+
+				item->AlignInFrame(frame);
+			}
 		}
+
+		if (CountItems() == itemCount)
+			return;
 	}
 }
 

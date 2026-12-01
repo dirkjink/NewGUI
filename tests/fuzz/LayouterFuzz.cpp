@@ -7,8 +7,10 @@
 
 #include "FuzzTarget.h"
 
+#include <cfloat>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <span>
 
@@ -58,8 +60,9 @@ NGUI_FUZZ_TARGET(Layouter)
 {
 	// What is tested: A Simple, Complex or Collapsing layouter (first byte)
 	// with 1 to 8 elements, a spacing of 0 to 7, and constraints and
-	// weights from the remaining bytes (element, length, min, max, weight),
-	// laid out at a size from 0 to 1020, and its clone laid out the same.
+	// weights from the remaining bytes (element, length, min, max, weight;
+	// a max byte of 255 is kSizeUnlimited, 254 FLT_MAX, 253 NaN), laid out
+	// at a size from 0 to 1020, and its clone laid out the same.
 	// Success criteria: No crash or sanitizer report; minimum <= preferred
 	// <= maximum; no element has a negative size or lies outside the laid
 	// out size; for the Simple and Complex layouters, at a size between
@@ -87,7 +90,13 @@ NGUI_FUZZ_TARGET(Layouter)
 		const int32 length = kind == 0 ? 1 : 1 + bytes.Next() % (count - element);
 		const float min = (float)bytes.Next();
 		const int maxByte = bytes.Next();
-		const float max = maxByte == 255 ? kSizeUnlimited : min + (float)maxByte;
+		float max = min + (float)maxByte;
+		if (maxByte == 255)
+			max = kSizeUnlimited;
+		else if (maxByte == 254)
+			max = FLT_MAX;
+		else if (maxByte == 253)
+			max = std::numeric_limits<float>::quiet_NaN();
 		layouter->AddConstraints(element, length, min, max, min);
 		layouter->SetWeight(element, (float)(bytes.Next() % 4));
 	}

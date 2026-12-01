@@ -18,6 +18,9 @@
  *   another layout.
  * - _SetSplitterValue() adds the maxima of both items in 64 bits; two
  *   unlimited maxima overflowed int32 in Haiku (undefined behaviour).
+ * - DoLayout() lays out anew when a frame hook of an item added or
+ *   removed items; the drag of a splitter ends when an item is added or
+ *   removed.
  */
 
 
@@ -37,7 +40,9 @@
 namespace ngui {
 
 
+using layout::kMaxLayoutPasses;
 using layout::Layouter;
+using layout::LayouterSize;
 using layout::LayoutInfo;
 using layout::OneElementLayouter;
 using layout::SimpleLayouter;
@@ -457,6 +462,26 @@ BSplitLayout::LayoutInvalidated(bool /*children*/)
 void
 BSplitLayout::DoLayout()
 {
+	// NewGUI: a frame hook (FrameMoved(), FrameResized()) of an item may add
+	// or remove items, and a layout in progress takes no invalidation. When
+	// the count changed, the layout is computed anew and the items are
+	// placed again, in kMaxLayoutPasses passes at most.
+	for (int32 pass = 0; pass < kMaxLayoutPasses; pass++) {
+		if (pass > 0)
+			LayoutInvalidated(false);
+		if (_PlaceItems()) {
+			fLayoutValid = true;
+			return;
+		}
+	}
+}
+
+
+// NewGUI: DoLayout()'s single pass (Haiku's DoLayout()); false if a frame
+// hook changed the count of the items on the way.
+bool
+BSplitLayout::_PlaceItems()
+{
 	_ValidateMinMax();
 
 	// layout the elements
@@ -494,8 +519,13 @@ BSplitLayout::DoLayout()
 		ySpacing = spacing;
 	}
 
-	int itemCount = CountItems();
-	for (int i = 0; i < itemCount; i++) {
+	// NewGUI: the placing stops when a frame hook changed the count of the
+	// items (see DoLayout())
+	const int32 itemCount = CountItems();
+	for (int32 i = 0; i < itemCount; i++) {
+		if (CountItems() != itemCount)
+			return false;
+
 		// layout the splitter
 		if (i > 0) {
 			SplitterItem* splitterItem = _SplitterItemAt(i - 1);
@@ -531,7 +561,7 @@ BSplitLayout::DoLayout()
 			yOffset += height + ySpacing;
 	}
 
-	fLayoutValid = true;
+	return CountItems() == itemCount;
 }
 
 
@@ -626,6 +656,10 @@ BSplitLayout::DraggedSplitter() const
 bool
 BSplitLayout::ItemAdded(BLayoutItem* item, int32 /*atIndex*/)
 {
+	// NewGUI: the splitter being dragged may now be another one; the drag
+	// ends (Haiku went on with the index)
+	fDraggingSplitterIndex = -1;
+
 	if (CountItems() > 1) {
 		auto splitter = std::make_unique<SplitterItem>(this);
 		auto splitterInfo = std::make_unique<ItemLayoutInfo>();
@@ -644,6 +678,10 @@ BSplitLayout::ItemAdded(BLayoutItem* item, int32 /*atIndex*/)
 void
 BSplitLayout::ItemRemoved(BLayoutItem* item, int32 /*fromIndex*/)
 {
+	// NewGUI: the splitter being dragged or its neighbours may be gone; the
+	// drag ends (Haiku went on with the index)
+	fDraggingSplitterIndex = -1;
+
 	if (!fSplitterItems.empty()) {
 		fItemInfos.erase(fSplitterItems.back().get());
 		fSplitterItems.pop_back();
@@ -699,21 +737,23 @@ BSplitLayout::_GetSplitterValueRange(int32 index, ValueRange& range)
 	ItemLayoutInfo* previousInfo = _ItemLayoutInfo(ItemAt(index));
 	ItemLayoutInfo* nextInfo = _ItemLayoutInfo(ItemAt(index + 1));
 
-	// NewGUI: pixel counts (Haiku: distances + 1)
+	// NewGUI: pixel counts (Haiku: distances + 1), within [0,
+	// kSizeUnlimited] as the layouters count them (Haiku cast to int32)
+	const int32 unlimited = (int32)kSizeUnlimited;
 	if (fOrientation == BOrientation::Horizontal) {
-		range.previousMin = (int32)previousInfo->min.w;
-		range.previousMax = (int32)previousInfo->max.w;
-		range.previousSize = (int32)previousInfo->layoutFrame.Width();
-		range.nextMin = (int32)nextInfo->min.w;
-		range.nextMax = (int32)nextInfo->max.w;
-		range.nextSize = (int32)nextInfo->layoutFrame.Width();
+		range.previousMin = LayouterSize(previousInfo->min.w);
+		range.previousMax = LayouterSize(previousInfo->max.w, unlimited);
+		range.previousSize = LayouterSize(previousInfo->layoutFrame.Width());
+		range.nextMin = LayouterSize(nextInfo->min.w);
+		range.nextMax = LayouterSize(nextInfo->max.w, unlimited);
+		range.nextSize = LayouterSize(nextInfo->layoutFrame.Width());
 	} else {
-		range.previousMin = (int32)previousInfo->min.h;
-		range.previousMax = (int32)previousInfo->max.h;
-		range.previousSize = (int32)previousInfo->layoutFrame.Height();
-		range.nextMin = (int32)nextInfo->min.h;
-		range.nextMax = (int32)nextInfo->max.h;
-		range.nextSize = (int32)nextInfo->layoutFrame.Height();
+		range.previousMin = LayouterSize(previousInfo->min.h);
+		range.previousMax = LayouterSize(previousInfo->max.h, unlimited);
+		range.previousSize = LayouterSize(previousInfo->layoutFrame.Height());
+		range.nextMin = LayouterSize(nextInfo->min.h);
+		range.nextMax = LayouterSize(nextInfo->max.h, unlimited);
+		range.nextSize = LayouterSize(nextInfo->layoutFrame.Height());
 	}
 
 	range.sumValue = range.previousSize + range.nextSize;

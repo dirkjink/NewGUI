@@ -146,8 +146,9 @@ SimpleLayouter::AddConstraints(int32 element, int32 length,
 		return;
 	}
 
-	int32 min = (int32)_min;
-	int32 max = (int32)_max;
+	// NewGUI: within [0, kSizeUnlimited]; NaN sets no limit
+	int32 min = LayouterSize(_min);
+	int32 max = LayouterSize(_max, (int32)kSizeUnlimited);
 
 	ElementInfo& info = fElements[element];
 	info.min = std::max(info.min, min);
@@ -204,7 +205,7 @@ SimpleLayouter::CreateLayoutInfo()
 void
 SimpleLayouter::Layout(LayoutInfo& layoutInfo, float _size)
 {
-	int32 size = int32(_size);
+	int32 size = LayouterSize(_size);
 
 	fLayoutInfo = static_cast<MyLayoutInfo*>(&layoutInfo);
 

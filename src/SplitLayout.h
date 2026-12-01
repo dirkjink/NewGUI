@@ -103,6 +103,8 @@ private:
 
 			void				_InvalidateCachedHeightForWidth();
 
+			bool				_PlaceItems();
+
 			SplitterItem*		_SplitterItemAt(gfx::Point point,
 									int32* index = nullptr) const;
 			SplitterItem*		_SplitterItemAt(int32 index) const;

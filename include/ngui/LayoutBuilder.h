@@ -59,7 +59,17 @@ AdoptPanelColor(BView* view)
 } // namespace internal
 
 
-/*!	What all builders share: the builder they came from. */
+/*!	What all builders share: the builder they came from.
+
+	NewGUI: an add can fail; a grid refuses cells that are taken or out of
+	range, and the layouts report that with nullptr. The view, item or
+	layout that was not added is destroyed with the failed add, so the
+	builders do not use it afterwards: they add nothing and go on. The
+	builder that AddGroup(), AddGrid(), AddSplit() or AddCards() returns
+	after a failed add has no layout: its Layout(), View() and the pointers
+	from GetLayout() and GetView() are nullptr, everything added to it is
+	discarded, and End() returns to the builder it came from as usual.
+	Haiku's builders went on with the object that was not added. */
 template<typename ParentBuilder>
 class Base {
 protected:
@@ -116,41 +126,54 @@ public:
 									:
 									fLayout(layout)
 									{}
-									/*!< Builds on \a layout, which needs a target view. */
+									/*!< Builds on \a layout, which needs a target view;
+										nullptr makes a builder without layout (see
+										Base). */
 								Group(BGroupView* view)
 									:
-									fLayout(view->GroupLayout())
+									fLayout(view != nullptr ? view->GroupLayout() : nullptr)
 									{}
-									/*!< Builds on the layout of \a view. */
+									/*!< Builds on the layout of \a view; nullptr makes a
+										builder without layout. */
 
 			BGroupLayout*		Layout() const
 									{ return fLayout; }
-									/*!< The layout built. */
+									/*!< The layout built; nullptr after a failed add. */
 			BView*				View() const
-									{ return fLayout->Owner(); }
+									{ return fLayout != nullptr ? fLayout->Owner() : nullptr; }
 									/*!< Its owner view; nullptr for a nested layout. */
 			ThisBuilder&		GetLayout(BGroupLayout** _layout)
 									{ *_layout = fLayout; return *this; }
 									/*!< Stores Layout() in \a _layout. */
 			ThisBuilder&		GetView(BView** _view)
-									{ *_view = fLayout->Owner(); return *this; }
+									{ *_view = View(); return *this; }
 									/*!< Stores View() in \a _view. */
 
 			ThisBuilder&		Add(std::unique_ptr<BView> view)
-									{ fLayout->AddView(std::move(view)); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->AddView(std::move(view));
+										return *this;
+									}
 									/*!< Adds \a view. */
 			ThisBuilder&		Add(std::unique_ptr<BView> view, float weight)
 									{
-										fLayout->AddView(std::move(view), weight);
+										if (fLayout != nullptr)
+											fLayout->AddView(std::move(view), weight);
 										return *this;
 									}
 									/*!< Adds \a view with \a weight. */
 			ThisBuilder&		Add(std::unique_ptr<BLayoutItem> item)
-									{ fLayout->AddItem(std::move(item)); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->AddItem(std::move(item));
+										return *this;
+									}
 									/*!< Adds \a item. */
 			ThisBuilder&		Add(std::unique_ptr<BLayoutItem> item, float weight)
 									{
-										fLayout->AddItem(std::move(item), weight);
+										if (fLayout != nullptr)
+											fLayout->AddItem(std::move(item), weight);
 										return *this;
 									}
 									/*!< Adds \a item with \a weight. */
@@ -166,9 +189,12 @@ public:
 			GroupBuilder		AddGroup(std::unique_ptr<BGroupView> groupView,
 									float weight = 1.0f)
 									{
-										GroupBuilder builder(groupView.get());
+										BGroupView* view = groupView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(groupView), weight) == nullptr)
+											view = nullptr;
+										GroupBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(groupView), weight);
 										return builder;
 									}
 									/*!< Adds \a groupView and builds its layout. */
@@ -176,8 +202,8 @@ public:
 									float weight = 1.0f)
 									{
 										GroupBuilder builder(static_cast<BGroupLayout*>(
-											fLayout->AddItem(std::move(groupLayout),
-												weight)));
+											fLayout != nullptr ? fLayout->AddItem(
+												std::move(groupLayout), weight) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -195,8 +221,8 @@ public:
 									float weight = 1.0f)
 									{
 										GridBuilder builder(static_cast<BGridLayout*>(
-											fLayout->AddItem(std::move(gridLayout),
-												weight)));
+											fLayout != nullptr ? fLayout->AddItem(
+												std::move(gridLayout), weight) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -204,9 +230,12 @@ public:
 			GridBuilder			AddGrid(std::unique_ptr<BGridView> gridView,
 									float weight = 1.0f)
 									{
-										GridBuilder builder(gridView.get());
+										BGridView* view = gridView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(gridView), weight) == nullptr)
+											view = nullptr;
+										GridBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(gridView), weight);
 										return builder;
 									}
 									/*!< Adds \a gridView and builds its layout. */
@@ -222,9 +251,12 @@ public:
 			SplitBuilder		AddSplit(std::unique_ptr<BSplitView> splitView,
 									float weight = 1.0f)
 									{
-										SplitBuilder builder(splitView.get());
+										BSplitView* view = splitView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(splitView), weight) == nullptr)
+											view = nullptr;
+										SplitBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(splitView), weight);
 										return builder;
 									}
 									/*!< Adds \a splitView and builds it. */
@@ -239,8 +271,8 @@ public:
 									float weight = 1.0f)
 									{
 										CardBuilder builder(static_cast<BCardLayout*>(
-											fLayout->AddItem(std::move(cardLayout),
-												weight)));
+											fLayout != nullptr ? fLayout->AddItem(
+												std::move(cardLayout), weight) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -249,22 +281,28 @@ public:
 			CardBuilder			AddCards(std::unique_ptr<BCardView> cardView,
 									float weight = 1.0f)
 									{
-										CardBuilder builder(cardView.get());
+										BCardView* view = cardView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(cardView), weight) == nullptr)
+											view = nullptr;
+										CardBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(cardView), weight);
 										return builder;
 									}
 									/*!< Adds \a cardView and builds its layout. */
 
 			ThisBuilder&		AddGlue(float weight = 1.0f)
 									{
-										fLayout->AddItem(BSpaceLayoutItem::CreateGlue(),
-											weight);
+										if (fLayout != nullptr)
+											fLayout->AddItem(BSpaceLayoutItem::CreateGlue(),
+												weight);
 										return *this;
 									}
 									/*!< Adds glue with \a weight. */
 			ThisBuilder&		AddStrut(float size)
 									{
+										if (fLayout == nullptr)
+											return *this;
 										if (fLayout->Orientation() == BOrientation::Horizontal)
 											fLayout->AddItem(
 												BSpaceLayoutItem::CreateHorizontalStrut(size));
@@ -278,28 +316,53 @@ public:
 			ThisBuilder&		SetInsets(float left, float top, float right,
 									float bottom)
 									{
-										fLayout->SetInsets(left, top, right, bottom);
+										if (fLayout != nullptr)
+											fLayout->SetInsets(left, top, right, bottom);
 										return *this;
 									}
 									/*!< Sets the insets. */
 			ThisBuilder&		SetInsets(float horizontal, float vertical)
-									{ fLayout->SetInsets(horizontal, vertical); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetInsets(horizontal, vertical);
+										return *this;
+									}
 									/*!< Sets the insets. */
 			ThisBuilder&		SetInsets(float insets)
-									{ fLayout->SetInsets(insets); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetInsets(insets);
+										return *this;
+									}
 									/*!< Sets the insets. */
 
 			ThisBuilder&		SetExplicitMinSize(gfx::Size size)
-									{ fLayout->SetExplicitMinSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitMinSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit minimum. */
 			ThisBuilder&		SetExplicitMaxSize(gfx::Size size)
-									{ fLayout->SetExplicitMaxSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitMaxSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit maximum. */
 			ThisBuilder&		SetExplicitPreferredSize(gfx::Size size)
-									{ fLayout->SetExplicitPreferredSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitPreferredSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit preferred size. */
 			ThisBuilder&		SetExplicitAlignment(BAlignment alignment)
-									{ fLayout->SetExplicitAlignment(alignment); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitAlignment(alignment);
+										return *this;
+									}
 									/*!< Sets the explicit alignment. */
 
 								operator BGroupLayout*()
@@ -345,39 +408,46 @@ public:
 									:
 									fLayout(layout)
 									{}
-									/*!< Builds on \a layout, which needs a target view. */
+									/*!< Builds on \a layout, which needs a target view;
+										nullptr makes a builder without layout (see
+										Base). */
 								Grid(BGridView* view)
 									:
-									fLayout(view->GridLayout())
+									fLayout(view != nullptr ? view->GridLayout() : nullptr)
 									{}
-									/*!< Builds on the layout of \a view. */
+									/*!< Builds on the layout of \a view; nullptr makes a
+										builder without layout. */
 
 			BGridLayout*		Layout() const
 									{ return fLayout; }
-									/*!< The layout built. */
+									/*!< The layout built; nullptr after a failed add. */
 			BView*				View() const
-									{ return fLayout->Owner(); }
+									{ return fLayout != nullptr ? fLayout->Owner() : nullptr; }
 									/*!< Its owner view; nullptr for a nested layout. */
 			ThisBuilder&		GetLayout(BGridLayout** _layout)
 									{ *_layout = fLayout; return *this; }
 									/*!< Stores Layout() in \a _layout. */
 			ThisBuilder&		GetView(BView** _view)
-									{ *_view = fLayout->Owner(); return *this; }
+									{ *_view = View(); return *this; }
 									/*!< Stores View() in \a _view. */
 
 			ThisBuilder&		Add(std::unique_ptr<BView> view, int32 column, int32 row,
 									int32 columnCount = 1, int32 rowCount = 1)
 									{
-										fLayout->AddView(std::move(view), column, row,
-											columnCount, rowCount);
+										if (fLayout != nullptr) {
+											fLayout->AddView(std::move(view), column, row,
+												columnCount, rowCount);
+										}
 										return *this;
 									}
 									/*!< Adds \a view covering these cells. */
 			ThisBuilder&		Add(std::unique_ptr<BLayoutItem> item, int32 column,
 									int32 row, int32 columnCount = 1, int32 rowCount = 1)
 									{
-										fLayout->AddItem(std::move(item), column, row,
-											columnCount, rowCount);
+										if (fLayout != nullptr) {
+											fLayout->AddItem(std::move(item), column, row,
+												columnCount, rowCount);
+										}
 										return *this;
 									}
 									/*!< Adds \a item covering these cells. */
@@ -388,22 +458,33 @@ public:
 									int32 labelColumnCount = 1, int32 fieldColumnCount = 1,
 									int32 rowCount = 1)
 									{
+										if (fLayout == nullptr)
+											return *this;
 										BMenuField* field = menuField.get();
 										std::unique_ptr<BLayoutItem> item
 											= field->CreateLabelLayoutItem();
+										if (item == nullptr)
+											return *this;
 										item->SetExplicitAlignment({labelAlignment,
 											BVerticalAlignment::Unset});
 										(void)item->TakeView(std::move(menuField));
-										fLayout->AddItem(std::move(item), column, row,
-											labelColumnCount, rowCount);
-										fLayout->AddItem(field->CreateMenuBarLayoutItem(),
-											column + labelColumnCount, row, fieldColumnCount,
-											rowCount);
+										// NewGUI: a failed add destroys the item and the
+										// field it took along
+										BLayoutItem* label = fLayout->AddItem(std::move(item),
+											column, row, labelColumnCount, rowCount);
+										if (label == nullptr)
+											return *this;
+										if (fLayout->AddItem(field->CreateMenuBarLayoutItem(),
+												column + labelColumnCount, row,
+												fieldColumnCount, rowCount) == nullptr) {
+											(void)fLayout->RemoveItem(label);
+										}
 										return *this;
 									}
 									/*!< Adds \a menuField with its label in these
 										columns and its menu bar in the next ones, so that
-										fields in rows below line up. */
+										fields in rows below line up. Adds nothing if the
+										cells of either part are taken. */
 			ThisBuilder&		AddTextControl(std::unique_ptr<BTextControl> textControl,
 									int32 column, int32 row,
 									BHorizontalAlignment labelAlignment
@@ -411,21 +492,32 @@ public:
 									int32 labelColumnCount = 1, int32 textColumnCount = 1,
 									int32 rowCount = 1)
 									{
+										if (fLayout == nullptr)
+											return *this;
 										BTextControl* control = textControl.get();
 										std::unique_ptr<BLayoutItem> item
 											= control->CreateLabelLayoutItem();
+										if (item == nullptr)
+											return *this;
 										item->SetExplicitAlignment({labelAlignment,
 											BVerticalAlignment::Unset});
 										(void)item->TakeView(std::move(textControl));
-										fLayout->AddItem(std::move(item), column, row,
-											labelColumnCount, rowCount);
-										fLayout->AddItem(control->CreateTextViewLayoutItem(),
-											column + labelColumnCount, row, textColumnCount,
-											rowCount);
+										// NewGUI: a failed add destroys the item and the
+										// control it took along
+										BLayoutItem* label = fLayout->AddItem(std::move(item),
+											column, row, labelColumnCount, rowCount);
+										if (label == nullptr)
+											return *this;
+										if (fLayout->AddItem(control->CreateTextViewLayoutItem(),
+												column + labelColumnCount, row,
+												textColumnCount, rowCount) == nullptr) {
+											(void)fLayout->RemoveItem(label);
+										}
 										return *this;
 									}
 									/*!< Adds \a textControl with its label in these
-										columns and its field in the next ones. */
+										columns and its field in the next ones. Adds nothing
+										if the cells of either part are taken. */
 
 			GroupBuilder		AddGroup(BOrientation orientation, float spacing,
 									int32 column, int32 row, int32 columnCount = 1,
@@ -440,10 +532,14 @@ public:
 									int32 column, int32 row, int32 columnCount = 1,
 									int32 rowCount = 1)
 									{
-										GroupBuilder builder(groupView.get());
+										BGroupView* view = groupView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(groupView), column, row,
+												columnCount, rowCount) == nullptr) {
+											view = nullptr;
+										}
+										GroupBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(groupView), column, row,
-											columnCount, rowCount);
 										return builder;
 									}
 									/*!< Adds \a groupView in these cells. */
@@ -452,8 +548,9 @@ public:
 									int32 rowCount = 1)
 									{
 										GroupBuilder builder(static_cast<BGroupLayout*>(
-											fLayout->AddItem(std::move(groupLayout), column,
-												row, columnCount, rowCount)));
+											fLayout != nullptr ? fLayout->AddItem(
+												std::move(groupLayout), column, row,
+												columnCount, rowCount) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -473,8 +570,9 @@ public:
 									int32 rowCount = 1)
 									{
 										GridBuilder builder(static_cast<BGridLayout*>(
-											fLayout->AddItem(std::move(gridLayout), column,
-												row, columnCount, rowCount)));
+											fLayout != nullptr ? fLayout->AddItem(
+												std::move(gridLayout), column, row,
+												columnCount, rowCount) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -483,10 +581,14 @@ public:
 									int32 column, int32 row, int32 columnCount = 1,
 									int32 rowCount = 1)
 									{
-										GridBuilder builder(gridView.get());
+										BGridView* view = gridView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(gridView), column, row,
+												columnCount, rowCount) == nullptr) {
+											view = nullptr;
+										}
+										GridBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(gridView), column, row,
-											columnCount, rowCount);
 										return builder;
 									}
 									/*!< Adds \a gridView in these cells. */
@@ -504,10 +606,14 @@ public:
 									int32 column, int32 row, int32 columnCount = 1,
 									int32 rowCount = 1)
 									{
-										SplitBuilder builder(splitView.get());
+										BSplitView* view = splitView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(splitView), column, row,
+												columnCount, rowCount) == nullptr) {
+											view = nullptr;
+										}
+										SplitBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(splitView), column, row,
-											columnCount, rowCount);
 										return builder;
 									}
 									/*!< Adds \a splitView in these cells. */
@@ -524,8 +630,9 @@ public:
 									int32 rowCount = 1)
 									{
 										CardBuilder builder(static_cast<BCardLayout*>(
-											fLayout->AddItem(std::move(cardLayout), column,
-												row, columnCount, rowCount)));
+											fLayout != nullptr ? fLayout->AddItem(
+												std::move(cardLayout), column, row,
+												columnCount, rowCount) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -534,10 +641,14 @@ public:
 									int32 column, int32 row, int32 columnCount = 1,
 									int32 rowCount = 1)
 									{
-										CardBuilder builder(cardView.get());
+										BCardView* view = cardView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(cardView), column, row,
+												columnCount, rowCount) == nullptr) {
+											view = nullptr;
+										}
+										CardBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(cardView), column, row,
-											columnCount, rowCount);
 										return builder;
 									}
 									/*!< Adds \a cardView in these cells. */
@@ -545,54 +656,101 @@ public:
 			ThisBuilder&		AddGlue(int32 column, int32 row, int32 columnCount = 1,
 									int32 rowCount = 1)
 									{
-										fLayout->AddItem(BSpaceLayoutItem::CreateGlue(),
-											column, row, columnCount, rowCount);
+										if (fLayout != nullptr) {
+											fLayout->AddItem(BSpaceLayoutItem::CreateGlue(),
+												column, row, columnCount, rowCount);
+										}
 										return *this;
 									}
 									/*!< Adds glue in these cells. */
 
 			ThisBuilder&		SetHorizontalSpacing(float spacing)
-									{ fLayout->SetHorizontalSpacing(spacing); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetHorizontalSpacing(spacing);
+										return *this;
+									}
 									/*!< Sets the spacing between columns. */
 			ThisBuilder&		SetVerticalSpacing(float spacing)
-									{ fLayout->SetVerticalSpacing(spacing); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetVerticalSpacing(spacing);
+										return *this;
+									}
 									/*!< Sets the spacing between rows. */
 			ThisBuilder&		SetSpacing(float horizontal, float vertical)
-									{ fLayout->SetSpacing(horizontal, vertical); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetSpacing(horizontal, vertical);
+										return *this;
+									}
 									/*!< Sets both spacings. */
 
 			ThisBuilder&		SetColumnWeight(int32 column, float weight)
-									{ fLayout->SetColumnWeight(column, weight); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetColumnWeight(column, weight);
+										return *this;
+									}
 									/*!< Sets the weight of \a column. */
 			ThisBuilder&		SetRowWeight(int32 row, float weight)
-									{ fLayout->SetRowWeight(row, weight); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetRowWeight(row, weight);
+										return *this;
+									}
 									/*!< Sets the weight of \a row. */
 
 			ThisBuilder&		SetInsets(float left, float top, float right,
 									float bottom)
 									{
-										fLayout->SetInsets(left, top, right, bottom);
+										if (fLayout != nullptr)
+											fLayout->SetInsets(left, top, right, bottom);
 										return *this;
 									}
 									/*!< Sets the insets. */
 			ThisBuilder&		SetInsets(float horizontal, float vertical)
-									{ fLayout->SetInsets(horizontal, vertical); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetInsets(horizontal, vertical);
+										return *this;
+									}
 									/*!< Sets the insets. */
 			ThisBuilder&		SetInsets(float insets)
-									{ fLayout->SetInsets(insets); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetInsets(insets);
+										return *this;
+									}
 									/*!< Sets the insets. */
 
 			ThisBuilder&		SetExplicitMinSize(gfx::Size size)
-									{ fLayout->SetExplicitMinSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitMinSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit minimum. */
 			ThisBuilder&		SetExplicitMaxSize(gfx::Size size)
-									{ fLayout->SetExplicitMaxSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitMaxSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit maximum. */
 			ThisBuilder&		SetExplicitPreferredSize(gfx::Size size)
-									{ fLayout->SetExplicitPreferredSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitPreferredSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit preferred size. */
 			ThisBuilder&		SetExplicitAlignment(BAlignment alignment)
-									{ fLayout->SetExplicitAlignment(alignment); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitAlignment(alignment);
+										return *this;
+									}
 									/*!< Sets the explicit alignment. */
 
 								operator BGridLayout*()
@@ -620,11 +778,14 @@ public:
 									fView(view)
 									{}
 									/*!< Builds on \a view. (Haiku's Split(orientation)
-										made a view without an owner.) */
+										made a view without an owner.) nullptr makes a
+										builder without view, as after a failed add (see
+										Base). */
 
 			BSplitView*			View() const
 									{ return fView; }
-									/*!< The split view built. */
+									/*!< The split view built; nullptr after a failed
+										add. */
 			ThisBuilder&		GetView(BView** _view)
 									{ *_view = fView; return *this; }
 									/*!< Stores View() in \a _view. */
@@ -633,16 +794,24 @@ public:
 									/*!< Stores View() in \a _view. */
 
 			ThisBuilder&		Add(std::unique_ptr<BView> view)
-									{ fView->AddChild(std::move(view), 1.0f); return *this; }
+									{ return Add(std::move(view), 1.0f); }
 									/*!< Adds \a view. */
 			ThisBuilder&		Add(std::unique_ptr<BView> view, float weight)
-									{ fView->AddChild(std::move(view), weight); return *this; }
+									{
+										if (fView != nullptr)
+											fView->AddChild(std::move(view), weight);
+										return *this;
+									}
 									/*!< Adds \a view with \a weight. */
 			ThisBuilder&		Add(std::unique_ptr<BLayoutItem> item)
-									{ fView->AddChild(std::move(item), 1.0f); return *this; }
+									{ return Add(std::move(item), 1.0f); }
 									/*!< Adds \a item. */
 			ThisBuilder&		Add(std::unique_ptr<BLayoutItem> item, float weight)
-									{ fView->AddChild(std::move(item), weight); return *this; }
+									{
+										if (fView != nullptr)
+											fView->AddChild(std::move(item), weight);
+										return *this;
+									}
 									/*!< Adds \a item with \a weight. */
 
 			GroupBuilder		AddGroup(BOrientation orientation,
@@ -656,9 +825,12 @@ public:
 			GroupBuilder		AddGroup(std::unique_ptr<BGroupView> groupView,
 									float weight = 1.0f)
 									{
-										GroupBuilder builder(groupView.get());
+										BGroupView* view = groupView.get();
+										if (fView == nullptr || fView->AddChild(
+												std::move(groupView), weight) == nullptr)
+											view = nullptr;
+										GroupBuilder builder(view);
 										builder.SetParent(this);
-										fView->AddChild(std::move(groupView), weight);
 										return builder;
 									}
 									/*!< Adds \a groupView and builds its layout. */
@@ -666,7 +838,8 @@ public:
 									float weight = 1.0f)
 									{
 										GroupBuilder builder(static_cast<BGroupLayout*>(
-											fView->AddChild(std::move(groupLayout), weight)));
+											fView != nullptr ? fView->AddChild(
+												std::move(groupLayout), weight) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -683,9 +856,12 @@ public:
 			GridBuilder			AddGrid(std::unique_ptr<BGridView> gridView,
 									float weight = 1.0f)
 									{
-										GridBuilder builder(gridView.get());
+										BGridView* view = gridView.get();
+										if (fView == nullptr || fView->AddChild(
+												std::move(gridView), weight) == nullptr)
+											view = nullptr;
+										GridBuilder builder(view);
 										builder.SetParent(this);
-										fView->AddChild(std::move(gridView), weight);
 										return builder;
 									}
 									/*!< Adds \a gridView and builds its layout. */
@@ -693,7 +869,8 @@ public:
 									float weight = 1.0f)
 									{
 										GridBuilder builder(static_cast<BGridLayout*>(
-											fView->AddChild(std::move(gridLayout), weight)));
+											fView != nullptr ? fView->AddChild(
+												std::move(gridLayout), weight) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -710,9 +887,12 @@ public:
 			SplitBuilder		AddSplit(std::unique_ptr<BSplitView> splitView,
 									float weight = 1.0f)
 									{
-										SplitBuilder builder(splitView.get());
+										BSplitView* view = splitView.get();
+										if (fView == nullptr || fView->AddChild(
+												std::move(splitView), weight) == nullptr)
+											view = nullptr;
+										SplitBuilder builder(view);
 										builder.SetParent(this);
-										fView->AddChild(std::move(splitView), weight);
 										return builder;
 									}
 									/*!< Adds \a splitView and builds it. */
@@ -727,7 +907,8 @@ public:
 									float weight = 1.0f)
 									{
 										CardBuilder builder(static_cast<BCardLayout*>(
-											fView->AddChild(std::move(cardLayout), weight)));
+											fView != nullptr ? fView->AddChild(
+												std::move(cardLayout), weight) : nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -735,22 +916,34 @@ public:
 			CardBuilder			AddCards(std::unique_ptr<BCardView> cardView,
 									float weight = 1.0f)
 									{
-										CardBuilder builder(cardView.get());
+										BCardView* view = cardView.get();
+										if (fView == nullptr || fView->AddChild(
+												std::move(cardView), weight) == nullptr)
+											view = nullptr;
+										CardBuilder builder(view);
 										builder.SetParent(this);
-										fView->AddChild(std::move(cardView), weight);
 										return builder;
 									}
 									/*!< Adds \a cardView and builds its layout. */
 
 			ThisBuilder&		SetCollapsible(bool collapsible)
-									{ fView->SetCollapsible(collapsible); return *this; }
+									{
+										if (fView != nullptr)
+											fView->SetCollapsible(collapsible);
+										return *this;
+									}
 									/*!< Whether all items may collapse. */
 			ThisBuilder&		SetCollapsible(int32 index, bool collapsible)
-									{ fView->SetCollapsible(index, collapsible); return *this; }
+									{
+										if (fView != nullptr)
+											fView->SetCollapsible(index, collapsible);
+										return *this;
+									}
 									/*!< Whether item \a index may collapse. */
 			ThisBuilder&		SetCollapsible(int32 first, int32 last, bool collapsible)
 									{
-										fView->SetCollapsible(first, last, collapsible);
+										if (fView != nullptr)
+											fView->SetCollapsible(first, last, collapsible);
 										return *this;
 									}
 									/*!< Whether items \a first to \a last may collapse. */
@@ -758,15 +951,24 @@ public:
 			ThisBuilder&		SetInsets(float left, float top, float right,
 									float bottom)
 									{
-										fView->SetInsets(left, top, right, bottom);
+										if (fView != nullptr)
+											fView->SetInsets(left, top, right, bottom);
 										return *this;
 									}
 									/*!< Sets the insets. */
 			ThisBuilder&		SetInsets(float horizontal, float vertical)
-									{ fView->SetInsets(horizontal, vertical); return *this; }
+									{
+										if (fView != nullptr)
+											fView->SetInsets(horizontal, vertical);
+										return *this;
+									}
 									/*!< Sets the insets. */
 			ThisBuilder&		SetInsets(float insets)
-									{ fView->SetInsets(insets); return *this; }
+									{
+										if (fView != nullptr)
+											fView->SetInsets(insets);
+										return *this;
+									}
 									/*!< Sets the insets. */
 
 								operator BSplitView*()
@@ -808,31 +1010,42 @@ public:
 									:
 									fLayout(layout)
 									{}
-									/*!< Builds on \a layout, which needs a target view. */
+									/*!< Builds on \a layout, which needs a target view;
+										nullptr makes a builder without layout (see
+										Base). */
 								Cards(BCardView* view)
 									:
-									fLayout(view->CardLayout())
+									fLayout(view != nullptr ? view->CardLayout() : nullptr)
 									{}
-									/*!< Builds on the layout of \a view. */
+									/*!< Builds on the layout of \a view; nullptr makes a
+										builder without layout. */
 
 			BCardLayout*		Layout() const
 									{ return fLayout; }
-									/*!< The layout built. */
+									/*!< The layout built; nullptr after a failed add. */
 			BView*				View() const
-									{ return fLayout->Owner(); }
+									{ return fLayout != nullptr ? fLayout->Owner() : nullptr; }
 									/*!< Its owner view; nullptr for a nested layout. */
 			ThisBuilder&		GetLayout(BCardLayout** _layout)
 									{ *_layout = fLayout; return *this; }
 									/*!< Stores Layout() in \a _layout. */
 			ThisBuilder&		GetView(BView** _view)
-									{ *_view = fLayout->Owner(); return *this; }
+									{ *_view = View(); return *this; }
 									/*!< Stores View() in \a _view. */
 
 			ThisBuilder&		Add(std::unique_ptr<BView> view)
-									{ fLayout->AddView(std::move(view)); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->AddView(std::move(view));
+										return *this;
+									}
 									/*!< Adds \a view as a page. */
 			ThisBuilder&		Add(std::unique_ptr<BLayoutItem> item)
-									{ fLayout->AddItem(std::move(item)); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->AddItem(std::move(item));
+										return *this;
+									}
 									/*!< Adds \a item as a page. */
 
 			GroupBuilder		AddGroup(BOrientation orientation,
@@ -844,16 +1057,21 @@ public:
 									/*!< Adds a nested group as a page. */
 			GroupBuilder		AddGroup(std::unique_ptr<BGroupView> groupView)
 									{
-										GroupBuilder builder(groupView.get());
+										BGroupView* view = groupView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(groupView)) == nullptr)
+											view = nullptr;
+										GroupBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(groupView));
 										return builder;
 									}
 									/*!< Adds \a groupView as a page. */
 			GroupBuilder		AddGroup(std::unique_ptr<BGroupLayout> groupLayout)
 									{
 										GroupBuilder builder(static_cast<BGroupLayout*>(
-											fLayout->AddItem(std::move(groupLayout))));
+											fLayout != nullptr
+												? fLayout->AddItem(std::move(groupLayout))
+												: nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
@@ -869,16 +1087,21 @@ public:
 			GridBuilder			AddGrid(std::unique_ptr<BGridLayout> gridLayout)
 									{
 										GridBuilder builder(static_cast<BGridLayout*>(
-											fLayout->AddItem(std::move(gridLayout))));
+											fLayout != nullptr
+												? fLayout->AddItem(std::move(gridLayout))
+												: nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
 									/*!< Adds \a gridLayout nested as a page. */
 			GridBuilder			AddGrid(std::unique_ptr<BGridView> gridView)
 									{
-										GridBuilder builder(gridView.get());
+										BGridView* view = gridView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(gridView)) == nullptr)
+											view = nullptr;
+										GridBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(gridView));
 										return builder;
 									}
 									/*!< Adds \a gridView as a page. */
@@ -892,9 +1115,12 @@ public:
 									/*!< Adds a split view as a page. */
 			SplitBuilder		AddSplit(std::unique_ptr<BSplitView> splitView)
 									{
-										SplitBuilder builder(splitView.get());
+										BSplitView* view = splitView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(splitView)) == nullptr)
+											view = nullptr;
+										SplitBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(splitView));
 										return builder;
 									}
 									/*!< Adds \a splitView as a page. */
@@ -905,35 +1131,60 @@ public:
 			CardBuilder			AddCards(std::unique_ptr<BCardLayout> cardLayout)
 									{
 										CardBuilder builder(static_cast<BCardLayout*>(
-											fLayout->AddItem(std::move(cardLayout))));
+											fLayout != nullptr
+												? fLayout->AddItem(std::move(cardLayout))
+												: nullptr));
 										builder.SetParent(this);
 										return builder;
 									}
 									/*!< Adds \a cardLayout nested as a page. */
 			CardBuilder			AddCards(std::unique_ptr<BCardView> cardView)
 									{
-										CardBuilder builder(cardView.get());
+										BCardView* view = cardView.get();
+										if (fLayout == nullptr || fLayout->AddView(
+												std::move(cardView)) == nullptr)
+											view = nullptr;
+										CardBuilder builder(view);
 										builder.SetParent(this);
-										fLayout->AddView(std::move(cardView));
 										return builder;
 									}
 									/*!< Adds \a cardView as a page. */
 
 			ThisBuilder&		SetExplicitMinSize(gfx::Size size)
-									{ fLayout->SetExplicitMinSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitMinSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit minimum. */
 			ThisBuilder&		SetExplicitMaxSize(gfx::Size size)
-									{ fLayout->SetExplicitMaxSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitMaxSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit maximum. */
 			ThisBuilder&		SetExplicitPreferredSize(gfx::Size size)
-									{ fLayout->SetExplicitPreferredSize(size); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitPreferredSize(size);
+										return *this;
+									}
 									/*!< Sets the explicit preferred size. */
 			ThisBuilder&		SetExplicitAlignment(BAlignment alignment)
-									{ fLayout->SetExplicitAlignment(alignment); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetExplicitAlignment(alignment);
+										return *this;
+									}
 									/*!< Sets the explicit alignment. */
 
 			ThisBuilder&		SetVisibleItem(int32 index)
-									{ fLayout->SetVisibleItem(index); return *this; }
+									{
+										if (fLayout != nullptr)
+											fLayout->SetVisibleItem(index);
+										return *this;
+									}
 									/*!< Shows page \a index. */
 
 								operator BCardLayout*()

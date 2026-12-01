@@ -206,8 +206,10 @@ ComplexLayouter::AddConstraints(int32 element, int32 length,
 		return;
 
 	int32 spacing = fSpacing * (length - 1);
-	int32 min = (int32)_min - spacing;
-	int32 max = (int32)_max - spacing;
+	// NewGUI: within [0, kSizeUnlimited] before the spacing is taken off;
+	// NaN sets no limit
+	int32 min = LayouterSize(_min) - spacing;
+	int32 max = LayouterSize(_max, (int32)kSizeUnlimited) - spacing;
 
 	if (min < 0)
 		min = 0;
@@ -294,7 +296,7 @@ ComplexLayouter::Layout(LayoutInfo& _layoutInfo, float _size)
 	int32 min = (int32)-fDistances[(std::size_t)fElementCount * nodes];
 	int32 max = (int32)fDistances[fElementCount];
 
-	int32 size = (int32)_size - (fElementCount - 1) * fSpacing;
+	int32 size = LayouterSize(_size) - (fElementCount - 1) * fSpacing;
 	if (size < min)
 		size = min;
 	if (size > max)
