@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <ngui/InterfaceDefs.h>
@@ -71,10 +72,10 @@ NGUI_FUZZ_TARGET(ListView)
 {
 	// What is tested: A list view of 100 × 60 in a window, changed by
 	// arbitrary bytes taken in pairs: an operation and its argument, which
-	// adds, removes, moves, swaps, replaces, sorts and empties items,
-	// selects, extends and deselects them, switches the list type and
-	// presses the selection keys; items of 0 to 31.75 pixels, some
-	// disabled.
+	// adds items one by one and in lists, removes, moves, swaps, replaces,
+	// sorts and empties items, selects, extends and deselects them,
+	// switches the list type and presses the selection keys; items of 0 to
+	// 31.75 pixels, some disabled.
 	// Success criteria: No crash or sanitizer report; after every
 	// operation CurrentSelection() lists exactly the selected items in
 	// order; the items lie one below the other from 0, each as high as its
@@ -100,9 +101,17 @@ NGUI_FUZZ_TARGET(ListView)
 		// When
 		switch (op % 16) {
 			case 0:
+				(void)list.AddItem(MakeItem(arg));
+				break;
 			case 1:
-				(void)list.AddItem(MakeItem(arg), op % 2 == 0 ? list.CountItems()
-					: arg % (count + 1));
+				if ((op & 0x10) != 0) {
+					std::vector<std::unique_ptr<ngui::BListItem>> items;
+					items.push_back(MakeItem(arg));
+					if ((op & 0x20) != 0)
+						items.push_back(MakeItem(static_cast<std::uint8_t>(arg ^ 0x55)));
+					(void)list.AddList(std::move(items), arg % (count + 1));
+				} else
+					(void)list.AddItem(MakeItem(arg), arg % (count + 1));
 				break;
 			case 2:
 				(void)list.RemoveItem(index);

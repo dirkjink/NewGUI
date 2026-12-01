@@ -297,7 +297,8 @@ BOutlineListView::RemoveItems(int32 fullListIndex, int32 count)
 {
 	if (fullListIndex >= FullListCountItems())
 		fullListIndex = -1;
-	if (fullListIndex < 0)
+	// NewGUI: a negative count is refused, as by BListView::RemoveItems()
+	if (fullListIndex < 0 || count < 0)
 		return false;
 
 	// TODO: very bad for performance!!
@@ -397,8 +398,10 @@ BOutlineListView::FullListIsEmpty() const
 void
 BOutlineListView::FullListDoForEach(const std::function<bool(BListItem* item)>& function)
 {
-	for (BListItem* item : fFullList) {
-		if (function(item))
+	// NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
+	// may add or remove items
+	for (int32 i = 0; i < FullListCountItems(); i++) {
+		if (function(FullListItemAt(i)))
 			break;
 	}
 }
@@ -848,41 +851,67 @@ void
 BOutlineListView::_SortRange(int32 begin, int32 end, bool oneLevelOnly,
 	int (*compare)(const BListItem*, const BListItem*))
 {
-	// the blocks of the range: an item with its subitems
+	// NewGUI: the size of each item's subtree within the range, worked out
+	// once (sorting keeps subtrees whole), and the ranges still to sort on
+	// a stack of their own, not by recursion: deep outlines must neither
+	// exhaust the stack nor be walked once per level
+	std::unordered_map<const BListItem*, int32> subtreeSize;
+	std::vector<int32> open;
+	for (int32 i = begin; i < end; i++) {
+		const uint32 level = FullListItemAt(i)->fLevel;
+		while (!open.empty() && FullListItemAt(open.back())->fLevel >= level) {
+			subtreeSize.emplace(FullListItemAt(open.back()), i - open.back());
+			open.pop_back();
+		}
+		open.push_back(i);
+	}
+	for (const int32 index : open)
+		subtreeSize.emplace(FullListItemAt(index), end - index);
+
+	// the blocks of a range: an item with its subitems
 	struct Block {
 		int32 begin;
 		int32 end;
 	};
+	std::vector<Block> ranges = {{begin, end}};
 	std::vector<Block> blocks;
-	for (int32 i = begin; i < end;) {
-		const int32 blockEnd = std::min(_SubtreeEnd(i), end);
-		blocks.push_back({i, blockEnd});
-		i = blockEnd;
-	}
-
-	std::stable_sort(blocks.begin(), blocks.end(), [this, compare](const Block& a,
-		const Block& b) {
-		return compare(FullListItemAt(a.begin), FullListItemAt(b.begin)) < 0;
-	});
-
 	std::vector<BListItem*> sorted;
-	sorted.reserve(static_cast<std::size_t>(end - begin));
-	for (const Block& block : blocks) {
-		sorted.insert(sorted.end(), fFullList.begin() + block.begin,
-			fFullList.begin() + block.end);
-	}
-	std::copy(sorted.begin(), sorted.end(), fFullList.begin() + begin);
+	while (!ranges.empty()) {
+		const Block range = ranges.back();
+		ranges.pop_back();
 
-	if (oneLevelOnly)
-		return;
+		blocks.clear();
+		for (int32 i = range.begin; i < range.end;) {
+			const int32 blockEnd = i + subtreeSize.at(FullListItemAt(i));
+			blocks.push_back({i, blockEnd});
+			i = blockEnd;
+		}
 
-	// the subitems of each block
-	int32 i = begin;
-	for (const Block& block : blocks) {
-		const int32 size = block.end - block.begin;
-		if (size > 1)
-			_SortRange(i + 1, i + size, false, compare);
-		i += size;
+		if (blocks.size() > 1) {
+			std::stable_sort(blocks.begin(), blocks.end(), [this, compare](const Block& a,
+				const Block& b) {
+				return compare(FullListItemAt(a.begin), FullListItemAt(b.begin)) < 0;
+			});
+
+			sorted.clear();
+			for (const Block& block : blocks) {
+				sorted.insert(sorted.end(), fFullList.begin() + block.begin,
+					fFullList.begin() + block.end);
+			}
+			std::copy(sorted.begin(), sorted.end(), fFullList.begin() + range.begin);
+		}
+
+		if (oneLevelOnly)
+			return;
+
+		// the subitems of each block
+		int32 i = range.begin;
+		for (const Block& block : blocks) {
+			const int32 size = block.end - block.begin;
+			if (size > 1)
+				ranges.push_back({i + 1, i + size});
+			i += size;
+		}
 	}
 }
 
@@ -972,22 +1001,12 @@ BOutlineListView::_RemoveItem(BListItem* item, int32 fullListIndex)
 	int32 superIndex = -1;
 	BListItem* super = _SuperitemForIndex(fullListIndex, level, &superIndex);
 
-	// NewGUI: the subitems go also when the item is hidden
+	// NewGUI: the subitems go also when the item is hidden. The subtree
+	// leaves the full list before any item is destroyed (as in Haiku):
+	// removing a selected item runs SelectionChanged(), which may read it.
 	const int32 end = _SubtreeEnd(fullListIndex);
-	for (int32 i = end - 1; i > fullListIndex; i--) {
-		BListItem* subItem = FullListItemAt(i);
-		if (subItem->IsItemVisible())
-			(void)BListView::RemoveItem(BListView::IndexOf(subItem));
-		else
-			fHidden.erase(subItem);
-	}
-
-	std::unique_ptr<BListItem> removed;
-	if (item->IsItemVisible())
-		removed = BListView::RemoveItem(BListView::IndexOf(item));
-	else
-		removed = _TakeHidden(item);
-
+	const std::vector<BListItem*> subItems(fFullList.begin() + fullListIndex + 1,
+		fFullList.begin() + end);
 	fFullList.erase(fFullList.begin() + fullListIndex, fFullList.begin() + end);
 
 	if (super != nullptr) {
@@ -998,6 +1017,21 @@ BOutlineListView::_RemoveItem(BListItem* item, int32 fullListIndex)
 			Invalidate();
 		}
 	}
+
+	for (auto subItem = subItems.rbegin(); subItem != subItems.rend(); subItem++) {
+		if ((*subItem)->IsItemVisible())
+			(void)BListView::RemoveItem(*subItem);
+		else
+			fHidden.erase(*subItem);
+	}
+
+	std::unique_ptr<BListItem> removed;
+	if (item->IsItemVisible())
+		removed = BListView::RemoveItem(item);
+	else
+		removed = _TakeHidden(item);
+	if (removed == nullptr)
+		return nullptr;
 
 	removed->fHasSubitems = false;
 	removed->SetItemVisible(true);
