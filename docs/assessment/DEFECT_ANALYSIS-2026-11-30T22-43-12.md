@@ -1049,15 +1049,18 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether the main thread can call `AccentColor()` while a window thread holds `accentLock` across `OnMain(create)` (`:2029-2031`, macOS).
   - Missing evidence: a trace of that interleaving.
   - Potential impact if confirmed: deadlock.
-- [ ] Q9. [./src/Application.cpp:822-827] {potential Medium} {Open question} {lifetime & memory}
+- [x] Q9. [./src/Application.cpp:822-827] {potential Medium} {Open question} {lifetime & memory}
+  - **Fix:** PR #265 (`fix/application-lifecycle`); decided: allowed any time; the any-thread calls hold the platform while they run, and `Run()` waits for them (ADR-003)
   - Missing premise: whether the any-thread APIs (`SetColorScheme` → `ApplyColorScheme`, `BNotification::Send`) are meant to work while `Run()` is ending. `platform::Current()` hands out a raw pointer that is cleared at `:300-303`; `./include/ngui/platform/Platform.h:509-511` limits it to "while Run() runs".
   - Missing evidence: the documented contract of those APIs relative to `Run()`.
   - Potential impact if confirmed: use-after-free, or a hang in `OnMain`.
-- [ ] Q10. [./src/Looper.cpp:91-95] {potential Low} {Open question} {lifetime & memory}
+- [x] Q10. [./src/Looper.cpp:91-95] {potential Low} {Open question} {lifetime & memory}
+  - **Fix:** PR #265 (`fix/application-lifecycle`); decided: BApplication waits for all; `Run()` quits the remaining loopers and waits until their threads, `thread_local` cleanup included, are gone (ADR-004)
   - Missing premise: whether all loopers must be quit and awaited before `main` returns. `Finish()` is signalled before the detached thread exits, so `thread_local` destructors (`./src/View.cpp:1227`, a `shared_ptr<const ControlLook>`) run concurrently with static destruction and with plugin `dlclose` (`./src/LookPlugins.cpp:100-102`).
   - Missing evidence: a documented requirement, and whether the TLS `shared_ptr` can hold the last reference.
   - Potential impact if confirmed: crash at exit.
-- [ ] Q11. [./src/MenuTracker.cpp:294, 465, 480] {potential Low} {Open question} {correctness}
+- [x] Q11. [./src/MenuTracker.cpp:294, 465, 480] {potential Low} {Open question} {correctness}
+  - **Fix:** PR #262 (`fix/popup-go-with-supermenu`); decided: supported; tracking started by `Go()` stays in the menu it opened (ADR-005)
   - Missing premise: whether `Go()` on a `BPopUpMenu` that has a supermenu (a `BMenuField`'s menu) is supported. The tracker climbs past `fRoot` into the field bar and leaves its item selected.
   - Missing evidence: the contract in `./include/ngui/PopUpMenu.h:39-41`.
   - Potential impact if confirmed: a stale selection in the field.
@@ -1081,7 +1084,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: how TextLayout and the backends handle +inf or 1e38 font sizes from flattened run arrays. `BFont::SetSize` accepts them (`./src/Font.cpp:171`).
   - Missing evidence: a fuzz run feeding run arrays through drops or the clipboard.
   - Potential impact if confirmed: a hang, a huge allocation or NaN geometry.
-- [ ] Q16. [./src/TextView.cpp:4442] {potential Low} {Open question} {correctness}
+- [x] Q16. [./src/TextView.cpp:4442] {potential Low} {Open question} {correctness}
+  - **Fix:** PR #261 (`fix/textview-accessible-text-limits`); decided: counts as typing; `MaxBytes()` and `DisallowChar()` apply (ADR-006)
   - Missing premise: whether text set by assistive technology counts as typing. The a11y `SetValue`/`ReplaceSelectedText` bypass MaxBytes and `DisallowChar` (`./include/ngui/TextView.h:385-387`).
   - Missing evidence: a spec statement.
   - Potential impact if confirmed: the invariant TextLength ≤ MaxBytes is broken.
@@ -1100,11 +1104,13 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether `CreateWindowSurface` succeeds for content of 2^30 (`kSizeUnlimited`) times the scale, so that `Present()` reaches `static_cast<int32_t>(std::ceil(x1*scale))`. Such sizes are reachable via `ResizeTo` or the scripting "Frame" setter.
   - Missing evidence: the platform behaviour for huge surfaces.
   - Potential impact if confirmed: UB.
-- [ ] Q20. [./src/Window.cpp:1872-1878] {potential Low} {Open question} {robustness}
+- [x] Q20. [./src/Window.cpp:1872-1878] {potential Low} {Open question} {robustness}
+  - **Fix:** PR #264 (`fix/window-size-clamp`); decided: clamp to 0 instead of tracing GNOME; content sizes, zoom area, size limits and tab location never go negative (ADR-007)
   - Missing premise: whether the platform can report an outer size smaller than the frame extras for a decorated transparent window (the GNOME 0-size behaviour). The content width would then be negative and reach `fRoot->ResizeTo`.
   - Missing evidence: a platform trace.
   - Potential impact if confirmed: negative sizes in layout.
-- [ ] Q21. [./src/remote/LocalSocket.cpp (pre-auth hello), ./src/platform/sdl3/X11DragDrop.cpp:557] {potential Low} {Open question} {resources}
+- [x] Q21. [./src/remote/LocalSocket.cpp (pre-auth hello), ./src/platform/sdl3/X11DragDrop.cpp:557] {potential Low} {Open question} {resources}
+  - **Fix:** PR #263 (`fix/peer-allocation-caps`); decided: same-user peers are in scope; the pre-auth hello is capped at 64 KiB, X11 drop data at 64 MiB per type, INCR included (ADR-008)
   - Missing premise: whether unbounded allocations driven by foreign peers on the same machine are in scope: the pre-auth hello frame (up to 16 MiB) and the INCR receive without the 64 MiB cap that the direct path has. Both need a same-user peer or X client.
   - Missing evidence: a decision about which peers count as trusted (security audit).
   - Potential impact if confirmed: memory exhaustion.
@@ -1137,7 +1143,7 @@ A pattern documents how a risk is distributed. Only the referenced findings are 
 
 This section and the **Fix** lines were added after publication on the user's request; the findings themselves are unchanged.
 
-The findings were fixed after the analysis, in one pull request per area. Each fix has a regression test that fails without it (exceptions are noted per finding). A ticked box (`- [x]`) and a **Fix** line mark a finding or open question whose fix is in the named pull request. Merge state: all pull requests below are merged (last update 2026-12-01, after #259).
+The findings were fixed after the analysis, in one pull request per area. Each fix has a regression test that fails without it (exceptions are noted per finding). A ticked box (`- [x]`) and a **Fix** line mark a finding or open question whose fix is in the named pull request. Merge state: all pull requests below are merged (last update 2026-12-01, after #265).
 
 | Pull request | Branch | Findings | Open questions |
 |---|---|---|---|
@@ -1160,6 +1166,11 @@ The findings were fixed after the analysis, in one pull request per area. Each f
 | #257 | `fix/utf8-paths` | – | Q1, Q7 |
 | #258 | `fix/plutovg-font-cache-lock` | – | Q5 |
 | #259 | `fix/drag-image-release` | – | Q18 |
+| #261 | `fix/textview-accessible-text-limits` | – | Q16 |
+| #262 | `fix/popup-go-with-supermenu` | – | Q11 |
+| #263 | `fix/peer-allocation-caps` | – | Q21 |
+| #264 | `fix/window-size-clamp` | – | Q20 |
+| #265 | `fix/application-lifecycle` | – | Q9, Q10 |
 | #232 | `fix/menus` | 20, 21, 56, 57 | – |
 
 - **All 72 findings are fixed.**
@@ -1172,6 +1183,7 @@ The findings were fixed after the analysis, in one pull request per area. Each f
 - **Open questions:**
   - Q12, Q13, Q15 and Q19 were resolved by the fixes above.
   - Q1, Q3, Q5, Q7, Q14, Q17 and Q18 were answered by tests run in CI, on Linux, Windows (Q1) and macOS (Q5, Q7). All seven were defects, fixed in #255 to #259.
-  - Ten remain open:
-    - Q2, Q4, Q6 and Q8 need a sanitizer run with plugins, a measurement, AccessKit's sources or a trace.
-    - Q9, Q10, Q11, Q16, Q20 and Q21 need a decision on a contract or on scope.
+  - Q9, Q10, Q11, Q16, Q20 and Q21 were decided by the maintainer and implemented in #261 to #265; each decision
+    is recorded as an ADR in `../adr/` (ADR-003 to ADR-008).
+  - Four remain open: Q2, Q4, Q6 and Q8 need a sanitizer run with plugins, a measurement, AccessKit's sources or
+    a trace.
