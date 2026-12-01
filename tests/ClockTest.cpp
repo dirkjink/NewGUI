@@ -8,7 +8,9 @@
 #include <ngui/Clock.h>
 
 #include <atomic>
+#include <ctime>
 #include <future>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -101,6 +103,71 @@ TEST(ClockTest, SystemClockRunsActionsOnItsThread)
 	EXPECT_GE(when - start, Time(20ms));
 	EXPECT_NE(thread, std::this_thread::get_id());
 	EXPECT_FALSE(cancelledRan);
+}
+
+
+#if !defined(_WIN32)
+// What a system clock with a timer at the end of Clock::Time's range did
+// in 500 ms.
+struct FarTimerOutcome {
+	bool	nearRan;
+	bool	farRan;
+	double	processorSeconds;
+};
+
+
+// Runs a system clock of its own with an action at Clock::Time::max() and
+// another 20 ms ahead, on a thread of its own, so that a clock that spins
+// and starves its callers cannot hang the test; the outcome is set before
+// the clock is destroyed.
+void
+RunAFarTimer(std::shared_ptr<std::promise<FarTimerOutcome>> outcome)
+{
+	std::atomic<bool> farRan = false;
+	std::promise<void> nearRan;
+	SystemClock clock;
+	clock.Schedule(Time::max(), [&] { farRan = true; });
+	const std::clock_t start = std::clock();
+	clock.Schedule(clock.Now() + Time(20ms), [&] { nearRan.set_value(); });
+	const bool nearInTime = nearRan.get_future().wait_for(5s) == std::future_status::ready;
+	std::this_thread::sleep_for(500ms);
+	outcome->set_value({nearInTime, farRan,
+		static_cast<double>(std::clock() - start) / CLOCKS_PER_SEC});
+}
+#endif
+
+
+TEST(ClockTest, ATimerBeyondTheSteadyClocksRangeLetsTheClockSleep)
+{
+	// What is tested: A system clock of its own with an action at the end
+	// of Clock::Time's range, beyond that of the steady clock, and a second
+	// action 20 ms ahead; the process's processor time over 500 ms.
+	// Success criteria: Within 10 s: the near action runs, the far one
+	// does not, and the process uses less than 50 ms of processor time
+	// while the clock waits.
+	// Why it matters: A due time beyond the steady clock's range overflowed
+	// when it was converted for the wait (undefined behaviour); in practice
+	// the wait ended at once, and the clock's thread spun at full load and
+	// starved everyone who needed its lock.
+	//
+	// Given
+#if defined(_WIN32)
+	GTEST_SKIP() << "std::clock() measures wall time on Windows";
+#else
+	auto outcome = std::make_shared<std::promise<FarTimerOutcome>>();
+	std::future<FarTimerOutcome> future = outcome->get_future();
+
+	// When
+	std::thread(RunAFarTimer, outcome).detach();
+
+	// Then
+	ASSERT_EQ(future.wait_for(10s), std::future_status::ready)
+		<< "the clock's thread spins and starves its callers";
+	const FarTimerOutcome result = future.get();
+	EXPECT_TRUE(result.nearRan);
+	EXPECT_FALSE(result.farRan);
+	EXPECT_LT(result.processorSeconds, 0.05);
+#endif
 }
 
 

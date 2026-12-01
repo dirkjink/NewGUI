@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <string>
@@ -19,6 +20,8 @@
 #include <gtest/gtest.h>
 
 #include <ngui/AppDefs.h>
+
+#include "support/AddressSpaceLimit.h"
 
 
 namespace {
@@ -751,6 +754,82 @@ TEST(MessageTest, SystemCodesAndTheFlattenedSize)
 	EXPECT_EQ(*size, everyType.Flatten()->size());
 	ASSERT_FALSE(pointerSize.has_value());
 	EXPECT_EQ(pointerSize.error().code, ErrorCode::NotSupported);
+}
+
+
+// A flattened message of \a levels nested levels, each with one message
+// field whose item count claims all the bytes left (four per item, the
+// least an item of a message takes), but holds a single item; the
+// innermost message ends in \a padding bytes too many.
+std::vector<std::byte>
+NestedCountLies(int levels, std::size_t padding)
+{
+	// the length of each level: 30 bytes of its own and the level inside
+	std::vector<std::uint32_t> lengths(static_cast<std::size_t>(levels) + 1);
+	lengths.back() = static_cast<std::uint32_t>(13 + padding);
+	for (std::size_t level = static_cast<std::size_t>(levels); level-- > 0;)
+		lengths[level] = 30 + lengths[level + 1];
+	std::vector<std::byte> data;
+	data.reserve(lengths.front());
+	const auto put = [&data](std::uint32_t value) {
+		for (int shift = 0; shift < 32; shift += 8)
+			data.push_back(static_cast<std::byte>((value >> shift) & 0xff));
+	};
+	const auto header = [&](std::uint32_t fieldCount) {
+		for (const char c : {'N', 'G', 'M', 'S', '\x01'})
+			data.push_back(static_cast<std::byte>(c));
+		put(kWhat);
+		put(fieldCount);
+	};
+	for (std::size_t level = 0; level < static_cast<std::size_t>(levels); level++) {
+		header(1);
+		put(1);
+		data.push_back(std::byte{'m'});
+		put(static_cast<std::uint32_t>(BTypeCode::Message));
+		put((4 + lengths[level + 1]) / 4);
+		put(lengths[level + 1]);
+	}
+	header(0);
+	data.resize(data.size() + padding);
+	return data;
+}
+
+
+// Reads NestedCountLies() of 60 levels and 4 MiB with the address space
+// limited to 256 MiB more than the process maps; 0 if it is refused as bad
+// data without running out of memory.
+int
+ReadNestedCountLies()
+{
+	const std::vector<std::byte> data = NestedCountLies(60, 4 * 1024 * 1024);
+	if (!test::LimitAddressSpace(256 * 1024 * 1024))
+		return 2;
+	const auto message = BMessage::FromFlattened(data);
+	if (message.has_value() || message.error().code != ErrorCode::BadData)
+		return 3;
+	return 0;
+}
+
+
+TEST(MessageTest, ForgedItemCountsReserveLittle)
+{
+	// What is tested: FromFlattened() of a 4 MiB message nested 60 levels
+	// deep whose item counts each claim a quarter of the bytes left, in a
+	// death test's child whose address space has 256 MiB to spare.
+	// Success criteria: It is refused as BadData; the child does not run
+	// out of memory.
+	// Why it matters: Remote control reads frames of up to 16 MiB from
+	// other processes. A reservation by the forged counts took about ten
+	// times the bytes on every level, gigabytes in all, and std::bad_alloc
+	// ended the process.
+	//
+	// Given
+	if (!test::CanLimitAddressSpace())
+		GTEST_SKIP() << "the address space cannot be limited here";
+	GTEST_FLAG_SET(death_test_style, "threadsafe");
+
+	// When / Then
+	EXPECT_EXIT(std::_Exit(ReadNestedCountLies()), ::testing::ExitedWithCode(0), "");
 }
 
 } // namespace

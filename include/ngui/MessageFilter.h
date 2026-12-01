@@ -29,16 +29,18 @@ enum class BFilterResult : std::uint8_t {
 /*!	Which deliveries a filter looks at (Haiku's message_delivery). */
 enum class BMessageDelivery : std::uint8_t {
 	Any,		/*!< B_ANY_DELIVERY */
-	Dropped,	/*!< B_DROPPED_DELIVERY: dropped by drag and drop (later). */
-	Programmed	/*!< B_PROGRAMMED_DELIVERY: sent or posted. */
+	Dropped,	/*!< B_DROPPED_DELIVERY: dropped by drag and drop
+					(BMessage::WasDropped()). */
+	Programmed	/*!< B_PROGRAMMED_DELIVERY: sent or posted, not dropped. */
 };
 
 
 /*!	Which sources a filter looks at (Haiku's message_source). */
 enum class BMessageSource : std::uint8_t {
 	Any,	/*!< B_ANY_SOURCE */
-	Remote,	/*!< B_REMOTE_SOURCE: another process; there are none yet. */
-	Local	/*!< B_LOCAL_SOURCE */
+	Remote,	/*!< B_REMOTE_SOURCE: another process, through remote control
+				(BMessage::IsSourceRemote()). */
+	Local	/*!< B_LOCAL_SOURCE: this process. */
 };
 
 
@@ -49,6 +51,14 @@ enum class BMessageSource : std::uint8_t {
 
 	Subclasses override Filter(); or a hook function is given, as in Haiku.
 	Handlers and loopers own their filters (std::unique_ptr).
+
+	While it runs, a filter may add filters to its handler or looper and
+	remove them, itself included. As in Haiku, the list is walked by index:
+	a filter added behind the running one sees the same message, and when
+	the running filter or one before it is removed, the next one misses
+	that message. A filter that lets the std::unique_ptr from
+	RemoveFilter() or BLooper::RemoveCommonFilter() go destroys itself and
+	its hook; it must then return without touching either.
 */
 class BMessageFilter {
 public:

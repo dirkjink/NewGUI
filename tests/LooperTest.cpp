@@ -7,6 +7,8 @@
 
 #include <ngui/Looper.h>
 
+#include <cstdlib>
+#include <expected>
 #include <memory>
 #include <string>
 #include <thread>
@@ -16,6 +18,7 @@
 
 #include <ngui/AppDefs.h>
 
+#include "support/AddressSpaceLimit.h"
 #include "support/RecordingLooper.h"
 
 
@@ -201,6 +204,50 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce)
 		count[sender]++;
 	}
 	EXPECT_EQ(count, (std::vector<std::uint32_t>{1000, 1000, 1000, 1000}));
+}
+
+
+// Runs a RecordingLooper with the address space limited so that no thread
+// stack fits; 0 if Run() failed with OutOfMemory, destroyed the looper on
+// this thread and let a messenger made before see it gone.
+int
+RunWithoutRoomForAThread()
+{
+	auto record = std::make_shared<LooperRecord>();
+	auto looper = std::make_unique<RecordingLooper>(record);
+	const BMessenger before(looper.get());
+	if (!LimitAddressSpace(1024 * 1024))
+		return 2;
+	const std::expected<BMessenger, Error> messenger = BLooper::Run(std::move(looper));
+	if (messenger.has_value() || messenger.error().code != ErrorCode::OutOfMemory)
+		return 3;
+	if (!record->destroyed || record->destroyedOn != std::this_thread::get_id())
+		return 4;
+	if (!before.WaitForLooperQuit(1s).has_value())
+		return 5;
+	return 0;
+}
+
+
+TEST(LooperTest, RunWithoutAThreadFailsAndDestroysTheLooper)
+{
+	// What is tested: BLooper::Run() in a death test's child whose address
+	// space leaves no room for the stack of a new thread.
+	// Success criteria: Run() returns OutOfMemory instead of throwing; the
+	// looper is destroyed on the calling thread; a messenger made before
+	// Run() finds it gone (WaitForLooperQuit() returns at once).
+	// Why it matters: No exception crosses the API (CONVENTIONS.md 3.2),
+	// but std::thread throws std::system_error when the system starts no
+	// thread; a looper left marked as running would make
+	// WaitForLooperQuit() wait for ever.
+	//
+	// Given
+	if (!CanLimitAddressSpace())
+		GTEST_SKIP() << "the address space cannot be limited here";
+	GTEST_FLAG_SET(death_test_style, "threadsafe");
+
+	// When / Then
+	EXPECT_EXIT(std::_Exit(RunWithoutRoomForAThread()), ::testing::ExitedWithCode(0), "");
 }
 
 
