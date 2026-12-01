@@ -205,6 +205,9 @@ HeadlessWindow::SetTarget(BMessenger target)
 void
 HeadlessWindow::Activate()
 {
+	// as a window system tells both windows
+	BMessage inactive(kWindowActivated);
+	(void)inactive.AddBool("active", false);
 	HeadlessWindow* previous = nullptr;
 	{
 		std::scoped_lock lock(fShared->lock);
@@ -214,12 +217,10 @@ HeadlessWindow::Activate()
 		if (previous == this)
 			return;
 		fShared->active = this;
+		// sent under the lock: a window that goes away meanwhile waits for it
+		if (previous != nullptr)
+			(void)previous->Send(inactive);
 	}
-	// as a window system tells both windows
-	BMessage inactive(kWindowActivated);
-	(void)inactive.AddBool("active", false);
-	if (previous != nullptr)
-		(void)previous->Send(inactive);
 	BMessage active(kWindowActivated);
 	(void)active.AddBool("active", true);
 	(void)Send(active);
@@ -760,16 +761,16 @@ HeadlessPlatform::Windows() const
 void
 HeadlessPlatform::DeactivateAll()
 {
-	HeadlessWindow* previous = nullptr;
-	{
-		std::scoped_lock lock(fShared->lock);
-		previous = std::exchange(fShared->active, nullptr);
-	}
-	if (previous == nullptr)
-		return;
 	BMessage inactive(kWindowActivated);
 	(void)inactive.AddBool("active", false);
-	(void)previous->Send(inactive);
+	{
+		// sent under the lock: a window that goes away meanwhile waits for it
+		std::scoped_lock lock(fShared->lock);
+		HeadlessWindow* previous = std::exchange(fShared->active, nullptr);
+		if (previous == nullptr)
+			return;
+		(void)previous->Send(inactive);
+	}
 	SendAppActivated(false);
 }
 

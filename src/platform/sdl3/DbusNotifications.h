@@ -33,9 +33,13 @@ public:
 								~DbusNotifications();
 									/*!< Ends the thread and the connection. */
 
-			void				Show(const NotificationSpec& spec);
+			std::expected<void, Error> Show(const NotificationSpec& spec);
 									/*!< Sends \a spec on the thread, at once; from any
-										thread. */
+										thread. IoError once the connection is lost (the
+										session bus went away). */
+			bool				IsConnected() const;
+									/*!< False once the connection is lost; a new
+										instance connects anew. */
 
 private:
 			struct Impl;

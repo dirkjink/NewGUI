@@ -12,13 +12,21 @@
 
 
 #include <chrono>
+#include <csignal>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
+
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include <dbus/dbus.h>
 #include <gtest/gtest.h>
@@ -221,6 +229,167 @@ private:
 };
 
 
+// A session bus of the test's own: dbus-daemon listening on \a path, until
+// it is destroyed; it starts no services of the desktop.
+class Daemon {
+public:
+	explicit Daemon(const std::string& path)
+		:
+		fAddress("unix:path=" + path)
+	{
+		// a socket left by an earlier one
+		(void)unlink(path.c_str());
+		const std::string config = path + ".conf";
+		{
+			std::ofstream file(config);
+			file << "<busconfig><type>session</type><listen>" << fAddress
+				<< "</listen><auth>EXTERNAL</auth><policy context=\"default\">"
+				"<allow send_destination=\"*\" eavesdrop=\"true\"/>"
+				"<allow eavesdrop=\"true\"/><allow own=\"*\"/></policy></busconfig>\n";
+		}
+		std::vector<std::string> arguments = {"dbus-daemon", "--config-file=" + config,
+			"--nofork", "--nopidfile"};
+		std::vector<char*> argv;
+		for (std::string& argument : arguments)
+			argv.push_back(argument.data());
+		argv.push_back(nullptr);
+		if (posix_spawnp(&fProcess, "dbus-daemon", nullptr, nullptr, argv.data(), environ) != 0)
+			fProcess = 0;
+	}
+
+	~Daemon()
+	{
+		if (fProcess > 0) {
+			(void)kill(fProcess, SIGTERM);
+			(void)waitpid(fProcess, nullptr, 0);
+		}
+	}
+
+	// Whether it takes connections; false after 5 s.
+	bool WaitUntilReady() const
+	{
+		const auto end = std::chrono::steady_clock::now() + 5s;
+		while (fProcess > 0 && std::chrono::steady_clock::now() < end) {
+			DBusError error;
+			dbus_error_init(&error);
+			DBusConnection* connection = dbus_connection_open_private(fAddress.c_str(),
+				&error);
+			dbus_error_free(&error);
+			if (connection != nullptr) {
+				dbus_connection_close(connection);
+				dbus_connection_unref(connection);
+				return true;
+			}
+			std::this_thread::sleep_for(20ms);
+		}
+		return false;
+	}
+
+	const std::string& Address() const
+	{
+		return fAddress;
+	}
+
+	// Whether \a name is a program in PATH.
+	static bool Available(std::string_view name = "dbus-daemon")
+	{
+		const char* path = std::getenv("PATH");
+		std::string_view rest = path != nullptr ? path : "";
+		while (!rest.empty()) {
+			const std::size_t end = rest.find(':');
+			const std::string file = std::string(rest.substr(0, end)) + "/" + std::string(name);
+			if (access(file.c_str(), X_OK) == 0)
+				return true;
+			rest = end == std::string_view::npos ? std::string_view() : rest.substr(end + 1);
+		}
+		return false;
+	}
+
+private:
+	std::string fAddress;
+	pid_t fProcess = 0;
+};
+
+
+// What went wrong, on stderr, and \a code.
+int
+Failed(int code, const std::string& what)
+{
+	(void)std::fprintf(stderr, "%s\n", what.c_str());
+	return code;
+}
+
+
+// The bus of NotificationsGoOnAfterTheBusRestarted(): a notification
+// before, one while the bus is gone, one after it came back; 0 if all went
+// as they should, else what went wrong on stderr. In a process of its own,
+// since libdbus reads the address of the session bus once a process.
+int
+RestartedBus()
+{
+	char directory[] = "/tmp/ngui-dbus-XXXXXX";
+	if (mkdtemp(directory) == nullptr)
+		return Failed(1, "no temporary directory");
+	const std::string path = std::string(directory) + "/bus";
+	auto daemon = std::make_unique<Daemon>(path);
+	if (!daemon->WaitUntilReady())
+		return Failed(2, "dbus-daemon did not start");
+	(void)setenv("DBUS_SESSION_BUS_ADDRESS", daemon->Address().c_str(), 1);
+	auto server = std::make_unique<Server>();
+	if (!server->IsOwner())
+		return Failed(3, "the test's server does not own the name");
+	RunningApp app;
+	if (app.Platform() == nullptr)
+		return Failed(4, "no SDL platform");
+	NotificationSpec before;
+	before.application = "example";
+	before.title = "Before";
+	if (!app.Platform()->ShowNotification(before).has_value())
+		return Failed(5, "the first notification failed");
+	server->Serve(1, 5s);
+	if (server->calls.size() != 1)
+		return Failed(6, "the server did not get the first notification");
+
+	// the bus goes away
+	server.reset();
+	daemon.reset();
+	bool refused = false;
+	const auto end = std::chrono::steady_clock::now() + 5s;
+	while (!refused && std::chrono::steady_clock::now() < end) {
+		NotificationSpec lost;
+		lost.application = "example";
+		lost.title = "Lost";
+		refused = !app.Platform()->ShowNotification(lost).has_value();
+		if (!refused)
+			std::this_thread::sleep_for(20ms);
+	}
+	if (!refused)
+		return Failed(7, "ShowNotification() still succeeds 5 s after the session bus went away");
+
+	// ... and comes back at the same address
+	daemon = std::make_unique<Daemon>(path);
+	if (!daemon->WaitUntilReady())
+		return Failed(8, "dbus-daemon did not start again");
+	server = std::make_unique<Server>();
+	if (!server->IsOwner())
+		return Failed(9, "the test's second server does not own the name");
+	NotificationSpec after;
+	after.application = "example";
+	after.title = "After";
+	const auto shown = app.Platform()->ShowNotification(after);
+	if (!shown.has_value())
+		return Failed(10, "the notification after the restart failed: " + shown.error().message);
+	server->Serve(1, 5s);
+	if (server->calls.size() != 1 || server->calls[0].summary != "After")
+		return Failed(11, "the server after the restart did not get the notification");
+	server.reset();
+	daemon.reset();
+	(void)unlink((path + ".conf").c_str());
+	(void)rmdir(directory);
+	return 0;
+}
+
+
 TEST(DbusNotificationsTest, NotificationsGoToTheDesktop)
 {
 	// What is tested: The SDL platform under Linux and the test as the
@@ -310,6 +479,33 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop)
 	ASSERT_FALSE(record->received.empty());
 	EXPECT_EQ(record->received.front(), "looper:" + std::to_string(kOpened));
 	(void)looper.SendMessage(kQuitRequested);
+}
+
+
+TEST(DbusNotificationsTest, NotificationsGoOnAfterTheBusRestarted)
+{
+	// What is tested: The SDL platform under Linux on a session bus of the
+	// test's own (dbus-daemon at a socket in a temporary directory, in a
+	// process of its own) with the test as the notification server: a
+	// notification shown, then the bus stopped and notifications shown
+	// every 20 ms, then the bus started again at the same address with a
+	// new server and a notification shown.
+	// Success criteria: The first notification reaches the server; within
+	// 5 s of the bus going away Platform::ShowNotification() fails; after
+	// the restart it succeeds again and the new server gets the
+	// notification "After". Skipped without dbus-daemon.
+	// Why it matters: The connection's thread ended with the bus, but
+	// notifications were still queued for it without end and reported as
+	// shown; a restarted D-Bus (an update, a new login) silenced an
+	// application's notifications for good.
+	//
+	// Given
+	if (!Daemon::Available())
+		GTEST_SKIP() << "no dbus-daemon";
+	GTEST_FLAG_SET(death_test_style, "threadsafe");
+
+	// When / Then
+	EXPECT_EXIT(std::_Exit(RestartedBus()), testing::ExitedWithCode(0), "");
 }
 
 
