@@ -29,6 +29,7 @@
 #include <ngui/Application.h>
 #include <ngui/CheckBox.h>
 #include <ngui/Looper.h>
+#include <ngui/MessageFilter.h>
 #include <ngui/PropertyInfo.h>
 #include <ngui/Window.h>
 #include <ngui/test/Driver.h>
@@ -753,6 +754,67 @@ TEST(RemoteControlTest, ListeningLeavesTheUmaskAlone)
 	EXPECT_EQ(status.st_mode & 0777, 0600u);
 }
 #endif
+
+
+TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages)
+{
+	// What is tested: Two common filters of the application for
+	// kCountProperties, one for remote and one for local sources; the count
+	// of the windows asked for by a client over remote control, then the
+	// same message sent in the process.
+	// Success criteria: The remote filter sees the client's message only,
+	// the local filter the one sent in the process only; both messages are
+	// still answered.
+	// Why it matters: A filter for BMessageSource::Remote is how an
+	// application vets what comes from other processes; if it never
+	// applies, every remote message passes unchecked.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	const TemporaryDirectory directory;
+	SourceApp app;
+	std::atomic<int> remoteSeen = 0;
+	std::atomic<int> localSeen = 0;
+	const auto counter = [](std::atomic<int>& seen) {
+		return [&seen](BMessage*, BHandler**, BMessageFilter*) {
+			seen++;
+			return BFilterResult::Dispatch;
+		};
+	};
+	app.AddCommonFilter(std::make_unique<BMessageFilter>(BMessageDelivery::Any,
+		BMessageSource::Remote, kCountProperties, counter(remoteSeen)));
+	app.AddCommonFilter(std::make_unique<BMessageFilter>(BMessageDelivery::Programmed,
+		BMessageSource::Local, kCountProperties, counter(localSeen)));
+	Driver driver(app);
+	(void)driver.WaitForIdle();
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	auto client = remote::Client::Connect(*path);
+	ASSERT_TRUE(client.has_value()) << client.error().message;
+	BMessage count(kCountProperties);
+	(void)count.AddSpecifier("Window");
+
+	// When
+	const auto remoteReply = client->Send(count);
+	const int remoteAfterRemote = remoteSeen;
+	const int localAfterRemote = localSeen;
+	BMessage localReply;
+	const auto local = AppMessenger().SendMessage(count, &localReply, 5s);
+	client = std::unexpected(Error{ErrorCode::NotFound, ""});
+	app.DisableRemoteControl();
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(remoteReply.has_value()) << remoteReply.error().message;
+	ASSERT_TRUE(local.has_value());
+	EXPECT_EQ(remoteAfterRemote, 1);
+	EXPECT_EQ(localAfterRemote, 0);
+	EXPECT_EQ(remoteSeen.load(), 1);
+	EXPECT_EQ(localSeen.load(), 1);
+	EXPECT_EQ(app.Remote(), (std::vector<bool>{true, false}));
+}
 
 
 } // namespace

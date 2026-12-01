@@ -90,7 +90,8 @@ public:
 										subitems. */
 			bool				RemoveItems(int32 fullListIndex, int32 count) override;
 									/*!< Removes \a count items (with their subitems) at
-										\a fullListIndex. */
+										\a fullListIndex; false if \a fullListIndex is
+										out of range or \a count negative. */
 
 			BListItem*			FullListItemAt(int32 fullListIndex) const;
 									/*!< Item \a fullListIndex, or nullptr. */
@@ -116,7 +117,8 @@ public:
 			void				FullListDoForEach(
 									const std::function<bool(BListItem* item)>& function);
 									/*!< Calls \a function with each item until it returns
-										true. */
+										true; \a function may add and remove items, the
+										walk goes on at the next index. */
 
 			BListItem*			Superitem(const BListItem* item);
 									/*!< The item \a item is a subitem of, or nullptr. */

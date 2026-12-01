@@ -59,7 +59,8 @@ public:
 	using GoOptions = BPopUpOptions;
 
 	/*!	Called when the menu closes, with the chosen item or nullptr. The
-		item is valid during the call. */
+		item is valid during the call. The menu is closed by then; the call
+		may destroy it (e.g. to build it anew next time). */
 	using DoneFunction = std::function<void(BMenuItem* item)>;
 
 								BPopUpMenu(std::string_view name, bool radioMode = true,

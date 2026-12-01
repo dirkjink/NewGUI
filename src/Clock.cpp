@@ -19,6 +19,10 @@ namespace {
 
 std::atomic<Clock*> sDefault = nullptr;
 
+// The latest time the steady clock can wait for.
+constexpr Clock::Time kLatest = std::chrono::duration_cast<Clock::Time>(
+	std::chrono::steady_clock::duration::max());
+
 
 // Removes the timer \a id from \a timers; whether it was there.
 template<typename Timers>
@@ -129,6 +133,12 @@ SystemClock::_Run()
 			continue;
 		}
 		const Time due = fTimers.begin()->first;
+		// A due time beyond the steady clock's range never comes; the wait
+		// ends only for a new timer or the end of the clock.
+		if (due >= kLatest) {
+			fChanged.wait(lock);
+			continue;
+		}
 		if (due > Now()) {
 			fChanged.wait_until(lock, std::chrono::steady_clock::time_point(
 				std::chrono::duration_cast<std::chrono::steady_clock::duration>(due)));

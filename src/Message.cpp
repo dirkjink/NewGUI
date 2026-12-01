@@ -241,7 +241,7 @@ public:
 		// Every field takes at least 13 bytes; a count beyond that is a lie.
 		if (fieldCount > reader.Left() / 13)
 			return Truncated();
-		message.fFields.reserve(fieldCount);
+		message.fFields.reserve(Reservation(fieldCount));
 		for (std::uint32_t f = 0; f < fieldCount; f++) {
 			std::span<const std::byte> name;
 			std::uint32_t type = 0;
@@ -259,7 +259,9 @@ public:
 				|| field.type == BTypeCode::Messenger) {
 				return Failure(ErrorCode::BadData, "a field of type " + CodeText(field.type));
 			}
-			field.items.reserve(itemCount);
+			if (itemCount > reader.Left() / MinimumItemSize(field.type))
+				return Truncated();
+			field.items.reserve(Reservation(itemCount));
 			for (std::uint32_t i = 0; i < itemCount; i++) {
 				std::expected<BMessage::Item, Error> item = ReadItem(field.type, reader, depth);
 				if (!item.has_value())
@@ -323,6 +325,49 @@ private:
 	static std::unexpected<Error> Truncated()
 	{
 		return Failure(ErrorCode::BadData, "the flattened message is truncated");
+	}
+
+	// The fewest bytes an item of \a type takes in the flattened form.
+	static std::size_t MinimumItemSize(BTypeCode type)
+	{
+		switch (type) {
+			case BTypeCode::Bool:
+			case BTypeCode::Int8:
+			case BTypeCode::UInt8:
+				return 1;
+			case BTypeCode::Int16:
+			case BTypeCode::UInt16:
+			case BTypeCode::Alignment:
+				return 2;
+			case BTypeCode::Int32:
+			case BTypeCode::UInt32:
+			case BTypeCode::Float:
+				return 4;
+			case BTypeCode::Int64:
+			case BTypeCode::UInt64:
+			case BTypeCode::Double:
+				return 8;
+			case BTypeCode::Point:
+				return 2 * sizeof(gfx::Point::x);
+			case BTypeCode::Size:
+				return 2 * sizeof(gfx::Size::w);
+			case BTypeCode::Rect:
+				return 4 * sizeof(gfx::Rect::x0);
+			case BTypeCode::Color:
+				return 4 * sizeof(gfx::Color::r);
+			default:
+				// a length, then the bytes
+				return sizeof(std::uint32_t);
+		}
+	}
+
+	// How many entries to reserve for \a count read from the data: the
+	// count is checked against the bytes left, but an item in memory is
+	// larger than its flattened form, and nested messages reserve again on
+	// every level; beyond this, the vector grows with what is really read.
+	static std::size_t Reservation(std::uint32_t count)
+	{
+		return std::min<std::size_t>(count, 1024);
 	}
 
 	template<typename T>

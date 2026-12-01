@@ -8,6 +8,7 @@
 #include <ngui/PropertyInfo.h>
 
 #include <chrono>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -298,11 +299,12 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript)
 	// properties: count "Item"; select items 1 and 3 (Selection by index,
 	// data true); get and count the "Selection"; deselect item 1; execute
 	// Item 2 (select it alone and invoke); select a range; an index
-	// beyond the list.
+	// beyond the list; a range of the largest int32 count from 1.
 	// Success criteria: 4 items; after selecting 1 and 3 the selection is
 	// {1, 3}, 2 items; after deselecting 1 it is {3}; executing Item 2
 	// leaves {2}; the range of 2 from 0 extends that to {0, 1, 2}, as
-	// Haiku's multiple selection list does; Item 7 is OutOfRange.
+	// Haiku's multiple selection list does; Item 7 and the long range are
+	// OutOfRange (the range's end is not computed: it would overflow).
 	// Why it matters: ListView: Items, Selection (specification 20.7); a
 	// test or a remote script picks entries the way a user does.
 	//
@@ -341,6 +343,11 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript)
 	const std::vector<std::int32_t> first = selection();
 	const BMessage beyond = session.Ask(Script(kExecuteProperty, {{"Item", {}, 7}, list,
 		kSettings}));
+	BMessage tooLong(kExecuteProperty);
+	(void)tooLong.AddSpecifier("Item", 1, std::numeric_limits<std::int32_t>::max());
+	(void)tooLong.AddSpecifier("View", "list");
+	(void)tooLong.AddSpecifier("Window", "Settings");
+	const BMessage overflowing = session.Ask(tooLong);
 
 	// Then
 	EXPECT_EQ(items.GetInt32("result", 0), 4);
@@ -352,6 +359,7 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript)
 	EXPECT_TRUE(ScriptingResult(ranged).has_value()) << ranged.ToString();
 	EXPECT_EQ(first, (std::vector<std::int32_t>{0, 1, 2}));
 	EXPECT_EQ(ScriptingResult(beyond).error().code, ErrorCode::OutOfRange);
+	EXPECT_EQ(ScriptingResult(overflowing).error().code, ErrorCode::OutOfRange);
 }
 
 

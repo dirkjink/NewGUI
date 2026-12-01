@@ -844,6 +844,113 @@ TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse)
 }
 
 
+// A column whose MouseDown() removes the row pressed on (a "delete"
+// button column).
+class RemovingColumn : public BStringColumn {
+public:
+	RemovingColumn()
+		:
+		BStringColumn("Delete", 100, 20, 400)
+	{
+		SetWantsEvents(true);
+	}
+
+	void MouseDown(BColumnListView* parent, BRow* row, BField*, gfx::Rect, gfx::Point,
+		int32) override
+	{
+		(void)parent->RemoveRow(row);
+	}
+};
+
+
+// A running window with a multiple selection CountingList at 0, 0 of
+// 300 × 200 with the columns Name and Delete (a RemovingColumn) and the
+// rows a and b. kAsk is answered with the selection changes, the selected
+// row and the rows.
+class RemovingWindow : public BWindow {
+public:
+	RemovingWindow()
+		:
+		BWindow({0, 0, 400, 300}, "columns")
+	{
+		auto list = std::make_unique<CountingList>();
+		list->SetSelectionMode(BListViewType::MultipleSelection);
+		list->AddColumn(std::make_unique<BStringColumn>("Name", 100.0f, 20.0f, 400.0f), 0);
+		list->AddColumn(std::make_unique<RemovingColumn>(), 0);
+		list->AddRow(MakeRow({"a"}));
+		list->AddRow(MakeRow({"b"}));
+		fList = static_cast<CountingList*>(AddChild(std::move(list)));
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kAsk) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		BMessage reply(kAsk);
+		(void)reply.AddInt32("changes", fList->Changes());
+		(void)reply.AddString("selected", NameOf(fList->CurrentSelection()));
+		for (const std::string& name : Names(*fList))
+			(void)reply.AddString("row", name);
+		(void)message->SendReply(reply);
+	}
+
+private:
+	CountingList* fList = nullptr;
+};
+
+
+TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn)
+{
+	// What is tested: A running window with a multiple selection list of
+	// the columns Name and Delete, whose MouseDown() removes the row, and
+	// the rows a and b: the mouse pressed and released on b in Delete with
+	// Command (which toggles a row); then Down pressed.
+	// Success criteria: b is gone and the press toggles nothing, so the
+	// selection does not change; Down then starts at the first row, a.
+	// Why it matters: The hook may change the list; the press must not go
+	// on to select the removed row and keep it as the focus and anchor row
+	// (a use after free).
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BMessenger window = *BLooper::Run(std::make_unique<RemovingWindow>());
+	auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+		BMessage message(what);
+		(void)message.AddPoint("where", {where.x, kTitles + where.y});
+		(void)message.AddInt32("buttons", buttons);
+		(void)message.AddInt32("modifiers",
+			static_cast<std::int32_t>(BModifierFlags(BModifier::Command).Raw()));
+		EXPECT_TRUE(window.SendMessage(message).has_value());
+	};
+
+	// When
+	send(kMouseDown, {150, kRow + 5}, 1);
+	send(kMouseUp, {150, kRow + 5}, 0);
+	BMessage afterClick;
+	(void)window.SendMessage(BMessage(kAsk), &afterClick);
+	BMessage down(kKeyDown);
+	(void)down.AddString("bytes", std::string(1, keys::kDownArrow));
+	EXPECT_TRUE(window.SendMessage(down).has_value());
+	BMessage afterKey;
+	(void)window.SendMessage(BMessage(kAsk), &afterKey);
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+
+	// Then
+	std::vector<std::string> rows;
+	for (std::int32_t i = 0; auto row = afterClick.FindString("row", i); i++)
+		rows.emplace_back(*row);
+	EXPECT_EQ(rows, std::vector<std::string>{"a"});
+	EXPECT_EQ(afterClick.GetInt32("changes", -1), 0);
+	EXPECT_EQ(afterClick.GetString("selected", ""), "-");
+	EXPECT_EQ(afterKey.GetString("selected", ""), "a");
+	TextSystem::SetDefault(nullptr);
+}
+
+
 // A running window with a list at 0, 0 of 300 × 200 (no border, no
 // horizontal scroll bar) with the columns Name (100 pixels), Size (60) and
 // Kind (80), each at least 20 wide, and the rows b/10/x and a/1/y. kAsk is

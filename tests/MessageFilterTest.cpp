@@ -28,6 +28,7 @@ using namespace std::chrono_literals;
 
 
 constexpr std::uint32_t kMarker = 99;
+constexpr std::uint32_t kTick = 7;
 
 
 TEST(MessageFilterTest, FiltersSkipAndRedirect)
@@ -84,6 +85,71 @@ TEST(MessageFilterTest, FiltersSkipAndRedirect)
 	EXPECT_EQ(record->Received(), (std::vector<std::string>{"b:2", "a:3",
 		"looper:" + std::to_string(kMarker)}));
 	EXPECT_EQ(seenByCommon, (std::vector<std::uint32_t>{1, 2, 3, 3, kMarker, kQuitRequested}));
+}
+
+
+TEST(MessageFilterTest, FiltersMayChangeTheirListWhileTheyRun)
+{
+	// What is tested: A looper with two common filters: the first, on the
+	// first message, adds 100 counting filters behind the others (the list
+	// grows past its capacity) and removes itself; the second counts. Two
+	// messages, then a marker.
+	// Success criteria: Dispatching survives the changes. As in Haiku's
+	// filter loop by index, the filters added during the first message see
+	// it and the second one; the second filter, which moved into the place
+	// of the removed one, misses the first message and sees the second;
+	// the removed filter runs once.
+	// Why it matters: One-shot filters that remove themselves, and filters
+	// that install others, are common in Haiku's programs; changing the
+	// list under a running iteration was undefined behaviour.
+	//
+	// Given
+	constexpr int kAdded = 100;
+	auto record = std::make_shared<LooperRecord>();
+	auto owned = std::make_unique<RecordingLooper>(record);
+	RecordingLooper* looper = owned.get();
+	int oneShotCalls = 0;
+	int secondCalls = 0;
+	std::vector<int> addedCalls(kAdded, 0);
+	std::unique_ptr<BMessageFilter> removed;
+	const auto counter = [](int& calls) {
+		return [&calls](BMessage* message, BHandler**, BMessageFilter*) {
+			if (message->what == kTick)
+				calls++;
+			return BFilterResult::Dispatch;
+		};
+	};
+	looper->AddCommonFilter(std::make_unique<BMessageFilter>(kTick,
+		[&](BMessage*, BHandler**, BMessageFilter* filter) {
+			oneShotCalls++;
+			BLooper* own = filter->Looper();
+			for (int& calls : addedCalls) {
+				own->AddCommonFilter(std::make_unique<BMessageFilter>(std::nullopt,
+					counter(calls)));
+			}
+			// kept, so that the running filter is not destroyed
+			removed = own->RemoveCommonFilter(filter);
+			return BFilterResult::Dispatch;
+		}));
+	looper->AddCommonFilter(std::make_unique<BMessageFilter>(std::nullopt,
+		counter(secondCalls)));
+
+	// When
+	const BMessenger messenger = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(messenger.SendMessage(kTick).has_value());
+	ASSERT_TRUE(messenger.SendMessage(kTick).has_value());
+	ASSERT_TRUE(messenger.SendMessage(kMarker).has_value());
+	ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(kMarker), 1));
+	ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
+
+	// Then
+	EXPECT_EQ(record->Received(), (std::vector<std::string>{"looper:" + std::to_string(kTick),
+		"looper:" + std::to_string(kTick), "looper:" + std::to_string(kMarker)}));
+	EXPECT_EQ(oneShotCalls, 1);
+	EXPECT_NE(removed, nullptr);
+	EXPECT_EQ(secondCalls, 1);
+	EXPECT_EQ(addedCalls, std::vector<int>(kAdded, 2));
 }
 
 

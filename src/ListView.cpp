@@ -558,13 +558,14 @@ BListView::AddList(std::vector<std::unique_ptr<BListItem>> items, int32 index)
 	fList.insert(fList.begin() + index, std::make_move_iterator(items.begin()),
 		std::make_move_iterator(items.end()));
 
-	if (fFirstSelected != -1 && index < fFirstSelected)
+	// NewGUI: also at the selected index, as AddItem() (Haiku: index <)
+	if (fFirstSelected != -1 && index <= fFirstSelected)
 		fFirstSelected += count;
 
-	if (fLastSelected != -1 && index < fLastSelected)
+	if (fLastSelected != -1 && index <= fLastSelected)
 		fLastSelected += count;
 
-	if (fAnchorIndex != -1 && index < fAnchorIndex)
+	if (fAnchorIndex != -1 && index <= fAnchorIndex)
 		fAnchorIndex += count;
 
 	if (Window() != nullptr) {
@@ -597,8 +598,14 @@ BListView::RemoveItem(int32 index)
 	if (item == nullptr)
 		return nullptr;
 
-	if (item->IsSelected())
+	if (item->IsSelected()) {
 		Deselect(index);
+		// SelectionChanged() may have changed the list: the item is
+		// removed by its pointer, as in Haiku
+		index = IndexOf(item);
+		if (index < 0)
+			return nullptr;
+	}
 
 	std::unique_ptr<BListItem> removed = std::move(fList[static_cast<std::size_t>(index)]);
 	fList.erase(fList.begin() + index);
@@ -644,8 +651,15 @@ BListView::RemoveItems(int32 index, int32 count)
 	if (_DeselectAll(-1, -1))
 		_NotifySelection();
 
+	// SelectionChanged() may have changed the list
+	index = std::min(index, CountItems());
 	count = std::min(count, CountItems() - index);
 	fList.erase(fList.begin() + index, fList.begin() + index + count);
+	// the selection range from the items: it may be stale (nothing in it
+	// was selected), or the hook may have selected items
+	_UpdateSelectionRange();
+	if (fAnchorIndex >= CountItems())
+		fAnchorIndex = -1;
 	if (index < CountItems())
 		_RecalcItemTops(index);
 
@@ -811,6 +825,8 @@ BListView::MakeEmpty()
 		_NotifySelection();
 
 	fList.clear();
+	// NewGUI: also when nothing in the range was selected
+	fFirstSelected = fLastSelected = -1;
 	fAnchorIndex = -1;
 
 	if (Window() != nullptr) {
@@ -830,8 +846,10 @@ BListView::IsEmpty() const
 void
 BListView::DoForEach(const std::function<bool(BListItem* item)>& function)
 {
-	for (const std::unique_ptr<BListItem>& item : fList) {
-		if (function(item.get()))
+	// NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
+	// may add or remove items
+	for (int32 i = 0; i < CountItems(); i++) {
+		if (function(ItemAt(i)))
 			break;
 	}
 }
@@ -1399,12 +1417,10 @@ BListView::_SwapItems(int32 a, int32 b)
 	// of both items is not the same
 	const int32 first = std::min(a, b);
 	const int32 last = std::max(a, b);
-	if (ItemAt(a)->IsSelected() != ItemAt(b)->IsSelected()) {
+	const bool selectionChanged = ItemAt(a)->IsSelected() != ItemAt(b)->IsSelected();
+	if (selectionChanged) {
 		// NewGUI: from the items (Haiku rescanned only beyond the range)
 		_UpdateSelectionRange();
-		// though the actually selected items stayed the
-		// same, the selection has still changed
-		SelectionChanged();
 	}
 
 	ItemAt(a)->SetTop(aFrame.y0);
@@ -1416,6 +1432,12 @@ BListView::_SwapItems(int32 a, int32 b)
 
 	if (Window() != nullptr)
 		Invalidate();
+
+	// though the actually selected items stayed the same, the selection
+	// has still changed; NewGUI: the hook comes last, it may change the
+	// list
+	if (selectionChanged)
+		SelectionChanged();
 
 	return true;
 }
@@ -1620,11 +1642,12 @@ SpecifiedItems(const BMessage& specifier, std::uint32_t form, std::int32_t count
 		return {first, first + 1};
 	}
 	const std::int32_t range = specifier.GetInt32("range", -1);
-	const std::int32_t end = first + range;
-	// Haiku: beg >= 0 && beg <= end && end < CountItems()
-	if (range < 0 || first < 0 || end >= count)
+	// Haiku: beg >= 0 && beg <= end && end < CountItems(), with end =
+	// beg + range; NewGUI: compared without computing end first, which
+	// can overflow
+	if (range < 0 || first < 0 || first >= count || range >= count - first)
 		return {0, 0};
-	return {first, end};
+	return {first, first + range};
 }
 
 

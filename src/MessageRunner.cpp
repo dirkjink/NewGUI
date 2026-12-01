@@ -46,7 +46,10 @@ struct BMessageRunner::State {
 	// detached one (StartSending()) lives through its scheduled actions.
 	static void ScheduleNext(const std::shared_ptr<State>& state, Clock::Time from)
 	{
-		const Clock::Time due = from + state->interval;
+		// A due time beyond the clock's range is its end, which never comes.
+		const Clock::Time due = from > Clock::Time::zero()
+				&& state->interval > Clock::Time::max() - from
+			? Clock::Time::max() : from + state->interval;
 		if (state->detached) {
 			state->timer = state->clock.Schedule(due, [state, due] { Fire(state, due); });
 			return;

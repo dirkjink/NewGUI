@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <cstring>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -487,6 +488,142 @@ TEST(ListViewTest, AddedListsKeepTheSelection)
 	EXPECT_EQ(view.CurrentSelection(), 3);
 	EXPECT_EQ(view.CurrentSelection(1), -1);
 	EXPECT_TRUE(view.IsItemSelected(3));
+}
+
+
+TEST(ListViewTest, ListsAddedAtTheSelectionKeepIt)
+{
+	// What is tested: A multiple selection list a, b with b selected:
+	// AddList() of x at index 1, the index of b; DeselectAll(); then b
+	// selected again, y added at its index, and the list emptied.
+	// Success criteria: b stays the selection, now at index 2, and is the
+	// only selected item; DeselectAll() deselects it. After MakeEmpty() no
+	// selection is reported.
+	// Why it matters: AddList(items, CurrentSelection()) inserts before the
+	// selected item; the selection must follow it (as with AddItem()), or
+	// the list reports and sends the wrong item and reads past its end
+	// once emptied.
+	//
+	// Given
+	BListView view({0, 0, 100, 100}, "list", BListViewType::MultipleSelection);
+	for (const char* label : {"a", "b"})
+		view.AddItem(std::make_unique<BStringItem>(label));
+	view.Select(1);
+	const auto items = [](const char* label) {
+		std::vector<std::unique_ptr<BListItem>> list;
+		list.push_back(std::make_unique<BStringItem>(label));
+		return list;
+	};
+
+	// When
+	const bool added = view.AddList(items("x"), 1);
+	const std::vector<int32> afterAdding = Selection(view);
+	view.DeselectAll();
+	const bool stillSelected = view.IsItemSelected(2);
+	view.Select(2);
+	(void)view.AddList(items("y"), 2);
+	view.MakeEmpty();
+
+	// Then
+	EXPECT_TRUE(added);
+	EXPECT_EQ(afterAdding, std::vector<int32>{2});
+	EXPECT_FALSE(stillSelected);
+	EXPECT_EQ(view.CurrentSelection(), -1);
+	EXPECT_EQ(view.CurrentSelection(1), -1);
+}
+
+
+// A multiple selection list of the items a, b, c ... whose
+// SelectionChanged() runs a change once.
+class ChangingList : public BListView {
+public:
+	explicit ChangingList(std::string_view labels)
+		:
+		BListView({0, 0, 100, 100}, "list", BListViewType::MultipleSelection)
+	{
+		for (char label : labels)
+			AddItem(std::make_unique<BStringItem>(std::string(1, label)));
+	}
+
+	void SelectionChanged() override
+	{
+		std::function<void(BListView&)> change = std::move(fChange);
+		fChange = nullptr;
+		if (change)
+			change(*this);
+	}
+
+	std::string Labels() const
+	{
+		std::string labels;
+		for (int32 i = 0; i < CountItems(); i++)
+			labels += TextAt(*this, i);
+		return labels;
+	}
+
+	std::function<void(BListView&)> fChange;
+};
+
+
+TEST(ListViewTest, TheSelectionHookMayChangeTheList)
+{
+	// What is tested: Lists whose SelectionChanged() changes them while
+	// they change the selection: RemoveItem() of the selected c in a b c d
+	// when the hook removes a; RemoveItems() of two items from 0 in
+	// a b c d e (a selected) when the hook selects e, and of two items
+	// from 1 in a b c (a selected) when the hook empties the list;
+	// SwapItems() of the selected a with c in a b c when the hook empties
+	// the list; DoForEach() whose function removes the last item.
+	// Success criteria: RemoveItem() still takes out c, not the item now
+	// at its old index; RemoveItems() reports the selection where e now
+	// is (2) and takes out nothing more once the list is empty; SwapItems()
+	// succeeds and leaves the empty list; DoForEach() visits the items
+	// still in the list, a b c.
+	// Why it matters: The hook and the function are application code and
+	// may change the list; the list must not then remove the wrong item,
+	// read past its end or use removed items.
+	//
+	// Given
+	ChangingList removing("abcd");
+	removing.Select(2);
+	removing.fChange = [](BListView& list) { (void)list.RemoveItem(0); };
+	ChangingList selecting("abcde");
+	selecting.Select(0);
+	selecting.fChange = [](BListView& list) { list.Select(4, true); };
+	ChangingList emptying("abc");
+	emptying.Select(0);
+	emptying.fChange = [](BListView& list) { list.MakeEmpty(); };
+	ChangingList swapping("abc");
+	swapping.Select(0);
+	swapping.fChange = [](BListView& list) { list.MakeEmpty(); };
+	ChangingList walked("abcd");
+
+	// When
+	const std::unique_ptr<BListItem> removed = removing.RemoveItem(2);
+	const bool removedTwo = selecting.RemoveItems(0, 2);
+	const bool removedFromEmpty = emptying.RemoveItems(1, 2);
+	const bool swapped = swapping.SwapItems(0, 2);
+	std::string visited;
+	walked.DoForEach([&](BListItem* item) {
+		const auto* string = dynamic_cast<const BStringItem*>(item);
+		visited += string != nullptr ? string->Text() : "?";
+		if (visited.size() == 1)
+			(void)walked.RemoveItem(walked.CountItems() - 1);
+		return false;
+	});
+
+	// Then
+	ASSERT_NE(removed, nullptr);
+	EXPECT_EQ(static_cast<BStringItem*>(removed.get())->Text(), "c");
+	EXPECT_EQ(removing.Labels(), "bd");
+	EXPECT_TRUE(removedTwo);
+	EXPECT_EQ(selecting.Labels(), "cde");
+	EXPECT_EQ(Selection(selecting), std::vector<int32>{2});
+	EXPECT_TRUE(removedFromEmpty);
+	EXPECT_EQ(emptying.CountItems(), 0);
+	EXPECT_TRUE(swapped);
+	EXPECT_EQ(swapping.CountItems(), 0);
+	EXPECT_EQ(visited, "abc");
 }
 
 

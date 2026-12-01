@@ -360,7 +360,7 @@ ToolTipPopup::Close()
 	if (fView == nullptr)
 		return;
 
-	std::unique_ptr<BView> root = fWindow->ClosePopup(fView);
+	std::unique_ptr<BView> root = fWindow->_ClosePopup(fView);
 	fView = nullptr;
 	if (root != nullptr) {
 		// don't delete this one: the tip keeps its view

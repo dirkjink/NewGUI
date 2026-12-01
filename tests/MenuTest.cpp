@@ -10,6 +10,7 @@
 #include <atomic>
 #include <cmath>
 #include <chrono>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -164,6 +165,42 @@ TEST(MenuTest, ItemsCanBeFoundMovedAndRemoved)
 }
 
 
+TEST(MenuTest, RemoveItemsTakesAnyCount)
+{
+	// What is tested: RemoveItems() of a menu with four items, at the
+	// limits of int32: from index 2 the largest count, then from the
+	// smallest index a count of 0, then from index -1 the largest count.
+	// Success criteria: The largest count from 2 removes the last two
+	// items and succeeds; a count of 0 from the smallest index removes
+	// nothing and fails; the largest count from -1 removes the rest.
+	// Why it matters: "All from here on" is naturally asked with the
+	// largest count. The last index, index + count - 1, overflowed (undefined
+	// behaviour): the first call removed nothing, the second the first item.
+	//
+	// Given
+	BMenu menu("menu");
+	for (std::uint32_t i = 1; i <= 4; i++)
+		menu.AddItem(Item("Item", i));
+	constexpr int32 kLargest = std::numeric_limits<int32>::max();
+	constexpr int32 kSmallest = std::numeric_limits<int32>::min();
+
+	// When
+	const bool fromTwo = menu.RemoveItems(2, kLargest);
+	const int32 afterFromTwo = menu.CountItems();
+	const bool none = menu.RemoveItems(kSmallest, 0);
+	const int32 afterNone = menu.CountItems();
+	const bool fromBefore = menu.RemoveItems(-1, kLargest);
+
+	// Then
+	EXPECT_TRUE(fromTwo);
+	EXPECT_EQ(afterFromTwo, 2);
+	EXPECT_FALSE(none);
+	EXPECT_EQ(afterNone, 2);
+	EXPECT_TRUE(fromBefore);
+	EXPECT_EQ(menu.CountItems(), 0);
+}
+
+
 TEST(MenuTest, MarksFollowTheRadioMode)
 {
 	// What is tested: A submenu "Size" in radio mode with its label taken
@@ -290,6 +327,8 @@ struct SelectedItem : BMenuItem {
 
 constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 constexpr std::uint32_t kRemoveShortcut = FourCharCode("RMSC");
+constexpr std::uint32_t kMoveFile = FourCharCode("MVFL");
+constexpr std::uint32_t kDropBarWhenEnded = FourCharCode("DRPB");
 
 
 // A window with a menu bar "File" (New, Open, separator, Recent > a.txt,
@@ -300,6 +339,8 @@ constexpr std::uint32_t kRemoveShortcut = FourCharCode("RMSC");
 // gets and answers kAsk with the open popups, whether the bar tracks, the
 // frame of the last popup, its menu hooks, the selected items from the bar
 // down and the focus view's name. kRemoveShortcut removes Command+K.
+// kMoveFile takes "File" out of the bar and adds it again after "Edit";
+// after kDropBarWhenEnded, MenusEnded() removes and destroys the bar.
 class MenuWindow : public BWindow {
 public:
 	explicit MenuWindow(bool shortcuts)
@@ -341,6 +382,10 @@ public:
 	void MenusEnded() override
 	{
 		fEnds++;
+		if (fDropBar && fBar != nullptr) {
+			(void)RemoveChild(fBar);
+			fBar = nullptr;
+		}
 	}
 
 	void MessageReceived(BMessage* message) override
@@ -353,13 +398,24 @@ public:
 			RemoveShortcut('k', BModifier::Command);
 			return;
 		}
+		if (message->what == kMoveFile) {
+			const int32 file = 0;
+			std::unique_ptr<BMenuItem> item = fBar->RemoveItem(file);
+			(void)fBar->AddItem(std::move(item), 1);
+			return;
+		}
+		if (message->what == kDropBarWhenEnded) {
+			fDropBar = true;
+			return;
+		}
 		if (message->what != kAsk) {
 			BWindow::MessageReceived(message);
 			return;
 		}
 		BMessage reply(kAsk);
 		(void)reply.AddInt32("popups", CountPopups());
-		(void)reply.AddBool("tracking", fBar->IsTracking());
+		(void)reply.AddBool("tracking", fBar != nullptr && fBar->IsTracking());
+		(void)reply.AddBool("bar", fBar != nullptr);
 		if (CountPopups() > 0)
 			(void)reply.AddRect("last", PopupAt(CountPopups() - 1)->Frame());
 		for (std::int32_t chosen : fChosen)
@@ -389,6 +445,7 @@ private:
 	std::vector<std::int32_t> fChosen;
 	int fBeginnings = 0;
 	int fEnds = 0;
+	bool fDropBar = false;
 };
 
 
@@ -403,6 +460,7 @@ struct MenuState {
 	std::vector<std::string> selected;
 	std::string focus;
 	bool hasK = false;
+	bool bar = false;
 };
 
 
@@ -473,6 +531,7 @@ public:
 			state.selected.emplace_back(*selected);
 		state.focus = reply.GetString("focus", "?");
 		state.hasK = reply.GetBool("hasK", false);
+		state.bar = reply.GetBool("bar", false);
 		return state;
 	}
 
@@ -511,6 +570,83 @@ TEST(MenuBarTest, PressDragAndReleaseChooses)
 	EXPECT_EQ(released.chosen, (std::vector<std::int32_t>{2}));
 	EXPECT_EQ(released.beginnings, 1);
 	EXPECT_EQ(released.ends, 1);
+}
+
+
+TEST(MenuBarTest, MenusEndedMayDestroyTheBar)
+{
+	// What is tested: A window whose MenusEnded() removes and destroys its
+	// menu bar: the mouse pressed on "File", dragged onto "Open" and
+	// released there.
+	// Success criteria: "Open" is chosen (2), MenusEnded() is called once,
+	// the popup is closed and the bar is gone; the window goes on handling
+	// messages.
+	// Why it matters: MenusEnded() is the window's hook; rebuilding the
+	// menus there is natural. The bar's tracking, which calls it, must not
+	// go on with the destroyed bar (a use-after-free).
+	//
+	// Given
+	RunningMenus menus;
+	menus.Send(kDropBarWhenEnded);
+
+	// When
+	menus.Mouse(kMouseDown, {10, 8}, 1);
+	menus.Mouse(kMouseMoved, {20, 40}, 1);
+	menus.Mouse(kMouseUp, {20, 40}, 0);
+	const MenuState released = menus.Ask();
+
+	// Then
+	EXPECT_EQ(released.chosen, (std::vector<std::int32_t>{2}));
+	EXPECT_EQ(released.ends, 1);
+	EXPECT_EQ(released.popups, 0);
+	EXPECT_FALSE(released.bar);
+	EXPECT_FALSE(released.tracking);
+}
+
+
+TEST(MenuBarTest, RemovingTheOpenMenusItemClosesIt)
+{
+	// What is tested: The File menu opened with the keyboard and its
+	// submenu "Recent" too; then "File" taken out of the bar and added
+	// again after "Edit" while they are open; Escape; then the menus opened
+	// again with the keyboard and Right pressed in the first menu, "Edit".
+	// Success criteria: Taking "File" out closes both its menu and the
+	// submenu (no popup is left); the bar still tracks with nothing
+	// selected until Escape. Opened again, Right goes from "Edit" to "File"
+	// and opens its menu. The window quits cleanly.
+	// Why it matters: A program may change its bar while the user has it
+	// open. A forgotten open submenu stayed on the screen, out of reach of
+	// the tracking, and was destroyed twice when the window closed.
+	//
+	// Given
+	RunningMenus menus;
+	menus.Key(keys::kEscape, BModifier::Command);
+	menus.Key(keys::kDownArrow);
+	menus.Key(keys::kDownArrow);
+	menus.Key(keys::kDownArrow);
+	menus.Key(keys::kRightArrow);
+	const MenuState opened = menus.Ask();
+
+	// When
+	menus.Send(kMoveFile);
+	const MenuState moved = menus.Ask();
+	menus.Key(keys::kEscape);
+	const MenuState closed = menus.Ask();
+	menus.Key(keys::kEscape, BModifier::Command);
+	menus.Key(keys::kRightArrow);
+	const MenuState again = menus.Ask();
+	menus.Key(keys::kEscape);
+
+	// Then
+	EXPECT_EQ(opened.popups, 2);
+	EXPECT_EQ(opened.selected, (std::vector<std::string>{"File", "Recent", "a.txt"}));
+	EXPECT_EQ(moved.popups, 0);
+	EXPECT_TRUE(moved.tracking);
+	EXPECT_TRUE(moved.selected.empty());
+	EXPECT_EQ(closed.popups, 0);
+	EXPECT_FALSE(closed.tracking);
+	EXPECT_EQ(again.popups, 1);
+	EXPECT_EQ(again.selected, (std::vector<std::string>{"File"}));
 }
 
 
@@ -1020,9 +1156,10 @@ public:
 
 
 // A view that opens a pop-up menu where the mouse is pressed: its own
-// (mode 0: auto invoke; mode 1: kept open) or a new one it hands over (mode
-// 2, without auto invoke). It records the labels the menus report done
-// ("-" for none).
+// (mode 0: auto invoke; mode 1: kept open; mode 3: auto invoke, destroyed
+// when done and made anew for the next press) or a new one it hands over
+// (mode 2, without auto invoke). It records the labels the menus report
+// done ("-" for none).
 class ContextView : public BView {
 public:
 	ContextView()
@@ -1040,6 +1177,15 @@ public:
 		};
 		if (mode == 2) {
 			(void)BPopUpMenu::Go(std::make_unique<CountingMenu>(), screen, {}, done);
+			return;
+		}
+		if (mode == 3) {
+			if (fMenu == nullptr)
+				fMenu = std::make_unique<CountingMenu>();
+			(void)fMenu->Go(screen, {.autoInvoke = true}, [this, done](BMenuItem* item) {
+				done(item);
+				fMenu.reset();
+			});
 			return;
 		}
 		(void)fMenu->Go(screen, {.autoInvoke = true, .keepOpen = mode == 1}, done);
@@ -1091,7 +1237,8 @@ public:
 		}
 		BMessage reply(kAsk);
 		(void)reply.AddInt32("popups", CountPopups());
-		(void)reply.AddBool("tracking", fView->Menu()->IsTracking());
+		(void)reply.AddBool("tracking", fView->Menu() != nullptr
+			&& fView->Menu()->IsTracking());
 		if (CountPopups() > 0)
 			(void)reply.AddRect("last", PopupAt(CountPopups() - 1)->Frame());
 		for (std::int32_t chosen : fChosen)
@@ -1283,6 +1430,50 @@ TEST(PopUpMenuTest, AHandedOverMenuDestroysItself)
 	EXPECT_TRUE(chosen.chosen.empty());
 	EXPECT_EQ(chosen.done, (std::vector<std::string>{"Four"}));
 	EXPECT_EQ(submenu.popups, 2);
+	EXPECT_EQ(destroyed, 3);
+}
+
+
+TEST(PopUpMenuTest, TheDoneCallbackMayDestroyTheMenu)
+{
+	// What is tested: A view's own pop-up menu whose done callback destroys
+	// it (the view makes a new one for the next press): opened with a quick
+	// click and closed by a click on "Four"; opened again and closed with
+	// Down and Enter; opened again and closed with Escape.
+	// Success criteria: Each choice is invoked ("Four" 14, then "Two" 12)
+	// and reported done ("Four", "Two", "-"); each of the three menus is
+	// destroyed in its callback; no popup is left and the window goes on
+	// handling messages.
+	// Why it matters: The callback is the natural place to drop a menu that
+	// is built anew next time. The menu's tracking ends with the callback
+	// and must not touch itself afterwards (a use-after-free in the mouse
+	// and the key handling).
+	//
+	// Given
+	const int destroyedBefore = sMenusDestroyed;
+	PopUpState state;
+	int destroyed = 0;
+	{
+		RunningPopUps popUps;
+		popUps.Mode(3);
+
+		// When
+		popUps.Click({100, 100});
+		popUps.Click({120, 168});
+		popUps.Click({100, 100});
+		popUps.Key(keys::kDownArrow);
+		popUps.Key(keys::kEnter);
+		popUps.Click({100, 100});
+		popUps.Key(keys::kEscape);
+		state = popUps.Ask();
+		destroyed = sMenusDestroyed - destroyedBefore;
+	}
+
+	// Then
+	EXPECT_EQ(state.chosen, (std::vector<std::int32_t>{14, 12}));
+	EXPECT_EQ(state.done, (std::vector<std::string>{"Four", "Two", "-"}));
+	EXPECT_EQ(state.popups, 0);
+	EXPECT_FALSE(state.tracking);
 	EXPECT_EQ(destroyed, 3);
 }
 

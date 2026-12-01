@@ -206,12 +206,20 @@ Present(platform::PlatformWindow& window, gfx::Surface& surface,
 	const std::optional<gfx::CpuPixels> pixels = surface.Pixels();
 	if (!pixels.has_value())
 		return;
+	// a huge content size stays in the range of the device pixels
+	const auto device = [](double value) {
+		return static_cast<std::int32_t>(std::clamp(value,
+			static_cast<double>(std::numeric_limits<std::int32_t>::min()),
+			static_cast<double>(std::numeric_limits<std::int32_t>::max())));
+	};
 	std::vector<gfx::IntRect> areas;
 	for (const gfx::Rect& rect : dirty) {
-		areas.push_back({static_cast<std::int32_t>(std::floor(rect.x0 * scale)),
-			static_cast<std::int32_t>(std::floor(rect.y0 * scale)),
-			static_cast<std::int32_t>(std::ceil(rect.x1 * scale)),
-			static_cast<std::int32_t>(std::ceil(rect.y1 * scale))});
+		if (!rect.IsFinite())
+			continue;
+		areas.push_back({device(std::floor(static_cast<double>(rect.x0) * scale)),
+			device(std::floor(static_cast<double>(rect.y0) * scale)),
+			device(std::ceil(static_cast<double>(rect.x1) * scale)),
+			device(std::ceil(static_cast<double>(rect.y1) * scale))});
 	}
 	(void)window.Present(*pixels, areas);
 }
@@ -430,6 +438,25 @@ BWindow::~BWindow()
 	}
 	// another window may be in front now
 	_TellFloatingSubsets();
+	// done already when the window quit on its thread
+	_ClosePopups();
+	fRoot->_Detach();
+	fRoot.reset();
+	fDisposals.clear();
+	fSurface.reset();
+	fPlatformWindow.reset();
+	if (fFlags.Has(BWindowFlag::QuitOnWindowClose))
+		(void)AppMessenger().SendMessage(kQuitRequested);
+}
+
+
+// Ends the menus, the tooltip and a drag and closes the popups. Before the
+// window quits, while it is whole: the menus' done callbacks and
+// MenusEnded() may use the subclass (NewGUI; Haiku closes the menu windows
+// with their own loopers).
+void
+BWindow::_ClosePopups()
+{
 	// Open menus give their popups back before the popups close; so does
 	// the tooltip.
 	if (fMenuTracking != nullptr)
@@ -439,14 +466,7 @@ BWindow::~BWindow()
 	// a drag from here ends; its image is one of the popups
 	_EndDrag();
 	while (!fPopups.empty())
-		(void)ClosePopup(fPopups.back()->root.get());
-	fRoot->_Detach();
-	fRoot.reset();
-	fDisposals.clear();
-	fSurface.reset();
-	fPlatformWindow.reset();
-	if (fFlags.Has(BWindowFlag::QuitOnWindowClose))
-		(void)AppMessenger().SendMessage(kQuitRequested);
+		(void)_ClosePopup(fPopups.back()->root.get());
 }
 
 
@@ -1990,10 +2010,27 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			return;
 		}
 		case kQuitRequested:
+		{
 			// The close button of a window that may not be closed; a
 			// request of the program (without "when") still counts.
 			if (fFlags.Has(BWindowFlag::NotClosable) && message->HasInt64("when"))
 				return;
+			// as BLooper's, but the menus and popups close before the loop
+			// ends, while the window is whole
+			const bool quit = QuitRequested();
+			if (message->IsSourceWaiting()) {
+				BMessage reply(kReply);
+				(void)reply.AddBool("result", quit);
+				(void)message->SendReply(reply);
+			}
+			if (quit) {
+				_ClosePopups();
+				Quit();
+			}
+			return;
+		}
+		case kQuitNow:
+			_ClosePopups();
 			break;
 		default:
 			break;
@@ -2150,6 +2187,27 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 std::unique_ptr<BView>
 BWindow::ClosePopup(BView* view)
 {
+	// The window's own popups close with their owners, which keep their
+	// views: the tooltip, the drag image and a menu still in its frame (a
+	// menu takes itself out before it closes its frame).
+	if (view == nullptr
+		|| (fToolTip != nullptr && view == fToolTip->Popup())
+		|| (fDrag != nullptr && view == fDrag->image)) {
+		return nullptr;
+	}
+	if (dynamic_cast<MenuFrame*>(view) != nullptr) {
+		for (std::int32_t i = 0; i < view->CountChildren(); i++) {
+			if (dynamic_cast<BMenu*>(view->ChildAt(i)) != nullptr)
+				return nullptr;
+		}
+	}
+	return _ClosePopup(view);
+}
+
+
+std::unique_ptr<BView>
+BWindow::_ClosePopup(BView* view)
+{
 	const auto found = std::find_if(fPopups.begin(), fPopups.end(),
 		[view](const std::unique_ptr<PopupSurface>& popup) { return popup->root.get() == view; });
 	if (found == fPopups.end())
@@ -2262,6 +2320,12 @@ BWindow::_ViewDetached(BView* view)
 		fCursorView = nullptr;
 	if (fDragView == view)
 		fDragView = nullptr;
+	// NewGUI: a shortcut for the view goes with it (Haiku keeps the
+	// pointer)
+	std::erase_if(fShortcuts, [view](const std::unique_ptr<Shortcut>& shortcut) {
+		return shortcut->fTarget == view;
+	});
+	fViewsDetached++;
 }
 
 
@@ -2390,6 +2454,8 @@ BWindow::_WithTracking(gfx::DisplayListRef content) const
 	// dotted pattern; a list cannot invert)
 	const gfx::Rect bounds = Bounds();
 	const gfx::Rect rect = Ordered(fRectTracking->rect);
+	if (!rect.IsFinite())
+		return content;
 	gfx::Canvas canvas(bounds);
 	canvas.DrawList(content, {0, 0});
 	const gfx::Paint light{.color = gfx::Color{1, 1, 1, 1}};
@@ -2402,13 +2468,29 @@ BWindow::_WithTracking(gfx::DisplayListRef content) const
 		gfx::Rect{rect.x0 + width - 1, rect.y0, rect.x0 + width, rect.y0 + height}};
 	constexpr float kDash = 2;
 	for (const gfx::Rect& edge : edges) {
-		canvas.FillRect(edge, light);
+		// NewGUI: only the part in the window, with a counted number of
+		// dashes in step with the edge's start, so that a huge rectangle
+		// ends
+		const gfx::Rect shown = edge & bounds;
 		const bool across = edge.Width() >= edge.Height();
-		const float length = across ? edge.Width() : edge.Height();
-		for (float at = 0; at < length; at += 2 * kDash) {
-			const float end = std::min(at + kDash, length);
-			canvas.FillRect(across ? gfx::Rect{edge.x0 + at, edge.y0, edge.x0 + end, edge.y1}
-				: gfx::Rect{edge.x0, edge.y0 + at, edge.x1, edge.y0 + end}, dark);
+		const double start = across ? edge.x0 : edge.y0;
+		if (shown.IsEmpty() || !std::isfinite(start))
+			continue;
+		canvas.FillRect(shown, light);
+		const double from = across ? shown.x0 : shown.y0;
+		const double to = across ? shown.x1 : shown.y1;
+		constexpr double kPeriod = 2 * kDash;
+		const double first = from - std::fmod(from - start, kPeriod);
+		const auto count = static_cast<std::int64_t>(std::ceil((to - first) / kPeriod));
+		for (std::int64_t i = 0; i < count; i++) {
+			const double at = std::max(first + static_cast<double>(i) * kPeriod, from);
+			const double end = std::min(first + static_cast<double>(i) * kPeriod + kDash, to);
+			if (end <= at)
+				continue;
+			const auto dashStart = static_cast<float>(at);
+			const auto dashEnd = static_cast<float>(end);
+			canvas.FillRect(across ? gfx::Rect{dashStart, edge.y0, dashEnd, edge.y1}
+				: gfx::Rect{edge.x0, dashStart, edge.x1, dashEnd}, dark);
 		}
 	}
 	return canvas.Finish();
@@ -2578,12 +2660,15 @@ BWindow::_DragMoved(gfx::Point where, const BMessage& drag)
 	// so that message has no fields while dragging.
 	BView* under = ViewAt(fRoot.get(), where);
 	if (under != fDragView) {
-		if (fDragView != nullptr) {
-			fDragView->MouseMoved(fDragView->ConvertFromWindow(where), BMouseTransit::Exited,
+		// noted before the hook: should it remove the view, _ViewDetached()
+		// clears it
+		BView* previous = fDragView;
+		fDragView = under;
+		if (previous != nullptr) {
+			previous->MouseMoved(previous->ConvertFromWindow(where), BMouseTransit::Exited,
 				&drag);
 		}
-		fDragView = under;
-		if (under != nullptr)
+		if (under != nullptr && fDragView == under)
 			under->MouseMoved(under->ConvertFromWindow(where), BMouseTransit::Entered, &drag);
 	} else if (under != nullptr) {
 		under->MouseMoved(under->ConvertFromWindow(where), BMouseTransit::Inside, &drag);
@@ -2719,7 +2804,7 @@ BWindow::_EndDrag()
 		sDragReplies.erase(fDrag->number);
 	}
 	if (fDrag->image != nullptr)
-		(void)ClosePopup(fDrag->image);
+		(void)_ClosePopup(fDrag->image);
 	fDrag.reset();
 }
 
@@ -2852,6 +2937,17 @@ BWindow::_MouseEvent(BMessage* message, BView* root)
 	}
 
 	BView* under = exited ? nullptr : ViewAt(root, root->ConvertFromWindow(where));
+	// The hooks may remove views (NewGUI): then the view under the mouse is
+	// looked up anew, in a root that is still there.
+	const std::uint64_t detached = fViewsDetached;
+	const auto findUnderAgain = [&] {
+		const bool rootThere = root == fRoot.get()
+			|| std::ranges::any_of(fPopups, [root](const std::unique_ptr<PopupSurface>& popup) {
+				return popup->root.get() == root;
+			});
+		under = exited || !rootThere ? nullptr
+			: ViewAt(root, root->ConvertFromWindow(where));
+	};
 	if (message->what == kMouseMoved) {
 		_MouseMovedForToolTip(screen);
 		// the cursor of the view under the mouse, also while another one
@@ -2905,13 +3001,18 @@ BWindow::_MouseEvent(BMessage* message, BView* root)
 					? BMouseTransit::Inside : BMouseTransit::Outside, nullptr);
 				break;
 			}
+			if (fViewsDetached != detached)
+				findUnderAgain();
 			if (under != fMouseView) {
-				if (fMouseView != nullptr) {
-					fMouseView->MouseMoved(fMouseView->ConvertFromScreen(screen),
+				// noted before the hook: should it remove the view,
+				// _ViewDetached() clears it
+				BView* previous = fMouseView;
+				fMouseView = under;
+				if (previous != nullptr) {
+					previous->MouseMoved(previous->ConvertFromScreen(screen),
 						BMouseTransit::Exited, nullptr);
 				}
-				fMouseView = under;
-				if (under != nullptr) {
+				if (under != nullptr && fMouseView == under) {
 					under->MouseMoved(under->ConvertFromScreen(screen), BMouseTransit::Entered,
 						nullptr);
 				}
@@ -3067,6 +3168,11 @@ BWindow::_FindPreviousNavigable(BView* focus, BViewFlags flags) const
 			previousFocus = _LastViewChild(previousFocus->PreviousSibling());
 		} else {
 			previousFocus = previousFocus->Parent();
+			// NewGUI: without a focus the walk starts at the last view (Haiku
+			// returns NULL); back at the top view, it went through the whole
+			// tree then, as in _FindNextNavigable()
+			if (previousFocus == top && focus == top)
+				return nullptr;
 			if (previousFocus == top || previousFocus == nullptr)
 				previousFocus = _LastViewChild(top);
 		}
@@ -3880,12 +3986,31 @@ Ready(std::expected<T, Error> value)
 }
 
 
+// The window dispatching on this thread if \a messenger targets it or one
+// of its handlers, else nullptr.
+BWindow*
+DispatchingWindowOf(const BMessenger& messenger)
+{
+	BWindow* const window = sDispatchingWindow;
+	if (window == nullptr)
+		return nullptr;
+	for (std::int32_t i = 0; i < window->CountHandlers(); i++) {
+		if (BMessenger(window->HandlerAt(i)) == messenger)
+			return window;
+	}
+	return nullptr;
+}
+
+
 // \a work's result, run on the thread of the window \a window: at once on
 // its own thread, else from a thread of its own that waits for the window.
 template<typename T>
 std::future<std::expected<T, Error>>
 OnWindowThread(const BMessenger& window, std::function<std::expected<T, Error>(BWindow&)> work)
 {
+	// NewGUI: waiting for the window's own thread would never end
+	if (BWindow* own = DispatchingWindowOf(window))
+		return Ready(work(*own));
 	return std::async(std::launch::async, [window, work = std::move(work)] {
 		std::expected<T, Error> result = Failure(ErrorCode::NotFound, "the window is gone");
 		auto ran = RunOnLooper(window, [&](BLooper& looper) {

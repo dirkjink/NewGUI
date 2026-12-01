@@ -462,6 +462,10 @@ ColumnRowView::MouseDown(gfx::Point where)
 		fEventRow = row;
 		column->MouseDown(fMaster, row, row->GetField(column->fFieldID),
 			fMaster->_FieldRect(*shown, column), where, Buttons(*this));
+		// the hook may have removed the row (or the column): ForgetRow()
+		// and ForgetColumn() clear fEventRow, the click ends here
+		if (fEventRow != row)
+			return;
 		SetMouseEventMask(BEventMask::Pointer);
 	}
 
