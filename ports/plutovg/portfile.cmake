@@ -1,5 +1,6 @@
-# The port of the vcpkg baseline (ports/plutovg), with NewGUI's patch
-# far-coordinates.patch; drop the overlay once plutovg has the fix.
+# The port of the vcpkg baseline (ports/plutovg), with NewGUI's patches
+# far-coordinates.patch and font-cache-lock.patch; drop the overlay once
+# plutovg has the fixes.
 
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
@@ -12,6 +13,9 @@ vcpkg_from_github(
         # overflowed the fixed-point conversion and, with 32-bit long, the
         # rasterizer (found by NewGUI's defect analysis, finding 18)
         far-coordinates.patch
+        # without C11 threads (macOS) the font cache's lock did nothing
+        # (open question Q5 of NewGUI's defect analysis)
+        font-cache-lock.patch
 )
 
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS

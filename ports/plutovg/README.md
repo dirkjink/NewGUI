@@ -1,15 +1,15 @@
 # Overlay port: plutovg
 
 The `plutovg` port of the vcpkg baseline (`builtin-baseline` in
-`vcpkg.json`; plutovg 1.3.3), unchanged except for the patch below.
+`vcpkg.json`; plutovg 1.3.3), unchanged except for the patches below.
 `vcpkg-configuration.json` puts `ports/` before the baseline, so every
 preset, the CI and the fuzz workflow build plutovg from this port; lunasvg
 (`ports/lunasvg`) draws with it. The port version is 1, so the build can
-tell it apart from the baseline's.
+tell it apart from the baseline's (2 since the second patch).
 
 `portfile.cmake` is the baseline's, plus the `PATCHES` list of
-`vcpkg_from_github()`. Drop the overlay once plutovg releases the fix and
-the baseline has that release; then delete this directory.
+`vcpkg_from_github()`. Drop the overlay once plutovg releases fixes for all
+patches and the baseline has that release; then delete this directory.
 
 ## Patches
 
@@ -69,3 +69,27 @@ strokes:
 
 **Upstream:** Not fixed in plutovg 1.3.3 (the latest release), nor in `main`
 as of 2026-12-01 (`FT_COORD` unchanged); not reported yet.
+
+### `font-cache-lock.patch`
+
+**Problem:** On macOS the lock of a font face's glyph cache did nothing.
+lunasvg draws an icon's `<text>` with plutovg's fonts, and NewGUI renders
+icons on every window's thread (`LunaSvgRenderer::Render()` is thread-safe
+by its documentation). Two threads drawing such text at once could corrupt
+the cache.
+
+**Cause:** `source/plutovg-font.c` takes a `CRITICAL_SECTION` on Windows and
+C11's `mtx_t` where `<threads.h>` exists (`HAVE_THREADS_H` from
+`check_include_file()`); otherwise `plutovg_mutex_t` is an `int` and
+locking does nothing. Apple's SDK has no `<threads.h>`.
+
+**Fix:** Where neither applies on a POSIX system (`__unix__` or
+`__APPLE__`), a recursive `pthread_mutex_t`, as recursive as the `mtx_t`.
+Windows and systems with C11 threads (Linux) are unchanged.
+
+**Found by:** NewGUI's defect analysis of 2026-11-30, open question Q5
+(`docs/assessment/`). The macOS CI checked that the SDK has no
+`<threads.h>`.
+
+**Upstream:** Not fixed in plutovg 1.3.3, nor in `main` as of 2026-12-01; not
+reported yet.

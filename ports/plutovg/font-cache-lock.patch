@@ -1,0 +1,34 @@
+--- a/source/plutovg-font.c
++++ b/source/plutovg-font.c
+@@ -130,6 +130,31 @@
+ #define plutovg_mutex_unlock(mutex) mtx_unlock(mutex)
+ #define plutovg_mutex_destroy(mutex) mtx_destroy(mutex)
+ 
++#elif defined(__unix__) || defined(__APPLE__)
++
++/*
++ * NewGUI: POSIX threads where there are no C11 threads (macOS has no
++ * <threads.h>); otherwise the lock below did nothing, and two threads
++ * drawing SVG text corrupted the font face's glyph cache.
++ */
++#include <pthread.h>
++
++typedef pthread_mutex_t plutovg_mutex_t;
++
++static void plutovg_mutex_init_recursive(pthread_mutex_t* mutex)
++{
++    pthread_mutexattr_t attributes;
++    pthread_mutexattr_init(&attributes);
++    pthread_mutexattr_settype(&attributes, PTHREAD_MUTEX_RECURSIVE);
++    pthread_mutex_init(mutex, &attributes);
++    pthread_mutexattr_destroy(&attributes);
++}
++
++#define plutovg_mutex_init(mutex) plutovg_mutex_init_recursive(mutex)
++#define plutovg_mutex_lock(mutex) pthread_mutex_lock(mutex)
++#define plutovg_mutex_unlock(mutex) pthread_mutex_unlock(mutex)
++#define plutovg_mutex_destroy(mutex) pthread_mutex_destroy(mutex)
++
+ #else
+ 
+ typedef int plutovg_mutex_t;
