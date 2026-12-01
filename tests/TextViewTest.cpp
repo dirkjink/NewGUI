@@ -42,12 +42,14 @@ using namespace std::chrono_literals;
 constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 constexpr std::uint32_t kSetText = FourCharCode("STXT");
 constexpr std::uint32_t kHide = FourCharCode("HIDE");
+constexpr std::uint32_t kDeleteRange = FourCharCode("DELR");
 
 
 // A window with a text view of 200 × 100 at (10, 10), focused; its text
 // begins at (13, 11) in the window (insets 3 and 1). It answers kAsk with
-// the text, the selection and the number of lines, and sets the text for
-// kSetText.
+// the text, the selection and the number of lines, sets the text for
+// kSetText and deletes "from" to "to" for kDeleteRange (as application code
+// would).
 class TextWindow : public BWindow {
 public:
 	TextWindow()
@@ -68,6 +70,10 @@ public:
 		}
 		if (message->what == kHide) {
 			fView->HideTyping(message->GetBool("hide", true));
+			return;
+		}
+		if (message->what == kDeleteRange) {
+			fView->Delete(message->GetInt32("from", 0), message->GetInt32("to", 0));
 			return;
 		}
 		if (message->what == kUndo) {
@@ -183,6 +189,14 @@ public:
 	{
 		BMessage message(kHide);
 		(void)message.AddBool("hide", hide);
+		EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+	}
+
+	void DeleteRange(int32 from, int32 to)
+	{
+		BMessage message(kDeleteRange);
+		(void)message.AddInt32("from", from);
+		(void)message.AddInt32("to", to);
 		EXPECT_TRUE(fWindow.SendMessage(message).has_value());
 	}
 
@@ -803,6 +817,38 @@ TEST(TextViewTest, InputMethodsComposeInline)
 	text.Compose("y");
 	text.Key("Y");
 	EXPECT_EQ(text.Ask().text, "a\xE6\x97\xA5\xE6\x9C\xAC" "Y");
+}
+
+
+TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition)
+{
+	// What is tested: "hello world" with the caret after "hello"; an input
+	// method composes "ni" there; the application deletes "he"
+	// (Delete(0, 2)); the input method sends "nih".
+	// Success criteria: The deletion ends the composition and keeps its
+	// "ni" as text; "nih" comes as a new composition at the caret: the text
+	// is "lloninih world", the user's " world" intact.
+	// Why it matters: Open question Q14 of the defect analysis: the
+	// composition kept its old offsets, so its next update deleted two
+	// bytes of the user's text (" w") instead of its own "ni". Undo, Cut
+	// and assistive technology delete through Delete() as well; Insert()
+	// already ended the composition.
+	//
+	// Given
+	RunningText text;
+	text.Type("hello world");
+	for (int i = 0; i < 6; i++)
+		text.Key(std::string_view("\x1c", 1));
+	text.Compose("ni");
+	const std::string composing = text.Ask().text;
+
+	// When
+	text.DeleteRange(0, 2);
+	text.Compose("nih");
+
+	// Then
+	EXPECT_EQ(composing, "helloni world");
+	EXPECT_EQ(text.Ask().text, "lloninih world");
 }
 
 

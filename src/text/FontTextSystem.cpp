@@ -226,6 +226,38 @@ InitUnibreak()
 }
 
 
+// \a text as libunibreak may read it. Its decoder takes a lead byte and the
+// bytes after it as one character without looking at them, so a lead byte
+// without its continuation bytes swallowed what follows, a line break too
+// (open question Q3 of the defect analysis). Such a lead byte becomes 0xFF,
+// which libunibreak reads as a character of its own, a letter as U+FFFD
+// would be; the offsets stay. \a storage holds a changed copy.
+std::string_view
+ForUnibreak(std::string_view text, std::string& storage)
+{
+	const auto isContinuation = [&](std::size_t i) {
+		return i < text.size() && (static_cast<unsigned char>(text[i]) & 0xc0) == 0x80;
+	};
+	for (std::size_t i = 0; i < text.size(); i++) {
+		const auto lead = static_cast<unsigned char>(text[i]);
+		if (lead < 0xc2 || lead > 0xf4)
+			continue;
+		const std::size_t length = lead < 0xe0 ? 2 : lead < 0xf0 ? 3 : 4;
+		std::size_t next = 1;
+		while (next < length && isContinuation(i + next))
+			next++;
+		if (next == length) {
+			i += length - 1;
+			continue;
+		}
+		if (storage.empty())
+			storage.assign(text);
+		storage[i] = '\xff';
+	}
+	return storage.empty() ? text : std::string_view(storage);
+}
+
+
 // A name of \a face from its name table, UTF-8; empty if it has none.
 std::string
 FaceName(hb_face_t* face, hb_ot_name_id_t id)
@@ -624,8 +656,10 @@ FontTextSystem::_Itemize(std::string_view text, const Font& primary) const
 
 	InitUnibreak();
 	std::vector<char> breaks(text.size(), GRAPHEMEBREAK_NOBREAK);
-	set_graphemebreaks_utf8(reinterpret_cast<const utf8_t*>(text.data()), text.size(), nullptr,
-		breaks.data());
+	std::string storage;
+	const std::string_view readable = ForUnibreak(text, storage);
+	set_graphemebreaks_utf8(reinterpret_cast<const utf8_t*>(readable.data()), readable.size(),
+		nullptr, breaks.data());
 	const auto beginsCluster = [&](std::size_t offset) {
 		return offset == 0 || breaks[offset - 1] != GRAPHEMEBREAK_NOBREAK;
 	};
@@ -1140,7 +1174,8 @@ FontTextSystem::Boundaries(std::string_view text) const
 	std::vector<char> lines(size, kUnset);
 	std::vector<char> graphemes(size, kUnset);
 	std::vector<char> words(size, kUnset);
-	const auto* bytes = reinterpret_cast<const utf8_t*>(text.data());
+	std::string storage;
+	const auto* bytes = reinterpret_cast<const utf8_t*>(ForUnibreak(text, storage).data());
 	set_linebreaks_utf8(bytes, size, nullptr, lines.data());
 	set_graphemebreaks_utf8(bytes, size, nullptr, graphemes.data());
 	set_wordbreaks_utf8(bytes, size, nullptr, words.data());

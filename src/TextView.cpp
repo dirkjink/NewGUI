@@ -1078,6 +1078,12 @@ BTextView::Delete(int32 startOffset, int32 endOffset)
 	if (startOffset >= endOffset)
 		return;
 
+	// NewGUI: a deletion ends a composition, as an insertion does
+	// (_DoInsertText()); its offsets would no longer hold, and its next
+	// update deleted the user's text (open question Q14 of the defect
+	// analysis). Undo, Cut and assistive technology delete through here.
+	_CancelInputMethod();
+
 	// hide the caret/selection
 	if (fActive) {
 		if (fSelStart != fSelEnd) {
