@@ -737,6 +737,12 @@ BWindow::SetSizeLimits(float minWidth, float maxWidth, float minHeight,
 	if (minWidth > maxWidth || minHeight > maxHeight)
 		return;
 
+	// what the app_server does: no size below 0, the maximum at least the
+	// minimum
+	minWidth = std::max(minWidth, 0.0f);
+	minHeight = std::max(minHeight, 0.0f);
+	maxWidth = std::max(maxWidth, minWidth);
+	maxHeight = std::max(maxHeight, minHeight);
 	fMinSize = {minWidth, minHeight};
 	fMaxSize = {maxWidth, maxHeight};
 	if (fPlatformWindow != nullptr) {
@@ -1174,6 +1180,10 @@ BWindow::Zoom()
 	zoomArea.y0 += borderWidth + tabHeight;
 	zoomArea.x1 -= borderWidth;
 	zoomArea.y1 -= borderWidth;
+	// NewGUI: a screen smaller than the frame leaves the content empty, not
+	// negative
+	zoomArea.x1 = std::max(zoomArea.x1, zoomArea.x0);
+	zoomArea.y1 = std::max(zoomArea.y1, zoomArea.y0);
 
 	// inset towards center (NewGUI: to the limit exactly, so that a second
 	// Zoom() finds the size it gave and puts the window back)
@@ -1897,12 +1907,14 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			return;
 		case kWindowResized:
 		{
-			// the whole window with NewGUI's frame
+			// the whole window with NewGUI's frame; a window system may report
+			// less than the frame (GNOME for a transparent window), the
+			// content is then empty, never negative
 			const gfx::Rect outer = _PlatformFrame(fFrame);
-			const float width = message->GetFloat("width", outer.Width())
-				- (outer.Width() - fFrame.Width());
-			const float height = message->GetFloat("height", outer.Height())
-				- (outer.Height() - fFrame.Height());
+			const float width = std::max(0.0f, message->GetFloat("width", outer.Width())
+				- (outer.Width() - fFrame.Width()));
+			const float height = std::max(0.0f, message->GetFloat("height", outer.Height())
+				- (outer.Height() - fFrame.Height()));
 			if (fDecorator != nullptr)
 				fDecorator->SetContentSize(width, height);
 			_Resized(width, height, message->GetFloat("be:scale", fScale));

@@ -266,8 +266,9 @@ public:
 			void				SetSizeLimits(float minWidth, float maxWidth,
 									float minHeight, float maxHeight);
 									/*!< Limits the size of the content area (ignored if a
-										minimum is above its maximum); resizes the window
-										into the limits. */
+										minimum is above its maximum; a negative minimum
+										becomes 0, a maximum below it the minimum); resizes
+										the window into the limits. */
 			void				GetSizeLimits(float* minWidth, float* maxWidth,
 									float* minHeight, float* maxHeight) const;
 									/*!< The limits; each pointer may be nullptr. */

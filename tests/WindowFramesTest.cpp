@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -25,6 +26,8 @@
 
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
+#include <ngui/Bitmap.h>
+#include <ngui/GroupLayout.h>
 #include <ngui/InterfaceDefs.h>
 #include <ngui/LookRegistry.h>
 #include <ngui/Looper.h>
@@ -794,6 +797,182 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings)
 	EXPECT_TRUE(set.has_value());
 	EXPECT_EQ(after.GetRect("tab frame", {}), (gfx::Rect{125, 76, 238, 96}));
 	EXPECT_EQ(after.GetFloat("tab location", -1), 30);
+}
+
+
+TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent)
+{
+	// What is tested: A framed window (the frame adds 10 × 29 to the
+	// content) whose root view lays out the view "probe"; the window system
+	// reports an outer size of 2 × 2, then of 0 × 0, both smaller than the
+	// frame (GNOME may report such a size for a transparent window).
+	// Success criteria: After each, the content is empty, not negative:
+	// Bounds() and the root view's bounds are {0, 0, 0, 0}, the layout puts
+	// "probe" at {0, 0, 0, 0}, the window system is told a content size of
+	// 0 × 0, and the window still shows its frame: 53 × 29, as wide as the
+	// tab with room for its two buttons.
+	// Why it matters: The content size is the outer size less the frame;
+	// unclamped, it became negative and reached the views, the layout and
+	// the window system (open question Q20 of the defect analysis).
+	//
+	// Given
+	const LookFrames frames;
+	FramedApp app;
+	const ViewRef probe = app.Window().Find("probe");
+	ASSERT_TRUE(probe.Run([](BView& view) {
+		(void)view.Window()->SetLayout(std::make_unique<BGroupLayout>(BOrientation::Vertical));
+	}).has_value());
+
+	for (const gfx::Size outer : {gfx::Size{2, 2}, gfx::Size{0, 0}}) {
+		// When
+		HeadlessWindow* window = app.Platform();
+		ASSERT_NE(window, nullptr);
+		window->ResizeTo(outer);
+		BMessage resized(kWindowResized);
+		(void)resized.AddFloat("width", outer.w);
+		(void)resized.AddFloat("height", outer.h);
+		ASSERT_TRUE(window->Send(resized).has_value());
+		(void)app.Drive().WaitForIdle();
+		gfx::Rect bounds = {-1, -1, -1, -1};
+		gfx::Rect root = {-1, -1, -1, -1};
+		ASSERT_TRUE(probe.Run([&](BView& view) {
+			bounds = view.Window()->Bounds();
+			if (const BView* parent = view.Parent())
+				root = parent->Bounds();
+		}).has_value());
+		const std::optional<gfx::Rect> laidOut = probe.Frame();
+		const gfx::Size content = window->FrameLayout().contentSize;
+		const std::expected<BBitmap, Error> shown = app.Window().CaptureFrame();
+
+		// Then
+		EXPECT_EQ(bounds, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
+		EXPECT_EQ(root, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
+		EXPECT_EQ(laidOut, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
+		EXPECT_EQ(content.w, 0) << outer.w << " x " << outer.h;
+		EXPECT_EQ(content.h, 0) << outer.w << " x " << outer.h;
+		ASSERT_TRUE(shown.has_value()) << outer.w << " x " << outer.h;
+		EXPECT_EQ(shown->Bounds(), (gfx::Rect{0, 0, 53, 29})) << outer.w << " x " << outer.h;
+	}
+}
+
+
+TEST(WindowFramesTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent)
+{
+	// What is tested: A framed window on a headless screen whose usable part
+	// is 4 × 4, smaller than the frame (10 × 29 around the content); Zoom()
+	// is called twice.
+	// Success criteria: The first Zoom() makes the content empty (0 × 0),
+	// not negative; the second finds the size it gave and puts the window
+	// back to {100, 100, 300, 200}.
+	// Why it matters: The zoom size is the screen less the frame; a negative
+	// one went to the Zoom() hook and never matched the window's size, so
+	// the window could not be zoomed back.
+	//
+	// Given
+	const LookFrames frames;
+	HeadlessPlatform::Options options;
+	options.usable = {0, 0, 4, 4};
+	FramedApp app({}, BWindowLook::Titled, options);
+	const ViewRef probe = app.Window().Find("probe");
+
+	// When
+	ASSERT_TRUE(probe.Run([](BView& view) { view.Window()->Zoom(); }).has_value());
+	const gfx::Rect zoomed = app.Frame();
+	ASSERT_TRUE(probe.Run([](BView& view) { view.Window()->Zoom(); }).has_value());
+	const gfx::Rect back = app.Frame();
+
+	// Then
+	EXPECT_EQ(zoomed.Width(), 0);
+	EXPECT_EQ(zoomed.Height(), 0);
+	EXPECT_EQ(back, (gfx::Rect{100, 100, 300, 200}));
+}
+
+
+TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge)
+{
+	// What is tested: A framed window resized to 4 × 4, narrower than its
+	// tab; SetDecoratorSettings() with a "tab location" of 30.
+	// Success criteria: The tab stays where it begins, at the frame's left
+	// edge: "tab frame" starts at x = 95 before and after, and the "tab
+	// location" stays 0.
+	// Why it matters: The room for the tab is the frame's width less the
+	// tab's; for a window narrower than its tab it was negative, the tab
+	// moved off the window and its offset was a negative float cast to an
+	// unsigned integer.
+	//
+	// Given
+	const LookFrames frames;
+	FramedApp app;
+	const ViewRef probe = app.Window().Find("probe");
+	BMessage before;
+	BMessage after;
+	std::expected<void, Error> set = Failure(ErrorCode::NotFound);
+	ASSERT_TRUE(probe.Run([&](BView& view) {
+		BWindow& window = *view.Window();
+		window.ResizeTo(4, 4);
+		(void)window.GetDecoratorSettings(&before);
+	}).has_value());
+
+	// When
+	ASSERT_TRUE(probe.Run([&](BView& view) {
+		BWindow& window = *view.Window();
+		BMessage settings;
+		(void)settings.AddFloat("tab location", 30);
+		set = window.SetDecoratorSettings(settings);
+		(void)window.GetDecoratorSettings(&after);
+	}).has_value());
+
+	// Then
+	EXPECT_TRUE(set.has_value());
+	EXPECT_EQ(before.GetRect("tab frame", {}).x0, 95);
+	EXPECT_EQ(after.GetRect("tab frame", {}).x0, 95);
+	EXPECT_EQ(after.GetFloat("tab location", -1), 0);
+}
+
+
+TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty)
+{
+	// What is tested: A framed window gets size limits of -50 to -10 (both
+	// dimensions); then ResizeTo(-20, -20).
+	// Success criteria: GetSizeLimits() gives 0 to 0 (Haiku's app_server
+	// keeps the minimum at 0 or more and the maximum at the minimum or
+	// more); the content is 0 × 0 after either call, and the window system
+	// is told a content size of 0 × 0.
+	// Why it matters: The limits bound every size the window takes (resize,
+	// border drags, zoom); a negative one let a negative size through.
+	//
+	// Given
+	const LookFrames frames;
+	FramedApp app;
+	const ViewRef probe = app.Window().Find("probe");
+	float minWidth = -1;
+	float maxWidth = -1;
+	float minHeight = -1;
+	float maxHeight = -1;
+	gfx::Rect limited = {-1, -1, -1, -1};
+	gfx::Rect resized = {-1, -1, -1, -1};
+
+	// When
+	ASSERT_TRUE(probe.Run([&](BView& view) {
+		BWindow& window = *view.Window();
+		window.SetSizeLimits(-50, -10, -50, -10);
+		window.GetSizeLimits(&minWidth, &maxWidth, &minHeight, &maxHeight);
+		limited = window.Bounds();
+		window.ResizeTo(-20, -20);
+		resized = window.Bounds();
+	}).has_value());
+	(void)app.Drive().WaitForIdle();
+	const gfx::Size content = app.Platform()->FrameLayout().contentSize;
+
+	// Then
+	EXPECT_EQ(minWidth, 0);
+	EXPECT_EQ(maxWidth, 0);
+	EXPECT_EQ(minHeight, 0);
+	EXPECT_EQ(maxHeight, 0);
+	EXPECT_EQ(limited, (gfx::Rect{0, 0, 0, 0}));
+	EXPECT_EQ(resized, (gfx::Rect{0, 0, 0, 0}));
+	EXPECT_EQ(content.w, 0);
+	EXPECT_EQ(content.h, 0);
 }
 
 
