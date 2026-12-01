@@ -139,6 +139,16 @@ jobs:
         with:
           cache-key: apple-clang
 
+      # One-off answer to open question Q5 of the defect analysis (removed
+      # again before merging): does Apple's SDK have C11's <threads.h>?
+      - name: C11 threads in the SDK
+        run: |
+          if echo '#include <threads.h>' | clang -x c -std=c11 -fsyntax-only -; then
+            echo "Q5: <threads.h> is present"
+          else
+            echo "Q5: <threads.h> is missing"
+          fi
+
       - name: Configure, build and test
         run: cmake --workflow --preset ci
 
