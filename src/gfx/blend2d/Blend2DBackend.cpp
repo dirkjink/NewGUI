@@ -143,12 +143,23 @@ Transform::Device(float logical, float shift) const
 }
 
 
+// A device coordinate as an int, as in the Skia backend: lists may hold any
+// finite number; clamped to 2^29, NaN 0.
+int
+DeviceInt(float device)
+{
+	constexpr float kLimit = 1 << 29;
+	if (std::isnan(device))
+		return 0;
+	return static_cast<int>(std::clamp(device, -kLimit, kLimit));
+}
+
+
 BLBoxI
 Transform::DeviceBox(const Rect& rect) const
 {
-	return {static_cast<int>(Device(rect.x0, offset.x)),
-		static_cast<int>(Device(rect.y0, offset.y)), static_cast<int>(Device(rect.x1, offset.x)),
-		static_cast<int>(Device(rect.y1, offset.y))};
+	return {DeviceInt(Device(rect.x0, offset.x)), DeviceInt(Device(rect.y0, offset.y)),
+		DeviceInt(Device(rect.x1, offset.x)), DeviceInt(Device(rect.y1, offset.y))};
 }
 
 
@@ -512,7 +523,7 @@ Blend2DBackend::Data::Draw(const DisplayList& list, const Op& op, const Transfor
 			// rectangles, as in the Skia backend.
 			const RectRecord& record = op.As<RectRecord>();
 			const BLBoxI outer = transform.DeviceBox(record.rect);
-			const int width = static_cast<int>(std::floor(record.paint.strokeWidth
+			const int width = DeviceInt(std::floor(record.paint.strokeWidth
 				* transform.scale + 0.5f));
 			if (width <= 0)
 				break;

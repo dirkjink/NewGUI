@@ -58,9 +58,10 @@ public:
 									/*!< The point cx, cy of the element \a id (a circle;
 										numbers in user units, alone or in px), through its
 										transforms and the view box, where Render() would
-										put it in a bitmap of \a size. BadData for an SVG
-										lunasvg cannot read, without size, or a center in
-										other units. */
+										put it in a bitmap of \a size. InvalidArgument for
+										a size no bitmap has (below 1 pixel, at least 2^31,
+										or NaN), BadData for an SVG lunasvg cannot read,
+										without size, or a center in other units. */
 };
 
 

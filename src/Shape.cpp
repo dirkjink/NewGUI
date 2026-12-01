@@ -284,6 +284,13 @@ BShape::CurrentPosition() const
 void
 BShape::AddShape(const BShape& other)
 {
+	// NewGUI: a shape added to itself goes through a copy; insert() must
+	// not read from the vector it inserts into.
+	if (&other == this) {
+		const BShape copy(other);
+		AddShape(copy);
+		return;
+	}
 	fOps.insert(fOps.end(), other.fOps.begin(), other.fOps.end());
 	fPoints.insert(fPoints.end(), other.fPoints.begin(), other.fPoints.end());
 	fBuildingOp = other.fBuildingOp;

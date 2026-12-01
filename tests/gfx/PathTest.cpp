@@ -148,6 +148,44 @@ TEST(PathTest, FlatteningStaysWithinTheTolerance)
 }
 
 
+TEST(PathTest, TinyTolerancesGiveTheFinestCurves)
+{
+	// What is tested: A quarter circle as one cubic flattened with the
+	// tolerances 1e-30 and 1e-4, which want about 10^16 and 600 lines, and
+	// a cubic with control points at ±1e19 with tolerance 0.25 (about 10^10
+	// lines).
+	// Success criteria: The tiny tolerance and the far control points give
+	// the most lines a curve may have, 1024 (1025 points); 1e-4 gives
+	// fewer.
+	// Why it matters: The wanted number of lines was cast to int before it
+	// was clamped; beyond int that is undefined, and on x86 it gave the
+	// coarsest curve, a single line.
+	//
+	// Given
+	constexpr float kC = 55.22847f;
+	Path arc;
+	arc.MoveTo({100, 0});
+	arc.CubicTo({100, kC}, {kC, 100}, {0, 100});
+	Path spread;
+	spread.MoveTo({0, 0});
+	spread.CubicTo({1e19f, -1e19f}, {-1e19f, 1e19f}, {1, 1});
+
+	// When
+	const auto tiny = arc.Flatten(1e-30f);
+	const auto fine = arc.Flatten(1e-4f);
+	const auto wide = spread.Flatten(0.25f);
+
+	// Then
+	ASSERT_EQ(tiny.size(), 1u);
+	EXPECT_EQ(tiny[0].points.size(), 1025u);
+	ASSERT_EQ(fine.size(), 1u);
+	EXPECT_GT(fine[0].points.size(), 2u);
+	EXPECT_LT(fine[0].points.size(), 1025u);
+	ASSERT_EQ(wide.size(), 1u);
+	EXPECT_EQ(wide[0].points.size(), 1025u);
+}
+
+
 TEST(PathTest, PathsAreRecordedSerializedAndDumped)
 {
 	// What is tested: A Canvas translated by (10, 20) recording FillPath()

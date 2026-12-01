@@ -226,6 +226,66 @@ TEST(BitmapTest, PartsAreImportedAndClipped)
 }
 
 
+TEST(BitmapTest, SizesBeyondInt32AreRefused)
+{
+	// What is tested: ImportBits() with a part of 2^31 × 1 and of 1 × 2^31
+	// pixels, and of 2^31 − 128 × 1 (the float below 2^31).
+	// Success criteria: 2^31 is InvalidArgument as "bad size"; the size just
+	// below is clipped to the bitmap and succeeds.
+	// Why it matters: float(INT_MAX) is 2^31, so a check against it let
+	// 2^31 through to a cast to int32, which is undefined.
+	//
+	// Given
+	BBitmap target({0, 0, 4, 3}, BColorSpace::Gray8);
+	const std::vector<std::uint8_t> raw(12, 7);
+
+	// When
+	const auto wide = target.ImportBits(raw, 4, BColorSpace::Gray8, {0, 0}, {0, 0},
+		{2147483648.0f, 1});
+	const auto tall = target.ImportBits(raw, 4, BColorSpace::Gray8, {0, 0}, {0, 0},
+		{1, 2147483648.0f});
+	const auto below = target.ImportBits(raw, 4, BColorSpace::Gray8, {0, 0}, {0, 0},
+		{2147483520.0f, 1});
+
+	// Then
+	ASSERT_FALSE(wide.has_value());
+	EXPECT_EQ(wide.error().code, ErrorCode::InvalidArgument);
+	EXPECT_EQ(wide.error().message, "bad size");
+	ASSERT_FALSE(tall.has_value());
+	EXPECT_EQ(tall.error().message, "bad size");
+	EXPECT_TRUE(below.has_value());
+}
+
+
+TEST(BitmapTest, PixelCountsAreExactAwayFromTheOrigin)
+{
+	// What is tested: PixelWidth() and PixelHeight() of a bitmap with
+	// bounds {4048.1877, 0.5, 4219.6436, 10}, of one at 0, 0 and of an
+	// invalid one.
+	// Success criteria: 172 × 10 pixels (the size rounded up), although
+	// Bounds().Width() is 171.99976 in float; 3 × 2 at 0, 0; 0 × 0 for the
+	// invalid bitmap.
+	// Why it matters: Code that took the width from Bounds().Width() lost
+	// the last column of such a bitmap (PNGs, icons, cursors); the pixel
+	// counts the bitmap was made with are exact.
+	//
+	// Given
+	const BBitmap away({4048.1877f, 0.5f, 4219.6436f, 10}, BColorSpace::RGBA32);
+	const BBitmap plain({0, 0, 3, 2}, BColorSpace::Gray8);
+	const BBitmap invalid({0, 0, -1, -1}, BColorSpace::RGBA32);
+
+	// When / Then
+	EXPECT_LT(away.Bounds().Width(), 172.0f);
+	EXPECT_EQ(away.PixelWidth(), 172);
+	EXPECT_EQ(away.PixelHeight(), 10);
+	EXPECT_EQ(away.BitsLength(), static_cast<std::size_t>(away.BytesPerRow()) * 10);
+	EXPECT_EQ(plain.PixelWidth(), 3);
+	EXPECT_EQ(plain.PixelHeight(), 2);
+	EXPECT_EQ(invalid.PixelWidth(), 0);
+	EXPECT_EQ(invalid.PixelHeight(), 0);
+}
+
+
 TEST(BitmapTest, TheImageFollowsThePixels)
 {
 	// What is tested: A 3 × 2 B_RGB32 bitmap: Image() twice; the pixels

@@ -128,13 +128,24 @@ namespace ngui::gfx {
 
 /*
  *   Check to see if there is enough memory in the present region.
+ *
+ *   NewGUI: when realloc() fails, the old rectangles are freed and the
+ *   region is left empty without rectangles (fData NULL, as
+ *   Region::_SetSize() leaves it), which tells miRegionOp() to stop; X11
+ *   lost the old rectangles and kept the counts.
  */
 #define MEMCHECK(reg, rect, firstrect){\
         if ((reg)->fCount >= ((reg)->fDataSize - 1)){\
-          (firstrect) = (clipping_rect *) realloc \
+          clipping_rect* grown = (clipping_rect *) realloc \
           ((char *)(firstrect), (unsigned) (2 * (sizeof(clipping_rect)) * ((reg)->fDataSize)));\
-          if ((firstrect) == 0)\
+          if (grown == 0) {\
+            free(firstrect);\
+            (firstrect) = 0;\
+            (reg)->fDataSize = 0;\
+            EMPTY_REGION(reg);\
             return(0);\
+          }\
+          (firstrect) = grown;\
           (reg)->fDataSize *= 2;\
           (rect) = &(firstrect)[(reg)->fCount];\
          }\
@@ -955,6 +966,9 @@ Region::Support::miRegionOp(
 	    if ((top != bot) && (nonOverlap1Func != NULL))
 	    {
 		(* nonOverlap1Func) (newReg, r1, r1BandEnd, top, bot);
+		// NewGUI: MEMCHECK could not grow the region and left it empty
+		if (newReg->fData == NULL)
+		    return;
 	    }
 
 	    ytop = r2->top;
@@ -967,6 +981,9 @@ Region::Support::miRegionOp(
 	    if ((top != bot) && (nonOverlap2Func != NULL))
 	    {
 		(* nonOverlap2Func) (newReg, r2, r2BandEnd, top, bot);
+		// NewGUI: MEMCHECK could not grow the region and left it empty
+		if (newReg->fData == NULL)
+		    return;
 	    }
 
 	    ytop = r1->top;
@@ -996,7 +1013,9 @@ Region::Support::miRegionOp(
 	if (ybot > ytop)
 	{
 	    (* overlapFunc) (newReg, r1, r1BandEnd, r2, r2BandEnd, ytop, ybot);
-
+	    // NewGUI: MEMCHECK could not grow the region and left it empty
+	    if (newReg->fData == NULL)
+		return;
 	}
 
 	if (newReg->fCount != curBand)
@@ -1035,6 +1054,9 @@ Region::Support::miRegionOp(
 		}
 		(* nonOverlap1Func) (newReg, r1, r1BandEnd,
 				     max_c(r1->top,ybot), r1->bottom);
+		// NewGUI: MEMCHECK could not grow the region and left it empty
+		if (newReg->fData == NULL)
+		    return;
 		r1 = r1BandEnd;
 	    } while (r1 != r1End);
 	}
@@ -1050,6 +1072,9 @@ Region::Support::miRegionOp(
 	    }
 	    (* nonOverlap2Func) (newReg, r2, r2BandEnd,
 				max_c(r2->top,ybot), r2->bottom);
+	    // NewGUI: MEMCHECK could not grow the region and left it empty
+	    if (newReg->fData == NULL)
+		return;
 	    r2 = r2BandEnd;
 	} while (r2 != r2End);
     }
@@ -1280,6 +1305,9 @@ Region::Support::XUnionRegion(
 
     miRegionOp (newReg, reg1, reg2, miUnionO,
     		miUnionNonO, miUnionNonO);
+    // NewGUI: out of memory, the region stays empty
+    if (newReg->fData == NULL)
+	return 0;
 
     newReg->fBounds.left = min_c(reg1->fBounds.left, reg2->fBounds.left);
     newReg->fBounds.top = min_c(reg1->fBounds.top, reg2->fBounds.top);
@@ -1546,7 +1574,12 @@ Region::Support::XXorRegion(const Region* sra, const Region* srb,
     }
     (void) XSubtractRegion(sra,srb,tra);
     (void) XSubtractRegion(srb,sra,trb);
-    (void) XUnionRegion(tra,trb,dr);
+    // NewGUI: out of memory in a part, the region is left empty rather than
+    // with only the other part
+    if (tra->fData == NULL || trb->fData == NULL)
+	EMPTY_REGION(dr);
+    else
+	(void) XUnionRegion(tra,trb,dr);
     DestroyRegion(tra);
     DestroyRegion(trb);
     return 0;

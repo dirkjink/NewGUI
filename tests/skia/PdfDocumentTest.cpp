@@ -227,6 +227,41 @@ protected:
 };
 
 
+TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused)
+{
+	// What is tested: Draw() with 1e38 points per pixel, which times the
+	// resolution's 8 dots per point is beyond float, and with
+	// FLT_MAX / 4; then with the default factor.
+	// Success criteria: Both huge factors are InvalidArgument and leave the
+	// page usable: the default factor draws afterwards.
+	// Why it matters: The infinite scale made NaN device coordinates, which
+	// std::clamp() passed on to a cast to int: undefined, and a blank page.
+	//
+	// Given
+	Canvas canvas({0, 0, 40, 30});
+	canvas.FillRect({5, 5, 35, 25}, {.color = {0, 0.5f, 0, 1}});
+	const DisplayListRef list = canvas.Finish();
+	SkiaBackend backend;
+	std::ostringstream out(std::ios::binary);
+	PdfDocument document(backend, out);
+	ASSERT_TRUE(document.BeginPage({100, 100}).has_value());
+
+	// When
+	const auto huge = document.Draw(*list, list->Bounds(), {0, 0}, 1e38f);
+	const auto nearMax = document.Draw(*list, list->Bounds(), {0, 0},
+		std::numeric_limits<float>::max() / 4);
+	const auto plain = document.Draw(*list, list->Bounds(), {0, 0});
+
+	// Then
+	ASSERT_FALSE(huge.has_value());
+	EXPECT_EQ(huge.error().code, ErrorCode::InvalidArgument);
+	ASSERT_FALSE(nearMax.has_value());
+	EXPECT_EQ(nearMax.error().code, ErrorCode::InvalidArgument);
+	EXPECT_TRUE(plain.has_value());
+	EXPECT_TRUE(document.Close().has_value());
+}
+
+
 TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong)
 {
 	// What is tested: The same list exported twice; a document closed

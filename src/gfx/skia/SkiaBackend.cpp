@@ -303,11 +303,14 @@ Transform::Device(float logical, float shift) const
 
 
 // A device coordinate as an int: lists may hold any finite number, Skia
-// takes coordinates up to about 2^29.
+// takes coordinates up to about 2^29. NaN, which std::clamp() passes on,
+// becomes 0.
 int
 _DeviceInt(float device)
 {
 	constexpr float kLimit = 1 << 29;
+	if (std::isnan(device))
+		return 0;
 	return static_cast<int>(std::clamp(device, -kLimit, kLimit));
 }
 

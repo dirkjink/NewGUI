@@ -371,4 +371,63 @@ TEST(DisplayListTest, NestingDepthIsLimited)
 }
 
 
+TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn)
+{
+	// What is tested: Deserialize() of a list drawing a child of 1023
+	// operations 1024 and 1025 times, and of lists nested kMaxDepth levels
+	// deep that each draw their child twice.
+	// Success criteria: 1024 draws of the child are 1024 + 1024 · 1023 =
+	// 2^20 = kMaxDrawnOpCount operations and accepted; 1025 draws are
+	// rejected. The nested lists, a few kilobytes that would draw 2^65
+	// operations, are rejected.
+	// Why it matters: A child list may be drawn more than once, and the
+	// backends, the SVG export and the dumps visit it each time; without a
+	// limit on the operations drawn, a small crafted input from outside
+	// would keep them busy for ever.
+	//
+	// Given
+	const auto clip = [](DisplayListBuilder& builder) {
+		return builder.AddClip(Region(IntRect{0, 0, 1, 1}));
+	};
+	DisplayListBuilder leafBuilder({0, 0, 1, 1});
+	const std::uint32_t leafClip = clip(leafBuilder);
+	for (int i = 0; i < 1023; i++)
+		leafBuilder.FillRect(leafClip, {0, 0, 1, 1}, Paint{.color = kRed});
+	const DisplayListRef leaf = leafBuilder.Finish();
+	const auto drawing = [&](int times) {
+		DisplayListBuilder builder({0, 0, 1, 1});
+		const std::uint32_t parentClip = clip(builder);
+		for (int i = 0; i < times; i++)
+			builder.DrawList(parentClip, leaf, {0, 0});
+		return builder.Finish()->Serialize();
+	};
+	DisplayListBuilder dotBuilder({0, 0, 1, 1});
+	dotBuilder.FillRect(clip(dotBuilder), {0, 0, 1, 1}, Paint{.color = kRed});
+	DisplayListRef doubling = dotBuilder.Finish();
+	for (int level = 0; level < DisplayList::kMaxDepth; level++) {
+		DisplayListBuilder builder({0, 0, 1, 1});
+		const std::uint32_t levelClip = clip(builder);
+		builder.DrawList(levelClip, doubling, {0, 0});
+		builder.DrawList(levelClip, doubling, {0, 0});
+		doubling = builder.Finish();
+	}
+	const std::vector<std::byte> doublingBytes = doubling->Serialize();
+
+	// When
+	const auto limit = DisplayList::Deserialize(drawing(1024));
+	const auto beyond = DisplayList::Deserialize(drawing(1025));
+	const auto doubled = DisplayList::Deserialize(doublingBytes);
+
+	// Then
+	EXPECT_EQ(DisplayList::kMaxDrawnOpCount, 1024u + 1024u * 1023u);
+	ASSERT_TRUE(limit.has_value()) << limit.error().message;
+	EXPECT_EQ((*limit)->OpCount(), 1024u);
+	ASSERT_FALSE(beyond.has_value());
+	EXPECT_EQ(beyond.error().code, ngui::ErrorCode::BadData);
+	EXPECT_LT(doublingBytes.size(), 10000u);
+	ASSERT_FALSE(doubled.has_value());
+	EXPECT_EQ(doubled.error().code, ngui::ErrorCode::BadData);
+}
+
+
 } // namespace

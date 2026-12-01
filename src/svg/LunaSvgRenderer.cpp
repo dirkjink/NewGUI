@@ -160,10 +160,10 @@ LunaSvgRenderer::Render(std::span<const std::uint8_t> icon, BBitmap& result) con
 		return Failure(ErrorCode::BadData, "the SVG has no size");
 	}
 
-	// Fitted evenly, centered (Haiku's icons are square and fill the bitmap).
-	const gfx::Rect bounds = result.Bounds();
-	const auto width = static_cast<int>(bounds.Width());
-	const auto height = static_cast<int>(bounds.Height());
+	// Fitted evenly, centered (Haiku's icons are square and fill the bitmap);
+	// the pixel counts, as Bounds().Width() can lose a pixel away from 0, 0.
+	const int width = result.PixelWidth();
+	const int height = result.PixelHeight();
 	const auto [scale, x, y] = FitInto(iconWidth, iconHeight, width, height);
 
 	// The level of detail of Haiku's icons: media queries on the width drawn,
@@ -244,6 +244,11 @@ std::expected<std::optional<gfx::Point>, Error>
 LunaSvgRenderer::CircleCenter(std::span<const std::uint8_t> icon, std::string_view id,
 	gfx::Size size) const
 {
+	// the size of a bitmap Render() could draw into: whole pixels as int
+	if (!(size.w >= 1) || !(size.h >= 1) || !(size.w < 2147483648.0f)
+		|| !(size.h < 2147483648.0f)) {
+		return Failure(ErrorCode::InvalidArgument, "no bitmap has this size");
+	}
 	const auto document = Load(icon);
 	if (!document.has_value())
 		return std::unexpected(document.error());

@@ -101,6 +101,14 @@ public:
 									/*!< The pixel layout. */
 			gfx::Rect			Bounds() const;
 									/*!< The rectangle it was made with, at whole pixels. */
+			int32				PixelWidth() const;
+									/*!< NewGUI: the number of pixels in a row, 0 for an
+										invalid bitmap. Exact where Bounds().Width() of a
+										bitmap away from 0, 0 can lose a pixel to float
+										rounding. */
+			int32				PixelHeight() const;
+									/*!< NewGUI: the number of rows, 0 for an invalid
+										bitmap; exact as PixelWidth(). */
 
 			std::expected<void, Error> ImportBits(std::span<const std::uint8_t> data,
 									int32 bytesPerRow, int32 offset,

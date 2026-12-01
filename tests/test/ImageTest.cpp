@@ -16,6 +16,8 @@
 
 #include <gtest/gtest.h>
 
+#include <ngui/Bitmap.h>
+
 
 namespace {
 
@@ -152,6 +154,33 @@ TEST(ImageTest, CpuPixelsAreUnpremultiplied)
 	EXPECT_EQ(fromBgra.At(1, 1), (Rgba8{255, 255, 255, 255}));
 	EXPECT_EQ(fromRgba.At(0, 0), (Rgba8{0, 0, 255, 255}));
 	EXPECT_EQ(fromRgba.At(1, 0), (Rgba8{0, 0, 128, 128}));
+}
+
+
+TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel)
+{
+	// What is tested: Image::FromBitmap() of an RGBA32 bitmap with bounds
+	// {4048.1877, 0, 4219.6436, 2}, 172 × 2 pixels, whose last pixel of the
+	// first row is opaque red.
+	// Success criteria: The image is 172 × 2 and has the red pixel at
+	// (171, 0).
+	// Why it matters: Bounds().Width() is 171.99976 in float; the width
+	// truncated from it lost the last column of a snapshot.
+	//
+	// Given
+	BBitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, BColorSpace::RGBA32);
+	std::uint8_t* last = bitmap.Bits().data() + 171 * 4;
+	last[2] = 255;
+	last[3] = 255;
+
+	// When
+	const Image image = Image::FromBitmap(bitmap);
+
+	// Then
+	EXPECT_EQ(image.Width(), 172);
+	EXPECT_EQ(image.Height(), 2);
+	ASSERT_EQ(image.Width(), 172);
+	EXPECT_EQ(image.At(171, 0), (Rgba8{255, 0, 0, 255}));
 }
 
 

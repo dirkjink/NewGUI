@@ -135,6 +135,33 @@ TEST(IconUtilsTest, VectorIconsFillTheBitmap)
 }
 
 
+TEST(IconUtilsTest, BitmapsAwayFromTheOriginAreFilled)
+{
+	// What is tested: The red SVG square drawn into an RGBA32 bitmap with
+	// bounds {4048.1877, 0, 4219.6436, 172}: 172 × 172 pixels, although
+	// Bounds().Width() is 171.99976 in float.
+	// Success criteria: The square fills the bitmap: its last column,
+	// x 171, is red and opaque from the top to the bottom.
+	// Why it matters: The renderer took the width truncated from
+	// Bounds().Width(), drew 171 columns and left the last one empty.
+	//
+	// Given
+	InstalledRenderer renderer;
+	BBitmap bitmap({4048.1877f, 0, 4219.6436f, 172}, BColorSpace::RGBA32);
+	ASSERT_EQ(bitmap.PixelWidth(), 172);
+
+	// When
+	const auto drawn = BIconUtils::GetVectorIcon(Bytes(kRedSquare), &bitmap);
+
+	// Then
+	ASSERT_TRUE(drawn.has_value()) << drawn.error().message;
+	using Color = std::array<std::uint8_t, 4>;
+	EXPECT_EQ(Pixel(bitmap, 0, 0), (Color{0, 0, 255, 255}));
+	EXPECT_EQ(Pixel(bitmap, 171, 0), (Color{0, 0, 255, 255}));
+	EXPECT_EQ(Pixel(bitmap, 171, 171), (Color{0, 0, 255, 255}));
+}
+
+
 TEST(IconUtilsTest, ContentFarOutsideIsRefused)
 {
 	// What is tested: SVGs of 20 × 10 drawn into a 10 × 5 bitmap (scale

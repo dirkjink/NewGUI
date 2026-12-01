@@ -47,11 +47,12 @@ BCursor::BCursor(const BBitmap& bitmap, gfx::Point hotspot)
 		fValid = false;
 		return;
 	}
-	const gfx::Rect bounds = bitmap.Bounds();
-	const auto width = static_cast<std::int32_t>(bounds.Width());
-	const auto height = static_cast<std::int32_t>(bounds.Height());
+	// the pixel counts: Bounds().Width() can lose a pixel away from 0, 0
+	const std::int32_t width = bitmap.PixelWidth();
+	const std::int32_t height = bitmap.PixelHeight();
 	// the pixels as B_RGBA32 (B, G, R, A), then as R, G, B, A
-	BBitmap rgba({0, 0, bounds.Width(), bounds.Height()}, BColorSpace::RGBA32);
+	BBitmap rgba({0, 0, static_cast<float>(width), static_cast<float>(height)},
+		BColorSpace::RGBA32);
 	if (!rgba.IsValid() || !rgba.ImportBits(bitmap.Bits(), bitmap.BytesPerRow(), 0,
 			bitmap.ColorSpace()).has_value()) {
 		fValid = false;

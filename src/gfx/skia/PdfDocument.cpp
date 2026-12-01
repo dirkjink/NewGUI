@@ -117,6 +117,8 @@ PdfDocument::Draw(const DisplayList& list, const Rect& area, Point at, float poi
 	// the canvas maps them to points.
 	const float dotsPerPoint = fData->resolution / 72;
 	const float scale = pointsPerPixel * dotsPerPoint;
+	if (!std::isfinite(scale))
+		return Failure(ErrorCode::InvalidArgument, "a factor too large for the resolution");
 	SkCanvas* canvas = fData->page;
 	canvas->save();
 	canvas->translate(at.x, at.y);

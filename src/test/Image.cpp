@@ -135,9 +135,8 @@ Image::FromBitmap(const BBitmap& bitmap)
 {
 	if (!bitmap.IsValid())
 		return Image();
-	const gfx::Rect bounds = bitmap.Bounds();
-	Image image(static_cast<std::int32_t>(bounds.Width()),
-		static_cast<std::int32_t>(bounds.Height()));
+	// the pixel counts: Bounds().Width() can lose a pixel away from 0, 0
+	Image image(bitmap.PixelWidth(), bitmap.PixelHeight());
 	if (image.IsEmpty())
 		return image;
 	// B_RGBA32 lies in memory as B, G, R, A

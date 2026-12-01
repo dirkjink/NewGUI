@@ -146,6 +146,39 @@ TEST(ShapeTest, StepsAreGroupedAsInHaiku)
 }
 
 
+TEST(ShapeTest, AShapeCanBeAddedToItself)
+{
+	// What is tested: AddShape() of a shape to itself (a move, two lines and
+	// a curve), compared with adding a copy of it.
+	// Success criteria: The shape has its steps twice, the same as with the
+	// copy; iterating it gives every step twice.
+	// Why it matters: vector::insert() must not read from the vector it
+	// inserts into; a shape added to itself was undefined and could make
+	// the iterator read beyond the points with libc++ or the MSVC STL.
+	//
+	// Given
+	BShape shape;
+	shape.MoveTo({0, 0});
+	shape.LineTo({10, 0});
+	shape.LineTo({10, 10});
+	shape.BezierTo({20, 0}, {30, 10}, {20, 20});
+	BShape expected(shape);
+	const BShape copy(shape);
+	expected.AddShape(copy);
+	RecordingIterator once;
+	once.Iterate(shape);
+
+	// When
+	shape.AddShape(shape);
+
+	// Then
+	EXPECT_EQ(shape, expected);
+	RecordingIterator twice;
+	twice.Iterate(shape);
+	EXPECT_EQ(twice.calls.size(), 2 * once.calls.size());
+}
+
+
 TEST(ShapeTest, ArcsBecomeBezierCurves)
 {
 	// What is tested: Arcs from (0, 0) to (20, 0) of radius 10, clockwise

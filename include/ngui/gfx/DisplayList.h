@@ -305,6 +305,13 @@ public:
 	/*!	Nesting depth Deserialize() accepts for DrawList. */
 	static constexpr int kMaxDepth = 64;
 
+	/*!	Operations Deserialize() accepts in all, counted as drawing the list
+		visits them: its own, and for each DrawList all those of the child
+		again, as often as the child is drawn. A child list may be drawn more
+		than once, so a small input of nested lists could otherwise make the
+		backends visit 2^64 operations. */
+	static constexpr std::uint64_t kMaxDrawnOpCount = 1u << 20;
+
 								~DisplayList();
 									/*!< Gives back the image references the list holds. */
 
@@ -335,7 +342,8 @@ public:
 									/*!< Reads a binary form; ErrorCode::BadData unless \a data
 										is exactly what Serialize() would give for a list the
 										Canvas could have recorded (finite coordinates, valid
-										paints, indices in range, at most #kMaxDepth levels). */
+										paints, indices in range, at most #kMaxDepth levels)
+										and draws at most #kMaxDrawnOpCount operations. */
 
 private:
 	friend class DisplayListBuilder;
@@ -343,7 +351,7 @@ private:
 								DisplayList() = default;
 
 	static	std::expected<DisplayListRef, Error> _Deserialize(std::span<const std::byte> data,
-									int depth);
+									int depth, std::uint64_t& _drawnOps);
 			void				_RetainImages();
 
 			Rect				fBounds = {0, 0, 0, 0};

@@ -51,8 +51,10 @@ Trimmed(const BBitmap& bitmap, bool keepAspect)
 {
 	const std::uint8_t* bits = bitmap.Bits().data();
 	const int32 bpr = bitmap.BytesPerRow();
-	const auto width = static_cast<int32>(bitmap.Bounds().Width());
-	const auto height = static_cast<int32>(bitmap.Bounds().Height());
+	// NewGUI: the pixel counts instead of Bounds().Width(), which can lose a
+	// pixel away from 0, 0
+	const int32 width = bitmap.PixelWidth();
+	const int32 height = bitmap.PixelHeight();
 	int32 left = std::numeric_limits<int32>::max();
 	int32 top = std::numeric_limits<int32>::max();
 	int32 right = -1;
@@ -192,8 +194,10 @@ ControlIcon::_MakeBitmaps(const BBitmap& bitmap, BIconFlags flags)
 		: nullptr;
 	const int32 nbpr = normal->BytesPerRow();
 	const int32 fbpr = bitmap.BytesPerRow();
-	const auto pixels = static_cast<int32>(bounds.Width());
-	const auto lines = static_cast<int32>(bounds.Height());
+	// NewGUI: the pixel counts instead of Bounds().Width(), which can lose a
+	// pixel away from 0, 0; no more than the bitmaps made from the bounds hold
+	const int32 pixels = std::min(bitmap.PixelWidth(), normal->PixelWidth());
+	const int32 lines = std::min(bitmap.PixelHeight(), normal->PixelHeight());
 	const auto byte = [](float value) {
 		return static_cast<std::uint8_t>(std::clamp(value, 0.0f, 255.0f));
 	};
