@@ -68,6 +68,7 @@ public:
 			void				MouseMoved(gfx::Point where, BMouseTransit transit,
 									const BMessage* dragMessage) override;
 			void				FrameResized(float newWidth, float newHeight) override;
+			void				MessageReceived(BMessage* message) override;
 
 			// A row is being removed: forget it (nullptr: all rows).
 			void				ForgetRow(const BRow* row);
@@ -85,6 +86,15 @@ private:
 			BRow*				fLastClickRow = nullptr;
 			std::optional<Clock::Time> fLastClickTime;
 			gfx::Point			fLastClickPoint;
+			// The row pressed on, which may be dragged: where, whether
+			// InitiateDrag() was called and whether it began a drag, and
+			// whether the click selects the row alone only when the button
+			// goes up (it was selected with others)
+			BRow*				fPressedRow = nullptr;
+			gfx::Point			fPressPoint;
+			bool				fDragTried = false;
+			bool				fDragging = false;
+			bool				fSelectOnRelease = false;
 };
 
 

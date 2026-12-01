@@ -302,9 +302,15 @@ private:
 	- Only visible rows are selected: collapsing a row deselects its
 	  subrows; CurrentSelection() goes through the selection in the order
 	  of the rows.
-	- No drag and drop of rows (InitiateDrag() and MessageDropped() do not
-	  exist), no fonts per part (rows and titles use the plain font), no
+	- No fonts per part (rows and titles use the plain font), no
 	  deprecated color methods; SetEditMode() does not exist.
+	- Drag and drop: a press on a row that is selected already, in a
+	  multiple selection list and without Shift or Command, changes the
+	  selection when the button goes up (as Haiku's BListView), so that a
+	  selection of several rows can be dragged; Haiku selects the row alone
+	  at once. MessageDropped() passes the message on to MessageReceived()
+	  by default (the list's parents and the window get it); Haiku's does
+	  nothing.
 	- SaveState() and LoadState() keep the columns by their logical field
 	  index, in a message of their own layout.
 	- The menu of columns opens with any secondary click on the titles;
@@ -337,6 +343,22 @@ public:
 									/*!< Hook: a row was invoked; calls Invoke(). */
 	virtual	void				SetInvocationMessage(std::unique_ptr<BMessage> message);
 									/*!< The message ItemInvoked() sends. */
+	virtual	bool				InitiateDrag(gfx::Point where, bool wasSelected);
+									/*!< Hook: the mouse was pressed on a row at \a where
+										(in the coordinates of the rows, as RowAt()) and
+										moved more than 5 pixels away with the button
+										down; \a wasSelected: the row is selected. A list
+										that drags its rows starts the drag here
+										(DragMessage() of ScrollView()) and returns true;
+										the selection then stays as it is. Nothing by
+										default (false), as in Haiku. */
+	virtual	void				MessageDropped(BMessage* message, gfx::Point where);
+									/*!< Hook: \a message was dropped on the rows at
+										\a where (in the coordinates of the rows, as
+										RowAt()): rows dragged with DragMessage(), or files
+										(kSimpleData with "paths") and data from other
+										applications. By default it goes on to
+										MessageReceived(). */
 			BMessage*			InvocationMessage() const;
 									/*!< The invocation message, or nullptr. */
 			uint32				InvocationCommand() const;

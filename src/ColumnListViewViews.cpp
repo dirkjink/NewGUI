@@ -42,6 +42,9 @@ constexpr int32 kSecondaryMouseButton = 2;
 // How far the mouse moves before a pressed title is dragged, and how near
 // the right edge of a title it resizes the column.
 constexpr float kDragThreshold = 4.0f;
+// How far the mouse moves before a pressed row is dragged (Haiku's
+// kRowDragSensitivity).
+constexpr float kRowDragSensitivity = 5.0f;
 constexpr float kEdgeSlop = 3.0f;
 
 // The sort indicator: its size and the space right of it.
@@ -483,6 +486,24 @@ ColumnRowView::MouseDown(gfx::Point where)
 	fLastClickTime = now;
 	fLastClickRow = row;
 	fLastClickPoint = where;
+
+	// The row may be dragged; a row selected with others stays so until
+	// the button goes up, so that they can be dragged together
+	fPressedRow = row;
+	fPressPoint = where;
+	fDragTried = false;
+	fDragging = false;
+	fSelectOnRelease = row->fIsSelected
+		&& fMaster->fSelectionMode == BListViewType::MultipleSelection
+		&& !modifiers.Has(BModifier::Shift) && !modifiers.Has(BModifier::Command)
+		&& (fMaster->CurrentSelection() != row || fMaster->CurrentSelection(row) != nullptr);
+	SetMouseEventMask(BEventMask::Pointer);
+	if (fSelectOnRelease) {
+		fMaster->fFocusRow = row;
+		fMaster->fAnchorRow = row;
+		Invalidate();
+		return;
+	}
 	fMaster->_ClickRow(row, modifiers);
 }
 
@@ -501,6 +522,13 @@ ColumnRowView::MouseUp(gfx::Point where)
 		return;
 	}
 
+	BRow* pressed = fPressedRow;
+	const bool selectOnRelease = fSelectOnRelease && !fDragging;
+	fPressedRow = nullptr;
+	fDragTried = false;
+	fDragging = false;
+	fSelectOnRelease = false;
+
 	if (fEventColumn != nullptr) {
 		BColumn* column = fEventColumn;
 		BRow* row = fEventRow;
@@ -509,6 +537,9 @@ ColumnRowView::MouseUp(gfx::Point where)
 		column->MouseUp(fMaster, row, row->GetField(column->fFieldID));
 		return;
 	}
+
+	if (selectOnRelease && pressed != nullptr)
+		fMaster->_ClickRow(pressed, {});
 
 	BView::MouseUp(where);
 }
@@ -535,6 +566,16 @@ ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
 		return;
 	}
 
+	// a pressed row moved far enough: the list may drag it (Haiku's
+	// DRAGGING_ROWS); once only per press
+	if (fPressedRow != nullptr && !fDragTried && Buttons(*this) != 0
+		&& (std::fabs(where.x - fPressPoint.x) > kRowDragSensitivity
+			|| std::fabs(where.y - fPressPoint.y) > kRowDragSensitivity)) {
+		fDragTried = true;
+		fDragging = fMaster->InitiateDrag(fPressPoint, fPressedRow->fIsSelected);
+		return;
+	}
+
 	if (fMaster->fMouseTracking) {
 		const BColumnListView::VisibleRow* shown = fMaster->_VisibleRowAt(where.y);
 		BColumn* column = fMaster->ColumnAt(where);
@@ -557,6 +598,18 @@ ColumnRowView::FrameResized(float newWidth, float newHeight)
 
 
 void
+ColumnRowView::MessageReceived(BMessage* message)
+{
+	// As Haiku's OutlineView: what is dropped on the rows goes to the list
+	if (message->WasDropped()) {
+		fMaster->MessageDropped(message, ConvertFromScreen(message->DropPoint()));
+		return;
+	}
+	BView::MessageReceived(message);
+}
+
+
+void
 ColumnRowView::ForgetRow(const BRow* row)
 {
 	if (row == nullptr || fLatchRow == row) {
@@ -570,6 +623,12 @@ ColumnRowView::ForgetRow(const BRow* row)
 	if (row == nullptr || fLastClickRow == row) {
 		fLastClickRow = nullptr;
 		fLastClickTime.reset();
+	}
+	if (row == nullptr || fPressedRow == row) {
+		fPressedRow = nullptr;
+		fDragTried = false;
+		fDragging = false;
+		fSelectOnRelease = false;
 	}
 }
 

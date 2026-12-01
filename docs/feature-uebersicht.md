@@ -603,6 +603,7 @@ Darüber hinaus:
 - **Zustand merken:** Die Anordnung lässt sich speichern und beim nächsten Start wiederherstellen (`SaveState()`, `LoadState()`).
 - **Hierarchie:** Zeilen können Unterzeilen haben, die sich auf- und zuklappen lassen.
 - **Feldtypen** für Text, Datum, Dateigröße, Zahl, Fortschrittsbalken und Bild. Eigene Typen sind möglich.
+- **Ziehen und Ablegen:** Zieht der Benutzer eine Zeile, ruft die Liste `InitiateDrag()` auf; dort kann die Anwendung das Ziehen beginnen, etwa die Dateien eines Archivs in den Dateimanager. Was auf den Zeilen abgelegt wird (Zeilen, Dateien aus anderen Programmen), bekommt sie über `MessageDropped()` mitsamt der Stelle. Eine Auswahl aus mehreren Zeilen bleibt beim Ziehen erhalten.
 
 Die API folgt der von Haiku, der Code ist aber eine Neuentwicklung. Haikus Fassung steht unter einer anderen Lizenz als der Rest von Haiku (Open Tracker License), und NewGUI soll vollständig unter der MIT-Lizenz bleiben.
 
