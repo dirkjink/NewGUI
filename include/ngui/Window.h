@@ -574,6 +574,11 @@ public:
 									/*!< Hook: a menu of the window is about to open. */
 	virtual	void				MenusEnded();
 									/*!< Hook: the menus of the window have closed. */
+			void				Quit() override;
+									/*!< As BLooper's, and ends the menus, the tooltip and a
+										drag and closes the popups at once, while the window
+										is whole: done callbacks and MenusEnded() may use the
+										subclass. */
 			void				DispatchMessage(BMessage* message, BHandler* handler) override;
 									/*!< The platform's events to the views, then as
 										BLooper's. */

@@ -965,6 +965,7 @@ TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse)
 
 constexpr std::uint32_t kOpenMenu = FourCharCode("OMNU");
 constexpr std::uint32_t kCloseAllPopups = FourCharCode("CAPU");
+constexpr std::uint32_t kQuitDirectly = FourCharCode("QDIR");
 
 
 // What a MenuWindow did, kept beyond the window.
@@ -982,7 +983,8 @@ struct MenuWindowRecord {
 
 // A window that opens a pop-up menu at (20, 20) on kOpenMenu, whose done
 // callback notes "done"; kCloseAllPopups asks ClosePopup() for each popup
-// and answers how many it gave back and how many are still open. Its
+// and answers how many it gave back and how many are still open;
+// kQuitDirectly calls Quit() and notes "quit called" after it. Its
 // destructor notes "subclass gone".
 class MenuWindow : public BWindow {
 public:
@@ -1032,6 +1034,10 @@ public:
 				(void)message->SendReply(reply);
 				return;
 			}
+			case kQuitDirectly:
+				Quit();
+				fRecord->Add("quit called");
+				return;
 			default:
 				BWindow::MessageReceived(message);
 		}
@@ -1078,6 +1084,39 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners)
 	EXPECT_EQ(closed.GetInt32("popups", -1), 1);
 	std::scoped_lock guard(record->lock);
 	EXPECT_EQ(record->events, (std::vector<std::string>{"done", "subclass gone"}));
+}
+
+
+TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce)
+{
+	// What is tested: A window opens a pop-up menu (Go()) and then calls
+	// Quit() itself, in MessageReceived(), with the menu open.
+	// Success criteria: The menu's done callback runs within Quit(),
+	// before the code after it and before the window's subclass is
+	// destroyed.
+	// Why it matters: Only a quit by kQuitRequested or kQuitNow closed the
+	// menus while the window was whole; a window that called Quit() itself
+	// closed them in ~BWindow, where done callbacks and MenusEnded() ran on
+	// a half-destroyed window. In Haiku BWindow::Quit() is the place.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	auto record = std::make_shared<MenuWindowRecord>();
+	const BMessenger window = *BLooper::Run(std::make_unique<MenuWindow>(record));
+	BMessage opened;
+	ASSERT_TRUE(window.SendMessage(BMessage(kOpenMenu), &opened, 5s).has_value());
+
+	// When
+	ASSERT_TRUE(window.SendMessage(kQuitDirectly).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(opened.GetInt32("popups", -1), 1);
+	std::scoped_lock guard(record->lock);
+	EXPECT_EQ(record->events,
+		(std::vector<std::string>{"done", "quit called", "subclass gone"}));
 }
 
 
