@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 
+#include <ngui/Window.h>
 #include <ngui/gfx/Canvas.h>
 #include <ngui/gfx/Dump.h>
 
@@ -130,6 +131,139 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent)
 
 	root.reset();
 	EXPECT_TRUE(deepDestroyed);
+}
+
+
+// A view that counts its AttachedToWindow() calls.
+class AttachCounter : public BView {
+public:
+	AttachCounter()
+		:
+		BView(gfx::Rect{0, 0, 10, 10}, "counter")
+	{
+	}
+
+	void AttachedToWindow() override
+	{
+		attached++;
+	}
+
+	int attached = 0;
+};
+
+
+// A view that adds a child and a sibling in AttachedToWindow(), as Haiku
+// programs build their views.
+class BuildsWhenAttached : public BView {
+public:
+	BuildsWhenAttached()
+		:
+		BView(gfx::Rect{0, 0, 50, 50}, "builder")
+	{
+	}
+
+	void AttachedToWindow() override
+	{
+		child = static_cast<AttachCounter*>(AddChild(std::make_unique<AttachCounter>()));
+		sibling = static_cast<AttachCounter*>(Parent()->AddChild(
+			std::make_unique<AttachCounter>()));
+	}
+
+	AttachCounter* child = nullptr;
+	AttachCounter* sibling = nullptr;
+};
+
+
+TEST(ViewTest, AChildAddedInAttachedToWindowIsAttachedOnce)
+{
+	// What is tested: A view that adds a child to itself and a sibling to
+	// its parent in AttachedToWindow() is added to a window.
+	// Success criteria: The child and the sibling are attached once each.
+	// Why it matters: The window is set before the hook runs, so the child
+	// is attached when it is added; attaching the children afterwards did
+	// it a second time (Haiku skips attached children), and the sibling
+	// changed the list being walked.
+	//
+	// Given
+	BWindow window({0, 0, 200, 100}, "attach", BWindowLook::Titled);
+	auto parent = std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "parent");
+	auto* raw = static_cast<BuildsWhenAttached*>(parent->AddChild(
+		std::make_unique<BuildsWhenAttached>()));
+
+	// When
+	window.AddChild(std::move(parent));
+
+	// Then
+	ASSERT_NE(raw->child, nullptr);
+	ASSERT_NE(raw->sibling, nullptr);
+	EXPECT_EQ(raw->child->attached, 1);
+	EXPECT_EQ(raw->sibling->attached, 1);
+}
+
+
+// A view whose DetachedFromWindow() checks the tree of its parent and
+// removes the sibling \a victim.
+class DetachChecker : public BView {
+public:
+	DetachChecker(std::string_view name, BView** victim)
+		:
+		BView(gfx::Rect{0, 0, 10, 10}, name),
+		fVictim(victim)
+	{
+	}
+
+	void DetachedFromWindow() override
+	{
+		parentWhole = Parent() != nullptr;
+		for (std::int32_t i = 0; parentWhole && i < Parent()->CountChildren(); i++)
+			parentWhole = Parent()->ChildAt(i) != nullptr;
+		foundSelf = parentWhole && Window()->FindView(Name()) == this;
+		if (*fVictim != nullptr)
+			removed = (*fVictim)->RemoveSelf();
+	}
+
+	bool parentWhole = false;
+	bool foundSelf = false;
+	std::unique_ptr<BView> removed;
+
+private:
+	BView** fVictim;
+};
+
+
+TEST(ViewTest, ADetachedChildIsInTheTreeDuringItsHooks)
+{
+	// What is tested: In a window, the children S, C and T of a parent; C
+	// is removed, and its DetachedFromWindow() checks its parent's children
+	// and FindView(), then removes its sibling S.
+	// Success criteria: During the hook every child of the parent is there
+	// and FindView() finds C. RemoveChild() gives C back; T is the only
+	// child left, and S was given to the hook.
+	// Why it matters: The child was taken out of its slot before the hooks
+	// ran: they met an empty slot (a crash in FindView()), and a sibling
+	// removed in a hook made the removal erase the wrong slot.
+	//
+	// Given
+	BWindow window({0, 0, 200, 100}, "detach", BWindowLook::Titled);
+	BView* parent = window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100},
+		"parent"));
+	BView* victim = nullptr;
+	BView* s = parent->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10}, "S"));
+	auto* c = static_cast<DetachChecker*>(parent->AddChild(
+		std::make_unique<DetachChecker>("C", &victim)));
+	BView* t = parent->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10}, "T"));
+	victim = s;
+
+	// When
+	std::unique_ptr<BView> removed = parent->RemoveChild(c);
+
+	// Then
+	ASSERT_EQ(removed.get(), c);
+	EXPECT_TRUE(c->parentWhole);
+	EXPECT_TRUE(c->foundSelf);
+	EXPECT_EQ(c->removed.get(), s);
+	ASSERT_EQ(parent->CountChildren(), 1);
+	EXPECT_EQ(parent->ChildAt(0), t);
 }
 
 

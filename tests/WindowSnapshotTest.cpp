@@ -127,6 +127,74 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors)
 }
 
 
+constexpr std::uint32_t kShootSelf = FourCharCode("SELF");
+
+
+// A window of 120 × 80 on the pixel backend that takes its own snapshot,
+// capture and recording through its messenger on kShootSelf and answers
+// with the snapshot's size and whether the others returned a value or an
+// error.
+class SelfShotWindow : public BWindow {
+public:
+	SelfShotWindow()
+		:
+		BWindow(gfx::Rect{50, 50, 170, 130}, "Self", BWindowLook::Titled)
+	{
+		(void)UseBackend(std::make_unique<PixelBackend>());
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kShootSelf) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		const BMessenger self(this);
+		const auto shot = BWindow::Snapshot(self).get();
+		const auto frame = BWindow::CaptureFrame(self).get();
+		const auto recording = BWindow::Record(self).get();
+		BMessage reply(kReply);
+		(void)reply.AddSize("snapshot", shot.has_value()
+			? shot->Bounds().Size() : gfx::Size{0, 0});
+		(void)reply.AddBool("captured", frame.has_value()
+			|| frame.error().code == ErrorCode::NotFound);
+		(void)reply.AddBool("recorded", recording.has_value());
+		(void)message->SendReply(reply);
+	}
+};
+
+
+TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread)
+{
+	// What is tested: A window of 120 × 80 calls the static Snapshot(),
+	// CaptureFrame() and Record() with its own messenger while it handles
+	// a message, and waits for their results.
+	// Success criteria: The window answers within 5 s: a snapshot of
+	// 120 × 80, a recording, and a capture or NotFound (no frame shown).
+	// Why it matters: The static forms waited for the window's thread from
+	// that very thread and hung the window for ever; a helper that takes a
+	// messenger cannot know whose thread it runs on.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	const BMessenger window = *BLooper::Run(std::make_unique<SelfShotWindow>());
+
+	// When
+	BMessage reply;
+	const auto answered = window.SendMessage(BMessage(kShootSelf), &reply, 5s);
+	ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(reply.GetSize("snapshot", {0, 0}), (gfx::Size{120, 80}));
+	EXPECT_TRUE(reply.GetBool("captured", false));
+	EXPECT_TRUE(reply.GetBool("recorded", false));
+}
+
+
 TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots)
 {
 	// What is tested: Recordings of the window of 120 × 80 for an export

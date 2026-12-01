@@ -18,6 +18,8 @@
 
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
+#include <ngui/MenuItem.h>
+#include <ngui/PopUpMenu.h>
 #include <ngui/StringView.h>
 #include <ngui/TextSystem.h>
 #include <ngui/gfx/Dump.h>
@@ -793,6 +795,377 @@ TEST(WindowTest, TabMovesTheFocus)
 
 	// Then
 	EXPECT_EQ(focus, (std::vector<std::string>{"A", "C", "F", "F", "E", "E", "C", "A", "F"}));
+}
+
+
+TEST(WindowTest, ShiftTabWithoutANavigableViewEnds)
+{
+	// What is tested: Shift+Tab and Option+Shift+Tab without a focus in a
+	// window whose views are all not navigable (a label and a plain view
+	// with a child); Shift+Tab without a focus in a window with the
+	// navigable views A and B.
+	// Success criteria: The first window still answers within 5 s and has
+	// no focus. In the second, Shift+Tab focuses the last navigable view,
+	// B.
+	// Why it matters: The backward walk wrapped around at the top view for
+	// ever when nothing qualified: one key press hung the window (an about
+	// box, a form whose controls are all disabled).
+	//
+	// Given
+	auto plain = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
+	plain->AddChild(std::make_unique<FocusView>("label", BViewFlags()));
+	plain->AddChild(std::make_unique<FocusView>("box", BViewFlags()))
+		->AddChild(std::make_unique<FocusView>("inner", BViewFlags()));
+	const BMessenger window = *BLooper::Run(std::move(plain));
+	auto navigable = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
+	navigable->AddChild(std::make_unique<FocusView>("A", BViewFlag::Navigable));
+	navigable->AddChild(std::make_unique<FocusView>("B", BViewFlag::Navigable));
+	const BMessenger second = *BLooper::Run(std::move(navigable));
+
+	// When
+	ASSERT_TRUE(window.SendMessage(Tab(BModifier::Shift)).has_value());
+	ASSERT_TRUE(window.SendMessage(Tab(BModifier::Shift | BModifier::Option)).has_value());
+	BMessage reply;
+	const auto answered = window.SendMessage(BMessage(kAsk), &reply, 5s);
+	ASSERT_TRUE(second.SendMessage(Tab(BModifier::Shift)).has_value());
+	const std::string last(Ask(second).GetString("focus", "?"));
+	ASSERT_TRUE(second.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(second.WaitForLooperQuit(5s).has_value());
+
+	// Then
+	ASSERT_TRUE(answered.has_value()) << "the window hangs after Shift+Tab";
+	EXPECT_EQ(reply.GetString("focus", "?"), "");
+	EXPECT_EQ(last, "B");
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+}
+
+
+// What views heard while they were out of the window, for the test thread.
+struct OutOfWindow {
+	std::mutex lock;
+	std::vector<std::string> heard;
+	std::vector<std::unique_ptr<BView>> removed;
+		// kept alive, so that a call to a removed view is seen, not a crash
+
+	void Add(std::string entry)
+	{
+		std::scoped_lock guard(lock);
+		heard.push_back(std::move(entry));
+	}
+};
+
+
+// A view that notes the mouse transits it hears while out of the window.
+class OutsideView : public BView {
+public:
+	OutsideView(gfx::Rect frame, std::string_view name, std::shared_ptr<OutOfWindow> record)
+		:
+		BView(frame, name, kFollowLeftTop, BViewFlags()),
+		fRecord(std::move(record))
+	{
+	}
+
+	void MouseMoved(gfx::Point, BMouseTransit transit, const BMessage*) override
+	{
+		if (Window() == nullptr)
+			fRecord->Add(Name() + " " + ::Name(transit));
+	}
+
+protected:
+	std::shared_ptr<OutOfWindow> fRecord;
+};
+
+
+// An OutsideView that removes the view \a victim from the window when it
+// hears \a trigger, a transit, with the mouse at \a fromY or below in the
+// window; a listener (SetEventMask(Pointer)) if \a listens.
+class RemovingView : public OutsideView {
+public:
+	RemovingView(gfx::Rect frame, std::string_view name, std::shared_ptr<OutOfWindow> record,
+		BMouseTransit trigger, float fromY, std::string_view victim, bool listens)
+		:
+		OutsideView(frame, name, std::move(record)),
+		fTrigger(trigger),
+		fFromY(fromY),
+		fVictim(victim),
+		fListens(listens)
+	{
+	}
+
+	void AttachedToWindow() override
+	{
+		if (fListens)
+			SetEventMask(BEventMask::Pointer);
+	}
+
+	void MouseMoved(gfx::Point where, BMouseTransit transit, const BMessage* drag) override
+	{
+		OutsideView::MouseMoved(where, transit, drag);
+		if (transit != fTrigger || Window() == nullptr || ConvertToWindow(where).y < fFromY)
+			return;
+		if (BView* victim = Window()->FindView(fVictim)) {
+			std::unique_ptr<BView> removed = victim->RemoveSelf();
+			std::scoped_lock guard(fRecord->lock);
+			fRecord->removed.push_back(std::move(removed));
+		}
+	}
+
+private:
+	BMouseTransit fTrigger;
+	float fFromY;
+	std::string fVictim;
+	bool fListens;
+};
+
+
+TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse)
+{
+	// What is tested: A window with A {0, 0, 50, 50}, which removes X when
+	// the mouse exits it, X {50, 0, 100, 50}, a pointer listener L
+	// {0, 90, 10, 100}, which removes Y when it hears the mouse outside it
+	// below y 60, and Y {50, 60, 100, 90}. The mouse moves to (25, 25) in A, to
+	// (75, 25), where X was, to (80, 25), then to (75, 75) and (76, 76) in
+	// Y.
+	// Success criteria: Both views are removed, and no removed view hears
+	// a transit after it left the window (they are kept alive to see
+	// that): not X entered when A's exit removed it, nor exited on the
+	// next move, nor Y entered after L removed it.
+	// Why it matters: A hook that removed the view the mouse just entered
+	// left the window calling a destroyed view and keeping a dangling mouse
+	// view.
+	//
+	// Given
+	auto record = std::make_shared<OutOfWindow>();
+	auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
+	owned->AddChild(std::make_unique<RemovingView>(gfx::Rect{0, 0, 50, 50}, "A", record,
+		BMouseTransit::Exited, 0, "X", false));
+	owned->AddChild(std::make_unique<OutsideView>(gfx::Rect{50, 0, 100, 50}, "X", record));
+	owned->AddChild(std::make_unique<RemovingView>(gfx::Rect{0, 90, 10, 100}, "L", record,
+		BMouseTransit::Outside, 60, "Y", true));
+	owned->AddChild(std::make_unique<OutsideView>(gfx::Rect{50, 60, 100, 90}, "Y", record));
+	const BMessenger window = *BLooper::Run(std::move(owned));
+
+	// When
+	for (const gfx::Point where : {gfx::Point{25, 25}, gfx::Point{75, 25}, gfx::Point{80, 25},
+			gfx::Point{75, 75}, gfx::Point{76, 76}}) {
+		ASSERT_TRUE(window.SendMessage(Mouse(kMouseMoved, where, 0)).has_value());
+	}
+	BMessage reply;
+	ASSERT_TRUE(window.SendMessage(BMessage(kAsk), &reply, 5s).has_value());
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+
+	// Then
+	std::scoped_lock guard(record->lock);
+	EXPECT_EQ(record->removed.size(), 2u);
+	EXPECT_EQ(record->heard, std::vector<std::string>());
+}
+
+
+constexpr std::uint32_t kOpenMenu = FourCharCode("OMNU");
+constexpr std::uint32_t kCloseAllPopups = FourCharCode("CAPU");
+
+
+// What a MenuWindow did, kept beyond the window.
+struct MenuWindowRecord {
+	std::mutex lock;
+	std::vector<std::string> events;
+
+	void Add(std::string event)
+	{
+		std::scoped_lock guard(lock);
+		events.push_back(std::move(event));
+	}
+};
+
+
+// A window that opens a pop-up menu at (20, 20) on kOpenMenu, whose done
+// callback notes "done"; kCloseAllPopups asks ClosePopup() for each popup
+// and answers how many it gave back and how many are still open. Its
+// destructor notes "subclass gone".
+class MenuWindow : public BWindow {
+public:
+	explicit MenuWindow(std::shared_ptr<MenuWindowRecord> record)
+		:
+		BWindow({0, 0, 200, 200}, "menus", BWindowLook::Titled),
+		fRecord(std::move(record))
+	{
+	}
+
+	~MenuWindow() override
+	{
+		fRecord->Add("subclass gone");
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		switch (message->what) {
+			case kOpenMenu:
+			{
+				auto menu = std::make_unique<BPopUpMenu>("menu");
+				menu->AddItem(std::make_unique<BMenuItem>("One",
+					std::make_unique<BMessage>(FourCharCode("ONE_"))));
+				const bool opened = BPopUpMenu::Go(std::move(menu), {20, 20}, {},
+					[record = fRecord](BMenuItem*) { record->Add("done"); }).has_value();
+				BMessage reply(kReply);
+				(void)reply.AddBool("opened", opened);
+				(void)reply.AddInt32("popups", CountPopups());
+				(void)message->SendReply(reply);
+				return;
+			}
+			case kCloseAllPopups:
+			{
+				std::int32_t given = 0;
+				for (std::int32_t i = CountPopups() - 1; i >= 0; i--) {
+					std::unique_ptr<BView> closed = ClosePopup(PopupAt(i));
+					if (closed != nullptr) {
+						given++;
+						// kept, so that a wrong answer shows as one, not as
+						// a crash
+						fGivenBack.push_back(std::move(closed));
+					}
+				}
+				BMessage reply(kReply);
+				(void)reply.AddInt32("given", given);
+				(void)reply.AddInt32("popups", CountPopups());
+				(void)message->SendReply(reply);
+				return;
+			}
+			default:
+				BWindow::MessageReceived(message);
+		}
+	}
+
+private:
+	std::shared_ptr<MenuWindowRecord> fRecord;
+	std::vector<std::unique_ptr<BView>> fGivenBack;
+};
+
+
+TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners)
+{
+	// What is tested: A window opens a pop-up menu (Go()) and then asks
+	// ClosePopup() for every popup; afterwards it quits with the menu open.
+	// Success criteria: The menu opens in one popup. ClosePopup() gives no
+	// popup back and the menu's popup stays open. When the window quits,
+	// the menu's done callback runs before the window's subclass is
+	// destroyed.
+	// Why it matters: The menu keeps a pointer to its popup: one closed by
+	// the application left it with freed memory. Done callbacks may use the
+	// window's subclass; they ran on a half-destroyed window when the menus
+	// closed only in ~BWindow.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	auto record = std::make_shared<MenuWindowRecord>();
+	const BMessenger window = *BLooper::Run(std::make_unique<MenuWindow>(record));
+
+	// When
+	BMessage opened;
+	ASSERT_TRUE(window.SendMessage(BMessage(kOpenMenu), &opened, 5s).has_value());
+	BMessage closed;
+	ASSERT_TRUE(window.SendMessage(BMessage(kCloseAllPopups), &closed, 5s).has_value());
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_TRUE(opened.GetBool("opened", false));
+	EXPECT_EQ(opened.GetInt32("popups", -1), 1);
+	EXPECT_EQ(closed.GetInt32("given", -1), 0);
+	EXPECT_EQ(closed.GetInt32("popups", -1), 1);
+	std::scoped_lock guard(record->lock);
+	EXPECT_EQ(record->events, (std::vector<std::string>{"done", "subclass gone"}));
+}
+
+
+TEST(WindowTest, AShortcutGoesWithItsTargetView)
+{
+	// What is tested: Shortcuts Command+S for a view and Command+D for
+	// another; the first view is removed from the window.
+	// Success criteria: Command+S is gone, Command+D is still there.
+	// Why it matters: The shortcut kept a pointer to its target; pressing
+	// it after the view was destroyed posted to freed memory.
+	//
+	// Given
+	BWindow window({0, 0, 100, 100}, "shortcuts", BWindowLook::Titled);
+	BView* saved = window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10}, "saved",
+		kFollowLeftTop, BViewFlags()));
+	BView* kept = window.AddChild(std::make_unique<BView>(gfx::Rect{0, 10, 10, 20}, "kept",
+		kFollowLeftTop, BViewFlags()));
+	window.AddShortcut('S', BModifier::Command, std::make_unique<BMessage>(FourCharCode("SAVE")),
+		saved);
+	window.AddShortcut('D', BModifier::Command, std::make_unique<BMessage>(FourCharCode("DUPL")),
+		kept);
+
+	// When
+	std::unique_ptr<BView> removed = window.RemoveChild(saved);
+
+	// Then
+	ASSERT_NE(removed, nullptr);
+	EXPECT_FALSE(window.HasShortcut('S', BModifier::Command));
+	EXPECT_TRUE(window.HasShortcut('D', BModifier::Command));
+}
+
+
+constexpr std::uint32_t kHugeBand = FourCharCode("HUGB");
+
+
+// A TestWindow that starts a rubber band of {0, 0, 1e8, 10} in its first
+// view on kHugeBand.
+class BandWindow : public TestWindow {
+public:
+	using TestWindow::TestWindow;
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kHugeBand) {
+			ChildAt(0)->BeginRectTracking({0, 0, 1e8f, 10}, BRectTracking::Corner);
+			return;
+		}
+		TestWindow::MessageReceived(message);
+	}
+};
+
+
+TEST(WindowTest, AHugeRubberBandIsDrawnInTheWindow)
+{
+	// What is tested: A window of 100 × 100 draws a frame while a rubber
+	// band of {0, 0, 1e8, 10} is tracked.
+	// Success criteria: The frame is drawn within 5 s. It has the band's
+	// top edge clipped to the window ({0, 0, 100, 1}) with its first dash
+	// ({0, 0, 2, 1}), and no more fills than the dashes of the visible
+	// edges, the edges and the background.
+	// Why it matters: The dash loop counted in floats over the whole
+	// rectangle: beyond 2^26 pixels it never ended and hung the window.
+	//
+	// Given
+	auto owned = std::make_unique<BandWindow>(gfx::Rect{0, 0, 100, 100});
+	(void)owned->UseBackend(std::make_unique<PixelBackend>());
+	owned->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "view", kFollowAll,
+		BViewFlags()));
+	const BMessenger window = *BLooper::Run(std::move(owned));
+
+	// When
+	ASSERT_TRUE(window.SendMessage(kHugeBand).has_value());
+	BMessage reply;
+	const auto answered = window.SendMessage(BMessage(kAsk), &reply, 5s);
+	ASSERT_TRUE(answered.has_value()) << "the window hangs drawing the rubber band";
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+
+	// Then
+	const std::string dump(reply.GetString("dump", ""));
+	std::size_t fills = 0;
+	for (std::size_t at = dump.find("FillRect"); at != std::string::npos;
+			at = dump.find("FillRect", at + 1)) {
+		fills++;
+	}
+	EXPECT_NE(dump.find("FillRect rect=[0 0 100 1]"), std::string::npos) << dump;
+	EXPECT_NE(dump.find("FillRect rect=[0 0 2 1]"), std::string::npos);
+	EXPECT_LE(fills, 3u * 25u + 3u + 4u);
 }
 
 

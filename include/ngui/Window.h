@@ -485,12 +485,16 @@ public:
 	static	std::future<std::expected<BBitmap, Error>> Snapshot(const BMessenger& window,
 									const BSnapshotOptions& options = {});
 									/*!< Snapshot() of the window \a window; NotFound if it
-										is gone. */
+										is gone. On that window's own thread the result is
+										ready at once. From another window's thread, waiting
+										for the future deadlocks if \a window waits for that
+										one at the same time. */
 			std::future<std::expected<BBitmap, Error>> CaptureFrame();
 									/*!< The frame shown last, as it is (level b); NotFound
 										before the first. From any thread while it lives. */
 	static	std::future<std::expected<BBitmap, Error>> CaptureFrame(const BMessenger& window);
-									/*!< CaptureFrame() of the window \a window. */
+									/*!< CaptureFrame() of the window \a window; on its
+										own thread at once, as Snapshot(). */
 			std::future<std::expected<gfx::DisplayListRef, Error>> Record(
 									const BSnapshotOptions& options = {});
 									/*!< The window recorded anew as a DisplayList, for an
@@ -505,7 +509,7 @@ public:
 									const BMessenger& window,
 									const BSnapshotOptions& options = {});
 									/*!< Record() of the window \a window; NotFound if it
-										is gone. */
+										is gone. On its own thread at once, as Snapshot(). */
 
 	// Keyboard shortcuts
 
@@ -518,7 +522,8 @@ public:
 			void				AddShortcut(std::uint32_t key, BModifierFlags modifiers,
 									std::unique_ptr<BMessage> message, BHandler* target);
 									/*!< As above, to \a target; nullptr for the focus view
-										(or the window without one). */
+										(or the window without one). A shortcut for a view
+										is removed when the view leaves the window. */
 			void				RemoveShortcut(std::uint32_t key, BModifierFlags modifiers);
 									/*!< Removes the shortcut; Command+Q too, which is not a
 										real one. */
@@ -542,7 +547,9 @@ public:
 										or resizes the popup. From the window's thread. */
 			std::unique_ptr<BView> ClosePopup(BView* view);
 									/*!< Closes the popup of \a view and gives the view back;
-										nullptr if \a view has no popup. */
+										nullptr if \a view has no popup, or if it is one of
+										the window's own (an open menu, the tooltip, a drag
+										image), which close with what opened them. */
 			std::int32_t		CountPopups() const;
 									/*!< The open popups. */
 			BView*				PopupAt(std::int32_t index) const;
@@ -635,6 +642,8 @@ private:
 			void				_PopupEvent(PopupSurface* popup, BMessage* message);
 			void				_WheelToMenus(const BMessage* message);
 			BView*				_OpenPopup(std::unique_ptr<BView> view, bool tooltip);
+			std::unique_ptr<BView> _ClosePopup(BView* view);
+			void				_ClosePopups();
 			void				_MouseMovedForToolTip(gfx::Point screen);
 			void				_MouseIdleCheck();
 			void				_CheckToolTipOwner(const BView* under);
@@ -798,6 +807,8 @@ private:
 			BMessage			fDropData;
 									// MIME data of a drop from another application
 			BView*				fDragView = nullptr;
+			std::uint64_t		fViewsDetached = 0;
+									// counts _ViewDetached(): a hook removed views
 									// the view a drag is over (from outside or from a
 									// window of the application)
 			struct Drag;
