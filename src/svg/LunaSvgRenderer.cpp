@@ -185,7 +185,9 @@ LunaSvgRenderer::Render(std::span<const std::uint8_t> icon, BBitmap& result) con
 	// Nothing may reach far out of the bitmap: plutovg's rasterizer (from
 	// FreeType) computes with long, which has 32 bits on Windows, and hung
 	// on a line to x 23 333 330 there (found by the fuzz target VectorIcon).
-	// Its bounding box includes strokes and transforms.
+	// Its bounding box includes strokes and transforms, but not the content
+	// of clip paths and masks; the overlay port ports/plutovg clamps what
+	// plutovg rasterizes to 2^20 pixels for those.
 	const lunasvg::Box box = document->boundingBox();
 	if (box.w >= 0 && box.h >= 0) {
 		constexpr float kLimit = 65536;

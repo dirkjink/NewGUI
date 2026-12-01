@@ -198,6 +198,42 @@ TEST(IconUtilsTest, ContentFarOutsideIsRefused)
 }
 
 
+TEST(IconUtilsTest, FarClipPathsAndMasksAreDrawnClamped)
+{
+	// What is tested: SVGs of 16 × 16 drawn into a 16 × 16 bitmap: a black
+	// rectangle over the whole icon, clipped by a triangle to x and y 1e30;
+	// the same rectangle under a white mask of that triangle.
+	// Success criteria: Both are drawn: the pixel in the middle, inside the
+	// triangle, is opaque.
+	// Why it matters: lunasvg's bounding box, which NewGUI measures to
+	// refuse far content, leaves out clip paths and masks, so plutovg
+	// rasterized their far points: undefined, nothing drawn on Linux, a
+	// hang where long has 32 bits (Windows). The overlay port
+	// ports/plutovg clamps them.
+	//
+	// Given
+	InstalledRenderer renderer;
+	BBitmap clipped({0, 0, 16, 16}, BColorSpace::RGBA32);
+	BBitmap masked({0, 0, 16, 16}, BColorSpace::RGBA32);
+	const std::string head = R"(<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">)";
+	const std::string triangle = R"(<path d="M0 0L1e30 0L0 1e30z" fill="#fff"/>)";
+
+	// When
+	const auto clip = BIconUtils::GetVectorIcon(Bytes(head
+		+ R"(<clipPath id="c">)" + triangle + "</clipPath>"
+		+ R"svg(<rect width="16" height="16" clip-path="url(#c)"/></svg>)svg"), &clipped);
+	const auto mask = BIconUtils::GetVectorIcon(Bytes(head
+		+ R"(<mask id="m">)" + triangle + "</mask>"
+		+ R"svg(<rect width="16" height="16" mask="url(#m)"/></svg>)svg"), &masked);
+
+	// Then
+	ASSERT_TRUE(clip.has_value());
+	ASSERT_TRUE(mask.has_value());
+	EXPECT_EQ(Pixel(clipped, 8, 8)[3], 255);
+	EXPECT_EQ(Pixel(masked, 8, 8)[3], 255);
+}
+
+
 TEST(IconUtilsTest, DashesAreDrawnSolid)
 {
 	// What is tested: An SVG of 10 × 10 with a horizontal line through its

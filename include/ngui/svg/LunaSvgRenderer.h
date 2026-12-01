@@ -31,7 +31,8 @@ namespace ngui::svg {
 	Haiku's icons show their level of detail. An SVG whose
 	content reaches more than 65536 pixels out of the bitmap is BadData:
 	plutovg's rasterizer hangs on such coordinates where long has 32 bits
-	(Windows).
+	(Windows). Clip paths and masks are not measured; NewGUI's plutovg
+	(overlay port ports/plutovg) clamps their points instead.
 
 	\code
 	ngui::svg::LunaSvgRenderer icons;
