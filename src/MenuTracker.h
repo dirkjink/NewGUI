@@ -90,6 +90,8 @@ private:
 									bool forward) const;
 			bool				_OpenOrChoose(BMenu* menu, BMenuItem* item);
 			BMenu*				_DeepestShownMenu() const;
+			// the supermenu of \a menu, none for the root
+			BMenu*				_Outer(const BMenu* menu) const;
 			bool				_OnScreen(const BMenu* menu, gfx::Point screen) const;
 			void				_UpdateStateOpenSelect(BMenu* menu, BMenuItem* item,
 									gfx::Point screen);
