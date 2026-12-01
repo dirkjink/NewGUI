@@ -285,6 +285,71 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop)
 }
 
 
+TEST(DragTest, AReleaseOverTheDragImageDrops)
+{
+	// What is tested: The drag of AViewDragsAMessageToAnotherView, pressed
+	// in the source and moved over the target; the release then reaches
+	// the popup of the drag image instead of the window.
+	// Success criteria: The drop goes to the target and the image closes;
+	// nothing uses the closed popup.
+	// Why it matters: Open question Q18 of the defect analysis: the image
+	// lies under the mouse, and a platform may give it the release ("the
+	// mouse may reach it anyway"). The release ended the drag, which
+	// closed the image's popup, and the window then looked for the view
+	// under the mouse in that popup's freed views.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-drag-image-release-test");
+	Driver driver(app);
+	Seen seen;
+	auto owned = MakeWindow({100, 100, 400, 250}, "Drag");
+	owned->AddChild(std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70}, "source", seen));
+	owned->AddChild(std::make_unique<TargetView>(gfx::Rect{150, 10, 250, 70}, "target", seen));
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	HeadlessWindow* main = driver.Window("Drag").PlatformWindow();
+	const auto mouse = [](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+		BMessage message(what);
+		(void)message.AddPoint("where", where);
+		(void)message.AddInt32("buttons", buttons);
+		(void)message.AddInt32("modifiers", 0);
+		if (what == kMouseDown)
+			(void)message.AddInt32("clicks", 1);
+		return message;
+	};
+	ASSERT_TRUE(main->Send(mouse(kMouseDown, {25, 28}, 1)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	ASSERT_TRUE(main->Send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	HeadlessWindow* image = nullptr;
+	for (HeadlessWindow* candidate : driver.Platform().Windows()) {
+		if (candidate->IsPopup() && candidate->Parent() == main)
+			image = candidate;
+	}
+	ASSERT_NE(image, nullptr);
+
+	// When: released over the image, at the mouse's place in it (the
+	// offset of the press in the dragged rectangle)
+	ASSERT_TRUE(image->Send(mouse(kMouseUp, {15, 18}, 0)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	std::int32_t popupsAfter = -1;
+	(void)driver.Window("Drag").Find("source").Run([&](BView& view) {
+		popupsAfter = view.Window()->CountPopups();
+	});
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(seen.droppedOn, "target");
+	EXPECT_EQ(popupsAfter, 0);
+}
+
+
 TEST(DragTest, ADragCrossesIntoAnotherWindow)
 {
 	// What is tested: Two windows of the application side by side, the
