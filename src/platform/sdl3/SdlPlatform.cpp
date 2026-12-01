@@ -496,15 +496,27 @@ public:
 		Wake();
 	}
 
+	// Runs the work queued so far, one task at a time: a task that waits
+	// for a window runs the tasks after it meanwhile (RunQueuedWork()), in
+	// their order.
 	void RunWork()
 	{
-		std::deque<std::function<void()>> tasks;
+		std::size_t count = 0;
 		{
 			std::scoped_lock guard(lock);
-			tasks.swap(work);
+			count = work.size();
 		}
-		for (std::function<void()>& task : tasks)
+		for (; count > 0; count--) {
+			std::function<void()> task;
+			{
+				std::scoped_lock guard(lock);
+				if (work.empty())
+					return;
+				task = std::move(work.front());
+				work.pop_front();
+			}
 			task();
+		}
 	}
 
 	// Runs \a task on the main thread and returns its result; from the
@@ -1813,6 +1825,16 @@ void
 SdlPlatform::Wake()
 {
 	fData->Wake();
+}
+
+
+void
+SdlPlatform::RunQueuedWork()
+{
+	// The wake events of this work stay in SDL's queue: the next
+	// ProcessEvents() takes them, and WaitForEvents() returns at once.
+	if (fData->OnMainThread())
+		fData->RunWork();
 }
 
 

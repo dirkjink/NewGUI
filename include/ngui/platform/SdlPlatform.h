@@ -35,7 +35,8 @@ class PlatformState;
 	must be called there, and so must the application's Run(). Calls from
 	other threads (CreateWindow(), the methods of the windows) are handed
 	to the main thread; CreateWindow() waits for its result, so the main
-	thread must be running the application's loop then.
+	thread must be running the application's loop then, or be waiting in
+	it for a window (RunQueuedWork()).
 
 	Events become the messages of AppDefs.h. "key" is the USB HID usage of
 	the key (the keyboard page, as SDL's scancodes); "bytes" is the text a
@@ -68,6 +69,12 @@ public:
 			void				WaitForEvents() override;
 									/*!< See Platform. */
 			void				Wake() override;
+									/*!< See Platform. */
+			void				RunQueuedWork() override;
+									/*!< Runs what other threads handed to the main thread
+										(CreateWindow(), Displays(), the clipboard, the
+										methods of the windows, RunOnMainThread()); see
+										Platform. */
 			std::expected<void, Error> SetClipboard(const ClipboardData& data) override;
 									/*!< SDL's clipboard: text with SDL_SetClipboardText(),
 										other types with SDL_SetClipboardData(). */
@@ -75,7 +82,6 @@ public:
 									/*!< SDL's clipboard: "text/plain" from
 										SDL_GetClipboardText(), the other types as
 										offered. */
-									/*!< See Platform. */
 
 			void				SetCursor(const CursorShape& cursor) override;
 									/*!< SDL's system cursor nearest to the BCursorID, or a

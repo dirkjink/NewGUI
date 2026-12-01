@@ -167,7 +167,10 @@ public:
 										Haiku's: each that agrees quits at once, the first
 										that refuses ends the asking with false. True if all
 										agreed. Waits for each answer, so a window must not
-										wait for the application meanwhile. */
+										wait for the application meanwhile. The platform's
+										work for the main thread goes on
+										(platform::Platform::RunQueuedWork()), so the
+										window may make an alert or use the clipboard. */
 			std::int32_t		CountWindows() const;
 									/*!< The windows of the application. */
 			std::vector<BMessenger> Windows() const;

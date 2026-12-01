@@ -7,9 +7,11 @@
 
 #include <ngui/Clipboard.h>
 
+#include <atomic>
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 
 #include <gtest/gtest.h>
 
@@ -85,6 +87,56 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent)
 	EXPECT_FALSE(other.Data()->HasData("text/plain", BTypeCode::Mime));
 	other.Unlock();
 	EXPECT_EQ(BClipboard::System().Name(), "system");
+}
+
+
+TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits)
+{
+	// What is tested: One clipboard object named "race": a second thread
+	// locks it, fills and commits it 200 times while this thread reads
+	// LocalCount() all along.
+	// Success criteria: The counts read never go down and never exceed the
+	// last commit's; afterwards LocalCount() is SystemCount(). The reads do
+	// not race with the writes (only a race detector shows that:
+	// ThreadSanitizer or valgrind --tool=helgrind --fair-sched=yes).
+	// Why it matters: BClipboard::System() is one object for the whole
+	// process, used by the threads of all windows.
+	//
+	// Given
+	BClipboard clipboard("race");
+	const uint32 before = clipboard.SystemCount();
+	std::atomic<bool> reading = false;
+	std::atomic<bool> done = false;
+	std::thread committer([&clipboard, &reading, &done] {
+		// the commits overlap the reads
+		while (!reading)
+			std::this_thread::yield();
+		for (int i = 0; i < 200; i++) {
+			if (!clipboard.Lock())
+				break;
+			(void)clipboard.Clear();
+			(void)clipboard.Data()->AddData("text/plain", BTypeCode::Mime, Bytes("x"));
+			(void)clipboard.Commit();
+			clipboard.Unlock();
+		}
+		done = true;
+	});
+
+	// When
+	uint32 last = before;
+	bool monotonic = true;
+	while (!done) {
+		const uint32 count = clipboard.LocalCount();
+		monotonic = monotonic && count >= last && count <= before + 200;
+		last = count;
+		reading = true;
+	}
+	committer.join();
+
+	// Then
+	EXPECT_TRUE(monotonic);
+	EXPECT_EQ(clipboard.LocalCount(), clipboard.SystemCount());
+	EXPECT_EQ(clipboard.SystemCount(), before + 200);
 }
 
 

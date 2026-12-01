@@ -20,7 +20,13 @@ namespace ngui {
 namespace {
 
 
+// The WaitingWork of this thread.
+thread_local const std::function<void()>* tWaitingWork = nullptr;
+
+
 // A wait of \a timeout from now; beyond the clock's range it is infinite.
+// With WaitingWork on this thread, the wait runs it every kSlice, outside
+// \a lock (the work may send to the looper whose lock it is).
 template<typename Lock, typename Predicate>
 bool
 WaitFor(std::condition_variable& condition, Lock& lock, std::chrono::microseconds timeout,
@@ -30,11 +36,27 @@ WaitFor(std::condition_variable& condition, Lock& lock, std::chrono::microsecond
 	const auto longest = std::chrono::duration_cast<std::chrono::microseconds>(
 		std::chrono::steady_clock::time_point::max() - now);
 	const std::chrono::microseconds wait = std::max(timeout, std::chrono::microseconds::zero());
-	if (wait >= longest) {
-		condition.wait(lock, predicate);
-		return true;
+	const std::function<void()>* work = tWaitingWork;
+	if (work == nullptr) {
+		if (wait >= longest) {
+			condition.wait(lock, predicate);
+			return true;
+		}
+		return condition.wait_until(lock, now + wait, predicate);
 	}
-	return condition.wait_until(lock, now + wait, predicate);
+
+	const bool infinite = wait >= longest;
+	const auto deadline = infinite ? std::chrono::steady_clock::time_point::max() : now + wait;
+	while (!predicate()) {
+		lock.unlock();
+		(*work)();
+		lock.lock();
+		const auto slice = std::chrono::steady_clock::now() + WaitingWork::kSlice;
+		if (!infinite && deadline <= slice)
+			return condition.wait_until(lock, deadline, predicate);
+		(void)condition.wait_until(lock, slice, predicate);
+	}
+	return true;
 }
 
 
@@ -365,6 +387,28 @@ ReplyWaiter::Wait(std::chrono::microseconds timeout)
 	if (!WaitFor(fArrived, lock, timeout, [this] { return fReply.has_value(); }))
 		return std::nullopt;
 	return std::move(fReply);
+}
+
+
+WaitingWork::WaitingWork(std::function<void()> work)
+	:
+	fWork(std::move(work)),
+	fPrevious(tWaitingWork)
+{
+	tWaitingWork = &fWork;
+}
+
+
+WaitingWork::~WaitingWork()
+{
+	tWaitingWork = fPrevious;
+}
+
+
+const std::function<void()>*
+WaitingWork::Current()
+{
+	return tWaitingWork;
 }
 
 

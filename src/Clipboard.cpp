@@ -16,12 +16,15 @@
 
 #include <ngui/Clipboard.h>
 
+#include <functional>
 #include <map>
 #include <mutex>
 #include <utility>
 #include <vector>
 
 #include <ngui/platform/Platform.h>
+
+#include "LooperPort.h"
 
 
 namespace ngui {
@@ -82,6 +85,8 @@ BClipboard::Name() const
 uint32
 BClipboard::LocalCount() const
 {
+	// NewGUI: fCount is written under the store's lock, by any thread.
+	std::scoped_lock guard(fStore->lock);
 	return fCount;
 }
 
@@ -97,8 +102,17 @@ BClipboard::SystemCount() const
 bool
 BClipboard::Lock()
 {
-	if (!fLock.Lock())
+	// NewGUI: the thread that holds the lock may be waiting for the main
+	// thread, in Clipboard() or SetClipboard() of a platform that runs them
+	// there; so the application's thread goes on with that work while it
+	// waits for the lock (WaitingWork).
+	const std::function<void()>* work = WaitingWork::Current();
+	if (work != nullptr) {
+		while (!fLock.LockWithTimeout(WaitingWork::kSlice).has_value())
+			(*work)();
+	} else if (!fLock.Lock()) {
 		return false;
+	}
 
 	_DownloadFromSystem();
 	return true;
