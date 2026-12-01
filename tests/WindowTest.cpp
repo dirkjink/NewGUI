@@ -264,6 +264,73 @@ TEST(WindowTest, EventsReachTheRightViews)
 }
 
 
+// A view that adds two children when it is attached, as Haiku's views may;
+// the second one, with toParent, to its own parent.
+class BuildingView : public BView {
+public:
+	BuildingView(gfx::Rect frame, std::string_view name, std::shared_ptr<LooperRecord> record,
+		bool toParent = false)
+		:
+		BView(frame, name, kFollowLeftTop, {}),
+		fRecord(std::move(record)),
+		fToParent(toParent)
+	{
+	}
+
+	void AttachedToWindow() override
+	{
+		fRecord->Add(Name() + " attached");
+		(void)AddChild(std::make_unique<EventView>(gfx::Rect{0, 0, 10, 10}, Name() + ".1",
+			fRecord));
+		BView* parent = fToParent && Parent() != nullptr ? Parent() : this;
+		(void)parent->AddChild(std::make_unique<EventView>(gfx::Rect{10, 0, 20, 10},
+			Name() + ".2", fRecord));
+	}
+
+	void AllAttached() override
+	{
+		fRecord->Add(Name() + " all attached");
+	}
+
+private:
+	std::shared_ptr<LooperRecord> fRecord;
+	bool fToParent;
+};
+
+
+TEST(WindowTest, ChildrenAddedWhileAttachingAreAttachedOnce)
+{
+	// What is tested: A view P that adds two children in
+	// AttachedToWindow(), added to a window; a view R with such a view Q
+	// inside, which adds its second child to R.
+	// Success criteria: Every view is attached once, a parent before its
+	// children, and P's AllAttached() comes after its children; the window
+	// runs and quits.
+	// Why it matters: Haiku's views build their children when they are
+	// attached (Haiku's _Attach() skips those, as they are attached already);
+	// attached twice, a view would be a handler of its looper twice.
+	//
+	// Given
+	auto record = std::make_shared<LooperRecord>();
+	auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
+
+	// When
+	(void)owned->AddChild(std::make_unique<BuildingView>(gfx::Rect{0, 0, 50, 50}, "P", record));
+	auto r = std::make_unique<BView>(gfx::Rect{50, 0, 150, 50}, "R", kFollowLeftTop, BViewFlags{});
+	(void)r->AddChild(std::make_unique<BuildingView>(gfx::Rect{0, 0, 50, 50}, "Q", record, true));
+	(void)owned->AddChild(std::move(r));
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	(void)Ask(window);
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+
+	// Then
+	EXPECT_EQ(record->Received(), (std::vector<std::string>{"P attached", "P.1 attached",
+		"P.2 attached", "P all attached", "Q attached", "Q.1 attached", "Q.2 attached",
+		"Q all attached"}));
+}
+
+
 TEST(WindowTest, FramesFollowInvalidationAndSize)
 {
 	// What is tested: A running window without a platform: its first

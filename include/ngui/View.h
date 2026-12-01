@@ -670,7 +670,9 @@ public:
 	// Hooks
 
 	virtual	void				AttachedToWindow();
-									/*!< It came into a window; before its children. */
+									/*!< It came into a window; before its children. It may
+										add children, which are attached at once (and only
+										once), as in Haiku. */
 	virtual	void				AllAttached();
 									/*!< It and its subtree came into a window; after its
 										children. */

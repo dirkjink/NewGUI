@@ -1413,8 +1413,14 @@ BView::_Attach(BWindow* window)
 		window->_NeedPulse();
 	if (!fEventMask.IsEmpty())
 		window->_SetEventMask(this, fEventMask);
-	for (std::unique_ptr<BView>& child : fChildren)
-		child->_Attach(window);
+	// As Haiku: a child that AttachedToWindow() added is attached already
+	// (AddChild() attaches it), so it is skipped; the list may grow meanwhile,
+	// also by children that a child adds to this view.
+	for (std::size_t i = 0; i < fChildren.size(); i++) {
+		BView* child = fChildren[i].get();
+		if (child->fWindow == nullptr)
+			child->_Attach(window);
+	}
 	AllAttached();
 }
 
