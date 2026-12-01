@@ -415,8 +415,9 @@ endif()
 # The test kit (specification 20.5, 21; module M14): offscreen rendering,
 # image comparison, snapshots and their reports, for the tests of NewGUI and
 # later of applications. Built with the tests, whose vcpkg feature brings
-# libpng and GoogleTest, and with the benchmarks, which drive windows with it.
-if(NGUI_BUILD_TESTS OR NGUI_BUILD_BENCHMARKS)
+# libpng and GoogleTest, with the benchmarks, which drive windows with it, and
+# for applications with NGUI_BUILD_TESTKIT.
+if(NGUI_BUILD_TESTS OR NGUI_BUILD_BENCHMARKS OR NGUI_BUILD_TESTKIT)
     find_package(PNG REQUIRED)
     add_library(ngui_testkit
         test/Driver.cpp
@@ -437,7 +438,7 @@ if(NGUI_BUILD_TESTS OR NGUI_BUILD_BENCHMARKS)
     ngui_configure_target(ngui_testkit)
 endif()
 
-if(NGUI_BUILD_TESTS)
+if(NGUI_BUILD_TESTS OR NGUI_BUILD_TESTKIT)
     # GoogleTest's main plus --update-snapshots.
     find_package(GTest CONFIG REQUIRED)
     add_library(ngui_testkit_main
