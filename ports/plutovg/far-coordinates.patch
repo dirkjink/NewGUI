@@ -1,0 +1,47 @@
+--- a/source/plutovg-rasterize.c
++++ b/source/plutovg-rasterize.c
+@@ -189,7 +189,27 @@
+     free(outline);
+ }
+ 
+-#define FT_COORD(x) (PVG_FT_Pos)(roundf(x * 64))
++/*
++ * NewGUI: coordinates far away from the surface are clamped, and NaN taken
++ * as 0, before they become 26.6 fixed point. Unclamped, the conversion
++ * overflowed for large values (undefined behaviour), and where long has 32
++ * bits (Windows) the rasterizer's sub-pixel arithmetic overflowed from
++ * about 8e6 pixels on, which could hang it. 2^20 pixels keeps every result
++ * within 32 bits, also for strokes as wide as that around such points.
++ */
++#define FT_COORD_LIMIT 1048576.0
++static double ft_clamp_coord(double x)
++{
++    if(x != x)
++        return 0.0;
++    if(x > FT_COORD_LIMIT)
++        return FT_COORD_LIMIT;
++    if(x < -FT_COORD_LIMIT)
++        return -FT_COORD_LIMIT;
++    return x;
++}
++
++#define FT_COORD(x) (PVG_FT_Pos)(round(ft_clamp_coord(x) * 64))
+ static void ft_outline_move_to(PVG_FT_Outline* ft, float x, float y)
+ {
+     ft->points[ft->n_points].x = FT_COORD(x);
+@@ -305,8 +325,13 @@
+     double scale = hypot(scale_x, scale_y) / PLUTOVG_SQRT2;
+     double width = stroke_data->style.width * scale;
+ 
+-    PVG_FT_Fixed ftWidth = (PVG_FT_Fixed)(width * 0.5 * (1 << 6));
+-    PVG_FT_Fixed ftMiterLimit = (PVG_FT_Fixed)(stroke_data->style.miter_limit * (1 << 16));
++    /* NewGUI: clamped as the coordinates (FT_COORD); a miter limit beyond
++     * 2^14 times the width cuts no miter of a drawable size off. */
++    PVG_FT_Fixed ftWidth = (PVG_FT_Fixed)(ft_clamp_coord(width * 0.5) * (1 << 6));
++    double miterLimit = stroke_data->style.miter_limit;
++    if(!(miterLimit < 16384.0))
++        miterLimit = miterLimit != miterLimit ? 4.0 : 16384.0;
++    PVG_FT_Fixed ftMiterLimit = (PVG_FT_Fixed)(miterLimit * (1 << 16));
+ 
+     PVG_FT_Stroker_LineCap ftCap;
+     switch(stroke_data->style.cap) {

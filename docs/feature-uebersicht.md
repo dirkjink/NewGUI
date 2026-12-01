@@ -1160,7 +1160,7 @@ newgui 0.1.0
 │
 ├── [svg]
 │   └── lunasvg 3.5.0#1  (Overlay-Port)      (MIT)
-│       └── plutovg 1.3.3                    (MIT)
+│       └── plutovg 1.3.3#1  (Overlay-Port)  (MIT)
 │
 ├── [skia]
 │   ├── skia[png, freetype, gl, pdf] 148#1   (BSD-3-Clause)
@@ -1247,7 +1247,7 @@ Stand ist die vcpkg-Baseline `277978ad`. Als Release-Datum gilt das Datum des Gi
 | egl-registry | skia → opengl-registry | 2026-11-06 | 2026-11-06 ¹ | Apache-2.0 | <https://github.com/KhronosGroup/EGL-Registry> |
 | expat | skia, dbus | 2.10.0 | 2026-11-02 | CC0-1.0 AND MIT | <https://github.com/libexpat/libexpat> |
 | opengl-registry | skia | 2026-08-03 | 2026-08-03 ¹ | MIT ³ | <https://github.com/KhronosGroup/OpenGL-Registry> |
-| plutovg | lunasvg | 1.3.3 | 2026-05-18 | MIT | <https://github.com/sammycage/plutovg> |
+| plutovg | lunasvg | 1.3.3 (Port #1, Overlay) | 2026-05-18 | MIT | <https://github.com/sammycage/plutovg> |
 | zlib | libpng, skia | 1.4 | 2026-11-05 | Zlib | <https://www.zlib.net/> |
 
 Nur unter Windows kommen über skia noch `dlfcn-win32` und `opengl` hinzu.
