@@ -4493,16 +4493,43 @@ BTextView::PerformAccessibleAction(AccessibleAction action, const BMessage& data
 				return Failure(ErrorCode::InvalidArgument, "the action needs a \"value\"");
 			if (!fEditable)
 				return Failure(ErrorCode::NotSupported, "the text cannot be edited");
-			if (action == AccessibleAction::SetValue) {
-				SetText(*value);
-				return {};
+			// NewGUI: assistive technology types the text (open question Q16
+			// of the defect analysis): the characters DisallowChar() names
+			// are dropped, as from a paste, and what does not fit into
+			// MaxBytes() is cut at the start of a character. SetValue
+			// replaces the whole text, ReplaceSelectedText the selection;
+			// the caret is after the new text.
+			const bool whole = action == AccessibleAction::SetValue;
+			const int32 from = whole ? 0 : fSelStart;
+			const int32 to = whole ? TextLength() : fSelEnd;
+			std::string text = _FilterDisallowedChars(*value);
+			const std::int64_t room = std::max<std::int64_t>(
+				static_cast<std::int64_t>(MaxBytes()) - (TextLength() - (to - from)), 0);
+			if (static_cast<std::int64_t>(text.size()) > room) {
+				auto length = static_cast<std::size_t>(room);
+				while (length > 0 && (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80)
+					length--;
+				text.resize(length);
 			}
-			// at the selection, the caret after the new text
-			const int32 at = fSelStart;
+			if (from == to && text.empty())
+				return {};
+
+			// the range as the selection, which the undo records and Delete()
+			// removes (Select() does nothing in a view that cannot select,
+			// where the members are the caret)
+			if (fSelectable)
+				Select(from, to);
+			else {
+				fSelStart = from;
+				fSelEnd = fCaretOffset = to;
+			}
+			if (TypingUndoBuffer* undoBuffer = _TypingUndo())
+				undoBuffer->InputCharacter(static_cast<int32>(text.size()));
 			Delete();
-			Insert(at, *value);
-			const int32 after = at + static_cast<int32>(value->size());
+			Insert(from, text);
+			const int32 after = from + static_cast<int32>(text.size());
 			Select(after, after);
+			ScrollToOffset(after);
 			return {};
 		}
 		case AccessibleAction::SetTextSelection:

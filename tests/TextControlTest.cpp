@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 
+#include <ngui/Accessibility.h>
 #include <ngui/AppDefs.h>
 #include <ngui/LayoutBuilder.h>
 #include <ngui/Message.h>
@@ -83,6 +84,36 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider)
 	EXPECT_EQ(fieldLeft(second), second->Frame().x0 + second->Divider() + 2);
 	EXPECT_EQ(second->Divider(), 7 * 8 + 6 + 1 + 5);
 	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits)
+{
+	// What is tested: SetValue "Gxracey" from assistive technology
+	// (PerformAccessibleAction()) on a text control with "abc" whose text
+	// view has SetMaxBytes(4) and DisallowChar('x').
+	// Success criteria: The text is "Grac": the "x" dropped, the rest cut
+	// to 4 bytes.
+	// Why it matters: The control set its text past its text view's
+	// limits (open question Q16 of the defect analysis); assistive
+	// technology types like the user.
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BTextControl control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
+	control.TextView()->SetMaxBytes(4);
+	control.TextView()->DisallowChar('x');
+	BMessage data;
+	(void)data.AddString("value", "Gxracey");
+
+	// When
+	const auto result = control.PerformAccessibleAction(AccessibleAction::SetValue, data);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_TRUE(result.has_value());
+	EXPECT_EQ(control.Text(), "Grac");
 }
 
 
