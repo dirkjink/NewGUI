@@ -16,6 +16,7 @@
 #include <ngui/AbstractLayoutItem.h>
 #include <ngui/CardView.h>
 #include <ngui/MenuBar.h>
+#include <ngui/Messenger.h>
 #include <ngui/PopUpMenu.h>
 #include <ngui/SeparatorItem.h>
 #include <ngui/TextControl.h>
@@ -368,6 +369,60 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression)
 	ASSERT_NE(cut, nullptr);
 	EXPECT_EQ(cut->Label(), "Cut");
 	EXPECT_EQ(cut->Message()->what, 4u);
+}
+
+
+TEST(LayoutBuilderTest, AFailedMenuAddAddsNothing)
+{
+	// What is tested: A menu bar builder with the submenu "Grid" laid out as
+	// a matrix (it refuses items without a frame), filled by the builder:
+	// an item that is disabled, marked, given a target and stored with
+	// GetItem(); a separator; the submenu "Sub" with an item, a nested
+	// submenu and a separator, its menu stored with GetMenu(); an item for
+	// a submenu. Then "After" added to the bar.
+	// Success criteria: "Grid" is added and stays empty; GetItem() stored
+	// nullptr, GetMenu() of "Sub" nullptr; the setters of the refused item
+	// do nothing; End() returns to the bar's builder, which adds "After"
+	// as its second item.
+	// Why it matters: The menu builder went on with the refused submenu,
+	// which the menu had destroyed (a use-after-free), and set up refused
+	// items through a null pointer; the layout builders already cope with
+	// failed adds this way.
+	//
+	// Given
+	BMenuBar bar({0, 0, 300, 20}, "bar");
+	BMenu* grid = nullptr;
+	BMenu* sub = &bar;
+	BMenuItem placeholder("placeholder", nullptr);
+	BMenuItem* item = &placeholder;
+
+	// When
+	BLayoutBuilder::Menu<>(&bar)
+		.AddMenu("Grid", BMenuLayout::InMatrix)
+			.GetMenu(grid)
+			.AddItem("a", 1).SetEnabled(false).SetMarked(true).SetTarget(BMessenger())
+				.GetItem(item)
+			.AddSeparator()
+			.AddMenu("Sub")
+				.GetMenu(sub)
+				.AddItem("b", 2).SetMarked(true)
+				.AddMenu("Deeper")
+					.AddItem("c", 3)
+				.End()
+				.AddSeparator()
+			.End()
+			.AddItem(std::make_unique<BMenu>("X"))
+		.End()
+		.AddItem("After", 4);
+
+	// Then
+	ASSERT_EQ(bar.CountItems(), 2);
+	EXPECT_EQ(bar.SubmenuAt(0), grid);
+	ASSERT_NE(grid, nullptr);
+	EXPECT_EQ(grid->CountItems(), 0);
+	EXPECT_EQ(item, nullptr);
+	EXPECT_EQ(sub, nullptr);
+	EXPECT_EQ(bar.ItemAt(1)->Label(), "After");
 }
 
 
