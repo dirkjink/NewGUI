@@ -939,10 +939,10 @@ TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse)
 	auto record = std::make_shared<OutOfWindow>();
 	auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
 	owned->AddChild(std::make_unique<RemovingView>(gfx::Rect{0, 0, 50, 50}, "A", record,
-		BMouseTransit::Exited, 0, "X", false));
+		BMouseTransit::Exited, 0.0f, "X", false));
 	owned->AddChild(std::make_unique<OutsideView>(gfx::Rect{50, 0, 100, 50}, "X", record));
 	owned->AddChild(std::make_unique<RemovingView>(gfx::Rect{0, 90, 10, 100}, "L", record,
-		BMouseTransit::Outside, 60, "Y", true));
+		BMouseTransit::Outside, 60.0f, "Y", true));
 	owned->AddChild(std::make_unique<OutsideView>(gfx::Rect{50, 60, 100, 90}, "Y", record));
 	const BMessenger window = *BLooper::Run(std::move(owned));
 
