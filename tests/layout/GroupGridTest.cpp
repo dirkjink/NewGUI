@@ -410,6 +410,55 @@ TEST(GroupLayoutTest, HeightForWidthIsLaidOutWithTheWidth)
 }
 
 
+TEST(GridLayoutTest, AnAlignedGridForgetsARemovedHeightForWidthItem)
+{
+	// What is tested: Two grids in views of 300 × 100, the second aligned
+	// with the first vertically only (AlignLayoutWith(Vertical)); each
+	// holds an item whose height depends on its width (2000 / width). Both
+	// laid out, then the item removed from the second grid and destroyed,
+	// then the first grid asked for its height for width 300, and both laid
+	// out again.
+	// Success criteria: Before the removal both grids have height for
+	// width; afterwards only the first, whose height for 300 is that of its
+	// own item (7), and both lay out.
+	// Why it matters: Open question Q17 of the defect analysis: the first
+	// grid's height for width reads the rows of all aligned grids; if the
+	// second grid was not revalidated first, it used its stale list of
+	// height-for-width items, with the destroyed item and no horizontal
+	// layout info (a null dereference or use-after-free).
+	//
+	// Given
+	BView first({0, 0, 300, 100}, "first");
+	BView second({0, 0, 300, 100}, "second");
+	auto* firstGrid = static_cast<BGridLayout*>(first.SetLayout(
+		std::make_unique<BGridLayout>(0.0f, 0.0f)));
+	auto* secondGrid = static_cast<BGridLayout*>(second.SetLayout(
+		std::make_unique<BGridLayout>(0.0f, 0.0f)));
+	(void)firstGrid->AddItem(std::make_unique<WrapItem>(), 0, 0);
+	BLayoutItem* wrap = secondGrid->AddItem(std::make_unique<WrapItem>(), 0, 0);
+	secondGrid->AlignLayoutWith(firstGrid, BOrientation::Vertical);
+	first.Layout(false);
+	second.Layout(false);
+	const bool before = firstGrid->HasHeightForWidth() && secondGrid->HasHeightForWidth();
+
+	// When
+	std::unique_ptr<BLayoutItem> removed = secondGrid->RemoveItem(wrap);
+	removed.reset();
+	float min = -1;
+	float max = -1;
+	float preferred = -1;
+	firstGrid->GetHeightForWidth(300, &min, &max, &preferred);
+	const bool after = firstGrid->HasHeightForWidth() && !secondGrid->HasHeightForWidth();
+	first.Layout(false);
+	second.Layout(false);
+
+	// Then
+	EXPECT_TRUE(before);
+	EXPECT_TRUE(after);
+	EXPECT_EQ(min, 7);
+}
+
+
 TEST(GroupLayoutTest, GroupAndGridViewsKeepTheirKindOfLayout)
 {
 	// What is tested: A BGroupView and a BGridView, each given a layout of
