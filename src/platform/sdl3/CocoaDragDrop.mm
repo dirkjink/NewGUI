@@ -85,7 +85,11 @@ TypeOf(const std::string& mime)
 		return NSPasteboardTypeRTF;
 	if (mime == "application/pdf")
 		return NSPasteboardTypePDF;
-	UTType* type = [UTType typeWithMIMEType:[NSString stringWithUTF8String:mime.c_str()]];
+	// a type that is no UTF-8 has none (stringWithUTF8String gives nil)
+	NSString* name = [NSString stringWithUTF8String:mime.c_str()];
+	if (name == nil)
+		return nil;
+	UTType* type = [UTType typeWithMIMEType:name];
 	return type != nil ? type.identifier : nil;
 }
 
@@ -102,9 +106,14 @@ WritersOf(const std::vector<DragItem>& items)
 		if (item.type == "text/uri-list") {
 			const std::string_view list(reinterpret_cast<const char*>(item.data.data()),
 				item.data.size());
+			// from the bytes of the path: a path of a URI list may be no
+			// UTF-8 (%FF), and fileURLWithPath: raised an exception for the
+			// nil string that made
 			for (const std::string& path : ngui::detail::PathsOf(list)) {
-				[writers addObject:[NSURL fileURLWithPath:[NSString stringWithUTF8String:
-					path.c_str()]]];
+				if (path.empty() || path.find('\0') != std::string::npos)
+					continue;
+				[writers addObject:[NSURL fileURLWithFileSystemRepresentation:path.c_str()
+					isDirectory:NO relativeToURL:nil]];
 			}
 			continue;
 		}

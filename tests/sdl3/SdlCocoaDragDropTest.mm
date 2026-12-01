@@ -140,6 +140,44 @@ TEST(SdlCocoaDragDropTest, DragsWriteThePasteboardAsOtherProgramsReadIt)
 }
 
 
+TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten)
+{
+	// What is tested: A drag of the files /tmp/a\xFF and /tmp/b.txt as a
+	// text/uri-list (file:///tmp/a%FF) and of data whose MIME type is no
+	// UTF-8 ("x/\xFF"), written to a pasteboard of its own
+	// (WriteDragItems()).
+	// Success criteria: Writing does not throw; the pasteboard has the file
+	// URL of /tmp/b.txt (that of /tmp/a\xFF as far as the pasteboard keeps
+	// it).
+	// Why it matters: Open question Q7 of the defect analysis: PathsOf()
+	// decodes %FF to a byte that is no UTF-8; stringWithUTF8String then gave
+	// nil, and fileURLWithPath: raised an Objective-C exception through C++
+	// frames, which ends the program.
+	//
+	// Given
+	NSPasteboard* board = [NSPasteboard pasteboardWithUniqueName];
+
+	// When
+	bool threw = false;
+	@try {
+		sdl3::WriteDragItems({{"text/uri-list", Bytes("file:///tmp/a%FF\r\nfile:///tmp/b.txt\r\n")},
+			{"x/\xFF", Bytes("data")}}, (__bridge void*)board);
+	} @catch (NSException*) {
+		threw = true;
+	}
+	NSArray<NSURL*>* files = [board readObjectsForClasses:@[NSURL.class]
+		options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
+	[board releaseGlobally];
+
+	// Then
+	EXPECT_FALSE(threw);
+	bool hasB = false;
+	for (NSURL* file in files)
+		hasB = hasB || [file.path isEqualToString:@"/tmp/b.txt"];
+	EXPECT_TRUE(hasB);
+}
+
+
 // A window "Drops" whose view keeps what is dropped on it.
 class DropWindow : public BWindow {
 public:
