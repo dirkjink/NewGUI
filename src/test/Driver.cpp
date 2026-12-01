@@ -301,7 +301,8 @@ WindowRef::Frame() const
 	const gfx::Rect frame = window->Frame();
 	// inside the frame NewGUI draws, if it draws one
 	const platform::WindowFrameLayout layout = window->FrameLayout();
-	if (layout.contentSize.w <= 0 && layout.contentSize.h <= 0)
+	// (a frame has a shape; its content may be empty)
+	if (layout.shape.empty())
 		return frame;
 	const gfx::Point origin = {frame.x0 + layout.contentOffset.x,
 		frame.y0 + layout.contentOffset.y};

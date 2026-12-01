@@ -218,7 +218,10 @@ Decorator::SetTabLocation(float location)
 	if (location < 0)
 		location = 0;
 
-	const float maxLocation = fRightBorder.right - fLeftBorder.left - tabRect.Width();
+	// NewGUI: no room below 0 when the tab is wider than the window; the
+	// offset is unsigned
+	const float maxLocation = std::max(0.0f,
+		fRightBorder.right - fLeftBorder.left - tabRect.Width());
 	if (location > maxLocation)
 		location = maxLocation;
 
