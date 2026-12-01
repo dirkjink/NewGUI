@@ -158,6 +158,13 @@ protected:
 										thread. With \a source it alternates between its
 										events and the messages; a new message wakes it.
 										The caller keeps the object. */
+			void				_DispatchNested(std::unique_ptr<BMessage> message,
+									BHandler* target);
+									/*!< Delivers \a message, made while another message is
+										dispatched (BWindow's drops), at once as if it came
+										from the queue: through the common filters and those
+										of \a target, then DispatchMessage(). Meanwhile it is
+										CurrentMessage(); on the looper's thread. */
 
 private:
 	friend class BHandler;

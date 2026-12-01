@@ -1777,7 +1777,8 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 		}
 		return;
 	}
-	if (handler != this) {
+	// a dropped message is data whatever its what, also for the window
+	if (handler != this || message->WasDropped()) {
 		BLooper::DispatchMessage(message, handler);
 		return;
 	}
@@ -2643,12 +2644,12 @@ BWindow::_DropEvent(BMessage* message)
 	fDropText.clear();
 	fDropTextSeen = false;
 
-	// to the view under the drop point; its parents and the window get it
-	// if it does not handle it (BHandler's next handler)
-	if (BView* target = ViewAt(fRoot.get(), where))
-		target->MessageReceived(&dropped);
-	else
-		MessageReceived(&dropped);
+	// to the view under the drop point, through the filters as a message
+	// of the queue; its parents and the window get it if it does not handle
+	// it (BHandler's next handler)
+	BView* target = ViewAt(fRoot.get(), where);
+	_DispatchNested(std::make_unique<BMessage>(std::move(dropped)),
+		target != nullptr ? static_cast<BHandler*>(target) : this);
 }
 
 
@@ -2851,10 +2852,9 @@ BWindow::_DragTrack(BMessage* track)
 		drag.fDelivery->reply = std::make_unique<ReplyToken>(std::weak_ptr<ReplyWaiter>(),
 			replyTo);
 	}
-	if (BView* target = ViewAt(fRoot.get(), where))
-		target->MessageReceived(&drag);
-	else
-		MessageReceived(&drag);
+	BView* target = ViewAt(fRoot.get(), where);
+	_DispatchNested(std::make_unique<BMessage>(std::move(drag)),
+		target != nullptr ? static_cast<BHandler*>(target) : this);
 }
 
 
