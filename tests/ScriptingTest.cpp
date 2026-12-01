@@ -8,6 +8,8 @@
 #include <ngui/PropertyInfo.h>
 
 #include <chrono>
+#include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -280,6 +282,43 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting)
 	EXPECT_EQ(ScriptingResult(missingReply).error().code, ErrorCode::BadScriptSyntax);
 	EXPECT_EQ(ScriptingResult(rangeReply).error().code, ErrorCode::OutOfRange);
 	EXPECT_FALSE(ScriptingResult(plainReply).has_value()) << plainReply.ToString();
+}
+
+
+TEST(ScriptingTest, AReverseIndexCountsHandlersFromTheEnd)
+{
+	// What is tested: "InternalName" of "Handler" with a reverse index of 1,
+	// and with the reverse indices -1 and INT32_MIN, on a looper with two
+	// handlers.
+	// Success criteria: Reverse index 1 names the counter, the last
+	// handler; the negative ones are OutOfRange.
+	// Why it matters: hey and remote clients send any index; counting from
+	// the end must not overflow (it is undefined behaviour) for the most
+	// negative one.
+	//
+	// Given
+	const BMessenger looper = *BLooper::Run(std::make_unique<CounterLooper>());
+	const auto reverse = [](std::int32_t index) {
+		BMessage specifier(kReverseIndexSpecifier);
+		(void)specifier.AddString("property", "Handler");
+		(void)specifier.AddInt32("index", index);
+		BMessage name(kGetProperty);
+		(void)name.AddSpecifier("InternalName");
+		(void)name.AddSpecifier(specifier);
+		return name;
+	};
+
+	// When
+	const BMessage lastReply = Ask(looper, reverse(1));
+	const BMessage minusOneReply = Ask(looper, reverse(-1));
+	const BMessage lowestReply = Ask(looper, reverse(std::numeric_limits<std::int32_t>::min()));
+	(void)looper.SendMessage(kQuitRequested);
+	(void)looper.WaitForLooperQuit(5s);
+
+	// Then
+	EXPECT_EQ(lastReply.GetString("result", ""), "counter");
+	EXPECT_EQ(ScriptingResult(minusOneReply).error().code, ErrorCode::OutOfRange);
+	EXPECT_EQ(ScriptingResult(lowestReply).error().code, ErrorCode::OutOfRange);
 }
 
 

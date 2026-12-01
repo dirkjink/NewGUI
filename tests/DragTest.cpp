@@ -30,6 +30,7 @@
 #include <ngui/Clipboard.h>
 #include <ngui/ListView.h>
 #include <ngui/Looper.h>
+#include <ngui/MessageFilter.h>
 #include <ngui/StringItem.h>
 #include <ngui/TextView.h>
 #include <ngui/Window.h>
@@ -60,6 +61,8 @@ struct Seen {
 	std::string				droppedOn;
 	std::string				text;
 	bool					wasDropped = false;
+	bool					droppedFilterApplies = false;
+	bool					programmedFilterApplies = true;
 	gfx::Point				dropPoint;
 	gfx::Point				dropOffset;
 	int						popupsWhileDragging = 0;
@@ -149,6 +152,10 @@ public:
 			fSeen.droppedOn = Name();
 			fSeen.text = message->GetString("text", "");
 			fSeen.wasDropped = message->WasDropped();
+			fSeen.droppedFilterApplies = BMessageFilter(BMessageDelivery::Dropped,
+				BMessageSource::Any).Applies(*message);
+			fSeen.programmedFilterApplies = BMessageFilter(BMessageDelivery::Programmed,
+				BMessageSource::Any).Applies(*message);
 			fSeen.dropPoint = message->DropPoint(&fSeen.dropOffset);
 		}
 		(void)message->SendReply(kAck);
@@ -179,8 +186,9 @@ TEST(DragTest, AViewDragsAMessageToAnotherView)
 	// image). The target gets MouseMoved() with the message, entering and
 	// inside, then exited; the drop goes to the target with its "text",
 	// WasDropped(), DropPoint() on the screen (270, 130) and the offset
-	// (15, 18) of the mouse in the image; its reply reaches the source view;
-	// the image is gone afterwards.
+	// (15, 18) of the mouse in the image; a message filter for dropped
+	// delivery applies to it, one for programmed delivery does not; its
+	// reply reaches the source view; the image is gone afterwards.
 	// Why it matters: Haiku's programs move data between views by dragging
 	// a message (BView::DragMessage()): lists, file panels, colour wells.
 	//
@@ -218,6 +226,8 @@ TEST(DragTest, AViewDragsAMessageToAnotherView)
 	EXPECT_EQ(seen.droppedOn, "target");
 	EXPECT_EQ(seen.text, "source");
 	EXPECT_TRUE(seen.wasDropped);
+	EXPECT_TRUE(seen.droppedFilterApplies);
+	EXPECT_FALSE(seen.programmedFilterApplies);
 	EXPECT_EQ(seen.dropPoint, (gfx::Point{270, 130}));
 	EXPECT_EQ(seen.dropOffset, (gfx::Point{15, 18}));
 	EXPECT_EQ(seen.acks, 1);

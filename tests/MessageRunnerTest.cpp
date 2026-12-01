@@ -180,4 +180,32 @@ TEST(MessageRunnerTest, InvalidRunnersAndStartSending)
 }
 
 
+TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes)
+{
+	// What is tested: A runner with the largest interval and a count of 3
+	// on a ManualClock that starts at 1 ms, which is then advanced by
+	// 1000 s.
+	// Success criteria: Its due time is the end of the clock's range; no
+	// message arrives.
+	// Why it matters: The constructor accepts any positive interval (also
+	// through SetPulseRate()); the due time must not overflow, which is
+	// undefined behaviour and in practice a due time in the past, so a
+	// flood of messages.
+	//
+	// Given
+	ManualClock clock(Time(1ms));
+	Target target;
+	BMessageRunner runner(target.Messenger(), BMessage(kTick), Time::max(), 3, {}, &clock);
+	ASSERT_TRUE(runner.InitCheck().has_value());
+
+	// When
+	clock.Advance(1000s);
+
+	// Then
+	EXPECT_EQ(clock.NextTimer(), Time::max());
+	EXPECT_EQ(target.Ticks(), 0);
+	EXPECT_EQ(runner.Count(), 3);
+}
+
+
 } // namespace

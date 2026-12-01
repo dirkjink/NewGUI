@@ -84,9 +84,16 @@ BMessageFilter::Applies(const BMessage& message) const
 {
 	if (fCommand.has_value() && *fCommand != message.what)
 		return false;
-	// Every message is local and programmed until drag and drop and remote
-	// control exist.
-	return fDelivery != BMessageDelivery::Dropped && fSource != BMessageSource::Remote;
+	// As Haiku's BLooper::apply_filters(): programmed means not dropped,
+	// local means not from another process.
+	const bool dropped = message.WasDropped();
+	if ((fDelivery == BMessageDelivery::Dropped && !dropped)
+		|| (fDelivery == BMessageDelivery::Programmed && dropped)) {
+		return false;
+	}
+	const bool remote = message.IsSourceRemote();
+	return fSource == BMessageSource::Any || (fSource == BMessageSource::Remote && remote)
+		|| (fSource == BMessageSource::Local && !remote);
 }
 
 

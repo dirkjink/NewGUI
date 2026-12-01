@@ -61,7 +61,9 @@ public:
 									/*!< Starts the thread of \a looper, which owns it from
 										now on; the messenger targets the looper itself, as
 										Haiku's BMessenger(looper), so kQuitRequested through
-										it quits. InvalidArgument for nullptr. */
+										it quits. InvalidArgument for nullptr; OutOfMemory if
+										the system starts no thread, and \a looper is then
+										destroyed as one that never ran. */
 
 			void				Quit();
 									/*!< Ends the loop after the current message; queued

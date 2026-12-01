@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <exception>
+#include <string>
 #include <string_view>
 #include <vector>
 #include <utility>
@@ -20,6 +22,7 @@
 #include "PlatformEvent.h"
 #include "record/Recorder.h"
 #include "LooperPort.h"
+#include "ScriptingSupport.h"
 
 
 namespace ngui {
@@ -83,17 +86,29 @@ BLooper::Run(std::unique_ptr<BLooper> looper)
 	BMessenger messenger(looper.get());
 	looper->fRunning = true;
 	looper->fOwnThread = true;
-	std::thread([owned = std::move(looper)]() mutable {
-		owned->fThread = std::this_thread::get_id();
-		owned->fPort->SetThread(owned->fThread);
-		owned->fPort->SetName(owned->Name());
-		owned->_Loop();
-		// The looper dies on its own thread; afterwards anyone waiting in
-		// WaitForLooperQuit() may go on.
-		const std::shared_ptr<LooperPort> port = owned->fPort;
-		owned.reset();
-		port->Finish();
-	}).detach();
+	// The thread takes the looper over once it exists; if it cannot be
+	// started, the looper is destroyed here as one that never ran.
+	BLooper* const handOver = looper.get();
+	try {
+		std::thread([handOver] {
+			std::unique_ptr<BLooper> owned(handOver);
+			owned->fThread = std::this_thread::get_id();
+			owned->fPort->SetThread(owned->fThread);
+			owned->fPort->SetName(owned->Name());
+			owned->_Loop();
+			// The looper dies on its own thread; afterwards anyone waiting in
+			// WaitForLooperQuit() may go on.
+			const std::shared_ptr<LooperPort> port = owned->fPort;
+			owned.reset();
+			port->Finish();
+		}).detach();
+	} catch (const std::exception& error) {
+		looper->fRunning = false;
+		looper->fOwnThread = false;
+		return Failure(ErrorCode::OutOfMemory,
+			std::string("no thread for the looper: ") + error.what());
+	}
+	(void)looper.release();
 	return messenger;
 }
 
@@ -201,9 +216,12 @@ BHandler*
 BLooper::_ApplyFilters(const std::vector<std::unique_ptr<BMessageFilter>>& filters,
 	BMessage* message, BHandler* target)
 {
-	for (const std::unique_ptr<BMessageFilter>& filter : filters) {
+	// By index, with the size read again each time, as Haiku: a filter may
+	// add or remove filters of this list, itself included, while it runs.
+	for (std::size_t i = 0; i < filters.size(); i++) {
 		if (target == nullptr)
 			return nullptr;
+		BMessageFilter* filter = filters[i].get();
 		if (!filter->Applies(*message))
 			continue;
 		if (filter->Filter(message, &target) == BFilterResult::Skip)
@@ -337,10 +355,7 @@ BLooper::ResolveSpecifier(BMessage* message, std::int32_t index, const BMessage&
 	if (data == kProcessInternally)
 		return this;
 	// kHandlerByIndex
-	std::int32_t handlerIndex = specifier.GetInt32("index", -1);
-	if (form == kReverseIndexSpecifier)
-		handlerIndex = CountHandlers() - handlerIndex;
-	BHandler* target = HandlerAt(handlerIndex);
+	BHandler* target = HandlerAt(detail::SpecifiedIndex(specifier, form, CountHandlers()));
 	if (target == nullptr) {
 		ReplyScriptingError(*message, {ErrorCode::OutOfRange, "handler index out of range"});
 		return nullptr;
