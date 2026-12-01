@@ -387,11 +387,16 @@ public:
 									/*!< The most bytes the text may have; longer text is
 										cut. A typed character, a paste or a drop that
 										would make it longer changes nothing (Haiku
-										deleted the selection it replaced). */
+										deleted the selection it replaced); text that
+										assistive technology sets is cut to fit, at the
+										start of a character. SetText() is not limited by
+										it. */
 			int32				MaxBytes() const;
 									/*!< The most bytes the text may have. */
 			void				DisallowChar(uint32 character);
-									/*!< \a character cannot be typed. */
+									/*!< \a character cannot be typed: it is dropped from
+										typing, a paste, a drop and text that assistive
+										technology sets, not from SetText() or Insert(). */
 			void				AllowChar(uint32 character);
 									/*!< \a character can be typed again. */
 			void				SetAlignment(BHorizontalAlignment alignment);
@@ -442,7 +447,11 @@ public:
 									/*!< SetValue ("value") sets the text;
 										SetTextSelection selects between the positions;
 										ReplaceSelectedText replaces the selection by
-										"value". */
+										"value". Both edits count as typing: characters
+										DisallowChar() names are dropped, the text is cut
+										to MaxBytes() at the start of a character, the
+										caret goes after the new text, and Undo() takes
+										the edit back. */
 			void				GetAccessibleText(std::vector<AccessibleItem>* runs,
 									std::optional<AccessibleTextSelection>* selection)
 									const;

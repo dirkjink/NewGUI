@@ -136,8 +136,9 @@ public:
 			std::expected<void, Error> PerformAccessibleAction(AccessibleAction action,
 									const BMessage& data) override;
 									/*!< Focus and Click make its text view the focus; SetValue
-										("value") sets the text and invokes it; the text
-										actions as its text view's. */
+										("value") sets the text as its text view's SetValue
+										(under its MaxBytes() and DisallowChar()) and invokes
+										it; the text actions as its text view's. */
 
 protected:
 			void				LayoutInvalidated(bool descendants) override;

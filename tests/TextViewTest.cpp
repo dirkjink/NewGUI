@@ -1118,6 +1118,81 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing)
 }
 
 
+TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits)
+{
+	// What is tested: Text that assistive technology sets
+	// (PerformAccessibleAction()): SetValue "abcdefgh" in a view with "12"
+	// and SetMaxBytes(5), then undone; SetValue "abcd\xC3\xA9" ("\xC3\xA9"
+	// two bytes, the fifth and sixth) at most 5; ReplaceSelectedText "axb"
+	// with DisallowChar('x') in an empty view; ReplaceSelectedText "12345"
+	// for "el" selected in "hello" at most 7, then undone.
+	// Success criteria: "abcde" with the caret at 5, and the undo brings
+	// "12" back; "abcd" (the cut before the two-byte character, not inside
+	// it); "ab"; "h1234lo" (the room the rest of the text leaves, 4 bytes)
+	// with the caret at 5, and the undo brings "hello" back.
+	// Why it matters: Text set by assistive technology counts as typing
+	// (open question Q16 of the defect analysis); it bypassed MaxBytes()
+	// and DisallowChar(), so TextLength() could exceed MaxBytes().
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	const auto valueOf = [](std::string_view text) {
+		BMessage data;
+		(void)data.AddString("value", text);
+		return data;
+	};
+	BTextView set({0, 0, 200, 50}, "set", {0, 0, 200, 50});
+	set.SetText("12");
+	set.SetMaxBytes(5);
+	BTextView wide({0, 0, 200, 50}, "wide", {0, 0, 200, 50});
+	wide.SetMaxBytes(5);
+	BTextView filtered({0, 0, 200, 50}, "filtered", {0, 0, 200, 50});
+	filtered.DisallowChar('x');
+	BTextView replaced({0, 0, 200, 50}, "replaced", {0, 0, 200, 50});
+	replaced.SetText("hello");
+	replaced.SetMaxBytes(7);
+	replaced.Select(1, 3);
+
+	// When
+	const auto setResult = set.PerformAccessibleAction(AccessibleAction::SetValue,
+		valueOf("abcdefgh"));
+	const std::string setText(set.Text());
+	int32 setStart = -1;
+	int32 setEnd = -1;
+	set.GetSelection(&setStart, &setEnd);
+	set.Undo(nullptr);
+	const auto wideResult = wide.PerformAccessibleAction(AccessibleAction::SetValue,
+		valueOf("abcd\xC3\xA9"));
+	const auto filteredResult = filtered.PerformAccessibleAction(
+		AccessibleAction::ReplaceSelectedText, valueOf("axb"));
+	const auto replacedResult = replaced.PerformAccessibleAction(
+		AccessibleAction::ReplaceSelectedText, valueOf("12345"));
+	const std::string replacedText(replaced.Text());
+	int32 replacedStart = -1;
+	int32 replacedEnd = -1;
+	replaced.GetSelection(&replacedStart, &replacedEnd);
+	replaced.Undo(nullptr);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_TRUE(setResult.has_value());
+	EXPECT_EQ(setText, "abcde");
+	EXPECT_EQ(setStart, 5);
+	EXPECT_EQ(setEnd, 5);
+	EXPECT_EQ(set.Text(), "12");
+	EXPECT_TRUE(wideResult.has_value());
+	EXPECT_EQ(wide.Text(), "abcd");
+	EXPECT_TRUE(filteredResult.has_value());
+	EXPECT_EQ(filtered.Text(), "ab");
+	EXPECT_TRUE(replacedResult.has_value());
+	EXPECT_EQ(replacedText, "h1234lo");
+	EXPECT_EQ(replacedStart, 5);
+	EXPECT_EQ(replacedEnd, 5);
+	EXPECT_EQ(replaced.Text(), "hello");
+}
+
+
 TEST(TextViewTest, AReversedRangeDeletesNothing)
 {
 	// What is tested: Delete(4, 1) in "hello" with the caret at its end.

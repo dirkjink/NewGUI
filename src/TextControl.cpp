@@ -1054,7 +1054,16 @@ BTextControl::PerformAccessibleAction(AccessibleAction action, const BMessage& d
 				return Failure(ErrorCode::InvalidArgument, "SetValue needs a \"value\"");
 			if (!text->IsEditable())
 				return Failure(ErrorCode::NotSupported, "the text cannot be edited");
-			SetText(*value);
+			// NewGUI: typed by the text view, under its MaxBytes() and
+			// DisallowChar() (open question Q16 of the defect analysis); the
+			// rest as SetText()
+			if (auto typed = text->PerformAccessibleAction(action, data); !typed.has_value())
+				return typed;
+			if (fText->IsFocus()) {
+				fText->SetInitialText();
+				fText->SelectAll();
+			}
+			fText->Invalidate();
 			(void)Invoke();
 			return {};
 		}
