@@ -7,17 +7,28 @@
 
 #include <ngui/text/FontTextSystem.h>
 
+#include <chrono>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <thread>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include <ngui/AppDefs.h>
 #include <ngui/InterfaceDefs.h>
+#include <ngui/Looper.h>
+#include <ngui/Message.h>
+#include <ngui/Messenger.h>
 #include <ngui/TextLayout.h>
 #include <ngui/TextView.h>
+#include <ngui/Window.h>
 #include <ngui/gfx/Region.h>
 #include <ngui/text/FontSource.h>
 
@@ -29,6 +40,7 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::text;
+using namespace std::chrono_literals;
 
 
 constexpr float kTolerance = 1e-3f;
@@ -298,6 +310,255 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually)
 	// Then
 	EXPECT_EQ(carets, (std::vector<int32>{4, 10, 8, 10, 4}));
 	EXPECT_EQ(region.CountRects(), 2);
+}
+
+
+TEST(BidiTest, ParagraphsEndAtEverySeparator)
+{
+	// What is tested: TextLayouts of "abc" and "שלום" separated by a
+	// carriage return alone, by NEL (U+0085) and by U+2029, left aligned.
+	// Success criteria: Each text has two lines, the second beginning after
+	// the separator; it is a right-to-left paragraph of its own: the caret
+	// before its first letter stands at the word's right end, the one
+	// after its last at the line's start.
+	// Why it matters: UAX #9 ends a paragraph at each of these separators,
+	// not only at a line feed; the Hebrew after them was laid out left to
+	// right, its letters reversed.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const float word = text->StringWidth(kShalom, FontRole::Plain);
+
+	for (const std::string_view separator : {"\r", "\xc2\x85", "\xe2\x80\xa9"}) {
+		// When
+		const std::string content = "abc" + std::string(separator) + kShalom;
+		const TextLayout layout(*text, content, FontRole::Plain, {.width = 500});
+		const std::size_t start = 3 + separator.size();
+
+		// Then
+		ASSERT_EQ(layout.CountLines(), 2) << "separator of " << separator.size() << " bytes";
+		EXPECT_EQ(layout.LineAt(1).start, start);
+		EXPECT_TRUE(layout.HasRightToLeft());
+		EXPECT_NEAR(layout.PointAt(start).x, word, 0.5f);
+		EXPECT_NEAR(layout.PointAt(content.size()).x, 0, 0.5f);
+	}
+}
+
+
+TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder)
+{
+	// What is tested: A BTextView with "abc שלום def" (the Hebrew from 4 to
+	// 12): Backspace with the caret at 12, 10 and 8, Delete at 4, each in
+	// that text; then Backspace at 12 undone.
+	// Success criteria: Each key removes one Hebrew letter, two bytes: the
+	// one before the caret in the text (10 to 12, 8 to 10, 6 to 8) or the
+	// one after it (4 to 6), and the caret stays where the letter was; the
+	// undo brings the text back with the caret at 12.
+	// Why it matters: Backspace and Delete edit the text, not the screen:
+	// stepping as the caret moves on the screen removed several letters,
+	// or none and moved the caret, and undo went wrong with them.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	const std::string content = std::string("abc ") + kShalom + " def";
+	const auto press = [&](int32 caret, char key, bool undo = false) {
+		BTextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
+		view.SetText(content);
+		view.Select(caret, caret);
+		view.KeyDown(std::string(1, key));
+		if (undo)
+			view.Undo(nullptr);
+		int32 start = 0;
+		int32 end = 0;
+		view.GetSelection(&start, &end);
+		return std::tuple{std::string(view.Text()), start, end};
+	};
+	const auto without = [&](std::size_t from) {
+		std::string rest = content;
+		rest.erase(from, 2);
+		return rest;
+	};
+
+	// When
+	const auto at12 = press(12, keys::kBackspace);
+	const auto at10 = press(10, keys::kBackspace);
+	const auto at8 = press(8, keys::kBackspace);
+	const auto deleted = press(4, keys::kDelete);
+	const auto undone = press(12, keys::kBackspace, true);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(at12, (std::tuple{without(10), 10, 10}));
+	EXPECT_EQ(at10, (std::tuple{without(8), 8, 8}));
+	EXPECT_EQ(at8, (std::tuple{without(6), 6, 6}));
+	EXPECT_EQ(deleted, (std::tuple{without(4), 4, 4}));
+	EXPECT_EQ(undone, (std::tuple{content, 12, 12}));
+}
+
+
+// Runs \a call on a thread of its own; whether it returned within five
+// seconds. A call that loops for ever cannot be stopped: its thread is
+// left running, and what it uses must stay alive.
+template<typename Call>
+bool
+ReturnsInTime(Call call)
+{
+	auto returned = std::make_shared<std::promise<void>>();
+	std::future<void> done = returned->get_future();
+	std::thread([returned, call = std::move(call)]() mutable {
+		call();
+		returned->set_value();
+	}).detach();
+	return done.wait_for(5s) == std::future_status::ready;
+}
+
+
+TEST(BidiTest, WordsAreFoundInRightToLeftText)
+{
+	// What is tested: FindWord() of a BTextView with "שלום abc", a text that
+	// begins with a right-to-left paragraph, at 0, inside the Hebrew word
+	// (4) and in "abc" (10), on a thread of its own.
+	// Success criteria: The calls return within five seconds; the words are
+	// the Hebrew one (0 to 8) and "abc" (9 to 12), by their order in the
+	// text.
+	// Why it matters: Words are found by stepping over the graphemes in the
+	// text's order; stepping as the caret moves on the screen stood still at
+	// the start of a right-to-left line, and the window hung (double click,
+	// word moves).
+	//
+	// Given
+	auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 300, 50}, "view",
+		gfx::Rect{0, 0, 300, 50});
+	view->SetText(std::string(kShalom) + " abc");
+	auto words = std::make_shared<std::vector<std::pair<int32, int32>>>();
+
+	// When
+	const bool returned = ReturnsInTime([words, raw = view.get()] {
+		for (const int32 offset : {0, 4, 10}) {
+			int32 from = -1;
+			int32 to = -1;
+			raw->FindWord(offset, &from, &to);
+			words->emplace_back(from, to);
+		}
+	});
+	if (!returned) {
+		// the thread still uses them
+		(void)view.release();
+		(void)text.release();
+	}
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(returned) << "FindWord() loops for ever";
+	EXPECT_EQ(*words, (std::vector<std::pair<int32, int32>>{{0, 8}, {0, 8}, {9, 12}}));
+}
+
+
+constexpr std::uint32_t kAskText = FourCharCode("ASKT");
+
+
+// A window with a focused text view of 300 × 50 holding \a content; it
+// answers kAskText with the text and the selection.
+class TextWindow : public BWindow {
+public:
+	explicit TextWindow(std::string_view content)
+		:
+		BWindow({0, 0, 320, 70}, "bidi")
+	{
+		auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 300, 50}, "text",
+			gfx::Rect{0, 0, 300, 50});
+		view->SetText(content);
+		fView = static_cast<BTextView*>(AddChild(std::move(view)));
+		fView->MakeFocus(true);
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kAskText) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		int32 start = 0;
+		int32 end = 0;
+		fView->GetSelection(&start, &end);
+		BMessage reply(kAskText);
+		(void)reply.AddString("text", fView->Text());
+		(void)reply.AddInt32("start", start);
+		(void)reply.AddInt32("end", end);
+		(void)message->SendReply(reply);
+	}
+
+private:
+	BTextView* fView = nullptr;
+};
+
+
+TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText)
+{
+	// What is tested: A running window with a text view holding "שלום abc"
+	// (right to left), the caret at 0: Option+Right, Option+Left,
+	// Option+Down, Option+Up, then Option+Delete; after each key the window
+	// is asked for the text and the selection, waiting five seconds at
+	// most.
+	// Success criteria: The window answers each time. The caret goes to the
+	// end of the Hebrew word (8), back to its start (0), to the line's end
+	// (12) and to its start (0); Option+Delete removes the word with the
+	// space after it, "abc" is left.
+	// Why it matters: Word and line moves step over the text in its order;
+	// at the start of a right-to-left line the step as on the screen stood
+	// still, and the window thread looped for ever.
+	//
+	// Given
+	auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	const std::string content = std::string(kShalom) + " abc";
+	const BMessenger window = *BLooper::Run(std::make_unique<TextWindow>(content));
+	BMessage activated(kWindowActivated);
+	(void)activated.AddBool("active", true);
+	EXPECT_TRUE(window.SendMessage(activated).has_value());
+	using State = std::tuple<std::string, int32, int32>;
+	const auto press = [&window](char key) -> std::optional<State> {
+		BMessage message(kKeyDown);
+		(void)message.AddString("bytes", std::string(1, key));
+		(void)message.AddInt32("modifiers",
+			static_cast<std::int32_t>(BModifierFlags(BModifier::Option).Raw()));
+		BMessage reply;
+		if (!window.SendMessage(message).has_value()
+			|| !window.SendMessage(BMessage(kAskText), &reply, 5s).has_value()) {
+			return std::nullopt;
+		}
+		return State{std::string(reply.GetString("text", "?")), reply.GetInt32("start", -1),
+			reply.GetInt32("end", -1)};
+	};
+
+	// When
+	std::vector<State> states;
+	bool answered = true;
+	for (const char key : {keys::kRightArrow, keys::kLeftArrow, keys::kDownArrow,
+			keys::kUpArrow, keys::kDelete}) {
+		const std::optional<State> state = press(key);
+		if (!state.has_value()) {
+			answered = false;
+			break;
+		}
+		states.push_back(*state);
+	}
+	if (answered) {
+		(void)window.SendMessage(kQuitRequested);
+		(void)window.WaitForLooperQuit(5s);
+	} else {
+		// the window's thread still uses it
+		(void)text.release();
+	}
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(answered) << "the window does not answer after key " << states.size() + 1;
+	EXPECT_EQ(states, (std::vector<State>{{content, 8, 8}, {content, 0, 0}, {content, 12, 12},
+		{content, 0, 0}, {"abc", 0, 0}}));
 }
 
 

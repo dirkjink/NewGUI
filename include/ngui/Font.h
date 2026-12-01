@@ -142,8 +142,8 @@ public:
 									/*!< The style of \a family that has \a face; an empty
 										family keeps the family. */
 			void				SetSize(float size);
-									/*!< In logical pixels; a size not above 0 is
-										ignored. */
+									/*!< In logical pixels; a size not above 0 or not
+										finite is ignored. */
 			void				SetSpacing(BFontSpacing spacing);
 									/*!< How the characters are spaced (BFontSpacing). */
 			BFontSpacing		Spacing() const;

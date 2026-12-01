@@ -8,6 +8,7 @@
 #include <ngui/TextView.h>
 
 #include <cstddef>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -216,6 +217,42 @@ TEST(TextStyleTest, TypedTextTakesTheNullStyle)
 	EXPECT_EQ(Runs(view, 0, 3), (std::vector<std::string>{"0 Default/Regular 12",
 		"2 Default/Bold 12*"}));
 	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse)
+{
+	// What is tested: "XY" inserted behind "Hello" in a stylable text view
+	// with runs whose offsets lie outside it, as a drop from another
+	// program may bring them: bold red from -5, the size 24 in blue from 1,
+	// bold red again from the largest int32.
+	// Success criteria: "Hello" keeps its plain font; the run before the
+	// inserted text styles it from its start ("X" bold red), the next "Y";
+	// the last one styles nothing.
+	// Why it matters: The runs of a drop were not pinned to the inserted
+	// text as those of a paste are: the first restyled the text before it,
+	// and adding the largest offset overflowed (undefined behavior).
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BTextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
+	view.SetStylable(true);
+	view.SetText("Hello");
+	BFont big = BFont::Plain();
+	big.SetSize(24);
+	const BTextRunArray runs = {{-5, BFont::Bold(), kRed}, {1, big, kBlue},
+		{std::numeric_limits<int32>::max(), BFont::Bold(), kRed}};
+
+	// When
+	view.Insert(5, "XY", &runs);
+	const std::vector<std::string> styled = Runs(view, 0, 7);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(view.Text(), "HelloXY");
+	EXPECT_EQ(styled, (std::vector<std::string>{"0 Default/Regular 12", "5 Default/Bold 12*",
+		"6 Default/Regular 24*"}));
 }
 
 

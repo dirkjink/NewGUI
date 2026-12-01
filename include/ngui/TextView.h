@@ -184,6 +184,7 @@ public:
 									/*!< Deletes the selection. */
 			void				Delete(int32 startOffset, int32 endOffset);
 									/*!< Deletes the text from \a startOffset to
+										\a endOffset; nothing if \a startOffset is after
 										\a endOffset. */
 
 			std::string_view	Text() const;
@@ -384,7 +385,9 @@ public:
 									/*!< Whether MakeResizable() is on. */
 			void				SetMaxBytes(int32 max);
 									/*!< The most bytes the text may have; longer text is
-										cut. */
+										cut. A typed character, a paste or a drop that
+										would make it longer changes nothing (Haiku
+										deleted the selection it replaced). */
 			int32				MaxBytes() const;
 									/*!< The most bytes the text may have. */
 			void				DisallowChar(uint32 character);
@@ -537,6 +540,8 @@ private:
 			void				_HandleAlphaKey(std::string_view bytes);
 			void				_DoInsertText(std::string_view text, int32 offset,
 									const BTextRunArray* runs = nullptr);
+			bool				_ExceedsMaxBytes(int32 removedBytes,
+									std::size_t insertedBytes) const;
 			void				_ApplyStyleRange(int32 fromOffset, int32 toOffset,
 									BFontModeFlags mode = kFontAll,
 									const BFont* font = nullptr,

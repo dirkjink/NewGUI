@@ -596,6 +596,62 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped)
 }
 
 
+TEST(DragTest, FilteredTextMovesWhereItWasDropped)
+{
+	// What is tested: In "one two three four" where 'w' is disallowed,
+	// "two" selected and dragged behind "three" (offset 13); undone.
+	// Success criteria: The selection is moved without its 'w': "to" stands
+	// right behind "three" ("one  threeto four"); undo brings back
+	// "one two three four".
+	// Why it matters: The drop place was moved back by the length of the
+	// text dropped, not by that of the selection taken out, so filtered
+	// text landed too far right, inside a word (as in Haiku).
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-text-drag-filter-test");
+	Driver driver(app);
+	auto owned = MakeTextWindow();
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	WindowRef ref = driver.Window("Texts");
+	const auto content = [&ref] {
+		std::string result;
+		(void)ref.Find("a").Run([&](BView& view) {
+			result = static_cast<BTextView&>(view).Text();
+		});
+		return result;
+	};
+	ASSERT_TRUE(driver.Advance(1s).has_value());
+	(void)ref.Find("a").Run([](BView& view) {
+		auto& textView = static_cast<BTextView&>(view);
+		textView.SetText("one two three four");
+		textView.DisallowChar('w');
+		view.MakeFocus();
+		textView.Select(4, 7);
+	});
+
+	// When
+	ASSERT_TRUE(driver.Drag(ref, InText(5, 10), InText(13, 10)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const std::string moved = content();
+	(void)ref.Find("a").Run([](BView& view) {
+		static_cast<BTextView&>(view).Undo(&BClipboard::System());
+	});
+	const std::string undone = content();
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(moved, "one  threeto four");
+	EXPECT_EQ(undone, "one two three four");
+}
+
+
 TEST(DragTest, SelectedTextLeavesForOtherApplications)
 {
 	// What is tested: On a platform whose drags go on to other applications,

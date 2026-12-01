@@ -13,9 +13,10 @@
  * - TextLayout breaks the lines and answers PointAt() and OffsetAt();
  *   _Refresh() lays out all of the text again.
  * - The caret moves by graphemes (_NextInitialByte() and
- *   _PreviousInitialByte() step over them, Haiku: over code points). In
- *   text with right-to-left runs (module X3) the left and right arrows
- *   move visually (TextLayout::CaretLeft() and CaretRight()), a selection
+ *   _PreviousInitialByte() step over them in the text's order, Haiku: over
+ *   code points). In text with right-to-left runs (module X3) the left and
+ *   right arrows without Command or Option move visually
+ *   (TextLayout::CaretLeft() and CaretRight()), a selection
  *   grows from its anchor, and GetTextRegion() gives the pieces of the
  *   range on the screen (TextLayout::SelectionRects()).
  * - Highlight(), the caret and the selection invalidate; Draw() fills the
@@ -191,7 +192,9 @@ constexpr std::string_view kTextRunArrayType = "application/x-vnd.Be-text_run_ar
 // Ported from Haiku: src/kits/interface/textview_support/UndoBuffer.cpp
 // (commit b1d497bb69), with std::string. The
 // runs are kept as the style buffer has them (colors that follow the text
-// color included).
+// color included). NewGUI: the selection is read from the view's members
+// (Haiku: GetSelection(), which gives 0, 0 in a view that is not
+// selectable, though it can be edited there).
 class BTextView::UndoBuffer {
 public:
 	UndoBuffer(BTextView* textView, BUndoState state)
@@ -199,7 +202,8 @@ public:
 		fTextView(textView),
 		fState(state)
 	{
-		fTextView->GetSelection(&fStart, &fEnd);
+		fStart = fTextView->fSelStart;
+		fEnd = fTextView->fSelEnd;
 		fTextData = fTextView->GetText(fStart, fEnd - fStart);
 		if (fTextView->IsStylable())
 			fRunArray = fTextView->_StyleRuns(fStart, fEnd);
@@ -321,8 +325,9 @@ public:
 		fDropLocation(location),
 		fInternalDrop(internalDrop)
 	{
+		// NewGUI: by the selection moved (Haiku: by the text dropped)
 		if (fInternalDrop && fDropLocation >= fEnd)
-			fDropLocation -= static_cast<int32>(fDropText.size());
+			fDropLocation -= fEnd - fStart;
 	}
 
 protected:
@@ -386,9 +391,8 @@ public:
 
 	void InputCharacter(int32 length)
 	{
-		int32 start;
-		int32 end;
-		fTextView->GetSelection(&start, &end);
+		const int32 start = fTextView->fSelStart;
+		const int32 end = fTextView->fSelEnd;
 
 		if (start != fTypedEnd || end != fTypedEnd)
 			_Reset();
@@ -398,9 +402,8 @@ public:
 
 	void BackwardErase()
 	{
-		int32 start;
-		int32 end;
-		fTextView->GetSelection(&start, &end);
+		const int32 start = fTextView->fSelStart;
+		const int32 end = fTextView->fSelEnd;
 
 		// NewGUI: the grapheme Backspace removes
 		const int32 charLen = start - fTextView->_PreviousInitialByte(start);
@@ -420,9 +423,8 @@ public:
 	void ForwardErase()
 	{
 		// TODO: Cleanup
-		int32 start;
-		int32 end;
-		fTextView->GetSelection(&start, &end);
+		const int32 start = fTextView->fSelStart;
+		const int32 end = fTextView->fSelEnd;
 
 		// NewGUI: the grapheme Delete removes
 		const int32 charLen = fTextView->_NextInitialByte(start) - start;
@@ -459,7 +461,8 @@ protected:
 private:
 	void _Reset()
 	{
-		fTextView->GetSelection(&fStart, &fEnd);
+		fStart = fTextView->fSelStart;
+		fEnd = fTextView->fSelEnd;
 		fTextData = fTextView->GetText(fStart, fEnd - fStart);
 		fTypedStart = fStart;
 		fTypedEnd = fStart;
@@ -987,7 +990,9 @@ BTextView::MessageReceived(BMessage* message)
 			// screen: the view scrolls under it), then scroll
 			if (fTrackingMouse.has_value()) {
 				_PerformMouseMoved(ConvertFromScreen(fTrackingMouse->where));
-				_PerformAutoScrolling();
+				// NewGUI: unless that ended the tracking (a drag began)
+				if (fTrackingMouse.has_value())
+					_PerformAutoScrolling();
 			}
 			break;
 
@@ -1068,7 +1073,9 @@ BTextView::Delete(int32 startOffset, int32 endOffset)
 	endOffset = std::clamp(endOffset, 0, TextLength());
 
 	// bail out if there is nothing to do
-	if (startOffset == endOffset)
+	// NewGUI: nor for a reversed range, as Select() (Haiku moved the caret
+	// beyond the text)
+	if (startOffset >= endOffset)
 		return;
 
 	// hide the caret/selection
@@ -1231,9 +1238,12 @@ BTextView::_MessageDropped(BMessage* message, gfx::Point where)
 	const std::string_view dropped(reinterpret_cast<const char*>(data->data()),
 		data->size());
 	const std::string text = _FilterDisallowedChars(dropped);
-	// NewGUI: no beep() for nothing left
-	if (text.empty())
+	// NewGUI: no beep() for nothing left, nor for a text that does not fit
+	// (Haiku recorded the drop for undo, then Insert() refused it)
+	if (text.empty()
+		|| _ExceedsMaxBytes(internalDrop ? fSelEnd - fSelStart : 0, text.size())) {
 		return true;
+	}
 
 	// NewGUI: the runs only while the filter kept the text as it was (Haiku
 	// moved them with the removed characters)
@@ -1251,8 +1261,10 @@ BTextView::_MessageDropped(BMessage* message, gfx::Point where)
 	}
 
 	if (internalDrop) {
+		// NewGUI: by what Delete() removes, the selection (Haiku: by the
+		// text dropped, shorter if characters were filtered out)
 		if (dropOffset > fSelEnd)
-			dropOffset -= static_cast<int32>(text.size());
+			dropOffset -= fSelEnd - fSelStart;
 		Delete();
 	}
 
@@ -1311,7 +1323,10 @@ BTextView::Paste(BClipboard* clipboard)
 
 			const std::string text = _FilterDisallowedChars(pasted,
 				runArray.has_value() ? &*runArray : nullptr);
-			if (text.empty()) {
+			// NewGUI: nor a text that does not fit (Haiku deleted the
+			// selection and recorded the paste for undo, then Insert()
+			// refused it)
+			if (text.empty() || _ExceedsMaxBytes(fSelEnd - fSelStart, text.size())) {
 				// NewGUI: no beep()
 				clipboard->Unlock();
 				return;
@@ -3169,6 +3184,12 @@ BTextView::_HandleAlphaKey(std::string_view bytes)
 	if (!fEditable)
 		return;
 
+	// NewGUI: a character that does not fit changes nothing (Haiku recorded
+	// it for undo and deleted the selection, then _DoInsertText() refused
+	// it)
+	if (_ExceedsMaxBytes(fSelEnd - fSelStart, bytes.size()))
+		return;
+
 	if (TypingUndoBuffer* undoBuffer = _TypingUndo())
 		undoBuffer->InputCharacter(static_cast<int32>(bytes.size()));
 
@@ -3209,7 +3230,7 @@ BTextView::_DoInsertText(std::string_view text, int32 offset, const BTextRunArra
 	_CancelInputMethod();
 
 	// Don't do any work if the text view is full
-	if (TextLength() + static_cast<int32>(text.size()) > MaxBytes())
+	if (_ExceedsMaxBytes(0, text.size()))
 		return;
 
 	if (fSelStart != fSelEnd)
@@ -3222,6 +3243,17 @@ BTextView::_DoInsertText(std::string_view text, int32 offset, const BTextRunArra
 
 	// recalc line breaks and draw the text
 	_Refresh();
+}
+
+
+// NewGUI: whether the text would be longer than MaxBytes() with
+// \a removedBytes of it replaced by \a insertedBytes; asked before a change
+// begins, so that one that does not fit changes nothing.
+bool
+BTextView::_ExceedsMaxBytes(int32 removedBytes, std::size_t insertedBytes) const
+{
+	return static_cast<std::int64_t>(TextLength()) - removedBytes
+		+ static_cast<std::int64_t>(insertedBytes) > MaxBytes();
 }
 
 
@@ -3248,12 +3280,16 @@ BTextView::_SetRunArray(int32 startOffset, int32 endOffset, const BTextRunArray&
 {
 	const auto numStyles = static_cast<int32>(runs.size());
 	if (numStyles > 0) {
+		// NewGUI: the offsets pinned to the range, as Paste() pins the
+		// clipboard's (runs from a drop or a caller may hold any)
+		const int32 length = std::max(endOffset - startOffset, 0);
 		for (int32 index = 0; index < numStyles; index++) {
 			const BTextRun& theRun = runs[static_cast<std::size_t>(index)];
-			const int32 fromOffset = theRun.offset + startOffset;
+			const int32 fromOffset = std::clamp(theRun.offset, 0, length) + startOffset;
 			int32 toOffset = endOffset;
 			if (index + 1 < numStyles) {
-				toOffset = runs[static_cast<std::size_t>(index + 1)].offset + startOffset;
+				toOffset = std::clamp(runs[static_cast<std::size_t>(index + 1)].offset, 0,
+					length) + startOffset;
 				toOffset = (toOffset > endOffset) ? endOffset : toOffset;
 			}
 
@@ -4054,20 +4090,28 @@ BTextView::_CharClassification(int32 offset) const
 int32
 BTextView::_NextInitialByte(int32 offset) const
 {
-	// NewGUI: the next grapheme
+	// NewGUI: the next grapheme in the text's order (not on the screen:
+	// only the arrow keys move visually), always ahead, so that the loops
+	// stepping over the text end
 	if (offset >= TextLength())
 		return offset;
-	return static_cast<int32>(fLayout.CaretRight(static_cast<std::size_t>(std::max(offset, 0))));
+	offset = std::max(offset, 0);
+	const auto next = static_cast<int32>(
+		fLayout.NextBoundary(static_cast<std::size_t>(offset), TextBoundary::Grapheme));
+	return std::clamp(next, offset + 1, TextLength());
 }
 
 
 int32
 BTextView::_PreviousInitialByte(int32 offset) const
 {
-	// NewGUI: the previous grapheme
+	// NewGUI: the previous grapheme in the text's order, always back
+	offset = std::min(offset, TextLength());
 	if (offset <= 0)
 		return 0;
-	return static_cast<int32>(fLayout.CaretLeft(static_cast<std::size_t>(offset)));
+	const auto previous = static_cast<int32>(
+		fLayout.PreviousBoundary(static_cast<std::size_t>(offset), TextBoundary::Grapheme));
+	return std::clamp(previous, 0, offset - 1);
 }
 
 
@@ -4358,8 +4402,12 @@ BTextView::GetAccessibleText(std::vector<AccessibleItem>* runs,
 			const gfx::Point start = PointAt(static_cast<int32>(piece.start), &height);
 			for (std::size_t k = 0; k < piece.characters.size(); k++) {
 				const std::size_t offset = piece.characters[k];
-				const std::size_t next = k + 1 < piece.characters.size()
-					? piece.characters[k + 1] : piece.end;
+				// the layout describes the text; should it not, no character
+				// beyond it
+				if (offset >= fText.size())
+					break;
+				const std::size_t next = std::min(k + 1 < piece.characters.size()
+					? piece.characters[k + 1] : piece.end, fText.size());
 				if (hidden) {
 					run.info.value += "\u2022";
 					run.info.characterLengths.push_back(3);
