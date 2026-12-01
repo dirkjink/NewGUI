@@ -159,7 +159,10 @@ jobs:
   # The library is built twice from copies of the source at different paths;
   # both builds must give the same bytes. This guards -ffile-prefix-map and
   # -Wdate-time (cmake/NguiCompilerOptions.cmake): a build that embeds its
-  # path or time fails here.
+  # path or time fails here. With debug information and the build directory
+  # beside the sources, as an application that adds NewGUI with
+  # add_subdirectory() builds it: the debug information records the build
+  # directory, which a build below the sources would map away unseen.
   reproducible:
     name: Reproducible (${{ matrix.compiler.name }})
     runs-on: ubuntu-24.04
@@ -189,18 +192,19 @@ jobs:
 
       - name: Build twice at different paths and compare
         run: |
-          for dir in "$RUNNER_TEMP/a/NewGUI" "$RUNNER_TEMP/b/other/place/NewGUI"; do
-            mkdir -p "$dir"
-            git archive HEAD | tar -x -C "$dir"
-            (cd "$dir" \
-              && cmake --preset release -DNGUI_BUILD_TESTS=OFF -DVCPKG_MANIFEST_FEATURES="text;svg" \
-              && cmake --build --preset release)
+          for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
+            mkdir -p "$dir/NewGUI"
+            git archive HEAD | tar -x -C "$dir/NewGUI"
+            (cd "$dir/NewGUI" \
+              && cmake --preset release -B "$dir/build" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+                -DNGUI_BUILD_TESTS=OFF -DVCPKG_MANIFEST_FEATURES="text;svg" \
+              && cmake --build "$dir/build")
           done
           # The core library (with its embedded icons), the text library
           # (embedded fonts) and the icon renderer.
           for library in libngui.a libngui_text.a libngui_svg.a; do
-            sha256sum "$RUNNER_TEMP"/a/NewGUI/build/release/src/$library \
-              "$RUNNER_TEMP"/b/other/place/NewGUI/build/release/src/$library | tee hashes.txt
+            sha256sum "$RUNNER_TEMP"/a/build/src/$library \
+              "$RUNNER_TEMP"/b/other/place/build/src/$library | tee hashes.txt
             test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
           done
 
