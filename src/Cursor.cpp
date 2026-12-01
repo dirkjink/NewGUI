@@ -20,6 +20,7 @@
 #include <ngui/Bitmap.h>
 #include <ngui/IconUtils.h>
 
+#include "ApplicationPrivate.h"
 #include "CursorState.h"
 
 
@@ -287,7 +288,8 @@ CursorState::IsVisible() const
 void
 CursorState::_Apply()
 {
-	platform::Platform* platform = platform::Current();
+	const detail::PlatformUse use;
+	platform::Platform* platform = use.Get();
 	if (platform == nullptr)
 		return;
 	if (platform != fShownOn) {

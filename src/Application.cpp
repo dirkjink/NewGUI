@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
@@ -53,6 +55,10 @@ bool sExists = false;
 BMessenger sMessenger;
 std::string sSignature;
 platform::Platform* sPlatform = nullptr;
+// the calls of other threads that hold sPlatform (detail::PlatformUse);
+// signalled as the last one ends
+int sPlatformUses = 0;
+std::condition_variable sPlatformReleased;
 // whether the application is active (kAppActivated); floating windows
 // follow it
 std::atomic<bool> sAppActive = true;
@@ -64,6 +70,10 @@ std::atomic<gfx::Blending> sBlending = gfx::Blending::Encoded;
 // which key of a PC keyboard is Command (from any thread: the platform's
 // events, the menus' symbols)
 std::atomic<BCommandKey> sCommandKey = BCommandKey::Alt;
+
+// How long the end of Run() waits for the loopers and for the platform's
+// callers before it says so.
+constexpr std::chrono::seconds kEndingPatience{10};
 
 
 bool
@@ -304,9 +314,33 @@ BApplication::Run()
 		if (window.SendMessage(kQuitNow).has_value())
 			(void)window.WaitForLooperQuit();
 	}
+	// NewGUI: so do the other loopers, which in Haiku end with the team.
+	// Run() returns once their threads have ended, thread_local objects
+	// destroyed, so that nothing of theirs runs on while main() returns
+	// (static destruction, look plugins unloaded); the platform stays
+	// meanwhile, for a looper that needs it as it quits.
+	const std::vector<std::string> left = LooperThreads::QuitAll(kEndingPatience);
+	if (!left.empty()) {
+		std::string names;
+		for (const std::string& name : left)
+			names += (names.empty() ? "\"" : ", \"") + name + "\"";
+		std::fprintf(stderr, "ngui: the application ends while %zu looper threads still run "
+			"(%s)\n", left.size(), names.c_str());
+	}
 	{
-		std::scoped_lock lock(sLock);
+		// NewGUI: no new calls of other threads get the platform; those
+		// that have it end first, served with the work they queue for
+		// the main thread (waitingWork), since the platform goes with the
+		// application.
+		std::unique_lock lock(sLock);
 		sPlatform = nullptr;
+		const auto released = [] { return sPlatformUses == 0; };
+		if (!WaitServingWork(sPlatformReleased, lock, kEndingPatience, released)) {
+			std::fprintf(stderr, "ngui: the application waits for %d platform calls of other "
+				"threads\n", sPlatformUses);
+			(void)WaitServingWork(sPlatformReleased, lock, BMessenger::kInfiniteTimeout,
+				released);
+		}
 	}
 	detail::CursorState::Default().PlatformChanged();
 	fPulseRunner.reset();
@@ -567,7 +601,8 @@ detail::ApplyColorScheme()
 	bool dark = sColorScheme == BColorScheme::Dark;
 	std::optional<gfx::Color> accent;
 	if (sColorScheme == BColorScheme::System) {
-		if (platform::Platform* platform = platform::Current()) {
+		const PlatformUse use;
+		if (platform::Platform* platform = use.Get()) {
 			dark = platform->ColorScheme() == platform::SystemColorScheme::Dark;
 			accent = platform->AccentColor();
 		}
@@ -832,11 +867,40 @@ platform::Platform::Clipboard() const
 	return Failure(ErrorCode::NotSupported, "no clipboard");
 }
 
+
 platform::Platform*
 platform::Current()
 {
 	std::scoped_lock lock(sLock);
 	return sPlatform;
+}
+
+
+detail::PlatformUse::PlatformUse()
+{
+	std::scoped_lock lock(sLock);
+	fPlatform = sPlatform;
+	if (fPlatform != nullptr)
+		sPlatformUses++;
+}
+
+
+detail::PlatformUse::~PlatformUse()
+{
+	if (fPlatform == nullptr)
+		return;
+	// signalled under the lock: the application may go on as soon as it
+	// has the lock again
+	std::scoped_lock lock(sLock);
+	if (--sPlatformUses == 0)
+		sPlatformReleased.notify_all();
+}
+
+
+platform::Platform*
+detail::PlatformUse::Get() const
+{
+	return fPlatform;
 }
 
 

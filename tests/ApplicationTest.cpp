@@ -333,4 +333,72 @@ TEST(ApplicationTest, TheEnvironmentChoosesTheCommandKey)
 }
 
 
+// How many threads have destroyed their LateFarewell.
+std::atomic<int> sFarewells = 0;
+
+// A thread_local object whose destructor takes its time, as a thread's
+// cleanup may: it counts in sFarewells only after a pause.
+struct LateFarewell {
+	~LateFarewell()
+	{
+		std::this_thread::sleep_for(200ms);
+		sFarewells++;
+	}
+};
+
+// Gives the calling thread its LateFarewell.
+void
+SayLateFarewell()
+{
+	thread_local LateFarewell farewell;
+	(void)farewell;
+}
+
+
+TEST(ApplicationTest, ItsEndWaitsForTheThreadsOfLoopers)
+{
+	// What is tested: Two loopers whose threads have a thread_local object
+	// with a slow destructor (200 ms); "quit" is quit before the
+	// application ends, "left" is never quit by the program; then the
+	// application ends.
+	// Success criteria: When Run() returns, both destructors have run, and
+	// "left" has been quit.
+	// Why it matters: A looper thread is detached; one that ran on past
+	// Run() and main() would destroy its thread_local objects (e.g. the
+	// views' control look) while the process destroys its statics and
+	// unloads look plugins. In Haiku the loopers end with the team.
+	//
+	// Given
+	sFarewells = 0;
+	auto record = std::make_shared<LooperRecord>();
+	auto app = std::make_unique<TestApp>(record);
+	app->SetPulseRate(Clock::Time::zero());
+	auto quitLooper = std::make_unique<RecordingLooper>(record);
+	quitLooper->action = [](BMessage&) { SayLateFarewell(); };
+	auto leftLooper = std::make_unique<RecordingLooper>(record);
+	leftLooper->action = [](BMessage&) { SayLateFarewell(); };
+	const BMessenger quit = *BLooper::Run(std::move(quitLooper));
+	const BMessenger left = *BLooper::Run(std::move(leftLooper));
+	ASSERT_TRUE(quit.SendMessage(kMarker).has_value());
+	ASSERT_TRUE(left.SendMessage(kMarker).has_value());
+	ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(kMarker), 2));
+	std::thread runner([&] { (void)app->Run(); });
+	ASSERT_TRUE(record->WaitForEntry("ready:launching", 1));
+
+	// When
+	ASSERT_TRUE(quit.SendMessage(kQuitRequested).has_value());
+	const bool quitGone = quit.WaitForLooperQuit(5s).has_value();
+	ASSERT_TRUE(AppMessenger().SendMessage(kStopApp).has_value());
+	runner.join();
+	const int farewells = sFarewells;
+	const bool leftRuns = left.IsValid();
+	app.reset();
+
+	// Then
+	EXPECT_TRUE(quitGone);
+	EXPECT_EQ(farewells, 2);
+	EXPECT_FALSE(leftRuns);
+}
+
+
 } // namespace

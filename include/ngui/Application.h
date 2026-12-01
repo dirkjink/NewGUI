@@ -99,6 +99,10 @@ struct BAppInfo {
 	- The pulse is timed by Clock::Default() (rule T1).
 	- Windows are reached through messengers (Windows()); windows left when
 	  Run() ends are quit without being asked, and Run() waits for them.
+	  So are the other loopers that run on threads of their own, which in
+	  Haiku end with the team: Run() returns once their threads have ended,
+	  thread_local objects destroyed, so nothing of theirs runs on while
+	  main() returns.
 	- The cursor functions are static (there is no be_app to call them on):
 	  any thread may call them, and they act on the process's cursor.
 */
@@ -138,7 +142,13 @@ public:
 			int					Run();
 									/*!< Runs the loop on the calling thread until the
 										application quits; first ArgvReceived() (if there
-										are arguments) and ReadyToRun(). 0, or 1 if
+										are arguments) and ReadyToRun(). At its end it
+										quits the windows, then the other loopers with
+										threads of their own, without asking, and waits
+										until their threads have ended (a looper that does
+										not end within 10 s is reported on stderr); then
+										it waits for the calls of other threads that use
+										the platform (platform::Current()). 0, or 1 if
 										InitCheck() fails. */
 
 	virtual	void				ArgvReceived(std::span<const std::string> arguments);
@@ -211,7 +221,9 @@ public:
 										environment variable NGUI_COLOR_SCHEME=light, dark
 										or system says. With System the colors follow the
 										user's choice while the application runs, with the
-										system's accent color (Palette::WithAccent()). */
+										system's accent color (Palette::WithAccent()).
+										From any thread, at any time; without a running
+										application System shows the light colors. */
 	static	BColorScheme		ColorScheme();
 									/*!< Which colors the application shows. */
 	static	void				SetBlending(gfx::Blending blending);

@@ -12,6 +12,7 @@
 #include <ngui/gfx/Rect.h>
 #include <ngui/platform/Platform.h>
 
+#include "ApplicationPrivate.h"
 #include "compat/Rect.h"
 
 
@@ -25,7 +26,8 @@ inline compat::BRect
 ScreenFrameAt(gfx::Point where)
 {
 	gfx::Rect frame{0, 0, 65536, 65536};
-	if (platform::Platform* platform = platform::Current()) {
+	const detail::PlatformUse use;
+	if (platform::Platform* platform = use.Get()) {
 		const std::vector<platform::DisplayInfo> displays = platform->Displays();
 		if (!displays.empty())
 			frame = displays.front().frame;

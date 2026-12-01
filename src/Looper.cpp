@@ -89,8 +89,13 @@ BLooper::Run(std::unique_ptr<BLooper> looper)
 	// The thread takes the looper over once it exists; if it cannot be
 	// started, the looper is destroyed here as one that never ran.
 	BLooper* const handOver = looper.get();
+	// NewGUI: the application waits for the thread at its end, until its
+	// thread_local objects are gone too (LooperThreads)
+	const std::uint64_t serial = looper->fPort->Serial();
+	LooperThreads::Starting(serial, messenger, looper->Name());
 	try {
-		std::thread([handOver] {
+		std::thread([handOver, serial] {
+			LooperThreads::Entered(serial);
 			std::unique_ptr<BLooper> owned(handOver);
 			owned->fThread = std::this_thread::get_id();
 			owned->fPort->SetThread(owned->fThread);
@@ -103,6 +108,7 @@ BLooper::Run(std::unique_ptr<BLooper> looper)
 			port->Finish();
 		}).detach();
 	} catch (const std::exception& error) {
+		LooperThreads::NotStarted(serial);
 		looper->fRunning = false;
 		looper->fOwnThread = false;
 		return Failure(ErrorCode::OutOfMemory,
