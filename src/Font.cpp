@@ -168,7 +168,8 @@ BFont::SetFamilyAndFace(std::string_view family, BFontFaceFlags face)
 void
 BFont::SetSize(float size)
 {
-	if (size > 0)
+	// not infinity either: no text can be laid out in it
+	if (size > 0 && std::isfinite(size))
 		fSize = size;
 }
 

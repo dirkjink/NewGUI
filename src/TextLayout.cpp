@@ -729,6 +729,43 @@ TextLayout::_FindLineBreak(const TextSystem& system, std::size_t fromOffset, flo
 }
 
 
+namespace {
+
+// The length in bytes of the paragraph separator of UAX #9 (bidirectional
+// class B: LF, CR, U+001C to U+001E, NEL and U+2029) at \a offset of the
+// UTF-8 \a text; 0 if there is none.
+std::size_t
+ParagraphSeparatorLength(std::string_view text, std::size_t offset)
+{
+	const auto byte = [&](std::size_t i) -> unsigned char {
+		return i < text.size() ? static_cast<unsigned char>(text[i]) : 0;
+	};
+	const unsigned char lead = byte(offset);
+	if (lead == '\n' || lead == '\r' || (lead >= 0x1c && lead <= 0x1e))
+		return 1;
+	if (lead == 0xc2 && byte(offset + 1) == 0x85)
+		return 2;
+	if (lead == 0xe2 && byte(offset + 1) == 0x80 && byte(offset + 2) == 0xa9)
+		return 3;
+	return 0;
+}
+
+
+// Whether such a separator ends at \a offset, so that a paragraph begins
+// there.
+bool
+EndsParagraph(std::string_view text, std::size_t offset)
+{
+	for (std::size_t length = 1; length <= 3 && length <= offset; length++) {
+		if (ParagraphSeparatorLength(text, offset - length) == length)
+			return true;
+	}
+	return false;
+}
+
+} // namespace
+
+
 float
 TextLayout::_Measure(const TextSystem& system, std::size_t from, std::size_t to, float x,
 	std::vector<float>* carets, std::vector<Segment>* segments, LineData* visual) const
@@ -739,14 +776,16 @@ TextLayout::_Measure(const TextSystem& system, std::size_t from, std::size_t to,
 		carets->assign(to - from + 1, x);
 
 	// A line that is drawn goes in the visual order of its runs (UAX #9,
-	// in its paragraph: up to the line breaks around it); widths do not
-	// depend on the order.
+	// in its paragraph: up to the paragraph separators around it, not only
+	// line feeds); widths do not depend on the order.
 	std::vector<DirectionRun> runs{{from, to, TextDirection::LeftToRight}};
 	if (segments != nullptr && to > from) {
-		const std::size_t paragraphStart = from == 0 ? 0 : fText.rfind('\n', from - 1) + 1;
-		std::size_t paragraphEnd = fText.find('\n', from);
-		if (paragraphEnd == std::string::npos)
-			paragraphEnd = fText.size();
+		std::size_t paragraphStart = from;
+		while (paragraphStart > 0 && !EndsParagraph(fText, paragraphStart))
+			paragraphStart--;
+		std::size_t paragraphEnd = from;
+		while (paragraphEnd < fText.size() && ParagraphSeparatorLength(fText, paragraphEnd) == 0)
+			paragraphEnd++;
 		const std::string_view paragraph(fText.data() + paragraphStart,
 			paragraphEnd - paragraphStart);
 		std::vector<DirectionRun> ordered = system.VisualRuns(paragraph,

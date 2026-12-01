@@ -86,8 +86,9 @@ struct TextLayoutOptions {
 	the text subsystem, Haiku: its own character classes), tab stops count
 	from the line's start (Haiku: from each measured piece), and the widths
 	from shaping each line. A line is drawn in the visual order of its runs
-	(UAX #9, module X3): each paragraph takes the direction of its first
-	strong character, right-to-left runs are shaped right to left; the
+	(UAX #9, module X3): each paragraph (up to a line feed, a carriage
+	return, NEL or U+2029) takes the direction of its first strong
+	character, right-to-left runs are shaped right to left; the
 	alignment stays absolute, as in Haiku (Left is left). In a line with
 	right-to-left runs the caret before a character stands at its leading
 	edge (the right one right to left); where two directions meet, at the
@@ -165,10 +166,16 @@ public:
 									/*!< The caret offset of \a line nearest to \a x. */
 
 			std::size_t			CaretRight(std::size_t offset) const;
-									/*!< The caret position right of \a offset: the next
-										grapheme boundary. */
+									/*!< The caret position right of \a offset on the
+										screen: over the grapheme right of the caret. In a
+										line with right-to-left runs this is not the next
+										grapheme boundary in the text (NextBoundary()), and
+										at the start of a right-to-left first line it
+										stays. */
 			std::size_t			CaretLeft(std::size_t offset) const;
-									/*!< The caret position left of \a offset. */
+									/*!< The caret position left of \a offset on the
+										screen, the counterpart of CaretRight(); for the
+										previous grapheme in the text, PreviousBoundary(). */
 			std::size_t			NextBoundary(std::size_t offset, TextBoundary kind) const;
 									/*!< The first boundary of \a kind after \a offset, or
 										the end. */

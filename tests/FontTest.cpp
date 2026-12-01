@@ -7,6 +7,7 @@
 
 #include <ngui/Font.h>
 
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -114,6 +115,39 @@ TEST(FontTest, FamilyStyleAndFaceAreChosen)
 	EXPECT_EQ(FamilyAndStyle(font), monoNames);
 	EXPECT_EQ(font.Size(), 12);
 	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(FontTest, SizesThatCannotBeLaidOutAreIgnored)
+{
+	// What is tested: SetSize() of a font of 12 with infinity, minus
+	// infinity, NaN, 0 and -3, then with 30.
+	// Success criteria: The font keeps its size 12 through all but the
+	// last, which makes it 30.
+	// Why it matters: A size comes from flattened run arrays of other
+	// programs too; text cannot be laid out in an infinite one (its
+	// widths become infinite, their differences NaN).
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BFont font;
+	font.SetSize(12);
+	TextSystem::SetDefault(nullptr);
+
+	// When
+	std::vector<float> sizes;
+	for (const float size : {std::numeric_limits<float>::infinity(),
+			-std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN(),
+			0.0f, -3.0f}) {
+		font.SetSize(size);
+		sizes.push_back(font.Size());
+	}
+	font.SetSize(30);
+
+	// Then
+	EXPECT_EQ(sizes, (std::vector<float>{12, 12, 12, 12, 12}));
+	EXPECT_EQ(font.Size(), 30);
 }
 
 

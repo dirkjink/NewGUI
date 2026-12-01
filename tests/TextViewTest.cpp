@@ -14,9 +14,11 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <gtest/gtest.h>
 
+#include <ngui/Accessibility.h>
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
 #include <ngui/Clipboard.h>
@@ -999,6 +1001,179 @@ TEST(TextViewTest, TheColorSpaceIsKept)
 	// Then
 	EXPECT_EQ(first, BColorSpace::RGB32);
 	EXPECT_EQ(view.ColorSpace(), BColorSpace::RGBA32);
+}
+
+
+TEST(TextViewTest, WhatDoesNotFitChangesNothing)
+{
+	// What is tested: Text views at their SetMaxBytes() limit: "abcd" (at
+	// most 5) with "bc" selected, where a character of four bytes is typed,
+	// then its text runs for assistive technology are read; "abcdefghij"
+	// (at most 10) with the caret at 0, where "x" is typed and undone;
+	// the same text with "ab" selected, where "XYZ" is pasted and undone.
+	// Success criteria: Nothing changes: the texts stay as they were, the
+	// selections too, there is nothing to undo after the typing, and an
+	// undo leaves the text alone. The text runs read "abcd".
+	// Why it matters: Text that does not fit used to delete the selection
+	// it replaced without being inserted, leaving the layout behind the
+	// text (reading it for a screen reader threw); its undo record
+	// deleted text that was never inserted.
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BClipboard clipboard("limits");
+	BTextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
+	source.SetText("XYZ");
+	source.SelectAll();
+	source.Copy(&clipboard);
+	BTextView over({0, 0, 200, 50}, "over", {0, 0, 200, 50});
+	over.SetText("abcd");
+	over.SetMaxBytes(5);
+	over.Select(1, 3);
+	BTextView typed({0, 0, 200, 50}, "typed", {0, 0, 200, 50});
+	typed.SetText("abcdefghij");
+	typed.SetMaxBytes(10);
+	BTextView pasted({0, 0, 200, 50}, "pasted", {0, 0, 200, 50});
+	pasted.SetText("abcdefghij");
+	pasted.SetMaxBytes(10);
+	pasted.Select(0, 2);
+
+	// When
+	over.KeyDown("\xf0\x9f\x98\x80");
+	std::vector<AccessibleItem> runs;
+	over.GetAccessibleText(&runs, nullptr);
+	int32 overStart = -1;
+	int32 overEnd = -1;
+	over.GetSelection(&overStart, &overEnd);
+	typed.KeyDown("x");
+	const BUndoState typedUndo = typed.UndoState(nullptr);
+	typed.Undo(&clipboard);
+	pasted.Paste(&clipboard);
+	const std::string afterPaste(pasted.Text());
+	int32 pastedStart = -1;
+	int32 pastedEnd = -1;
+	pasted.GetSelection(&pastedStart, &pastedEnd);
+	pasted.Undo(&clipboard);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(over.Text(), "abcd");
+	EXPECT_EQ(overStart, 1);
+	EXPECT_EQ(overEnd, 3);
+	ASSERT_EQ(runs.size(), 1u);
+	EXPECT_EQ(runs[0].info.value, "abcd");
+	EXPECT_EQ(typedUndo, BUndoState::Unavailable);
+	EXPECT_EQ(typed.Text(), "abcdefghij");
+	EXPECT_EQ(afterPaste, "abcdefghij");
+	EXPECT_EQ(pastedStart, 0);
+	EXPECT_EQ(pastedEnd, 2);
+	EXPECT_EQ(pasted.Text(), "abcdefghij");
+}
+
+
+TEST(TextViewTest, AReversedRangeDeletesNothing)
+{
+	// What is tested: Delete(4, 1) in "hello" with the caret at its end.
+	// Success criteria: The text stays "hello", the caret at 5.
+	// Why it matters: Select() refuses a reversed range; Delete() moved
+	// the caret beyond the text with one (as Haiku's).
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BTextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+	view.SetText("hello");
+	view.Select(5, 5);
+
+	// When
+	view.Delete(4, 1);
+	int32 start = -1;
+	int32 end = -1;
+	view.GetSelection(&start, &end);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(view.Text(), "hello");
+	EXPECT_EQ(start, 5);
+	EXPECT_EQ(end, 5);
+}
+
+
+TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect)
+{
+	// What is tested: A text view with "abc" and the caret at its end, made
+	// not selectable (MakeSelectable(false)) but still editable: "xy"
+	// typed, then undone.
+	// Success criteria: The typing goes in at the caret ("abcxy"); undo
+	// takes out what was typed, "abc" is left.
+	// Why it matters: The undo record read the selection through
+	// GetSelection(), which gives 0, 0 in a view that cannot select (as in
+	// Haiku), and undo deleted the text's first characters.
+	//
+	// Given
+	test::FixedTextSystem fixed;
+	TextSystem::SetDefault(&fixed);
+	BTextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+	view.SetText("abc");
+	view.Select(3, 3);
+	view.MakeSelectable(false);
+
+	// When
+	view.KeyDown("x");
+	view.KeyDown("y");
+	const std::string typed(view.Text());
+	view.Undo(nullptr);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(typed, "abcxy");
+	EXPECT_EQ(view.Text(), "abc");
+}
+
+
+TEST(TextViewTest, ADragBegunByTheTrackingStopsIt)
+{
+	// What is tested: With a ManualClock, "two" of "one two three" selected
+	// by a double click; later pressed in the selection, the text then
+	// replaced by "x" under the still mouse, the clock on by 25 ms (the
+	// tracking's ping); released.
+	// Success criteria: The ping finds the mouse over another offset and
+	// begins a drag, which ends the tracking; the view goes on answering
+	// with the text "x", not scrolled.
+	// Why it matters: The ping scrolled after the tracking had ended,
+	// through the empty tracking state (undefined behavior; a hardened
+	// standard library aborts).
+	//
+	// Given
+	ManualClock clock;
+	Clock::SetDefault(&clock);
+	{
+		RunningText text;
+		text.SetText("one two three");
+		text.Click(At(5));
+		text.Click(At(5));
+		const TextState selected = text.Ask();
+		clock.Advance(1s);
+
+		// When
+		text.Mouse(kMouseDown, At(5), 1);
+		text.SetText("x");
+		// the press handled (its ping runner made) before the clock goes on
+		(void)text.Ask();
+		clock.Advance(25ms);
+		const TextState pinged = text.Ask();
+		text.Mouse(kMouseUp, At(5), 0);
+		const TextState released = text.Ask();
+
+		// Then
+		EXPECT_EQ(selected.start, 4);
+		EXPECT_EQ(selected.end, 7);
+		EXPECT_EQ(pinged.text, "x");
+		EXPECT_EQ(pinged.top, 0);
+		EXPECT_EQ(released.text, "x");
+	}
+	Clock::SetDefault(nullptr);
 }
 
 } // namespace
