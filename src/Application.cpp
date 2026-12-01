@@ -277,9 +277,15 @@ BApplication::Run()
 		(void)PostMessage(arguments, this);
 	}
 	(void)PostMessage(BMessage(kReadyToRun), this);
+	// NewGUI: while this thread waits for a window (its QuitRequested(), the
+	// end below, a synchronous send), the platform's work for the main
+	// thread goes on: the window may be waiting for it, e.g. for the
+	// platform window of an alert it makes in its QuitRequested().
+	std::optional<WaitingWork> waitingWork;
 	if (fPlatform == nullptr) {
 		_RunOnThisThread();
 	} else {
+		waitingWork.emplace([platform = fPlatform.get()] { platform->RunQueuedWork(); });
 		{
 			std::scoped_lock lock(sLock);
 			sPlatform = fPlatform.get();
@@ -776,6 +782,12 @@ platform::CursorShape::operator==(const CursorShape& other) const
 			&& (image == other.image || *image == *other.image);
 	}
 	return system == other.system;
+}
+
+
+void
+platform::Platform::RunQueuedWork()
+{
 }
 
 

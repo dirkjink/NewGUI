@@ -442,8 +442,14 @@ struct NotificationSpec {
 	together, on the main thread.
 
 	CreateWindow() and Displays() may be called from any thread;
-	ProcessEvents() and WaitForEvents() only on the main thread; Wake()
-	from any thread.
+	ProcessEvents(), WaitForEvents() and RunQueuedWork() only on the main
+	thread; Wake() from any thread. A platform that runs such calls from
+	other threads on the main thread and waits for their result there (as
+	SdlPlatform does) runs them in ProcessEvents() and RunQueuedWork().
+	While the application's thread waits for a window, it calls
+	RunQueuedWork(), so such calls from the window go on meanwhile: in
+	BApplication::QuitRequested(), at the end of BApplication::Run(), in a
+	synchronous BMessenger::SendMessage() and in BClipboard::Lock().
 */
 class Platform {
 public:
@@ -465,6 +471,13 @@ public:
 									/*!< Blocks until there is an event or Wake() is called. */
 	virtual	void				Wake() = 0;
 									/*!< Ends WaitForEvents() early; from any thread. */
+	virtual	void				RunQueuedWork();
+									/*!< Runs the work that other threads queued for the
+										main thread and wait for (CreateWindow(),
+										Displays(), Clipboard() ... from a window's
+										thread), without taking events; only on the main
+										thread. Nothing by default, for platforms that
+										queue no such work. */
 
 	virtual	std::expected<void, Error> SetClipboard(const ClipboardData& data);
 									/*!< Puts \a data on the system clipboard; from any

@@ -168,6 +168,33 @@ struct MessageDelivery {
 };
 
 
+// The work a thread goes on doing while it waits for another thread: set
+// for its lifetime on the thread that makes it. BApplication::Run() sets
+// the platform's RunQueuedWork() on the main thread, since the window it
+// waits for may itself be waiting for work queued for the main thread
+// (e.g. a BAlert made in the window's QuitRequested(), whose platform
+// window the main thread creates). The waits for a reply and for a
+// looper's end run it every kSlice, and so do the waits for BClipboard's
+// lock.
+class WaitingWork {
+public:
+	static constexpr std::chrono::milliseconds kSlice{5};
+
+	explicit WaitingWork(std::function<void()> work);
+	~WaitingWork();
+
+	WaitingWork(const WaitingWork&) = delete;
+	WaitingWork& operator=(const WaitingWork&) = delete;
+
+	// The work of the calling thread, nullptr if it has none.
+	static const std::function<void()>* Current();
+
+private:
+	std::function<void()> fWork;
+	const std::function<void()>* fPrevious;
+};
+
+
 // Runs \a work on the thread of \a looper, with the looper, locked, and
 // waits for it, at most
 // \a timeout; NotFound if the looper is gone (or goes first), TimedOut if

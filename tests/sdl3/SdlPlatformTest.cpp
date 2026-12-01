@@ -12,12 +12,15 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <future>
 #include <initializer_list>
 #include <memory>
 #include <mutex>
 #include <span>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -25,6 +28,7 @@
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
+#include <ngui/Alert.h>
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
 #include <ngui/Clipboard.h>
@@ -412,6 +416,275 @@ TEST(SdlPlatformTest, AQuitEventAsksTheApplicationToQuit)
 	EXPECT_TRUE(windowAtFirst);
 	EXPECT_TRUE(ended);
 	EXPECT_FALSE(window.IsValid());
+}
+
+
+// Ends the test program as failed: two threads wait for each other, and
+// RunningApp's destructor would wait for the application's thread for
+// ever. Each test runs in a process of its own (gtest_discover_tests), so
+// only this test fails.
+[[noreturn]] void
+FailDeadlocked(const char* what)
+{
+	std::fprintf(stderr, "FAILED: deadlock: %s\n", what);
+	std::fflush(stderr);
+	std::_Exit(1);
+}
+
+
+// Puts \a text on the system clipboard as "text/plain".
+void
+CommitText(std::string_view text)
+{
+	BClipboard& clipboard = BClipboard::System();
+	ASSERT_TRUE(clipboard.Lock());
+	ASSERT_TRUE(clipboard.Clear().has_value());
+	ASSERT_TRUE(clipboard.Data()->AddData("text/plain", BTypeCode::Mime,
+		std::as_bytes(std::span(text.data(), text.size()))).has_value());
+	ASSERT_TRUE(clipboard.Commit().has_value());
+	clipboard.Unlock();
+}
+
+
+// The "text/plain" of the system clipboard.
+std::string
+ClipboardText()
+{
+	BClipboard& clipboard = BClipboard::System();
+	std::string text;
+	if (clipboard.Lock()) {
+		if (auto data = clipboard.Data()->FindData("text/plain", BTypeCode::Mime))
+			text.assign(reinterpret_cast<const char*>(data->data()), data->size());
+		clipboard.Unlock();
+	}
+	return text;
+}
+
+
+// What a window did while the application quit; shared with the test.
+struct QuitObservations {
+	std::atomic<bool>	alertMade = false;
+	std::mutex			lock;
+	std::string			clipboardText;
+};
+
+
+// A window that asks "Save changes?" when it is asked to quit, as editors
+// do, and reads the clipboard; then it agrees.
+class SavingWindow : public BWindow {
+public:
+	explicit SavingWindow(std::shared_ptr<QuitObservations> seen)
+		:
+		BWindow({20, 20, 120, 80}, "saving"),
+		fSeen(std::move(seen))
+	{
+	}
+
+	bool QuitRequested() override
+	{
+		auto alert = std::make_unique<BAlert>("Quit", "Save changes?", "Save",
+			"Don't save");
+		fSeen->alertMade = alert != nullptr;
+		std::string text = ClipboardText();
+		std::scoped_lock guard(fSeen->lock);
+		fSeen->clipboardText = std::move(text);
+		return true;
+	}
+
+private:
+	std::shared_ptr<QuitObservations> fSeen;
+};
+
+
+TEST(SdlPlatformTest, AWindowAskedToQuitMayMakeAnAlertAndReadTheClipboard)
+{
+	// What is tested: A running application with the SDL platform and a
+	// window whose QuitRequested() makes a BAlert and reads the system
+	// clipboard; SDL_EVENT_QUIT put into SDL's queue (as SIGTERM does).
+	// Success criteria: The alert is made, the clipboard text is read, the
+	// window agrees and the application's Run() returns within 10 s
+	// (otherwise the test program ends as failed: a deadlock).
+	// Why it matters: The application waits on the main thread for each
+	// window's answer, while the window waits for the main thread to create
+	// the alert's window and to fetch the clipboard. Without that work
+	// going on during the wait, the usual "Save changes?" on quit hung the
+	// program for ever on Ctrl+C, kill or logout.
+	//
+	// Given
+	RunningApp app;
+	ASSERT_NE(app.Platform(), nullptr);
+	CommitText("draft");
+	auto seen = std::make_shared<QuitObservations>();
+	const BMessenger window = *BLooper::Run(std::make_unique<SavingWindow>(seen));
+
+	// When
+	app.PushQuit();
+	if (!app.WaitForEnd(10s))
+		FailDeadlocked("the application did not end after its window made an alert");
+
+	// Then
+	EXPECT_TRUE(seen->alertMade);
+	std::scoped_lock guard(seen->lock);
+	EXPECT_EQ(seen->clipboardText, "draft");
+	EXPECT_FALSE(window.IsValid());
+}
+
+
+constexpr std::uint32_t kMakeAlertLater = FourCharCode("tMAL");
+
+
+// A window that, given kMakeAlertLater, makes an alert after a while: by
+// then the application has ended its loop and waits for the window to end.
+class LateAlertWindow : public BWindow {
+public:
+	explicit LateAlertWindow(std::shared_ptr<std::atomic<bool>> made)
+		:
+		BWindow({20, 20, 120, 80}, "late alert"),
+		fMade(std::move(made))
+	{
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kMakeAlertLater) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		std::this_thread::sleep_for(300ms);
+		auto alert = std::make_unique<BAlert>("Late", "Still here", "OK");
+		*fMade = alert != nullptr;
+	}
+
+private:
+	std::shared_ptr<std::atomic<bool>> fMade;
+};
+
+
+// A window that, asked to quit, agrees and leaves a LateAlertWindow behind
+// that the application has not asked.
+class LeavingWindow : public BWindow {
+public:
+	explicit LeavingWindow(std::shared_ptr<std::atomic<bool>> made)
+		:
+		BWindow({20, 20, 120, 80}, "leaving"),
+		fMade(std::move(made))
+	{
+	}
+
+	bool QuitRequested() override
+	{
+		auto late = std::make_unique<LateAlertWindow>(fMade);
+		(void)late->PostMessage(kMakeAlertLater);
+		(void)BLooper::Run(std::move(late));
+		return true;
+	}
+
+private:
+	std::shared_ptr<std::atomic<bool>> fMade;
+};
+
+
+TEST(SdlPlatformTest, AWindowLeftAtTheEndMayStillMakeAnAlert)
+{
+	// What is tested: A running application with the SDL platform that
+	// quits (SDL_EVENT_QUIT) while a window it did not ask is still busy: a
+	// window, asked to quit, starts another window that makes a BAlert
+	// 300 ms later, when the application has ended its loop and waits for
+	// the windows left (kQuitNow, WaitForLooperQuit()).
+	// Success criteria: The late alert is made and the application's Run()
+	// returns within 10 s (otherwise the test program ends as failed: a
+	// deadlock).
+	// Why it matters: At its end Run() waits on the main thread for the
+	// windows left; a window that waits for the main thread then (for its
+	// alert's window) must not hang the program.
+	//
+	// Given
+	RunningApp app;
+	ASSERT_NE(app.Platform(), nullptr);
+	auto made = std::make_shared<std::atomic<bool>>(false);
+	(void)*BLooper::Run(std::make_unique<LeavingWindow>(made));
+
+	// When
+	app.PushQuit();
+	if (!app.WaitForEnd(10s))
+		FailDeadlocked("the application did not end while a window made an alert");
+
+	// Then
+	EXPECT_TRUE(*made);
+}
+
+
+constexpr std::uint32_t kHoldClipboard = FourCharCode("tHCB");
+
+
+// A window that, given kHoldClipboard, locks the system clipboard, says
+// so, and fetches its content again a while later, still holding the
+// lock.
+class ClipboardHolder : public BWindow {
+public:
+	explicit ClipboardHolder(std::shared_ptr<std::promise<void>> locked)
+		:
+		BWindow({20, 20, 120, 80}, "clipboard holder"),
+		fLocked(std::move(locked))
+	{
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kHoldClipboard) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		BClipboard& clipboard = BClipboard::System();
+		if (!clipboard.Lock())
+			return;
+		fLocked->set_value();
+		std::this_thread::sleep_for(300ms);
+		(void)clipboard.Revert();
+		clipboard.Unlock();
+	}
+
+private:
+	std::shared_ptr<std::promise<void>> fLocked;
+};
+
+
+TEST(SdlPlatformTest, TheMainThreadWaitsForTheClipboardWithoutStoppingIt)
+{
+	// What is tested: A running application with the SDL platform; a
+	// window locks the system clipboard and, 300 ms later, still holding
+	// the lock, fetches its content again (Revert()); meanwhile the main
+	// thread reads the clipboard (Lock()).
+	// Success criteria: The main thread gets the lock once the window
+	// unlocks and reads the committed text, within 10 s (otherwise the test
+	// program ends as failed: a deadlock).
+	// Why it matters: The SDL platform fetches the clipboard on the main
+	// thread. A window that holds the clipboard's lock waits for the main
+	// thread then; if the main thread only waited for the lock, both waited
+	// for ever.
+	//
+	// Given
+	RunningApp app;
+	ASSERT_NE(app.Platform(), nullptr);
+	CommitText("shared");
+	auto locked = std::make_shared<std::promise<void>>();
+	std::future<void> lockedFuture = locked->get_future();
+	const BMessenger holder = *BLooper::Run(std::make_unique<ClipboardHolder>(locked));
+	ASSERT_TRUE(holder.SendMessage(BMessage(kHoldClipboard)).has_value());
+	ASSERT_EQ(lockedFuture.wait_for(5s), std::future_status::ready);
+
+	// When
+	std::promise<std::string> textRead;
+	std::future<std::string> readFuture = textRead.get_future();
+	std::thread reader([&app, &textRead] {
+		textRead.set_value(app.OnMain([] { return ClipboardText(); }));
+	});
+	if (readFuture.wait_for(10s) != std::future_status::ready)
+		FailDeadlocked("the main thread and a window both waited for the clipboard");
+	reader.join();
+
+	// Then
+	EXPECT_EQ(readFuture.get(), "shared");
 }
 
 
