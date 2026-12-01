@@ -316,7 +316,7 @@ The score reflects the likelihood of defects and determines the review depth onl
   - Fix strategy: iterate over a snapshot of raw pointers and re-check membership before each call, or defer list changes until filtering ends.
 
 - [x] 12. [./src/MessageFilter.cpp:79] {Medium} {Confidence: high} {Runtime defect} {correctness}
-  - **Fix:** PR #236 (`fix/messaging`); `Applies()` is fixed; `BWindow` still hands drops to `MessageReceived()` past the filters (follow-up)
+  - **Fix:** PR #236 (`fix/messaging`); `Applies()` is fixed; drops pass the looper and handler filters since PR #246 (`fix/drops-through-filters`)
   - Symptom → cause: `BMessageFilter::Applies()` still hard-codes "every message is local and programmed until drag and drop and remote control exist" (`./src/MessageFilter.cpp:82-84`). Both now exist: remote-control messages carry a remote mark (`./src/remote/RemoteControl.cpp:497`, `./src/RemoteSource.h:22`), and drops set `WasDropped()`.
     - Filters for `BMessageSource::Remote` and `BMessageDelivery::Dropped` therefore never apply.
     - Filters for `Local`/`Programmed` also apply to remote and dropped messages.
@@ -392,8 +392,8 @@ The score reflects the likelihood of defects and determines the review depth onl
   - Coverage (variant b): `./tests/CatalogTest.cpp:168` (`BrokenFilesAreRejected`) covers short files, bad magic, bad revision and out-of-range tables and strings only. `./tests/fuzz/CatalogFuzz.cpp` runs with `-rss_limit_mb=2048`; libFuzzer's default input length limits the amplification to ≈ 1 MiB. No test found for aliased string ranges.
   - Fix strategy: keep one owned copy of the file and store views into it, or cap the total bytes copied at a small multiple of the input size and return `BadData` beyond it.
 
-- [ ] 18. [./src/svg/LunaSvgRenderer.cpp:189] {Medium} {Confidence: medium} {Runtime defect} {robustness}
-  - **Fix:** not fixed: lunasvg's public API cannot bound what plutovg rasterizes; needs a decision (options in PR #239: an overlay port patching plutovg's coordinate conversion is recommended)
+- [x] 18. [./src/svg/LunaSvgRenderer.cpp:189] {Medium} {Confidence: medium} {Runtime defect} {robustness}
+  - **Fix:** PR #251 (`fix/plutovg-far-coordinates`): the overlay port `./ports/plutovg` clamps coordinates, stroke widths and miter limits before plutovg's fixed-point conversion
   - Symptom → cause: the "far-out" guard can be bypassed with a clip path.
     - The guard measures `document->boundingBox()`. In lunasvg 3.5.0 that is the paint box intersected with the clip and mask boxes, and `<clipPath>` children are excluded from it (vcpkg buildtree, `svgelement.cpp:306-326`).
     - plutovg still rasterizes the clip path. Its coordinate conversion `FT_COORD(x) = roundf(x*64)` to `PVG_FT_Pos` runs before clipping (`plutovg-rasterize.c:192`).
@@ -974,7 +974,7 @@ The evidence fields are condensed for Low findings, as the method permits. Every
   - Fix strategy: clamp `col` and `row`.
 
 - [x] 69. [./src/Window.cpp:435] {Low} {Confidence: medium} {Runtime defect} {lifetime & memory}
-  - **Fix:** PR #235 (`fix/window-view`); partly: a direct `Quit()` call from window code still ends the menus only in `~BWindow` (follow-up)
+  - **Fix:** PR #235 (`fix/window-view`) and PR #249 (`fix/window-quit-closes-menus`): `BLooper::Quit()` is virtual, and `BWindow::Quit()` ends the menus at once, also when window code calls it directly
   - Menu tracking is cancelled only in `~BWindow`, after the subclass part is destroyed. The done callback and `MenusEnded()` (`./src/MenuTracker.cpp:359-366`) then run against destroyed subclass state, and the `MenusEnded` override is not dispatched.
     - Violated contract/invariant: done is "called when the menu closes" (`./include/ngui/PopUpMenu.h:61-63`). Members of a destroyed subclass must not be accessed.
     - Feasible path: menu open with a callback capturing the window subclass → the application quits.
@@ -1130,24 +1130,31 @@ A pattern documents how a risk is distributed. Only the referenced findings are 
 
 This section and the **Fix** lines were added after publication on the user's request; the findings themselves are unchanged.
 
-The findings were fixed after the analysis, in one pull request per area. Each fix has a regression test that fails without it (exceptions are noted per finding). A ticked box (`- [x]`) and a **Fix** line mark a finding or open question whose fix is in the named pull request. Merge state when this section was written: #232 and #234 merged; #235 to #242 open (CI green; #235 re-running after a test fix for MSVC).
+The findings were fixed after the analysis, in one pull request per area. Each fix has a regression test that fails without it (exceptions are noted per finding). A ticked box (`- [x]`) and a **Fix** line mark a finding or open question whose fix is in the named pull request. Merge state: all pull requests below are merged (last update 2026-12-01, after #251).
 
 | Pull request | Branch | Findings | Open questions |
 |---|---|---|---|
 | #240 | `fix/quit-deadlock` | 1, 10, 36 | – |
+| #250, #252 | `fix/locker-serves-main-thread-work`, `fix/shared-lock-test` | 1, 10, 36 (every `BLocker` wait on the main thread serves platform work; follow-up) | – |
 | #238 | `fix/textview` | 2, 4, 5, 22, 23, 45, 61, 62, 63, 64 | Q15 |
 | #235 | `fix/window-view` | 3, 27, 28, 29, 30, 31, 32, 69 (partly), 70 | Q19 |
+| #249 | `fix/window-quit-closes-menus` | 69 (rest) | – |
 | #234 | `fix/list-views` | 6, 7, 8, 58, 59, 60 | Q12, Q13 |
 | #241 | `fix/layout-controls` | 9, 24, 25, 26, 65, 66, 67, 68 | – |
+| #247 | `fix/menu-builder-failed-add` | follow-up of 9 (menu builder) | – |
 | #236 | `fix/messaging` | 11, 12, 33, 34, 35, 71 | – |
+| #246 | `fix/drops-through-filters` | 12 (follow-up: drops through the filters) | – |
 | #242 | `fix/platform` | 13, 37, 38, 39 | – |
 | #237 | `fix/io-remote` | 14, 15, 16, 17, 40, 41, 42, 43, 44, 46, 72 | – |
 | #239 | `fix/gfx` | 19, 47–55 | – |
+| #251 | `fix/plutovg-far-coordinates` | 18 | – |
 | #232 | `fix/menus` | 20, 21, 56, 57 | – |
 
-- **Not fixed:** finding 18 (clip/mask content bypasses the SVG far-out guard); needs a decision, see its **Fix** line.
-- **Fixed partly:** finding 69: a direct `Quit()` from window code still ends menus only in `~BWindow`; closing it needs a hook in `./include/ngui/Looper.h`.
-- **Follow-ups found while fixing:**
-  - `BWindow` delivers dropped messages past the looper and handler filters, so a `Dropped` filter still never runs during dispatch (see finding 12).
-  - The menu builder in `./include/ngui/LayoutBuilder.h` has the same failed-add pattern as finding 9 (`AddMenu`/`AddItem` after a refused `BMenu::AddItem`).
+- **All 72 findings are fixed.**
+  - Finding 18 by the overlay port `./ports/plutovg` (#251).
+  - Finding 69 completely, since #249.
+- **Follow-ups found while fixing, all fixed:**
+  - `BWindow` delivered dropped messages past the looper and handler filters (finding 12), fixed in #246.
+  - The menu builder in `./include/ngui/LayoutBuilder.h` had the same failed-add pattern as finding 9, fixed in #247.
+  - Every `BLocker` wait on the main thread now serves the platform's work, not only the waits #240 covered (findings 1, 10, 36), fixed in #250 and #252.
 - **Open questions:** Q12, Q13, Q15 and Q19 were resolved by the fixes above; the other 17 remain open.
