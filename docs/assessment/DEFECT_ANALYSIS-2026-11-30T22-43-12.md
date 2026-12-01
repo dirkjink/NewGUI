@@ -1013,7 +1013,8 @@ The evidence fields are condensed for Low findings, as the method permits. Every
 
 These are not confirmed and not counted in the statistics. Each carries a potential severity instead of a severity.
 
-- [ ] Q1. [./src/FilePanel.cpp:41, ./src/IconUtils.cpp:123] {potential Low} {Open question} {error handling}
+- [x] Q1. [./src/FilePanel.cpp:41, ./src/IconUtils.cpp:123] {potential Low} {Open question} {error handling}
+  - **Fix:** PR #257 (`fix/utf8-paths`); answered by test in CI: yes, MSVC throws (the Windows job of `FilePanelTest.TextThatIsNoUtf8IsNoPathOnWindowsOnly`); all eight conversions now go through `detail::PathFromUtf8()`, which does not throw
   - Missing premise: whether MSVC's `std::filesystem::path(std::u8string)` throws `std::system_error` for invalid UTF-8. `SetSaveText`/`SetPanelDirectory`, `GetFileIcon` and system icon names do not validate UTF-8.
   - Missing evidence: the MSVC STL source of `_Convert_narrow_to_wide`, or a Windows run with `"\xff"`.
   - Potential impact if confirmed: an exception escapes a public API (`std::terminate`).
@@ -1021,7 +1022,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether a plugin look's destructor uses the plugin's own static objects. Those are destroyed (`__cxa_atexit`, registered later) before the registry deletes the look at exit.
   - Missing evidence: a plugin contract, or an ASan run of `./tests/plugin` with a look that owns a static.
   - Potential impact if confirmed: use-after-destruction at exit.
-- [ ] Q3. [./src/TextLayout.cpp:746-760] {potential Low} {Open question} {correctness}
+- [x] Q3. [./src/TextLayout.cpp:746-760] {potential Low} {Open question} {correctness}
+  - **Fix:** PR #255 (`fix/text-open-questions`); answered by test: yes, the broken lead byte swallowed the line break (one line); lead bytes without their continuation bytes reach libunibreak as 0xFF
   - Missing premise: whether libunibreak sets no mandatory break after `'\n'` that follows a broken UTF-8 lead byte (e.g. `"\xC3\nfoo"`). In that case the tail of the line after the `'\n'` gets no segment.
   - Missing evidence: libunibreak's `ub_get_next_char_utf8` source, or `Boundaries("\xC3\nfoo")` executed.
   - Potential impact if confirmed: invisible text and wrong carets after the newline.
@@ -1029,7 +1031,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: the cost of one `FcFontSort` per distinct missing code point on a real desktop. Fallback fonts already loaded are not tried first.
   - Missing evidence: a measurement with a CJK document.
   - Potential impact if confirmed: a window thread stalls for seconds on the first layout.
-- [ ] Q5. [./src/svg/LunaSvgRenderer.cpp:140] {potential Medium} {Open question} {concurrency}
+- [x] Q5. [./src/svg/LunaSvgRenderer.cpp:140] {potential Medium} {Open question} {concurrency}
+  - **Fix:** PR #258 (`fix/plutovg-font-cache-lock`); answered in CI: Apple's SDK has no `<threads.h>` (macos-15), so the lock did nothing; `./ports/plutovg/font-cache-lock.patch` adds a recursive pthread mutex
   - Missing premise: whether `HAVE_THREADS_H` is defined in the vcpkg arm64-osx build of plutovg. Without it, plutovg's font-cache mutex is a no-op (`plutovg-font.c:115-140`), although `Render` is documented as thread-safe (`./include/ngui/IconUtils.h:38-43`).
   - Missing evidence: that build's CMakeCache.
   - Potential impact if confirmed: heap corruption on macOS when two windows render SVGs containing `<text>`.
@@ -1037,7 +1040,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether `accesskit_unix_adapter_free` waits for callbacks that are already running on AccessKit's thread (`:499-541`).
   - Missing evidence: AccessKit-C adapter drop semantics, or an ASan/TSan run that closes a window during AT-SPI activity.
   - Potential impact if confirmed: use-after-free of the bridge.
-- [ ] Q7. [./src/platform/sdl3/CocoaDragDrop.mm:103] {potential Low} {Open question} {robustness}
+- [x] Q7. [./src/platform/sdl3/CocoaDragDrop.mm:103] {potential Low} {Open question} {robustness}
+  - **Fix:** PR #257 (`fix/utf8-paths`); answered by test: yes, `PathsOf()` yields `/a\xFF` for `file:///a%FF`; the Cocoa drag builds the URL from the bytes now (`SdlCocoaDragDropTest.PathsAndTypesThatAreNoUtf8AreWritten`, macOS job)
   - Missing premise: whether `detail::PathsOf` (`./src/DragData.cpp`) can yield non-UTF-8 bytes. `stringWithUTF8String` would then return nil, and `fileURLWithPath:nil` raises an Objective-C exception through C++ frames.
   - Missing evidence: PathsOf's UTF-8 validation, or a macOS drag of `file:///a%FF`.
   - Potential impact if confirmed: crash on macOS.
@@ -1067,7 +1071,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether `SelectionChanged()` overrides may modify the list. `RemoveItem(index)` runs the hook through `Deselect` and then erases by the old index. The same shape appears at `:644-648`, `1407→1410`, `1450→1453` and `1486→1488`.
   - Missing evidence: a contract statement, or a test with a mutating hook.
   - Potential impact if confirmed: an out-of-bounds vector access, or the wrong item destroyed.
-- [ ] Q14. [./src/TextView.cpp:3431] {potential Medium} {Open question} {correctness}
+- [x] Q14. [./src/TextView.cpp:3431] {potential Medium} {Open question} {correctness}
+  - **Fix:** PR #255 (`fix/text-open-questions`); answered by test: yes, a `Delete()` before the composition made its next update delete user text; `Delete()` ends the composition, as `Insert()` did
   - Missing premise: whether undo, cut, application code or AT actions can run while the platform IME composes. `fInline` offsets go stale on `Delete()`, `Select()`, undo, or `ReplaceSelectedText` (`:4447-4448`).
   - Missing evidence: an SDL3 trace with an active IME.
   - Potential impact if confirmed: the next IME update deletes user text.
@@ -1080,11 +1085,13 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether text set by assistive technology counts as typing. The a11y `SetValue`/`ReplaceSelectedText` bypass MaxBytes and `DisallowChar` (`./include/ngui/TextView.h:385-387`).
   - Missing evidence: a spec statement.
   - Potential impact if confirmed: the invariant TextLength ≤ MaxBytes is broken.
-- [ ] Q17. [./src/TwoDimensionalLayout.cpp:1132] {potential High} {Open question} {lifetime & memory}
+- [x] Q17. [./src/TwoDimensionalLayout.cpp:1132] {potential High} {Open question} {lifetime & memory}
+  - **Fix:** PR #256 (`fix/layout-aligned-height-for-width`); answered by test: yes, a crash; the aligned layouts are validated before their height-for-width items are read
   - Missing premise: a call order in which A's `GetHeightForWidth` runs before B is revalidated, for layouts A and B aligned only vertically. B's stale `fHeightForWidthItems` and its null horizontal `LayoutInfo` would then be used (`:576, 764-768, 959-960`).
   - Missing evidence: a test with two vertically aligned grids, a height-for-width item removed from B, then `A->GetHeightForWidth()`.
   - Potential impact if confirmed: a null dereference or use-after-free.
-- [ ] Q18. [./src/Window.cpp:2850-2854] {potential High} {Open question} {lifetime & memory}
+- [x] Q18. [./src/Window.cpp:2850-2854] {potential High} {Open question} {lifetime & memory}
+  - **Fix:** PR #259 (`fix/drag-image-release`); answered by test for the case that matters: a release delivered to the drag image was a use-after-free (ASan); it now goes on in the window's own views, so which platforms deliver it no longer matters
   - Missing premise: whether any platform delivers a mouse-up to the drag-image popup (`SDL_WINDOW_TOOLTIP`). `_DragTo` → `_EndDrag` → `ClosePopup(image)` would then free the `root` that `ViewAt(root, …)` uses next. `./src/Window.cpp:2186-2187` allows that the mouse "may reach it anyway".
   - Missing evidence: an X11, Windows or macOS run of a drag with an image.
   - Potential impact if confirmed: use-after-free.
@@ -1130,7 +1137,7 @@ A pattern documents how a risk is distributed. Only the referenced findings are 
 
 This section and the **Fix** lines were added after publication on the user's request; the findings themselves are unchanged.
 
-The findings were fixed after the analysis, in one pull request per area. Each fix has a regression test that fails without it (exceptions are noted per finding). A ticked box (`- [x]`) and a **Fix** line mark a finding or open question whose fix is in the named pull request. Merge state: all pull requests below are merged (last update 2026-12-01, after #251).
+The findings were fixed after the analysis, in one pull request per area. Each fix has a regression test that fails without it (exceptions are noted per finding). A ticked box (`- [x]`) and a **Fix** line mark a finding or open question whose fix is in the named pull request. Merge state: all pull requests below are merged (last update 2026-12-01, after #259).
 
 | Pull request | Branch | Findings | Open questions |
 |---|---|---|---|
@@ -1148,6 +1155,11 @@ The findings were fixed after the analysis, in one pull request per area. Each f
 | #237 | `fix/io-remote` | 14, 15, 16, 17, 40, 41, 42, 43, 44, 46, 72 | – |
 | #239 | `fix/gfx` | 19, 47–55 | – |
 | #251 | `fix/plutovg-far-coordinates` | 18 | – |
+| #255 | `fix/text-open-questions` | – | Q3, Q14 |
+| #256 | `fix/layout-aligned-height-for-width` | – | Q17 |
+| #257 | `fix/utf8-paths` | – | Q1, Q7 |
+| #258 | `fix/plutovg-font-cache-lock` | – | Q5 |
+| #259 | `fix/drag-image-release` | – | Q18 |
 | #232 | `fix/menus` | 20, 21, 56, 57 | – |
 
 - **All 72 findings are fixed.**
@@ -1157,4 +1169,9 @@ The findings were fixed after the analysis, in one pull request per area. Each f
   - `BWindow` delivered dropped messages past the looper and handler filters (finding 12), fixed in #246.
   - The menu builder in `./include/ngui/LayoutBuilder.h` had the same failed-add pattern as finding 9, fixed in #247.
   - Every `BLocker` wait on the main thread now serves the platform's work, not only the waits #240 covered (findings 1, 10, 36), fixed in #250 and #252.
-- **Open questions:** Q12, Q13, Q15 and Q19 were resolved by the fixes above; the other 17 remain open.
+- **Open questions:**
+  - Q12, Q13, Q15 and Q19 were resolved by the fixes above.
+  - Q1, Q3, Q5, Q7, Q14, Q17 and Q18 were answered by tests run in CI, on Linux, Windows (Q1) and macOS (Q5, Q7). All seven were defects, fixed in #255 to #259.
+  - Ten remain open:
+    - Q2, Q4, Q6 and Q8 need a sanitizer run with plugins, a measurement, AccessKit's sources or a trace.
+    - Q9, Q10, Q11, Q16, Q20 and Q21 need a decision on a contract or on scope.
