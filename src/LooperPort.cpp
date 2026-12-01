@@ -24,42 +24,6 @@ namespace {
 thread_local const std::function<void()>* tWaitingWork = nullptr;
 
 
-// A wait of \a timeout from now; beyond the clock's range it is infinite.
-// With WaitingWork on this thread, the wait runs it every kSlice, outside
-// \a lock (the work may send to the looper whose lock it is).
-template<typename Lock, typename Predicate>
-bool
-WaitFor(std::condition_variable& condition, Lock& lock, std::chrono::microseconds timeout,
-	Predicate predicate)
-{
-	const auto now = std::chrono::steady_clock::now();
-	const auto longest = std::chrono::duration_cast<std::chrono::microseconds>(
-		std::chrono::steady_clock::time_point::max() - now);
-	const std::chrono::microseconds wait = std::max(timeout, std::chrono::microseconds::zero());
-	const std::function<void()>* work = tWaitingWork;
-	if (work == nullptr) {
-		if (wait >= longest) {
-			condition.wait(lock, predicate);
-			return true;
-		}
-		return condition.wait_until(lock, now + wait, predicate);
-	}
-
-	const bool infinite = wait >= longest;
-	const auto deadline = infinite ? std::chrono::steady_clock::time_point::max() : now + wait;
-	while (!predicate()) {
-		lock.unlock();
-		(*work)();
-		lock.lock();
-		const auto slice = std::chrono::steady_clock::now() + WaitingWork::kSlice;
-		if (!infinite && deadline <= slice)
-			return condition.wait_until(lock, deadline, predicate);
-		(void)condition.wait_until(lock, slice, predicate);
-	}
-	return true;
-}
-
-
 // The ports of the process, for States(); expired ones are dropped as
 // they are found.
 std::mutex sPortsLock;
@@ -363,7 +327,7 @@ bool
 LooperPort::WaitFinished(std::chrono::microseconds timeout)
 {
 	std::unique_lock lock(fLock);
-	return WaitFor(fFinished, lock, timeout, [this] { return fDone; });
+	return WaitServingWork(fFinished, lock, timeout, [this] { return fDone; });
 }
 
 
@@ -384,7 +348,7 @@ std::optional<BMessage>
 ReplyWaiter::Wait(std::chrono::microseconds timeout)
 {
 	std::unique_lock lock(fLock);
-	if (!WaitFor(fArrived, lock, timeout, [this] { return fReply.has_value(); }))
+	if (!WaitServingWork(fArrived, lock, timeout, [this] { return fReply.has_value(); }))
 		return std::nullopt;
 	return std::move(fReply);
 }
