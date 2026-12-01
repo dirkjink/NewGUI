@@ -10,8 +10,10 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <csignal>
 #include <cstdio>
 #include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -45,6 +47,7 @@
 #ifdef _WIN32
 #include <process.h>
 #else
+#include <sys/resource.h>
 #include <unistd.h>
 #endif
 
@@ -193,6 +196,41 @@ TemporaryFile(const char* name)
 }
 
 
+#ifndef _WIN32
+// Files of the process may hold at most \a size bytes while it lives
+// (RLIMIT_FSIZE, with SIGXFSZ ignored: writing beyond fails with EFBIG).
+class FileSizeLimit {
+public:
+	explicit FileSizeLimit(rlim_t size)
+	{
+		fPreviousHandler = std::signal(SIGXFSZ, SIG_IGN);
+		if (getrlimit(RLIMIT_FSIZE, &fPrevious) != 0)
+			return;
+		rlimit limit = fPrevious;
+		limit.rlim_cur = size;
+		fSet = setrlimit(RLIMIT_FSIZE, &limit) == 0;
+	}
+
+	~FileSizeLimit()
+	{
+		if (fSet)
+			(void)setrlimit(RLIMIT_FSIZE, &fPrevious);
+		(void)std::signal(SIGXFSZ, fPreviousHandler);
+	}
+
+	bool IsSet() const
+	{
+		return fSet;
+	}
+
+private:
+	rlimit				fPrevious{};
+	void				(*fPreviousHandler)(int) = nullptr;
+	bool				fSet = false;
+};
+#endif
+
+
 TEST(RecordingTest, AFormFilledInIsReplayedHeadless)
 {
 	// What is tested: An application with the login form records into a
@@ -230,7 +268,7 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless)
 	const auto again = app.StartRecording(file);
 	FillIn(driver);
 	const Form filled = Read(driver);
-	app.StopRecording();
+	const auto stopped = app.StopRecording();
 	const std::vector<std::byte> bytes = Bytes(file);
 	const auto loaded = Recording::Load(file);
 	std::error_code ignored;
@@ -251,6 +289,7 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless)
 
 	// Then
 	EXPECT_TRUE(recording);
+	EXPECT_TRUE(stopped.has_value());
 	EXPECT_FALSE(app.IsRecording());
 	EXPECT_EQ(again.error().code, ErrorCode::InvalidArgument);
 	EXPECT_EQ(filled.size, "Large");
@@ -286,6 +325,79 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless)
 	EXPECT_EQ(form.remember, 1);
 	EXPECT_EQ(form.size, "Large");
 }
+
+
+#ifndef _WIN32
+TEST(RecordingTest, WriteErrorsAreReported)
+{
+	// What is tested: A recording of the login form whose file may grow no
+	// more (RLIMIT_FSIZE at its size after the start) while the driver
+	// types "Ada"; then Recording::Save() of that recording over an
+	// existing file while files may hold 8 bytes.
+	// Success criteria: StopRecording() is IoError, and the file holds
+	// whole frames only: it loads, the typing is not in it. Save() is
+	// IoError, the old file is as it was, and no ".part" file is left.
+	// Why it matters: A full disk must not give a cut recording reported as
+	// fine, nor may a failed save destroy the file it was to replace.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-recording-test");
+	Driver driver(app);
+	ASSERT_TRUE(driver.InitCheck().has_value());
+	const std::filesystem::path file = TemporaryFile("ngui-recording-full");
+	const std::filesystem::path saved = TemporaryFile("ngui-recording-saved");
+	std::filesystem::path partial = saved;
+	partial += ".part";
+	{
+		std::ofstream old(saved, std::ios::binary);
+		old << "an old file";
+	}
+	BMessenger login = OpenLogin();
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	ASSERT_TRUE(app.StartRecording(file).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+
+	// When
+	{
+		const FileSizeLimit full(static_cast<rlim_t>(std::filesystem::file_size(file)));
+		ASSERT_TRUE(full.IsSet());
+		ASSERT_TRUE(driver.Type(driver.Window("Login").Find("name"), "Ada").has_value());
+		ASSERT_TRUE(driver.WaitForIdle().has_value());
+	}
+	const auto stopped = app.StopRecording();
+	const auto loaded = Recording::Load(file);
+	std::expected<void, Error> save = {};
+	if (loaded.has_value()) {
+		const FileSizeLimit tiny(8);
+		ASSERT_TRUE(tiny.IsSet());
+		save = loaded->Save(saved);
+	}
+	const std::vector<std::byte> after = Bytes(saved);
+	const bool partialLeft = std::filesystem::exists(partial);
+	std::error_code ignored;
+	std::filesystem::remove(file, ignored);
+	std::filesystem::remove(saved, ignored);
+	std::filesystem::remove(partial, ignored);
+	Close(login);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_FALSE(stopped.has_value());
+	EXPECT_EQ(stopped.error().code, ErrorCode::IoError);
+	ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+	EXPECT_FALSE(std::ranges::any_of(loaded->events, [](const RecordedEvent& event) {
+		return event.message.what == kKeyDown;
+	}));
+	ASSERT_FALSE(save.has_value());
+	EXPECT_EQ(save.error().code, ErrorCode::IoError);
+	EXPECT_TRUE(Contains(after, "an old file"));
+	EXPECT_EQ(after.size(), 11u);
+	EXPECT_FALSE(partialLeft);
+}
+#endif
 
 
 TEST(RecordingTest, ReplayNamesWhatIsMissing)

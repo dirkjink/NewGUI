@@ -9,10 +9,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <mutex>
 #include <set>
 #include <sstream>
+#include <string>
 #include <utility>
 
 #include "include/core/SkCanvas.h"
@@ -156,7 +158,9 @@ SkiaPrintService::Print(std::string_view jobName, std::span<const BPrintPage> pa
 	std::ofstream file;
 	std::ostream* out = &memory;
 	if (printer->writesFile) {
-		file.open(settings.file, std::ios::binary | std::ios::trunc);
+		// UTF-8, not the narrow string MSVC takes in the system's code page
+		file.open(std::filesystem::path(std::u8string(settings.file.begin(),
+			settings.file.end())), std::ios::binary | std::ios::trunc);
 		if (!file)
 			return Failure(ErrorCode::IoError, "cannot write " + settings.file);
 		out = &file;

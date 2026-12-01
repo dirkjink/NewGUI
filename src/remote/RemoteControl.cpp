@@ -10,12 +10,14 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <utility>
 
 #include <ngui/AppDefs.h>
@@ -62,6 +64,12 @@ constexpr auto kIdleTimeout = 60s;
 
 // How long a new connection has to send its kRemoteHello.
 constexpr auto kHelloTimeout = 5s;
+
+// How long a client may take nothing of an answer before it is closed.
+constexpr auto kWriteTimeout = 10s;
+
+// How long to wait after a connection could not be accepted.
+constexpr auto kAcceptPause = 200ms;
 
 // The token's random bytes; it is twice as many hexadecimal digits.
 constexpr std::size_t kTokenBytes = 32;
@@ -178,8 +186,10 @@ ListApplications(const std::filesystem::path& directory)
 	}
 	std::vector<Endpoint> endpoints;
 	std::error_code error;
-	for (const auto& entry : std::filesystem::directory_iterator(where, error)) {
-		const std::string name = entry.path().filename().string();
+	// increment(error), not ++: that one throws
+	for (std::filesystem::directory_iterator entry(where, error), entriesEnd;
+			!error && entry != entriesEnd; entry.increment(error)) {
+		const std::string name = entry->path().filename().string();
 		if (!name.starts_with("ngui-") || !name.ends_with(".sock"))
 			continue;
 		const std::string_view stem = std::string_view(name).substr(5, name.size() - 10);
@@ -197,7 +207,7 @@ ListApplications(const std::filesystem::path& directory)
 		std::string signature(stem.substr(0, dash));
 		if (const std::size_t slash = signature.find('_'); slash != std::string::npos)
 			signature[slash] = '/';
-		endpoints.push_back({std::move(signature), process, entry.path()});
+		endpoints.push_back({std::move(signature), process, entry->path()});
 	}
 	std::ranges::sort(endpoints, {}, &Endpoint::path);
 	return endpoints;
@@ -230,14 +240,20 @@ Client::Connect(const std::filesystem::path& path, std::chrono::milliseconds tim
 	const auto token = detail::ReadToken(TokenPath(path));
 	if (!token.has_value())
 		return std::unexpected(token.error());
-	auto socket = detail::Socket::Connect(path);
+	// the whole of it within \a timeout
+	const auto deadline = std::chrono::steady_clock::now() + std::max(timeout, 0ms);
+	const auto left = [deadline] {
+		return std::chrono::duration_cast<std::chrono::milliseconds>(deadline
+			- std::chrono::steady_clock::now());
+	};
+	auto socket = detail::Socket::Connect(path, left());
 	if (!socket.has_value())
 		return std::unexpected(socket.error());
 	BMessage hello(kRemoteHello);
 	(void)hello.AddString("token", *token);
-	if (auto written = detail::WriteFrame(*socket, hello); !written)
+	if (auto written = detail::WriteFrame(*socket, hello, left()); !written)
 		return std::unexpected(written.error());
-	const auto welcome = detail::ReadFrame(*socket, timeout);
+	const auto welcome = detail::ReadFrame(*socket, left());
 	if (!welcome.has_value()) {
 		// closed without an answer: the token was not the application's
 		if (welcome.error().code == ErrorCode::NotFound) {
@@ -259,9 +275,12 @@ Client::Send(const BMessage& message, std::chrono::milliseconds timeout)
 {
 	if (!fData->socket.IsValid())
 		return Failure(ErrorCode::NotFound, "not connected");
-	if (auto written = detail::WriteFrame(fData->socket, message); !written)
+	const auto deadline = std::chrono::steady_clock::now() + std::max(timeout, 0ms);
+	if (auto written = detail::WriteFrame(fData->socket, message, timeout); !written)
 		return std::unexpected(written.error());
-	return detail::ReadFrame(fData->socket, timeout);
+	const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline
+		- std::chrono::steady_clock::now());
+	return detail::ReadFrame(fData->socket, left);
 }
 
 
@@ -453,8 +472,12 @@ RemoteServer::_Run()
 {
 	while (!fStop.load()) {
 		auto accepted = fListener.Accept(200ms);
-		if (!accepted.has_value())
-			return;
+		if (!accepted.has_value()) {
+			// a connection that failed (no file descriptor left, a client
+			// that gave up) does not end remote control
+			std::this_thread::sleep_for(kAcceptPause);
+			continue;
+		}
 		if (!accepted->has_value())
 			continue;
 		Socket connection = std::move(**accepted);
@@ -475,7 +498,7 @@ RemoteServer::_Welcome(Socket& connection)
 		|| !SameToken(hello->GetString("token", ""), fToken)) {
 		return false;
 	}
-	return WriteFrame(connection, BMessage(kRemoteWelcome)).has_value();
+	return WriteFrame(connection, BMessage(kRemoteWelcome), kWriteTimeout, &fStop).has_value();
 }
 
 
@@ -490,7 +513,7 @@ RemoteServer::_Serve(Socket& connection)
 				BMessage reply(kMessageNotUnderstood);
 				(void)reply.AddInt32("error", ScriptingStatus(std::unexpected(request.error())));
 				(void)reply.AddString("message", request.error().message);
-				(void)WriteFrame(connection, reply);
+				(void)WriteFrame(connection, reply, kWriteTimeout, &fStop);
 			}
 			return;
 		}
@@ -507,7 +530,9 @@ RemoteServer::_Serve(Socket& connection)
 			(void)reply.AddInt32("error", ScriptingStatus(std::unexpected(sent.error())));
 			(void)reply.AddString("message", sent.error().message);
 		}
-		if (!WriteFrame(connection, reply).has_value())
+		// not for ever: a client that reads nothing must not keep the
+		// application from quitting
+		if (!WriteFrame(connection, reply, kWriteTimeout, &fStop).has_value())
 			return;
 	}
 }

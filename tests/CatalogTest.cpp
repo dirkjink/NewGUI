@@ -8,6 +8,7 @@
 #include <ngui/Catalog.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -196,6 +197,65 @@ TEST(CatalogTest, BrokenFilesAreRejected)
 	const auto missing = BCatalog::Load("/nonexistent/catalog.mo");
 	ASSERT_FALSE(missing.has_value());
 	EXPECT_EQ(missing.error().code, ErrorCode::IoError);
+}
+
+
+// The little-endian word at \a at of \a file.
+std::uint32_t
+WordAt(const std::vector<std::byte>& file, std::size_t at)
+{
+	std::uint32_t value = 0;
+	for (std::size_t i = 0; i < 4; i++)
+		value |= std::to_integer<std::uint32_t>(file[at + i]) << (8 * i);
+	return value;
+}
+
+
+// Makes the translation of entry \a entry of the little-endian \a file
+// (msgfmt's order) the same bytes as that of entry \a like.
+void
+ShareTranslation(std::vector<std::byte>& file, std::size_t entry, std::size_t like)
+{
+	const std::size_t translations = WordAt(file, 16);
+	std::memcpy(file.data() + translations + 8 * entry, file.data() + translations + 8 * like,
+		8);
+}
+
+
+TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory)
+{
+	// What is tested: FromData() of a file of 64 texts whose translations
+	// all point to the same 4096 bytes, and of a file of two texts that
+	// share one short translation.
+	// Success criteria: The first is BadData (its copies would take about
+	// fifty times its size); the second loads, both texts translated to
+	// the shared string.
+	// Why it matters: Each translation is copied: a small crafted catalog
+	// could otherwise ask for memory quadratic in its size (64 GiB for a
+	// file of 2 MiB) and end the process, where a broken file must be
+	// BadData.
+	//
+	// Given
+	std::vector<std::pair<std::string, std::string>> entries;
+	for (int i = 0; i < 64; i++)
+		entries.emplace_back("k" + std::to_string(100 + i), "t");
+	entries.emplace_back("z", std::string(4096, 'x'));
+	std::vector<std::byte> aliased = MoFile(entries);
+	for (std::size_t i = 0; i < 64; i++)
+		ShareTranslation(aliased, i, 64);
+	std::vector<std::byte> shared = MoFile({{"Close", "Schließen"}, {"Open", "Öffnen"}});
+	ShareTranslation(shared, 0, 1);
+
+	// When
+	const auto multiplied = BCatalog::FromData(aliased);
+	const auto fine = BCatalog::FromData(shared);
+
+	// Then
+	ASSERT_FALSE(multiplied.has_value());
+	EXPECT_EQ(multiplied.error().code, ErrorCode::BadData);
+	ASSERT_TRUE(fine.has_value()) << fine.error().message;
+	EXPECT_STREQ((*fine)->GetString("Open"), "Öffnen");
+	EXPECT_STREQ((*fine)->GetString("Close"), "Öffnen");
 }
 
 

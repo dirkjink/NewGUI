@@ -20,6 +20,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -50,6 +51,10 @@ namespace {
 struct Recorder {
 			std::mutex			lock;
 			std::FILE*			file = nullptr;
+			std::string			path;
+			std::optional<Error> error;
+									// the first that writing met; nothing is written
+									// after it
 			Clock::Time			begin{};
 			std::vector<std::uint64_t> startSerials;
 									// the windows of the start, numbered 0 to n - 1
@@ -103,11 +108,15 @@ Write(Recorder& recorder, const RecordedEvent& event)
 	if (!frame.has_value())
 		return;
 	std::scoped_lock lock(recorder.lock);
-	if (recorder.file == nullptr)
+	if (recorder.file == nullptr || recorder.error.has_value())
 		return;
-	// at once, so that a crash loses at most the event in hand
-	(void)std::fwrite(frame->data(), 1, frame->size(), recorder.file);
-	(void)std::fflush(recorder.file);
+	// at once, so that a crash loses at most the event in hand; after a
+	// failed write no more frames, they would not follow on a whole one
+	if (std::fwrite(frame->data(), 1, frame->size(), recorder.file) != frame->size()
+		|| std::fflush(recorder.file) != 0) {
+		recorder.error = Error{ErrorCode::IoError, "cannot write " + recorder.path + ": "
+			+ std::error_code(errno, std::generic_category()).message()};
+	}
 }
 
 
@@ -197,6 +206,7 @@ StartRecorder(const std::filesystem::path& path, const RecordingStart& start)
 	if (CurrentRecorder() != nullptr)
 		return Failure(ErrorCode::InvalidArgument, "a recording is running");
 	auto recorder = std::make_shared<Recorder>();
+	recorder->path = path.string();
 	recorder->file = OpenPrivate(path);
 	if (recorder->file == nullptr) {
 		return Failure(ErrorCode::IoError, "cannot write " + path.string() + ": "
@@ -229,7 +239,7 @@ StartRecorder(const std::filesystem::path& path, const RecordingStart& start)
 }
 
 
-void
+std::expected<void, Error>
 StopRecorder()
 {
 	std::shared_ptr<Recorder> recorder;
@@ -240,11 +250,16 @@ StopRecorder()
 		sRecording.store(false, std::memory_order_release);
 	}
 	if (recorder == nullptr)
-		return;
+		return {};
 	std::scoped_lock lock(recorder->lock);
-	if (recorder->file != nullptr)
-		(void)std::fclose(recorder->file);
-	recorder->file = nullptr;
+	if (recorder->file != nullptr && std::fclose(std::exchange(recorder->file, nullptr)) != 0
+		&& !recorder->error.has_value()) {
+		recorder->error = Error{ErrorCode::IoError, "cannot write " + recorder->path + ": "
+			+ std::error_code(errno, std::generic_category()).message()};
+	}
+	if (recorder->error.has_value())
+		return std::unexpected(*recorder->error);
+	return {};
 }
 
 
@@ -454,12 +469,24 @@ Recording::Save(const std::filesystem::path& path) const
 	const auto bytes = Write();
 	if (!bytes.has_value())
 		return std::unexpected(bytes.error());
-	std::ofstream file(path, std::ios::binary | std::ios::trunc);
+	// into a file beside it, closed (flushed) and checked, then over it: a
+	// save that fails leaves the old file as it was
+	std::filesystem::path partial = path;
+	partial += ".part";
+	std::ofstream file(partial, std::ios::binary | std::ios::trunc);
 	if (file)
 		file.write(reinterpret_cast<const char*>(bytes->data()),
 			static_cast<std::streamsize>(bytes->size()));
-	if (!file)
+	if (file)
+		file.close();
+	std::error_code error;
+	if (file)
+		std::filesystem::rename(partial, path, error);
+	if (!file || error) {
+		std::error_code ignored;
+		std::filesystem::remove(partial, ignored);
 		return Failure(ErrorCode::IoError, "cannot write " + path.string());
+	}
 	return {};
 }
 

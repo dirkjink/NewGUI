@@ -8,6 +8,7 @@
 #include <ngui/test/Snapshot.h>
 
 #include <cstring>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -18,6 +19,10 @@
 #include <gtest/gtest.h>
 
 #include "test/Report.h"
+
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 
 namespace {
@@ -267,6 +272,42 @@ TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag)
 	EXPECT_STREQ(argv[2], "extra");
 	EXPECT_EQ(argv[3], nullptr);
 }
+
+
+#ifndef _WIN32
+TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException)
+{
+	// What is tested: CheckImageSnapshot() with a reference directory that
+	// may not be entered (mode 0). Skipped for root, who may enter it.
+	// Success criteria: No exception: the check fails as without a
+	// reference, with a report.
+	// Why it matters: No exception crosses the API (CONVENTIONS.md 3.2);
+	// a test run must report the snapshot, not end in std::terminate.
+	//
+	// Given
+	if (geteuid() == 0)
+		GTEST_SKIP() << "root may enter any directory";
+	TemporarySnapshots snapshots("locked");
+	const std::filesystem::path& locked = snapshots.settings.referenceDirectory;
+	std::filesystem::create_directories(locked);
+	std::filesystem::permissions(locked, std::filesystem::perms::none);
+	const Image image(4, 4, {255, 255, 255, 255});
+
+	// When
+	std::optional<SnapshotResult> result;
+	try {
+		result = CheckImageSnapshot(snapshots.settings, {"Box", "be", "skia", 1}, image);
+	} catch (const std::exception& exception) {
+		ADD_FAILURE() << "exception: " << exception.what();
+	}
+	std::filesystem::permissions(locked, std::filesystem::perms::owner_all);
+
+	// Then
+	ASSERT_TRUE(result.has_value());
+	EXPECT_EQ(result->outcome, SnapshotOutcome::Failed);
+	EXPECT_FALSE(result->report.empty());
+}
+#endif
 
 
 } // namespace

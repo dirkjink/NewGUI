@@ -101,14 +101,15 @@ public:
 									/*!< Connects to the socket \a path and sends the token
 										of its TokenPath(); NotFound if no application listens
 										there or the token file is missing, InvalidArgument if
-										the application refuses the token, TimedOut if it does
-										not answer within \a timeout. */
+										the application refuses the token, TimedOut if it takes
+										no connection or does not answer within \a timeout
+										(all of it within that; a negative one is none). */
 			std::expected<BMessage, Error> Send(const BMessage& message,
 									std::chrono::milliseconds timeout
 										= std::chrono::seconds(10));
 									/*!< Sends \a message and waits for the reply; TimedOut
-										after \a timeout, NotFound if the application went
-										away. */
+										after \a timeout (a negative one is none), NotFound if
+										the application went away. */
 
 private:
 								Client();

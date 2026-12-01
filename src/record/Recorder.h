@@ -46,8 +46,9 @@ inline constexpr std::int32_t kRecordingFormat = 1;
 // file cannot be written.
 std::expected<void, Error> StartRecorder(const std::filesystem::path& path,
 	const RecordingStart& start);
-// Ends the recording and closes its file.
-void StopRecorder();
+// Ends the recording and closes its file; the first error writing it met
+// (IoError), nothing else having been written after it.
+std::expected<void, Error> StopRecorder();
 bool IsRecording();
 
 // Records the platform's event \a message, which \a looper dispatches to

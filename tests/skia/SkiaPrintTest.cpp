@@ -163,6 +163,39 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob)
 }
 
 
+TEST(SkiaPrintTest, ThePdfFileNameIsUtf8)
+{
+	// What is tested: The job "Squares" printed on the PDF printer into a
+	// file whose name has letters beyond ASCII ("Übersicht-ñ.pdf"), given
+	// in UTF-8 as BPrintSettings::file is.
+	// Success criteria: The job succeeds and the file of that name (made
+	// from the UTF-8 bytes) is a PDF.
+	// Why it matters: Paths are UTF-8 throughout the API; under MSVC a
+	// narrow std::string path is taken in the system's code page, which
+	// gives another name or fails while the job reports success.
+	//
+	// Given
+	SkiaPrintService service(nullptr, {.systemPrinters = false});
+	const ScopedService installed(&service);
+	const std::u8string name = u8"Übersicht-ñ.pdf";
+	const std::filesystem::path file = std::filesystem::path(testing::TempDir()) / name;
+	std::filesystem::remove(file);
+	const std::u8string utf8 = file.u8string();
+	BPrintSettings settings;
+	settings.printer = std::string(kPdfFilePrinter);
+	settings.file = std::string(utf8.begin(), utf8.end());
+
+	// When
+	const auto printed = PrintSquares(settings);
+	const std::string pdf = ReadFile(file);
+	std::filesystem::remove(file);
+
+	// Then
+	ASSERT_TRUE(printed.has_value()) << printed.error().message;
+	EXPECT_TRUE(pdf.starts_with("%PDF-"));
+}
+
+
 #if defined(NGUI_TEST_FAKE_CUPS)
 TEST(SkiaPrintTest, CupsGetsTheDocument)
 {

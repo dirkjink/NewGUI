@@ -185,6 +185,11 @@ BCatalog::FromData(std::span<const std::byte> data)
 		return true;
 	};
 
+	// Entries may point to the same bytes; each is copied, so a small file
+	// could ask for any amount of memory. A file of msgfmt's holds each
+	// string once; a few shared ones are allowed.
+	const std::uint64_t mostCopied = 4 * static_cast<std::uint64_t>(data.size());
+	std::uint64_t copied = 0;
 	std::shared_ptr<BCatalog> catalog(new BCatalog());
 	for (std::uint64_t i = 0; i < count; i++) {
 		std::string_view original;
@@ -203,6 +208,9 @@ BCatalog::FromData(std::span<const std::byte> data)
 		}
 		// a plural message by its singular
 		const std::string_view key = original.substr(0, original.find('\0'));
+		copied += key.size() + translation.size();
+		if (copied > mostCopied)
+			return Failure(ErrorCode::BadData, "the strings of the .mo file overlap too much");
 		catalog->fData->entries.insert_or_assign(std::string(key), std::string(translation));
 	}
 	return catalog;

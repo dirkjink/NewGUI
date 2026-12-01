@@ -289,9 +289,12 @@ public:
 										(BView::SetInputPrivate()) is masked. InvalidArgument
 										while a recording runs, IoError if \a file cannot be
 										written. Test::Driver::Replay() plays it back. */
-			void				StopRecording();
+			std::expected<void, Error> StopRecording();
 									/*!< Ends the recording and closes its file (also when
-										the application goes). */
+										the application goes, which writes the error to
+										stderr). IoError if writing the file failed: the
+										recording ends with the last event written whole
+										before it. Nothing to do without a recording. */
 			bool				IsRecording() const;
 									/*!< Whether a recording runs. */
 
