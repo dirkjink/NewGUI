@@ -688,6 +688,90 @@ TEST(SdlPlatformTest, TheMainThreadWaitsForTheClipboardWithoutStoppingIt)
 }
 
 
+constexpr std::uint32_t kCreateWhileLocked = FourCharCode("tCWL");
+
+
+// A window that, on kCreateWhileLocked, says it holds its lock (it does
+// while it dispatches) and, 300 ms later, creates a platform window, which
+// the SDL platform does on the main thread.
+class LockedCreator : public BWindow {
+public:
+	LockedCreator(platform::Platform* platform, std::shared_ptr<std::promise<void>> locked)
+		:
+		BWindow({20, 20, 120, 80}, "locked creator"),
+		fPlatform(platform),
+		fLocked(std::move(locked))
+	{
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kCreateWhileLocked) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		fLocked->set_value();
+		std::this_thread::sleep_for(300ms);
+		WindowSpec spec;
+		spec.title = "created while locked";
+		spec.frame = {10, 20, 40, 30};
+		(void)fPlatform->CreateWindow(spec);
+	}
+
+private:
+	platform::Platform* fPlatform;
+	std::shared_ptr<std::promise<void>> fLocked;
+};
+
+
+TEST(SdlPlatformTest, TheMainThreadWaitsForAWindowsLockWithoutStoppingIt)
+{
+	// What is tested: A running application with the SDL platform; a
+	// window, while it dispatches a message (holding its lock), creates a
+	// platform window 300 ms later; meanwhile the main thread locks that
+	// window (BLooper::Lock()).
+	// Success criteria: The main thread gets the lock once the window is
+	// done, within 10 s (otherwise the test program ends as failed: a
+	// deadlock).
+	// Why it matters: The SDL platform creates windows on the main thread.
+	// A window that holds its lock waits for the main thread then; if the
+	// main thread only waited for the lock, both waited for ever. Only the
+	// waits for replies, a looper's end and the clipboard went on with the
+	// main thread's work; now every BLocker does.
+	//
+	// Given
+	RunningApp app;
+	ASSERT_NE(app.Platform(), nullptr);
+	auto locked = std::make_shared<std::promise<void>>();
+	std::future<void> lockedFuture = locked->get_future();
+	auto owned = std::make_unique<LockedCreator>(app.Platform(), locked);
+	BLooper* creator = owned.get();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(window.SendMessage(BMessage(kCreateWhileLocked)).has_value());
+	ASSERT_EQ(lockedFuture.wait_for(5s), std::future_status::ready);
+
+	// When
+	std::promise<bool> lockedOnMain;
+	std::future<bool> lockedOnMainFuture = lockedOnMain.get_future();
+	std::thread waiter([&app, &lockedOnMain, creator] {
+		lockedOnMain.set_value(app.OnMain([creator] {
+			const bool gotIt = creator->Lock();
+			if (gotIt)
+				creator->Unlock();
+			return gotIt;
+		}));
+	});
+	if (lockedOnMainFuture.wait_for(10s) != std::future_status::ready)
+		FailDeadlocked("the main thread waited for a window that waited for the main thread");
+	waiter.join();
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+
+	// Then
+	EXPECT_TRUE(lockedOnMainFuture.get());
+}
+
+
 TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow)
 {
 	// What is tested: A shown window and a shown popup of it, created from
