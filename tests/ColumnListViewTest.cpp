@@ -422,6 +422,28 @@ public:
 		BColumnListView::ItemInvoked();
 	}
 
+	// Records "d <row> <selected> <x>,<y>"; drags all rows but "Row 5".
+	bool InitiateDrag(gfx::Point where, bool wasSelected) override
+	{
+		BRow* row = RowAt(where);
+		drags.push_back("d " + NameOf(row) + (wasSelected ? " 1 " : " 0 ")
+			+ std::to_string(static_cast<int>(where.x)) + ","
+			+ std::to_string(static_cast<int>(where.y)));
+		return NameOf(row) != "Row 5";
+	}
+
+	// Records "m <row> <paths>", then lets the message go on.
+	void MessageDropped(BMessage* message, gfx::Point where) override
+	{
+		std::string record = "m " + NameOf(RowAt(where));
+		for (std::int32_t i = 0; auto path = message->FindString("paths", i); i++)
+			record += " " + std::string(*path);
+		drags.push_back(record);
+		BColumnListView::MessageDropped(message, where);
+	}
+
+	std::vector<std::string> drags;
+
 private:
 	std::vector<std::string>* fRecords;
 };
@@ -448,6 +470,7 @@ public:
 		list->AddRow(MakeRow({"Row 1b"}), row1);
 		list->SetSelectionMessage(std::make_unique<BMessage>(kSelected));
 		list->SetInvocationMessage(std::make_unique<BMessage>(kInvoked));
+		fRecording = list.get();
 		fList = static_cast<BColumnListView*>(AddChild(std::move(list)));
 		fList->MakeFocus(true);
 	}
@@ -456,6 +479,11 @@ public:
 	{
 		if (message->what == kSelected || message->what == kInvoked) {
 			fMessages++;
+			return;
+		}
+		if (message->what == kSimpleData) {
+			// a drop the list passed on
+			fRecording->drags.push_back("w " + std::string(message->GetString("paths", "")));
 			return;
 		}
 		if (message->what != kAsk) {
@@ -469,10 +497,13 @@ public:
 		for (const std::string& name : Names(*fList))
 			(void)reply.AddString("name", name);
 		(void)reply.AddFloat("scroll", fList->ScrollView()->Bounds().y0);
+		for (const std::string& drag : fRecording->drags)
+			(void)reply.AddString("drag", drag);
 		(void)message->SendReply(reply);
 	}
 
 private:
+	RecordingList* fRecording = nullptr;
 	BColumnListView* fList = nullptr;
 	std::vector<std::string> fRecords;
 	int32 fMessages = 0;
@@ -530,6 +561,51 @@ public:
 		BMessage reply;
 		(void)fWindow.SendMessage(BMessage(kAsk), &reply);
 		fClock.Advance(1s);
+	}
+
+	// A press on visible row \a row, moved down by \a moves one after the
+	// other with the button down, and released.
+	void Drag(int32 row, std::initializer_list<float> moves)
+	{
+		const gfx::Point where = {50, kTitles + static_cast<float>(row) * kRow + kRow / 2};
+		Mouse(kMouseDown, where, 1);
+		gfx::Point to = where;
+		for (float move : moves) {
+			to.y = where.y + move;
+			Mouse(kMouseMoved, to, 1);
+		}
+		Mouse(kMouseUp, to, 0);
+		BMessage reply;
+		(void)fWindow.SendMessage(BMessage(kAsk), &reply);
+		fClock.Advance(1s);
+	}
+
+	// Files dropped from another application at \a where.
+	void DropFiles(gfx::Point where, std::initializer_list<std::string_view> paths)
+	{
+		auto event = [this, where](std::uint32_t what, std::string_view path = {}) {
+			BMessage message(what);
+			(void)message.AddPoint("where", where);
+			if (!path.empty())
+				(void)message.AddString("path", path);
+			EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+		};
+		event(kDropBegin);
+		event(kDropPosition);
+		for (std::string_view path : paths)
+			event(kDropFile, path);
+		event(kDropComplete);
+	}
+
+	// The drag records of the list.
+	std::vector<std::string> Drags()
+	{
+		BMessage reply;
+		(void)fWindow.SendMessage(BMessage(kAsk), &reply);
+		std::vector<std::string> drags;
+		for (std::int32_t i = 0; auto drag = reply.FindString("drag", i); i++)
+			drags.emplace_back(*drag);
+		return drags;
 	}
 
 	// The records so far, the top level names and the scroll offset; each
@@ -610,6 +686,54 @@ TEST(ColumnListViewTest, RowsAreChosenWithTheMouse)
 	EXPECT_EQ(sortedOnce, ascending);
 	EXPECT_EQ(sortedTwice, (std::vector<std::string>{"Row 5", "Row 4", "Row 3", "Row 2",
 		"Row 1", "Row 0"}));
+}
+
+
+TEST(ColumnListViewTest, RowsAreDraggedAndDroppedOn)
+{
+	// What is tested: In a running multiple selection list with Row 0 and
+	// Row 2 selected: a press on Row 2 moved 3 pixels, then 12 and 30, and
+	// released; a click on Row 2; a press on Row 4 moved 12 pixels; Row 3
+	// and Row 5 selected and Row 5 dragged, which the list refuses; files
+	// dropped on Row 1 and below the rows.
+	// Success criteria: InitiateDrag() comes once per press, after more
+	// than 5 pixels, with the press point in the coordinates of the rows
+	// and whether the row is selected. Pressing a row selected with others
+	// keeps the selection while it is dragged and selects the row alone
+	// when released without a drag, also when InitiateDrag() refuses; an
+	// unselected row is selected when pressed. MessageDropped() gets the
+	// files with the row under the drop point, and by default passes them
+	// on to the window.
+	// Why it matters: Haiku's BColumnListView has these hooks (Tracker-like
+	// lists drag rows out, file managers drop files in), and a selection of
+	// several rows must be draggable.
+	//
+	// Given
+	RunningList list;
+	list.Click(0);
+	list.Click(2, BModifier::Command);
+
+	// When
+	list.Drag(2, {3, 12, 30});
+	list.Click(2);
+	list.Drag(4, {12});
+	list.Click(3);
+	list.Click(5, BModifier::Command);
+	list.Drag(5, {-12});
+	list.DropFiles({50, kTitles + kRow + kRow / 2}, {"/home/a.zip"});
+	list.DropFiles({50, kTitles + 7 * kRow}, {"/home/b.zip"});
+	const std::vector<std::string> drags = list.Drags();
+	const std::vector<std::string> received = list.Received();
+
+	// Then
+	const std::string row2 = std::to_string(static_cast<int>(2 * kRow + kRow / 2));
+	const std::string row4 = std::to_string(static_cast<int>(4 * kRow + kRow / 2));
+	const std::string row5 = std::to_string(static_cast<int>(5 * kRow + kRow / 2));
+	EXPECT_EQ(drags, (std::vector<std::string>{"d Row 2 1 50," + row2, "d Row 4 1 50," + row4,
+		"d Row 5 1 50," + row5, "m Row 1 /home/a.zip", "w /home/a.zip", "m - /home/b.zip",
+		"w /home/b.zip"}));
+	EXPECT_EQ(received, (std::vector<std::string>{"s Row 0", "s Row 0,Row 2", "s Row 2",
+		"s Row 4", "s Row 3", "s Row 3,Row 5", "s Row 5"}));
 }
 
 

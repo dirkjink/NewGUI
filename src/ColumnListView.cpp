@@ -480,6 +480,21 @@ BColumnListView::ItemInvoked()
 }
 
 
+bool
+BColumnListView::InitiateDrag(gfx::Point /*where*/, bool /*wasSelected*/)
+{
+	return false;
+}
+
+
+void
+BColumnListView::MessageDropped(BMessage* message, gfx::Point /*where*/)
+{
+	// NewGUI: on to the parents and the window (Haiku: nothing)
+	MessageReceived(message);
+}
+
+
 void
 BColumnListView::SetInvocationMessage(std::unique_ptr<BMessage> message)
 {
