@@ -152,7 +152,8 @@ public:
 									/*!< Whether it has no items. */
 			void				DoForEach(const std::function<bool(BListItem* item)>& function);
 									/*!< Calls \a function with each item until it returns
-										true. */
+										true; \a function may add and remove items, the
+										walk goes on at the next index. */
 
 			void				InvalidateItem(int32 index);
 									/*!< Redraws item \a index. */
@@ -193,7 +194,10 @@ public:
 			void				Deselect(int32 index);
 									/*!< Deselects item \a index. */
 	virtual	void				SelectionChanged();
-									/*!< Hook: the selection changed. */
+									/*!< Hook: the selection changed. It may change the
+										list; RemoveItem() then still takes out the item
+										it was called for (nullptr if the hook took it
+										out). */
 	virtual	bool				InitiateDrag(gfx::Point where, int32 index,
 									bool wasSelected);
 									/*!< Hook: the mouse was pressed on item \a index at

@@ -8,6 +8,7 @@
 #include <ngui/OutlineListView.h>
 
 #include <chrono>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -307,6 +308,126 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems)
 	EXPECT_EQ(Visible(list), Full(list));
 	EXPECT_EQ(list.ItemFrame(6).y0, 6 * 17);
 	TextSystem::SetDefault(nullptr);
+}
+
+
+// An outline whose SelectionChanged() records the full list.
+class RecordingOutline : public BOutlineListView {
+public:
+	RecordingOutline()
+		:
+		BOutlineListView(gfx::Rect{0, 0, 150, 150}, "outline")
+	{
+	}
+
+	void SelectionChanged() override
+	{
+		std::string seen;
+		FullListDoForEach([&](BListItem* item) {
+			seen += TextOf(item) + std::to_string(item->OutlineLevel()) + " ";
+			return false;
+		});
+		fSeen.push_back(seen);
+	}
+
+	std::vector<std::string> fSeen;
+};
+
+
+TEST(OutlineListViewTest, RemovingASelectedItemKeepsTheFullListWhole)
+{
+	// What is tested: The outline of the first test in a list whose
+	// SelectionChanged() walks the full list: Kits selected, then removed
+	// with its subitems.
+	// Success criteria: The hook runs once for the removal and sees only
+	// Apps; RemoveItem() gives back Kits, and Apps is all that is left.
+	// Why it matters: A hook that reads the full list (a status line
+	// counting items) must not meet subitems that are already destroyed.
+	//
+	// Given
+	RecordingOutline list;
+	AddKits(list);
+	list.Select(0);
+	list.fSeen.clear();
+
+	// When
+	const std::unique_ptr<BListItem> removed = list.RemoveItem(list.FullListItemAt(0));
+
+	// Then
+	EXPECT_EQ(list.fSeen, std::vector<std::string>{"Apps0 "});
+	EXPECT_EQ(TextOf(removed.get()), "Kits");
+	EXPECT_EQ(Full(list), std::vector<std::string>{"Apps"});
+	EXPECT_EQ(Visible(list), std::vector<std::string>{"Apps"});
+}
+
+
+TEST(OutlineListViewTest, NegativeCountsAndChangingWalksAreSafe)
+{
+	// What is tested: The outline of the first test: RemoveItems() of -1
+	// and of the smallest int32 items; FullListDoForEach() whose function
+	// removes the last item (Apps) at the first one.
+	// Success criteria: RemoveItems() refuses negative counts, as the
+	// BListView does, and removes nothing. The walk visits the items still
+	// in the full list, without Apps.
+	// Why it matters: A negative count must not overflow the countdown,
+	// and the function of a walk may change the outline.
+	//
+	// Given
+	BOutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
+	AddKits(list);
+
+	// When
+	const bool minusOne = list.RemoveItems(0, -1);
+	const bool smallest = list.RemoveItems(0, std::numeric_limits<int32>::min());
+	const int32 count = list.FullListCountItems();
+	std::vector<std::string> visited;
+	list.FullListDoForEach([&](BListItem* item) {
+		visited.push_back(TextOf(item));
+		if (visited.size() == 1)
+			(void)list.RemoveItem(list.FullListCountItems() - 1);
+		return false;
+	});
+
+	// Then
+	EXPECT_FALSE(minusOne);
+	EXPECT_FALSE(smallest);
+	EXPECT_EQ(count, 7);
+	EXPECT_EQ(visited, (std::vector<std::string>{"Kits", "Support", "Interface", "BView",
+		"BWindow", "Storage"}));
+}
+
+
+TEST(OutlineListViewTest, DeepOutlinesAreSorted)
+{
+	// What is tested: An outline of kDepth items, each collapsed and one
+	// level below the one before, and a second item of level 0 before
+	// them; sorted by text.
+	// Success criteria: Sorting finishes and puts the chain (its top item
+	// "a") before the second item ("b"), the chain in order below it.
+	// Why it matters: Levels are not limited; sorting once recursed per
+	// level and ran out of stack on deep outlines.
+	//
+	// Given
+	constexpr int32 kDepth = 100000;
+	BOutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
+	(void)list.AddItem(std::make_unique<BStringItem>("b"));
+	for (int32 level = 0; level < kDepth; level++) {
+		(void)list.AddItem(std::make_unique<BStringItem>(level == 0 ? "a" : "x",
+			static_cast<uint32>(level), false));
+	}
+
+	// When
+	list.FullListSortItems([](const BListItem* a, const BListItem* b) {
+		return TextOf(a).compare(TextOf(b));
+	});
+
+	// Then
+	ASSERT_EQ(list.FullListCountItems(), kDepth + 1);
+	EXPECT_EQ(TextOf(list.FullListItemAt(0)), "a");
+	EXPECT_EQ(list.FullListItemAt(kDepth - 1)->OutlineLevel(),
+		static_cast<uint32>(kDepth - 1));
+	EXPECT_EQ(TextOf(list.FullListItemAt(kDepth)), "b");
+	EXPECT_EQ(Visible(list), (std::vector<std::string>{"a", "b"}));
 }
 
 
