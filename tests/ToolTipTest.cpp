@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -42,6 +43,7 @@ using test::PixelBackend;
 constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 constexpr std::uint32_t kDetach = FourCharCode("DTCH");
 constexpr std::uint32_t kRemoveTip = FourCharCode("RMTP");
+constexpr std::uint32_t kCloseAll = FourCharCode("CLAL");
 
 
 // A view with a tooltip for each half: "Left" and "Right".
@@ -73,7 +75,8 @@ private:
 // a child without one), each 100 × 30 at x 10, and "Corner" in the bottom
 // right corner. It answers kAsk with its popups and the tooltip's frame
 // and text; kDetach removes the tipped view, kRemoveTip the sticky view's
-// tooltip.
+// tooltip; kCloseAll asks ClosePopup() for every popup and answers how
+// many it gave back.
 class TipWindow : public BWindow {
 public:
 	explicit TipWindow(gfx::Rect frame)
@@ -113,6 +116,22 @@ public:
 			FindView("sticky")->SetToolTip(std::shared_ptr<BToolTip>());
 			return;
 		}
+		if (message->what == kCloseAll) {
+			std::int32_t given = 0;
+			for (std::int32_t i = CountPopups() - 1; i >= 0; i--) {
+				std::unique_ptr<BView> closed = ClosePopup(PopupAt(i));
+				if (closed != nullptr) {
+					given++;
+					// kept, so that a wrong answer shows as one, not as a
+					// crash
+					fClosed.push_back(std::move(closed));
+				}
+			}
+			BMessage reply(kCloseAll);
+			(void)reply.AddInt32("given", given);
+			(void)message->SendReply(reply);
+			return;
+		}
 		if (message->what != kAsk) {
 			BWindow::MessageReceived(message);
 			return;
@@ -134,6 +153,7 @@ public:
 
 private:
 	std::unique_ptr<BView> fDetached;
+	std::vector<std::unique_ptr<BView>> fClosed;
 };
 
 
@@ -201,6 +221,14 @@ public:
 	void Send(std::uint32_t what)
 	{
 		EXPECT_TRUE(fWindow.SendMessage(what).has_value());
+	}
+
+	// The popups ClosePopup() gave back when asked for each one.
+	std::int32_t CloseAll()
+	{
+		BMessage reply;
+		EXPECT_TRUE(fWindow.SendMessage(BMessage(kCloseAll), &reply, 5s).has_value());
+		return reply.GetInt32("given", -1);
 	}
 
 	// Time passes, after the window handled what was sent to it; what the
@@ -406,6 +434,37 @@ TEST(ToolTipTest, MovesAndKeysHideTheTip)
 	EXPECT_EQ(keyed.popups, 0);
 	EXPECT_EQ(kept.popups, 1);
 	EXPECT_EQ(kept.text, "Hello");
+}
+
+
+TEST(ToolTipTest, TheTipsPopupClosesOnlyWithTheTip)
+{
+	// What is tested: The tooltip of the view at (10, 10) shown; the window
+	// asks ClosePopup() for every popup; the mouse rests on the view again.
+	// Success criteria: ClosePopup() gives no popup back: the tip stays
+	// shown, and shown again after the rest, with "Hello".
+	// Why it matters: The tooltip keeps a pointer to its popup; closed by
+	// the application, the next rest on the view used freed memory.
+	//
+	// Given
+	RunningTips tips;
+	tips.Move({20, 20});
+	tips.Wait(750ms);
+	const TipState shown = tips.Ask();
+
+	// When
+	const std::int32_t given = tips.CloseAll();
+	const TipState after = tips.Ask();
+	tips.Move({20, 20});
+	tips.Wait(750ms);
+	const TipState again = tips.Ask();
+
+	// Then
+	EXPECT_EQ(shown.popups, 1);
+	EXPECT_EQ(given, 0);
+	EXPECT_EQ(after.popups, 1);
+	EXPECT_EQ(again.popups, 1);
+	EXPECT_EQ(again.text, "Hello");
 }
 
 

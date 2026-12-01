@@ -132,15 +132,21 @@ BView::_AddChild(std::unique_ptr<BView> child, BView* before)
 std::unique_ptr<BView>
 BView::RemoveChild(BView* child)
 {
-	const auto found = std::find_if(fChildren.begin(), fChildren.end(),
-		[child](const std::unique_ptr<BView>& candidate) { return candidate.get() == child; });
+	const auto isChild = [child](const std::unique_ptr<BView>& candidate) {
+		return candidate.get() == child;
+	};
+	if (std::find_if(fChildren.begin(), fChildren.end(), isChild) == fChildren.end())
+		return nullptr;
+	// As Haiku: detached while still a child, so that the hooks see the
+	// tree whole; they may change the children, so it is looked up anew.
+	if (fWindow != nullptr && child->fWindow != nullptr) {
+		_Damage(ConvertToParent(child->Frame()));
+		child->_Detach();
+	}
+	const auto found = std::find_if(fChildren.begin(), fChildren.end(), isChild);
 	if (found == fChildren.end())
 		return nullptr;
 	std::unique_ptr<BView> removed = std::move(*found);
-	if (fWindow != nullptr) {
-		_Damage(ConvertToParent(removed->Frame()));
-		removed->_Detach();
-	}
 	fChildren.erase(found);
 	removed->fParent = nullptr;
 	// Without a parent, the removal of its last item does not take the view
@@ -1413,8 +1419,13 @@ BView::_Attach(BWindow* window)
 		window->_NeedPulse();
 	if (!fEventMask.IsEmpty())
 		window->_SetEventMask(this, fEventMask);
-	for (std::unique_ptr<BView>& child : fChildren)
-		child->_Attach(window);
+	// Children added in AttachedToWindow() are attached already (Haiku's
+	// fAttached); by index, since a hook may add more.
+	for (std::size_t i = 0; i < fChildren.size(); i++) {
+		BView* child = fChildren[i].get();
+		if (child->fWindow == nullptr)
+			child->_Attach(window);
+	}
 	AllAttached();
 }
 
@@ -1423,8 +1434,13 @@ void
 BView::_Detach()
 {
 	DetachedFromWindow();
-	for (std::unique_ptr<BView>& child : fChildren)
-		child->_Detach();
+	// by index, since a hook may change the children; one removed in a hook
+	// is detached already
+	for (std::size_t i = 0; i < fChildren.size(); i++) {
+		BView* child = fChildren[i].get();
+		if (child->fWindow != nullptr)
+			child->_Detach();
+	}
 	AllDetached();
 	fWindow->_ViewDetached(this);
 	fWindow->RemoveHandler(this);
