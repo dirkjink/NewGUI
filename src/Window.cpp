@@ -2920,6 +2920,15 @@ BWindow::_MouseEvent(BMessage* message, BView* root)
 		return;
 	}
 
+	const auto rootThere = [&] {
+		return root == fRoot.get()
+			|| std::ranges::any_of(fPopups, [root](const std::unique_ptr<PopupSurface>& popup) {
+				return popup->root.get() == root;
+			});
+	};
+	// in root's surface
+	gfx::Point at = where;
+
 	// While something is dragged (DragMessage()), the drag gets the moves;
 	// the release drops it, then goes on to the views as usual.
 	if (fDrag != nullptr && message->HasPoint("where")) {
@@ -2927,21 +2936,26 @@ BWindow::_MouseEvent(BMessage* message, BView* root)
 			_DragTo(screen, false);
 			return;
 		}
-		if (message->what == kMouseUp)
+		if (message->what == kMouseUp) {
 			_DragTo(screen, true);
+			// NewGUI: the release may have come to the drag image, whose
+			// popup closed with the drag (open question Q18 of the defect
+			// analysis); it goes on in the window's own views
+			if (!rootThere()) {
+				root = fRoot.get();
+				const gfx::Point rootOrigin = _SurfaceOrigin(root);
+				at = {screen.x - rootOrigin.x, screen.y - rootOrigin.y};
+			}
+		}
 	}
 
-	BView* under = exited ? nullptr : ViewAt(root, root->ConvertFromWindow(where));
+	BView* under = exited ? nullptr : ViewAt(root, root->ConvertFromWindow(at));
 	// The hooks may remove views (NewGUI): then the view under the mouse is
 	// looked up anew, in a root that is still there.
 	const std::uint64_t detached = fViewsDetached;
 	const auto findUnderAgain = [&] {
-		const bool rootThere = root == fRoot.get()
-			|| std::ranges::any_of(fPopups, [root](const std::unique_ptr<PopupSurface>& popup) {
-				return popup->root.get() == root;
-			});
-		under = exited || !rootThere ? nullptr
-			: ViewAt(root, root->ConvertFromWindow(where));
+		under = exited || !rootThere() ? nullptr
+			: ViewAt(root, root->ConvertFromWindow(at));
 	};
 	if (message->what == kMouseMoved) {
 		_MouseMovedForToolTip(screen);
