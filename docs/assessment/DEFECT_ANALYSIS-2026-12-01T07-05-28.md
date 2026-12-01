@@ -1,6 +1,6 @@
 # Code & Defect Analysis: NewGUI, Phase-3 verification follow-up
 
-This report extends `./docs/assessment/DEFECT_ANALYSIS-2026-11-30T22-43-12.md` (SHA-256 `4ab242afd318ebc0cc8707808d6c5a9357eee6f8b13e1393f4f1200e0979504e`; called "the base report" below) with the local verification by execution (Phase 3) that the user approved. The base report stays unchanged as the audit trail. This report carries all of its findings forward by reference and states in full only what changed: the evidence status of the executed findings and a correction to the identification.
+This report extends `./docs/assessment/DEFECT_ANALYSIS-2026-11-30T22-43-12.md` (SHA-256 `4ab242afd318ebc0cc8707808d6c5a9357eee6f8b13e1393f4f1200e0979504e` as first published, before the fix status was added to it on the user's request; called "the base report" below) with the local verification by execution (Phase 3) that the user approved. The base report keeps its findings as written; on the user's request it was later annotated with the fix status only (its section 7 and the **Fix** lines). This report carries all of its findings forward by reference and states in full only what changed: the evidence status of the executed findings and a correction to the identification.
 
 1. Identification of the codebase
    - **Repository:** `https://github.com/dirkjink/NewGUI.git` (remote `origin`)
@@ -37,7 +37,7 @@ This report extends `./docs/assessment/DEFECT_ANALYSIS-2026-11-30T22-43-12.md` (
 
 ## 1. Executive summary
 
-Execution confirmed every finding that was tried: 10 findings of the base report, including all 3 Critical ones and 4 of the 6 High ones. Each behaved exactly as the static argument predicted, down to the byte counts.
+Execution confirmed every finding that was tried: 9 findings of the base report in 10 reproductions (finding 6 twice), including all 3 Critical ones and 4 of the 6 High ones. Each behaved exactly as the static argument predicted, down to the byte counts.
 
 - **Critical #1:** the SDL application deadlocks on quit when a window's `QuitRequested()` creates a `BAlert`. gdb shows the application thread in `BApplication::QuitRequested` → `BMessenger::SendMessage` → `ReplyWaiter::Wait`, and the window thread in `BAlert::BAlert` → `BWindow::BWindow` → `future::get()` of `CreateWindow`. A plain window quits in 83 ms under the same setup.
 - **Critical #2:** `BTextView::FindWord(0)` on text that starts with Hebrew never returns.
@@ -68,9 +68,9 @@ The finding set is unchanged from the base report. The new information is how ma
 
 | Finding type | Critical | High | Medium | Low | Total | of which confirmed by execution |
 |---|---|---|---|---|---|---|
-| Runtime defect | 3 | 6 | 23 | 38 | 70 | 10 (3 Critical, 4 High, 3 Medium) |
+| Runtime defect | 3 | 6 | 23 | 38 | 70 | 9 (3 Critical, 4 High, 2 Medium) |
 | Convention deviation | 0 | 0 | 0 | 2 | 2 | 0 |
-| **Total confirmed** | **3** | **6** | **23** | **40** | **72** | **10** |
+| **Total confirmed** | **3** | **6** | **23** | **40** | **72** | **9** |
 
 Open questions: 21, unchanged. Systemic patterns: 13, unchanged.
 
@@ -84,7 +84,8 @@ The numbers refer to the base report. Only the fields that changed are given. Ev
 
 ### 🔴 Critical
 
-- [ ] 1. [./src/Application.cpp:420 with ./src/platform/sdl3/SdlPlatform.cpp:513] {Critical} {Confidence: high} {Runtime defect} {concurrency}
+- [x] 1. [./src/Application.cpp:420 with ./src/platform/sdl3/SdlPlatform.cpp:513] {Critical} {Confidence: high} {Runtime defect} {concurrency}
+  - **Fix:** PR #240 (`fix/quit-deadlock`)
   - Quit deadlock on the SDL platform when a window's `QuitRequested()` creates a `BAlert`.
     - Evidence status: **confirmed by execution.**
       - Setup: `RunningApp` (`./tests/sdl3/RunningApp.h`, SDL offscreen driver) with a window whose `QuitRequested()` constructs `BAlert("Quit", "Save changes?", "Save", "Don't save")` and returns true; then `PushQuit()` (an `SDL_EVENT_QUIT`, as SIGTERM sends).
@@ -95,12 +96,14 @@ The numbers refer to the base report. Only the fields that changed are given. Ev
         - window thread: `BLooper::_Loop` → `BWindow::DispatchMessage` → `BAlert::BAlert` → `BWindow::BWindow` → `std::future<expected<unique_ptr<PlatformWindow>, Error>>::get`.
     - Impact: hang (confirmed).
 
-- [ ] 2. [./src/TextView.cpp:4060] {Critical} {Confidence: high} {Runtime defect} {correctness}
+- [x] 2. [./src/TextView.cpp:4060] {Critical} {Confidence: high} {Runtime defect} {correctness}
+  - **Fix:** PR #238 (`fix/textview`)
   - Endless loop in word navigation over RTL text.
     - Evidence status: **confirmed by execution.** A standalone `BTextView` with the FontTextSystem plus the Hebrew test font, text "שלום abc", public `FindWord(0, …)` on a helper thread: it did not return within 5 s. Control: "hello world" → `[0, 5)` at once.
     - Impact: hang (confirmed).
 
-- [ ] 3. [./src/Window.cpp:3069] {Critical} {Confidence: high} {Runtime defect} {correctness}
+- [x] 3. [./src/Window.cpp:3069] {Critical} {Confidence: high} {Runtime defect} {correctness}
+  - **Fix:** PR #235 (`fix/window-view`)
   - Shift+Tab without focus and without a navigable view spins the window thread.
     - Evidence status: **confirmed by execution.**
       - Setup: a running `BWindow` (headless platform) with one `BStringView`.
@@ -110,7 +113,8 @@ The numbers refer to the base report. Only the fields that changed are given. Ev
 
 ### 🟠 High
 
-- [ ] 4. [./src/TextView.cpp:2749] {High} {Confidence: high} {Runtime defect} {correctness}
+- [x] 4. [./src/TextView.cpp:2749] {High} {Confidence: high} {Runtime defect} {correctness}
+  - **Fix:** PR #238 (`fix/textview`)
   - Backspace and Delete remove the wrong range in lines with RTL text.
     - Evidence status: **confirmed by execution.** Text "abc שלום def" (Hebrew at bytes 4..12). The expected removal is always 2 bytes, one letter.
 
@@ -124,7 +128,8 @@ The numbers refer to the base report. Only the fields that changed are given. Ev
       These are exactly the values derived statically.
     - Impact: wrong text deleted (confirmed).
 
-- [ ] 6. [./src/ListView.cpp:561] {High} {Confidence: high} {Runtime defect} {correctness}
+- [x] 6. [./src/ListView.cpp:561] {High} {Confidence: high} {Runtime defect} {correctness}
+  - **Fix:** PR #234 (`fix/list-views`)
   - `AddList` at the selected index does not shift the selection range.
     - Evidence status: **confirmed by execution.** Multiple-selection `BListView` [A, B], `Select(1)`, `AddList({X}, 1)`:
       - `CurrentSelection(0)` = 1 (X, which is not selected); `CurrentSelection(1)` = −1; B is still selected.
@@ -132,7 +137,8 @@ The numbers refer to the base report. Only the fields that changed are given. Ev
       - In a second process, the same steps plus `MakeEmpty()`, then `CurrentSelection(1)`: UBSan reports `./src/ListView.cpp:920:28: runtime error: member call on null pointer of type 'struct BListItem'`.
     - Impact: wrong selection; null dereference (confirmed).
 
-- [ ] 7. [./src/OutlineListView.cpp:977] {High} {Confidence: high} {Runtime defect} {lifetime & memory}
+- [x] 7. [./src/OutlineListView.cpp:977] {High} {Confidence: high} {Runtime defect} {lifetime & memory}
+  - **Fix:** PR #234 (`fix/list-views`)
   - The `SelectionChanged()` hook runs while `fFullList` points to freed subitems.
     - Evidence status: **confirmed by execution.**
       - Setup: a `BOutlineListView` subclass whose `SelectionChanged()` calls `FullListDoForEach` and reads `OutlineLevel()`. Items: "folder" with subitems "a" and "b"; `Select(0)`; `RemoveItem(folder)`.
@@ -141,7 +147,8 @@ The numbers refer to the base report. Only the fields that changed are given. Ev
         - Freed: by `~unique_ptr<BListItem>` in `BOutlineListView::_RemoveItem` at `./src/OutlineListView.cpp:980` (called from `RemoveItem`, `:284`).
     - Impact: use-after-free (confirmed).
 
-- [ ] 9. [./include/ngui/LayoutBuilder.h:419] {High} {Confidence: high} {Runtime defect} {lifetime & memory}
+- [x] 9. [./include/ngui/LayoutBuilder.h:419] {High} {Confidence: high} {Runtime defect} {lifetime & memory}
+  - **Fix:** PR #241 (`fix/layout-controls`)
   - The Grid builder uses a control that a failed `AddItem` destroyed.
     - Evidence status: **confirmed by execution.**
       - Setup: `BLayoutBuilder::Grid<>(&window, 5, 5).Add(BStringView, 0, 0).AddTextControl(BTextControl, 0, 0)`, an occupied cell.
@@ -152,11 +159,13 @@ The numbers refer to the base report. Only the fields that changed are given. Ev
 
 ### 🟡 Medium
 
-- [ ] 12. [./src/MessageFilter.cpp:79] {Medium} {Confidence: high} {Runtime defect} {correctness}
+- [x] 12. [./src/MessageFilter.cpp:79] {Medium} {Confidence: high} {Runtime defect} {correctness}
+  - **Fix:** PR #236 (`fix/messaging`); `Applies()` is fixed; `BWindow` still hands drops to `MessageReceived()` past the filters (follow-up)
   - Source filters treat every message as local.
     - Evidence status: **confirmed by execution.** A `BMessage` marked remote (`RemoteSourceMark::Set`, `./src/RemoteSource.h`, the mark remote control sets) reports `IsSourceRemote()` = true. Yet `BMessageFilter(Any, Remote).Applies(it)` = false, and `BMessageFilter(Any, Local).Applies(it)` = true.
 
-- [ ] 28. [./src/View.cpp:1416] {Medium} {Confidence: high} {Runtime defect} {correctness}
+- [x] 28. [./src/View.cpp:1416] {Medium} {Confidence: high} {Runtime defect} {correctness}
+  - **Fix:** PR #235 (`fix/window-view`)
   - A child added in `AttachedToWindow()` is attached twice.
     - Evidence status: **confirmed by execution.** A parent view whose `AttachedToWindow()` adds a child, added to a `BWindow`: the child's `AttachedToWindow()` ran 2 times. The debug `assert` in `BLooper::AddHandler` was compiled out (`-DNDEBUG`), so nothing stopped the second attach.
 
@@ -171,3 +180,7 @@ Unchanged (21); none was resolved by this verification.
 ## 6. Systemic patterns
 
 Unchanged (13); see the base report, section 6. The executions support patterns 1 (blocking main-thread hops: finding 1), 2 (hooks during a mutation: findings 7, 28), 4 (visual caret used as a logical step: findings 2, 4) and 3/2 (stale pointers after ownership moves: finding 9).
+
+## 7. Fix status (added 2026-12-01)
+
+All nine findings confirmed by execution here are fixed, each with a regression test that fails without its fix. The **Fix** lines above name the pull request; the full table for all findings is in section 7 of the base report. Merge state when this section was written: #234 merged; #235, #236, #238, #240 open (CI green; #235 re-running after a test fix for MSVC).
