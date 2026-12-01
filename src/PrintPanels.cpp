@@ -307,9 +307,13 @@ protected:
 	BPrintSettings Accepted() override
 	{
 		BPrintSettings settings = fSettings;
-		if (const BPrinterInfo* printer = _Chosen(); printer != nullptr)
+		const BPrinterInfo* printer = _Chosen();
+		if (printer != nullptr)
 			settings.printer = printer->name;
-		settings.file = std::string(Trimmed(fFile->Text()));
+		// the file only for a printer that writes one: a paper printer's
+		// job would go into it (GDI's DOCINFO::lpszOutput)
+		settings.file = printer != nullptr && printer->writesFile
+			? std::string(Trimmed(fFile->Text())) : std::string();
 		settings.copies = std::max(Integer(fCopies->Text()).value_or(1), 1);
 		settings.firstPage = 1;
 		settings.lastPage = 0x7fffffff;

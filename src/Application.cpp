@@ -211,7 +211,8 @@ BApplication::~BApplication()
 {
 	// no requests any more, before the looper goes
 	fRemote.reset();
-	StopRecording();
+	if (const auto stopped = StopRecording(); !stopped.has_value())
+		std::fprintf(stderr, "ngui: recording: %s\n", stopped.error().message.c_str());
 	fPulseRunner.reset();
 	std::scoped_lock lock(sLock);
 	if (fRegistered) {
@@ -997,13 +998,13 @@ BApplication::StartRecording(const std::filesystem::path& file)
 }
 
 
-void
+std::expected<void, Error>
 BApplication::StopRecording()
 {
 	if (!fRecording)
-		return;
-	detail::StopRecorder();
+		return {};
 	fRecording = false;
+	return detail::StopRecorder();
 }
 
 

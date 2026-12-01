@@ -7,14 +7,20 @@
 
 #include <ngui/RemoteControl.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <cstdlib>
+#include <cstring>
 #include <expected>
 #include <filesystem>
+#include <fstream>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -37,7 +43,10 @@
 // windows.h makes SendMessage a macro; BMessenger has a method of that name
 #undef SendMessage
 #else
+#include <sys/resource.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 #endif
 
@@ -125,10 +134,31 @@ Hello(remote::detail::Socket& socket, const std::filesystem::path& tokenFile)
 		return false;
 	BMessage hello(remote::kRemoteHello);
 	(void)hello.AddString("token", *token);
-	if (!remote::detail::WriteFrame(socket, hello).has_value())
+	if (!remote::detail::WriteFrame(socket, hello, 5s).has_value())
 		return false;
 	const auto welcome = remote::detail::ReadFrame(socket, 5s);
 	return welcome.has_value() && welcome->what == remote::kRemoteWelcome;
+}
+
+
+// Runs \a call on a thread; false if it took longer than \a limit, and then
+// \a release, which must end what the call waits for, runs before the
+// thread is joined (a hang becomes a failure, not a test that never ends).
+template<typename Call, typename Release>
+bool
+FinishesWithin(std::chrono::milliseconds limit, Call call, Release release)
+{
+	std::promise<void> finished;
+	std::future<void> done = finished.get_future();
+	std::thread thread([&call, &finished] {
+		call();
+		finished.set_value();
+	});
+	const bool inTime = done.wait_for(limit) == std::future_status::ready;
+	if (!inTime)
+		release();
+	thread.join();
+	return inTime;
 }
 
 
@@ -225,12 +255,12 @@ TEST(RemoteControlTest, AClientScriptsTheApplication)
 	const auto countReply = client->Send(count);
 	// one connection at a time: the client's first
 	client = std::unexpected(Error{ErrorCode::NotFound, ""});
-	auto raw = remote::detail::Socket::Connect(*path);
+	auto raw = remote::detail::Socket::Connect(*path, 5s);
 	ASSERT_TRUE(raw.has_value());
 	ASSERT_TRUE(Hello(*raw, remote::TokenPath(*path)));
 	const std::vector<std::byte> garbage = {std::byte{3}, std::byte{0}, std::byte{0},
 		std::byte{0}, std::byte{'b'}, std::byte{'a'}, std::byte{'d'}};
-	const auto wrote = raw->WriteAll(garbage);
+	const auto wrote = raw->WriteAll(garbage, 5s);
 	const auto badReply = remote::detail::ReadFrame(*raw, 5s);
 	app.DisableRemoteControl();
 	(void)window.SendMessage(kQuitRequested);
@@ -341,8 +371,8 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken)
 	BMessage count(kCountProperties);
 	(void)count.AddSpecifier("Window");
 	const auto refused = [&](const BMessage& first) {
-		auto socket = remote::detail::Socket::Connect(*path);
-		if (!socket.has_value() || !remote::detail::WriteFrame(*socket, first).has_value())
+		auto socket = remote::detail::Socket::Connect(*path, 5s);
+		if (!socket.has_value() || !remote::detail::WriteFrame(*socket, first, 5s).has_value())
 			return false;
 		const auto answer = remote::detail::ReadFrame(*socket, 10s);
 		return !answer.has_value() && answer.error().code == ErrorCode::NotFound;
@@ -530,6 +560,199 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote)
 	ASSERT_TRUE(local.has_value());
 	EXPECT_EQ(app.Remote(), (std::vector<bool>{true, false}));
 }
+
+
+TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling)
+{
+	// What is tested: A client that sends requests (kQuitRequested, which
+	// remote control answers itself) without reading the answers, until the
+	// connection takes no more; then DisableRemoteControl(), on a thread.
+	// Success criteria: Disabling returns within 5 s although the
+	// application's answers are stuck in the full connection.
+	// Why it matters: Remote control's thread must not block for ever
+	// writing to a client that reads nothing (a script with a bug, a
+	// suspended ngui-hey): DisableRemoteControl() and BApplication's
+	// destructor wait for that thread, so quitting would hang.
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	BApplication app(kSignature);
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	auto client = remote::detail::Socket::Connect(*path, 5s);
+	ASSERT_TRUE(client.has_value()) << client.error().message;
+	ASSERT_TRUE(Hello(*client, remote::TokenPath(*path)));
+	const BMessage request(kQuitRequested);
+	int sent = 0;
+	while (sent < 100000 && remote::detail::WriteFrame(*client, request, 1s).has_value())
+		sent++;
+
+	// When
+	const bool inTime = FinishesWithin(5s, [&app] { app.DisableRemoteControl(); },
+		[&client] { client->Close(); });
+
+	// Then
+	EXPECT_GT(sent, 0);
+	EXPECT_LT(sent, 100000) << "the connection never filled up";
+	EXPECT_TRUE(inTime) << "DisableRemoteControl() waited for the client to read";
+}
+
+
+TEST(RemoteControlTest, ClientsKeepTheirTimeout)
+{
+	// What is tested: Client::Connect() to a socket at which nothing
+	// accepts connections: with a timeout of -1 ms; then, after its queue
+	// of connections is full (raw connections of 100 ms until one fails),
+	// with 300 ms. Each on a thread.
+	// Success criteria: Both fail within 5 s, the first TimedOut; on Linux
+	// the second TimedOut as well (other systems refuse a full queue at
+	// once: NotFound).
+	// Why it matters: Remote control's client promises TimedOut after its
+	// timeout: a negative one must not become poll()'s "for ever", and a
+	// full queue (many ngui-hey at once) must not block connect() for ever.
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	const std::filesystem::path path = directory.Path() / "ngui-busy.sock";
+	auto listener = remote::detail::Socket::Listen(path);
+	ASSERT_TRUE(listener.has_value()) << listener.error().message;
+	ASSERT_TRUE(remote::detail::WriteToken(remote::TokenPath(path), std::string(64, 'a'))
+		.has_value());
+	const auto release = [&listener] { listener->Close(); };
+	std::expected<remote::Client, Error> negative = std::unexpected(Error{ErrorCode::NotFound, ""});
+	std::expected<remote::Client, Error> full = std::unexpected(Error{ErrorCode::NotFound, ""});
+	std::vector<remote::detail::Socket> queued;
+
+	// When
+	const bool negativeInTime = FinishesWithin(5s,
+		[&] { negative = remote::Client::Connect(path, -1ms); }, release);
+	const bool fullInTime = FinishesWithin(5s, [&] {
+		while (queued.size() < 64) {
+			auto raw = remote::detail::Socket::Connect(path, 100ms);
+			if (!raw.has_value())
+				break;
+			queued.push_back(std::move(*raw));
+		}
+		full = remote::Client::Connect(path, 300ms);
+	}, release);
+
+	// Then
+	EXPECT_TRUE(negativeInTime) << "a negative timeout waited for ever";
+	ASSERT_FALSE(negative.has_value());
+	EXPECT_EQ(negative.error().code, ErrorCode::TimedOut) << negative.error().message;
+	EXPECT_TRUE(fullInTime) << "a full queue of connections blocked the client";
+	EXPECT_LT(queued.size(), 64u);
+	ASSERT_FALSE(full.has_value());
+#ifdef __linux__
+	EXPECT_EQ(full.error().code, ErrorCode::TimedOut) << full.error().message;
+#endif
+}
+
+
+#ifndef _WIN32
+TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed)
+{
+	// What is tested: An application listening when a client connects
+	// while the process may open no file (RLIMIT_NOFILE 0), so that
+	// accepting fails; the limit back after 0.6 s, then the client's
+	// kRemoteHello.
+	// Success criteria: The client is welcomed.
+	// Why it matters: A connection that cannot be taken for a moment (no
+	// file descriptor left, a client that gave up) must not end remote
+	// control silently while its socket is still listed.
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	BApplication app(kSignature);
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	// made before the limit: connecting needs no new file descriptor
+	const int native = socket(AF_UNIX, SOCK_STREAM, 0);
+	remote::detail::Socket client(native);
+	ASSERT_TRUE(client.IsValid());
+	sockaddr_un address{};
+	address.sun_family = AF_UNIX;
+	const std::string name = path->string();
+	ASSERT_LT(name.size(), sizeof(address.sun_path));
+	std::memcpy(address.sun_path, name.c_str(), name.size() + 1);
+	rlimit files{};
+	ASSERT_EQ(getrlimit(RLIMIT_NOFILE, &files), 0);
+	rlimit none = files;
+	none.rlim_cur = 0;
+
+	// When
+	ASSERT_EQ(setrlimit(RLIMIT_NOFILE, &none), 0);
+	const int connected = connect(native, reinterpret_cast<const sockaddr*>(&address),
+		sizeof(address));
+	std::this_thread::sleep_for(600ms);
+	(void)setrlimit(RLIMIT_NOFILE, &files);
+	const bool welcomed = connected == 0 && Hello(client, remote::TokenPath(*path));
+	app.DisableRemoteControl();
+
+	// Then
+	EXPECT_EQ(connected, 0);
+	EXPECT_TRUE(welcomed) << "remote control ended after a failed accept";
+}
+#endif
+
+
+#ifdef __linux__
+// The process's file mode mask, from /proc/self/status ("Umask: 0022");
+// -1 if it cannot be read.
+int
+CurrentUmask()
+{
+	std::ifstream status("/proc/self/status");
+	for (std::string line; std::getline(status, line);) {
+		if (line.starts_with("Umask:"))
+			return static_cast<int>(std::strtol(line.c_str() + 6, nullptr, 8));
+	}
+	return -1;
+}
+
+
+TEST(RemoteControlTest, ListeningLeavesTheUmaskAlone)
+{
+	// What is tested: Socket::Listen() 300 times while another thread reads
+	// the process's file mode mask (/proc/self/status) over and over.
+	// Success criteria: The mask read is always the one set before (022);
+	// the socket has mode 0600.
+	// Why it matters: The mask is the whole process's: changing it around
+	// bind() gives the files other threads make meanwhile the wrong mode.
+	//
+	// Given
+	const TemporaryDirectory directory;
+	const std::filesystem::path path = directory.Path() / "ngui-mask.sock";
+	const mode_t previous = umask(022);
+	std::atomic<bool> done = false;
+	std::atomic<int> otherMask = -1;
+	std::thread reader([&] {
+		while (!done.load()) {
+			if (const int mask = CurrentUmask(); mask != 022)
+				otherMask = mask;
+		}
+	});
+
+	// When
+	bool listened = true;
+	for (int i = 0; i < 300 && listened; i++)
+		listened = remote::detail::Socket::Listen(path).has_value();
+	done = true;
+	reader.join();
+	struct stat status{};
+	const int stated = stat(path.c_str(), &status);
+	(void)umask(previous);
+
+	// Then
+	EXPECT_TRUE(listened);
+	EXPECT_EQ(otherMask.load(), -1) << "the mask was " << std::oct << otherMask.load();
+	ASSERT_EQ(stated, 0);
+	EXPECT_EQ(status.st_mode & 0777, 0600u);
+}
+#endif
 
 
 } // namespace

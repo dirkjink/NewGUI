@@ -71,6 +71,35 @@ TEST(FormatsTest, TheCLocaleIsTheSameEverywhere)
 }
 
 
+TEST(FormatsTest, YearsBeyondIntAreWrittenWhole)
+{
+	// What is tested: The date in "C" of the time 67768036157116799 s
+	// (UTC), Tuesday, November 26 of the year 2147485546, whose tm_year
+	// is 2147483646, just below INT_MAX.
+	// Success criteria: Long "Tue Nov 26 2147485546", short "11/26/46".
+	// Skipped where time_t has 32 bits or the C library cannot break the
+	// time down (Windows ends at the year 3000): the date is then empty.
+	// Why it matters: tm_year + 1900 overflows int there (undefined
+	// behaviour, a negative year); Format() takes any time_t.
+	//
+	// Given
+	if constexpr (sizeof(std::time_t) < 8)
+		GTEST_SKIP() << "time_t has 32 bits";
+	const BDateFormat dates("C");
+	const auto far = static_cast<std::time_t>(67768036157116799LL);
+
+	// When
+	const std::string longDate = dates.Format(far, BDateFormatStyle::Long, true);
+	const std::string shortDate = dates.Format(far, BDateFormatStyle::Short, true);
+
+	// Then
+	if (longDate.empty())
+		GTEST_SKIP() << "the C library cannot break this time down";
+	EXPECT_EQ(longDate, "Tue Nov 26 2147485546");
+	EXPECT_EQ(shortDate, "11/26/46");
+}
+
+
 TEST(FormatsTest, TheLongDateLeavesTheTimeOutCompletely)
 {
 	// What is tested: The long date of 2026-11-25 (UTC) in the system's

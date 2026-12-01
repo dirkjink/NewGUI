@@ -74,15 +74,16 @@ CDate(const std::tm& time, BDateFormatStyle style)
 		"Fri", "Sat"};
 	static constexpr std::array<const char*, 12> kMonths = {"Jan", "Feb", "Mar", "Apr", "May",
 		"Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+	// in 64 bits: a 64-bit time_t reaches tm_year up to INT_MAX
+	const long long year = static_cast<long long>(time.tm_year) + 1900;
 	std::array<char, 64> buffer{};
 	if (style == BDateFormatStyle::Short) {
-		(void)std::snprintf(buffer.data(), buffer.size(), "%02d/%02d/%02d", time.tm_mon + 1,
-			time.tm_mday, (time.tm_year + 1900) % 100);
+		(void)std::snprintf(buffer.data(), buffer.size(), "%02d/%02d/%02lld", time.tm_mon + 1,
+			time.tm_mday, year % 100);
 	} else {
-		(void)std::snprintf(buffer.data(), buffer.size(), "%s %s %2d %d",
+		(void)std::snprintf(buffer.data(), buffer.size(), "%s %s %2d %lld",
 			kDays[static_cast<std::size_t>(time.tm_wday % 7)],
-			kMonths[static_cast<std::size_t>(time.tm_mon % 12)], time.tm_mday,
-			time.tm_year + 1900);
+			kMonths[static_cast<std::size_t>(time.tm_mon % 12)], time.tm_mday, year);
 	}
 	return buffer.data();
 }
@@ -186,7 +187,7 @@ SYSTEMTIME
 SystemTime(const std::tm& time)
 {
 	SYSTEMTIME system{};
-	system.wYear = static_cast<WORD>(time.tm_year + 1900);
+	system.wYear = static_cast<WORD>(static_cast<long long>(time.tm_year) + 1900);
 	system.wMonth = static_cast<WORD>(time.tm_mon + 1);
 	system.wDayOfWeek = static_cast<WORD>(time.tm_wday);
 	system.wDay = static_cast<WORD>(time.tm_mday);

@@ -195,7 +195,10 @@ AddSpecifier(BMessage& message, Words& words)
 			return std::unexpected(Syntax("a range is [<index> to <end>]"));
 		words.Next();
 		const std::int32_t last = Number(*end);
-		(void)message.AddSpecifier(*property, first, last - first > 0 ? last - first : 1);
+		// NewGUI: in 64 bits, the distance of two int32 may not fit one
+		const std::int64_t range = std::int64_t{last} - first;
+		(void)message.AddSpecifier(*property, first, range > 0 ? static_cast<std::int32_t>(
+			std::min<std::int64_t>(range, std::numeric_limits<std::int32_t>::max())) : 1);
 		return true;
 	}
 

@@ -578,4 +578,52 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages)
 }
 
 
+TEST(PrintJobTest, APaperPrinterGetsNoFile)
+{
+	// What is tested: ConfigJob() with the three printers: the PDF printer
+	// chosen and a file typed, then Office (a paper printer) chosen again,
+	// Print clicked.
+	// Success criteria: The job's settings are for Office and have no
+	// file; the file field is disabled.
+	// Why it matters: The file is only for a printer that writes one (the
+	// field is disabled for the others). On Windows a file in the settings
+	// of a paper printer becomes the output of its job: what the user typed
+	// for the PDF printer would be overwritten with spool data, and nothing
+	// printed.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-print-panel-test");
+	Driver driver(app);
+	RecordingService service;
+	const ScopedService installed(&service);
+	BPrintJob job("Panel");
+	std::atomic<int> accepted = 0;
+
+	// When
+	const auto shown = job.ConfigJob([&](bool ok) { accepted += ok ? 1 : 0; });
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	WindowRef panel = driver.Window("Print");
+	Choose(panel.Find("printer"), 2);
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	SetText(panel.Find("file"), "/tmp/typed.pdf");
+	Choose(panel.Find("printer"), 0);
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const bool fileEnabled = panel.Find("file").IsEnabled();
+	ASSERT_TRUE(driver.Click(panel.Find("print")).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const BPrintSettings settings = job.Settings();
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(shown.has_value()) << shown.error().message;
+	EXPECT_FALSE(fileEnabled);
+	EXPECT_EQ(accepted, 1);
+	EXPECT_EQ(settings.printer, "Office");
+	EXPECT_EQ(settings.file, "");
+}
+
+
 } // namespace

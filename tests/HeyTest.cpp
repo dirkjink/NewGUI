@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -167,6 +168,40 @@ TEST(HeyTest, BadCommandsSayWhy)
 		EXPECT_EQ(parsed.error().code, ErrorCode::BadScriptSyntax) << command;
 		EXPECT_FALSE(parsed.error().message.empty()) << command;
 	}
+}
+
+
+TEST(HeyTest, RangesOfExtremeBoundsAreClamped)
+{
+	// What is tested: Ranges whose bounds are the ends of int32, as a
+	// shell passes them in one word each: "[<tab>-2147483648 to
+	// 2147483647" (strtoll() skips the tab) and "[2147483647 to
+	// -2147483648".
+	// Success criteria: The first is index -2147483648 with the range
+	// 2147483647, the largest int32 (their distance does not fit one); the
+	// second, whose end is before its start, has the range 1.
+	// Why it matters: The distance of two int32 overflows int32; the
+	// number of items must be clamped, not wrap around (undefined
+	// behaviour) to a range of 1.
+	//
+	// Given
+	const std::vector<std::string> widest = {"get", "Item", "[\t-2147483648", "to",
+		"2147483647"};
+	const std::vector<std::string> backwards = {"get", "Item", "[2147483647", "to",
+		"-2147483648"};
+
+	// When
+	const auto wide = ParseHeyCommand(widest);
+	const auto back = ParseHeyCommand(backwards);
+
+	// Then
+	ASSERT_TRUE(wide.has_value()) << wide.error().message;
+	EXPECT_EQ(SpecifierAt(*wide, 0).what, kRangeSpecifier);
+	EXPECT_EQ(SpecifierAt(*wide, 0).GetInt32("index", 0), std::numeric_limits<int32>::min());
+	EXPECT_EQ(SpecifierAt(*wide, 0).GetInt32("range", 0), std::numeric_limits<int32>::max());
+	ASSERT_TRUE(back.has_value()) << back.error().message;
+	EXPECT_EQ(SpecifierAt(*back, 0).GetInt32("index", 0), std::numeric_limits<int32>::max());
+	EXPECT_EQ(SpecifierAt(*back, 0).GetInt32("range", 0), 1);
 }
 
 

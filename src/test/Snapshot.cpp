@@ -199,7 +199,9 @@ CheckImageSnapshot(const SnapshotSettings& settings, const SnapshotKey& key,
 {
 	const std::filesystem::path reference = settings.referenceDirectory / key.FileName("png");
 	std::optional<Image> expected;
-	if (std::filesystem::exists(reference)) {
+	// no exception for a directory that cannot be read: it has no reference
+	std::error_code error;
+	if (std::filesystem::exists(reference, error)) {
 		std::expected<Image, Error> read = ReadPng(reference);
 		if (!read.has_value() && !settings.update) {
 			const std::filesystem::path report = WriteImageReport(settings.reportDirectory,

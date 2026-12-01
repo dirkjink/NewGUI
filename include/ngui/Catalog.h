@@ -41,7 +41,9 @@ public:
 	static	std::expected<std::shared_ptr<const BCatalog>, Error> FromData(
 									std::span<const std::byte> data);
 									/*!< The catalog of the .mo file \a data (copied);
-										BadData if it is none or is broken. */
+										BadData if it is none or is broken, also if its
+										entries share so many bytes that their copies would
+										take more than four times its size. */
 	static	std::expected<std::shared_ptr<const BCatalog>, Error> Load(
 									std::string_view path);
 									/*!< The catalog of the .mo file at \a path (UTF-8);

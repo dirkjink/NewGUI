@@ -7,9 +7,12 @@
 
 #include "LocalSocket.h"
 
+#include <algorithm>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <utility>
 
 #ifdef _WIN32
@@ -77,6 +80,50 @@ LastError()
 #endif
 
 
+// Waits are cut into slices of this, so that a stop flag is seen within a
+// fifth of a second.
+constexpr std::chrono::milliseconds kSlice(200);
+
+
+// Whether the last call failed only because it would have blocked.
+bool
+WouldBlock()
+{
+#ifdef _WIN32
+	return WSAGetLastError() == WSAEWOULDBLOCK;
+#else
+	const int error = errno;
+#	if EAGAIN != EWOULDBLOCK
+	if (error == EWOULDBLOCK)
+		return true;
+#	endif
+	return error == EAGAIN;
+#endif
+}
+
+
+#if defined(_WIN32) || defined(__APPLE__)
+// \a native, made non-blocking: every wait is a poll() with a deadline (a
+// client that reads nothing must not hold a thread for ever). Linux makes
+// the sockets so (SOCK_NONBLOCK).
+NativeSocket
+NonBlocking(NativeSocket native)
+{
+	if (native == kInvalid)
+		return native;
+#	ifdef _WIN32
+	u_long on = 1;
+	(void)ioctlsocket(Handle(native), FIONBIO, &on);
+#	else
+	const int flags = fcntl(native, F_GETFL);
+	if (flags >= 0)
+		(void)fcntl(native, F_SETFL, flags | O_NONBLOCK);
+#	endif
+	return native;
+}
+#endif
+
+
 // The address of \a path; InvalidArgument if it does not fit.
 std::expected<sockaddr_un, Error>
 AddressOf(const std::filesystem::path& path)
@@ -92,8 +139,9 @@ AddressOf(const std::filesystem::path& path)
 
 
 #ifdef __APPLE__
-// What Linux sets when making a socket: closed on exec, and no SIGPIPE when
-// the peer is gone (macOS has neither SOCK_CLOEXEC nor MSG_NOSIGNAL).
+// What Linux sets when making a socket: closed on exec, no SIGPIPE when the
+// peer is gone (macOS has neither SOCK_CLOEXEC nor MSG_NOSIGNAL), and
+// non-blocking.
 int
 Prepared(int native)
 {
@@ -102,7 +150,7 @@ Prepared(int native)
 		const int on = 1;
 		(void)setsockopt(native, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
 	}
-	return native;
+	return NonBlocking(native);
 }
 #endif
 
@@ -113,32 +161,55 @@ NewSocket()
 #ifdef _WIN32
 	if (!StartWinsock())
 		return kInvalid;
-	return static_cast<NativeSocket>(socket(AF_UNIX, SOCK_STREAM, 0));
+	return NonBlocking(static_cast<NativeSocket>(socket(AF_UNIX, SOCK_STREAM, 0)));
 #elif defined(__APPLE__)
 	return Prepared(socket(AF_UNIX, SOCK_STREAM, 0));
 #else
-	return socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	return socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
 #endif
 }
 
 
-// Whether \a native can be read (or accepted) within \a timeout.
+// Whether \a native can be read (or accepted), or written if \a write,
+// within \a timeout; a negative one is none.
 std::expected<bool, Error>
-WaitReadable(NativeSocket native, std::chrono::milliseconds timeout)
+Wait(NativeSocket native, bool write, std::chrono::milliseconds timeout)
 {
+	const auto milliseconds = static_cast<int>(std::clamp<std::chrono::milliseconds::rep>(
+		timeout.count(), 0, std::numeric_limits<int>::max()));
 #ifdef _WIN32
-	WSAPOLLFD entry{Handle(native), POLLRDNORM, 0};
-	const int ready = WSAPoll(&entry, 1, static_cast<INT>(timeout.count()));
+	WSAPOLLFD entry{Handle(native), static_cast<SHORT>(write ? POLLWRNORM : POLLRDNORM), 0};
+	const int ready = WSAPoll(&entry, 1, milliseconds);
 #else
-	pollfd entry{native, POLLIN, 0};
+	pollfd entry{native, static_cast<short>(write ? POLLOUT : POLLIN), 0};
 	int ready = 0;
 	do {
-		ready = poll(&entry, 1, static_cast<int>(timeout.count()));
+		ready = poll(&entry, 1, milliseconds);
 	} while (ready < 0 && errno == EINTR);
 #endif
 	if (ready < 0)
 		return Failure(ErrorCode::IoError, "poll: " + LastError());
 	return ready > 0;
+}
+
+
+// The error of the connection \a native has been making; 0 once it is made.
+int
+ConnectError(NativeSocket native)
+{
+	int error = 0;
+#ifdef _WIN32
+	int size = static_cast<int>(sizeof(error));
+	if (getsockopt(Handle(native), SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error),
+			&size) != 0) {
+		return WSAGetLastError();
+	}
+#else
+	socklen_t size = sizeof(error);
+	if (getsockopt(native, SOL_SOCKET, SO_ERROR, &error, &size) != 0)
+		return errno;
+#endif
+	return error;
 }
 
 
@@ -227,20 +298,21 @@ Socket::Listen(const std::filesystem::path& path)
 		return Failure(ErrorCode::IoError, "bind " + path.string() + ": " + LastError());
 	}
 #else
-	// created for the user only: no moment in which others may connect
-	const mode_t previous = umask(0177);
-	const int bound = bind(listener.fNative, reinterpret_cast<const sockaddr*>(&*address),
-		sizeof(*address));
-	(void)umask(previous);
-	if (bound != 0 || chmod(path.c_str(), 0600) != 0 || listen(listener.fNative, 4) != 0)
+	// for the user only before it listens: until listen() no one can
+	// connect. No umask() around bind(): the mask is the whole process's,
+	// and another thread's files would get it.
+	if (bind(listener.fNative, reinterpret_cast<const sockaddr*>(&*address),
+			sizeof(*address)) != 0
+		|| chmod(path.c_str(), 0600) != 0 || listen(listener.fNative, 4) != 0) {
 		return Failure(ErrorCode::IoError, "bind " + path.string() + ": " + LastError());
+	}
 #endif
 	return listener;
 }
 
 
 std::expected<Socket, Error>
-Socket::Connect(const std::filesystem::path& path)
+Socket::Connect(const std::filesystem::path& path, std::chrono::milliseconds timeout)
 {
 	const auto address = AddressOf(path);
 	if (!address.has_value())
@@ -248,36 +320,81 @@ Socket::Connect(const std::filesystem::path& path)
 	Socket connection(NewSocket());
 	if (!connection.IsValid())
 		return Failure(ErrorCode::IoError, "socket: " + LastError());
+	const auto deadline = std::chrono::steady_clock::now()
+		+ std::max(timeout, std::chrono::milliseconds(0));
+	const auto refused = [&path](const std::string& why) {
+		return Failure(ErrorCode::NotFound, "connect " + path.string() + ": " + why);
+	};
+	const auto late = [&path] {
+		return Failure(ErrorCode::TimedOut, "connect " + path.string()
+			+ ": the application takes no more connections");
+	};
+	while (true) {
 #ifdef _WIN32
-	const int connected = connect(Handle(connection.fNative),
-		reinterpret_cast<const sockaddr*>(&*address), sizeof(*address));
+		if (connect(Handle(connection.fNative), reinterpret_cast<const sockaddr*>(&*address),
+				sizeof(*address)) == 0) {
+			return connection;
+		}
+		const int error = WSAGetLastError();
+		const bool pending = error == WSAEWOULDBLOCK;
 #else
-	const int connected = connect(connection.fNative,
-		reinterpret_cast<const sockaddr*>(&*address), sizeof(*address));
+		if (connect(connection.fNative, reinterpret_cast<const sockaddr*>(&*address),
+				sizeof(*address)) == 0) {
+			return connection;
+		}
+		const int error = errno;
+		const bool pending = error == EINPROGRESS || error == EINTR;
 #endif
-	if (connected != 0)
-		return Failure(ErrorCode::NotFound, "connect " + path.string() + ": " + LastError());
-	return connection;
+		if (pending) {
+			const auto writable = Wait(connection.fNative, true, std::chrono::duration_cast<
+				std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()));
+			if (!writable.has_value())
+				return std::unexpected(writable.error());
+			if (!*writable)
+				return late();
+			if (const int failed = ConnectError(connection.fNative); failed != 0)
+				return refused(std::system_category().message(failed));
+			return connection;
+		}
+#ifndef _WIN32
+		// Linux: the application's queue of connections is full, and there
+		// is no waiting for room but trying again
+		if (error == EAGAIN) {
+			const auto now = std::chrono::steady_clock::now();
+			if (now >= deadline)
+				return late();
+			std::this_thread::sleep_for(std::min<std::chrono::steady_clock::duration>(
+				std::chrono::milliseconds(10), deadline - now));
+			continue;
+		}
+#endif
+		return refused(std::system_category().message(error));
+	}
 }
 
 
 std::expected<std::optional<Socket>, Error>
 Socket::Accept(std::chrono::milliseconds timeout)
 {
-	const auto readable = WaitReadable(fNative, timeout);
+	const auto readable = Wait(fNative, false, timeout);
 	if (!readable.has_value())
 		return std::unexpected(readable.error());
 	if (!*readable)
 		return std::nullopt;
 #ifdef _WIN32
-	Socket accepted(static_cast<NativeSocket>(accept(Handle(fNative), nullptr, nullptr)));
+	Socket accepted(NonBlocking(static_cast<NativeSocket>(accept(Handle(fNative), nullptr,
+		nullptr))));
 #elif defined(__APPLE__)
 	Socket accepted(Prepared(accept(fNative, nullptr, nullptr)));
 #else
-	Socket accepted(accept4(fNative, nullptr, nullptr, SOCK_CLOEXEC));
+	Socket accepted(accept4(fNative, nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK));
 #endif
-	if (!accepted.IsValid())
+	if (!accepted.IsValid()) {
+		// the one who knocked gave up meanwhile
+		if (WouldBlock())
+			return std::nullopt;
 		return Failure(ErrorCode::IoError, "accept: " + LastError());
+	}
 	return std::optional<Socket>(std::move(accepted));
 }
 
@@ -304,9 +421,13 @@ Socket::PeerIsSameUser() const
 
 
 std::expected<void, Error>
-Socket::WriteAll(std::span<const std::byte> bytes)
+Socket::WriteAll(std::span<const std::byte> bytes, std::chrono::milliseconds timeout,
+	const std::atomic<bool>* stop)
 {
+	auto waited = std::chrono::milliseconds(0);
 	while (!bytes.empty()) {
+		if (stop != nullptr && stop->load())
+			return Failure(ErrorCode::TimedOut, "stopped");
 #ifdef _WIN32
 		const int chunk = static_cast<int>(std::min<std::size_t>(bytes.size(), 1u << 20));
 		const int sent = send(Handle(fNative), reinterpret_cast<const char*>(bytes.data()),
@@ -320,9 +441,22 @@ Socket::WriteAll(std::span<const std::byte> bytes)
 		if (sent < 0 && errno == EINTR)
 			continue;
 #endif
+		if (sent < 0 && WouldBlock()) {
+			// the other end reads nothing for now: wait for room
+			const auto writable = Wait(fNative, true, std::min(kSlice, timeout - waited));
+			if (!writable.has_value())
+				return std::unexpected(writable.error());
+			if (!*writable) {
+				waited += kSlice;
+				if (waited >= timeout)
+					return Failure(ErrorCode::TimedOut, "the other end takes nothing");
+			}
+			continue;
+		}
 		if (sent <= 0)
 			return Failure(ErrorCode::IoError, "send: " + LastError());
 		bytes = bytes.subspan(static_cast<std::size_t>(sent));
+		waited = std::chrono::milliseconds(0);
 	}
 	return {};
 }
@@ -332,13 +466,11 @@ std::expected<void, Error>
 Socket::ReadExact(std::span<std::byte> bytes, std::chrono::milliseconds timeout,
 	const std::atomic<bool>* stop)
 {
-	// in slices, so that \a stop is seen within a fifth of a second
-	constexpr std::chrono::milliseconds kSlice(200);
 	auto waited = std::chrono::milliseconds(0);
 	while (!bytes.empty()) {
 		if (stop != nullptr && stop->load())
 			return Failure(ErrorCode::TimedOut, "stopped");
-		const auto readable = WaitReadable(fNative, std::min(kSlice, timeout - waited));
+		const auto readable = Wait(fNative, false, std::min(kSlice, timeout - waited));
 		if (!readable.has_value())
 			return std::unexpected(readable.error());
 		if (!*readable) {
@@ -357,6 +489,8 @@ Socket::ReadExact(std::span<std::byte> bytes, std::chrono::milliseconds timeout,
 #endif
 		if (got == 0)
 			return Failure(ErrorCode::NotFound, "the other end closed the connection");
+		if (got < 0 && WouldBlock())
+			continue;
 		if (got < 0)
 			return Failure(ErrorCode::IoError, "recv: " + LastError());
 		bytes = bytes.subspan(static_cast<std::size_t>(got));
@@ -413,12 +547,13 @@ DecodeFrame(std::span<const std::byte> frame)
 
 
 std::expected<void, Error>
-WriteFrame(Socket& socket, const BMessage& message)
+WriteFrame(Socket& socket, const BMessage& message, std::chrono::milliseconds timeout,
+	const std::atomic<bool>* stop)
 {
 	const auto frame = EncodeFrame(message);
 	if (!frame.has_value())
 		return std::unexpected(frame.error());
-	return socket.WriteAll(*frame);
+	return socket.WriteAll(*frame, timeout, stop);
 }
 
 

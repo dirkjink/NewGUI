@@ -89,7 +89,10 @@ struct Recording {
 			std::expected<std::vector<std::byte>, Error> Write() const;
 									/*!< Its frames, as Read() takes them. */
 			std::expected<void, Error> Save(const std::filesystem::path& path) const;
-									/*!< Write() into the file \a path. */
+									/*!< Write() into the file \a path: into
+										"\a path.part" first, which then replaces \a path, so
+										that a save that fails (IoError) leaves an old file as
+										it was. */
 };
 
 

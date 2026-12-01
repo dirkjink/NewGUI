@@ -52,11 +52,18 @@ public:
 								Socket(const Socket&) = delete;
 			Socket&				operator=(const Socket&) = delete;
 
+	// The sockets are non-blocking: each call below waits at most as long
+	// as it is told.
+
 	// A listening socket at \a path, which must not be longer than the
 	// platform allows (about 100 bytes); an old file there is removed.
 	// Only the user may connect: on POSIX the file gets mode 0600.
 	static	std::expected<Socket, Error> Listen(const std::filesystem::path& path);
-	static	std::expected<Socket, Error> Connect(const std::filesystem::path& path);
+	// A connection to the socket at \a path; NotFound if no one listens
+	// there, TimedOut if it takes no connection within \a timeout (a
+	// negative one is none).
+	static	std::expected<Socket, Error> Connect(const std::filesystem::path& path,
+									std::chrono::milliseconds timeout);
 
 			bool				IsValid() const;
 			void				Close();
@@ -69,7 +76,11 @@ public:
 	// socket's directory in the user's profile keeps others out).
 			bool				PeerIsSameUser() const;
 
-			std::expected<void, Error> WriteAll(std::span<const std::byte> bytes);
+	// Writes all of \a bytes; TimedOut if the other end took nothing for
+	// \a timeout, or as soon as \a stop becomes true.
+			std::expected<void, Error> WriteAll(std::span<const std::byte> bytes,
+									std::chrono::milliseconds timeout,
+									const std::atomic<bool>* stop = nullptr);
 	// Reads exactly \a bytes.size() bytes; TimedOut if nothing came for
 	// \a timeout, NotFound if the other end closed, TimedOut as well if
 	// \a stop becomes true.
@@ -89,7 +100,8 @@ std::expected<std::vector<std::byte>, Error> EncodeFrame(const BMessage& message
 // length does not match or is too large, or the payload is no message.
 std::expected<BMessage, Error> DecodeFrame(std::span<const std::byte> frame);
 
-std::expected<void, Error> WriteFrame(Socket& socket, const BMessage& message);
+std::expected<void, Error> WriteFrame(Socket& socket, const BMessage& message,
+	std::chrono::milliseconds timeout, const std::atomic<bool>* stop = nullptr);
 std::expected<BMessage, Error> ReadFrame(Socket& socket, std::chrono::milliseconds timeout,
 	const std::atomic<bool>* stop = nullptr);
 
