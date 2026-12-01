@@ -122,6 +122,32 @@ private:
 };
 
 
+// The threads of the loopers that run on threads of their own
+// (BLooper::Run()), each counted from before it starts until it has ended,
+// its thread_local objects destroyed. BApplication::Run() quits them and
+// waits for them at its end: a thread that went on past main() would run
+// its thread_local destructors while the process ends (static
+// destruction, look plugins unloaded).
+class LooperThreads {
+public:
+	// The thread of the looper \a looper (a messenger to the looper
+	// itself), with the port serial \a serial and \a name, is about to
+	// start; counted before it does, so that a wait cannot miss it.
+	static void Starting(std::uint64_t serial, BMessenger looper, std::string name);
+	// The thread of \a serial could not be started.
+	static void NotStarted(std::uint64_t serial);
+	// The first thing on the new thread of \a serial: the thread counts
+	// until its thread_local objects are destroyed. Made first, the object
+	// that ends the count is destroyed last.
+	static void Entered(std::uint64_t serial);
+	// Quits all of them without asking (kQuitNow), those that start
+	// meanwhile too, and waits until their threads have ended, at most
+	// \a timeout, running the WaitingWork of the calling thread. The
+	// names of those still running then; empty if all ended.
+	static std::vector<std::string> QuitAll(std::chrono::microseconds timeout);
+};
+
+
 // Where a synchronous sender waits for its reply.
 class ReplyWaiter {
 public:

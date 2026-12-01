@@ -296,7 +296,8 @@ BNotification::SetIcon(const BBitmap* icon)
 std::expected<void, Error>
 BNotification::Send(Clock::Time timeout) const
 {
-	platform::Platform* platform = platform::Current();
+	const detail::PlatformUse use;
+	platform::Platform* platform = use.Get();
 	if (platform == nullptr)
 		return Failure(ErrorCode::NotSupported, "no running application");
 	platform::NotificationSpec spec;

@@ -121,7 +121,9 @@ public:
 									/*!< Hands it to the system's notifications, to show
 										for \a timeout (negative: as long as the system
 										likes). NotSupported without a platform that has
-										them, or without a running application. */
+										them, or without a running application. From any
+										thread, at any time: once the application's Run()
+										is ending, NotSupported as well. */
 
 private:
 			BNotificationType	fType;

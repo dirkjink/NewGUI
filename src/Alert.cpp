@@ -42,6 +42,7 @@
 #include <ngui/TextView.h>
 #include <ngui/platform/Platform.h>
 
+#include "ApplicationPrivate.h"
 #include "compat/InterfaceDefs.h"
 
 
@@ -75,7 +76,8 @@ LargeIconSize()
 gfx::Rect
 ScreenFrame(std::optional<gfx::Point> where = std::nullopt)
 {
-	if (platform::Platform* platform = platform::Current()) {
+	const detail::PlatformUse use;
+	if (platform::Platform* platform = use.Get()) {
 		const std::vector<platform::DisplayInfo> displays = platform->Displays();
 		if (where.has_value()) {
 			for (const platform::DisplayInfo& display : displays) {

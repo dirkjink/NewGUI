@@ -359,7 +359,8 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 	fRoot->SetViewUIColor(BColorWhich::PanelBackground);
 	fRoot->_Attach(this);
 
-	if (platform::Platform* platform = platform::Current()) {
+	const detail::PlatformUse use;
+	if (platform::Platform* platform = use.Get()) {
 		// NewGUI draws the frame where it is asked to and can (the look has
 		// a decorator, the window may be transparent)
 		if (BApplication::WindowFrames() == BWindowFrames::Look
@@ -1106,7 +1107,8 @@ BWindow::_ScreenArea() const
 {
 	// the screen with the window's middle, else the first; without the
 	// system's panels
-	platform::Platform* platform = platform::Current();
+	const detail::PlatformUse use;
+	platform::Platform* platform = use.Get();
 	if (platform == nullptr)
 		return std::nullopt;
 	const std::vector<platform::DisplayInfo> displays = platform->Displays();
@@ -2164,7 +2166,8 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 	AddHandler(popup.get());
 	const gfx::Rect frame = view->Frame();
 	if (fPlatformWindow != nullptr) {
-		if (platform::Platform* platform = platform::Current()) {
+		const detail::PlatformUse use;
+		if (platform::Platform* platform = use.Get()) {
 			platform::WindowSpec spec;
 			spec.title = fTitle;
 			spec.frame = frame;

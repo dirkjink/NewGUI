@@ -7,8 +7,13 @@
 
 #include <ngui/platform/Platform.h>
 
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -140,6 +145,192 @@ TEST(PlatformTest, UsePlatformIsForBeforeRun)
 	runner.join();
 	EXPECT_EQ(app.UsePlatform(std::make_unique<FakePlatform>()).error().code,
 		ErrorCode::InvalidArgument);
+}
+
+
+// What EndingPlatform shares with its test; it outlives the platform.
+struct EndingState {
+	std::mutex lock;
+	std::condition_variable changed;
+	std::thread::id mainThread;
+	// work queued for the main thread, which RunQueuedWork() runs
+	std::deque<std::function<void()>> work;
+	int served = 0;
+	// the next ColorScheme() of another thread is held: it waits until the
+	// application's loop has ended, then for work on the main thread
+	bool holdNext = true;
+	bool held = false;
+	bool loopEnded = false;
+	bool timedOut = false;
+	bool destroyed = false;
+	int usedDestroyed = 0;
+	int calls = 0;
+};
+
+
+// A platform that asks the main thread for its colors, as SdlPlatform's
+// OnMain() does, and notes a use after its destruction.
+class EndingPlatform : public FakePlatform {
+public:
+	explicit EndingPlatform(std::shared_ptr<EndingState> state)
+		:
+		fState(std::move(state))
+	{
+	}
+
+	~EndingPlatform() override
+	{
+		std::scoped_lock lock(fState->lock);
+		fState->destroyed = true;
+	}
+
+	platform::SystemColorScheme ColorScheme() const override
+	{
+		// only the state from here on: the platform may be gone after a
+		// wait
+		const std::shared_ptr<EndingState> state = fState;
+		std::unique_lock lock(state->lock);
+		if (state->destroyed)
+			state->usedDestroyed++;
+		if (std::this_thread::get_id() == state->mainThread)
+			return platform::SystemColorScheme::Light;
+		state->calls++;
+		state->changed.notify_all();
+		if (!state->holdNext)
+			return platform::SystemColorScheme::Light;
+		state->holdNext = false;
+		state->held = true;
+		state->changed.notify_all();
+		(void)state->changed.wait_for(lock, 5s, [&] { return state->loopEnded; });
+		state->work.push_back([state] {
+			{
+				std::scoped_lock served(state->lock);
+				state->served++;
+			}
+			state->changed.notify_all();
+		});
+		if (!state->changed.wait_for(lock, 5s, [&] { return state->served > 0; }))
+			state->timedOut = true;
+		return platform::SystemColorScheme::Light;
+	}
+
+	void RunQueuedWork() override
+	{
+		std::deque<std::function<void()>> work;
+		{
+			std::scoped_lock lock(fState->lock);
+			if (std::this_thread::get_id() != fState->mainThread)
+				return;
+			work.swap(fState->work);
+		}
+		for (std::function<void()>& task : work)
+			task();
+	}
+
+private:
+	std::shared_ptr<EndingState> fState;
+};
+
+
+// An application that tells EndingState when its loop ends.
+class EndingApp : public BApplication {
+public:
+	EndingApp(std::shared_ptr<LooperRecord> record, std::shared_ptr<EndingState> state)
+		:
+		BApplication("application/x-vnd.ngui-ending-test"),
+		fRecord(std::move(record)),
+		fState(std::move(state))
+	{
+		SetPulseRate(Clock::Time::zero());
+	}
+
+	void ReadyToRun() override
+	{
+		fRecord->Add("ready");
+	}
+
+	bool QuitRequested() override
+	{
+		{
+			std::scoped_lock lock(fState->lock);
+			fState->loopEnded = true;
+		}
+		fState->changed.notify_all();
+		return true;
+	}
+
+private:
+	std::shared_ptr<LooperRecord> fRecord;
+	std::shared_ptr<EndingState> fState;
+};
+
+
+TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds)
+{
+	// What is tested: An application whose platform answers ColorScheme()
+	// on the main thread only (as SdlPlatform's OnMain()). One thread is
+	// inside BApplication::SetColorScheme() when the loop ends and only
+	// then queues its work for the main thread; another calls
+	// SetColorScheme() in a tight loop while Run() ends, and on after the
+	// application and its platform are gone.
+	// Success criteria: Run() serves the held call's work before it
+	// returns (no time-out after 5 s); no call reaches the platform after
+	// its destruction; the calls after the end do nothing.
+	// Why it matters: SetColorScheme(), BNotification::Send(), the
+	// clipboard and the cursor may be called from any thread at any time.
+	// A call that got the platform just before Run() ended would wait for
+	// ever for a main thread that no longer runs its work, or use the
+	// platform after the application destroyed it.
+	//
+	// Given
+	auto record = std::make_shared<LooperRecord>();
+	auto state = std::make_shared<EndingState>();
+	auto app = std::make_unique<EndingApp>(record, state);
+	ASSERT_TRUE(app->UsePlatform(std::make_unique<EndingPlatform>(state)).has_value());
+	std::thread runner([&] {
+		{
+			std::scoped_lock lock(state->lock);
+			state->mainThread = std::this_thread::get_id();
+		}
+		(void)app->Run();
+	});
+	ASSERT_TRUE(record->WaitForEntry("ready", 1));
+	std::thread held([] { BApplication::SetColorScheme(BColorScheme::System); });
+	{
+		std::unique_lock lock(state->lock);
+		ASSERT_TRUE(state->changed.wait_for(lock, 5s, [&] { return state->held; }));
+	}
+	std::atomic<bool> stop = false;
+	std::thread busy([&] {
+		while (!stop)
+			BApplication::SetColorScheme(BColorScheme::System);
+	});
+	{
+		// the tight loop is under way
+		std::unique_lock lock(state->lock);
+		ASSERT_TRUE(state->changed.wait_for(lock, 5s, [&] { return state->calls > 2; }));
+	}
+
+	// When
+	ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
+	runner.join();
+	int callsAtEnd = 0;
+	{
+		std::scoped_lock lock(state->lock);
+		callsAtEnd = state->calls;
+	}
+	app.reset();
+	std::this_thread::sleep_for(20ms);
+	stop = true;
+	busy.join();
+	held.join();
+
+	// Then
+	std::scoped_lock lock(state->lock);
+	EXPECT_EQ(state->served, 1);
+	EXPECT_FALSE(state->timedOut);
+	EXPECT_EQ(state->usedDestroyed, 0);
+	EXPECT_EQ(state->calls, callsAtEnd);
 }
 
 

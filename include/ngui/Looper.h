@@ -40,6 +40,9 @@ class LooperPort;
 	  and PostMessage() belong to the looper's own thread, or to the time
 	  before Run(); elsewhere they are programming errors (an assertion in
 	  debug builds).
+	- A looper left running when BApplication::Run() ends is quit without
+	  being asked (Quit(), not QuitRequested()), and Run() waits until its
+	  thread has ended: in Haiku it ends with the team.
 	- The queue has no capacity limit and no priority.
 
 	\code

@@ -376,6 +376,148 @@ WaitingWork::Current()
 }
 
 
+namespace {
+
+
+// A thread of LooperThreads.
+struct LooperThread {
+	std::uint64_t	serial = 0;
+	BMessenger		looper;
+	std::string		name;
+	bool			asked = false;	// sent kQuitNow by QuitAll()
+};
+
+
+// The threads of LooperThreads. Never destroyed: a thread that was not
+// waited for may still end while the process's statics are destroyed.
+struct LooperThreadList {
+	std::mutex					lock;
+	std::condition_variable		changed;
+	std::vector<LooperThread>	threads;
+};
+
+
+LooperThreadList&
+ThreadList()
+{
+	static LooperThreadList* const list = new LooperThreadList;
+	return *list;
+}
+
+
+// The thread of \a serial has ended, or could not be started.
+void
+EndLooperThread(std::uint64_t serial)
+{
+	LooperThreadList& list = ThreadList();
+	// signalled under the lock: the waiter cannot go on, nor the process
+	// end, before the lock is released
+	std::scoped_lock lock(list.lock);
+	std::erase_if(list.threads,
+		[serial](const LooperThread& thread) { return thread.serial == serial; });
+	list.changed.notify_all();
+}
+
+
+// Ends the count of its thread as the thread's thread_local objects are
+// destroyed: LooperThreads::Entered() makes it first, so it goes last.
+class LooperThreadExit {
+public:
+	explicit LooperThreadExit(std::uint64_t serial)
+		:
+		fSerial(serial)
+	{
+	}
+
+	~LooperThreadExit()
+	{
+		EndLooperThread(fSerial);
+	}
+
+	LooperThreadExit(const LooperThreadExit&) = delete;
+	LooperThreadExit& operator=(const LooperThreadExit&) = delete;
+
+private:
+	std::uint64_t fSerial;
+};
+
+
+} // namespace
+
+
+void
+LooperThreads::Starting(std::uint64_t serial, BMessenger looper, std::string name)
+{
+	LooperThreadList& list = ThreadList();
+	std::scoped_lock lock(list.lock);
+	list.threads.push_back({serial, std::move(looper), std::move(name), false});
+	// a QuitAll() under way quits it as well
+	list.changed.notify_all();
+}
+
+
+void
+LooperThreads::NotStarted(std::uint64_t serial)
+{
+	EndLooperThread(serial);
+}
+
+
+void
+LooperThreads::Entered(std::uint64_t serial)
+{
+	thread_local const LooperThreadExit ending(serial);
+	(void)ending;
+}
+
+
+std::vector<std::string>
+LooperThreads::QuitAll(std::chrono::microseconds timeout)
+{
+	LooperThreadList& list = ThreadList();
+	const auto deadline = std::chrono::steady_clock::now() + timeout;
+	const auto settled = [&list] {
+		return std::ranges::all_of(list.threads, [](const LooperThread& thread) {
+			return thread.asked;
+		});
+	};
+	std::unique_lock lock(list.lock);
+	for (;;) {
+		std::vector<BMessenger> ask;
+		for (LooperThread& thread : list.threads) {
+			if (!thread.asked) {
+				thread.asked = true;
+				ask.push_back(thread.looper);
+			}
+		}
+		if (!ask.empty()) {
+			// outside the lock: a looper may start another as it quits
+			lock.unlock();
+			for (const BMessenger& looper : ask)
+				(void)looper.SendMessage(kQuitNow);
+			lock.lock();
+			continue;
+		}
+		if (list.threads.empty())
+			return {};
+		const auto left = std::chrono::duration_cast<std::chrono::microseconds>(
+			deadline - std::chrono::steady_clock::now());
+		if (left <= std::chrono::microseconds::zero())
+			break;
+		// until one ends or a new one starts; with the waiting work of
+		// this thread (the main thread's platform work), which a looper
+		// may need as it quits
+		const std::size_t count = list.threads.size();
+		(void)WaitServingWork(list.changed, lock, left,
+			[&] { return list.threads.size() != count || !settled(); });
+	}
+	std::vector<std::string> names;
+	for (const LooperThread& thread : list.threads)
+		names.push_back(thread.name);
+	return names;
+}
+
+
 ReplyToken::ReplyToken(std::weak_ptr<ReplyWaiter> waiterOfSender, BMessenger replyAddress)
 	:
 	waiter(std::move(waiterOfSender)),

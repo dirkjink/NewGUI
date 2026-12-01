@@ -521,7 +521,14 @@ public:
 
 /*!	The platform of the running application, nullptr without one. Valid
 	while BApplication::Run() runs; windows must be closed before it
-	returns. */
+	returns. The thread that runs the application may use it until Run()
+	returns. Another thread cannot know when Run() ends: the pointer may
+	be gone right after this returns. The functions of NewGUI that may be
+	called from any thread (BApplication::SetColorScheme(),
+	BNotification::Send(), the system BClipboard, the cursor functions,
+	BFilePanel::Show(), the windows) therefore hold the platform for the
+	length of their call: the end of Run() waits for them, and once it has
+	begun they do nothing, or return NotSupported. */
 Platform*						Current();
 
 

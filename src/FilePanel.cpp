@@ -20,6 +20,7 @@
 #include <ngui/Window.h>
 #include <ngui/platform/Platform.h>
 
+#include "ApplicationPrivate.h"
 #include "Utf8Path.h"
 
 
@@ -82,7 +83,8 @@ BFilePanel::Show()
 	if (fShowing != nullptr && !fShowing->done)
 		return {};
 
-	platform::Platform* platform = platform::Current();
+	const detail::PlatformUse use;
+	platform::Platform* platform = use.Get();
 	if (platform == nullptr)
 		return Failure(ErrorCode::NotSupported, "no platform");
 

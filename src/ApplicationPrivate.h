@@ -12,6 +12,11 @@
 #include <ngui/Message.h>
 
 
+namespace ngui::platform {
+class Platform;
+}
+
+
 namespace ngui::detail {
 
 
@@ -32,6 +37,26 @@ inline constexpr std::uint32_t kAppActiveChanged = FourCharCode("_ACH");
 	System, the light or dark colors of the platform's choice. From any
 	thread. */
 void ApplyColorScheme();
+
+/*!	The platform of the running application for the length of a call, from
+	any thread: platform::Current() held. While a PlatformUse holds it, the
+	end of BApplication::Run() waits (running the work queued for the main
+	thread meanwhile), so the platform stays. nullptr without a running
+	application and once Run() is ending: the call then does nothing.
+	Only for the call; never kept. */
+class PlatformUse {
+public:
+								PlatformUse();
+								~PlatformUse();
+
+								PlatformUse(const PlatformUse&) = delete;
+			PlatformUse&		operator=(const PlatformUse&) = delete;
+
+			platform::Platform*	Get() const;
+
+private:
+			platform::Platform*	fPlatform;
+};
 
 
 } // namespace ngui::detail

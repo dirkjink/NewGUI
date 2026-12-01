@@ -23,6 +23,8 @@
 
 #include <ngui/platform/Platform.h>
 
+#include "ApplicationPrivate.h"
+
 
 namespace ngui {
 
@@ -185,7 +187,8 @@ void
 BClipboard::_DownloadFromSystem()
 {
 	// The system clipboard comes from the platform, if it has one.
-	platform::Platform* platform = fName == kSystemName ? platform::Current() : nullptr;
+	const detail::PlatformUse use;
+	platform::Platform* platform = fName == kSystemName ? use.Get() : nullptr;
 	if (platform != nullptr) {
 		if (auto data = platform->Clipboard()) {
 			BMessage content;
@@ -212,7 +215,8 @@ BClipboard::_UploadToSystem()
 		fCount = fStore->count;
 	}
 
-	platform::Platform* platform = fName == kSystemName ? platform::Current() : nullptr;
+	const detail::PlatformUse use;
+	platform::Platform* platform = fName == kSystemName ? use.Get() : nullptr;
 	if (platform == nullptr)
 		return {};
 
