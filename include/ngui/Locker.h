@@ -39,8 +39,9 @@ namespace ngui {
 	  for every C++ mutex.
 	- On the main thread of a running application a wait goes on with the
 	  platform's work for that thread, which the holder may be waiting for
-	  (e.g. a window creating a platform window while the main thread
-	  locks it); Haiku's app_server has a thread of its own.
+	  (e.g. a window that holds a lock shared with the application and
+	  creates a platform window); Haiku's app_server has a thread of its
+	  own.
 */
 class BLocker {
 public:

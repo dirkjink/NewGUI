@@ -176,7 +176,8 @@ struct MessageDelivery {
 // (e.g. a BAlert made in the window's QuitRequested(), whose platform
 // window the main thread creates). The waits for a reply and for a
 // looper's end run it every kSlice (WaitServingWork()), and so do the
-// waits for a BLocker, e.g. a window's or BClipboard's lock.
+// waits for a BLocker, e.g. BClipboard's or one an application shares
+// between its threads.
 class WaitingWork {
 public:
 	static constexpr std::chrono::milliseconds kSlice{5};

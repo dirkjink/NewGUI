@@ -31,7 +31,9 @@
 #include <ngui/Alert.h>
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
+#include <ngui/Autolock.h>
 #include <ngui/Clipboard.h>
+#include <ngui/Locker.h>
 #include <ngui/Window.h>
 
 #include "sdl3/RunningApp.h"
@@ -691,15 +693,17 @@ TEST(SdlPlatformTest, TheMainThreadWaitsForTheClipboardWithoutStoppingIt)
 constexpr std::uint32_t kCreateWhileLocked = FourCharCode("tCWL");
 
 
-// A window that, on kCreateWhileLocked, says it holds its lock (it does
-// while it dispatches) and, 300 ms later, creates a platform window, which
-// the SDL platform does on the main thread.
+// A window that, on kCreateWhileLocked, locks \a shared, says so and,
+// 300 ms later, still holding it, creates a platform window, which the SDL
+// platform does on the main thread.
 class LockedCreator : public BWindow {
 public:
-	LockedCreator(platform::Platform* platform, std::shared_ptr<std::promise<void>> locked)
+	LockedCreator(platform::Platform* platform, BLocker& shared,
+		std::shared_ptr<std::promise<void>> locked)
 		:
 		BWindow({20, 20, 120, 80}, "locked creator"),
 		fPlatform(platform),
+		fShared(shared),
 		fLocked(std::move(locked))
 	{
 	}
@@ -710,6 +714,7 @@ public:
 			BWindow::MessageReceived(message);
 			return;
 		}
+		BAutolock lock(fShared);
 		fLocked->set_value();
 		std::this_thread::sleep_for(300ms);
 		WindowSpec spec;
@@ -720,49 +725,51 @@ public:
 
 private:
 	platform::Platform* fPlatform;
+	BLocker& fShared;
 	std::shared_ptr<std::promise<void>> fLocked;
 };
 
 
-TEST(SdlPlatformTest, TheMainThreadWaitsForAWindowsLockWithoutStoppingIt)
+TEST(SdlPlatformTest, TheMainThreadWaitsForASharedLockWithoutStoppingIt)
 {
-	// What is tested: A running application with the SDL platform; a
-	// window, while it dispatches a message (holding its lock), creates a
-	// platform window 300 ms later; meanwhile the main thread locks that
-	// window (BLooper::Lock()).
-	// Success criteria: The main thread gets the lock once the window is
-	// done, within 10 s (otherwise the test program ends as failed: a
+	// What is tested: A running application with the SDL platform and a
+	// BLocker its main thread shares with a window; the window locks it
+	// and, 300 ms later, still holding it, creates a platform window;
+	// meanwhile the main thread locks it too.
+	// Success criteria: The main thread gets the lock once the window
+	// unlocks, within 10 s (otherwise the test program ends as failed: a
 	// deadlock).
 	// Why it matters: The SDL platform creates windows on the main thread.
-	// A window that holds its lock waits for the main thread then; if the
-	// main thread only waited for the lock, both waited for ever. Only the
-	// waits for replies, a looper's end and the clipboard went on with the
-	// main thread's work; now every BLocker does.
+	// A window that holds a lock the application shares (as Haiku programs
+	// guard their data) waits for the main thread then; if the main thread
+	// only waited for the lock, both waited for ever. Only the waits for
+	// replies, a looper's end and the clipboard went on with the main
+	// thread's work; now every BLocker does.
 	//
 	// Given
 	RunningApp app;
 	ASSERT_NE(app.Platform(), nullptr);
+	BLocker shared("shared data");
 	auto locked = std::make_shared<std::promise<void>>();
 	std::future<void> lockedFuture = locked->get_future();
-	auto owned = std::make_unique<LockedCreator>(app.Platform(), locked);
-	BLooper* creator = owned.get();
-	const BMessenger window = *BLooper::Run(std::move(owned));
+	const BMessenger window = *BLooper::Run(std::make_unique<LockedCreator>(app.Platform(),
+		shared, locked));
 	ASSERT_TRUE(window.SendMessage(BMessage(kCreateWhileLocked)).has_value());
 	ASSERT_EQ(lockedFuture.wait_for(5s), std::future_status::ready);
 
 	// When
 	std::promise<bool> lockedOnMain;
 	std::future<bool> lockedOnMainFuture = lockedOnMain.get_future();
-	std::thread waiter([&app, &lockedOnMain, creator] {
-		lockedOnMain.set_value(app.OnMain([creator] {
-			const bool gotIt = creator->Lock();
+	std::thread waiter([&app, &lockedOnMain, &shared] {
+		lockedOnMain.set_value(app.OnMain([&shared] {
+			const bool gotIt = shared.Lock();
 			if (gotIt)
-				creator->Unlock();
+				shared.Unlock();
 			return gotIt;
 		}));
 	});
 	if (lockedOnMainFuture.wait_for(10s) != std::future_status::ready)
-		FailDeadlocked("the main thread waited for a window that waited for the main thread");
+		FailDeadlocked("the main thread waited for a lock held by a window that waited for it");
 	waiter.join();
 	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
 	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
