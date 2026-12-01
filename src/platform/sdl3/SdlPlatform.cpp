@@ -2081,6 +2081,11 @@ SdlPlatform::ShowNotification(const NotificationSpec& spec)
 {
 #if defined(NGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || defined(__APPLE__)
 	std::scoped_lock lock(fData->notifyLock);
+#ifdef NGUI_WITH_DBUS_NOTIFICATIONS
+	// the session bus went away (D-Bus restarted): a new connection
+	if (fData->notifications != nullptr && !fData->notifications->IsConnected())
+		fData->notifications.reset();
+#endif
 	if (fData->notifications == nullptr) {
 #ifdef _WIN32
 		auto connected = sdl3::WinNotifications::Create();
@@ -2093,8 +2098,12 @@ SdlPlatform::ShowNotification(const NotificationSpec& spec)
 			return std::unexpected(connected.error());
 		fData->notifications = std::move(*connected);
 	}
+#ifdef NGUI_WITH_DBUS_NOTIFICATIONS
+	return fData->notifications->Show(spec);
+#else
 	fData->notifications->Show(spec);
 	return {};
+#endif
 #else
 	(void)spec;
 	return Failure(ErrorCode::NotSupported, "no notifications");

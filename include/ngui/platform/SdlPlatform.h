@@ -114,7 +114,9 @@ public:
 			std::expected<void, Error> ShowNotification(const NotificationSpec& spec) override;
 									/*!< The system's notifications: under Linux
 										org.freedesktop.Notifications on the session bus
-										(NotSupported without one), under Windows a
+										(NotSupported without one; after it went away a
+										new connection, IoError for a notification on
+										the lost one), under Windows a
 										balloon of an icon in the notification area
 										(Shell_NotifyIcon(), shown as a toast), under
 										macOS UNUserNotificationCenter, in an

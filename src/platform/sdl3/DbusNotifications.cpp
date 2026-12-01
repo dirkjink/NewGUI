@@ -59,6 +59,9 @@ struct DbusNotifications::Impl {
 	std::thread				thread;
 	std::mutex				lock;
 	std::deque<NotificationSpec> queue;
+	// the connection is lost (the session bus went away), the thread ended;
+	// under lock
+	bool					lost = false;
 	std::atomic<bool>		stop = false;
 	// on the thread only: the server's ids of the notifications by their
 	// ids, and what a click on one sends where
@@ -83,8 +86,13 @@ struct DbusNotifications::Impl {
 			for (const NotificationSpec& spec : sending)
 				Notify(spec);
 			// waits a little for the server's signals (and Show() meanwhile)
-			if (!dbus.ReadWrite(connection, 50))
+			if (!dbus.ReadWrite(connection, 50)) {
+				// disconnected: what Show() queued meanwhile is not shown
+				std::scoped_lock guard(lock);
+				lost = true;
+				queue.clear();
 				break;
+			}
 			while (DBusMessage* message = dbus.PopMessage(connection)) {
 				Received(message);
 				dbus.MessageUnref(message);
@@ -269,11 +277,22 @@ DbusNotifications::~DbusNotifications()
 }
 
 
-void
+std::expected<void, Error>
 DbusNotifications::Show(const NotificationSpec& spec)
 {
 	std::scoped_lock guard(fImpl->lock);
+	if (fImpl->lost)
+		return Failure(ErrorCode::IoError, "the session bus went away");
 	fImpl->queue.push_back(spec);
+	return {};
+}
+
+
+bool
+DbusNotifications::IsConnected() const
+{
+	std::scoped_lock guard(fImpl->lock);
+	return !fImpl->lost;
 }
 
 

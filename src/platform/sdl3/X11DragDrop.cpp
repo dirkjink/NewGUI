@@ -240,12 +240,14 @@ struct Drag {
 	Cursor					copyCursor = 0;
 	Cursor					noDropCursor = 0;
 	Cursor					shown = 0;
-	// data going to a target in pieces (INCR): which type, how far
+	// data going to a target in pieces (INCR): which type, how far, and
+	// whether the requestor's property changes were selected for it
 	struct Transfer {
 		Window				requestor;
 		Atom				property;
 		std::size_t			type;	// index into offered
 		std::size_t			offset;
+		bool				selected;
 	};
 	std::vector<Transfer>	transfers;
 };
@@ -362,9 +364,11 @@ ClientMessageOf(const Xlib& x, const XClientMessageEvent& message, Target& targe
 			unsigned long count = 0;
 			unsigned long after = 0;
 			unsigned char* data = nullptr;
+			// Xlib gives 32-bit data as an array of long, other formats as
+			// bytes or shorts
 			if (x.GetWindowProperty(target.display, target.source, atoms.typeList, 0, 1024,
 					False, XA_ATOM, &type, &format, &count, &after, &data) == Success
-				&& data != nullptr) {
+				&& data != nullptr && type == XA_ATOM && format == 32) {
 				const auto* list = reinterpret_cast<const Atom*>(data);
 				target.offered.assign(list, list + count);
 			}
@@ -570,6 +574,33 @@ PieceOf(const Xlib& x, const XPropertyEvent& property, Target& target)
 }
 
 
+// Adds the property changes of \a window to the events this connection
+// takes of it, keeping the others (SDL's, on the application's own
+// windows); whether they were added.
+bool
+SelectPropertyChanges(const Xlib& x, Display* display, Window window)
+{
+	XWindowAttributes attributes{};
+	if (x.GetWindowAttributes(display, window, &attributes) == 0
+		|| (attributes.your_event_mask & PropertyChangeMask) != 0) {
+		return false;
+	}
+	(void)x.SelectInput(display, window, attributes.your_event_mask | PropertyChangeMask);
+	return true;
+}
+
+
+// Takes the property changes of \a window out of the events this
+// connection takes of it again, keeping the others.
+void
+DeselectPropertyChanges(const Xlib& x, Display* display, Window window)
+{
+	XWindowAttributes attributes{};
+	if (x.GetWindowAttributes(display, window, &attributes) != 0)
+		(void)x.SelectInput(display, window, attributes.your_event_mask & ~PropertyChangeMask);
+}
+
+
 // The next piece of a transfer in pieces to \a transfer's requestor (after
 // it deleted the last one), or the empty piece that ends it; whether it is
 // done.
@@ -620,7 +651,7 @@ AwareOf(const Xlib& x, const Drag& drag, Window window)
 	long version = 0;
 	if (x.GetWindowProperty(drag.display, window, drag.atoms.aware, 0, 1, False, XA_ATOM,
 			&type, &format, &count, &after, &data) == Success
-		&& data != nullptr && count == 1) {
+		&& data != nullptr && type == XA_ATOM && format == 32 && count == 1) {
 		version = static_cast<long>(*reinterpret_cast<const Atom*>(data));
 	}
 	if (data != nullptr)
@@ -788,10 +819,10 @@ RequestOf(const Xlib& x, const XSelectionRequestEvent& request)
 			// in pieces: INCR with the size, then a piece each time the
 			// requestor deleted the last one (TransferOf())
 			const long size = static_cast<long>(bytes.size());
-			(void)x.SelectInput(drag.display, request.requestor, PropertyChangeMask);
+			const bool selected = SelectPropertyChanges(x, drag.display, request.requestor);
 			(void)x.ChangeProperty(drag.display, request.requestor, property, drag.atoms.incr,
 				32, PropModeReplace, reinterpret_cast<const unsigned char*>(&size), 1);
-			drag.transfers.push_back({request.requestor, property, i, 0});
+			drag.transfers.push_back({request.requestor, property, i, 0, selected});
 		} else {
 			(void)x.ChangeProperty(drag.display, request.requestor, property, type, 8,
 				PropModeReplace, reinterpret_cast<const unsigned char*>(bytes.data()),
@@ -826,9 +857,19 @@ PropertyOf(const Xlib& x, const XPropertyEvent& property)
 		if (transfer->requestor != property.window || transfer->property != property.atom)
 			continue;
 		if (SendPiece(x, drag, *transfer)) {
-			// done: no more property events of that window
-			(void)x.SelectInput(drag.display, transfer->requestor, NoEventMask);
+			// done: no more property events of that window, unless they were
+			// taken before or another transfer to it still needs them
+			const Window requestor = transfer->requestor;
+			const bool selected = transfer->selected;
 			drag.transfers.erase(transfer);
+			if (selected) {
+				const auto other = std::ranges::find(drag.transfers, requestor,
+					&Drag::Transfer::requestor);
+				if (other != drag.transfers.end())
+					other->selected = true;
+				else
+					DeselectPropertyChanges(x, drag.display, requestor);
+			}
 		}
 		return true;
 	}

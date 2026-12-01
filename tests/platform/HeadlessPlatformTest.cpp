@@ -7,7 +7,10 @@
 
 #include <ngui/platform/HeadlessPlatform.h>
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -82,6 +85,38 @@ public:
 	{
 		fRecord->Add(std::to_string(message->what) + " "
 			+ std::string(message->GetString("paths", "")));
+	}
+
+private:
+	std::shared_ptr<LooperRecord> fRecord;
+};
+
+
+constexpr std::uint32_t kGone = 0x676f6e65;	// 'gone'
+constexpr std::uint32_t kEnd = 0x656e6421;	// 'end!'
+
+
+// The activations of a window and the test's marks, in the order they
+// reach a looper.
+class ActivationLooper : public BLooper {
+public:
+	explicit ActivationLooper(std::shared_ptr<LooperRecord> record)
+		:
+		BLooper("activations"),
+		fRecord(std::move(record))
+	{
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kWindowActivated)
+			fRecord->Add(message->GetBool("active", false) ? "active" : "inactive");
+		else if (message->what == kGone)
+			fRecord->Add("gone");
+		else if (message->what == kEnd)
+			fRecord->Add("end");
+		else
+			BLooper::MessageReceived(message);
 	}
 
 private:
@@ -339,6 +374,85 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual)
 	EXPECT_EQ(displays[0].frame, (gfx::Rect{0, 0, 800, 600}));
 	EXPECT_EQ(displays[0].scale, 2.0f);
 	EXPECT_TRUE(displays[0].primary);
+}
+
+
+TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation)
+{
+	// What is tested: Two windows A and B of a headless platform without an
+	// application, B's events going to a looper of the test, B the active
+	// window. 2000 times a thread destroys B and then sends a mark to B's
+	// looper while the test thread, at the same moment, activates A (even
+	// rounds) or deactivates all windows (odd rounds); each round has a new
+	// B.
+	// Success criteria: B's looper gets all 2000 marks and never B's
+	// deactivation after the mark of its round: what is sent to the window
+	// that was active is sent before that window's destruction returns.
+	// Why it matters: The deactivation went to the window found active only
+	// after the platform's lock was released, so a window closing on its own
+	// thread at that moment was used after it was freed (flaky tests on the
+	// headless platform).
+	//
+	// Given
+	HeadlessPlatform platform;
+	auto record = std::make_shared<LooperRecord>();
+	const auto started = BLooper::Run(std::make_unique<ActivationLooper>(record));
+	ASSERT_TRUE(started.has_value());
+	const BMessenger looper = *started;
+	const auto startedElsewhere = BLooper::Run(std::make_unique<BLooper>("elsewhere"));
+	ASSERT_TRUE(startedElsewhere.has_value());
+	const BMessenger elsewhere = *startedElsewhere;
+	WindowSpec spec;
+	spec.title = "A";
+	spec.frame = {0, 0, 100, 80};
+	spec.target = elsewhere;
+	auto a = platform.CreateWindow(spec);
+	ASSERT_TRUE(a.has_value());
+	constexpr int kRounds = 2000;
+
+	// When
+	for (int round = 0; round < kRounds; round++) {
+		WindowSpec bSpec = spec;
+		bSpec.title = "B";
+		bSpec.target = looper;
+		auto b = platform.CreateWindow(bSpec);
+		ASSERT_TRUE(b.has_value());
+		(*b)->Activate();
+		std::atomic<bool> ready = false;
+		std::atomic<bool> go = false;
+		std::thread closing([&] {
+			ready = true;
+			while (!go) {
+			}
+			b->reset();
+			(void)looper.SendMessage(kGone);
+		});
+		while (!ready) {
+		}
+		go = true;
+		if (round % 2 == 0)
+			(*a)->Activate();
+		else
+			platform.DeactivateAll();
+		closing.join();
+	}
+	(void)looper.SendMessage(kEnd);
+	const bool ended = record->WaitForEntry("end", 1);
+	const std::vector<std::string> received = record->Received();
+	(void)looper.SendMessage(kQuitRequested);
+	(void)elsewhere.SendMessage(kQuitRequested);
+	(void)looper.WaitForLooperQuit(5s);
+	(void)elsewhere.WaitForLooperQuit(5s);
+
+	// Then
+	ASSERT_TRUE(ended);
+	int late = 0;
+	for (std::size_t i = 1; i < received.size(); i++) {
+		if (received[i] == "inactive" && received[i - 1] == "gone")
+			late++;
+	}
+	EXPECT_EQ(late, 0);
+	EXPECT_EQ(std::count(received.begin(), received.end(), "gone"), kRounds);
 }
 
 
