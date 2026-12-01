@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <limits>
 #include <memory>
 #include <string>
 
@@ -80,11 +81,13 @@ NGUI_FUZZ_TARGET(MenuBar)
 	// What is tested: A menu bar in a window, changed by arbitrary bytes
 	// taken in pairs: an operation and its argument, which adds items (with
 	// a submenu or without), removes, moves, swaps, sorts, relabels,
-	// enables and disables them, changes a submenu, and makes the bar 1 to
-	// 256 pixels wide; after each the items are laid out.
+	// enables and disables them, changes a submenu (also removing its
+	// items from index 2 on with the largest count), and makes the bar 1
+	// to 256 pixels wide; after each the items are laid out.
 	// Success criteria: No crash or sanitizer report; every submenu belongs
 	// to its item, or, while the item is in the overflow menu ("»"), to the
-	// item standing in for it there; a removed item comes with its submenu.
+	// item standing in for it there; a removed item comes with its submenu;
+	// the largest count removes all items from its index on.
 	// Why it matters: The overflow menu lends the submenus of the items
 	// that do not fit; one lent and not given back is destroyed twice or
 	// lost.
@@ -148,8 +151,14 @@ NGUI_FUZZ_TARGET(MenuBar)
 					if ((arg & 1) != 0) {
 						(void)submenu->AddItem(std::make_unique<BMenuItem>("y",
 							std::make_unique<ngui::BMessage>(3)));
-					} else
+					} else if ((arg & 0x80) == 0) {
 						(void)submenu->RemoveItems(0, 1);
+					} else {
+						// Then: the largest count removes all from index 2
+						(void)submenu->RemoveItems(2, std::numeric_limits<ngui::int32>::max());
+						if (submenu->CountItems() > 2)
+							std::abort();
+					}
 				}
 				break;
 		}

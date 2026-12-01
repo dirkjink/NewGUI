@@ -102,8 +102,12 @@ BOptionPopUp::GetOptionAt(int32 index, std::string_view* outName, int32* outValu
 		if (item != nullptr) {
 			if (outName != nullptr)
 				*outName = item->Label();
-			if (outValue != nullptr && item->Message() != nullptr)
-				*outValue = item->Message()->GetInt32("be:value", *outValue);
+			// NewGUI: left as it is without a value (Haiku's FindInt32());
+			// it was read as the default, maybe uninitialized
+			if (outValue != nullptr && item->Message() != nullptr) {
+				if (const auto value = item->Message()->FindInt32("be:value"))
+					*outValue = *value;
+			}
 			result = true;
 		}
 	}
@@ -282,8 +286,11 @@ BOptionPopUp::SelectedOption(std::string_view* outName, int32* outValue) const
 
 	if (outName != nullptr)
 		*outName = marked->Label();
-	if (outValue != nullptr && marked->Message() != nullptr)
-		*outValue = marked->Message()->GetInt32("be:value", *outValue);
+	// NewGUI: left as it is without a value, as in GetOptionAt()
+	if (outValue != nullptr && marked->Message() != nullptr) {
+		if (const auto value = marked->Message()->FindInt32("be:value"))
+			*outValue = *value;
+	}
 
 	return menu->IndexOf(marked);
 }
