@@ -17,6 +17,7 @@
 #include <chrono>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -231,6 +232,56 @@ TEST(DragTest, AViewDragsAMessageToAnotherView)
 	EXPECT_EQ(seen.dropPoint, (gfx::Point{270, 130}));
 	EXPECT_EQ(seen.dropOffset, (gfx::Point{15, 18}));
 	EXPECT_EQ(seen.acks, 1);
+}
+
+
+TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop)
+{
+	// What is tested: The drag of AViewDragsAMessageToAnotherView, with a
+	// filter for dropped messages on the target view that skips them.
+	// Success criteria: The filter sees the drop once, as kDragged; the
+	// target's MessageReceived() does not get it, and the source gets no
+	// acknowledgement.
+	// Why it matters: The window gave drops straight to the view under the
+	// mouse, past its filters, so a view could not refuse or redirect a
+	// drop with a BMessageFilter, as Haiku's programs do.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-drag-filter-test");
+	Driver driver(app);
+	Seen seen;
+	std::atomic<int> filtered = 0;
+	std::atomic<std::uint32_t> filteredWhat = 0;
+	auto owned = MakeWindow({100, 100, 400, 250}, "Drag");
+	owned->AddChild(std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70}, "source", seen));
+	BView* target = owned->AddChild(std::make_unique<TargetView>(
+		gfx::Rect{150, 10, 250, 70}, "target", seen));
+	target->AddFilter(std::make_unique<BMessageFilter>(BMessageDelivery::Dropped,
+		BMessageSource::Any, std::nullopt,
+		[&](BMessage* message, BHandler**, BMessageFilter*) {
+			filtered++;
+			filteredWhat = message->what;
+			return BFilterResult::Skip;
+		}));
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+
+	// When
+	ASSERT_TRUE(driver.Drag(driver.Window("Drag"), {25, 28}, {170, 30}).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(filtered, 1);
+	EXPECT_EQ(filteredWhat, kDragged);
+	EXPECT_EQ(seen.droppedOn, "");
+	EXPECT_EQ(seen.acks, 0);
 }
 
 

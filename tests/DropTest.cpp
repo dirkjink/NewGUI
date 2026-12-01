@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,7 @@
 #include <ngui/InterfaceDefs.h>
 #include <ngui/Looper.h>
 #include <ngui/Message.h>
+#include <ngui/MessageFilter.h>
 #include <ngui/Messenger.h>
 #include <ngui/TextView.h>
 #include <ngui/View.h>
@@ -67,6 +69,8 @@ public:
 			const gfx::Point point = message->DropPoint();
 			entry += " at " + std::to_string(static_cast<int>(point.x)) + ","
 				+ std::to_string(static_cast<int>(point.y));
+			if (Looper()->CurrentMessage() != message)
+				entry += " (not current)";
 			fLog.push_back(entry);
 			return;
 		}
@@ -82,15 +86,32 @@ private:
 // 10, 120, 60), an editable text view "editable" at (10, 80, 110, 120) with
 // "Hello", and a read-only one "label" at (130, 80, 230, 120). Drops nobody
 // takes are logged by the window. kAsk answers with the log and the texts;
-// kUndoText undoes in the editable text view.
+// kUndoText undoes in the editable text view. \a filtered adds a common
+// filter for dropped messages that logs their target, and one on "other"
+// that skips them.
 class DropWindow : public BWindow {
 public:
-	DropWindow()
+	explicit DropWindow(bool filtered = false)
 		:
 		BWindow({100, 50, 400, 250}, "drops")
 	{
 		AddChild(std::make_unique<DropTarget>(gfx::Rect{10, 10, 60, 60}, "target", fLog));
-		AddChild(std::make_unique<DropTarget>(gfx::Rect{70, 10, 120, 60}, "other", fLog));
+		BView* other = AddChild(std::make_unique<DropTarget>(gfx::Rect{70, 10, 120, 60},
+			"other", fLog));
+		if (filtered) {
+			AddCommonFilter(std::make_unique<BMessageFilter>(BMessageDelivery::Dropped,
+				BMessageSource::Any, std::nullopt,
+				[this](BMessage*, BHandler** target, BMessageFilter*) {
+					fLog.push_back("filter for " + (*target)->Name());
+					return BFilterResult::Dispatch;
+				}));
+			other->AddFilter(std::make_unique<BMessageFilter>(BMessageDelivery::Dropped,
+				BMessageSource::Any, std::nullopt,
+				[this](BMessage*, BHandler**, BMessageFilter*) {
+					fLog.push_back("other skips");
+					return BFilterResult::Skip;
+				}));
+		}
 		fEditable = static_cast<BTextView*>(AddChild(std::make_unique<BTextView>(
 			gfx::Rect{10, 80, 110, 120}, "editable", gfx::Rect{0, 0, 100, 40})));
 		fEditable->SetText("Hello");
@@ -141,10 +162,10 @@ struct DropState {
 // A running DropWindow with the fixed text system.
 class RunningDrops {
 public:
-	RunningDrops()
+	explicit RunningDrops(bool filtered = false)
 	{
 		TextSystem::SetDefault(&fText);
-		fWindow = *BLooper::Run(std::make_unique<DropWindow>());
+		fWindow = *BLooper::Run(std::make_unique<DropWindow>(filtered));
 	}
 
 	~RunningDrops()
@@ -265,6 +286,41 @@ TEST(DropTest, TextIsDroppedIntoEditableTextViews)
 	EXPECT_EQ(undone.editable, "Hello");
 	EXPECT_EQ(refused.label, "");
 	EXPECT_EQ(refused.log, (std::vector<std::string>{"window dropped text"}));
+}
+
+
+TEST(DropTest, DropsPassTheFilters)
+{
+	// What is tested: A window with a common filter for dropped messages
+	// that notes their target, and a filter on "other" that skips them; a
+	// file dropped on "target", one on "other" and one where no view is.
+	// Success criteria: The common filter sees each drop with the view
+	// under the drop point as its target (the root view where no other
+	// view is); "target" then
+	// gets its drop as CurrentMessage(); the filter of "other" skips its
+	// drop, so neither "other" nor the window gets it; the drop on no view
+	// passes the root view on to the window.
+	// Why it matters: The window gave drops straight to MessageReceived(),
+	// past every filter, so a filter for BMessageDelivery::Dropped never
+	// ran and could not refuse a drop; in Haiku drops come through the
+	// queue like any message.
+	//
+	// Given
+	RunningDrops drops(true);
+
+	// When
+	for (const gfx::Point where : {gfx::Point{30, 40}, gfx::Point{80, 20},
+			gfx::Point{250, 20}}) {
+		drops.Event(kDropBegin, {0, 0});
+		drops.Event(kDropFile, where, "path", "/home/a.txt");
+		drops.Event(kDropComplete, where);
+	}
+	const DropState state = drops.Ask();
+
+	// Then
+	EXPECT_EQ(state.log, (std::vector<std::string>{"filter for target",
+		"target dropped /home/a.txt at 130,90", "filter for other", "other skips",
+		"filter for root", "window dropped data"}));
 }
 
 

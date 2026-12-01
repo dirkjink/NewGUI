@@ -250,6 +250,26 @@ BLooper::_FilteredTarget(BMessage* message, BHandler* target)
 }
 
 
+void
+BLooper::_DispatchNested(std::unique_ptr<BMessage> message, BHandler* target)
+{
+	assert(_OnOwnThread() && "BLooper::_DispatchNested() from another thread");
+	if (message == nullptr || target == nullptr)
+		return;
+	if (message->fDelivery == nullptr)
+		message->fDelivery = std::make_unique<MessageDelivery>();
+	message->fDelivery->delivered = true;
+
+	// the message being dispatched comes back afterwards; a handler may
+	// detach the nested one meanwhile
+	std::unique_ptr<BMessage> outer = std::exchange(fCurrent, std::move(message));
+	BMessage* current = fCurrent.get();
+	if (BHandler* handler = _FilteredTarget(current, target); handler != nullptr)
+		DispatchMessage(current, handler);
+	fCurrent = std::move(outer);
+}
+
+
 BMessageFilter*
 BLooper::AddCommonFilter(std::unique_ptr<BMessageFilter> filter)
 {
