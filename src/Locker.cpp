@@ -46,7 +46,8 @@ BLocker::LockWithTimeout(std::chrono::microseconds timeout)
 	// or lengthen the wait; a timeout beyond the range of the clock counts
 	// as infinite. NewGUI: the main thread goes on with the platform's work
 	// meanwhile (WaitingWork): the holder may be waiting for it, e.g. a
-	// window creating a platform window while the main thread locks it.
+	// window that holds a lock shared with the application and creates a
+	// platform window.
 	fWaiting++;
 	const bool acquired = WaitServingWork(fFree, guard, timeout,
 		[this] { return fCount == 0; });
