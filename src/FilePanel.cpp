@@ -20,6 +20,8 @@
 #include <ngui/Window.h>
 #include <ngui/platform/Platform.h>
 
+#include "Utf8Path.h"
+
 
 namespace ngui {
 
@@ -34,11 +36,12 @@ struct BFilePanel::Shared {
 namespace {
 
 
-// \a path as std::filesystem::path, read as UTF-8 on every system.
+// \a path as std::filesystem::path, read as UTF-8 on every system; empty
+// if the system cannot take it (detail::PathFromUtf8()).
 std::filesystem::path
 PathOf(std::string_view path)
 {
-	return std::filesystem::path(std::u8string(path.begin(), path.end()));
+	return detail::PathFromUtf8(path).value_or(std::filesystem::path());
 }
 
 
@@ -93,8 +96,13 @@ BFilePanel::Show()
 	spec.cancelLabel = fCancelLabel;
 	spec.location = fDirectory;
 	if (fMode == BFilePanelMode::Save && !fSaveText.empty()) {
-		spec.location = fDirectory.empty() ? fSaveText
-			: Utf8(PathOf(fDirectory) / PathOf(fSaveText));
+		// a directory or name the system cannot take leaves the name out
+		const std::filesystem::path directory = PathOf(fDirectory);
+		const std::filesystem::path name = PathOf(fSaveText);
+		if (fDirectory.empty())
+			spec.location = fSaveText;
+		else if (!directory.empty() && !name.empty())
+			spec.location = Utf8(directory / name);
 	}
 	spec.filters = fFilters;
 	spec.many = fMode == BFilePanelMode::Open && fMultiple;

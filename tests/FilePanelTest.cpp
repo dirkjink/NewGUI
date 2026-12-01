@@ -26,6 +26,7 @@
 #include <ngui/Messenger.h>
 #include <ngui/Window.h>
 
+#include "Utf8Path.h"
 #include "support/FakePlatform.h"
 
 
@@ -258,6 +259,68 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName)
 	EXPECT_EQ(received[2].what, kCancel);
 	EXPECT_EQ(received[3].what, kCancel);
 	EXPECT_EQ(received[3].GetString("error", ""), "no portal");
+}
+
+
+TEST(FilePanelTest, TextThatIsNoUtf8IsNoPathOnWindowsOnly)
+{
+	// What is tested: detail::PathFromUtf8() of "a\xFF" (a byte that is no
+	// UTF-8) and of "a\xC3\xA9" (UTF-8 for "aé").
+	// Success criteria: Under Windows "a\xFF" is no path (nullopt), and
+	// nothing is thrown; elsewhere its bytes are the path. "aé" is a path
+	// everywhere, under Windows as the UTF-16 "aé".
+	// Why it matters: Open question Q1 of the defect analysis: MSVC's
+	// std::filesystem::path(std::u8string) throws std::system_error for
+	// bytes that are no UTF-8; file panels, icons, catalogs and printing to
+	// a file took such text from programs and let the exception escape.
+	//
+	// When
+	const auto broken = detail::PathFromUtf8("a\xFF");
+	const auto accented = detail::PathFromUtf8("a\xC3\xA9");
+
+	// Then
+#ifdef _WIN32
+	EXPECT_FALSE(broken.has_value());
+	ASSERT_TRUE(accented.has_value());
+	EXPECT_EQ(accented->native(), std::wstring(L"a\u00e9"));
+#else
+	ASSERT_TRUE(broken.has_value());
+	EXPECT_EQ(broken->native(), "a\xFF");
+	ASSERT_TRUE(accented.has_value());
+	EXPECT_EQ(accented->native(), "a\xC3\xA9");
+#endif
+}
+
+
+TEST(FilePanelTest, ASaveNameThatIsNoUtf8IsLeftOutOnWindows)
+{
+	// What is tested: A save panel in /tmp/x suggesting "a\xFF.txt" (no
+	// UTF-8), shown and cancelled.
+	// Success criteria: Show() succeeds and throws nothing. The dialog
+	// starts at /tmp/x/a\xFF.txt, or under Windows, where the name is no
+	// path, at /tmp/x.
+	// Why it matters: Open question Q1 of the defect analysis: the name
+	// came from the program and reached std::filesystem::path, which MSVC
+	// lets throw.
+	//
+	// Given
+	RunningPanels app;
+	BFilePanel panel(BFilePanelMode::Save, app.Target(), "/tmp/x");
+	panel.SetSaveText("a\xFF.txt");
+
+	// When
+	ASSERT_TRUE(panel.Show().has_value());
+	ASSERT_TRUE(app.Platform().AnswerDialog(0, std::vector<std::string>{}));
+	(void)app.Received().WaitFor(1);
+	const std::vector<platform::FileDialogSpec> dialogs = app.Platform().Dialogs();
+
+	// Then
+	ASSERT_EQ(dialogs.size(), 1u);
+#ifdef _WIN32
+	EXPECT_EQ(dialogs[0].location, "/tmp/x");
+#else
+	EXPECT_EQ(dialogs[0].location, "/tmp/x/a\xFF.txt");
+#endif
 }
 
 

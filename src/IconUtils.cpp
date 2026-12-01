@@ -30,6 +30,7 @@
 #include <ngui/MimeType.h>
 
 #include "Environment.h"
+#include "Utf8Path.h"
 
 
 namespace ngui::embedded {
@@ -120,9 +121,11 @@ ReadIcon(std::string_view name)
 	const std::filesystem::path directory = BIconUtils::SystemIconDirectory();
 	if (directory.empty())
 		return {};
-	std::u8string file(name.begin(), name.end());
-	file += u8".svg";
-	const std::filesystem::path path = directory / std::filesystem::path(file);
+	const std::optional<std::filesystem::path> file
+		= detail::PathFromUtf8(std::string(name) + ".svg");
+	if (!file.has_value())
+		return {};
+	const std::filesystem::path path = directory / *file;
 
 	std::scoped_lock lock(sIconLock);
 	if (const auto found = sReadIcons.find(path); found != sReadIcons.end())
@@ -226,7 +229,10 @@ BIconUtils::GetTypeIcon(const BMimeType& type, BBitmap* result)
 std::expected<void, Error>
 BIconUtils::GetFileIcon(std::string_view path, BBitmap* result)
 {
-	const std::filesystem::path file(std::u8string(path.begin(), path.end()));
+	const std::optional<std::filesystem::path> utf8 = detail::PathFromUtf8(path);
+	if (!utf8.has_value())
+		return Failure(ErrorCode::NotFound, "no such file (no UTF-8 the system can take)");
+	const std::filesystem::path& file = *utf8;
 	std::error_code error;
 	const std::filesystem::file_status link = std::filesystem::symlink_status(file, error);
 	if (error || !std::filesystem::exists(link))
@@ -301,7 +307,7 @@ BIconUtils::SystemIconDirectory()
 			return *sIconDirectory;
 	}
 	if (const std::optional<std::string> variable = detail::EnvironmentVariable("NGUI_ICON_DIR"))
-		return std::filesystem::path(std::u8string(variable->begin(), variable->end()));
+		return detail::PathFromUtf8(*variable).value_or(std::filesystem::path());
 	return {};
 }
 

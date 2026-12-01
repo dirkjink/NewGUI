@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <fstream>
 #include <iterator>
 #include <mutex>
@@ -24,6 +25,7 @@
 #include <vector>
 
 #include "PluralForms.h"
+#include "Utf8Path.h"
 
 
 namespace ngui {
@@ -220,8 +222,10 @@ BCatalog::FromData(std::span<const std::byte> data)
 std::expected<std::shared_ptr<const BCatalog>, Error>
 BCatalog::Load(std::string_view path)
 {
-	std::ifstream file(std::filesystem::path(std::u8string(path.begin(), path.end())),
-		std::ios::binary);
+	const std::optional<std::filesystem::path> utf8 = detail::PathFromUtf8(path);
+	if (!utf8.has_value())
+		return Failure(ErrorCode::IoError, "the catalog cannot be read (no UTF-8 path)");
+	std::ifstream file(*utf8, std::ios::binary);
 	if (!file)
 		return Failure(ErrorCode::IoError, "the catalog cannot be read");
 	const std::vector<char> bytes((std::istreambuf_iterator<char>(file)),

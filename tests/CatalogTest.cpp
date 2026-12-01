@@ -200,6 +200,24 @@ TEST(CatalogTest, BrokenFilesAreRejected)
 }
 
 
+TEST(CatalogTest, APathThatIsNoUtf8IsAnIoError)
+{
+	// What is tested: BCatalog::Load() of "/nonexistent/\xFF.mo" (a byte
+	// that is no UTF-8).
+	// Success criteria: IoError; nothing is thrown.
+	// Why it matters: Open question Q1 of the defect analysis: the path
+	// reached std::filesystem::path, which MSVC lets throw for text that is
+	// no UTF-8.
+	//
+	// When
+	const auto catalog = BCatalog::Load("/nonexistent/\xFF.mo");
+
+	// Then
+	ASSERT_FALSE(catalog.has_value());
+	EXPECT_EQ(catalog.error().code, ErrorCode::IoError);
+}
+
+
 // The little-endian word at \a at of \a file.
 std::uint32_t
 WordAt(const std::vector<std::byte>& file, std::size_t at)

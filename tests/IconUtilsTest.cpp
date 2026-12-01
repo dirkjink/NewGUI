@@ -671,4 +671,31 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows)
 }
 
 
+TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon)
+{
+	// What is tested: GetFileIcon() of "/no/such/a\xFF" and GetSystemIcon()
+	// of "Folder_\xFF", with Haiku's icons installed; the bytes are no
+	// UTF-8.
+	// Success criteria: Both are NotFound; nothing is thrown.
+	// Why it matters: Open question Q1 of the defect analysis: the names
+	// reached std::filesystem::path, which MSVC lets throw for text that is
+	// no UTF-8; an exception escaped the icon functions under Windows.
+	//
+	// Given
+	InstalledRenderer renderer;
+	const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
+	BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
+
+	// When
+	const auto file = BIconUtils::GetFileIcon("/no/such/a\xFF", &icon);
+	const auto system = BIconUtils::GetSystemIcon("Folder_\xFF", &icon);
+
+	// Then
+	ASSERT_FALSE(file.has_value());
+	EXPECT_EQ(file.error().code, ErrorCode::NotFound);
+	ASSERT_FALSE(system.has_value());
+	EXPECT_EQ(system.error().code, ErrorCode::NotFound);
+}
+
+
 } // namespace

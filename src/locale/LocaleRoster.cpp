@@ -12,10 +12,12 @@
 #include <ngui/LocaleRoster.h>
 
 #include <filesystem>
+#include <optional>
 #include <system_error>
 #include <utility>
 
 #include "Languages.h"
+#include "Utf8Path.h"
 
 
 namespace ngui {
@@ -76,8 +78,9 @@ BLocaleRoster::LoadCatalog(std::string_view domain, std::vector<std::string> dir
 {
 	if (directories.empty())
 		directories = CatalogDirectories();
+	// a part the system cannot take is empty, and that file is not found
 	const auto utf8Path = [](std::string_view text) {
-		return std::filesystem::path(std::u8string(text.begin(), text.end()));
+		return detail::PathFromUtf8(text).value_or(std::filesystem::path());
 	};
 	for (const std::string& language : PreferredLanguages()) {
 		if (language == "x-pseudo") {
@@ -113,7 +116,10 @@ BLocaleRoster::CatalogDirectories()
 	const std::string executable = locale::ExecutableDirectory();
 	if (executable.empty())
 		return {};
-	const std::filesystem::path directory(std::u8string(executable.begin(), executable.end()));
+	const std::optional<std::filesystem::path> utf8 = detail::PathFromUtf8(executable);
+	if (!utf8.has_value())
+		return {};
+	const std::filesystem::path& directory = *utf8;
 	std::vector<std::string> directories;
 	for (const std::filesystem::path& path : {directory / "locale",
 			(directory / ".." / "share" / "locale").lexically_normal()}) {

@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string>
@@ -27,6 +28,7 @@
 #include <ngui/gfx/SkiaBackend.h>
 
 #include "SystemPrinters.h"
+#include "../Utf8Path.h"
 
 
 namespace ngui {
@@ -159,8 +161,11 @@ SkiaPrintService::Print(std::string_view jobName, std::span<const BPrintPage> pa
 	std::ostream* out = &memory;
 	if (printer->writesFile) {
 		// UTF-8, not the narrow string MSVC takes in the system's code page
-		file.open(std::filesystem::path(std::u8string(settings.file.begin(),
-			settings.file.end())), std::ios::binary | std::ios::trunc);
+		const std::optional<std::filesystem::path> path
+			= detail::PathFromUtf8(settings.file);
+		if (!path.has_value())
+			return Failure(ErrorCode::IoError, "cannot write " + settings.file);
+		file.open(*path, std::ios::binary | std::ios::trunc);
 		if (!file)
 			return Failure(ErrorCode::IoError, "cannot write " + settings.file);
 		out = &file;
