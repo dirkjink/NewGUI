@@ -477,13 +477,15 @@ BMenu::RemoveItems(int32 index, int32 count)
 	bool success = false;
 
 	// We iterate backwards because it's simpler
-	int32 i = std::min(index + count - 1, CountItems() - 1);
+	// NewGUI: in 64 bits, so that a large count does not overflow
+	int64 i = std::min(static_cast<int64>(index) + count - 1,
+		static_cast<int64>(CountItems()) - 1);
 	// NOTE: the range check for "index" is done after
 	// calculating the last index to be removed, so
 	// that the range is not "shifted" unintentionally
 	index = std::max((int32)0, index);
 	for (; i >= index; i--) {
-		if (_RemoveItemAt(i) != nullptr)
+		if (_RemoveItemAt(static_cast<int32>(i)) != nullptr)
 			success = true;
 	}
 
@@ -932,11 +934,13 @@ BMenu::_RemoveItemAt(int32 index)
 		bar->_RestoreOverflow();
 	}
 
+	// NewGUI: deselected first, so that its open submenus close and go
+	// back to their superitems (it was only forgotten)
+	if (fItems[static_cast<std::size_t>(index)].get() == fSelected)
+		_SelectItem(nullptr);
+
 	std::unique_ptr<BMenuItem> item = std::move(fItems[static_cast<std::size_t>(index)]);
 	fItems.erase(fItems.begin() + index);
-
-	if (item.get() == fSelected)
-		fSelected = nullptr;
 
 	item->Uninstall();
 	item->SetSuper(nullptr);

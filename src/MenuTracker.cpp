@@ -242,8 +242,11 @@ MenuTracker::_Begin(BWindow* window, bool sticky, const gfx::Rect* specialRect,
 void
 MenuTracker::Tick()
 {
+	const std::weak_ptr<bool> alive = fAlive;
 	if (fTracking && fMouseKnown)
 		_Evaluate(false);
+	if (alive.expired())
+		return;
 	_CheckTrackingHook();
 }
 
@@ -356,13 +359,16 @@ MenuTracker::Stop(BMenuItem* chosen)
 
 	_RestoreFocus();
 	fSticky = false;
-
-	if (done)
-		done(chosen);
-
 	_InvalidateField();
 
-	if (window != nullptr && fBar != nullptr)
+	// NewGUI: the hooks come last: a pop-up menu's done and the window's
+	// MenusEnded() may destroy the menu and with it this tracker (Haiku's
+	// tracking thread outlived them). Nothing after them touches this; who
+	// calls Stop() checks fAlive before going on.
+	const bool ended = window != nullptr && fBar != nullptr;
+	if (done)
+		done(chosen);
+	if (ended)
 		window->MenusEnded();
 }
 
@@ -391,7 +397,10 @@ MenuTracker::TrackMouse(std::uint32_t /*what*/, gfx::Point screen, std::uint32_t
 	fMouseKnown = true;
 	fWhere = screen;
 	fButtons = buttons;
+	const std::weak_ptr<bool> alive = fAlive;
 	_Evaluate(changed);
+	if (alive.expired())
+		return;
 	_CheckTrackingHook();
 }
 
@@ -406,8 +415,11 @@ MenuTracker::TrackKey(std::uint32_t what, std::string_view bytes)
 		BMenu* menu = _DeepestShownMenu();
 		if (menu == nullptr)
 			menu = fBar;
+		const std::weak_ptr<bool> alive = fAlive;
 		if (menu != nullptr)
 			_KeyDown(menu, bytes[0], bytes);
+		if (alive.expired())
+			return true;
 		_CheckTrackingHook();
 	}
 

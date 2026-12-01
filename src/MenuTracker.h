@@ -59,6 +59,8 @@ public:
 			void				Tick() override;
 			void				PollHook() override;
 			void				TrackWheel(float deltaY, bool shift) override;
+			// Ends the tracking; the hooks it calls last (done,
+			// MenusEnded()) may destroy this tracker.
 			void				Stop(BMenuItem* chosen);
 
 			void				TrackMouse(std::uint32_t what, gfx::Point screen,
@@ -130,6 +132,9 @@ private:
 			std::unique_ptr<BMessageRunner> fTicker;
 			std::unique_ptr<BMessageRunner> fHookTicker;
 									// polls a tracking hook while one is asked
+			std::shared_ptr<bool> fAlive = std::make_shared<bool>(true);
+									// expires with the tracker: Stop() may destroy
+									// it (see there)
 };
 
 

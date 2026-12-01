@@ -22,7 +22,9 @@
 #include <ngui/InterfaceDefs.h>
 #include <ngui/LayoutUtils.h>
 #include <ngui/Looper.h>
+#include <ngui/Menu.h>
 #include <ngui/MenuField.h>
+#include <ngui/MenuItem.h>
 #include <ngui/Message.h>
 #include <ngui/StringView.h>
 #include <ngui/Window.h>
@@ -230,6 +232,52 @@ private:
 	std::mutex fLock;
 	std::shared_ptr<std::vector<int32>> fValues;
 };
+
+
+TEST(OptionPopUpTest, OutValuesNeedNoInitialValue)
+{
+	// What is tested: GetOptionAt() and SelectedOption() into variables
+	// that are not initialized, of a pop-up with the options Small (1) and
+	// Large (3); then of an item added to its menu directly, whose message
+	// has no value.
+	// Success criteria: The options give their values (1 for Small, the
+	// chosen one); the item without a value leaves the variable as it was
+	// (7), also when it is marked.
+	// Why it matters: "int32 value; GetOptionAt(i, &name, &value);" is the
+	// usual way to call them. The variable was read as the default before
+	// it was set, which is undefined behaviour.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BOptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
+	ASSERT_TRUE(popUp.AddOption("Small", 1).has_value());
+	ASSERT_TRUE(popUp.AddOption("Large", 3).has_value());
+
+	// When
+	int32 atValue;
+	const bool at = popUp.GetOptionAt(0, nullptr, &atValue);
+	int32 selectedValue;
+	const int32 selected = popUp.SelectedOption(nullptr, &selectedValue);
+	popUp.MenuField()->Menu()->AddItem(std::make_unique<BMenuItem>("Other",
+		std::make_unique<BMessage>(5)));
+	int32 otherValue = 7;
+	const bool other = popUp.GetOptionAt(2, nullptr, &otherValue);
+	popUp.MenuField()->Menu()->ItemAt(2)->SetMarked(true);
+	int32 markedValue = 7;
+	const int32 marked = popUp.SelectedOption(nullptr, &markedValue);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_TRUE(at);
+	EXPECT_EQ(atValue, 1);
+	EXPECT_EQ(selected, 0);
+	EXPECT_EQ(selectedValue, 1);
+	EXPECT_TRUE(other);
+	EXPECT_EQ(otherValue, 7);
+	EXPECT_EQ(marked, 2);
+	EXPECT_EQ(markedValue, 7);
+}
 
 
 TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes)
