@@ -1196,7 +1196,15 @@ private:
 };
 
 
-/*!	Fills a BMenu (or a BMenuBar) with items and submenus. */
+/*!	Fills a BMenu (or a BMenuBar) with items and submenus.
+
+	NewGUI: as with the layouts (see Base), an add can fail: a menu laid
+	out as a matrix refuses items without a frame, and destroys them. The
+	item builder of a failed AddItem() has no item: its setters do
+	nothing, GetItem() stores nullptr. The builder of a failed AddMenu()
+	has no menu: GetMenu() stores nullptr, everything added to it is
+	discarded, and End() returns as usual. Haiku's builder went on with
+	the item or menu that was not added. */
 template<typename ParentBuilder>
 class Menu : public Base<ParentBuilder> {
 public:
@@ -1209,7 +1217,7 @@ public:
 									:
 									fMenu(menu)
 									{}
-									/*!< Builds on \a menu. */
+									/*!< Builds on \a menu; nullptr discards all adds. */
 
 			ThisBuilder&		GetMenu(BMenu*& _menu)
 									{ _menu = fMenu; return *this; }
@@ -1218,14 +1226,15 @@ public:
 			ItemBuilder			AddItem(std::unique_ptr<BMenuItem> item)
 									{
 										BMenuItem* added = item.get();
-										if (!fMenu->AddItem(std::move(item)))
+										if (fMenu == nullptr || !fMenu->AddItem(std::move(item)))
 											added = nullptr;
 										return ItemBuilder(this->fParent, fMenu, added);
 									}
 									/*!< Adds \a item. */
 			ItemBuilder			AddItem(std::unique_ptr<BMenu> menu)
 									{
-										BMenuItem* added = fMenu->AddItem(std::move(menu))
+										BMenuItem* added = fMenu != nullptr
+												&& fMenu->AddItem(std::move(menu))
 											? fMenu->ItemAt(fMenu->CountItems() - 1) : nullptr;
 										return ItemBuilder(this->fParent, fMenu, added);
 									}
@@ -1253,8 +1262,12 @@ public:
 
 			MenuBuilder			AddMenu(std::unique_ptr<BMenu> menu)
 									{
-										MenuBuilder builder(menu.get());
-										(void)fMenu->AddItem(std::move(menu));
+										// a refused submenu is destroyed: the builder
+										// goes on without one
+										BMenu* added = menu.get();
+										if (fMenu == nullptr || !fMenu->AddItem(std::move(menu)))
+											added = nullptr;
+										MenuBuilder builder(added);
 										builder.SetParent(this);
 										return builder;
 									}
@@ -1268,7 +1281,11 @@ public:
 									/*!< Adds a new submenu \a title and builds on it. */
 
 			ThisBuilder&		AddSeparator()
-									{ fMenu->AddSeparatorItem(); return *this; }
+									{
+										if (fMenu != nullptr)
+											(void)fMenu->AddSeparatorItem();
+										return *this;
+									}
 									/*!< Adds a separator. */
 
 private:
@@ -1297,14 +1314,26 @@ public:
 									/*!< Stores the item in \a _item. */
 
 			ThisBuilder&		SetEnabled(bool enabled)
-									{ fMenuItem->SetEnabled(enabled); return *this; }
+									{
+										if (fMenuItem != nullptr)
+											fMenuItem->SetEnabled(enabled);
+										return *this;
+									}
 									/*!< Enables or disables the item. */
 			ThisBuilder&		SetTarget(BMessenger target)
-									{ fMenuItem->SetTarget(std::move(target)); return *this; }
+									{
+										if (fMenuItem != nullptr)
+											fMenuItem->SetTarget(std::move(target));
+										return *this;
+									}
 									/*!< Where the item sends its message (Haiku: a
 										handler and looper). */
 			ThisBuilder&		SetMarked(bool marked)
-									{ fMenuItem->SetMarked(marked); return *this; }
+									{
+										if (fMenuItem != nullptr)
+											fMenuItem->SetMarked(marked);
+										return *this;
+									}
 									/*!< Marks the item. */
 
 private:
