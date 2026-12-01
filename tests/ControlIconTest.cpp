@@ -153,6 +153,49 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku)
 }
 
 
+TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn)
+{
+	// What is tested: SetIcon() with a trimmed and an active icon of an
+	// RGBA32 bitmap with bounds {4048.1877, 0, 4219.6436, 10} (172 × 10
+	// pixels; Bounds().Width() is 171.99976 in float), transparent but for
+	// its last column, x 171, in blue 200, green 100, red 50.
+	// Success criteria: Trimming finds the last column (1 × 10 pixels, its
+	// color); the active bitmap has it 0.8 as bright.
+	// Why it matters: The width truncated from Bounds().Width() left out
+	// the last column: the icon was "fully transparent", or lost a pixel.
+	//
+	// Given
+	PlainControl control;
+	BBitmap bitmap({4048.1877f, 0, 4219.6436f, 10}, BColorSpace::RGBA32);
+	ASSERT_EQ(bitmap.PixelWidth(), 172);
+	for (int32 y = 0; y < 10; y++) {
+		std::uint8_t* pixel = bitmap.Bits().data() + y * bitmap.BytesPerRow() + 171 * 4;
+		pixel[0] = 200;
+		pixel[1] = 100;
+		pixel[2] = 50;
+		pixel[3] = 255;
+	}
+
+	// When
+	const auto trimmedResult = control.SetIcon(&bitmap, BIconFlag::Trim);
+	const BBitmap* trimmed = control.IconBitmap(BIconState::Inactive);
+	const gfx::Rect trimmedBounds = trimmed != nullptr ? trimmed->Bounds()
+		: gfx::Rect{0, 0, 0, 0};
+	const auto trimmedPixel = trimmed != nullptr ? PixelOf(*trimmed, 0, 9)
+		: std::array<std::uint8_t, 4>{};
+	const auto activeResult = control.SetIcon(&bitmap, BIconFlag::CreateActive);
+	const BBitmap* active = control.IconBitmap(BIconState::Active);
+
+	// Then
+	ASSERT_TRUE(trimmedResult.has_value()) << trimmedResult.error().message;
+	EXPECT_EQ(trimmedBounds, (gfx::Rect{0, 0, 1, 10}));
+	EXPECT_EQ(trimmedPixel, (std::array<std::uint8_t, 4>{200, 100, 50, 255}));
+	ASSERT_TRUE(activeResult.has_value());
+	ASSERT_NE(active, nullptr);
+	EXPECT_EQ(PixelOf(*active, 171, 9), (std::array<std::uint8_t, 4>{160, 80, 40, 255}));
+}
+
+
 TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon)
 {
 	// What is tested: A button labelled "Process everything" (wider than

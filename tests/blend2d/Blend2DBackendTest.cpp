@@ -101,6 +101,36 @@ TEST(Blend2DBackendTest, FramesLieInsideTheRectangle)
 }
 
 
+TEST(Blend2DBackendTest, HugeCoordinatesAreClampedAsInSkia)
+{
+	// What is tested: FillRect from x -3e9 to 3e9 over the top half of a
+	// 10 × 10 surface, and StrokeRect of the bottom half with a stroke
+	// 3e9 wide.
+	// Success criteria: Both cover their half of the surface: the device
+	// coordinates are clamped to ±2^29 as in the Skia backend.
+	// Why it matters: The device rectangle was cast to int unclamped, which
+	// is undefined beyond int; on x86 both edges became -2^31 and the
+	// rectangle vanished. The backends are to draw the same pixels
+	// (conformance level C1x).
+	//
+	// Given
+	Canvas canvas({0, 0, 10, 10});
+	canvas.FillRect({-3e9f, 0, 3e9f, 5}, kRedPaint);
+	canvas.StrokeRect({0, 5, 10, 10}, {.color = {0, 0, 1, 1}, .strokeWidth = 3e9f});
+	const DisplayListRef list = canvas.Finish();
+
+	// When
+	const Rendered rendered(list, {10, 10});
+
+	// Then
+	EXPECT_EQ(rendered.At(0, 0), kRed);
+	EXPECT_EQ(rendered.At(9, 4), kRed);
+	EXPECT_EQ(rendered.At(0, 5), kBlue);
+	EXPECT_EQ(rendered.At(5, 7), kBlue);
+	EXPECT_EQ(rendered.At(9, 9), kBlue);
+}
+
+
 TEST(Blend2DBackendTest, AxisParallelLinesFollowRuleA3)
 {
 	// What is tested: DrawLines with a horizontal line through pixel centers

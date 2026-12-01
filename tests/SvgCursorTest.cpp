@@ -130,6 +130,36 @@ TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform)
 }
 
 
+TEST(SvgCursorTest, TheCircleCenterNeedsTheSizeOfABitmap)
+{
+	// What is tested: CircleCenter() of the arrow for the sizes NaN × NaN,
+	// 3e9 × 22, 22 × 0.5, 22 × -1 and 1 × 1.
+	// Success criteria: NaN, 3e9 (beyond int), below 1 and negative are
+	// InvalidArgument; 1 × 1 gives a center.
+	// Why it matters: The size was cast to int unchecked, which is
+	// undefined for NaN and beyond int; on x86 it gave a center far
+	// outside.
+	//
+	// Given
+	const svg::LunaSvgRenderer renderer;
+	constexpr float kNaN = std::numeric_limits<float>::quiet_NaN();
+
+	// When
+	const auto undefined = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {kNaN, kNaN});
+	const auto huge = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {3e9f, 22});
+	const auto thin = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {22, 0.5f});
+	const auto negative = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {22, -1});
+	const auto tiny = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {1, 1});
+
+	// Then
+	for (const auto* wrong : {&undefined, &huge, &thin, &negative}) {
+		ASSERT_FALSE(wrong->has_value());
+		EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
+	}
+	ASSERT_TRUE(tiny.has_value() && tiny->has_value());
+}
+
+
 TEST(SvgCursorTest, ACursorFromSvgHasTheHotspotTheSvgMarks)
 {
 	// What is tested: BCursor::FromSvg() of a 22-pixel arrow whose circle

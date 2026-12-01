@@ -7,8 +7,16 @@
 
 #include <ngui/gfx/Region.h>
 
+#include <cstdint>
+#include <cstdlib>
+#include <fstream>
 #include <limits>
 #include <utility>
+
+#if defined(__linux__)
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
 
 #include <gtest/gtest.h>
 
@@ -177,6 +185,81 @@ TEST(RegionTest, ContainsPointRoundsDown)
 	EXPECT_TRUE(region.Contains(Point{9.99f, 0}));
 	EXPECT_FALSE(region.Contains(Point{10, 0}));
 	EXPECT_FALSE(region.Contains(Point{std::numeric_limits<float>::quiet_NaN(), 0}));
+}
+
+
+TEST(RegionTest, PointsBeyondInt32AreOutside)
+{
+	// What is tested: Contains(Point) of a region at the left end of the
+	// int32 range with the points (-2^31, 0), (3e9, 0), (-3e9, 0) and
+	// (0, 3e9).
+	// Success criteria: (-2^31, 0) is inside; the points beyond the int32
+	// range are outside.
+	// Why it matters: Casting a float beyond int32 to int32 is undefined; on
+	// x86 it gives -2^31, which put (3e9, 0) into this region. A view
+	// scrolled far enough asks for such points.
+	//
+	// Given
+	constexpr std::int32_t kMin = std::numeric_limits<std::int32_t>::min();
+	const Region region(IntRect{kMin, 0, kMin + 10, 10});
+
+	// When / Then
+	EXPECT_TRUE(region.Contains(Point{-2147483648.0f, 0}));
+	EXPECT_FALSE(region.Contains(Point{3e9f, 0}));
+	EXPECT_FALSE(region.Contains(Point{-3e9f, 0}));
+	EXPECT_FALSE(Region(IntRect{0, kMin, 10, kMin + 10}).Contains(Point{0, 3e9f}));
+}
+
+
+TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty)
+{
+	// What is tested: IntersectWith() of 1000 horizontal and 1000 vertical
+	// stripes (a result of a million rectangles, 16 MB) in a child process
+	// whose address space may grow by 4 MB only (Linux; skipped elsewhere
+	// and under AddressSanitizer, which reserves its memory up front).
+	// Success criteria: The child does not crash, and the region is empty.
+	// Why it matters: The region code grows its rectangles with realloc();
+	// on failure it lost the old buffer and wrote through a null pointer.
+	// Region documents that a failed allocation leaves the region empty.
+	//
+	// Given
+#if !defined(__linux__) || defined(__SANITIZE_ADDRESS__)
+	GTEST_SKIP() << "needs RLIMIT_AS (Linux) without AddressSanitizer";
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+	GTEST_SKIP() << "needs RLIMIT_AS without AddressSanitizer";
+#endif
+#endif
+#if defined(__linux__)
+	Region rows;
+	Region columns;
+	for (std::int32_t i = 0; i < 1000; i++) {
+		rows.Include(IntRect{0, 2 * i, 2000, 2 * i + 1});
+		columns.Include(IntRect{2 * i, 0, 2 * i + 1, 2000});
+	}
+	ASSERT_EQ(rows.CountRects(), 1000);
+	const auto limitAddressSpace = [] {
+		std::ifstream statm("/proc/self/statm");
+		unsigned long long pages = 0;
+		statm >> pages;
+		rlimit limit{};
+		if (pages == 0 || getrlimit(RLIMIT_AS, &limit) != 0)
+			return false;
+		const auto pageSize = static_cast<unsigned long long>(sysconf(_SC_PAGESIZE));
+		limit.rlim_cur = static_cast<rlim_t>(pages * pageSize + (4u << 20));
+		if (limit.rlim_max != RLIM_INFINITY && limit.rlim_cur > limit.rlim_max)
+			return false;
+		return setrlimit(RLIMIT_AS, &limit) == 0;
+	};
+
+	// When / Then
+	EXPECT_EXIT({
+		if (!limitAddressSpace())
+			std::_Exit(2);
+		rows.IntersectWith(columns);
+		std::_Exit(rows.IsEmpty() && rows.CountRects() == 0 ? 0 : 1);
+	}, ::testing::ExitedWithCode(0), "");
+#endif
 }
 
 

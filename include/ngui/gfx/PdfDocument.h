@@ -105,7 +105,8 @@ public:
 										logical pixel; nothing behind it. InvalidArgument
 										without an open page, for an empty or not finite
 										area, a position that is not finite or a factor
-										that is not positive. */
+										that is not positive or, times the resolution in
+										dots per point, not finite. */
 			std::expected<void, Error> EndPage();
 									/*!< Ends the open page; nothing without one. */
 			std::expected<void, Error> Close();

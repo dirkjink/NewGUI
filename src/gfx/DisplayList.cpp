@@ -634,12 +634,13 @@ DisplayList::Serialize() const
 std::expected<DisplayListRef, Error>
 DisplayList::Deserialize(std::span<const std::byte> data)
 {
-	return _Deserialize(data, 0);
+	std::uint64_t drawnOps = 0;
+	return _Deserialize(data, 0, drawnOps);
 }
 
 
 std::expected<DisplayListRef, Error>
-DisplayList::_Deserialize(std::span<const std::byte> data, int depth)
+DisplayList::_Deserialize(std::span<const std::byte> data, int depth, std::uint64_t& _drawnOps)
 {
 	if (depth > kMaxDepth)
 		return _Bad("display lists nested too deeply");
@@ -707,6 +708,7 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth)
 	std::vector<ImageHandle> usedImages;
 	std::vector<FontId> usedFonts;
 	std::vector<std::uint32_t> childOrder;
+	std::vector<std::uint32_t> drawnChildren;
 	std::uint32_t count = 0;
 	for (std::size_t at = 0; at < list->fOps.size(); count++) {
 		if (list->fOps.size() - at < kOpHeaderSize)
@@ -729,11 +731,15 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth)
 			const FontId font = op.As<GlyphRunRecord>().font;
 			if (std::ranges::find(usedFonts, font) == usedFonts.end())
 				usedFonts.push_back(font);
+		} else if (op.Code() == OpCode::DrawList) {
+			drawnChildren.push_back(op.As<ListRecord>().child);
 		}
 		at += kOpHeaderSize + size;
 	}
 	if (count != list->fOpCount)
 		return _Bad("operation count does not match");
+	if (list->fOpCount > kMaxDrawnOpCount)
+		return _Bad("display list draws too many operations");
 
 	// Resources: exactly the ones the operations use, in order of first use.
 	const auto readHandles = [&](std::uint32_t n, std::vector<std::uint32_t>& out) {
@@ -760,6 +766,7 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth)
 		if (childOrder[i] != i)
 			return _Bad("child lists not used in order");
 	}
+	std::vector<std::uint64_t> childDrawnOps;
 	for (std::uint32_t i = 0; i < childCount; i++) {
 		const auto sizeBytes = take(4);
 		if (!sizeBytes)
@@ -767,11 +774,24 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth)
 		const auto childBytes = take(_Read<std::uint32_t>(sizeBytes->data()));
 		if (!childBytes)
 			return _Bad("child list truncated");
-		auto child = _Deserialize(*childBytes, depth + 1);
+		std::uint64_t childOps = 0;
+		auto child = _Deserialize(*childBytes, depth + 1, childOps);
 		if (!child)
 			return std::unexpected(std::move(child.error()));
 		list->fChildren.push_back(std::move(*child));
+		childDrawnOps.push_back(childOps);
 	}
+
+	// The operations a backend visits: a child counts each time it is drawn
+	// (a list drawing its child twice, nested 64 times, would be 2^64).
+	// Each term is at most kMaxDrawnOpCount, so the sum cannot overflow.
+	std::uint64_t drawnOps = list->fOpCount;
+	for (const std::uint32_t child : drawnChildren) {
+		drawnOps += childDrawnOps[child];
+		if (drawnOps > kMaxDrawnOpCount)
+			return _Bad("display list draws too many operations");
+	}
+	_drawnOps = drawnOps;
 
 	if (!rest.empty())
 		return _Bad("trailing bytes after the display list");

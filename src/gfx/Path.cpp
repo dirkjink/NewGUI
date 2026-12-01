@@ -205,9 +205,12 @@ Path::Flatten(float tolerance) const
 				next += 3;
 				// Wang's formula: segments for the given flatness
 				const float d = std::max(Length(p0 - p1 - p1 + p2), Length(p1 - p2 - p2 + p3));
+				// clamped as a float: a tiny tolerance or far control points
+				// want more segments than an int holds
 				const float wanted = std::ceil(std::sqrt(0.75f * d / tolerance));
 				const int segments = std::isfinite(wanted)
-					? std::clamp(static_cast<int>(wanted), 1, kMaxSegmentsPerCurve)
+					? static_cast<int>(std::clamp(wanted, 1.0f,
+						static_cast<float>(kMaxSegmentsPerCurve)))
 					: kMaxSegmentsPerCurve;
 				for (int i = 1; i <= segments; i++) {
 					const float t = static_cast<float>(i) / static_cast<float>(segments);

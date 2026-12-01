@@ -256,7 +256,15 @@ Region::Contains(Point point) const
 
 	// floor() instead of Haiku's cast, which rounds towards zero and would
 	// put (-0.5, 0) into the pixel (0, 0).
-	return Contains((int32)floorf(point.x), (int32)floorf(point.y));
+	const float x = floorf(point.x);
+	const float y = floorf(point.y);
+	// NewGUI: a point beyond int32 lies outside every region; the cast
+	// would be undefined.
+	if (!(x >= -2147483648.0f && x < 2147483648.0f && y >= -2147483648.0f
+			&& y < 2147483648.0f)) {
+		return false;
+	}
+	return Contains((int32)x, (int32)y);
 }
 
 

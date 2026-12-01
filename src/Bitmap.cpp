@@ -156,6 +156,20 @@ BBitmap::Bounds() const
 }
 
 
+int32
+BBitmap::PixelWidth() const
+{
+	return fWidth;
+}
+
+
+int32
+BBitmap::PixelHeight() const
+{
+	return fHeight;
+}
+
+
 std::expected<void, Error>
 BBitmap::ImportBits(std::span<const std::uint8_t> data, int32 bytesPerRow, int32 offset,
 	BColorSpace colorSpace)
@@ -185,8 +199,11 @@ BBitmap::ImportBits(std::span<const std::uint8_t> data, int32 bytesPerRow,
 {
 	if (!IsValid())
 		return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
-	if (!(size.w >= 0) || !(size.h >= 0) || size.w > float(INT_MAX) || size.h > float(INT_MAX))
+	// float(INT_MAX) is 2^31, which does not fit an int32 any more
+	if (!(size.w >= 0) || !(size.h >= 0) || !(size.w < 2147483648.0f)
+		|| !(size.h < 2147483648.0f)) {
 		return Failure(ErrorCode::InvalidArgument, "bad size");
+	}
 
 	if (bytesPerRow <= 0) {
 		if (bytesPerRow == kAnyBytesPerRow)
@@ -273,9 +290,8 @@ EncodePng(const BBitmap& bitmap, std::string_view backendName)
 		return Failure(ErrorCode::InvalidArgument, "an invalid bitmap");
 	// as B_RGBA32 (B, G, R, A in memory), then R and B swapped: the RGBA of
 	// PixelData
-	const gfx::Rect bounds = bitmap.Bounds();
-	const auto width = static_cast<std::int32_t>(bounds.Width());
-	const auto height = static_cast<std::int32_t>(bounds.Height());
+	const std::int32_t width = bitmap.PixelWidth();
+	const std::int32_t height = bitmap.PixelHeight();
 	const std::size_t stride = static_cast<std::size_t>(width) * 4;
 	std::vector<std::uint8_t> rgba(stride * static_cast<std::size_t>(height));
 	if (auto converted = detail::ConvertBits(bitmap.Bits(), rgba, bitmap.BytesPerRow(),

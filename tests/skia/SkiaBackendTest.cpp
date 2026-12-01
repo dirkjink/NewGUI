@@ -16,10 +16,13 @@
 
 #include <gtest/gtest.h>
 
+#include <ngui/Bitmap.h>
 #include <ngui/Polygon.h>
 #include <ngui/Shape.h>
+#include <ngui/gfx/BackendRegistry.h>
 #include <ngui/gfx/Canvas.h>
 #include <ngui/gfx/ImageRegistry.h>
+#include <ngui/test/Image.h>
 
 #include "Rendered.h"
 
@@ -360,6 +363,37 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry)
 	}
 	list.reset();
 	EXPECT_EQ(registry.ReferenceCount(image), 0u);
+}
+
+
+TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel)
+{
+	// What is tested: ngui::EncodePng() with the Skia backend of an RGBA32
+	// bitmap with bounds {4048.1877, 0, 4219.6436, 2}, 172 × 2 pixels,
+	// whose last pixel of the first row is opaque red.
+	// Success criteria: The PNG decodes to 172 × 2 pixels with the red one
+	// at (171, 0).
+	// Why it matters: Bounds().Width() is 171.99976 in float; the width
+	// truncated from it cut the last column off the PNG.
+	//
+	// Given
+	(void)SkiaBackend::Register(BackendRegistry::Default());
+	ngui::BBitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, ngui::BColorSpace::RGBA32);
+	std::uint8_t* last = bitmap.Bits().data() + 171 * 4;
+	last[2] = 255;
+	last[3] = 255;
+
+	// When
+	const auto png = ngui::EncodePng(bitmap, "skia");
+
+	// Then
+	ASSERT_TRUE(png.has_value()) << png.error().message;
+	const auto decoded = DecodePng(*png);
+	ASSERT_TRUE(decoded.has_value());
+	EXPECT_EQ(decoded->Width(), 172);
+	EXPECT_EQ(decoded->Height(), 2);
+	ASSERT_EQ(decoded->Width(), 172);
+	EXPECT_EQ(decoded->At(171, 0), (Rgba8{255, 0, 0, 255}));
 }
 
 
