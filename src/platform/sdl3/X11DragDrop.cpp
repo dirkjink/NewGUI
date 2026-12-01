@@ -58,6 +58,7 @@ struct Xlib {
 	int			(*ScreenOf)(Display*) = nullptr;
 	int			(*ChangeProperty)(Display*, Window, Atom, Atom, int, int, const unsigned char*,
 					int) = nullptr;
+	int			(*DeleteProperty)(Display*, Window, Atom) = nullptr;
 	Bool		(*QueryPointer)(Display*, Window, Window*, Window*, int*, int*, int*, int*,
 					unsigned int*) = nullptr;
 	int			(*SelectInput)(Display*, Window, long) = nullptr;
@@ -99,6 +100,7 @@ struct Xlib {
 		bind(CloseDisplay, "XCloseDisplay");
 		bind(ScreenOf, "XDefaultScreen");
 		bind(ChangeProperty, "XChangeProperty");
+		bind(DeleteProperty, "XDeleteProperty");
 		bind(QueryPointer, "XQueryPointer");
 		bind(SelectInput, "XSelectInput");
 		bind(GetWindowAttributes, "XGetWindowAttributes");
@@ -171,6 +173,12 @@ struct Atoms {
 constexpr std::size_t kIncrChunk = 256 * 1024;
 
 
+// The most data of one type a drop takes, in one piece or in pieces; a
+// type with more is left out of the drop (another program must not make
+// the application allocate what it likes).
+constexpr std::size_t kMaxDropData = 64 * 1024 * 1024;
+
+
 // A window that takes drops, and the drop it is taking.
 struct Target {
 	Target(SDL_Window* window, Display* connection, const Atoms& interned)
@@ -198,8 +206,10 @@ struct Target {
 	std::vector<DragItem>	items;
 	Time					time = CurrentTime;
 	// the data of the type asked for coming in pieces (INCR), and the
-	// pieces so far
+	// pieces so far; refused: more than kMaxDropData came, the rest is
+	// taken and dropped until the source ends the transfer
 	bool					incremental = false;
+	bool					refused = false;
 	std::vector<std::byte>	incoming;
 };
 
@@ -452,7 +462,7 @@ SelectionOf(const Xlib& x, const XSelectionEvent& selection, Target& target)
 		unsigned long after = 0;
 		unsigned char* data = nullptr;
 		const bool read = x.GetWindowProperty(target.display, selection.requestor,
-			atoms.property, 0, 64 * 1024 * 1024 / 4, True, AnyPropertyType, &type, &format,
+			atoms.property, 0, kMaxDropData / 4, True, AnyPropertyType, &type, &format,
 			&count, &after, &data) == Success;
 		if (read && type == atoms.incr) {
 			// the data comes in pieces: deleting the property (done by the
@@ -460,10 +470,15 @@ SelectionOf(const Xlib& x, const XSelectionEvent& selection, Target& target)
 			if (data != nullptr)
 				x.Free(data);
 			target.incremental = true;
+			target.refused = false;
 			target.incoming.clear();
 			return;
 		}
-		if (read && data != nullptr && format == 8) {
+		// more than kMaxDropData: the type is left out, not cut short (the
+		// read deletes the property only when it took all of it)
+		if (read && after > 0)
+			(void)x.DeleteProperty(target.display, selection.requestor, atoms.property);
+		if (read && data != nullptr && format == 8 && after == 0) {
 			const auto* bytes = reinterpret_cast<const std::byte*>(data);
 			target.items.push_back({target.pending.front().second,
 				std::vector<std::byte>(bytes, bytes + count)});
@@ -541,7 +556,9 @@ EndDrag(const Xlib& x, bool windowGone = false)
 
 
 // A piece of data coming in pieces (INCR): appended, or with an empty one
-// the type done and the next asked for.
+// the type done and the next asked for. Beyond kMaxDropData in all, the
+// pieces so far are freed and the rest is taken without keeping it, so
+// that the source still ends the transfer; the type is left out.
 void
 PieceOf(const Xlib& x, const XPropertyEvent& property, Target& target)
 {
@@ -552,23 +569,36 @@ PieceOf(const Xlib& x, const XPropertyEvent& property, Target& target)
 	unsigned long after = 0;
 	unsigned char* data = nullptr;
 	if (x.GetWindowProperty(target.display, property.window, atoms.property, 0,
-			64 * 1024 * 1024 / 4, True, AnyPropertyType, &type, &format, &count, &after,
+			kMaxDropData / 4, True, AnyPropertyType, &type, &format, &count, &after,
 			&data) != Success) {
 		return;
 	}
-	if (count > 0 && data != nullptr && format == 8) {
-		const auto* bytes = reinterpret_cast<const std::byte*>(data);
-		target.incoming.insert(target.incoming.end(), bytes, bytes + count);
+	if (count > 0 && data != nullptr && format == 8 && !target.refused) {
+		if (after > 0 || count > kMaxDropData - target.incoming.size()) {
+			target.refused = true;
+			std::vector<std::byte>().swap(target.incoming);
+		} else {
+			const auto* bytes = reinterpret_cast<const std::byte*>(data);
+			target.incoming.insert(target.incoming.end(), bytes, bytes + count);
+		}
 	}
 	if (data != nullptr)
 		x.Free(data);
-	if (count > 0)
+	// the read deletes the property, which asks for the next piece, only
+	// when it took all of it
+	if (after > 0) {
+		(void)x.DeleteProperty(target.display, property.window, atoms.property);
+		(void)x.Flush(target.display);
+	}
+	if (count > 0 || after > 0)
 		return;
 	target.incremental = false;
 	if (!target.pending.empty()) {
-		target.items.push_back({target.pending.front().second, std::move(target.incoming)});
+		if (!target.refused)
+			target.items.push_back({target.pending.front().second, std::move(target.incoming)});
 		target.pending.pop_front();
 	}
+	target.refused = false;
 	target.incoming.clear();
 	RequestNext(x, property.window, target);
 }

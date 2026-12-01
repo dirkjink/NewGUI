@@ -488,12 +488,12 @@ RemoteServer::_Run()
 }
 
 
-// The first frame must be kRemoteHello with the token (24.14); otherwise
-// the connection closes without an answer.
+// The first frame must be kRemoteHello with the token (24.14), no larger
+// than a hello needs; otherwise the connection closes without an answer.
 bool
 RemoteServer::_Welcome(Socket& connection)
 {
-	const auto hello = ReadFrame(connection, kHelloTimeout, &fStop);
+	const auto hello = ReadFrame(connection, kHelloTimeout, &fStop, kMaxHelloSize);
 	if (!hello.has_value() || hello->what != kRemoteHello
 		|| !SameToken(hello->GetString("token", ""), fToken)) {
 		return false;

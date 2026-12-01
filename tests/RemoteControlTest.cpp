@@ -456,6 +456,61 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken)
 }
 
 
+TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused)
+{
+	// What is tested: An application listening in a temporary directory; a
+	// connection that announces a first frame of 1 MiB (only the length is
+	// sent, no payload); then a Client asking for the count of windows with
+	// a request of more than 64 KiB.
+	// Success criteria: The first connection is closed without an answer
+	// (NotFound when reading) in less than half the time the application
+	// waits for a hello (5 s), that is without waiting for the payload; the
+	// Client is welcomed and its large request is answered.
+	// Why it matters: Before a connection proves itself with the token, any
+	// process of the same user may connect; it must not make the
+	// application allocate up to the frame limit of 16 MiB (open question
+	// Q21 of the defect analysis). After the hello, frames keep that limit.
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	BApplication app(kSignature);
+	Driver driver(app);
+	(void)driver.WaitForIdle();
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	const std::uint32_t announced = 1024 * 1024;
+	std::vector<std::byte> header;
+	for (int shift = 0; shift < 32; shift += 8)
+		header.push_back(static_cast<std::byte>((announced >> shift) & 0xff));
+	BMessage count(kCountProperties);
+	(void)count.AddSpecifier("Window");
+	(void)count.AddString("padding", std::string(100 * 1024, 'p'));
+
+	// When
+	auto raw = remote::detail::Socket::Connect(*path, 5s);
+	ASSERT_TRUE(raw.has_value()) << raw.error().message;
+	const auto wrote = raw->WriteAll(header, 5s);
+	const auto start = std::chrono::steady_clock::now();
+	const auto answer = remote::detail::ReadFrame(*raw, 10s);
+	const auto took = std::chrono::steady_clock::now() - start;
+	raw->Close();
+	auto client = remote::Client::Connect(*path);
+	const auto counted = client.has_value() ? client->Send(count)
+		: std::expected<BMessage, Error>(std::unexpected(client.error()));
+	client = std::unexpected(Error{ErrorCode::NotFound, ""});
+	app.DisableRemoteControl();
+
+	// Then
+	EXPECT_TRUE(wrote.has_value());
+	ASSERT_FALSE(answer.has_value());
+	EXPECT_EQ(answer.error().code, ErrorCode::NotFound) << answer.error().message;
+	EXPECT_LT(took, 2500ms);
+	ASSERT_TRUE(counted.has_value()) << counted.error().message;
+	EXPECT_EQ(counted->GetInt32("result", -1), 0);
+}
+
+
 TEST(RemoteControlTest, FramesAreChecked)
 {
 	// What is tested: EncodeFrame() and DecodeFrame() of a scripting

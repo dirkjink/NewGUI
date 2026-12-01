@@ -169,15 +169,18 @@ public:
 };
 
 
-// An XDND source (version 5) on a connection of its own.
+// An XDND source (version 5) on a connection of its own; data larger than
+// \a piece goes in pieces of that size (INCR), except of the types it is
+// told to give in one piece (GiveWhole()).
 class Source {
 public:
-	explicit Source(Display* display)
+	explicit Source(Display* display, std::size_t piece = 64 * 1024)
 		:
 		fDisplay(display),
 		fWindow(XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0, 10, 10, 0, 0,
 			0)),
-		fSelection(Intern("XdndSelection"))
+		fSelection(Intern("XdndSelection")),
+		fPiece(piece)
 	{
 	}
 
@@ -245,7 +248,7 @@ public:
 				&& event.xproperty.atom == fTransfer->property) {
 				// the next piece of data in pieces (INCR), empty at the end
 				Transfer& transfer = *fTransfer;
-				const std::size_t size = std::min(kPiece, transfer.data.size() - transfer.offset);
+				const std::size_t size = std::min(fPiece, transfer.data.size() - transfer.offset);
 				(void)XChangeProperty(fDisplay, transfer.requestor, transfer.property,
 					transfer.type, 8, PropModeReplace,
 					reinterpret_cast<const unsigned char*>(transfer.data.data() + transfer.offset),
@@ -268,9 +271,21 @@ public:
 			reply.xselection.time = request.time;
 			reply.xselection.property = None;
 			char* name = XGetAtomName(fDisplay, request.target);
-			const std::string data = serve(std::string(name));
+			const std::string type(name);
 			XFree(name);
-			if (data.size() > kPiece) {
+			const std::string data = serve(type);
+			const bool whole = std::ranges::find(fWhole, type) != fWhole.end();
+			if (whole && data.size() > fPiece) {
+				// in one piece, appended in requests of the piece's size
+				for (std::size_t offset = 0; offset < data.size(); offset += fPiece) {
+					const std::size_t size = std::min(fPiece, data.size() - offset);
+					(void)XChangeProperty(fDisplay, request.requestor, request.property,
+						request.target, 8, offset == 0 ? PropModeReplace : PropModeAppend,
+						reinterpret_cast<const unsigned char*>(data.data() + offset),
+						static_cast<int>(size));
+				}
+				reply.xselection.property = request.property;
+			} else if (data.size() > fPiece) {
 				// in pieces: INCR with the size; each deletion asks for the next
 				const long size = static_cast<long>(data.size());
 				(void)XSelectInput(fDisplay, request.requestor, PropertyChangeMask);
@@ -297,9 +312,19 @@ public:
 		return fDisplay;
 	}
 
+	// The data of \a type in one piece, whatever its size.
+	void GiveWhole(const std::string& type)
+	{
+		fWhole.push_back(type);
+	}
+
+	// Whether data in pieces still waits for the target to take a piece.
+	bool Transferring() const
+	{
+		return fTransfer.has_value();
+	}
+
 private:
-	// data larger than this goes in pieces of this size (INCR)
-	static constexpr std::size_t kPiece = 64 * 1024;
 
 	struct Transfer {
 		Window			requestor;
@@ -312,6 +337,8 @@ private:
 	Display* fDisplay;
 	Window fWindow;
 	Atom fSelection;
+	std::size_t fPiece;
+	std::vector<std::string> fWhole;
 	std::optional<Transfer> fTransfer;
 };
 
@@ -1031,6 +1058,85 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents)
 	}
 	EXPECT_NE(before, 0);
 	EXPECT_EQ(after & before, before);
+}
+
+
+TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType)
+{
+	// What is tested: An application on the SDL platform with SDL's X11
+	// driver and a window "Drops" with a view; the test, as another
+	// program, drops on it with XDND three types: image/png of 64 MiB and
+	// one byte in pieces of 1 MiB (INCR), application/x-large of the same
+	// size in one piece, and UTF8_STRING "hi".
+	// Success criteria: The window answers the drop with XdndFinished
+	// (accepted, copy) after it took every piece of the PNG, so that the
+	// source's transfer ended; the view gets text/plain "hi" but neither
+	// image/png nor application/x-large. Skipped without an X server.
+	// Why it matters: Data of one type in one piece was taken only up to
+	// 64 MiB, in pieces without a limit: another program could make the
+	// application allocate what it liked (open question Q21 of the defect
+	// analysis). Data beyond the limit is left out, not cut short, and the
+	// source must not be left waiting for the target to take its pieces.
+	//
+	// Given
+	Display* display = OpenDisplay();
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	Source source(display, 1024 * 1024);
+	source.GiveWhole("application/x-large");
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	RunningApp app;
+	if (app.Platform() == nullptr)
+		GTEST_SKIP() << "no X11 video";
+	std::mutex lock;
+	BMessage dropped;
+	std::atomic<bool> done = false;
+	auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+	owned->Show();
+	(void)BLooper::Run(std::move(owned));
+	const Window target = WindowOf(app, "Drops");
+	ASSERT_NE(target, 0u);
+	const auto serve = [](const std::string& type) -> std::string {
+		// one byte more than a drop takes of a type
+		if (type == "image/png" || type == "application/x-large")
+			return std::string(64 * 1024 * 1024 + 1, 'x');
+		if (type == "UTF8_STRING")
+			return "hi";
+		return {};
+	};
+
+	// When
+	source.Enter(target, {source.Intern("image/png"), source.Intern("application/x-large"),
+		source.Intern("UTF8_STRING")});
+	int rootX = 0;
+	int rootY = 0;
+	Window child = 0;
+	(void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50, 40, &rootX,
+		&rootY, &child);
+	source.Send(target, "XdndPosition", 0, (static_cast<long>(rootX) << 16) | rootY,
+		CurrentTime, static_cast<long>(source.Intern("XdndActionCopy")));
+	XClientMessageEvent status{};
+	const bool answered = source.WaitFor("XdndStatus", serve, &status);
+	source.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+	XClientMessageEvent finished{};
+	const bool ended = source.WaitFor("XdndFinished", serve, &finished, 60s);
+	const auto waitEnd = std::chrono::steady_clock::now() + 5s;
+	while (!done && std::chrono::steady_clock::now() < waitEnd)
+		std::this_thread::sleep_for(10ms);
+
+	// Then
+	ASSERT_TRUE(answered);
+	ASSERT_TRUE(ended);
+	EXPECT_EQ(finished.data.l[1] & 1, 1);
+	EXPECT_FALSE(source.Transferring());
+	ASSERT_TRUE(done);
+	std::scoped_lock guard(lock);
+	const auto text = dropped.FindData("text/plain", BTypeCode::Mime);
+	ASSERT_TRUE(text.has_value());
+	EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()), text->size()),
+		"hi");
+	EXPECT_FALSE(dropped.FindData("image/png", BTypeCode::Mime).has_value());
+	EXPECT_FALSE(dropped.FindData("application/x-large", BTypeCode::Mime).has_value());
 }
 
 

@@ -558,13 +558,14 @@ WriteFrame(Socket& socket, const BMessage& message, std::chrono::milliseconds ti
 
 
 std::expected<BMessage, Error>
-ReadFrame(Socket& socket, std::chrono::milliseconds timeout, const std::atomic<bool>* stop)
+ReadFrame(Socket& socket, std::chrono::milliseconds timeout, const std::atomic<bool>* stop,
+	std::uint32_t limit)
 {
 	std::vector<std::byte> frame(4);
 	if (auto read = socket.ReadExact(frame, timeout, stop); !read)
 		return std::unexpected(read.error());
 	const std::uint32_t size = LengthOf(frame);
-	if (size > kMaxFrameSize)
+	if (size > std::min(limit, kMaxFrameSize))
 		return Failure(ErrorCode::BadData, "the frame is too large");
 	frame.resize(4 + static_cast<std::size_t>(size));
 	if (auto read = socket.ReadExact(std::span(frame).subspan(4), timeout, stop); !read)
