@@ -450,6 +450,15 @@ BWindow::~BWindow()
 }
 
 
+void
+BWindow::Quit()
+{
+	// BLooper's first: it checks the thread
+	BLooper::Quit();
+	_ClosePopups();
+}
+
+
 // Ends the menus, the tooltip and a drag and closes the popups. Before the
 // window quits, while it is whole: the menus' done callbacks and
 // MenusEnded() may use the subclass (NewGUI; Haiku closes the menu windows
@@ -2016,23 +2025,9 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			// request of the program (without "when") still counts.
 			if (fFlags.Has(BWindowFlag::NotClosable) && message->HasInt64("when"))
 				return;
-			// as BLooper's, but the menus and popups close before the loop
-			// ends, while the window is whole
-			const bool quit = QuitRequested();
-			if (message->IsSourceWaiting()) {
-				BMessage reply(kReply);
-				(void)reply.AddBool("result", quit);
-				(void)message->SendReply(reply);
-			}
-			if (quit) {
-				_ClosePopups();
-				Quit();
-			}
-			return;
-		}
-		case kQuitNow:
-			_ClosePopups();
+			// otherwise as BLooper's; Quit() closes the menus and popups
 			break;
+		}
 		default:
 			break;
 	}

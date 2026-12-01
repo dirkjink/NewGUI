@@ -65,9 +65,10 @@ public:
 										the system starts no thread, and \a looper is then
 										destroyed as one that never ran. */
 
-			void				Quit();
+	virtual	void				Quit();
 									/*!< Ends the loop after the current message; queued
-										messages are dropped. On the looper's thread. */
+										messages are dropped. On the looper's thread. An
+										override calls this one. */
 	virtual	bool				QuitRequested();
 									/*!< Asked by kQuitRequested; true lets it quit. */
 	virtual	void				DispatchMessage(BMessage* message, BHandler* handler);
