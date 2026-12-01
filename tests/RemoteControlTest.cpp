@@ -658,11 +658,13 @@ TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed)
 	// What is tested: An application listening when a client connects
 	// while the process may open no file (RLIMIT_NOFILE 0), so that
 	// accepting fails; the limit back after 0.6 s, then the client's
-	// kRemoteHello.
+	// kRemoteHello, on a new connection if the first one was dropped.
 	// Success criteria: The client is welcomed.
 	// Why it matters: A connection that cannot be taken for a moment (no
 	// file descriptor left, a client that gave up) must not end remote
-	// control silently while its socket is still listed.
+	// control silently while its socket is still listed. Linux keeps the
+	// connection waiting; macOS drops it when accept() finds no file
+	// descriptor, so there the client connects again.
 	//
 	// Given
 	TestEnvironment environment;
@@ -690,7 +692,11 @@ TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed)
 		sizeof(address));
 	std::this_thread::sleep_for(600ms);
 	(void)setrlimit(RLIMIT_NOFILE, &files);
-	const bool welcomed = connected == 0 && Hello(client, remote::TokenPath(*path));
+	bool welcomed = connected == 0 && Hello(client, remote::TokenPath(*path));
+	if (!welcomed && connected == 0) {
+		auto again = remote::detail::Socket::Connect(*path, 5s);
+		welcomed = again.has_value() && Hello(*again, remote::TokenPath(*path));
+	}
 	app.DisableRemoteControl();
 
 	// Then
