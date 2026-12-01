@@ -23,6 +23,9 @@ if(APPLE)
 endif()
 
 option(NGUI_BUILD_TESTS "Build the unit tests" ${PROJECT_IS_TOP_LEVEL})
+# For applications that include NewGUI with add_subdirectory() and test their
+# windows with it, without building NewGUI's own tests.
+option(NGUI_BUILD_TESTKIT "Build the test kit (ngui::testkit, ngui::testkit_main)" ${NGUI_BUILD_TESTS})
 option(NGUI_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 option(NGUI_COVERAGE "Instrument for coverage measurement (GCC and Clang)" OFF)
 option(NGUI_BUILD_API_DOCS "Add the target ngui_api_docs (requires Doxygen)" OFF)
