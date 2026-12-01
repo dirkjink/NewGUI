@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -647,6 +648,50 @@ TEST(SliderTest, GeometryIsHaikus)
 	EXPECT_EQ(triangle.ThumbFrame(), (gfx::Rect{185, 9, 198, 18}));
 	slider.SetPosition(0.25f);
 	EXPECT_EQ(slider.Value(), 25);
+}
+
+
+TEST(SliderTest, TheWidestLimitsDoNotOverflow)
+{
+	// What is tested: A slider 200 × 35 with the limits of int32 (-2^31 to
+	// 2^31 - 1) beside one from 0 to 100: the value 0, then the maximum and
+	// the right arrow; the values at both ends of the bar; SetPosition(0.75).
+	// Success criteria: At 0 the thumb is where the other slider has it at
+	// 50, and Position() is 0.5. At the maximum, Position() is 1 and the
+	// right arrow keeps it. The ends of the bar give the minimum and the
+	// maximum. SetPosition(0.75) gives 2^30 (in float).
+	// Why it matters: Any limits with minimum <= maximum are allowed; the
+	// range was computed in int32 (undefined overflow), which put the thumb
+	// off the bar, wrapped the arrow step around and turned the right end
+	// into the minimum.
+	//
+	// Given
+	constexpr int32 kMin = std::numeric_limits<int32>::min();
+	constexpr int32 kMax = std::numeric_limits<int32>::max();
+	BSlider wide({0, 0, 200, 35}, "wide", "Volume", nullptr, kMin, kMax);
+	BSlider reference({0, 0, 200, 35}, "reference", "Volume", nullptr, 0, 100);
+	reference.SetValue(50);
+
+	// When
+	wide.SetValue(0);
+	const gfx::Rect middle = wide.ThumbFrame();
+	const float half = wide.Position();
+	wide.SetValue(kMax);
+	const float full = wide.Position();
+	wide.KeyDown(std::string(1, keys::kRightArrow));
+	const int32 stepped = wide.Value();
+	const int32 left = wide.ValueForPoint({9, 0});
+	const int32 right = wide.ValueForPoint({190, 0});
+	wide.SetPosition(0.75f);
+
+	// Then
+	EXPECT_EQ(middle, reference.ThumbFrame());
+	EXPECT_FLOAT_EQ(half, 0.5f);
+	EXPECT_FLOAT_EQ(full, 1.0f);
+	EXPECT_EQ(stepped, kMax);
+	EXPECT_EQ(left, kMin);
+	EXPECT_EQ(right, kMax);
+	EXPECT_EQ(wide.Value(), 1 << 30);
 }
 
 

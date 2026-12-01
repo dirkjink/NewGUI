@@ -445,10 +445,13 @@ BChannelSlider::ThumbDeltaFor(int32 channel)
 	if (channel >= 0 && channel < CountChannels()) {
 		const auto at = static_cast<std::size_t>(channel);
 		const float range = ThumbRangeFor(channel);
-		const int32 limitRange = MaxLimitList()[at] - MinLimitList()[at];
+		// NewGUI: the differences without int32 overflow (Haiku overflowed for
+		// wide limits)
+		const auto limitRange = static_cast<float>(
+			static_cast<double>(MaxLimitList()[at]) - MinLimitList()[at]);
 		if (limitRange > 0) {
-			delta = static_cast<float>(ValueList()[at] - MinLimitList()[at]) * range
-				/ static_cast<float>(limitRange);
+			delta = static_cast<float>(static_cast<double>(ValueList()[at])
+				- MinLimitList()[at]) * range / limitRange;
 		}
 		if (fIsVertical)
 			delta = range - delta;
@@ -545,18 +548,18 @@ BChannelSlider::PerformAccessibleItemAction(int32 index, AccessibleAction action
 		return Failure(ErrorCode::NotSupported, "the sliders are disabled");
 
 	const auto at = static_cast<std::size_t>(index);
-	int32 value = ValueFor(index);
+	// NewGUI: in 64 bits, the step must not overflow at the limits
+	int64 value = ValueFor(index);
 	if (action == AccessibleAction::SetValue) {
 		const auto number = data.FindDouble("number");
 		if (!number.has_value())
 			return Failure(ErrorCode::InvalidArgument, "SetValue needs a \"number\"");
-		value = static_cast<int32>(std::lround(std::clamp(*number, -2147483648.0,
-			2147483647.0)));
+		value = std::lround(std::clamp(*number, -2147483648.0, 2147483647.0));
 	} else
 		value += action == AccessibleAction::Increment ? 1 : -1;
-	value = std::clamp(value, MinLimitList()[at], MaxLimitList()[at]);
+	value = std::clamp<int64>(value, MinLimitList()[at], MaxLimitList()[at]);
 
-	(void)SetValueFor(index, value);
+	(void)SetValueFor(index, static_cast<int32>(value));
 	Invalidate();
 
 	// as a drag of that channel alone
@@ -674,16 +677,21 @@ BChannelSlider::_ValueAt(int32 channel, gfx::Point where)
 	else
 		position = where.x - (frame.x0 + frame.Width() / 2);
 
+	// NewGUI: the difference of the limits without int32 overflow, the value
+	// within the limits (Haiku overflowed for wide limits)
 	const float fraction = std::clamp(position / range, 0.0f, 1.0f);
-	return minimum + static_cast<int32>(std::lround(fraction
-		* static_cast<float>(maximum - minimum)));
+	const double value = static_cast<double>(minimum) + std::round(fraction
+		* static_cast<float>(static_cast<double>(maximum) - minimum));
+	return static_cast<int32>(std::clamp(value, static_cast<double>(minimum),
+		static_cast<double>(maximum)));
 }
 
 
 void
 BChannelSlider::_MouseMovedCommon(gfx::Point where)
 {
-	if (fDragChannel < 0)
+	// NewGUI: SetChannelCount() may have removed the channel being dragged
+	if (fDragChannel < 0 || fDragChannel >= CountChannels())
 		return;
 
 	const int32 value = _ValueAt(fDragChannel, where);

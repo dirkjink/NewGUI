@@ -57,4 +57,16 @@ public:
 };
 
 
+// NewGUI: a size as the layouters count it, whole pixels from 0 to
+// kSizeUnlimited. Larger sizes (FLT_MAX meant as "no limit") count as
+// kSizeUnlimited, negative ones as 0, NaN as notANumber; Haiku cast to
+// int32, which is undefined from 2^31 on.
+int32 LayouterSize(float size, int32 notANumber = 0);
+
+
+// NewGUI: how often a layout's DoLayout() lays out anew when frame hooks of
+// its items keep adding or removing items.
+inline constexpr int32 kMaxLayoutPasses = 3;
+
+
 } // namespace ngui::layout

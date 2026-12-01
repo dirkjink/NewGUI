@@ -11,6 +11,11 @@
 
 #include "Layouter.h"
 
+#include <algorithm>
+#include <cmath>
+
+#include <ngui/LayoutUtils.h>
+
 
 namespace ngui::layout {
 
@@ -52,6 +57,18 @@ Layouter::Layouter()
 // destructor
 Layouter::~Layouter()
 {
+}
+
+
+// #pragma mark -
+
+
+int32
+LayouterSize(float size, int32 notANumber)
+{
+	if (std::isnan(size))
+		return notANumber;
+	return (int32)std::clamp(size, 0.0f, kSizeUnlimited);
 }
 
 

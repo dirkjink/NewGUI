@@ -855,6 +855,103 @@ TEST(SplitViewTest, SettersChangeTheSizes)
 }
 
 
+// A pane as Pane("remover", 50) with frame events that removes \a victim
+// from its split view when its size first changes, and keeps it in removed.
+class RemovingPane : public BView {
+public:
+	RemovingPane()
+		:
+		BView("remover", BViewFlag::FrameEvents)
+	{
+		SetExplicitMinSize({50, 20});
+		SetExplicitPreferredSize({100, 30});
+		SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+	}
+
+	void FrameResized(float /*newWidth*/, float /*newHeight*/) override
+	{
+		if (victim != nullptr) {
+			removed = Parent()->RemoveChild(victim);
+			victim = nullptr;
+		}
+	}
+
+	BView* victim = nullptr;
+	std::unique_ptr<BView> removed;
+};
+
+
+TEST(SplitViewTest, AFrameHookThatRemovesAPaneLaysOutAnew)
+{
+	// What is tested: A horizontal split view of 300 × 100 with three panes
+	// of minimum width 50, 30 and 30: the first removes the third when its
+	// size first changes; laid out.
+	// Success criteria: Two panes are left, the third is out of the split
+	// view, and the layout is done anew for the two, as for a split view
+	// of two panes: (0, 0, 136, 100) and (164, 0, 300, 100).
+	// Why it matters: FrameResized() is called during the layout; the loop
+	// kept the old item count and used the dropped layout (a null
+	// dereference).
+	//
+	// Given
+	BWindow window({0, 0, 400, 200}, "split");
+	auto* split = static_cast<BSplitView*>(window.AddChild(
+		std::make_unique<BSplitView>(BOrientation::Horizontal)));
+	auto* remover = static_cast<RemovingPane*>(
+		split->AddChild(std::make_unique<RemovingPane>(), 1.0f)->View());
+	BView* b = split->AddChild(Pane("b", 30), 1.0f)->View();
+	BView* c = split->AddChild(Pane("c", 30), 1.0f)->View();
+	remover->victim = c;
+	split->ResizeTo(300, 100);
+
+	// When
+	split->Layout(true);
+
+	// Then
+	EXPECT_EQ(split->CountItems(), 2);
+	EXPECT_EQ(remover->removed.get(), c);
+	EXPECT_EQ(c->Parent(), nullptr);
+	EXPECT_EQ(remover->Frame(), (gfx::Rect{0, 0, 136, 100}));
+	EXPECT_EQ(b->Frame(), (gfx::Rect{164, 0, 300, 100}));
+}
+
+
+TEST(SplitViewTest, RemovingAPaneEndsTheDrag)
+{
+	// What is tested: The split view of 300 × 100 with panes of minimum
+	// width 50 and 30: the splitter (at x 147 .. 153) pressed, the second
+	// pane removed, the mouse moved by 30 and released; laid out again.
+	// Success criteria: The move changes nothing: the first pane keeps its
+	// frame (0, 0, 136, 100). Laid out again, it fills the split view.
+	// Why it matters: The drag kept the splitter's index; the move then
+	// used the removed pane as the splitter's neighbour (a null
+	// dereference).
+	//
+	// Given
+	BWindow window({0, 0, 400, 200}, "split");
+	auto* split = static_cast<BSplitView*>(window.AddChild(
+		std::make_unique<BSplitView>(BOrientation::Horizontal)));
+	BView* a = split->AddChild(Pane("a", 50), 1.0f)->View();
+	BView* b = split->AddChild(Pane("b", 30), 1.0f)->View();
+	split->ResizeTo(300, 100);
+	split->Layout(true);
+
+	// When
+	split->MouseDown({150, 50});
+	std::unique_ptr<BView> removed = split->RemoveChild(b);
+	split->MouseMoved({180, 50}, BMouseTransit::Inside, nullptr);
+	const gfx::Rect moved = a->Frame();
+	split->MouseUp({180, 50});
+	split->Layout(true);
+
+	// Then
+	EXPECT_EQ(removed.get(), b);
+	EXPECT_EQ(split->CountItems(), 1);
+	EXPECT_EQ(moved, (gfx::Rect{0, 0, 136, 100}));
+	EXPECT_EQ(a->Frame(), (gfx::Rect{0, 0, 300, 100}));
+}
+
+
 TEST(SplitViewTest, TheBuilderNestsSplitViews)
 {
 	// What is tested: BLayoutBuilder::Group with AddSplit(), into which a

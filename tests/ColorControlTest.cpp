@@ -404,6 +404,39 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors)
 }
 
 
+TEST(ColorControlTest, ThePalettesRightBorderIsTheLastColumn)
+{
+	// What is tested: A control in palette mode in a running window (its
+	// palette frame 257 wide from x 12: 32 cells of 8 and the border
+	// pixel): clicks on the border pixel x 268 in row 1, on the last cell
+	// of row 1 (index 63) and on the first cell of row 2 (index 64).
+	// Success criteria: The border pixel picks the color of index 63, not
+	// that of index 64.
+	// Why it matters: The cell under the pointer is picked; the border
+	// pixel counted as column 32, which is the next row's first cell.
+	//
+	// Given
+	RunningColor control;
+	BMessage on(kPalette);
+	(void)on.AddBool("on", true);
+	control.Send(on);
+	const auto click = [&control](gfx::Point where) {
+		control.Mouse(kMouseDown, where, 1);
+		control.Mouse(kMouseUp, where, 0);
+		return control.Ask();
+	};
+
+	// When
+	const ColorState border = click({kLeft + 32 * 8, kLeft + 8 + 4});
+	const ColorState lastCell = click({kLeft + 31 * 8 + 4, kLeft + 8 + 4});
+	const ColorState nextRow = click({kLeft + 4, kLeft + 2 * 8 + 4});
+
+	// Then
+	EXPECT_EQ(border.value, lastCell.value);
+	EXPECT_NE(lastCell.value, nextRow.value);
+}
+
+
 TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt)
 {
 	// What is tested: A color control outside a window at (40, 80, 120):

@@ -18,6 +18,7 @@
 #include <ngui/MenuBar.h>
 #include <ngui/PopUpMenu.h>
 #include <ngui/SeparatorItem.h>
+#include <ngui/TextControl.h>
 #include <ngui/View.h>
 #include <ngui/Window.h>
 
@@ -367,6 +368,112 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression)
 	ASSERT_NE(cut, nullptr);
 	EXPECT_EQ(cut->Label(), "Cut");
 	EXPECT_EQ(cut->Message()->what, 4u);
+}
+
+
+TEST(LayoutBuilderTest, AFailedGridAddAddsNothing)
+{
+	// What is tested: A grid on a window with views in the cells (0, 0) and
+	// (2, 1). Added by the grid builder: a text control into (0, 0), a text
+	// control whose label cell (1, 1) is free but whose field cell (2, 1) is
+	// taken, a menu field into (0, 0), a view into column 2000; a nested
+	// group (as layout and as view), grid (as layout and as view), split
+	// view and cards into (0, 0), each built on with views, glue, insets
+	// and a further nested group before End().
+	// Success criteria: None of these adds changes the grid: it keeps its
+	// two items and the root view its two children. The builders of the
+	// failed nested adds have no layout or view (nullptr), take the views
+	// added to them without adding them anywhere, and End() returns to the
+	// grid builder. The window still lays out.
+	// Why it matters: A taken or out-of-range cell is an easy slip; the
+	// grid reports it with nullptr and destroys what it did not add. The
+	// builder used the destroyed control and views afterwards (a
+	// use-after-free) and handed out builders on them.
+	//
+	// Given
+	BWindow window({0, 0, 300, 200}, "form");
+	BLayoutBuilder::Grid<> grid(&window, 5, 5);
+	grid.Add(std::make_unique<BView>("first"), 0, 0)
+		.Add(std::make_unique<BView>("second"), 2, 1);
+	const auto field = [] {
+		return std::make_unique<BTextControl>("text", "Label:", "text", nullptr);
+	};
+	BGroupLayout* groupLayout = nullptr;
+	BView* groupView = nullptr;
+	BGridLayout* gridLayout = nullptr;
+	BSplitView* splitView = nullptr;
+	BCardLayout* cardLayout = nullptr;
+
+	// When
+	grid.AddTextControl(field(), 0, 0)
+		.AddTextControl(field(), 1, 1)
+		.AddMenuField(std::make_unique<BMenuField>("menu", "Menu:", Choices({"a", "b"})),
+			0, 0)
+		.Add(std::make_unique<BView>("far"), 2000, 0);
+	BLayoutBuilder::Grid<>& afterGroup = grid
+		.AddGroup(BOrientation::Vertical, 5.0f, 0, 0)
+			.GetLayout(&groupLayout)
+			.Add(std::make_unique<BView>("inner"))
+			.AddGlue()
+			.SetInsets(3)
+			.AddGroup(BOrientation::Horizontal)
+				.Add(std::make_unique<BView>("deeper"))
+			.End()
+		.End();
+	BLayoutBuilder::Grid<>& afterGroupView = grid
+		.AddGroup(std::make_unique<BGroupView>(), 0, 0)
+			.GetView(&groupView)
+			.Add(std::make_unique<BView>("inner"))
+		.End();
+	BLayoutBuilder::Grid<>& afterGrid = grid
+		.AddGrid(5.0f, 5.0f, 0, 0)
+			.GetLayout(&gridLayout)
+			.AddTextControl(field(), 0, 0)
+			.AddCards(0, 1)
+				.Add(std::make_unique<BView>("page"))
+				.SetVisibleItem(0)
+			.End()
+		.End();
+	BLayoutBuilder::Grid<>& afterGridView = grid
+		.AddGrid(std::make_unique<BGridView>(), 0, 0)
+			.Add(std::make_unique<BView>("inner"), 0, 0)
+		.End();
+	BLayoutBuilder::Grid<>& afterSplit = grid
+		.AddSplit(std::make_unique<BSplitView>(), 0, 0)
+			.GetSplitView(&splitView)
+			.Add(std::make_unique<BView>("pane"))
+			.AddGroup(BOrientation::Vertical)
+				.Add(std::make_unique<BView>("inner"))
+			.End()
+			.SetCollapsible(true)
+		.End();
+	BLayoutBuilder::Grid<>& afterCards = grid
+		.AddCards(0, 0)
+			.GetLayout(&cardLayout)
+			.Add(std::make_unique<BView>("page"))
+			.AddSplit(BOrientation::Horizontal)
+				.Add(std::make_unique<BView>("pane"))
+			.End()
+			.SetVisibleItem(0)
+		.End();
+	window.Layout(false);
+
+	// Then
+	EXPECT_EQ(grid.Layout()->CountItems(), 2);
+	EXPECT_EQ(window.RootView()->CountChildren(), 2);
+	EXPECT_EQ(window.RootView()->FindView("text"), nullptr);
+	EXPECT_EQ(window.RootView()->FindView("menu"), nullptr);
+	EXPECT_EQ(groupLayout, nullptr);
+	EXPECT_EQ(groupView, nullptr);
+	EXPECT_EQ(gridLayout, nullptr);
+	EXPECT_EQ(splitView, nullptr);
+	EXPECT_EQ(cardLayout, nullptr);
+	EXPECT_EQ(&afterGroup, &grid);
+	EXPECT_EQ(&afterGroupView, &grid);
+	EXPECT_EQ(&afterGrid, &grid);
+	EXPECT_EQ(&afterGridView, &grid);
+	EXPECT_EQ(&afterSplit, &grid);
+	EXPECT_EQ(&afterCards, &grid);
 }
 
 

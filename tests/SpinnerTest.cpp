@@ -9,6 +9,7 @@
 #include <ngui/Spinner.h>
 
 #include <chrono>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -217,6 +218,49 @@ TEST(SpinnerTest, ValuesStayInTheirRange)
 	EXPECT_EQ(none, 0);
 	EXPECT_EQ(spinner.MinValue(), 0);
 	EXPECT_EQ(spinner.MaxValue(), 5);
+}
+
+
+TEST(SpinnerTest, OverlongNumbersSaturate)
+{
+	// What is tested: A spinner over the whole int32 range outside a
+	// window, taking the texts of 25 nines, of minus 25 nines, " +12",
+	// "-7x", "+-3" and "2147483648".
+	// Success criteria: As atol() reads, but saturated: 25 nines give the
+	// int32 maximum, minus 25 nines the minimum; " +12" is 12 (white space
+	// and a plus sign), "-7x" -7 (digits up to the first other character),
+	// "+-3" 0 (no number), "2147483648" the maximum.
+	// Why it matters: A user can type any number of digits; atol() is
+	// undefined for a number it cannot represent (C 7.22.1).
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BSpinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
+	spinner.SetRange(std::numeric_limits<int32>::min(), std::numeric_limits<int32>::max());
+	const auto take = [&spinner](std::string_view typed) {
+		spinner.SetValue(1);
+		spinner.TextView()->SetText(typed);
+		spinner.SetValueFromText();
+		return spinner.Value();
+	};
+
+	// When
+	const int32 nines = take(std::string(25, '9'));
+	const int32 minusNines = take("-" + std::string(25, '9'));
+	const int32 plus = take(" +12");
+	const int32 trailing = take("-7x");
+	const int32 twoSigns = take("+-3");
+	const int32 beyond = take("2147483648");
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(nines, std::numeric_limits<int32>::max());
+	EXPECT_EQ(minusNines, std::numeric_limits<int32>::min());
+	EXPECT_EQ(plus, 12);
+	EXPECT_EQ(trailing, -7);
+	EXPECT_EQ(twoSigns, 0);
+	EXPECT_EQ(beyond, std::numeric_limits<int32>::max());
 }
 
 

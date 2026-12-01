@@ -80,7 +80,9 @@
 
 	Each Add…() returns the builder again; AddGroup(), AddGrid(),
 	AddSplit() and AddCards() return a builder for the new layout or split
-	view, whose End() returns to the builder it came from.
+	view, whose End() returns to the builder it came from. An add that
+	fails, into a grid cell that is taken for example, adds nothing; the
+	builder for it has no layout (BLayoutBuilder::Base).
 
 	NewGUI: views, items and layouts are added as std::unique_ptr and owned
 	by the layouts and views they are added to. A builder starts at a

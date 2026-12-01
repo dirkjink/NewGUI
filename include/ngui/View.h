@@ -193,7 +193,10 @@ enum class BViewBitmapTiling : std::uint8_t {
 	- Draw() gets a DrawContext instead of an update rectangle and draws on
 	  its Canvas; there is no BView drawing state (high color, pen ...).
 	- FrameMoved() and FrameResized() are called when the frame changes,
-	  not later through messages.
+	  not later through messages. When a layout places the view, a hook
+	  may add or remove items of that layout; the layout then lays out
+	  anew, up to three times (a hook that keeps changing the items
+	  leaves the rest of them where they were).
 	- Positions are given to the mouse hooks; buttons, modifiers and clicks
 	  are in Window()->CurrentMessage() as in Haiku. KeyDown() gets the
 	  typed text as std::string_view.

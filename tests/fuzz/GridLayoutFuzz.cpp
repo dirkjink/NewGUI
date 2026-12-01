@@ -7,6 +7,7 @@
 
 #include "FuzzTarget.h"
 
+#include <cfloat>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -56,6 +57,15 @@ Overlap(const gfx::Rect& a, const gfx::Rect& b)
 }
 
 
+// A maximum \a byte above \a minimum; FLT_MAX for 255 (no limit, beyond
+// what an int32 holds).
+float
+Maximum(float minimum, int byte)
+{
+	return byte == 255 ? FLT_MAX : minimum + (float)byte;
+}
+
+
 } // namespace
 
 
@@ -63,8 +73,9 @@ NGUI_FUZZ_TARGET(GridLayout)
 {
 	// What is tested: A grid layout with spacings 0 to 7 in a view, filled
 	// from the input with views at cells of up to 6 × 6 spanning up to 3
-	// columns and rows, with minimum and maximum sizes, and column limits;
-	// laid out at a size from the input, then at its minimum size.
+	// columns and rows, with minimum and maximum sizes, and column limits
+	// (a maximum byte of 255 is FLT_MAX); laid out at a size from the
+	// input, then at its minimum size.
 	// Success criteria: No crash or sanitizer report; no view has a
 	// negative size; at a size of at least the minimum every view lies in
 	// the owner; views of different items never overlap.
@@ -85,7 +96,7 @@ NGUI_FUZZ_TARGET(GridLayout)
 		if (kind == 3) {
 			const int32 column = bytes.Next() % 6;
 			grid->SetMinColumnWidth(column, (float)(bytes.Next() % 64));
-			grid->SetMaxColumnWidth(column, (float)(64 + bytes.Next()));
+			grid->SetMaxColumnWidth(column, Maximum(64.0f, bytes.Next()));
 			continue;
 		}
 		const int32 column = bytes.Next() % 6;
@@ -101,8 +112,8 @@ NGUI_FUZZ_TARGET(GridLayout)
 		const float minHeight = (float)(bytes.Next() % 80);
 		view->SetExplicitMinSize({minWidth, minHeight});
 		if (kind == 1) {
-			view->SetExplicitMaxSize({minWidth + (float)bytes.Next(),
-				minHeight + (float)bytes.Next()});
+			const float maxWidth = Maximum(minWidth, bytes.Next());
+			view->SetExplicitMaxSize({maxWidth, Maximum(minHeight, bytes.Next())});
 		}
 		views.push_back(view);
 	}

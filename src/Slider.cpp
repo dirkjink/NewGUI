@@ -61,6 +61,15 @@ ToBRect(const gfx::Rect& rect)
 
 
 
+// NewGUI: \a to - \a from without int32 overflow (Haiku subtracted the
+// limits in int32).
+float
+Distance(int32 from, int32 to)
+{
+	return (float)((double)to - from);
+}
+
+
 // The height of \a view's font (BView::FontHeightOf(*this)).
 FontHeight
 FontHeightOf(const BView& view)
@@ -190,7 +199,8 @@ BSlider::KeyDown(std::string_view bytes)
 	if (!IsEnabled() || IsHidden() || bytes.empty())
 		return;
 
-	int32 newValue = Value();
+	// NewGUI: in 64 bits, the step must not overflow at the limits
+	int64 newValue = Value();
 
 	switch (bytes[0]) {
 		case keys::kLeftArrow:
@@ -224,7 +234,7 @@ BSlider::KeyDown(std::string_view bytes)
 
 	if (newValue != Value()) {
 		fInitialLocation = _Location();
-		SetValue(newValue);
+		SetValue((int32)newValue);
 		if (ModificationMessage() != nullptr)
 			(void)Invoke(ModificationMessage());
 	}
@@ -414,8 +424,15 @@ BSlider::ValueForPoint(gfx::Point location) const
 	if (position > max)
 		position = max;
 
-	return (int32)std::round(((position - min) * (float)(fMaxValue - fMinValue)
+	// NewGUI: no room to move gives the minimum (Haiku divided by zero)
+	if (max <= min)
+		return fMinValue;
+
+	// NewGUI: the range without int32 overflow, the value within the limits
+	// (Haiku overflowed for wide limits)
+	const float value = std::round(((position - min) * Distance(fMinValue, fMaxValue)
 		/ (max - min)) + (float)fMinValue);
+	return (int32)std::clamp((double)value, (double)fMinValue, (double)fMaxValue);
 }
 
 
@@ -427,18 +444,19 @@ BSlider::SetPosition(float position)
 	else if (position >= 1.0f)
 		SetValue(fMaxValue);
 	else
-		SetValue((int32)(position * (float)(fMaxValue - fMinValue) + (float)fMinValue));
+		SetValue((int32)std::clamp((double)(position * Distance(fMinValue, fMaxValue)
+			+ (float)fMinValue), (double)fMinValue, (double)fMaxValue));
 }
 
 
 float
 BSlider::Position() const
 {
-	float range = (float)(fMaxValue - fMinValue);
+	float range = Distance(fMinValue, fMaxValue);
 	if (range == 0.0f)
 		range = 1.0f;
 
-	return (float)(Value() - fMinValue) / range;
+	return Distance(fMinValue, Value()) / range;
 }
 
 
@@ -1106,11 +1124,11 @@ void
 BSlider::_SetLocationForValue(int32 value)
 {
 	gfx::Point loc;
-	float range = (float)(fMaxValue - fMinValue);
+	float range = Distance(fMinValue, fMaxValue);
 	if (range == 0)
 		range = 1;
 
-	float pos = (float)(value - fMinValue) / range *
+	float pos = Distance(fMinValue, value) / range *
 		(_MaxPosition() - _MinPosition());
 
 	if (fOrientation == BOrientation::Horizontal) {

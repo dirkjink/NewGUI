@@ -661,9 +661,14 @@ BColorControl::_Shade(gfx::Point where) const
 void
 BColorControl::_ChoosePaletteCell(gfx::Point where)
 {
-	const int col = static_cast<int>((where.x - fPaletteFrame.x0) / fCellSize);
-	const int row = static_cast<int>((where.y - fPaletteFrame.y0) / fCellSize);
-	const int colorIndex = row * fColumns + col;
+	// NewGUI: within the cells; the frame's right and bottom border pixel
+	// belong to the last column and row (Haiku took the next row's first
+	// cell for the right border)
+	const int col = std::clamp(static_cast<int>((where.x - fPaletteFrame.x0) / fCellSize), 0,
+		static_cast<int>(fColumns) - 1);
+	const int row = std::clamp(static_cast<int>((where.y - fPaletteFrame.y0) / fCellSize), 0,
+		static_cast<int>(fRows) - 1);
+	const int colorIndex = row * static_cast<int>(fColumns) + col;
 	if (colorIndex >= 0 && colorIndex < 256) {
 		fSelectedPaletteColorIndex = static_cast<int16>(colorIndex);
 		SetValue(ToValue(kSystemPalette[static_cast<std::size_t>(colorIndex)]));
