@@ -1,0 +1,65 @@
+# ADR-097: Warning-free build and the required Build check
+
+**Status:** Accepted  
+**Date:** 2026-11-22  
+**Deciders:** Maintainer  
+**Related:** ADR-014 (the supported compilers), ADR-098 (the reproducibility job in the check), ADR-092 (the
+rationale job in the check), ADR-099 (the dependency scan kept outside it), ADR-100 (the rest of the CI hardening)
+
+## Context
+
+NewGUI targets GCC, Clang, MSVC and Apple's Clang on Linux, Windows and macOS. Warnings that are tolerated on one
+compiler accumulate and hide real problems; a build that is clean on one compiler can break on another. The branch
+protection of `main` needs one status check whose name does not change when the compiler matrix changes. Later,
+GitHub's hosted macOS arm64 runners turned out to be short of capacity, so macOS jobs were cancelled unstarted and
+blocked merges (PRs #219 to #221). The sources record no alternatives for the warning policy.
+
+## Decision
+
+**The build is warning-free on every supported compiler, CI treats warnings as errors, and one aggregate job
+"Build" is the only required check for `main`.**
+
+- **Warnings** (`CONVENTIONS.md` 1, `cmake/NguiCompilerOptions.cmake`): `-Wall -Wextra -Wpedantic -Wdate-time` on
+  GCC and Clang, `/W4 /permissive- /utf-8 /Zc:__cplusplus` on MSVC. Warnings are fixed, not suppressed; "Ein
+  unvermeidbarer Workaround wird kommentiert und entfernt, sobald er nicht mehr nötig ist." The preset `ci` sets
+  `NGUI_WARNINGS_AS_ERRORS` (`-Werror` / `/WX`); `cmake --workflow --preset ci` is the check before every commit.
+- **Matrix** (`.github/workflows/build.yml`): Linux with GCC 13 and 14 and Clang 19 and 20; Windows with MSVC 2022;
+  macOS 15 on Apple Silicon with Xcode's Clang; Skia builds on Linux (GCC 13) and macOS; the reproducibility job
+  (GCC 13, Clang 19); the test-rationale check.
+- **Job "Build"** (`if: always()`) waits for all of these and fails unless each succeeded. It has a stable name
+  independent of the matrix and is the required status check in the ruleset `protect-main`, bound to GitHub
+  Actions as its source, together with no deletion, no force push and required resolution of review threads.
+- **Outside the required check:** the dependency scan (ADR-099) and Skia with MSVC, "until its build time and
+  stability are known".
+- **macOS only warns, as a dated workaround** (2026-11-30): "Build" still waits for both macOS jobs, but a result
+  other than `success` becomes `::warning title=macOS not required::…`. The comment says to remove it "once they run
+  reliably", so that macOS fails the check again.
+
+## Consequences
+
+**Positive:**
+
+- Code that compiles cleanly on one compiler but warns on another cannot be merged.
+- Adding or removing a compiler changes the matrix, not the branch protection.
+
+**Negative:**
+
+- Every pull request waits for the slowest required job (the macOS Skia job took about 25 minutes with a warm cache
+  when it became required, PR #130).
+- While the workaround is in place, a real macOS failure only warns and can be merged unnoticed.
+- libc++ gaps found by the macOS jobs constrain all code: no `std::atomic<std::shared_ptr>` (LookRegistry and the
+  recorder use a mutex), no `std::from_chars` for floats before LLVM 20 (PR #125).
+
+**Neutral:**
+
+- The decision for Apple Silicon only is stated in PR #125 ("wie entschieden"); the sources give no reason for it.
+- Recorded in PR #2, PR #3, PR #125, PR #127, PR #130, PR #222, `CONVENTIONS.md` 1 and 8.2, the header and the
+  "Check results" comment of `.github/workflows/build.yml`, and the README.
+
+## History
+
+- PR #3 (2026-11-22) built Linux with GCC 13/14 and Clang 17/18 and Windows with MSVC; Clang moved to 19/20 the same
+  day because Clang 17 and 18 get no `std::expected` with the GNU library (ADR-014).
+- PR #125 (2026-11-27) added the two macOS jobs outside the required check; PR #130 made them required the same day,
+  after both had run green twice on `main` and in #128/#129. PR #222 (2026-11-30) turned their failures into
+  warnings.

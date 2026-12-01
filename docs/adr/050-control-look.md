@@ -1,0 +1,68 @@
+# ADR-050: Immutable, exchangeable ControlLook
+
+**Status:** Accepted  
+**Date:** 2026-11-22  
+**Deciders:** Maintainer  
+**Related:** ADR-051 (the looks ported from Haiku), ADR-052 (looks loaded as plugins), ADR-053 (window frames that
+follow the look), ADR-045 (the role fonts a look names), ADR-019 (each window draws on its own thread)
+
+## Context
+
+In Haiku, controls delegate all drawing and metrics to `be_control_look`, a global object that cannot be switched
+at run time: as the comment in `_fini_interface_kit_()` says, other threads might still be executing methods of the
+old object. NewGUI draws every window on its own thread, wants to switch looks at run time and per window, and has
+no global font or palette. Look metrics (insets, spacing, scroll-bar width) affect layout, so a switch cannot just
+repaint.
+
+Alternatives recorded:
+
+1. Haiku's fixed global look without a run-time switch.
+2. For the first look port: reading `Palette::Default()` and assuming font size 12 inside the look (PR #23),
+   replaced a PR later.
+3. For L9: `Caps` reporting a conformance level; not taken, because C1/C2/G "describe how far a backend is tested,
+   not what it reports".
+
+## Decision
+
+**Interface.** `ngui::ControlLook` has Haiku's 55 pure virtual `BControlLook` methods in the same order and with the
+same overloads, translated mechanically (`BView*` → `DrawContext&`, inclusive `BRect&` → half-open `gfx::Rect&`,
+`uint32 flags` → `ControlStateFlags` with Haiku's bit values). Dropped: `updateRect`, `SetBackgroundInfo`,
+`_Reserved*`, `PrintToStream`. Methods that measure or derive colours take `const TextSystem&` / `const Palette&`
+as parameters (`SliderBarColor`, `ScrollBarWidth`, later the insets): "there is no global font and no global
+palette". New methods are added at the end with a default implementation (L8), bumping `kInterfaceVersion`
+(currently 2).
+
+**Immutability (L4).** All methods are `const`; a look has no mutable state after construction. Haiku's desktop
+label caches (`fCachedOutline`, `fCachedWorkspace`, `fBackgroundInfo`) are dropped.
+
+**Registry** (`LookRegistry`): one factory per id; a look is created once and shared as
+`std::shared_ptr<const ControlLook>`. `SetCurrent(id)` checks compatibility against the backend's `Caps` (L9:
+C1/C2 need `caps.core`, Extended needs every `extendedCaps`) and returns `NotFound` / `NotSupported` otherwise.
+`SelectAtStart(setting)` falls back to `be` with a warning.
+
+**Switching (18.5).** Each window takes its look as `shared_ptr` at the start of every layout and draw cycle (L10).
+`SetCurrent()` replaces the current look and sends `kLookChanged` to every window when it really changed; a window
+then invalidates its layout and all views, open menus included (L11). The old object lives until no cycle holds
+it. `BWindow::SetControlLook(id)` gives one window its own look (e.g. a live preview), checked against that
+window's backend; an empty id returns to the global look.
+
+## Consequences
+
+**Positive:**
+
+- Run-time and per-window look switches, which Haiku cannot do; a stress test switches 200 times while three
+  windows draw, clean under ThreadSanitizer.
+- Specification 18.7's switch test holds: after a switch a window looks as if started in the new look, and
+  switching back is pixel-identical.
+
+**Negative:**
+
+- Haiku's desktop-label caching cannot be ported; the halo had to be rebuilt without it (ADR-056).
+- Looks have no access to the view tree (the flat button uses its base colour instead of the parent's low colour).
+
+**Neutral:**
+
+- `std::atomic<std::shared_ptr>` is missing in libc++, so the current look sits behind a mutex since PR #125.
+- `LookInfo::requires` is named `required` (C++20 keyword).
+- Recorded in PR #17, PR #24, PR #26, PR #44, PR #99, PR #125, specification sections 18.1–18.5 and 18.7, and the
+  overview section 11.3.
