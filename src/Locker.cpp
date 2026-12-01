@@ -7,8 +7,9 @@
 
 #include <ngui/Locker.h>
 
-#include <algorithm>
 #include <cassert>
+
+#include "LooperPort.h"
 
 
 namespace ngui {
@@ -41,20 +42,15 @@ BLocker::LockWithTimeout(std::chrono::microseconds timeout)
 		return {};
 	}
 
-	const auto isFree = [this] { return fCount == 0; };
 	// A steady deadline, so that changes of the system time do not shorten
-	// or lengthen the wait. A timeout beyond the range of the clock counts
-	// as infinite, so that the deadline cannot overflow.
-	const auto now = std::chrono::steady_clock::now();
-	const auto longest = std::chrono::duration_cast<std::chrono::microseconds>(
-		std::chrono::steady_clock::time_point::max() - now);
-	const std::chrono::microseconds wait = std::max(timeout, std::chrono::microseconds::zero());
+	// or lengthen the wait; a timeout beyond the range of the clock counts
+	// as infinite. NewGUI: the main thread goes on with the platform's work
+	// meanwhile (WaitingWork): the holder may be waiting for it, e.g. a
+	// window that holds a lock shared with the application and creates a
+	// platform window.
 	fWaiting++;
-	bool acquired = true;
-	if (wait >= longest)
-		fFree.wait(guard, isFree);
-	else
-		acquired = fFree.wait_until(guard, now + wait, isFree);
+	const bool acquired = WaitServingWork(fFree, guard, timeout,
+		[this] { return fCount == 0; });
 	fWaiting--;
 	if (!acquired)
 		return Failure(ErrorCode::TimedOut, "the lock \"" + fName + "\" is held");

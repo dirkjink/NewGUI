@@ -12,6 +12,7 @@
 // carries: its target handler and whom to reply to.
 
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -174,8 +175,9 @@ struct MessageDelivery {
 // waits for may itself be waiting for work queued for the main thread
 // (e.g. a BAlert made in the window's QuitRequested(), whose platform
 // window the main thread creates). The waits for a reply and for a
-// looper's end run it every kSlice, and so do the waits for BClipboard's
-// lock.
+// looper's end run it every kSlice (WaitServingWork()), and so do the
+// waits for a BLocker, e.g. BClipboard's or one an application shares
+// between its threads.
 class WaitingWork {
 public:
 	static constexpr std::chrono::milliseconds kSlice{5};
@@ -193,6 +195,44 @@ private:
 	std::function<void()> fWork;
 	const std::function<void()>* fPrevious;
 };
+
+
+// A wait of \a timeout from now on \a condition, under \a lock, until
+// \a predicate holds; beyond the clock's range it is infinite. With
+// WaitingWork on this thread, the wait runs it every kSlice, outside
+// \a lock (the work may need what the lock guards, e.g. send to the
+// looper whose lock it is). False if the time ran out.
+template<typename Lock, typename Predicate>
+bool
+WaitServingWork(std::condition_variable& condition, Lock& lock,
+	std::chrono::microseconds timeout, Predicate predicate)
+{
+	const auto now = std::chrono::steady_clock::now();
+	const auto longest = std::chrono::duration_cast<std::chrono::microseconds>(
+		std::chrono::steady_clock::time_point::max() - now);
+	const std::chrono::microseconds wait = std::max(timeout, std::chrono::microseconds::zero());
+	const std::function<void()>* work = WaitingWork::Current();
+	if (work == nullptr) {
+		if (wait >= longest) {
+			condition.wait(lock, predicate);
+			return true;
+		}
+		return condition.wait_until(lock, now + wait, predicate);
+	}
+
+	const bool infinite = wait >= longest;
+	const auto deadline = infinite ? std::chrono::steady_clock::time_point::max() : now + wait;
+	while (!predicate()) {
+		lock.unlock();
+		(*work)();
+		lock.lock();
+		const auto slice = std::chrono::steady_clock::now() + WaitingWork::kSlice;
+		if (!infinite && deadline <= slice)
+			return condition.wait_until(lock, deadline, predicate);
+		(void)condition.wait_until(lock, slice, predicate);
+	}
+	return true;
+}
 
 
 // Runs \a work on the thread of \a looper, with the looper, locked, and

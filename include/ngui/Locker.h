@@ -37,6 +37,11 @@ namespace ngui {
 	  error: debug builds stop with an assertion, release builds ignore it.
 	- Destroying a locker that a thread holds or waits for is undefined, as
 	  for every C++ mutex.
+	- On the main thread of a running application a wait goes on with the
+	  platform's work for that thread, which the holder may be waiting for
+	  (e.g. a window that holds a lock shared with the application and
+	  creates a platform window); Haiku's app_server has a thread of its
+	  own.
 */
 class BLocker {
 public:

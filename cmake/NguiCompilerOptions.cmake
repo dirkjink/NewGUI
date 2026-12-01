@@ -57,10 +57,21 @@ function(ngui_configure_target target)
             target_compile_options(${target} PRIVATE --coverage -fprofile-update=atomic)
             target_link_options(${target} PRIVATE --coverage -fprofile-update=atomic)
         else()
-            # Reproducible builds: no absolute source paths in the objects
-            # (e.g. in __FILE__ or debug information).
+            # Reproducible builds: no absolute paths in the objects (e.g. in
+            # __FILE__ or debug information). Besides the sources, the debug
+            # information records the build directory (the compilation
+            # directory, without a trailing slash, and the generated sources)
+            # and vcpkg's headers. Below the source directory, as with the
+            # presets, the first map covers them; a build directory elsewhere,
+            # as when an application adds NewGUI with add_subdirectory(),
+            # needs the others.
             target_compile_options(${target} PRIVATE
-                "-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=")
+                "-ffile-prefix-map=${PROJECT_SOURCE_DIR}/="
+                "-ffile-prefix-map=${CMAKE_BINARY_DIR}=build")
+            if(VCPKG_INSTALLED_DIR)
+                target_compile_options(${target} PRIVATE
+                    "-ffile-prefix-map=${VCPKG_INSTALLED_DIR}=vcpkg_installed")
+            endif()
         endif()
     endif()
 endfunction()
