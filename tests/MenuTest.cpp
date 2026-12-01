@@ -1552,13 +1552,18 @@ TEST(MenuFieldTest, TheBarShowsTheMarkedItemBesideTheLabel)
 
 
 constexpr std::uint32_t kDisableField = FourCharCode("DSFD");
+constexpr std::uint32_t kGoFieldMenu = FourCharCode("GOFM");
 
 
 // A window with a menu field "Size:" at (10, 100), 200 wide, a fixed bar,
 // with SizeMenu(); the field has the focus. It records the messages
 // 21 .. 23 and answers kAsk with the field's label, whether it tracks, the
 // open popups and the last one's frame, the bar item's frame and the menu
-// items' frames on the screen while open, and the focus view's name.
+// items' frames on the screen while open, and the focus view's name. On
+// kGoFieldMenu it opens the field's menu with Go() at the message's
+// "where" (auto invoke) and records the labels Go() reports done ("-" for
+// none); it answers whether the bar's item is selected and the menu tracks
+// after Go().
 class FieldWindow : public BWindow {
 public:
 	FieldWindow()
@@ -1580,6 +1585,17 @@ public:
 			fField->SetEnabled(false);
 			return;
 		}
+		if (message->what == kGoFieldMenu) {
+			auto* menu = dynamic_cast<BPopUpMenu*>(fField->Menu());
+			const gfx::Point where = message->GetPoint("where", {0, 0});
+			if (menu == nullptr || !menu->Go(where, {.autoInvoke = true},
+					[this](BMenuItem* item) {
+						fDone.push_back(item != nullptr ? item->Label() : "-");
+					}).has_value()) {
+				fDone.emplace_back("Go() failed");
+			}
+			return;
+		}
 		if (message->what != kAsk) {
 			BWindow::MessageReceived(message);
 			return;
@@ -1587,6 +1603,11 @@ public:
 		BMessage reply(kAsk);
 		(void)reply.AddString("label", fField->MenuItem()->Label());
 		(void)reply.AddBool("tracking", fField->MenuBar()->IsTracking());
+		(void)reply.AddBool("barSelected", SelectedItem::Of(fField->MenuItem()));
+		auto* popUp = dynamic_cast<BPopUpMenu*>(fField->Menu());
+		(void)reply.AddBool("goTracking", popUp != nullptr && popUp->IsTracking());
+		for (const std::string& done : fDone)
+			(void)reply.AddString("done", done);
 		(void)reply.AddInt32("popups", CountPopups());
 		if (CountPopups() > 0)
 			(void)reply.AddRect("last", PopupAt(CountPopups() - 1)->Frame());
@@ -1611,6 +1632,7 @@ public:
 private:
 	BMenuField* fField = nullptr;
 	std::vector<std::int32_t> fChosen;
+	std::vector<std::string> fDone;
 };
 
 
@@ -1624,6 +1646,9 @@ struct FieldState {
 	std::vector<gfx::Rect> items;
 	std::vector<std::int32_t> chosen;
 	std::string focus;
+	bool barSelected = false;
+	bool goTracking = false;
+	std::vector<std::string> done;
 };
 
 
@@ -1667,6 +1692,13 @@ public:
 		EXPECT_TRUE(fWindow.SendMessage(BMessage(what)).has_value());
 	}
 
+	void GoMenu(gfx::Point where)
+	{
+		BMessage message(kGoFieldMenu);
+		(void)message.AddPoint("where", where);
+		EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+	}
+
 	FieldState Ask()
 	{
 		// Twice, as RunningMenus::Ask().
@@ -1684,6 +1716,10 @@ public:
 		for (std::int32_t i = 0; auto chosen = reply.FindInt32("chosen", i); i++)
 			state.chosen.push_back(*chosen);
 		state.focus = reply.GetString("focus", "?");
+		state.barSelected = reply.GetBool("barSelected", true);
+		state.goTracking = reply.GetBool("goTracking", false);
+		for (std::int32_t i = 0; auto done = reply.FindString("done", i); i++)
+			state.done.emplace_back(*done);
 		return state;
 	}
 
@@ -1753,6 +1789,78 @@ TEST(MenuFieldTest, ChoosingAnItemChangesTheLabel)
 	EXPECT_EQ(keyChosen.focus, "field");
 	EXPECT_FALSE(disabled.tracking);
 	EXPECT_EQ(disabled.popups, 0);
+}
+
+
+TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu)
+{
+	// What is tested: With a ManualClock: window code opens the menu of a
+	// menu field showing "Medium" with Go() at (250, 150), away from the
+	// field (auto invoke); the clock is advanced past the click time; the
+	// mouse is moved over the field's bar, pressed and released there.
+	// The menu is opened again the same way, the mouse moved over the bar,
+	// then onto "Large" and clicked.
+	// Success criteria: Go() opens the menu without the field's bar
+	// tracking. With the mouse over the bar the menu stays open and the
+	// bar's item is not selected; released over the bar, the menu closes
+	// with nothing chosen ("-"), not with the bar's item. The second time
+	// "Large" is chosen (23) and reported done, the field shows "Large",
+	// and the bar's item is not selected afterwards.
+	// Why it matters: Go() on a menu that has a supermenu (here the field's
+	// bar) is supported: the tracking must stay in the menu Go() opened.
+	// Climbing into the bar selected its item, left it selected after the
+	// menu closed and could report the bar's item as the choice (open
+	// question Q11 of the defect analysis).
+	//
+	// Given
+	ManualClock clock;
+	Clock::SetDefault(&clock);
+	{
+		RunningField field;
+		const FieldState before = field.Ask();
+
+		// When
+		field.GoMenu({250, 150});
+		const FieldState opened = field.Ask();
+		clock.Advance(1s);
+		field.Mouse(kMouseMoved, Center(before.item), 0);
+		const FieldState overBar = field.Ask();
+		field.Mouse(kMouseDown, Center(before.item), 1);
+		field.Mouse(kMouseUp, Center(before.item), 0);
+		const FieldState releasedOverBar = field.Ask();
+		field.GoMenu({250, 150});
+		const FieldState reopened = field.Ask();
+		ASSERT_EQ(reopened.items.size(), 3u);
+		clock.Advance(1s);
+		field.Mouse(kMouseMoved, Center(before.item), 0);
+		field.Mouse(kMouseMoved, Center(reopened.items[2]), 0);
+		field.Click(Center(reopened.items[2]));
+		const FieldState chosen = field.Ask();
+
+		// Then
+		EXPECT_EQ(before.label, "Medium");
+		EXPECT_TRUE(opened.goTracking);
+		EXPECT_FALSE(opened.tracking);
+		EXPECT_EQ(opened.popups, 1);
+		EXPECT_TRUE(overBar.goTracking);
+		EXPECT_EQ(overBar.popups, 1);
+		EXPECT_FALSE(overBar.barSelected);
+		EXPECT_FALSE(releasedOverBar.goTracking);
+		EXPECT_EQ(releasedOverBar.popups, 0);
+		EXPECT_FALSE(releasedOverBar.barSelected);
+		EXPECT_EQ(releasedOverBar.label, "Medium");
+		EXPECT_TRUE(releasedOverBar.chosen.empty());
+		EXPECT_EQ(releasedOverBar.done, (std::vector<std::string>{"-"}));
+		EXPECT_TRUE(reopened.goTracking);
+		EXPECT_FALSE(chosen.goTracking);
+		EXPECT_FALSE(chosen.tracking);
+		EXPECT_EQ(chosen.popups, 0);
+		EXPECT_FALSE(chosen.barSelected);
+		EXPECT_EQ(chosen.label, "Large");
+		EXPECT_EQ(chosen.chosen, (std::vector<std::int32_t>{23}));
+		EXPECT_EQ(chosen.done, (std::vector<std::string>{"-", "Large"}));
+	}
+	Clock::SetDefault(nullptr);
 }
 
 

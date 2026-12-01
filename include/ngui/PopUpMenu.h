@@ -44,6 +44,9 @@ struct BPopUpOptions {
 	message is being handled, and returns at once; the menu follows the
 	mouse and the keyboard as a menu bar's menus do. Pressed and released
 	within the click time, it stays open until the next click (sticky).
+	Go() also works on a menu that has a supermenu, e.g. the menu of a
+	BMenuField: the tracking stays in this menu and its submenus, and the
+	supermenu (the field's bar) is left as it was, with nothing selected.
 
 	Differences to Haiku: Go() is asynchronous only (Haiku waits for the
 	choice and returns the item, unless asked to be asynchronous): the
@@ -51,7 +54,9 @@ struct BPopUpOptions {
 	through the item's message. Haiku's SetAsyncAutoDestruct() is the
 	overload that takes ownership. Items without a target send to the window
 	Go() was called in (Haiku: to the menu's own window). The menu's item
-	shortcuts are not installed in the window.
+	shortcuts are not installed in the window. Haiku gave the tracking of a
+	menu opened with Go() back to its supermenu when the mouse left it,
+	which ended Go() at once.
 */
 class BPopUpMenu : public BMenu {
 public:
@@ -78,7 +83,8 @@ public:
 										window it opens in, while that window handles a
 										message (e.g. in MouseDown()). Fails if there is no
 										such window, if menus of that window are open, or if
-										this menu is. */
+										this menu is. With a supermenu (a BMenuField's
+										menu), only this menu is tracked. */
 	static	std::expected<void, Error> Go(std::unique_ptr<BPopUpMenu> menu, gfx::Point where,
 									GoOptions options = {}, DoneFunction done = {});
 									/*!< As above, owning \a menu: it is destroyed after it

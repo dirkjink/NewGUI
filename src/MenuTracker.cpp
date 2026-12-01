@@ -33,6 +33,11 @@
  *   root's rules of BMenu::_Track() apply. Released within the click time
  *   it stays open (Haiku tracked it a second time, sticky); its window's
  *   MenusBeginning() and MenusEnded() are not called, as in Haiku.
+ * - A pop-up menu that has a supermenu (a BMenuField's menu opened with
+ *   Go()) is tracked as the root: the tracking does not climb into its
+ *   supermenu nor select there (Haiku's BMenu::_Track() gave the tracking
+ *   back to the supermenu as soon as the mouse left the menu, which ended
+ *   such a Go() at once).
  * - A BMenuField's bar always tracks its one item, wherever the mouse is
  *   (Haiku's _BMCMenuBar_ case of BMenuBar::_Track()); the field is
  *   redrawn when tracking starts and ends (Haiku: BMenuField::_MenuTask()).
@@ -295,7 +300,7 @@ MenuTracker::TrackWheel(float deltaY, bool shift)
 		return;
 
 	for (BMenu* menu = _DeepestShownMenu(); menu != nullptr && menu != fBar;
-		menu = menu->Supermenu()) {
+		menu = _Outer(menu)) {
 		MenuFrame* frame = _FrameOf(menu);
 		if (frame == nullptr || !ScreenBounds(frame).Contains(BPoint(fWhere.x, fWhere.y)))
 			continue;
@@ -460,6 +465,16 @@ MenuTracker::_DeepestShownMenu() const
 }
 
 
+// NewGUI: the menu that \a menu was opened from in this tracking, none for
+// the root: a pop-up menu that has a supermenu (a BMenuField's menu opened
+// with Go()) is tracked on its own, its supermenu is left alone.
+BMenu*
+MenuTracker::_Outer(const BMenu* menu) const
+{
+	return menu == fRoot ? nullptr : menu->Supermenu();
+}
+
+
 bool
 MenuTracker::_OnScreen(const BMenu* menu, gfx::Point screen) const
 {
@@ -474,7 +489,7 @@ MenuTracker::_Evaluate(bool buttonsChanged)
 	// enabled scroller of the menu under the mouse, the menu scrolls, and
 	// again after a while as long as the mouse stays there.
 	BMenu* deepest = _DeepestShownMenu();
-	for (BMenu* menu = deepest; menu != nullptr && menu != fBar; menu = menu->Supermenu()) {
+	for (BMenu* menu = deepest; menu != nullptr && menu != fBar; menu = _Outer(menu)) {
 		MenuFrame* frame = _FrameOf(menu);
 		if (frame == nullptr)
 			continue;
@@ -489,7 +504,7 @@ MenuTracker::_Evaluate(bool buttonsChanged)
 	// The order of the checks is Haiku's: first the open submenus, deepest
 	// first, then the bar.
 	BMenu* level = nullptr;
-	for (BMenu* menu = deepest; menu != nullptr && menu != fBar; menu = menu->Supermenu()) {
+	for (BMenu* menu = deepest; menu != nullptr && menu != fBar; menu = _Outer(menu)) {
 		if (_OnScreen(menu, fWhere)) {
 			level = menu;
 			break;
@@ -683,9 +698,10 @@ MenuTracker::_KeyDown(BMenu* menu, char key, std::string_view bytes)
 		case keys::kLeftArrow:
 			if (menu->Layout() == BMenuLayout::InRow) {
 				(void)_SelectNextItem(menu, menu->fSelected, false);
-			} else if (menu->Superitem() != nullptr) {
+			} else if (menu->Superitem() != nullptr && _Outer(menu) != nullptr) {
+				// NewGUI: not above the root (see _Outer())
 				// this case has to be handled a bit specially.
-				BMenu* super = menu->Supermenu();
+				BMenu* super = _Outer(menu);
 				if (fBar != nullptr && super == fBar) {
 					// If we're at the top menu below the menu bar, pass
 					// the keypress to the menu bar so we can move to
