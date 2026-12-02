@@ -65,13 +65,13 @@ public:
 	{
 		switch (kind) {
 			case ControlKind::Button:
-				return 30;
+				return 30.0f;
 			case ControlKind::MenuField:
-				return 26;
+				return 26.0f;
 			case ControlKind::TextControl:
-				return 24;
+				return 24.0f;
 			case ControlKind::TabBar:
-				return 28;
+				return 28.0f;
 		}
 		return std::nullopt;
 	}
@@ -244,7 +244,7 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar)
 	BWindow window({0, 0, 300, 100}, "bar");
 	UseSizedLook(window);
 	auto* bar = static_cast<BScrollBar*>(window.AddChild(std::make_unique<BScrollBar>(
-		gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0, 100, BOrientation::Horizontal)));
+		gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f, BOrientation::Horizontal)));
 	bar->SetProportion(0.25f);
 	const FixedTextSystem text;
 	const gfx::Caps caps;
