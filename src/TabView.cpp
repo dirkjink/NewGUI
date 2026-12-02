@@ -20,6 +20,9 @@
  *   into the card layout (Haiku left it out, so the page stayed empty).
  * - The views of the tabs lie on the surface the look fills a fancy border
  *   with (ControlLook::GroupBackground(), specification 18.11).
+ * - A look may center the tabs and run the box through their middle
+ *   (ControlLook::TabBar(), specification 18.12); the label of the selected
+ *   tab is drawn activated.
  *
  * Authors (Haiku):
  *		Marc Flerackers (mflerackers@androme.be)
@@ -332,6 +335,10 @@ BTab::DrawLabel(DrawContext& context, gfx::Rect frame)
 	ControlStateFlags flags;
 	if (!IsEnabled())
 		flags |= ControlState::Disabled;
+	// NewGUI: the label of the selected tab is activated (18.12), without
+	// ControlState::IsControl, which only controls have
+	if (IsSelected())
+		flags |= ControlState::Activated;
 	fTabView->Look().DrawLabel(context, Label(), frame,
 		context.palette.Get(BColorWhich::PanelBackground), flags,
 		BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle}, &highColor);
@@ -618,8 +625,14 @@ BTabView::FocusTab() const
 void
 BTabView::Draw(DrawContext& context)
 {
-	DrawTabs(context);
-	DrawBox(context, TabFrame(fSelection));
+	// NewGUI: a box the look runs through the tabs lies under them (18.12)
+	if (Look().TabBar().overContent) {
+		DrawBox(context, TabFrame(fSelection));
+		DrawTabs(context);
+	} else {
+		DrawTabs(context);
+		DrawBox(context, TabFrame(fSelection));
+	}
 
 	if (IsFocus() && fFocus != -1)
 		TabAt(fFocus)->DrawFocusMark(context, TabFrame(fFocus));
@@ -669,22 +682,30 @@ BTabView::DrawBox(DrawContext& context, gfx::Rect /*selectedTabRect*/)
 {
 	BRect rect(ToBRect(Bounds()));
 	BorderFlags bordersToDraw = kAllBorders;
+	// NewGUI: a look may run the box through the middle of the tabs, then it
+	// is closed on every side (18.12)
+	const bool overContent = Look().TabBar().overContent;
+	const float tabs = overContent ? std::floor(fTabHeight / 2) : fTabHeight;
 	switch (fTabSide) {
 		case BTabSide::Top:
-			bordersToDraw = bordersToDraw & ~BorderFlags(Border::Top);
-			rect.top = fTabHeight;
+			if (!overContent)
+				bordersToDraw = bordersToDraw & ~BorderFlags(Border::Top);
+			rect.top = tabs;
 			break;
 		case BTabSide::Bottom:
-			bordersToDraw = bordersToDraw & ~BorderFlags(Border::Bottom);
-			rect.bottom -= fTabHeight;
+			if (!overContent)
+				bordersToDraw = bordersToDraw & ~BorderFlags(Border::Bottom);
+			rect.bottom -= tabs;
 			break;
 		case BTabSide::Left:
-			bordersToDraw = bordersToDraw & ~BorderFlags(Border::Left);
-			rect.left = fTabHeight;
+			if (!overContent)
+				bordersToDraw = bordersToDraw & ~BorderFlags(Border::Left);
+			rect.left = tabs;
 			break;
 		case BTabSide::Right:
-			bordersToDraw = bordersToDraw & ~BorderFlags(Border::Right);
-			rect.right -= fTabHeight;
+			if (!overContent)
+				bordersToDraw = bordersToDraw & ~BorderFlags(Border::Right);
+			rect.right -= tabs;
 			break;
 	}
 
@@ -709,7 +730,6 @@ BTabView::TabFrame(int32 index) const
 	const TextSystem& text = TextSystem::Default();
 	const float padding = std::ceil(Look().DefaultLabelSpacing(text) * 3.3f);
 	const float height = fTabHeight;
-	const float offset = BLayoutUtils::ComposeSpacing(kUseWindowSpacing);
 	const BRect bounds(ToBRect(Bounds()));
 
 	float width = padding * 5.0f;
@@ -717,8 +737,14 @@ BTabView::TabFrame(int32 index) const
 		case BButtonWidth::FromLabel:
 		{
 			float x = 0.0f;
-			for (int32 i = 0; i < index; i++)
-				x += StringWidth(TabAt(i)->Label()) + padding;
+			float length = 0.0f;
+			for (int32 i = 0; i < CountTabs(); i++) {
+				const float tabWidth = StringWidth(TabAt(i)->Label()) + padding;
+				if (i < index)
+					x += tabWidth;
+				length += tabWidth;
+			}
+			const float offset = _TabsOffset(length);
 
 			const float labelWidth = StringWidth(TabAt(index)->Label());
 			switch (fTabSide) {
@@ -749,7 +775,7 @@ BTabView::TabFrame(int32 index) const
 
 		case BButtonWidth::AsUsual:
 		default:
-			const float x = offset + (float)index * width;
+			const float x = _TabsOffset((float)CountTabs() * width) + (float)index * width;
 			switch (fTabSide) {
 				case BTabSide::Top:
 					return FromBRect(BRect(x, 0.0f, x + width, height));
@@ -1096,6 +1122,21 @@ BTabView::_ChildSurface(const BView& child, const Palette& palette) const
 	if (fBorderStyle != BBorderStyle::Fancy || &child != fContainerView)
 		return std::nullopt;
 	return Look().GroupBackground(palette);
+}
+
+
+// Where the first tab begins along the tab side: after the window spacing,
+// as in Haiku, or, if the look centers the tabs (18.12), so that tabs
+// \a length long lie in the middle of the side.
+float
+BTabView::_TabsOffset(float length) const
+{
+	if (!Look().TabBar().centered)
+		return BLayoutUtils::ComposeSpacing(kUseWindowSpacing);
+	const gfx::Rect bounds = Bounds();
+	const bool across = fTabSide == BTabSide::Top || fTabSide == BTabSide::Bottom;
+	const float side = across ? bounds.Width() : bounds.Height();
+	return std::max(0.0f, std::floor((side - length) / 2));
 }
 
 
