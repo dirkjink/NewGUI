@@ -2,7 +2,7 @@
 # Copyright 2026, The NewGUI Authors. All rights reserved.
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
-"""Convert Haiku Icon-O-Matic native icon files (IOM) to SVG.
+"""Convert Haiku's vector icons - Icon-O-Matic native files (IOM) and HVIF - to SVG.
 
 The semantics follow Haiku's own icon library (src/libs/icon) rather than
 Icon-O-Matic's SVG exporter, which only covers a subset:
@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import math
 import os
+import struct
 import sys
 from dataclasses import dataclass, field
 from xml.sax.saxutils import escape
@@ -44,6 +45,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bmessage import unflatten  # noqa: E402
 
 NATIVE_MAGIC = b"IMSG"
+HVIF_MAGIC = b"ncif"  # FLAT_ICON_MAGIC 'ficn', little endian
 
 GRADIENT_LINEAR, GRADIENT_CIRCULAR, GRADIENT_DIAMOND, GRADIENT_CONIC, GRADIENT_XY, GRADIENT_SQRT_XY = range(6)
 INTERPOLATION_LINEAR, INTERPOLATION_SMOOTH = 0, 1
@@ -123,6 +125,8 @@ IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
 
 def load_icon(data: bytes) -> Icon:
+    if data[:4] == HVIF_MAGIC:
+        return load_hvif(data)
     if data[:4] == NATIVE_MAGIC:
         data = data[4:]
     archive = unflatten(data)
@@ -175,6 +179,237 @@ def load_icon(data: bytes) -> Icon:
                                  max_scale=min(max(mx, 0.0), 4.0),
                                  hinting=bool(s.get("hinting", default=False)),
                                  name=s.get("name", default="")))
+    return icon
+
+
+# --------------------------------------------------------------------------- HVIF
+
+# The flat icon format of Haiku's resources and attributes (BEOS:ICON,
+# rdef "vector_icon"), as Haiku's FlatIconImporter reads it
+# (src/libs/icon/flat_icon): what an application carries as its icon. It
+# holds the same styles, paths and shapes as an Icon-O-Matic file, with
+# coordinates and matrices in fewer bits and without names; gradients are
+# always "smooth" and inherit the shape's transformation (Gradient(true)).
+
+HVIF_STYLE_SOLID_COLOR, HVIF_STYLE_GRADIENT = 1, 2
+HVIF_STYLE_SOLID_COLOR_NO_ALPHA, HVIF_STYLE_SOLID_GRAY, HVIF_STYLE_SOLID_GRAY_NO_ALPHA = 3, 4, 5
+HVIF_SHAPE_PATH_SOURCE = 10
+HVIF_TRANSFORMER_KINDS = {20: "affn", 21: "cntr", 22: "prsp", 23: "strk"}
+
+HVIF_GRADIENT_TRANSFORM, HVIF_GRADIENT_NO_ALPHA, HVIF_GRADIENT_GRAYS = 1 << 1, 1 << 2, 1 << 4
+HVIF_PATH_CLOSED, HVIF_PATH_USES_COMMANDS, HVIF_PATH_NO_CURVES = 1 << 1, 1 << 2, 1 << 3
+HVIF_SHAPE_TRANSFORM, HVIF_SHAPE_HINTING, HVIF_SHAPE_LOD_SCALE = 1 << 1, 1 << 2, 1 << 3
+HVIF_SHAPE_HAS_TRANSFORMERS, HVIF_SHAPE_TRANSLATION = 1 << 4, 1 << 5
+HVIF_COMMAND_H_LINE, HVIF_COMMAND_V_LINE, HVIF_COMMAND_LINE, HVIF_COMMAND_CURVE = range(4)
+
+
+def _float32(value: float) -> float:
+    # Haiku keeps coordinates in float
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+class _HvifReader:
+    def __init__(self, data: bytes):
+        self.data = data
+        self.pos = 0
+
+    def bytes(self, count: int) -> bytes:
+        if self.pos + count > len(self.data):
+            raise ValueError(f"HVIF data ends at byte {len(self.data)}, {count} more needed at {self.pos}")
+        raw = self.data[self.pos:self.pos + count]
+        self.pos += count
+        return raw
+
+    def u8(self) -> int:
+        return self.bytes(1)[0]
+
+    def u16(self) -> int:
+        return struct.unpack("<H", self.bytes(2))[0]
+
+    def f32(self) -> float:
+        return struct.unpack("<f", self.bytes(4))[0]
+
+    def coord(self) -> float:
+        # read_coord (FlatIconFormat.cpp): 7 bits for whole numbers from -32
+        # to 95, otherwise 15 bits in 1/102 from -128
+        value = self.u8()
+        if value & 0x80:
+            return _float32(((value & 0x7F) << 8 | self.u8()) / 102.0 - 128.0)
+        return float(value - 32)
+
+    def point(self) -> tuple:
+        x = self.coord()
+        return (x, self.coord())
+
+    def float24(self) -> float:
+        # read_float_24: sign, 6-bit exponent (bias 32), 17-bit mantissa
+        raw = self.bytes(3)
+        value = raw[0] << 16 | raw[1] << 8 | raw[2]
+        if value == 0:
+            return 0.0
+        sign = (value & 0x800000) >> 23
+        exponent = ((value & 0x7E0000) >> 17) - 32
+        mantissa = (value & 0x01FFFF) << 6
+        bits = (sign << 31) | (((exponent + 127) & 0xFF) << 23) | mantissa
+        return struct.unpack("<f", struct.pack("<I", bits))[0]
+
+    def matrix(self, size: int) -> tuple:
+        return tuple(self.float24() for _ in range(size))
+
+    def color(self, alpha: bool, gray: bool) -> tuple:
+        # rgb_color is {red, green, blue, alpha} in memory
+        if gray:
+            g = self.u8()
+            return (g, g, g, self.u8() if alpha else 255)
+        r, g, b = self.u8(), self.u8(), self.u8()
+        return (r, g, b, self.u8() if alpha else 255)
+
+    def skip_tag(self) -> None:
+        # an unknown style, shape or transformer: its length, then its data
+        self.bytes(self.u16())
+
+
+def _hvif_style(reader: _HvifReader, style_type: int) -> Style | None:
+    solid = {HVIF_STYLE_SOLID_COLOR: (True, False), HVIF_STYLE_SOLID_COLOR_NO_ALPHA: (False, False),
+             HVIF_STYLE_SOLID_GRAY: (True, True), HVIF_STYLE_SOLID_GRAY_NO_ALPHA: (False, True)}
+    if style_type in solid:
+        return Style(color=reader.color(*solid[style_type]), gradient=None)
+    if style_type != HVIF_STYLE_GRADIENT:
+        reader.skip_tag()
+        return None
+    gradient_type, flags, stop_count = reader.u8(), reader.u8(), reader.u8()
+    matrix = reader.matrix(6) if flags & HVIF_GRADIENT_TRANSFORM else IDENTITY
+    alpha, gray = not flags & HVIF_GRADIENT_NO_ALPHA, bool(flags & HVIF_GRADIENT_GRAYS)
+    stops = []
+    for _ in range(stop_count):
+        offset = reader.u8() / 255.0
+        stops.append((offset, reader.color(alpha, gray)))
+    gradient = Gradient(type=gradient_type, matrix=matrix, stops=sorted(stops, key=lambda st: st[0]),
+                        interpolation=INTERPOLATION_SMOOTH, inherit=True)
+    # the color of a gradient style is not drawn
+    return Style(color=(0, 0, 0, 255), gradient=gradient)
+
+
+def _hvif_path(reader: _HvifReader) -> Path:
+    flags, count = reader.u8(), reader.u8()
+    points = []
+    if flags & HVIF_PATH_NO_CURVES:
+        for _ in range(count):
+            p = reader.point()
+            points.append((p, p, p))
+    elif flags & HVIF_PATH_USES_COMMANDS:
+        # PathCommandQueue::Read: two bits per point, four to a byte
+        commands = reader.bytes((count + 3) // 4)
+        last = (0.0, 0.0)
+        for i in range(count):
+            command = (commands[i // 4] >> (2 * (i % 4))) & 0x03
+            if command == HVIF_COMMAND_H_LINE:
+                p = (reader.coord(), last[1])
+            elif command == HVIF_COMMAND_V_LINE:
+                p = (last[0], reader.coord())
+            elif command == HVIF_COMMAND_LINE:
+                p = reader.point()
+            else:
+                p = reader.point()
+                points.append((p, reader.point(), reader.point()))
+                last = p
+                continue
+            points.append((p, p, p))
+            last = p
+    else:
+        for _ in range(count):
+            p = reader.point()
+            points.append((p, reader.point(), reader.point()))
+    # VectorPath::CleanUp, before the importer closes the path: a point
+    # without curve handles on top of the previous one replaces it
+    i = 1
+    while i < len(points):
+        (prev, prev_in, prev_out), (cur, cur_in, cur_out) = points[i - 1], points[i]
+        if prev == cur and prev == prev_out and cur == cur_in:
+            points[i - 1:i + 1] = [(cur, prev_in, cur_out)]
+            continue
+        i += 1
+    return Path(points=points, closed=bool(flags & HVIF_PATH_CLOSED))
+
+
+def _hvif_transformer(reader: _HvifReader) -> Transformer | None:
+    kind = HVIF_TRANSFORMER_KINDS.get(reader.u8())
+    if kind == "affn":
+        return Transformer(kind=kind, params={"matrix": [reader.f32() for _ in range(6)]})
+    if kind == "prsp":
+        return Transformer(kind=kind, params={"matrix": list(reader.matrix(9))})
+    if kind == "cntr":
+        width, join, miter = reader.u8(), reader.u8(), reader.u8()
+        return Transformer(kind=kind, params={"width": width - 128.0, "line join": join,
+                                              "miter limit": float(miter)})
+    if kind == "strk":
+        width, options, miter = reader.u8(), reader.u8(), reader.u8()
+        return Transformer(kind=kind, params={"width": width - 128.0, "line join": options & 15,
+                                              "line cap": options >> 4, "miter limit": float(miter)})
+    reader.skip_tag()
+    return None
+
+
+def load_hvif(data: bytes) -> Icon:
+    reader = _HvifReader(data)
+    if reader.bytes(4) != HVIF_MAGIC:
+        raise ValueError("not an HVIF icon")
+    icon = Icon(paths=[], styles=[], shapes=[])
+
+    # styles, paths and shapes in that order, each led by its count; what
+    # Haiku does not know is skipped and leaves no entry (the indices of the
+    # shapes count the ones read)
+    for _ in range(reader.u8()):
+        style_type = reader.u8()
+        style = _hvif_style(reader, style_type)
+        if style is None:
+            icon.warnings.append(f"skipped unknown style type {style_type}")
+        else:
+            icon.styles.append(style)
+
+    for _ in range(reader.u8()):
+        icon.paths.append(_hvif_path(reader))
+
+    for _ in range(reader.u8()):
+        shape_type = reader.u8()
+        if shape_type != HVIF_SHAPE_PATH_SOURCE:
+            reader.skip_tag()
+            icon.warnings.append(f"skipped non-path shape type {shape_type}")
+            continue
+        style = reader.u8()
+        if style >= len(icon.styles):
+            raise ValueError(f"shape refers to style {style}, the icon has {len(icon.styles)}")
+        paths = []
+        for _ in range(reader.u8()):
+            path = reader.u8()
+            if path < len(icon.paths):
+                paths.append(path)
+            else:
+                icon.warnings.append(f"shape refers to missing path {path}")
+        flags = reader.u8()
+        matrix = IDENTITY
+        if flags & HVIF_SHAPE_TRANSFORM:
+            matrix = reader.matrix(6)
+        elif flags & HVIF_SHAPE_TRANSLATION:
+            x, y = reader.point()
+            matrix = (1.0, 0.0, 0.0, 1.0, x, y)
+        min_scale, max_scale = 0.0, 4.0
+        if flags & HVIF_SHAPE_LOD_SCALE:
+            min_scale, max_scale = reader.u8() / 63.75, reader.u8() / 63.75
+        transformers = []
+        if flags & HVIF_SHAPE_HAS_TRANSFORMERS:
+            for _ in range(reader.u8()):
+                transformer = _hvif_transformer(reader)
+                if transformer is None:
+                    icon.warnings.append("skipped unknown transformer")
+                else:
+                    transformers.append(transformer)
+        icon.shapes.append(Shape(style=style, paths=paths, matrix=matrix, transformers=transformers,
+                                 min_scale=min(max(min_scale, 0.0), 4.0),
+                                 max_scale=min(max(max_scale, 0.0), 4.0),
+                                 hinting=bool(flags & HVIF_SHAPE_HINTING), name=""))
+    if reader.pos != len(data):
+        icon.warnings.append(f"{len(data) - reader.pos} bytes after the shapes ignored")
     return icon
 
 
@@ -777,7 +1012,7 @@ def convert_file(src: str, dst: str) -> list[str]:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("input", help="IOM file or directory")
+    parser.add_argument("input", help="IOM or HVIF file, or a directory of them")
     parser.add_argument("output", help="output SVG file or directory")
     args = parser.parse_args(argv)
 
@@ -795,8 +1030,8 @@ def main(argv=None) -> int:
     for src, dst in jobs:
         with open(src, "rb") as fh:
             magic = fh.read(4)
-        if magic != NATIVE_MAGIC:
-            print(f"SKIP {src}: not an Icon-O-Matic file (magic {magic!r})", file=sys.stderr)
+        if magic not in (NATIVE_MAGIC, HVIF_MAGIC):
+            print(f"SKIP {src}: neither an Icon-O-Matic file nor HVIF (magic {magic!r})", file=sys.stderr)
             continue
         os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
         try:
