@@ -167,6 +167,22 @@ struct LookFonts {
 };
 
 
+/*!	How a tab view places its tabs (ControlLook::TabBar(), specification
+	18.12). The default is Haiku's. */
+struct TabBarLayout {
+			bool				centered = false;
+									/*!< The tabs in the middle of their side; Haiku puts
+										them at its start, after the window spacing. */
+			bool				overContent = false;
+									/*!< The border of the content runs through the middle
+										of the tabs, which are drawn over it; in Haiku it
+										begins after them. */
+
+			constexpr bool		operator==(const TabBarLayout& other) const = default;
+									/*!< The same layout. */
+};
+
+
 /*!	Who a look is and what it needs (specification 18.3). */
 struct LookInfo {
 			std::string_view	id;				/*!< Stable key: "be", "haiku", "flat". */
@@ -222,6 +238,8 @@ struct DrawContext {
 	- The surface of groups: a look may fill boxes and tab views with
 	  GroupBackground() (18.11, interface version 5); Haiku's draw only
 	  their frame.
+	- The tab bar: a look may center the tabs and run the content's border
+	  through them with TabBar() (18.12, interface version 6).
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -229,7 +247,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 5;
+	static constexpr std::uint32_t kInterfaceVersion = 6;
 
 	virtual						~ControlLook() = default;
 
@@ -606,6 +624,13 @@ public:
 										panel background, and a box with a label puts the
 										label above it. std::nullopt by default: a group is
 										only its frame, as in Haiku. */
+
+	// Added in interface version 6 (L8)
+
+	virtual	TabBarLayout		TabBar() const;
+									/*!< How a tab view places its tabs (18.12). Haiku's by
+										default: at the start of their side, the border of
+										the content after them. */
 };
 
 

@@ -552,6 +552,8 @@ Controls (auch Widgets genannt) sind die vorgefertigten Bausteine, mit denen der
 
 Ein Look kann Boxen und den Inhalt von Tab-Ansichten als **gefüllte Fläche** zeichnen, wie macOS (`ControlLook::GroupBackground()`). Die Controls darin liegen dann auf dieser Fläche, und die Überschrift einer Box steht über ihr statt auf dem Rahmen. Haikus Looks zeichnen wie gewohnt nur den Rahmen.
 
+Ein Look kann außerdem die **Tabs einer Tab-Ansicht** mittig anordnen und den Rahmen des Inhalts durch ihre Mitte laufen lassen, wie das Segmented Control über der Tab-Ansicht von macOS (`ControlLook::TabBar()`). Das Label des gewählten Tabs erfährt er als aktiviert.
+
 <sub>Entstanden in PRs #44–#50, #61, #170–#173, #176, #180.</sub>
 
 ---

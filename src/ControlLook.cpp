@@ -88,4 +88,11 @@ ControlLook::GroupBackground(const Palette& /*palette*/) const
 }
 
 
+TabBarLayout
+ControlLook::TabBar() const
+{
+	return {};
+}
+
+
 } // namespace ngui

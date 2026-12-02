@@ -588,6 +588,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | abgeleitete Farben (z. B. `SliderBarColor`, Schattierungen) | ob NewGUI den Fensterrahmen zeichnet (`BApplication::SetWindowFrames()`, 24.9) |
 | den Fensterrahmen, wenn NewGUI ihn zeichnet: Titelleiste, Buttons und Ränder (`CreateWindowDecorator()`, 18.9) | |
 | ob Gruppen (Box, Inhalt einer Tab-Ansicht) eine gefüllte Fläche haben, auf der ihre Views liegen (`GroupBackground()`, 18.11) | |
+| wo eine Tab-Ansicht ihre Tabs anordnet: am Anfang der Seite oder mittig, über oder durch den Rahmen des Inhalts (`TabBar()`, 18.12) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -782,6 +783,21 @@ Ein Look kann Gruppen füllen: `ControlLook::GroupBackground(palette)` gibt die 
 - **L16:** Die Views in einer Gruppe mit Fläche liegen auf ihr: Für sie ist die Fläche der Fensterhintergrund (`BColorWhich::PanelBackground`) ihrer Palette, beim Aufzeichnen (`DrawContext::palette`) wie in `ViewColor()` und `BView::Record()`. Views mit der UI-Farbe des Hintergrunds, wie die Controls und die Layout-Views, füllen sich so in der Farbe der Fläche; Views mit einer festen Farbe behalten sie. Ausgenommen ist die Label-View einer Box, die über der Fläche liegt.
 - Eine Box mit Fläche setzt ihr Label **über** die Fläche statt auf den Rahmen und rückt ihr Kind um die Rahmen-Insets des Looks für Gruppen (`FrameInsets(FrameType::Group)`) vom Rand der Fläche ab; ohne Fläche gelten Haikus Maße (Label auf halber Höhe des Rahmens, 3 Pixel Abstand).
 - Wechselt eine Box oder Tab-Ansicht ihren Rand (`SetBorder()`), zeichnen ihre Nachkommen neu.
+
+### 18.12 Tab-Leiste
+
+Ein Look bestimmt, wo eine Tab-Ansicht (`BTabView`) ihre Tabs anordnet: `ControlLook::TabBar()` gibt ein `TabBarLayout` zurück. Die Voreinstellung ist Haikus Anordnung, die die drei eingebauten Looks behalten. Die Methode kam mit Schnittstellenversion 6 hinzu (L8).
+
+```cpp
+struct TabBarLayout {
+    bool centered = false;     // Tabs mittig an ihrer Seite statt nach dem Fensterabstand
+    bool overContent = false;  // Rahmen des Inhalts ab der Mitte der Tabs, die Tabs darüber
+};
+```
+
+- **`centered`:** Die Tabs liegen zusammen in der Mitte ihrer Seite (`TabFrame()`), sonst wie bei Haiku ab dem Fensterabstand. Breite und Höhe der Tabs bleiben, wie die Tab-Ansicht sie berechnet.
+- **`overContent`:** Der Rahmen des Inhalts (`DrawBox()`) beginnt in der Mitte der Tabs und ist auf allen Seiten geschlossen; die Tab-Ansicht zeichnet ihn vor den Tabs, die so über ihm liegen. Sonst beginnt er wie bei Haiku nach den Tabs, ohne die Seite der Tabs, und wird nach ihnen gezeichnet. Die Seiten der Tabs liegen in beiden Fällen unter den Tabs.
+- **L17:** Das Label des gewählten Tabs zeichnet die Tab-Ansicht mit `ControlState::Activated`, ohne `ControlState::IsControl`, das nur Controls tragen (`ControlLook::Flags()`). So kann ein Look es anders zeichnen als die übrigen, etwa weiß auf der Akzentfarbe; Haikus Looks zeichnen es wie bisher.
 
 ## 19. Export und Screenshots
 

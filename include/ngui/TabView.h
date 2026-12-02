@@ -166,15 +166,20 @@ public:
 									/*!< The tab with the keyboard focus, or -1. */
 
 			void				Draw(DrawContext& context) override;
-									/*!< Tabs, box and focus mark. */
+									/*!< Tabs, box and focus mark; the box first if the
+										look runs it through the tabs (TabBar()). */
 	virtual	gfx::Rect			DrawTabs(DrawContext& context);
 									/*!< The tab frame and the tabs; returns the selected
 										tab's frame. */
 	virtual	void				DrawBox(DrawContext& context, gfx::Rect selectedTabRect);
-									/*!< The frame around the pages. */
+									/*!< The frame around the pages; from the middle of the
+										tabs if the look runs it through them (TabBar()). */
 	virtual	gfx::Rect			TabFrame(int32 index) const;
 									/*!< Where tab \a index is; empty for an invalid index.
-										Neighbouring tabs share a pixel, as in Haiku. */
+										Neighbouring tabs share a pixel, as in Haiku. The
+										tabs start after the window spacing, or lie in the
+										middle of their side if the look centers them
+										(TabBar()). */
 
 			gfx::Size			MinSize() override;
 									/*!< Its layout's, or the tabs and the container's. */
@@ -239,6 +244,7 @@ private:
 			void				_InitContainerView(bool layouted);
 			gfx::Size			_TabsMinSize() const;
 			float				_BorderWidth() const;
+			float				_TabsOffset(float length) const;
 			void				_LayoutContainerView(bool layouted);
 			gfx::Size			_Size(gfx::Size containerSize) const;
 			std::optional<gfx::Color> _ChildSurface(const BView& child,
