@@ -791,6 +791,14 @@ private:
 			void				_Damage(const gfx::Rect& rect);
 			gfx::DisplayListRef	_RecordOwn(const DrawEnvironment& environment);
 			gfx::DisplayListRef	_RecordChildrenOver(const DrawEnvironment& environment);
+	virtual	std::optional<gfx::Color> _ChildSurface(const BView& child,
+									const Palette& palette) const;
+									// the surface \a child lies on, in this view's
+									// \a palette: a group's (BBox, BTabView), its panel
+									// background; none by default
+			Palette				_Palette() const;
+									// the colors this view is drawn in: the frame's, with
+									// the surfaces of the groups around it
 
 			gfx::Rect			fFrame;
 			gfx::Point			fScroll = {0, 0};

@@ -937,10 +937,8 @@ std::optional<gfx::Color>
 BView::ViewColor() const
 {
 	if (fViewUIColor.has_value()) {
-		// in the colors of the frame being drawn
-		const Palette palette = Window() != nullptr ? Window()->_FramePalette()
-			: Palette::Current();
-		return TintColor(palette.Get(*fViewUIColor), fViewUITint);
+		// in the colors of the frame being drawn, on the surface of its group
+		return TintColor(_Palette().Get(*fViewUIColor), fViewUITint);
 	}
 	return fViewColor;
 }
@@ -1107,6 +1105,25 @@ BView::_RecordOwn(const DrawEnvironment& environment)
 }
 
 
+std::optional<gfx::Color>
+BView::_ChildSurface(const BView& /*child*/, const Palette& /*palette*/) const
+{
+	return std::nullopt;
+}
+
+
+Palette
+BView::_Palette() const
+{
+	if (fParent == nullptr)
+		return Window() != nullptr ? Window()->_FramePalette() : Palette::Current();
+	Palette palette = fParent->_Palette();
+	if (const std::optional<gfx::Color> surface = fParent->_ChildSurface(*this, palette))
+		palette.Set(BColorWhich::PanelBackground, *surface);
+	return palette;
+}
+
+
 gfx::DisplayListRef
 BView::_RecordChildrenOver(const DrawEnvironment& environment)
 {
@@ -1184,10 +1201,19 @@ BView::RecordTree(const DrawEnvironment& environment)
 			continue;
 		const gfx::Rect frame = child->Frame();
 		const gfx::Rect childBounds = child->Bounds();
+		// a group's child on its surface (18.11)
+		gfx::DisplayListRef list;
+		if (const std::optional<gfx::Color> surface = _ChildSurface(*child,
+				environment.palette)) {
+			Palette inside = environment.palette;
+			inside.Set(BColorWhich::PanelBackground, *surface);
+			list = child->RecordTree({environment.caps, inside, environment.text,
+				environment.scale});
+		} else
+			list = child->RecordTree(environment);
 		canvas.Save();
 		canvas.ClipRect(frame);
-		canvas.DrawList(child->RecordTree(environment),
-			{frame.x0 - childBounds.x0, frame.y0 - childBounds.y0});
+		canvas.DrawList(list, {frame.x0 - childBounds.x0, frame.y0 - childBounds.y0});
 		canvas.Restore();
 	}
 	if (fFlags.Has(BViewFlag::DrawOnChildren)) {

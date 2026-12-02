@@ -15,6 +15,10 @@
  *   bold (Haiku sets be_bold_font), measured with TextSystem::Default().
  * - The view color is the panel background, or the parent's when attached
  *   (AdoptParentColors()).
+ * - A look that fills groups (ControlLook::GroupBackground(), specification
+ *   18.11) gets a fancy box with its label above the surface, the child
+ *   spaced by the look's group frame insets; the children but the label
+ *   view lie on the surface (_ChildSurface()).
  *
  * Authors (Haiku):
  *		Stephan Aßmus, superstippi@gmx.de
@@ -35,6 +39,7 @@
 #include <ngui/Palette.h>
 #include <ngui/TextSystem.h>
 
+#include "ViewPrivate.h"
 #include "ViewText.h"
 #include "compat/CompatView.h"
 
@@ -112,6 +117,8 @@ BBox::SetBorder(BBorderStyle border)
 
 	InvalidateLayout();
 	Invalidate();
+	// NewGUI: the children lie on the surface of a fancy box or not (18.11)
+	detail::InvalidateDescendants(*this);
 }
 
 
@@ -128,8 +135,12 @@ BBox::TopBorderOffset()
 {
 	_ValidateLayoutData();
 
-	if (!fLabel.empty() || fLabelView != nullptr)
+	if (!fLabel.empty() || fLabelView != nullptr) {
+		// NewGUI: a filled box has its label above it (18.11)
+		if (fLayoutData.surface)
+			return fLayoutData.labelHeight;
 		return ToBRect(fLayoutData.labelBox).Height() / 2;
+	}
 
 	return 0;
 }
@@ -481,6 +492,16 @@ BBox::_DrawFancy(DrawContext& context, gfx::Rect /*labelBox*/)
 }
 
 
+std::optional<gfx::Color>
+BBox::_ChildSurface(const BView& child, const Palette& palette) const
+{
+	// the label view lies above the surface, on the box's own background
+	if (fStyle != BBorderStyle::Fancy || &child == fLabelView)
+		return std::nullopt;
+	return Look().GroupBackground(palette);
+}
+
+
 void
 BBox::_ClearLabel()
 {
@@ -530,26 +551,38 @@ BBox::_ValidateLayoutData()
 		labelHeight = size.h;
 	} else
 		label = false;
+	fLayoutData.labelHeight = label ? labelHeight : 0;
 
-	// border
-	switch (fStyle) {
-		case BBorderStyle::Plain:
-			fLayoutData.insetLeft = fLayoutData.insetTop = 1;
-			fLayoutData.insetRight = fLayoutData.insetBottom = 1;
-			break;
-		case BBorderStyle::Fancy:
-			fLayoutData.insetLeft = fLayoutData.insetTop = 3;
-			fLayoutData.insetRight = fLayoutData.insetBottom = 3;
-			break;
-		case BBorderStyle::None:
-		default:
-			fLayoutData.insetLeft = fLayoutData.insetTop = 0;
-			fLayoutData.insetRight = fLayoutData.insetBottom = 0;
-			break;
+	// border; NewGUI: a look that fills groups (18.11) puts the label above
+	// the surface and spaces the child from its edges by its frame insets
+	fLayoutData.surface = fStyle == BBorderStyle::Fancy
+		&& Look().GroupBackground(_Palette()).has_value();
+	if (fLayoutData.surface) {
+		const Insets insets = Look().FrameInsets(TextSystem::Default(), FrameType::Group, {});
+		fLayoutData.insetLeft = insets.left;
+		fLayoutData.insetTop = labelHeight + insets.top;
+		fLayoutData.insetRight = insets.right;
+		fLayoutData.insetBottom = insets.bottom;
+	} else {
+		switch (fStyle) {
+			case BBorderStyle::Plain:
+				fLayoutData.insetLeft = fLayoutData.insetTop = 1;
+				fLayoutData.insetRight = fLayoutData.insetBottom = 1;
+				break;
+			case BBorderStyle::Fancy:
+				fLayoutData.insetLeft = fLayoutData.insetTop = 3;
+				fLayoutData.insetRight = fLayoutData.insetBottom = 3;
+				break;
+			case BBorderStyle::None:
+			default:
+				fLayoutData.insetLeft = fLayoutData.insetTop = 0;
+				fLayoutData.insetRight = fLayoutData.insetBottom = 0;
+				break;
+		}
 	}
 
 	// if there's a label, the top inset will be dictated by the label
-	if (label && labelHeight > fLayoutData.insetTop)
+	if (!fLayoutData.surface && label && labelHeight > fLayoutData.insetTop)
 		fLayoutData.insetTop = labelHeight;
 
 	// total number of pixel the border adds

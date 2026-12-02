@@ -47,6 +47,7 @@ add_executable(ngui_tests
     EventMaskTest.cpp
     FontTest.cpp
     FormatsTest.cpp
+    GroupSurfaceTest.cpp
     FilePanelTest.cpp
     FlagsTest.cpp
     InvokerTest.cpp

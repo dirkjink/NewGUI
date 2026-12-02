@@ -550,6 +550,8 @@ Controls (auch Widgets genannt) sind die vorgefertigten Bausteine, mit denen der
 - **`BScrollView`** mit **`BScrollBar`**: Scrollbars für Inhalte, die größer als der sichtbare Bereich sind. Es gibt einen proportionalen Thumb, Pfeile an beiden Enden und auf Wunsch doppelte Pfeile, außerdem das Mausrad.
 - **`BSplitView`**: zwei oder mehr Bereiche mit einem ziehbaren Splitter dazwischen, etwa eine Ordnerliste links und eine Dateiliste rechts.
 
+Ein Look kann Boxen und den Inhalt von Tab-Ansichten als **gefüllte Fläche** zeichnen, wie macOS (`ControlLook::GroupBackground()`). Die Controls darin liegen dann auf dieser Fläche, und die Überschrift einer Box steht über ihr statt auf dem Rahmen. Haikus Looks zeichnen wie gewohnt nur den Rahmen.
+
 <sub>Entstanden in PRs #44–#50, #61, #170–#173, #176, #180.</sub>
 
 ---

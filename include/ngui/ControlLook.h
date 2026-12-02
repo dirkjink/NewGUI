@@ -219,6 +219,9 @@ struct DrawContext {
 	  decorators are not part of BControlLook.
 	- The system colors: a look may supply its own palettes with Colors()
 	  (18.10, interface version 4), as it names its fonts (LookInfo::fonts).
+	- The surface of groups: a look may fill boxes and tab views with
+	  GroupBackground() (18.11, interface version 5); Haiku's draw only
+	  their frame.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -226,7 +229,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 4;
+	static constexpr std::uint32_t kInterfaceVersion = 5;
 
 	virtual						~ControlLook() = default;
 
@@ -592,6 +595,17 @@ public:
 										(Palette::Current()). std::nullopt by default:
 										Haiku's colors (Palette::Default() or Dark(),
 										Palette::WithAccent()). */
+
+	// Added in interface version 5 (L8)
+
+	virtual	std::optional<gfx::Color> GroupBackground(const Palette& palette) const;
+									/*!< The surface of a group (18.11): the color a box
+										(BBox) and the content of a tab view (BTabView)
+										fill their inside with, given the window's
+										\a palette. The views in the group get it as their
+										panel background, and a box with a label puts the
+										label above it. std::nullopt by default: a group is
+										only its frame, as in Haiku. */
 };
 
 
