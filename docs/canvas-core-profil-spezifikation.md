@@ -566,7 +566,7 @@ Look und Renderer sind **orthogonal**:
 
 - **L1:** Ein Look DARF ausschließlich über `DrawContext` (18.3) zeichnen und DARF KEIN Backend direkt ansprechen (vgl. R1/R2).
 - **L2:** Ein Look, der nur das Core-Profil benutzt, MUSS auf jedem konformen Backend lauffähig sein.
-- **L3:** Palette (Systemfarben) und Schrift sind weitere unabhängige Achsen. Ein Look DARF keine festen Farben voraussetzen, sondern leitet alle Farben aus der Basisfarbe ab, die ihm übergeben wird, sowie aus der Palette. Ausnahmen sind reine Schwarz-Weiß-Konstanten wie bei Haikus `kWhite`/`kBlack`.
+- **L3:** Palette (Systemfarben) und Schrift sind weitere unabhängige Achsen. Ein Look DARF keine festen Farben voraussetzen, sondern leitet alle Farben aus der Basisfarbe ab, die ihm übergeben wird, sowie aus der Palette. Ausnahmen sind reine Schwarz-Weiß-Konstanten wie bei Haikus `kWhite`/`kBlack`. Ein Look KANN seine Systemfarben mitbringen, wie er seine Schriften nennt (18.10); gezeichnet wird auch dann mit der Palette des `DrawContext`.
 
 Damit ergibt sich die folgende Matrix, die die Phasen aus 23.3 abdecken:
 
@@ -584,7 +584,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 |---|---|
 | wie Rahmen, Hintergründe, Buttons, Checkboxen, Radio-Buttons, Slider, Scrollbars, Tabs, Menüs, Pfeile und Labels gezeichnet werden | das Layout-Verfahren (Constraint-Engine) |
 | **Metriken:** Abstände, Rahmen- und Hintergrund-Insets, Breite der Scrollbars, Icon-Größen | Maße und Darstellung der Schrift (Text-Subsystem); die Familien der Schriftrollen (plain, bold, fixed) nennt der Look aber in `LookInfo::fonts` (24.9) |
-| wie der Zustand eines Controls auf Statusflags abgebildet wird (`Flags`) | die Palette |
+| wie der Zustand eines Controls auf Statusflags abgebildet wird (`Flags`) | die Palette, außer er bringt eigene Systemfarben mit (18.10) |
 | abgeleitete Farben (z. B. `SliderBarColor`, Schattierungen) | ob NewGUI den Fensterrahmen zeichnet (`BApplication::SetWindowFrames()`, 24.9) |
 | den Fensterrahmen, wenn NewGUI ihn zeichnet: Titelleiste, Buttons und Ränder (`CreateWindowDecorator()`, 18.9) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
@@ -764,6 +764,14 @@ protected:
 - Bewegt sich die Maus über den Rahmen, bekommt er mit `SetHover()` den Teil darunter und wird neu gezeichnet; beim Verlassen des Fensters `Region::None`. So kann ein Rahmen seine Buttons erst unter der Maus zeigen (macOS). Haikus Rahmen ändern sich dabei nicht.
 - **L13:** Ein Rahmen DARF wie ein Look nur über den `DrawContext` zeichnen (L1). Er gehört dem Thread seines Fensters, das ihn nur von dort aufruft; anders als ein Look darf er deshalb veränderlichen Zustand haben.
 - **L14:** Ein Rahmen DARF seinen Look nicht überleben, denn sein Code kann der eines Plugins sein. Das Fenster hält den Look, der den Rahmen gemacht hat, bis der Rahmen zerstört ist, auch über einen Wechsel des Looks hinweg.
+
+### 18.10 Systemfarben des Looks
+
+Ein Look kann eigene Systemfarben mitbringen: `ControlLook::Colors(dark, accent)` gibt die helle oder dunkle Palette des Looks zurück, mit der Akzentfarbe des Systems, wenn es eine hat. `std::nullopt` (Voreinstellung) heißt: Haikus Farben (`Palette::Default()`/`Dark()`, `Palette::WithAccent()`, ADR-054). Die drei eingebauten Looks haben keine eigenen. Die Methode kam mit Schnittstellenversion 4 hinzu (L8).
+
+- Die Farben folgen dem **aktuellen Look der Anwendung** (`LookRegistry::Default().Current()`), wie die Rollen-Schriften (`LookInfo::fonts`). Ein eigener Look einzelner Fenster (`BWindow::SetControlLook()`) ändert die Farben der Anwendung nicht.
+- Die Anwendung stellt die Palette neu, wenn sich ihr Look ändert (`LookRegistry::SetCurrent()`), wenn der Benutzer im System hell und dunkel umschaltet oder die Akzentfarbe ändert, und bei `BApplication::SetColorScheme()`. Jede Änderung erreicht die Fenster als `kColorsUpdated`.
+- **L15:** Ein Look mit eigenen Farben MUSS sie hell und dunkel liefern; `Palette::IsDark()` der dunklen MUSS `true` sein, der hellen `false`. Eine Akzentfarbe, die er bekommt, rechnet er nach seinen eigenen Regeln ein. Folgt die Anwendung nicht dem System (`BColorScheme::Light`/`Dark`), bekommt er keine.
 
 ## 19. Export und Screenshots
 
@@ -1148,7 +1156,7 @@ Alle Punkte sind entschieden (Stand 2026-11-30); die Entscheidungen stehen bei d
 8. **Glow und Umriss von Labels:** ~~Gehört die Mehrfach-Emulation ins ControlLook, oder wird `blurFilter` früh ins Extended-Profil aufgenommen?~~ **Entschieden (2026-11-28): wie bei Haiku im ControlLook, kein `blurFilter`; entfällt in NewGUI.** Haikus `HaikuControlLook::DrawLabel()` zeichnet Leuchten und Umriss nur für Labels auf dem Tracker-Schreibtisch (Fenster mit Desktop-Feel und der Option des Hintergrunds, Text zu umranden), und zwar durch mehrfaches Zeichnen mit False-Bold und Alpha. NewGUI hat keinen Schreibtisch; der Port lässt es deshalb weg. **Nachtrag (2026-11-29):** Leuchten und Umriss sind zurück, ohne Haikus Cache der Schreibtisch-Einstellungen: Die Looks zeichnen sie für Labels mit `ControlState::LabelHalo` (Labels auf unruhigem Hintergrund, die Basisfarbe ist die des Hintergrunds); die Controls setzen das Flag nicht selbst.
 9. **Gesamteindruck jenseits des ControlLook:** Diese Punkte liegen außerhalb der Spezifikation, prägen aber, ob die Oberfläche „nach BeOS“ wirkt:
    - **Fensterrahmen:** Ohne eigenes Modul liefert sie das Host-System. Ein Titel-Tab im Be-Stil verlangt clientseitige Decorations. Grob geschätzt sind das 1.500 – 2.500 Zeilen, Bezug sind die Decorators in `src/add-ons/decorators/BeDecorator` bzw. `src/servers/app/decorator`. **Umgesetzt (2026-11-27):** Haikus Decorators je Look (Be, Haiku, Flat) zeichnen den Rahmen auf Wunsch (`BApplication::SetWindowFrames()`, `NGUI_WINDOW_FRAMES=look`) in transparente Fenster; ohne Transparenz bleibt der Rahmen des Systems. **Erweitert (2026-12-02):** Der Look liefert seinen Rahmen über die öffentliche Schnittstelle `WindowDecorator` (`ControlLook::CreateWindowDecorator()`, 18.9), auch ein Look außerhalb von NewGUI; dazu kamen ein Button zum Minimieren und der Teil des Rahmens unter der Maus.
-   - **Systemfarben:** ~~Haiku-Standardwerte aus `headers/private/interface/DefaultColors.h` übernehmen oder Farben vom Host lesen (z. B. Dark Mode)?~~ **Entschieden (2026-11-27): beides.** NewGUI zeigt Haikus helle oder dunkle Standardfarben, je nach Wahl des Systems (live, `BColorScheme`, `NGUI_COLOR_SCHEME`); die Akzentfarbe des Systems wird wie in Haikus Appearance-Einstellungen eingerechnet.
+   - **Systemfarben:** ~~Haiku-Standardwerte aus `headers/private/interface/DefaultColors.h` übernehmen oder Farben vom Host lesen (z. B. Dark Mode)?~~ **Entschieden (2026-11-27): beides.** NewGUI zeigt Haikus helle oder dunkle Standardfarben, je nach Wahl des Systems (live, `BColorScheme`, `NGUI_COLOR_SCHEME`); die Akzentfarbe des Systems wird wie in Haikus Appearance-Einstellungen eingerechnet. **Erweitert (2026-12-02):** Ein Look kann eigene Systemfarben mitbringen, die dann statt Haikus gelten (18.10).
    - **Schrift:** Haiku verwendet standardmäßig Noto Sans. Ein Look nach BeOS R5 verlangt eine andere Schriftwahl im Text-Subsystem. **Entschieden (2026-11-28):** Ein Look nennt seine Rollen-Schriften (`LookInfo::fonts`); der BeOS-Look zeichnet in Liberation Sans und Mono (SIL OFL, eingebaut), Haiku und Flat bleiben bei Noto. Was Liberation fehlt, kommt zuerst aus Noto, dann aus den Schriften des Systems; die Größen bleiben gleich. Das Text-Subsystem folgt dem aktuellen Look der Anwendung; ein Wechsel misst auch Controls mit festem Rahmen neu, sodass 18.7 gilt.
    - **Icons:** Für HVIF-Vektor-Icons ist ein eigener Renderer nötig. Bezug ist `src/libs/icon`, das Modul ist bisher nicht eingeplant. **Entschieden (2026-11-28): kein HVIF.** Haikus Icons liegen als SVG vor (`data/icons/haiku/svg/`) und werden mit lunasvg gezeichnet, mit Haikus Detailstufen und wie dort in linearem Licht; Dateitypen und ihre Icons kommen aus Haikus MIME-Datenbank (`BMimeType`).
    - **Views ohne ControlLook** (z. B. `BListView`) folgen dem Look nur über die Systemfarben.

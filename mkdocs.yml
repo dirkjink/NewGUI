@@ -126,6 +126,7 @@ nav:
           - "ADR-066: BColumnListView as own implementation": adr/066-column-list-view.md
           - "ADR-067: Hidden typing in password fields": adr/067-hidden-typing.md
           - "ADR-106: Window frames supplied by the look": adr/106-window-frames-from-the-look.md
+          - "ADR-107: System colours supplied by the look": adr/107-look-colours.md
       - Icons und Cursor:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md

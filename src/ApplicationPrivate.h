@@ -34,8 +34,9 @@ bool AppIsActive();
 inline constexpr std::uint32_t kAppActiveChanged = FourCharCode("_ACH");
 
 /*!	Makes the colors of BApplication::ColorScheme() the current palette: with
-	System, the light or dark colors of the platform's choice. From any
-	thread. */
+	System, the light or dark colors of the platform's choice; the current
+	look's (ControlLook::Colors()) if it has its own, Haiku's otherwise. From
+	any thread. */
 void ApplyColorScheme();
 
 /*!	The platform of the running application for the length of a call, from

@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include <ngui/Flags.h>
@@ -216,6 +217,8 @@ struct DrawContext {
 	- The window frame: a look may supply one with
 	  CreateWindowDecorator() (18.9, interface version 3); Haiku's
 	  decorators are not part of BControlLook.
+	- The system colors: a look may supply its own palettes with Colors()
+	  (18.10, interface version 4), as it names its fonts (LookInfo::fonts).
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -223,7 +226,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 3;
+	static constexpr std::uint32_t kInterfaceVersion = 4;
 
 	virtual						~ControlLook() = default;
 
@@ -577,6 +580,18 @@ public:
 										without one, which leaves the window system's frame
 										(the default). The frame must not outlive this look
 										(BWindow keeps it while it has the frame). */
+
+	// Added in interface version 4 (L8)
+
+	virtual	std::optional<Palette> Colors(bool dark,
+									const std::optional<gfx::Color>& accent) const;
+									/*!< The system colors of this look (18.10): light or
+										\a dark, with the system's \a accent color if it
+										has one. While it is the application's current
+										look, they are the application's palette
+										(Palette::Current()). std::nullopt by default:
+										Haiku's colors (Palette::Default() or Dark(),
+										Palette::WithAccent()). */
 };
 
 
