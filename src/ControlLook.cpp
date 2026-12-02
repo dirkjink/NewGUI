@@ -9,6 +9,7 @@
 
 #include <ngui/Control.h>
 #include <ngui/Window.h>
+#include <ngui/WindowDecorator.h>
 
 
 namespace ngui {
@@ -63,6 +64,13 @@ ControlLook::Flags(const BControl& control) const
 	}
 
 	return flags;
+}
+
+
+std::unique_ptr<WindowDecorator>
+ControlLook::CreateWindowDecorator(const TextSystem& /*text*/) const
+{
+	return nullptr;
 }
 
 

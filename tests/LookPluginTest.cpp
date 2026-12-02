@@ -18,6 +18,7 @@
 #include <ngui/Application.h>
 #include <ngui/LookRegistry.h>
 #include <ngui/Palette.h>
+#include <ngui/WindowDecorator.h>
 #include <ngui/gfx/Canvas.h>
 
 #include "support/FixedTextSystem.h"
@@ -137,6 +138,42 @@ TEST(LookPluginTest, ThePluginStaysLoadedWhileItsLookLives)
 	// Then
 	EXPECT_EQ(id, "plugin-look");
 	EXPECT_EQ(left, (gfx::Rect{1, 1, 99, 39}));
+}
+
+
+TEST(LookPluginTest, APluginsLookSuppliesItsOwnWindowFrame)
+{
+	// What is tested: CreateWindowDecorator() of the valid test plugin's
+	// look, whose frame is the plugin's StubDecorator; the frame laid out
+	// for a content of 200 x 100, then destroyed before the look.
+	// Success criteria: The frame comes from the plugin: a title bar of 24
+	// above the content ({0, -24, 200, 100}) with a minimize button at
+	// {24, -20, 40, -4}; destroying it and then the look ends without a
+	// crash or a sanitizer report.
+	// Why it matters: Looks outside NewGUI, such as the macOS look, bring
+	// their frame with them (specification 18.9, interface version 3); its
+	// code lies in the plugin and must run there, through the vtable the
+	// window calls.
+	//
+	// Given
+	LookRegistry registry;
+	ASSERT_TRUE(registry.LoadPlugin(Plugin("test_look_plugin")).has_value());
+	std::shared_ptr<const ControlLook> look = *registry.Find("plugin-look",
+		registry.BackendCaps());
+	const test::FixedTextSystem text;
+
+	// When
+	std::unique_ptr<WindowDecorator> frame = look->CreateWindowDecorator(text);
+	ASSERT_NE(frame, nullptr);
+	frame->SetContentSize({200, 100});
+	const gfx::Rect bounds = frame->Bounds();
+	const gfx::Rect minimize = frame->ButtonRect(WindowDecorator::Region::MinimizeButton);
+	frame.reset();
+	look.reset();
+
+	// Then
+	EXPECT_EQ(bounds, (gfx::Rect{0, -24, 200, 100}));
+	EXPECT_EQ(minimize, (gfx::Rect{24, -20, 40, -4}));
 }
 
 

@@ -30,6 +30,7 @@
 #include <ngui/TextSystem.h>
 #include <ngui/TextView.h>
 #include <ngui/ToolTip.h>
+#include <ngui/WindowDecorator.h>
 #include <ngui/gfx/BackendRegistry.h>
 #include <ngui/gfx/Canvas.h>
 
@@ -41,7 +42,6 @@
 #include "ViewPrivate.h"
 #include "ScriptingSupport.h"
 #include "DragData.h"
-#include "decor/Decorator.h"
 #include "WindowList.h"
 #include "record/Recorder.h"
 
@@ -98,28 +98,6 @@ constexpr std::int32_t kDragGone = 2;
 std::mutex sDragRepliesLock;
 std::map<std::int64_t, BMessenger> sDragReplies;
 std::int64_t sNextDrag = 1;
-
-
-// The look of NewGUI's frame for a window's look.
-detail::Decorator::Look
-DecoratorLook(BWindowLook look)
-{
-	switch (look) {
-		case BWindowLook::Bordered:
-			return detail::Decorator::Look::Bordered;
-		case BWindowLook::NoBorder:
-			return detail::Decorator::Look::NoBorder;
-		case BWindowLook::Document:
-			return detail::Decorator::Look::Document;
-		case BWindowLook::Modal:
-			return detail::Decorator::Look::Modal;
-		case BWindowLook::Floating:
-			return detail::Decorator::Look::Floating;
-		case BWindowLook::Titled:
-			break;
-	}
-	return detail::Decorator::Look::Titled;
-}
 
 
 // The window of the application in front at \a screen, if any.
@@ -326,11 +304,11 @@ struct BWindow::FrameTracking {
 		Resize,			// ResizeState: the right bottom corner
 		ResizeBorder,	// ResizeBorderState: the borders by the secondary button
 		SlideTab,		// SlideTabState: the tab along the top
-		Button			// DecoratorButtonState: close or zoom
+		Button			// DecoratorButtonState: close, zoom or minimize
 	};
 
 			Action				action = Action::Drag;
-			detail::Decorator::Region region = detail::Decorator::Region::None;
+			WindowDecorator::Region region = WindowDecorator::Region::None;
 			gfx::Point			start;		// the mouse on the screen
 			gfx::Rect			frame;		// the content area then
 			float				tabOffset = 0;
@@ -365,14 +343,15 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 		// a decorator, the window may be transparent)
 		if (BApplication::WindowFrames() == BWindowFrames::Look
 			&& look != BWindowLook::NoBorder && platform->HasTransparentWindows()) {
-			fDecorator = detail::MakeDecorator(fLook->Info().id, TextSystem::Default());
+			fDecorator = fLook->CreateWindowDecorator(TextSystem::Default());
+			if (fDecorator != nullptr)
+				fDecoratorLook = fLook;
 		}
 		if (fDecorator != nullptr) {
-			fDecorator->SetLook(DecoratorLook(look));
-			fDecorator->SetFlags(!flags.Has(BWindowFlag::NotClosable),
-				!flags.Has(BWindowFlag::NotZoomable), !flags.Has(BWindowFlag::NotResizable));
+			fDecorator->SetWindowLook(look);
+			fDecorator->SetFlags(flags);
 			fDecorator->SetTitle(fTitle);
-			fDecorator->SetContentSize(frame.Width(), frame.Height());
+			fDecorator->SetContentSize({frame.Width(), frame.Height()});
 		}
 		platform::WindowSpec spec;
 		spec.title = fTitle;
@@ -604,16 +583,17 @@ BWindow::_LookChanged()
 	_TakeLook();
 	// NewGUI's frame follows the look, if the new one has a decorator
 	if (fDecorator != nullptr) {
-		std::unique_ptr<detail::Decorator> next = detail::MakeDecorator(fLook->Info().id,
-			TextSystem::Default());
+		std::unique_ptr<WindowDecorator> next
+			= fLook->CreateWindowDecorator(TextSystem::Default());
 		if (next != nullptr) {
-			next->SetLook(fDecorator->GetLook());
-			next->SetFlags(fDecorator->IsClosable(), fDecorator->IsZoomable(),
-				fDecorator->IsResizable());
+			next->SetWindowLook(fDecorator->WindowLook());
+			next->SetFlags(fDecorator->WindowFlags());
 			next->SetTitle(fDecorator->Title());
 			next->SetFocus(fDecorator->IsFocus());
-			next->SetContentSize(fFrame.Width(), fFrame.Height());
+			next->SetContentSize({fFrame.Width(), fFrame.Height()});
+			// the old frame goes before the look that made it
 			fDecorator = std::move(next);
+			fDecoratorLook = fLook;
 			// the content stays where it is; the window around it changes
 			if (fPlatformWindow != nullptr) {
 				const gfx::Rect outer = _PlatformFrame(fFrame);
@@ -881,7 +861,7 @@ BWindow::ResizeTo(float width, float height)
 	height = std::clamp(height, fMinSize.h, fMaxSize.h);
 	if (fDecorator != nullptr) {
 		const gfx::Point before = _ContentOffset();
-		fDecorator->SetContentSize(width, height);
+		fDecorator->SetContentSize({width, height});
 		// a narrow window's tab may change where the content lies
 		const gfx::Point after = _ContentOffset();
 		if (fPlatformWindow != nullptr && (before.x != after.x || before.y != after.y))
@@ -1070,10 +1050,11 @@ BWindow::GetDecoratorSettings(BMessage* settings) const
 	if (settings == nullptr)
 		return Failure(ErrorCode::InvalidArgument, "no message");
 	// the tab on the desktop, as Haiku's decorators give it
-	const gfx::Rect tab = fDecorator->TabRect();
+	const gfx::Rect tab = fDecorator->TitleBarRect();
 	(void)settings->AddRect("tab frame", {fFrame.x0 + tab.x0, fFrame.y0 + tab.y0,
 		fFrame.x0 + tab.x1, fFrame.y0 + tab.y1});
-	(void)settings->AddFloat("border width", fDecorator->BorderWidth());
+	// the frame's left side, which is the border's width in Haiku's frames
+	(void)settings->AddFloat("border width", -fDecorator->Bounds().x0);
 	(void)settings->AddFloat("tab location", fDecorator->TabOffset());
 	return {};
 }
@@ -1175,13 +1156,15 @@ BWindow::Zoom()
 
 	gfx::Rect zoomArea = screenFrame;
 
-	// remove the area taken up by the tab and border
-	const float borderWidth = fDecorator != nullptr ? fDecorator->BorderWidth() : 0;
-	const float tabHeight = fDecorator != nullptr ? fDecorator->TabHeight() : 0;
-	zoomArea.x0 += borderWidth;
-	zoomArea.y0 += borderWidth + tabHeight;
-	zoomArea.x1 -= borderWidth;
-	zoomArea.y1 -= borderWidth;
+	// remove the area taken up by the tab and border (NewGUI: the frame
+	// around the content, whatever its look draws)
+	if (fDecorator != nullptr) {
+		const gfx::Rect bounds = fDecorator->Bounds();
+		zoomArea.x0 -= bounds.x0;
+		zoomArea.y0 -= bounds.y0;
+		zoomArea.x1 -= bounds.x1 - fFrame.Width();
+		zoomArea.y1 -= bounds.y1 - fFrame.Height();
+	}
 	// NewGUI: a screen smaller than the frame leaves the content empty, not
 	// negative
 	zoomArea.x1 = std::max(zoomArea.x1, zoomArea.x0);
@@ -1298,18 +1281,19 @@ BWindow::SetLook(BWindowLook look)
 	// transparent, so it can go without)
 	if (look == BWindowLook::NoBorder) {
 		fDecorator.reset();
+		fDecoratorLook.reset();
 	} else {
 		if (fDecorator == nullptr) {
-			fDecorator = detail::MakeDecorator(fLook->Info().id, TextSystem::Default());
+			fDecorator = fLook->CreateWindowDecorator(TextSystem::Default());
 			if (fDecorator == nullptr)
 				return;
-			fDecorator->SetFlags(!fFlags.Has(BWindowFlag::NotClosable),
-				!fFlags.Has(BWindowFlag::NotZoomable), !fFlags.Has(BWindowFlag::NotResizable));
+			fDecoratorLook = fLook;
+			fDecorator->SetFlags(fFlags);
 			fDecorator->SetTitle(fTitle);
 			fDecorator->SetFocus(fActive);
-			fDecorator->SetContentSize(fFrame.Width(), fFrame.Height());
+			fDecorator->SetContentSize({fFrame.Width(), fFrame.Height()});
 		}
-		fDecorator->SetLook(DecoratorLook(look));
+		fDecorator->SetWindowLook(look);
 	}
 	// the content stays where it is; the window around it changes
 	if (fPlatformWindow != nullptr) {
@@ -1918,7 +1902,7 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			const float height = std::max(0.0f, message->GetFloat("height", outer.Height())
 				- (outer.Height() - fFrame.Height()));
 			if (fDecorator != nullptr)
-				fDecorator->SetContentSize(width, height);
+				fDecorator->SetContentSize({width, height});
 			_Resized(width, height, message->GetFloat("be:scale", fScale));
 			_FrameChanged();
 			return;
@@ -3558,7 +3542,10 @@ BWindow::_FrameChanged()
 			layout.shape.push_back(moved(area));
 		// for a window system that moves and resizes by itself (Wayland):
 		// the buttons for the window, the corner resizes, the rest moves
-		for (const gfx::Rect& button : {fDecorator->CloseRect(), fDecorator->ZoomRect()}) {
+		using Region = WindowDecorator::Region;
+		for (const Region region : {Region::CloseButton, Region::ZoomButton,
+				Region::MinimizeButton}) {
+			const gfx::Rect button = fDecorator->ButtonRect(region);
 			if (button.x1 > button.x0 && button.y1 > button.y0)
 				layout.areas.push_back({moved(button), platform::WindowFrameHit::Normal});
 		}
@@ -3607,7 +3594,7 @@ BWindow::_WithFrame(const gfx::DisplayListRef& content, const DrawEnvironment& e
 bool
 BWindow::_FrameMouse(BMessage* message)
 {
-	using Region = detail::Decorator::Region;
+	using Region = WindowDecorator::Region;
 	using Action = FrameTracking::Action;
 	if (!message->HasPoint("where"))
 		return false;
@@ -3635,9 +3622,10 @@ BWindow::_FrameMouse(BMessage* message)
 					const bool right = region == Region::RightBorder
 						|| region == Region::RightTopCorner
 						|| region == Region::RightBottomCorner;
-					const bool top = region == Region::TopBorder || region == Region::Tab
+					const bool top = region == Region::TopBorder || region == Region::TitleBar
 						|| region == Region::CloseButton || region == Region::ZoomButton
-						|| region == Region::LeftTopCorner || region == Region::RightTopCorner;
+						|| region == Region::MinimizeButton || region == Region::LeftTopCorner
+						|| region == Region::RightTopCorner;
 					const bool bottom = region == Region::BottomBorder
 						|| region == Region::LeftBottomCorner
 						|| region == Region::RightBottomCorner;
@@ -3689,6 +3677,8 @@ BWindow::_FrameMouse(BMessage* message)
 					(void)PostMessage(quit, this);
 				} else if (ended->region == Region::ZoomButton) {
 					Zoom();
+				} else if (ended->region == Region::MinimizeButton) {
+					Minimize(true);
 				}
 			}
 			return true;
@@ -3696,6 +3686,17 @@ BWindow::_FrameMouse(BMessage* message)
 		return true;
 	}
 
+	if (message->what == kMouseMoved) {
+		// NewGUI: the part of the frame under the mouse, for frames that
+		// show their buttons then (macOS); the views hear the move as well
+		const Region hover = message->GetBool("be:exited", false) ? Region::None
+			: fDecorator->RegionAt(where);
+		if (hover != fDecorator->Hover()) {
+			fDecorator->SetHover(hover);
+			_FrameChanged();
+		}
+		return false;
+	}
 	if (message->what != kMouseDown)
 		return false;
 	const Region region = fDecorator->RegionAt(where);
@@ -3710,7 +3711,7 @@ BWindow::_FrameMouse(BMessage* message)
 	Action action = Action::Drag;
 	if ((buttons & 1) != 0) {
 		switch (region) {
-			case Region::Tab:
+			case Region::TitleBar:
 				// tab sliding in any case if either shift key is held down
 				if ((modifiers & static_cast<std::uint32_t>(BModifier::Shift)) != 0)
 					action = Action::SlideTab;
@@ -3721,6 +3722,10 @@ BWindow::_FrameMouse(BMessage* message)
 				break;
 			case Region::ZoomButton:
 				if (fDecorator->IsZoomable())
+					action = Action::Button;
+				break;
+			case Region::MinimizeButton:
+				if (fDecorator->IsMinimizable())
 					action = Action::Button;
 				break;
 			case Region::RightBottomCorner:

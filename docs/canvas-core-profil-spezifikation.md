@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Entwurf 0.7 (0.2: BeOS-Look als erster Port; 0.3: Austauschbarkeit der Looks; 0.4: Skia statt ImGui als erstes Backend, Blend2D als zweites; 0.5: Export, Screenshots und Test-Kit; 0.6: keine BeAPI-Kompatibilität, Kompatibilitätsschicht nur intern; 0.7: Namensraum `ngui`, C++23, MIT, Port-Phase nach CONVENTIONS.md) |
 | **Datum** | 2026-11-22 |
-| **Stand** | 2026-11-30, laufend fortgeschrieben. Die Phasen 1 bis 4, G und die Blöcke danach sind umgesetzt, alle offenen Punkte in Abschnitt 24 entschieden. Abschnitt 23 (Umfangsabschätzung) und Anhang A (verworfenes ImGui-Backend) sind Planungsstand und bleiben zur Nachvollziehbarkeit stehen. Was die Bibliothek heute kann, beschreibt die [Funktionsübersicht](feature-uebersicht.md). |
+| **Stand** | 2026-12-02, laufend fortgeschrieben. Die Phasen 1 bis 4, G und die Blöcke danach sind umgesetzt, alle offenen Punkte in Abschnitt 24 entschieden. Abschnitt 23 (Umfangsabschätzung) und Anhang A (verworfenes ImGui-Backend) sind Planungsstand und bleiben zur Nachvollziehbarkeit stehen. Was die Bibliothek heute kann, beschreibt die [Funktionsübersicht](feature-uebersicht.md). |
 | **Grundlage** | Analyse des Haiku-Quellstands (Commit `b1d497bb69`): `src/kits/interface/HaikuControlLook.cpp`, `src/add-ons/control_look/FlatControlLook`, `src/add-ons/control_look/BeControlLook` sowie Stichproben aus dem übrigen Interface Kit |
 | **Herkunft** | Mit KI-Unterstützung erstellt. Nicht als Beitrag zum Haiku-Projekt geeignet (siehe `AGENTS.md` im Haiku-Repository). |
 
@@ -585,7 +585,8 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | wie Rahmen, Hintergründe, Buttons, Checkboxen, Radio-Buttons, Slider, Scrollbars, Tabs, Menüs, Pfeile und Labels gezeichnet werden | das Layout-Verfahren (Constraint-Engine) |
 | **Metriken:** Abstände, Rahmen- und Hintergrund-Insets, Breite der Scrollbars, Icon-Größen | Maße und Darstellung der Schrift (Text-Subsystem); die Familien der Schriftrollen (plain, bold, fixed) nennt der Look aber in `LookInfo::fonts` (24.9) |
 | wie der Zustand eines Controls auf Statusflags abgebildet wird (`Flags`) | die Palette |
-| abgeleitete Farben (z. B. `SliderBarColor`, Schattierungen) | Fensterrahmen; auf Wunsch zeichnet sie der zum Look gehörende Decorator aus Haiku (24.9) |
+| abgeleitete Farben (z. B. `SliderBarColor`, Schattierungen) | ob NewGUI den Fensterrahmen zeichnet (`BApplication::SetWindowFrames()`, 24.9) |
+| den Fensterrahmen, wenn NewGUI ihn zeichnet: Titelleiste, Buttons und Ränder (`CreateWindowDecorator()`, 18.9) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -706,6 +707,7 @@ extern "C" const char*        ngui_look_plugin_build_key();   // LookPluginBuild
 - Weil die Schnittstelle aus C++-vtables besteht, MÜSSEN Plugin und Toolkit mit demselben Compiler, derselben Standardbibliothek und derselben Hauptversion des Toolkits gebaut sein. Eine stabile C-ABI für Looks ist ausdrücklich **kein** Ziel dieser Spezifikation. Der Lader prüft das über einen Build-Schlüssel (Version des Toolkits, Compiler und Hauptversion, Standardbibliothek, bei MSVC Laufzeitbibliothek und Iterator-Debug-Stufe), den beide Seiten mit `LookPluginBuildKey()` bilden; das Makro `NGUI_LOOK_PLUGIN()` definiert die drei Funktionen.
 - **Umgesetzt (2026-11-26):** `libngui` ist statisch und positionsunabhängig gebaut, ein Plugin bindet sie statisch ein und hat damit eine eigene Kopie des Codes. Es zeichnet deshalb nur über seinen `DrawContext` (L3), nicht über globale Objekte des Toolkits. Geladen wird nur über die API oder aus den Verzeichnissen in `NGUI_LOOK_PATH`, nicht aus einem Standardordner.
 - Das Plugin wird erst entladen, wenn sein letztes Look-Objekt zerstört ist. Dafür sorgt ein Deleter im `shared_ptr`, der die Bibliothek referenziert.
+- Ein Plugin bringt mit seinem Look auch dessen Fensterrahmen mit (18.9). Der Code des Rahmens liegt im Plugin, deshalb hält ein Fenster den Look, solange es den Rahmen hat (L14).
 
 ### 18.7 Tests
 
@@ -717,8 +719,51 @@ extern "C" const char*        ngui_look_plugin_build_key();   // LookPluginBuild
 ### 18.8 Grenzen
 
 - **Views, die selbst zeichnen** (`ListView`, `TextView`, Views der Anwendung), folgen dem Look nur über die Palette. Damit Hintergründe von Auswahl und Listeneinträgen einheitlich aussehen, SOLLEN solche Views entsprechende Look-Methoden nutzen, z. B. `DrawMenuItemBackground` oder eine noch zu ergänzende Methode `DrawListItemBackground`.
-- **Fensterrahmen** wechseln mit, wenn NewGUI den Rahmen zeichnet: Haikus Decorators je Look, auf Wunsch und nur in transparenten Fenstern (Abschnitt 24, Punkt 9); sonst bleibt der Rahmen des Systems.
+- **Fensterrahmen** wechseln mit, wenn NewGUI den Rahmen zeichnet: der Rahmen des Looks (18.9), auf Wunsch und nur in transparenten Fenstern (Abschnitt 24, Punkt 9); ein Look ohne Rahmen und ein Fenster ohne Transparenz behalten den Rahmen des Systems.
 - **Pixeltreue gegenüber Haiku** wird nicht angestrebt (24.11). Die 1:1-Ports übernehmen Haikus Zeichencode, haben aber wie neue Looks keine Haiku-Referenz.
+
+### 18.9 Fensterrahmen
+
+Zeichnet NewGUI den Fensterrahmen (24.9), liefert ihn der Look: `ControlLook::CreateWindowDecorator(text)` gibt einen neuen Rahmen zurück, `nullptr` für einen Look ohne eigenen Rahmen (Voreinstellung). Die drei eingebauten Looks liefern Haikus Decorators (ADR-053). Ein Look außerhalb von NewGUI, auch ein Plugin (18.6), liefert seinen eigenen. Die Methode kam mit Schnittstellenversion 3 hinzu (L8).
+
+```cpp
+namespace ngui {
+
+class WindowDecorator {
+public:
+    enum class Region : uint8_t { None, TitleBar, CloseButton, ZoomButton, MinimizeButton,
+                                  LeftBorder, RightBorder, TopBorder, BottomBorder,
+                                  LeftTopCorner, LeftBottomCorner, RightTopCorner,
+                                  RightBottomCorner };
+
+    // Zustand des Fensters: die Setter merken ihn sich und rufen StateChanged()
+    void SetWindowLook(BWindowLook);    void SetFlags(BWindowFlags);
+    void SetTitle(std::string_view);    void SetFocus(bool);
+    void SetContentSize(gfx::Size);     void SetPressed(Region, bool);
+    void SetHover(Region);
+
+    // Geometrie in Koordinaten des Inhalts, halboffen (4.1)
+    virtual gfx::Rect Bounds() const = 0;                  // Rahmen und Inhalt
+    virtual std::vector<gfx::Rect> Footprint() const = 0;  // was der Rahmen bedeckt
+    virtual Region RegionAt(gfx::Point) const = 0;
+    virtual gfx::Rect ButtonRect(Region) const = 0;        // Schließen, Zoomen, Minimieren
+    virtual gfx::Rect TitleBarRect() const = 0;
+    virtual gfx::Rect ContentCutout() const;               // Voreinstellung: leer
+    virtual gfx::Rect ResizeRect() const;                  // Voreinstellung: leer
+    virtual void Draw(DrawContext&) = 0;
+
+protected:
+    virtual void StateChanged(Change) = 0;                 // neu auslegen
+};
+
+} // namespace ngui
+```
+
+- Das Fenster setzt den Zustand, wenn es den Rahmen anlegt oder austauscht, und bei jeder Änderung: Titel, Aktivierung, Größe, den gedrückten Button und den Teil des Rahmens unter der Maus. `BWindowFlag::NotClosable`, `NotZoomable`, `NotMinimizable` und `NotResizable` nehmen dem Rahmen die Buttons bzw. das Ändern der Größe.
+- Ein Klick zählt wie bei Haiku erst beim Loslassen über dem Button: Schließen schickt `kQuitRequested`, Zoomen ruft `Zoom()`, Minimieren `Minimize(true)`. Die Buttons meldet das Fenster dem Fenstersystem als Flächen, deren Klicks es selbst bekommt; der übrige Rahmen verschiebt das Fenster (unter Wayland durch das Fenstersystem).
+- Bewegt sich die Maus über den Rahmen, bekommt er mit `SetHover()` den Teil darunter und wird neu gezeichnet; beim Verlassen des Fensters `Region::None`. So kann ein Rahmen seine Buttons erst unter der Maus zeigen (macOS). Haikus Rahmen ändern sich dabei nicht.
+- **L13:** Ein Rahmen DARF wie ein Look nur über den `DrawContext` zeichnen (L1). Er gehört dem Thread seines Fensters, das ihn nur von dort aufruft; anders als ein Look darf er deshalb veränderlichen Zustand haben.
+- **L14:** Ein Rahmen DARF seinen Look nicht überleben, denn sein Code kann der eines Plugins sein. Das Fenster hält den Look, der den Rahmen gemacht hat, bis der Rahmen zerstört ist, auch über einen Wechsel des Looks hinweg.
 
 ## 19. Export und Screenshots
 
@@ -1102,7 +1147,7 @@ Alle Punkte sind entschieden (Stand 2026-11-30); die Entscheidungen stehen bei d
 7. **Grenze für den Clip-Fan-out** ~~im Blend2D-Backend (14.2) muss gemessen werden.~~ **Gemessen und entschieden (2026-11-28): keine Grenze.** Der Benchmark `Clip/<Backend>/<n>` (Seite „Leistung des CPU-Pfads“) rastert 448 Operationen wie in einem Fenster voller Controls auf 512 × 512 Pixeln unter *n* Streifen. Lokal braucht Blend2D bei einem Rechteck 0,58 ms (Skia 1,8 ms) und je weiteres Rechteck etwa 0,19 ms mehr: 3,3 ms bei 16, 48 ms bei 256 Rechtecken, während Skia bei rund 2 ms bleibt. Ab etwa zehn Rechtecken ist Blend2D damit langsamer. In echten Fenstern kommt das kaum vor: Im Fenster der Benchmarks haben 1848 von 1849 Operationen ein Clip-Rechteck, eine hat drei. Skia ist das Standard-Backend, Blend2D sichert die Austauschbarkeit ab (Punkt 10); der Fan-out bleibt deshalb ohne Grenze.
 8. **Glow und Umriss von Labels:** ~~Gehört die Mehrfach-Emulation ins ControlLook, oder wird `blurFilter` früh ins Extended-Profil aufgenommen?~~ **Entschieden (2026-11-28): wie bei Haiku im ControlLook, kein `blurFilter`; entfällt in NewGUI.** Haikus `HaikuControlLook::DrawLabel()` zeichnet Leuchten und Umriss nur für Labels auf dem Tracker-Schreibtisch (Fenster mit Desktop-Feel und der Option des Hintergrunds, Text zu umranden), und zwar durch mehrfaches Zeichnen mit False-Bold und Alpha. NewGUI hat keinen Schreibtisch; der Port lässt es deshalb weg. **Nachtrag (2026-11-29):** Leuchten und Umriss sind zurück, ohne Haikus Cache der Schreibtisch-Einstellungen: Die Looks zeichnen sie für Labels mit `ControlState::LabelHalo` (Labels auf unruhigem Hintergrund, die Basisfarbe ist die des Hintergrunds); die Controls setzen das Flag nicht selbst.
 9. **Gesamteindruck jenseits des ControlLook:** Diese Punkte liegen außerhalb der Spezifikation, prägen aber, ob die Oberfläche „nach BeOS“ wirkt:
-   - **Fensterrahmen:** Ohne eigenes Modul liefert sie das Host-System. Ein Titel-Tab im Be-Stil verlangt clientseitige Decorations. Grob geschätzt sind das 1.500 – 2.500 Zeilen, Bezug sind die Decorators in `src/add-ons/decorators/BeDecorator` bzw. `src/servers/app/decorator`. **Umgesetzt (2026-11-27):** Haikus Decorators je Look (Be, Haiku, Flat) zeichnen den Rahmen auf Wunsch (`BApplication::SetWindowFrames()`, `NGUI_WINDOW_FRAMES=look`) in transparente Fenster; ohne Transparenz bleibt der Rahmen des Systems.
+   - **Fensterrahmen:** Ohne eigenes Modul liefert sie das Host-System. Ein Titel-Tab im Be-Stil verlangt clientseitige Decorations. Grob geschätzt sind das 1.500 – 2.500 Zeilen, Bezug sind die Decorators in `src/add-ons/decorators/BeDecorator` bzw. `src/servers/app/decorator`. **Umgesetzt (2026-11-27):** Haikus Decorators je Look (Be, Haiku, Flat) zeichnen den Rahmen auf Wunsch (`BApplication::SetWindowFrames()`, `NGUI_WINDOW_FRAMES=look`) in transparente Fenster; ohne Transparenz bleibt der Rahmen des Systems. **Erweitert (2026-12-02):** Der Look liefert seinen Rahmen über die öffentliche Schnittstelle `WindowDecorator` (`ControlLook::CreateWindowDecorator()`, 18.9), auch ein Look außerhalb von NewGUI; dazu kamen ein Button zum Minimieren und der Teil des Rahmens unter der Maus.
    - **Systemfarben:** ~~Haiku-Standardwerte aus `headers/private/interface/DefaultColors.h` übernehmen oder Farben vom Host lesen (z. B. Dark Mode)?~~ **Entschieden (2026-11-27): beides.** NewGUI zeigt Haikus helle oder dunkle Standardfarben, je nach Wahl des Systems (live, `BColorScheme`, `NGUI_COLOR_SCHEME`); die Akzentfarbe des Systems wird wie in Haikus Appearance-Einstellungen eingerechnet.
    - **Schrift:** Haiku verwendet standardmäßig Noto Sans. Ein Look nach BeOS R5 verlangt eine andere Schriftwahl im Text-Subsystem. **Entschieden (2026-11-28):** Ein Look nennt seine Rollen-Schriften (`LookInfo::fonts`); der BeOS-Look zeichnet in Liberation Sans und Mono (SIL OFL, eingebaut), Haiku und Flat bleiben bei Noto. Was Liberation fehlt, kommt zuerst aus Noto, dann aus den Schriften des Systems; die Größen bleiben gleich. Das Text-Subsystem folgt dem aktuellen Look der Anwendung; ein Wechsel misst auch Controls mit festem Rahmen neu, sodass 18.7 gilt.
    - **Icons:** Für HVIF-Vektor-Icons ist ein eigener Renderer nötig. Bezug ist `src/libs/icon`, das Modul ist bisher nicht eingeplant. **Entschieden (2026-11-28): kein HVIF.** Haikus Icons liegen als SVG vor (`data/icons/haiku/svg/`) und werden mit lunasvg gezeichnet, mit Haikus Detailstufen und wie dort in linearem Licht; Dateitypen und ihre Icons kommen aus Haikus MIME-Datenbank (`BMimeType`).

@@ -17,6 +17,9 @@
 
 #include <ngui/LookPlugin.h>
 
+#include <memory>
+
+#include "look/StubDecorator.h"
 #include "look/StubLook.h"
 
 
@@ -28,6 +31,13 @@ public:
 	ngui::LookInfo Info() const override
 	{
 		return {"plugin-look", "Plugin look", 1, ngui::ConformanceLevel::C1, {}};
+	}
+
+	// a window frame of the plugin's own (18.9)
+	std::unique_ptr<ngui::WindowDecorator> CreateWindowDecorator(
+		const ngui::TextSystem& text) const override
+	{
+		return std::make_unique<ngui::test::StubDecorator>(text);
 	}
 };
 

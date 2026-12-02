@@ -75,6 +75,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-051](051-haiku-looks.md) — Haiku's looks ported 1:1, BeOS look first (Accepted)
 - [ADR-052](052-look-plugins.md) — Look plugins (Accepted)
 - [ADR-053](053-window-frames.md) — Window frames from Haiku's decorators (Accepted)
+- [ADR-106](106-window-frames-from-the-look.md) — Window frames supplied by the look (Accepted)
 - [ADR-054](054-system-colours.md) — System colours: Haiku palettes following the system (Accepted)
 - [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
 - [ADR-056](056-label-halo.md) — The label halo stays (Accepted)

@@ -54,11 +54,34 @@ HalfOpen(const BRect& rect)
 }
 
 
+// The window's look as Haiku's window_look
+Decorator::Look
+DecoratorLook(BWindowLook look)
+{
+	switch (look) {
+		case BWindowLook::Titled:
+			return Decorator::Look::Titled;
+		case BWindowLook::Bordered:
+			return Decorator::Look::Bordered;
+		case BWindowLook::NoBorder:
+			return Decorator::Look::NoBorder;
+		case BWindowLook::Document:
+			return Decorator::Look::Document;
+		case BWindowLook::Modal:
+			return Decorator::Look::Modal;
+		case BWindowLook::Floating:
+			return Decorator::Look::Floating;
+	}
+	return Decorator::Look::Titled;
+}
+
+
 } // namespace
 
 
 Decorator::Decorator(const TextSystem& text)
 	:
+	WindowDecorator(text),
 	fText(text),
 	fFont(text, FontRole::Bold),
 	fFrame(0, 0, -1, -1)
@@ -85,15 +108,48 @@ Decorator::HasTitledBorder(Look look)
 
 
 void
-Decorator::SetLook(Look look)
+Decorator::StateChanged(Change change)
 {
-	if (fTab.look == look)
-		return;
-	fTab.look = look;
-	// TabDecorator::_UpdateFont(): a floating window's tab in the plain
-	// font, the others in the bold one
-	fFont = compat::BFont(fText, look == Look::Floating ? FontRole::Plain : FontRole::Bold);
-	_DoLayout();
+	switch (change) {
+		case Change::WindowLook:
+			fTab.look = DecoratorLook(WindowLook());
+			// TabDecorator::_UpdateFont(): a floating window's tab in the
+			// plain font, the others in the bold one
+			fFont = compat::BFont(fText,
+				fTab.look == Look::Floating ? FontRole::Plain : FontRole::Bold);
+			_DoLayout();
+			break;
+		case Change::Flags:
+			fTab.closable = IsClosable();
+			fTab.zoomable = IsZoomable();
+			fResizable = IsResizable();
+			_DoLayout();
+			break;
+		case Change::Title:
+			fTab.title = Title();
+			// TabDecorator::_SetTitle(): the tab's width depends on the title
+			_DoLayout();
+			break;
+		case Change::Focus:
+			fTab.isFocused = IsFocus();
+			// TabDecorator::_SetFocus()
+			fTab.buttonFocus = IsFocus();
+			break;
+		case Change::ContentSize:
+		{
+			const gfx::Size size = ContentSize();
+			fFrame = BRect(0, 0, size.w - 1, size.h - 1);
+			_DoLayout();
+			break;
+		}
+		case Change::Pressed:
+			fTab.closePressed = IsPressed(Region::CloseButton);
+			fTab.zoomPressed = IsPressed(Region::ZoomButton);
+			break;
+		case Change::Hover:
+			// Haiku's frames do not change under the mouse
+			break;
+	}
 }
 
 
@@ -104,105 +160,10 @@ Decorator::GetLook() const
 }
 
 
-void
-Decorator::SetFlags(bool closable, bool zoomable, bool resizable)
-{
-	fTab.closable = closable;
-	fTab.zoomable = zoomable;
-	fResizable = resizable;
-	_DoLayout();
-}
-
-
-bool
-Decorator::IsClosable() const
-{
-	return fTab.closable;
-}
-
-
-bool
-Decorator::IsZoomable() const
-{
-	return fTab.zoomable;
-}
-
-
-bool
-Decorator::IsResizable() const
-{
-	return fResizable;
-}
-
-
-void
-Decorator::SetTitle(std::string_view title)
-{
-	fTab.title = title;
-	// TabDecorator::_SetTitle(): the tab's width depends on the title
-	_DoLayout();
-}
-
-
-const std::string&
-Decorator::Title() const
-{
-	return fTab.title;
-}
-
-
 const std::string&
 Decorator::TruncatedTitle() const
 {
 	return fTab.truncatedTitle;
-}
-
-
-void
-Decorator::SetFocus(bool focused)
-{
-	fTab.isFocused = focused;
-	// TabDecorator::_SetFocus()
-	fTab.buttonFocus = focused;
-}
-
-
-bool
-Decorator::IsFocus() const
-{
-	return fTab.isFocused;
-}
-
-
-void
-Decorator::SetContentSize(float width, float height)
-{
-	const BRect frame(0, 0, std::max(width, 0.0f) - 1, std::max(height, 0.0f) - 1);
-	if (frame == fFrame)
-		return;
-	fFrame = frame;
-	_DoLayout();
-}
-
-
-void
-Decorator::SetPressed(Region button, bool pressed)
-{
-	if (button == Region::CloseButton)
-		fTab.closePressed = pressed;
-	else if (button == Region::ZoomButton)
-		fTab.zoomPressed = pressed;
-}
-
-
-bool
-Decorator::IsPressed(Region button) const
-{
-	if (button == Region::CloseButton)
-		return fTab.closePressed;
-	if (button == Region::ZoomButton)
-		return fTab.zoomPressed;
-	return false;
 }
 
 
@@ -322,6 +283,24 @@ Decorator::ZoomRect() const
 
 
 gfx::Rect
+Decorator::ButtonRect(Region button) const
+{
+	if (button == Region::CloseButton)
+		return CloseRect();
+	if (button == Region::ZoomButton)
+		return ZoomRect();
+	return {0, 0, 0, 0};
+}
+
+
+gfx::Rect
+Decorator::TitleBarRect() const
+{
+	return TabRect();
+}
+
+
+gfx::Rect
 Decorator::ResizeRect() const
 {
 	// TabDecorator::RegionAt()'s resize area of the bottom and right borders;
@@ -368,7 +347,7 @@ Decorator::RegionAt(gfx::Point where) const
 		if (fTab.zoomRect.Contains(point))
 			return Region::ZoomButton;
 		if (fTab.tabRect.Contains(point))
-			return Region::Tab;
+			return Region::TitleBar;
 	}
 	if (fBorderWidth <= 0)
 		return Region::None;

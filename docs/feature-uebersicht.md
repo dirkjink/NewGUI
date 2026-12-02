@@ -708,11 +708,13 @@ Alle drei sind **Zeile für Zeile aus Haiku übertragen**. Damit das geht, enth�
 
 ### 11.4 Eigene Looks als Plugins
 
-Weitere Looks lassen sich als **Plugins** nachrüsten, ohne NewGUI neu zu bauen. Ein Plugin ist eine Shared Library (`.so`, `.dll`), die einen Look bereitstellt. NewGUI lädt Plugins auf ausdrücklichen Wunsch des Programms oder aus den Verzeichnissen, die die Umgebungsvariable `NGUI_LOOK_PATH` nennt. Weil C++-Bibliotheken nur zusammenpassen, wenn sie mit demselben Compiler und derselben Version gebaut wurden, prüft NewGUI beim Laden eine Versionsnummer und einen **Build-Key**. Ein unpassendes Plugin wird abgelehnt, statt das Programm abstürzen zu lassen.
+Weitere Looks lassen sich als **Plugins** nachrüsten, ohne NewGUI neu zu bauen. Ein Plugin ist eine Shared Library (`.so`, `.dll`), die einen Look bereitstellt, auf Wunsch mit eigenem Fensterrahmen (Abschnitt 11.5). NewGUI lädt Plugins auf ausdrücklichen Wunsch des Programms oder aus den Verzeichnissen, die die Umgebungsvariable `NGUI_LOOK_PATH` nennt. Weil C++-Bibliotheken nur zusammenpassen, wenn sie mit demselben Compiler und derselben Version gebaut wurden, prüft NewGUI beim Laden eine Versionsnummer und einen **Build-Key**. Ein unpassendes Plugin wird abgelehnt, statt das Programm abstürzen zu lassen.
 
 ### 11.5 Fensterrahmen im Stil des Looks
 
 Normalerweise zeichnet das Betriebssystem die Rahmen der Fenster, also Titelleiste und Buttons zum Schließen und Vergrößern. Auf Wunsch übernimmt NewGUI das selbst, im Stil des Looks (`BApplication::SetWindowFrames(BWindowFrames::Look)` oder `NGUI_WINDOW_FRAMES=look`). Im BeOS-Look sieht man dann den berühmten **gelben Tab**, der nur so breit ist wie der Fenstertitel. Für jeden Look ist der passende Rahmen aus Haiku übertragen.
+
+Den Rahmen liefert der Look (`ControlLook::CreateWindowDecorator()`), auch ein Look außerhalb von NewGUI oder aus einem Plugin. Er implementiert die öffentliche Schnittstelle `WindowDecorator`: Titelleiste, Ränder und Buttons zum Schließen, Zoomen und Minimieren, die er bei Bedarf erst zeigt, wenn die Maus darüber ist, wie unter macOS. Ein Look ohne eigenen Rahmen behält den des Betriebssystems.
 
 Der Tab und die Ränder verschieben das Fenster, die Ecke unten rechts ändert die Größe; das übernimmt das Fenstersystem selbst. Haikus Gleiten des Tabs mit Shift und die Größenänderung an jedem Rand mit der rechten Maustaste gibt es nur headless, wo das Fenster die Klicks selbst bekommt. Damit der Bereich neben dem schmalen Tab transparent ist, braucht das Fenstersystem transparente Fenster. Das geht unter Wayland, Windows und macOS sowie unter X11, wenn dort ein Compositor läuft. Wo es nicht geht, bleibt der Rahmen des Betriebssystems.
 

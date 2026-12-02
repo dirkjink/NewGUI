@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -25,6 +26,7 @@
 
 #include "compat/ControlLook.h"
 #include "compat/CompatView.h"
+#include "decor/Decorator.h"
 
 
 namespace ngui::detail {
@@ -810,6 +812,14 @@ public:
 		// ComposeSpacing(B_USE_CORNER_SPACING) = ceilf(DefaultItemSpacing() * 1.272f).
 		const float itemSpacing = Look(text, Palette::Default()).DefaultItemSpacing();
 		return std::max(std::ceil(itemSpacing * 1.272f), 14.0f);
+	}
+
+	// Haiku's decorator of this look (BeDecorator, DefaultDecorator,
+	// FlatDecorator), ported with it (ADR-053)
+	std::unique_ptr<WindowDecorator> CreateWindowDecorator(
+		const TextSystem& text) const override
+	{
+		return MakeDecorator(fInfo.id, text);
 	}
 
 private:
