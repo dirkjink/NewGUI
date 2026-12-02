@@ -91,3 +91,4 @@ Recorded in specification 18.9 (rules L13 and L14), 18.2, 18.6, 18.8 and section
 
 - `WindowDecorator` belongs to the window's thread and may hold mutable state, unlike a look (L4, L13).
 - The public header includes `<ngui/Window.h>` for `BWindowLook` and `BWindowFlags`.
+- Implemented in PR #274.
