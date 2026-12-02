@@ -107,14 +107,15 @@ jobs:
           cache-key: skia-gcc-13
 
       # The SBOM of the shipped dependencies, as in the dependency scan of
-      # build.yml: the manifest with the text subsystem, Skia and SDL3 (whose
-      # Linux build needs the window system headers), without "tests".
+      # build.yml: the manifest with the text subsystem, the SVG icons, Skia,
+      # Blend2D, SDL3 (whose Linux build needs the window system headers) and
+      # accessibility, without "tests" and "bench".
       - name: Build the SBOM
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
-          "$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-feature=text --x-feature=svg --x-feature=skia --x-feature=sdl3 --x-feature=accessibility --x-install-root=build/sbom/vcpkg_installed
+          "$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-feature=text --x-feature=svg --x-feature=skia --x-feature=blend2d --x-feature=sdl3 --x-feature=accessibility --x-install-root=build/sbom/vcpkg_installed
           python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux dist/newgui-"$VERSION".spdx.json
 
       # vcpkg's new packages for later runs, also when the step failed

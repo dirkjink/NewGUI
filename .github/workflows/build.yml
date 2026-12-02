@@ -404,9 +404,10 @@ jobs:
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
 
       # Everything that ships: the default dependencies, the text subsystem,
-      # Skia and SDL3, without the test-only "tests" feature.
+      # the SVG icons, Skia, Blend2D (the second backend, with AsmJit), SDL3
+      # and accessibility, without the test-only "tests" and "bench".
       - name: Install the shipped dependencies
-        run: '"$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-feature=text --x-feature=svg --x-feature=skia --x-feature=sdl3 --x-feature=accessibility --x-install-root=build/sbom/vcpkg_installed'
+        run: '"$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-feature=text --x-feature=svg --x-feature=skia --x-feature=blend2d --x-feature=sdl3 --x-feature=accessibility --x-install-root=build/sbom/vcpkg_installed'
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
