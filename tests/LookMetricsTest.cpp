@@ -27,6 +27,7 @@
 #include <ngui/MenuItem.h>
 #include <ngui/Palette.h>
 #include <ngui/ScrollBar.h>
+#include <ngui/Slider.h>
 #include <ngui/TabView.h>
 #include <ngui/TextControl.h>
 #include <ngui/TextView.h>
@@ -175,6 +176,55 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls)
 	EXPECT_EQ(lookTabHeight, 27);
 	EXPECT_EQ(lookTab.Height(), 28);
 	EXPECT_EQ(tabs->TabHeight(), 15);
+}
+
+
+// The sized look with a slider bar of its own color, 1, 2, 3.
+class BarLook : public SizedLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"bar", "Bar", 1, ConformanceLevel::C1, {}};
+	}
+
+	gfx::Color SliderBarColor(const Palette&, const gfx::Color&) const override
+	{
+		return gfx::Color::FromRgba8(1, 2, 3, 255);
+	}
+};
+
+
+TEST(LookMetricsTest, ASliderTakesTheBarColorOfItsWindowsLook)
+{
+	// What is tested: A slider made outside a window, then added to a window
+	//   whose look has a bar color of its own (1, 2, 3); a second slider
+	//   whose bar color the application set.
+	// Success criteria: The first slider's bar is the window's look's color;
+	//   the second keeps the application's.
+	// Why it matters: A slider asks the look for its bar color when it is
+	//   made, before it has a window; a window with a look of its own (as the
+	//   macOS look in a preview) would otherwise show the default look's bar.
+	//
+	// Given
+	static const bool registered = LookRegistry::Default().Register("bar",
+		[] { return std::make_shared<const BarLook>(); });
+	(void)registered;
+	BWindow window({0, 0, 300, 100}, "sliders");
+	ASSERT_TRUE(window.SetControlLook("bar").has_value());
+	auto slider = std::make_unique<BSlider>("slider", "", nullptr, 0, 10,
+		BOrientation::Horizontal);
+	auto colored = std::make_unique<BSlider>("colored", "", nullptr, 0, 10,
+		BOrientation::Horizontal);
+	const gfx::Color red{1, 0, 0, 1};
+	colored->SetBarColor(red);
+
+	// When
+	auto* added = static_cast<BSlider*>(window.AddChild(std::move(slider)));
+	auto* addedColored = static_cast<BSlider*>(window.AddChild(std::move(colored)));
+
+	// Then
+	EXPECT_EQ(added->BarColor(), gfx::Color::FromRgba8(1, 2, 3, 255));
+	EXPECT_EQ(addedColored->BarColor(), red);
 }
 
 

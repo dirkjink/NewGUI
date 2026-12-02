@@ -37,8 +37,9 @@ class ControlLook {                   // interface version 7
 
 - Heights are pixel counts and replace the control's own formula for its preferred height; a height the
   application gave (`BTabView::SetTabHeight()`) wins.
-- `BTextControl` recomputes its sizes when it comes into a window, `BTabView` places its pages anew then and when
-  the look changes: a window may have a look of its own (specification 18.5).
+- `BTextControl` recomputes its sizes and `BSlider` takes its default bar color anew when they come into a window,
+  `BTabView` places its pages anew then and when the look changes: a window may have a look of its own
+  (specification 18.5).
 - Without arrows the scroll bar's thumb moves along the whole bar, and no part of it steps like an arrow.
 
 Recorded in specification 18.13 (rule L18) and 18.2.

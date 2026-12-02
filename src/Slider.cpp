@@ -168,6 +168,13 @@ BSlider::AttachedToWindow()
 	// AdoptSystemColors()
 	SetViewUIColor(BColorWhich::PanelBackground);
 
+	// NewGUI: the default bar in the colors of the window's look, which may
+	// be another than the one it was made with (18.13, L18)
+	if (fDefaultBarColor) {
+		const Palette palette = Palette::Current();
+		fBarColor = Look().SliderBarColor(palette, palette.Get(BColorWhich::PanelBackground));
+	}
+
 	ResizeToPreferred();
 
 	int32 value = Value();

@@ -811,7 +811,7 @@ Ein Look kann einige Maße und Teile bestimmen, die bei Haiku fest im Control st
 | `HasScrollBarArrows()` | `true` | ohne Pfeile hat `BScrollBar` keine Pfeil-Buttons; der Thumb läuft über den ganzen Balken |
 | `DrawTabContentFrame(…)` | `DrawGroupFrame()` | Rahmen der Seiten einer Tab-Ansicht mit `BBorderStyle::Fancy` |
 
-- **L18:** Eine Höhe des Looks gilt nur, solange das Control keine eigene hat: `BTabView::SetTabHeight()` geht vor. Controls, die ihre Maße beim Anlegen berechnen, rechnen neu, wenn sie in ein Fenster kommen (`BTextControl`) oder der Look wechselt (`BTabView`), denn ein Fenster kann einen eigenen Look haben (18.5).
+- **L18:** Eine Höhe des Looks gilt nur, solange das Control keine eigene hat: `BTabView::SetTabHeight()` geht vor. Controls, die ihre Maße oder Farben beim Anlegen vom Look holen, holen sie neu, wenn sie in ein Fenster kommen (`BTextControl`, die Farbe des Balkens von `BSlider`) oder der Look wechselt (`BTabView`), denn ein Fenster kann einen eigenen Look haben (18.5).
 - `BTabView::TabHeight()` bleibt Haikus Maß (die unterste Zeile der Tabs); die Höhe des Looks ist eine Pixelanzahl, also eins mehr.
 
 ## 19. Export und Screenshots
