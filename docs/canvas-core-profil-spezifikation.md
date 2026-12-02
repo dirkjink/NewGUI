@@ -667,7 +667,7 @@ public:
     std::vector<LookInfo> Available(const gfx::Caps&) const; // nur kompatible Looks
 
     std::shared_ptr<const ControlLook> Current() const;     // aus jedem Thread, unter einem Mutex
-    Status SetCurrent(std::string_view id);                 // löst 18.5 aus
+    std::expected<void, Error> SetCurrent(std::string_view id); // löst 18.5 aus
 };
 ```
 
@@ -717,7 +717,7 @@ extern "C" const char*        ngui_look_plugin_build_key();   // LookPluginBuild
 ### 18.8 Grenzen
 
 - **Views, die selbst zeichnen** (`ListView`, `TextView`, Views der Anwendung), folgen dem Look nur über die Palette. Damit Hintergründe von Auswahl und Listeneinträgen einheitlich aussehen, SOLLEN solche Views entsprechende Look-Methoden nutzen, z. B. `DrawMenuItemBackground` oder eine noch zu ergänzende Methode `DrawListItemBackground`.
-- **Fensterrahmen** wechseln nur mit, wenn clientseitige Decorations gebaut werden (Abschnitt 24, Punkt 9).
+- **Fensterrahmen** wechseln mit, wenn NewGUI den Rahmen zeichnet: Haikus Decorators je Look, auf Wunsch und nur in transparenten Fenstern (Abschnitt 24, Punkt 9); sonst bleibt der Rahmen des Systems.
 - **Pixeltreue gegenüber Haiku** wird nicht angestrebt (24.11). Die 1:1-Ports übernehmen Haikus Zeichencode, haben aber wie neue Looks keine Haiku-Referenz.
 
 ## 19. Export und Screenshots
@@ -944,7 +944,7 @@ Nach dem Vorbild von Haikus Scripting-Protokoll (`B_GET_PROPERTY`, `B_SET_PROPER
 - Alle öffentlichen `Draw…`-Methoden des jeweiligen ControlLook in den Zuständen normal, hover, fokussiert, aktiviert, deaktiviert und Default-Button, jeweils bei `scale` 1.0 und 2.0.
 - ~~Referenzbilder für einen 1:1-Port: Bildschirmfotos aus einem echten Haiku mit **demselben aktiven ControlLook** (für Phase 1 also BeControlLook, auszuwählen in den Appearance-Einstellungen) und gleicher Font-Konfiguration. Bei AA-Geometrie gelten wegen der anderen Rasterung von Ellipsen die Toleranzen aus 21.2.~~ **Entfällt (24.11):** Es gibt keine Referenzbilder aus Haiku; auch für 1:1-Ports erzeugt NewGUI die Referenzen selbst.
 - **Matrix aus Look und Backend:** Jede Kombination aus registriertem Look und Backend hat einen eigenen Referenzsatz (Abschnitt 18.7).
-- Ausnahme: der gedrückte Zustand im BeControlLook (Ersatz für Invert, Abschnitt 16) bekommt eine eigene, neu erzeugte Referenz.
+- ~~Ausnahme: der gedrückte Zustand im BeControlLook (Ersatz für Invert, Abschnitt 16) bekommt eine eigene, neu erzeugte Referenz.~~ **Entfällt (24.11):** Alle Referenzen erzeugt NewGUI selbst, eine Ausnahme ist nicht mehr nötig.
 
 ### 21.4 Konformitätsstufen
 
