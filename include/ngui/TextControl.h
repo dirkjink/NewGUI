@@ -167,6 +167,7 @@ private:
 			void				_LayoutTextView();
 			void				_UpdateFrame();
 			void				_ValidateLayoutData();
+			Insets				_Margin() const;
 
 			TextInput*			fText = nullptr;
 			std::unique_ptr<BMessage> fModificationMessage;

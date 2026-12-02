@@ -16,7 +16,8 @@
 # is the newest, 2026-11-23; CVE-2026-137951 names 2.11.0 as the last
 # affected one, without a fixed release, 2026-11-27; CVE-2026-139881 as
 # well, 2026-11-30, when the SBOM still showed no other package that brings
-# expat in). The linked programs
+# expat in; CVE-2026-141595 and CVE-2026-141596 as well, 2026-12-02, skia and
+# dbus still the only ports that depend on expat). The linked programs
 # (examples, test programs) contain no expat function at all.
 
 [[IgnoredVulns]]
@@ -48,3 +49,13 @@ reason = "Quadratic CPU time in defineAttribute/storeAtts for repeated ATTLIST d
 id = "CVE-2026-139881"
 ignoreUntil = 2027-02-28
 reason = "Predictable hash salt after a short read of /dev/urandom, which lets crafted XML flood the parser's hash tables (CPU time); NewGUI parses no XML with expat (Skia's SkXMLParser and Android font parser are not called, vcpkg's libdbus is not shipped) and no expat release fixes it yet (2.11.0 is the last affected one). Assessed 2026-11-30."
+
+[[IgnoredVulns]]
+id = "CVE-2026-141595"
+ignoreUntil = 2027-02-28
+reason = "Quadratic CPU time in storeAtts for many valueless (#IMPLIED) default attributes declared in a DTD; NewGUI parses no XML with expat (Skia's SkXMLParser and Android font parser are not called, vcpkg's libdbus is not shipped) and no expat release fixes it yet (2.11.0 is the last affected one). Assessed 2026-12-02."
+
+[[IgnoredVulns]]
+id = "CVE-2026-141596"
+ignoreUntil = 2027-02-28
+reason = "NULL pointer dereference in doContent when a handler suspends the parser inside a CDATA section of an internal general entity; NewGUI parses no XML with expat and registers no handlers (Skia's SkXMLParser and Android font parser are not called, vcpkg's libdbus is not shipped), and no expat release fixes it yet (2.11.0 is the last affected one). Assessed 2026-12-02."

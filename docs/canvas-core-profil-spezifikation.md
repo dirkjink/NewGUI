@@ -589,6 +589,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | den Fensterrahmen, wenn NewGUI ihn zeichnet: Titelleiste, Buttons und Ränder (`CreateWindowDecorator()`, 18.9) | |
 | ob Gruppen (Box, Inhalt einer Tab-Ansicht) eine gefüllte Fläche haben, auf der ihre Views liegen (`GroupBackground()`, 18.11) | |
 | wo eine Tab-Ansicht ihre Tabs anordnet: am Anfang der Seite oder mittig, über oder durch den Rahmen des Inhalts (`TabBar()`, 18.12) | |
+| die Höhe von Buttons, Menüfeldern, Textfeldern und Tabs, den Abstand des Texts im Textfeld, ob Scrollbars Pfeile haben, den Rahmen der Seiten einer Tab-Ansicht (18.13) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -798,6 +799,20 @@ struct TabBarLayout {
 - **`centered`:** Die Tabs liegen zusammen in der Mitte ihrer Seite (`TabFrame()`), sonst wie bei Haiku ab dem Fensterabstand. Breite und Höhe der Tabs bleiben, wie die Tab-Ansicht sie berechnet.
 - **`overContent`:** Der Rahmen des Inhalts (`DrawBox()`) beginnt in der Mitte der Tabs und ist auf allen Seiten geschlossen; die Tab-Ansicht zeichnet ihn vor den Tabs, die so über ihm liegen. Sonst beginnt er wie bei Haiku nach den Tabs, ohne die Seite der Tabs, und wird nach ihnen gezeichnet. Die Seiten der Tabs liegen in beiden Fällen unter den Tabs.
 - **L17:** Das Label des gewählten Tabs zeichnet die Tab-Ansicht mit `ControlState::Activated`, ohne `ControlState::IsControl`, das nur Controls tragen (`ControlLook::Flags()`). So kann ein Look es anders zeichnen als die übrigen, etwa weiß auf der Akzentfarbe; Haikus Looks zeichnen es wie bisher.
+
+### 18.13 Maße und Teile der Controls
+
+Ein Look kann einige Maße und Teile bestimmen, die bei Haiku fest im Control stehen. Die Methoden kamen mit Schnittstellenversion 7 hinzu (L8); ihre Voreinstellungen sind Haikus Verhalten, das die drei eingebauten Looks behalten.
+
+| Methode | Voreinstellung (Haiku) | Wirkung |
+|---|---|---|
+| `ControlHeight(ControlKind, text)` | `std::nullopt`: aus der Schrift | bevorzugte Höhe von `BButton`, `BMenuField` (Menüleiste mit Rand), `BTextControl` (Text-View mit Rand) und der Tabs von `BTabView`, als Pixelanzahl |
+| `TextControlInsets(text)` | 2 auf jeder Seite (`kFrameMargin`) | Abstand der Text-View vom Rand, den `BTextControl` zeichnet |
+| `HasScrollBarArrows()` | `true` | ohne Pfeile hat `BScrollBar` keine Pfeil-Buttons; der Thumb läuft über den ganzen Balken |
+| `DrawTabContentFrame(…)` | `DrawGroupFrame()` | Rahmen der Seiten einer Tab-Ansicht mit `BBorderStyle::Fancy` |
+
+- **L18:** Eine Höhe des Looks gilt nur, solange das Control keine eigene hat: `BTabView::SetTabHeight()` geht vor. Controls, die ihre Maße oder Farben beim Anlegen vom Look holen, holen sie neu, wenn sie in ein Fenster kommen (`BTextControl`, die Farbe des Balkens von `BSlider`) oder der Look wechselt (`BTabView`), denn ein Fenster kann einen eigenen Look haben (18.5).
+- `BTabView::TabHeight()` bleibt Haikus Maß (die unterste Zeile der Tabs); die Höhe des Looks ist eine Pixelanzahl, also eins mehr.
 
 ## 19. Export und Screenshots
 

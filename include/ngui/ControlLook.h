@@ -167,6 +167,16 @@ struct LookFonts {
 };
 
 
+/*!	The controls whose height a look may set (ControlLook::ControlHeight(),
+	specification 18.13). */
+enum class ControlKind : std::uint8_t {
+	Button,			/*!< BButton. */
+	MenuField,		/*!< BMenuField: its menu bar with the frame around it. */
+	TextControl,	/*!< BTextControl: its text view with the frame around it. */
+	TabBar			/*!< BTabView: its tabs. */
+};
+
+
 /*!	How a tab view places its tabs (ControlLook::TabBar(), specification
 	18.12). The default is Haiku's. */
 struct TabBarLayout {
@@ -240,6 +250,11 @@ struct DrawContext {
 	  their frame.
 	- The tab bar: a look may center the tabs and run the content's border
 	  through them with TabBar() (18.12, interface version 6).
+	- Sizes and parts: a look may set the height of some controls
+	  (ControlHeight()), the margin of a text control
+	  (TextControlInsets()), leave out the arrows of scroll bars
+	  (HasScrollBarArrows()) and draw the frame of a tab view's pages
+	  unlike a box (DrawTabContentFrame()); 18.13, interface version 7.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -247,7 +262,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 6;
+	static constexpr std::uint32_t kInterfaceVersion = 7;
 
 	virtual						~ControlLook() = default;
 
@@ -631,6 +646,27 @@ public:
 									/*!< How a tab view places its tabs (18.12). Haiku's by
 										default: at the start of their side, the border of
 										the content after them. */
+
+	// Added in interface version 7 (L8)
+
+	virtual	std::optional<float> ControlHeight(ControlKind kind,
+									const TextSystem& text) const;
+									/*!< The height of a control of \a kind, a pixel count
+										(18.13). std::nullopt by default: the control
+										computes it from the font, as in Haiku. */
+	virtual	Insets				TextControlInsets(const TextSystem& text) const;
+									/*!< How far a text control's text view lies inside
+										the border it draws (18.13). 2 on every side by
+										default, Haiku's. */
+	virtual	bool				HasScrollBarArrows() const;
+									/*!< Whether scroll bars have arrow buttons (18.13);
+										without, the thumb moves along the whole bar. True
+										by default, as in Haiku. */
+	virtual	void				DrawTabContentFrame(DrawContext& context,
+									gfx::Rect& rect, const gfx::Color& base,
+									BorderFlags borders = kAllBorders) const;
+									/*!< The frame around the pages of a tab view (18.13).
+										DrawGroupFrame() by default, as in Haiku. */
 };
 
 

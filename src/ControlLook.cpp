@@ -95,4 +95,34 @@ ControlLook::TabBar() const
 }
 
 
+std::optional<float>
+ControlLook::ControlHeight(ControlKind /*kind*/, const TextSystem& /*text*/) const
+{
+	return std::nullopt;
+}
+
+
+Insets
+ControlLook::TextControlInsets(const TextSystem& /*text*/) const
+{
+	// Haiku's BTextControl: kFrameMargin
+	return {2, 2, 2, 2};
+}
+
+
+bool
+ControlLook::HasScrollBarArrows() const
+{
+	return true;
+}
+
+
+void
+ControlLook::DrawTabContentFrame(DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+	BorderFlags borders) const
+{
+	DrawGroupFrame(context, rect, base, borders);
+}
+
+
 } // namespace ngui

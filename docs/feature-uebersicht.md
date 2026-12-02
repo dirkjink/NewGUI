@@ -554,6 +554,8 @@ Ein Look kann Boxen und den Inhalt von Tab-Ansichten als **gefüllte Fläche** z
 
 Ein Look kann außerdem die **Tabs einer Tab-Ansicht** mittig anordnen und den Rahmen des Inhalts durch ihre Mitte laufen lassen, wie das Segmented Control über der Tab-Ansicht von macOS (`ControlLook::TabBar()`). Das Label des gewählten Tabs erfährt er als aktiviert.
 
+Auch **Maße und Teile** einiger Controls kann ein Look bestimmen, wo Haiku feste Werte hat: die Höhe von Buttons, Menüfeldern, Textfeldern und Tabs, den Abstand des Texts im Textfeld, Scrollbars ohne Pfeile und einen eigenen Rahmen für die Seiten einer Tab-Ansicht. Haikus Looks bleiben bei Haikus Maßen.
+
 <sub>Entstanden in PRs #44–#50, #61, #170–#173, #176, #180.</sub>
 
 ---

@@ -157,6 +157,7 @@ private:
 			class Private;
 			friend class Private;
 
+			bool				_Arrows() const;
 			bool				_DoubleArrows() const;
 			void				_UpdateThumbFrame();
 			float				_ValueFor(gfx::Point where) const;
