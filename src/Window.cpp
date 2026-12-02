@@ -4130,7 +4130,9 @@ BWindow::_Record(const BSnapshotOptions& options, BView* view, const gfx::Caps& 
 	if (view != nullptr && !view->IsLayoutValid())
 		view->Layout(false);
 
-	const DrawEnvironment environment{caps, fPalette, TextSystem::Default(), scale};
+	// a view in a group on the group's surface (18.11)
+	const Palette palette = view != nullptr ? view->_Palette() : fPalette;
+	const DrawEnvironment environment{caps, palette, TextSystem::Default(), scale};
 	BView* root = view != nullptr ? view : fRoot.get();
 	const gfx::Rect bounds = view != nullptr ? view->Bounds() : Bounds();
 	const gfx::Rect area = options.area.value_or(bounds);
@@ -4142,7 +4144,7 @@ BWindow::_Record(const BSnapshotOptions& options, BView* view, const gfx::Caps& 
 	gfx::Canvas canvas({area.x0, area.y0, area.x1, area.y1});
 	if (background) {
 		canvas.FillRect(area,
-			gfx::Paint{.color = fPalette.Get(BColorWhich::PanelBackground)});
+			gfx::Paint{.color = palette.Get(BColorWhich::PanelBackground)});
 	}
 	canvas.DrawList(root->RecordTree(environment), {0, 0});
 	if (view == nullptr && options.includePopups) {

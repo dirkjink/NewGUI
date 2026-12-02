@@ -587,6 +587,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | wie der Zustand eines Controls auf Statusflags abgebildet wird (`Flags`) | die Palette, außer er bringt eigene Systemfarben mit (18.10) |
 | abgeleitete Farben (z. B. `SliderBarColor`, Schattierungen) | ob NewGUI den Fensterrahmen zeichnet (`BApplication::SetWindowFrames()`, 24.9) |
 | den Fensterrahmen, wenn NewGUI ihn zeichnet: Titelleiste, Buttons und Ränder (`CreateWindowDecorator()`, 18.9) | |
+| ob Gruppen (Box, Inhalt einer Tab-Ansicht) eine gefüllte Fläche haben, auf der ihre Views liegen (`GroupBackground()`, 18.11) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -772,6 +773,15 @@ Ein Look kann eigene Systemfarben mitbringen: `ControlLook::Colors(dark, accent)
 - Die Farben folgen dem **aktuellen Look der Anwendung** (`LookRegistry::Default().Current()`), wie die Rollen-Schriften (`LookInfo::fonts`). Ein eigener Look einzelner Fenster (`BWindow::SetControlLook()`) ändert die Farben der Anwendung nicht.
 - Die Anwendung stellt die Palette neu, wenn sich ihr Look ändert (`LookRegistry::SetCurrent()`), wenn der Benutzer im System hell und dunkel umschaltet oder die Akzentfarbe ändert, und bei `BApplication::SetColorScheme()`. Jede Änderung erreicht die Fenster als `kColorsUpdated`.
 - **L15:** Ein Look mit eigenen Farben MUSS sie hell und dunkel liefern; `Palette::IsDark()` der dunklen MUSS `true` sein, der hellen `false`. Eine Akzentfarbe, die er bekommt, rechnet er nach seinen eigenen Regeln ein. Folgt die Anwendung nicht dem System (`BColorScheme::Light`/`Dark`), bekommt er keine.
+
+### 18.11 Fläche von Gruppen
+
+Ein Look kann Gruppen füllen: `ControlLook::GroupBackground(palette)` gibt die Farbe zurück, mit der eine Box (`BBox`) und der Inhalt einer Tab-Ansicht (`BTabView`) ihr Inneres füllen, zur Palette des Fensters. `std::nullopt` (Voreinstellung) heißt: Eine Gruppe ist nur ihr Rahmen, wie bei Haiku. Die drei eingebauten Looks füllen keine Gruppen. Die Methode kam mit Schnittstellenversion 5 hinzu (L8).
+
+- **Die Fläche zeichnet der Look** in `DrawGroupFrame()`, wie bisher den Rahmen. Gruppen mit Fläche sind die Box mit `BBorderStyle::Fancy` (nicht als Trennlinie) und die Tab-Ansicht mit `Fancy`; eine schlichte Box oder Tab-Ansicht und eine ohne Rand haben keine.
+- **L16:** Die Views in einer Gruppe mit Fläche liegen auf ihr: Für sie ist die Fläche der Fensterhintergrund (`BColorWhich::PanelBackground`) ihrer Palette, beim Aufzeichnen (`DrawContext::palette`) wie in `ViewColor()` und `BView::Record()`. Views mit der UI-Farbe des Hintergrunds, wie die Controls und die Layout-Views, füllen sich so in der Farbe der Fläche; Views mit einer festen Farbe behalten sie. Ausgenommen ist die Label-View einer Box, die über der Fläche liegt.
+- Eine Box mit Fläche setzt ihr Label **über** die Fläche statt auf den Rahmen und rückt ihr Kind um die Rahmen-Insets des Looks für Gruppen (`FrameInsets(FrameType::Group)`) vom Rand der Fläche ab; ohne Fläche gelten Haikus Maße (Label auf halber Höhe des Rahmens, 3 Pixel Abstand).
+- Wechselt eine Box oder Tab-Ansicht ihren Rand (`SetBorder()`), zeichnen ihre Nachkommen neu.
 
 ## 19. Export und Screenshots
 

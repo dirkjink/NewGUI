@@ -241,6 +241,8 @@ private:
 			float				_BorderWidth() const;
 			void				_LayoutContainerView(bool layouted);
 			gfx::Size			_Size(gfx::Size containerSize) const;
+			std::optional<gfx::Color> _ChildSurface(const BView& child,
+									const Palette& palette) const override;
 
 			std::vector<std::unique_ptr<BTab>> fTabList;
 			BView*				fContainerView = nullptr;

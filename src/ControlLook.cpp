@@ -81,4 +81,11 @@ ControlLook::Colors(bool /*dark*/, const std::optional<gfx::Color>& /*accent*/) 
 }
 
 
+std::optional<gfx::Color>
+ControlLook::GroupBackground(const Palette& /*palette*/) const
+{
+	return std::nullopt;
+}
+
+
 } // namespace ngui

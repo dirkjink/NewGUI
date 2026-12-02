@@ -78,6 +78,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-106](106-window-frames-from-the-look.md) — Window frames supplied by the look (Accepted)
 - [ADR-054](054-system-colours.md) — System colours: Haiku palettes following the system (Accepted)
 - [ADR-107](107-look-colours.md) — System colours supplied by the look (Accepted)
+- [ADR-108](108-group-surfaces.md) — Groups filled by the look (Accepted)
 - [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
 - [ADR-056](056-label-halo.md) — The label halo stays (Accepted)
 - [ADR-057](057-popups-belong-to-window.md) — Popups belong to their window (Accepted)

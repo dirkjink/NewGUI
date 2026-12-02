@@ -18,6 +18,8 @@
  *   so that the next tab added was never selected.
  * - BTab::SetView() of a tab in a tab view with a layout puts the new view
  *   into the card layout (Haiku left it out, so the page stayed empty).
+ * - The views of the tabs lie on the surface the look fills a fancy border
+ *   with (ControlLook::GroupBackground(), specification 18.11).
  *
  * Authors (Haiku):
  *		Marc Flerackers (mflerackers@androme.be)
@@ -41,6 +43,7 @@
 #include <ngui/TextSystem.h>
 #include <ngui/Window.h>
 
+#include "ViewPrivate.h"
 #include "ViewText.h"
 #include "compat/CompatView.h"
 
@@ -933,6 +936,9 @@ BTabView::SetBorder(BBorderStyle borderStyle)
 
 	_LayoutContainerView(Flags().Has(BViewFlag::SupportsLayout));
 	Invalidate();
+	// NewGUI: the tabs' views lie on the surface of a fancy border or not
+	// (18.11)
+	detail::InvalidateDescendants(*this);
 }
 
 
@@ -1079,6 +1085,17 @@ BTabView::_TabsMinSize() const
 	}
 
 	return size;
+}
+
+
+std::optional<gfx::Color>
+BTabView::_ChildSurface(const BView& child, const Palette& palette) const
+{
+	// NewGUI: the views of the tabs lie on the surface of the box the look
+	// fills (18.11)
+	if (fBorderStyle != BBorderStyle::Fancy || &child != fContainerView)
+		return std::nullopt;
+	return Look().GroupBackground(palette);
 }
 
 

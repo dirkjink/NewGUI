@@ -59,7 +59,8 @@ public:
 
 			float				TopBorderOffset();
 									/*!< How far the top border is below the top: half the
-										height of the label. */
+										height of the label; on a surface (18.11) the whole
+										height, the label above it. */
 			gfx::Rect			InnerFrame();
 									/*!< The bounds without the border and the label. */
 
@@ -121,6 +122,8 @@ private:
 				float			insetTop = 0;
 				float			insetRight = 0;
 				float			insetBottom = 0;
+				float			labelHeight = 0;	// pixel count, 0 without label
+				bool			surface = false;	// the look fills the box (18.11)
 				gfx::Size		min;
 				gfx::Size		max;
 				gfx::Size		preferred;
@@ -135,6 +138,8 @@ private:
 
 			BView*				_Child() const;
 			void				_ValidateLayoutData();
+			std::optional<gfx::Color> _ChildSurface(const BView& child,
+									const Palette& palette) const override;
 
 			std::string			fLabel;
 			BView*				fLabelView = nullptr;
