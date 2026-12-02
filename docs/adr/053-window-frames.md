@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-27  
+**Last updated:** 2026-12-02  
 **Deciders:** Maintainer  
 **Related:** ADR-050 (the look the frame follows), ADR-051 (the same 1:1 porting method), ADR-072 (SDL3, whose hit
 test moves the window), ADR-034 (CPU and GPU drawing), ADR-061 (modal windows the feels build on)
@@ -25,7 +26,9 @@ tab a window has here (no Stack & Tile, no outline resizing); `BeDecorator` (loo
 - **Opt-in:** `BApplication::SetWindowFrames(BWindowFrames::Look)` or `NGUI_WINDOW_FRAMES=look`; the default is
   `BWindowFrames::System`. A NewGUI frame is drawn only if the look has a decorator and the platform has transparent
   windows (`Platform::HasTransparentWindows()`: Wayland, Windows, macOS, X11 only with a compositor owning
-  `_NET_WM_CM_S<n>`). Otherwise, and for looks without a decorator such as plugins, the system frame stays.
+  `_NET_WM_CM_S<n>`). Otherwise, and for looks without a decorator, the system frame stays. Since
+  [ADR-106](106-window-frames-from-the-look.md) the look supplies its decorator through the public
+  `WindowDecorator`, so a plugin can bring one.
 - **Coordinates stay the content's:** `Frame()`, `MoveTo()`, `ResizeTo()`, size limits and view coordinates are
   those of the content, as in Haiku; events are converted at the platform boundary.
 - **One DisplayList:** frame and content are recorded together on a transparent background, so it works the same

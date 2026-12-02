@@ -149,6 +149,7 @@ add_library(ngui
     View.cpp
     ViewLayoutItem.cpp
     Window.cpp
+    WindowDecorator.cpp
     Version.cpp
     layout/CollapsingLayouter.cpp
     layout/ComplexLayouter.cpp

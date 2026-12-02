@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-26  
+**Last updated:** 2026-12-02  
 **Deciders:** Maintainer  
 **Related:** ADR-050 (the interface and registry a plugin plugs into), ADR-016 (no global objects, which a plugin
 could not share anyway)
@@ -56,5 +57,6 @@ extern "C" const char*        ngui_look_plugin_build_key();
 **Neutral:**
 
 - Under macOS the loader accepts `.so` as well, because CMake gives `MODULE` libraries that suffix there (PR #126).
-- Looks without a decorator, such as plugins, keep the system window frame (ADR-053).
+- A plugin's look may supply a window frame (`CreateWindowDecorator()`, interface version 3,
+  [ADR-106](106-window-frames-from-the-look.md)); without one the window keeps the system frame (ADR-053).
 - Recorded in PR #118, PR #126, specification section 18.6, the overview section 11.4 and `SECURITY.md`.

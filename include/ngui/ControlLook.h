@@ -7,6 +7,7 @@
 
 
 #include <cstdint>
+#include <memory>
 #include <string_view>
 
 #include <ngui/Flags.h>
@@ -26,6 +27,7 @@ namespace ngui {
 
 class BControl;
 class BFont;
+class WindowDecorator;
 
 
 // The vocabulary shared by all looks (specification 18.3, L5): the meaning
@@ -211,6 +213,9 @@ struct DrawContext {
 	  TextSystem.
 	- Flags(const BControl&) came with the controls (module W2), as a
 	  method with a default implementation (L8, interface version 2).
+	- The window frame: a look may supply one with
+	  CreateWindowDecorator() (18.9, interface version 3); Haiku's
+	  decorators are not part of BControlLook.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -218,7 +223,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 2;
+	static constexpr std::uint32_t kInterfaceVersion = 3;
 
 	virtual						~ControlLook() = default;
 
@@ -562,6 +567,16 @@ public:
 										window; Activated or PartiallyActivated by its
 										value; BlendFrame if its parent draws on its
 										children. As Haiku's BeControlLook::Flags(). */
+
+	// Added in interface version 3 (L8)
+
+	virtual	std::unique_ptr<WindowDecorator> CreateWindowDecorator(
+									const TextSystem& text) const;
+									/*!< A new frame for a window in this look, which
+										measures with \a text (18.9); nullptr for a look
+										without one, which leaves the window system's frame
+										(the default). The frame must not outlive this look
+										(BWindow keeps it while it has the frame). */
 };
 
 

@@ -38,9 +38,7 @@ class BMenuItem;
 class BMessageRunner;
 class MenuTracking;
 class ToolTipPopup;
-namespace detail {
-class Decorator;
-}
+class WindowDecorator;
 
 
 /*!	How a window looks (Haiku's window_look, as far as the platform can
@@ -101,9 +99,12 @@ enum class BWindowFlag : std::uint32_t {
 									with it. */
 	AutoUpdateSizeLimits = 1u << 3,	/*!< B_AUTO_UPDATE_SIZE_LIMITS: the size limits follow
 									the root view's minimum and maximum size. */
-	NotZoomable = 1u << 4		/*!< B_NOT_ZOOMABLE: no zoom button in the frame
+	NotZoomable = 1u << 4,		/*!< B_NOT_ZOOMABLE: no zoom button in the frame
 									NewGUI draws (BWindowFrames::Look); Zoom() still
 									works. */
+	NotMinimizable = 1u << 5	/*!< B_NOT_MINIMIZABLE: no minimize button in the
+									frame NewGUI draws (BWindowFrames::Look), where
+									its look has one; Minimize() still works. */
 };
 NGUI_FLAG_ENUM(BWindowFlag)
 
@@ -836,7 +837,11 @@ private:
 									// the mouse moved and has not rested yet
 			bool				fMainUpdateWanted = true;
 									// The content area needs a frame (not only popups).
-			std::unique_ptr<detail::Decorator> fDecorator;
+			std::shared_ptr<const ControlLook> fDecoratorLook;
+									// the look that made fDecorator, kept while it lives:
+									// its code may be a plugin's (declared before it, so
+									// that it goes after it)
+			std::unique_ptr<WindowDecorator> fDecorator;
 									// the frame NewGUI draws (BWindowFrames::Look),
 									// nullptr for the window system's
 			struct FrameTracking;

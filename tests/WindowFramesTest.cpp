@@ -37,8 +37,10 @@
 #include <ngui/test/Driver.h>
 
 #include "decor/Decorator.h"
+#include "look/StubDecorator.h"
 #include "support/FixedTextSystem.h"
 #include "support/PixelBackend.h"
+#include "support/ScopedLook.h"
 
 
 namespace {
@@ -48,7 +50,7 @@ using namespace ngui;
 using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
-using Region = ngui::detail::Decorator::Region;
+using Region = ngui::WindowDecorator::Region;
 
 
 // The frames of the look for the windows of a test.
@@ -66,6 +68,29 @@ public:
 
 	LookFrames(const LookFrames&) = delete;
 	LookFrames& operator=(const LookFrames&) = delete;
+};
+
+
+// The look "stub-frame" (StubFrameLook, whose frame is the StubDecorator)
+// current for the duration of a test; registered with the process's
+// registry on first use.
+class StubFrame {
+public:
+	StubFrame()
+		:
+		fLook((_Register(), "stub-frame"))
+	{
+	}
+
+private:
+	static bool _Register()
+	{
+		static const bool registered = LookRegistry::Default().Register("stub-frame",
+			[] { return std::make_shared<const StubFrameLook>(); });
+		return registered;
+	}
+
+	ScopedLook fLook;
 };
 
 
@@ -238,7 +263,7 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry)
 
 	// When
 	decorator->SetTitle("Frames");
-	decorator->SetContentSize(200, 100);
+	decorator->SetContentSize({200, 100});
 	const gfx::Rect bounds = decorator->Bounds();
 	const gfx::Rect tab = decorator->TabRect();
 	const gfx::Rect close = decorator->CloseRect();
@@ -249,12 +274,12 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry)
 		decorator->RegionAt({100, -2}), decorator->RegionAt({100, 102}),
 		decorator->RegionAt({203, 103}), decorator->RegionAt({150, -15}),
 		decorator->RegionAt({100, 50})};
-	decorator->SetFlags(false, false, true);
+	decorator->SetFlags(BWindowFlag::NotClosable | BWindowFlag::NotZoomable);
 	const gfx::Rect plainTab = decorator->TabRect();
 	const Region formerClose = decorator->RegionAt({5, -12});
 	std::unique_ptr<detail::Decorator> bordered = detail::MakeDecorator("be", text);
-	bordered->SetLook(detail::Decorator::Look::Bordered);
-	bordered->SetContentSize(200, 100);
+	bordered->SetWindowLook(BWindowLook::Bordered);
+	bordered->SetContentSize({200, 100});
 
 	// Then
 	EXPECT_EQ(decorator->BorderWidth(), 5);
@@ -262,11 +287,11 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry)
 	EXPECT_EQ(bounds, (gfx::Rect{-5, -24, 205, 105}));
 	EXPECT_EQ(close, (gfx::Rect{0, -19, 13, -6}));
 	EXPECT_EQ(zoom, (gfx::Rect{90, -19, 103, -6}));
-	EXPECT_EQ(regions, (std::vector<Region>{Region::Tab, Region::CloseButton,
+	EXPECT_EQ(regions, (std::vector<Region>{Region::TitleBar, Region::CloseButton,
 		Region::ZoomButton, Region::LeftBorder, Region::RightBorder, Region::TopBorder,
 		Region::BottomBorder, Region::RightBottomCorner, Region::None, Region::None}));
 	EXPECT_EQ(plainTab, (gfx::Rect{-5, -24, 74, -4}));
-	EXPECT_EQ(formerClose, Region::Tab);
+	EXPECT_EQ(formerClose, Region::TitleBar);
 	EXPECT_EQ(bordered->BorderWidth(), 1);
 	EXPECT_EQ(bordered->Bounds(), (gfx::Rect{-1, -1, 201, 101}));
 	EXPECT_EQ(bordered->TabRect(), (gfx::Rect{0, 0, 0, 0}));
@@ -477,7 +502,7 @@ TEST(WindowFramesTest, TheHaikuAndFlatDecoratorsHaveTabDecoratorsButtons)
 		std::unique_ptr<detail::Decorator> decorator = detail::MakeDecorator(look, text);
 		ASSERT_NE(decorator, nullptr) << look;
 		decorator->SetTitle("Frames");
-		decorator->SetContentSize(200, 100);
+		decorator->SetContentSize({200, 100});
 
 		// Then
 		EXPECT_EQ(decorator->BorderWidth(), 5) << look;
@@ -975,5 +1000,138 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty)
 	EXPECT_EQ(content.h, 0);
 }
 
+
+
+TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame)
+{
+	// What is tested: A framed window in the look "stub-frame", whose frame
+	//   (StubDecorator) is a title bar of 24 with the close, minimize and zoom
+	//   buttons at its left; the same window with BWindowFlag::NotMinimizable.
+	// Success criteria: The content keeps its place {100, 100, 300, 200} and
+	//   lies 24 below the window's top; the window system is told the three
+	//   buttons as areas the window gets the mouse in, in window coordinates
+	//   ({4, 4, 20, 20}, {24, 4, 40, 20}, {44, 4, 60, 20}); without the
+	//   minimize button when the window is not minimizable.
+	// Why it matters: A look outside NewGUI (the macOS look, a plugin) draws
+	//   its own frame through CreateWindowDecorator(); under Wayland the
+	//   window system moves the window by itself and passes on clicks only
+	//   in the areas it was told of, so a button missing there could not be
+	//   clicked.
+	//
+	// Given
+	const LookFrames frames;
+	const StubFrame look;
+	const auto buttons = [](const WindowFrameLayout& layout) {
+		std::vector<gfx::Rect> normal;
+		for (const WindowFrameArea& area : layout.areas) {
+			if (area.hit == WindowFrameHit::Normal)
+				normal.push_back(area.rect);
+		}
+		return normal;
+	};
+
+	// When
+	std::vector<gfx::Rect> all;
+	gfx::Point offset;
+	gfx::Rect content;
+	{
+		FramedApp app;
+		content = app.Frame();
+		offset = app.Platform()->FrameLayout().contentOffset;
+		all = buttons(app.Platform()->FrameLayout());
+	}
+	FramedApp notMinimizable(BWindowFlag::NotMinimizable);
+	const std::vector<gfx::Rect> two = buttons(notMinimizable.Platform()->FrameLayout());
+
+	// Then
+	EXPECT_EQ(content, (gfx::Rect{100, 100, 300, 200}));
+	EXPECT_EQ(offset, (gfx::Point{0, 24}));
+	EXPECT_EQ(all, (std::vector<gfx::Rect>{{4, 4, 20, 20}, {44, 4, 60, 20}, {24, 4, 40, 20}}));
+	EXPECT_EQ(two, (std::vector<gfx::Rect>{{4, 4, 20, 20}, {44, 4, 60, 20}}));
+}
+
+
+TEST(WindowFramesTest, TheMinimizeButtonMinimizes)
+{
+	// What is tested: A framed window in the look "stub-frame"; its minimize
+	//   button is pressed, the mouse leaves it and is released; then it is
+	//   clicked. A window with BWindowFlag::NotMinimizable is clicked at the
+	//   same place.
+	// Success criteria: Leaving the button before the release keeps the
+	//   window shown; the click minimizes it. The window that is not
+	//   minimizable stays shown (there the title bar is, which moves it).
+	// Why it matters: Haiku's frames have no minimize button, the macOS
+	//   frame has one; like close and zoom, only a release on the button
+	//   counts (Haiku's DecoratorButtonState).
+	//
+	// Given
+	const LookFrames frames;
+	const StubFrame look;
+
+	// When
+	bool keptShown = false;
+	bool minimized = false;
+	{
+		FramedApp app;
+		app.Mouse(kMouseDown, {32, -12}, 1);
+		app.Mouse(kMouseMoved, {100, 50}, 1);
+		app.Mouse(kMouseUp, {100, 50}, 0);
+		keptShown = !app.Platform()->IsMinimized();
+		ASSERT_TRUE(app.Drive().ClickAt(app.Window(), {32, -12}).has_value());
+		(void)app.Drive().WaitForIdle();
+		minimized = app.Platform()->IsMinimized();
+	}
+	FramedApp notMinimizable(BWindowFlag::NotMinimizable);
+	ASSERT_TRUE(notMinimizable.Drive().ClickAt(notMinimizable.Window(), {32, -12})
+		.has_value());
+	(void)notMinimizable.Drive().WaitForIdle();
+
+	// Then
+	EXPECT_TRUE(keptShown);
+	EXPECT_TRUE(minimized);
+	EXPECT_FALSE(notMinimizable.Platform()->IsMinimized());
+}
+
+
+TEST(WindowFramesTest, TheFrameShowsWhatTheMouseIsOver)
+{
+	// What is tested: A framed window in the look "stub-frame"; the mouse
+	//   moves onto the close button, onto the minimize button, into the
+	//   content, onto the close button again, and leaves the window.
+	// Success criteria: After each move the window has drawn its frame anew
+	//   with the part under the mouse: the close button, the minimize button,
+	//   none in the content and none once the mouse has left the window.
+	// Why it matters: The macOS frame shows the symbols of its buttons only
+	//   while the mouse is over them; a frame the window did not draw anew,
+	//   or a hover it did not clear on leaving, would keep them shown.
+	//
+	// Given
+	const LookFrames frames;
+	const StubFrame look;
+	FramedApp app;
+	const auto drawn = []() { return StubDecorator::LastDrawnHover().load(); };
+
+	// When
+	app.Mouse(kMouseMoved, {12, -12}, 0);
+	const Region onClose = drawn();
+	app.Mouse(kMouseMoved, {32, -12}, 0);
+	const Region onMinimize = drawn();
+	app.Mouse(kMouseMoved, {100, 50}, 0);
+	const Region inContent = drawn();
+	app.Mouse(kMouseMoved, {12, -12}, 0);
+	BMessage left(kMouseMoved);
+	(void)left.AddPoint("where", {12, 12});
+	(void)left.AddInt32("buttons", 0);
+	(void)left.AddBool("be:exited", true);
+	ASSERT_TRUE(app.Platform()->Send(left).has_value());
+	(void)app.Drive().WaitForIdle();
+	const Region outside = drawn();
+
+	// Then
+	EXPECT_EQ(onClose, Region::CloseButton);
+	EXPECT_EQ(onMinimize, Region::MinimizeButton);
+	EXPECT_EQ(inContent, Region::None);
+	EXPECT_EQ(outside, Region::None);
+}
 
 } // namespace
