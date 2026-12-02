@@ -591,6 +591,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | wo eine Tab-Ansicht ihre Tabs anordnet: am Anfang der Seite oder mittig, über oder durch den Rahmen des Inhalts (`TabBar()`, 18.12) | |
 | die Höhe von Buttons, Menüfeldern, Textfeldern und Tabs, den Abstand des Texts im Textfeld, ob Scrollbars Pfeile haben, den Rahmen der Seiten einer Tab-Ansicht (18.13) | |
 | wie ein Schalter (`BSwitch`) aussieht und wie groß er ist, ob die Buttons eines Spinners ein Stepper sind, die Größe von Checkbox, Radio-Button und Slider-Thumb (18.14) | |
+| ob Scrollbars über dem Inhalt liegen und nur beim Scrollen erscheinen (18.15), solange die Anwendung keinen Stil wählt | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -830,6 +831,15 @@ Mit Schnittstellenversion 8 (L8) kamen hinzu; die Voreinstellungen lassen Haikus
 
 - **`BSwitch`** ist ein Control von NewGUI, das Haiku nicht hat: an (`kControlOn`) oder aus (`kControlOff`), umgeschaltet per Klick, Enter oder Leertaste wie `BCheckBox`, mit der Beschriftung rechts. Für Barrierefreiheit hat er die Rolle `AccessibleRole::Switch` (AccessKit: Switch), Checked solange an.
 - Wie L18: Spinner und Schalter messen und legen sich neu, wenn sie in ein Fenster kommen, denn dessen Look kann einen Stepper haben oder andere Maße.
+
+### 18.15 Scrollbars über dem Inhalt
+
+Ein Look kann Scrollbars über den Inhalt legen, wie macOS (Schnittstellenversion 9, L8): `ControlLook::ScrollBarsOverlay()` (Voreinstellung `false`) und `DrawOverlayScrollBar(context, bar, thumb, base, flags, orientation, opacity)` (Voreinstellung: der Thumb mit `DrawScrollBarThumb()`).
+
+- **Stil:** Die Anwendung kann ihn festlegen, für alle Scrollbars, die danach entstehen: `BScrollBarInfo::style` ist `BScrollBarStyle::FromLook` (Voreinstellung: wie der Look), `Legacy` (neben dem Inhalt, immer sichtbar, Haikus) oder `Overlay`. `BScrollBar::IsOverlay()` sagt, was gilt.
+- **Sichtbarkeit:** Eine Scrollbar über dem Inhalt zeigt sich, wenn sich ihr Wert ändert und solange die Maus auf ihr ist oder ein Teil gedrückt; danach bleibt sie 1 s sichtbar und blendet in 250 ms aus (`opacity` von 1 bis 0, in Schritten von 40 ms neu gezeichnet), nach `Clock::Default()`. Sie zeichnet nur, solange es etwas zu scrollen gibt; mit der Maus darauf kommt `ControlState::Hover` dazu. Pfeile hat sie keine, der Thumb läuft über die ganze Länge.
+- **Lage:** Eine `BScrollView` legt ihr Ziel über die ganze Innenfläche ihres Rands und die Scrollbars über seinen rechten und unteren Rand; die Scrollbars kommen unter den Kindern nach dem Ziel, damit sie über ihm gezeichnet werden. Die bevorzugte Größe der `BScrollView` bleibt dieselbe.
+- **L19:** Ob eine Scrollbar über dem Inhalt liegt, entscheidet der Look ihres Fensters; Scrollbar und `BScrollView` richten sich neu ein, wenn sie in ein Fenster kommen (`AllAttached()`) und wenn der Look wechselt.
 
 ## 19. Export und Screenshots
 

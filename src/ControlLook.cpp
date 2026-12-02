@@ -169,6 +169,24 @@ ControlLook::DrawSwitch(DrawContext& context, gfx::Rect& rect, const gfx::Color&
 
 
 bool
+ControlLook::ScrollBarsOverlay() const
+{
+	return false;
+}
+
+
+void
+ControlLook::DrawOverlayScrollBar(DrawContext& context, gfx::Rect /*bar*/, gfx::Rect thumb,
+	const gfx::Color& base, ControlStateFlags flags, BOrientation orientation,
+	float opacity) const
+{
+	// without a style of its own the thumb as it is, while shown at all
+	if (opacity > 0)
+		DrawScrollBarThumb(context, thumb, base, flags, orientation, KnobStyle::None);
+}
+
+
+bool
 ControlLook::HasStepper() const
 {
 	return false;

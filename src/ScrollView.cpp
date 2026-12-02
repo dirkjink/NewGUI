@@ -26,6 +26,7 @@
 
 #include <algorithm>
 
+#include <ngui/AppDefs.h>
 #include <ngui/LayoutUtils.h>
 #include <ngui/Palette.h>
 #include <ngui/ScrollBar.h>
@@ -633,9 +634,45 @@ BScrollView::DoLayout()
 		return;
 	}
 
-	// Haiku's _InnerFrame()
+	// NewGUI: the target under the bars when they lie over it (18.15)
+	if (fTarget != nullptr)
+		PlaceView(fTarget, ToBRect(_TargetFrame(fOverlay)));
+
+	AlignScrollBars(fHorizontalScrollBar, fVerticalScrollBar, fBorder,
+		ToBRect(_TargetFrame(false)));
+}
+
+
+void
+BScrollView::AllAttached()
+{
+	BView::AllAttached();
+	// the bars ask the window's look, so after they are attached
+	_UpdateOverlay();
+}
+
+
+void
+BScrollView::MessageReceived(BMessage* message)
+{
+	if (message->what == kLookChanged)
+		_UpdateOverlay();
+	BView::MessageReceived(message);
+}
+
+
+// #pragma mark - Private methods
+
+
+// Where the target lies: Haiku's _InnerFrame(), beside the bars, or with
+// \a overlay the whole inside of the border, the bars over it (18.15).
+gfx::Rect
+BScrollView::_TargetFrame(bool overlay) const
+{
 	BRect innerFrame = ToBRect(Bounds());
 	InsetBorders(innerFrame, fBorder, fBorders);
+	if (overlay)
+		return FromBRect(innerFrame);
 	float borderSize = BorderSize(fBorder);
 	if (fHorizontalScrollBar != nullptr) {
 		innerFrame.bottom -= HaikuPreferredHeight(fHorizontalScrollBar);
@@ -647,15 +684,31 @@ BScrollView::DoLayout()
 		if (borderSize == 0)
 			innerFrame.right--;
 	}
-
-	if (fTarget != nullptr)
-		PlaceView(fTarget, innerFrame);
-
-	AlignScrollBars(fHorizontalScrollBar, fVerticalScrollBar, fBorder, innerFrame);
+	return FromBRect(innerFrame);
 }
 
 
-// #pragma mark - Private methods
+// NewGUI: lays the bars over the target, after it among the children so
+// that they are drawn over it, or beside it again (18.15).
+void
+BScrollView::_UpdateOverlay()
+{
+	BScrollBar* bar = fVerticalScrollBar != nullptr ? fVerticalScrollBar : fHorizontalScrollBar;
+	const bool overlay = bar != nullptr && fTarget != nullptr && bar->IsOverlay();
+	if (overlay == fOverlay)
+		return;
+	fOverlay = overlay;
+	if (overlay) {
+		for (BScrollBar* scrollBar : {fHorizontalScrollBar, fVerticalScrollBar}) {
+			if (scrollBar != nullptr)
+				(void)AddChild(scrollBar->RemoveSelf());
+		}
+	}
+	PlaceView(fTarget, ToBRect(_TargetFrame(overlay)));
+	AlignScrollBars(fHorizontalScrollBar, fVerticalScrollBar, fBorder,
+		ToBRect(_TargetFrame(false)));
+	Invalidate();
+}
 
 
 void

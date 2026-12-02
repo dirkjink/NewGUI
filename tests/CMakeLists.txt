@@ -80,6 +80,7 @@ add_executable(ngui_tests
     WindowPlacementTest.cpp
     WindowStateTest.cpp
     OutlineListViewTest.cpp
+    OverlayScrollBarTest.cpp
     PaletteTest.cpp
     PrintJobTest.cpp
     ShapeTest.cpp
