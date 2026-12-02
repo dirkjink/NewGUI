@@ -1362,7 +1362,7 @@ Nicht alles aus Haiku ist übernommen, und manches macht NewGUI absichtlich ande
 |---|---|
 | **Pixelgenauigkeit** | Die Looks sind Zeile für Zeile übertragen, verglichen wird aber mit eigenen Referenzbildern, nicht mit Bildschirmfotos von Haiku. Haikus app_server rastert anders als Skia, ein Pixelvergleich würde vor allem diese Unterschiede messen. |
 | **Speichern von Objekten** | Haiku kann Views als Nachricht speichern und wiederherstellen („Archivierung“), daraus entstanden die „Replicants“: Teile eines Programms, die man in ein anderes einsetzen kann. Beides entfällt mitsamt den Mitteln zur Binärkompatibilität mit BeOS. |
-| **Icon-Format** | Haikus kompaktes Vektorformat HVIF wird nicht unterstützt; alle Icons liegen als SVG vor. |
+| **Icon-Format** | Haikus kompaktes Vektorformat HVIF wird nicht unterstützt; alle Icons liegen als SVG vor. Das HVIF-Icon einer Anwendung (aus ihrer Ressourcendatei) macht der Konverter in `data/icons/haiku/tools/` beim Portieren zu einem SVG. |
 | **Dateisystem-API** | Haikus Storage Kit fehlt. Dateien erscheinen als Pfade (UTF-8) statt als Haikus Dateireferenzen. |
 | **Haikus Anwendungen** | Dateimanager (Tracker), Taskleiste (Deskbar) und Haikus eigener Dateidialog sind nicht übertragen. Der Dateidialog kommt vom Betriebssystem, die Druckdialoge sind eigene Fenster. |
 | **Warten auf Dialoge** | `Go()` von `BAlert` und Popup-Menüs blockiert nicht, sondern meldet das Ergebnis später (Abschnitt 4.5). Das verhindert Verklemmungen zwischen Fenster-Threads. |
