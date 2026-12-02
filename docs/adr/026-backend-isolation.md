@@ -57,7 +57,7 @@ Reported today (code): Skia `gpuSurfaces` (with GL), `bezierPaths`, `concavePoly
 
 **Neutral:**
 
-- Specification 14.3 says Blend2D reports `affineTransform`, `radialGradient`, `conicGradient` and
-  `offscreenTargets`; the code (`Blend2DBackend::Capabilities()`) reports only `bezierPaths` and `concavePolygons`.
-  The code is authoritative.
+- Specification 14.3 first said Blend2D reports `affineTransform`, `radialGradient`, `conicGradient` and
+  `offscreenTargets`; the code (`Blend2DBackend::Capabilities()`) reports only `bezierPaths` and `concavePolygons`,
+  and PR #271 (2026-12-02) corrected 14.3 to match.
 - Recorded in specification sections 3, 12 and 16, overview sections 3.2 and 3.5, PR #20, PR #79 and PR #101.

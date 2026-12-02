@@ -57,6 +57,6 @@ no dependency, and Scorecard recognises C++ targets by `LLVMFuzzerTestOneInput`.
 
 - Scorecard's "Fuzzing" check looks for libFuzzer targets only when C++ has a large share of the repository, so its
   score follows the language share, not the actual fuzzing (`SECURITY.md`).
-- Documents disagree on the count: the feature overview (section 23) says 39 fuzz targets, the code has 38; the
-  list of targets in `SECURITY.md` still names only the first six.
+- The feature overview (section 23) counted 39 fuzz targets where the code has 38, and `SECURITY.md` named only
+  the first six as if complete; PR #271 (2026-12-02) corrected the count and marked the list as examples.
 - Recorded in PR #8, `CONVENTIONS.md` 8.3, the header of `.github/workflows/fuzz.yml` and `SECURITY.md`.

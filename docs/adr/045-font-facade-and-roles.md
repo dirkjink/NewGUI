@@ -57,7 +57,8 @@ controls (`BButton`, `BCheckBox`, `BTextControl`, `BMenuField`) recompute their 
 
 **Neutral:**
 
-- Specification 18.2 still lists the font among what a look does not determine; point 9 of section 24 overrides it.
+- Specification 18.2 listed the font among what a look does not determine until PR #271 (2026-12-02) aligned it
+  with point 9 of section 24.
 - Recorded in PR #67, PR #86, PR #156, specification section 24 point 9 and the overview sections 10.2 and 11.2.
 
 ## History

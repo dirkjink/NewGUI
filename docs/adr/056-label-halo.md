@@ -50,8 +50,8 @@ The Haiku and BeOS looks draw it with the numbers of Haiku's `DrawLabel()`, and 
 **Neutral:**
 
 - The ported code keeps Haiku's variable `isDesktop` for diffing with the original.
-- Specification section 24 point 8 still says the effect "is dropped in NewGUI", and the L4 note in 18.3 still says
-  the desktop-label logic is dropped without replacement; the overview section 10.3 describes the current state.
+- Specification section 24 point 8 said the effect "is dropped in NewGUI", and the L4 note in 18.3 that the
+  desktop-label logic is dropped without replacement, until PR #271 (2026-12-02) added the return of the halo to both.
 - Recorded in PR #23, PR #98, PR #163, PR #194, specification sections 18.3 and 24 point 8, and the overview
   section 10.3.
 

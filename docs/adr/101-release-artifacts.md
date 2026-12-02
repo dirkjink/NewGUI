@@ -56,7 +56,7 @@ slsa-verifier verify-artifact newgui-X.Y.Z.tar.gz --provenance-path newgui-X.Y.Z
 
 **Neutral:**
 
-- Asset names carry the tag's full version: the pre-release has `newgui-0.1.0-rc.1.tar.gz`, while
-  `CONVENTIONS.md` 8.4 writes `newgui-X.Y.Z.tar.gz`.
+- Asset names carry the tag's full version: the pre-release has `newgui-0.1.0-rc.1.tar.gz`; PR #271 (2026-12-02) added
+  this to `CONVENTIONS.md` 8.4, which names `newgui-X.Y.Z.tar.gz` for a final release.
 - Recorded in PR #7, `CONVENTIONS.md` 8.4, the header and comments of `.github/workflows/release.yml` and
   `SECURITY.md`.

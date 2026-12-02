@@ -59,6 +59,6 @@ NewGUI has an **internal compatibility layer** (option 2; specification section 
 
 - In the code, the layer is also used by the drawing parts of ported controls (`BBox`, `BScrollBar`,
   `BScrollView`, `BSlider`, `BStatusBar`, `BTabView`, `BMenuItem`, `BToolTip`), not only by looks and decorators
-  as the documents describe; K3's "currently the BeOS look" in the specification is out of date.
+  as the documents first described; PR #271 (2026-12-02) brought K3 and overview 25.2 up to date.
 - Recorded in the specification section 17 (K2, K3) and 18.3 (L7), overview 11.2 and 25.2, `CONVENTIONS.md`
   section 3 rule 1, PR #22, PR #23 and PR #96.

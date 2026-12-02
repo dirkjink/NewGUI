@@ -61,7 +61,7 @@ keeps securing exchangeability through `CrossBackendTest`.
 
 **Neutral:**
 
-- Specification 14 still says that keeping Blend2D is open point 10, and 14.4 says it is built from source with
-  CMake; 24.10 and the code (vcpkg feature `blend2d`) are authoritative.
+- Specification 14 called keeping Blend2D open point 10, and 14.4 said it is built from source with CMake, until
+  PR #271 (2026-12-02) brought both in line with 24.10 and the code (vcpkg feature `blend2d`).
 - Recorded in specification sections 14, 23.4 and 24 (points 7 and 10), overview section 3.5, PR #101, PR #102 and
   PR #162.
