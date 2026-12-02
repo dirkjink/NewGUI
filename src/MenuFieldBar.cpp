@@ -22,6 +22,9 @@
 
 #include "MenuFieldBar.h"
 
+#include <algorithm>
+#include <optional>
+
 #include <ngui/LayoutUtils.h>
 #include <ngui/MenuField.h>
 #include <ngui/Palette.h>
@@ -160,11 +163,25 @@ MenuFieldBar::SetEnabled(bool enabled)
 }
 
 
+void
+MenuFieldBar::GetPreferredSize(float* width, float* height)
+{
+	BMenuBar::GetPreferredSize(width, height);
+	// NewGUI: the look may set the menu field's height (18.13)
+	if (height != nullptr) {
+		if (const std::optional<float> lookHeight = Look().ControlHeight(
+				ControlKind::MenuField, TextSystem::Default())) {
+			*height = std::max(0.0f, *lookHeight - 2 * kMenuFieldMargin);
+		}
+	}
+}
+
+
 gfx::Size
 MenuFieldBar::MinSize()
 {
 	gfx::Size size;
-	BMenuBar::GetPreferredSize(&size.w, &size.h);
+	GetPreferredSize(&size.w, &size.h);
 	if (fShowPopUpMarker) {
 		// account for popup indicator + a few pixels margin
 		size.w += kPopUpIndicatorWidth;
@@ -180,7 +197,7 @@ MenuFieldBar::MaxSize()
 	// The maximum width of a normal BMenuBar is unlimited, but we want it
 	// limited.
 	gfx::Size size;
-	BMenuBar::GetPreferredSize(&size.w, &size.h);
+	GetPreferredSize(&size.w, &size.h);
 
 	return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
 }

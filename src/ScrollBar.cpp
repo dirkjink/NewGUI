@@ -17,6 +17,8 @@
  *   (Haiku: modifiers(), the "buttons" field).
  * - Sizes are pixel counts; ControlLook::ScrollBarWidth() is Haiku's
  *   GetScrollBarWidth(), one less.
+ * - A look may leave out the arrow buttons (ControlLook::HasScrollBarArrows(),
+ *   specification 18.13); the thumb then moves along the whole bar.
  *
  * Authors (Haiku):
  *		Stephan Aßmus, superstippi@gmx.de
@@ -262,6 +264,7 @@ BScrollBar::Draw(DrawContext& context)
 		flags |= ControlState::Focused;
 
 	bool doubleArrows = _DoubleArrows();
+	const bool arrows = _Arrows();
 
 	const auto buttonFlags = [&](int32 button) {
 		return fPrivateData->fButtonDown == button ? flags | ControlState::Activated : flags;
@@ -274,9 +277,11 @@ BScrollBar::Draw(DrawContext& context)
 	// inset past border
 	rect.InsetBy(1, 1);
 
-	// draw arrows buttons
+	// draw arrows buttons; NewGUI: a look may have none (18.13)
 	BRect thumbBG = rect;
-	if (fOrientation == BOrientation::Horizontal) {
+	if (!arrows) {
+		// the thumb moves along the whole bar
+	} else if (fOrientation == BOrientation::Horizontal) {
 		BRect buttonFrame(rect.left, rect.top,
 			rect.left + rect.Height(), rect.bottom);
 
@@ -848,10 +853,18 @@ BScrollBar::PreferredSize()
 // #pragma mark - private
 
 
+// NewGUI: whether the look gives scroll bars arrow buttons (18.13).
+bool
+BScrollBar::_Arrows() const
+{
+	return Look().HasScrollBarArrows();
+}
+
+
 bool
 BScrollBar::_DoubleArrows() const
 {
-	if (!fPrivateData->fScrollBarInfo.doubleArrows)
+	if (!fPrivateData->fScrollBarInfo.doubleArrows || !_Arrows())
 		return false;
 
 	// if there is not enough room, switch to single arrows even though
@@ -889,7 +902,10 @@ BScrollBar::_UpdateThumbFrame()
 		buttonSize = bounds.Height() + 1.0f;
 	}
 
-	if (_DoubleArrows()) {
+	const bool arrows = _Arrows();
+	if (!arrows) {
+		// NewGUI: no buttons (18.13)
+	} else if (_DoubleArrows()) {
 		// subtract the size of four buttons
 		maxSize -= buttonSize * 4;
 	} else {
@@ -897,7 +913,8 @@ BScrollBar::_UpdateThumbFrame()
 		maxSize -= buttonSize * 2;
 	}
 	// visual adjustments (room for darker line between thumb and buttons)
-	maxSize--;
+	if (arrows)
+		maxSize--;
 
 	float thumbSize;
 	if (fPrivateData->fScrollBarInfo.proportional) {
@@ -924,19 +941,23 @@ BScrollBar::_UpdateThumbFrame()
 	thumbSize--;
 
 	// the thumb can be scrolled within the remaining area "maxSize - thumbSize - 1.0"
+	// (NewGUI: without arrows up to the bar's end, 18.13)
 	float offset = 0.0f;
 	if (fMax > fMin) {
 		offset = std::floor(((fValue - fMin) / (fMax - fMin))
-			* (maxSize - thumbSize - 1.0f));
+			* (maxSize - thumbSize - (arrows ? 1.0f : 0.0f)));
 	}
 
-	if (_DoubleArrows()) {
+	if (!arrows) {
+		// NewGUI: from the start of the bar (18.13)
+	} else if (_DoubleArrows()) {
 		offset += buttonSize * 2;
 	} else
 		offset += buttonSize;
 
 	// visual adjustments (room for darker line between thumb and buttons)
-	offset++;
+	if (arrows)
+		offset++;
 
 	if (fOrientation == BOrientation::Vertical) {
 		fPrivateData->fThumbFrame.bottom = fPrivateData->fThumbFrame.top
@@ -977,7 +998,12 @@ BScrollBar::_ValueFor(gfx::Point where) const
 		buttonSize = bounds.Height() + 1.0f;
 	}
 
-	if (_DoubleArrows()) {
+	const bool arrows = _Arrows();
+	if (!arrows) {
+		// NewGUI: no buttons (18.13); the thumb moves from the bar's start
+		// after its border
+		offset -= fOrientation == BOrientation::Vertical ? bounds.top : bounds.left;
+	} else if (_DoubleArrows()) {
 		// subtract the size of four buttons
 		maxSize -= buttonSize * 4;
 		// convert point to inside of area between buttons
@@ -989,8 +1015,10 @@ BScrollBar::_ValueFor(gfx::Point where) const
 		offset -= buttonSize;
 	}
 	// visual adjustments (room for darker line between thumb and buttons)
-	maxSize--;
-	offset++;
+	if (arrows) {
+		maxSize--;
+		offset++;
+	}
 
 	return std::round(fMin + (offset / (maxSize - thumbSize)
 		* (fMax - fMin + 1.0f)));
@@ -1000,6 +1028,10 @@ BScrollBar::_ValueFor(gfx::Point where) const
 int32
 BScrollBar::_ButtonFor(gfx::Point point) const
 {
+	// NewGUI: a look without arrows (18.13)
+	if (!_Arrows())
+		return NOARROW;
+
 	const BPoint where = ToBPoint(point);
 	BRect bounds = ToBRect(Bounds());
 	bounds.InsetBy(1.0f, 1.0f);
@@ -1162,12 +1194,14 @@ BScrollBar::_MinSize() const
 	// NewGUI: pixel counts
 	gfx::Size minSize;
 	const float minKnobSize = (float)fPrivateData->fScrollBarInfo.minKnobSize;
+	// NewGUI: without arrows (18.13) the thumb's room alone
+	const float arrows = _Arrows() ? 1.0f : 0.0f;
 	if (fOrientation == BOrientation::Horizontal) {
-		minSize.w = 2 * kVScrollBarWidth + 2 * minKnobSize + 1;
+		minSize.w = arrows * 2 * kVScrollBarWidth + 2 * minKnobSize + 1;
 		minSize.h = kHScrollBarHeight + 1;
 	} else {
 		minSize.w = kVScrollBarWidth + 1;
-		minSize.h = 2 * kHScrollBarHeight + 2 * minKnobSize + 1;
+		minSize.h = arrows * 2 * kHScrollBarHeight + 2 * minKnobSize + 1;
 	}
 
 	return minSize;

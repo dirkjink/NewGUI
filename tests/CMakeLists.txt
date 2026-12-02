@@ -54,6 +54,7 @@ add_executable(ngui_tests
     LockerTest.cpp
     LookPluginTest.cpp
     ListViewTest.cpp
+    LookMetricsTest.cpp
     LookRegistryTest.cpp
     LooperTest.cpp
     MenuScrollingTest.cpp

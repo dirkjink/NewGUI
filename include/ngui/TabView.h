@@ -143,7 +143,11 @@ public:
 									/*!< Destroys it with its tabs and views. */
 
 			void				AttachedToWindow() override;
-									/*!< Selects the first tab if none is. */
+									/*!< Selects the first tab if none is; places the pages
+										below the tabs at the height of the window's look. */
+			void				MessageReceived(BMessage* message) override;
+									/*!< kLookChanged: places the pages below the tabs at
+										the new look's height. */
 			void				KeyDown(std::string_view bytes) override;
 									/*!< Arrows move the focus tab; Enter and Space select
 										it. */
@@ -206,7 +210,9 @@ public:
 									/*!< How high the tabs are (Haiku's measure: the bottom
 										row of the tabs). */
 			float				TabHeight() const;
-									/*!< How high the tabs are. */
+									/*!< How high the tabs are: what SetTabHeight() set, or
+										else the look's height (ControlHeight(), a pixel
+										count, one more) or Haiku's from the font. */
 
 	virtual	void				SetBorder(BBorderStyle borderStyle);
 									/*!< The frame around the pages. */
@@ -254,6 +260,9 @@ private:
 			BView*				fContainerView = nullptr;
 			BButtonWidth		fTabWidthSetting;
 			float				fTabHeight = 0;
+			bool				fTabHeightSet = false;
+									// SetTabHeight() was called: the look's height
+									// (ControlHeight()) does not count
 			int32				fSelection = -1;
 			int32				fFocus = -1;
 			BBorderStyle		fBorderStyle = BBorderStyle::Fancy;

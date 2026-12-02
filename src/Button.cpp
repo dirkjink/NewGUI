@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include <ngui/AppDefs.h>
 #include <ngui/Bitmap.h>
@@ -470,6 +471,12 @@ BButton::_ValidatePreferredSize()
 		// force some minimum width/height values
 		width = std::max(width, hasLabel ? (labelSpacing * 12.5f) : labelSpacing);
 		height = std::max(height, labelSpacing);
+
+		// NewGUI: the look may set the height (18.13), a pixel count
+		if (const std::optional<float> lookHeight = look.ControlHeight(ControlKind::Button,
+				text)) {
+			height = *lookHeight - 1;
+		}
 
 		// NewGUI: pixel counts
 		fPreferredSize = {width + 1, height + 1};

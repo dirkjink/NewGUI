@@ -14,6 +14,9 @@
  * - The text view's colors are set whether or not the control is in a
  *   window (Haiku: in AttachedToWindow() and SetEnabled() with a window).
  * - FrameResized() is BControl's: views are redrawn whole.
+ * - The margin between border and text view (Haiku's kFrameMargin, 2) and
+ *   the height may be the look's (ControlLook::TextControlInsets(),
+ *   ControlHeight(), specification 18.13).
  *
  * Authors (Haiku):
  *		Frans van Nispen (xlr8@tref.nl)
@@ -28,6 +31,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -51,7 +55,6 @@ namespace ngui {
 namespace {
 
 
-constexpr float kFrameMargin = 2;
 constexpr float kLabelInputSpacing = 3;
 
 // No frame yet (Haiku's invalid BRect()).
@@ -275,8 +278,9 @@ public:
 
 		fParent->_ValidateLayoutData();
 		gfx::Size size = fParent->fLayoutData.textViewMin;
-		size.w += 2 * kFrameMargin;
-		size.h += 2 * kFrameMargin;
+		const Insets margin = fParent->_Margin();
+		size.w += margin.left + margin.right;
+		size.h += margin.top + margin.bottom;
 		return size;
 	}
 
@@ -480,7 +484,9 @@ BTextControl::Draw(DrawContext& context)
 	const bool active = fText->IsFocus() && Window() != nullptr && Window()->IsActive();
 
 	const gfx::Rect textFrame = fText->Frame();
-	gfx::Rect rect = {textFrame.x0 - 2, textFrame.y0 - 2, textFrame.x1 + 2, textFrame.y1 + 2};
+	const Insets margin = _Margin();
+	gfx::Rect rect = {textFrame.x0 - margin.left, textFrame.y0 - margin.top,
+		textFrame.x1 + margin.right, textFrame.y1 + margin.bottom};
 	const gfx::Color base = ViewColor().value_or(
 		context.palette.Get(BColorWhich::PanelBackground));
 	const gfx::Color text = context.palette.Get(BColorWhich::PanelText);
@@ -526,6 +532,10 @@ BTextControl::AttachedToWindow()
 
 	_UpdateTextViewColors(IsEnabled());
 	fText->MakeEditable(IsEnabled());
+
+	// NewGUI: the window's look may size it otherwise than the look it was
+	// made with (18.13)
+	InvalidateLayout();
 }
 
 
@@ -719,8 +729,9 @@ BTextControl::DoLayout()
 	}
 
 	// place the text view and set the divider
-	textFrame = {textFrame.x0 + kFrameMargin, textFrame.y0 + kFrameMargin,
-		textFrame.x1 - kFrameMargin, textFrame.y1 - kFrameMargin};
+	const Insets margin = _Margin();
+	textFrame = {textFrame.x0 + margin.left, textFrame.y0 + margin.top,
+		textFrame.x1 - margin.right, textFrame.y1 - margin.bottom};
 	BLayoutUtils::AlignInFrame(fText, textFrame);
 	fText->SetTextRect({0, 0, textFrame.Width(), textFrame.Height()});
 
@@ -776,8 +787,9 @@ void
 BTextControl::_InitText(std::string_view initialText)
 {
 	const gfx::Rect bounds = Bounds();
-	const gfx::Rect frame = {fDivider + kFrameMargin, bounds.y0 + kFrameMargin,
-		bounds.x1 - kFrameMargin, bounds.y1 - kFrameMargin};
+	const Insets margin = _Margin();
+	const gfx::Rect frame = {fDivider + margin.left, bounds.y0 + margin.top,
+		bounds.x1 - margin.right, bounds.y1 - margin.bottom};
 	const gfx::Rect textRect = {0, 0, std::max(frame.Width(), 0.0f),
 		std::max(frame.Height(), 0.0f)};
 
@@ -825,8 +837,9 @@ BTextControl::_LayoutTextView()
 	}
 
 	// apply the frame margin
-	frame = {frame.x0 + kFrameMargin, frame.y0 + kFrameMargin, frame.x1 - kFrameMargin,
-		frame.y1 - kFrameMargin};
+	const Insets margin = _Margin();
+	frame = {frame.x0 + margin.left, frame.y0 + margin.top, frame.x1 - margin.right,
+		frame.y1 - margin.bottom};
 
 	fText->MoveTo({frame.x0, frame.y0});
 	fText->ResizeTo(std::max(frame.Width(), 0.0f), std::max(frame.Height(), 0.0f));
@@ -869,6 +882,15 @@ BTextControl::_UpdateFrame()
 }
 
 
+// The margin between the border and the text view: the look's (18.13),
+// Haiku's kFrameMargin of 2 by default.
+Insets
+BTextControl::_Margin() const
+{
+	return Look().TextControlInsets(TextSystem::Default());
+}
+
+
 void
 BTextControl::_ValidateLayoutData()
 {
@@ -897,11 +919,17 @@ BTextControl::_ValidateLayoutData()
 
 	// get the minimal (== preferred) text view size
 	fLayoutData.textViewMin = fText->MinSize();
+	// NewGUI: the look may set the height with the frame (18.13)
+	const Insets margin = _Margin();
+	if (const std::optional<float> height = Look().ControlHeight(ControlKind::TextControl,
+			system)) {
+		fLayoutData.textViewMin.h = std::max(0.0f, *height - margin.top - margin.bottom);
+	}
 
 	// compute our minimal (== preferred) size
 	gfx::Size min(fLayoutData.textViewMin);
-	min.w += 2 * kFrameMargin;
-	min.h += 2 * kFrameMargin;
+	min.w += margin.left + margin.right;
+	min.h += margin.top + margin.bottom;
 
 	if (divider > 0)
 		min.w += divider;

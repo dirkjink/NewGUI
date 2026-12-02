@@ -49,6 +49,9 @@ public:
 
 			gfx::Size			MinSize() override;
 			gfx::Size			MaxSize() override;
+			// the menu bar's, or the look's height of the menu field without
+			// its margin (ControlLook::ControlHeight(), 18.13)
+			void				GetPreferredSize(float* width, float* height) override;
 
 private:
 			void				_Init();

@@ -1,0 +1,252 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+// Sizes and parts a look decides (specification 18.13): the height of
+// buttons, menu fields, text controls and tabs (ControlLook::ControlHeight()),
+// the margin of a text control (TextControlInsets()), scroll bars without
+// arrows (HasScrollBarArrows()) and the frame of a tab view's pages
+// (DrawTabContentFrame()).
+
+
+#include <algorithm>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/Button.h>
+#include <ngui/LookRegistry.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuField.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Palette.h>
+#include <ngui/ScrollBar.h>
+#include <ngui/TabView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
+#include <ngui/View.h>
+#include <ngui/Window.h>
+
+#include "look/StubLook.h"
+#include "support/FixedTextSystem.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::test;
+
+
+// What a SizedLook drew: the thumbs, in order, and the names of the
+// methods for scroll bar buttons and the frames of groups and pages.
+std::vector<gfx::Rect> gThumbs;
+std::vector<std::string> gCalls;
+
+
+// A look that sets sizes: buttons 30 high, menu fields 26, text controls
+// 24 with a margin of 5 and 4 around the text view, tabs 28; scroll bars
+// without arrows. It records what it draws into gThumbs and gCalls.
+class SizedLook : public StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"sized", "Sized", 1, ConformanceLevel::C1, {}};
+	}
+
+	std::optional<float> ControlHeight(ControlKind kind, const TextSystem&) const override
+	{
+		switch (kind) {
+			case ControlKind::Button:
+				return 30;
+			case ControlKind::MenuField:
+				return 26;
+			case ControlKind::TextControl:
+				return 24;
+			case ControlKind::TabBar:
+				return 28;
+		}
+		return std::nullopt;
+	}
+
+	Insets TextControlInsets(const TextSystem&) const override
+	{
+		return {5, 4, 5, 4};
+	}
+
+	bool HasScrollBarArrows() const override
+	{
+		return false;
+	}
+
+	void DrawScrollBarThumb(DrawContext&, gfx::Rect& rect, const gfx::Color&, ControlStateFlags,
+		BOrientation, KnobStyle) const override
+	{
+		gThumbs.push_back(rect);
+	}
+
+	void DrawScrollBarButton(DrawContext&, gfx::Rect, const gfx::Color&, const gfx::Color&,
+		ControlStateFlags, ArrowDirection, BOrientation, bool) const override
+	{
+		gCalls.emplace_back("DrawScrollBarButton");
+	}
+
+	void DrawGroupFrame(DrawContext&, gfx::Rect&, const gfx::Color&, BorderFlags)
+		const override
+	{
+		gCalls.emplace_back("DrawGroupFrame");
+	}
+
+	void DrawTabContentFrame(DrawContext&, gfx::Rect&, const gfx::Color&,
+		BorderFlags) const override
+	{
+		gCalls.emplace_back("DrawTabContentFrame");
+	}
+};
+
+
+// The look with the id "sized" for \a window.
+void
+UseSizedLook(BWindow& window)
+{
+	static const bool registered = LookRegistry::Default().Register("sized",
+		[] { return std::make_shared<const SizedLook>(); });
+	(void)registered;
+	ASSERT_TRUE(window.SetControlLook("sized").has_value());
+}
+
+
+// A menu with the item "First".
+std::unique_ptr<BMenu>
+Menu()
+{
+	auto menu = std::make_unique<BMenu>("menu");
+	(void)menu->AddItem(std::make_unique<BMenuItem>("First", nullptr));
+	return menu;
+}
+
+
+TEST(LookMetricsTest, TheLookSetsTheHeightOfControls)
+{
+	// What is tested: A button, a menu field, a text control and a tab view
+	//   in a window whose look sets their heights (30, 26, 24 and 28) and the
+	//   text control's margin (5 left and right, 4 above and below); then the
+	//   tab view's own height (SetTabHeight()).
+	// Success criteria: Their preferred heights are the look's; the tabs are
+	//   28 pixels high (TabHeight() 27, Haiku's measure); the text control's
+	//   text view lies 5 and 4 inside it, 16 high. A height the tab view was
+	//   given wins over the look's.
+	// Why it matters: macOS's controls have fixed heights (24 for buttons,
+	//   22 for text fields) that Haiku's formulas from the font do not give;
+	//   a look that draws a rounded text field needs room around the text
+	//   view, which fills its rectangle.
+	//
+	// Given
+	BWindow window({0, 0, 400, 300}, "sized");
+	UseSizedLook(window);
+	auto* button = static_cast<BButton*>(window.AddChild(
+		std::make_unique<BButton>("button", "OK", nullptr)));
+	auto* field = static_cast<BMenuField*>(window.AddChild(
+		std::make_unique<BMenuField>("field", "", Menu())));
+	auto* textControl = static_cast<BTextControl*>(window.AddChild(
+		std::make_unique<BTextControl>("text", "", "Text", nullptr)));
+	auto* tabs = static_cast<BTabView*>(window.AddChild(std::make_unique<BTabView>(
+		gfx::Rect{0, 100, 300, 250}, "tabs")));
+	tabs->AddTab(std::make_unique<BView>("page", BViewFlag::WillDraw));
+
+	// When
+	textControl->ResizeTo(200, textControl->PreferredSize().h);
+	textControl->Layout(true);
+	const float lookTabHeight = tabs->TabHeight();
+	const gfx::Rect lookTab = tabs->TabFrame(0);
+	tabs->SetTabHeight(15);
+
+	// Then
+	EXPECT_EQ(button->PreferredSize().h, 30);
+	EXPECT_EQ(field->PreferredSize().h, 26);
+	EXPECT_EQ(textControl->PreferredSize().h, 24);
+	EXPECT_EQ(textControl->TextView()->Frame(), (gfx::Rect{5, 4, 195, 20}));
+	EXPECT_EQ(lookTabHeight, 27);
+	EXPECT_EQ(lookTab.Height(), 28);
+	EXPECT_EQ(tabs->TabHeight(), 15);
+}
+
+
+TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar)
+{
+	// What is tested: A horizontal scroll bar 200 x 15 from 0 to 100 with a
+	//   proportion of 0.25, in a window whose look has no arrows, recorded at
+	//   the values 0 and 100.
+	// Success criteria: No arrow buttons are drawn; the thumb begins right
+	//   after the border (x = 1) at 0 and ends right before it (x = 199) at
+	//   100, a quarter of the 198 pixels long.
+	// Why it matters: macOS's scroll bars have no arrows; without them the
+	//   thumb may use the whole bar, and a click at the bar's end must not
+	//   step as if an arrow were there.
+	//
+	// Given
+	BWindow window({0, 0, 300, 100}, "bar");
+	UseSizedLook(window);
+	auto* bar = static_cast<BScrollBar*>(window.AddChild(std::make_unique<BScrollBar>(
+		gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0, 100, BOrientation::Horizontal)));
+	bar->SetProportion(0.25f);
+	const FixedTextSystem text;
+	const gfx::Caps caps;
+	const Palette palette = Palette::Current();
+	const DrawEnvironment environment{caps, palette, text, 1};
+	gThumbs.clear();
+	gCalls.clear();
+
+	// When
+	bar->SetValue(0);
+	(void)bar->RecordTree(environment);
+	bar->SetValue(100);
+	(void)bar->RecordTree(environment);
+
+	// Then
+	EXPECT_EQ(std::count(gCalls.begin(), gCalls.end(), "DrawScrollBarButton"), 0);
+	ASSERT_EQ(gThumbs.size(), 2u);
+	EXPECT_EQ(gThumbs[0].x0, 1);
+	EXPECT_EQ(gThumbs[1].x1, 199);
+	EXPECT_NEAR(gThumbs[0].Width(), 198 * 0.25f, 1);
+}
+
+
+TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame)
+{
+	// What is tested: A tab view with a fancy border (the default) in a
+	//   window whose look draws the frame of a tab view's pages itself,
+	//   recorded.
+	// Success criteria: The look draws the pages' frame with
+	//   DrawTabContentFrame(), not DrawGroupFrame().
+	// Why it matters: macOS rounds the pages of a tab view less than a box
+	//   and gives them an edge; Haiku draws both as a group frame, which stays
+	//   the default (ControlLook::DrawTabContentFrame()).
+	//
+	// Given
+	BWindow window({0, 0, 300, 200}, "tabs");
+	UseSizedLook(window);
+	auto* tabs = static_cast<BTabView*>(window.AddChild(std::make_unique<BTabView>(
+		gfx::Rect{0, 0, 300, 150}, "tabs")));
+	tabs->AddTab(std::make_unique<BView>("page", BViewFlag::WillDraw));
+	const FixedTextSystem text;
+	const gfx::Caps caps;
+	const Palette palette = Palette::Current();
+	gCalls.clear();
+
+	// When
+	(void)tabs->RecordTree({caps, palette, text, 1});
+
+	// Then
+	EXPECT_EQ(std::count(gCalls.begin(), gCalls.end(), "DrawTabContentFrame"), 1);
+	EXPECT_EQ(std::count(gCalls.begin(), gCalls.end(), "DrawGroupFrame"), 0);
+}
+
+
+} // namespace

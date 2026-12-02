@@ -20,6 +20,10 @@
  *   into the card layout (Haiku left it out, so the page stayed empty).
  * - The views of the tabs lie on the surface the look fills a fancy border
  *   with (ControlLook::GroupBackground(), specification 18.11).
+ * - The look may set the height of the tabs (ControlLook::ControlHeight(),
+ *   specification 18.13) unless SetTabHeight() set one; the pages are placed
+ *   anew when the window or its look changes. A fancy box is the look's
+ *   DrawTabContentFrame().
  * - A look may center the tabs and run the box through their middle
  *   (ControlLook::TabBar(), specification 18.12); the label of the selected
  *   tab is drawn activated.
@@ -37,7 +41,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
+#include <ngui/AppDefs.h>
 #include <ngui/CardLayout.h>
 #include <ngui/GroupLayout.h>
 #include <ngui/LayoutUtils.h>
@@ -446,6 +452,22 @@ BTabView::AttachedToWindow()
 
 	if (fSelection < 0 && CountTabs() > 0)
 		Select(0);
+
+	// NewGUI: the window's look may set the height of the tabs (18.13)
+	if (!fTabHeightSet)
+		_LayoutContainerView(GetLayout() != nullptr);
+}
+
+
+void
+BTabView::MessageReceived(BMessage* message)
+{
+	// NewGUI: the new look may set another height of the tabs (18.13)
+	if (message->what == kLookChanged && !fTabHeightSet) {
+		_LayoutContainerView(GetLayout() != nullptr);
+		Invalidate();
+	}
+	BView::MessageReceived(message);
 }
 
 
@@ -649,14 +671,14 @@ BTabView::DrawTabs(DrawContext& context)
 	// set tabFrame to area around tabs
 	if (fTabSide == BTabSide::Top || fTabSide == BTabSide::Bottom) {
 		if (fTabSide == BTabSide::Top)
-			tabFrame.bottom = fTabHeight;
+			tabFrame.bottom = TabHeight();
 		else
-			tabFrame.top = tabFrame.bottom - fTabHeight;
+			tabFrame.top = tabFrame.bottom - TabHeight();
 	} else if (fTabSide == BTabSide::Left || fTabSide == BTabSide::Right) {
 		if (fTabSide == BTabSide::Left)
-			tabFrame.right = fTabHeight;
+			tabFrame.right = TabHeight();
 		else
-			tabFrame.left = tabFrame.right - fTabHeight;
+			tabFrame.left = tabFrame.right - TabHeight();
 	}
 
 	// draw frame behind tabs
@@ -685,7 +707,7 @@ BTabView::DrawBox(DrawContext& context, gfx::Rect /*selectedTabRect*/)
 	// NewGUI: a look may run the box through the middle of the tabs, then it
 	// is closed on every side (18.12)
 	const bool overContent = Look().TabBar().overContent;
-	const float tabs = overContent ? std::floor(fTabHeight / 2) : fTabHeight;
+	const float tabs = overContent ? std::floor(TabHeight() / 2) : TabHeight();
 	switch (fTabSide) {
 		case BTabSide::Top:
 			if (!overContent)
@@ -711,8 +733,9 @@ BTabView::DrawBox(DrawContext& context, gfx::Rect /*selectedTabRect*/)
 
 	const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
 	gfx::Rect frame = FromBRect(rect);
+	// NewGUI: the look may draw it unlike a box (18.13)
 	if (fBorderStyle == BBorderStyle::Fancy)
-		Look().DrawGroupFrame(context, frame, base, bordersToDraw);
+		Look().DrawTabContentFrame(context, frame, base, bordersToDraw);
 	else if (fBorderStyle == BBorderStyle::Plain) {
 		Look().DrawBorder(context, frame, base, BBorderStyle::Plain, {},
 			bordersToDraw);
@@ -729,7 +752,7 @@ BTabView::TabFrame(int32 index) const
 
 	const TextSystem& text = TextSystem::Default();
 	const float padding = std::ceil(Look().DefaultLabelSpacing(text) * 3.3f);
-	const float height = fTabHeight;
+	const float height = TabHeight();
 	const BRect bounds(ToBRect(Bounds()));
 
 	float width = padding * 5.0f;
@@ -935,10 +958,11 @@ BTabView::TabWidth() const
 void
 BTabView::SetTabHeight(float height)
 {
-	if (fTabHeight == height)
+	if (fTabHeightSet && fTabHeight == height)
 		return;
 
 	fTabHeight = height;
+	fTabHeightSet = true;
 	_LayoutContainerView(GetLayout() != nullptr);
 
 	Invalidate();
@@ -948,6 +972,13 @@ BTabView::SetTabHeight(float height)
 float
 BTabView::TabHeight() const
 {
+	// NewGUI: the look's height, a pixel count (18.13)
+	if (!fTabHeightSet) {
+		if (const std::optional<float> height = Look().ControlHeight(ControlKind::TabBar,
+				TextSystem::Default())) {
+			return *height - 1;
+		}
+	}
 	return fTabHeight;
 }
 
