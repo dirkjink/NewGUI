@@ -141,7 +141,7 @@ Die Phasen und Konformitätsstufen sind in den Abschnitten 21.4 und 23.3 beschri
 
 - Farben sind `Color{r, g, b, a}` als `float` im Bereich `[0, 1]`, **nicht vormultipliziert**, sRGB-kodiert.
 - Intern und bei Bildern arbeiten Backends mit vormultipliziertem Alpha.
-- Im Core-Profil gibt es genau einen Blend-Modus: **SrcOver** (Porter-Duff). Gemischt wird im sRGB-kodierten Raum, also gammanaiv. Das entspricht dem Verhalten von Haiku und dem von Skia ohne zugewiesenen Farbraum. Lineares Blending ist ein offener Punkt (Abschnitt 24).
+- Im Core-Profil gibt es genau einen Blend-Modus: **SrcOver** (Porter-Duff). Gemischt wird im sRGB-kodierten Raum, also gammanaiv. Das entspricht dem Verhalten von Haiku und dem von Skia ohne zugewiesenen Farbraum. Lineares Blending gibt es auf Wunsch für alle Fenster (`BApplication::SetBlending(gfx::Blending::Linear)`, `NGUI_BLENDING=linear`) bei Backends mit `Caps::linearBlending`; Icons blenden immer linear (entschieden in 24.1).
 
 ### 4.4 Rasterung und Antialiasing
 
@@ -364,7 +364,10 @@ struct Caps {
     bool blendModes       = false;
     bool offscreenTargets = false;
     bool blurFilter       = false;
+    bool linearBlending   = false;  // Blending::Linear (24.1)
 };
+
+enum class Blending : uint8_t { Encoded, Linear };  // 4.3, 24.1
 
 enum class SurfaceKind : uint8_t { CpuRaster, Gpu };
 
@@ -375,12 +378,19 @@ public:
 
     virtual ImageHandle  CreateImage(const PixelData&) = 0;        // thread-sicher
     virtual void         ReleaseImage(ImageHandle) = 0;            // thread-sicher
+    virtual bool         AddFont(FontId, std::span<const std::byte> fontFile,
+                                 uint32_t faceIndex = 0);           // thread-sicher, Voreinstellung false
+    virtual std::expected<std::vector<std::byte>, Error>
+                         EncodePng(const PixelData&);              // thread-sicher, S4 (19.1)
+    virtual void         SetBlending(Blending);                    // nur Render-Thread, 24.1
 
     virtual SurfaceRef   CreateWindowSurface(const NativeWindow&, SurfaceKind) = 0; // nur Render-Thread
     virtual SurfaceRef   CreateOffscreenSurface(Size device, float scale) = 0;      // CPU, für Tests
     virtual void         ResizeSurface(Surface&, Size device, float scale) = 0;
 
     virtual void         BeginFrame(Surface&, Color clear) = 0;    // nur Render-Thread
+    virtual void         BeginPartialFrame(Surface&, Color clear,
+                                           std::span<const Rect> damage); // nur geänderte Bereiche (24.12)
     virtual void         Render(const DisplayList&, Point offset) = 0;
     virtual void         EndFrame(Surface&) = 0;                   // präsentiert
 };
@@ -388,7 +398,7 @@ public:
 
 - Ein Backend MUSS alle Operationen des Core-Profils implementieren und die Konformitätstests aus Abschnitt 21 bestehen.
 - Ein Backend MUSS Operationen, die es nicht kennt, überspringen und DARF dabei nicht abstürzen.
-- `NativeWindow` ist eine Plattformabstraktion (SDL3, GLFW oder native Handles) und wird außerhalb dieser Spezifikation definiert.
+- `NativeWindow` ist eine Plattformabstraktion (die nativen Handles, die die Plattformschicht über SDL3 liefert) und wird außerhalb dieser Spezifikation definiert.
 - CPU-Surfaces werden über den **CPU-Presenter** der Backend-Infrastruktur (M11) ins Fenster übertragen. Er kopiert nur die geänderten Bereiche, also die Vereinigung der invalidierten View-Grenzen.
 - Ein Backend ohne GPU-Unterstützung meldet `gpuSurfaces = false` und DARF `SurfaceKind::Gpu` ablehnen.
 
@@ -433,11 +443,11 @@ Das Skia-Backend ist das **Ziel-Backend** und wird als erstes implementiert, zun
 
 ### 13.5 Integration und Build
 
-- Skia wird als **vorgebautes Paket** bezogen: der vcpkg-Port `skia`, die vorgebauten Bibliotheken von JetBrains (`skia-pack`) oder die Builds von Aseprite. Ein eigener Build mit `gn`/`ninja` ist nur nötig, wenn keines dieser Pakete passt.
+- Skia wird als **vorgebautes Paket** bezogen, und zwar über den vcpkg-Port `skia` (entschieden in 24.6); JetBrains `skia-pack`, die Builds von Aseprite und ein eigener Build mit `gn`/`ninja` werden nicht verwendet.
 - Der **Milestone** (`m1xx`) wird festgeschrieben. Aktualisiert wird nur bewusst und nur mit einem vollständigen Lauf der Golden-Image-Tests.
 - Skia-Header erscheinen ausschließlich in Quelldateien des Backends (R1), das ein eigenes Bibliotheksziel bekommt (z. B. `ngui-gfx-skia`).
 - Compiler-Einstellungen (C++-Standard, RTTI, Exceptions, Defines wie `SK_GL`/`SK_VULKAN`) MÜSSEN zur Konfiguration des Pakets passen.
-- Die Binärgröße liegt bei mehreren MB. Wo das Paket es erlaubt, werden nicht benötigte Module weggelassen (z. B. PDF, SVG, Skottie).
+- Die Binärgröße liegt bei mehreren MB. Wo das Paket es erlaubt, werden nicht benötigte Module weggelassen (z. B. SVG, Skottie; PDF wird für Export und Drucken gebraucht, 19.4 und 24.6).
 
 ### 13.6 Fähigkeiten
 
@@ -445,7 +455,7 @@ Skia kann alle Fähigkeiten des Extended-Profils bereitstellen. Das Backend meld
 
 ## 14. Blend2D-Backend
 
-**Zweck:** ein zweites, unabhängiges Backend als **Nachweis der Austauschbarkeit** (Stufe C1×, 21.4) und als schlanke CPU-Referenz. Es ist kein Produktionsziel. Ob es nach Phase 2 erhalten bleibt, ist offener Punkt 10 (Abschnitt 24).
+**Zweck:** ein zweites, unabhängiges Backend als **Nachweis der Austauschbarkeit** (Stufe C1×, 21.4) und als schlanke CPU-Referenz. Es ist kein Produktionsziel. Es bleibt nach Phase 2 erhalten und sichert die Austauschbarkeit in der CI ab (entschieden in 24.10).
 
 Die API-Namen in diesem Abschnitt beziehen sich auf die aktuelle Blend2D-Version und sind beim Einbinden zu prüfen.
 
@@ -476,11 +486,11 @@ Die API-Namen in diesem Abschnitt beziehen sich auf die aktuelle Blend2D-Version
 
 ### 14.3 Fähigkeiten
 
-Gemeldet werden das Core-Profil sowie `affineTransform`, `bezierPaths`, `concavePolygons`, `radialGradient`, `conicGradient` und `offscreenTargets`. **Nicht** gemeldet werden `pathClip`, `blendModes`, `blurFilter` und `gpuSurfaces`.
+Gemeldet werden das Core-Profil sowie `bezierPaths` und `concavePolygons` (Pfade zeichnet Blend2D nativ). **Nicht** gemeldet werden `affineTransform`, `pathClip`, `radialGradient`, `conicGradient`, `blendModes`, `offscreenTargets`, `blurFilter`, `linearBlending` und `gpuSurfaces`.
 
 ### 14.4 Integration
 
-- Blend2D wird als Quellpaket mit CMake eingebunden. Es bringt AsmJit für die JIT-Pipelines mit und steht unter der zlib-Lizenz.
+- Blend2D kommt über den vcpkg-Port `blend2d` (Feature `blend2d` von NewGUI, CMake-Option `NGUI_WITH_BLEND2D`). Es bringt AsmJit für die JIT-Pipelines mit und steht unter der zlib-Lizenz.
 - Die Version wird festgeschrieben. Vor dem Einsatz ist zu prüfen, wie stabil die API ist.
 
 ## 15. Dump-Backend
@@ -508,7 +518,7 @@ Gemeldet werden das Core-Profil sowie `affineTransform`, `bezierPaths`, `concave
 Die Schicht stellt eine BView-ähnliche Zeichen-API mit Zustand über der Canvas bereit. Sie dient dazu, die vorhandenen ControlLooks mechanisch und pixeltreu zu portieren.
 
 - **K2: Nur intern.** Die Schicht ist **kein Teil der öffentlichen API**. Ihre Header liegen in einem internen Verzeichnis und werden nicht installiert. Anwendungen und neue Looks verwenden ausschließlich die Canvas (Abschnitt 6) bzw. `DrawContext` (18.3).
-- **K3: Befristet.** Die Schicht bleibt bestehen, solange ein Look als 1:1-Port vorliegt, derzeit der BeOS-Look (23.3). Sind alle Looks gegen die Canvas neu gefasst, entfällt sie.
+- **K3: Befristet.** Die Schicht bleibt bestehen, solange Haiku-Code als 1:1-Port vorliegt, derzeit alle drei Looks, ihre Fensterrahmen (Decorators, 24.9) und der übertragene Zeichencode einiger Controls (z. B. `BBox`, `BMenu`, `BScrollBar`, `BSlider`, `BTabView`, `BToolTip`). Ist dieser Code gegen die Canvas neu gefasst, entfällt sie.
 - Haikus Konstanten (`B_FOCUSED`, `B_LEFT_BORDER`, `B_OP_*` …) existieren nur innerhalb dieser Schicht und werden dort auf die Typen aus L5 (18.3) abgebildet.
 
 ### 17.1 Umrechnungen
@@ -573,9 +583,9 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | Ein Look bestimmt | Ein Look bestimmt nicht |
 |---|---|
 | wie Rahmen, Hintergründe, Buttons, Checkboxen, Radio-Buttons, Slider, Scrollbars, Tabs, Menüs, Pfeile und Labels gezeichnet werden | das Layout-Verfahren (Constraint-Engine) |
-| **Metriken:** Abstände, Rahmen- und Hintergrund-Insets, Breite der Scrollbars, Icon-Größen | die Schrift (Text-Subsystem) |
+| **Metriken:** Abstände, Rahmen- und Hintergrund-Insets, Breite der Scrollbars, Icon-Größen | Maße und Darstellung der Schrift (Text-Subsystem); die Familien der Schriftrollen (plain, bold, fixed) nennt der Look aber in `LookInfo::fonts` (24.9) |
 | wie der Zustand eines Controls auf Statusflags abgebildet wird (`Flags`) | die Palette |
-| abgeleitete Farben (z. B. `SliderBarColor`, Schattierungen) | Fensterrahmen (offener Punkt 9 in Abschnitt 24) |
+| abgeleitete Farben (z. B. `SliderBarColor`, Schattierungen) | Fensterrahmen; auf Wunsch zeichnet sie der zum Look gehörende Decorator aus Haiku (24.9) |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -640,7 +650,7 @@ public:
 **Verbindliche Regeln:**
 
 - **L4: Unveränderlichkeit und Thread-Sicherheit.** Alle Methoden sind `const`. Ein Look-Objekt DARF nach seiner Konstruktion keinen veränderlichen Zustand haben, da mehrere Fenster-Threads gleichzeitig damit zeichnen. Caches sind nur zulässig, wenn sie intern synchronisiert und frei von Seiteneffekten auf das Ergebnis sind.
-  *Folge für die Ports:* `HaikuControlLook` und `BeControlLook` haben veränderliche Member (`fCachedOutline`, `fCachedWorkspace`, `fBackgroundInfo`). Sie dienen nur der Darstellung von Labels auf dem Tracker-Desktop. Diese Logik entfällt beim Port ersatzlos, denn es gibt keinen Haiku-Desktop.
+  *Folge für die Ports:* `HaikuControlLook` und `BeControlLook` haben veränderliche Member (`fCachedOutline`, `fCachedWorkspace`, `fBackgroundInfo`). Sie dienen nur der Darstellung von Labels auf dem Tracker-Desktop. Diese Caches entfallen beim Port, denn es gibt keinen Haiku-Desktop. Das Leuchten selbst zeichnen die Ports seit 2026-11-29 wieder, wenn der Aufrufer `ControlState::LabelHalo` setzt (24.8).
 - **L5: Gemeinsames Vokabular nach Haiku-Vorbild.** Übernommen wird die **Bedeutung** von Haikus Statusflags (fokussiert, angeklickt, aktiviert, Hover, deaktiviert, Default-Button, Umriss ignorieren, teilweise aktiviert, flach, ungültig, ist Control, Rahmen überblenden), Rand-Masken, Rahmen- und Hintergrundtypen, Pfeilrichtungen und Knob-Typen. **Namen und Werte sind frei** (Grundsatz K1). Vorgesehen sind typsichere Aufzählungen mit Bitmengen, z. B. `enum class ControlState : uint32_t { Focused = 1u << 0, Clicked = 1u << 1, … }` als `ControlStateFlags` und `enum class Border : uint8_t { Left, Right, Top, Bottom }` als `BorderFlags`. Dieses Vokabular ist allen Looks gemeinsam. Die interne Kompatibilitätsschicht bildet Haikus Konstanten darauf ab (Abschnitt 17).
 - **L6: Rechteck per Referenz.** Wie in Haiku verkleinern `Draw…Frame`-Methoden das übergebene Rechteck um den verbrauchten Rand, sodass der folgende `Draw…Background`-Aufruf im Rest zeichnet. Rechtecke sind gemäß 4.1 halboffen.
 - **L7: Zwei Implementierungsweisen, eine Außensicht.** 1:1-Ports erzeugen in jeder Methode einen Adapter der Kompatibilitätsschicht (`CompatView v(ctx.canvas, ctx.palette, ctx.text)`) und rechnen an der Schnittstelle mit `FromBRect` um (Abschnitt 17). Neue Looks zeichnen direkt auf `ctx.canvas`. Für die Controls ist der Unterschied nicht sichtbar.
@@ -656,8 +666,8 @@ public:
     void Register(std::string_view id, Factory);           // eingebaute Looks und Plugins
     std::vector<LookInfo> Available(const gfx::Caps&) const; // nur kompatible Looks
 
-    std::shared_ptr<const ControlLook> Current() const;     // atomar lesbar
-    Status SetCurrent(std::string_view id);                 // löst 18.5 aus
+    std::shared_ptr<const ControlLook> Current() const;     // aus jedem Thread, unter einem Mutex
+    std::expected<void, Error> SetCurrent(std::string_view id); // löst 18.5 aus
 };
 ```
 
@@ -707,7 +717,7 @@ extern "C" const char*        ngui_look_plugin_build_key();   // LookPluginBuild
 ### 18.8 Grenzen
 
 - **Views, die selbst zeichnen** (`ListView`, `TextView`, Views der Anwendung), folgen dem Look nur über die Palette. Damit Hintergründe von Auswahl und Listeneinträgen einheitlich aussehen, SOLLEN solche Views entsprechende Look-Methoden nutzen, z. B. `DrawMenuItemBackground` oder eine noch zu ergänzende Methode `DrawListItemBackground`.
-- **Fensterrahmen** wechseln nur mit, wenn clientseitige Decorations gebaut werden (Abschnitt 24, Punkt 9).
+- **Fensterrahmen** wechseln mit, wenn NewGUI den Rahmen zeichnet: Haikus Decorators je Look, auf Wunsch und nur in transparenten Fenstern (Abschnitt 24, Punkt 9); sonst bleibt der Rahmen des Systems.
 - **Pixeltreue gegenüber Haiku** wird nicht angestrebt (24.11). Die 1:1-Ports übernehmen Haikus Zeichencode, haben aber wie neue Looks keine Haiku-Referenz.
 
 ## 19. Export und Screenshots
@@ -723,17 +733,18 @@ Es gibt drei Ebenen:
 | **c) Ganzer Bildschirm** | Mittel des Betriebssystems (Screenshot-Portal von xdg-desktop-portal, X11, Windows, macOS) | **nicht Gegenstand dieser Spezifikation.** Unter Wayland nur mit Zustimmung des Nutzers. |
 
 ```cpp
-struct SnapshotOptions {
+struct BSnapshotOptions {
     std::optional<Rect> area;              // Ausschnitt in Fensterkoordinaten, leer = ganzes Fenster
     float               scale = 0.0f;      // 0 = Skalierung des Fensters
-    std::string_view    backend = {};      // leer = aktives Render-Backend im CPU-Raster-Modus
+    std::string         backend;           // leer = aktives Render-Backend im CPU-Raster-Modus
     bool                includePopups = false; // Menüs und Tooltips des Fensters einblenden
 };
 
-std::future<Image> BWindow::Snapshot(const SnapshotOptions& = {});  // aus jedem Thread
-Image              BView::Snapshot(const SnapshotOptions& = {});    // nur im Looper-Thread des Fensters
-std::future<Image> BWindow::CaptureFrame();                         // Ebene b
-Status             EncodePng(const Image&, OutputStream&);
+// Bitmaps im Format B_RGBA32
+std::future<std::expected<BBitmap, Error>> BWindow::Snapshot(const BSnapshotOptions& = {}); // aus jedem Thread
+std::expected<BBitmap, Error>              BView::Snapshot(const BSnapshotOptions& = {});   // nur im Looper-Thread des Fensters
+std::future<std::expected<BBitmap, Error>> BWindow::CaptureFrame();                         // Ebene b
+std::expected<std::vector<std::byte>, Error> EncodePng(const BBitmap&, std::string_view backend = {});
 ```
 
 **Regeln:**
@@ -741,7 +752,7 @@ Status             EncodePng(const Image&, OutputStream&);
 - **S1:** Vor der Aufnahme MUSS der Looper des Fensters ausstehendes Layout und ausstehende Invalidierungen abarbeiten. Ein Snapshot zeigt also immer einen konsistenten Stand.
 - **S2:** Ebene a rendert die DisplayList unverändert. Das Ergebnis MUSS bitgleich sein mit dem, was dasselbe Backend im CPU-Raster-Modus bei gleicher Skalierung ins Fenster zeichnen würde.
 - **S3:** Bei `includePopups` werden die DisplayLists offener Popup-Fenster (Menüs, Tooltips) entsprechend ihrer Position auf dem Bildschirm darübergelegt. Der Mauszeiger ist nie enthalten.
-- **S4:** PNG wird über den Encoder des Backends erzeugt (`SkPngEncoder` bzw. `BLImageCodec`). Ohne beide wird auf eine kleine eingebettete Bibliothek zurückgegriffen (z. B. `stb_image_write`).
+- **S4:** PNG wird über den Encoder des Backends erzeugt (`SkPngEncoder` bzw. `BLImageCodec`, `Backend::EncodePng()`). Ein Backend ohne Encoder liefert `NotSupported`; eine eingebettete Ersatzbibliothek gibt es nicht. Das Test-Kit schreibt seine PNG-Dateien selbst mit libpng.
 
 ### 19.2 Export-Backends
 
@@ -846,13 +857,11 @@ EXPECT_IMAGE_SNAPSHOT(w, "settings_after_input");
 
 - **T2: Echter Eingabeweg.** Synthetische Eingaben (Maus, Tastatur, Mausrad, Drag & Drop) werden **unterhalb** der Verteilung der Ereignisse eingespeist, also so, wie die Plattformschicht echte Ereignisse einspeist. Bestimmung des Ziels, Fokus, Event-Masks und Mausverfolgung werden dadurch mitgetestet.
 - **T3: Ruhezustand.** `WaitForIdle()` kehrt zurück, sobald *alle* folgenden Bedingungen erfüllt sind:
-  1. Die Nachrichtenschlangen aller Looper sind leer.
-  2. Es steht kein Layout aus.
-  3. Jede invalidierte View hat eine neue DisplayList.
-  4. Kein Timer ist zur aktuellen Zeit der `Clock` fällig.
-  5. Der Render-Thread hat keine ausstehenden Frames.
+  1. Kein Looper hat eine Nachricht in der Schlange oder in Arbeit.
+  2. Die Plattform hat keine ausstehende Arbeit.
+  3. Kein Timer ist zur aktuellen Zeit der `Clock` fällig.
 
-  Bei einer Zeitüberschreitung schlägt der Test fehl, und es wird ein Diagnosebericht ausgegeben: welche Looper beschäftigt sind, welche Nachrichten anstehen, welche Views ungültig sind.
+  Layout und Zeichnen laufen als Nachrichten und sind damit in Bedingung 1 enthalten. Bei einer Zeitüberschreitung schlägt der Test fehl, und es wird ein Diagnosebericht ausgegeben: welche Looper beschäftigt sind, welche Nachrichten anstehen, ob die Plattform Arbeit hat und wann ein Timer fällig ist.
 - **Abfragen:** `Find<T>(name)`, `FindByLabel`, `FindByPath("Fenster/Gruppe/ok")`, `FindAll<T>()`. Die Ergebnisse bieten `Frame()`, `IsVisible()`, `IsEnabled()`, `HasFocus()` und typabhängige Werte (`Value()`, `Text()`, `Selection()`).
 
 ### 20.5 Snapshots
@@ -887,7 +896,7 @@ Nach dem Vorbild von Haikus Scripting-Protokoll (`B_GET_PROPERTY`, `B_SET_PROPER
 - **Nachrichten:** `GET`, `SET`, `EXECUTE`, `COUNT`, `CREATE`, `DELETE` auf Eigenschaften
 - **Specifier:** direkt, Index, umgekehrter Index, Name, Bereich, verkettet (z. B. „`Value` of View `volume` of Window `Einstellungen`“)
 - **Eigenschaftstabellen pro Klasse:** Das Toolkit liefert Standardeigenschaften. Window: `Title`, `Frame`, `Active`, `Hidden`. View: `Name`, `Frame`, `Hidden`, `Enabled`. Control: `Value`, `Label`. TextControl: `Text`. ListView: `Items`, `Selection`. Anwendungen können eigene ergänzen.
-- **Fernsteuerung:** Über einen optionalen Transport per lokalem Socket (Unix-Domain-Socket bzw. Named Pipe) mit serialisierten Nachrichten lässt sich die App aus einem anderen Prozess steuern. Dazu gibt es ein Kommandozeilenwerkzeug analog zu `hey`.
+- **Fernsteuerung:** Über einen optionalen Transport per lokalem Socket (Unix-Domain-Socket mit `AF_UNIX` auf allen Systemen, auch unter Windows) mit serialisierten Nachrichten lässt sich die App aus einem anderen Prozess steuern. Dazu gibt es ein Kommandozeilenwerkzeug analog zu `hey`.
 - **T4: Sicherheit.** Der Transport ist standardmäßig **aus**. Er wird nur durch ausdrückliche Freischaltung aktiv (Build-Option oder Startparameter), lauscht nur lokal und DARF nie über das Netzwerk erreichbar sein. Der Socket ist nur für den Benutzer zugänglich, unter dem die App läuft. Zusätzlich weist sich jede Verbindung mit einem Token aus (24.14): Die App erzeugt es bei jedem Start des Transports aus der Zufallsquelle des Systems (32 Byte, als 64 Hexadezimalziffern) und legt es in eine Datei neben dem Socket, die nur der Benutzer lesen kann (Modus 0600, unter Windows eine nicht geerbte Zugriffsliste nur mit dem Benutzer). Die erste Anfrage einer Verbindung MUSS `kRemoteHello` mit diesem Token sein und DARF höchstens 64 KiB groß sein; sonst schließt die App die Verbindung ohne Antwort (eine größer angekündigte Anfrage, bevor sie Speicher dafür anlegt).
 
 ### 20.8 Record & Replay
@@ -901,7 +910,7 @@ Nach dem Vorbild von Haikus Scripting-Protokoll (`B_GET_PROPERTY`, `B_SET_PROPER
 
 ### 20.9 Einbindung in Test-Frameworks
 
-- Adapter für GoogleTest und Catch2 (Makros aus 20.5, Fixtures mit `TestEnvironment`)
+- Adapter für GoogleTest (Makros aus 20.5 in `<ngui/test/GTest.h>`, Fixtures mit `TestEnvironment`); einen Adapter für Catch2 gibt es nicht
 - Labels für CTest, Berichte und Differenzbilder als CI-Artefakte
 
 ### 20.10 Grenzen
@@ -935,7 +944,7 @@ Nach dem Vorbild von Haikus Scripting-Protokoll (`B_GET_PROPERTY`, `B_SET_PROPER
 - Alle öffentlichen `Draw…`-Methoden des jeweiligen ControlLook in den Zuständen normal, hover, fokussiert, aktiviert, deaktiviert und Default-Button, jeweils bei `scale` 1.0 und 2.0.
 - ~~Referenzbilder für einen 1:1-Port: Bildschirmfotos aus einem echten Haiku mit **demselben aktiven ControlLook** (für Phase 1 also BeControlLook, auszuwählen in den Appearance-Einstellungen) und gleicher Font-Konfiguration. Bei AA-Geometrie gelten wegen der anderen Rasterung von Ellipsen die Toleranzen aus 21.2.~~ **Entfällt (24.11):** Es gibt keine Referenzbilder aus Haiku; auch für 1:1-Ports erzeugt NewGUI die Referenzen selbst.
 - **Matrix aus Look und Backend:** Jede Kombination aus registriertem Look und Backend hat einen eigenen Referenzsatz (Abschnitt 18.7).
-- Ausnahme: der gedrückte Zustand im BeControlLook (Ersatz für Invert, Abschnitt 16) bekommt eine eigene, neu erzeugte Referenz.
+- ~~Ausnahme: der gedrückte Zustand im BeControlLook (Ersatz für Invert, Abschnitt 16) bekommt eine eigene, neu erzeugte Referenz.~~ **Entfällt (24.11):** Alle Referenzen erzeugt NewGUI selbst, eine Ausnahme ist nicht mehr nötig.
 
 ### 21.4 Konformitätsstufen
 
@@ -943,7 +952,7 @@ Das Core-Profil wird schrittweise erfüllt. Ein Backend erreicht eine Stufe, wen
 
 | Stufe | Umfang | Erreicht in | Abnahmekriterium |
 |---|---|---|---|
-| **C1** | alle Core-Operationen **ohne** Gradienten | Phase 1 (Skia, CPU-Raster) | Korpus BeControlLook. Achsparallele Primitive pixelidentisch zur Haiku-Referenz, Radio-Buttons (Ellipsen, Bögen) und Pfeildreiecke innerhalb der AA-Toleranz |
+| **C1** | alle Core-Operationen **ohne** Gradienten | Phase 1 (Skia, CPU-Raster) | Korpus BeControlLook. Achsparallele Primitive pixelidentisch zur eigenen Referenz (21.3, 24.11), Radio-Buttons (Ellipsen, Bögen) und Pfeildreiecke innerhalb der AA-Toleranz |
 | **C1×** | C1 im Vergleich der Backends | Phase 2 | Skia- und Blend2D-Backend für **alle** achsparallelen Primitive des BeOS-Korpus pixelidentisch zueinander |
 | **C2** | vollständiges Core-Profil einschließlich linearer Gradienten mit 2–4 Stopps | Phase 3 | Korpus HaikuControlLook auf allen vorhandenen Backends, Toleranzen aus 21.2 |
 | **G** | die bis dahin erreichte Stufe auf einer GPU-Surface | Phase G | Abweichung gegenüber der CPU-Raster-Referenz desselben Backends innerhalb der Toleranzen aus 21.2 |
@@ -1091,7 +1100,7 @@ Alle Punkte sind entschieden (Stand 2026-11-30); die Entscheidungen stehen bei d
 5. **GPU-Variante von Skia (Phase G):** ~~Ganesh oder Graphite, GL, Vulkan oder Metal je nach Plattform.~~ **Umgesetzt (2026-11-26): Ganesh mit OpenGL** auf allen Plattformen, gezeichnet auf dem Hauptthread der SDL-Plattform (13.3); Graphite, Vulkan, Metal und Direct3D sind nicht eingebaut. Eingeschaltet wird die GPU nur auf Wunsch (Punkt 12).
 6. **Bezug von Skia:** ~~vcpkg, JetBrains `skia-pack` oder Aseprite-Builds? Welcher Milestone? Welche Module können entfallen (z. B. PDF, SVG, Skottie), um die Binärgröße zu senken?~~ **Umgesetzt: der vcpkg-Port `skia`**, Milestone 148 (über die `builtin-baseline` in `vcpkg.json`), nur mit den Features `png`, `freetype`, `gl` und `pdf` (Feature `skia` von NewGUI). Es entfallen Skias SVG und Skottie, Vulkan, Metal und Direct3D, fontconfig (Schriften findet das Text-Subsystem, X1) sowie HarfBuzz und ICU (das Shaping auch).
 7. **Grenze für den Clip-Fan-out** ~~im Blend2D-Backend (14.2) muss gemessen werden.~~ **Gemessen und entschieden (2026-11-28): keine Grenze.** Der Benchmark `Clip/<Backend>/<n>` (Seite „Leistung des CPU-Pfads“) rastert 448 Operationen wie in einem Fenster voller Controls auf 512 × 512 Pixeln unter *n* Streifen. Lokal braucht Blend2D bei einem Rechteck 0,58 ms (Skia 1,8 ms) und je weiteres Rechteck etwa 0,19 ms mehr: 3,3 ms bei 16, 48 ms bei 256 Rechtecken, während Skia bei rund 2 ms bleibt. Ab etwa zehn Rechtecken ist Blend2D damit langsamer. In echten Fenstern kommt das kaum vor: Im Fenster der Benchmarks haben 1848 von 1849 Operationen ein Clip-Rechteck, eine hat drei. Skia ist das Standard-Backend, Blend2D sichert die Austauschbarkeit ab (Punkt 10); der Fan-out bleibt deshalb ohne Grenze.
-8. **Glow und Umriss von Labels:** ~~Gehört die Mehrfach-Emulation ins ControlLook, oder wird `blurFilter` früh ins Extended-Profil aufgenommen?~~ **Entschieden (2026-11-28): wie bei Haiku im ControlLook, kein `blurFilter`; entfällt in NewGUI.** Haikus `HaikuControlLook::DrawLabel()` zeichnet Leuchten und Umriss nur für Labels auf dem Tracker-Schreibtisch (Fenster mit Desktop-Feel und der Option des Hintergrunds, Text zu umranden), und zwar durch mehrfaches Zeichnen mit False-Bold und Alpha. NewGUI hat keinen Schreibtisch; der Port lässt es deshalb weg.
+8. **Glow und Umriss von Labels:** ~~Gehört die Mehrfach-Emulation ins ControlLook, oder wird `blurFilter` früh ins Extended-Profil aufgenommen?~~ **Entschieden (2026-11-28): wie bei Haiku im ControlLook, kein `blurFilter`; entfällt in NewGUI.** Haikus `HaikuControlLook::DrawLabel()` zeichnet Leuchten und Umriss nur für Labels auf dem Tracker-Schreibtisch (Fenster mit Desktop-Feel und der Option des Hintergrunds, Text zu umranden), und zwar durch mehrfaches Zeichnen mit False-Bold und Alpha. NewGUI hat keinen Schreibtisch; der Port lässt es deshalb weg. **Nachtrag (2026-11-29):** Leuchten und Umriss sind zurück, ohne Haikus Cache der Schreibtisch-Einstellungen: Die Looks zeichnen sie für Labels mit `ControlState::LabelHalo` (Labels auf unruhigem Hintergrund, die Basisfarbe ist die des Hintergrunds); die Controls setzen das Flag nicht selbst.
 9. **Gesamteindruck jenseits des ControlLook:** Diese Punkte liegen außerhalb der Spezifikation, prägen aber, ob die Oberfläche „nach BeOS“ wirkt:
    - **Fensterrahmen:** Ohne eigenes Modul liefert sie das Host-System. Ein Titel-Tab im Be-Stil verlangt clientseitige Decorations. Grob geschätzt sind das 1.500 – 2.500 Zeilen, Bezug sind die Decorators in `src/add-ons/decorators/BeDecorator` bzw. `src/servers/app/decorator`. **Umgesetzt (2026-11-27):** Haikus Decorators je Look (Be, Haiku, Flat) zeichnen den Rahmen auf Wunsch (`BApplication::SetWindowFrames()`, `NGUI_WINDOW_FRAMES=look`) in transparente Fenster; ohne Transparenz bleibt der Rahmen des Systems.
    - **Systemfarben:** ~~Haiku-Standardwerte aus `headers/private/interface/DefaultColors.h` übernehmen oder Farben vom Host lesen (z. B. Dark Mode)?~~ **Entschieden (2026-11-27): beides.** NewGUI zeigt Haikus helle oder dunkle Standardfarben, je nach Wahl des Systems (live, `BColorScheme`, `NGUI_COLOR_SCHEME`); die Akzentfarbe des Systems wird wie in Haikus Appearance-Einstellungen eingerechnet.
