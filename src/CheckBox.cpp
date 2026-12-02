@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include <ngui/AppDefs.h>
 #include <ngui/Bitmap.h>
@@ -289,6 +290,11 @@ BCheckBox::LayoutInvalidated(bool /*descendants*/)
 gfx::Rect
 BCheckBox::_CheckBoxFrame(const FontHeight& fontHeight) const
 {
+	// NewGUI: the look may set the side of the box (18.14)
+	if (const std::optional<float> side = Look().ControlHeight(ControlKind::CheckBox,
+			TextSystem::Default())) {
+		return {0.0f, 2.0f, *side, 2.0f + *side};
+	}
 	// Haiku's BRect(0, 2, ceilf(3 + ascent), ceilf(5 + ascent)), inclusive
 	return {0.0f, 2.0f, std::ceil(3.0f + fontHeight.ascent) + 1,
 		std::ceil(5.0f + fontHeight.ascent) + 1};

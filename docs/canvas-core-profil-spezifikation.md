@@ -590,6 +590,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | ob Gruppen (Box, Inhalt einer Tab-Ansicht) eine gefüllte Fläche haben, auf der ihre Views liegen (`GroupBackground()`, 18.11) | |
 | wo eine Tab-Ansicht ihre Tabs anordnet: am Anfang der Seite oder mittig, über oder durch den Rahmen des Inhalts (`TabBar()`, 18.12) | |
 | die Höhe von Buttons, Menüfeldern, Textfeldern und Tabs, den Abstand des Texts im Textfeld, ob Scrollbars Pfeile haben, den Rahmen der Seiten einer Tab-Ansicht (18.13) | |
+| wie ein Schalter (`BSwitch`) aussieht und wie groß er ist, ob die Buttons eines Spinners ein Stepper sind, die Größe von Checkbox, Radio-Button und Slider-Thumb (18.14) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -813,6 +814,22 @@ Ein Look kann einige Maße und Teile bestimmen, die bei Haiku fest im Control st
 
 - **L18:** Eine Höhe des Looks gilt nur, solange das Control keine eigene hat: `BTabView::SetTabHeight()` geht vor. Controls, die ihre Maße oder Farben beim Anlegen vom Look holen, holen sie neu, wenn sie in ein Fenster kommen (`BTextControl`, die Farbe des Balkens von `BSlider`) oder der Look wechselt (`BTabView`), denn ein Fenster kann einen eigenen Look haben (18.5).
 - `BTabView::TabHeight()` bleibt Haikus Maß (die unterste Zeile der Tabs); die Höhe des Looks ist eine Pixelanzahl, also eins mehr.
+
+### 18.14 Schalter, Stepper und weitere Maße
+
+Mit Schnittstellenversion 8 (L8) kamen hinzu; die Voreinstellungen lassen Haikus Controls, wie sie sind:
+
+| Methode | Voreinstellung | Wirkung |
+|---|---|---|
+| `SwitchSize(text)` | so hoch wie die Zeile der Normalschrift plus 2, doppelt so breit | Größe eines `BSwitch` ohne Beschriftung, Pixelanzahl |
+| `DrawSwitch(…)` | Balken eines Sliders (`DrawSliderBar()`, an gefüllt) mit Thumb (`DrawSliderThumb()`) am Ende | zeichnet einen `BSwitch`; an mit `ControlState::Activated` |
+| `HasStepper()` | `false` | die beiden Buttons eines Spinners als Stepper: einen Button breit, oben der zum Hochzählen, darunter der andere |
+| `DrawStepperButton(…, direction)` | Hintergrund eines Buttons mit Pfeil | eine Hälfte des Steppers, `ArrowDirection::Up` oder `Down` |
+| `ControlHeight(ControlKind::CheckBox / RadioButton, text)` | `std::nullopt`: aus der Schrift | Seitenlänge des Kästchens bzw. Kreises |
+| `SliderThumbSize(text, orientation)` | `std::nullopt`: Haikus 18 entlang und Balken plus 8 quer | Größe des Block-Thumbs eines Sliders, mittig auf dem Balken; der Balken rückt an den Enden um die halbe Breite ein |
+
+- **`BSwitch`** ist ein Control von NewGUI, das Haiku nicht hat: an (`kControlOn`) oder aus (`kControlOff`), umgeschaltet per Klick, Enter oder Leertaste wie `BCheckBox`, mit der Beschriftung rechts. Für Barrierefreiheit hat er die Rolle `AccessibleRole::Switch` (AccessKit: Switch), Checked solange an.
+- Wie L18: Spinner und Schalter messen und legen sich neu, wenn sie in ein Fenster kommen, denn dessen Look kann einen Stepper haben oder andere Maße.
 
 ## 19. Export und Screenshots
 

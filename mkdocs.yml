@@ -130,6 +130,7 @@ nav:
           - "ADR-108: Groups filled by the look": adr/108-group-surfaces.md
           - "ADR-109: Tab bar placed by the look": adr/109-tab-bar-layout.md
           - "ADR-110: Sizes and parts of controls from the look": adr/110-sizes-and-parts-from-the-look.md
+          - "ADR-111: A switch control and the stepper": adr/111-switch-and-stepper.md
       - Icons und Cursor:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md

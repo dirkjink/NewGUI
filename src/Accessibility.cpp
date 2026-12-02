@@ -219,6 +219,8 @@ AccessibleRoleName(AccessibleRole role)
 			return "colorwell";
 		case AccessibleRole::ToggleButton:
 			return "togglebutton";
+		case AccessibleRole::Switch:
+			return "switch";
 	}
 	return "none";
 }

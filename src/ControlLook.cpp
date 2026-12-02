@@ -7,6 +7,9 @@
 
 #include <ngui/ControlLook.h>
 
+#include <algorithm>
+#include <cmath>
+
 #include <ngui/Control.h>
 #include <ngui/Window.h>
 #include <ngui/WindowDecorator.h>
@@ -122,6 +125,65 @@ ControlLook::DrawTabContentFrame(DrawContext& context, gfx::Rect& rect, const gf
 	BorderFlags borders) const
 {
 	DrawGroupFrame(context, rect, base, borders);
+}
+
+
+std::optional<gfx::Size>
+ControlLook::SliderThumbSize(const TextSystem& /*text*/, BOrientation /*orientation*/) const
+{
+	return std::nullopt;
+}
+
+
+gfx::Size
+ControlLook::SwitchSize(const TextSystem& text) const
+{
+	const FontHeight height = text.Height(FontRole::Plain);
+	const float side = std::ceil(height.ascent + height.descent) + 2;
+	return {2 * side, side};
+}
+
+
+void
+ControlLook::DrawSwitch(DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+	ControlStateFlags flags) const
+{
+	// A slider's bar across the switch's middle, filled in the palette's
+	// mark color when on, with the thumb at the end it is switched to.
+	if (!(rect.x1 > rect.x0) || !(rect.y1 > rect.y0))
+		return;
+	const bool on = flags.Has(ControlState::Activated);
+	const float height = rect.y1 - rect.y0;
+	const float thickness = std::max(1.0f, std::round(height / 3));
+	const float middle = (rect.y0 + rect.y1) / 2;
+	const gfx::Rect bar{rect.x0 + height / 2, middle - thickness / 2, rect.x1 - height / 2,
+		middle + thickness / 2};
+	const gfx::Color track = SliderBarColor(context.palette, base);
+	const gfx::Color fill = on ? context.palette.Get(BColorWhich::ControlMark) : track;
+	DrawSliderBar(context, bar, base, fill, track, on ? 1.0f : 0.0f, flags,
+		BOrientation::Horizontal);
+	gfx::Rect thumb = on ? gfx::Rect{rect.x1 - height, rect.y0, rect.x1, rect.y1}
+		: gfx::Rect{rect.x0, rect.y0, rect.x0 + height, rect.y1};
+	DrawSliderThumb(context, thumb, base, flags, BOrientation::Horizontal);
+}
+
+
+bool
+ControlLook::HasStepper() const
+{
+	return false;
+}
+
+
+void
+ControlLook::DrawStepperButton(DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+	ControlStateFlags flags, ArrowDirection direction) const
+{
+	const BorderFlags borders = direction == ArrowDirection::Up
+		? BorderFlags(Border::Left) | Border::Top | Border::Right
+		: BorderFlags(Border::Left) | Border::Bottom | Border::Right;
+	DrawButtonBackground(context, rect, base, flags, borders);
+	DrawArrowShape(context, rect, base, direction, flags);
 }
 
 

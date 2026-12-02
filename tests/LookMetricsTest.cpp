@@ -72,6 +72,9 @@ public:
 				return 24.0f;
 			case ControlKind::TabBar:
 				return 28.0f;
+			case ControlKind::CheckBox:
+			case ControlKind::RadioButton:
+				break;
 		}
 		return std::nullopt;
 	}
