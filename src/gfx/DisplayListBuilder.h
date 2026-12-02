@@ -27,9 +27,10 @@ class DisplayListBuilder {
 public:
 	explicit					DisplayListBuilder(const Rect& bounds);
 
-			std::uint32_t		AddClip(const Region& clip);
-									// Index of the clip; reuses the previous index if the
-									// rectangles are the same (specification 11.2).
+			std::uint32_t		AddClip(const Region& clip, std::span<const RRect> shapes = {});
+									// Index of the clip, the region cut to the rounded
+									// rectangles \a shapes as well; reuses the previous
+									// index if both are the same (specification 11.2).
 
 			void				FillRect(std::uint32_t clip, const Rect& rect,
 									const Paint& paint);

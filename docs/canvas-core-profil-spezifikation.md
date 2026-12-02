@@ -252,7 +252,14 @@ public:
 - Die Region wird **im Frontend berechnet** und zusammen mit jeder Zeichenoperation in die DisplayList geschrieben. Effizient geschieht das als Verweis auf eine Clip-Tabelle, siehe 11.2. Backends müssen keine Mengenoperationen auf Regionen beherrschen. Sie bekommen nur eine fertige Rechteckliste.
 - Ist die Clip-Region leer, verwirft das Frontend alle folgenden Zeichenoperationen bis zum passenden `Restore`.
 
-Clipping über Pfade oder abgerundete Rechtecke gehört **nicht** zum Core-Profil (Abschnitt 16).
+Clipping über Pfade gehört **nicht** zum Core-Profil (Abschnitt 16); abgerundete Rechtecke seit 2026-12-02 in der Form von 7.1.
+
+### 7.1 Abgerundeter Clip
+
+- `ClipRRect(rr)`: `clip := clip ∩ rr`. Das Frontend schneidet die Region auf die gerundeten Grenzen des Rechtecks (`round(rr.rect)`) und merkt sich das abgerundete Rechteck (normalisiert, nach der Translation) für alle folgenden Operationen bis zum passenden `Restore`; mehrere schneiden sich.
+- In der DisplayList gehören die abgerundeten Rechtecke zum Eintrag der Clip-Tabelle (11.2): Rechtecke der Region und, meist keine, abgerundete Rechtecke (`DisplayList::ClipShapes()`). Ein Backend zeichnet jede Operation in ihrer Region **und** in allen ihren abgerundeten Rechtecken.
+- **Kanten:** Ein Backend schneidet die abgerundeten Rechtecke geglättet (Skia, PDF, SVG-Export), oder es nimmt die Pixel, deren Mitte im abgerundeten Rechteck liegt (Blend2D, das nur auf Rechtecke clippt).
+- Gebraucht wird der abgerundete Clip für den Inhalt eines Fensters in einem Rahmen mit runden Ecken (18.16).
 
 ## 8. Paint und Gradienten
 
@@ -338,7 +345,7 @@ DisplayList
 
 ### 11.3 Serialisierung
 
-- Die binäre Form entspricht dem Speicherlayout (Little Endian, versioniert). Damit ist sie für Remote-Rendering und Snapshots in Tests geeignet.
+- Die binäre Form entspricht dem Speicherlayout (Little Endian, versioniert). Damit ist sie für Remote-Rendering und Snapshots in Tests geeignet. Version 2 (2026-12-02) hat bei jedem Eintrag der Clip-Tabelle nach den Rechtecken die Zahl und die abgerundeten Rechtecke (7.1); Version 1 wird nicht mehr gelesen.
 - Das Dump-Backend (Abschnitt 15) erzeugt daraus eine deterministische Textform.
 
 ### 11.4 Caching
@@ -506,7 +513,7 @@ Gemeldet werden das Core-Profil sowie `bezierPaths` und `concavePolygons` (Pfade
 | Invert (`B_OP_INVERT`, `InvertRect`) | BeControlLook (1-mal, gedrückter Zustand, `BeControlLook.cpp:2737`), ColumnListView (4), TextView (1) | Hervorhebung mit Highlight-Farbe und Alpha. Im BeControlLook-Port wird das invertierte Rechteck durch `FillRect` mit `tint_color(base, B_DARKEN_2_TINT)` bei Alpha 0.5 ersetzt. Das ist eine bewusste und dokumentierte optische Abweichung. |
 | Konstante Alpha-Überlagerung, False-Bold, Glow | HaikuControlLook, Leuchten bzw. Umriss von Labels | Glyph-Run mehrfach versetzt mit reduziertem Alpha zeichnen. Später `blurFilter`. **Umgesetzt (2026-11-29):** False-Bold für Glyph-Runs (`GlyphRun::falseBoldWidth`, `BFont::SetFalseBoldWidth()`): die Breite in den `flags` von `DrawGlyphRun`, gezeichnet als Füllung plus Kontur der doppelten Breite (wie Haikus Kontur) in Skia, Blend2D und SVG-Export, im Dump als `bold=`. |
 | Affine Transformation | TabView (`RotateBy`, vertikale Tabs) | Rotation um 90° als Sonderfall über einen gedrehten Glyph-Run. **Umgesetzt (2026-11-29):** Vierteldrehungen von Glyph-Runs (`Canvas::SetTextTurn()`, die `flags` von `DrawGlyphRun`) in Skia, Blend2D, Dump- und SVG-Export; die Beschriftung seitlicher Tabs ist gedreht. Eine allgemeine Drehung gibt es weiterhin nicht. |
-| Clipping über Pfade oder abgerundete Rechtecke | keiner der ControlLooks | — |
+| Clipping über Pfade oder abgerundete Rechtecke | keiner der ControlLooks | — **Abgerundete Rechtecke umgesetzt (2026-12-02):** `Canvas::ClipRRect()` (7.1), für die runden Ecken eines Fensterrahmens; Pfade weiterhin nicht. |
 | Bézier-Pfade, konkave Polygone | keiner der ControlLooks | — |
 | Radiale und konische Gradienten | keiner der ControlLooks | — |
 | Offscreen-Ziele | `BBitmap` als Zeichenziel (Anwendungscode) | — |

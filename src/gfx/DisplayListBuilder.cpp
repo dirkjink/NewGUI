@@ -87,11 +87,12 @@ DisplayListBuilder::DisplayListBuilder(const Rect& bounds)
 {
 	fList->fBounds = bounds;
 	fList->fClipStarts.push_back(0);
+	fList->fClipShapeStarts.push_back(0);
 }
 
 
 std::uint32_t
-DisplayListBuilder::AddClip(const Region& clip)
+DisplayListBuilder::AddClip(const Region& clip, std::span<const RRect> shapes)
 {
 	std::vector<IntRect> rects;
 	rects.reserve(static_cast<std::size_t>(clip.CountRects()));
@@ -102,12 +103,16 @@ DisplayListBuilder::AddClip(const Region& clip)
 	if (count > 0) {
 		const std::span<const IntRect> previous
 			= fList->Clip(static_cast<std::uint32_t>(count - 1));
-		if (std::ranges::equal(previous, rects))
+		const std::span<const RRect> previousShapes
+			= fList->ClipShapes(static_cast<std::uint32_t>(count - 1));
+		if (std::ranges::equal(previous, rects) && std::ranges::equal(previousShapes, shapes))
 			return static_cast<std::uint32_t>(count - 1);
 	}
 
 	fList->fClipRects.insert(fList->fClipRects.end(), rects.begin(), rects.end());
 	fList->fClipStarts.push_back(static_cast<std::uint32_t>(fList->fClipRects.size()));
+	fList->fClipShapes.insert(fList->fClipShapes.end(), shapes.begin(), shapes.end());
+	fList->fClipShapeStarts.push_back(static_cast<std::uint32_t>(fList->fClipShapes.size()));
 	return static_cast<std::uint32_t>(count);
 }
 
@@ -276,6 +281,7 @@ DisplayListBuilder::Finish()
 	DisplayListRef result(std::move(fList));
 	fList.reset(new DisplayList());
 	fList->fClipStarts.push_back(0);
+	fList->fClipShapeStarts.push_back(0);
 	return result;
 }
 

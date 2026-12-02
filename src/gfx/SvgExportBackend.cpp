@@ -238,6 +238,7 @@ private:
 	std::string _Stroke(const PaintRecord& paint, float width);
 	std::string _Crisp(const PaintRecord& paint) const;
 	std::string _Clip(std::span<const IntRect> rects);
+	std::string _ClipShape(const RRect& shape);
 	std::string _Gradient(const GradientRecord& gradient);
 	std::optional<std::string> _Image(ImageHandle image, const Rect& src);
 	std::optional<std::string> _Glyph(FontId font, std::uint32_t glyph, float sizePx);
@@ -343,6 +344,21 @@ Writer::_Clip(std::span<const IntRect> rects)
 			+ "\" width=\"" + std::to_string(std::int64_t{rect.x1} - rect.x0) + "\" height=\""
 			+ std::to_string(std::int64_t{rect.y1} - rect.y0) + "\"/>";
 	}
+	const auto found = fClips.find(key);
+	if (found != fClips.end())
+		return found->second;
+	const std::string id = "c" + std::to_string(fNextId++);
+	fClips.emplace(key, id);
+	_DefLine("<clipPath id=\"" + id + "\">" + key + "</clipPath>");
+	return id;
+}
+
+
+// The clip path of the rounded rectangle \a shape, defined once.
+std::string
+Writer::_ClipShape(const RRect& shape)
+{
+	const std::string key = "<path d=\"" + RRectPath(shape) + "\"/>";
 	const auto found = fClips.find(key);
 	if (found != fClips.end())
 		return found->second;
@@ -768,24 +784,31 @@ Writer::_Op(const DisplayList& list, const Op& op, int depth)
 
 
 // The operations of \a list, each run of them with the same clip region in
-// a group clipped to it.
+// a group clipped to it, inside a group for each of its rounded rectangles
+// (Canvas::ClipRRect()).
 void
 Writer::List(const DisplayList& list, int depth)
 {
 	std::uint32_t clip = UINT32_MAX;
-	bool open = false;
+	int open = 0;
+	const auto closeAll = [this, &open] {
+		for (; open > 0; open--)
+			_Close("</g>");
+	};
 	for (const Op& op : list.Ops()) {
 		if (op.ClipIndex() != clip) {
-			if (open)
-				_Close("</g>");
+			closeAll();
 			clip = op.ClipIndex();
 			_Open("<g clip-path=\"url(#" + _Clip(list.Clip(clip)) + ")\">");
-			open = true;
+			open++;
+			for (const RRect& shape : list.ClipShapes(clip)) {
+				_Open("<g clip-path=\"url(#" + _ClipShape(shape) + ")\">");
+				open++;
+			}
 		}
 		_Op(list, op, depth);
 	}
-	if (open)
-		_Close("</g>");
+	closeAll();
 }
 
 

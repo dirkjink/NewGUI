@@ -300,7 +300,7 @@ public:
 	};
 
 	/*!	The current version of the binary format. */
-	static constexpr std::uint16_t kVersion = 1;
+	static constexpr std::uint16_t kVersion = 2;
 
 	/*!	Nesting depth Deserialize() accepts for DrawList. */
 	static constexpr int kMaxDepth = 64;
@@ -326,6 +326,10 @@ public:
 									/*!< Number of clip regions. */
 			std::span<const IntRect> Clip(std::uint32_t index) const;
 									/*!< The canonical rectangles of clip region \a index. */
+			std::span<const RRect> ClipShapes(std::uint32_t index) const;
+									/*!< The rounded rectangles clip region \a index is cut
+										to as well (Canvas::ClipRRect()), normalized; empty
+										for most. */
 
 			std::span<const ImageHandle> Images() const;
 									/*!< All images the operations use, in order of first use.
@@ -359,6 +363,8 @@ private:
 			std::vector<std::byte> fOps;
 			std::vector<std::uint32_t> fClipStarts;
 			std::vector<IntRect> fClipRects;
+			std::vector<std::uint32_t> fClipShapeStarts;
+			std::vector<RRect> fClipShapes;
 			std::vector<ImageHandle> fImages;
 			std::vector<ImageHandle> fRetainedImages;
 			std::vector<FontId> fFonts;
