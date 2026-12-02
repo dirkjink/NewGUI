@@ -7,8 +7,9 @@
  * Ported from Haiku: src/kits/interface/SeparatorView.cpp (commit
  * b1d497bb69), without archiving. NewGUI: half-open rectangles and pixel
  * counts (Haiku's sizes plus 1); the label measured and drawn with the
- * bold font of the text system, upright also on a vertical line (no
- * rotation in the Canvas); with no view color the parent shows through
+ * bold font of the text system, upright also on a vertical line (Haiku
+ * turns it by 90 degrees; the Canvas's quarter-turn glyph runs could, not
+ * used yet); with no view color the parent shows through
  * (Haiku: transparent, then filled with the parent's color).
  *
  * Authors (Haiku):
@@ -214,7 +215,7 @@ BSeparatorView::SetOrientation(BOrientation orientation)
 
 	fOrientation = orientation;
 
-	// NewGUI: no rotated font
+	// NewGUI: the label stays upright (Haiku rotates the font by 90 degrees)
 
 	Invalidate();
 	InvalidateLayout();
