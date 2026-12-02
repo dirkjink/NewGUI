@@ -55,17 +55,121 @@ nav:
       - Sicherheitsrichtlinie: project/SECURITY.md
   - Architekturentscheidungen:
       - Übersicht: adr/README.md
-      - "ADR-001: Overlay-Port für plutovg": adr/001-plutovg-overlay-port.md
-      - "ADR-002: Warten auf dem Haupt-Thread": adr/002-locker-waits-serve-main-thread-work.md
-      - "ADR-003: Plattform-Aufrufe jederzeit sicher": adr/003-platform-calls-safe-at-any-time.md
-      - "ADR-004: Ende aller Looper-Threads": adr/004-application-ends-all-looper-threads.md
-      - "ADR-005: Go() mit Supermenü": adr/005-popup-go-with-supermenu.md
-      - "ADR-006: Hilfstechnik tippt": adr/006-assistive-technology-text-counts-as-typing.md
-      - "ADR-007: Inhaltsgröße nie negativ": adr/007-window-content-size-never-negative.md
-      - "ADR-008: Grenzen für fremde Prozesse": adr/008-same-user-peers-are-bounded.md
+      - Grundlagen und Portierung:
+          - "ADR-009: No source or binary compatibility with Haiku": adr/009-no-haiku-compatibility.md
+          - "ADR-010: Haiku names during the port phase, renamed before release": adr/010-port-phase-haiku-names.md
+          - "ADR-011: Internal compatibility layer for 1:1 ports of Haiku code": adr/011-compatibility-layer.md
+          - "ADR-012: Ported code fixes Haiku's bugs and marks every deviation": adr/012-marked-deviations.md
+          - "ADR-013: Provenance and licensing of ported and bundled material": adr/013-provenance-and-licensing.md
+          - "ADR-014: C++23, compilers and namespace": adr/014-language-and-toolchain.md
+          - "ADR-015: API style: std::expected errors, unique_ptr ownership, standard types": adr/015-api-style.md
+          - "ADR-016: No global objects; process-wide replaceable defaults": adr/016-no-global-objects.md
+          - "ADR-017: Scope of the Haiku API: what is dropped and what is kept for porting": adr/017-haiku-api-scope.md
+          - "ADR-018: New names describe the effect": adr/018-names-describe-the-effect.md
+      - Threads und Nachrichten:
+          - "ADR-002: Waits on the main thread serve the platform's work": adr/002-locker-waits-serve-main-thread-work.md
+          - "ADR-003: Platform calls from any thread are safe at any time": adr/003-platform-calls-safe-at-any-time.md
+          - "ADR-004: BApplication ends all looper threads before Run() returns": adr/004-application-ends-all-looper-threads.md
+          - "ADR-019: The thread owns its looper; other threads hold messengers": adr/019-thread-owns-looper.md
+          - "ADR-020: BApplication belongs to main": adr/020-application-on-main-thread.md
+          - "ADR-021: BMessage: own canonical format, values not references": adr/021-message-format.md
+          - "ADR-022: BLooper::Quit() is virtual": adr/022-virtual-quit.md
+          - "ADR-023: Drops pass the message filters": adr/023-drops-through-filters.md
+          - "ADR-024: Pulse only while a view needs it": adr/024-pulse-on-demand.md
+      - Rendering:
+          - "ADR-025: Recording Canvas and immutable DisplayList": adr/025-recording-canvas.md
+          - "ADR-026: Backend isolation rules and capability profiles": adr/026-backend-isolation.md
+          - "ADR-027: DisplayList binary format as trust boundary": adr/027-displaylist-format.md
+          - "ADR-028: Skia as target backend": adr/028-skia-target-backend.md
+          - "ADR-029: Blend2D as permanent second backend": adr/029-blend2d-second-backend.md
+          - "ADR-030: Half-open rectangles and sizes as pixel counts": adr/030-half-open-rectangles.md
+          - "ADR-031: Pixel-snapped axis-aligned primitives and fractional scaling": adr/031-pixel-snapping-and-scaling.md
+          - "ADR-032: Clipping as an integer region in the frontend": adr/032-clip-region.md
+          - "ADR-033: Gamma-naive blending by default, linear for icons": adr/033-blending.md
+          - "ADR-034: CPU raster by default, GPU opt-in, partial frames": adr/034-cpu-default-gpu-opt-in.md
+          - "ADR-035: Frame cycle: one update per batch, only dirty regions presented": adr/035-frame-cycle.md
+          - "ADR-036: Image and backend registries with two-level handles": adr/036-image-registries.md
+          - "ADR-037: sRGB colours, not premultiplied; hard gradient stops": adr/037-colour-model.md
+          - "ADR-038: Paths in the Extended profile instead of general transforms": adr/038-paths-and-transforms.md
+          - "ADR-039: No XOR drawing mode": adr/039-no-invert-mode.md
+          - "ADR-040: BPicture is a DisplayList": adr/040-picture-is-displaylist.md
+          - "ADR-041: BBitmap without an app_server": adr/041-bitmap-without-app-server.md
+      - Text und Schriften:
+          - "ADR-042: Text stack: HarfBuzz, libunibreak, SheenBidi": adr/042-text-stack.md
+          - "ADR-043: Pre-shaped glyph runs, grayscale antialiasing": adr/043-glyph-rendering.md
+          - "ADR-044: Bundled fonts first, system fonts as fallback": adr/044-font-sources.md
+          - "ADR-045: BFont as a name-based façade; role fonts per look": adr/045-font-facade-and-roles.md
+          - "ADR-046: String spacing by default; false bold in glyph-run flags": adr/046-font-spacing.md
+          - "ADR-047: View fonts as view state": adr/047-view-fonts.md
+          - "ADR-048: Loading fonts by path or bytes": adr/048-font-loading.md
+          - "ADR-049: Translations and locale formats without ICU": adr/049-translations.md
+      - Looks, Fenster und UI-Modell:
+          - "ADR-005: Go() on a pop-up menu that has a supermenu": adr/005-popup-go-with-supermenu.md
+          - "ADR-006: Text from assistive technology counts as typing": adr/006-assistive-technology-text-counts-as-typing.md
+          - "ADR-007: A window's content size is never negative": adr/007-window-content-size-never-negative.md
+          - "ADR-050: Immutable, exchangeable ControlLook": adr/050-control-look.md
+          - "ADR-051: Haiku's looks ported 1:1, BeOS look first": adr/051-haiku-looks.md
+          - "ADR-052: Look plugins": adr/052-look-plugins.md
+          - "ADR-053: Window frames from Haiku's decorators": adr/053-window-frames.md
+          - "ADR-054: System colours: Haiku palettes following the system": adr/054-system-colours.md
+          - "ADR-055: No Haiku pixel fidelity": adr/055-no-pixel-fidelity.md
+          - "ADR-056: The label halo stays": adr/056-label-halo.md
+          - "ADR-057: Popups belong to their window": adr/057-popups-belong-to-window.md
+          - "ADR-058: Event-driven menu tracking": adr/058-event-driven-menus.md
+          - "ADR-059: Go() never blocks": adr/059-go-is-asynchronous.md
+          - "ADR-060: Controls track the mouse asynchronously": adr/060-asynchronous-control-tracking.md
+          - "ADR-061: Modal windows without platform parents": adr/061-modal-windows.md
+          - "ADR-062: Layout engine with exact bounds": adr/062-layout-engine.md
+          - "ADR-063: Menu bar overflow »": adr/063-menu-bar-overflow.md
+          - "ADR-064: Command key mapping": adr/064-command-key.md
+          - "ADR-065: The menu key opens the context menu": adr/065-menu-key.md
+          - "ADR-066: BColumnListView as own implementation": adr/066-column-list-view.md
+          - "ADR-067: Hidden typing in password fields": adr/067-hidden-typing.md
+      - Icons und Cursor:
+          - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
+          - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md
+          - "ADR-069: Overlay port for lunasvg": adr/069-lunasvg-overlay-port.md
+          - "ADR-070: File-type icons without a type database": adr/070-file-type-icons.md
+          - "ADR-071: Cursors from the system, Haiku cursors as SVG": adr/071-cursors.md
+      - Plattform:
+          - "ADR-072: SDL3 as platform layer with native additions": adr/072-sdl3-platform.md
+          - "ADR-073: Native window restacking": adr/073-native-restacking.md
+          - "ADR-074: Windows and input without an app_server": adr/074-windows-without-app-server.md
+          - "ADR-075: System libraries loaded at runtime": adr/075-runtime-loaded-libraries.md
+          - "ADR-076: Native file dialogs and paths instead of entry_ref": adr/076-file-dialogs-and-paths.md
+          - "ADR-077: Clipboard and input methods from the platform": adr/077-clipboard-and-ime.md
+          - "ADR-078: Drag and drop through MIME fields": adr/078-drag-and-drop.md
+          - "ADR-079: System notifications": adr/079-notifications.md
+          - "ADR-080: macOS global menu bar": adr/080-macos-menu-bar.md
+          - "ADR-081: Accessibility through AccessKit-C": adr/081-accessibility.md
+      - Automatisierung, Export und Tests:
+          - "ADR-082: Haiku's scripting protocol in the core": adr/082-scripting.md
+          - "ADR-083: Remote control over a local socket": adr/083-remote-control.md
+          - "ADR-084: Record and replay with consent": adr/084-record-and-replay.md
+          - "ADR-085: SVG export backend": adr/085-svg-export.md
+          - "ADR-086: PDF export and printing": adr/086-pdf-and-printing.md
+          - "ADR-087: Headless platform and application test kit": adr/087-test-kit.md
+          - "ADR-088: Controllable clock": adr/088-controllable-clock.md
+          - "ADR-089: Snapshot tests: references, tolerances, equivalence": adr/089-snapshot-references.md
+          - "ADR-090: Snapshot API and layout checks": adr/090-snapshot-api.md
+          - "ADR-091: Fuzzing in the test tree": adr/091-fuzzing.md
+          - "ADR-092: Test rationale and generated test evidence": adr/092-test-evidence.md
+          - "ADR-093: Benchmarks reported, not gated": adr/093-benchmarks.md
+      - Build, CI, Lieferkette und Sicherheit:
+          - "ADR-008: Bounded allocations for same-user peers": adr/008-same-user-peers-are-bounded.md
+          - "ADR-094: Core without third-party dependencies, features as libraries": adr/094-core-without-dependencies.md
+          - "ADR-095: Dependencies through the vcpkg manifest": adr/095-vcpkg-dependencies.md
+          - "ADR-096: Accepted overlaps between dependencies": adr/096-dependency-overlaps.md
+          - "ADR-097: Warning-free build and the required Build check": adr/097-warning-free-build.md
+          - "ADR-098: Reproducible builds": adr/098-reproducible-builds.md
+          - "ADR-099: SBOM, vulnerability scan and time-limited exceptions": adr/099-vulnerability-scan.md
+          - "ADR-100: CI hardening": adr/100-ci-hardening.md
+          - "ADR-101: Release artifacts: source archive, SBOM and provenance": adr/101-release-artifacts.md
+          - "ADR-102: vcpkg caches in CI": adr/102-ci-caches.md
+          - "ADR-103: Generated documentation site": adr/103-docs-site.md
+          - "ADR-104: Project documents in docs/": adr/104-docs-layout.md
+          - "ADR-105: English reports and ADRs": adr/105-english-reports-and-adrs.md
       - Format: adr/ADR-FORMAT.md
-  # Generated by .github/scripts/generate-test-catalog.py in the Docs
-  # workflow (after the test run); not checked in, same guard as above.
   - Test-Nachweis: tests/test-evidence.md
   # Generated by .github/scripts/generate-benchmark-page.py from the run of
   # bench/ngui_bench in the Docs workflow; not checked in, same guard.

@@ -1,0 +1,68 @@
+# ADR-084: Record and replay with consent
+
+**Status:** Accepted  
+**Date:** 2026-11-22  
+**Last updated:** 2026-11-26  
+**Deciders:** Maintainer  
+**Related:** ADR-087 (the driver that replays), ADR-088 (the clock behind the timestamps), ADR-067 (password fields),
+ADR-083 (the same consent pattern for remote control)
+
+## Context
+
+A bug that only occurs on a user's machine is hard to reproduce. Recording the user's input with exact times and
+replaying it in a test turns such a report into a regression test (spec 20.8). Recordings can contain typed text, so
+rule T5 of the specification (2026-11-22) requires explicit consent before recording and never records password
+fields in plain text.
+
+Open point 15 asked which fields besides password fields should be masked by default. Decided on 2026-11-25: none
+further; everything else is recorded in plain text so that a replay types real text.
+
+## Decision
+
+### Consent
+
+Recording starts only through `BApplication::StartRecording(file)`, which the application calls after the user
+agreed, or at start with `NGUI_RECORD=<file>`: whoever sets the variable consents. The file is created with mode
+0600; `ngui-replay --dump <file>` shows its content before anyone passes it on.
+
+### What is recorded (PR #107)
+
+- SDL and the headless platform tag their input events (mouse, keyboard, input methods, window moved, resized,
+  activated, closed, drops, quitting). The looper that dispatches a tagged event hands it to the recorder before the
+  filters and removes the tag, so a copy sent on is not recorded twice. The recorder runs on the window thread,
+  because only there is it certain whether the focus is in a private field.
+- Windows are numbered in creation order, popups by their index among the window's open popups; each window first
+  records its frame and scale. The initial state holds signature, look, languages and window titles.
+- The file is frames of length plus flattened `BMessage`, as for remote control, written per event: a crash loses at
+  most the current event, and a cut-off last frame counts as the end.
+
+### Masking
+
+Typing into password fields (`BTextView::HideTyping()`) and into views the application marks with
+`BView::SetInputPrivate()`, including the views inside them, is masked: every typed character becomes "•", the key
+code 0, and input-method selections are converted. Keys without characters and shortcuts with Command, Control or
+Option are kept, so the replay performs the editing without the characters.
+
+### Replay
+
+`test::Driver::Replay()` sets the look and sends each event at its time through the platform, as rule T2 asks,
+advancing the `ManualClock` to the event's time and waiting for idle after each event. If the application runs
+differently than recorded, it returns `NotFound` naming the event; without a `ManualClock`, `InvalidArgument`.
+
+## Consequences
+
+**Positive:**
+
+- A user's session becomes a headless, timed regression test.
+- Passwords and marked fields never appear in the file; the user can inspect a recording before sharing it.
+
+**Negative:**
+
+- Text in unmarked fields is recorded in plain text; the application has to mark sensitive views itself.
+- Replays are only as deterministic as the application: network, file system and randomness must be abstracted by
+  the application (spec 20.8).
+- The test, not the recording, sets the language.
+
+**Neutral:**
+
+- Recorded in spec 20.8 (T5) and section 24 point 15, overview 20.4 and PR #107.
