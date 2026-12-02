@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-27  
+**Last updated:** 2026-12-02  
 **Deciders:** Maintainer  
 **Related:** ADR-050 (the per-cycle snapshot the palette copies), ADR-075 (libdbus loaded at run time),
 ADR-087 (the test environment that fixes the colours)
@@ -19,7 +20,7 @@ The sources record no further alternatives and no reason beyond "both".
 ## Decision
 
 **Palettes and roles.** NewGUI ships Haiku's light and dark default colours (`Palette::Dark()` =
-`_kDefaultColorsDark`). `Palette::SetCurrent()` sends `kColorsUpdated` (Haiku's `B_COLORS_UPDATED`) to every window,
+`_kDefaultColorsDark`); a look may bring its own instead ([ADR-107](107-look-colours.md)). `Palette::SetCurrent()` sends `kColorsUpdated` (Haiku's `B_COLORS_UPDATED`) to every window,
 which passes it to its views and popups and takes the palette per frame, as it takes the look. Views store colour
 roles (`SetViewUIColor()`, `ViewUIColor()`, `AdoptParentColors()`), resolved while drawing; about 20 toolkit spots
 moved from `Palette::Default()` to roles.

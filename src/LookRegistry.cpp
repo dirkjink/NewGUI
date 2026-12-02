@@ -16,6 +16,7 @@
 #include <ngui/HaikuLook.h>
 
 
+#include "ApplicationPrivate.h"
 #include "WindowList.h"
 
 namespace ngui {
@@ -192,9 +193,12 @@ LookRegistry::SetCurrent(std::string_view id)
 		previous = std::exchange(fCurrent, std::move(*look));
 		changed = previous != fCurrent;
 	}
-	// 18.5, step 3: the windows lay out and draw anew (L11)
-	if (fTellsWindows && changed)
+	// 18.5, step 3: the windows lay out and draw anew (L11); the
+	// application's colors follow the look's (18.10)
+	if (fTellsWindows && changed) {
+		detail::ApplyColorScheme();
 		detail::PostToWindows(kLookChanged);
+	}
 	return {};
 }
 

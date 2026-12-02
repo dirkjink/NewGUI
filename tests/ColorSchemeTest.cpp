@@ -21,6 +21,7 @@
 
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
+#include <ngui/LookRegistry.h>
 #include <ngui/Looper.h>
 #include <ngui/Palette.h>
 #include <ngui/TextView.h>
@@ -29,6 +30,7 @@
 #include <ngui/platform/HeadlessPlatform.h>
 #include <ngui/test/Driver.h>
 
+#include "look/StubLook.h"
 #include "support/FixedTextSystem.h"
 #include "support/PixelBackend.h"
 
@@ -335,5 +337,82 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken)
 	EXPECT_EQ(chosen, Palette::Dark());
 }
 
+
+
+// A look with colors of its own (ControlLook::Colors()): Haiku's, with the
+// panel background 250, 240, 230 in light and 10, 20, 30 in dark, and the
+// accent as the status bar's color.
+class ColoredLook : public StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"colored", "Colored", 1, ConformanceLevel::C1, {}};
+	}
+
+	std::optional<Palette> Colors(bool dark, const std::optional<gfx::Color>& accent)
+		const override
+	{
+		Palette colors = dark ? Palette::Dark() : Palette::Default();
+		colors.Set(BColorWhich::PanelBackground, dark ? Rgb(10, 20, 30) : Rgb(250, 240, 230));
+		if (accent.has_value())
+			colors.Set(BColorWhich::StatusBar, *accent);
+		return colors;
+	}
+};
+
+
+TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem)
+{
+	// What is tested: An application on a headless system set to dark with
+	// GNOME's blue accent, with the colors of the system's choice; the look
+	// "colored", which has colors of its own, becomes the current one; the
+	// system switches to light; the look "be" becomes current again.
+	// Success criteria: With "colored" the application shows the look's dark
+	// colors, which got the system's accent (the status bar blue), and the
+	// window heard kColorsUpdated; after the switch the look's light ones;
+	// with "be" again Haiku's light colors with the accent
+	// (Palette::WithAccent()).
+	// Why it matters: A look such as the macOS one brings its colors as it
+	// brings its fonts (specification 18.10); they must still follow the
+	// system's light or dark choice and accent, and leave with the look.
+	//
+	// Given
+	static const bool registered = LookRegistry::Default().Register("colored",
+		[] { return std::make_shared<const ColoredLook>(); });
+	(void)registered;
+	ColorApp app(SystemColorScheme::Dark);
+	app.Platform().SetAccentColor(Rgb(53, 132, 228));
+	BApplication::SetColorScheme(BColorScheme::System);
+	(void)app.Drive().WaitForIdle();
+	const int updatesBefore = app.Updates();
+	const auto waitFor = [&app](const auto& expected) {
+		const auto deadline = std::chrono::steady_clock::now() + 5s;
+		while (!expected(Palette::Current()) && std::chrono::steady_clock::now() < deadline)
+			std::this_thread::sleep_for(5ms);
+		(void)app.Drive().WaitForIdle();
+		return Palette::Current();
+	};
+
+	// When
+	ASSERT_TRUE(LookRegistry::Default().SetCurrent("colored").has_value());
+	(void)app.Drive().WaitForIdle();
+	const Palette dark = Palette::Current();
+	const int updates = app.Updates();
+	app.Platform().SetColorScheme(SystemColorScheme::Light);
+	const Palette light = waitFor([](const Palette& palette) {
+		return palette.Get(BColorWhich::PanelBackground) == Rgb(250, 240, 230);
+	});
+	ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
+	const Palette haiku = Palette::Current();
+
+	// Then
+	EXPECT_EQ(dark.Get(BColorWhich::PanelBackground), Rgb(10, 20, 30));
+	EXPECT_EQ(dark.Get(BColorWhich::StatusBar), Rgb(53, 132, 228));
+	EXPECT_TRUE(dark.IsDark());
+	EXPECT_GT(updates, updatesBefore);
+	EXPECT_EQ(light.Get(BColorWhich::PanelBackground), Rgb(250, 240, 230));
+	EXPECT_EQ(light.Get(BColorWhich::StatusBar), Rgb(53, 132, 228));
+	EXPECT_EQ(haiku, Palette::Default().WithAccent(Rgb(53, 132, 228)));
+}
 
 } // namespace

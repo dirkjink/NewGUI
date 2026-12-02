@@ -597,7 +597,8 @@ void
 detail::ApplyColorScheme()
 {
 	// Haiku's light or dark ui colors, by the application's choice or the
-	// system's; following the system, with its accent color too
+	// system's; following the system, with its accent color too. NewGUI:
+	// the current look's colors instead, if it has its own.
 	bool dark = sColorScheme == BColorScheme::Dark;
 	std::optional<gfx::Color> accent;
 	if (sColorScheme == BColorScheme::System) {
@@ -605,6 +606,13 @@ detail::ApplyColorScheme()
 		if (platform::Platform* platform = use.Get()) {
 			dark = platform->ColorScheme() == platform::SystemColorScheme::Dark;
 			accent = platform->AccentColor();
+		}
+	}
+	// NewGUI: the current look's colors, if it has its own (18.10)
+	if (const std::shared_ptr<const ControlLook> look = LookRegistry::Default().Current()) {
+		if (std::optional<Palette> colors = look->Colors(dark, accent)) {
+			Palette::SetCurrent(*colors);
+			return;
 		}
 	}
 	const Palette& base = dark ? Palette::Dark() : Palette::Default();

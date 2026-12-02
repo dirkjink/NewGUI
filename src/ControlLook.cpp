@@ -74,4 +74,11 @@ ControlLook::CreateWindowDecorator(const TextSystem& /*text*/) const
 }
 
 
+std::optional<Palette>
+ControlLook::Colors(bool /*dark*/, const std::optional<gfx::Color>& /*accent*/) const
+{
+	return std::nullopt;
+}
+
+
 } // namespace ngui

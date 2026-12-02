@@ -732,6 +732,8 @@ Statt fester Farben verwendet NewGUI wie Haiku **UI-Farben**: benannte Rollen wi
 
 NewGUI bringt Haikus helle und dunkle Palette mit und folgt standardmäßig der Einstellung des Betriebssystems. Schaltet der Benutzer im System auf dunkle Darstellung um, wechselt die Anwendung sofort mit. Ein Programm kann das Schema auch festlegen (`BApplication::SetColorScheme()`, `NGUI_COLOR_SCHEME=light|dark|system`).
 
+Ein Look kann statt Haikus Paletten **eigene Farben** mitbringen (`ControlLook::Colors()`), hell und dunkel, so wie er seine Schriften nennt. Ist er der Look der Anwendung, gelten seine Farben; wechselt sie den Look, wechseln die Farben mit. Hell und dunkel und die Akzentfarbe des Systems folgen weiterhin dem Betriebssystem, die Akzentfarbe rechnet der Look nach seinen eigenen Regeln ein.
+
 ### 12.3 Akzentfarbe
 
 Viele Systeme lassen den Benutzer eine **Akzentfarbe** wählen, die für Hervorhebungen verwendet wird. NewGUI übernimmt sie: unter Linux aus den Einstellungen des Desktops, unter Windows und macOS aus den Systemeinstellungen. Aus ihr leitet es mit den Formeln aus Haikus Appearance-Einstellungen die Farben für Fortschrittsbalken, Markierungen und den Fokusrahmen ab. Auch Änderungen der Akzentfarbe kommen sofort an.
