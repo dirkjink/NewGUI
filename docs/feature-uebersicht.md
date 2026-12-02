@@ -714,7 +714,7 @@ Weitere Looks lassen sich als **Plugins** nachrüsten, ohne NewGUI neu zu bauen.
 
 Normalerweise zeichnet das Betriebssystem die Rahmen der Fenster, also Titelleiste und Buttons zum Schließen und Vergrößern. Auf Wunsch übernimmt NewGUI das selbst, im Stil des Looks (`BApplication::SetWindowFrames(BWindowFrames::Look)` oder `NGUI_WINDOW_FRAMES=look`). Im BeOS-Look sieht man dann den berühmten **gelben Tab**, der nur so breit ist wie der Fenstertitel. Für jeden Look ist der passende Rahmen aus Haiku übertragen.
 
-Der Tab verschiebt das Fenster, mit Shift gleitet er an der Oberkante entlang. Die Ecke unten rechts und, mit der rechten Maustaste, jeder Rand ändern die Größe. Damit der Bereich neben dem schmalen Tab transparent ist, braucht das Fenstersystem transparente Fenster. Das geht unter Wayland, Windows und macOS sowie unter X11, wenn dort ein Compositor läuft. Wo es nicht geht, bleibt der Rahmen des Betriebssystems.
+Der Tab und die Ränder verschieben das Fenster, die Ecke unten rechts ändert die Größe; das übernimmt das Fenstersystem selbst. Haikus Gleiten des Tabs mit Shift und die Größenänderung an jedem Rand mit der rechten Maustaste gibt es nur headless, wo das Fenster die Klicks selbst bekommt. Damit der Bereich neben dem schmalen Tab transparent ist, braucht das Fenstersystem transparente Fenster. Das geht unter Wayland, Windows und macOS sowie unter X11, wenn dort ein Compositor läuft. Wo es nicht geht, bleibt der Rahmen des Betriebssystems.
 
 <sub>Entstanden in PRs #17, #22–#26, #96, #98, #99, #116–#118, #143–#145, #156, #194.</sub>
 
@@ -1088,7 +1088,7 @@ Eine UI-Bibliothek steckt später in vielen Programmen. Fehler und Sicherheitsl�
 - **Tests:** Rund 740 automatische Tests prüfen Kern, Renderer, Plattformen, Text, Looks, Druck und Test-Kit. Für jeden Look gibt es Referenzbilder. Eine Seite der Dokumentation führt jeden Test des letzten Laufs mit Begründung auf (**Test-Nachweis**), und ein **Coverage-Bericht** zeigt, welche Zeilen des Codes die Tests durchlaufen.
 - **Viele Compiler und Systeme:** Jede Änderung wird mit GCC 13 und 14, Clang 19 und 20, Microsofts Compiler (MSVC 2022) und Apples Clang gebaut, unter Linux, Windows und macOS. Warnungen gelten als Fehler. Ein Gesamtergebnis („Build“) muss grün sein, bevor eine Änderung auf den `main`-Branch darf.
 - **Speicherfehler finden:** Zusätzliche Läufe mit sogenannten Sanitizern und mit Valgrind spüren Speicherfehler auf, etwa Zugriffe außerhalb eines Puffers oder das Lesen nicht initialisierter Werte.
-- **Fuzzing:** Ein Fuzzer füttert Programmteile mit Millionen zufällig veränderter Eingaben und schaut, ob etwas abstürzt. Das findet Fehler, an die kein Mensch beim Schreiben von Tests denkt. NewGUI hat 39 solcher Fuzz-Ziele: für alles, was Daten von außen liest (Bilder, Schriften, Übersetzungskataloge, Nachrichten, Aufzeichnungen, Fernsteuerung), aber auch für Layout, Listen und Menüs. Sie laufen jede Nacht. Gefundene Fehlerfälle werden dauerhaft als Tests aufbewahrt.
+- **Fuzzing:** Ein Fuzzer füttert Programmteile mit Millionen zufällig veränderter Eingaben und schaut, ob etwas abstürzt. Das findet Fehler, an die kein Mensch beim Schreiben von Tests denkt. NewGUI hat 38 solcher Fuzz-Ziele: für alles, was Daten von außen liest (Bilder, Schriften, Übersetzungskataloge, Nachrichten, Aufzeichnungen, Fernsteuerung), aber auch für Layout, Listen und Menüs. Sie laufen jede Nacht. Gefundene Fehlerfälle werden dauerhaft als Tests aufbewahrt.
 - **Statische Analyse:** GitHubs **CodeQL** sucht im Quelltext nach typischen Sicherheitsmustern. Die **OpenSSF Scorecard** bewertet, wie gut das Projekt gängige Sicherheitspraktiken einhält.
 - **Abhängigkeiten überwachen:** Eine **SBOM** (Software Bill of Materials), also eine Liste aller mitgelieferten Fremdbibliotheken, wird bei jeder Änderung und zusätzlich wöchentlich mit der Schwachstellendatenbank **OSV** abgeglichen. Bekannte Lücken fallen so auf, auch wenn sich am eigenen Code nichts geändert hat. **Dependabot** schlägt Aktualisierungen automatisch vor.
 - **Reproduzierbare Builds:** Wer den Quellcode baut, soll bitgenau dasselbe Ergebnis erhalten wie das Projekt. Damit lässt sich nachprüfen, dass eine veröffentlichte Datei wirklich aus dem veröffentlichten Quellcode stammt. Die Bibliothek wird dazu an zwei Orten gebaut, und die Prüfsummen müssen übereinstimmen.
@@ -1210,8 +1210,9 @@ skia: vcpkg-gn → vcpkg-tool-gn
 **Zur Laufzeit geladen, nicht über vcpkg:** Einige Bibliotheken des Systems werden erst zur Laufzeit per `dlopen` geladen. Zum Bauen sind sie nicht nötig:
 
 - fontconfig für Systemschriften unter Linux
-- libdbus, das SDL für das Portal und die Benachrichtigungen lädt
+- libdbus, das SDL für das Portal lädt und NewGUI selbst für die Benachrichtigungen und die Akzentfarbe
 - CUPS für das Drucken
+- libX11 für Drag & Drop unter X11 (XDND)
 - libXcursor für die Drag-Mauszeiger unter X11
 
 Unter Windows kommen DirectWrite, OLE, GDI und `Shell_NotifyIcon` aus dem System.
@@ -1368,7 +1369,7 @@ Nicht alles aus Haiku ist übernommen, und manches macht NewGUI absichtlich ande
 | **Globale Objekte** | Haikus globale Zeiger wie `be_app` oder `be_plain_font` gibt es nicht. Stattdessen gibt es `AppMessenger()`, `BFont::Plain()` usw. |
 | **Tabellen** | `BColumnListView` ist neu geschrieben statt übertragen, damit alles unter der MIT-Lizenz bleibt. |
 | **Drehen und Spiegeln** | Gezeichnet wird ohne beliebige Drehung oder Verzerrung; Text lässt sich nur in Vierteldrehungen drehen. Haikus Controls brauchen nicht mehr. |
-| **Invertieren** | Haiku invertiert an einigen Stellen Farben, um etwas hervorzuheben; NewGUI dunkelt stattdessen halbtransparent ab. |
+| **Invertieren** | Haiku invertiert an einigen Stellen Farben, um etwas hervorzuheben. Den gedrückten Button des BeOS-Looks dunkelt NewGUI stattdessen halbtransparent ab; die Auswahl in `BTextView` zeigt es wie Haiku in invertierten Farben, und `BColumnListView` hebt wie bei Haiku mit Systemfarben hervor. |
 | **Drag & Drop unter Wayland** | nur Dateien und Text, und nur hinein, bis SDL mehr kann (Abschnitt 15.3). |
 | **Benachrichtigungen unter macOS** | nur für Programme in einem App-Bundle, eine Vorgabe von macOS. |
 | **Menü-Taste** | Haikus Menü-Taste als Modifier für Shortcuts gibt es nicht. Die Menü-Taste der PC-Tastatur öffnet stattdessen das Kontextmenü. |
@@ -1418,7 +1419,7 @@ NewGUI bildet Haikus API so vollständig nach, dass sich Haiku-Programme mit wen
 - **Nachrichten, Looper, Layout, Controls und `B_TRANSLATE()`** sind die Grundlage der Bibliothek.
 - **Scripting mit `ngui-hey`** ist für Automatisierung und Tests nützlich, ganz unabhängig von Haiku (Kapitel 20).
 - **Haikus Icons, die MIME-Datenbank, die Datei-Icons wie im Tracker, die Fensterrahmen der Looks und der Halo** sind keine Hilfen fürs Portieren, sondern Haikus Erscheinungsbild. Sie sind optional, aber gewollt.
-- **Die interne Kompatibilitätsschicht** (`src/compat`, rund 2.800 Zeilen) samt den 1:1-Ports der Looks (rund 12.500 Zeilen) und der Fensterrahmen (rund 1.000 Zeilen) ist für Anwendungen unsichtbar. Sie hält die Looks nah an Haikus Original (Abschnitt 11.2). Entbehrlich wäre sie nur, wenn man die Looks neu schriebe; dann ließen sich Verbesserungen aus Haiku nicht mehr einfach übernehmen.
+- **Die interne Kompatibilitätsschicht** (`src/compat`, rund 2.800 Zeilen) samt den 1:1-Ports der Looks (rund 12.500 Zeilen) und der Fensterrahmen (rund 1.000 Zeilen) ist für Anwendungen unsichtbar. Sie hält die Looks, die Fensterrahmen und den übertragenen Zeichencode einiger Controls (etwa `BBox`, `BMenu`, `BSlider`, `BTabView`) nah an Haikus Original (Abschnitt 11.2). Entbehrlich wäre sie nur, wenn man diesen Code neu schriebe; dann ließen sich Verbesserungen aus Haiku nicht mehr einfach übernehmen.
 
 **Eine Haiku-Konvention mit Wirkung für alle Benutzer.** Wie bei Haiku liegt die Command-Taste auf PC-Tastaturen standardmäßig auf **Alt**. Kopieren ist also Alt+C, nicht Strg+C wie unter Windows und Linux üblich. Das ist kein entbehrlicher Code, aber eine Gewohnheit aus Haiku, die Benutzer anderer Systeme überraschen kann. Deshalb lässt sie sich umstellen: `BApplication::SetCommandKey(BCommandKey::Control)` oder `NGUI_COMMAND_KEY=ctrl` tauscht Alt und Strg, so wie Haikus Tastatureinstellungen es für Windows- und Linux-Gewohnheiten anbieten (Abschnitt 4.3).
 

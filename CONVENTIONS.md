@@ -19,7 +19,7 @@ Die Schlüsselwörter **MUSS**, **DARF NICHT**, **SOLL** und **KANN** sind im Si
 | Lizenz | **MIT** |
 | Namensraum | **`ngui`**, Untermodule als verschachtelte Namensräume (`ngui::gfx`, `ngui::test` …) |
 | Header-Schutz | `#pragma once` |
-| Sprache im Code | US-Englisch für Namen und Kommentare (wie in Haiku). Projektdokumente sind auf Deutsch. |
+| Sprache im Code | US-Englisch für Namen und Kommentare (wie in Haiku). Projektdokumente sind auf Deutsch; ausgenommen sind die Berichte der Fehleranalyse (`docs/assessment/`) und die Architekturentscheidungen (`docs/adr/`), die auf Englisch sind. |
 | Warnungen | Der Build ist warnungsfrei: `-Wall -Wextra -Wpedantic` (GCC/Clang) bzw. `/W4` (MSVC). Warnungen werden behoben, nicht unterdrückt. Ein unvermeidbarer Workaround wird kommentiert und entfernt, sobald er nicht mehr nötig ist. |
 
 ## 2. Zwei Phasen
@@ -224,7 +224,7 @@ Grobe Größenordnung: Tage bis zwei Wochen, solange die Regeln aus Abschnitt 3 
 
 - **Snapshots** (Spezifikation 20.5) mit der Bibliothek `ngui::testkit` und den Makros aus `<ngui/test/GTest.h>`: `EXPECT_LIST_SNAPSHOT` vergleicht den Dump einer DisplayList, `EXPECT_IMAGE_SNAPSHOT` ein gerendertes Bild mit den Toleranzen aus 21.2 (`Tolerance::Exact()` für achsparallele Primitive, `AntiAliased()`, `Gradient()`, `Text()`). Die Referenzen liegen in `tests/snapshots/` als `<Testsuite>_<Name>.<Look>.<Backend>.<Skalierung>x.<Endung>`. Schlägt ein Vergleich fehl, liegt der HTML-Bericht mit Referenz, Ergebnis und Differenzbild bzw. Zeilen-Diff in `build/<Preset>/snapshot-report/`, in der CI als Artefakt `snapshot-report-<Job>`.
   - **Neue oder geänderte Referenzen** entstehen mit `NGUI_UPDATE_SNAPSHOTS=1 ctest --preset <Preset>` (oder `--update-snapshots` beim Aufruf des Testprogramms). Eine Referenz innerhalb der Toleranz wird dabei nicht neu geschrieben. Jede geänderte Referenz wird im PR wie Code geprüft: Der Bericht oder der Diff zeigt, was sich ändert.
-  - Für die 1:1-Ports gelten Bildschirmfotos aus Haiku als Referenz (21.3). Selbst erzeugte Referenzen sind nur zulässig, wo es kein Haiku-Gegenstück gibt (der gedrückte Button des BeOS-Looks), oder als DisplayList-Snapshot, dessen Werte im Test begründet sind.
+  - Auch für die 1:1-Ports erzeugt NewGUI die Referenzen selbst; Bildschirmfotos aus Haiku dienen nicht als Referenz (Spezifikation 21.3, entschieden in 24.11).
 - Aus den Blöcken und dem Testlauf erzeugt `.github/scripts/generate-test-catalog.py` die Seite **Test-Nachweis** der Doku-Site. Der Build-Workflow prüft die Form der Blöcke bei jedem PR (`--check`). Die erzeugten Seiten (`docs/tests/`, `docs/project/`) werden **nicht** eingecheckt und nicht von Hand bearbeitet.
 - **Fuzzing:** Code, der Daten von außen verarbeitet oder Grenzen berechnet (Region, Bilder, Schriften, serialisierte DisplayLists …), bekommt ein Fuzz-Ziel `tests/fuzz/<Name>Fuzz.cpp` mit `NGUI_FUZZ_TARGET(Name) { … }` aus `tests/fuzz/FuzzTarget.h`. Der Rumpf prüft die Invarianten mit `NGUI_FUZZ_CHECK` und trägt denselben Begründungsblock wie ein Test. Ein Ziel läuft auf zwei Arten:
   - **Regression, in jedem Testlauf** und mit jedem Compiler als Test `FuzzRegressionTest.<Name>`: die leere Eingabe und alle Dateien in `tests/fuzz/corpus/<Name>/`.
@@ -236,7 +236,7 @@ Grobe Größenordnung: Tage bis zwei Wochen, solange die Regeln aus Abschnitt 3 
 ### 8.4 Release
 
 1. **Versions-Commit** (per PR): die Version in `CMakeLists.txt` (`project(... VERSION x.y.z)`) und in `vcpkg.json` (`version-semver`) setzen. Der Release-Workflow bricht ab, wenn beide nicht zur Version des Tags passen. Ein Pre-Release-Tag `vX.Y.Z-rc.N` gibt die Version `X.Y.Z` frei.
-2. **Release** auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `main` veröffentlichen. Der Workflow `release.yml` baut aus dem Tag das Quellarchiv `newgui-X.Y.Z.tar.gz` und die SBOM `newgui-X.Y.Z.spdx.json`, hängt beide an das Release und ergänzt eine signierte SLSA-Provenance (`newgui-X.Y.Z.intoto.jsonl`).
+2. **Release** auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `main` veröffentlichen. Der Workflow `release.yml` baut aus dem Tag das Quellarchiv `newgui-X.Y.Z.tar.gz` und die SBOM `newgui-X.Y.Z.spdx.json`, hängt beide an das Release und ergänzt eine signierte SLSA-Provenance (`newgui-X.Y.Z.intoto.jsonl`). Die Namen tragen die volle Version des Tags ohne `v`, bei einem Pre-Release also z. B. `newgui-0.1.0-rc.1.tar.gz`; das gilt auch für das Präfix im Archiv (Schritt 3).
 3. **Reproduzierbarkeit:** Alle Zeitstempel kommen aus dem getaggten Commit (`SOURCE_DATE_EPOCH`), ein manuell gepflegter Zeitstempel ist nicht nötig. Jede Kopie des Quellarchivs lässt sich nachbauen und gegen das Release-Asset prüfen:
 
    ```sh
