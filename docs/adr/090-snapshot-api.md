@@ -59,7 +59,7 @@ type (`Image`) as the result.
 **Neutral:**
 
 - A view that truncates text is not reported again as too small; both findings share a cause.
-- Spec 19.1 S4 names a small embedded library (e.g. `stb_image_write`) as fallback when no backend encodes PNG.
-  The code has none: `EncodePng()` returns `NotSupported` for a backend without an encoder.
-- Spec 19.1 still shows `std::future<Image>`; the code returns `BBitmap` as decided in PR #94.
+- Spec 19.1 S4 named a small embedded library (e.g. `stb_image_write`) as fallback when no backend encodes PNG, and
+  showed `std::future<Image>`. The code has no fallback (`EncodePng()` returns `NotSupported` for a backend without
+  an encoder) and returns `BBitmap` as decided in PR #94; PR #271 (2026-12-02) corrected 19.1 to match.
 - Recorded in PR #94, PR #95 and specification 19.1, 20.5 and 20.6.

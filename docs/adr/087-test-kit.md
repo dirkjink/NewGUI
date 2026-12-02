@@ -63,6 +63,6 @@ CMake option `NGUI_BUILD_TESTKIT` builds `ngui::testkit` and `ngui::testkit_main
 
 **Neutral:**
 
-- Spec 20.4 lists five idle conditions; PR #93 checks three and covers layout and drawing as messages. Spec 20.9
-  mentions adapters for GoogleTest and Catch2; the code has no Catch2 adapter.
+- Spec 20.4 listed five idle conditions where PR #93 checks three (layout and drawing come as messages), and 20.9
+  named a Catch2 adapter that does not exist; PR #271 (2026-12-02) corrected both.
 - Recorded in spec chapter 20 and 23.4, overview chapters 14.3 and 21, PR #92, PR #93 and PR #233.

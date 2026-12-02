@@ -41,8 +41,7 @@ to fit into the documentation site, whose build is strict about links. The sourc
 
 **Negative:**
 
-- The documents are in two languages: `CONVENTIONS.md` 1 still says "Projektdokumente sind auf Deutsch" without
-  naming this exception; only the ADR index and the pull requests do.
+- The documents are in two languages; `CONVENTIONS.md` 1 names this exception since PR #271 (2026-12-02).
 - Annotated reports no longer show only the state at analysis time; a reader relies on the note that the fix lines
   were added later.
 

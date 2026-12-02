@@ -71,8 +71,8 @@ The test kit (`ngui::testkit`, `include/ngui/test/`) compares images and text ag
 
 - Not quite only Skia: three icon references (`IconUtilsTest_HaikuIcons*.none.lunasvg.1x.png`) are PNGs of the
   lunasvg renderer.
-- Stale text: `CONVENTIONS.md` 8.3 still names Haiku screenshots as the references of 1:1 ports, and spec 21.4
-  stage C1 still says "pixelidentisch zur Haiku-Referenz"; both were overtaken by spec 24.11 (ADR-055).
+- `CONVENTIONS.md` 8.3 named Haiku screenshots as the references of 1:1 ports, and spec 21.4 stage C1 said
+  "pixelidentisch zur Haiku-Referenz", until PR #271 (2026-12-02) aligned both with spec 24.11 (ADR-055).
 - Recorded in PR #25, PR #15 (Dump backend), PR #119, PR #161, specification 21.2–21.4 and 24.16, and
   `CONVENTIONS.md` 8.3.
 

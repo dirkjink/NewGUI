@@ -59,6 +59,6 @@ The platform layer is built on **SDL3**, used only inside that layer, with nativ
 
 **Neutral:**
 
-- `docs/project/toolkit-gesamtumfang.md` (a generated copy of a document removed on 2026-11-30) still says "fixed
-  version 3.2.x"; the manifest uses SDL 3.4.20 (overview 24.2). Spec section 12 still lists GLFW as a possibility.
+- The effort estimate removed on 2026-11-30 (`toolkit-gesamtumfang.md`) named "fixed version 3.2.x"; the manifest
+  uses SDL 3.4.20 (overview 24.2). Spec section 12 listed GLFW as a possibility until PR #271 (2026-12-02).
 - Recorded in `toolkit-gesamtumfang.md` sections 2 and 7, overview sections 14 and 24.2, PR #32, PR #33 and PR #92.

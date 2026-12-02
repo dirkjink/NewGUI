@@ -61,8 +61,8 @@ no more (overview 25.1).
 
 **Neutral:**
 
-- `BSeparatorView` still draws the label of a vertical separator upright, and its comment
-  (`src/SeparatorView.cpp`) still says the Canvas has no rotation.
+- `BSeparatorView` still draws the label of a vertical separator upright (Haiku rotates it by 90 degrees); its
+  comment no longer blames a Canvas without rotation since PR #270 (2026-12-02).
 - Recorded in specification sections 6.1, 11.2 and 16, overview sections 10.3 and 25.1, PR #50, PR #67, PR #79,
   PR #80, PR #170 and PR #177.
 

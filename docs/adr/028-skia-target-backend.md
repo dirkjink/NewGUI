@@ -67,6 +67,7 @@ Reasons recorded:
 
 - Re-evaluate ImGui for an embedded target, a required very small binary or a pure GPU environment without Skia;
   R1–R3 (ADR-026) allow adding such a backend later.
-- Specification 13.5 still lists the three package sources as options; open point 24.6 records the choice.
+- Specification 13.5 listed the three package sources as options until PR #271 (2026-12-02) pointed it to the choice
+  recorded in open point 24.6.
 - Recorded in specification sections 1, 13 and 24.6 and appendix A, overview section 24.2, PR #19, PR #20, PR #21
   and PR #161.
