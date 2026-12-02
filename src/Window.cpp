@@ -2909,6 +2909,15 @@ BWindow::_MouseEvent(BMessage* message, BView* root)
 
 	// While menus are open, their tracking gets every mouse event.
 	if (fMenuTracking != nullptr) {
+		// but a leave: it says where the mouse is not. The window system
+		// sends it as the mouse goes on from a surface (a menu's popup to its
+		// submenu's, to the window), and the next surface tells where the
+		// mouse is. Taken for a place, its -1, -1 lies just above and left of
+		// the surface: for a menu below the bar on the title before its own,
+		// which the bar then opened instead (Haiku's menus ask for the mouse
+		// themselves and see no leave).
+		if (exited)
+			return;
 		// the application's cursor over menus (their views have none)
 		if (message->what == kMouseMoved)
 			_UpdateCursor(nullptr);

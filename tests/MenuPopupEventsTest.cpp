@@ -1,0 +1,220 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+// Menus with the events of a window system: each open menu is a popup of
+// its own, which gets the mouse events while the mouse is over it, in its
+// own coordinates, and a leave (be:exited at -1, -1) when the mouse goes on
+// to another surface, as the SDL platform passes them on (X11 and Wayland).
+
+
+#include <ngui/Menu.h>
+
+#include <atomic>
+#include <chrono>
+#include <memory>
+#include <string_view>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/Looper.h>
+#include <ngui/MenuBar.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Message.h>
+#include <ngui/TextSystem.h>
+#include <ngui/Window.h>
+#include <ngui/platform/HeadlessPlatform.h>
+#include <ngui/test/Driver.h>
+
+#include "support/FixedTextSystem.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::platform;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+
+std::unique_ptr<BMenuItem>
+Item(std::string_view label, std::uint32_t what)
+{
+	return std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(what));
+}
+
+
+// A window at (100, 100) with the menus "File" (New) and "Edit" (Cut and
+// the submenu "Paste as" with Text and HTML); "Edit" is the second title, so
+// the point just above and left of its menu lies on "File". It counts the
+// items chosen.
+class PopupMenuWindow : public BWindow {
+public:
+	explicit PopupMenuWindow(std::atomic<std::uint32_t>& chosen)
+		:
+		BWindow({100, 100, 500, 400}, "Popups"),
+		fChosen(chosen)
+	{
+		auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
+		auto file = std::make_unique<BMenu>("File");
+		file->AddItem(Item("New", 1));
+		auto edit = std::make_unique<BMenu>("Edit");
+		edit->AddItem(Item("Cut", 2));
+		auto pasteAs = std::make_unique<BMenu>("Paste as");
+		pasteAs->AddItem(Item("Text", 3));
+		pasteAs->AddItem(Item("HTML", 4));
+		edit->AddItem(std::move(pasteAs));
+		bar->AddItem(std::move(file));
+		bar->AddItem(std::move(edit));
+		AddChild(std::move(bar));
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what >= 1 && message->what <= 4) {
+			fChosen = message->what;
+			return;
+		}
+		BWindow::MessageReceived(message);
+	}
+
+private:
+	std::atomic<std::uint32_t>& fChosen;
+};
+
+
+BMessage
+Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons, bool exited = false)
+{
+	BMessage message(what);
+	(void)message.AddPoint("where", where);
+	(void)message.AddInt32("buttons", buttons);
+	(void)message.AddInt32("modifiers", 0);
+	if (what == kMouseDown)
+		(void)message.AddInt32("clicks", 1);
+	if (exited)
+		(void)message.AddBool("be:exited", true);
+	return message;
+}
+
+
+// The popups of \a window, in the order they opened
+std::vector<HeadlessWindow*>
+PopupsOf(Driver& driver, const HeadlessWindow* window)
+{
+	std::vector<HeadlessWindow*> popups;
+	for (HeadlessWindow* candidate : driver.Platform().Windows()) {
+		if (candidate->IsPopup() && candidate->Parent() == window)
+			popups.push_back(candidate);
+	}
+	return popups;
+}
+
+
+// \a screen in the coordinates of \a popup
+gfx::Point
+In(const HeadlessWindow* popup, gfx::Point screen)
+{
+	const gfx::Rect frame = popup->Frame();
+	return {screen.x - frame.x0, screen.y - frame.y0};
+}
+
+
+TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus)
+{
+	// What is tested: The menu "Edit" opened by a click on its title, the
+	// mouse moved in its popup onto "Paste as", whose submenu opens; then
+	// the leave the window system sends as the mouse goes on from the popup
+	// (-1, -1 with be:exited), the mouse moved in the submenu's popup onto
+	// "HTML" and a click there.
+	// Success criteria: After the leave both menus are still open (two
+	// popups); the click chooses HTML and closes the menus.
+	// Why it matters: A leave says where the mouse is not. Taken for a
+	// place, -1, -1 of the popup lay on the title "File" just above and left
+	// of it: the bar opened "File" instead, and the submenu closed before
+	// the mouse reached it - no item of a submenu could be chosen with the
+	// mouse under X11 and Wayland (found by Beezer's "Extract to").
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-menu-popup-events-test");
+	Driver driver(app);
+	std::atomic<std::uint32_t> chosen = 0;
+	auto owned = std::make_unique<PopupMenuWindow>(chosen);
+	owned->Show();
+	const BMessenger messenger = *BLooper::Run(std::move(owned));
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	WindowRef window = driver.Window("Popups");
+	HeadlessWindow* main = window.PlatformWindow();
+	ASSERT_NE(main, nullptr);
+	// the middles of the title "Edit", of "Paste as" and of "HTML" on the
+	// screen, once their menus are open
+	const auto middleOf = [&window](std::vector<std::string_view> path) {
+		gfx::Point middle{-1, -1};
+		(void)window.Find("bar").Run([&](BView& view) {
+			BMenu* menu = static_cast<BMenu*>(&view);
+			for (std::size_t i = 0; i < path.size(); i++) {
+				BMenuItem* item = menu->FindItem(path[i]);
+				if (item == nullptr)
+					return;
+				if (i + 1 == path.size()) {
+					const gfx::Rect frame = item->Frame();
+					middle = menu->ConvertToScreen(
+						{(frame.x0 + frame.x1) / 2, (frame.y0 + frame.y1) / 2});
+					return;
+				}
+				menu = item->Submenu();
+			}
+		});
+		return middle;
+	};
+
+	// When
+	const gfx::Point edit = middleOf({"Edit"});
+	const gfx::Point inMain{edit.x - main->Frame().x0, edit.y - main->Frame().y0};
+	ASSERT_TRUE(main->Send(Mouse(kMouseMoved, inMain, 0)).has_value());
+	ASSERT_TRUE(main->Send(Mouse(kMouseDown, inMain, 1)).has_value());
+	ASSERT_TRUE(main->Send(Mouse(kMouseUp, inMain, 0)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const std::vector<HeadlessWindow*> opened = PopupsOf(driver, main);
+	ASSERT_EQ(opened.size(), 1u);
+	HeadlessWindow* editMenu = opened[0];
+	const gfx::Point pasteAs = middleOf({"Edit", "Paste as"});
+	ASSERT_TRUE(editMenu->Send(Mouse(kMouseMoved, In(editMenu, pasteAs), 0)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const std::vector<HeadlessWindow*> withSubmenu = PopupsOf(driver, main);
+	ASSERT_EQ(withSubmenu.size(), 2u);
+	HeadlessWindow* submenu = withSubmenu[1];
+
+	ASSERT_TRUE(editMenu->Send(Mouse(kMouseMoved, {-1, -1}, 0, true)).has_value());
+	ASSERT_TRUE(driver.WaitForIdle().has_value());
+	const std::size_t afterLeave = PopupsOf(driver, main).size();
+	const gfx::Point html = middleOf({"Edit", "Paste as", "HTML"});
+	const gfx::Point inSubmenu = In(submenu, html);
+	if (afterLeave == 2) {
+		ASSERT_TRUE(submenu->Send(Mouse(kMouseMoved, inSubmenu, 0)).has_value());
+		ASSERT_TRUE(submenu->Send(Mouse(kMouseDown, inSubmenu, 1)).has_value());
+		ASSERT_TRUE(submenu->Send(Mouse(kMouseUp, inSubmenu, 0)).has_value());
+		ASSERT_TRUE(driver.WaitForIdle().has_value());
+	}
+	const std::size_t afterClick = PopupsOf(driver, main).size();
+	ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(afterLeave, 2u);
+	EXPECT_EQ(chosen, 4u);
+	EXPECT_EQ(afterClick, 0u);
+}
+
+
+} // namespace
