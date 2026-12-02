@@ -81,6 +81,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-108](108-group-surfaces.md) — Groups filled by the look (Accepted)
 - [ADR-109](109-tab-bar-layout.md) — Tab bar placed by the look (Accepted)
 - [ADR-110](110-sizes-and-parts-from-the-look.md) — Sizes and parts of controls from the look (Accepted)
+- [ADR-111](111-switch-and-stepper.md) — A switch control and the stepper (Accepted)
 - [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
 - [ADR-056](056-label-halo.md) — The label halo stays (Accepted)
 - [ADR-057](057-popups-belong-to-window.md) — Popups belong to their window (Accepted)

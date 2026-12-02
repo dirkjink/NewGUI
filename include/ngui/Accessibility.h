@@ -99,7 +99,8 @@ enum class AccessibleRole : std::uint8_t {
 	SpinButton,			/*!< A number field with buttons that step it (a
 							spinner). */
 	ColorWell,			/*!< A control that chooses a color; its value "#rrggbb". */
-	ToggleButton		/*!< A button that stays on or off; Checked while on. */
+	ToggleButton,		/*!< A button that stays on or off; Checked while on. */
+	Switch				/*!< An on/off switch (BSwitch); Checked while on. */
 };
 
 

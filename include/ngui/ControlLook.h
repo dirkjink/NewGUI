@@ -173,7 +173,9 @@ enum class ControlKind : std::uint8_t {
 	Button,			/*!< BButton. */
 	MenuField,		/*!< BMenuField: its menu bar with the frame around it. */
 	TextControl,	/*!< BTextControl: its text view with the frame around it. */
-	TabBar			/*!< BTabView: its tabs. */
+	TabBar,			/*!< BTabView: its tabs. */
+	CheckBox,		/*!< BCheckBox: the side of its box (interface version 8). */
+	RadioButton		/*!< BRadioButton: the side of its knob (interface version 8). */
 };
 
 
@@ -255,6 +257,12 @@ struct DrawContext {
 	  (TextControlInsets()), leave out the arrows of scroll bars
 	  (HasScrollBarArrows()) and draw the frame of a tab view's pages
 	  unlike a box (DrawTabContentFrame()); 18.13, interface version 7.
+	- Switch, stepper and sizes: a look draws BSwitch (DrawSwitch()), may
+	  make a spinner's buttons a stepper (HasStepper(),
+	  DrawStepperButton()) and set the size of switches (SwitchSize()),
+	  check boxes, radio buttons (ControlHeight()) and slider thumbs
+	  (SliderThumbSize());
+	  18.14, interface version 8.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -262,7 +270,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 7;
+	static constexpr std::uint32_t kInterfaceVersion = 8;
 
 	virtual						~ControlLook() = default;
 
@@ -667,6 +675,35 @@ public:
 									BorderFlags borders = kAllBorders) const;
 									/*!< The frame around the pages of a tab view (18.13).
 										DrawGroupFrame() by default, as in Haiku. */
+
+	// Added in interface version 8 (L8)
+
+	virtual	std::optional<gfx::Size> SliderThumbSize(const TextSystem& text,
+									BOrientation orientation) const;
+									/*!< The size of a slider's block thumb, pixel counts
+										(18.14). std::nullopt by default: Haiku's, 18 along
+										the bar and 8 more than the bar across it. */
+	virtual	gfx::Size			SwitchSize(const TextSystem& text) const;
+									/*!< The size of a switch without its label, pixel
+										counts (18.14). By default as high as the plain
+										font's line and twice as wide. */
+	virtual	void				DrawSwitch(DrawContext& context, gfx::Rect& rect,
+									const gfx::Color& base, ControlStateFlags flags) const;
+									/*!< A switch (BSwitch, 18.14), on with
+										ControlState::Activated. By default a slider's bar
+										(DrawSliderBar(), filled when on) with its thumb
+										(DrawSliderThumb()) at the end. */
+	virtual	bool				HasStepper() const;
+									/*!< Whether a spinner's two buttons are one stepper, up
+										above down, instead of side by side (18.14). False
+										by default, as in Haiku. */
+	virtual	void				DrawStepperButton(DrawContext& context, gfx::Rect& rect,
+									const gfx::Color& base, ControlStateFlags flags,
+									ArrowDirection direction) const;
+									/*!< One half of a stepper, \a direction Up or Down
+										(18.14). By default a button's background
+										(DrawButtonBackground()) with an arrow
+										(DrawArrowShape()). */
 };
 
 

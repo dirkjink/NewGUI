@@ -8,6 +8,7 @@
 
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -230,6 +231,7 @@ private:
 			gfx::Point			_Location() const;
 			void				_SetLocationForValue(int32 value);
 
+			std::optional<gfx::Size> _LookThumbSize() const;
 			float				_MinPosition() const;
 			float				_MaxPosition() const;
 			bool				_ConstrainPoint(gfx::Point& point,

@@ -124,6 +124,8 @@ RoleOf(const AccessibleInfo& info)
 		case AccessibleRole::ToggleButton:
 			// a button with a toggled state (AT-SPI: toggle button)
 			return ACCESSKIT_ROLE_BUTTON;
+		case AccessibleRole::Switch:
+			return ACCESSKIT_ROLE_SWITCH;
 		case AccessibleRole::None:
 		case AccessibleRole::Generic:
 			break;
@@ -246,7 +248,7 @@ MakeNode(const AccessibleNode& node, bool root, double scale)
 	else if (states.Has(AccessibleState::Checked))
 		accesskit_node_set_toggled(made, ACCESSKIT_TOGGLED_TRUE);
 	else if (info.role == AccessibleRole::CheckBox || info.role == AccessibleRole::RadioButton
-		|| info.role == AccessibleRole::ToggleButton) {
+		|| info.role == AccessibleRole::ToggleButton || info.role == AccessibleRole::Switch) {
 		accesskit_node_set_toggled(made, ACCESSKIT_TOGGLED_FALSE);
 	}
 	if (states.Has(AccessibleState::Selected))

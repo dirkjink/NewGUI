@@ -136,6 +136,7 @@ add_library(ngui
     SplitView.cpp
     StringItem.cpp
     StringView.cpp
+    Switch.cpp
     TabView.cpp
     TextControl.cpp
     TextInput.cpp

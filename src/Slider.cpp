@@ -30,6 +30,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include <ngui/AppDefs.h>
 #include <ngui/LayoutUtils.h>
@@ -693,6 +694,11 @@ BSlider::BarFrame() const
 		thumbInset = 8.0f;
 	else
 		thumbInset = 7.0f;
+	// NewGUI: room for the look's thumb at the ends (18.14)
+	if (const std::optional<gfx::Size> thumb = _LookThumbSize()) {
+		const float along = Orientation() == BOrientation::Horizontal ? thumb->w : thumb->h;
+		thumbInset = std::max(thumbInset, std::floor((along - 1) / 2));
+	}
 
 	const bool hasLabel = !Label().empty();
 	if (Orientation() == BOrientation::Horizontal) {
@@ -759,6 +765,27 @@ BSlider::ThumbFrame() const
 	float textHeight = std::ceil(fontHeight.ascent) + std::ceil(fontHeight.descent);
 
 	const bool hasLabel = !Label().empty();
+	// NewGUI: a block thumb of the look's size, centered on the position and
+	// on the bar (18.14)
+	if (const std::optional<gfx::Size> thumb = fStyle == BThumbStyle::Block
+			? _LookThumbSize() : std::nullopt) {
+		const BRect bar(ToBRect(BarFrame()));
+		const float position = std::floor(Position() * (_MaxPosition() - _MinPosition())
+			+ _MinPosition());
+		if (Orientation() == BOrientation::Horizontal) {
+			frame.left = position - std::floor((thumb->w - 1) / 2);
+			frame.right = frame.left + thumb->w - 1;
+			frame.top = std::round((bar.top + bar.bottom + 1) / 2 - thumb->h / 2);
+			frame.bottom = frame.top + thumb->h - 1;
+		} else {
+			frame.top = position - std::floor((thumb->h - 1) / 2);
+			frame.bottom = frame.top + thumb->h - 1;
+			frame.left = std::round((bar.left + bar.right + 1) / 2 - thumb->w / 2);
+			frame.right = frame.left + thumb->w - 1;
+		}
+		return FromBRect(frame);
+	}
+
 	if (fStyle == BThumbStyle::Block) {
 		if (Orientation() == BOrientation::Horizontal) {
 			frame.left = std::floor(Position() * (_MaxPosition()
@@ -1146,6 +1173,14 @@ BSlider::_SetLocationForValue(int32 value)
 		loc.y = std::floor(_MaxPosition() - pos);
 	}
 	fLocation = loc;
+}
+
+
+// NewGUI: the look's size of a block thumb (18.14), pixel counts.
+std::optional<gfx::Size>
+BSlider::_LookThumbSize() const
+{
+	return Look().SliderThumbSize(TextSystem::Default(), fOrientation);
 }
 
 

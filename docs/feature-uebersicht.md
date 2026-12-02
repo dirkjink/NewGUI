@@ -523,11 +523,12 @@ Controls (auch Widgets genannt) sind die vorgefertigten Bausteine, mit denen der
 - **`BCheckBox`**: an, aus oder „teilweise an“. Den dritten Zustand braucht man etwa, wenn ein übergeordnetes Kästchen für eine Gruppe steht, in der nur einige Einträge angekreuzt sind.
 - **`BRadioButton`**: Von mehreren Optionen ist genau eine gewählt. Wählt man eine, gehen die anderen derselben Gruppe aus.
 - **`BPictureButton`**: ein Button, der statt einer Beschriftung beliebige Zeichnungen zeigt, eine für jeden Zustand.
+- **`BSwitch`** (NewGUI, nicht in Haiku): ein Schalter für an und aus, mit Beschriftung daneben, wie die Schalter von macOS. Er schaltet wie eine Checkbox per Klick, Enter oder Leertaste; wie er aussieht, bestimmt der Look, Haikus Looks zeichnen ihn als kleinen Slider.
 
 ### 7.2 Werte einstellen
 
 - **`BSlider`**: waagerecht oder senkrecht, mit Skalenstrichen, Beschriftungen an den Enden und einem Füllbalken bis zum Thumb. Er lässt sich mit der Maus ziehen oder mit den Pfeiltasten verstellen.
-- **`BSpinner`** und **`BDecimalSpinner`**: ein Zahlenfeld mit zwei kleinen Buttons zum Hoch- und Runterzählen. Hält man einen Button gedrückt, zählt er weiter. Man kann die Zahl auch eintippen.
+- **`BSpinner`** und **`BDecimalSpinner`**: ein Zahlenfeld mit zwei kleinen Buttons zum Hoch- und Runterzählen. Hält man einen Button gedrückt, zählt er weiter. Man kann die Zahl auch eintippen. Ein Look kann die Buttons als Stepper übereinander zeichnen, wie macOS.
 - **`BChannelSlider`**: mehrere Slider in einem Control, etwa die Kanäle eines Mischpults.
 - **`BColorControl`**: eine Farbe wählen, über vier Farbverläufe (Grau, Rot, Grün, Blau) mit Eingabefeldern für die Zahlenwerte, oder als NewGUI-Erweiterung über ein Raster mit Haikus Systemfarben.
 

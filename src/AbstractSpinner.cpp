@@ -127,6 +127,22 @@ public:
 		if (rect.IsEmpty())
 			return;
 
+		// NewGUI: a look's stepper, up above down (18.14)
+		const ControlLook& stepperLook = Look();
+		if (stepperLook.HasStepper()) {
+			ControlStateFlags flags = ControlState::IsControl;
+			if (fIsMouseDown)
+				flags |= ControlState::Activated;
+			if (!fIsEnabled)
+				flags |= ControlState::Disabled;
+			const gfx::Color base = ViewColor().value_or(
+				context.palette.Get(BColorWhich::ControlBackground));
+			stepperLook.DrawStepperButton(context, rect, base, flags,
+				fSpinnerDirection == SpinnerDirection::Increment ? ArrowDirection::Up
+					: ArrowDirection::Down);
+			return;
+		}
+
 		float frameTint = fIsEnabled ? kDarken1Tint : kNoTint;
 
 		float fgTint;
@@ -701,6 +717,10 @@ BAbstractSpinner::AttachedToWindow()
 	fTextView->MakeEditable(IsEnabled());
 
 	BControl::AttachedToWindow();
+
+	// NewGUI: the window's look may have a stepper (18.14, L18)
+	InvalidateLayout();
+	_LayoutTextView();
 }
 
 
@@ -1197,17 +1217,16 @@ BAbstractSpinner::_InitObject()
 	gfx::Rect rect(Bounds());
 	rect.x0 = fDivider;
 	rect.InsetBy(kFrameMargin, kFrameMargin);
-	const float height = std::max(rect.Height(), 0.0f);
-	const gfx::Rect textFrame = {rect.x0, rect.y0,
-		std::max(rect.x0, rect.x1 - 2 * height - 3), rect.y1};
+	gfx::Rect textFrame;
+	gfx::Rect decrementFrame;
+	gfx::Rect incrementFrame;
+	_Geometry(rect, textFrame, decrementFrame, incrementFrame);
 	const gfx::Rect textRect = {0, 0, textFrame.Width(), std::max(textFrame.Height(), 0.0f)};
 	fTextView = static_cast<Field*>(AddChild(std::make_unique<Field>(textFrame, textRect)));
 
-	fDecrement = static_cast<Button*>(AddChild(std::make_unique<Button>(
-		gfx::Rect{rect.x1 - 2 * height, rect.y0 - kFrameMargin, rect.x1 - height,
-			rect.y1 + kFrameMargin}, "decrement", SpinnerDirection::Decrement)));
-	fIncrement = static_cast<Button*>(AddChild(std::make_unique<Button>(
-		gfx::Rect{rect.x1 - height, rect.y0 - kFrameMargin, rect.x1, rect.y1 + kFrameMargin},
+	fDecrement = static_cast<Button*>(AddChild(std::make_unique<Button>(decrementFrame,
+		"decrement", SpinnerDirection::Decrement)));
+	fIncrement = static_cast<Button*>(AddChild(std::make_unique<Button>(incrementFrame,
 		"increment", SpinnerDirection::Increment)));
 
 	if (Flags().Has(BViewFlag::Navigable)) {
@@ -1228,22 +1247,47 @@ BAbstractSpinner::_LayoutTextView()
 		rect.x0 = fDivider;
 	}
 
-	// NewGUI: in pixel counts; Haiku's inclusive height is one less, which
-	// makes each button as wide as the text field is high
 	rect.InsetBy(kFrameMargin, kFrameMargin);
+	gfx::Rect textFrame;
+	gfx::Rect decrementFrame;
+	gfx::Rect incrementFrame;
+	_Geometry(rect, textFrame, decrementFrame, incrementFrame);
 	const float height = std::max(rect.Height(), 0.0f);
-	const gfx::Rect textFrame = {rect.x0, rect.y0,
-		std::max(rect.x0, rect.x1 - 2 * height - 3), rect.y1};
 
 	fTextView->MoveTo({textFrame.x0, textFrame.y0});
 	fTextView->ResizeTo(textFrame.Width(), height);
 	fTextView->SetTextRect({0, 0, textFrame.Width(), height});
 
-	fDecrement->MoveTo({rect.x1 - 2 * height, rect.y0 - kFrameMargin});
-	fDecrement->ResizeTo(height, height + 2 * kFrameMargin);
+	fDecrement->MoveTo({decrementFrame.x0, decrementFrame.y0});
+	fDecrement->ResizeTo(decrementFrame.Width(), decrementFrame.Height());
 
-	fIncrement->MoveTo({rect.x1 - height, rect.y0 - kFrameMargin});
-	fIncrement->ResizeTo(height, height + 2 * kFrameMargin);
+	fIncrement->MoveTo({incrementFrame.x0, incrementFrame.y0});
+	fIncrement->ResizeTo(incrementFrame.Width(), incrementFrame.Height());
+}
+
+
+// The text view's and the buttons' frames in \a rect, the text field
+// without its frame margin. NewGUI: in pixel counts; Haiku's inclusive
+// height is one less, which makes each button as wide as the text field is
+// high, side by side after it. A look's stepper (18.14) is one button wide,
+// the increment above the decrement.
+void
+BAbstractSpinner::_Geometry(const gfx::Rect& rect, gfx::Rect& textFrame,
+	gfx::Rect& decrementFrame, gfx::Rect& incrementFrame) const
+{
+	const float height = std::max(rect.Height(), 0.0f);
+	const float top = rect.y0 - kFrameMargin;
+	const float bottom = rect.y1 + kFrameMargin;
+	if (Look().HasStepper()) {
+		textFrame = {rect.x0, rect.y0, std::max(rect.x0, rect.x1 - height - 3), rect.y1};
+		const float middle = std::floor((top + bottom) / 2);
+		incrementFrame = {rect.x1 - height, top, rect.x1, middle};
+		decrementFrame = {rect.x1 - height, middle, rect.x1, bottom};
+		return;
+	}
+	textFrame = {rect.x0, rect.y0, std::max(rect.x0, rect.x1 - 2 * height - 3), rect.y1};
+	decrementFrame = {rect.x1 - 2 * height, top, rect.x1 - height, bottom};
+	incrementFrame = {rect.x1 - height, top, rect.x1, bottom};
 }
 
 
@@ -1328,7 +1372,9 @@ BAbstractSpinner::_ValidateLayoutData()
 
 	// NewGUI: pixel counts, one more than Haiku's
 	const float textViewHeight = std::ceil(fTextView->LineHeight(0)) + kFrameMargin * 2 + 1;
-	const float textViewWidth = minTextWidth + textViewHeight * 2 + 1;
+	// NewGUI: a look's stepper takes one button's width (18.14)
+	const float buttons = Look().HasStepper() ? 1.0f : 2.0f;
+	const float textViewWidth = minTextWidth + textViewHeight * buttons + 1;
 
 	fLayoutData.textViewWidth = textViewWidth;
 	fLayoutData.textViewHeight = textViewHeight;

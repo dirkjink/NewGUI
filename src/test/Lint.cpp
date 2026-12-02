@@ -143,6 +143,7 @@ NeedsName(const AccessibleInfo& info)
 	switch (info.role) {
 		case AccessibleRole::Button:
 		case AccessibleRole::CheckBox:
+		case AccessibleRole::Switch:
 		case AccessibleRole::RadioButton:
 		case AccessibleRole::Slider:
 		case AccessibleRole::TextInput:

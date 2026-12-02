@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include <ngui/Bitmap.h>
 #include <ngui/LayoutUtils.h>
@@ -269,6 +270,11 @@ BRadioButton::_KnobFrame() const
 gfx::Rect
 BRadioButton::_KnobFrame(const FontHeight& fontHeight) const
 {
+	// NewGUI: the look may set the side of the box (18.14)
+	if (const std::optional<float> side = Look().ControlHeight(ControlKind::RadioButton,
+			TextSystem::Default())) {
+		return {0.0f, 2.0f, *side, 2.0f + *side};
+	}
 	// Same as BCheckBox: Haiku's BRect(0, 2, ceilf(3 + ascent),
 	// ceilf(5 + ascent)), inclusive
 	return {0.0f, 2.0f, std::ceil(3.0f + fontHeight.ascent) + 1,

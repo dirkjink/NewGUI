@@ -184,6 +184,9 @@ private:
 
 			void				_DrawLabel(DrawContext& context);
 			void				_DrawTextView(DrawContext& context);
+			void				_Geometry(const gfx::Rect& rect, gfx::Rect& textFrame,
+									gfx::Rect& decrementFrame,
+									gfx::Rect& incrementFrame) const;
 			void				_InitObject();
 			void				_LayoutTextView();
 			void				_UpdateFrame();
