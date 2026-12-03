@@ -78,8 +78,9 @@ using BNodeFlavors = Flags<BNodeFlavor>;
 	BNodeFlavor::Directory picks folders. The panel may be destroyed
 	while its dialog shows; the result then still goes to the target.
 	Show() returns NotSupported without a platform that has file
-	dialogs; a system without one (Linux without portal and zenity)
-	answers with kCancel and "error". Thread-safe.
+	dialogs, InvalidArgument for a filter that is no list of extensions
+	(AddFilter()); a system without dialogs (Linux without portal and
+	zenity) answers with kCancel and "error". Thread-safe.
 */
 class BFilePanel {
 public:
@@ -140,8 +141,11 @@ public:
 										Window()->SetTitle()). */
 			void				AddFilter(std::string_view name, std::string_view patterns);
 									/*!< NewGUI: a choice of files by their extension:
-										\a patterns like "png;jpg", "*" for all. Instead of
-										Haiku's BRefFilter. */
+										\a patterns like "png;jpg" or "tar.gz" (letters,
+										digits, "-", "_" and ".", without "*."), "*" for
+										all. Show() refuses other patterns
+										(InvalidArgument), as the system's dialogs do.
+										Instead of Haiku's BRefFilter. */
 			void				ClearFilters();
 									/*!< NewGUI: removes the filters. */
 

@@ -10,6 +10,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -259,6 +260,60 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName)
 	EXPECT_EQ(received[2].what, kCancel);
 	EXPECT_EQ(received[3].what, kCancel);
 	EXPECT_EQ(received[3].GetString("error", ""), "no portal");
+}
+
+
+TEST(FilePanelTest, AFilterThatIsNoListOfExtensionsIsRefused)
+{
+	// What is tested: Show() with filters whose patterns SDL's dialogs do
+	// not take ("*.zip", "", "zip;", ";zip", "zip;;gz", "pdf ps", "*;zip"),
+	// then with patterns they take ("tar.gz;7z", "*", "x-y_1").
+	// Success criteria: Each of the first fails with InvalidArgument whose
+	// message names the pattern, shows no dialog and leaves the panel not
+	// showing. The others show one dialog with all three filters.
+	// Why it matters: SDL shows no dialog for such a pattern and tells only
+	// the dialog's callback, so the panel answered with a silent kCancel:
+	// Beezer's "New" passed "*.zip" and did nothing. The headless platform
+	// takes any pattern, so Beezer's tests did not see it.
+	//
+	// Given
+	RunningPanels app;
+	const std::vector<std::string> refused = {"*.zip", "", "zip;", ";zip", "zip;;gz", "pdf ps",
+		"*;zip"};
+
+	// When
+	std::vector<std::expected<void, Error>> results;
+	std::vector<bool> showing;
+	for (const std::string& patterns : refused) {
+		BFilePanel panel(BFilePanelMode::Save, app.Target());
+		panel.AddFilter("Archives", patterns);
+		results.push_back(panel.Show());
+		showing.push_back(panel.IsShowing());
+	}
+	const std::size_t dialogsForRefused = app.Platform().Dialogs().size();
+	BFilePanel panel(BFilePanelMode::Save, app.Target());
+	panel.AddFilter("Archives", "tar.gz;7z");
+	panel.AddFilter("Everything", "*");
+	panel.AddFilter("Odd", "x-y_1");
+	const auto shown = panel.Show();
+	const std::vector<platform::FileDialogSpec> dialogs = app.Platform().Dialogs();
+	ASSERT_TRUE(app.Platform().AnswerDialog(0, std::vector<std::string>{}));
+
+	// Then
+	for (std::size_t i = 0; i < refused.size(); i++) {
+		ASSERT_FALSE(results[i].has_value()) << refused[i];
+		EXPECT_EQ(results[i].error().code, ErrorCode::InvalidArgument) << refused[i];
+		EXPECT_NE(results[i].error().message.find("\"" + refused[i] + "\""), std::string::npos)
+			<< results[i].error().message;
+		EXPECT_FALSE(showing[i]) << refused[i];
+	}
+	EXPECT_EQ(dialogsForRefused, 0u);
+	EXPECT_TRUE(shown.has_value());
+	ASSERT_EQ(dialogs.size(), 1u);
+	ASSERT_EQ(dialogs[0].filters.size(), 3u);
+	EXPECT_EQ(dialogs[0].filters[0].second, "tar.gz;7z");
+	EXPECT_EQ(dialogs[0].filters[1].second, "*");
+	EXPECT_EQ(dialogs[0].filters[2].second, "x-y_1");
 }
 
 

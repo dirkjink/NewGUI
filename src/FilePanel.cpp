@@ -15,6 +15,8 @@
 #include <ngui/FilePanel.h>
 
 #include <filesystem>
+#include <string>
+#include <string_view>
 
 #include <ngui/AppDefs.h>
 #include <ngui/Window.h>
@@ -25,6 +27,38 @@
 
 
 namespace ngui {
+
+
+namespace {
+
+
+// Whether \a patterns is a filter every platform's dialog takes: "*" alone,
+// or extensions of letters, digits, "-", "_" and "." separated by ";", none
+// empty. These are SDL's (validate_list() in SDL_dialog_utils.c); SDL shows
+// no dialog for others and reports that only to the dialog's callback.
+bool
+IsFilterPattern(std::string_view patterns)
+{
+	if (patterns == "*")
+		return true;
+	if (patterns.empty() || patterns.front() == ';' || patterns.back() == ';')
+		return false;
+	char previous = '\0';
+	for (const char c : patterns) {
+		if (c == ';') {
+			if (previous == ';')
+				return false;
+		} else if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+				|| (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.')) {
+			return false;
+		}
+		previous = c;
+	}
+	return true;
+}
+
+
+} // namespace
 
 
 // Between the panel and its dialog's callback, which may outlive the panel.
@@ -82,6 +116,12 @@ BFilePanel::Show()
 	std::scoped_lock lock(fLock);
 	if (fShowing != nullptr && !fShowing->done)
 		return {};
+	for (const auto& [name, patterns] : fFilters) {
+		if (!IsFilterPattern(patterns)) {
+			return Failure(ErrorCode::InvalidArgument, "the filter \"" + name + "\" has \""
+				+ patterns + "\", not extensions like \"png;jpg\" or \"*\"");
+		}
+	}
 
 	const detail::PlatformUse use;
 	platform::Platform* platform = use.Get();
