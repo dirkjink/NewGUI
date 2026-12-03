@@ -599,6 +599,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | die Höhe von Buttons, Menüfeldern, Textfeldern und Tabs, den Abstand des Texts im Textfeld, ob Scrollbars Pfeile haben, den Rahmen der Seiten einer Tab-Ansicht (18.13) | |
 | wie ein Schalter (`BSwitch`) aussieht und wie groß er ist, ob die Buttons eines Spinners ein Stepper sind, die Größe von Checkbox, Radio-Button und Slider-Thumb (18.14) | |
 | ob Scrollbars über dem Inhalt liegen und nur beim Scrollen erscheinen (18.15), solange die Anwendung keinen Stil wählt | |
+| runde Ecken eines geöffneten Menüs und des Fensterinhalts, einen Schatten um den Rahmen (18.16) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -761,6 +762,7 @@ public:
     virtual gfx::Rect ButtonRect(Region) const = 0;        // Schließen, Zoomen, Minimieren
     virtual gfx::Rect TitleBarRect() const = 0;
     virtual gfx::Rect ContentCutout() const;               // Voreinstellung: leer
+    virtual gfx::RRect ContentShape() const;               // Voreinstellung: leer (18.16)
     virtual gfx::Rect ResizeRect() const;                  // Voreinstellung: leer
     virtual void Draw(DrawContext&) = 0;
 
@@ -847,6 +849,14 @@ Ein Look kann Scrollbars über den Inhalt legen, wie macOS (Schnittstellenversio
 - **Sichtbarkeit:** Eine Scrollbar über dem Inhalt zeigt sich, wenn sich ihr Wert ändert und solange die Maus auf ihr ist oder ein Teil gedrückt; danach bleibt sie 1 s sichtbar und blendet in 250 ms aus (`opacity` von 1 bis 0, in Schritten von 40 ms neu gezeichnet), nach `Clock::Default()`. Sie zeichnet nur, solange es etwas zu scrollen gibt; mit der Maus darauf kommt `ControlState::Hover` dazu. Pfeile hat sie keine, der Thumb läuft über die ganze Länge.
 - **Lage:** Eine `BScrollView` legt ihr Ziel über die ganze Innenfläche ihres Rands und die Scrollbars über seinen rechten und unteren Rand; die Scrollbars kommen unter den Kindern nach dem Ziel, damit sie über ihm gezeichnet werden. Die bevorzugte Größe der `BScrollView` bleibt dieselbe.
 - **L19:** Ob eine Scrollbar über dem Inhalt liegt, entscheidet der Look ihres Fensters; Scrollbar und `BScrollView` richten sich neu ein, wenn sie in ein Fenster kommen (`AllAttached()`) und wenn der Look wechselt.
+
+### 18.16 Runde Ecken und Schatten
+
+Für Rahmen und Menüs mit runden Ecken, wie bei macOS (Schnittstellenversion 10, L8):
+
+- **Inhalt im Rahmen:** `WindowDecorator::ContentShape()` gibt ein abgerundetes Rechteck in Koordinaten des Inhalts zurück (Voreinstellung: leer, der Inhalt bleibt, wie er ist). Das Fenster zeichnet den Inhalt darunter mit `Canvas::ClipRRect()` (7.1), so dass die Views an den runden Ecken des Rahmens enden.
+- **Schatten:** Ein Rahmen darf mit `Bounds()` über seine sichtbaren Teile hinausreichen und dort einen Schatten zeichnen. `WindowFrameLayout::input` sagt der Plattform, wo das Fenster die Maus nimmt: die Teile des Rahmens (`Footprint()`) und den Inhalt; Klicks auf den Rest gehen an das, was darunter liegt, wo das Fenstersystem das kann (SDL: `SDL_SetWindowShape()` für transparente Fenster; ohne diese Fähigkeit nimmt das Fenster die Klicks dort).
+- **Menüs:** `ControlLook::MenuCornerRadius()` (Voreinstellung 0) rundet ein geöffnetes Menü: Sein Popup-Fenster wird transparent angelegt, wo die Plattform das kann (`HasTransparentWindows()`, sonst bleibt es eckig), auf Transparent gelöscht und das Menü mit dem Radius geschnitten. Andere Popups (Tooltips, das Bild beim Ziehen) bleiben eckig.
 
 ## 19. Export und Screenshots
 

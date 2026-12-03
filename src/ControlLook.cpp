@@ -186,6 +186,13 @@ ControlLook::DrawOverlayScrollBar(DrawContext& context, gfx::Rect /*bar*/, gfx::
 }
 
 
+float
+ControlLook::MenuCornerRadius() const
+{
+	return 0;
+}
+
+
 bool
 ControlLook::HasStepper() const
 {

@@ -20,6 +20,7 @@
 #include <ngui/TextSystem.h>
 #include <ngui/Window.h>
 #include <ngui/gfx/Point.h>
+#include <ngui/gfx/RRect.h>
 #include <ngui/gfx/Rect.h>
 #include <ngui/gfx/Size.h>
 
@@ -150,6 +151,11 @@ public:
 									/*!< The part of the content the frame covers, which
 										the content does not draw (a document window's
 										resize knob); empty by default. */
+	virtual	gfx::RRect			ContentShape() const;
+									/*!< NewGUI (18.16): the rounded rectangle the content is
+										cut to, in content coordinates (a frame with round
+										corners); an empty rectangle by default: the content
+										as it is. */
 	virtual	Region				RegionAt(gfx::Point where) const = 0;
 									/*!< The part of the frame at \a where. */
 	virtual	gfx::Rect			ButtonRect(Region button) const = 0;

@@ -335,6 +335,43 @@ FrameHitTest(SDL_Window* /*window*/, const SDL_Point* area, void* data)
 }
 
 
+// NewGUI (18.16): lets clicks through the parts of a transparent window
+// outside \a input (a frame's shadow), as SDL's window shape does where the
+// window system can; no shape when \a input covers the window; main thread.
+void
+ApplyInputShape(SDL_Window* window, const std::vector<gfx::Rect>& input)
+{
+	if (window == nullptr || (SDL_GetWindowFlags(window) & SDL_WINDOW_TRANSPARENT) == 0)
+		return;
+	int width = 0;
+	int height = 0;
+	if (!SDL_GetWindowSize(window, &width, &height) || width <= 0 || height <= 0)
+		return;
+	const bool whole = std::ranges::any_of(input, [width, height](const gfx::Rect& rect) {
+		return rect.x0 <= 0 && rect.y0 <= 0 && rect.x1 >= static_cast<float>(width)
+			&& rect.y1 >= static_cast<float>(height);
+	});
+	if (input.empty() || whole) {
+		(void)SDL_SetWindowShape(window, nullptr);
+		return;
+	}
+	SDL_Surface* shape = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_ARGB8888);
+	if (shape == nullptr)
+		return;
+	(void)SDL_FillSurfaceRect(shape, nullptr, 0);
+	const Uint32 opaque = SDL_MapSurfaceRGBA(shape, 255, 255, 255, 255);
+	for (const gfx::Rect& rect : input) {
+		const SDL_Rect area{static_cast<int>(std::floor(rect.x0)),
+			static_cast<int>(std::floor(rect.y0)),
+			static_cast<int>(std::ceil(rect.x1) - std::floor(rect.x0)),
+			static_cast<int>(std::ceil(rect.y1) - std::floor(rect.y0))};
+		(void)SDL_FillSurfaceRect(shape, &area, opaque);
+	}
+	(void)SDL_SetWindowShape(window, shape);
+	SDL_DestroySurface(shape);
+}
+
+
 // Copies the dirty areas of the last frame into the window; main thread.
 void
 ShowFrame(WindowState& state)
@@ -1068,6 +1105,15 @@ public:
 			install = !fState->hitTest;
 			fState->hitTest = true;
 		}
+		// NewGUI (18.16): clicks through a shadow around the frame
+		_Main([state = fState, input = layout.input] {
+			SDL_Window* window = nullptr;
+			{
+				std::scoped_lock lock(state->lock);
+				window = state->window;
+			}
+			ApplyInputShape(window, input);
+		});
 		if (!install)
 			return;
 		// the window system moves and resizes by the frame's areas

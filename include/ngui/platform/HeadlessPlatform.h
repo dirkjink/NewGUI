@@ -121,6 +121,9 @@ public:
 										last. */
 			bool				IsPopup() const;
 									/*!< A popup (a menu or tooltip) of Parent(). */
+			bool				IsTransparent() const;
+									/*!< Made transparent where it draws nothing
+										(WindowSpec::transparent). */
 			PlatformWindow*		Parent() const;
 									/*!< The window of a popup, nullptr otherwise. */
 			std::pair<gfx::Size, gfx::Size> SizeLimits() const;
@@ -186,6 +189,7 @@ private:
 			bool				fShown = false;
 			bool				fMinimized = false;
 			bool				fDecorated = true;
+			bool				fTransparent = false;
 			bool				fOnTop = false;
 			std::shared_ptr<const PresentedFrame> fLastFrame;
 			std::size_t			fFrames = 0;

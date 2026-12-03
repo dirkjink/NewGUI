@@ -191,6 +191,13 @@ struct WindowFrameLayout {
 													such a frame. */
 			std::vector<gfx::Rect> shape;		/*!< The frame's areas in window
 													coordinates (borders, tab). */
+			std::vector<gfx::Rect> input;		/*!< NewGUI (18.16): where the window
+													takes the mouse, the frame's areas
+													and the content; the rest (a
+													shadow, the side of a tab) lets
+													clicks through to what lies
+													below, where the window system
+													can. */
 			std::vector<WindowFrameArea> areas;	/*!< What a press does where: the
 													first area containing the point
 													counts; the content and the rest

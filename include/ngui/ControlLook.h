@@ -266,6 +266,9 @@ struct DrawContext {
 	- Overlay scroll bars: a look may have scroll bars over the content,
 	  shown while it scrolls (ScrollBarsOverlay(), DrawOverlayScrollBar());
 	  18.15, interface version 9.
+	- Rounded menus: a look may round an open menu's corners
+	  (MenuCornerRadius()); its window frame may cut the content to round
+	  corners (WindowDecorator::ContentShape()); 18.16, interface version 10.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -273,7 +276,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 9;
+	static constexpr std::uint32_t kInterfaceVersion = 10;
 
 	virtual						~ControlLook() = default;
 
@@ -725,6 +728,14 @@ public:
 										(1 shown, less while it fades out); with
 										ControlState::Hover while the mouse is on it. By
 										default the thumb (DrawScrollBarThumb()). */
+
+	// Added in interface version 10 (L8)
+
+	virtual	float				MenuCornerRadius() const;
+									/*!< The radius of an open menu's corners (18.16): its
+										window is transparent there and the menu cut to
+										them, where the platform has transparent windows.
+										0 by default: square, as in Haiku. */
 };
 
 
