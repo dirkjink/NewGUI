@@ -135,6 +135,7 @@ nav:
           - "ADR-112: Scroll bars over the content": adr/112-overlay-scroll-bars.md
           - "ADR-114: Round corners and shadows of frames and menus": adr/114-round-corners-and-shadow.md
           - "ADR-115: A shadow around open menus": adr/115-menu-shadow.md
+          - "ADR-116: List rows drawn by the look": adr/116-list-rows-by-the-look.md
       - Icons und Cursor:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md

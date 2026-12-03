@@ -53,6 +53,7 @@ add_executable(ngui_tests
     InvokerTest.cpp
     LockerTest.cpp
     LookPluginTest.cpp
+    ListRowsTest.cpp
     ListViewTest.cpp
     LookMetricsTest.cpp
     LookRegistryTest.cpp

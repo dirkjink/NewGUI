@@ -86,6 +86,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-112](112-overlay-scroll-bars.md) — Scroll bars over the content (Accepted)
 - [ADR-114](114-round-corners-and-shadow.md) — Round corners and shadows of frames and menus (Accepted)
 - [ADR-115](115-menu-shadow.md) — A shadow around open menus (Accepted)
+- [ADR-116](116-list-rows-by-the-look.md) — List rows drawn by the look (Accepted)
 - [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
 - [ADR-056](056-label-halo.md) — The label halo stays (Accepted)
 - [ADR-057](057-popups-belong-to-window.md) — Popups belong to their window (Accepted)

@@ -11,6 +11,7 @@
 #include <cmath>
 
 #include <ngui/Control.h>
+#include <ngui/Palette.h>
 #include <ngui/Window.h>
 #include <ngui/WindowDecorator.h>
 
@@ -203,6 +204,51 @@ ControlLook::MenuShadowInsets() const
 void
 ControlLook::DrawMenuShadow(DrawContext& /*context*/, gfx::Rect /*menu*/) const
 {
+}
+
+
+bool
+ControlLook::ListRowsByLook() const
+{
+	return false;
+}
+
+
+void
+ControlLook::DrawListRowBackground(DrawContext& context, gfx::Rect row,
+	const gfx::Color& /*base*/, ControlStateFlags flags) const
+{
+	if (flags.Has(ControlState::Activated)) {
+		context.canvas.FillRect(row,
+			{.color = context.palette.Get(BColorWhich::ListSelectedBackground)});
+	}
+}
+
+
+gfx::Color
+ControlLook::ListRowTextColor(const Palette& palette, ControlStateFlags flags) const
+{
+	return palette.Get(flags.Has(ControlState::Activated)
+		? BColorWhich::ListSelectedItemText : BColorWhich::ListItemText);
+}
+
+
+void
+ControlLook::DrawDisclosure(DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+	bool expanded, ControlStateFlags flags) const
+{
+	// Haiku's latch (BOutlineListView::DrawLatch(), BColumnListView's): on a
+	// dark background (the sum of red, green and blue as bytes at most
+	// 128 * 3) lighter
+	const auto byte = [](float value) {
+		return static_cast<int>(std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f);
+	};
+	const bool dark = byte(base.r) + byte(base.g) + byte(base.b) <= 128 * 3;
+	float tint = dark ? kLighten2Tint : kDarken4Tint;
+	if (flags.Has(ControlState::Clicked))
+		tint = dark ? kLightenMaxTint : kDarkenMaxTint;
+	DrawArrowShape(context, rect, base, expanded ? ArrowDirection::Down : ArrowDirection::Right,
+		{}, tint);
 }
 
 

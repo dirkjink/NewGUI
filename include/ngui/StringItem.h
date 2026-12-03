@@ -28,7 +28,9 @@ public:
 			void				DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
 									const gfx::Color& textColor,
 									bool complete = false) override;
-									/*!< The text, on the selection color if selected. */
+									/*!< The text, on the selection color if selected,
+										unless the look draws the list's rows
+										(ControlLook::ListRowsByLook(), 18.17). */
 	virtual	void				SetText(std::string_view text);
 									/*!< The text it shows. */
 			const std::string&	Text() const;

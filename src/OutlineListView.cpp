@@ -38,7 +38,6 @@
 #include <ngui/Palette.h>
 #include <ngui/TextSystem.h>
 
-#include "compat/InterfaceDefs.h"
 
 
 namespace ngui {
@@ -741,20 +740,10 @@ void
 BOutlineListView::DrawLatch(DrawContext& context, gfx::Rect itemRect, int32 level,
 	bool collapsed, bool /*highlighted*/, bool /*misTracked*/)
 {
-	gfx::Rect latchRect = LatchRect(itemRect, level);
-
+	// NewGUI (18.17): the look's latch, by default Haiku's arrow
+	const gfx::Rect latchRect = LatchRect(itemRect, level);
 	const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
-	const ArrowDirection arrowDirection = collapsed ? ArrowDirection::Right
-		: ArrowDirection::Down;
-
-	float tintColor = kDarken4Tint;
-	const compat::rgb_color rgb = compat::ToRgbColor(base);
-	if (rgb.red + rgb.green + rgb.blue <= 128 * 3) {
-		// dark backgrounds need lighter arrow
-		tintColor = kLighten2Tint;
-	}
-
-	Look().DrawArrowShape(context, latchRect, base, arrowDirection, {}, tintColor);
+	Look().DrawDisclosure(context, latchRect, base, !collapsed, {});
 }
 
 

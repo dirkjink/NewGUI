@@ -51,7 +51,10 @@ BStringItem::DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
 	if (fText.empty())
 		return;
 
-	if (IsSelected() || complete) {
+	// NewGUI (18.17): a look that draws the list's rows has drawn the
+	// selection already
+	const bool selectionByLook = IsSelected() && owner->Look().ListRowsByLook();
+	if ((IsSelected() || complete) && !selectionByLook) {
 		gfx::Color color;
 		if (IsSelected())
 			color = context.palette.Get(BColorWhich::ListSelectedBackground);

@@ -184,7 +184,9 @@ protected:
 	virtual	void				DrawLatch(DrawContext& context, gfx::Rect itemRect,
 									int32 level, bool collapsed, bool highlighted,
 									bool misTracked);
-									/*!< An arrow pointing right (collapsed) or down. */
+									/*!< The look's latch (ControlLook::DrawDisclosure(),
+										18.17), by default an arrow pointing right
+										(collapsed) or down. */
 			void				DrawItem(BListItem* item, DrawContext& context,
 									gfx::Rect itemRect, bool complete = false) override;
 									/*!< The latch, then the item right of it. */

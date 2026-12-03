@@ -1292,14 +1292,11 @@ BColumnListView::DrawLatch(BView* view, DrawContext& context, gfx::Rect frame, B
 	const float top = std::floor(frame.y0 + (frame.Height() - size) / 2);
 	gfx::Rect latch = {left, top, left + size, top + size};
 
+	// NewGUI (18.17): the look's latch, by default Haiku's arrow
 	const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
-	const bool dark = base.r + base.g + base.b <= 1.5f;
-	float tint = dark ? kLighten2Tint : kDarken4Tint;
-	if (type == BLatchType::Pressed)
-		tint = dark ? kLightenMaxTint : kDarkenMaxTint;
-
-	view->Look().DrawArrowShape(context, latch, base,
-		type == BLatchType::Closed ? ArrowDirection::Right : ArrowDirection::Down, {}, tint);
+	view->Look().DrawDisclosure(context, latch, base, type != BLatchType::Closed,
+		type == BLatchType::Pressed ? ControlStateFlags(ControlState::Clicked)
+			: ControlStateFlags{});
 }
 
 
