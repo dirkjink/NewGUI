@@ -59,3 +59,6 @@ pixels; Blend2D fans out per rectangle (ADR-029).
 **Neutral:**
 
 - Recorded in specification sections 7, 11.2 and 13.2 and PR #11.
+
+**Amended (2026-12-02):** ADR-113 adds rounded rectangles to a clip (`Canvas::ClipRRect()`), kept with the
+region in the clip table; the region itself stays an integer region.

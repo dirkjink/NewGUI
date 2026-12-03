@@ -448,3 +448,42 @@ TEST(Blend2DBackendTest, SurfacesAndRegistration)
 
 
 } // namespace
+
+
+namespace {
+
+
+TEST(Blend2DBackendTest, ARoundedClipCutsByPixelCentres)
+{
+	// What is tested: A red fill of a canvas of 40 x 40 under the rounded
+	//   clip (0, 0, 40, 40) with radius 12, rendered by Blend2D at scale 1 on
+	//   white.
+	// Success criteria: The corner pixel stays white, the middle is red, the
+	//   pixel at (3, 3), whose centre lies outside the corner's circle,
+	//   white, the one at (4, 4), inside, red; no pixel between the two.
+	// Why it matters: Blend2D clips to rectangles only; it cuts the rounded
+	//   corners in whole pixels by their centres, the fallback specification
+	//   7.1 allows.
+	//
+	// Given
+	Canvas canvas({0, 0, 40, 40});
+	canvas.ClipRRect({{0, 0, 40, 40}, Radii::Uniform(12)});
+	canvas.FillRect({0, 0, 40, 40}, kRedPaint);
+	const DisplayListRef list = canvas.Finish();
+
+	// When
+	const Rendered rendered(list, {40, 40});
+
+	// Then
+	EXPECT_EQ(rendered.At(0, 0), kWhite);
+	EXPECT_EQ(rendered.At(20, 20), kRed);
+	EXPECT_EQ(rendered.At(3, 3), kWhite);
+	EXPECT_EQ(rendered.At(4, 4), kRed);
+	for (int i = 0; i < 12; i++) {
+		const Rgba pixel = rendered.At(i, i);
+		EXPECT_TRUE(pixel == kWhite || pixel == kRed) << i;
+	}
+}
+
+
+} // namespace

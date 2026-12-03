@@ -443,6 +443,12 @@ SkiaBackend::Data::RenderList(SkCanvas* canvas, const DisplayList& list,
 				canvas->clipPath(region.getBoundaryPath(), false);
 			else
 				canvas->clipRegion(region);
+			// its rounded rectangles, anti-aliased (Canvas::ClipRRect())
+			for (const RRect& shape : list.ClipShapes(clip)) {
+				SkRRect device;
+				if (_RRect(shape).transform(transform.Matrix(), &device))
+					canvas->clipRRect(device, SkClipOp::kIntersect, true);
+			}
 		}
 		Draw(canvas, list, op, transform, depth);
 	}

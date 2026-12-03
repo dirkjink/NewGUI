@@ -99,7 +99,7 @@ Canvas::Canvas(const Rect& bounds)
 	// such a Canvas records into nothing.
 	fBounds(bounds.IsFinite() ? bounds : Rect{0, 0, 0, 0}),
 	fBuilder(std::make_unique<DisplayListBuilder>(fBounds)),
-	fState{{0, 0}, Region(IntRect::RoundedFrom(fBounds)), QuarterTurn::None, {0, 0}}
+	fState{{0, 0}, Region(IntRect::RoundedFrom(fBounds)), {}, QuarterTurn::None, {0, 0}}
 {
 }
 
@@ -157,6 +157,18 @@ Canvas::ClipRect(const Rect& rect)
 	if (fBuilder == nullptr || !_Accept(moved.IsFinite(), "ClipRect"))
 		return;
 	fState.clip.IntersectWith(Region(IntRect::RoundedFrom(moved)));
+}
+
+
+void
+Canvas::ClipRRect(const RRect& rrect)
+{
+	const RRect moved = _Moved(rrect);
+	if (fBuilder == nullptr || !_Accept(_IsFinite(moved), "ClipRRect"))
+		return;
+	fState.clip.IntersectWith(Region(IntRect::RoundedFrom(moved.rect)));
+	if (!moved.rect.IsEmpty())
+		fState.clipShapes.push_back(moved.Normalized());
 }
 
 
@@ -472,7 +484,7 @@ Canvas::_CanDraw() const
 std::uint32_t
 Canvas::_Clip()
 {
-	return fBuilder->AddClip(fState.clip);
+	return fBuilder->AddClip(fState.clip, fState.clipShapes);
 }
 
 

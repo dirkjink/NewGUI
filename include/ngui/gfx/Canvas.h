@@ -85,6 +85,11 @@ public:
 									/*!< `clip := clip ∩ round(rect)`. */
 			void				ClipOutRect(const Rect& rect);
 									/*!< `clip := clip \ round(rect)`. */
+			void				ClipRRect(const RRect& rrect);
+									/*!< `clip := clip ∩ rrect`: the region is cut to the
+										rectangle's rounded bounds, and drawing besides to
+										the rounded rectangle, anti-aliased where the backend
+										can (specification 7.1). */
 
 			void				FillRect(const Rect& rect, const Paint& paint);
 									/*!< Fills \a rect (rule A1). */
@@ -157,6 +162,7 @@ private:
 			struct State {
 				Point			translation;
 				Region			clip;
+				std::vector<RRect> clipShapes;	// translated, normalized
 				QuarterTurn		textTurn;
 				Point			textPivot;	// translated
 			};

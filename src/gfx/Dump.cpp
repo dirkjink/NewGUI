@@ -223,6 +223,8 @@ TextWriter::Write(const DisplayList& list, int depth)
 			std::string line = "clip";
 			for (const IntRect& rect : list.Clip(clip))
 				line += std::format(" [{} {} {} {}]", rect.x0, rect.y0, rect.x1, rect.y1);
+			for (const RRect& shape : list.ClipShapes(clip))
+				line += " rrect=" + _RRect(shape);
 			_Line(depth, line);
 		}
 		_Line(depth, _Op(op));
@@ -462,6 +464,18 @@ JsonWriter::_Op(const DisplayList& list, const Op& op)
 		first = false;
 	}
 	fOut += ']';
+	if (const std::span<const RRect> shapes = list.ClipShapes(op.ClipIndex()); !shapes.empty()) {
+		fOut += ",\"clipShapes\":[";
+		for (std::size_t i = 0; i < shapes.size(); i++) {
+			const RRect& shape = shapes[i];
+			fOut += std::format("{}{{\"rect\":[{},{},{},{}],\"radii\":[{},{},{},{}]}}",
+				i == 0 ? "" : ",", DumpNumber(shape.rect.x0), DumpNumber(shape.rect.y0),
+				DumpNumber(shape.rect.x1), DumpNumber(shape.rect.y1),
+				DumpNumber(shape.radii.tl), DumpNumber(shape.radii.tr),
+				DumpNumber(shape.radii.br), DumpNumber(shape.radii.bl));
+		}
+		fOut += ']';
+	}
 
 	if (name == nullptr) {
 		fOut += std::format(",\"code\":{},\"flags\":{},\"bytes\":{}}}",

@@ -184,7 +184,7 @@ NGUI_FUZZ_TARGET(Canvas)
 
 	// When
 	for (int step = 0; step < 48 && !reader.AtEnd(); step++) {
-		switch (reader.Byte() % 23) {
+		switch (reader.Byte() % 24) {
 			case 0:
 				canvas.Save();
 				saved++;
@@ -306,6 +306,17 @@ NGUI_FUZZ_TARGET(Canvas)
 				saved++;
 				canvas.ClipRect(reader.NextRect());
 				break;
+			case 23:
+			{
+				// a rounded clip (specification 7.1), any radii
+				canvas.Save();
+				saved++;
+				const Rect rect = reader.NextRect();
+				const Radii radii = {reader.Float(), reader.Float(), reader.Float(),
+					reader.Float()};
+				canvas.ClipRRect({rect, radii});
+				break;
+			}
 			case 20:
 			case 22:
 				// text turned around a point (extended profile); a byte

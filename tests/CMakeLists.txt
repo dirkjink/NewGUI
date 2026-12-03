@@ -104,6 +104,7 @@ add_executable(ngui_tests
     WindowTest.cpp
     compat/CompatViewTest.cpp
     gfx/CanvasTest.cpp
+    gfx/ClipRRectTest.cpp
     gfx/ColorTest.cpp
     gfx/DisplayListTest.cpp
     gfx/DumpBackendTest.cpp

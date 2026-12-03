@@ -48,6 +48,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-030](030-half-open-rectangles.md) — Half-open rectangles and sizes as pixel counts (Accepted)
 - [ADR-031](031-pixel-snapping-and-scaling.md) — Pixel-snapped axis-aligned primitives and fractional scaling (Accepted)
 - [ADR-032](032-clip-region.md) — Clipping as an integer region in the frontend (Accepted)
+- [ADR-113](113-rounded-clip.md) — A rounded clip in the canvas (Accepted)
 - [ADR-033](033-blending.md) — Gamma-naive blending by default, linear for icons (Accepted)
 - [ADR-034](034-cpu-default-gpu-opt-in.md) — CPU raster by default, GPU opt-in, partial frames (Accepted)
 - [ADR-035](035-frame-cycle.md) — Frame cycle: one update per batch, only dirty regions presented (Accepted)

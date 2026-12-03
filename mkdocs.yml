@@ -94,6 +94,7 @@ nav:
           - "ADR-039: No XOR drawing mode": adr/039-no-invert-mode.md
           - "ADR-040: BPicture is a DisplayList": adr/040-picture-is-displaylist.md
           - "ADR-041: BBitmap without an app_server": adr/041-bitmap-without-app-server.md
+          - "ADR-113: A rounded clip in the canvas": adr/113-rounded-clip.md
       - Text und Schriften:
           - "ADR-042: Text stack: HarfBuzz, libunibreak, SheenBidi": adr/042-text-stack.md
           - "ADR-043: Pre-shaped glyph runs, grayscale antialiasing": adr/043-glyph-rendering.md

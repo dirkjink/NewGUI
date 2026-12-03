@@ -438,3 +438,45 @@ TEST(SkiaBackendTest, SurfacesAndRegistration)
 
 
 } // namespace
+
+
+namespace {
+
+
+TEST(SkiaBackendTest, ARoundedClipIsAntialiased)
+{
+	// What is tested: A red fill of a canvas of 40 x 40 under the rounded
+	//   clip (0, 0, 40, 40) with radius 12 (Canvas::ClipRRect()), rendered by
+	//   Skia at scale 1 and 2 on white.
+	// Success criteria: The corner pixel stays white, the middle is red, and
+	//   on the corner's diagonal one pixel is between the two (anti-aliased);
+	//   at scale 2 the corner reaches as far in, in device pixels twice as
+	//   far.
+	// Why it matters: A window's content is cut to the frame's rounded
+	//   corners; Skia cuts them smoothly (specification 7.1).
+	//
+	// Given
+	Canvas canvas({0, 0, 40, 40});
+	canvas.ClipRRect({{0, 0, 40, 40}, Radii::Uniform(12)});
+	canvas.FillRect({0, 0, 40, 40}, {.color = {1, 0, 0, 1}});
+	const DisplayListRef list = canvas.Finish();
+
+	// When
+	const Rendered plain(list, {40, 40});
+	const Rendered scaled(list, {80, 80}, 2);
+
+	// Then
+	EXPECT_EQ(plain.At(0, 0), kWhite);
+	EXPECT_EQ(plain.At(20, 20), kRed);
+	bool between = false;
+	for (int i = 0; i < 12; i++) {
+		const Rgba pixel = plain.At(i, i);
+		between = between || (pixel.g > 10 && pixel.g < 245);
+	}
+	EXPECT_TRUE(between);
+	EXPECT_EQ(scaled.At(4, 4), kWhite);
+	EXPECT_EQ(scaled.At(40, 40), kRed);
+}
+
+
+} // namespace

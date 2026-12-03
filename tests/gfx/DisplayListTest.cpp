@@ -250,8 +250,9 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput)
 		return copy;
 	};
 	// The first operation starts behind the header (48 bytes) and the two
-	// clips (4 + 16 and 4 + 4 * 16 bytes); its record behind its header.
-	const std::size_t firstOp = 48 + 20 + 68;
+	// clips (4 + 16 and 4 + 4 * 16 bytes of rectangles, each with 4 bytes of
+	// rounded rectangles, none); its record behind its header.
+	const std::size_t firstOp = 48 + 24 + 72;
 	const std::size_t firstRect = firstOp + kOpHeaderSize;
 
 	// When / Then
@@ -263,7 +264,8 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput)
 	longer.push_back(std::byte{0});
 	EXPECT_TRUE(rejected(longer));
 	EXPECT_TRUE(rejected(patched(0, std::uint32_t{0x12345678})));
-	EXPECT_TRUE(rejected(patched(4, std::uint16_t{2})));
+	EXPECT_TRUE(rejected(patched(4, std::uint16_t{1})));
+	EXPECT_TRUE(rejected(patched(4, std::uint16_t{3})));
 	EXPECT_TRUE(rejected(patched(firstRect, std::numeric_limits<float>::quiet_NaN())));
 	EXPECT_TRUE(rejected(patched(firstOp + 8, std::uint32_t{2})));
 	EXPECT_TRUE(rejected(patched(36, std::uint32_t{0})));
@@ -286,9 +288,10 @@ TEST(DisplayListTest, UnknownOpcodesAreKept)
 	const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 10, 10}));
 	builder.StrokeArc(clip, {0, 0, 10, 10}, 0, 90, Paint{});
 	std::vector<std::byte> bytes = builder.Finish()->Serialize();
-	// The StrokeArc operation starts behind the header and the clip.
+	// The StrokeArc operation starts behind the header and the clip (its
+	// rectangle and no rounded rectangles).
 	const std::uint16_t unknown = 999;
-	std::memcpy(bytes.data() + 48 + 20, &unknown, sizeof(unknown));
+	std::memcpy(bytes.data() + 48 + 24, &unknown, sizeof(unknown));
 
 	// When
 	const auto list = DisplayList::Deserialize(bytes);

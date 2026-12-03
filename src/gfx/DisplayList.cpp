@@ -578,6 +578,16 @@ DisplayList::Clip(std::uint32_t index) const
 }
 
 
+std::span<const RRect>
+DisplayList::ClipShapes(std::uint32_t index) const
+{
+	if (index >= ClipCount())
+		return {};
+	return std::span(fClipShapes).subspan(fClipShapeStarts[index],
+		fClipShapeStarts[index + 1] - fClipShapeStarts[index]);
+}
+
+
 std::span<const ImageHandle>
 DisplayList::Images() const
 {
@@ -618,6 +628,9 @@ DisplayList::Serialize() const
 		const std::span<const IntRect> rects = Clip(i);
 		_Append(out, static_cast<std::uint32_t>(rects.size()));
 		_AppendBytes(out, std::as_bytes(rects));
+		const std::span<const RRect> shapes = ClipShapes(i);
+		_Append(out, static_cast<std::uint32_t>(shapes.size()));
+		_AppendBytes(out, std::as_bytes(shapes));
 	}
 	_AppendBytes(out, fOps);
 	_AppendBytes(out, std::as_bytes(std::span(fImages)));
@@ -675,8 +688,10 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth, std::uint6
 		return part;
 	};
 
-	// Clip table: every clip must be a canonical region.
+	// Clip table: every clip must be a canonical region, its rounded
+	// rectangles normalized and finite.
 	list->fClipStarts.push_back(0);
+	list->fClipShapeStarts.push_back(0);
 	for (std::uint32_t i = 0; i < clipCount; i++) {
 		const auto countBytes = take(4);
 		if (!countBytes)
@@ -694,6 +709,23 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth, std::uint6
 
 		list->fClipRects.insert(list->fClipRects.end(), rects.begin(), rects.end());
 		list->fClipStarts.push_back(static_cast<std::uint32_t>(list->fClipRects.size()));
+
+		const auto shapeCountBytes = take(4);
+		if (!shapeCountBytes)
+			return _Bad("clip table truncated");
+		const std::uint32_t shapeCount = _Read<std::uint32_t>(shapeCountBytes->data());
+		const auto shapeBytes = take(std::uint64_t(shapeCount) * sizeof(RRect));
+		if (!shapeBytes)
+			return _Bad("clip table truncated");
+		std::vector<RRect> shapes(shapeCount);
+		if (shapeCount > 0)
+			std::memcpy(shapes.data(), shapeBytes->data(), shapeBytes->size());
+		for (const RRect& shape : shapes) {
+			if (!shape.rect.IsFinite() || shape.rect.IsEmpty() || !(shape == shape.Normalized()))
+				return _Bad("clip shape not finite and normalized");
+		}
+		list->fClipShapes.insert(list->fClipShapes.end(), shapes.begin(), shapes.end());
+		list->fClipShapeStarts.push_back(static_cast<std::uint32_t>(list->fClipShapes.size()));
 	}
 
 	// Operations.

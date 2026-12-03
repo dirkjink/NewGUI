@@ -135,6 +135,66 @@ struct Transform {
 };
 
 
+// The device pixels whose centres lie in \a shape, a rounded rectangle of a
+// clip (Canvas::ClipRRect()), as boxes of rows with the same span: Blend2D
+// clips to rectangles only, so the corners are cut in steps of a pixel.
+std::vector<BLBoxI>
+ShapeRows(const RRect& shape, const Transform& transform)
+{
+	const float s = transform.scale;
+	const Rect r{(shape.rect.x0 + transform.offset.x) * s, (shape.rect.y0 + transform.offset.y) * s,
+		(shape.rect.x1 + transform.offset.x) * s, (shape.rect.y1 + transform.offset.y) * s};
+	const Radii radii{shape.radii.tl * s, shape.radii.tr * s, shape.radii.br * s,
+		shape.radii.bl * s};
+	// how far a corner of \a radius reaches in at the height \a fromEdge
+	// from its edge
+	const auto inset = [](float radius, float fromEdge) {
+		if (radius <= 0 || fromEdge >= radius)
+			return 0.0f;
+		const float dy = radius - fromEdge;
+		return radius - std::sqrt(std::max(0.0f, radius * radius - dy * dy));
+	};
+	std::vector<BLBoxI> rows;
+	const int top = static_cast<int>(std::floor(r.y0));
+	const int bottom = static_cast<int>(std::ceil(r.y1));
+	for (int y = top; y < bottom; y++) {
+		const float centre = static_cast<float>(y) + 0.5f;
+		if (centre < r.y0 || centre >= r.y1)
+			continue;
+		const float fromTop = centre - r.y0;
+		const float fromBottom = r.y1 - centre;
+		const float left = r.x0 + std::max(inset(radii.tl, fromTop), inset(radii.bl, fromBottom));
+		const float right = r.x1 - std::max(inset(radii.tr, fromTop), inset(radii.br, fromBottom));
+		const int x0 = static_cast<int>(std::ceil(left - 0.5f));
+		const int x1 = static_cast<int>(std::ceil(right - 0.5f));
+		if (x1 <= x0)
+			continue;
+		if (!rows.empty() && rows.back().x0 == x0 && rows.back().x1 == x1 && rows.back().y1 == y)
+			rows.back().y1 = y + 1;
+		else
+			rows.push_back(BLBoxI(x0, y, x1, y + 1));
+	}
+	return rows;
+}
+
+
+// The parts of \a boxes inside \a rows.
+std::vector<BLBoxI>
+Intersected(const std::vector<BLBoxI>& boxes, const std::vector<BLBoxI>& rows)
+{
+	std::vector<BLBoxI> result;
+	for (const BLBoxI& box : boxes) {
+		for (const BLBoxI& row : rows) {
+			const BLBoxI cut(std::max(box.x0, row.x0), std::max(box.y0, row.y0),
+				std::min(box.x1, row.x1), std::min(box.y1, row.y1));
+			if (cut.x1 > cut.x0 && cut.y1 > cut.y0)
+				result.push_back(cut);
+		}
+	}
+	return result;
+}
+
+
 // Rule A1: an edge rounded to whole device pixels after scaling.
 float
 Transform::Device(float logical, float shift) const
@@ -343,6 +403,8 @@ Blend2DBackend::Data::RenderList(const DisplayList& list, const Transform& trans
 				if (box.x1 > box.x0 && box.y1 > box.y0)
 					boxes.push_back(box);
 			}
+			for (const RRect& shape : list.ClipShapes(clip))
+				boxes = Intersected(boxes, ShapeRows(shape, transform));
 		}
 		for (const BLBoxI& box : boxes) {
 			(void)context.save();
