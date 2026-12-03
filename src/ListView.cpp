@@ -42,6 +42,7 @@
 #include <vector>
 
 #include <ngui/AppDefs.h>
+#include <ngui/ControlLook.h>
 #include <ngui/LayoutUtils.h>
 #include <ngui/Message.h>
 #include <ngui/Palette.h>
@@ -106,12 +107,21 @@ BListView::Draw(DrawContext& context)
 		return;
 
 	const gfx::Rect bounds = Bounds();
+	// NewGUI (18.17): the look may draw the selected rows, across the whole
+	// row, before the items
+	const ControlLook& look = Look();
+	const bool rowsByLook = look.ListRowsByLook();
+	const gfx::Color base = ViewColor().value_or(
+		context.palette.Get(BColorWhich::ListBackground));
 	for (int32 i = 0; i < count; i++) {
 		BListItem* item = ItemAt(i);
 		const gfx::Rect itemFrame = {bounds.x0, item->Top(), bounds.x1,
 			item->Top() + std::ceil(item->Height())};
-		if (itemFrame.y1 > bounds.y0 && itemFrame.y0 < bounds.y1)
+		if (itemFrame.y1 > bounds.y0 && itemFrame.y0 < bounds.y1) {
+			if (rowsByLook)
+				look.DrawListRowBackground(context, itemFrame, base, _RowFlags(item));
 			DrawItem(item, context, itemFrame);
+		}
 	}
 }
 
@@ -499,6 +509,19 @@ BListView::MakeFocus(bool focused)
 
 	if (fScrollView != nullptr)
 		(void)fScrollView->SetBorderHighlighted(focused);
+	// NewGUI (18.17): the selected rows may show the focus
+	if (Look().ListRowsByLook())
+		Invalidate();
+}
+
+
+void
+BListView::WindowActivated(bool active)
+{
+	BView::WindowActivated(active);
+	// NewGUI (18.17): the selected rows may show the focus
+	if (IsFocus() && Look().ListRowsByLook())
+		Invalidate();
 }
 
 
@@ -1109,12 +1132,26 @@ BListView::DrawItem(BListItem* item, DrawContext& context, gfx::Rect itemRect, b
 		else
 			disabledColor = compat::tint_color(text, compat::B_LIGHTEN_2_TINT);
 		textColor = compat::ToColor(disabledColor);
-	} else if (item->IsSelected())
-		textColor = context.palette.Get(BColorWhich::ListSelectedItemText);
-	else
-		textColor = context.palette.Get(BColorWhich::ListItemText);
+	} else {
+		// NewGUI (18.17): as the look has it, selected or not, focused or not
+		textColor = Look().ListRowTextColor(context.palette, _RowFlags(item));
+	}
 
 	item->DrawItem(this, context, itemRect, textColor, complete);
+}
+
+
+// NewGUI (18.17): \a item's state for the look: Activated when it is
+// selected, Focused while the list has the focus in the active window.
+ControlStateFlags
+BListView::_RowFlags(const BListItem* item) const
+{
+	ControlStateFlags flags;
+	if (item->IsSelected())
+		flags |= ControlState::Activated;
+	if (IsFocus() && Window() != nullptr && Window()->IsActive())
+		flags |= ControlState::Focused;
+	return flags;
 }
 
 

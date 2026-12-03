@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <ngui/Clock.h>
+#include <ngui/ControlLook.h>
 #include <ngui/Invoker.h>
 #include <ngui/ListItem.h>
 #include <ngui/View.h>
@@ -66,7 +67,9 @@ public:
 									/*!< Destroys the view and its items. */
 
 			void				Draw(DrawContext& context) override;
-									/*!< Its items, one below the other. */
+									/*!< Its items, one below the other; first the look's
+										row backgrounds where it draws them
+										(ControlLook::ListRowsByLook(), 18.17). */
 			void				AttachedToWindow() override;
 									/*!< Measures the items; the window is the target if
 										none is set. */
@@ -93,7 +96,12 @@ public:
 			gfx::Size			PreferredSize() override;
 									/*!< 100 × 50. */
 			void				MakeFocus(bool focused = true) override;
-									/*!< Highlights the border of its scroll view. */
+									/*!< Highlights the border of its scroll view; draws
+										anew where the look shows the focus in the
+										selected rows (18.17). */
+			void				WindowActivated(bool active) override;
+									/*!< Draws anew where the look shows the focus in
+										the selected rows (18.17). */
 
 	virtual	bool				AddItem(std::unique_ptr<BListItem> item);
 									/*!< Appends \a item. */
@@ -255,7 +263,9 @@ protected:
 										changes what that means. */
 	virtual	void				DrawItem(BListItem* item, DrawContext& context,
 									gfx::Rect itemRect, bool complete = false);
-									/*!< Draws \a item in its text color. */
+									/*!< Draws \a item in its text color
+										(ControlLook::ListRowTextColor(), 18.17; dimmed
+										when disabled). */
 
 private:
 	friend class BOutlineListView;
@@ -272,6 +282,7 @@ private:
 		bool				isDragging;
 	};
 
+			ControlStateFlags	_RowFlags(const BListItem* item) const;
 			void				_InitObject(BListViewType type);
 			void				_FixupScrollBar();
 			void				_InvalidateFrom(int32 index);

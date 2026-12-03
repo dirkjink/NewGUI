@@ -383,6 +383,8 @@ ColumnRowView::Draw(DrawContext& context)
 	const gfx::Color selectedText = fMaster->_Color(BColumnListViewColor::SelectionText,
 		palette);
 	const gfx::Color focus = palette.Get(BColorWhich::KeyboardNavigation);
+	const ControlLook& look = Look();
+	const bool rowsByLook = look.ListRowsByLook();
 
 	// the first row reaching into the bounds
 	auto first = std::upper_bound(rows.begin(), rows.end(), bounds.y0,
@@ -397,7 +399,16 @@ ColumnRowView::Draw(DrawContext& context)
 		if (rowRect.y1 <= bounds.y0 || rowRect.IsEmpty())
 			continue;
 
+		// NewGUI (18.17): the look may draw the selected row
+		ControlStateFlags rowFlags;
 		if (row->fIsSelected)
+			rowFlags |= ControlState::Activated;
+		if (highlighted)
+			rowFlags |= ControlState::Focused;
+		if (rowsByLook) {
+			look.DrawListRowBackground(context, rowRect,
+				fMaster->_Color(BColumnListViewColor::Background, palette), rowFlags);
+		} else if (row->fIsSelected)
 			FillLine(canvas, rowRect, selection);
 		FillLine(canvas, {rowRect.x0, rowRect.y1 - 1, rowRect.x1, rowRect.y1}, divider);
 
@@ -421,7 +432,8 @@ ColumnRowView::Draw(DrawContext& context)
 			canvas.Save();
 			canvas.ClipRect(fieldRect);
 			column->DrawField(field, this, context, fieldRect,
-				row->fIsSelected ? selectedText : text);
+				rowsByLook ? look.ListRowTextColor(palette, rowFlags)
+					: row->fIsSelected ? selectedText : text);
 			canvas.Restore();
 		}
 

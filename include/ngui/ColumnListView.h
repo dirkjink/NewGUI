@@ -551,8 +551,10 @@ public:
 									/*!< The width of the latch area. */
 	virtual	void				DrawLatch(BView* view, DrawContext& context, gfx::Rect frame,
 									BLatchType type, BRow* row);
-									/*!< Hook: draws the latch of \a row in \a frame, an
-										arrow pointing right (closed) or down (open). */
+									/*!< Hook: draws the latch of \a row in \a frame, the
+										look's (ControlLook::DrawDisclosure(), 18.17), by
+										default an arrow pointing right (closed) or down
+										(open). */
 			void				SaveState(BMessage* state) const;
 									/*!< Adds the order, widths and visibility of the
 										columns ("columnID", "columnWidth",

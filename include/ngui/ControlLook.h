@@ -271,6 +271,10 @@ struct DrawContext {
 	  corners (WindowDecorator::ContentShape()); 18.16, interface version 10.
 	- Menu shadows: a look may draw a shadow around an open menu
 	  (MenuShadowInsets(), DrawMenuShadow()); 18.16, interface version 11.
+	- List rows: a look may draw the selected rows of lists itself, across
+	  the whole row and depending on the list's focus (ListRowsByLook(),
+	  DrawListRowBackground(), ListRowTextColor()), and the latches of
+	  outline lists (DrawDisclosure()); 18.17, interface version 12.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -278,7 +282,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 11;
+	static constexpr std::uint32_t kInterfaceVersion = 12;
 
 	virtual						~ControlLook() = default;
 
@@ -752,6 +756,43 @@ public:
 									/*!< The shadow around an open menu at \a menu, within
 										MenuShadowInsets() of it, drawn before the menu.
 										Nothing by default. */
+
+	// Added in interface version 12 (L8)
+
+	virtual	bool				ListRowsByLook() const;
+									/*!< Whether the lists (BListView, BOutlineListView,
+										BColumnListView) draw a selected row's background
+										with DrawListRowBackground(), across the whole row,
+										and BStringItem no longer fills its own (18.17).
+										False by default: the items and the column list
+										fill their selection, as in Haiku. */
+	virtual	void				DrawListRowBackground(DrawContext& context,
+									gfx::Rect row, const gfx::Color& base,
+									ControlStateFlags flags) const;
+									/*!< The background of a list's \a row on \a base (the
+										list's color) when ListRowsByLook(): with
+										ControlState::Activated when it is selected,
+										ControlState::Focused while the list has the
+										focus in the active window. By default the
+										selected row filled with
+										BColorWhich::ListSelectedBackground. */
+	virtual	gfx::Color			ListRowTextColor(const Palette& palette,
+									ControlStateFlags flags) const;
+									/*!< The text color of a list's row in the state
+										\a flags (as for DrawListRowBackground(); the
+										lists dim a disabled item's themselves). By
+										default ListSelectedItemText when selected, else
+										ListItemText, whatever the focus. */
+	virtual	void				DrawDisclosure(DrawContext& context, gfx::Rect rect,
+									const gfx::Color& base, bool expanded,
+									ControlStateFlags flags) const;
+									/*!< The latch of a row with children in \a rect, of an
+										outline list or a column list (18.17): \a expanded
+										or not, ControlState::Clicked while pressed. By
+										default Haiku's arrow (DrawArrowShape()), right or
+										down, darkened by kDarken4Tint on a light \a base
+										(lightened by kLighten2Tint on a dark one), at the
+										darkest (lightest) while pressed. */
 };
 
 
