@@ -45,6 +45,7 @@
 #include <ngui/ControlLook.h>
 #include <ngui/LayoutUtils.h>
 #include <ngui/Message.h>
+#include <ngui/OutlineListView.h>
 #include <ngui/Palette.h>
 #include <ngui/PropertyInfo.h>
 #include <ngui/ScrollBar.h>
@@ -111,6 +112,8 @@ BListView::Draw(DrawContext& context)
 	// row, before the items
 	const ControlLook& look = Look();
 	const bool rowsByLook = look.ListRowsByLook();
+	const ListKind kind = dynamic_cast<const BOutlineListView*>(this) != nullptr
+		? ListKind::Outline : ListKind::List;
 	const gfx::Color base = ViewColor().value_or(
 		context.palette.Get(BColorWhich::ListBackground));
 	for (int32 i = 0; i < count; i++) {
@@ -119,7 +122,7 @@ BListView::Draw(DrawContext& context)
 			item->Top() + std::ceil(item->Height())};
 		if (itemFrame.y1 > bounds.y0 && itemFrame.y0 < bounds.y1) {
 			if (rowsByLook)
-				look.DrawListRowBackground(context, itemFrame, base, _RowFlags(item));
+				look.DrawListRow(context, itemFrame, base, _RowFlags(item), kind);
 			DrawItem(item, context, itemFrame);
 		}
 	}

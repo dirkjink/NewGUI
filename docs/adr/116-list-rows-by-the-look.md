@@ -57,3 +57,22 @@ Recorded in specification 18.17.
 
 - Row heights, the dividers between the rows of a column list and the column headers stay as they are; a look may
   get a say in them once they are measured.
+
+## Addendum: the kind of list (interface version 13)
+
+The measurements of macOS 26 (in the macOS look's repository) showed that macOS draws the selected row of a table
+inset and rounded, but the rows of an outline view and of a table with column headers across the whole width,
+square. `DrawListRowBackground()` does not say which list a row belongs to. Interface version 13 adds
+
+```cpp
+enum class ListKind : std::uint8_t { List, Outline, Columns };
+class ControlLook {
+    virtual void DrawListRow(DrawContext&, gfx::Rect row, const gfx::Color& base, ControlStateFlags,
+                             ListKind) const;                             // DrawListRowBackground()
+};
+```
+
+and the lists call it instead of `DrawListRowBackground()`. A new method rather than a changed signature, so that the
+rule of interface versions holds (new virtual methods at the end, L8), and with its own name, so that a look that
+overrides one does not hide the other. Plugins built for version 12 are refused (L12).
+

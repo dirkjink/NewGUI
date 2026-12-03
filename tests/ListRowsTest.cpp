@@ -7,9 +7,10 @@
 
 // The rows of lists by the look (specification 18.17): a look that draws the
 // selected rows itself (ControlLook::ListRowsByLook(),
-// DrawListRowBackground(), ListRowTextColor()) and the latches of outline
-// lists (DrawDisclosure()), for BListView, BOutlineListView and
-// BColumnListView; and the defaults, which draw as Haiku.
+// DrawListRowBackground(), ListRowTextColor()), by the kind of list
+// (DrawListRow()), and the latches of outline lists (DrawDisclosure()), for
+// BListView, BOutlineListView and BColumnListView; and the defaults, which
+// draw as Haiku.
 
 
 #include <ngui/ListView.h>
@@ -48,6 +49,7 @@ using namespace ngui::test;
 struct Row {
 	gfx::Rect			rect;
 	ControlStateFlags	flags;
+	ListKind			kind;
 };
 struct Latch {
 	gfx::Rect			rect;
@@ -78,10 +80,10 @@ public:
 		return true;
 	}
 
-	void DrawListRowBackground(DrawContext& context, gfx::Rect row, const gfx::Color&,
-		ControlStateFlags flags) const override
+	void DrawListRow(DrawContext& context, gfx::Rect row, const gfx::Color&,
+		ControlStateFlags flags, ListKind kind) const override
 	{
-		gRows.push_back({row, flags});
+		gRows.push_back({row, flags, kind});
 		if (flags.Has(ControlState::Activated))
 			context.canvas.FillRRect({row, gfx::Radii::Uniform(3)}, {.color = {0, 0, 1, 1}});
 	}
@@ -153,7 +155,8 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows)
 	//   "c", "b" selected, in a window whose look draws the rows; recorded
 	//   without the focus, then with it in the active window.
 	// Success criteria: The look draws the background of each row across the
-	//   list's width, "b"'s with ControlState::Activated, the others without;
+	//   list's width, as of a ListKind::List, "b"'s with
+	//   ControlState::Activated, the others without;
 	//   with the focus all with ControlState::Focused. "b" does not fill its
 	//   own frame; its text has the look's color for a selected row with the
 	//   focus, red, only with the focus.
@@ -183,6 +186,7 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows)
 
 	// Then
 	ASSERT_EQ(rows.size(), 3u);
+	EXPECT_EQ(rows[1].kind, ListKind::List);
 	EXPECT_EQ(rows[1].rect, bRow);
 	EXPECT_TRUE(rows[1].flags.Has(ControlState::Activated));
 	EXPECT_FALSE(rows[0].flags.Has(ControlState::Activated));
@@ -207,8 +211,9 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches)
 	//   its child "a1" selected) and "b" (collapsed, with a child), in a
 	//   window whose look draws rows and latches.
 	// Success criteria: The look draws "a"'s latch expanded, "b"'s collapsed,
-	//   each at LatchRect() of its row; "a1"'s row background begins at the
-	//   list's left edge, before the latches' column.
+	//   each at LatchRect() of its row; "a1"'s row background, of a
+	//   ListKind::Outline, begins at the list's left edge, before the
+	//   latches' column.
 	// Why it matters: macOS's outline views draw the disclosure as a chevron
 	//   and the selection under it, across the whole row.
 	//
@@ -239,6 +244,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches)
 	EXPECT_FALSE(gLatches[1].expanded);
 	EXPECT_EQ(gLatches[0].rect, list->LatchRect(list->ItemFrame(0), 0));
 	ASSERT_EQ(gRows.size(), 3u);
+	EXPECT_EQ(gRows[1].kind, ListKind::Outline);
 	EXPECT_TRUE(gRows[1].flags.Has(ControlState::Activated));
 	EXPECT_EQ(gRows[1].rect.x0, 0);
 	EXPECT_EQ(gRows[1].rect.x1, 200);
@@ -253,8 +259,9 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches)
 	//   the rows "a" (with the child "a1", collapsed) and "b", "b" selected,
 	//   in a window whose look draws rows and latches; recorded without and
 	//   with the focus in the active window.
-	// Success criteria: The look draws the background of each shown row, "b"
-	//   with ControlState::Activated, with the focus also Focused; it draws
+	// Success criteria: The look draws the background of each shown row, of a
+	//   ListKind::Columns, "b" with ControlState::Activated, with the focus
+	//   also Focused; it draws
 	//   "a"'s latch collapsed; the text color of "b" comes from the look.
 	// Why it matters: A list with columns is a macOS table; its selection and
 	//   disclosure follow the same look as the other lists.
@@ -293,6 +300,7 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches)
 
 	// Then
 	ASSERT_EQ(rows.size(), 2u);
+	EXPECT_EQ(rows[1].kind, ListKind::Columns);
 	EXPECT_FALSE(rows[0].flags.Has(ControlState::Activated));
 	EXPECT_TRUE(rows[1].flags.Has(ControlState::Activated));
 	EXPECT_FALSE(rows[1].flags.Has(ControlState::Focused));
@@ -310,13 +318,15 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches)
 TEST(ListRowsTest, TheDefaultsDrawAsHaiku)
 {
 	// What is tested: The defaults of ControlLook (through StubLook):
-	//   ListRowsByLook(); DrawListRowBackground() of a row selected and not;
+	//   ListRowsByLook(); DrawListRowBackground() of a row selected and not,
+	//   and DrawListRow() of a selected row of a column list;
 	//   ListRowTextColor() selected and not, with and without the focus;
 	//   DrawDisclosure() expanded and collapsed, pressed, on a light and a
 	//   dark base, against DrawArrowShape() as BOutlineListView and
 	//   BColumnListView called it.
 	// Success criteria: The lists draw the rows themselves; a selected row is
-	//   filled with ListSelectedBackground, another not at all; the text is
+	//   filled with ListSelectedBackground, another not at all; DrawListRow()
+	//   draws as DrawListRowBackground(); the text is
 	//   ListSelectedItemText when selected, else ListItemText, regardless of
 	//   the focus; the latch is the arrow down or right, darkened by
 	//   kDarken4Tint on light (kDarkenMaxTint pressed), lightened by
@@ -357,11 +367,16 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku)
 	const std::string plain = dump([&](DrawContext& context) {
 		look.DrawListRowBackground(context, {0, 0, 100, 20}, light, ControlState::Focused);
 	});
+	const std::string ofColumns = dump([&](DrawContext& context) {
+		look.DrawListRow(context, {0, 0, 100, 20}, light, ControlState::Activated,
+			ListKind::Columns);
+	});
 
 	// Then
 	EXPECT_FALSE(look.ListRowsByLook());
 	EXPECT_NE(selected.find("FillRect rect=[0 0 100 20]"), std::string::npos) << selected;
 	EXPECT_EQ(plain.find("Fill"), std::string::npos) << plain;
+	EXPECT_EQ(ofColumns, selected);
 	EXPECT_EQ(look.ListRowTextColor(palette, ControlState::Activated),
 		palette.Get(BColorWhich::ListSelectedItemText));
 	EXPECT_EQ(look.ListRowTextColor(palette,

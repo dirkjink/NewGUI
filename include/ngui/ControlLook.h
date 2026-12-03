@@ -179,6 +179,15 @@ enum class ControlKind : std::uint8_t {
 };
 
 
+/*!	The kinds of lists whose rows a look may draw (ControlLook::DrawListRow(),
+	specification 18.17; interface version 13). */
+enum class ListKind : std::uint8_t {
+	List,		/*!< BListView: a list of items. */
+	Outline,	/*!< BOutlineListView: items with levels and latches. */
+	Columns		/*!< BColumnListView: rows of fields in columns, with titles. */
+};
+
+
 /*!	How a tab view places its tabs (ControlLook::TabBar(), specification
 	18.12). The default is Haiku's. */
 struct TabBarLayout {
@@ -274,7 +283,8 @@ struct DrawContext {
 	- List rows: a look may draw the selected rows of lists itself, across
 	  the whole row and depending on the list's focus (ListRowsByLook(),
 	  DrawListRowBackground(), ListRowTextColor()), and the latches of
-	  outline lists (DrawDisclosure()); 18.17, interface version 12.
+	  outline lists (DrawDisclosure()); 18.17, interface version 12; by the
+	  kind of list (DrawListRow()), interface version 13.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -282,7 +292,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 12;
+	static constexpr std::uint32_t kInterfaceVersion = 13;
 
 	virtual						~ControlLook() = default;
 
@@ -762,7 +772,8 @@ public:
 	virtual	bool				ListRowsByLook() const;
 									/*!< Whether the lists (BListView, BOutlineListView,
 										BColumnListView) draw a selected row's background
-										with DrawListRowBackground(), across the whole row,
+										through the look (DrawListRow(), by default
+										DrawListRowBackground()), across the whole row,
 										and BStringItem no longer fills its own (18.17).
 										False by default: the items and the column list
 										fill their selection, as in Haiku. */
@@ -773,8 +784,9 @@ public:
 										list's color) when ListRowsByLook(): with
 										ControlState::Activated when it is selected,
 										ControlState::Focused while the list has the
-										focus in the active window. By default the
-										selected row filled with
+										focus in the active window; for every kind of
+										list, unless the look overrides DrawListRow(). By
+										default the selected row filled with
 										BColorWhich::ListSelectedBackground. */
 	virtual	gfx::Color			ListRowTextColor(const Palette& palette,
 									ControlStateFlags flags) const;
@@ -793,6 +805,17 @@ public:
 										down, darkened by kDarken4Tint on a light \a base
 										(lightened by kLighten2Tint on a dark one), at the
 										darkest (lightest) while pressed. */
+
+	// Added in interface version 13 (L8)
+
+	virtual	void				DrawListRow(DrawContext& context, gfx::Rect row,
+									const gfx::Color& base, ControlStateFlags flags,
+									ListKind kind) const;
+									/*!< The background of a row of a list of \a kind,
+										as DrawListRowBackground() (18.17): the lists call
+										this one, so that a look may draw the rows of each
+										kind differently. By default
+										DrawListRowBackground(). */
 };
 
 
