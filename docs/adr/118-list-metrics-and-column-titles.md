@@ -1,4 +1,4 @@
-# ADR-117: Row heights and column titles by the look
+# ADR-118: Row heights and column titles by the look
 
 **Status:** Accepted  
 **Date:** 2026-12-03  
