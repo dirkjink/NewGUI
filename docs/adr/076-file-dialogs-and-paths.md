@@ -39,6 +39,10 @@ Files travel as UTF-8 path strings, "since the Storage Kit is not ported" (PR #8
   zenity; without both the panel answers `kCancel` with `"error"`.
 - New: `SetTitle()`; `AddFilter("Images", "png;jpg")` and `ClearFilters()` replace `BRefFilter`, because native
   dialogs know no filter function.
+- `Show()` refuses a filter whose pattern is not `*` or a list of extensions (`InvalidArgument`). SDL takes only
+  those and otherwise shows no dialog, reporting it only to the callback, so the panel answered a silent
+  `kCancel` with `"error"`; the headless platform took any pattern. Found in Beezer, whose "New" passed
+  `"*.zip"` and opened no dialog.
 - Dropped, because native dialogs cannot provide them: `Window()`, `BRefFilter`, `SelectionChanged()`,
   `WasHidden()`, `Rewind()`/`GetNextSelectedRef()`.
 - Messages as from Haiku's `TFilePanel`, followed by `kCancel` with `"old_what"` and `"source"`. After `Hide()` the
