@@ -55,7 +55,9 @@ public:
 	virtual	void				SetLabel(std::string_view label);
 									/*!< Sets the label. */
 	virtual	void				SetEnabled(bool enable);
-									/*!< Enables or disables the item (and its submenu). */
+									/*!< Enables or disables the item (and its submenu). A
+										disabled item with a submenu is not selected and
+										does not open its submenu (Haiku: it did, ADR-117). */
 	virtual	void				SetMarked(bool mark);
 									/*!< Marks it with a check mark; in a radio menu the
 										others lose theirs. */

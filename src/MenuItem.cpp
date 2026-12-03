@@ -559,7 +559,10 @@ BMenuItem::Select(bool selected)
 	if (fSelected == selected)
 		return;
 
-	if (Submenu() != nullptr || IsEnabled()) {
+	// NewGUI: a disabled item with a submenu is not selected either (Haiku
+	// selected it and opened its submenu, ADR-117); deselecting always
+	// works, also for an item disabled while selected
+	if (IsEnabled() || !selected) {
 		fSelected = selected;
 		Highlight(selected);
 	}
@@ -594,7 +597,8 @@ BMenuItem::_InitMenuData(std::unique_ptr<BMenu> menu)
 bool
 BMenuItem::_IsActivated() const
 {
-	return IsSelected() && (IsEnabled() || fSubmenu != nullptr);
+	// NewGUI: not for a disabled item with a submenu (ADR-117)
+	return IsSelected() && IsEnabled();
 }
 
 

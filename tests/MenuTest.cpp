@@ -329,6 +329,7 @@ constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 constexpr std::uint32_t kRemoveShortcut = FourCharCode("RMSC");
 constexpr std::uint32_t kMoveFile = FourCharCode("MVFL");
 constexpr std::uint32_t kDropBarWhenEnded = FourCharCode("DRPB");
+constexpr std::uint32_t kDisableSubmenus = FourCharCode("DSSM");
 
 
 // A window with a menu bar "File" (New, Open, separator, Recent > a.txt,
@@ -341,6 +342,7 @@ constexpr std::uint32_t kDropBarWhenEnded = FourCharCode("DRPB");
 // down and the focus view's name. kRemoveShortcut removes Command+K.
 // kMoveFile takes "File" out of the bar and adds it again after "Edit";
 // after kDropBarWhenEnded, MenusEnded() removes and destroys the bar.
+// kDisableSubmenus disables "Recent" and "Edit".
 class MenuWindow : public BWindow {
 public:
 	explicit MenuWindow(bool shortcuts)
@@ -406,6 +408,11 @@ public:
 		}
 		if (message->what == kDropBarWhenEnded) {
 			fDropBar = true;
+			return;
+		}
+		if (message->what == kDisableSubmenus) {
+			fBar->ItemAt(0)->Submenu()->ItemAt(3)->SetEnabled(false);
+			fBar->ItemAt(1)->SetEnabled(false);
 			return;
 		}
 		if (message->what != kAsk) {
@@ -704,6 +711,57 @@ TEST(MenuBarTest, StickyModeOpensSubmenusAndClosesOutside)
 	EXPECT_EQ(toggled.chosen, (std::vector<std::int32_t>{4}));
 	EXPECT_EQ(toggled.beginnings, 5);
 	EXPECT_EQ(toggled.ends, 5);
+}
+
+
+TEST(MenuBarTest, ADisabledSubmenuIsNeitherSelectedNorOpened)
+{
+	// What is tested: The menu bar with "Recent" (in File) and "Edit"
+	// disabled: a click on "File", the mouse moved onto "Recent", Right;
+	// moved onto the title "Edit" and back onto "File"; then a click on
+	// "Recent".
+	// Success criteria: Over "Recent" nothing is selected below "File" and
+	// no submenu opens (one popup); Right opens nothing. Over "Edit" the
+	// File menu closes, the Edit menu does not open and nothing is
+	// selected; back over "File" its menu opens again. The click on
+	// "Recent" closes the menus without choosing anything, as on any
+	// disabled item.
+	// Why it matters: NewGUI deviates from Haiku here (ADR-117). Haiku
+	// selects a disabled item with a submenu and opens the submenu (its
+	// items disabled), so an item the program disabled looked choosable. A
+	// disabled item with a submenu now behaves like any disabled item.
+	//
+	// Given
+	RunningMenus menus;
+	menus.Send(kDisableSubmenus);
+
+	// When
+	menus.Click({10, 8});
+	menus.Mouse(kMouseMoved, {20, 64}, 0);
+	const MenuState overRecent = menus.Ask();
+	menus.Key(keys::kRightArrow);
+	const MenuState right = menus.Ask();
+	menus.Mouse(kMouseMoved, {60, 8}, 0);
+	const MenuState overEdit = menus.Ask();
+	menus.Mouse(kMouseMoved, {10, 8}, 0);
+	const MenuState backOverFile = menus.Ask();
+	menus.Mouse(kMouseMoved, {20, 64}, 0);
+	menus.Click({20, 64});
+	const MenuState clickedRecent = menus.Ask();
+
+	// Then
+	EXPECT_EQ(overRecent.popups, 1);
+	EXPECT_EQ(overRecent.selected, (std::vector<std::string>{"File"}));
+	EXPECT_EQ(right.popups, 1);
+	EXPECT_EQ(right.selected, (std::vector<std::string>{"File"}));
+	EXPECT_TRUE(overEdit.tracking);
+	EXPECT_EQ(overEdit.popups, 0);
+	EXPECT_TRUE(overEdit.selected.empty());
+	EXPECT_EQ(backOverFile.popups, 1);
+	EXPECT_EQ(backOverFile.selected, (std::vector<std::string>{"File"}));
+	EXPECT_FALSE(clickedRecent.tracking);
+	EXPECT_EQ(clickedRecent.popups, 0);
+	EXPECT_TRUE(clickedRecent.chosen.empty());
 }
 
 

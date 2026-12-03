@@ -1385,6 +1385,7 @@ Nicht alles aus Haiku ist übernommen, und manches macht NewGUI absichtlich ande
 | **Invertieren** | Haiku invertiert an einigen Stellen Farben, um etwas hervorzuheben. Den gedrückten Button des BeOS-Looks dunkelt NewGUI stattdessen halbtransparent ab; die Auswahl in `BTextView` zeigt es wie Haiku in invertierten Farben, und `BColumnListView` hebt wie bei Haiku mit Systemfarben hervor. |
 | **Drag & Drop unter Wayland** | nur Dateien und Text, und nur hinein, bis SDL mehr kann (Abschnitt 15.3). |
 | **Benachrichtigungen unter macOS** | nur für Programme in einem App-Bundle, eine Vorgabe von macOS. |
+| **Gesperrte Untermenüs** | Ein gesperrter Menüeintrag mit Untermenü wird nicht hervorgehoben und öffnet sein Untermenü nicht, wie jeder andere gesperrte Eintrag. Haiku öffnet es mit gesperrten Einträgen, sodass der Eintrag benutzbar aussah (ADR-117). |
 | **Menü-Taste** | Haikus Menü-Taste als Modifier für Shortcuts gibt es nicht. Die Menü-Taste der PC-Tastatur öffnet stattdessen das Kontextmenü. |
 
 **Wo NewGUI über Haiku hinausgeht:** Look-Wechsel zur Laufzeit und pro Fenster, Look-Plugins mit Prüfung der Kompatibilität, das Überlaufmenü „»“ in der Menüleiste, rechts-nach-links geschriebener Text, Anbindung an Screenreader, Hell/Dunkel und Akzentfarbe des Systems mit sofortiger Übernahme, abgesicherte Fernsteuerung, Aufzeichnen und Wiedergeben von Eingaben, ein Test-Kit mit automatischer Layout-Prüfung, Export als SVG und PDF sowie Zeichnen über die Grafikkarte.

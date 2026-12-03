@@ -103,6 +103,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-005](005-popup-go-with-supermenu.md) — Go() on a pop-up menu that has a supermenu (Accepted)
 - [ADR-006](006-assistive-technology-text-counts-as-typing.md) — Text from assistive technology counts as typing (Accepted)
 - [ADR-007](007-window-content-size-never-negative.md) — A window's content size is never negative (Accepted)
+- [ADR-117](117-disabled-submenus-stay-closed.md) — Disabled items with a submenu stay closed (Accepted)
 
 ### Icons and cursors
 
