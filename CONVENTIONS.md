@@ -134,6 +134,19 @@ Beispiele für **neue Namen wegen geänderter Bedeutung** (Regel K5):
  */
 ```
 
+**Code, den Haiku selbst übernommen hat** (bisher nur `src/gfx/RegionSupport.*` aus X11): Die Original-Hinweise bleiben wörtlich erhalten. Davor steht ein kurzer NewGUI-Kopf mit Herkunft und der SPDX-Zeile für diese Hinweise, nicht `MIT`:
+
+```cpp
+/*
+ * Copyright 2026, The NewGUI Authors.
+ * SPDX-License-Identifier: MIT-open-group AND HPND
+ *
+ * Ported from Haiku: src/kits/interface/RegionSupport.cpp (commit b1d497bb69),
+ * which takes it from X11. The original notices follow and also cover
+ * NewGUI's changes: ...
+ */
+```
+
 Bis zum ersten `#include` folgen, wie in Haiku, zwei Leerzeilen.
 
 ### 4.5 Formatierung (Kurzfassung der Haiku-Guidelines)

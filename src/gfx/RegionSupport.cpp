@@ -1,10 +1,11 @@
 /*
  * Copyright 2026, The NewGUI Authors.
+ * SPDX-License-Identifier: MIT-open-group AND HPND
  *
  * Ported from Haiku: src/kits/interface/RegionSupport.cpp (commit b1d497bb69),
- * which takes it from X11. The original notices follow; NewGUI's changes
- * are class names, includes and what the compilers flag at NewGUI's warning
- * level.
+ * which takes it from X11. The original notices follow and also cover
+ * NewGUI's changes: class names, includes and what the compilers flag at
+ * NewGUI's warning level.
  */
 /* $Xorg: Region.c,v 1.6 2001/02/09 02:03:35 xorgcvs Exp $ */
 /************************************************************************
