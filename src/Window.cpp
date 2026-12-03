@@ -244,10 +244,49 @@ public:
 	gfx::DisplayListRef	lastFrame;
 	// NewGUI: a menu's rounded corners (18.16), 0 for square
 	float				cornerRadius = 0;
+	// NewGUI: how far a menu's shadow reaches beyond it (18.16); the
+	// platform window is that much larger, the root at (left, top) in it
+	Insets				shadow{0, 0, 0, 0};
+
+	bool HasShadow() const
+	{
+		return shadow != Insets{0, 0, 0, 0};
+	}
+
+	// The platform window's frame on the screen around the root's \a frame.
+	gfx::Rect Outer(const gfx::Rect& frame) const
+	{
+		return {frame.x0 - shadow.left, frame.y0 - shadow.top, frame.x1 + shadow.right,
+			frame.y1 + shadow.bottom};
+	}
+
+	// The root's \a frame in the platform window: where the menu takes the
+	// mouse.
+	gfx::Rect Inner(const gfx::Rect& frame) const
+	{
+		return {shadow.left, shadow.top, shadow.left + frame.Width(),
+			shadow.top + frame.Height()};
+	}
+
+	// Tells the platform window to take the mouse only on the menu, not on
+	// its shadow, for the root's \a frame.
+	void SetInputShape(const gfx::Rect& frame)
+	{
+		if (platformWindow == nullptr || !HasShadow())
+			return;
+		platform::WindowFrameLayout layout;
+		layout.input = {Inner(frame)};
+		platformWindow->SetFrameLayout(layout);
+	}
 };
 
 
 namespace {
+
+
+// NewGUI (18.16): the farthest a menu's shadow may reach beyond it on a
+// side, so that a look cannot make its window huge
+constexpr float kMaxMenuShadow = 64;
 
 
 // \a root's list in a popup of \a size, cut to corners of \a radius (a
@@ -2096,7 +2135,9 @@ BWindow::_AddDirty(const BView* root, const gfx::Rect& rect)
 		std::min(rect.x1, bounds.x1), std::min(rect.y1, bounds.y1)};
 	if (clipped.x1 <= clipped.x0 || clipped.y1 <= clipped.y0)
 		return;
-	popup->dirty.push_back(clipped);
+	// in the platform window, beside the shadow
+	popup->dirty.push_back({clipped.x0 + popup->shadow.left, clipped.y0 + popup->shadow.top,
+		clipped.x1 + popup->shadow.left, clipped.y1 + popup->shadow.top});
 	_ScheduleUpdate();
 }
 
@@ -2140,17 +2181,20 @@ BWindow::_RootFrameChanged(BView* root)
 	if (popup == nullptr)
 		return;
 	const gfx::Rect frame = root->Frame();
+	const gfx::Rect outer = popup->Outer(frame);
 	if (popup->platformWindow != nullptr) {
 		const gfx::Rect current = popup->platformWindow->Frame();
-		if (current.x0 != frame.x0 || current.y0 != frame.y0)
-			popup->platformWindow->MoveTo({frame.x0, frame.y0});
-		if (current.Width() != frame.Width() || current.Height() != frame.Height())
-			popup->platformWindow->ResizeTo({frame.Width(), frame.Height()});
+		if (current.x0 != outer.x0 || current.y0 != outer.y0)
+			popup->platformWindow->MoveTo({outer.x0, outer.y0});
+		if (current.Width() != outer.Width() || current.Height() != outer.Height()) {
+			popup->platformWindow->ResizeTo({outer.Width(), outer.Height()});
+			popup->SetInputShape(frame);
+		}
 	}
 	// A new size needs a new surface.
 	popup->surface.reset();
 	popup->dirty.clear();
-	popup->dirty.push_back({0, 0, frame.Width(), frame.Height()});
+	popup->dirty.push_back({0, 0, outer.Width(), outer.Height()});
 	_ScheduleUpdate();
 }
 
@@ -2173,19 +2217,30 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 	const gfx::Rect frame = view->Frame();
 	// NewGUI: a menu with the look's rounded corners (18.16), where the
 	// platform's windows can be transparent there
-	const float menuRadius = dynamic_cast<const MenuFrame*>(view.get()) != nullptr
-		? Look().MenuCornerRadius() : 0.0f;
-	popup->cornerRadius = menuRadius;
+	const bool menu = dynamic_cast<const MenuFrame*>(view.get()) != nullptr;
+	popup->cornerRadius = menu ? Look().MenuCornerRadius() : 0.0f;
+	if (menu) {
+		// and its shadow around it, none where the look gives no sensible
+		// one
+		const Insets insets = Look().MenuShadowInsets();
+		const auto reach = [](float value) {
+			return std::isfinite(value) && value > 0 ? std::min(value, kMaxMenuShadow) : 0.0f;
+		};
+		popup->shadow = {reach(insets.left), reach(insets.top), reach(insets.right),
+			reach(insets.bottom)};
+	}
 	if (fPlatformWindow != nullptr) {
 		const detail::PlatformUse use;
 		platform::Platform* platform = use.Get();
-		if (platform == nullptr || !platform->HasTransparentWindows())
+		if (platform == nullptr || !platform->HasTransparentWindows()) {
 			popup->cornerRadius = 0;
+			popup->shadow = {0, 0, 0, 0};
+		}
 		if (platform != nullptr) {
 			platform::WindowSpec spec;
-			spec.transparent = popup->cornerRadius > 0;
+			spec.transparent = popup->cornerRadius > 0 || popup->HasShadow();
 			spec.title = fTitle;
-			spec.frame = frame;
+			spec.frame = popup->Outer(frame);
 			spec.decorated = false;
 			spec.resizable = false;
 			spec.target = BMessenger(popup.get(), this);
@@ -2196,13 +2251,15 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 			if (window.has_value()) {
 				popup->platformWindow = std::move(*window);
 				popup->scale = popup->platformWindow->Scale();
+				popup->SetInputShape(frame);
 				popup->platformWindow->Show();
 			}
 		}
 	}
 	popup->root = std::move(view);
 	BView* root = popup->root.get();
-	popup->dirty.push_back({0, 0, frame.Width(), frame.Height()});
+	const gfx::Rect outer = popup->Outer(frame);
+	popup->dirty.push_back({0, 0, outer.Width(), outer.Height()});
 	fPopups.push_back(std::move(popup));
 	root->_Attach(this);
 	_ScheduleUpdate();
@@ -2282,6 +2339,12 @@ BWindow::_PopupEvent(PopupSurface* popup, BMessage* message)
 		case kMouseDown:
 		case kMouseUp:
 		case kMouseMoved:
+			// in the root's coordinates, beside a menu's shadow
+			if (popup->HasShadow() && message->HasPoint("where")) {
+				const gfx::Point where = message->GetPoint("where", {0, 0});
+				(void)message->ReplacePoint("where",
+					{where.x - popup->shadow.left, where.y - popup->shadow.top});
+			}
 			_MouseEvent(message, popup->root.get());
 			return;
 		case kMouseWheelChanged:
@@ -3965,27 +4028,36 @@ BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps, const TextSyst
 	if (popup.dirty.empty() && popup.surface != nullptr)
 		return;
 	const gfx::Rect frame = popup.root->Frame();
+	const gfx::Rect outer = popup.Outer(frame);
 	if (popup.surface == nullptr) {
 		gfx::NativeWindow native;
 		if (popup.platformWindow != nullptr)
 			native = popup.platformWindow->Native();
-		native.size = {frame.Width(), frame.Height()};
+		native.size = {outer.Width(), outer.Height()};
 		native.scale = popup.scale;
 		popup.surface = fBackend->CreateWindowSurface(native, gfx::SurfaceKind::CpuRaster);
 		if (popup.surface == nullptr)
 			return;
 		popup.dirty.clear();
-		popup.dirty.push_back({0, 0, frame.Width(), frame.Height()});
+		popup.dirty.push_back({0, 0, outer.Width(), outer.Height()});
 	}
 
 	const DrawEnvironment environment{caps, fPalette, text, popup.scale};
 	popup.lastFrame = PopupList(popup.root->RecordTree(environment),
 		{frame.Width(), frame.Height()}, popup.cornerRadius);
+	if (popup.HasShadow()) {
+		// the look's shadow around the menu, the menu beside it (18.16)
+		gfx::Canvas canvas({0, 0, outer.Width(), outer.Height()});
+		DrawContext context{canvas, caps, fPalette, text, popup.scale};
+		Look().DrawMenuShadow(context, popup.Inner(frame));
+		canvas.DrawList(popup.lastFrame, {popup.shadow.left, popup.shadow.top});
+		popup.lastFrame = canvas.Finish();
+	}
 	_AddFonts(text);
 	// only the changed areas rastered anew (24.12); transparent beside a
-	// menu's rounded corners (18.16)
+	// menu's rounded corners and in its shadow (18.16)
 	fBackend->BeginPartialFrame(*popup.surface,
-		popup.cornerRadius > 0 ? gfx::Color{0, 0, 0, 0}
+		popup.cornerRadius > 0 || popup.HasShadow() ? gfx::Color{0, 0, 0, 0}
 			: fPalette.Get(BColorWhich::MenuBackground),
 		popup.dirty);
 	fBackend->Render(*popup.lastFrame, {0, 0});
@@ -4195,6 +4267,11 @@ BWindow::_Record(const BSnapshotOptions& options, BView* view, const gfx::Caps& 
 		for (const std::unique_ptr<PopupSurface>& popup : fPopups) {
 			const gfx::Rect frame = popup->root->Frame();
 			const gfx::Point at{frame.x0 - fFrame.x0, frame.y0 - fFrame.y0};
+			if (popup->HasShadow()) {
+				DrawContext context{canvas, caps, palette, TextSystem::Default(), scale};
+				Look().DrawMenuShadow(context,
+					{at.x, at.y, at.x + frame.Width(), at.y + frame.Height()});
+			}
 			canvas.FillRRect({{at.x, at.y, at.x + frame.Width(), at.y + frame.Height()},
 				gfx::Radii::Uniform(popup->cornerRadius)},
 				gfx::Paint{.color = fPalette.Get(BColorWhich::MenuBackground)});

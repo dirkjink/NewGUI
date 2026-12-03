@@ -47,10 +47,12 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 
-// The dumps of the lists a RecordingBackend rendered, shared with the test.
+// The dumps of the lists a RecordingBackend rendered, shared with the test;
+// whether the menu item "New" was invoked.
 struct Rendered {
 	std::mutex lock;
 	std::vector<std::string> dumps;
+	std::atomic<bool> invoked = false;
 
 	bool Contains(const std::string& text)
 	{
@@ -106,11 +108,21 @@ public:
 
 
 // The stub look "round", with the RoundDecorator as its frame and menus
-// rounded by 6.
+// rounded by 6; with \a shadow, menus have a shadow 4 beside them, 30 above
+// and 8 below, filled black at 25 %.
 class RoundLook : public StubLook {
+public:
+	explicit RoundLook(bool shadow = false)
+		:
+		fShadow(shadow)
+	{
+	}
+
 public:
 	LookInfo Info() const override
 	{
+		if (fShadow)
+			return {"round-shadow", "Round with shadow", 1, ConformanceLevel::C1, {}};
 		return {"round", "Round", 1, ConformanceLevel::C1, {}};
 	}
 
@@ -124,6 +136,20 @@ public:
 	{
 		return 6;
 	}
+
+	Insets MenuShadowInsets() const override
+	{
+		return fShadow ? Insets{4, 30, 4, 8} : Insets{0, 0, 0, 0};
+	}
+
+	void DrawMenuShadow(DrawContext& context, gfx::Rect menu) const override
+	{
+		context.canvas.FillRect({menu.x0 - 4, menu.y0 - 30, menu.x1 + 4, menu.y1 + 8},
+			{.color = {0, 0, 0, 0.25f}});
+	}
+
+private:
+	bool fShadow;
 };
 
 
@@ -133,7 +159,8 @@ class RoundWindow : public BWindow {
 public:
 	explicit RoundWindow(std::shared_ptr<Rendered> rendered)
 		:
-		BWindow({100, 100, 300, 200}, "Round")
+		BWindow({100, 100, 300, 200}, "Round"),
+		fRendered(rendered)
 	{
 		(void)UseBackend(std::make_unique<RecordingBackend>(std::move(rendered)));
 		auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 200, 20}, "bar");
@@ -142,15 +169,27 @@ public:
 		(void)bar->AddItem(std::move(file));
 		AddChild(std::move(bar));
 	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == 1)
+			fRendered->invoked = true;
+		else
+			BWindow::MessageReceived(message);
+	}
+
+private:
+	std::shared_ptr<Rendered> fRendered;
 };
 
 
 // The application on the headless platform with frames of the look "round"
-// and a RoundWindow.
+// (or "round-shadow", whose menus have a shadow) and a RoundWindow.
 class RoundApp {
 public:
-	RoundApp()
+	explicit RoundApp(bool shadow = false)
 		:
+		fLook((_Register(), shadow ? "round-shadow" : "round")),
 		fApp("application/x-vnd.ngui-rounded-frames-test")
 	{
 		TextSystem::SetDefault(&fText);
@@ -182,16 +221,33 @@ private:
 	static bool _Register()
 	{
 		static const bool registered = LookRegistry::Default().Register("round",
-			[] { return std::make_shared<const RoundLook>(); });
+			[] { return std::make_shared<const RoundLook>(); })
+			&& LookRegistry::Default().Register("round-shadow",
+				[] { return std::make_shared<const RoundLook>(true); });
 		return registered;
 	}
 
-	ScopedLook fLook{(_Register(), "round")};
+	ScopedLook fLook;
 	FixedTextSystem fText;
 	BApplication fApp;
 	std::unique_ptr<Driver> fDriver;
 	BMessenger fWindow;
 };
+
+
+// A mouse event \a what at \a where in \a window, the button down for
+// kMouseDown, as the platform sends it.
+std::expected<void, Error>
+Mouse(HeadlessWindow& window, std::uint32_t what, gfx::Point where)
+{
+	BMessage message(what);
+	(void)message.AddPoint("where", where);
+	(void)message.AddInt32("buttons", what == kMouseDown ? 1 : 0);
+	(void)message.AddInt32("modifiers", 0);
+	if (what == kMouseDown)
+		(void)message.AddInt32("clicks", 1);
+	return window.Send(message);
+}
 
 
 // Whether \a point lies in one of \a areas.
@@ -238,6 +294,30 @@ TEST(RoundedFramesTest, TheFrameCutsTheContentAndLetsClicksThroughItsShadow)
 }
 
 
+// Opens the menu "File" of \a app's window with a click on its title and
+// returns the popup it opened in, nullptr if none.
+HeadlessWindow*
+OpenFileMenu(RoundApp& app)
+{
+	WindowRef window = app.Drive().Window("Round");
+	HeadlessWindow* main = window.PlatformWindow();
+	if (main == nullptr)
+		return nullptr;
+	const gfx::Point offset = main->FrameLayout().contentOffset;
+	const gfx::Point title{offset.x + 15, offset.y + 10};
+	for (const std::uint32_t what : {kMouseMoved, kMouseDown, kMouseUp}) {
+		if (!Mouse(*main, what, title).has_value())
+			return nullptr;
+	}
+	(void)app.Drive().WaitForIdle();
+	for (HeadlessWindow* candidate : app.Drive().Platform().Windows()) {
+		if (candidate->IsPopup() && candidate->Parent() == main)
+			return candidate;
+	}
+	return nullptr;
+}
+
+
 TEST(RoundedFramesTest, AnOpenMenuHasTheLooksRoundedCorners)
 {
 	// What is tested: The menu "File" of the window above, opened with a
@@ -250,38 +330,60 @@ TEST(RoundedFramesTest, AnOpenMenuHasTheLooksRoundedCorners)
 	//
 	// Given
 	RoundApp app;
-	WindowRef window = app.Drive().Window("Round");
-	HeadlessWindow* main = window.PlatformWindow();
-	ASSERT_NE(main, nullptr);
-	const gfx::Point offset = main->FrameLayout().contentOffset;
-	const gfx::Point title{offset.x + 15, offset.y + 10};
-	const auto mouse = [&](std::uint32_t what, std::int32_t buttons) {
-		BMessage message(what);
-		(void)message.AddPoint("where", title);
-		(void)message.AddInt32("buttons", buttons);
-		(void)message.AddInt32("modifiers", 0);
-		if (what == kMouseDown)
-			(void)message.AddInt32("clicks", 1);
-		return main->Send(message);
-	};
 
 	// When
-	ASSERT_TRUE(mouse(kMouseMoved, 0).has_value());
-	ASSERT_TRUE(mouse(kMouseDown, 1).has_value());
-	ASSERT_TRUE(mouse(kMouseUp, 0).has_value());
-	ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+	HeadlessWindow* popup = OpenFileMenu(app);
 
 	// Then
-	HeadlessWindow* popup = nullptr;
-	for (HeadlessWindow* candidate : app.Drive().Platform().Windows()) {
-		if (candidate->IsPopup() && candidate->Parent() == main)
-			popup = candidate;
-	}
 	ASSERT_NE(popup, nullptr);
 	EXPECT_TRUE(popup->IsTransparent());
 	const gfx::Rect frame = popup->Frame();
 	EXPECT_TRUE(app.rendered->Contains(std::format("rrect=[0 0 {} {}] radii=(6 6 6 6)",
 		frame.Width(), frame.Height())));
+}
+
+
+TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow)
+{
+	// What is tested: The menu "File" of the window above, opened with a
+	//   click on its title, in a look whose menus have a shadow 4 beside
+	//   them, 30 above and 8 below; then a click on its item "New", 4 + 20
+	//   right and 30 + 12 down in its popup window.
+	// Success criteria: The popup window is transparent and 8 wider and 38
+	//   higher than the menu; it takes the mouse only on the menu, at
+	//   (4, 30) in it. The shadow is drawn over the whole popup, the menu
+	//   beside it. The click invokes "New": the popup's mouse positions are
+	//   the menu's, less the shadow.
+	// Why it matters: macOS's menus cast a soft shadow; it lies outside the
+	//   menu, so the popup must be larger, and a click on the shadow belongs
+	//   to what is below.
+	//
+	// Given
+	RoundApp app(true);
+	HeadlessWindow* popup = OpenFileMenu(app);
+	ASSERT_NE(popup, nullptr);
+	// (the click closes the menu and its popup)
+	const gfx::Rect frame = popup->Frame();
+	const gfx::Rect menu{4, 30, frame.Width() - 4, frame.Height() - 8};
+	const bool transparent = popup->IsTransparent();
+	const WindowFrameLayout layout = popup->FrameLayout();
+
+	// When
+	// (the menu takes the item under the mouse once it has seen it move)
+	const gfx::Point item{4 + 20, 30 + 12};
+	ASSERT_TRUE(Mouse(*popup, kMouseMoved, item).has_value());
+	ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+	ASSERT_TRUE(Mouse(*popup, kMouseDown, item).has_value());
+	ASSERT_TRUE(Mouse(*popup, kMouseUp, item).has_value());
+	ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+
+	// Then
+	EXPECT_TRUE(transparent);
+	ASSERT_EQ(layout.input.size(), 1u);
+	EXPECT_EQ(layout.input[0], menu);
+	EXPECT_TRUE(app.rendered->Contains(std::format("FillRect rect=[0 0 {} {}]",
+		frame.Width(), frame.Height())));
+	EXPECT_TRUE(app.rendered->invoked);
 }
 
 
