@@ -263,6 +263,9 @@ struct DrawContext {
 	  check boxes, radio buttons (ControlHeight()) and slider thumbs
 	  (SliderThumbSize());
 	  18.14, interface version 8.
+	- Overlay scroll bars: a look may have scroll bars over the content,
+	  shown while it scrolls (ScrollBarsOverlay(), DrawOverlayScrollBar());
+	  18.15, interface version 9.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -270,7 +273,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 8;
+	static constexpr std::uint32_t kInterfaceVersion = 9;
 
 	virtual						~ControlLook() = default;
 
@@ -704,6 +707,24 @@ public:
 										(18.14). By default a button's background
 										(DrawButtonBackground()) with an arrow
 										(DrawArrowShape()). */
+
+	// Added in interface version 9 (L8)
+
+	virtual	bool				ScrollBarsOverlay() const;
+									/*!< Whether scroll bars lie over the content they
+										scroll, shown only while it scrolls or the mouse is
+										on them (18.15), unless the application chose a
+										style (BScrollBarInfo::style). False by default:
+										beside it, always shown, as in Haiku. */
+	virtual	void				DrawOverlayScrollBar(DrawContext& context,
+									gfx::Rect bar, gfx::Rect thumb, const gfx::Color& base,
+									ControlStateFlags flags, BOrientation orientation,
+									float opacity) const;
+									/*!< A scroll bar over its content while it is shown
+										(18.15): its \a bar, its \a thumb, at \a opacity
+										(1 shown, less while it fades out); with
+										ControlState::Hover while the mouse is on it. By
+										default the thumb (DrawScrollBarThumb()). */
 };
 
 

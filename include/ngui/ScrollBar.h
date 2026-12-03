@@ -22,6 +22,15 @@
 namespace ngui {
 
 
+/*!	Where scroll bars lie (NewGUI, specification 18.15). */
+enum class BScrollBarStyle : std::uint8_t {
+	FromLook,	/*!< As the look has them (ControlLook::ScrollBarsOverlay()). */
+	Legacy,		/*!< Beside the content, always shown (Haiku's). */
+	Overlay		/*!< Over the content, shown while it scrolls or the mouse is on
+					them. */
+};
+
+
 /*!	How scroll bars look and behave, for all of them (Haiku's
 	scroll_bar_info). Haiku's defaults. */
 struct BScrollBarInfo {
@@ -33,6 +42,8 @@ struct BScrollBarInfo {
 									/*!< The grip on the thumb. */
 			std::int32_t		minKnobSize = 15;
 									/*!< The smallest thumb at a 12 pixel font, 9 .. 50. */
+			BScrollBarStyle		style = BScrollBarStyle::FromLook;
+									/*!< NewGUI: over the content or beside it (18.15). */
 
 			bool				operator==(const BScrollBarInfo& other) const = default;
 									/*!< All fields equal. */
@@ -76,6 +87,9 @@ public:
 								~BScrollBar() override;
 									/*!< Stops scrolling its target. */
 
+			void				AttachedToWindow() override;
+									/*!< NewGUI: places the thumb for the window's look,
+										which may have no arrows or lie over the content. */
 			void				Draw(DrawContext& context) override;
 									/*!< Border, arrows, background and thumb. */
 			void				FrameResized(float width, float height) override;
@@ -133,6 +147,11 @@ public:
 
 			void				SetBorderHighlighted(bool highlight);
 									/*!< Draws the border as focused (for a BScrollView). */
+			bool				IsOverlay() const;
+									/*!< NewGUI: whether it lies over its content, shown
+										only while it scrolls or the mouse is on it
+										(18.15): the style of its BScrollBarInfo, or the
+										look's. */
 
 			void				GetPreferredSize(float* width, float* height) override;
 									/*!< The look's scroll bar width across, the minimum
@@ -158,6 +177,8 @@ private:
 			friend class Private;
 
 			bool				_Arrows() const;
+			void				_Show();
+			float				_OverlayOpacity() const;
 			bool				_DoubleArrows() const;
 			void				_UpdateThumbFrame();
 			float				_ValueFor(gfx::Point where) const;

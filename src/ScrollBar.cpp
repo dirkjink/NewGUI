@@ -19,6 +19,9 @@
  *   GetScrollBarWidth(), one less.
  * - A look may leave out the arrow buttons (ControlLook::HasScrollBarArrows(),
  *   specification 18.13); the thumb then moves along the whole bar.
+ * - Over the content (ControlLook::ScrollBarsOverlay(), BScrollBarInfo::style,
+ *   specification 18.15) only the thumb is drawn, while the bar scrolls or
+ *   the mouse is on it and for a moment after, fading out.
  *
  * Authors (Haiku):
  *		Stephan Aßmus, superstippi@gmx.de
@@ -35,6 +38,7 @@
 #include <chrono>
 #include <cmath>
 #include <mutex>
+#include <optional>
 
 #include <ngui/AppDefs.h>
 #include <ngui/Clock.h>
@@ -81,6 +85,12 @@ constexpr float kHScrollBarHeight = 14.0f;
 
 constexpr Clock::Time kRepeatDelay = 300ms;
 constexpr Clock::Time kRepeatInterval = 25ms;
+
+// NewGUI: an overlay scroll bar (18.15) stays shown this long after it
+// scrolled or the mouse left it, then fades out in steps over this time.
+constexpr Clock::Time kOverlayShown = 1000ms;
+constexpr Clock::Time kOverlayFade = 250ms;
+constexpr Clock::Time kOverlayFadeStep = 40ms;
 
 // NewGUI: the tick of the repeater.
 constexpr std::uint32_t kRepeat = FourCharCode("_SBR");
@@ -188,6 +198,11 @@ public:
 	bool				fBorderHighlighted;
 
 	int8				fButtonDown;
+
+	// NewGUI: an overlay scroll bar (18.15) is shown until then (never yet
+	// without), and while the mouse is on it
+	std::optional<Clock::Time> fShownUntil;
+	bool				fMouseInside = false;
 };
 
 
@@ -244,6 +259,15 @@ BScrollBar::~BScrollBar()
 
 
 void
+BScrollBar::AttachedToWindow()
+{
+	BView::AttachedToWindow();
+	// NewGUI: arrows and overlay are the window's look's (18.13, 18.15)
+	_UpdateThumbFrame();
+}
+
+
+void
 BScrollBar::Draw(DrawContext& context)
 {
 	const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
@@ -262,6 +286,20 @@ BScrollBar::Draw(DrawContext& context)
 	bool isFocused = fPrivateData->fBorderHighlighted;
 	if (isFocused)
 		flags |= ControlState::Focused;
+
+	// NewGUI: over the content only the thumb, while shown (18.15)
+	if (IsOverlay()) {
+		const float opacity = _OverlayOpacity();
+		if (opacity > 0 && opacity < 1 && Window() != nullptr)
+			DelayedInvalidate(kOverlayFadeStep);
+		if (opacity <= 0 || !scrollingEnabled)
+			return;
+		if (fPrivateData->fMouseInside)
+			flags |= ControlState::Hover;
+		look.DrawOverlayScrollBar(context, Bounds(), FromBRect(fPrivateData->fThumbFrame),
+			context.palette.Get(BColorWhich::ScrollBarThumb), flags, fOrientation, opacity);
+		return;
+	}
 
 	bool doubleArrows = _DoubleArrows();
 	const bool arrows = _Arrows();
@@ -385,6 +423,13 @@ BScrollBar::MessageReceived(BMessage* message)
 	switch (message->what) {
 		case kRepeat:
 			_Repeat();
+			break;
+
+		case kLookChanged:
+			// NewGUI: the new look may have arrows or lie over the content
+			_UpdateThumbFrame();
+			Invalidate();
+			BView::MessageReceived(message);
 			break;
 
 		case kMouseWheelChanged:
@@ -511,9 +556,20 @@ BScrollBar::MouseDown(gfx::Point point)
 
 
 void
-BScrollBar::MouseMoved(gfx::Point point, BMouseTransit /*transit*/,
+BScrollBar::MouseMoved(gfx::Point point, BMouseTransit transit,
 	const BMessage* /*dragMessage*/)
 {
+	// NewGUI: an overlay scroll bar shows itself while the mouse is on it
+	// and for a moment after (18.15)
+	if (IsOverlay()) {
+		const bool inside = transit != BMouseTransit::Exited
+			&& transit != BMouseTransit::Outside && Bounds().Contains(point);
+		if (inside != fPrivateData->fMouseInside) {
+			fPrivateData->fMouseInside = inside;
+			_Show();
+		}
+	}
+
 	if (!fPrivateData->fEnabled || fMin >= fMax || fProportion >= 1.0f
 		|| fProportion < 0.0f) {
 		return;
@@ -586,6 +642,9 @@ BScrollBar::SetValue(float value)
 
 	_UpdateThumbFrame();
 	_UpdateArrowButtons();
+	// NewGUI: an overlay scroll bar shows itself while it scrolls (18.15)
+	if (IsOverlay())
+		_Show();
 
 	ValueChanged(fValue);
 }
@@ -853,11 +912,58 @@ BScrollBar::PreferredSize()
 // #pragma mark - private
 
 
-// NewGUI: whether the look gives scroll bars arrow buttons (18.13).
+// NewGUI: whether the look gives scroll bars arrow buttons (18.13); over
+// the content they have none (18.15).
 bool
 BScrollBar::_Arrows() const
 {
-	return Look().HasScrollBarArrows();
+	return !IsOverlay() && Look().HasScrollBarArrows();
+}
+
+
+bool
+BScrollBar::IsOverlay() const
+{
+	switch (fPrivateData->fScrollBarInfo.style) {
+		case BScrollBarStyle::Legacy:
+			return false;
+		case BScrollBarStyle::Overlay:
+			return true;
+		case BScrollBarStyle::FromLook:
+			break;
+	}
+	return Look().ScrollBarsOverlay();
+}
+
+
+// NewGUI: shows an overlay scroll bar for kOverlayShown from now (18.15).
+void
+BScrollBar::_Show()
+{
+	fPrivateData->fShownUntil = Clock::Default().Now() + kOverlayShown;
+	Invalidate();
+	if (Window() != nullptr)
+		DelayedInvalidate(kOverlayShown);
+}
+
+
+// NewGUI: how much an overlay scroll bar shows: fully while the mouse is on
+// it or a part of it is pressed, and until fShownUntil, then less over
+// kOverlayFade (18.15).
+float
+BScrollBar::_OverlayOpacity() const
+{
+	if (fPrivateData->fMouseInside || fPrivateData->fButtonDown != NOARROW)
+		return 1;
+	if (!fPrivateData->fShownUntil.has_value())
+		return 0;
+	const Clock::Time now = Clock::Default().Now();
+	if (now < *fPrivateData->fShownUntil)
+		return 1;
+	const auto faded = now - *fPrivateData->fShownUntil;
+	if (faded >= kOverlayFade)
+		return 0;
+	return 1 - static_cast<float>(faded.count()) / static_cast<float>(kOverlayFade.count());
 }
 
 
