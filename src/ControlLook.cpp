@@ -193,6 +193,19 @@ ControlLook::MenuCornerRadius() const
 }
 
 
+Insets
+ControlLook::MenuShadowInsets() const
+{
+	return {0, 0, 0, 0};
+}
+
+
+void
+ControlLook::DrawMenuShadow(DrawContext& /*context*/, gfx::Rect /*menu*/) const
+{
+}
+
+
 bool
 ControlLook::HasStepper() const
 {

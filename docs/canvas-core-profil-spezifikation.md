@@ -599,7 +599,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | die Höhe von Buttons, Menüfeldern, Textfeldern und Tabs, den Abstand des Texts im Textfeld, ob Scrollbars Pfeile haben, den Rahmen der Seiten einer Tab-Ansicht (18.13) | |
 | wie ein Schalter (`BSwitch`) aussieht und wie groß er ist, ob die Buttons eines Spinners ein Stepper sind, die Größe von Checkbox, Radio-Button und Slider-Thumb (18.14) | |
 | ob Scrollbars über dem Inhalt liegen und nur beim Scrollen erscheinen (18.15), solange die Anwendung keinen Stil wählt | |
-| runde Ecken eines geöffneten Menüs und des Fensterinhalts, einen Schatten um den Rahmen (18.16) | |
+| runde Ecken eines geöffneten Menüs und des Fensterinhalts, einen Schatten um den Rahmen und um geöffnete Menüs (18.16) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -852,11 +852,12 @@ Ein Look kann Scrollbars über den Inhalt legen, wie macOS (Schnittstellenversio
 
 ### 18.16 Runde Ecken und Schatten
 
-Für Rahmen und Menüs mit runden Ecken, wie bei macOS (Schnittstellenversion 10, L8):
+Für Rahmen und Menüs mit runden Ecken und Schatten, wie bei macOS (Schnittstellenversion 10, Menüschatten 11, L8):
 
 - **Inhalt im Rahmen:** `WindowDecorator::ContentShape()` gibt ein abgerundetes Rechteck in Koordinaten des Inhalts zurück (Voreinstellung: leer, der Inhalt bleibt, wie er ist). Das Fenster zeichnet den Inhalt darunter mit `Canvas::ClipRRect()` (7.1), so dass die Views an den runden Ecken des Rahmens enden.
 - **Schatten:** Ein Rahmen darf mit `Bounds()` über seine sichtbaren Teile hinausreichen und dort einen Schatten zeichnen. `WindowFrameLayout::input` sagt der Plattform, wo das Fenster die Maus nimmt: die Teile des Rahmens (`Footprint()`) und den Inhalt; Klicks auf den Rest gehen an das, was darunter liegt, wo das Fenstersystem das kann (SDL: `SDL_SetWindowShape()` für transparente Fenster; ohne diese Fähigkeit nimmt das Fenster die Klicks dort).
 - **Menüs:** `ControlLook::MenuCornerRadius()` (Voreinstellung 0) rundet ein geöffnetes Menü: Sein Popup-Fenster wird transparent angelegt, wo die Plattform das kann (`HasTransparentWindows()`, sonst bleibt es eckig), auf Transparent gelöscht und das Menü mit dem Radius geschnitten. Andere Popups (Tooltips, das Bild beim Ziehen) bleiben eckig.
+- **Schatten der Menüs:** `ControlLook::MenuShadowInsets()` (Voreinstellung: keiner) sagt, wie weit der Schatten eines geöffneten Menüs je Seite über das Menü hinausreicht (höchstens 64; negative und nicht endliche Werte zählen als 0), `DrawMenuShadow(context, menu)` zeichnet ihn. Wo die Plattform transparente Fenster hat, ist das Popup-Fenster des Menüs um diese Ränder größer, transparent, zeigt erst den Schatten und dann das Menü daneben bei (links, oben) und nimmt die Maus nur auf dem Menü (`WindowFrameLayout::input`); Mauspositionen kommen beim Menü um den Rand verschoben an. Der Frame der Root-View bleibt der des Menüs; Snapshots mit Popups zeichnen den Schatten vor dem Menü. Ohne transparente Fenster hat das Menü keinen Schatten.
 
 ## 19. Export und Screenshots
 

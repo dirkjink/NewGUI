@@ -134,6 +134,7 @@ nav:
           - "ADR-111: A switch control and the stepper": adr/111-switch-and-stepper.md
           - "ADR-112: Scroll bars over the content": adr/112-overlay-scroll-bars.md
           - "ADR-114: Round corners and shadows of frames and menus": adr/114-round-corners-and-shadow.md
+          - "ADR-115: A shadow around open menus": adr/115-menu-shadow.md
       - Icons und Cursor:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md

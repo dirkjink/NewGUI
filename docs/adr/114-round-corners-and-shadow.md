@@ -53,4 +53,4 @@ Recorded in specification 18.16 and 18.2, 18.9.
 
 **Neutral:**
 
-- Menus have no shadow of their own yet; it would need room around the menu in its popup.
+- Menus have no shadow of their own here; ADR-115 adds it.

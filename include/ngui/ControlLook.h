@@ -269,6 +269,8 @@ struct DrawContext {
 	- Rounded menus: a look may round an open menu's corners
 	  (MenuCornerRadius()); its window frame may cut the content to round
 	  corners (WindowDecorator::ContentShape()); 18.16, interface version 10.
+	- Menu shadows: a look may draw a shadow around an open menu
+	  (MenuShadowInsets(), DrawMenuShadow()); 18.16, interface version 11.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -276,7 +278,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 10;
+	static constexpr std::uint32_t kInterfaceVersion = 11;
 
 	virtual						~ControlLook() = default;
 
@@ -736,6 +738,20 @@ public:
 										window is transparent there and the menu cut to
 										them, where the platform has transparent windows.
 										0 by default: square, as in Haiku. */
+
+	// Added in interface version 11 (L8)
+
+	virtual	Insets				MenuShadowInsets() const;
+									/*!< How far an open menu's shadow reaches beyond the
+										menu on each side (18.16): its window is that much
+										larger, transparent, and takes the mouse only on
+										the menu, where the platform has transparent
+										windows. None by default: no shadow, as in
+										Haiku. */
+	virtual	void				DrawMenuShadow(DrawContext& context, gfx::Rect menu) const;
+									/*!< The shadow around an open menu at \a menu, within
+										MenuShadowInsets() of it, drawn before the menu.
+										Nothing by default. */
 };
 
 
