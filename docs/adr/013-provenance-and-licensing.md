@@ -22,8 +22,9 @@ notices must be kept", `CONVENTIONS.md` 4.4). The sources record no alternatives
 - A file ported from Haiku **keeps Haiku's notice and author list**, adds the NewGUI copyright, the MIT sentence,
   `SPDX-License-Identifier: MIT` and the line `Ported from Haiku: <path> (commit b1d497bb69)`.
 - Code that is not Haiku's own keeps its original notices **verbatim** behind a short NewGUI header that names its
-  origin. `RegionSupport.*` carries no SPDX line: PR #11 left it out "instead of guessing an identifier"
-  (presumably `MIT-open-group` plus an HPND variant for the DEC part) and asked for a decision.
+  origin and an SPDX line for those notices. `RegionSupport.*` carries
+  `SPDX-License-Identifier: MIT-open-group AND HPND`: The Open Group's notice is `MIT-open-group`, Digital
+  Equipment Corporation's is `HPND`. NewGUI's changes to these files fall under the same notices.
 
 **Bundled material** carries its license file, source and checksums next to it:
 
@@ -48,7 +49,7 @@ GPL-2.0-or-later) concerns only headers at build time (PR #84).
 
 **Negative:**
 
-- The SPDX identifier of `RegionSupport.h`/`.cpp` is still open: the files have no SPDX line as of this ADR.
+- `RegionSupport.*` is the only source file not under MIT; whoever changes it works under the X11 notices.
 - License review is per file and per asset; no CI step checks the file headers (the SBOM covers only the
   vcpkg dependencies, ADR-099).
 
@@ -56,10 +57,15 @@ GPL-2.0-or-later) concerns only headers at build time (PR #84).
 
 - The specification and the size estimate mark the AI-assisted work as not suitable as a contribution to the
   Haiku project (`AGENTS.md` in Haiku's repository).
+- The identifiers of `RegionSupport.*` were checked locally with ScanCode Toolkit 33.0.0 (SPDX license list
+  3.28): both notices match their license exactly (100 % score and coverage).
 - Recorded in `CONVENTIONS.md` 4.4, the specification section 1 ("Herkunft"), PR #11, PR #38, PR #58, PR #84,
   PR #85, PR #88 and PR #156.
 
 ## History
 
+- PR #11 (2026-11-22) left the SPDX line of `RegionSupport.*` out "instead of guessing an identifier" (presumably
+  `MIT-open-group` plus an HPND variant for the DEC part) and asked for a decision. The maintainer had the
+  identifiers checked with ScanCode on 2026-12-03, and both files got `MIT-open-group AND HPND`.
 - PR #78 (2026-11-24) bundled four own dialog icons under MIT in `data/icons/`. PR #151 (2026-11-28) replaced
   them with Haiku's icons, converted to SVG, under MIT as in Haiku.
