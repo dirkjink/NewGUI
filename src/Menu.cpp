@@ -1529,7 +1529,9 @@ BMenu::_SelectItem(BMenuItem* item, bool showSubmenu, bool selectFirstItem)
 			fSelected->Select(true);
 	}
 
-	if (fSelected != nullptr && showSubmenu) {
+	// NewGUI: the submenu of a disabled item does not open (Haiku opened
+	// it with its items disabled, ADR-117)
+	if (fSelected != nullptr && showSubmenu && fSelected->IsEnabled()) {
 		// NewGUI: the overflow menu as the bar's items are now
 		if (auto* bar = dynamic_cast<BMenuBar*>(this); bar != nullptr
 			&& fSelected == bar->fOverflowItem.get()) {
