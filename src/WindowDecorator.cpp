@@ -191,6 +191,13 @@ WindowDecorator::ResizeRect() const
 }
 
 
+gfx::RRect
+WindowDecorator::ContentShape() const
+{
+	return {{0, 0, 0, 0}, gfx::Radii::Uniform(0)};
+}
+
+
 bool
 WindowDecorator::SetTabLocation(float /*offset*/)
 {

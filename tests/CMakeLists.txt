@@ -68,6 +68,7 @@ add_executable(ngui_tests
     MimeTypeTest.cpp
     HeyTest.cpp
     RecordingTest.cpp
+    RoundedFramesTest.cpp
     RemoteControlTest.cpp
     ScriptingPropertiesTest.cpp
     SeparatorOptionTest.cpp

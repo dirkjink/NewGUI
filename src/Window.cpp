@@ -242,7 +242,29 @@ public:
 	float				scale = 1;
 	std::vector<gfx::Rect> dirty;
 	gfx::DisplayListRef	lastFrame;
+	// NewGUI: a menu's rounded corners (18.16), 0 for square
+	float				cornerRadius = 0;
 };
+
+
+namespace {
+
+
+// \a root's list in a popup of \a size, cut to corners of \a radius (a
+// menu's, 18.16) if it has them.
+gfx::DisplayListRef
+PopupList(const gfx::DisplayListRef& root, gfx::Size size, float radius)
+{
+	if (radius <= 0)
+		return root;
+	gfx::Canvas canvas({0, 0, size.w, size.h});
+	canvas.ClipRRect({{0, 0, size.w, size.h}, gfx::Radii::Uniform(radius)});
+	canvas.DrawList(root, {0, 0});
+	return canvas.Finish();
+}
+
+
+} // namespace
 
 
 // The window whose message this thread dispatches (Haiku's
@@ -2149,10 +2171,19 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 	auto popup = std::make_unique<PopupSurface>(this);
 	AddHandler(popup.get());
 	const gfx::Rect frame = view->Frame();
+	// NewGUI: a menu with the look's rounded corners (18.16), where the
+	// platform's windows can be transparent there
+	const float menuRadius = dynamic_cast<const MenuFrame*>(view.get()) != nullptr
+		? Look().MenuCornerRadius() : 0.0f;
+	popup->cornerRadius = menuRadius;
 	if (fPlatformWindow != nullptr) {
 		const detail::PlatformUse use;
-		if (platform::Platform* platform = use.Get()) {
+		platform::Platform* platform = use.Get();
+		if (platform == nullptr || !platform->HasTransparentWindows())
+			popup->cornerRadius = 0;
+		if (platform != nullptr) {
 			platform::WindowSpec spec;
+			spec.transparent = popup->cornerRadius > 0;
 			spec.title = fTitle;
 			spec.frame = frame;
 			spec.decorated = false;
@@ -3549,6 +3580,10 @@ BWindow::_FrameChanged()
 		};
 		for (const gfx::Rect& area : fDecorator->Footprint())
 			layout.shape.push_back(moved(area));
+		// the mouse only on the frame and the content, not on a shadow
+		// around them (18.16)
+		layout.input = layout.shape;
+		layout.input.push_back(moved({0, 0, fFrame.Width(), fFrame.Height()}));
 		// for a window system that moves and resizes by itself (Wayland):
 		// the buttons for the window, the corner resizes, the rest moves
 		using Region = WindowDecorator::Region;
@@ -3590,6 +3625,11 @@ BWindow::_WithFrame(const gfx::DisplayListRef& content, const DrawEnvironment& e
 		if (const gfx::Rect cutout = fDecorator->ContentCutout(); cutout.x1 > cutout.x0) {
 			canvas.ClipOutRect({cutout.x0 + offset.x, cutout.y0 + offset.y,
 				cutout.x1 + offset.x, cutout.y1 + offset.y});
+		}
+		// NewGUI: cut to the frame's rounded corners (18.16)
+		if (const gfx::RRect shape = fDecorator->ContentShape(); !shape.rect.IsEmpty()) {
+			canvas.ClipRRect({{shape.rect.x0 + offset.x, shape.rect.y0 + offset.y,
+				shape.rect.x1 + offset.x, shape.rect.y1 + offset.y}, shape.radii});
 		}
 		canvas.DrawList(content, offset);
 		canvas.Restore();
@@ -3939,10 +3979,14 @@ BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps, const TextSyst
 	}
 
 	const DrawEnvironment environment{caps, fPalette, text, popup.scale};
-	popup.lastFrame = popup.root->RecordTree(environment);
+	popup.lastFrame = PopupList(popup.root->RecordTree(environment),
+		{frame.Width(), frame.Height()}, popup.cornerRadius);
 	_AddFonts(text);
-	// only the changed areas rastered anew (24.12)
-	fBackend->BeginPartialFrame(*popup.surface, fPalette.Get(BColorWhich::MenuBackground),
+	// only the changed areas rastered anew (24.12); transparent beside a
+	// menu's rounded corners (18.16)
+	fBackend->BeginPartialFrame(*popup.surface,
+		popup.cornerRadius > 0 ? gfx::Color{0, 0, 0, 0}
+			: fPalette.Get(BColorWhich::MenuBackground),
 		popup.dirty);
 	fBackend->Render(*popup.lastFrame, {0, 0});
 	fBackend->EndFrame(*popup.surface);
@@ -4151,9 +4195,11 @@ BWindow::_Record(const BSnapshotOptions& options, BView* view, const gfx::Caps& 
 		for (const std::unique_ptr<PopupSurface>& popup : fPopups) {
 			const gfx::Rect frame = popup->root->Frame();
 			const gfx::Point at{frame.x0 - fFrame.x0, frame.y0 - fFrame.y0};
-			canvas.FillRect({at.x, at.y, at.x + frame.Width(), at.y + frame.Height()},
+			canvas.FillRRect({{at.x, at.y, at.x + frame.Width(), at.y + frame.Height()},
+				gfx::Radii::Uniform(popup->cornerRadius)},
 				gfx::Paint{.color = fPalette.Get(BColorWhich::MenuBackground)});
-			canvas.DrawList(popup->root->RecordTree(environment), at);
+			canvas.DrawList(PopupList(popup->root->RecordTree(environment),
+				{frame.Width(), frame.Height()}, popup->cornerRadius), at);
 		}
 	}
 	return canvas.Finish();

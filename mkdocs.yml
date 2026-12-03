@@ -133,6 +133,7 @@ nav:
           - "ADR-110: Sizes and parts of controls from the look": adr/110-sizes-and-parts-from-the-look.md
           - "ADR-111: A switch control and the stepper": adr/111-switch-and-stepper.md
           - "ADR-112: Scroll bars over the content": adr/112-overlay-scroll-bars.md
+          - "ADR-114: Round corners and shadows of frames and menus": adr/114-round-corners-and-shadow.md
       - Icons und Cursor:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md

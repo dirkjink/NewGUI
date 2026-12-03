@@ -84,6 +84,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-110](110-sizes-and-parts-from-the-look.md) — Sizes and parts of controls from the look (Accepted)
 - [ADR-111](111-switch-and-stepper.md) — A switch control and the stepper (Accepted)
 - [ADR-112](112-overlay-scroll-bars.md) — Scroll bars over the content (Accepted)
+- [ADR-114](114-round-corners-and-shadow.md) — Round corners and shadows of frames and menus (Accepted)
 - [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
 - [ADR-056](056-label-halo.md) — The label halo stays (Accepted)
 - [ADR-057](057-popups-belong-to-window.md) — Popups belong to their window (Accepted)
