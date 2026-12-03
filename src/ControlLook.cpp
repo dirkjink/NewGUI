@@ -225,6 +225,14 @@ ControlLook::DrawListRowBackground(DrawContext& context, gfx::Rect row,
 }
 
 
+void
+ControlLook::DrawListRow(DrawContext& context, gfx::Rect row, const gfx::Color& base,
+	ControlStateFlags flags, ListKind /*kind*/) const
+{
+	DrawListRowBackground(context, row, base, flags);
+}
+
+
 gfx::Color
 ControlLook::ListRowTextColor(const Palette& palette, ControlStateFlags flags) const
 {

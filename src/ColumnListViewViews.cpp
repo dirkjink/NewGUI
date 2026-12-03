@@ -406,8 +406,9 @@ ColumnRowView::Draw(DrawContext& context)
 		if (highlighted)
 			rowFlags |= ControlState::Focused;
 		if (rowsByLook) {
-			look.DrawListRowBackground(context, rowRect,
-				fMaster->_Color(BColumnListViewColor::Background, palette), rowFlags);
+			look.DrawListRow(context, rowRect,
+				fMaster->_Color(BColumnListViewColor::Background, palette), rowFlags,
+				ListKind::Columns);
 		} else if (row->fIsSelected)
 			FillLine(canvas, rowRect, selection);
 		FillLine(canvas, {rowRect.x0, rowRect.y1 - 1, rowRect.x1, rowRect.y1}, divider);
