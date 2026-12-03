@@ -285,6 +285,12 @@ struct DrawContext {
 	  DrawListRowBackground(), ListRowTextColor()), and the latches of
 	  outline lists (DrawDisclosure()); 18.17, interface version 12; by the
 	  kind of list (DrawListRow()), interface version 13.
+	- List metrics and column titles: a look may raise the rows' height and
+	  move their text (ListRowHeight(), ListRowTextInset()), and draw the
+	  titles of a column list (ColumnTitleHeight(),
+	  DrawColumnTitleBackground(), DrawColumnTitleSeparator(),
+	  SortIndicatorFrame(), DrawSortIndicator(), BoldSortedColumnTitle());
+	  18.17, interface version 14.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -292,7 +298,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 13;
+	static constexpr std::uint32_t kInterfaceVersion = 14;
 
 	virtual						~ControlLook() = default;
 
@@ -816,6 +822,64 @@ public:
 										this one, so that a look may draw the rows of each
 										kind differently. By default
 										DrawListRowBackground(). */
+
+	// Added in interface version 14 (L8)
+
+	virtual	float				ListRowHeight(float height) const;
+									/*!< The height of a list's row whose content needs
+										\a height (18.17): BStringItem, BListItem's
+										Update() and BColumnListView's rows take it, and
+										BStringItem centers its text in the extra space.
+										By default \a height, as in Haiku. */
+	virtual	float				ListRowTextInset(const TextSystem& text,
+									ListKind kind) const;
+									/*!< How far BStringItem's text begins from the left
+										of its row in a list of \a kind (18.17). By
+										default DefaultLabelSpacing(), as in Haiku. */
+	virtual	float				ColumnTitleHeight(float height) const;
+									/*!< The height of a column list's titles, whose
+										text needs \a height with Haiku's space around
+										it (18.17). By default \a height. */
+	virtual	void				DrawColumnTitleBackground(DrawContext& context,
+									gfx::Rect rect, const gfx::Color& base,
+									ControlStateFlags flags) const;
+									/*!< The background of a column list's titles on
+										\a base (its HeaderBackground): first of all of
+										them in \a rect, then of a pressed title's in its
+										own with ControlState::Clicked (18.17). By default
+										DrawButtonBackground(), as in Haiku. */
+	virtual	void				DrawColumnTitleSeparator(DrawContext& context,
+									gfx::Rect rect, const gfx::Color& line,
+									const gfx::Color& light,
+									BOrientation orientation) const;
+									/*!< A line of a column list's titles, in the list's
+										colors \a line (SeparatorLine) and \a light
+										(SeparatorBorder), 18.17: BOrientation::Vertical
+										after the title in \a rect, Horizontal below all
+										titles in \a rect, drawn last. By default Haiku's:
+										after a title a \a line and a \a light pixel wide
+										line down to the last pixel row, below all titles a
+										pixel high \a line. */
+	virtual	gfx::Rect			SortIndicatorFrame(gfx::Rect title) const;
+									/*!< Where in the column title \a rect the indicator
+										of a sort column goes; the title's text ends left
+										of it. Empty where the title has no room for it.
+										By default 7 pixels square, 4 from the right,
+										centered vertically, in titles wider than 15
+										pixels, as in Haiku (18.17). */
+	virtual	void				DrawSortIndicator(DrawContext& context, gfx::Rect rect,
+									const gfx::Color& base, bool ascending,
+									bool primary) const;
+									/*!< The indicator of a sort column in \a rect, on
+										\a base: \a ascending or not, \a primary for the
+										column sorted by first (18.17). By default Haiku's
+										arrow up or down (DrawArrowShape()), darkened by
+										kDarken4Tint for the primary column, else by
+										kDarken2Tint. */
+	virtual	bool				BoldSortedColumnTitle() const;
+									/*!< Whether the title of the column sorted by first
+										is drawn in the bold face of the titles' font
+										(18.17). False by default. */
 };
 
 

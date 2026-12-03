@@ -116,12 +116,12 @@ TEST(ControlLookTest, VocabularyMatchesHaiku)
 	// kAllBorders and the interface version.
 	// Success criteria: The masks have Haiku's values (B_FOCUSED = 1,
 	// B_BLEND_FRAME = 1 << 16, B_LEFT_BORDER = 1 …); kAllBorders holds all
-	// four sides; the interface is version 13, since Flags(),
+	// four sides; the interface is version 14, since Flags(),
 	// CreateWindowDecorator(), Colors(), GroupBackground(), TabBar(), the
 	// sizes and parts of 18.13, the switch, stepper and sizes of 18.14, the
 	// overlay scroll bars of 18.15, the rounded menus and their shadow of
-	// 18.16 and the list rows of 18.17 (also by the kind of list) were
-	// added (L8).
+	// 18.16 and the list rows of 18.17 (also by the kind of list, their
+	// height, text inset and the column titles) were added (L8).
 	// Why it matters: The compatibility layer maps Haiku's constants onto
 	// these (specification 17, L5); equal values keep that mapping trivial.
 	//
@@ -132,7 +132,7 @@ TEST(ControlLookTest, VocabularyMatchesHaiku)
 	static_assert(BorderFlags(Border::Bottom).Raw() == 8u);
 	static_assert(kAllBorders.Raw() == 0b1111u);
 	static_assert(kAllBorders.Has(Border::Left) && kAllBorders.Has(Border::Top));
-	EXPECT_EQ(ControlLook::kInterfaceVersion, 13u);
+	EXPECT_EQ(ControlLook::kInterfaceVersion, 14u);
 }
 
 

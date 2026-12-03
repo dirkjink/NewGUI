@@ -964,7 +964,7 @@ BColumnListView::GetRowRect(const BRow* row, gfx::Rect* rect) const
 	if (rect != nullptr) {
 		const VisibleRow& shown = _VisibleRows()[static_cast<std::size_t>(index)];
 		*rect = {0, shown.top, std::max(_ContentWidth(), fRowView->Bounds().x1),
-			shown.top + row->fHeight};
+			shown.top + shown.height};
 	}
 	return true;
 }
@@ -1427,6 +1427,8 @@ BColumnListView::AttachedToWindow()
 	BView::AttachedToWindow();
 	if (!Messenger().IsValid())
 		SetTarget(BMessenger(Window()));
+	// the window's look may make the rows higher
+	fVisibleRowsValid = false;
 	_LayoutChildren();
 }
 
@@ -1546,7 +1548,7 @@ BColumnListView::MinSize()
 	const float status = fStatusView != nullptr ? fStatusView->Frame().Width() : 0.0f;
 	return BLayoutUtils::ComposeSize(ExplicitMinSize(),
 		{2 * border + fLatchWidth + scrollBar + status + 2 * kTextMargin,
-			2 * border + _TitleHeight() + DefaultRowHeight() + horizontal});
+			2 * border + _TitleHeight() + _DefaultRowHeight() + horizontal});
 }
 
 
@@ -1560,7 +1562,7 @@ BColumnListView::PreferredSize()
 		? Look().ScrollBarWidth(text, BOrientation::Horizontal) : 0.0f;
 	return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
 		{2 * border + _ContentWidth() + scrollBar,
-			2 * border + _TitleHeight() + kPreferredRows * DefaultRowHeight() + horizontal});
+			2 * border + _TitleHeight() + kPreferredRows * _DefaultRowHeight() + horizontal});
 }
 
 
@@ -1656,7 +1658,7 @@ BColumnListView::GetAccessibleItems(std::vector<AccessibleItem>* items) const
 				: AccessibleAction::Expand;
 		}
 		entry.frame = fRowView->ConvertToParent(gfx::Rect{0, shown.top, width,
-			shown.top + row->fHeight});
+			shown.top + shown.height});
 		const auto rowItem = static_cast<std::int32_t>(items->size());
 		items->push_back(std::move(entry));
 
@@ -1810,7 +1812,7 @@ BColumnListView::_FixScrollBars()
 		fVerticalScrollBar->SetRange(0, height - bounds.Height());
 		fVerticalScrollBar->SetProportion(bounds.Height() / height);
 	}
-	fVerticalScrollBar->SetSteps(std::ceil(DefaultRowHeight()), bounds.Height());
+	fVerticalScrollBar->SetSteps(std::ceil(_DefaultRowHeight()), bounds.Height());
 
 	if (fHorizontalScrollBar == nullptr)
 		return;
@@ -1849,8 +1851,10 @@ BColumnListView::_VisibleRows() const
 		}
 
 		BRow* row = (*level.rows)[level.next++].get();
-		fVisibleRows.push_back({row, top, static_cast<int32>(stack.size()) - 1});
-		top += row->fHeight;
+		// NewGUI (18.17): as high as the look makes the row
+		const float height = Look().ListRowHeight(row->fHeight);
+		fVisibleRows.push_back({row, top, static_cast<int32>(stack.size()) - 1, height});
+		top += height;
 		if (row->fIsExpanded && !row->fChildren.empty())
 			stack.push_back({&row->fChildren, 0});
 	}
@@ -1885,7 +1889,7 @@ BColumnListView::_VisibleRowAt(float y) const
 		return nullptr;
 
 	const VisibleRow& row = *std::prev(after);
-	if (y >= row.top + row.row->fHeight)
+	if (y >= row.top + row.height)
 		return nullptr;
 	return &row;
 }
@@ -1909,7 +1913,7 @@ BColumnListView::_ContentHeight() const
 	const std::vector<VisibleRow>& rows = _VisibleRows();
 	if (rows.empty())
 		return 0;
-	return rows.back().top + rows.back().row->fHeight;
+	return rows.back().top + rows.back().height;
 }
 
 
@@ -1943,7 +1947,7 @@ gfx::Rect
 BColumnListView::_LatchRect(const VisibleRow& row) const
 {
 	const float left = static_cast<float>(row.level) * fLatchWidth;
-	return {left, row.top, left + fLatchWidth, row.top + row.row->fHeight};
+	return {left, row.top, left + fLatchWidth, row.top + row.height};
 }
 
 
@@ -1954,7 +1958,7 @@ BColumnListView::_FieldRect(const VisibleRow& row, const BColumn* column) const
 	if (left < 0)
 		return {};
 
-	gfx::Rect rect = {left, row.top, left + column->fWidth, row.top + row.row->fHeight};
+	gfx::Rect rect = {left, row.top, left + column->fWidth, row.top + row.height};
 	if (column == _FirstVisibleColumn())
 		rect.x0 = std::min(rect.x1, rect.x0 + static_cast<float>(row.level) * fLatchWidth);
 	return rect;
@@ -1970,8 +1974,16 @@ BColumnListView::_TitleHeight() const
 		fTitleView->GetFontHeight(&height);
 	else
 		height = TextSystem::Default().Height(FontRole::Plain);
-	return std::ceil(height.ascent) + std::ceil(height.descent) + std::ceil(height.leading)
-		+ kTitleExtra;
+	// NewGUI (18.17): as high as the look makes it
+	return Look().ColumnTitleHeight(std::ceil(height.ascent) + std::ceil(height.descent)
+		+ std::ceil(height.leading) + kTitleExtra);
+}
+
+
+float
+BColumnListView::_DefaultRowHeight() const
+{
+	return Look().ListRowHeight(DefaultRowHeight());
 }
 
 

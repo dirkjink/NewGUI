@@ -279,4 +279,81 @@ ControlLook::DrawStepperButton(DrawContext& context, gfx::Rect& rect, const gfx:
 }
 
 
+float
+ControlLook::ListRowHeight(float height) const
+{
+	return height;
+}
+
+
+float
+ControlLook::ListRowTextInset(const TextSystem& text, ListKind /*kind*/) const
+{
+	return DefaultLabelSpacing(text);
+}
+
+
+float
+ControlLook::ColumnTitleHeight(float height) const
+{
+	return height;
+}
+
+
+void
+ControlLook::DrawColumnTitleBackground(DrawContext& context, gfx::Rect rect,
+	const gfx::Color& base, ControlStateFlags flags) const
+{
+	DrawButtonBackground(context, rect, base, flags);
+}
+
+
+void
+ControlLook::DrawColumnTitleSeparator(DrawContext& context, gfx::Rect rect,
+	const gfx::Color& line, const gfx::Color& light, BOrientation orientation) const
+{
+	gfx::Canvas& canvas = context.canvas;
+	if (orientation == BOrientation::Horizontal) {
+		canvas.FillRect({rect.x0, rect.y1 - 1, rect.x1, rect.y1}, {.color = line});
+		return;
+	}
+
+	// Haiku's: a dark line on the title's last column of pixels, a light one
+	// right of it, both above the line below the titles
+	canvas.FillRect({rect.x1 - 1, rect.y0, rect.x1, rect.y1 - 1}, {.color = line});
+	canvas.FillRect({rect.x1, rect.y0, rect.x1 + 1, rect.y1 - 1}, {.color = light});
+}
+
+
+gfx::Rect
+ControlLook::SortIndicatorFrame(gfx::Rect title) const
+{
+	// Haiku's BColumnListView: 7 pixels, 4 from the right
+	constexpr float kSize = 7.0f;
+	constexpr float kMargin = 4.0f;
+	if (title.Width() <= kSize + 2 * kMargin)
+		return {};
+
+	const float x = title.x1 - kMargin - kSize;
+	const float y = std::floor(title.y0 + (title.Height() - kSize) / 2);
+	return {x, y, x + kSize, y + kSize};
+}
+
+
+void
+ControlLook::DrawSortIndicator(DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+	bool ascending, bool primary) const
+{
+	DrawArrowShape(context, rect, base, ascending ? ArrowDirection::Up : ArrowDirection::Down,
+		{}, primary ? kDarken4Tint : kDarken2Tint);
+}
+
+
+bool
+ControlLook::BoldSortedColumnTitle() const
+{
+	return false;
+}
+
+
 } // namespace ngui

@@ -16,6 +16,7 @@
 
 #include <ngui/ListItem.h>
 
+#include <ngui/ControlLook.h>
 #include <ngui/TextSystem.h>
 #include <ngui/View.h>
 
@@ -106,7 +107,8 @@ BListItem::Update(BView* owner, const TextSystem& text, const BFont* font)
 {
 	const FontHeight fh = detail::ViewText::Height(font, text);
 	SetWidth(owner->Bounds().Width());
-	SetHeight(std::ceil(fh.ascent + fh.descent + fh.leading));
+	// NewGUI (18.17): as high as the look makes the row
+	SetHeight(owner->Look().ListRowHeight(std::ceil(fh.ascent + fh.descent + fh.leading)));
 }
 
 

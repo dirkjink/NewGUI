@@ -17,9 +17,11 @@
 
 #include <ngui/StringItem.h>
 
+#include <algorithm>
 #include <cmath>
 
 #include <ngui/ControlLook.h>
+#include <ngui/OutlineListView.h>
 #include <ngui/Palette.h>
 #include <ngui/TextSystem.h>
 #include <ngui/View.h>
@@ -68,7 +70,7 @@ BStringItem::DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
 
 	const ShapedText shaped = detail::ViewText::Shape(context.font, context.text, fText);
 	shaped.Draw(context.canvas,
-		{frame.x0 + owner->Look().DefaultLabelSpacing(context.text), frame.y0 + fBaselineOffset},
+		{frame.x0 + _TextInset(owner, context.text), frame.y0 + fBaselineOffset},
 		gfx::Paint{.color = textColor});
 }
 
@@ -90,17 +92,31 @@ BStringItem::Text() const
 void
 BStringItem::Update(BView* owner, const TextSystem& text, const BFont* font)
 {
-	if (!fText.empty()) {
-		SetWidth(detail::ViewText::Width(font, text, fText)
-			+ owner->Look().DefaultLabelSpacing(text));
-	}
+	const ControlLook& look = owner->Look();
+	if (!fText.empty())
+		SetWidth(detail::ViewText::Width(font, text, fText) + _TextInset(owner, text));
 
 	const FontHeight fheight = detail::ViewText::Height(font, text);
 
-	fBaselineOffset = 2 + std::ceil(fheight.ascent + fheight.leading / 2);
+	// NewGUI (18.17): the look may make the row higher; the text stays in
+	// the middle
+	const float height = std::ceil(fheight.ascent) + std::ceil(fheight.descent)
+		+ std::ceil(fheight.leading) + 4;
+	const float rowHeight = look.ListRowHeight(height);
+	fBaselineOffset = 2 + std::ceil(fheight.ascent + fheight.leading / 2)
+		+ std::floor(std::max(rowHeight - height, 0.0f) / 2);
 
-	SetHeight(std::ceil(fheight.ascent) + std::ceil(fheight.descent)
-		+ std::ceil(fheight.leading) + 4);
+	SetHeight(rowHeight);
+}
+
+
+float
+BStringItem::_TextInset(const BView* owner, const TextSystem& text)
+{
+	// NewGUI (18.17): by the kind of list
+	const ListKind kind = dynamic_cast<const BOutlineListView*>(owner) != nullptr
+		? ListKind::Outline : ListKind::List;
+	return owner->Look().ListRowTextInset(text, kind);
 }
 
 

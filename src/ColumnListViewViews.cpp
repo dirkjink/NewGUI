@@ -14,6 +14,7 @@
 
 #include <ngui/ControlLook.h>
 #include <ngui/Cursor.h>
+#include <ngui/Font.h>
 #include <ngui/MenuItem.h>
 #include <ngui/Message.h>
 #include <ngui/PopUpMenu.h>
@@ -46,10 +47,6 @@ constexpr float kDragThreshold = 4.0f;
 // kRowDragSensitivity).
 constexpr float kRowDragSensitivity = 5.0f;
 constexpr float kEdgeSlop = 3.0f;
-
-// The sort indicator: its size and the space right of it.
-constexpr float kSortIndicatorSize = 7.0f;
-constexpr float kSortIndicatorMargin = 4.0f;
 
 
 int32
@@ -96,8 +93,10 @@ ColumnTitleView::Draw(DrawContext& context)
 	const gfx::Color light = fMaster->_Color(BColumnListViewColor::SeparatorBorder,
 		context.palette);
 
-	gfx::Rect background = bounds;
-	Look().DrawButtonBackground(context, background, base);
+	// NewGUI (18.17): the look draws the titles' background, lines and sort
+	// indicators
+	const ControlLook& look = Look();
+	look.DrawColumnTitleBackground(context, bounds, base, {});
 
 	float left = fMaster->fLatchWidth;
 	for (const std::unique_ptr<BColumn>& column : fMaster->fColumns) {
@@ -109,39 +108,42 @@ ColumnTitleView::Draw(DrawContext& context)
 		if (rect.x1 <= bounds.x0 || rect.x0 >= bounds.x1)
 			continue;
 
-		if (column.get() == fPressed && (fPressedInside || fMoving)) {
-			gfx::Rect pressed = rect;
-			Look().DrawButtonBackground(context, pressed, base, ControlState::Clicked);
-		}
+		if (column.get() == fPressed && (fPressedInside || fMoving))
+			look.DrawColumnTitleBackground(context, rect, base, ControlState::Clicked);
 
 		gfx::Rect titleRect = rect;
 		const auto sort = std::find(fMaster->fSortColumns.begin(), fMaster->fSortColumns.end(),
 			column.get());
-		if (fMaster->fSortingEnabled && sort != fMaster->fSortColumns.end()
-			&& rect.Width() > kSortIndicatorSize + 2 * kSortIndicatorMargin) {
-			// the first sort column darker than the others
-			const float tint = sort == fMaster->fSortColumns.begin() ? kDarken4Tint
-				: kDarken2Tint;
-			const float x = rect.x1 - kSortIndicatorMargin - kSortIndicatorSize;
-			const float y = std::floor(rect.y0 + (rect.Height() - kSortIndicatorSize) / 2);
-			gfx::Rect arrow = {x, y, x + kSortIndicatorSize, y + kSortIndicatorSize};
-			Look().DrawArrowShape(context, arrow, base,
-				column->fSortAscending ? ArrowDirection::Up : ArrowDirection::Down, {}, tint);
-			titleRect.x1 = x;
+		const bool sorted = fMaster->fSortingEnabled && sort != fMaster->fSortColumns.end();
+		const bool primary = sorted && sort == fMaster->fSortColumns.begin();
+		if (sorted) {
+			const gfx::Rect indicator = look.SortIndicatorFrame(rect);
+			if (!indicator.IsEmpty()) {
+				look.DrawSortIndicator(context, indicator, base, column->fSortAscending,
+					primary);
+				titleRect.x1 = indicator.x0;
+			}
 		}
 
 		if (column->fShowHeading) {
 			canvas.Save();
 			canvas.ClipRect(titleRect);
-			column->DrawTitle(this, context, titleRect, text);
+			if (primary && look.BoldSortedColumnTitle()) {
+				BFont bold(context.font != nullptr ? *context.font : BFont::Plain());
+				bold.SetFace(BFontFace::Bold);
+				const BFont* const plain = context.font;
+				context.font = &bold;
+				column->DrawTitle(this, context, titleRect, text);
+				context.font = plain;
+			} else
+				column->DrawTitle(this, context, titleRect, text);
 			canvas.Restore();
 		}
 
-		FillLine(canvas, {rect.x1 - 1, rect.y0, rect.x1, rect.y1 - 1}, line);
-		FillLine(canvas, {rect.x1, rect.y0, rect.x1 + 1, rect.y1 - 1}, light);
+		look.DrawColumnTitleSeparator(context, rect, line, light, BOrientation::Vertical);
 	}
 
-	FillLine(canvas, {bounds.x0, bounds.y1 - 1, bounds.x1, bounds.y1}, line);
+	look.DrawColumnTitleSeparator(context, bounds, line, light, BOrientation::Horizontal);
 }
 
 
@@ -395,7 +397,7 @@ ColumnRowView::Draw(DrawContext& context)
 	for (auto shown = first; shown != rows.end() && shown->top < bounds.y1; ++shown) {
 		BRow* row = shown->row;
 		const gfx::Rect rowRect = {bounds.x0, shown->top, bounds.x1,
-			shown->top + row->fHeight};
+			shown->top + shown->height};
 		if (rowRect.y1 <= bounds.y0 || rowRect.IsEmpty())
 			continue;
 
