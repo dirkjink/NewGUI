@@ -600,7 +600,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | wie ein Schalter (`BSwitch`) aussieht und wie groß er ist, ob die Buttons eines Spinners ein Stepper sind, die Größe von Checkbox, Radio-Button und Slider-Thumb (18.14) | |
 | ob Scrollbars über dem Inhalt liegen und nur beim Scrollen erscheinen (18.15), solange die Anwendung keinen Stil wählt | |
 | runde Ecken eines geöffneten Menüs und des Fensterinhalts, einen Schatten um den Rahmen und um geöffnete Menüs (18.16) | |
-| wie gewählte Zeilen von Listen aussehen, über die ganze Zeile und je nach Fokus, und wie die Winkel von Gliederungen aussehen (18.17) | |
+| wie gewählte Zeilen von Listen aussehen, über die ganze Zeile und je nach Fokus, und wie die Winkel von Gliederungen aussehen; wie hoch die Zeilen mindestens sind, wo ihr Text beginnt, wie die Spaltenköpfe von `BColumnListView` aussehen (18.17) | |
 | | Views, die selbst zeichnen, und Views der Anwendung (18.8) |
 
 **Metriken haben Folgen für das Layout.** Im Haiku Interface Kit fragen 30 Quelldateien das ControlLook ab (Abschnitt 22). Be- und Haiku-Look haben identische Abstandsformeln (`be_plain_font->Size() / 2` bzw. `* 0.85`), aber eigene Rahmen-Insets (`BeControlLook::GetFrameInsets`). Ein Wechsel des Looks MUSS deshalb ein neues Layout auslösen (18.5).
@@ -862,12 +862,20 @@ Für Rahmen und Menüs mit runden Ecken und Schatten, wie bei macOS (Schnittstel
 
 ### 18.17 Zeilen von Listen
 
-Ein Look kann die Zeilen der Listen selbst zeichnen, wie bei macOS (Schnittstellenversion 12, die Art der Liste 13, L8):
+Ein Look kann die Zeilen der Listen selbst zeichnen, wie bei macOS (Schnittstellenversion 12, die Art der Liste 13, Maße und Spaltenköpfe 14, L8):
 
 - **Auswahl:** Gibt `ControlLook::ListRowsByLook()` `true` zurück (Voreinstellung `false`), zeichnen `BListView`, `BOutlineListView` und `BColumnListView` den Hintergrund jeder sichtbaren Zeile über die ganze Breite der Liste mit `DrawListRow(context, row, base, flags, kind)`, bevor sie die Zeile selbst zeichnen; `kind` ist `ListKind::List`, `Outline` oder `Columns`, denn macOS zeichnet die Zeilen einer Tabelle anders als die einer Gliederung. Die Voreinstellung von `DrawListRow()` ruft `DrawListRowBackground(context, row, base, flags)`; ein Look, dem die Art gleich ist, überschreibt nur diese. Die Zeile kommt mit `ControlState::Activated`, wenn sie gewählt ist, und `ControlState::Focused`, solange die Liste den Fokus im aktiven Fenster hat. `BStringItem` füllt seine gewählte Zeile dann nicht selbst, und `BColumnListView` nimmt dafür nicht seine eigenen Farben. Eigene Items der Anwendung zeichnen weiter, wie sie wollen. Die Voreinstellung von `DrawListRowBackground()` füllt die gewählte Zeile mit `ListSelectedBackground`.
 - **Text:** `ListRowTextColor(palette, flags)` gibt die Textfarbe einer Zeile im selben Zustand; Voreinstellung `ListSelectedItemText` für eine gewählte, sonst `ListItemText`, unabhängig vom Fokus. `BListView` übergibt sie den Items (außer deaktivierten), `BColumnListView` den Feldern, wenn der Look die Zeilen zeichnet.
 - **Neu zeichnen:** Eine `BListView` zeichnet neu, wenn sie den Fokus bekommt oder verliert oder ihr Fenster (de)aktiviert wird, sofern der Look die Zeilen zeichnet; `BColumnListView` tut das ohnehin.
 - **Winkel:** `DrawDisclosure(context, rect, base, expanded, flags)` zeichnet den Winkel einer Zeile mit Kindern in `BOutlineListView` (`DrawLatch()`) und `BColumnListView` (`DrawLatch()`), mit `ControlState::Clicked`, solange er gedrückt ist. Die Voreinstellung ist Haikus Pfeil (`DrawArrowShape()`) nach rechts oder unten, auf hellem Grund um `kDarken4Tint` abgedunkelt (gedrückt `kDarkenMaxTint`), auf dunklem um `kLighten2Tint` aufgehellt (gedrückt `kLightenMaxTint`).
+- **Zeilenhöhe:** `ListRowHeight(height)` gibt die Höhe einer Zeile, deren Inhalt `height` braucht; Voreinstellung `height`. `BListItem::Update()` und `BStringItem::Update()` nehmen sie als Höhe des Items, `BStringItem` setzt seinen Text in die Mitte des Zuwachses (abgerundet). `BColumnListView` nimmt sie für jede Zeile (`BRow::Height()` bleibt die erbetene) und für seine bevorzugte Größe und Scroll-Schritte; es misst die Zeilen neu, wenn es an ein Fenster kommt, dessen Look sie bestimmt.
+- **Textlage:** `ListRowTextInset(text, kind)` gibt, wie weit der Text von `BStringItem` vom linken Rand seiner Zeile beginnt, in einer `BOutlineListView` mit `ListKind::Outline`, sonst `List`; Voreinstellung `DefaultLabelSpacing()`.
+- **Spaltenköpfe:** `BColumnListView` zeichnet seine Köpfe über den Look:
+  - `ColumnTitleHeight(height)`: ihre Höhe, wo Haikus `height` (eine Zeile der Schrift und 6 Pixel) reicht; Voreinstellung `height`.
+  - `DrawColumnTitleBackground(context, rect, base, flags)`: zuerst der Hintergrund aller Köpfe, dann der eines gedrückten Kopfs mit `ControlState::Clicked`, auf `base` (`HeaderBackground`); Voreinstellung `DrawButtonBackground()`.
+  - `DrawColumnTitleSeparator(context, rect, line, light, orientation)`: nach jedem Kopf eine Linie mit `BOrientation::Vertical` im Rechteck des Kopfs, zuletzt die unter allen mit `Horizontal` im ganzen Rechteck, in den Farben `SeparatorLine` und `SeparatorBorder` der Liste; Voreinstellung Haikus Linien (nach dem Kopf eine dunkle und eine helle Pixelspalte bis über die letzte Pixelzeile, darunter eine dunkle Pixelzeile).
+  - `SortIndicatorFrame(title)` und `DrawSortIndicator(context, rect, base, ascending, primary)`: wo im Kopf einer Sortierspalte die Anzeige steht (leer, wenn sie keinen Platz hat; der Text endet links davon) und wie sie aussieht, `primary` für die Spalte, nach der zuerst sortiert ist; Voreinstellung Haikus Pfeil, 7 Pixel, 4 vom rechten Rand, senkrecht in der Mitte, in Köpfen breiter als 15 Pixel, um `kDarken4Tint` (sonst `kDarken2Tint`) abgedunkelt.
+  - `BoldSortedColumnTitle()`: ob der Kopf der ersten Sortierspalte in der fetten Schnittform der Schrift steht; Voreinstellung `false`.
 
 ## 19. Export und Screenshots
 

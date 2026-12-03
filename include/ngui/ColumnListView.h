@@ -623,6 +623,7 @@ private:
 			BRow*				row;
 			float				top;
 			int32				level;
+			float				height;		// the look's (ListRowHeight())
 	};
 
 			void				_Init(BBorderStyle border, bool showHorizontalScrollBar);
@@ -639,6 +640,7 @@ private:
 			gfx::Rect			_LatchRect(const VisibleRow& row) const;
 			gfx::Rect			_FieldRect(const VisibleRow& row, const BColumn* column) const;
 			float				_TitleHeight() const;
+			float				_DefaultRowHeight() const;
 			gfx::Color			_Color(BColumnListViewColor which, const Palette& palette) const;
 
 			std::vector<std::unique_ptr<BRow>>* _Siblings(BRow* parent);

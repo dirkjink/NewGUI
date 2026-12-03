@@ -56,7 +56,7 @@ Recorded in specification 18.17.
 **Neutral:**
 
 - Row heights, the dividers between the rows of a column list and the column headers stay as they are; a look may
-  get a say in them once they are measured.
+  get a say in them once they are measured (row heights and column headers: ADR-117).
 
 ## Addendum: the kind of list (interface version 13)
 

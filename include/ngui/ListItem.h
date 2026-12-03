@@ -70,7 +70,9 @@ public:
 	virtual	void				Update(BView* owner, const TextSystem& text, const BFont* font);
 									/*!< Measures it for \a owner: the owner's width and
 										the height of a line of \a font, the list's
-										(BView::SetFont()); nullptr for the plain one. */
+										(BView::SetFont()); nullptr for the plain one. As
+										high as the look makes such a row
+										(ControlLook::ListRowHeight(), 18.17). */
 
 			bool				IsExpanded() const;
 									/*!< Whether its subitems show (BOutlineListView). */

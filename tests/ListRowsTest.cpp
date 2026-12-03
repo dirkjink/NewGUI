@@ -9,12 +9,14 @@
 // selected rows itself (ControlLook::ListRowsByLook(),
 // DrawListRowBackground(), ListRowTextColor()), by the kind of list
 // (DrawListRow()), and the latches of outline lists (DrawDisclosure()), for
-// BListView, BOutlineListView and BColumnListView; and the defaults, which
-// draw as Haiku.
+// BListView, BOutlineListView and BColumnListView; the rows' height and text
+// inset and the column titles by the look (interface version 14); and the
+// defaults, which draw as Haiku.
 
 
 #include <ngui/ListView.h>
 
+#include <algorithm>
 #include <format>
 #include <memory>
 #include <string>
@@ -111,6 +113,110 @@ public:
 	using BOutlineListView::BOutlineListView;
 	using BOutlineListView::LatchRect;
 };
+
+
+// What a MetricsLook was asked or drew.
+struct TitleBackground {
+	gfx::Rect			rect;
+	ControlStateFlags	flags;
+};
+struct Separator {
+	gfx::Rect			rect;
+	BOrientation		orientation;
+};
+struct Indicator {
+	gfx::Rect			rect;
+	bool				ascending;
+	bool				primary;
+};
+std::vector<ListKind> gInsetKinds;
+std::vector<TitleBackground> gTitleBackgrounds;
+std::vector<Separator> gSeparators;
+std::vector<Indicator> gIndicators;
+
+
+// A look with rows at least 30 high, their text 20 from the left (7 in an
+// outline list), titles at least 40 high and the sort indicator 10 square,
+// 5 from the right and 2 from the top; it records what it is asked into
+// gInsetKinds, gTitleBackgrounds, gSeparators and gIndicators, and wants the
+// sorted title bold.
+class MetricsLook : public StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"metrics", "Metrics", 1, ConformanceLevel::C1, {}};
+	}
+
+	float ListRowHeight(float height) const override
+	{
+		return std::max(height, 30.0f);
+	}
+
+	float ListRowTextInset(const TextSystem&, ListKind kind) const override
+	{
+		gInsetKinds.push_back(kind);
+		return kind == ListKind::Outline ? 7.0f : 20.0f;
+	}
+
+	float ColumnTitleHeight(float height) const override
+	{
+		return std::max(height, 40.0f);
+	}
+
+	void DrawColumnTitleBackground(DrawContext&, gfx::Rect rect, const gfx::Color&,
+		ControlStateFlags flags) const override
+	{
+		gTitleBackgrounds.push_back({rect, flags});
+	}
+
+	void DrawColumnTitleSeparator(DrawContext&, gfx::Rect rect, const gfx::Color&,
+		const gfx::Color&, BOrientation orientation) const override
+	{
+		gSeparators.push_back({rect, orientation});
+	}
+
+	gfx::Rect SortIndicatorFrame(gfx::Rect title) const override
+	{
+		return {title.x1 - 15, title.y0 + 2, title.x1 - 5, title.y0 + 12};
+	}
+
+	void DrawSortIndicator(DrawContext&, gfx::Rect rect, const gfx::Color&, bool ascending,
+		bool primary) const override
+	{
+		gIndicators.push_back({rect, ascending, primary});
+	}
+
+	bool BoldSortedColumnTitle() const override
+	{
+		return true;
+	}
+};
+
+
+// A string column that records the face of the font it draws its title in.
+class FaceColumn : public BStringColumn {
+public:
+	using BStringColumn::BStringColumn;
+
+	void DrawTitle(BView* owner, DrawContext& context, gfx::Rect rect,
+		const gfx::Color& textColor) override
+	{
+		bold = context.font != nullptr && context.font->Face().Has(BFontFace::Bold);
+		BStringColumn::DrawTitle(owner, context, rect, textColor);
+	}
+
+	bool bold = false;
+};
+
+
+// \a window in the look \a id, made by \a make.
+template<typename Look>
+void
+UseLook(BWindow& window, const char* id)
+{
+	(void)LookRegistry::Default().Register(id, [] { return std::make_shared<const Look>(); });
+	ASSERT_TRUE(window.SetControlLook(id).has_value());
+}
 
 
 // \a window in the look "rows".
@@ -389,6 +495,218 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku)
 	EXPECT_EQ(latch(light, false, true), arrow(light, ArrowDirection::Right, kDarkenMaxTint));
 	EXPECT_EQ(latch(dark, true, false), arrow(dark, ArrowDirection::Down, kLighten2Tint));
 	EXPECT_EQ(latch(dark, true, true), arrow(dark, ArrowDirection::Down, kLightenMaxTint));
+}
+
+
+TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems)
+{
+	// What is tested: A BListView with the string items "a" and "b" and a
+	//   BOutlineListView with "c", in a window whose look makes rows at
+	//   least 30 high and begins their text 20 from the left (7 in an
+	//   outline list); the fixed text system (ascent 9, descent 3,
+	//   leading 1) makes an item 17 high, its baseline 12 below its top.
+	// Success criteria: The items are 30 high; "a"'s text is drawn at
+	//   (20, 18), its baseline 6 lower (half the 13 added, rounded down);
+	//   the outline list asks for the inset of ListKind::Outline.
+	// Why it matters: macOS' rows are 24 points high with the text in the
+	//   middle and inset from the selection; without the look's height the
+	//   selection of a macOS look becomes a capsule around a line of text.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BWindow window({0, 0, 400, 300}, "metrics");
+	UseLook<MetricsLook>(window, "metrics");
+	auto* list = static_cast<BListView*>(window.AddChild(
+		std::make_unique<BListView>(gfx::Rect{0, 0, 200, 100}, "list")));
+	auto* outline = static_cast<BOutlineListView*>(window.AddChild(
+		std::make_unique<BOutlineListView>(gfx::Rect{0, 100, 200, 200}, "outline")));
+	gInsetKinds.clear();
+
+	// When
+	ASSERT_TRUE(list->AddItem(std::make_unique<BStringItem>("a")));
+	ASSERT_TRUE(list->AddItem(std::make_unique<BStringItem>("b")));
+	ASSERT_TRUE(outline->AddItem(std::make_unique<BStringItem>("c")));
+	const std::vector<ListKind> kinds = gInsetKinds;
+	const std::string recorded = Recorded(*list);
+
+	// Then
+	EXPECT_EQ(list->ItemAt(0)->Height(), 30.0f);
+	EXPECT_EQ(list->ItemAt(1)->Height(), 30.0f);
+	EXPECT_EQ(outline->ItemAt(0)->Height(), 30.0f);
+	EXPECT_NE(recorded.find("origin=(20 18)"), std::string::npos) << recorded;
+	ASSERT_FALSE(kinds.empty());
+	EXPECT_EQ(kinds.front(), ListKind::List);
+	EXPECT_EQ(kinds.back(), ListKind::Outline);
+
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles)
+{
+	// What is tested: A BColumnListView of 300 x 200 with the columns "Name"
+	//   (sorted by first, ascending) and "Size", the rows "a" and "b", in a
+	//   window whose look makes rows at least 30 and titles at least 40
+	//   high, draws the titles' background, lines and sort indicator and
+	//   wants the sorted title bold; the titles recorded.
+	// Success criteria: "b" lies 30 below "a" and is 30 high; the titles are
+	//   40 high; the look draws their background in all of them, a vertical
+	//   line after each title and the horizontal one below them last, and
+	//   one indicator, ascending and primary, where its SortIndicatorFrame()
+	//   puts it; "Name" is drawn bold, "Size" not.
+	// Why it matters: macOS' table header is a plain bar, 28 points high,
+	//   with short lines between the titles, a chevron for the sort order
+	//   and the sorted title in a heavier weight; Haiku's are buttons.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BWindow window({0, 0, 400, 300}, "titles");
+	UseLook<MetricsLook>(window, "metrics");
+	auto* list = static_cast<BColumnListView*>(window.AddChild(
+		std::make_unique<BColumnListView>(gfx::Rect{0, 0, 300, 200}, "list",
+			kFollowLeftTop, BViewFlag::Navigable)));
+	auto nameColumn = std::make_unique<FaceColumn>("Name", 100.0f, 20.0f, 400.0f);
+	FaceColumn* name = nameColumn.get();
+	auto sizeColumn = std::make_unique<FaceColumn>("Size", 80.0f, 20.0f, 400.0f);
+	FaceColumn* size = sizeColumn.get();
+	list->AddColumn(std::move(nameColumn), 0);
+	list->AddColumn(std::move(sizeColumn), 1);
+	list->SetSortingEnabled(true);
+	list->SetSortColumn(name, false, true);
+	auto row = [](std::string_view label) {
+		auto made = std::make_unique<BRow>();
+		made->SetField(std::make_unique<BStringField>(label), 0);
+		return made;
+	};
+	ASSERT_TRUE(list->AddRow(row("a")));
+	auto b = row("b");
+	BRow* bRow = b.get();
+	ASSERT_TRUE(list->AddRow(std::move(b)));
+	BView* titles = list->FindView("titles");
+	ASSERT_NE(titles, nullptr);
+
+	// When
+	gfx::Rect bRect;
+	ASSERT_TRUE(list->GetRowRect(bRow, &bRect));
+	gTitleBackgrounds.clear();
+	gSeparators.clear();
+	gIndicators.clear();
+	(void)Recorded(*titles);
+
+	// Then
+	EXPECT_EQ(bRect.y0, 30.0f);
+	EXPECT_EQ(bRect.Height(), 30.0f);
+	EXPECT_EQ(titles->Bounds().Height(), 40.0f);
+	ASSERT_EQ(gTitleBackgrounds.size(), 1u);
+	EXPECT_EQ(gTitleBackgrounds[0].rect, titles->Bounds());
+	EXPECT_EQ(gTitleBackgrounds[0].flags, ControlStateFlags{});
+	ASSERT_EQ(gSeparators.size(), 3u);
+	EXPECT_EQ(gSeparators[0].orientation, BOrientation::Vertical);
+	EXPECT_EQ(gSeparators[1].orientation, BOrientation::Vertical);
+	EXPECT_EQ(gSeparators[2].orientation, BOrientation::Horizontal);
+	EXPECT_EQ(gSeparators[2].rect, titles->Bounds());
+	ASSERT_EQ(gIndicators.size(), 1u);
+	EXPECT_TRUE(gIndicators[0].ascending);
+	EXPECT_TRUE(gIndicators[0].primary);
+	EXPECT_EQ(gIndicators[0].rect.x1, gSeparators[0].rect.x1 - 5);
+	EXPECT_EQ(gIndicators[0].rect.Width(), 10.0f);
+	EXPECT_TRUE(name->bold);
+	EXPECT_FALSE(size->bold);
+
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus)
+{
+	// What is tested: The defaults of interface version 14 (through
+	//   StubLook): ListRowHeight(), ListRowTextInset(), ColumnTitleHeight(),
+	//   DrawColumnTitleBackground() plain and pressed,
+	//   DrawColumnTitleSeparator() vertical and horizontal,
+	//   SortIndicatorFrame() in wide and narrow titles, DrawSortIndicator()
+	//   and BoldSortedColumnTitle().
+	// Success criteria: The heights are those asked; the inset is
+	//   DefaultLabelSpacing(); the background is DrawButtonBackground(); the
+	//   vertical line is a dark and a light pixel column at the right edge
+	//   above the last pixel row, the horizontal one the last pixel row in
+	//   the dark color; the indicator is 7 pixels square, 4 from the right,
+	//   centered, and missing in titles at most 15 wide; it is Haiku's arrow,
+	//   darkened by kDarken4Tint for the first sort column, else
+	//   kDarken2Tint; no title is bold.
+	// Why it matters: Haiku's looks and applications must draw their lists
+	//   unchanged (L8).
+	//
+	// Given
+	const StubLook look;
+	const Palette palette = Palette::Default();
+	const FixedTextSystem text;
+	const gfx::Caps caps;
+	const auto dump = [&](auto draw) {
+		gfx::Canvas canvas({0, 0, 120, 40});
+		DrawContext context{canvas, caps, palette, text, 1};
+		draw(context);
+		return gfx::DumpText(*canvas.Finish());
+	};
+	const gfx::Color base{0.85f, 0.85f, 0.85f, 1};
+	const gfx::Color line{0.5f, 0.5f, 0.5f, 1};
+	const gfx::Color light{1, 1, 1, 1};
+	const gfx::Rect title{0, 0, 100, 20};
+
+	// When
+	const auto background = [&](ControlStateFlags flags) {
+		return dump([&](DrawContext& context) {
+			look.DrawColumnTitleBackground(context, title, base, flags);
+		});
+	};
+	const auto button = [&](ControlStateFlags flags) {
+		return dump([&](DrawContext& context) {
+			gfx::Rect rect = title;
+			static_cast<const ControlLook&>(look).DrawButtonBackground(context, rect, base,
+				flags);
+		});
+	};
+	const auto separator = [&](BOrientation orientation) {
+		return dump([&](DrawContext& context) {
+			look.DrawColumnTitleSeparator(context, title, line, light, orientation);
+		});
+	};
+	const std::string haikusVertical = dump([&](DrawContext& context) {
+		context.canvas.FillRect({99, 0, 100, 19}, {.color = line});
+		context.canvas.FillRect({100, 0, 101, 19}, {.color = light});
+	});
+	const std::string haikusHorizontal = dump([&](DrawContext& context) {
+		context.canvas.FillRect({0, 19, 100, 20}, {.color = line});
+	});
+	const auto indicator = [&](bool ascending, bool primary) {
+		return dump([&](DrawContext& context) {
+			look.DrawSortIndicator(context, {89, 6, 96, 13}, base, ascending, primary);
+		});
+	};
+	const auto arrow = [&](ArrowDirection direction, float tint) {
+		return dump([&](DrawContext& context) {
+			gfx::Rect rect{89, 6, 96, 13};
+			look.DrawArrowShape(context, rect, base, direction, {}, tint);
+		});
+	};
+
+	// Then
+	EXPECT_EQ(look.ListRowHeight(17), 17.0f);
+	EXPECT_EQ(look.ListRowTextInset(text, ListKind::List), look.DefaultLabelSpacing(text));
+	EXPECT_EQ(look.ListRowTextInset(text, ListKind::Outline),
+		look.DefaultLabelSpacing(text));
+	EXPECT_EQ(look.ColumnTitleHeight(19), 19.0f);
+	EXPECT_EQ(background({}), button({}));
+	EXPECT_EQ(background(ControlState::Clicked), button(ControlState::Clicked));
+	EXPECT_EQ(separator(BOrientation::Vertical), haikusVertical);
+	EXPECT_EQ(separator(BOrientation::Horizontal), haikusHorizontal);
+	EXPECT_EQ(look.SortIndicatorFrame(title), (gfx::Rect{89, 6, 96, 13}));
+	EXPECT_TRUE(look.SortIndicatorFrame({0, 0, 15, 20}).IsEmpty());
+	EXPECT_FALSE(look.SortIndicatorFrame({0, 0, 16, 20}).IsEmpty());
+	EXPECT_EQ(indicator(true, true), arrow(ArrowDirection::Up, kDarken4Tint));
+	EXPECT_EQ(indicator(false, false), arrow(ArrowDirection::Down, kDarken2Tint));
+	EXPECT_FALSE(look.BoldSortedColumnTitle());
 }
 
 
