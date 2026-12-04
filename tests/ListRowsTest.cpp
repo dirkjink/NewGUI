@@ -543,6 +543,68 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems)
 }
 
 
+// A look that leaves out the lines between the rows of column lists.
+class NoDividersLook : public StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"no-dividers", "No dividers", 1, ConformanceLevel::C1, {}};
+	}
+
+	bool ColumnRowDividers() const override
+	{
+		return false;
+	}
+};
+
+
+TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers)
+{
+	// What is tested: A BColumnListView with the rows "a" and "b" and red as
+	//   its row divider color, its rows recorded in a window of the default
+	//   look (ColumnRowDividers() true) and in one whose look leaves them out.
+	// Success criteria: The default look draws a red line below each row
+	//   (two); the other draws none.
+	// Why it matters: macOS's tables have no lines between their rows;
+	//   Haiku's column list draws one below each (18.17).
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	const auto dividers = [](bool leaveOut) {
+		BWindow window({0, 0, 400, 300}, "rows");
+		if (leaveOut)
+			UseLook<NoDividersLook>(window, "no-dividers");
+		auto* list = static_cast<BColumnListView*>(window.AddChild(
+			std::make_unique<BColumnListView>(gfx::Rect{0, 0, 300, 200}, "list",
+				kFollowLeftTop, BViewFlag::Navigable)));
+		list->AddColumn(std::make_unique<BStringColumn>("Name", 100.0f, 20.0f, 400.0f), 0);
+		list->SetColor(BColumnListViewColor::RowDivider, gfx::Color{1, 0, 0, 1});
+		for (const char* label : {"a", "b"}) {
+			auto row = std::make_unique<BRow>();
+			row->SetField(std::make_unique<BStringField>(label), 0);
+			(void)list->AddRow(std::move(row));
+		}
+		const std::string dump = Recorded(*list->ScrollView());
+		int count = 0;
+		for (std::size_t at = dump.find("color=(1 0 0 1)"); at != std::string::npos;
+				at = dump.find("color=(1 0 0 1)", at + 1)) {
+			count++;
+		}
+		return count;
+	};
+
+	// When
+	const int drawn = dividers(false);
+	const int leftOut = dividers(true);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(drawn, 2);
+	EXPECT_EQ(leftOut, 0);
+}
+
+
 TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles)
 {
 	// What is tested: A BColumnListView of 300 x 200 with the columns "Name"
