@@ -14,6 +14,7 @@
 #include <utility>
 
 #include <ngui/Accessibility.h>
+#include <ngui/AppDefs.h>
 #include <ngui/LayoutUtils.h>
 #include <ngui/Message.h>
 #include <ngui/Messenger.h>
@@ -1434,6 +1435,29 @@ BColumnListView::AttachedToWindow()
 
 
 void
+BColumnListView::AllAttached()
+{
+	BView::AllAttached();
+	// NewGUI: the bars ask the window's look whether they lie over the rows
+	// (18.15), so after they are attached
+	_LayoutChildren();
+}
+
+
+void
+BColumnListView::MessageReceived(BMessage* message)
+{
+	// NewGUI: the new look may lay the bars over the rows (18.15) and make
+	// the rows higher
+	if (message->what == kLookChanged) {
+		fVisibleRowsValid = false;
+		_LayoutChildren();
+	}
+	BView::MessageReceived(message);
+}
+
+
+void
 BColumnListView::WindowActivated(bool active)
 {
 	BView::WindowActivated(active);
@@ -1542,9 +1566,9 @@ BColumnListView::MinSize()
 {
 	const float border = BorderSize(fBorderStyle);
 	const TextSystem& text = TextSystem::Default();
-	const float scrollBar = Look().ScrollBarWidth(text, BOrientation::Vertical);
-	const float horizontal = fHorizontalScrollBar != nullptr
-		? Look().ScrollBarWidth(text, BOrientation::Horizontal) : 0.0f;
+	const float scrollBar = _BarsOverlay() ? 0.0f
+		: Look().ScrollBarWidth(text, BOrientation::Vertical);
+	const float horizontal = _BottomRowHeight();
 	const float status = fStatusView != nullptr ? fStatusView->Frame().Width() : 0.0f;
 	return BLayoutUtils::ComposeSize(ExplicitMinSize(),
 		{2 * border + fLatchWidth + scrollBar + status + 2 * kTextMargin,
@@ -1557,9 +1581,9 @@ BColumnListView::PreferredSize()
 {
 	const float border = BorderSize(fBorderStyle);
 	const TextSystem& text = TextSystem::Default();
-	const float scrollBar = Look().ScrollBarWidth(text, BOrientation::Vertical);
-	const float horizontal = fHorizontalScrollBar != nullptr
-		? Look().ScrollBarWidth(text, BOrientation::Horizontal) : 0.0f;
+	const float scrollBar = _BarsOverlay() ? 0.0f
+		: Look().ScrollBarWidth(text, BOrientation::Vertical);
+	const float horizontal = _BottomRowHeight();
 	return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
 		{2 * border + _ContentWidth() + scrollBar,
 			2 * border + _TitleHeight() + kPreferredRows * _DefaultRowHeight() + horizontal});
@@ -1765,14 +1789,20 @@ BColumnListView::_LayoutChildren()
 	const float top = border;
 	const float right = bounds.Width() - border;
 	const float bottom = bounds.Height() - border;
-	const float rowsHeight = std::max(bottom - horizontal - top - titleHeight, 0.0f);
+	const float barHeight = std::max(bottom - horizontal - top - titleHeight, 0.0f);
+	// NewGUI: the rows under the bars when the look lays them over the
+	// content, as a BScrollView's target (18.15); the bars keep their place,
+	// drawn over the rows (they are later children)
+	const bool overlay = _BarsOverlay();
+	const float rowsHeight = std::max(bottom - _BottomRowHeight() - top - titleHeight, 0.0f);
+	const float rowsRight = overlay ? right : right - scrollBar;
 
 	fTitleView->MoveTo({left, top});
 	fTitleView->ResizeTo(std::max(right - left, 0.0f), titleHeight);
 	fRowView->MoveTo({left, top + titleHeight});
-	fRowView->ResizeTo(std::max(right - scrollBar - left, 0.0f), rowsHeight);
+	fRowView->ResizeTo(std::max(rowsRight - left, 0.0f), rowsHeight);
 	fVerticalScrollBar->MoveTo({right - scrollBar, top + titleHeight});
-	fVerticalScrollBar->ResizeTo(scrollBar, rowsHeight);
+	fVerticalScrollBar->ResizeTo(scrollBar, barHeight);
 
 	const float status = fStatusView != nullptr ? fStatusView->Frame().Width() : 0.0f;
 	if (fStatusView != nullptr) {
@@ -1787,6 +1817,25 @@ BColumnListView::_LayoutChildren()
 
 	_FixScrollBars();
 	Invalidate();
+}
+
+
+// NewGUI: whether the look lays the scroll bars over the rows (18.15).
+bool
+BColumnListView::_BarsOverlay() const
+{
+	return fVerticalScrollBar != nullptr && fVerticalScrollBar->IsOverlay();
+}
+
+
+// The room below the rows: the horizontal bar's, unless it lies over the
+// rows; with a status view beside it the row stays.
+float
+BColumnListView::_BottomRowHeight() const
+{
+	if (fHorizontalScrollBar == nullptr || (_BarsOverlay() && fStatusView == nullptr))
+		return 0;
+	return Look().ScrollBarWidth(TextSystem::Default(), BOrientation::Horizontal);
 }
 
 

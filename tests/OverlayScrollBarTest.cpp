@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 
 #include <ngui/Clock.h>
+#include <ngui/ColumnListView.h>
 #include <ngui/LookRegistry.h>
 #include <ngui/Palette.h>
 #include <ngui/ScrollView.h>
@@ -253,6 +254,80 @@ TEST(OverlayScrollBarTest, AScrollViewLaysItsBarsOverItsTarget)
 	EXPECT_EQ(overlay->ChildAt(0), target);
 	const BView* plainTarget = plain->FindView("target");
 	EXPECT_LE(plainTarget->Frame().x1, plain->ScrollBar(BOrientation::Vertical)->Frame().x0);
+}
+
+
+
+TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows)
+{
+	// What is tested: Column lists 200 x 150 with a plain border and both
+	//   bars, added to a window whose look lies the bars over the content,
+	//   without and with a status view (60 wide); the same without a status
+	//   view in a window of the default look.
+	// Success criteria: Over the content the rows reach the border on the
+	//   right, the vertical bar lies over their right edge and comes after
+	//   them among the children; without a status view they also reach the
+	//   bottom border under the horizontal bar, with one they end above the
+	//   bottom row the status view shares with the bar. Its minimal width is
+	//   a bar's width less than that of a list in the same window whose bars
+	//   lie beside the content (style Legacy). Beside the content the rows
+	//   end before both bars.
+	// Why it matters: A column list lays out its bars itself, not through
+	//   BScrollView; it kept their room, so the last column ended a bar's
+	//   width before the edge on a look with overlay bars (macOS look's
+	//   desktop test, 2026-12-04).
+	//
+	// Given
+	BWindow overlayWindow({0, 0, 500, 200}, "overlay");
+	UseOverlayLook(overlayWindow);
+	BWindow plainWindow({0, 0, 300, 200}, "plain");
+	const auto add = [](BWindow& window, float x) {
+		return static_cast<BColumnListView*>(window.AddChild(std::make_unique<BColumnListView>(
+			gfx::Rect{x, 0, x + 200, 150}, "list", kFollowLeftTop, BViewFlags{},
+			BBorderStyle::Plain)));
+	};
+
+	// When
+	BColumnListView* overlay = add(overlayWindow, 0);
+	BColumnListView* withStatus = add(overlayWindow, 250);
+	withStatus->AddStatusView(std::make_unique<BView>(gfx::Rect{0, 0, 60, 10}, "status",
+		kFollowLeftTop, BViewFlags{}));
+	BColumnListView* plain = add(plainWindow, 0);
+	BColumnListView* legacy = nullptr;
+	{
+		const ScopedStyle scoped(BScrollBarStyle::Legacy);
+		legacy = add(overlayWindow, 0);
+	}
+
+	// Then
+	const auto parts = [](BColumnListView* list) {
+		struct {
+			BView* rows;
+			BView* vertical;
+			BView* horizontal;
+		} found{list->ScrollView(), list->FindView("vertical"), list->FindView("horizontal")};
+		return found;
+	};
+	const auto over = parts(overlay);
+	ASSERT_NE(over.vertical, nullptr);
+	ASSERT_NE(over.horizontal, nullptr);
+	const float border = 1;
+	EXPECT_EQ(over.rows->Frame().x1, overlay->Bounds().x1 - border);
+	EXPECT_EQ(over.rows->Frame().y1, overlay->Bounds().y1 - border);
+	EXPECT_LT(over.vertical->Frame().x0, over.rows->Frame().x1);
+	EXPECT_LT(over.horizontal->Frame().y0, over.rows->Frame().y1);
+	EXPECT_EQ(overlay->ChildAt(0), over.rows);
+	const float barWidth = overlay->Look().ScrollBarWidth(TextSystem::Default(),
+		BOrientation::Vertical);
+	EXPECT_EQ(overlay->MinSize().w, legacy->MinSize().w - barWidth);
+
+	const auto status = parts(withStatus);
+	EXPECT_EQ(status.rows->Frame().x1, withStatus->Bounds().x1 - border);
+	EXPECT_LE(status.rows->Frame().y1, status.horizontal->Frame().y0);
+
+	const auto beside = parts(plain);
+	EXPECT_LE(beside.rows->Frame().x1, beside.vertical->Frame().x0);
+	EXPECT_LE(beside.rows->Frame().y1, beside.horizontal->Frame().y0);
 }
 
 

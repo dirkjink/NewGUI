@@ -849,7 +849,8 @@ Ein Look kann Scrollbars über den Inhalt legen, wie macOS (Schnittstellenversio
 - **Stil:** Die Anwendung kann ihn festlegen, für alle Scrollbars, die danach entstehen: `BScrollBarInfo::style` ist `BScrollBarStyle::FromLook` (Voreinstellung: wie der Look), `Legacy` (neben dem Inhalt, immer sichtbar, Haikus) oder `Overlay`. `BScrollBar::IsOverlay()` sagt, was gilt.
 - **Sichtbarkeit:** Eine Scrollbar über dem Inhalt zeigt sich, wenn sich ihr Wert ändert und solange die Maus auf ihr ist oder ein Teil gedrückt; danach bleibt sie 1 s sichtbar und blendet in 250 ms aus (`opacity` von 1 bis 0, in Schritten von 40 ms neu gezeichnet), nach `Clock::Default()`. Sie zeichnet nur, solange es etwas zu scrollen gibt; mit der Maus darauf kommt `ControlState::Hover` dazu. Pfeile hat sie keine, der Thumb läuft über die ganze Länge.
 - **Lage:** Eine `BScrollView` legt ihr Ziel über die ganze Innenfläche ihres Rands und die Scrollbars über seinen rechten und unteren Rand; die Scrollbars kommen unter den Kindern nach dem Ziel, damit sie über ihm gezeichnet werden. Die bevorzugte Größe der `BScrollView` bleibt dieselbe.
-- **L19:** Ob eine Scrollbar über dem Inhalt liegt, entscheidet der Look ihres Fensters; Scrollbar und `BScrollView` richten sich neu ein, wenn sie in ein Fenster kommen (`AllAttached()`) und wenn der Look wechselt.
+- **Spaltenliste:** `BColumnListView` legt seine Scrollbars selbst an; liegen sie über dem Inhalt, reichen die Zeilen bis an den Rand, die vertikale Scrollbar liegt über ihrem rechten Rand, die horizontale über ihrem unteren, sofern keine Statusansicht die untere Zeile mit ihr teilt. Mindest- und bevorzugte Größe zählen dann keine Scrollbar neben den Zeilen mehr.
+- **L19:** Ob eine Scrollbar über dem Inhalt liegt, entscheidet der Look ihres Fensters; Scrollbar, `BScrollView` und `BColumnListView` richten sich neu ein, wenn sie in ein Fenster kommen (`AllAttached()`) und wenn der Look wechselt.
 
 ### 18.16 Runde Ecken und Schatten
 
