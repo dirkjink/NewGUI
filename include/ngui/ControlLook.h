@@ -299,6 +299,10 @@ struct DrawContext {
 	  18.9, interface version 16.
 	- Row dividers: a look may leave out the lines between the rows of a
 	  column list (ColumnRowDividers()); 18.17, interface version 17.
+	- Text selection and menu field labels: a look may fill a text view's
+	  selection with a color of its own (TextSelectionBackground()) and
+	  leave a menu field's label unhighlighted while its menu is open
+	  (HighlightsMenuFieldLabel()); 18.18, interface version 18.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -306,7 +310,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 17;
+	static constexpr std::uint32_t kInterfaceVersion = 18;
 
 	virtual						~ControlLook() = default;
 
@@ -908,6 +912,19 @@ public:
 									/*!< Whether a column list draws a line below each
 										row (BColumnListViewColor::RowDivider, 18.17).
 										True by default, as Haiku. */
+	virtual	std::optional<gfx::Color> TextSelectionBackground(const Palette& palette,
+									ControlStateFlags flags) const;
+									/*!< The color a text view fills its selection with,
+										the text keeping its colors, in \a palette;
+										\a flags has Focused while the view has the
+										focus in the active window. std::nullopt by
+										default: Haiku's inversion of the background
+										and the text (18.18). */
+	virtual	bool				HighlightsMenuFieldLabel() const;
+									/*!< Whether a menu field fills its label with
+										MenuSelectedBackground while its menu is open,
+										as BeOS R5 and Haiku do (18.18). True by
+										default. */
 };
 
 

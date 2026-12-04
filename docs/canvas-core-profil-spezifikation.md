@@ -883,6 +883,13 @@ Ein Look kann die Zeilen der Listen selbst zeichnen, wie bei macOS (Schnittstell
   - `SortIndicatorFrame(title)` und `DrawSortIndicator(context, rect, base, ascending, primary)`: wo im Kopf einer Sortierspalte die Anzeige steht (leer, wenn sie keinen Platz hat; der Text endet links davon) und wie sie aussieht, `primary` für die Spalte, nach der zuerst sortiert ist; Voreinstellung Haikus Pfeil, 7 Pixel, 4 vom rechten Rand, senkrecht in der Mitte, in Köpfen breiter als 15 Pixel, um `kDarken4Tint` (sonst `kDarken2Tint`) abgedunkelt.
   - `BoldSortedColumnTitle()`: ob der Kopf der ersten Sortierspalte in der fetten Schnittform der Schrift steht; Voreinstellung `false`.
 
+### 18.18 Textauswahl und Beschriftung von Menüfeldern
+
+Für Auswahl und Menüfelder wie bei macOS (Schnittstellenversion 18, L8):
+
+- **Textauswahl:** `ControlLook::TextSelectionBackground(palette, flags)` gibt die Farbe, mit der eine `BTextView` ihre Auswahl füllt; der Text darüber behält seine Farben. `flags` hat `Focused`, solange die View den Fokus im aktiven Fenster hat (nur dann zeigt sie die Auswahl, wie Haiku). Voreinstellung `std::nullopt`: Haikus Invertieren von Hintergrund und Text (`B_OP_INVERT`).
+- **Beschriftung eines Menüfelds:** `HighlightsMenuFieldLabel()` sagt, ob ein `BMenuField` seine Beschriftung mit `MenuSelectedBackground` füllt, solange sein Menü offen ist, wie BeOS R5 und Haiku; Voreinstellung `true`. macOS hebt die Beschriftung eines Popup-Buttons nicht hervor.
+
 ## 19. Export und Screenshots
 
 ### 19.1 Screenshots

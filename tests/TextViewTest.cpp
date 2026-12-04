@@ -26,9 +26,12 @@
 #include <ngui/InterfaceDefs.h>
 #include <ngui/Message.h>
 #include <ngui/Messenger.h>
+#include <ngui/LookRegistry.h>
 #include <ngui/Window.h>
+#include <ngui/gfx/Dump.h>
 #include <ngui/test/Driver.h>
 
+#include "look/StubLook.h"
 #include "support/FixedTextSystem.h"
 
 
@@ -1295,6 +1298,75 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt)
 		EXPECT_EQ(released.text, "x");
 	}
 	Clock::SetDefault(nullptr);
+}
+
+
+// A look that fills a text view's selection with red.
+class SelectionLook : public test::StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"selection-color", "Selection color", 1, ConformanceLevel::C1, {}};
+	}
+
+	std::optional<gfx::Color> TextSelectionBackground(const Palette&,
+		ControlStateFlags) const override
+	{
+		return gfx::Color{1, 0, 0, 1};
+	}
+};
+
+
+TEST(TextViewTest, ALookMayFillTheSelection)
+{
+	// What is tested: A text view with "Hello" selected, focused in an
+	//   active window, recorded with the default look and with one whose
+	//   TextSelectionBackground() is red, on a white document.
+	// Success criteria: The default inverts the selection (Haiku's
+	//   B_OP_INVERT): it fills it ({3, 1, 38, 15}) black and draws the text
+	//   over it inverted. The other look fills it red and draws the text over
+	//   it in its own color, black.
+	// Why it matters: macOS marks selected text with a light blue under it,
+	//   the text keeping its color; Haiku's inversion made it black in the
+	//   macOS look (its desktop test, 2026-12-04).
+	//
+	// Given
+	test::FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	static const bool registered = LookRegistry::Default().Register("selection-color",
+		[] { return std::make_shared<const SelectionLook>(); });
+	(void)registered;
+	const auto recorded = [&text](bool red) {
+		BWindow window({0, 0, 300, 200}, "text");
+		if (red) {
+			EXPECT_TRUE(window.SetControlLook("selection-color").has_value());
+		}
+		auto* view = static_cast<BTextView*>(window.AddChild(std::make_unique<BTextView>(
+			gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100})));
+		view->SetViewColor(gfx::Color{1, 1, 1, 1});
+		view->SetText("Hello");
+		view->MakeFocus(true);
+		BMessage activated(kWindowActivated);
+		(void)activated.AddBool("active", true);
+		window.DispatchMessage(&activated, &window);
+		view->Select(0, 5);
+		const gfx::Caps caps;
+		return gfx::DumpText(*view->RecordTree({caps, Palette::Default(), text, 1}));
+	};
+
+	// When
+	const std::string inverted = recorded(false);
+	const std::string filled = recorded(true);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	const std::string selection = "FillRect rect=[3 1 38 15] color=";
+	EXPECT_NE(inverted.find(selection + "(0 0 0 1)"), std::string::npos) << inverted;
+	EXPECT_NE(inverted.find("origin=(3 11) color=(1 1 1 1)"), std::string::npos) << inverted;
+	EXPECT_NE(filled.find(selection + "(1 0 0 1)"), std::string::npos) << filled;
+	EXPECT_EQ(filled.find(selection + "(0 0 0 1)"), std::string::npos) << filled;
+	const std::size_t fill = filled.find(selection);
+	EXPECT_NE(filled.find("origin=(3 11) color=(0 0 0 1)", fill), std::string::npos) << filled;
 }
 
 } // namespace
