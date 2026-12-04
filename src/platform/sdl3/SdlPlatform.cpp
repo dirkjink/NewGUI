@@ -56,6 +56,7 @@
 #endif
 #ifdef __APPLE__
 #include "platform/sdl3/CocoaDragDrop.h"
+#include "platform/sdl3/CocoaInputShape.h"
 #include "platform/sdl3/CocoaNotifications.h"
 #include "platform/sdl3/CocoaMenuBar.h"
 #endif
@@ -338,6 +339,8 @@ FrameHitTest(SDL_Window* /*window*/, const SDL_Point* area, void* data)
 // NewGUI (18.16): lets clicks through the parts of a transparent window
 // outside \a input (a frame's shadow), as SDL's window shape does where the
 // window system can; no shape when \a input covers the window; main thread.
+// Under macOS natively: SDL's renderer, which shows the window there, would
+// also mask the window with SDL's shape and so erase the shadow.
 void
 ApplyInputShape(SDL_Window* window, const std::vector<gfx::Rect>& input)
 {
@@ -351,6 +354,13 @@ ApplyInputShape(SDL_Window* window, const std::vector<gfx::Rect>& input)
 		return rect.x0 <= 0 && rect.y0 <= 0 && rect.x1 >= static_cast<float>(width)
 			&& rect.y1 >= static_cast<float>(height);
 	});
+#ifdef __APPLE__
+	void* const nsWindow = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+		SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+	sdl3::SetInputShapeCocoa(reinterpret_cast<std::uintptr_t>(nsWindow),
+		whole ? std::vector<gfx::Rect>{} : input);
+	return;
+#endif
 	if (input.empty() || whole) {
 		(void)SDL_SetWindowShape(window, nullptr);
 		return;
@@ -1609,7 +1619,11 @@ SdlPlatform::CreateWindow(const WindowSpec& spec)
 				static_cast<int>(std::lround(spec.frame.Height())),
 				(spec.tooltip ? SDL_WINDOW_TOOLTIP : SDL_WINDOW_POPUP_MENU)
 					| SDL_WINDOW_NOT_FOCUSABLE | SDL_WINDOW_HIDDEN
-					| SDL_WINDOW_HIGH_PIXEL_DENSITY, parentHandle,
+					| SDL_WINDOW_HIGH_PIXEL_DENSITY
+					// a menu's rounded corners and shadow (18.16): without
+					// it macOS shows the window opaque, the shadow black
+					| (spec.transparent ? SDL_WINDOW_TRANSPARENT : SDL_WindowFlags{0}),
+				parentHandle,
 				static_cast<int>(std::lround(offset.x)), static_cast<int>(std::lround(offset.y)));
 			if (window == nullptr)
 				return Failure(ErrorCode::NotSupported, std::string("SDL: ") + SDL_GetError());
