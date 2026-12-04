@@ -375,11 +375,13 @@ if(NGUI_WITH_SDL3)
     add_executable(ngui_sdl3_tests
         sdl3/SdlEventsTest.cpp
         sdl3/SdlPlatformTest.cpp)
+    # The platform with SDL visible: the tests look at SDL's windows and
+    # events themselves.
     target_link_libraries(ngui_sdl3_tests
         PRIVATE
-            ngui::sdl3
+            ngui_sdl3_exposed
             ngui::testkit_main
-            # SDL's headers; the library comes once, through ngui::sdl3.
+            # SDL's headers; the library comes once, through ngui_sdl3_exposed.
             $<COMPILE_ONLY:SDL3::SDL3>)
     target_include_directories(ngui_sdl3_tests
         PRIVATE
@@ -456,4 +458,23 @@ if(NGUI_WITH_SDL3)
     gtest_discover_tests(ngui_sdl3_tests
         DISCOVERY_MODE PRE_TEST
         PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=offscreen" TIMEOUT ${testTimeout})
+
+    # ngui::sdl3 as applications get it, where SDL is hidden in it
+    # (src/CMakeLists.txt): it works, and a program that calls SDL itself
+    # (ngui_sdl3_probe, built by the test) does not link.
+    if(TARGET ngui_sdl3)
+        add_executable(ngui_sdl3_probe EXCLUDE_FROM_ALL sdl3_hidden/CallsSdl.cpp)
+        target_link_libraries(ngui_sdl3_probe PRIVATE ngui::sdl3)
+        ngui_configure_target(ngui_sdl3_probe)
+        add_executable(ngui_sdl3_hidden_tests sdl3_hidden/SdlHiddenTest.cpp)
+        target_link_libraries(ngui_sdl3_hidden_tests PRIVATE ngui::sdl3 ngui::testkit_main)
+        target_compile_definitions(ngui_sdl3_hidden_tests
+            PRIVATE
+                "NGUI_TEST_CMAKE=\"${CMAKE_COMMAND}\""
+                "NGUI_TEST_BUILD_DIR=\"${CMAKE_BINARY_DIR}\"")
+        ngui_configure_target(ngui_sdl3_hidden_tests)
+        gtest_discover_tests(ngui_sdl3_hidden_tests
+            DISCOVERY_MODE PRE_TEST
+            PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=offscreen" TIMEOUT ${testTimeout})
+    endif()
 endif()

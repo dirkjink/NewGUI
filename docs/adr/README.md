@@ -127,6 +127,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-080](080-macos-menu-bar.md) — macOS global menu bar (Accepted)
 - [ADR-081](081-accessibility.md) — Accessibility through AccessKit-C (Accepted)
 - [ADR-119](119-application-id.md) — The application ID for the desktop (Accepted)
+- [ADR-120](120-sdl-hidden-from-applications.md) — SDL hidden from applications (Proposed)
 
 ### Automation, export and testing
 
