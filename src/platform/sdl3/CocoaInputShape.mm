@@ -80,18 +80,18 @@ UpdateAfterEvent()
 void
 Monitor()
 {
-	static id local = nil;
-	static id global = nil;
-	if (local != nil)
+	// kept for the process's life: the monitors end with their objects
+	static id monitors[2] = {nil, nil};
+	if (monitors[0] != nil)
 		return;
 	const NSEventMask mask = NSEventMaskMouseMoved | NSEventMaskLeftMouseDragged
 		| NSEventMaskRightMouseDragged | NSEventMaskOtherMouseDragged;
-	local = [NSEvent addLocalMonitorForEventsMatchingMask:mask
+	monitors[0] = [NSEvent addLocalMonitorForEventsMatchingMask:mask
 		handler:^NSEvent*(NSEvent* event) {
 			UpdateAfterEvent();
 			return event;
 		}];
-	global = [NSEvent addGlobalMonitorForEventsMatchingMask:mask
+	monitors[1] = [NSEvent addGlobalMonitorForEventsMatchingMask:mask
 		handler:^(NSEvent*) {
 			UpdateAfterEvent();
 		}];
