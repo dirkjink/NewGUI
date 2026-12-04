@@ -139,8 +139,7 @@ TriggerOf(std::string_view bytes)
 MenuTracker::MenuTracker(BMenu* root)
 	:
 	fRoot(root),
-	fBar(dynamic_cast<BMenuBar*>(root)),
-	fFieldBar(dynamic_cast<MenuFieldBar*>(root) != nullptr)
+	fBar(dynamic_cast<BMenuBar*>(root))
 {
 }
 
@@ -224,6 +223,8 @@ MenuTracker::_Begin(BWindow* window, bool sticky, const gfx::Rect* specialRect,
 {
 	fTracking = true;
 	fWindow = window;
+	// the bar is complete now (in the constructor it was a BMenuBar only)
+	fFieldBar = dynamic_cast<MenuFieldBar*>(fBar) != nullptr;
 	fLevels.clear();
 	fSticky = false;
 	fKeyNavigation = false;
