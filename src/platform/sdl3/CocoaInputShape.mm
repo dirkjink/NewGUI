@@ -1,0 +1,124 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include "platform/sdl3/CocoaInputShape.h"
+
+#include <algorithm>
+
+#import <AppKit/AppKit.h>
+
+
+namespace ngui::platform::sdl3 {
+
+
+namespace {
+
+
+// A window with parts that take the mouse; gone when the window is.
+struct Shape {
+	__weak NSWindow*		window;
+	std::vector<gfx::Rect>	input;
+};
+
+
+std::vector<Shape>&
+Shapes()
+{
+	static std::vector<Shape> shapes;
+	return shapes;
+}
+
+
+// Whether the mouse is in one of \a input of \a window.
+bool
+MouseIn(NSWindow* window, const std::vector<gfx::Rect>& input)
+{
+	const NSPoint mouse = [NSEvent mouseLocation];
+	const NSRect content = [window contentRectForFrameRect:[window frame]];
+	// in the content's points, the top left at 0, 0 (AppKit's y goes up)
+	const double x = mouse.x - content.origin.x;
+	const double y = content.origin.y + content.size.height - mouse.y;
+	return std::ranges::any_of(input, [x, y](const gfx::Rect& rect) {
+		return x >= rect.x0 && x < rect.x1 && y >= rect.y0 && y < rect.y1;
+	});
+}
+
+
+// Each window takes the mouse where it is now if that is one of its parts.
+void
+Update()
+{
+	std::vector<Shape>& shapes = Shapes();
+	std::erase_if(shapes, [](const Shape& shape) { return shape.window == nil; });
+	for (const Shape& shape : shapes) {
+		NSWindow* window = shape.window;
+		const BOOL ignore = MouseIn(window, shape.input) ? NO : YES;
+		if (window.ignoresMouseEvents != ignore)
+			window.ignoresMouseEvents = ignore;
+	}
+}
+
+
+// Update() after the event: SDL sets ignoresMouseEvents itself when a
+// transparent window gets a mouse event (without a shape of SDL's to NO).
+void
+UpdateAfterEvent()
+{
+	dispatch_async(dispatch_get_main_queue(), ^{
+		Update();
+	});
+}
+
+
+// Follows the mouse: over the application's windows (a local monitor) and
+// over the others' (a global one, which mouse movements need no permission
+// for), since a window that ignores the mouse gets no more movements.
+void
+Monitor()
+{
+	static id local = nil;
+	static id global = nil;
+	if (local != nil)
+		return;
+	const NSEventMask mask = NSEventMaskMouseMoved | NSEventMaskLeftMouseDragged
+		| NSEventMaskRightMouseDragged | NSEventMaskOtherMouseDragged;
+	local = [NSEvent addLocalMonitorForEventsMatchingMask:mask
+		handler:^NSEvent*(NSEvent* event) {
+			UpdateAfterEvent();
+			return event;
+		}];
+	global = [NSEvent addGlobalMonitorForEventsMatchingMask:mask
+		handler:^(NSEvent*) {
+			UpdateAfterEvent();
+		}];
+}
+
+
+} // namespace
+
+
+void
+SetInputShapeCocoa(std::uintptr_t handle, const std::vector<gfx::Rect>& input)
+{
+	NSWindow* window = (__bridge NSWindow*)reinterpret_cast<void*>(handle);
+	if (window == nil)
+		return;
+	std::vector<Shape>& shapes = Shapes();
+	std::erase_if(shapes, [window](const Shape& shape) {
+		return shape.window == nil || shape.window == window;
+	});
+	if (input.empty()) {
+		window.ignoresMouseEvents = NO;
+		return;
+	}
+	shapes.push_back({window, input});
+	Monitor();
+	Update();
+}
+
+
+} // namespace ngui::platform::sdl3
