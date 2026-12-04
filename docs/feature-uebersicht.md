@@ -630,7 +630,7 @@ Text auf den Bildschirm zu bringen, klingt einfach, ist es aber nicht. Ein Toolk
 - **Umbrechen:** Wo darf eine Zeile enden? Im Deutschen meist nach einem Leerzeichen, im Chinesischen fast zwischen jedem Zeichen, nach einem Bindestrich unter Umständen. Die Regeln stehen im Unicode-Standard (UAX #14). NewGUI wendet sie über die Bibliothek **libunibreak** an.
 - **Was ist ein Zeichen?** Ein „é“ kann im Speicher aus zwei Teilen bestehen, einem „e“ und einem Akzent, ein Familien-Emoji aus sieben. Für den Benutzer ist es trotzdem ein Zeichen: Der Text-Cursor darf nicht mitten hinein springen, und Löschen entfernt es ganz. Solche wahrgenommenen Zeichen heißen **Grapheme** (Unicode UAX #29, ebenfalls über libunibreak).
 - **Schreibrichtung:** Arabisch und Hebräisch werden von rechts nach links geschrieben, Zahlen darin aber von links nach rechts, und oft steht beides mit lateinischem Text in einer Zeile. Den Algorithmus, der die richtige Reihenfolge auf dem Bildschirm bestimmt (Unicode UAX #9), führt die Bibliothek **SheenBidi** aus. NewGUI erkennt die Richtung eines Absatzes automatisch. Auch Text-Cursor, Pfeiltasten, Mausklicks und Auswahl verhalten sich in gemischtem Text so, wie man es auf dem Bildschirm erwartet.
-- **Fehlende Zeichen:** Keine Schrift enthält alle Zeichen der Welt. Fehlt eines, nimmt NewGUI es aus einer anderen Schrift, ohne dass ein Kästchen erscheint. Erst werden die mitgelieferten Schriften durchsucht, dann die des Systems: unter Linux über **fontconfig**, unter Windows über **DirectWrite**. So erscheinen chinesische, japanische oder koreanische Zeichen in der Schrift, die der Benutzer für seine Sprache eingestellt hat.
+- **Fehlende Zeichen:** Keine Schrift enthält alle Zeichen der Welt. Fehlt eines, nimmt NewGUI es aus einer anderen Schrift, ohne dass ein Kästchen erscheint. Erst werden die mitgelieferten Schriften durchsucht, dann die des Systems: unter Linux über **fontconfig**, unter Windows über **DirectWrite**, unter macOS über **CoreText**. So erscheinen chinesische, japanische oder koreanische Zeichen in der Schrift, die der Benutzer für seine Sprache eingestellt hat.
 
 ### 10.2 Schriften
 
@@ -1230,7 +1230,7 @@ skia: vcpkg-gn → vcpkg-tool-gn
 - libX11 für Drag & Drop unter X11 (XDND)
 - libXcursor für die Drag-Mauszeiger unter X11
 
-Unter Windows kommen DirectWrite, OLE, GDI und `Shell_NotifyIcon` aus dem System.
+Unter Windows kommen DirectWrite, OLE, GDI und `Shell_NotifyIcon` aus dem System, unter macOS CoreText und AppKit.
 
 #### Versionen, Release-Daten und Lizenzen
 

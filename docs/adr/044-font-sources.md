@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-23  
+**Last updated:** 2026-12-04  
 **Deciders:** Maintainer  
 **Related:** ADR-042 (the text stack that shapes with these fonts), ADR-045 (the role fonts of each look),
 ADR-048 (fonts loaded by the application), ADR-075 (fontconfig loaded at run time)
@@ -37,7 +38,7 @@ reproducible; licence text and SHA-256 of the sources live in `data/fonts/`. Bac
 |---|---|
 | Linux and other Unix | the system's `libfontconfig.so.1` via `dlopen`, about twenty functions declared by hand from its stable ABI; `FcFontSort()` for fallback, `FcFontList()` for listing |
 | Windows | DirectWrite `IDWriteFontFallback::MapCharacters()` with the user's language; simulated faces and non-local fonts are left out |
-| macOS | none yet; CoreText "comes later" |
+| macOS | CoreText `CTFontCreateForStringWithLanguage()` with the user's first language, after the wanted family or else the system font; LastResort counts as none; the system's own fonts (".SF …") are not listed; a collection's face is found by its PostScript name with HarfBuzz, since CoreText gives no index |
 
 `FontTextSystem::CreateBundled()` stays bundled-only; `FontTextSystem::Create(source, size)` adds a source, as the
 demo does with `text::SystemFontSource()`.
@@ -53,12 +54,13 @@ demo does with `text::SystemFontSource()`.
 
 - fontconfig is never unloaded (`FcFini()` is unsafe inside a library), so `tests/lsan.supp` suppresses its state
   under AddressSanitizer.
-- macOS has no system fallback; characters outside the bundled fonts stay .notdef there.
 - `ShapedText` has several runs, and `TextSystem::Fonts()` became a growing vector.
 
 **Neutral:**
 
 - Collections (`.ttc`) pass their face index through `Backend::AddFont()`; Skia gets fonts as files from the text
   subsystem, never from the system.
+- Until the CoreText source (2026-12-04), macOS had no system fallback: characters outside the bundled fonts were
+  .notdef boxes there (found by the macOS look's desktop test).
 - Recorded in PR #38, PR #39, PR #85, PR #86, PR #87, the overview sections 10.1 and 10.2, and
   `include/ngui/text/FontSource.h`.

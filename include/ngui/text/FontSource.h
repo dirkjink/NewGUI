@@ -50,7 +50,7 @@ struct SourceFont {
 /*!	The fonts of the system for a FontTextSystem (module X1): which fonts
 	there are, and where to find a font for characters the fonts it has do
 	not have. Implemented over the system's font services (fontconfig,
-	DirectWrite) and, in tests, over fixed files. Thread-safe: several
+	DirectWrite, CoreText) and, in tests, over fixed files. Thread-safe: several
 	window threads shape at once.
 */
 class FontSource {
@@ -68,9 +68,9 @@ public:
 };
 
 
-/*!	The font source of this system: DirectWrite under Windows, fontconfig
-	under Linux and other Unix systems (if its library is there), else none
-	(nullptr); CoreText for macOS comes later. */
+/*!	The font source of this system: DirectWrite under Windows, CoreText
+	under macOS, fontconfig under Linux and other Unix systems (if its
+	library is there), else none (nullptr). */
 std::unique_ptr<FontSource> SystemFontSource();
 
 
@@ -102,6 +102,19 @@ std::expected<std::unique_ptr<FontSource>, Error> CreateFontconfigSource(
 	or slanted regular face) and fonts that are not local files. A variable
 	font stands for its default instance. */
 std::expected<std::unique_ptr<FontSource>, Error> CreateDirectWriteSource();
+
+/*!	A FontSource over CoreText (macOS), with the system's fonts.
+	NotSupported on other systems.
+
+	Fallback() asks the system's cascade of fonts
+	(CTFontCreateForStringWithLanguage(), in the user's first language) for
+	the font macOS itself would take for the character after the family,
+	weight and slant of \a like; without that family, after the system's
+	font. A font that does not have the character (LastResort) counts as
+	none. List() lists the available fonts, without the system's own (their
+	family starts with "."). The face of a collection (.ttc) is found by its
+	PostScript name. A variable font stands for its default instance. */
+std::expected<std::unique_ptr<FontSource>, Error> CreateCoreTextSource();
 
 
 } // namespace ngui::text

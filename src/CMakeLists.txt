@@ -296,6 +296,7 @@ if(NGUI_WITH_TEXT)
         list(APPEND embeddedFonts "${output}")
     endforeach()
     add_library(ngui_text
+        text/CoreTextSource.cpp
         text/DirectWriteSource.cpp
         text/FontSource.cpp
         text/FontTextSystem.cpp
@@ -314,6 +315,10 @@ if(NGUI_WITH_TEXT)
     if(WIN32)
         # the system's fonts (DirectWriteSource.cpp)
         target_link_libraries(ngui_text PRIVATE dwrite)
+    elseif(APPLE)
+        # the system's fonts (CoreTextSource.cpp)
+        target_link_libraries(ngui_text PRIVATE "-framework CoreText"
+            "-framework CoreFoundation")
     endif()
     target_include_directories(ngui_text PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     ngui_configure_target(ngui_text)

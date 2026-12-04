@@ -1,0 +1,146 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <ngui/text/FontSource.h>
+
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/Font.h>
+#include <ngui/text/FontTextSystem.h>
+
+#include "support/ScopedLook.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::text;
+
+
+const SourceFont*
+Find(const std::vector<SourceFont>& fonts, std::string_view family, std::string_view style)
+{
+	for (const SourceFont& font : fonts) {
+		if (font.family == family && font.style == style)
+			return &font;
+	}
+	return nullptr;
+}
+
+
+TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts)
+{
+	// What is tested: The CoreText source over the fonts macOS brings:
+	// List(); Fallback() for "A" like Helvetica, for 日 and for م like Noto
+	// Sans, which macOS does not have, and for U+10FFFD, which no font has.
+	// Skipped on other systems.
+	// Success criteria: The list has Helvetica Regular and Bold, both in
+	// Helvetica.ttc as different faces, Bold with the Bold face; Menlo as
+	// monospaced; each family and style once, none of the system's own
+	// (".SF ..."). "A" like Helvetica is Helvetica Regular's file and face;
+	// 日 and م are in a font of the system; U+10FFFD in none (not the font
+	// LastResort, which shows every character as its code).
+	// Why it matters: Under macOS the system's fonts come through CoreText,
+	// with macOS's own fallback (module X1); without it, characters the
+	// bundled fonts lack were boxes (the macOS look's desktop test,
+	// 2026-12-04).
+	//
+	// Given
+	auto source = CreateCoreTextSource();
+	if (!source.has_value() && source.error().code == ErrorCode::NotSupported)
+		GTEST_SKIP() << source.error().message;
+	ASSERT_TRUE(source.has_value()) << source.error().message;
+	const FontFamilyStyle helvetica{"Helvetica", "Regular", 1, BFontFace::Regular, false};
+	const FontFamilyStyle sans{"Noto Sans", "Regular", 1, BFontFace::Regular, false};
+
+	// When
+	const std::vector<SourceFont> fonts = (*source)->List();
+	const std::optional<FontLocation> latin = (*source)->Fallback(U'A', helvetica);
+	const std::optional<FontLocation> han = (*source)->Fallback(U'日', sans);
+	const std::optional<FontLocation> arabic = (*source)->Fallback(U'م', sans);
+	const std::optional<FontLocation> none = (*source)->Fallback(U'\U0010FFFD', sans);
+
+	// Then
+	const SourceFont* regular = Find(fonts, "Helvetica", "Regular");
+	const SourceFont* bold = Find(fonts, "Helvetica", "Bold");
+	const SourceFont* menlo = Find(fonts, "Menlo", "Regular");
+	ASSERT_NE(regular, nullptr);
+	ASSERT_NE(bold, nullptr);
+	ASSERT_NE(menlo, nullptr);
+	EXPECT_TRUE(regular->location.path.ends_with("/Helvetica.ttc")) << regular->location.path;
+	EXPECT_EQ(bold->location.path, regular->location.path);
+	EXPECT_NE(bold->location.faceIndex, regular->location.faceIndex);
+	EXPECT_TRUE(bold->face.Has(BFontFace::Bold));
+	EXPECT_FALSE(regular->face.Has(BFontFace::Bold));
+	EXPECT_TRUE(menlo->fixed);
+	EXPECT_FALSE(regular->fixed);
+	std::set<std::pair<std::string, std::string>> seen;
+	for (const SourceFont& font : fonts) {
+		EXPECT_TRUE(seen.emplace(font.family, font.style).second) << font.family;
+		EXPECT_FALSE(font.family.starts_with(".")) << font.family;
+	}
+	ASSERT_TRUE(latin.has_value());
+	EXPECT_EQ(*latin, regular->location);
+	ASSERT_TRUE(han.has_value());
+	EXPECT_FALSE(han->path.empty());
+	ASSERT_TRUE(arabic.has_value());
+	EXPECT_FALSE(arabic->path.empty());
+	EXPECT_FALSE(none.has_value()) << none->path;
+}
+
+
+TEST(CoreTextSourceTest, ATextSystemUsesTheSystemsFonts)
+{
+	// What is tested: A FontTextSystem over the CoreText source: "a日" in
+	// the plain role; a BFont set to Helvetica Bold, with the text system as
+	// default. Skipped on other systems.
+	// Success criteria: 日 comes from a font of the system (a FontId of its
+	// own after the six bundled ones, a real glyph), "a" stays in Noto
+	// Sans. Helvetica Bold is among the styles, and the BFont measures "A"
+	// with it: 0.722 em at 12 px, 8.664 px (Noto Sans: 7.668).
+	// Why it matters: Text that the bundled fonts cannot show is drawn with
+	// the system's fonts, and applications can choose them (module X1).
+	//
+	// Given
+	// the bundled Noto as the role fonts: a look that names none
+	const test::ScopedLook noto("haiku");
+	auto source = CreateCoreTextSource();
+	if (!source.has_value() && source.error().code == ErrorCode::NotSupported)
+		GTEST_SKIP() << source.error().message;
+	ASSERT_TRUE(source.has_value()) << source.error().message;
+	const auto text = std::move(*FontTextSystem::Create(std::move(*source)));
+
+	// When
+	const ShapedText shaped = text->Shape("a日", FontRole::Plain);
+	TextSystem::SetDefault(text.get());
+	BFont font;
+	const bool chosen = font.SetFamilyAndStyle("Helvetica", "Bold").has_value();
+	const float width = font.StringWidth("A");
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_EQ(shaped.fontRuns.size(), 2u);
+	EXPECT_EQ(shaped.fontRuns[0].font, 1u);
+	EXPECT_GE(shaped.fontRuns[1].font, 7u);
+	ASSERT_EQ(shaped.glyphs.size(), 2u);
+	EXPECT_NE(shaped.glyphs[1], 0u);
+	EXPECT_TRUE(text->Style("Helvetica", "Bold").has_value());
+	EXPECT_TRUE(chosen);
+	EXPECT_NEAR(width, 0.722f * 12, 0.02f);
+}
+
+
+} // namespace

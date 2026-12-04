@@ -26,6 +26,8 @@ SystemFontSource()
 	// each is NotSupported on the systems it is not for
 	if (auto directWrite = CreateDirectWriteSource())
 		return std::move(*directWrite);
+	if (auto coreText = CreateCoreTextSource())
+		return std::move(*coreText);
 	if (auto fontconfig = CreateFontconfigSource())
 		return std::move(*fontconfig);
 	return nullptr;
