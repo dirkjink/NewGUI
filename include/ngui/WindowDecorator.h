@@ -68,6 +68,13 @@ public:
 		RightBottomCorner	/*!< The right bottom corner, which resizes the window. */
 	};
 
+	/*!	NewGUI (18.9): a part of the frame where the primary mouse button
+		resizes the window, with the border or corner it moves. */
+	struct ResizeArea {
+			gfx::Rect			rect;	/*!< Where, in content coordinates. */
+			Region				region;	/*!< A border or corner (LeftBorder ...). */
+	};
+
 	/*!	What changed, for StateChanged(). */
 	enum class Change : std::uint8_t {
 		WindowLook,		/*!< SetWindowLook() */
@@ -166,6 +173,14 @@ public:
 	virtual	gfx::Rect			ResizeRect() const;
 									/*!< Where the frame resizes the window at its right
 										bottom corner; empty if it does not (the default). */
+	virtual	std::vector<ResizeArea> ResizeAreas() const;
+									/*!< NewGUI (18.9, interface version 16): where else
+										the primary button resizes the window, by a border
+										or corner, as macOS's windows do at every edge.
+										None by default: Haiku moves a window by its
+										borders and resizes it there with the secondary
+										button. The areas belong to the Footprint(), so
+										that the window gets the mouse there. */
 
 	virtual	void				Draw(DrawContext& context) = 0;
 									/*!< Draws the whole frame, in content coordinates. */

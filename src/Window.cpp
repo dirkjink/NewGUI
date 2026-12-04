@@ -214,6 +214,36 @@ ForEachView(BView* view, Visit visit)
 }
 
 
+// NewGUI (18.9): what a press on a frame's \a region that resizes does in
+// the window system; nullopt for a region that is no border or corner.
+std::optional<platform::WindowFrameHit>
+ResizeHit(WindowDecorator::Region region)
+{
+	using Region = WindowDecorator::Region;
+	using Hit = platform::WindowFrameHit;
+	switch (region) {
+		case Region::LeftBorder:
+			return Hit::ResizeLeft;
+		case Region::RightBorder:
+			return Hit::ResizeRight;
+		case Region::TopBorder:
+			return Hit::ResizeTop;
+		case Region::BottomBorder:
+			return Hit::ResizeBottom;
+		case Region::LeftTopCorner:
+			return Hit::ResizeTopLeft;
+		case Region::RightTopCorner:
+			return Hit::ResizeTopRight;
+		case Region::LeftBottomCorner:
+			return Hit::ResizeBottomLeft;
+		case Region::RightBottomCorner:
+			return Hit::ResizeBottomRight;
+		default:
+			return std::nullopt;
+	}
+}
+
+
 } // namespace
 
 
@@ -3660,6 +3690,14 @@ BWindow::_FrameChanged()
 				corner.x1 > corner.x0 && corner.y1 > corner.y0) {
 			layout.areas.push_back({moved(corner), platform::WindowFrameHit::ResizeBottomRight});
 		}
+		// NewGUI (18.9): the borders and corners that resize, before the
+		// frame's parts that move
+		if (fDecorator->IsResizable()) {
+			for (const WindowDecorator::ResizeArea& area : fDecorator->ResizeAreas()) {
+				if (const std::optional<platform::WindowFrameHit> hit = ResizeHit(area.region))
+					layout.areas.push_back({moved(area.rect), *hit});
+			}
+		}
 		for (const gfx::Rect& area : layout.shape)
 			layout.areas.push_back({area, platform::WindowFrameHit::Move});
 		fPlatformWindow->SetFrameLayout(layout);
@@ -3812,16 +3850,34 @@ BWindow::_FrameMouse(BMessage* message)
 	if (message->what != kMouseDown)
 		return false;
 	const Region region = fDecorator->RegionAt(where);
-	if (region == Region::None) {
+	const auto buttons = message->GetInt32("buttons", 1);
+
+	// NewGUI (18.9): where the frame resizes by a border or corner with the
+	// primary button, also beyond the parts RegionAt() names
+	const WindowDecorator::ResizeArea* resizing = nullptr;
+	std::vector<WindowDecorator::ResizeArea> resizeAreas;
+	if ((buttons & 1) != 0 && fDecorator->IsResizable()) {
+		resizeAreas = fDecorator->ResizeAreas();
+		for (const WindowDecorator::ResizeArea& area : resizeAreas) {
+			if (area.rect.Contains(where)) {
+				resizing = &area;
+				break;
+			}
+		}
+	}
+	if (region == Region::None && resizing == nullptr) {
 		// beside the tab, where the window is transparent
 		return !Bounds().Contains(where);
 	}
 
 	// DefaultWindowBehaviour::MouseDown(): the region's action
-	const auto buttons = message->GetInt32("buttons", 1);
 	const auto modifiers = static_cast<std::uint32_t>(message->GetInt32("modifiers", 0));
 	Action action = Action::Drag;
-	if ((buttons & 1) != 0) {
+	Region trackedRegion = region;
+	if (resizing != nullptr) {
+		action = Action::ResizeBorder;
+		trackedRegion = resizing->region;
+	} else if ((buttons & 1) != 0) {
 		switch (region) {
 			case Region::TitleBar:
 				// tab sliding in any case if either shift key is held down
@@ -3861,7 +3917,7 @@ BWindow::_FrameMouse(BMessage* message)
 
 	auto tracking = std::make_unique<FrameTracking>();
 	tracking->action = action;
-	tracking->region = region;
+	tracking->region = trackedRegion;
 	tracking->start = screen;
 	tracking->frame = fFrame;
 	tracking->tabOffset = fDecorator->TabOffset();

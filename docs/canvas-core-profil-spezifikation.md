@@ -765,6 +765,8 @@ public:
     virtual gfx::Rect ContentCutout() const;               // Voreinstellung: leer
     virtual gfx::RRect ContentShape() const;               // Voreinstellung: leer (18.16)
     virtual gfx::Rect ResizeRect() const;                  // Voreinstellung: leer
+    struct ResizeArea { gfx::Rect rect; Region region; };
+    virtual std::vector<ResizeArea> ResizeAreas() const;  // Voreinstellung: keine
     virtual void Draw(DrawContext&) = 0;
 
 protected:
@@ -777,6 +779,7 @@ protected:
 - Das Fenster setzt den Zustand, wenn es den Rahmen anlegt oder austauscht, und bei jeder Änderung: Titel, Aktivierung, Größe, den gedrückten Button und den Teil des Rahmens unter der Maus. `BWindowFlag::NotClosable`, `NotZoomable`, `NotMinimizable` und `NotResizable` nehmen dem Rahmen die Buttons bzw. das Ändern der Größe.
 - Ein Klick zählt wie bei Haiku erst beim Loslassen über dem Button: Schließen schickt `kQuitRequested`, Zoomen ruft `Zoom()`, Minimieren `Minimize(true)`. Die Buttons meldet das Fenster dem Fenstersystem als Flächen, deren Klicks es selbst bekommt; der übrige Rahmen verschiebt das Fenster (unter Wayland durch das Fenstersystem).
 - Bewegt sich die Maus über den Rahmen, bekommt er mit `SetHover()` den Teil darunter und wird neu gezeichnet; beim Verlassen des Fensters `Region::None`. So kann ein Rahmen seine Buttons erst unter der Maus zeigen (macOS). Haikus Rahmen ändern sich dabei nicht.
+- **Vergrößern an den Rändern** (Schnittstellenversion 16): `ResizeAreas()` nennt Teile des Rahmens, an denen die primäre Maustaste das Fenster an einem Rand oder einer Ecke vergrößert, wie bei macOS an jedem Rand; Voreinstellung keine, denn Haiku verschiebt ein Fenster an seinen Rändern und vergrößert es dort mit der sekundären Taste. Die Teile gehören zum `Footprint()`. Das Fenster meldet sie dem Fenstersystem als Flächen, die vergrößern (vor denen, die verschieben), und vergrößert dort selbst, wo das Fenstersystem es nicht tut (SDL unter macOS), wie mit der sekundären Taste: an einem linken oder oberen Rand verschiebt es dabei den Ursprung. Ein nicht vergrößerbares Fenster hat keine solchen Flächen.
 - **L13:** Ein Rahmen DARF wie ein Look nur über den `DrawContext` zeichnen (L1). Er gehört dem Thread seines Fensters, das ihn nur von dort aufruft; anders als ein Look darf er deshalb veränderlichen Zustand haben.
 - **L14:** Ein Rahmen DARF seinen Look nicht überleben, denn sein Code kann der eines Plugins sein. Das Fenster hält den Look, der den Rahmen gemacht hat, bis der Rahmen zerstört ist, auch über einen Wechsel des Looks hinweg.
 

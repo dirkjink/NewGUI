@@ -1051,6 +1051,133 @@ TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame)
 }
 
 
+// The StubDecorator with strips of 4 left and right of the content where
+// the primary button resizes the window (ResizeAreas()).
+class EdgeDecorator : public StubDecorator {
+public:
+	using StubDecorator::StubDecorator;
+
+	gfx::Rect Bounds() const override
+	{
+		const gfx::Rect bounds = StubDecorator::Bounds();
+		return {bounds.x0 - 4, bounds.y0, bounds.x1 + 4, bounds.y1};
+	}
+
+	std::vector<gfx::Rect> Footprint() const override
+	{
+		std::vector<gfx::Rect> footprint = StubDecorator::Footprint();
+		for (const ResizeArea& area : _Strips())
+			footprint.push_back(area.rect);
+		return footprint;
+	}
+
+	std::vector<ResizeArea> ResizeAreas() const override
+	{
+		return _Strips();
+	}
+
+private:
+	std::vector<ResizeArea> _Strips() const
+	{
+		const gfx::Size size = ContentSize();
+		return {{{-4, 0, 0, size.h}, Region::LeftBorder},
+			{{size.w, 0, size.w + 4, size.h}, Region::RightBorder}};
+	}
+};
+
+
+// The look "edge-frame", whose frame is the EdgeDecorator, current for the
+// duration of a test.
+class EdgeFrame {
+public:
+	EdgeFrame()
+		:
+		fLook((_Register(), "edge-frame"))
+	{
+	}
+
+private:
+	class Look : public StubLook {
+	public:
+		LookInfo Info() const override
+		{
+			return {"edge-frame", "Stub with edges", 1, ConformanceLevel::C1, {}};
+		}
+
+		std::unique_ptr<WindowDecorator> CreateWindowDecorator(
+			const TextSystem& text) const override
+		{
+			return std::make_unique<EdgeDecorator>(text);
+		}
+	};
+
+	static bool _Register()
+	{
+		static const bool registered = LookRegistry::Default().Register("edge-frame",
+			[] { return std::make_shared<const Look>(); });
+		return registered;
+	}
+
+	ScopedLook fLook;
+};
+
+
+TEST(WindowFramesTest, AFrameMayResizeAtItsEdges)
+{
+	// What is tested: A framed window of 200 x 100 at (100, 100) whose frame
+	//   has strips of 4 left and right of the content where the primary
+	//   button resizes it (ResizeAreas()); the right strip dragged 30 to the
+	//   right, then the left strip 20 to the left; the same window not
+	//   resizable.
+	// Success criteria: The window system is told the strips as areas that
+	//   resize at the left and right side, in window coordinates
+	//   ({0, 24, 4, 124}, {204, 24, 208, 124}). The first drag makes the
+	//   content 230 wide at the same place, the second 250 wide from x = 80.
+	//   Not resizable, the strips are no such areas.
+	// Why it matters: macOS's windows resize at every edge with the primary
+	//   button, where Haiku's move; SDL does not resize them by itself under
+	//   macOS, so NewGUI does (18.9).
+	//
+	// Given
+	const LookFrames frames;
+	const EdgeFrame look;
+	const auto resizing = [](const WindowFrameLayout& layout) {
+		std::vector<std::pair<gfx::Rect, WindowFrameHit>> areas;
+		for (const WindowFrameArea& area : layout.areas) {
+			if (area.hit == WindowFrameHit::ResizeLeft || area.hit == WindowFrameHit::ResizeRight)
+				areas.emplace_back(area.rect, area.hit);
+		}
+		return areas;
+	};
+
+	// When
+	std::vector<std::pair<gfx::Rect, WindowFrameHit>> areas;
+	gfx::Rect wider;
+	gfx::Rect leftward;
+	{
+		FramedApp app;
+		areas = resizing(app.Platform()->FrameLayout());
+		(void)app.Drive().Drag(app.Window(), {202, 50}, {232, 50});
+		wider = app.Frame();
+		// one step: the driver gives its points relative to the window, which
+		// moves left as it grows
+		(void)app.Drive().Drag(app.Window(), {-2, 50}, {-22, 50}, 1);
+		leftward = app.Frame();
+	}
+	FramedApp fixed(BWindowFlag::NotResizable);
+	const auto none = resizing(fixed.Platform()->FrameLayout());
+
+	// Then
+	const std::vector<std::pair<gfx::Rect, WindowFrameHit>> expected = {
+		{{0, 24, 4, 124}, WindowFrameHit::ResizeLeft},
+		{{204, 24, 208, 124}, WindowFrameHit::ResizeRight}};
+	EXPECT_EQ(areas, expected);
+	EXPECT_EQ(wider, (gfx::Rect{100, 100, 330, 200}));
+	EXPECT_EQ(leftward, (gfx::Rect{80, 100, 330, 200}));
+	EXPECT_TRUE(none.empty());
+}
+
+
 TEST(WindowFramesTest, TheMinimizeButtonMinimizes)
 {
 	// What is tested: A framed window in the look "stub-frame"; its minimize
