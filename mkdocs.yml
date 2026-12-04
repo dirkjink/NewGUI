@@ -136,7 +136,8 @@ nav:
           - "ADR-114: Round corners and shadows of frames and menus": adr/114-round-corners-and-shadow.md
           - "ADR-115: A shadow around open menus": adr/115-menu-shadow.md
           - "ADR-116: List rows drawn by the look": adr/116-list-rows-by-the-look.md
-          - "ADR-117: Row heights and column titles by the look": adr/117-list-metrics-and-column-titles.md
+          - "ADR-117: Disabled items with a submenu stay closed": adr/117-disabled-submenus-stay-closed.md
+          - "ADR-118: Row heights and column titles by the look": adr/118-list-metrics-and-column-titles.md
       - Icons und Cursor:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md
