@@ -5,6 +5,7 @@
 # Common compiler settings for all NewGUI targets (CONVENTIONS.md, section 1).
 #
 #   ngui_configure_target(<target>)
+#   ngui_strip_in_release(<target>)
 #
 # Sets C++23 without compiler extensions (PUBLIC for libraries, PRIVATE for
 # executables), the warning level, optionally warnings as errors, and options
@@ -73,5 +74,28 @@ function(ngui_configure_target target)
                     "-ffile-prefix-map=${VCPKG_INSTALLED_DIR}=vcpkg_installed")
             endif()
         endif()
+    endif()
+endfunction()
+
+
+# Strips one of NewGUI's programs (tools, examples, benchmarks) in Release
+# builds: no symbol table and no debug information (ADR-121). The libraries
+# stay as they are, so that an application can debug into NewGUI, and so do
+# the other build types (RelWithDebInfo for CI and sanitizers, Debug for
+# coverage).
+#   - GCC and Clang on ELF: -s, the whole symbol table.
+#   - Apple's linker: -S -x, debug information and local symbols; its -s is
+#     obsolete, and strip afterwards would break the signature the linker
+#     gives every arm64 program.
+#   - MSVC: nothing; CMake's Release links without /DEBUG, so there is no
+#     PDB, and an .exe carries no symbol table of its own.
+function(ngui_strip_in_release target)
+    if(MSVC)
+        return()
+    endif()
+    if(APPLE)
+        target_link_options(${target} PRIVATE "$<$<CONFIG:Release>:LINKER:-S,-x>")
+    else()
+        target_link_options(${target} PRIVATE "$<$<CONFIG:Release>:-s>")
     endif()
 endfunction()

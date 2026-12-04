@@ -13,6 +13,7 @@ target_link_libraries(ngui_example_button
         ngui::svg
         ngui::text)
 ngui_configure_target(ngui_example_button)
+ngui_strip_in_release(ngui_example_button)
 # Blend2D as a second backend to choose with NGUI_BACKEND=blend2d.
 if(NGUI_WITH_BLEND2D)
     target_link_libraries(ngui_example_button PRIVATE ngui::blend2d)
