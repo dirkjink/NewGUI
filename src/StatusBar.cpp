@@ -66,6 +66,9 @@ BStatusBar::BStatusBar(gfx::Rect frame, std::string_view name, std::string_view 
 	fLabel(label),
 	fTrailingLabel(trailingLabel)
 {
+	// Haiku's _InitObject(): B_TRANSPARENT_COLOR; the parent shows
+	// through, not BView's white
+	SetViewColor(std::nullopt);
 }
 
 
@@ -76,6 +79,9 @@ BStatusBar::BStatusBar(std::string_view name, std::string_view label,
 	fLabel(label),
 	fTrailingLabel(trailingLabel)
 {
+	// Haiku's _InitObject(): B_TRANSPARENT_COLOR; the parent shows
+	// through, not BView's white
+	SetViewColor(std::nullopt);
 }
 
 

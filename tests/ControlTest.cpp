@@ -834,6 +834,35 @@ TEST(StatusBarTest, SizesFollowHaikusFormula)
 }
 
 
+TEST(StatusBarTest, FillsNoBackgroundOfItsOwn)
+{
+	// What is tested: The view color of status bars made with both
+	// constructors, and the recording of one 200 x 20 at 27 %.
+	// Success criteria: Neither has a view color (Haiku's
+	// B_TRANSPARENT_COLOR); the recording has no rectangle filled over the
+	// whole bar.
+	// Why it matters: A status bar draws its texts and bar on its parent's
+	// background. With BView's white it was a white rectangle on a grey or
+	// dark panel (the macOS look's desktop test, 2026-12-04).
+	//
+	// Given
+	FixedTextSystem text;
+	const gfx::Caps caps;
+	const DrawEnvironment environment{caps, Palette::Default(), text, 1};
+	BStatusBar named("named", "Progress: ", " %");
+	BStatusBar framed({0, 0, 200, 20}, "framed", "Progress: ", " %");
+	framed.SetTo(27, {}, "27");
+
+	// When
+	const std::string dump = gfx::DumpText(*framed.RecordTree(environment));
+
+	// Then
+	EXPECT_FALSE(named.ViewColor().has_value());
+	EXPECT_FALSE(framed.ViewColor().has_value());
+	EXPECT_EQ(dump.find("FillRect rect=[0 0 200 20]"), std::string::npos) << dump;
+}
+
+
 TEST(StatusBarTest, ValuesAndMessagesUpdateIt)
 {
 	// What is tested: SetTo() beyond both ends, Update() with and without
