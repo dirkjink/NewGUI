@@ -109,8 +109,11 @@ private:
 			BMenu*				fRoot;
 			BMenuBar*			fBar;
 									// the root if it is a menu bar
-			bool				fFieldBar;
-									// the bar is a BMenuField's (Haiku's _BMCMenuBar_)
+			bool				fFieldBar = false;
+									// the bar is a BMenuField's (Haiku's _BMCMenuBar_);
+									// set by _Begin(): the bar makes its tracker in
+									// BMenuBar's constructor, before it is a
+									// MenuFieldBar
 			BWindow*			fWindow = nullptr;
 			bool				fTracking = false;
 			bool				fAutoInvoke = true;
