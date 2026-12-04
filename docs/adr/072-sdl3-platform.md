@@ -33,7 +33,7 @@ The platform layer is built on **SDL3**, used only inside that layer, with nativ
   their result). `WaitForEvents()` is `SDL_WaitEvent`; `Wake()` pushes one registered user event, coalescing
   repeated wake-ups. `Present()` copies dirty regions into a buffer that the main thread transfers into SDL's window
   surface. No SDL header appears in a public header; only `src/platform/sdl3/` and `tests/sdl3/` include SDL, and
-  only `ngui_sdl3_exposed` links it, `PRIVATE`. The CI job `sdl-boundary` enforces both. On Linux and macOS
+  only `ngui_sdl3_exposed` links it, `PRIVATE`. The CI job `sdl-boundary` enforces both. On Linux
   `ngui::sdl3` also hides SDL's symbols from the application (ADR-120). SDL is built without default
   features (on Linux with `x11`, `wayland` and later `dbus`).
 - **Selection** (PR #92): `BApplication::UsePlatform()` by name or by `PlatformRegistry`; `SdlPlatform::Register()`
@@ -58,8 +58,9 @@ The platform layer is built on **SDL3**, used only inside that layer, with nativ
 - What SDL owns exclusively limits NewGUI: under Wayland SDL holds the only data device, so drag and drop stays
   limited (ADR-078); SDL may recreate a window for its surface (ADR-074).
 - On Linux the build needs the window system's development headers.
-- On Windows the boundary holds at compile time only: `libSDL3.a` is still on an application's link line, so an
-  application that finds SDL's headers itself can call into NewGUI's SDL. Linux and macOS hide SDL (ADR-120).
+- On Windows and, for now, macOS the boundary holds at compile time only: `libSDL3.a` is still on an application's
+  link line, so an application that finds SDL's headers itself can call into NewGUI's SDL. Linux hides SDL
+  (ADR-120).
 
 **Neutral:**
 
