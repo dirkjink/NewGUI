@@ -122,6 +122,12 @@ public:
 										macOS UNUserNotificationCenter, in an
 										application bundle only (NotSupported
 										otherwise). */
+			void				SetAppMetadata(const AppMetadata& metadata) override;
+									/*!< SDL_SetAppMetadata(): the ID names the windows
+										opened after it (Wayland's app_id, X11's WM_CLASS)
+										and goes with the notifications as their
+										desktop-entry; empty values leave SDL's (the
+										program's name). */
 
 			void				SetGpuRendering(bool gpu);
 									/*!< Whether windows made from now on render on the GPU

@@ -37,6 +37,7 @@ struct HeadlessWindow::Shared {
 	HeadlessPlatform::FileDialogAnswer	answer;
 	std::vector<FileDialogSpec>			dialogs;
 	std::vector<NotificationSpec>		notifications;
+	AppMetadata							appMetadata;
 	bool								systemMenuBar = false;
 	bool								systemDrag = false;
 };
@@ -837,6 +838,22 @@ HeadlessPlatform::Notifications() const
 {
 	std::scoped_lock lock(fShared->lock);
 	return fShared->notifications;
+}
+
+
+void
+HeadlessPlatform::SetAppMetadata(const platform::AppMetadata& metadata)
+{
+	std::scoped_lock lock(fShared->lock);
+	fShared->appMetadata = metadata;
+}
+
+
+platform::AppMetadata
+HeadlessPlatform::AppMetadata() const
+{
+	std::scoped_lock lock(fShared->lock);
+	return fShared->appMetadata;
 }
 
 

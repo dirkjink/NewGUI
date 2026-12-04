@@ -18,6 +18,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -46,6 +47,35 @@ namespace ngui {
 
 
 namespace {
+
+
+// Whether \a id is an application ID of the desktop: reverse DNS, as the
+// Desktop Entry Specification asks of the names of desktop files (those of
+// D-Bus: at least two parts joined by ".", each of letters, digits, "_" and
+// "-" and not starting with a digit; at most 255 characters).
+bool
+IsAppId(std::string_view id)
+{
+	if (id.empty() || id.size() > 255)
+		return false;
+	int parts = 0;
+	std::size_t start = 0;
+	while (start <= id.size()) {
+		const std::size_t end = std::min(id.find('.', start), id.size());
+		const std::string_view part = id.substr(start, end - start);
+		if (part.empty() || (part.front() >= '0' && part.front() <= '9'))
+			return false;
+		for (const char c : part) {
+			if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+					|| c == '_' || c == '-')) {
+				return false;
+			}
+		}
+		parts++;
+		start = end + 1;
+	}
+	return parts >= 2;
+}
 
 
 // The one application of the process, as its messenger; the object itself
@@ -241,6 +271,7 @@ BApplication::UsePlatform(std::unique_ptr<platform::Platform> platform)
 	if (Thread() != std::thread::id())
 		return Failure(ErrorCode::InvalidArgument, "the application runs already");
 	fPlatform = std::move(platform);
+	fPlatform->SetAppMetadata(fAppMetadata);
 	return {};
 }
 
@@ -252,6 +283,30 @@ BApplication::UsePlatform(std::string_view name)
 	if (!platform.has_value())
 		return std::unexpected(platform.error());
 	return UsePlatform(std::move(*platform));
+}
+
+
+std::expected<void, Error>
+BApplication::SetAppMetadata(std::string_view name, std::string_view version,
+	std::string_view id)
+{
+	if (Thread() != std::thread::id())
+		return Failure(ErrorCode::InvalidArgument, "the application runs already");
+	if (!id.empty() && !IsAppId(id)) {
+		return Failure(ErrorCode::InvalidArgument,
+			"not an application ID in reverse DNS: \"" + std::string(id) + "\"");
+	}
+	fAppMetadata = {std::string(name), std::string(version), std::string(id)};
+	if (fPlatform != nullptr)
+		fPlatform->SetAppMetadata(fAppMetadata);
+	return {};
+}
+
+
+const platform::AppMetadata&
+BApplication::AppMetadata() const
+{
+	return fAppMetadata;
 }
 
 
@@ -859,6 +914,12 @@ std::expected<void, Error>
 platform::Platform::ShowNotification(const NotificationSpec& /*spec*/)
 {
 	return Failure(ErrorCode::NotSupported, "no notifications");
+}
+
+
+void
+platform::Platform::SetAppMetadata(const AppMetadata& /*metadata*/)
+{
 }
 
 

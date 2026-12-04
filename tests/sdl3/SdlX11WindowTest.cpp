@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -400,6 +401,63 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow)
 	EXPECT_TRUE(presented);
 	EXPECT_NE(shown, 0u);
 	EXPECT_EQ(native.window, shown);
+}
+
+
+TEST(SdlX11WindowTest, TheAppIdNamesTheWindows)
+{
+	// What is tested: SDL's X11 driver; the application's metadata set on
+	// the platform (SetAppMetadata(): "Example", "1.2", "org.example.App"),
+	// then a window of the platform, shown.
+	// Success criteria: The window's WM_CLASS has the class
+	// "org.example.App". Skipped without an X server.
+	// Why it matters: The desktop shows a window with the name and icon of
+	// the desktop file named as its WM_CLASS (under Wayland its app_id).
+	// With the program's name there instead the windows showed with a
+	// generic icon, apart from the application's launcher.
+	//
+	// Given
+	Display* display = XOpenDisplay(nullptr);
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	RunningApp app;
+	if (app.Platform() == nullptr) {
+		XCloseDisplay(display);
+		GTEST_SKIP() << "no X11 video";
+	}
+	platform::WindowSpec spec;
+	spec.title = "Named";
+	spec.frame = {10, 20, 110, 120};
+
+	// When
+	app.Platform()->SetAppMetadata({"Example", "1.2", "org.example.App"});
+	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	window->Show();
+	const auto handle = app.OnMain([] {
+		int count = 0;
+		SDL_Window** windows = SDL_GetWindows(&count);
+		SDL_Window* found = count > 0 ? windows[0] : nullptr;
+		SDL_free(windows);
+		return found == nullptr ? std::uintptr_t{0}
+			: static_cast<std::uintptr_t>(SDL_GetNumberProperty(
+				SDL_GetWindowProperties(found), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
+	});
+	XClassHint hint{};
+	const bool read = handle != 0
+		&& XGetClassHint(display, static_cast<Window>(handle), &hint) != 0;
+	const std::string windowClass = read && hint.res_class != nullptr ? hint.res_class : "";
+	if (hint.res_name != nullptr)
+		XFree(hint.res_name);
+	if (hint.res_class != nullptr)
+		XFree(hint.res_class);
+	window.reset();
+	app.Platform()->SetAppMetadata({});
+	XCloseDisplay(display);
+
+	// Then
+	EXPECT_TRUE(read);
+	EXPECT_EQ(windowClass, "org.example.App");
 }
 
 
