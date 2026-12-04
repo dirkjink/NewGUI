@@ -80,7 +80,7 @@ UpdateAfterEvent()
 void
 Monitor()
 {
-	// kept for the process's life: the monitors end with their objects
+	// for the process's life; removeMonitor: would need these objects
 	static id monitors[2] = {nil, nil};
 	if (monitors[0] != nil)
 		return;
