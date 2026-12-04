@@ -11,9 +11,9 @@ BApplication and BWindow. This check keeps SDL where it belongs:
 1. Only sources under src/platform/sdl3/ and tests/sdl3/ include an SDL
    header (#include or #import of SDL3/..., SDL.h or SDL_*.h). A public
    header under include/ never does.
-2. In CMake, SDL3 targets are linked only by ngui_sdl3 in src/CMakeLists.txt,
-   and there only PRIVATE, so that no consumer of ngui::sdl3 gets SDL's
-   include paths; the tests (tests/CMakeLists.txt) may use them freely.
+2. In CMake, SDL3 targets are linked only by ngui_sdl3_exposed in
+   src/CMakeLists.txt, and there only PRIVATE, so that no consumer gets
+   SDL's include paths; the tests (tests/CMakeLists.txt) may use them freely.
    find_package(SDL3) appears in these two files only.
 
 Reads the tracked sources only (git ls-files), no build needed. The Build
@@ -93,11 +93,11 @@ def check_cmake(path, text, errors):
         for word in words[1:]:
             if word in SCOPES:
                 scope = word
-            elif "SDL3" in word and not (path == PLATFORM_CMAKE and target == "ngui_sdl3"
+            elif "SDL3" in word and not (path == PLATFORM_CMAKE and target == "ngui_sdl3_exposed"
                                          and scope == "PRIVATE"):
                 errors.append(f"{path}:{line_of(text, match.start())}: {target} links "
-                              f"{word} {scope or 'without scope'}; only ngui_sdl3 may "
-                              "link SDL, and only PRIVATE")
+                              f"{word} {scope or 'without scope'}; only ngui_sdl3_exposed "
+                              "may link SDL, and only PRIVATE")
 
 
 def main():

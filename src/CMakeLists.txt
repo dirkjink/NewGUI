@@ -339,39 +339,40 @@ if(NGUI_WITH_SVG)
 endif()
 
 # The SDL3 platform (module P2), its own library: SDL headers appear in its
-# sources only.
+# sources only. ngui_sdl3_exposed is the platform as compiled, beside a
+# static SDL whose functions anyone linked with it can call; NewGUI's tests
+# of the platform use it. Applications get ngui::sdl3 (below).
 if(NGUI_WITH_SDL3)
     find_package(SDL3 CONFIG REQUIRED)
-    add_library(ngui_sdl3
+    add_library(ngui_sdl3_exposed STATIC
         platform/sdl3/SdlEvents.cpp
         platform/sdl3/SdlPlatform.cpp)
-    add_library(ngui::sdl3 ALIAS ngui_sdl3)
-    target_link_libraries(ngui_sdl3
+    target_link_libraries(ngui_sdl3_exposed
         PUBLIC
             ngui::ngui
         PRIVATE
             SDL3::SDL3)
     # internal headers (PlatformEvent.h)
-    target_include_directories(ngui_sdl3 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_include_directories(ngui_sdl3_exposed PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     # Drag & drop with other programs on Windows (module P4; OLE) and the
     # system's notifications there (module P5; Shell_NotifyIcon), its accent
     # color (module G6; the registry) and the windows' Z order
     # (BWindow::SendBehind(); SetWindowPos).
     if(WIN32)
-        target_sources(ngui_sdl3 PRIVATE platform/sdl3/OleDragDrop.cpp
+        target_sources(ngui_sdl3_exposed PRIVATE platform/sdl3/OleDragDrop.cpp
             platform/sdl3/WinNotifications.cpp platform/sdl3/WinAccent.cpp
             platform/sdl3/WinStacking.cpp)
-        target_link_libraries(ngui_sdl3 PRIVATE ole32 shell32 uuid)
+        target_link_libraries(ngui_sdl3_exposed PRIVATE ole32 shell32 uuid)
     endif()
     # ... and on X11 (XDND); Xlib's headers only, the library comes with
     # dlopen() as SDL loads it.
     if(UNIX AND NOT APPLE)
         find_path(NGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
         if(NGUI_XLIB_INCLUDE_DIR)
-            target_sources(ngui_sdl3 PRIVATE platform/sdl3/X11DragDrop.cpp)
-            target_include_directories(ngui_sdl3 SYSTEM PRIVATE "${NGUI_XLIB_INCLUDE_DIR}")
-            target_compile_definitions(ngui_sdl3 PRIVATE NGUI_WITH_X11_DND=1)
-            target_link_libraries(ngui_sdl3 PRIVATE ${CMAKE_DL_LIBS})
+            target_sources(ngui_sdl3_exposed PRIVATE platform/sdl3/X11DragDrop.cpp)
+            target_include_directories(ngui_sdl3_exposed SYSTEM PRIVATE "${NGUI_XLIB_INCLUDE_DIR}")
+            target_compile_definitions(ngui_sdl3_exposed PRIVATE NGUI_WITH_X11_DND=1)
+            target_link_libraries(ngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
     endif()
     # The desktop's notifications on Linux (module P5) and its accent color
@@ -380,12 +381,12 @@ if(NGUI_WITH_SDL3)
     if(UNIX AND NOT APPLE)
         find_package(DBus1 CONFIG QUIET)
         if(TARGET dbus-1)
-            target_sources(ngui_sdl3 PRIVATE platform/sdl3/Dbus.cpp
+            target_sources(ngui_sdl3_exposed PRIVATE platform/sdl3/Dbus.cpp
                 platform/sdl3/DbusNotifications.cpp platform/sdl3/DbusAccent.cpp)
-            target_include_directories(ngui_sdl3 SYSTEM PRIVATE
+            target_include_directories(ngui_sdl3_exposed SYSTEM PRIVATE
                 "$<TARGET_PROPERTY:dbus-1,INTERFACE_INCLUDE_DIRECTORIES>")
-            target_compile_definitions(ngui_sdl3 PRIVATE NGUI_WITH_DBUS_NOTIFICATIONS=1)
-            target_link_libraries(ngui_sdl3 PRIVATE ${CMAKE_DL_LIBS})
+            target_compile_definitions(ngui_sdl3_exposed PRIVATE NGUI_WITH_DBUS_NOTIFICATIONS=1)
+            target_link_libraries(ngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
     endif()
     # The application's menu bar (module P3), drag & drop with other
@@ -393,25 +394,77 @@ if(NGUI_WITH_SDL3)
     # (module G6) and the windows' order (BWindow::SendBehind()) on macOS;
     # Objective-C++.
     if(APPLE)
-        target_sources(ngui_sdl3 PRIVATE platform/sdl3/CocoaDragDrop.mm
+        target_sources(ngui_sdl3_exposed PRIVATE platform/sdl3/CocoaDragDrop.mm
             platform/sdl3/CocoaMenuBar.mm platform/sdl3/CocoaNotifications.mm
             platform/sdl3/CocoaAccent.mm platform/sdl3/CocoaStacking.mm)
         set_source_files_properties(platform/sdl3/CocoaDragDrop.mm platform/sdl3/CocoaMenuBar.mm
             platform/sdl3/CocoaNotifications.mm platform/sdl3/CocoaAccent.mm
             platform/sdl3/CocoaStacking.mm
             PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-        target_link_libraries(ngui_sdl3 PRIVATE "-framework AppKit"
+        target_link_libraries(ngui_sdl3_exposed PRIVATE "-framework AppKit"
             "-framework UniformTypeIdentifiers" "-framework UserNotifications")
     endif()
     # Screen readers through AccessKit (toolkit scope 11.3; vcpkg feature
     # accessibility, overlay port ports/accesskit-c).
     if(NGUI_WITH_ACCESSKIT)
         find_package(unofficial-accesskit-c CONFIG REQUIRED)
-        target_sources(ngui_sdl3 PRIVATE platform/sdl3/AccessKitBridge.cpp)
-        target_link_libraries(ngui_sdl3 PRIVATE unofficial::accesskit-c::accesskit)
-        target_compile_definitions(ngui_sdl3 PRIVATE NGUI_WITH_ACCESSKIT=1)
+        target_sources(ngui_sdl3_exposed PRIVATE platform/sdl3/AccessKitBridge.cpp)
+        target_link_libraries(ngui_sdl3_exposed PRIVATE unofficial::accesskit-c::accesskit)
+        target_compile_definitions(ngui_sdl3_exposed PRIVATE NGUI_WITH_ACCESSKIT=1)
     endif()
-    ngui_configure_target(ngui_sdl3)
+    ngui_configure_target(ngui_sdl3_exposed)
+
+    # ngui::sdl3 hides SDL from the application (ADR-072): the platform and
+    # the parts of the static SDL it needs become one object in which SDL's
+    # symbols are local (cmake/NguiHideSdl.cmake). Calling SDL from the
+    # application then does not link. Needs a static SDL and ld -r with
+    # objcopy (ELF) or Apple's ld; elsewhere, e.g. with MSVC, ngui::sdl3 is
+    # ngui_sdl3_exposed.
+    set(hideSdl OFF)
+    if(NGUI_HIDE_SDL AND TARGET SDL3::SDL3-static AND NOT TARGET SDL3::SDL3-shared
+            AND CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$"
+            AND (APPLE OR CMAKE_OBJCOPY))
+        set(hideSdl ON)
+    elseif(NGUI_HIDE_SDL)
+        message(STATUS "NewGUI: SDL stays visible to applications (needs a static SDL, "
+            "GCC or Clang, and objcopy or Apple's ld)")
+    endif()
+    if(hideSdl)
+        set(hidden "${CMAKE_CURRENT_BINARY_DIR}/ngui_sdl3_hidden${CMAKE_CXX_OUTPUT_EXTENSION}")
+        add_custom_command(
+            OUTPUT "${hidden}"
+            COMMAND "${CMAKE_COMMAND}" "-DCXX=${CMAKE_CXX_COMPILER}" "-DNM=${CMAKE_NM}"
+                "-DOBJCOPY=${CMAKE_OBJCOPY}" "-DAPPLE=${APPLE}"
+                "-DARCHS=${CMAKE_OSX_ARCHITECTURES}"
+                "-DPLATFORM=$<TARGET_FILE:ngui_sdl3_exposed>"
+                "-DSDL=$<TARGET_FILE:SDL3::SDL3-static>" "-DOUTPUT=${hidden}"
+                -P "${PROJECT_SOURCE_DIR}/cmake/NguiHideSdl.cmake"
+            DEPENDS ngui_sdl3_exposed "$<TARGET_FILE:SDL3::SDL3-static>"
+                "${PROJECT_SOURCE_DIR}/cmake/NguiHideSdl.cmake"
+            COMMENT "Hiding SDL in ngui_sdl3"
+            VERBATIM)
+        add_library(ngui_sdl3 STATIC "${hidden}")
+        set_target_properties(ngui_sdl3 PROPERTIES LINKER_LANGUAGE CXX)
+        # What the platform links besides SDL, and what SDL itself needs
+        # (libm, threads, frameworks), but not SDL's headers.
+        get_target_property(platformLibraries ngui_sdl3_exposed LINK_LIBRARIES)
+        list(FILTER platformLibraries EXCLUDE REGEX "^(SDL3::|ngui::ngui$)")
+        get_target_property(sdlLibraries SDL3::SDL3-static INTERFACE_LINK_LIBRARIES)
+        get_target_property(sdlOptions SDL3::SDL3-static INTERFACE_LINK_OPTIONS)
+        list(FILTER sdlLibraries EXCLUDE REGEX "^SDL3::")
+        target_link_libraries(ngui_sdl3
+            PUBLIC
+                ngui::ngui
+            PRIVATE
+                ${platformLibraries}
+                ${sdlLibraries})
+        if(sdlOptions)
+            target_link_options(ngui_sdl3 INTERFACE ${sdlOptions})
+        endif()
+        add_library(ngui::sdl3 ALIAS ngui_sdl3)
+    else()
+        add_library(ngui::sdl3 ALIAS ngui_sdl3_exposed)
+    endif()
 endif()
 
 # The test kit (specification 20.5, 21; module M14): offscreen rendering,
