@@ -113,8 +113,10 @@ std::expected<std::unique_ptr<FontSource>, Error> CreateDirectWriteSource();
 	font. A font that does not have the character (LastResort) counts as
 	none, as does one whose glyphs FreeType cannot draw (no glyf, CFF, CFF2,
 	sbix or CBDT table; macOS 26's PingFang has only Apple's hvgl): then the
-	next font of macOS's cascade list for the language that the backends
-	can draw, else any of the system's fonts with the character. List() lists the available fonts, without the system's own (their
+	font taken in its place before, else the next font of macOS's cascade
+	list for the language that the backends can draw, else any of the
+	system's fonts with the character. A character macOS has no font for
+	finds none at once, without that search. List() lists the available fonts, without the system's own (their
 	family starts with "."). The face of a collection (.ttc) is found by its
 	PostScript name. A variable font stands for its default instance. */
 std::expected<std::unique_ptr<FontSource>, Error> CreateCoreTextSource();

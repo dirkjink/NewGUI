@@ -294,8 +294,37 @@ public:
 			font = Cf<CTFontRef>(CTFontCreateForString(base.Get(), text.Get(),
 				CFRangeMake(0, length)));
 		}
-		if (font) {
-			if (std::optional<FontLocation> found = _Usable(font.Get(), characters, length))
+		if (!font)
+			return std::nullopt;
+		std::optional<FontLocation> found;
+		switch (_Check(font.Get(), characters, length, found)) {
+			case Verdict::Usable:
+				return found;
+			case Verdict::Missing:
+				// macOS has no font for it: none (a search through all
+				// fonts would take long for every such character)
+				return std::nullopt;
+			case Verdict::Undrawable:
+				break;
+		}
+
+		// A font of macOS the backends cannot draw: first the one taken
+		// in its place before (the next Han character likely is there too)
+		const Cf<CFStringRef> undrawableName(CTFontCopyPostScriptName(font.Get()));
+		const std::string undrawable = Utf8(undrawableName.Get());
+		Cf<CTFontDescriptorRef> before;
+		{
+			std::scoped_lock lock(fLock);
+			if (const auto known = fReplacements.find(undrawable);
+					known != fReplacements.end()) {
+				CFRetain(known->second.Get());
+				before = Cf<CTFontDescriptorRef>(known->second.Get());
+			}
+		}
+		if (before) {
+			const Cf<CTFontRef> again(CTFontCreateWithFontDescriptor(before.Get(), kSize,
+				nullptr));
+			if (again && _Check(again.Get(), characters, length, found) == Verdict::Usable)
 				return found;
 		}
 
@@ -305,7 +334,8 @@ public:
 			languages, 1, &kCFTypeArrayCallBacks) : nullptr);
 		const Cf<CFArrayRef> cascade(CTFontCopyDefaultCascadeListForLanguages(base.Get(),
 			languageList.Get()));
-		if (std::optional<FontLocation> found = _FirstUsable(cascade.Get(), characters, length))
+		found = _FirstUsable(cascade.Get(), characters, length, undrawable);
+		if (found.has_value())
 			return found;
 
 		// else any of the system's fonts that has it
@@ -322,7 +352,7 @@ public:
 		const Cf<CFArrayRef> matching(wanted
 			? CTFontDescriptorCreateMatchingFontDescriptors(wanted.Get(), mandatory.Get())
 			: nullptr);
-		return _FirstUsable(matching.Get(), characters, length);
+		return _FirstUsable(matching.Get(), characters, length, undrawable);
 	}
 
 	std::vector<SourceFont> List() const override
@@ -425,31 +455,41 @@ private:
 		return font;
 	}
 
-	// \a font's file and face, if it has \a characters, is not LastResort
-	// (which shows every character as its code) and the backends can draw
-	// it.
-	std::optional<FontLocation> _Usable(CTFontRef font, const UniChar* characters,
-		CFIndex length) const
+	enum class Verdict {
+		Missing,		// without the characters, or LastResort, or no local file
+		Undrawable,		// with them, but no glyphs the backends draw
+		Usable
+	};
+
+	// Whether \a font has \a characters, is not LastResort (which shows
+	// every character as its code) and the backends can draw it; its file
+	// and face in \a location if it is usable.
+	Verdict _Check(CTFontRef font, const UniChar* characters, CFIndex length,
+		std::optional<FontLocation>& location) const
 	{
 		CGGlyph glyphs[2] = {};
 		if (!CTFontGetGlyphsForCharacters(font, characters, glyphs, length) || glyphs[0] == 0)
-			return std::nullopt;
+			return Verdict::Missing;
 		const Cf<CFStringRef> name(CTFontCopyPostScriptName(font));
 		if (Utf8(name.Get()) == "LastResort")
-			return std::nullopt;
+			return Verdict::Missing;
 		const Cf<CTFontDescriptorRef> descriptor(CTFontCopyFontDescriptor(font));
 		if (!descriptor)
-			return std::nullopt;
+			return Verdict::Missing;
 		bool drawable = false;
-		std::optional<FontLocation> location = _Location(descriptor.Get(), &drawable);
+		std::optional<FontLocation> found = _Location(descriptor.Get(), &drawable);
+		if (!found.has_value())
+			return Verdict::Missing;
 		if (!drawable)
-			return std::nullopt;
-		return location;
+			return Verdict::Undrawable;
+		location = std::move(found);
+		return Verdict::Usable;
 	}
 
-	// The first font of \a descriptors that _Usable() takes.
+	// The first font of \a descriptors that _Check() finds usable, kept as
+	// the one in place of the font \a undrawable.
 	std::optional<FontLocation> _FirstUsable(CFArrayRef descriptors, const UniChar* characters,
-		CFIndex length) const
+		CFIndex length, const std::string& undrawable) const
 	{
 		if (descriptors == nullptr)
 			return std::nullopt;
@@ -458,10 +498,13 @@ private:
 			const auto* descriptor = static_cast<CTFontDescriptorRef>(
 				CFArrayGetValueAtIndex(descriptors, i));
 			const Cf<CTFontRef> font(CTFontCreateWithFontDescriptor(descriptor, kSize, nullptr));
-			if (!font)
+			std::optional<FontLocation> found;
+			if (!font || _Check(font.Get(), characters, length, found) != Verdict::Usable)
 				continue;
-			if (std::optional<FontLocation> found = _Usable(font.Get(), characters, length))
-				return found;
+			CFRetain(descriptor);
+			std::scoped_lock lock(fLock);
+			fReplacements.insert_or_assign(undrawable, Cf<CTFontDescriptorRef>(descriptor));
+			return found;
 		}
 		return std::nullopt;
 	}
@@ -491,6 +534,9 @@ private:
 	mutable std::mutex		fLock;
 	// the faces of the files met so far
 	mutable std::map<std::string, FileFaces, std::less<>> fFaces;
+	// the font taken in place of one the backends cannot draw, by the
+	// PostScript name of that one
+	mutable std::map<std::string, Cf<CTFontDescriptorRef>, std::less<>> fReplacements;
 };
 
 
