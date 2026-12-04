@@ -38,7 +38,7 @@ reproducible; licence text and SHA-256 of the sources live in `data/fonts/`. Bac
 |---|---|
 | Linux and other Unix | the system's `libfontconfig.so.1` via `dlopen`, about twenty functions declared by hand from its stable ABI; `FcFontSort()` for fallback, `FcFontList()` for listing |
 | Windows | DirectWrite `IDWriteFontFallback::MapCharacters()` with the user's language; simulated faces and non-local fonts are left out |
-| macOS | CoreText `CTFontCreateForStringWithLanguage()` with the user's first language, after the wanted family or else the system font; LastResort counts as none; the system's own fonts (".SF …") are not listed; a collection's face is found by its PostScript name with HarfBuzz, since CoreText gives no index |
+| macOS | CoreText `CTFontCreateForStringWithLanguage()` with the user's first language, after the wanted family or else the system font; LastResort counts as none, as does a font FreeType cannot draw (macOS 26's PingFang has only Apple's `hvgl` outlines), then the next drawable font of the cascade list or any font with the character; the system's own fonts (".SF …") are not listed; a collection's face is found by its PostScript name with HarfBuzz, since CoreText gives no index |
 
 `FontTextSystem::CreateBundled()` stays bundled-only; `FontTextSystem::Create(source, size)` adds a source, as the
 demo does with `text::SystemFontSource()`.

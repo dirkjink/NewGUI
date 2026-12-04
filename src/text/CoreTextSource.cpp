@@ -182,21 +182,51 @@ PostScriptName(hb_face_t* face)
 }
 
 
-// The faces of the file at \a path by PostScript name; empty for a file
-// with a single face or one HarfBuzz cannot read.
-std::map<std::string, std::uint32_t, std::less<>>
+// The faces of a font file, as HarfBuzz reads them.
+struct FileFaces {
+	// a collection's faces by PostScript name; empty for a single face
+	std::map<std::string, std::uint32_t, std::less<>> byName;
+	// whether each face has glyphs FreeType draws (Drawable())
+	std::vector<bool> drawable;
+};
+
+
+// Whether \a face has glyphs that FreeType, and so the backends, can draw:
+// outlines (glyf, CFF, CFF2) or color bitmaps (sbix, CBDT). macOS 26's
+// PingFang has only Apple's hvgl outlines; its Han characters stayed gaps.
+bool
+Drawable(hb_face_t* face)
+{
+	for (const hb_tag_t tag : {HB_TAG('g', 'l', 'y', 'f'), HB_TAG('C', 'F', 'F', ' '),
+			HB_TAG('C', 'F', 'F', '2'), HB_TAG('s', 'b', 'i', 'x'),
+			HB_TAG('C', 'B', 'D', 'T')}) {
+		hb_blob_t* table = hb_face_reference_table(face, tag);
+		const bool present = hb_blob_get_length(table) > 0;
+		hb_blob_destroy(table);
+		if (present)
+			return true;
+	}
+	return false;
+}
+
+
+// The faces of the file at \a path; none for a file HarfBuzz cannot read.
+FileFaces
 Faces(const std::string& path)
 {
-	std::map<std::string, std::uint32_t, std::less<>> faces;
+	FileFaces faces;
 	hb_blob_t* blob = hb_blob_create_from_file_or_fail(path.c_str());
 	if (blob == nullptr)
 		return faces;
 	const unsigned int count = hb_face_count(blob);
-	for (unsigned int index = 0; count > 1 && index < count; index++) {
+	for (unsigned int index = 0; index < count; index++) {
 		hb_face_t* face = hb_face_create(blob, index);
-		const std::string name = PostScriptName(face);
-		if (!name.empty())
-			faces.emplace(name, index);
+		faces.drawable.push_back(Drawable(face));
+		if (count > 1) {
+			const std::string name = PostScriptName(face);
+			if (!name.empty())
+				faces.byName.emplace(name, index);
+		}
 		hb_face_destroy(face);
 	}
 	hb_blob_destroy(blob);
@@ -255,6 +285,7 @@ public:
 		if (!text || !base)
 			return std::nullopt;
 
+		// The font macOS takes, if the backends can draw it
 		Cf<CTFontRef> font;
 		if (__builtin_available(macOS 10.15, *)) {
 			font = Cf<CTFontRef>(CTFontCreateForStringWithLanguage(base.Get(), text.Get(),
@@ -263,20 +294,35 @@ public:
 			font = Cf<CTFontRef>(CTFontCreateForString(base.Get(), text.Get(),
 				CFRangeMake(0, length)));
 		}
-		// a font that really has it, not the one that shows every character
-		// as its code (LastResort)
-		CGGlyph glyphs[2] = {};
-		if (!font || !CTFontGetGlyphsForCharacters(font.Get(), characters, glyphs, length)
-			|| glyphs[0] == 0) {
-			return std::nullopt;
+		if (font) {
+			if (std::optional<FontLocation> found = _Usable(font.Get(), characters, length))
+				return found;
 		}
-		const Cf<CFStringRef> name(CTFontCopyPostScriptName(font.Get()));
-		if (Utf8(name.Get()) == "LastResort")
-			return std::nullopt;
-		const Cf<CTFontDescriptorRef> descriptor(CTFontCopyFontDescriptor(font.Get()));
-		if (!descriptor)
-			return std::nullopt;
-		return _Location(descriptor.Get());
+
+		// else the next one in macOS's cascade for the user's language
+		const void* languages[] = {fLanguage.Get()};
+		const Cf<CFArrayRef> languageList(fLanguage ? CFArrayCreate(kCFAllocatorDefault,
+			languages, 1, &kCFTypeArrayCallBacks) : nullptr);
+		const Cf<CFArrayRef> cascade(CTFontCopyDefaultCascadeListForLanguages(base.Get(),
+			languageList.Get()));
+		if (std::optional<FontLocation> found = _FirstUsable(cascade.Get(), characters, length))
+			return found;
+
+		// else any of the system's fonts that has it
+		const Cf<CFCharacterSetRef> set(CFCharacterSetCreateWithCharactersInRange(
+			kCFAllocatorDefault, CFRangeMake(static_cast<CFIndex>(codePoint), 1)));
+		const void* keys[] = {kCTFontCharacterSetAttribute};
+		const void* values[] = {set.Get()};
+		const Cf<CFDictionaryRef> attributes(CFDictionaryCreate(kCFAllocatorDefault, keys,
+			values, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks));
+		const Cf<CTFontDescriptorRef> wanted(CTFontDescriptorCreateWithAttributes(
+			attributes.Get()));
+		const Cf<CFSetRef> mandatory(CFSetCreate(kCFAllocatorDefault, keys, 1,
+			&kCFTypeSetCallBacks));
+		const Cf<CFArrayRef> matching(wanted
+			? CTFontDescriptorCreateMatchingFontDescriptors(wanted.Get(), mandatory.Get())
+			: nullptr);
+		return _FirstUsable(matching.Get(), characters, length);
 	}
 
 	std::vector<SourceFont> List() const override
@@ -379,8 +425,51 @@ private:
 		return font;
 	}
 
-	// The file and face of \a descriptor's font, if it is a local file.
-	std::optional<FontLocation> _Location(CTFontDescriptorRef descriptor) const
+	// \a font's file and face, if it has \a characters, is not LastResort
+	// (which shows every character as its code) and the backends can draw
+	// it.
+	std::optional<FontLocation> _Usable(CTFontRef font, const UniChar* characters,
+		CFIndex length) const
+	{
+		CGGlyph glyphs[2] = {};
+		if (!CTFontGetGlyphsForCharacters(font, characters, glyphs, length) || glyphs[0] == 0)
+			return std::nullopt;
+		const Cf<CFStringRef> name(CTFontCopyPostScriptName(font));
+		if (Utf8(name.Get()) == "LastResort")
+			return std::nullopt;
+		const Cf<CTFontDescriptorRef> descriptor(CTFontCopyFontDescriptor(font));
+		if (!descriptor)
+			return std::nullopt;
+		bool drawable = false;
+		std::optional<FontLocation> location = _Location(descriptor.Get(), &drawable);
+		if (!drawable)
+			return std::nullopt;
+		return location;
+	}
+
+	// The first font of \a descriptors that _Usable() takes.
+	std::optional<FontLocation> _FirstUsable(CFArrayRef descriptors, const UniChar* characters,
+		CFIndex length) const
+	{
+		if (descriptors == nullptr)
+			return std::nullopt;
+		const CFIndex count = CFArrayGetCount(descriptors);
+		for (CFIndex i = 0; i < count; i++) {
+			const auto* descriptor = static_cast<CTFontDescriptorRef>(
+				CFArrayGetValueAtIndex(descriptors, i));
+			const Cf<CTFontRef> font(CTFontCreateWithFontDescriptor(descriptor, kSize, nullptr));
+			if (!font)
+				continue;
+			if (std::optional<FontLocation> found = _Usable(font.Get(), characters, length))
+				return found;
+		}
+		return std::nullopt;
+	}
+
+	// The file and face of \a descriptor's font, if it is a local file; with
+	// \a drawable whether the backends can draw that face.
+	std::optional<FontLocation> _Location(CTFontDescriptorRef descriptor,
+		bool* drawable = nullptr) const
 	{
 		std::string path = Path(descriptor);
 		if (path.empty())
@@ -390,16 +479,18 @@ private:
 		auto known = fFaces.find(path);
 		if (known == fFaces.end())
 			known = fFaces.emplace(path, Faces(path)).first;
-		const auto face = known->second.find(name);
-		const std::uint32_t index = face != known->second.end() ? face->second : 0;
+		const FileFaces& faces = known->second;
+		const auto face = faces.byName.find(name);
+		const std::uint32_t index = face != faces.byName.end() ? face->second : 0;
+		if (drawable != nullptr)
+			*drawable = index < faces.drawable.size() && faces.drawable[index];
 		return FontLocation{std::move(path), index};
 	}
 
 	Cf<CFStringRef>			fLanguage;
 	mutable std::mutex		fLock;
-	// the faces of the collections met so far, by file
-	mutable std::map<std::string, std::map<std::string, std::uint32_t, std::less<>>,
-		std::less<>> fFaces;
+	// the faces of the files met so far
+	mutable std::map<std::string, FileFaces, std::less<>> fFaces;
 };
 
 
