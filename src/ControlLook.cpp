@@ -367,6 +367,13 @@ ControlLook::MenuItemMargins(const TextSystem& text) const
 }
 
 
+bool
+ControlLook::ColumnRowDividers() const
+{
+	return true;
+}
+
+
 void
 ControlLook::DrawMenuItemMark(DrawContext& context, const gfx::Rect& margin,
 	const gfx::Color& color, ControlStateFlags /*flags*/) const

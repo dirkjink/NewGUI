@@ -297,6 +297,8 @@ struct DrawContext {
 	- Resizing at the edges: a look's window frame may name where the
 	  primary button resizes the window (WindowDecorator::ResizeAreas());
 	  18.9, interface version 16.
+	- Row dividers: a look may leave out the lines between the rows of a
+	  column list (ColumnRowDividers()); 18.17, interface version 17.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -304,7 +306,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 16;
+	static constexpr std::uint32_t kInterfaceVersion = 17;
 
 	virtual						~ControlLook() = default;
 
@@ -902,6 +904,10 @@ public:
 										(18.16). Haiku's check mark by default: a
 										polyline of 2 in a square of the margin's middle
 										part. */
+	virtual	bool				ColumnRowDividers() const;
+									/*!< Whether a column list draws a line below each
+										row (BColumnListViewColor::RowDivider, 18.17).
+										True by default, as Haiku. */
 };
 
 

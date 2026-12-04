@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-03  
+**Last updated:** 2026-12-04  
 **Deciders:** Maintainer  
 **Related:** ADR-116 (list rows drawn by the look), ADR-110 (sizes and parts of controls the look names)
 
@@ -64,4 +65,7 @@ Recorded in specification 18.17.
 
 **Neutral:**
 
-- The dividers between the rows of a column list and the text inset of its fields stay Haiku's.
+- The text inset of a column list's fields stays Haiku's (`BTitledColumn::kTextMargin`, which applications'
+  own columns use too).
+- Since interface version 17 a look may leave out the dividers between the rows of a column list
+  (`ColumnRowDividers()`, default true), as macOS's tables have none.

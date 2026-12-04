@@ -387,6 +387,7 @@ ColumnRowView::Draw(DrawContext& context)
 	const gfx::Color focus = palette.Get(BColorWhich::KeyboardNavigation);
 	const ControlLook& look = Look();
 	const bool rowsByLook = look.ListRowsByLook();
+	const bool dividers = look.ColumnRowDividers();
 
 	// the first row reaching into the bounds
 	auto first = std::upper_bound(rows.begin(), rows.end(), bounds.y0,
@@ -413,7 +414,9 @@ ColumnRowView::Draw(DrawContext& context)
 				ListKind::Columns);
 		} else if (row->fIsSelected)
 			FillLine(canvas, rowRect, selection);
-		FillLine(canvas, {rowRect.x0, rowRect.y1 - 1, rowRect.x1, rowRect.y1}, divider);
+		// NewGUI: unless the look leaves them out (18.17)
+		if (dividers)
+			FillLine(canvas, {rowRect.x0, rowRect.y1 - 1, rowRect.x1, rowRect.y1}, divider);
 
 		if (row->HasLatch() && fMaster->fLatchWidth > 0) {
 			BLatchType type = row->fIsExpanded ? BLatchType::Open : BLatchType::Closed;
