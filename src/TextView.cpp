@@ -597,15 +597,23 @@ BTextView::Draw(DrawContext& context)
 		if (!fSelectable)
 			return;
 
-		// Haiku's Highlight(): B_OP_INVERT over the selection
+		// Haiku's Highlight(): B_OP_INVERT over the selection; NewGUI: or
+		// the look's color under the text as it is (18.18)
+		const std::optional<gfx::Color> fill = Look().TextSelectionBackground(context.palette,
+			ControlState::Focused);
 		gfx::Region region;
 		GetTextRegion(fSelStart, fSelEnd, &region);
 		for (int32 i = 0; i < region.CountRects(); i++) {
 			const gfx::Rect rect = region.RectAt(i).ToRect();
 			context.canvas.Save();
 			context.canvas.ClipRect(rect);
-			context.canvas.FillRect(rect, gfx::Paint{.color = Inverted(background)});
-			fLayout.Draw(context.canvas, origin, text, 0, -1, Inverted);
+			if (fill.has_value()) {
+				context.canvas.FillRect(rect, gfx::Paint{.color = *fill});
+				fLayout.Draw(context.canvas, origin, text);
+			} else {
+				context.canvas.FillRect(rect, gfx::Paint{.color = Inverted(background)});
+				fLayout.Draw(context.canvas, origin, text, 0, -1, Inverted);
+			}
 			context.canvas.Restore();
 		}
 	} else if (fCaretVisible && (fEditable || fSelectable)) {

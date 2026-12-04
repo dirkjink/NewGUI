@@ -374,6 +374,21 @@ ControlLook::ColumnRowDividers() const
 }
 
 
+std::optional<gfx::Color>
+ControlLook::TextSelectionBackground(const Palette& /*palette*/,
+	ControlStateFlags /*flags*/) const
+{
+	return std::nullopt;
+}
+
+
+bool
+ControlLook::HighlightsMenuFieldLabel() const
+{
+	return true;
+}
+
+
 void
 ControlLook::DrawMenuItemMark(DrawContext& context, const gfx::Rect& margin,
 	const gfx::Color& color, ControlStateFlags /*flags*/) const

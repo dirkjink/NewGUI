@@ -140,6 +140,7 @@ nav:
           - "ADR-118: Row heights and column titles by the look": adr/118-list-metrics-and-column-titles.md
           - "ADR-122: Menu item margins and mark by the look": adr/122-menu-item-margins-and-mark.md
           - "ADR-123: Resizing at the edges of a look's frame": adr/123-resize-areas.md
+          - "ADR-124: Text selection and menu field label by the look": adr/124-text-selection-and-menu-field-label.md
       - Icons und Cursor:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md

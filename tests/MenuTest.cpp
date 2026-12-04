@@ -1683,6 +1683,30 @@ public:
 		const gfx::Point barOrigin = fField->MenuBar()->ConvertToScreen({bar.x0, bar.y0});
 		(void)reply.AddRect("bar", {barOrigin.x, barOrigin.y, barOrigin.x + bar.Width(),
 			barOrigin.y + bar.Height()});
+		// whether the field fills its label in MenuSelectedBackground: in
+		// its own list, the first one drawn, before its bar's
+		const gfx::Caps caps;
+		const Palette palette = Palette::Current();
+		gfx::Canvas probe({0, 0, 1, 1});
+		probe.FillRect({0, 0, 1, 1},
+			{.color = palette.Get(BColorWhich::MenuSelectedBackground)});
+		const std::string probeDump = gfx::DumpText(*probe.Finish());
+		const std::size_t colorAt = probeDump.find("color=");
+		const std::string color = probeDump.substr(colorAt,
+			probeDump.find(')', colorAt) - colorAt + 1);
+		const std::string tree = gfx::DumpText(*fField->RecordTree(
+			{caps, palette, TextSystem::Default(), 1}));
+		const std::size_t own = tree.find("DrawList offset=");
+		const std::string field = tree.substr(own, tree.find("DrawList offset=", own + 1) - own);
+		bool labelHighlighted = false;
+		for (std::size_t at = 0; at < field.size();) {
+			const std::size_t end = std::min(field.find('\n', at), field.size());
+			const std::string line = field.substr(at, end - at);
+			if (line.starts_with("  FillRect rect=[0 ") && line.find(color) != std::string::npos)
+				labelHighlighted = true;
+			at = end + 1;
+		}
+		(void)reply.AddBool("labelHighlighted", labelHighlighted);
 		BMenu* menu = fField->Menu();
 		for (std::int32_t i = 0; i < menu->CountItems(); i++) {
 			const gfx::Rect frame = menu->ItemAt(i)->Frame();
@@ -1717,6 +1741,7 @@ struct FieldState {
 	std::string focus;
 	bool barSelected = false;
 	bool goTracking = false;
+	bool labelHighlighted = false;
 	std::vector<std::string> done;
 };
 
@@ -1781,6 +1806,7 @@ public:
 		state.last = reply.GetRect("last", {});
 		state.item = reply.GetRect("item", {});
 		state.bar = reply.GetRect("bar", {});
+		state.labelHighlighted = reply.GetBool("labelHighlighted", false);
 		for (std::int32_t i = 0; auto item = reply.FindRect("items", i); i++)
 			state.items.push_back(*item);
 		for (std::int32_t i = 0; auto chosen = reply.FindInt32("chosen", i); i++)
@@ -2038,6 +2064,61 @@ TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace)
 	// Then
 	ASSERT_EQ(opened.items.size(), 3u);
 	EXPECT_EQ(opened.items[1].x0, before.item.x0 - 8 - (30 - haiku));
+}
+
+
+// A look that leaves a menu field's label unhighlighted while its menu is
+// open.
+class PlainLabelLook : public test::StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"plain-label", "Plain label", 1, ConformanceLevel::C1, {}};
+	}
+
+	bool HighlightsMenuFieldLabel() const override
+	{
+		return false;
+	}
+};
+
+
+TEST(MenuFieldTest, ALookMayLeaveTheLabelUnhighlighted)
+{
+	// What is tested: A click on the bar of a menu field opening its menu,
+	//   with the default look and with one whose HighlightsMenuFieldLabel()
+	//   is false; the field recorded while the menu is open.
+	// Success criteria: With the default the label is filled with
+	//   MenuSelectedBackground (BeOS R5, Haiku); with the other look it is
+	//   not, and the menu is open all the same.
+	// Why it matters: macOS does not highlight a popup button's label; the
+	//   macOS look's menu field showed it blue while its menu was open (its
+	//   desktop test, 2026-12-04).
+	//
+	// Given
+	static const bool registered = LookRegistry::Default().Register("plain-label",
+		[] { return std::make_shared<const PlainLabelLook>(); });
+	(void)registered;
+	const auto opened = [] {
+		RunningField field;
+		const FieldState before = field.Ask();
+		field.Click(Center(before.item));
+		return field.Ask();
+	};
+
+	// When
+	const FieldState highlighted = opened();
+	FieldState plain;
+	{
+		const test::ScopedLook look("plain-label");
+		plain = opened();
+	}
+
+	// Then
+	EXPECT_TRUE(highlighted.tracking);
+	EXPECT_TRUE(highlighted.labelHighlighted);
+	EXPECT_TRUE(plain.tracking);
+	EXPECT_FALSE(plain.labelHighlighted);
 }
 
 
