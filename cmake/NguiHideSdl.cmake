@@ -66,11 +66,9 @@ if(APPLE)
         list(APPEND archFlags -arch "${arch}")
     endforeach()
     # ld -r pulls what the platform needs from SDL; the listed symbols
-    # become private externs, which -r turns into local ones. -d makes C's
-    # tentative definitions (common symbols, such as _mach_base_info) real
-    # ones first; ld -r would leave them common, and global.
+    # become private externs, which -r turns into local ones.
     run("${CXX}" ${archFlags} -r -nostdlib -o "${OUTPUT}"
-        "-Wl,-force_load,${PLATFORM}" "${SDL}" -Wl,-d
+        "-Wl,-force_load,${PLATFORM}" "${SDL}"
         "-Wl,-unexported_symbols_list,${symbolFile}")
 else()
     if(NOT OBJCOPY)
