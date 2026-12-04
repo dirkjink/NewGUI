@@ -415,6 +415,13 @@ ClientMessageOf(const Xlib& x, const XClientMessageEvent& message, Target& targe
 		return;
 	}
 	if (message.message_type == atoms.leave) {
+		// not while the drop's data comes: Mutter, which hands drags of
+		// Wayland programs to X11 windows, sends XdndLeave right after
+		// XdndDrop (drag_grab_release() ends its grab, and that leaves the
+		// window); ending the drop here dropped the data on its way, and
+		// nothing arrived
+		if (!target.pending.empty())
+			return;
 		Push(SDL_EVENT_DROP_COMPLETE, target);
 		target.source = 0;
 		target.begun = false;

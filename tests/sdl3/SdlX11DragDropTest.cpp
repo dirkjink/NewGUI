@@ -452,6 +452,73 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData)
 }
 
 
+TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop)
+{
+	// What is tested: An application on the SDL platform with SDL's X11
+	// driver and a window "Drops" with a view; the test, as another
+	// program, drags text/uri-list with file:///tmp/a.zip onto it as
+	// Mutter does for Wayland programs: the position, the drop, and right
+	// after the drop XdndLeave, before it serves the request for the data.
+	// Success criteria: The window answers the drop with XdndFinished
+	// (accepted); the view gets kSimpleData with the path "/tmp/a.zip".
+	// Skipped without an X server.
+	// Why it matters: Under GNOME, programs of SDL's X11 driver get drags
+	// from Wayland programs (Nautilus) through Mutter, which ends its grab
+	// on the release and so leaves the window just after the drop; the
+	// window ended the drop on that leave, threw the data away as it came,
+	// and nothing dropped from the file manager arrived.
+	//
+	// Given
+	Display* display = OpenDisplay();
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	Source source(display);
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	RunningApp app;
+	if (app.Platform() == nullptr)
+		GTEST_SKIP() << "no X11 video";
+	std::mutex lock;
+	BMessage dropped;
+	std::atomic<bool> done = false;
+	auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+	owned->Show();
+	(void)BLooper::Run(std::move(owned));
+	const Window target = WindowOf(app, "Drops");
+	ASSERT_NE(target, 0u);
+	const auto serve = [](const std::string& type) -> std::string {
+		return type == "text/uri-list" ? "file:///tmp/a.zip\r\n" : "";
+	};
+
+	// When
+	source.Enter(target, {source.Intern("text/uri-list")});
+	int rootX = 0;
+	int rootY = 0;
+	Window child = 0;
+	(void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50, 40, &rootX,
+		&rootY, &child);
+	source.Send(target, "XdndPosition", 0, (static_cast<long>(rootX) << 16) | rootY,
+		CurrentTime, static_cast<long>(source.Intern("XdndActionCopy")));
+	XClientMessageEvent status{};
+	const bool answered = source.WaitFor("XdndStatus", serve, &status);
+	source.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+	source.Send(target, "XdndLeave", 0, 0, 0, 0);
+	XClientMessageEvent finished{};
+	const bool ended = source.WaitFor("XdndFinished", serve, &finished);
+	const auto waitEnd = std::chrono::steady_clock::now() + 5s;
+	while (!done && std::chrono::steady_clock::now() < waitEnd)
+		std::this_thread::sleep_for(10ms);
+
+	// Then
+	ASSERT_TRUE(answered);
+	ASSERT_TRUE(ended);
+	EXPECT_EQ(finished.data.l[1] & 1, 1);
+	ASSERT_TRUE(done);
+	std::scoped_lock guard(lock);
+	EXPECT_EQ(dropped.what, kSimpleData);
+	EXPECT_EQ(dropped.GetString("paths", ""), "/tmp/a.zip");
+}
+
+
 // A window "Drags" whose view drags "hello" and a PNG when it is pressed.
 class DragWindow : public BWindow {
 public:
