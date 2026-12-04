@@ -1679,6 +1679,10 @@ public:
 		const gfx::Point itemOrigin = fField->MenuBar()->ConvertToScreen({item.x0, item.y0});
 		(void)reply.AddRect("item", {itemOrigin.x, itemOrigin.y, itemOrigin.x + item.Width(),
 			itemOrigin.y + item.Height()});
+		const gfx::Rect bar = fField->MenuBar()->Bounds();
+		const gfx::Point barOrigin = fField->MenuBar()->ConvertToScreen({bar.x0, bar.y0});
+		(void)reply.AddRect("bar", {barOrigin.x, barOrigin.y, barOrigin.x + bar.Width(),
+			barOrigin.y + bar.Height()});
 		BMenu* menu = fField->Menu();
 		for (std::int32_t i = 0; i < menu->CountItems(); i++) {
 			const gfx::Rect frame = menu->ItemAt(i)->Frame();
@@ -1707,6 +1711,7 @@ struct FieldState {
 	std::int32_t popups = -1;
 	gfx::Rect last;
 	gfx::Rect item;
+	gfx::Rect bar;
 	std::vector<gfx::Rect> items;
 	std::vector<std::int32_t> chosen;
 	std::string focus;
@@ -1775,6 +1780,7 @@ public:
 		state.popups = reply.GetInt32("popups", -1);
 		state.last = reply.GetRect("last", {});
 		state.item = reply.GetRect("item", {});
+		state.bar = reply.GetRect("bar", {});
 		for (std::int32_t i = 0; auto item = reply.FindRect("items", i); i++)
 			state.items.push_back(*item);
 		for (std::int32_t i = 0; auto chosen = reply.FindInt32("chosen", i); i++)
@@ -1856,6 +1862,31 @@ TEST(MenuFieldTest, ChoosingAnItemChangesTheLabel)
 }
 
 
+TEST(MenuFieldTest, AClickAnywhereOnTheBarOpensTheMenu)
+{
+	// What is tested: A click on the bar of a menu field showing "Medium",
+	// 4 pixels before the bar's right end, far beside the item's label.
+	// Success criteria: The menu opens and stays open, as with a click on
+	// the label.
+	// Why it matters: The bar is one button; a look draws it over its
+	// whole width (macOS's popup button). The tracker took the item under
+	// the mouse instead of the bar's only item: it decided in BMenuBar's
+	// constructor whether the bar was a menu field's, before it was one,
+	// so a click beside the label did nothing (the macOS look's desktop
+	// test, 2026-12-04).
+	//
+	// Given
+	RunningField field;
+	const FieldState before = field.Ask();
+	ASSERT_GT(before.bar.x1 - 4, before.item.x1 + 20);
+
+	// When
+	field.Click({before.bar.x1 - 4, (before.bar.y0 + before.bar.y1) / 2});
+	const FieldState opened = field.Ask();
+
+	// Then
+	EXPECT_TRUE(opened.tracking);
+	EXPECT_EQ(opened.popups, 1);
 // The marks MarginLook drew: their margin and flags.
 struct DrawnMark {
 	gfx::Rect			margin;
