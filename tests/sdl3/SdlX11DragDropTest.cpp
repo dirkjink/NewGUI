@@ -457,8 +457,9 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop)
 	// What is tested: An application on the SDL platform with SDL's X11
 	// driver and a window "Drops" with a view; the test, as another
 	// program, drags text/uri-list with file:///tmp/a.zip onto it as
-	// Mutter does for Wayland programs: the position, the drop, and right
-	// after the drop XdndLeave, before it serves the request for the data.
+	// Mutter does for Wayland programs, with the position, the drop, and
+	// right after the drop XdndLeave, before it serves the request for the
+	// data.
 	// Success criteria: The window answers the drop with XdndFinished
 	// (accepted); the view gets kSimpleData with the path "/tmp/a.zip".
 	// Skipped without an X server.
