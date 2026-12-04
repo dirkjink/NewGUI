@@ -294,6 +294,9 @@ struct DrawContext {
 	- Menu items: a look may set the margins of a menu's items
 	  (MenuItemMargins()) and draw the mark of a marked item
 	  (DrawMenuItemMark()); 18.16, interface version 15.
+	- Resizing at the edges: a look's window frame may name where the
+	  primary button resizes the window (WindowDecorator::ResizeAreas());
+	  18.9, interface version 16.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -301,7 +304,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 15;
+	static constexpr std::uint32_t kInterfaceVersion = 16;
 
 	virtual						~ControlLook() = default;
 

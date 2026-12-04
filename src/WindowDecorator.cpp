@@ -191,6 +191,13 @@ WindowDecorator::ResizeRect() const
 }
 
 
+std::vector<WindowDecorator::ResizeArea>
+WindowDecorator::ResizeAreas() const
+{
+	return {};
+}
+
+
 gfx::RRect
 WindowDecorator::ContentShape() const
 {
