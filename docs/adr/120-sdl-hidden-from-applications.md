@@ -30,7 +30,7 @@ The options were:
 
 ## Decision
 
-**Option 2 for Linux and macOS, on top of option 1; Windows keeps the convention.**
+**Option 2 for Linux, and for macOS once it works there, on top of option 1; Windows keeps the convention.**
 
 - **Two targets:**
   - `ngui_sdl3_exposed` is the platform as compiled, beside a visible SDL. NewGUI's platform tests
@@ -45,9 +45,9 @@ The options were:
   The script fails the build if any symbol of SDL stays global or undefined in the object.
 - **Links:** `ngui::sdl3` still links what the platform and SDL need (libm, threads, `dl`, frameworks, AccessKit),
   but no SDL target, so it passes on neither `libSDL3.a` nor SDL's include paths.
-- **Option `NGUI_HIDE_SDL`** (default `ON`): hiding applies with a static SDL (`SDL3::SDL3-static` and no shared
-  SDL), GCC or Clang, and `objcopy` or Apple's linker. Otherwise `ngui::sdl3` is an alias of `ngui_sdl3_exposed`,
-  and CMake says so.
+- **Option `NGUI_HIDE_SDL`** (default `ON`, on macOS `OFF` for now): hiding applies with a static SDL
+  (`SDL3::SDL3-static` and no shared SDL), GCC or Clang, and `objcopy` or Apple's linker. Otherwise `ngui::sdl3` is
+  an alias of `ngui_sdl3_exposed`, and CMake says so.
 - **Proof:** `SdlHiddenTest`, run where hiding applies:
   - An application runs on the hidden platform: SDL's offscreen driver, screens, a window shown and closed, and the
     quit.
@@ -80,5 +80,9 @@ The options were:
 ## Implementation status
 
 - Linux (GCC, Clang): built and tested locally and in CI.
-- macOS (Apple Clang): built and tested in CI only.
+- macOS (Apple Clang): `NGUI_HIDE_SDL` is `OFF` by default since 2026-12-04. With it `ON`, Apple's `ld -r`
+  leaves two of SDL's symbols global (`_b_inModeTransition`, `_mach_base_info`), and `NguiHideSdl.cmake` stops
+  the build. The suspected cause, C's tentative definitions (common symbols), is not confirmed; the new linker
+  rejects `-d`, which would turn them into real definitions. Until it is solved, `ngui::sdl3` on macOS is
+  `ngui_sdl3_exposed`, as before ADR-120.
 - Windows: not hidden (`NGUI_HIDE_SDL` has no effect).

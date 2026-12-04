@@ -94,7 +94,17 @@ foreach(kind IN ITEMS defined undefined)
     if(leaked)
         list(LENGTH leaked count)
         list(SUBLIST leaked 0 5 some)
+        # nm's lines for them, with their type (C: common, a tentative
+        # definition), and the SDL members that define them.
+        execute_process(COMMAND "${NM}" -P "${OUTPUT}" OUTPUT_VARIABLE outputListing)
+        execute_process(COMMAND "${NM}" -A -P "${SDL}" OUTPUT_VARIABLE sdlListing)
+        set(details)
+        foreach(name IN LISTS some)
+            string(REGEX MATCHALL "[^\n]*${name} [^\n]*" lines "${outputListing}\n${sdlListing}")
+            list(APPEND details ${lines})
+        endforeach()
+        list(JOIN details "\n  " details)
         message(FATAL_ERROR "NguiHideSdl.cmake: ${count} symbols of SDL stay ${kind} in "
-            "${OUTPUT}, e.g. ${some}")
+            "${OUTPUT}, e.g. ${some}:\n  ${details}")
     endif()
 endforeach()
