@@ -578,12 +578,20 @@ public:
 									/*!< The border. */
 			void				AttachedToWindow() override;
 									/*!< The window is the target if none is set. */
+			void				AllAttached() override;
+									/*!< Lays the rows out once the scroll bars know
+										the window's look (18.15). */
+			void				MessageReceived(BMessage* message) override;
+									/*!< kLookChanged lays the rows out anew: under the
+										scroll bars if the look lays them over the
+										content (18.15). */
 			void				WindowActivated(bool active) override;
 			void				FrameResized(float newWidth, float newHeight) override;
 			void				KeyDown(std::string_view bytes) override;
 									/*!< Moves the focus row, selects and invokes. */
 			gfx::Size			MinSize() override;
-									/*!< The titles, a row and the scroll bars. */
+									/*!< The titles, a row and the scroll bars (those
+										beside the rows, 18.15). */
 			gfx::Size			PreferredSize() override;
 									/*!< The visible columns, the titles and eight rows. */
 			gfx::Size			MaxSize() override;
@@ -628,6 +636,8 @@ private:
 
 			void				_Init(BBorderStyle border, bool showHorizontalScrollBar);
 			void				_LayoutChildren();
+			bool				_BarsOverlay() const;
+			float				_BottomRowHeight() const;
 			void				_RowsChanged();
 			void				_FixScrollBars();
 			const std::vector<VisibleRow>& _VisibleRows() const;
