@@ -207,7 +207,8 @@ endif()
 if(NGUI_WITH_TEXT)
     target_sources(ngui_tests PRIVATE text/FontTextSystemTest.cpp text/FontFallbackTest.cpp
         text/FontLoadTest.cpp text/FontBlockTest.cpp
-        text/FontconfigSourceTest.cpp text/DirectWriteSourceTest.cpp text/BidiTest.cpp)
+        text/FontconfigSourceTest.cpp text/DirectWriteSourceTest.cpp
+        text/CoreTextSourceTest.cpp text/BidiTest.cpp)
     target_link_libraries(ngui_tests PRIVATE ngui::text)
 endif()
 
