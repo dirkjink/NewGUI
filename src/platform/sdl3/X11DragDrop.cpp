@@ -72,6 +72,8 @@ struct Xlib {
 	// the cursors of the desktop's theme by name, if libXcursor is there
 	void*		cursorLibrary = nullptr;
 	Cursor		(*LoadCursorNamed)(Display*, const char*) = nullptr;
+	XErrorHandler	(*SetErrorHandler)(XErrorHandler) = nullptr;
+	int			(*Sync)(Display*, Bool) = nullptr;
 
 	bool Load()
 	{
@@ -108,6 +110,8 @@ struct Xlib {
 		bind(CreateFontCursor, "XCreateFontCursor");
 		bind(FreeCursor, "XFreeCursor");
 		bind(ReconfigureWMWindow, "XReconfigureWMWindow");
+		bind(SetErrorHandler, "XSetErrorHandler");
+		bind(Sync, "XSync");
 		cursorLibrary = dlopen("libXcursor.so.1", RTLD_NOW | RTLD_LOCAL);
 		if (cursorLibrary != nullptr) {
 			LoadCursorNamed = reinterpret_cast<Cursor (*)(Display*, const char*)>(
@@ -127,6 +131,61 @@ Library()
 	}();
 	return library;
 }
+
+
+// Traps BadWindow while it lives: XDND talks to the windows of other
+// programs, and one may be gone by the time a request reaches it (a
+// program closing during a drag). Xlib's default handler ends the program
+// on any error; other errors still go to the handler before the trap.
+// Main thread, as all of XDND here.
+class WindowErrorTrap {
+public:
+	WindowErrorTrap(const Xlib& x, Display* display)
+		:
+		fX(x),
+		fDisplay(display)
+	{
+		(void)fX.Sync(fDisplay, False);
+		sFailed = false;
+		fPrevious = fX.SetErrorHandler(&Trap);
+		sPrevious = fPrevious;
+	}
+
+	~WindowErrorTrap()
+	{
+		(void)fX.Sync(fDisplay, False);
+		(void)fX.SetErrorHandler(fPrevious);
+		sPrevious = nullptr;
+	}
+
+	WindowErrorTrap(const WindowErrorTrap&) = delete;
+	WindowErrorTrap& operator=(const WindowErrorTrap&) = delete;
+
+	// Whether a request since the trap was set met a window that is gone
+	// (after a round trip, which brings the errors).
+	bool Failed()
+	{
+		(void)fX.Sync(fDisplay, False);
+		return sFailed;
+	}
+
+private:
+	static int Trap(Display* display, XErrorEvent* error)
+	{
+		if (error->error_code == BadWindow) {
+			sFailed = true;
+			return 0;
+		}
+		return sPrevious != nullptr ? sPrevious(display, error) : 0;
+	}
+
+	static inline bool			sFailed = false;
+	static inline XErrorHandler	sPrevious = nullptr;
+
+	const Xlib&		fX;
+	Display*		fDisplay;
+	XErrorHandler	fPrevious = nullptr;
+};
 
 
 // The atoms of XDND on a display.
@@ -316,8 +375,9 @@ Send(const Xlib& x, const Target& target, Window ours, Atom type, long l1, long 
 	event.xclient.data.l[2] = l2;
 	event.xclient.data.l[3] = 0;
 	event.xclient.data.l[4] = l4;
+	// the source may be gone
+	const WindowErrorTrap trap(x, target.display);
 	(void)x.SendEvent(target.display, target.source, False, NoEventMask, &event);
-	(void)x.Flush(target.display);
 }
 
 
@@ -368,7 +428,9 @@ ClientMessageOf(const Xlib& x, const XClientMessageEvent& message, Target& targe
 		target.offered.clear();
 		target.begun = false;
 		if ((message.data.l[1] & 1) != 0) {
-			// more than three types: in XdndTypeList of the source
+			// more than three types: in XdndTypeList of the source, which
+			// may be gone
+			const WindowErrorTrap trap(x, target.display);
 			Atom type = None;
 			int format = 0;
 			unsigned long count = 0;
@@ -632,6 +694,8 @@ SelectPropertyChanges(const Xlib& x, Display* display, Window window)
 void
 DeselectPropertyChanges(const Xlib& x, Display* display, Window window)
 {
+	// the window may be gone
+	const WindowErrorTrap trap(x, display);
 	XWindowAttributes attributes{};
 	if (x.GetWindowAttributes(display, window, &attributes) != 0)
 		(void)x.SelectInput(display, window, attributes.your_event_mask & ~PropertyChangeMask);
@@ -646,18 +710,20 @@ SendPiece(const Xlib& x, const Drag& drag, Drag::Transfer& transfer)
 {
 	const std::vector<std::byte>& bytes = drag.offered[transfer.type].second;
 	const std::size_t size = std::min(kIncrChunk, bytes.size() - transfer.offset);
+	// the requestor may be gone; then the transfer is done
+	WindowErrorTrap trap(x, drag.display);
 	(void)x.ChangeProperty(drag.display, transfer.requestor, transfer.property,
 		drag.offered[transfer.type].first, 8, PropModeReplace,
 		reinterpret_cast<const unsigned char*>(bytes.data() + transfer.offset),
 		static_cast<int>(size));
-	(void)x.Flush(drag.display);
-	const bool done = size == 0;
+	const bool done = size == 0 || trap.Failed();
 	transfer.offset += size;
 	return done;
 }
 
 
-void
+// A message to the drag's target; false if the target is gone.
+bool
 SendTo(const Xlib& x, const Drag& drag, Atom type, long l1, long l2, long l3, long l4)
 {
 	XEvent event{};
@@ -671,8 +737,42 @@ SendTo(const Xlib& x, const Drag& drag, Atom type, long l1, long l2, long l3, lo
 	event.xclient.data.l[2] = l2;
 	event.xclient.data.l[3] = l3;
 	event.xclient.data.l[4] = l4;
+	WindowErrorTrap trap(x, drag.display);
 	(void)x.SendEvent(drag.display, drag.target, False, NoEventMask, &event);
-	(void)x.Flush(drag.display);
+	return !trap.Failed();
+}
+
+
+// The target is gone: the drag goes on without one.
+void
+LoseTarget(Drag& drag)
+{
+	drag.target = 0;
+	drag.accepted = false;
+	drag.waiting = false;
+}
+
+
+// Whether \a window is one of the application's own that takes no drops:
+// a popup (the drag image, a tooltip, a menu). SDL makes all its windows
+// XdndAware, but only the application's windows take drops (sTargets).
+// The drag image lies under the pointer when the drag leaves the
+// application and is closed right then; as the target it was gone at the
+// next message. Main thread.
+bool
+OwnWithoutDrops(Window window)
+{
+	if (sTargets.contains(window))
+		return false;
+	int count = 0;
+	SDL_Window** windows = SDL_GetWindows(&count);
+	bool own = false;
+	for (int i = 0; windows != nullptr && i < count && !own; i++) {
+		own = static_cast<Window>(SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+			SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)) == window;
+	}
+	SDL_free(windows);
+	return own;
 }
 
 
@@ -699,12 +799,14 @@ AwareOf(const Xlib& x, const Drag& drag, Window window)
 
 // The window under the point of the root window that takes drops (with
 // XdndAware, the application's window inside the window manager's frame),
-// and its version.
+// and its version; none under an own window that takes no drops
+// (OwnWithoutDrops()), or where a window went away while it was asked.
 std::pair<Window, long>
 TargetAt(const Xlib& x, const Drag& drag, int rootX, int rootY)
 {
 	const Window root = x.RootWindowOf(drag.display);
 	Window window = root;
+	WindowErrorTrap trap(x, drag.display);
 	for (int depth = 0; depth < 16; depth++) {
 		int childX = 0;
 		int childY = 0;
@@ -714,8 +816,13 @@ TargetAt(const Xlib& x, const Drag& drag, int rootX, int rootY)
 			break;
 		}
 		window = child;
-		if (const long version = AwareOf(x, drag, window); version >= 3)
+		if (OwnWithoutDrops(window))
+			break;
+		if (const long version = AwareOf(x, drag, window); version >= 3) {
+			if (trap.Failed())
+				break;
 			return {window, version};
+		}
 	}
 	return {0, 0};
 }
@@ -724,8 +831,11 @@ TargetAt(const Xlib& x, const Drag& drag, int rootX, int rootY)
 void
 SendPosition(const Xlib& x, Drag& drag)
 {
-	SendTo(x, drag, drag.atoms.position, 0, (static_cast<long>(drag.rootX) << 16)
-		| (drag.rootY & 0xffff), CurrentTime, static_cast<long>(drag.atoms.actionCopy));
+	if (!SendTo(x, drag, drag.atoms.position, 0, (static_cast<long>(drag.rootX) << 16)
+			| (drag.rootY & 0xffff), CurrentTime, static_cast<long>(drag.atoms.actionCopy))) {
+		LoseTarget(drag);
+		return;
+	}
 	drag.waiting = true;
 	drag.moved = false;
 }
@@ -736,12 +846,14 @@ void
 Release(const Xlib& x, Drag& drag)
 {
 	if (drag.target != 0 && drag.accepted) {
-		SendTo(x, drag, drag.atoms.drop, 0, CurrentTime, 0, 0);
-		drag.dropped = true;
-		return;
+		// a target gone takes no drop
+		if (SendTo(x, drag, drag.atoms.drop, 0, CurrentTime, 0, 0)) {
+			drag.dropped = true;
+			return;
+		}
+	} else if (drag.target != 0) {
+		(void)SendTo(x, drag, drag.atoms.leave, 0, 0, 0, 0);
 	}
-	if (drag.target != 0)
-		SendTo(x, drag, drag.atoms.leave, 0, 0, 0, 0);
 	EndDrag(x);
 }
 
@@ -765,15 +877,14 @@ Track(const Xlib& x, Drag& drag)
 	const auto [target, version] = TargetAt(x, drag, drag.rootX, drag.rootY);
 	if (target != drag.target) {
 		if (drag.target != 0)
-			SendTo(x, drag, drag.atoms.leave, 0, 0, 0, 0);
+			(void)SendTo(x, drag, drag.atoms.leave, 0, 0, 0, 0);
 		drag.target = target;
 		drag.version = std::min(version, 5L);
 		drag.accepted = false;
 		drag.waiting = false;
-		if (target != 0) {
-			// the types in XdndTypeList, so any number of them
-			SendTo(x, drag, drag.atoms.enter, (drag.version << 24) | 1, 0, 0, 0);
-		}
+		// the types in XdndTypeList, so any number of them
+		if (target != 0 && !SendTo(x, drag, drag.atoms.enter, (drag.version << 24) | 1, 0, 0, 0))
+			LoseTarget(drag);
 	}
 	if ((buttons & (Button1Mask | Button2Mask | Button3Mask)) == 0) {
 		RestoreCursor(drag);
@@ -830,6 +941,8 @@ RequestOf(const Xlib& x, const XSelectionRequestEvent& request)
 		return false;
 	}
 	Drag& drag = *sDrag;
+	// the requestor may be gone
+	const WindowErrorTrap trap(x, drag.display);
 	const Atom property = request.property != None ? request.property : request.target;
 	XEvent reply{};
 	reply.xselection.type = SelectionNotify;
@@ -869,7 +982,6 @@ RequestOf(const Xlib& x, const XSelectionRequestEvent& request)
 		break;
 	}
 	(void)x.SendEvent(drag.display, request.requestor, False, NoEventMask, &reply);
-	(void)x.Flush(drag.display);
 	return true;
 }
 
@@ -1049,7 +1161,7 @@ StartX11Drag(SDL_Window* window, const std::vector<DragItem>& items)
 		return false;
 	// a drag before it that never finished is given up
 	if (sDrag.has_value() && sDrag->target != 0 && !sDrag->dropped)
-		SendTo(*x, *sDrag, sDrag->atoms.leave, 0, 0, 0, 0);
+		(void)SendTo(*x, *sDrag, sDrag->atoms.leave, 0, 0, 0, 0);
 	EndDrag(*x);
 	Drag drag(display, handle, found->second.atoms);
 	for (const DragItem& item : items) {

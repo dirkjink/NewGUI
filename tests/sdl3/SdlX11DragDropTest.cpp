@@ -520,18 +520,20 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop)
 }
 
 
-// A window "Drags" whose view drags "hello" and a PNG when it is pressed.
+// A window "Drags" whose view drags "hello" and a PNG when it is pressed,
+// with the part \a dragged of the view as the drag image.
 class DragWindow : public BWindow {
 public:
-	DragWindow()
+	explicit DragWindow(gfx::Rect dragged = {0, 0, 10, 10})
 		:
 		BWindow({200, 200, 400, 320}, "Drags", BWindowLook::Titled)
 	{
 		class DragView : public BView {
 		public:
-			DragView()
+			explicit DragView(gfx::Rect dragged)
 				:
-				BView(gfx::Rect{0, 0, 200, 120}, "drag", kFollowAll, BViewFlag::WillDraw)
+				BView(gfx::Rect{0, 0, 200, 120}, "drag", kFollowAll, BViewFlag::WillDraw),
+				fDragged(dragged)
 			{
 			}
 
@@ -544,10 +546,13 @@ public:
 					std::as_bytes(std::span(hello)));
 				(void)message.AddData("image/png", BTypeCode::Mime,
 					std::as_bytes(std::span(png)));
-				DragMessage(message, gfx::Rect{0, 0, 10, 10});
+				DragMessage(message, fDragged);
 			}
+
+		private:
+			gfx::Rect fDragged;
 		};
-		AddChild(std::make_unique<DragView>());
+		AddChild(std::make_unique<DragView>(dragged));
 	}
 };
 
@@ -864,6 +869,88 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms)
 	EXPECT_NE(copy, noDrop);
 	EXPECT_NE(back, copy);
 	EXPECT_NE(back, noDrop);
+}
+
+
+TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget)
+{
+	// What is tested: An application on the SDL platform with SDL's X11
+	// driver and a window "Drags" whose view drags "hello" and a PNG with
+	// the whole view as the drag image, so that the image lies under the
+	// pointer; the test, as another program, has an XDND target window at
+	// (600, 200) of the screen. Through XTest the mouse is pressed in the
+	// view, moved in steps onto the target and released there.
+	// Success criteria: The target gets the drop and "hello"; afterwards the
+	// application still runs its main thread. Skipped without an X server
+	// or XTest.
+	// Why it matters: SDL makes all its windows XdndAware, the drag image
+	// too. When the drag left the application the image under the pointer
+	// was taken for the target and closed right then; the next message to
+	// it failed with BadWindow, and Xlib's handler ended the program
+	// (Beezer, dragging a file from one window to another program).
+	//
+	// Given
+	Display* display = OpenDisplay();
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	int event = 0;
+	int error = 0;
+	int major = 0;
+	int minor = 0;
+	if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+		XCloseDisplay(display);
+		GTEST_SKIP() << "no XTest";
+	}
+	DropTarget target(display);
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	RunningApp app;
+	if (app.Platform() == nullptr)
+		GTEST_SKIP() << "no X11 video";
+	auto owned = std::make_unique<DragWindow>(gfx::Rect{0, 0, 200, 120});
+	owned->Show();
+	(void)BLooper::Run(std::move(owned));
+	const Window window = WindowOf(app, "Drags");
+	ASSERT_NE(window, 0u);
+	// the window drawn and taking the mouse
+	std::this_thread::sleep_for(200ms);
+	int startX = 0;
+	int startY = 0;
+	Window child = 0;
+	(void)XTranslateCoordinates(display, window, DefaultRootWindow(display), 50, 40, &startX,
+		&startY, &child);
+	const auto pause = [&target](std::chrono::milliseconds time) {
+		const auto end = std::chrono::steady_clock::now() + time;
+		while (std::chrono::steady_clock::now() < end) {
+			target.Pump();
+			std::this_thread::sleep_for(5ms);
+		}
+	};
+
+	// When
+	(void)XTestFakeMotionEvent(display, -1, startX, startY, CurrentTime);
+	(void)XFlush(display);
+	pause(100ms);
+	(void)XTestFakeButtonEvent(display, 1, True, CurrentTime);
+	(void)XFlush(display);
+	pause(100ms);
+	for (int step = 1; step <= 20; step++) {
+		(void)XTestFakeMotionEvent(display, -1, startX + (700 - startX) * step / 20,
+			startY + (270 - startY) * step / 20, CurrentTime);
+		(void)XFlush(display);
+		pause(40ms);
+	}
+	pause(100ms);
+	(void)XTestFakeButtonEvent(display, 1, False, CurrentTime);
+	(void)XFlush(display);
+	const auto end = std::chrono::steady_clock::now() + 5s;
+	while (!target.finished && std::chrono::steady_clock::now() < end)
+		pause(10ms);
+	const int running = app.OnMain([] { return 1; });
+
+	// Then
+	EXPECT_TRUE(target.dropped);
+	EXPECT_EQ(target.text, "hello");
+	EXPECT_EQ(running, 1);
 }
 
 
