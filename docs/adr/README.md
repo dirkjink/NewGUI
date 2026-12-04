@@ -88,6 +88,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-115](115-menu-shadow.md) — A shadow around open menus (Accepted)
 - [ADR-116](116-list-rows-by-the-look.md) — List rows drawn by the look (Accepted)
 - [ADR-118](118-list-metrics-and-column-titles.md) — Row heights and column titles by the look (Accepted)
+- [ADR-122](122-menu-item-margins-and-mark.md) — Menu item margins and mark by the look (Accepted)
 - [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
 - [ADR-056](056-label-halo.md) — The label halo stays (Accepted)
 - [ADR-057](057-popups-belong-to-window.md) — Popups belong to their window (Accepted)

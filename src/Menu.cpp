@@ -879,9 +879,9 @@ BMenu::LayoutInvalidated(bool /*descendants*/)
 void
 BMenu::_InitData()
 {
-	const float labelSpacing = Look().DefaultLabelSpacing(TextSystem::Default());
-	fPad = {std::ceil(labelSpacing * 2.3f), std::ceil(labelSpacing / 3.0f),
-		std::ceil((labelSpacing / 3.0f) * 10.0f), 0.0f};
+	// NewGUI: the look's margins (18.16; Haiku's by default)
+	const Insets margins = Look().MenuItemMargins(TextSystem::Default());
+	fPad = {margins.left, margins.top, margins.right, margins.bottom};
 
 	fLastResizingMode = ResizingMode();
 
@@ -1329,9 +1329,13 @@ BMenu::_CalcFrame(gfx::Point where, bool* scrollOn)
 
 	// Offset the menu field menu window left by the width of the checkmark
 	// so that the text when the menu is closed lines up with the text when
-	// the menu is open.
-	if (inMenuField)
-		frame.OffsetBy(-8.0f, 0.0f);
+	// the menu is open. NewGUI: and by what the look's left margin is wider
+	// than Haiku's (18.16).
+	if (inMenuField) {
+		const TextSystem& text = TextSystem::Default();
+		const float wider = fPad.x0 - Look().ControlLook::MenuItemMargins(text).left;
+		frame.OffsetBy(-8.0f - wider, 0.0f);
+	}
 
 	if (superMenu == nullptr || superItem == nullptr || inMenuField) {
 		// just move the window on screen

@@ -291,6 +291,9 @@ struct DrawContext {
 	  DrawColumnTitleBackground(), DrawColumnTitleSeparator(),
 	  SortIndicatorFrame(), DrawSortIndicator(), BoldSortedColumnTitle());
 	  18.17, interface version 14.
+	- Menu items: a look may set the margins of a menu's items
+	  (MenuItemMargins()) and draw the mark of a marked item
+	  (DrawMenuItemMark()); 18.16, interface version 15.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -298,7 +301,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 14;
+	static constexpr std::uint32_t kInterfaceVersion = 15;
 
 	virtual						~ControlLook() = default;
 
@@ -880,6 +883,22 @@ public:
 									/*!< Whether the title of the column sorted by first
 										is drawn in the bold face of the titles' font
 										(18.17). False by default. */
+	virtual	Insets				MenuItemMargins(const TextSystem& text) const;
+									/*!< The margins around the label of an item in a
+										menu (BMenu::SetItemMargins(), 18.16); the left
+										one holds the item's mark. Haiku's by default:
+										DefaultLabelSpacing() times 2.3 left, a third of
+										it on top, ten thirds right, rounded up. */
+	virtual	void				DrawMenuItemMark(DrawContext& context,
+									const gfx::Rect& margin, const gfx::Color& color,
+									ControlStateFlags flags) const;
+									/*!< The mark of a marked menu item in \a margin, the
+										item's left margin over its height, in \a color
+										(the label's, tinted); \a flags has Disabled for
+										a disabled item, Activated for a selected one
+										(18.16). Haiku's check mark by default: a
+										polyline of 2 in a square of the margin's middle
+										part. */
 };
 
 

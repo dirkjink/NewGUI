@@ -138,6 +138,7 @@ nav:
           - "ADR-116: List rows drawn by the look": adr/116-list-rows-by-the-look.md
           - "ADR-117: Disabled items with a submenu stay closed": adr/117-disabled-submenus-stay-closed.md
           - "ADR-118: Row heights and column titles by the look": adr/118-list-metrics-and-column-titles.md
+          - "ADR-122: Menu item margins and mark by the look": adr/122-menu-item-margins-and-mark.md
       - Icons und Cursor:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md

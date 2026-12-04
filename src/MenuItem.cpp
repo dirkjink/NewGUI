@@ -605,37 +605,20 @@ BMenuItem::_IsActivated() const
 void
 BMenuItem::_DrawMarkSymbol(DrawContext& context)
 {
-	BRect r(Inclusive(fBounds));
+	// NewGUI: the look draws it in the item's left margin (18.16; Haiku's
+	// check mark by default)
 	float leftMargin;
 	fSuper->GetItemMargins(&leftMargin, nullptr, nullptr, nullptr);
-	float gap = leftMargin / 4;
-	r.right = r.left + leftMargin - gap;
-	r.left += gap / 3;
-
-	BPoint center(std::floor((r.left + r.right) / 2.0f),
-		std::floor((r.top + r.bottom) / 2.0f));
-
-	float size = std::min(r.Height() - 2, r.Width());
-	r.top = std::floor(center.y - size / 2 + 0.5f);
-	r.bottom = std::floor(center.y + size / 2 + 0.5f);
-	r.left = std::floor(center.x - size / 2 + 0.5f);
-	r.right = std::floor(center.x + size / 2 + 0.5f);
-
-	center.x += 0.5f;
-	center.y += 0.5f;
-	size *= 0.3f;
-
-	// Haiku's BShape, stroked with a pen of 2 (coordinates as they are)
-	const std::array<gfx::Point, 3> arrowShape = {
-		gfx::Point{center.x - size, center.y - size * 0.25f},
-		gfx::Point{center.x - size * 0.25f, center.y + size},
-		gfx::Point{center.x + size, center.y - size}
-	};
-
+	// as Frame(): fBounds holds Haiku's inclusive coordinates
+	const gfx::Rect margin{fBounds.x0, fBounds.y0, fBounds.x0 + leftMargin, fBounds.y1 + 1};
 	const gfx::Color color = compat::ToColor(compat::tint_color(
 		compat::ToRgbColor(HighColor(context)), kMarkTint));
-	context.canvas.StrokePolyline(arrowShape, false,
-		gfx::Paint{.color = color, .strokeWidth = 2.0f});
+	ControlStateFlags flags;
+	if (!IsEnabled())
+		flags |= ControlState::Disabled;
+	if (IsSelected())
+		flags |= ControlState::Activated;
+	fSuper->Look().DrawMenuItemMark(context, margin, color, flags);
 }
 
 
