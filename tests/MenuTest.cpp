@@ -33,9 +33,15 @@
 #include <ngui/PopUpMenu.h>
 #include <ngui/SeparatorItem.h>
 #include <ngui/TextSystem.h>
+#include <ngui/LookRegistry.h>
 #include <ngui/Window.h>
+#include <ngui/gfx/Canvas.h>
+#include <ngui/gfx/Dump.h>
 
 #include "MenuSymbols.h"
+#include "look/StubLook.h"
+#include "support/FixedTextSystem.h"
+#include "support/ScopedLook.h"
 #include "support/RecordingLooper.h"
 
 
@@ -1881,6 +1887,157 @@ TEST(MenuFieldTest, AClickAnywhereOnTheBarOpensTheMenu)
 	// Then
 	EXPECT_TRUE(opened.tracking);
 	EXPECT_EQ(opened.popups, 1);
+}
+
+
+// The marks MarginLook drew: their margin and flags.
+struct DrawnMark {
+	gfx::Rect			margin;
+	ControlStateFlags	flags;
+};
+std::vector<DrawnMark> gMarks;
+
+
+// A look with wider menu item margins (30 left, 3 top, 20 right, 1 bottom)
+// that records the marks it draws into gMarks.
+class MarginLook : public test::StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"menu-margins", "Menu margins", 1, ConformanceLevel::C1, {}};
+	}
+
+	Insets MenuItemMargins(const TextSystem&) const override
+	{
+		return {30, 3, 20, 1};
+	}
+
+	void DrawMenuItemMark(DrawContext&, const gfx::Rect& margin, const gfx::Color&,
+		ControlStateFlags flags) const override
+	{
+		gMarks.push_back({margin, flags});
+	}
+};
+
+
+// The look "menu-margins" registered once.
+void
+RegisterMarginLook()
+{
+	static const bool registered = LookRegistry::Default().Register("menu-margins",
+		[] { return std::make_shared<const MarginLook>(); });
+	(void)registered;
+}
+
+
+// A menu item whose label's place the test may ask for.
+class PlacedItem : public BMenuItem {
+public:
+	using BMenuItem::BMenuItem;
+	using BMenuItem::ContentLocation;
+};
+
+
+TEST(MenuItemLookTest, TheMarginsAndTheMarkAreHaikusByDefault)
+{
+	// What is tested: ControlLook's MenuItemMargins() with a label spacing
+	// of 5, and its DrawMenuItemMark() in a margin {0, 0, 14, 20}, recorded.
+	// Success criteria: Haiku's margins {12, 2, 17, 0} (2.3, a third and ten
+	// thirds of the spacing, rounded up); one polyline of width 2, Haiku's
+	// check mark, in the margin.
+	// Why it matters: A look that does not set them keeps Haiku's menus
+	// pixel for pixel (L8).
+	//
+	// Given
+	const test::StubLook look;
+	const FixedTextSystem text;
+	gfx::Canvas canvas({0, 0, 14, 20});
+	const gfx::Caps caps;
+	DrawContext context{canvas, caps, Palette::Default(), text, 1};
+
+	// When
+	const Insets margins = look.MenuItemMargins(text);
+	look.DrawMenuItemMark(context, {0, 0, 14, 20}, gfx::Color{0, 0, 0, 1}, {});
+	const std::string dump = gfx::DumpText(*canvas.Finish());
+
+	// Then
+	EXPECT_EQ(look.DefaultLabelSpacing(text), 5);
+	EXPECT_EQ(margins, (Insets{12, 2, 17, 0}));
+	EXPECT_NE(dump.find("StrokePolyline"), std::string::npos) << dump;
+	EXPECT_NE(dump.find("width=2"), std::string::npos) << dump;
+}
+
+
+TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems)
+{
+	// What is tested: A menu with "One" and "Two" (marked) made while the
+	// current look is one with margins {30, 3, 20, 1} that records its
+	// marks; laid out and recorded.
+	// Success criteria: The menu's item margins are the look's; a label
+	// starts 30 right of its item; the look draws one mark, for "Two", in
+	// its left margin ({x0, y0, x0 + 30, y1} of the item), not disabled.
+	// Why it matters: macOS's menus have a wider column for the check mark
+	// than Haiku's, and draw it otherwise (18.16).
+	//
+	// Given
+	RegisterMarginLook();
+	const test::ScopedLook look("menu-margins");
+	gMarks.clear();
+	BMenu menu("menu");
+	(void)menu.AddItem(std::make_unique<PlacedItem>("One", nullptr));
+	auto owned = std::make_unique<PlacedItem>("Two", nullptr);
+	PlacedItem* two = owned.get();
+	ASSERT_TRUE(menu.AddItem(std::move(owned)));
+	two->SetMarked(true);
+	const FixedTextSystem text;
+	const gfx::Caps caps;
+
+	// When
+	menu.ResizeToPreferred();
+	(void)menu.RecordTree({caps, Palette::Default(), text, 1});
+	float left = 0;
+	float top = 0;
+	float right = 0;
+	float bottom = 0;
+	menu.GetItemMargins(&left, &top, &right, &bottom);
+
+	// Then
+	EXPECT_EQ((Insets{left, top, right, bottom}), (Insets{30, 3, 20, 1}));
+	const gfx::Rect frame = two->Frame();
+	EXPECT_EQ(two->ContentLocation().x, frame.x0 + 30);
+	ASSERT_EQ(gMarks.size(), 1u);
+	EXPECT_EQ(gMarks[0].margin, (gfx::Rect{frame.x0, frame.y0, frame.x0 + 30, frame.y1}));
+	EXPECT_FALSE(gMarks[0].flags.Has(ControlState::Disabled));
+}
+
+
+TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace)
+{
+	// What is tested: A click on a menu field's bar, the field made while
+	// the current look's item margin is 30 on the left, wider than Haiku's
+	// with the same label spacing.
+	// Success criteria: The pop-up opens 8 left of the bar's item and by
+	// what 30 exceeds Haiku's margin with the look's spacing, so that
+	// "Medium" in it starts where it does on the bar.
+	// Why it matters: The menu field lines its label up with the open
+	// menu's (Haiku: 8 for its check mark column); a wider column must not
+	// shift the text.
+	//
+	// Given
+	RegisterMarginLook();
+	const test::ScopedLook look("menu-margins");
+	RunningField field;
+	const FieldState before = field.Ask();
+	const MarginLook margins;
+	const float haiku = margins.ControlLook::MenuItemMargins(TextSystem::Default()).left;
+
+	// When
+	field.Click(Center(before.item));
+	const FieldState opened = field.Ask();
+
+	// Then
+	ASSERT_EQ(opened.items.size(), 3u);
+	EXPECT_EQ(opened.items[1].x0, before.item.x0 - 8 - (30 - haiku));
 }
 
 

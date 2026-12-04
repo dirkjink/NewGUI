@@ -8,6 +8,7 @@
 #include <ngui/ControlLook.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include <ngui/Control.h>
@@ -353,6 +354,45 @@ bool
 ControlLook::BoldSortedColumnTitle() const
 {
 	return false;
+}
+
+
+Insets
+ControlLook::MenuItemMargins(const TextSystem& text) const
+{
+	// Haiku's BMenu::_InitData()
+	const float labelSpacing = DefaultLabelSpacing(text);
+	return {std::ceil(labelSpacing * 2.3f), std::ceil(labelSpacing / 3.0f),
+		std::ceil((labelSpacing / 3.0f) * 10.0f), 0.0f};
+}
+
+
+void
+ControlLook::DrawMenuItemMark(DrawContext& context, const gfx::Rect& margin,
+	const gfx::Color& color, ControlStateFlags /*flags*/) const
+{
+	// Haiku's BMenuItem::_DrawMarkSymbol(), in its inclusive coordinates:
+	// a square in the margin's middle, without a quarter on the right and a
+	// twelfth on the left
+	const float leftMargin = margin.Width();
+	const float gap = leftMargin / 4;
+	const float left = margin.x0 + gap / 3;
+	const float right = margin.x0 + leftMargin - gap;
+	const float top = margin.y0;
+	const float bottom = margin.y1 - 1;
+	gfx::Point center{std::floor((left + right) / 2.0f), std::floor((top + bottom) / 2.0f)};
+	float size = std::min(bottom - top - 2, right - left);
+	center.x += 0.5f;
+	center.y += 0.5f;
+	size *= 0.3f;
+
+	// Haiku's BShape, stroked with a pen of 2
+	const std::array<gfx::Point, 3> arrow = {
+		gfx::Point{center.x - size, center.y - size * 0.25f},
+		gfx::Point{center.x - size * 0.25f, center.y + size},
+		gfx::Point{center.x + size, center.y - size}
+	};
+	context.canvas.StrokePolyline(arrow, false, gfx::Paint{.color = color, .strokeWidth = 2.0f});
 }
 
 
