@@ -32,8 +32,9 @@ The platform layer is built on **SDL3**, used only inside that layer, with nativ
   initialised on the main thread; calls from other threads are forwarded there (`CreateWindow`/`Displays` wait for
   their result). `WaitForEvents()` is `SDL_WaitEvent`; `Wake()` pushes one registered user event, coalescing
   repeated wake-ups. `Present()` copies dirty regions into a buffer that the main thread transfers into SDL's window
-  surface. No SDL header appears in a public header. SDL is built without default features (on Linux with `x11`,
-  `wayland` and later `dbus`).
+  surface. No SDL header appears in a public header; only `src/platform/sdl3/` and `tests/sdl3/` include SDL, and
+  only `ngui_sdl3` links it, `PRIVATE`. The CI job `sdl-boundary` enforces both. SDL is built without default
+  features (on Linux with `x11`, `wayland` and later `dbus`).
 - **Selection** (PR #92): `BApplication::UsePlatform()` by name or by `PlatformRegistry`; `SdlPlatform::Register()`
   adds `"sdl3"`, `NGUI_PLATFORM` overrides, and `"headless"` is only chosen by name (ADR-087).
 - **Native additions** where SDL does not reach (overview 14.2): drag and drop (OLE, NSPasteboard, XDND),
@@ -56,9 +57,12 @@ The platform layer is built on **SDL3**, used only inside that layer, with nativ
 - What SDL owns exclusively limits NewGUI: under Wayland SDL holds the only data device, so drag and drop stays
   limited (ADR-078); SDL may recreate a window for its surface (ADR-074).
 - On Linux the build needs the window system's development headers.
+- The boundary holds at compile time only. With static libraries `libSDL3.a` is still on an application's link
+  line, so an application that finds SDL's headers itself can still call into NewGUI's SDL.
 
 **Neutral:**
 
 - The effort estimate removed on 2026-11-30 (`toolkit-gesamtumfang.md`) named "fixed version 3.2.x"; the manifest
   uses SDL 3.4.20 (overview 24.2). Spec section 12 listed GLFW as a possibility until PR #271 (2026-12-02).
 - Recorded in `toolkit-gesamtumfang.md` sections 2 and 7, overview sections 14 and 24.2, PR #32, PR #33 and PR #92.
+  The `sdl-boundary` job was added on 2026-12-04.
