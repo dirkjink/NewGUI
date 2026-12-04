@@ -258,6 +258,25 @@ public:
 			BAppInfo			GetAppInfo() const;
 									/*!< What identifies the running application (Haiku's
 										GetAppInfo() into an app_info). */
+			std::expected<void, Error> SetAppMetadata(std::string_view name,
+									std::string_view version, std::string_view id);
+									/*!< NewGUI: what the desktop knows the application by:
+										its name for people ("Beezer"), its version and its
+										ID in reverse DNS ("io.github.example.App"), the
+										name of its desktop file without ".desktop". With
+										SDL under Linux the ID names its windows (Wayland's
+										app_id, X11's WM_CLASS), so that the desktop shows
+										them with the desktop file's name and icon, and its
+										notifications (desktop-entry). Before Run(), best
+										before UsePlatform(); the platform gets it either
+										way. Empty values leave the platform's defaults.
+										InvalidArgument for an ID that is not reverse DNS
+										(at least two parts of letters, digits, "_" and "-"
+										joined by ".", none starting with a digit, at most
+										255 characters), or while the application runs. */
+			const platform::AppMetadata& AppMetadata() const;
+									/*!< NewGUI: as SetAppMetadata() set it; empty values
+										before. */
 
 			void				DispatchMessage(BMessage* message, BHandler* handler) override;
 									/*!< The system commands of AppDefs.h, then as
@@ -317,6 +336,7 @@ private:
 			class PlatformEvents;
 
 			std::string			fSignature;
+			platform::AppMetadata fAppMetadata;
 			std::unique_ptr<platform::Platform> fPlatform;
 			std::vector<std::string> fArguments;
 			Clock::Time			fPulseRate = kDefaultPulseRate;

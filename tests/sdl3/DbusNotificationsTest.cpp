@@ -66,6 +66,7 @@ struct Call {
 	std::int32_t				imageStride = 0;
 	std::vector<std::uint8_t>	imageBytes;
 	std::int32_t				timeout = 0;
+	std::string					desktopEntry;
 };
 
 
@@ -160,6 +161,9 @@ private:
 			unsigned char urgency = 0;
 			dbus_message_iter_get_basic(&variant, &urgency);
 			call.urgency = urgency;
+		} else if (name == "desktop-entry"
+			&& dbus_message_iter_get_arg_type(&variant) == DBUS_TYPE_STRING) {
+			call.desktopEntry = StringOf(&variant);
 		} else if (name == "value"
 			&& dbus_message_iter_get_arg_type(&variant) == DBUS_TYPE_INT32) {
 			dbus_int32_t value = 0;
@@ -479,6 +483,48 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop)
 	ASSERT_FALSE(record->received.empty());
 	EXPECT_EQ(record->received.front(), "looper:" + std::to_string(kOpened));
 	(void)looper.SendMessage(kQuitRequested);
+}
+
+
+TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile)
+{
+	// What is tested: The SDL platform under Linux and the test as the
+	// desktop's notification server on a session bus; the application's
+	// metadata set with the ID "org.example.Mail" (SetAppMetadata()), a
+	// notification shown; then the metadata set without an ID and another
+	// notification shown.
+	// Success criteria: The first Notify call has the hint desktop-entry
+	// "org.example.Mail", the second none. Skipped without a session bus or
+	// when another server owns the name.
+	// Why it matters: The desktop shows a notification with the name and
+	// icon of the application's desktop file, and keeps the user's settings
+	// for its notifications by it; without the hint it knows only the name
+	// passed along.
+	//
+	// Given
+	if (std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr)
+		GTEST_SKIP() << "no session bus";
+	Server server;
+	if (!server.IsOwner())
+		GTEST_SKIP() << "another notification server runs";
+	RunningApp app;
+	ASSERT_NE(app.Platform(), nullptr);
+	NotificationSpec mail;
+	mail.application = "example-mail";
+	mail.title = "New mail";
+
+	// When
+	app.Platform()->SetAppMetadata({"Mail", "1.0", "org.example.Mail"});
+	ASSERT_TRUE(app.Platform()->ShowNotification(mail).has_value());
+	server.Serve(1, 5s);
+	app.Platform()->SetAppMetadata({});
+	ASSERT_TRUE(app.Platform()->ShowNotification(mail).has_value());
+	server.Serve(2, 5s);
+
+	// Then
+	ASSERT_EQ(server.calls.size(), 2u);
+	EXPECT_EQ(server.calls[0].desktopEntry, "org.example.Mail");
+	EXPECT_EQ(server.calls[1].desktopEntry, "");
 }
 
 

@@ -475,6 +475,9 @@ public:
 	// notifyLock: the desktop's over D-Bus on Linux, the icon in the
 	// notification area on Windows, UNUserNotificationCenter on macOS
 	std::mutex				notifyLock;
+	// the application's ID (SetAppMetadata()), under notifyLock: the
+	// notifications' desktop-entry
+	std::string				appId;
 #ifdef NGUI_WITH_DBUS_NOTIFICATIONS
 	std::unique_ptr<sdl3::DbusNotifications> notifications;
 #elif defined(_WIN32)
@@ -2146,6 +2149,21 @@ SdlPlatform::HasTransparentWindows() const
 }
 
 
+void
+SdlPlatform::SetAppMetadata(const AppMetadata& metadata)
+{
+	// SDL reads them as it opens a window (and for its audio and the
+	// screen saver); safe from any thread
+	const auto valueOf = [](const std::string& value) {
+		return value.empty() ? nullptr : value.c_str();
+	};
+	(void)SDL_SetAppMetadata(valueOf(metadata.name), valueOf(metadata.version),
+		valueOf(metadata.id));
+	std::scoped_lock lock(fData->notifyLock);
+	fData->appId = metadata.id;
+}
+
+
 std::expected<void, Error>
 SdlPlatform::ShowNotification(const NotificationSpec& spec)
 {
@@ -2169,7 +2187,7 @@ SdlPlatform::ShowNotification(const NotificationSpec& spec)
 		fData->notifications = std::move(*connected);
 	}
 #ifdef NGUI_WITH_DBUS_NOTIFICATIONS
-	return fData->notifications->Show(spec);
+	return fData->notifications->Show(spec, fData->appId);
 #else
 	fData->notifications->Show(spec);
 	return {};

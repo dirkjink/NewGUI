@@ -126,6 +126,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-079](079-notifications.md) — System notifications (Accepted)
 - [ADR-080](080-macos-menu-bar.md) — macOS global menu bar (Accepted)
 - [ADR-081](081-accessibility.md) — Accessibility through AccessKit-C (Accepted)
+- [ADR-119](119-application-id.md) — The application ID for the desktop (Accepted)
 
 ### Automation, export and testing
 

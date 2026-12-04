@@ -58,7 +58,8 @@ struct DbusNotifications::Impl {
 	DBusConnection*			connection;
 	std::thread				thread;
 	std::mutex				lock;
-	std::deque<NotificationSpec> queue;
+	// the notifications to send, each with the application's ID
+	std::deque<std::pair<NotificationSpec, std::string>> queue;
 	// the connection is lost (the session bus went away), the thread ended;
 	// under lock
 	bool					lost = false;
@@ -78,13 +79,13 @@ struct DbusNotifications::Impl {
 	void Run()
 	{
 		while (!stop) {
-			std::deque<NotificationSpec> sending;
+			std::deque<std::pair<NotificationSpec, std::string>> sending;
 			{
 				std::scoped_lock guard(lock);
 				sending.swap(queue);
 			}
-			for (const NotificationSpec& spec : sending)
-				Notify(spec);
+			for (const auto& [spec, desktopEntry] : sending)
+				Notify(spec, desktopEntry);
 			// waits a little for the server's signals (and Show() meanwhile)
 			if (!dbus.ReadWrite(connection, 50)) {
 				// disconnected: what Show() queued meanwhile is not shown
@@ -120,7 +121,7 @@ struct DbusNotifications::Impl {
 		(void)dbus.CloseContainer(hints, &entry);
 	}
 
-	void Notify(const NotificationSpec& spec)
+	void Notify(const NotificationSpec& spec, const std::string& desktopEntry)
 	{
 		DBusMessage* call = dbus.NewMethodCall(kService, kPath, kInterface, "Notify");
 		if (call == nullptr)
@@ -151,6 +152,13 @@ struct DbusNotifications::Impl {
 			const unsigned char urgency = UrgencyOf(spec.kind);
 			(void)dbus.AppendBasic(value, DBUS_TYPE_BYTE, &urgency);
 		});
+		// the application's desktop file, by which the desktop shows its name
+		// and icon and keeps its settings for notifications
+		if (!desktopEntry.empty()) {
+			AppendHint(&hints, "desktop-entry", "s", [&](DBusMessageIter* value) {
+				AppendString(value, desktopEntry);
+			});
+		}
 		if (spec.kind == NotificationSpec::Kind::Progress) {
 			AppendHint(&hints, "value", "i", [&](DBusMessageIter* value) {
 				const auto percent = static_cast<dbus_int32_t>(std::lround(spec.progress * 100));
@@ -278,12 +286,12 @@ DbusNotifications::~DbusNotifications()
 
 
 std::expected<void, Error>
-DbusNotifications::Show(const NotificationSpec& spec)
+DbusNotifications::Show(const NotificationSpec& spec, std::string_view desktopEntry)
 {
 	std::scoped_lock guard(fImpl->lock);
 	if (fImpl->lost)
 		return Failure(ErrorCode::IoError, "the session bus went away");
-	fImpl->queue.push_back(spec);
+	fImpl->queue.emplace_back(spec, std::string(desktopEntry));
 	return {};
 }
 

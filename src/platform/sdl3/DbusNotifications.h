@@ -13,6 +13,7 @@
 
 #include <expected>
 #include <memory>
+#include <string_view>
 
 #include <ngui/Error.h>
 #include <ngui/platform/Platform.h>
@@ -33,10 +34,13 @@ public:
 								~DbusNotifications();
 									/*!< Ends the thread and the connection. */
 
-			std::expected<void, Error> Show(const NotificationSpec& spec);
-									/*!< Sends \a spec on the thread, at once; from any
-										thread. IoError once the connection is lost (the
-										session bus went away). */
+			std::expected<void, Error> Show(const NotificationSpec& spec,
+									std::string_view desktopEntry = {});
+									/*!< Sends \a spec on the thread, at once, with the
+										application's ID \a desktopEntry as the hint
+										desktop-entry (none if empty); from any thread.
+										IoError once the connection is lost (the session bus
+										went away). */
 			bool				IsConnected() const;
 									/*!< False once the connection is lost; a new
 										instance connects anew. */

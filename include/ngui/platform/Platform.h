@@ -443,6 +443,19 @@ struct NotificationSpec {
 };
 
 
+/*!	What the desktop knows an application by (module P1): its name, version
+	and ID, as BApplication::SetAppMetadata() sets them. */
+struct AppMetadata {
+			std::string			name;		/*!< Its name for people ("Beezer"); empty
+												for none. */
+			std::string			version;	/*!< Its version ("0.9.9"); empty for none. */
+			std::string			id;			/*!< Its ID in reverse DNS
+												("io.github.example.App"), the name of
+												its desktop file without ".desktop";
+												empty for none. */
+};
+
+
 /*!	The window system (module P1): windows, screens and the events of the
 	main thread. BApplication::UsePlatform() hands it to the application,
 	whose loop then waits for the platform's events and its own messages
@@ -523,6 +536,10 @@ public:
 										returns at once; a click later sends its onClick to
 										its target. From any thread. NotSupported by
 										default. */
+	virtual	void				SetAppMetadata(const AppMetadata& metadata);
+									/*!< What the desktop knows the application by, for
+										the windows that open after it and the
+										notifications. Nothing by default. */
 };
 
 

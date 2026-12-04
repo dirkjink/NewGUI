@@ -281,6 +281,8 @@ public:
 										earlier one takes its place. */
 			bool				HasTransparentWindows() const override;
 									/*!< True: its windows show whatever they draw. */
+			void				SetAppMetadata(const platform::AppMetadata& metadata) override;
+									/*!< Keeps \a metadata (AppMetadata()). */
 			SystemColorScheme	ColorScheme() const override;
 									/*!< Options::colorScheme, or as SetColorScheme() set
 										it. */
@@ -328,6 +330,10 @@ public:
 			std::vector<NotificationSpec> Notifications() const;
 									/*!< The notifications shown, oldest first (one that
 										replaced another in its place). */
+			platform::AppMetadata AppMetadata() const;
+									/*!< What the application set last
+										(BApplication::SetAppMetadata()); empty values
+										before. */
 			std::expected<void, Error> ClickNotification(std::size_t index) const;
 									/*!< Acts as a user clicking the notification \a index
 										of Notifications(): its onClick goes to its target.

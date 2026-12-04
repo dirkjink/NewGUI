@@ -155,6 +155,7 @@ nav:
           - "ADR-079: System notifications": adr/079-notifications.md
           - "ADR-080: macOS global menu bar": adr/080-macos-menu-bar.md
           - "ADR-081: Accessibility through AccessKit-C": adr/081-accessibility.md
+          - "ADR-119: The application ID for the desktop": adr/119-application-id.md
       - Automatisierung, Export und Tests:
           - "ADR-082: Haiku's scripting protocol in the core": adr/082-scripting.md
           - "ADR-083: Remote control over a local socket": adr/083-remote-control.md

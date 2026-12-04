@@ -850,6 +850,8 @@ Die Plattform für den Alltag baut auf **SDL3** auf, einer verbreiteten Biblioth
 
 SDL liefert Fenster, Maus-, Tastatur- und Texteingabe, Input Methods, Bildschirminformationen mit Pixeldichte, Mauszeiger, die Zwischenablage und den OpenGL-Zugang für die Grafikkarte. Wo SDL nicht weit genug reicht, greift NewGUI direkt auf das jeweilige System zu: für Drag & Drop (Kapitel 15), Benachrichtigungen (Kapitel 16), Screenreader (Kapitel 17), die Menüleiste unter macOS (Kapitel 8), die Z-Order der Fenster, die Akzentfarbe und die Systemschriften.
 
+**App-ID:** Unter Linux erkennt der Desktop die Fenster eines Programms an einer Kennung, der App-ID (unter Wayland `app_id`, unter X11 `WM_CLASS`). Heißt sie wie die `.desktop`-Datei des Programms, zeigt er die Fenster mit deren Namen und Symbol und ordnet sie dem Starter zu, den der Benutzer angeklickt hat. Ein Programm nennt sie mit `BApplication::SetAppMetadata("Beispiel", "1.0", "org.example.Beispiel")` am Anfang von `main()`, zusammen mit seinem Namen und seiner Version. NewGUI gibt sie an SDL weiter und schickt sie mit den Benachrichtigungen mit (ADR-119). Ohne sie nimmt SDL den Namen der ausführbaren Datei.
+
 **Dateidialoge:** Zum Öffnen und Speichern von Dateien gibt es `BFilePanel`. Er zeigt den gewohnten Dialog des Betriebssystems, unter Windows und macOS den eigenen, unter Linux den des Desktops (über das sogenannte xdg-desktop-portal, unter GNOME also den GNOME-Dialog). Die gewählten Dateien kommen wie bei Haiku als Nachricht an die Anwendung. Auch Dateien, die der Benutzer im Dateimanager mit dem Programm öffnet oder auf das Programmsymbol zieht, erreichen die Anwendung so (`RefsReceived()`).
 
 ### 14.3 Headless: ohne Bildschirm

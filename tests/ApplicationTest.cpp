@@ -9,6 +9,7 @@
 
 #include <atomic>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -17,6 +18,7 @@
 
 #include <ngui/AppDefs.h>
 #include <ngui/Window.h>
+#include <ngui/platform/HeadlessPlatform.h>
 
 #include "support/RecordingLooper.h"
 #include "support/ScopedEnvironment.h"
@@ -398,6 +400,67 @@ TEST(ApplicationTest, ItsEndWaitsForTheThreadsOfLoopers)
 	EXPECT_TRUE(quitGone);
 	EXPECT_EQ(farewells, 2);
 	EXPECT_FALSE(leftRuns);
+}
+
+
+TEST(ApplicationTest, TheAppMetadataGoesToThePlatform)
+{
+	// What is tested: BApplication::SetAppMetadata() with "Example", "1.2" and
+	// "org.example.App" before UsePlatform() of a headless platform, with
+	// "1.3" and "org.example.App-2_b" after it, and with IDs that are no
+	// reverse DNS ("beezer", "org", ".org.example", "org..example",
+	// "org.example.", "org.1example", "org.exa mple", "org.exämple", one of
+	// 256 characters); then with an empty ID.
+	// Success criteria: The platform has the first metadata right after
+	// UsePlatform() and the second after the second call; each ID that is no
+	// reverse DNS fails with InvalidArgument and leaves the second in place,
+	// in the application (AppMetadata()) and the platform; an empty ID is
+	// taken.
+	// Why it matters: The desktop finds an application's desktop file, its
+	// name and icon, by this ID (Wayland's app_id, X11's WM_CLASS); an ID
+	// the desktop cannot take would leave the windows apart from their
+	// launcher without a word.
+	//
+	// Given
+	BApplication app("application/x-vnd.ngui-metadata");
+	auto owned = std::make_unique<platform::HeadlessPlatform>();
+	platform::HeadlessPlatform* headless = owned.get();
+	const std::vector<std::string> refused = {"beezer", "org", ".org.example", "org..example",
+		"org.example.", "org.1example", "org.exa mple", "org.ex\xc3\xa4mple",
+		"a." + std::string(254, 'b')};
+
+	// When
+	const auto before = app.SetAppMetadata("Example", "1.2", "org.example.App");
+	const auto used = app.UsePlatform(std::move(owned));
+	const platform::AppMetadata first = headless->AppMetadata();
+	const auto after = app.SetAppMetadata("Example", "1.3", "org.example.App-2_b");
+	const platform::AppMetadata second = headless->AppMetadata();
+	std::vector<std::optional<ErrorCode>> errors;
+	for (const std::string& id : refused) {
+		const auto result = app.SetAppMetadata("Example", "1.4", id);
+		errors.push_back(result.has_value() ? std::nullopt
+			: std::optional<ErrorCode>(result.error().code));
+	}
+	const platform::AppMetadata kept = headless->AppMetadata();
+	const std::string keptInApp = app.AppMetadata().version;
+	const auto empty = app.SetAppMetadata("Example", "", "");
+
+	// Then
+	EXPECT_TRUE(before.has_value());
+	ASSERT_TRUE(used.has_value());
+	EXPECT_EQ(first.name, "Example");
+	EXPECT_EQ(first.version, "1.2");
+	EXPECT_EQ(first.id, "org.example.App");
+	EXPECT_TRUE(after.has_value());
+	EXPECT_EQ(second.version, "1.3");
+	EXPECT_EQ(second.id, "org.example.App-2_b");
+	for (std::size_t i = 0; i < refused.size(); i++)
+		EXPECT_EQ(errors[i], std::optional<ErrorCode>(ErrorCode::InvalidArgument)) << refused[i];
+	EXPECT_EQ(kept.version, "1.3");
+	EXPECT_EQ(kept.id, "org.example.App-2_b");
+	EXPECT_EQ(keptInApp, "1.3");
+	EXPECT_TRUE(empty.has_value());
+	EXPECT_EQ(headless->AppMetadata().id, "");
 }
 
 
