@@ -507,8 +507,13 @@ public:
 		tabs->TabAt(4)->SetLabel(B_TRANSLATE("Icons"));
 		tabs->AddTab(MakeColors());
 		tabs->TabAt(5)->SetLabel(B_TRANSLATE("Colors"));
-		tabs->AddTab(std::make_unique<BStringView>("About",
-			"NewGUI: Haiku's Interface Kit on SDL3 and Skia"));
+		// A string view is no larger than its text; as a page it takes the
+		// tab view's room, or the window could not become wider (a card
+		// layout is no wider than its narrowest page).
+		auto about = std::make_unique<BStringView>("About",
+			"NewGUI: Haiku's Interface Kit on SDL3 and Skia");
+		about->SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+		tabs->AddTab(std::move(about));
 
 		// The menus. The look menu has every look the backend can draw;
 		// choosing one switches all windows at once.
