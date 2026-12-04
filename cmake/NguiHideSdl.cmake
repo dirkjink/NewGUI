@@ -66,9 +66,11 @@ if(APPLE)
         list(APPEND archFlags -arch "${arch}")
     endforeach()
     # ld -r pulls what the platform needs from SDL; the listed symbols
-    # become private externs, which -r turns into local ones.
+    # become private externs, which -r turns into local ones. -d makes C's
+    # tentative definitions (common symbols, such as _mach_base_info) real
+    # ones first; ld -r would leave them common, and global.
     run("${CXX}" ${archFlags} -r -nostdlib -o "${OUTPUT}"
-        "-Wl,-force_load,${PLATFORM}" "${SDL}"
+        "-Wl,-force_load,${PLATFORM}" "${SDL}" -Wl,-d
         "-Wl,-unexported_symbols_list,${symbolFile}")
 else()
     if(NOT OBJCOPY)
@@ -94,7 +96,17 @@ foreach(kind IN ITEMS defined undefined)
     if(leaked)
         list(LENGTH leaked count)
         list(SUBLIST leaked 0 5 some)
+        # nm's lines for them, with their type (C: common, a tentative
+        # definition), and the SDL members that define them.
+        execute_process(COMMAND "${NM}" -P "${OUTPUT}" OUTPUT_VARIABLE outputListing)
+        execute_process(COMMAND "${NM}" -A -P "${SDL}" OUTPUT_VARIABLE sdlListing)
+        set(details)
+        foreach(name IN LISTS some)
+            string(REGEX MATCHALL "[^\n]*${name} [^\n]*" lines "${outputListing}\n${sdlListing}")
+            list(APPEND details ${lines})
+        endforeach()
+        list(JOIN details "\n  " details)
         message(FATAL_ERROR "NguiHideSdl.cmake: ${count} symbols of SDL stay ${kind} in "
-            "${OUTPUT}, e.g. ${some}")
+            "${OUTPUT}, e.g. ${some}:\n  ${details}")
     endif()
 endforeach()
