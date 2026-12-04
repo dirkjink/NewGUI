@@ -1887,6 +1887,9 @@ TEST(MenuFieldTest, AClickAnywhereOnTheBarOpensTheMenu)
 	// Then
 	EXPECT_TRUE(opened.tracking);
 	EXPECT_EQ(opened.popups, 1);
+}
+
+
 // The marks MarginLook drew: their margin and flags.
 struct DrawnMark {
 	gfx::Rect			margin;
