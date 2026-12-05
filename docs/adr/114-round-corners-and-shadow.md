@@ -32,6 +32,9 @@ class ControlLook {                                       // interface version 1
 - A frame may reach beyond its visible parts (`Bounds()`) for a shadow; `input` is its footprint and the content,
   and the SDL platform sets the window's shape from it (`SDL_SetWindowShape()`), so clicks outside go through where
   the window system supports shapes.
+- On macOS, where AppKit keeps a window's frame below the menu bar, the window may rise above it by the space above its
+  footprint (a shadow above the title bar), so that its visible top reaches the menu bar as a native window's does
+  (`constrainFrameRect:toScreen:` of SDL's window class, added at run time).
 - A menu's popup is made transparent when the look rounds menus and the platform has transparent windows, cleared
   transparent, and its list cut to the radius; snapshots with popups show it rounded.
 
