@@ -29,8 +29,9 @@
 // a BSeparatorView heads the account fields; a right click on the label
 // opens a context menu (a BPopUpMenu) with the same commands as the
 // menus. A page of colors has a BColorControl, with Haiku's 256-color
-// palette at the click of a check box, and a mixer (BChannelSlider) with a
-// mute switch of pictures (BPictureButton). A
+// palette at the click of a check box, color wells (BColorWell) in their
+// three styles, which pick into the color control, and a mixer
+// (BChannelSlider) with a mute switch of pictures (BPictureButton). A
 // BTextView on a page of its own takes notes, styled by the Text menu
 // (Alt+B bold, Alt+L large, Alt+P plain); a BTextControl asks for a name,
 // and the label greets it when Enter is
@@ -69,6 +70,7 @@
 #include <ngui/ChannelSlider.h>
 #include <ngui/CheckBox.h>
 #include <ngui/ColorControl.h>
+#include <ngui/ColorWell.h>
 #include <ngui/ColumnListView.h>
 #include <ngui/ColumnTypes.h>
 #include <ngui/DateFormat.h>
@@ -144,6 +146,7 @@ constexpr std::uint32_t kPaletteMode = FourCharCode("PALM");
 constexpr std::uint32_t kMixer = FourCharCode("MIXR");
 constexpr std::uint32_t kMoveKit = FourCharCode("MKIT");
 constexpr std::uint32_t kMute = FourCharCode("MUTE");
+constexpr std::uint32_t kWell = FourCharCode("WELL");
 constexpr std::uint32_t kName = FourCharCode("NAME");
 constexpr std::uint32_t kChosen = FourCharCode("CHSN");
 constexpr std::uint32_t kOpen = FourCharCode("OPEN");
@@ -597,7 +600,13 @@ public:
 			fExact->SetValue(value);
 			return;
 		}
-		if (message->what == kColor) {
+		if (message->what == kWell) {
+			// a well's color into the color control
+			const auto* source = static_cast<const BView*>(message->GetPointer("source", nullptr));
+			if (const auto* well = dynamic_cast<const BColorWell*>(source))
+				fColor->SetValue(well->Color());
+		}
+		if (message->what == kColor || message->what == kWell) {
 			const gfx::Color color = fColor->ValueAsColor();
 			char hex[8];
 			std::snprintf(hex, sizeof(hex), "#%02x%02x%02x",
@@ -833,6 +842,18 @@ private:
 			std::make_unique<BMessage>(kMute), BPictureButtonBehavior::TwoState);
 		mute->SetAccessibleName(B_TRANSLATE("Mute"));
 		(void)page->AddChild(std::move(mute));
+		// color wells in their three styles: a click opens a picker
+		const ColorWellStyle styles[] = {ColorWellStyle::Default, ColorWellStyle::Minimal,
+			ColorWellStyle::Expanded};
+		const char* const names[] = {"well", "minimal well", "expanded well"};
+		for (int index = 0; index < 3; index++) {
+			const float top = mixerTop + static_cast<float>(index) * 32;
+			auto well = std::make_unique<BColorWell>(gfx::Rect{330, top, 410, top + 28},
+				names[index], std::make_unique<BMessage>(kWell), styles[index]);
+			well->SetColor(gfx::Color::FromRgba8(51, 102, 152));
+			well->SetAccessibleName(B_TRANSLATE("Color"));
+			(void)page->AddChild(std::move(well));
+		}
 		return page;
 	}
 

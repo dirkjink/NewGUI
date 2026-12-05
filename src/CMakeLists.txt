@@ -138,6 +138,7 @@ add_library(ngui
     StringItem.cpp
     StringView.cpp
     Switch.cpp
+    ColorWell.cpp
     TabView.cpp
     TextControl.cpp
     TextInput.cpp

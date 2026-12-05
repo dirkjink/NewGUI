@@ -1,0 +1,593 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <ngui/ColorWell.h>
+
+#include <atomic>
+#include <chrono>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/ColorControl.h>
+#include <ngui/InterfaceDefs.h>
+#include <ngui/Looper.h>
+#include <ngui/LookRegistry.h>
+#include <ngui/Message.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
+#include <ngui/Window.h>
+#include <ngui/gfx/Canvas.h>
+#include <ngui/gfx/Dump.h>
+#include <ngui/platform/HeadlessPlatform.h>
+#include <ngui/test/Driver.h>
+
+#include "look/StubLook.h"
+#include "support/FixedTextSystem.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::platform;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+
+constexpr std::uint32_t kChanged = FourCharCode("CHGD");
+constexpr int32 kRed = static_cast<int32>(0xFF000000u);
+constexpr int32 kWhite = static_cast<int32>(0xFFFFFF00u);
+
+// How often the window heard the well's message.
+std::atomic<int> gChanged{0};
+
+
+// A window "Wells" of 300 x 200 with the color well "well" at (10, 10),
+// red, sending kChanged to the window, which counts it into gChanged.
+class WellWindow : public BWindow {
+public:
+	WellWindow()
+		:
+		BWindow({100, 100, 400, 300}, "Wells")
+	{
+		auto well = std::make_unique<BColorWell>(gfx::Rect{10, 10, 60, 34}, "well",
+			std::make_unique<BMessage>(kChanged));
+		well->SetValue(kRed);
+		(void)AddChild(std::move(well));
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kChanged) {
+			gChanged++;
+			return;
+		}
+		BWindow::MessageReceived(message);
+	}
+};
+
+
+// A running WellWindow on the headless platform, with the fixed text
+// system, driven.
+class WellApp {
+public:
+	WellApp()
+		:
+		fApp("application/x-vnd.ngui-color-well-test")
+	{
+		gChanged = 0;
+		TextSystem::SetDefault(&fText);
+		(void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>());
+		fDriver = std::make_unique<Driver>(fApp);
+		auto window = std::make_unique<WellWindow>();
+		window->Show();
+		fWindow = *BLooper::Run(std::move(window));
+		(void)fDriver->WaitForIdle();
+	}
+
+	~WellApp()
+	{
+		(void)fWindow.SendMessage(kQuitRequested);
+		(void)fWindow.WaitForLooperQuit(5s);
+		fDriver.reset();
+		TextSystem::SetDefault(nullptr);
+	}
+
+	Driver& Drive()
+	{
+		return *fDriver;
+	}
+
+	WindowRef Window()
+	{
+		return fDriver->Window("Wells");
+	}
+
+	ViewRef Well()
+	{
+		return Window().Find<BColorWell>("well");
+	}
+
+	// The popups open now.
+	std::vector<WindowRef> Popups()
+	{
+		(void)fDriver->WaitForIdle();
+		std::vector<WindowRef> popups;
+		for (const WindowRef& window : fDriver->Windows()) {
+			if (window.PlatformWindow() != nullptr && window.PlatformWindow()->IsPopup())
+				popups.push_back(window);
+		}
+		return popups;
+	}
+
+	// \a work with the well on the window's thread.
+	template<typename Work>
+	void With(Work work)
+	{
+		ASSERT_TRUE(Well().Run([&work](BView& view) {
+			work(static_cast<BColorWell&>(view));
+		}).has_value());
+		(void)fDriver->WaitForIdle();
+	}
+
+	bool Open()
+	{
+		bool open = false;
+		With([&open](BColorWell& well) { open = well.IsPickerOpen(); });
+		return open;
+	}
+
+	BMessenger Messenger() const
+	{
+		return fWindow;
+	}
+
+private:
+	FixedTextSystem				fText;
+	BApplication				fApp;
+	std::unique_ptr<Driver>		fDriver;
+	BMessenger					fWindow;
+};
+
+
+TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells)
+{
+	// What is tested: A red color well at (10, 10, 60, 34) in a window at
+	//   (100, 100) on the headless platform: a click on the well; a click on
+	//   the right end of the gray ramp of the picker's color control; a
+	//   click into the window beside the well.
+	// Success criteria: The first click opens one popup, its picker 4 below
+	//   the well's left bottom corner on the screen, its color control red;
+	//   the well is Activated for the look (IsPickerOpen()). The click in the
+	//   picker makes the well white and invokes its message once. The click
+	//   beside the well closes the picker, the well stays white, nothing is
+	//   invoked again.
+	// Why it matters: macOS's color well shows a color and opens a picker;
+	//   NewGUI has no system color panel, so Haiku's BColorControl picks in
+	//   a popup, and the application hears each color as it is chosen.
+	//
+	// Given
+	WellApp app;
+	const gfx::Rect window = app.Window().Frame();
+
+	// When
+	ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
+	const std::vector<WindowRef> popups = app.Popups();
+	ASSERT_EQ(popups.size(), 1u);
+	const gfx::Rect pickerFrame = popups[0].Frame();
+	int32 pickerValue = -1;
+	app.With([&pickerValue](BColorWell& well) {
+		if (well.Picker() != nullptr)
+			pickerValue = well.Picker()->Value();
+	});
+	const bool openedByClick = app.Open();
+	// the color control 7 in (border and inset), its ramps 2 further; the
+	// gray ramp's right end
+	ASSERT_TRUE(app.Drive().ClickAt(popups[0], {7 + 2 + 256, 7 + 2 + 8}).has_value());
+	(void)app.Drive().WaitForIdle();
+	int32 chosen = -1;
+	app.With([&chosen](BColorWell& well) { chosen = well.Value(); });
+	const int changedInPicker = gChanged;
+	ASSERT_TRUE(app.Drive().ClickAt(app.Window(), {200, 150}).has_value());
+	const std::size_t popupsAfter = app.Popups().size();
+	int32 after = -1;
+	app.With([&after](BColorWell& well) { after = well.Value(); });
+
+	// Then
+	EXPECT_TRUE(openedByClick);
+	EXPECT_EQ(pickerFrame.x0, window.x0 + 10);
+	EXPECT_EQ(pickerFrame.y0, window.y0 + 34 + 4);
+	EXPECT_EQ(pickerValue, kRed);
+	EXPECT_EQ(chosen, kWhite);
+	EXPECT_EQ(changedInPicker, 1);
+	EXPECT_EQ(popupsAfter, 0u);
+	EXPECT_FALSE(app.Open());
+	EXPECT_EQ(after, kWhite);
+	EXPECT_EQ(gChanged, 1);
+}
+
+
+TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker)
+{
+	// What is tested: The focused color well: space, Escape, Enter, then a
+	//   click on the well; Escape without a picker.
+	// Success criteria: Space opens the picker, Escape closes it, Enter
+	//   opens it again; the click on the open well closes it and does not
+	//   open it again; Escape without a picker leaves it closed. Nothing is
+	//   invoked.
+	// Why it matters: A color well is a button: the keyboard opens it, and
+	//   the press that closes its picker must not reopen it.
+	//
+	// Given
+	WellApp app;
+	app.With([](BColorWell& well) { well.MakeFocus(true); });
+	BMessage activated(kWindowActivated);
+	(void)activated.AddBool("active", true);
+	ASSERT_TRUE(app.Messenger().SendMessage(activated).has_value());
+	(void)app.Drive().WaitForIdle();
+
+	// When
+	std::vector<bool> open;
+	ASSERT_TRUE(app.Drive().Key(keys::kSpace).has_value());
+	(void)app.Drive().WaitForIdle();
+	open.push_back(app.Open());
+	ASSERT_TRUE(app.Drive().Key(keys::kEscape).has_value());
+	(void)app.Drive().WaitForIdle();
+	open.push_back(app.Open());
+	ASSERT_TRUE(app.Drive().Key(keys::kEnter).has_value());
+	(void)app.Drive().WaitForIdle();
+	open.push_back(app.Open());
+	ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
+	(void)app.Drive().WaitForIdle();
+	open.push_back(app.Open());
+	ASSERT_TRUE(app.Drive().Key(keys::kEscape).has_value());
+	(void)app.Drive().WaitForIdle();
+	open.push_back(app.Open());
+
+	// Then
+	EXPECT_EQ(open, (std::vector<bool>{true, false, true, false, false}));
+	EXPECT_EQ(app.Popups().size(), 0u);
+	EXPECT_EQ(gChanged, 0);
+}
+
+
+TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled)
+{
+	// What is tested: The color well's picker opened (OpenPicker()); the
+	//   window deactivated; opened again, the well disabled; a click on the
+	//   disabled well; the well removed from the window with its picker open.
+	// Success criteria: Deactivation and disabling close the picker; the
+	//   disabled well does not open it; removed, the well closes it and no
+	//   popup is left.
+	// Why it matters: A popup must not outlive what it belongs to: the
+	//   window that is no longer active, a well that takes no input or is
+	//   gone.
+	//
+	// Given
+	WellApp app;
+
+	// When
+	std::vector<bool> open;
+	app.With([](BColorWell& well) { well.OpenPicker(); });
+	open.push_back(app.Open());
+	BMessage inactive(kWindowActivated);
+	(void)inactive.AddBool("active", false);
+	ASSERT_TRUE(app.Messenger().SendMessage(inactive).has_value());
+	(void)app.Drive().WaitForIdle();
+	open.push_back(app.Open());
+	app.With([](BColorWell& well) {
+		well.OpenPicker();
+		well.SetEnabled(false);
+	});
+	open.push_back(app.Open());
+	ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
+	(void)app.Drive().WaitForIdle();
+	open.push_back(app.Open());
+	std::unique_ptr<BView> removed;
+	app.With([&removed](BColorWell& well) {
+		well.SetEnabled(true);
+		well.OpenPicker();
+		removed = well.Parent() != nullptr ? well.Parent()->RemoveChild(&well)
+			: well.Window()->RemoveChild(&well);
+	});
+	const std::size_t popupsLeft = app.Popups().size();
+	const bool openWhenRemoved = removed != nullptr
+		&& static_cast<BColorWell*>(removed.get())->IsPickerOpen();
+
+	// Then
+	EXPECT_EQ(open, (std::vector<bool>{true, false, false, false}));
+	EXPECT_EQ(popupsLeft, 0u);
+	EXPECT_FALSE(openWhenRemoved);
+}
+
+
+TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt)
+{
+	// What is tested: The accessibility tree's node of the red color well;
+	//   the action SetValue with "#00ff00", then Click; SetValue with
+	//   "#12345" (too short).
+	// Success criteria: The node has the role ColorWell, the value
+	//   "#ff0000" and SetValue among its actions. SetValue makes the well
+	//   green and invokes its message once; Click opens the picker and the
+	//   node is then Expanded; the short value is refused and changes
+	//   nothing.
+	// Why it matters: A screen reader reads the color as macOS's does and
+	//   can set it or open the picker.
+	//
+	// Given
+	WellApp app;
+	const auto node = [&app] {
+		const AccessibleTree tree = app.Window().AccessibleTree();
+		for (const AccessibleNode& candidate : tree.nodes) {
+			if (candidate.info.role == AccessibleRole::ColorWell)
+				return candidate;
+		}
+		return AccessibleNode{};
+	};
+
+	// When
+	const AccessibleNode red = node();
+	BMessage green;
+	(void)green.AddString("value", "#00ff00");
+	const auto set = app.Drive().PerformAccessibleAction(app.Window(), red.id,
+		AccessibleAction::SetValue, green);
+	const AccessibleNode greenNode = node();
+	const auto clicked = app.Drive().PerformAccessibleAction(app.Window(), red.id,
+		AccessibleAction::Click);
+	const AccessibleNode expanded = node();
+	BMessage shortValue;
+	(void)shortValue.AddString("value", "#12345");
+	const auto refused = app.Drive().PerformAccessibleAction(app.Window(), red.id,
+		AccessibleAction::SetValue, shortValue);
+	int32 value = -1;
+	app.With([&value](BColorWell& well) { value = well.Value(); });
+
+	// Then
+	EXPECT_EQ(red.info.value, "#ff0000");
+	EXPECT_TRUE(red.info.actions.Has(AccessibleAction::SetValue));
+	EXPECT_TRUE(set.has_value());
+	EXPECT_EQ(greenNode.info.value, "#00ff00");
+	EXPECT_TRUE(clicked.has_value());
+	EXPECT_TRUE(expanded.info.states.Has(AccessibleState::Expanded));
+	EXPECT_EQ(value, static_cast<int32>(0x00FF0000u));
+	EXPECT_EQ(gChanged, 1);
+	EXPECT_FALSE(refused.has_value());
+}
+
+
+TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers)
+{
+	// What is tested: The red color well's picker opened by a click; a click
+	//   into the picker's green field, its text selected, "128" typed and
+	//   Enter.
+	// Success criteria: The well becomes #ff8000 and its message is invoked;
+	//   the picker stays open.
+	// Why it matters: The popup gets no keyboard focus of the window
+	//   system; the window passes the keys to the focused view in it, so
+	//   Haiku's fields for red, green and blue work as in a window.
+	//
+	// Given
+	WellApp app;
+	ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
+	(void)app.Drive().WaitForIdle();
+
+	// When
+	gfx::Rect field;
+	app.With([&field](BColorWell& well) {
+		BView* green = well.Picker()->FindView("_green");
+		if (green != nullptr) {
+			const gfx::Rect bounds = green->Bounds();
+			const gfx::Point screen = green->ConvertToScreen(gfx::Point{bounds.x1 - 4,
+				(bounds.y0 + bounds.y1) / 2});
+			const gfx::Point origin = well.Picker()->Parent()->ConvertToScreen(gfx::Point{0, 0});
+			field = {screen.x - origin.x, screen.y - origin.y, 0, 0};
+		}
+	});
+	const std::vector<WindowRef> popups = app.Popups();
+	ASSERT_EQ(popups.size(), 1u);
+	ASSERT_TRUE(app.Drive().ClickAt(popups[0], {field.x0, field.y0}).has_value());
+	(void)app.Drive().WaitForIdle();
+	app.With([](BColorWell& well) {
+		auto* green = static_cast<BTextControl*>(well.Picker()->FindView("_green"));
+		green->TextView()->SelectAll();
+	});
+	ASSERT_TRUE(app.Drive().Type("128").has_value());
+	ASSERT_TRUE(app.Drive().Key(keys::kEnter).has_value());
+	(void)app.Drive().WaitForIdle();
+	int32 value = -1;
+	app.With([&value](BColorWell& well) { value = well.Value(); });
+
+	// Then
+	EXPECT_EQ(value, static_cast<int32>(0xFF800000u));
+	EXPECT_GE(gChanged, 1);
+	EXPECT_TRUE(app.Open());
+}
+
+
+// What a WellLook drew.
+struct DrawnWell {
+	gfx::Rect			rect;
+	gfx::Color			color;
+	ColorWellStyle		style;
+	ControlStateFlags	flags;
+};
+std::vector<DrawnWell> gWells;
+
+
+// A look whose wells are 50 x 20 (the expanded one 70 x 20) and that
+// records what it draws into gWells.
+class WellLook : public StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"wells", "Wells", 1, ConformanceLevel::C1, {}};
+	}
+
+	gfx::Size ColorWellSize(const TextSystem&, ColorWellStyle style) const override
+	{
+		return {style == ColorWellStyle::Expanded ? 70.0f : 50.0f, 20};
+	}
+
+	void DrawColorWell(DrawContext&, gfx::Rect rect, const gfx::Color&,
+		const gfx::Color& color, ColorWellStyle style, ControlStateFlags flags) const override
+	{
+		gWells.push_back({rect, color, style, flags});
+	}
+};
+
+
+TEST(ColorWellTest, TheLookSizesAndDrawsIt)
+{
+	// What is tested: Color wells for a layout, Default and Expanded, red,
+	//   in a window whose look makes them 50 x 20 (expanded 70 x 20) and
+	//   records what it draws; the default well 40 high, recorded, then with
+	//   its picker open and recorded; then closed and switched to Minimal.
+	// Success criteria: Their preferred sizes are the look's; the look draws
+	//   the well 50 x 20 in the middle of its height, red, in its style, not
+	//   Activated; with the picker open Activated; switched, it measures
+	//   and draws Minimal.
+	// Why it matters: macOS's three styles differ in size and shape; the
+	//   look decides both (specification 18.19).
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	(void)LookRegistry::Default().Register("wells",
+		[] { return std::make_shared<const WellLook>(); });
+	BWindow window({0, 0, 300, 200}, "wells");
+	ASSERT_TRUE(window.SetControlLook("wells").has_value());
+	auto* plain = static_cast<BColorWell*>(window.AddChild(std::make_unique<BColorWell>(
+		"plain", nullptr)));
+	auto* expanded = static_cast<BColorWell*>(window.AddChild(std::make_unique<BColorWell>(
+		"expanded", nullptr, ColorWellStyle::Expanded)));
+	plain->SetColor({1, 0, 0, 1});
+	plain->ResizeTo(80, 40);
+	const gfx::Caps caps;
+	const Palette palette = Palette::Current();
+	const auto record = [&](BView& view) {
+		view.Invalidate();
+		gWells.clear();
+		(void)view.RecordTree({caps, palette, text, 1});
+		return gWells;
+	};
+
+	// When
+	const gfx::Size plainSize = plain->PreferredSize();
+	const gfx::Size expandedSize = expanded->PreferredSize();
+	const std::vector<DrawnWell> drawn = record(*plain);
+	plain->OpenPicker();
+	const bool opened = plain->IsPickerOpen();
+	const std::vector<DrawnWell> open = record(*plain);
+	plain->ClosePicker();
+	plain->SetStyle(ColorWellStyle::Minimal);
+	const gfx::Size minimalSize = plain->PreferredSize();
+	const ColorWellStyle style = plain->Style();
+	const std::vector<DrawnWell> minimal = record(*plain);
+
+	// Then
+	EXPECT_EQ(plainSize, (gfx::Size{50, 20}));
+	EXPECT_EQ(expandedSize, (gfx::Size{70, 20}));
+	ASSERT_EQ(drawn.size(), 1u);
+	EXPECT_EQ(drawn[0].rect, (gfx::Rect{0, 10, 50, 30}));
+	EXPECT_EQ(drawn[0].color, (gfx::Color{1, 0, 0, 1}));
+	EXPECT_EQ(drawn[0].style, ColorWellStyle::Default);
+	EXPECT_FALSE(drawn[0].flags.Has(ControlState::Activated));
+	EXPECT_TRUE(opened);
+	ASSERT_EQ(open.size(), 1u);
+	EXPECT_TRUE(open[0].flags.Has(ControlState::Activated));
+	EXPECT_EQ(style, ColorWellStyle::Minimal);
+	EXPECT_EQ(minimalSize, (gfx::Size{50, 20}));
+	ASSERT_EQ(minimal.size(), 1u);
+	EXPECT_EQ(minimal[0].style, ColorWellStyle::Minimal);
+
+	TextSystem::SetDefault(nullptr);
+}
+
+
+// A stub look that records whether each button frame it is asked for is
+// pressed (ControlState::Clicked) into gPressed.
+std::vector<bool> gPressed;
+class PressLook : public StubLook {
+public:
+	void DrawButtonFrame(DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+		const gfx::Color& background, ControlStateFlags flags,
+		BorderFlags borders) const override
+	{
+		gPressed.push_back(flags.Has(ControlState::Clicked));
+		StubLook::DrawButtonFrame(context, rect, base, background, flags, borders);
+	}
+};
+
+
+TEST(ColorWellTest, TheDefaultsAreHaikusButtons)
+{
+	// What is tested: The base ControlLook's ColorWellSize() for each style
+	//   with fixed metrics (ascent 9, descent 3), and DrawColorWell() of a
+	//   red well of 54 x 18 in each style, released, pressed (Clicked) and
+	//   with its picker open (Activated).
+	// Success criteria: Default and Minimal are 36 x 18 (the line and 6,
+	//   twice as wide), Expanded 54 x 18. Each fills red. Default draws one
+	//   button (frame and background), Expanded two and an arrow, Minimal
+	//   none; pressed and activated the buttons are pressed.
+	// Why it matters: In Haiku's looks a color well looks like a button
+	//   with its color, as the other buttons do (L8: a look that knows no
+	//   color well still draws one).
+	//
+	// Given
+	const PressLook look;
+	const FixedTextSystem text;
+	const gfx::Caps caps;
+	const Palette palette = Palette::Default();
+	const auto draw = [&](ColorWellStyle style, ControlStateFlags flags) {
+		gfx::Canvas canvas({0, 0, 100, 40});
+		DrawContext context{canvas, caps, palette, text, 1};
+		const std::size_t before = look.Calls().size();
+		gPressed.clear();
+		look.DrawColorWell(context, {0, 0, 54, 18}, {0.85f, 0.85f, 0.85f, 1}, {1, 0, 0, 1},
+			style, flags);
+		const std::vector<std::string> calls = look.Calls();
+		std::string names;
+		for (std::size_t i = before; i < calls.size(); i++)
+			names += calls[i] + " ";
+		return std::make_pair(names, gfx::DumpText(*canvas.Finish()));
+	};
+
+	// When
+	const gfx::Size plain = look.ColorWellSize(text, ColorWellStyle::Default);
+	const gfx::Size minimal = look.ColorWellSize(text, ColorWellStyle::Minimal);
+	const gfx::Size expanded = look.ColorWellSize(text, ColorWellStyle::Expanded);
+	const auto drawnDefault = draw(ColorWellStyle::Default, {});
+	const std::vector<bool> released = gPressed;
+	const auto drawnMinimal = draw(ColorWellStyle::Minimal, {});
+	const auto drawnExpanded = draw(ColorWellStyle::Expanded, {});
+	(void)draw(ColorWellStyle::Default, ControlState::Clicked);
+	const std::vector<bool> pressed = gPressed;
+	(void)draw(ColorWellStyle::Expanded, ControlState::Activated);
+	const std::vector<bool> active = gPressed;
+
+	// Then
+	EXPECT_EQ(plain, (gfx::Size{36, 18}));
+	EXPECT_EQ(minimal, (gfx::Size{36, 18}));
+	EXPECT_EQ(expanded, (gfx::Size{54, 18}));
+	for (const auto* drawn : {&drawnDefault, &drawnMinimal, &drawnExpanded})
+		EXPECT_NE(drawn->second.find("color=(1 0 0 1)"), std::string::npos) << drawn->second;
+	EXPECT_EQ(drawnDefault.first, "DrawButtonFrame DrawButtonBackground ");
+	EXPECT_EQ(drawnMinimal.first, "");
+	EXPECT_EQ(drawnExpanded.first, "DrawButtonFrame DrawButtonBackground DrawArrowShape "
+		"DrawButtonFrame DrawButtonBackground ");
+	EXPECT_EQ(released, (std::vector<bool>{false}));
+	EXPECT_EQ(pressed, (std::vector<bool>{true}));
+	EXPECT_EQ(active, (std::vector<bool>{true, true}));
+}
+
+
+} // namespace
