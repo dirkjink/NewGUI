@@ -154,6 +154,44 @@ public:
 };
 
 
+// A RowsLook that places an outline row's latch 20 + 30 per level in, 2
+// below the row's top, 10 x 12, and the item from 50 + 30 per level; it
+// records the kinds it is asked for into gLayoutKinds.
+std::vector<ListKind> gLayoutKinds;
+class LayoutLook : public RowsLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"layout", "Layout", 1, ConformanceLevel::C1, {}};
+	}
+
+	OutlineRowLayout OutlineRow(const TextSystem&, gfx::Rect row, std::int32_t level,
+		ListKind kind) const override
+	{
+		gLayoutKinds.push_back(kind);
+		const float in = 30.0f * static_cast<float>(level);
+		return {{row.x0 + 20 + in, row.y0 + 2, row.x0 + 30 + in, row.y0 + 14},
+			row.x0 + 50 + in};
+	}
+};
+
+
+// A string item that records the left edge of the frame it is drawn in.
+class EdgeItem : public BStringItem {
+public:
+	using BStringItem::BStringItem;
+
+	void DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
+		const gfx::Color& textColor, bool complete) override
+	{
+		left = frame.x0;
+		BStringItem::DrawItem(owner, context, frame, textColor, complete);
+	}
+
+	float left = -1;
+};
+
+
 // An outline list whose latch rectangles the test can ask for.
 class Outline : public BOutlineListView {
 public:
@@ -477,6 +515,98 @@ TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook)
 	EXPECT_EQ(selected, palette.Get(BColorWhich::ListSelectedItemText));
 	EXPECT_EQ(sidebarLatch, outlineLatch);
 	EXPECT_FALSE(sidebarLatch.empty());
+}
+
+
+TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem)
+{
+	// What is tested: A BOutlineListView of 200 x 100 with "a" (expanded,
+	//   with the child "a1") and "b", in a window whose look places the
+	//   latch 20 + 30 per level in, 2 below the row's top, 10 x 12, and the
+	//   item from 50 + 30 per level; recorded, then pressed in "a"'s latch;
+	//   the same list marked as a sidebar.
+	// Success criteria: LatchRect() of "a"'s row is the look's; the latch is
+	//   drawn there; "a" and "b" are drawn from 50, "a1" from 80; the press
+	//   collapses "a". The look is asked with ListKind::Outline, as a sidebar
+	//   with SidebarOutline.
+	// Why it matters: macOS's outline views put the chevron 18 points in and
+	//   indent each level by 13; Haiku's latch and indent follow the font's
+	//   size and the item spacing.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BWindow window({0, 0, 300, 200}, "layout");
+	UseLook<LayoutLook>(window, "layout");
+	auto* list = static_cast<Outline*>(window.AddChild(
+		std::make_unique<Outline>(gfx::Rect{0, 0, 200, 100}, "outline")));
+	auto a = std::make_unique<EdgeItem>("a");
+	EdgeItem* aItem = a.get();
+	(void)list->AddItem(std::move(a));
+	auto a1 = std::make_unique<EdgeItem>("a1", 1);
+	EdgeItem* a1Item = a1.get();
+	(void)list->AddUnder(std::move(a1), aItem);
+	auto b = std::make_unique<EdgeItem>("b");
+	EdgeItem* bItem = b.get();
+	(void)list->AddItem(std::move(b));
+	const gfx::Rect aRow = list->ItemFrame(0);
+
+	// When
+	gLayoutKinds.clear();
+	(void)Recorded(*list);
+	const std::vector<Latch> latches = gLatches;
+	const std::vector<ListKind> kinds = gLayoutKinds;
+	const gfx::Rect latch = list->LatchRect(aRow, 0);
+	list->MouseDown({25, aRow.y0 + 8});
+	const bool collapsed = !aItem->IsExpanded();
+	list->SetSidebar(true);
+	gLayoutKinds.clear();
+	(void)Recorded(*list);
+
+	// Then
+	EXPECT_EQ(latch, (gfx::Rect{20, aRow.y0 + 2, 30, aRow.y0 + 14}));
+	ASSERT_EQ(latches.size(), 1u);
+	EXPECT_EQ(latches[0].rect, latch);
+	EXPECT_EQ(aItem->left, 50);
+	EXPECT_EQ(a1Item->left, 80);
+	EXPECT_EQ(bItem->left, 50);
+	EXPECT_TRUE(collapsed);
+	ASSERT_FALSE(kinds.empty());
+	EXPECT_EQ(kinds.front(), ListKind::Outline);
+	ASSERT_FALSE(gLayoutKinds.empty());
+	EXPECT_EQ(gLayoutKinds.front(), ListKind::SidebarOutline);
+
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(ListRowsTest, AnOutlineRowIsLaidOutAsHaikusByDefault)
+{
+	// What is tested: The base ControlLook's OutlineRow() (the stub's) for a
+	//   row (0, 10, 200, 30) at levels 0 and 2, with fixed metrics (font
+	//   size 12).
+	// Success criteria: The latch is 13 square, level times
+	//   DefaultItemSpacing() in, (20 - 1) / 2 - 6 below the row's top; the
+	//   item begins at the latch's right edge less 1.
+	// Why it matters: Haiku's BOutlineListView::LatchRect() and DrawItem()
+	//   place them so; a look that does not override OutlineRow() keeps that
+	//   (L8).
+	//
+	// Given
+	const StubLook look;
+	const FixedTextSystem text;
+	const float spacing = look.DefaultItemSpacing(text);
+
+	// When
+	const OutlineRowLayout top = look.OutlineRow(text, {0, 10, 200, 30}, 0, ListKind::Outline);
+	const OutlineRowLayout deep = look.OutlineRow(text, {0, 10, 200, 30}, 2,
+		ListKind::SidebarOutline);
+
+	// Then
+	EXPECT_EQ(top.latch, (gfx::Rect{0, 13.5f, 13, 26.5f}));
+	EXPECT_EQ(top.contentLeft, 12);
+	EXPECT_EQ(deep.latch, (gfx::Rect{2 * spacing, 13.5f, 2 * spacing + 13, 26.5f}));
+	EXPECT_EQ(deep.contentLeft, 2 * spacing + 12);
 }
 
 

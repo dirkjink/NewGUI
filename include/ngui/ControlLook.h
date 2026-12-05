@@ -192,6 +192,18 @@ enum class ListKind : std::uint8_t {
 };
 
 
+/*!	Where an outline list places a row's latch and the item's own drawing
+	(ControlLook::OutlineRow(), specification 18.17). */
+struct OutlineRowLayout {
+			gfx::Rect			latch;		/*!< The latch's rectangle, where it is
+												drawn and a click expands or
+												collapses the item. */
+			float				contentLeft = 0;
+											/*!< Where the item's frame begins, as
+												BListItem::DrawItem() gets it. */
+};
+
+
 /*!	How a tab view places its tabs (ControlLook::TabBar(), specification
 	18.12). The default is Haiku's. */
 struct TabBarLayout {
@@ -312,6 +324,8 @@ struct DrawContext {
 	  a background (ListBackground()), and its rows' text and latches may
 	  differ by the kind of list (ListItemTextColor(), DrawListLatch());
 	  18.17, interface version 19.
+	- Outline rows: a look may place the latch and the item of an outline
+	  list's row, by its level (OutlineRow()); 18.17, interface version 20.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -319,7 +333,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 19;
+	static constexpr std::uint32_t kInterfaceVersion = 20;
 
 	virtual						~ControlLook() = default;
 
@@ -959,6 +973,19 @@ public:
 										\a kind, as DrawDisclosure() (18.17): the
 										outline lists call this one. By default
 										DrawDisclosure(). */
+
+	// Added in interface version 20 (L8)
+
+	virtual	OutlineRowLayout	OutlineRow(const TextSystem& text, gfx::Rect row,
+									std::int32_t level, ListKind kind) const;
+									/*!< Where an outline list of \a kind
+										(ListKind::Outline, SidebarOutline) places the
+										latch and the item of a \a row at \a level
+										(18.17), with or without children. By default
+										Haiku's: the latch square, as wide as the
+										plain font's size and one more, \a level times
+										DefaultItemSpacing() in, in the row's middle;
+										the item from its right edge (inclusive). */
 };
 
 
