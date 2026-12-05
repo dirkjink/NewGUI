@@ -163,6 +163,10 @@ struct DrawEnvironment {
 			const Palette&		palette;	/*!< System colors. */
 			const TextSystem&	text;		/*!< Metrics and shaping. */
 			float				scale;		/*!< Device pixels per logical pixel. */
+			bool				materials = false;
+									/*!< NewGUI (18.20): the window system draws the
+										look's materials behind this surface
+										(DrawContext::materials). */
 };
 
 

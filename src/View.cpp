@@ -1098,7 +1098,7 @@ BView::_RecordOwn(const DrawEnvironment& environment)
 	_DrawViewBitmap(canvas);
 	if (fFlags.Has(BViewFlag::WillDraw)) {
 		DrawContext context{canvas, environment.caps, environment.palette, environment.text,
-			environment.scale, fFont.has_value() ? &*fFont : nullptr};
+			environment.scale, fFont.has_value() ? &*fFont : nullptr, environment.materials};
 		Draw(context);
 	}
 	return canvas.Finish();
@@ -1129,7 +1129,7 @@ BView::_RecordChildrenOver(const DrawEnvironment& environment)
 {
 	gfx::Canvas canvas(Bounds());
 	DrawContext context{canvas, environment.caps, environment.palette, environment.text,
-		environment.scale, fFont.has_value() ? &*fFont : nullptr};
+		environment.scale, fFont.has_value() ? &*fFont : nullptr, environment.materials};
 	DrawAfterChildren(context);
 	return canvas.Finish();
 }
@@ -1208,7 +1208,7 @@ BView::RecordTree(const DrawEnvironment& environment)
 			Palette inside = environment.palette;
 			inside.Set(BColorWhich::PanelBackground, *surface);
 			list = child->RecordTree({environment.caps, inside, environment.text,
-				environment.scale});
+				environment.scale, environment.materials});
 		} else
 			list = child->RecordTree(environment);
 		canvas.Save();

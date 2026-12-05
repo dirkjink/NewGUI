@@ -107,23 +107,47 @@ public:
 };
 
 
+// The tint the look "round-glass" draws over a menu's material: white at
+// 25 %.
+constexpr gfx::Color kGlassTint{1, 1, 1, 0.25f};
+
+
 // The stub look "round", with the RoundDecorator as its frame and menus
 // rounded by 6; with \a shadow, menus have a shadow 4 beside them, 30 above
-// and 8 below, filled black at 25 %.
+// and 8 below, filled black at 25 %; with \a glass also a material behind
+// menus (18.20), tinted kGlassTint. Its menu background fills the menu
+// opaquely in green, or in the tint while DrawContext::materials.
 class RoundLook : public StubLook {
 public:
-	explicit RoundLook(bool shadow = false)
+	explicit RoundLook(bool shadow = false, bool glass = false)
 		:
-		fShadow(shadow)
+		fShadow(shadow),
+		fGlass(glass)
 	{
 	}
 
 public:
 	LookInfo Info() const override
 	{
+		if (fGlass)
+			return {"round-glass", "Round with glass", 1, ConformanceLevel::C1, {}};
 		if (fShadow)
 			return {"round-shadow", "Round with shadow", 1, ConformanceLevel::C1, {}};
 		return {"round", "Round", 1, ConformanceLevel::C1, {}};
+	}
+
+	std::optional<gfx::Color> MaterialTint(Material material, const Palette&) const override
+	{
+		if (fGlass && material == Material::Menu)
+			return kGlassTint;
+		return std::nullopt;
+	}
+
+	void DrawMenuBackground(DrawContext& context, gfx::Rect& rect, const gfx::Color&,
+		ControlStateFlags, BorderFlags) const override
+	{
+		context.canvas.FillRect(rect, {.color = context.materials ? kGlassTint
+			: gfx::Color{0, 1, 0, 1}});
 	}
 
 	std::unique_ptr<WindowDecorator> CreateWindowDecorator(
@@ -150,6 +174,7 @@ public:
 
 private:
 	bool fShadow;
+	bool fGlass;
 };
 
 
@@ -187,13 +212,16 @@ private:
 // (or "round-shadow", whose menus have a shadow) and a RoundWindow.
 class RoundApp {
 public:
-	explicit RoundApp(bool shadow = false)
+	explicit RoundApp(bool shadow = false, const char* look = nullptr, bool materials = false)
 		:
-		fLook((_Register(), shadow ? "round-shadow" : "round")),
+		fLook((_Register(), look != nullptr ? look : shadow ? "round-shadow" : "round")),
 		fApp("application/x-vnd.ngui-rounded-frames-test")
 	{
 		TextSystem::SetDefault(&fText);
 		BApplication::SetWindowFrames(BWindowFrames::Look);
+		HeadlessPlatform::Options options;
+		options.materials = materials;
+		(void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>(options));
 		fDriver = std::make_unique<Driver>(fApp);
 		auto window = std::make_unique<RoundWindow>(rendered);
 		window->Show();
@@ -223,7 +251,9 @@ private:
 		static const bool registered = LookRegistry::Default().Register("round",
 			[] { return std::make_shared<const RoundLook>(); })
 			&& LookRegistry::Default().Register("round-shadow",
-				[] { return std::make_shared<const RoundLook>(true); });
+				[] { return std::make_shared<const RoundLook>(true); })
+			&& LookRegistry::Default().Register("round-glass",
+				[] { return std::make_shared<const RoundLook>(true, true); });
 		return registered;
 	}
 
@@ -384,6 +414,95 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow)
 	EXPECT_TRUE(app.rendered->Contains(std::format("FillRect rect=[0 0 {} {}]",
 		frame.Width(), frame.Height())));
 	EXPECT_TRUE(app.rendered->invoked);
+}
+
+
+TEST(RoundedFramesTest, AMenuOverAMaterialHasTheWindowSystemsShadow)
+{
+	// What is tested: The menu "File" opened with a click on its title, in a
+	//   look whose menus are rounded by 6, have a shadow (4 beside, 30 above,
+	//   8 below) and want a material tinted white at 25 % (MaterialTint()),
+	//   on a platform with materials (HasMaterials()).
+	// Success criteria: The popup window is transparent and as large as the
+	//   menu, without the look's shadow; it asks for one material, the menu's
+	//   rectangle rounded by 6. The look draws the menu background in the
+	//   tint (DrawContext::materials) and nothing fills it opaquely: neither
+	//   the look's green nor the menu frame's view color.
+	// Why it matters: macOS draws a menu as blurred glass over what lies
+	//   behind it; NewGUI's own shadow would show through the glass, so the
+	//   window system casts it, as for macOS's menus.
+	//
+	// Given
+	RoundApp app(true, "round-glass", true);
+
+	// When
+	HeadlessWindow* popup = OpenFileMenu(app);
+
+	// Then
+	ASSERT_NE(popup, nullptr);
+	EXPECT_TRUE(popup->IsTransparent());
+	const gfx::Rect frame = popup->Frame();
+	const std::vector<MaterialArea> materials = popup->Materials();
+	ASSERT_EQ(materials.size(), 1u);
+	EXPECT_EQ(materials[0], (MaterialArea{{0, 0, frame.Width(), frame.Height()}, 6,
+		Material::Menu}));
+	EXPECT_TRUE(popup->FrameLayout().input.empty());
+	EXPECT_TRUE(app.rendered->Contains("color=(1 1 1 0.25)"));
+	EXPECT_FALSE(app.rendered->Contains("color=(0 1 0 1)"));
+	EXPECT_FALSE(app.rendered->Contains("color=(0 0 0 0.25)"));
+}
+
+
+TEST(RoundedFramesTest, AMenuDrawsItsShadowWhereThePlatformHasNoMaterials)
+{
+	// What is tested: The menu "File" opened as above in the same look, which
+	//   wants a material for menus, on a platform without materials.
+	// Success criteria: The popup asks for no material; it is 8 wider and 38
+	//   higher than the menu, with the look's shadow; the look draws the menu
+	//   background opaquely (green), not in the tint.
+	// Why it matters: Where the window system draws no material, a look that
+	//   wants one must look as before.
+	//
+	// Given
+	RoundApp app(true, "round-glass", false);
+
+	// When
+	HeadlessWindow* popup = OpenFileMenu(app);
+
+	// Then
+	ASSERT_NE(popup, nullptr);
+	EXPECT_TRUE(popup->Materials().empty());
+	const WindowFrameLayout layout = popup->FrameLayout();
+	ASSERT_EQ(layout.input.size(), 1u);
+	const gfx::Rect frame = popup->Frame();
+	EXPECT_EQ(layout.input[0], (gfx::Rect{4, 30, frame.Width() - 4, frame.Height() - 8}));
+	EXPECT_TRUE(app.rendered->Contains("color=(0 1 0 1)"));
+	EXPECT_TRUE(app.rendered->Contains("color=(0 0 0 0.25)"));
+	EXPECT_FALSE(app.rendered->Contains("color=(1 1 1 0.25)"));
+}
+
+
+TEST(RoundedFramesTest, AMenuHasNoMaterialUnlessTheLookWantsOne)
+{
+	// What is tested: The menu "File" opened as above in the look
+	//   "round-shadow", which wants no material, on a platform with
+	//   materials.
+	// Success criteria: The popup asks for no material and draws the look's
+	//   shadow and its opaque menu background.
+	// Why it matters: Materials are the look's choice (MaterialTint(), none
+	//   by default); Haiku's looks stay as they are on macOS.
+	//
+	// Given
+	RoundApp app(true, "round-shadow", true);
+
+	// When
+	HeadlessWindow* popup = OpenFileMenu(app);
+
+	// Then
+	ASSERT_NE(popup, nullptr);
+	EXPECT_TRUE(popup->Materials().empty());
+	EXPECT_TRUE(app.rendered->Contains("color=(0 0 0 0.25)"));
+	EXPECT_TRUE(app.rendered->Contains("color=(0 1 0 1)"));
 }
 
 

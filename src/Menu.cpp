@@ -1586,7 +1586,9 @@ MenuFrame::MenuFrame(gfx::Rect frame, BMenu* menu)
 	BView(frame, "menu frame", kFollowAll, BViewFlag::WillDraw),
 	fMenu(menu)
 {
-	SetViewUIColor(BColorWhich::MenuBackground);
+	// NewGUI: the menu background is filled in Draw(), where it knows
+	// whether a material lies behind the menu (18.20)
+	SetViewColor(std::nullopt);
 }
 
 
@@ -1594,6 +1596,12 @@ void
 MenuFrame::Draw(DrawContext& context)
 {
 	const gfx::Rect bounds = Bounds();
+	// Haiku's view color, the menu background; with a material behind the
+	// menu (18.20) only the look's tint, once, where the menu draws it
+	if (!context.materials) {
+		context.canvas.FillRect(bounds,
+			gfx::Paint{.color = context.palette.Get(BColorWhich::MenuBackground)});
+	}
 	if (fMenu != nullptr && fMenu->CountItems() == 0) {
 		// Haiku's BMenuFrame: an empty menu shows "<empty>", disabled
 		gfx::Rect rect = bounds;
@@ -1803,7 +1811,8 @@ MenuScroller::MenuScroller(gfx::Rect frame, bool upper)
 	BView(frame, "menu scroller", kFollowLeftTop, BViewFlag::WillDraw),
 	fUpper(upper)
 {
-	SetViewUIColor(BColorWhich::MenuBackground);
+	// NewGUI: filled in Draw(), translucent over a material (18.20)
+	SetViewColor(std::nullopt);
 }
 
 
@@ -1844,7 +1853,14 @@ MenuScroller::Draw(DrawContext& context)
 	else
 		view.SetHighColor(compat::tint_color(background, compat::B_DARKEN_2_TINT));
 
-	view.FillRect(frame, compat::B_SOLID_LOW);
+	// NewGUI: over a material behind the menu (18.20) the look's tint
+	// instead of the darkened background
+	if (!context.materials)
+		view.FillRect(frame, compat::B_SOLID_LOW);
+	else if (const std::optional<gfx::Color> tint = Look().MaterialTint(Material::Menu,
+			context.palette)) {
+		context.canvas.FillRect(bounds, gfx::Paint{.color = *tint});
+	}
 
 	constexpr float half = kMenuScrollerHeight / 2;
 	if (fUpper) {

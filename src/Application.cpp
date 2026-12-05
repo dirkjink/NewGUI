@@ -810,8 +810,21 @@ platform::PlatformWindow::SetFrameLayout(const WindowFrameLayout& /*layout*/)
 }
 
 
+void
+platform::PlatformWindow::SetMaterials(const std::vector<MaterialArea>& /*areas*/)
+{
+}
+
+
 bool
 platform::Platform::HasTransparentWindows() const
+{
+	return false;
+}
+
+
+bool
+platform::Platform::HasMaterials() const
 {
 	return false;
 }

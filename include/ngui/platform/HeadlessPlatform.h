@@ -106,6 +106,8 @@ public:
 			void				SetFrameLayout(const WindowFrameLayout& layout) override;
 									/*!< Keeps \a layout: Send() and the test driver place
 										mouse positions by it. */
+			void				SetMaterials(const std::vector<MaterialArea>& areas) override;
+									/*!< Keeps \a areas (Materials()). */
 
 			std::string			Title() const;
 									/*!< The title. */
@@ -160,6 +162,9 @@ public:
 			WindowFrameLayout	FrameLayout() const;
 									/*!< The frame its BWindow draws, as it passed it on
 										last; none (offset 0) for the window system's. */
+			std::vector<MaterialArea> Materials() const;
+									/*!< The materials its BWindow asked for last, none at
+										first. */
 			std::expected<void, Error> ChooseSystemMenuItem(std::uint64_t id) const;
 									/*!< Acts as a user choosing the entry \a id in the
 										system's menu bar: the menus open
@@ -198,6 +203,7 @@ private:
 			std::size_t			fAccessibleUpdates = 0;
 			std::vector<std::vector<DragItem>> fSystemDrags;
 			std::vector<SystemMenuItem> fSystemMenus;
+			std::vector<MaterialArea> fMaterials;
 			std::size_t			fSystemMenuUpdates = 0;
 			WindowFrameLayout	fFrameLayout;
 };
@@ -238,6 +244,9 @@ public:
 									/*!< Acts as a platform with a menu bar of the
 										system (macOS): windows take their menus there
 										(PlatformWindow::HasSystemMenuBar()). */
+			bool				materials = false;
+									/*!< Acts as a platform that draws materials behind
+										transparent windows (HasMaterials()). */
 	};
 
 	/*!	How the placeholder answers a file dialog. */
@@ -281,6 +290,8 @@ public:
 										earlier one takes its place. */
 			bool				HasTransparentWindows() const override;
 									/*!< True: its windows show whatever they draw. */
+			bool				HasMaterials() const override;
+									/*!< Options::materials. */
 			void				SetAppMetadata(const platform::AppMetadata& metadata) override;
 									/*!< Keeps \a metadata (AppMetadata()). */
 			SystemColorScheme	ColorScheme() const override;

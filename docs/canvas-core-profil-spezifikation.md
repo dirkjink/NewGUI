@@ -907,6 +907,15 @@ Ein Farbfeld wie macOS' `NSColorWell` (Schnittstellenversion 21, L8):
 - **Look:** `ColorWellSize(text, style)` gibt die Größe; Voreinstellung die Höhe eines Buttons (Zeile der Normalschrift plus 6), doppelt so breit, `Expanded` ein Quadrat mehr. `DrawColorWell(context, rect, base, color, style, flags)` zeichnet es, mit `ControlState::Activated`, solange der Picker offen ist, `Clicked` beim Drücken, `Focused`, `Disabled`; Voreinstellung wie Haikus Buttons: `Default` ein Button mit der Farbe in seinem Rahmen, `Minimal` die Farbe mit einer Linie darum, `Expanded` dazu ein Button mit einem Pfeil nach unten; gedrückt oder aktiviert sind die Buttons gedrückt.
 - **Barrierefreiheit:** Rolle `ColorWell`, Wert `#rrggbb`, `Expanded` bei offenem Picker; `Click` öffnet oder schließt ihn, `SetValue` mit `#rrggbb` setzt die Farbe und löst die Nachricht aus.
 
+### 18.20 Materialien hinter Menüs
+
+Ein Material, das das Fenstersystem hinter die Pixel eines Fensters zeichnet: Was hinter dem Fenster liegt, scheint verwischt und getönt durch, wie bei den Menüs von macOS (Schnittstellenversion 22, L8; ADR-128):
+
+- **Plattform:** `Platform::HasMaterials()` sagt, ob das Fenstersystem Materialien hinter transparente Fenster zeichnet (Voreinstellung nein). `PlatformWindow::SetMaterials(areas)` gibt die Flächen (`MaterialArea`: Rechteck in Fensterkoordinaten, Eckenradius, `Material`); solange es welche gibt, wirft das Fenstersystem den Schatten des Fensters. Unter macOS sind es `NSVisualEffectView`s (`NSVisualEffectMaterialMenu`, hinter dem Fenster gemischt) unter SDLs View.
+- **Look:** `MaterialTint(material, palette)` gibt die Farbe, die der Look über das Material legt, oder `std::nullopt`, wenn er keins will (Voreinstellung). `DrawContext::materials` (und `DrawEnvironment::materials`) sagt ihm beim Zeichnen, dass das Material dahinter liegt; er zeichnet den Hintergrund dann in der Tönung statt deckend.
+- **Menüs:** Will der Look für `Material::Menu` eins und hat die Plattform transparente Fenster und Materialien, ist das Popup eines Menüs transparent, bekommt das Material über dem Rechteck des Menüs mit dessen Eckenradius und keinen Schatten des Looks (`MenuShadowInsets()` entfällt, er schiene durch das Material); das Menü zeichnet mit `materials`. Der Rahmen des Menüs füllt dann nichts deckend, seine Scroll-Pfeile füllen die Tönung.
+- **Sonst** zeichnet der Look wie bisher.
+
 ## 19. Export und Screenshots
 
 ### 19.1 Screenshots
