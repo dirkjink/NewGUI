@@ -241,7 +241,8 @@ public:
 										LookRegistry::Find() for the window's backend; the
 										look is unchanged then. Call with the window locked. */
 			BButton*			DefaultButton() const;
-									/*!< The button Enter invokes, or nullptr. */
+									/*!< The button Enter invokes, or nullptr; while the
+										focus is in a popup, Enter goes to the focus. */
 			void				SetDefaultButton(BButton* button);
 									/*!< Makes \a button (a view of this window) the default
 										button, the old one an ordinary one; nullptr for
@@ -543,10 +544,12 @@ public:
 			BView*				OpenPopup(std::unique_ptr<BView> view);
 									/*!< Shows \a view in a popup of the window, at its frame,
 										which is on the screen: a surface without frame
-										above the window that gets no keyboard focus. It
-										is drawn and gets its mouse events in the
-										window's thread; moving or resizing \a view moves
-										or resizes the popup. From the window's thread. */
+										above the window that gets no keyboard focus; keys
+										go to the window's focus, also in the popup, and
+										Enter there not to the default button. It is
+										drawn and gets its mouse events in the window's
+										thread; moving or resizing \a view moves or
+										resizes the popup. From the window's thread. */
 			std::unique_ptr<BView> ClosePopup(BView* view);
 									/*!< Closes the popup of \a view and gives the view back;
 										nullptr if \a view has no popup, or if it is one of
@@ -643,6 +646,7 @@ private:
 			gfx::Point			_SurfaceOrigin(const BView* root) const;
 			void				_RootFrameChanged(BView* root);
 			PopupSurface*		_PopupOf(const BView* root) const;
+			bool				_InPopup(const BView* view) const;
 			BView*				_ViewWithToken(std::int32_t token) const;
 			void				_AccessibleAction(BMessage* message);
 			void				_UpdateAccessibility();
