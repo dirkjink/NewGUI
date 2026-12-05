@@ -376,6 +376,33 @@ TEST(RoundedFramesTest, AnOpenMenuHasTheLooksRoundedCorners)
 }
 
 
+TEST(RoundedFramesTest, ARoundedMenuHasNoBorderAroundTheLooksEdge)
+{
+	// What is tested: The menu "File" opened as above in a look whose menus
+	//   are rounded by 6 (and whose menu background fills them green).
+	// Success criteria: The menu fills its popup: its background is filled
+	//   from the popup's corner (0, 0) to its far corner, and the popup
+	//   strokes no border of Haiku's B_BORDERED_WINDOW_LOOK around it.
+	// Why it matters: A look that rounds menus draws their edge itself
+	//   (DrawMenuBackground()); Haiku's one pixel border around it showed on
+	//   macOS as a dark line outside macOS's own edge (desktop test,
+	//   2026-12-05).
+	//
+	// Given
+	RoundApp app;
+
+	// When
+	HeadlessWindow* popup = OpenFileMenu(app);
+
+	// Then
+	ASSERT_NE(popup, nullptr);
+	const gfx::Rect frame = popup->Frame();
+	EXPECT_TRUE(app.rendered->Contains(std::format("FillRect rect=[0 0 {} {}] color=(0 1 0 1)",
+		frame.Width(), frame.Height())));
+	EXPECT_FALSE(app.rendered->Contains("StrokeRect"));
+}
+
+
 TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow)
 {
 	// What is tested: The menu "File" of the window above, opened with a
