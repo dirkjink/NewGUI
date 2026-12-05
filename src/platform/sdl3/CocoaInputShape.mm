@@ -8,6 +8,9 @@
 #include "platform/sdl3/CocoaInputShape.h"
 
 #include <algorithm>
+#include <format>
+
+#include "FrameTrace.h"
 
 #import <AppKit/AppKit.h>
 
@@ -49,16 +52,28 @@ MouseIn(NSWindow* window, const std::vector<gfx::Rect>& input)
 
 
 // Each window takes the mouse where it is now if that is one of its parts.
+// Not while a button is held: a drag that began in the window (resizing it
+// at its corner, the window following the mouse late) stays with it, even
+// where the mouse is over the shadow for a moment; the release updates.
 void
 Update()
 {
 	std::vector<Shape>& shapes = Shapes();
 	std::erase_if(shapes, [](const Shape& shape) { return shape.window == nil; });
+	const bool pressed = [NSEvent pressedMouseButtons] != 0;
 	for (const Shape& shape : shapes) {
 		NSWindow* window = shape.window;
 		const BOOL ignore = MouseIn(window, shape.input) ? NO : YES;
-		if (window.ignoresMouseEvents != ignore)
+		if (ignore == YES && pressed)
+			continue;
+		if (window.ignoresMouseEvents != ignore) {
 			window.ignoresMouseEvents = ignore;
+			if (detail::FrameTraceOn()) {
+				const NSPoint mouse = [NSEvent mouseLocation];
+				detail::FrameTrace(std::format("macOS: {} the mouse at screen ({}, {})",
+					ignore == YES ? "ignores" : "takes", mouse.x, mouse.y));
+			}
+		}
 	}
 }
 
@@ -84,8 +99,10 @@ Monitor()
 	static id monitors[2] = {nil, nil};
 	if (monitors[0] != nil)
 		return;
+	// the releases too: after a drag the window may ignore the mouse again
 	const NSEventMask mask = NSEventMaskMouseMoved | NSEventMaskLeftMouseDragged
-		| NSEventMaskRightMouseDragged | NSEventMaskOtherMouseDragged;
+		| NSEventMaskRightMouseDragged | NSEventMaskOtherMouseDragged
+		| NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp | NSEventMaskOtherMouseUp;
 	monitors[0] = [NSEvent addLocalMonitorForEventsMatchingMask:mask
 		handler:^NSEvent*(NSEvent* event) {
 			UpdateAfterEvent();
