@@ -21,10 +21,15 @@ namespace ngui::platform::sdl3 {
 namespace {
 
 
-// A window with parts that take the mouse; gone when the window is.
+// A window with parts that take the mouse; gone when the window is. Whether
+// it ignores the mouse as decided last (-1 before the first decision): SDL
+// sets ignoresMouseEvents back to NO at each movement the window hears, the
+// key window also outside its frame, so the window's flag says nothing about
+// a change of the decision.
 struct Shape {
 	__weak NSWindow*		window;
 	std::vector<gfx::Rect>	input;
+	int						ignored = -1;
 };
 
 
@@ -61,13 +66,16 @@ Update()
 	std::vector<Shape>& shapes = Shapes();
 	std::erase_if(shapes, [](const Shape& shape) { return shape.window == nil; });
 	const bool pressed = [NSEvent pressedMouseButtons] != 0;
-	for (const Shape& shape : shapes) {
+	for (Shape& shape : shapes) {
 		NSWindow* window = shape.window;
 		const BOOL ignore = MouseIn(window, shape.input) ? NO : YES;
 		if (ignore == YES && pressed)
 			continue;
-		if (window.ignoresMouseEvents != ignore) {
+		if (window.ignoresMouseEvents != ignore)
 			window.ignoresMouseEvents = ignore;
+		// traced only when the decision changes, not each time SDL undid it
+		if (shape.ignored != (ignore == YES ? 1 : 0)) {
+			shape.ignored = ignore == YES ? 1 : 0;
 			if (detail::FrameTraceOn()) {
 				const NSPoint mouse = [NSEvent mouseLocation];
 				detail::FrameTrace(std::format("macOS: {} the mouse at screen ({}, {})",
