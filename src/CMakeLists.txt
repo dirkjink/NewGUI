@@ -96,6 +96,7 @@ add_library(ngui
     Error.cpp
     FilePanel.cpp
     Font.cpp
+    FrameTrace.cpp
     GridLayout.cpp
     GroupLayout.cpp
     IconUtils.cpp

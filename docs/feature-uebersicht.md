@@ -1363,6 +1363,7 @@ Viele Einstellungen lassen sich beim Start eines Programms über Umgebungsvariab
 | `NGUI_LANGUAGE` | Sprache der Oberfläche, `x-pseudo` für die Pseudo-Lokalisierung |
 | `NGUI_REMOTE_CONTROL` | `1`: Fernsteuerung erlauben |
 | `NGUI_RECORD` | Datei, in die die Eingaben aufgezeichnet werden |
+| `NGUI_TRACE_FRAME` | `1`: Klicks auf Fensterrahmen, die NewGUI zeichnet, nach stderr protokollieren (was das Fenstersystem und das Fenster daraus machen), zur Fehlersuche |
 | `NGUI_UPDATE_SNAPSHOTS`, `NGUI_SNAPSHOT_DIR`, `NGUI_SNAPSHOT_REPORT_DIR` | Snapshot-Tests: Referenzen erneuern, Ablageort, Bericht |
 
 ---

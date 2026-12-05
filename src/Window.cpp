@@ -8,6 +8,7 @@
 #include <ngui/Window.h>
 
 #include <algorithm>
+#include <format>
 #include <cmath>
 #include <functional>
 #include <limits>
@@ -34,6 +35,7 @@
 #include <ngui/gfx/BackendRegistry.h>
 #include <ngui/gfx/Canvas.h>
 
+#include "FrameTrace.h"
 #include "LooperPort.h"
 #include "ApplicationPrivate.h"
 #include "CursorState.h"
@@ -3818,6 +3820,8 @@ BWindow::_FrameMouse(BMessage* message)
 			if (message->GetInt32("buttons", 0) != 0)
 				return true;
 			std::unique_ptr<FrameTracking> ended = std::move(fFrameTracking);
+			detail::FrameTrace(std::format("release: content {} x {} at ({}, {})",
+				fFrame.Width(), fFrame.Height(), fFrame.x0, fFrame.y0));
 			if (ended->action == Action::Button && fDecorator->IsPressed(ended->region)) {
 				fDecorator->SetPressed(ended->region, false);
 				_FrameChanged();
@@ -3865,8 +3869,15 @@ BWindow::_FrameMouse(BMessage* message)
 			}
 		}
 	}
+	// NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
+	static constexpr const char* kRegions[] = {"none", "title bar", "close button",
+		"zoom button", "minimize button", "left border", "right border", "top border",
+		"bottom border", "left top corner", "left bottom corner", "right top corner",
+		"right bottom corner"};
 	if (region == Region::None && resizing == nullptr) {
 		// beside the tab, where the window is transparent
+		detail::FrameTrace(std::format("press ({}, {}) buttons {}: no part of the frame",
+			where.x, where.y, buttons));
 		return !Bounds().Contains(where);
 	}
 
@@ -3914,6 +3925,16 @@ BWindow::_FrameMouse(BMessage* message)
 	// activate the window, except for resizing by the borders
 	if (action != Action::ResizeBorder && !fActive)
 		Activate();
+
+	if (detail::FrameTraceOn()) {
+		static constexpr const char* kActions[] = {"move", "resize at the corner",
+			"resize at a border", "slide the tab", "button"};
+		detail::FrameTrace(std::format("press ({}, {}) buttons {}: {}, {}{}", where.x,
+			where.y, buttons, kRegions[static_cast<int>(region)],
+			kActions[static_cast<int>(action)], resizing != nullptr
+				? std::format(" (resize area: {})", kRegions[static_cast<int>(trackedRegion)])
+				: ""));
+	}
 
 	auto tracking = std::make_unique<FrameTracking>();
 	tracking->action = action;

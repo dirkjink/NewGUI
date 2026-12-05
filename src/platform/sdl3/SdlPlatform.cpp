@@ -8,6 +8,8 @@
 #include <ngui/platform/SdlPlatform.h>
 
 #include <algorithm>
+#include <format>
+#include <iterator>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -36,6 +38,7 @@
 #include <ngui/platform/CpuPresenter.h>
 
 #include "Environment.h"
+#include "FrameTrace.h"
 #include "PlatformEvent.h"
 #include "SdlEvents.h"
 #include "platform/sdl3/DropPayload.h"
@@ -137,6 +140,8 @@ struct WindowState {
 	std::mutex				frameLock;
 	WindowFrameLayout		frameLayout;
 	bool					hitTest = false;
+	// the last answer of FrameHitTest(), for NGUI_TRACE_FRAME
+	SDL_HitTestResult		lastHit = SDL_HITTEST_NORMAL;
 #ifdef __APPLE__
 	// an NSWindow of SDL's Cocoa driver (not a popup): its menus go into
 	// the application's menu bar (module P3), as its BWindow passed them on
@@ -331,8 +336,19 @@ FrameHitTest(SDL_Window* /*window*/, const SDL_Point* area, void* data)
 {
 	auto* state = static_cast<WindowState*>(data);
 	std::scoped_lock lock(state->frameLock);
-	return sdl3::HitOf(state->frameLayout,
+	const SDL_HitTestResult hit = sdl3::HitOf(state->frameLayout,
 		{static_cast<float>(area->x), static_cast<float>(area->y)});
+	// NGUI_TRACE_FRAME: what the window system does there, when it changes
+	if (hit != state->lastHit && detail::FrameTraceOn()) {
+		static constexpr const char* kHits[] = {"normal", "move", "resize left top",
+			"resize top", "resize right top", "resize right", "resize right bottom",
+			"resize bottom", "resize left bottom", "resize left"};
+		const auto index = static_cast<std::size_t>(hit);
+		detail::FrameTrace(std::format("window system at ({}, {}): {}", area->x, area->y,
+			index < std::size(kHits) ? kHits[index] : "?"));
+	}
+	state->lastHit = hit;
+	return hit;
 }
 
 
