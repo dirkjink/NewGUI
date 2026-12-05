@@ -35,7 +35,8 @@
 // (Alt+B bold, Alt+L large, Alt+P plain); a BTextControl asks for a name,
 // and the label greets it when Enter is
 // pressed or the field is left. A page with lists shows a BListView (its
-// items dragged to another place) and a BOutlineListView; a page of files
+// items dragged to another place) and a BOutlineListView marked as a
+// sidebar (macOS's look draws it as a source list); a page of files
 // a BColumnListView (sortable by each title, its columns to move, resize
 // and hide, its folders to expand).
 // Text dragged from another application drops into the notes; files
@@ -475,8 +476,10 @@ public:
 		auto kitsScroll = std::make_unique<BScrollView>("kits scroll", std::move(kits),
 			BViewFlags{}, false, true);
 		// Beside it an outline of the classes: the latches or Right and
-		// Left expand and collapse.
+		// Left expand and collapse. Marked as a sidebar, drawn as one where
+		// the look has its own (macOS's source list), else as any list.
 		auto classes = std::make_unique<BOutlineListView>("classes");
+		classes->SetSidebar(true);
 		const std::pair<const char*, std::uint32_t> outline[] = {
 			{"Interface Kit", 0}, {"Controls", 1}, {"BButton", 2}, {"BCheckBox", 2},
 			{"BSlider", 2}, {"Lists", 1}, {"BListView", 2}, {"BOutlineListView", 2},
