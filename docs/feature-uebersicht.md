@@ -1365,6 +1365,7 @@ Viele Einstellungen lassen sich beim Start eines Programms über Umgebungsvariab
 | `NGUI_REMOTE_CONTROL` | `1`: Fernsteuerung erlauben |
 | `NGUI_RECORD` | Datei, in die die Eingaben aufgezeichnet werden |
 | `NGUI_TRACE_FRAME` | `1`: Klicks auf Fensterrahmen, die NewGUI zeichnet, nach stderr protokollieren (was das Fenstersystem und das Fenster daraus machen), zur Fehlersuche |
+| `NGUI_MATERIAL` | nur macOS: welche View das Material hinter Menüs zeichnet, zum Vergleichen: `menu` (Voreinstellung), `popover`, `hud`, `sheet` (`NSVisualEffectView` mit diesem Material), `glass`, `glass-clear` (`NSGlassEffectView` von macOS 26, wo vorhanden) |
 | `NGUI_UPDATE_SNAPSHOTS`, `NGUI_SNAPSHOT_DIR`, `NGUI_SNAPSHOT_REPORT_DIR` | Snapshot-Tests: Referenzen erneuern, Ablageort, Bericht |
 
 ---

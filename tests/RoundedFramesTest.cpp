@@ -212,7 +212,8 @@ private:
 // (or "round-shadow", whose menus have a shadow) and a RoundWindow.
 class RoundApp {
 public:
-	explicit RoundApp(bool shadow = false, const char* look = nullptr, bool materials = false)
+	explicit RoundApp(bool shadow = false, const char* look = nullptr, bool materials = false,
+		SystemColorScheme scheme = SystemColorScheme::Light)
 		:
 		fLook((_Register(), look != nullptr ? look : shadow ? "round-shadow" : "round")),
 		fApp("application/x-vnd.ngui-rounded-frames-test")
@@ -221,6 +222,7 @@ public:
 		BApplication::SetWindowFrames(BWindowFrames::Look);
 		HeadlessPlatform::Options options;
 		options.materials = materials;
+		options.colorScheme = scheme;
 		(void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>(options));
 		fDriver = std::make_unique<Driver>(fApp);
 		auto window = std::make_unique<RoundWindow>(rendered);
@@ -503,6 +505,45 @@ TEST(RoundedFramesTest, AMenuHasNoMaterialUnlessTheLookWantsOne)
 	EXPECT_TRUE(popup->Materials().empty());
 	EXPECT_TRUE(app.rendered->Contains("color=(0 0 0 0.25)"));
 	EXPECT_TRUE(app.rendered->Contains("color=(0 1 0 1)"));
+}
+
+
+TEST(RoundedFramesTest, AMaterialIsDarkWhereTheWindowDrawsDark)
+{
+	// What is tested: The menu "File" opened as above in the look
+	//   "round-glass" on a platform with materials, light and dark (the
+	//   system's color scheme, which the window's palette follows).
+	// Success criteria: The menu's material is light (MaterialArea::dark
+	//   false) on the light system, dark on the dark one.
+	// Why it matters: macOS's material takes an appearance of its own; it
+	//   must be the one the window draws in, or a light material lies under
+	//   the dark palette's white text (desktop test on macOS, 2026-12-05).
+	//
+	// Given
+	bool light = true;
+	bool dark = false;
+	{
+		RoundApp app(true, "round-glass", true);
+		HeadlessWindow* popup = OpenFileMenu(app);
+		ASSERT_NE(popup, nullptr);
+		const std::vector<MaterialArea> materials = popup->Materials();
+		ASSERT_EQ(materials.size(), 1u);
+		light = materials[0].dark;
+	}
+
+	// When
+	{
+		RoundApp app(true, "round-glass", true, SystemColorScheme::Dark);
+		HeadlessWindow* popup = OpenFileMenu(app);
+		ASSERT_NE(popup, nullptr);
+		const std::vector<MaterialArea> materials = popup->Materials();
+		ASSERT_EQ(materials.size(), 1u);
+		dark = materials[0].dark;
+	}
+
+	// Then
+	EXPECT_FALSE(light);
+	EXPECT_TRUE(dark);
 }
 
 
