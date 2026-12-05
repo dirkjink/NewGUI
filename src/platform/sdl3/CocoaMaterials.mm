@@ -15,7 +15,6 @@
 #include "FrameTrace.h"
 
 #import <AppKit/AppKit.h>
-#import <objc/runtime.h>
 
 
 namespace ngui::platform::sdl3 {
@@ -26,20 +25,22 @@ namespace {
 
 // The views' identifier, so that the next call finds and replaces them.
 NSString* const kMaterialView = @"ngui.material";
-// The key of whether this code turned the window's shadow on.
-char kShadowKey;
 
 
-// Which of AppKit's views draws the materials: NGUI_MATERIAL, for comparing
-// them on the desktop (18.20): "menu" (the default: NSVisualEffectView with
-// the material of Material), "popover", "hud", "sheet" (NSVisualEffectView
-// with that material instead), "glass" or "glass-clear" (macOS 26's
-// NSGlassEffectView, regular or clear, where AppKit has it, else "menu").
+// Which of AppKit's views draws the materials (18.20): "glass" (the default:
+// macOS 26's NSGlassEffectView, regular, as macOS 26's menus; where AppKit
+// does not have it, "menu"), and for comparing them on the desktop with
+// NGUI_MATERIAL: "glass-clear" (NSGlassEffectView, clear), "menu"
+// (NSVisualEffectView with the material of Material), "popover", "hud",
+// "sheet" (NSVisualEffectView with that material instead). Compared with
+// macOS's menus on the desktop (docs/adr/128-materials.md), the regular glass
+// came closest.
 std::string_view
 MaterialStyle()
 {
 	const char* style = std::getenv("NGUI_MATERIAL");
-	return style != nullptr ? std::string_view(style) : std::string_view("menu");
+	return style != nullptr && *style != '\0' ? std::string_view(style)
+		: std::string_view("glass");
 }
 
 
@@ -133,26 +134,9 @@ SetMaterialsCocoa(std::uintptr_t handle, const std::vector<MaterialArea>& areas)
 				rect.y0, rect.x1, rect.y1, area.radius, area.dark ? ", dark" : ""));
 		}
 	}
-	// the window system's shadow around the material, as around macOS's
-	// menus; off again once this code turned it on and there are none
-	NSNumber* const turnedOn = objc_getAssociatedObject(window, &kShadowKey);
-	if (!areas.empty()) {
-		if (!window.hasShadow) {
-			window.hasShadow = YES;
-			objc_setAssociatedObject(window, &kShadowKey, @YES,
-				OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-		}
-	} else if (turnedOn.boolValue) {
-		window.hasShadow = NO;
-		objc_setAssociatedObject(window, &kShadowKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-	}
-	[window invalidateShadow];
-	// and once more after the window's pixels are shown, which shape it
-	__weak NSWindow* weak = window;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC),
-		dispatch_get_main_queue(), ^{
-			[weak invalidateShadow];
-		});
+	// No shadow of the window system: around a borderless window macOS 26
+	// draws a dark rim (light in dark windows), which its menus do not have;
+	// the look draws the menu's shadow beside the material.
 }
 
 

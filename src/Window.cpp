@@ -305,7 +305,7 @@ public:
 	// platform window is that much larger, the root at (left, top) in it
 	Insets				shadow{0, 0, 0, 0};
 	// NewGUI: the window system draws the look's material behind the menu
-	// (18.20) and casts its shadow
+	// (18.20); the look's shadow stays outside it
 	bool				material = false;
 
 	bool HasShadow() const
@@ -2318,11 +2318,9 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 			popup->shadow = {0, 0, 0, 0};
 		} else if (menu && platform->HasMaterials()
 				&& Look().MaterialTint(Material::Menu, fPalette).has_value()) {
-			// NewGUI (18.20): the window system's material behind the menu,
-			// and its shadow instead of the look's, which would show
-			// through the material
+			// NewGUI (18.20): the window system's material behind the menu;
+			// the look draws its shadow beside it, not over the material
 			popup->material = true;
-			popup->shadow = {0, 0, 0, 0};
 		}
 		if (platform != nullptr) {
 			platform::WindowSpec spec;
@@ -3810,6 +3808,11 @@ BWindow::_FrameMouse(BMessage* message)
 {
 	using Region = WindowDecorator::Region;
 	using Action = FrameTracking::Action;
+	// NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
+	static constexpr const char* kRegions[] = {"none", "title bar", "close button",
+		"zoom button", "minimize button", "left border", "right border", "top border",
+		"bottom border", "left top corner", "left bottom corner", "right top corner",
+		"right bottom corner"};
 	if (!message->HasPoint("where"))
 		return false;
 	const gfx::Point where = message->GetPoint("where", {0, 0});
@@ -3908,6 +3911,8 @@ BWindow::_FrameMouse(BMessage* message)
 		const bool exited = message->GetBool("be:exited", false);
 		const Region hover = exited ? Region::None : fDecorator->RegionAt(where);
 		if (hover != fDecorator->Hover()) {
+			detail::FrameTrace(std::format("hover ({}, {}): {}", where.x, where.y,
+				kRegions[static_cast<int>(hover)]));
 			fDecorator->SetHover(hover);
 			_FrameChanged();
 		}
@@ -3946,11 +3951,6 @@ BWindow::_FrameMouse(BMessage* message)
 			}
 		}
 	}
-	// NGUI_TRACE_FRAME: the parts by name (WindowDecorator::Region)
-	static constexpr const char* kRegions[] = {"none", "title bar", "close button",
-		"zoom button", "minimize button", "left border", "right border", "top border",
-		"bottom border", "left top corner", "left bottom corner", "right top corner",
-		"right bottom corner"};
 	if (region == Region::None && resizing == nullptr) {
 		// beside the tab, where the window is transparent
 		detail::FrameTrace(std::format("press ({}, {}) buttons {}: no part of the frame",
@@ -4203,6 +4203,7 @@ BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps, const TextSyst
 		// the look's shadow around the menu, the menu beside it (18.16)
 		gfx::Canvas canvas({0, 0, outer.Width(), outer.Height()});
 		DrawContext context{canvas, caps, fPalette, text, popup.scale};
+		context.materials = popup.material;
 		Look().DrawMenuShadow(context, popup.Inner(frame));
 		canvas.DrawList(popup.lastFrame, {popup.shadow.left, popup.shadow.top});
 		popup.lastFrame = canvas.Finish();
