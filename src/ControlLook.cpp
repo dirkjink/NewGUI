@@ -412,6 +412,64 @@ ControlLook::DrawListLatch(DrawContext& context, gfx::Rect rect, const gfx::Colo
 }
 
 
+gfx::Size
+ControlLook::ColorWellSize(const TextSystem& text, ColorWellStyle style) const
+{
+	// a button's height (Haiku's: the line and 6), twice as wide
+	const FontHeight height = text.Height(FontRole::Plain);
+	const float side = std::ceil(height.ascent + height.descent) + 6;
+	const float width = style == ColorWellStyle::Expanded ? 3 * side : 2 * side;
+	return {width, side};
+}
+
+
+void
+ControlLook::DrawColorWell(DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+	const gfx::Color& color, ColorWellStyle style, ControlStateFlags flags) const
+{
+	if (!rect.IsFinite() || !(rect.x1 > rect.x0) || !(rect.y1 > rect.y0))
+		return;
+	ControlStateFlags buttonFlags = flags;
+	if (flags.Has(ControlState::Activated))
+		buttonFlags |= ControlState::Clicked;
+	// the color dimmed as a disabled control's
+	const gfx::Color shown = flags.Has(ControlState::Disabled)
+		? gfx::Color{color.r, color.g, color.b, color.a * 0.5f} : color;
+	// a line around the color, darker (lighter in dark mode) than it
+	const auto line = [&context](gfx::Rect frame) {
+		const gfx::Color edge = context.palette.IsDark()
+			? gfx::Color{1, 1, 1, 0.3f} : gfx::Color{0, 0, 0, 0.3f};
+		// StrokeRect() strokes inside the frame
+		context.canvas.StrokeRect(frame, {.color = edge, .strokeWidth = 1});
+	};
+
+	if (style == ColorWellStyle::Minimal) {
+		context.canvas.FillRect(rect, {.color = shown});
+		line(rect);
+		return;
+	}
+
+	gfx::Rect well = rect;
+	if (style == ColorWellStyle::Expanded) {
+		const float side = rect.y1 - rect.y0;
+		well.x1 = std::max(rect.x0, rect.x1 - side);
+		gfx::Rect button{well.x1, rect.y0, rect.x1, rect.y1};
+		DrawButtonFrame(context, button, base, base, buttonFlags, kAllBorders);
+		DrawButtonBackground(context, button, base, buttonFlags, kAllBorders);
+		DrawArrowShape(context, button, base, ArrowDirection::Down, flags);
+	}
+	gfx::Rect frame = well;
+	DrawButtonFrame(context, frame, base, base, buttonFlags, kAllBorders);
+	DrawButtonBackground(context, frame, base, buttonFlags, kAllBorders);
+	// the color inside the button, 2 in from its background
+	const gfx::Rect inner{frame.x0 + 2, frame.y0 + 2, frame.x1 - 2, frame.y1 - 2};
+	if (inner.x1 > inner.x0 && inner.y1 > inner.y0) {
+		context.canvas.FillRect(inner, {.color = shown});
+		line(inner);
+	}
+}
+
+
 OutlineRowLayout
 ControlLook::OutlineRow(const TextSystem& text, gfx::Rect row, std::int32_t level,
 	ListKind /*kind*/) const

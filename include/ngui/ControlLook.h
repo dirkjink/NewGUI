@@ -192,6 +192,15 @@ enum class ListKind : std::uint8_t {
 };
 
 
+/*!	How a color well (BColorWell) shows its color (specification 18.19); the
+	look draws each. */
+enum class ColorWellStyle : std::uint8_t {
+	Default,	/*!< The color in a frame. */
+	Minimal,	/*!< Only the color. */
+	Expanded	/*!< The color and a button beside it. */
+};
+
+
 /*!	Where an outline list places a row's latch and the item's own drawing
 	(ControlLook::OutlineRow(), specification 18.17). */
 struct OutlineRowLayout {
@@ -326,6 +335,8 @@ struct DrawContext {
 	  18.17, interface version 19.
 	- Outline rows: a look may place the latch and the item of an outline
 	  list's row, by its level (OutlineRow()); 18.17, interface version 20.
+	- Color wells: a look draws BColorWell (DrawColorWell()) at its size
+	  (ColorWellSize()); 18.19, interface version 21.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -333,7 +344,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 20;
+	static constexpr std::uint32_t kInterfaceVersion = 21;
 
 	virtual						~ControlLook() = default;
 
@@ -986,6 +997,27 @@ public:
 										plain font's size and one more, \a level times
 										DefaultItemSpacing() in, in the row's middle;
 										the item from its right edge (inclusive). */
+
+	// Added in interface version 21 (L8)
+
+	virtual	gfx::Size			ColorWellSize(const TextSystem& text,
+									ColorWellStyle style) const;
+									/*!< The size of a color well (BColorWell, 18.19) in
+										\a style. By default a button's height
+										(the plain font's line and 6), twice as wide; the
+										expanded style a square button more. */
+	virtual	void				DrawColorWell(DrawContext& context, gfx::Rect rect,
+									const gfx::Color& base, const gfx::Color& color,
+									ColorWellStyle style, ControlStateFlags flags) const;
+									/*!< A color well showing \a color in \a rect on
+										\a base (18.19): ControlState::Activated while
+										its picker is open, Clicked while pressed,
+										Focused, Disabled. By default as Haiku's
+										buttons: Default a button with the color inside
+										its frame, Minimal the color with a line around
+										it, Expanded the color in a button and a button
+										with an arrow down beside it; pressed or
+										activated the buttons are pressed. */
 };
 
 

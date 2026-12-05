@@ -598,6 +598,7 @@ Die Spalte Blend2D gilt nur, solange das Backend erhalten bleibt (Abschnitt 24, 
 | wo eine Tab-Ansicht ihre Tabs anordnet: am Anfang der Seite oder mittig, über oder durch den Rahmen des Inhalts (`TabBar()`, 18.12) | |
 | die Höhe von Buttons, Menüfeldern, Textfeldern und Tabs, den Abstand des Texts im Textfeld, ob Scrollbars Pfeile haben, den Rahmen der Seiten einer Tab-Ansicht (18.13) | |
 | wie ein Schalter (`BSwitch`) aussieht und wie groß er ist, ob die Buttons eines Spinners ein Stepper sind, die Größe von Checkbox, Radio-Button und Slider-Thumb (18.14) | |
+| wie ein Farbfeld (`BColorWell`) aussieht und wie groß es ist (18.19) | |
 | ob Scrollbars über dem Inhalt liegen und nur beim Scrollen erscheinen (18.15), solange die Anwendung keinen Stil wählt | |
 | runde Ecken eines geöffneten Menüs und des Fensterinhalts, einen Schatten um den Rahmen und um geöffnete Menüs (18.16) | |
 | wie gewählte Zeilen von Listen aussehen, über die ganze Zeile und je nach Fokus, und wie die Winkel von Gliederungen aussehen; wie hoch die Zeilen mindestens sind, wo ihr Text beginnt, wie die Spaltenköpfe von `BColumnListView` aussehen (18.17) | |
@@ -895,6 +896,16 @@ Für Auswahl und Menüfelder wie bei macOS (Schnittstellenversion 18, L8):
 
 - **Textauswahl:** `ControlLook::TextSelectionBackground(palette, flags)` gibt die Farbe, mit der eine `BTextView` ihre Auswahl füllt; der Text darüber behält seine Farben. `flags` hat `Focused`, solange die View den Fokus im aktiven Fenster hat (nur dann zeigt sie die Auswahl, wie Haiku). Voreinstellung `std::nullopt`: Haikus Invertieren von Hintergrund und Text (`B_OP_INVERT`).
 - **Beschriftung eines Menüfelds:** `HighlightsMenuFieldLabel()` sagt, ob ein `BMenuField` seine Beschriftung mit `MenuSelectedBackground` füllt, solange sein Menü offen ist, wie BeOS R5 und Haiku; Voreinstellung `true`. macOS hebt die Beschriftung eines Popup-Buttons nicht hervor.
+
+### 18.19 Farbfeld
+
+Ein Farbfeld wie macOS' `NSColorWell` (Schnittstellenversion 21, L8):
+
+- **`BColorWell`** ist ein Control von NewGUI, das Haiku nicht hat. Es zeigt eine Farbe; sein Wert ist sie wie bei `BColorControl` (Rot, Grün, Blau in den oberen drei Bytes), `SetColor()` und `Color()` nehmen und geben sie deckend. Ein Klick, Enter oder die Leertaste öffnet unter ihm (4 Pixel tiefer, an seiner linken Kante) einen Picker: ein Popup des Fensters (`BWindow::OpenPopup()`) mit Haikus `BColorControl`, in dessen Feldern auch getippt werden kann. Jede Farbe, die dort gewählt wird, wird die des Felds und löst seine Nachricht aus.
+- **Schließen:** Der Picker schließt bei einem Klick außerhalb von ihm (das Feld hört dafür alle Klicks des Fensters und seiner Popups, `SetEventMask(BEventMask::Pointer)`), einem Klick auf das Feld (der ihn nicht wieder öffnet), Escape, Enter oder Leertaste auf dem Feld, wenn das Fenster inaktiv wird, das Feld abgeschaltet wird oder aus dem Fenster geht.
+- **Stile:** `ColorWellStyle::Default` (die Farbe in einem Rahmen), `Minimal` (nur die Farbe), `Expanded` (die Farbe und ein Knopf daneben); `SetStyle()`.
+- **Look:** `ColorWellSize(text, style)` gibt die Größe; Voreinstellung die Höhe eines Buttons (Zeile der Normalschrift plus 6), doppelt so breit, `Expanded` ein Quadrat mehr. `DrawColorWell(context, rect, base, color, style, flags)` zeichnet es, mit `ControlState::Activated`, solange der Picker offen ist, `Clicked` beim Drücken, `Focused`, `Disabled`; Voreinstellung wie Haikus Buttons: `Default` ein Button mit der Farbe in seinem Rahmen, `Minimal` die Farbe mit einer Linie darum, `Expanded` dazu ein Button mit einem Pfeil nach unten; gedrückt oder aktiviert sind die Buttons gedrückt.
+- **Barrierefreiheit:** Rolle `ColorWell`, Wert `#rrggbb`, `Expanded` bei offenem Picker; `Click` öffnet oder schließt ihn, `SetValue` mit `#rrggbb` setzt die Farbe und löst die Nachricht aus.
 
 ## 19. Export und Screenshots
 

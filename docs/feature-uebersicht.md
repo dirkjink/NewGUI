@@ -524,6 +524,7 @@ Controls (auch Widgets genannt) sind die vorgefertigten Bausteine, mit denen der
 - **`BRadioButton`**: Von mehreren Optionen ist genau eine gewählt. Wählt man eine, gehen die anderen derselben Gruppe aus.
 - **`BPictureButton`**: ein Button, der statt einer Beschriftung beliebige Zeichnungen zeigt, eine für jeden Zustand.
 - **`BSwitch`** (NewGUI, nicht in Haiku): ein Schalter für an und aus, mit Beschriftung daneben, wie die Schalter von macOS. Er schaltet wie eine Checkbox per Klick, Enter oder Leertaste; wie er aussieht, bestimmt der Look, Haikus Looks zeichnen ihn als kleinen Slider.
+- **`BColorWell`** (NewGUI, nicht in Haiku): ein Farbfeld wie das von macOS. Es zeigt eine Farbe; ein Klick öffnet darunter einen Picker mit Haikus `BColorControl`, und jede dort gewählte Farbe wird sofort die des Felds. Es gibt drei Stile (mit Rahmen, nur die Farbe, mit Knopf daneben); wie sie aussehen, bestimmt der Look, Haikus Looks zeichnen es als Button mit der Farbe.
 
 ### 7.2 Werte einstellen
 

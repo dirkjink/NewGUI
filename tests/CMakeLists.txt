@@ -89,6 +89,7 @@ add_executable(ngui_tests
     SupportDefsTest.cpp
     SystemMenuBarTest.cpp
     SwitchStepperTest.cpp
+    ColorWellTest.cpp
     TabBarTest.cpp
     TextControlTest.cpp
     TextLayoutTest.cpp
