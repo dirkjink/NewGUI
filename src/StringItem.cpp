@@ -114,8 +114,8 @@ float
 BStringItem::_TextInset(const BView* owner, const TextSystem& text)
 {
 	// NewGUI (18.17): by the kind of list
-	const ListKind kind = dynamic_cast<const BOutlineListView*>(owner) != nullptr
-		? ListKind::Outline : ListKind::List;
+	const auto* list = dynamic_cast<const BListView*>(owner);
+	const ListKind kind = list != nullptr ? list->LookKind() : ListKind::List;
 	return owner->Look().ListRowTextInset(text, kind);
 }
 

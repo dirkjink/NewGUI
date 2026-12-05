@@ -1295,9 +1295,9 @@ BColumnListView::DrawLatch(BView* view, DrawContext& context, gfx::Rect frame, B
 
 	// NewGUI (18.17): the look's latch, by default Haiku's arrow
 	const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
-	view->Look().DrawDisclosure(context, latch, base, type != BLatchType::Closed,
+	view->Look().DrawListLatch(context, latch, base, type != BLatchType::Closed,
 		type == BLatchType::Pressed ? ControlStateFlags(ControlState::Clicked)
-			: ControlStateFlags{});
+			: ControlStateFlags{}, ListKind::Columns);
 }
 
 

@@ -182,9 +182,13 @@ enum class ControlKind : std::uint8_t {
 /*!	The kinds of lists whose rows a look may draw (ControlLook::DrawListRow(),
 	specification 18.17; interface version 13). */
 enum class ListKind : std::uint8_t {
-	List,		/*!< BListView: a list of items. */
-	Outline,	/*!< BOutlineListView: items with levels and latches. */
-	Columns		/*!< BColumnListView: rows of fields in columns, with titles. */
+	List,			/*!< BListView: a list of items. */
+	Outline,		/*!< BOutlineListView: items with levels and latches. */
+	Columns,		/*!< BColumnListView: rows of fields in columns, with titles. */
+	SidebarList,	/*!< A BListView marked as a sidebar (BListView::SetSidebar(),
+						interface version 19). */
+	SidebarOutline	/*!< A BOutlineListView marked as a sidebar (interface
+						version 19). */
 };
 
 
@@ -303,6 +307,11 @@ struct DrawContext {
 	  selection with a color of its own (TextSelectionBackground()) and
 	  leave a menu field's label unhighlighted while its menu is open
 	  (HighlightsMenuFieldLabel()); 18.18, interface version 18.
+	- Sidebars: a list marked as a sidebar (BListView::SetSidebar()) is of
+	  the kinds ListKind::SidebarList and SidebarOutline; a look may give it
+	  a background (ListBackground()), and its rows' text and latches may
+	  differ by the kind of list (ListItemTextColor(), DrawListLatch());
+	  18.17, interface version 19.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -310,7 +319,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 18;
+	static constexpr std::uint32_t kInterfaceVersion = 19;
 
 	virtual						~ControlLook() = default;
 
@@ -925,6 +934,31 @@ public:
 										MenuSelectedBackground while its menu is open,
 										as BeOS R5 and Haiku do (18.18). True by
 										default. */
+
+	// Added in interface version 19 (L8)
+
+	virtual	std::optional<gfx::Color> ListBackground(const Palette& palette,
+									ListKind kind) const;
+									/*!< The color a list of \a kind fills its whole
+										area with before its rows, and on which the
+										look draws them (18.17); std::nullopt by
+										default: the list's view color, as in
+										Haiku. */
+	virtual	gfx::Color			ListItemTextColor(const Palette& palette,
+									ControlStateFlags flags, ListKind kind) const;
+									/*!< The text color of a row of a list of \a kind
+										in the state \a flags, as ListRowTextColor()
+										(18.17): the lists call this one, so that a
+										look may color the text of each kind
+										differently. By default
+										ListRowTextColor(). */
+	virtual	void				DrawListLatch(DrawContext& context, gfx::Rect rect,
+									const gfx::Color& base, bool expanded,
+									ControlStateFlags flags, ListKind kind) const;
+									/*!< The latch of a row with children of a list of
+										\a kind, as DrawDisclosure() (18.17): the
+										outline lists call this one. By default
+										DrawDisclosure(). */
 };
 
 

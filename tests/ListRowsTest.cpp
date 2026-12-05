@@ -67,6 +67,22 @@ std::vector<ControlStateFlags> gTextColors;
 constexpr gfx::Color kFocusedText{1, 0, 0, 1};
 
 
+// What a SidebarLook was asked.
+std::vector<ListKind> gTextKinds;
+std::vector<ListKind> gLatchKinds;
+std::vector<gfx::Color> gLatchBases;
+
+
+// The background a SidebarLook gives a sidebar, green.
+constexpr gfx::Color kSidebarBackground{0, 1, 0, 1};
+
+
+// A RowsLook that gives sidebars a green background and records the kinds
+// of list it is asked the text color and latch of into gTextKinds and
+// gLatchKinds, the latch's base into gLatchBases.
+class SidebarLook;
+
+
 // A look that draws the selected rows and the latches itself; it records
 // them into gRows, gLatches and gTextColors and fills a row with a rounded
 // rectangle of radius 3.
@@ -103,6 +119,37 @@ public:
 		ControlStateFlags flags) const override
 	{
 		gLatches.push_back({rect, expanded, flags});
+	}
+};
+
+
+class SidebarLook : public RowsLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"sidebar", "Sidebar", 1, ConformanceLevel::C1, {}};
+	}
+
+	std::optional<gfx::Color> ListBackground(const Palette&, ListKind kind) const override
+	{
+		if (kind == ListKind::SidebarList || kind == ListKind::SidebarOutline)
+			return kSidebarBackground;
+		return std::nullopt;
+	}
+
+	gfx::Color ListItemTextColor(const Palette& palette, ControlStateFlags flags,
+		ListKind kind) const override
+	{
+		gTextKinds.push_back(kind);
+		return RowsLook::ListItemTextColor(palette, flags, kind);
+	}
+
+	void DrawListLatch(DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+		bool expanded, ControlStateFlags flags, ListKind kind) const override
+	{
+		gLatchKinds.push_back(kind);
+		gLatchBases.push_back(base);
+		RowsLook::DrawListLatch(context, rect, base, expanded, flags, kind);
 	}
 };
 
@@ -308,6 +355,128 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows)
 	EXPECT_EQ(unfocused.find("color=(1 0 0 1)"), std::string::npos) << unfocused;
 
 	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn)
+{
+	// What is tested: A BListView with "a" and "b", "b" selected, and a
+	//   BOutlineListView with "o" and its child "o1", both marked as
+	//   sidebars (SetSidebar(true)), in a window whose look gives sidebars a
+	//   green background; recorded once; then the list unmarked and recorded
+	//   again.
+	// Success criteria: Marked, the list is of ListKind::SidebarList, the
+	//   outline list of SidebarOutline (LookKind(), IsSidebar()); the look
+	//   draws their rows, colors their text and draws the latch as of these
+	//   kinds, the latch on the green; the list fills its whole area green
+	//   before its rows. Unmarked, the list is of ListKind::List again and
+	//   fills nothing green. Not marked by default.
+	// Why it matters: macOS draws its source list (a window's sidebar) with
+	//   a tinted background, an inset and rounded selection, its text and
+	//   latches in other colors than in a table or an outline view; only the
+	//   application knows a list is one.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BWindow window({0, 0, 300, 300}, "sidebar");
+	UseLook<SidebarLook>(window, "sidebar");
+	auto* list = static_cast<BListView*>(window.AddChild(
+		std::make_unique<BListView>(gfx::Rect{0, 0, 200, 100}, "list")));
+	for (const char* name : {"a", "b"})
+		(void)list->AddItem(std::make_unique<BStringItem>(name));
+	(void)list->Select(1);
+	auto* outline = static_cast<Outline*>(window.AddChild(
+		std::make_unique<Outline>(gfx::Rect{0, 150, 200, 250}, "outline")));
+	auto o = std::make_unique<BStringItem>("o");
+	BListItem* oItem = o.get();
+	(void)outline->AddItem(std::move(o));
+	(void)outline->AddUnder(std::make_unique<BStringItem>("o1", 1), oItem);
+	const bool markedAtFirst = list->IsSidebar();
+
+	// When
+	list->SetSidebar(true);
+	outline->SetSidebar(true);
+	gTextKinds.clear();
+	const std::string listDump = Recorded(*list);
+	const std::vector<Row> listRows = gRows;
+	const std::vector<ListKind> listText = gTextKinds;
+	gTextKinds.clear();
+	gLatchKinds.clear();
+	gLatchBases.clear();
+	(void)Recorded(*outline);
+	const std::vector<Row> outlineRows = gRows;
+	const std::vector<ListKind> outlineText = gTextKinds;
+	list->SetSidebar(false);
+	const std::string plainDump = Recorded(*list);
+
+	// Then
+	EXPECT_FALSE(markedAtFirst);
+	EXPECT_FALSE(list->IsSidebar());
+	EXPECT_TRUE(outline->IsSidebar());
+	EXPECT_EQ(outline->LookKind(), ListKind::SidebarOutline);
+	EXPECT_EQ(list->LookKind(), ListKind::List);
+	ASSERT_EQ(listRows.size(), 2u);
+	EXPECT_EQ(listRows[1].kind, ListKind::SidebarList);
+	EXPECT_EQ(listText, (std::vector<ListKind>{ListKind::SidebarList, ListKind::SidebarList}));
+	EXPECT_NE(listDump.find("FillRect rect=[0 0 200 100] color=(0 1 0 1)"), std::string::npos)
+		<< listDump;
+	EXPECT_LT(listDump.find("color=(0 1 0 1)"), listDump.find("FillRRect")) << listDump;
+	ASSERT_EQ(outlineRows.size(), 2u);
+	EXPECT_EQ(outlineRows[0].kind, ListKind::SidebarOutline);
+	EXPECT_EQ(outlineText,
+		(std::vector<ListKind>{ListKind::SidebarOutline, ListKind::SidebarOutline}));
+	EXPECT_EQ(gLatchKinds, (std::vector<ListKind>{ListKind::SidebarOutline}));
+	EXPECT_EQ(gLatchBases, (std::vector<gfx::Color>{kSidebarBackground}));
+	EXPECT_EQ(plainDump.find("color=(0 1 0 1)"), std::string::npos) << plainDump;
+	EXPECT_EQ(gRows.size(), 2u);
+	EXPECT_EQ(gRows[1].kind, ListKind::List);
+
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook)
+{
+	// What is tested: The base ControlLook's hooks of interface version 19,
+	//   in a look that overrides none of them (the stub): ListBackground()
+	//   for each kind of list, ListItemTextColor() and DrawListLatch() for a
+	//   sidebar.
+	// Success criteria: No background of its own for any kind (the list's
+	//   view color); the text color of a selected row is ListRowTextColor()'s,
+	//   ListSelectedItemText; the latch is DrawDisclosure()'s, drawn the same
+	//   as of a ListKind::Outline.
+	// Why it matters: A sidebar in Haiku's look, or in a look that knows
+	//   nothing of sidebars, is drawn as any list (L8: new methods keep the
+	//   behavior of the older ones by default).
+	//
+	// Given
+	const StubLook look;
+	const Palette palette = Palette::Current();
+	const FixedTextSystem text;
+	const gfx::Caps caps;
+	const auto latch = [&](ListKind kind) {
+		gfx::Canvas canvas({0, 0, 100, 100});
+		DrawContext context{canvas, caps, palette, text, 1};
+		look.DrawListLatch(context, {10, 10, 22, 22}, {1, 1, 1, 1}, true, {}, kind);
+		return gfx::DumpText(*canvas.Finish());
+	};
+
+	// When
+	std::vector<bool> backgrounds;
+	for (const ListKind kind : {ListKind::List, ListKind::Outline, ListKind::Columns,
+			ListKind::SidebarList, ListKind::SidebarOutline})
+		backgrounds.push_back(look.ListBackground(palette, kind).has_value());
+	const gfx::Color selected = look.ListItemTextColor(palette,
+		ControlStateFlags(ControlState::Activated), ListKind::SidebarList);
+	const std::string sidebarLatch = latch(ListKind::SidebarOutline);
+	const std::string outlineLatch = latch(ListKind::Outline);
+
+	// Then
+	EXPECT_EQ(backgrounds, (std::vector<bool>(5, false)));
+	EXPECT_EQ(selected, palette.Get(BColorWhich::ListSelectedItemText));
+	EXPECT_EQ(sidebarLatch, outlineLatch);
+	EXPECT_FALSE(sidebarLatch.empty());
 }
 
 

@@ -165,6 +165,19 @@ public:
 
 			void				InvalidateItem(int32 index);
 									/*!< Redraws item \a index. */
+
+			void				SetSidebar(bool sidebar);
+									/*!< NewGUI (18.17): marks the list as a sidebar, a
+										list of places or sources beside a window's
+										content (macOS's source list), which the look
+										may draw differently (ListKind::SidebarList,
+										SidebarOutline); redraws it. Not by default. */
+			bool				IsSidebar() const;
+									/*!< Whether the list is marked as a sidebar. */
+			ListKind			LookKind() const;
+									/*!< NewGUI (18.17): the kind of list the look draws
+										it as: ListKind::List or Outline, as a sidebar
+										SidebarList or SidebarOutline. */
 			using				BView::ScrollTo;
 			void				ScrollTo(int32 index);
 									/*!< Scrolls so that item \a index is visible. */
@@ -264,7 +277,7 @@ protected:
 	virtual	void				DrawItem(BListItem* item, DrawContext& context,
 									gfx::Rect itemRect, bool complete = false);
 									/*!< Draws \a item in its text color
-										(ControlLook::ListRowTextColor(), 18.17; dimmed
+										(ControlLook::ListItemTextColor(), 18.17; dimmed
 										when disabled). */
 
 private:
@@ -311,6 +324,7 @@ private:
 			std::unique_ptr<BMessage> fSelectMessage;
 			BScrollView*		fScrollView = nullptr;
 			TrackData			fTrack;
+			bool				fSidebar = false;
 };
 
 

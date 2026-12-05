@@ -91,6 +91,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-122](122-menu-item-margins-and-mark.md) — Menu item margins and mark by the look (Accepted)
 - [ADR-123](123-resize-areas.md) — Resizing at the edges of a look's frame (Accepted)
 - [ADR-124](124-text-selection-and-menu-field-label.md) — Text selection and menu field label by the look (Accepted)
+- [ADR-125](125-sidebar-lists.md) — Sidebar lists (Accepted)
 - [ADR-055](055-no-pixel-fidelity.md) — No Haiku pixel fidelity (Accepted)
 - [ADR-056](056-label-halo.md) — The label halo stays (Accepted)
 - [ADR-057](057-popups-belong-to-window.md) — Popups belong to their window (Accepted)

@@ -438,7 +438,7 @@ ColumnRowView::Draw(DrawContext& context)
 			canvas.Save();
 			canvas.ClipRect(fieldRect);
 			column->DrawField(field, this, context, fieldRect,
-				rowsByLook ? look.ListRowTextColor(palette, rowFlags)
+				rowsByLook ? look.ListItemTextColor(palette, rowFlags, ListKind::Columns)
 					: row->fIsSelected ? selectedText : text);
 			canvas.Restore();
 		}

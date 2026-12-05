@@ -740,10 +740,14 @@ void
 BOutlineListView::DrawLatch(DrawContext& context, gfx::Rect itemRect, int32 level,
 	bool collapsed, bool /*highlighted*/, bool /*misTracked*/)
 {
-	// NewGUI (18.17): the look's latch, by default Haiku's arrow
+	// NewGUI (18.17): the look's latch of the kind of list, by default
+	// Haiku's arrow
 	const gfx::Rect latchRect = LatchRect(itemRect, level);
-	const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
-	Look().DrawDisclosure(context, latchRect, base, !collapsed, {});
+	const ControlLook& look = Look();
+	const ListKind kind = LookKind();
+	const gfx::Color base = look.ListBackground(context.palette, kind).value_or(
+		context.palette.Get(BColorWhich::PanelBackground));
+	look.DrawListLatch(context, latchRect, base, !collapsed, {}, kind);
 }
 
 
