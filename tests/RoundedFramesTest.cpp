@@ -114,9 +114,10 @@ constexpr gfx::Color kGlassTint{1, 1, 1, 0.25f};
 
 // The stub look "round", with the RoundDecorator as its frame and menus
 // rounded by 6; with \a shadow, menus have a shadow 4 beside them, 30 above
-// and 8 below, filled black at 25 %; with \a glass also a material behind
-// menus (18.20), tinted kGlassTint. Its menu background fills the menu
-// opaquely in green, or in the tint while DrawContext::materials.
+// and 8 below, filled black at 25 % (at 20 % while DrawContext::materials);
+// with \a glass also a material behind menus (18.20), tinted kGlassTint. Its
+// menu background fills the menu opaquely in green, or in the tint while
+// DrawContext::materials.
 class RoundLook : public StubLook {
 public:
 	explicit RoundLook(bool shadow = false, bool glass = false)
@@ -169,7 +170,7 @@ public:
 	void DrawMenuShadow(DrawContext& context, gfx::Rect menu) const override
 	{
 		context.canvas.FillRect({menu.x0 - 4, menu.y0 - 30, menu.x1 + 4, menu.y1 + 8},
-			{.color = {0, 0, 0, 0.25f}});
+			{.color = {0, 0, 0, context.materials ? 0.2f : 0.25f}});
 	}
 
 private:
@@ -419,20 +420,23 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow)
 }
 
 
-TEST(RoundedFramesTest, AMenuOverAMaterialHasTheWindowSystemsShadow)
+TEST(RoundedFramesTest, AMenuOverAMaterialKeepsTheLooksShadowBesideIt)
 {
 	// What is tested: The menu "File" opened with a click on its title, in a
 	//   look whose menus are rounded by 6, have a shadow (4 beside, 30 above,
 	//   8 below) and want a material tinted white at 25 % (MaterialTint()),
 	//   on a platform with materials (HasMaterials()).
-	// Success criteria: The popup window is transparent and as large as the
-	//   menu, without the look's shadow; it asks for one material, the menu's
-	//   rectangle rounded by 6. The look draws the menu background in the
-	//   tint (DrawContext::materials) and nothing fills it opaquely: neither
-	//   the look's green nor the menu frame's view color.
+	// Success criteria: The popup window is transparent, 8 wider and 38
+	//   higher than the menu, and takes the mouse only on the menu; it asks
+	//   for one material, the menu's rectangle at (4, 30) rounded by 6. The
+	//   look draws its shadow and the menu background knowing of the
+	//   material (DrawContext::materials: the shadow at 20 %, the background
+	//   in the tint), and nothing fills the menu opaquely: neither the look's
+	//   green nor the menu frame's view color.
 	// Why it matters: macOS draws a menu as blurred glass over what lies
-	//   behind it; NewGUI's own shadow would show through the glass, so the
-	//   window system casts it, as for macOS's menus.
+	//   behind it. The window system's shadow has a dark rim that macOS's
+	//   menus do not have, so the look draws the shadow, but only beside the
+	//   glass: under it, it would show through.
 	//
 	// Given
 	RoundApp app(true, "round-glass", true);
@@ -444,11 +448,14 @@ TEST(RoundedFramesTest, AMenuOverAMaterialHasTheWindowSystemsShadow)
 	ASSERT_NE(popup, nullptr);
 	EXPECT_TRUE(popup->IsTransparent());
 	const gfx::Rect frame = popup->Frame();
+	const gfx::Rect menu{4, 30, frame.Width() - 4, frame.Height() - 8};
 	const std::vector<MaterialArea> materials = popup->Materials();
 	ASSERT_EQ(materials.size(), 1u);
-	EXPECT_EQ(materials[0], (MaterialArea{{0, 0, frame.Width(), frame.Height()}, 6,
-		Material::Menu}));
-	EXPECT_TRUE(popup->FrameLayout().input.empty());
+	EXPECT_EQ(materials[0], (MaterialArea{menu, 6, Material::Menu}));
+	const WindowFrameLayout layout = popup->FrameLayout();
+	ASSERT_EQ(layout.input.size(), 1u);
+	EXPECT_EQ(layout.input[0], menu);
+	EXPECT_TRUE(app.rendered->Contains("color=(0 0 0 0.2)"));
 	EXPECT_TRUE(app.rendered->Contains("color=(1 1 1 0.25)"));
 	EXPECT_FALSE(app.rendered->Contains("color=(0 1 0 1)"));
 	EXPECT_FALSE(app.rendered->Contains("color=(0 0 0 0.25)"));

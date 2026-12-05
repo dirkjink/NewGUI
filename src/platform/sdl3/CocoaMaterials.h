@@ -7,10 +7,9 @@
 
 
 // Materials behind a transparent window on macOS (specification 18.20):
-// NSVisualEffectViews below SDL's view in the window's content view, blending
-// what lies behind the window, so that a menu is blurred glass as macOS's
-// are; the window system casts the window's shadow while there are any.
-// Main thread only.
+// NSGlassEffectViews (or NSVisualEffectViews) below SDL's view in the
+// window's content view, blending what lies behind the window, so that a
+// menu is blurred glass as macOS's are. Main thread only.
 
 
 #include <cstdint>

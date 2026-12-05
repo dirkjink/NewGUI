@@ -37,14 +37,18 @@ class ControlLook {                                                         // i
   gives a tint for `Material::Menu`. The popup is then transparent, asks for the menu's rectangle with the menu's
   corner radius, and is drawn with `DrawContext::materials`: the look draws its menu background in the tint, the menu
   frame and its scrollers fill nothing opaque (the scrollers fill the tint).
-- **Shadow:** the look's shadow lies partly under the menu and would show through the material; the popup has none
-  then (no `MenuShadowInsets()`), and the window system casts the window's shadow, as for macOS's own menus.
-- **macOS:** `NSVisualEffectView`s (`NSVisualEffectMaterialMenu`, blending behind the window, always active) below
-  SDL's view in the window's content view, masked to the corner radius; the window's shadow on while there are any.
+- **Shadow:** the look's shadow (ADR-115) stays, drawn with `DrawContext::materials`: the look then keeps it beside
+  the menu, since under it, it would show through the material. (First the window system cast the shadow instead;
+  on the desktop, 2026-12-05, macOS 26 drew it with a dark rim of 1 pt, light in dark windows, which its menus do not
+  have, while the look's measured shadow matches theirs.)
+- **macOS:** macOS 26's `NSGlassEffectView` (regular, looked up at run time, its corner radius the area's), else
+  `NSVisualEffectView`s (`NSVisualEffectMaterialMenu`, blending behind the window, always active, masked to the
+  corner radius), below SDL's view in the window's content view; no shadow of the window system. Compared with
+  macOS's menus on the desktop (2026-12-05), the glass came closest; the menu material was denser and grey.
   The area says whether the window draws dark (`MaterialArea::dark`, from its palette), and the view takes that
   appearance: NewGUI's scheme may differ from the system's, and the material followed the system's (desktop test,
   2026-12-05: a light menu material under white text). `NGUI_MATERIAL` picks another view for comparing them
-  (`popover`, `hud`, `sheet`, or macOS 26's `NSGlassEffectView` as `glass` / `glass-clear`, looked up at run time).
+  (`glass-clear`, `menu`, `popover`, `hud`, `sheet`).
 - **Elsewhere:** no materials (`HasMaterials()` false); the look draws as before.
 
 Recorded in specification 18.20.
@@ -53,7 +57,7 @@ Recorded in specification 18.20.
 
 **Positive:**
 
-- Menus of the macOS look can be macOS's glass, with the window system's blur and shadow.
+- Menus of the macOS look can be macOS's glass, with the window system's blur and the look's shadow.
 - Haiku's looks, and every platform without materials, are unchanged.
 
 **Negative:**

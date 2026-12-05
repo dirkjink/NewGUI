@@ -825,7 +825,9 @@ public:
 	virtual	void				DrawMenuShadow(DrawContext& context, gfx::Rect menu) const;
 									/*!< The shadow around an open menu at \a menu, within
 										MenuShadowInsets() of it, drawn before the menu.
-										Nothing by default. */
+										With DrawContext::materials the menu is a material
+										(18.20) and the shadow must stay beside it: under
+										it, it would show through. Nothing by default. */
 
 	// Added in interface version 12 (L8)
 
@@ -1034,9 +1036,9 @@ public:
 									/*!< Whether the look wants \a material behind what it
 										draws on it (18.20), and the color it draws over
 										it then: where the platform has materials, a menu
-										gets one, no shadow of the look but the window
-										system's, and DrawContext::materials while it is
-										drawn. std::nullopt (none) by default. */
+										gets one, and DrawContext::materials while it and
+										its shadow are drawn. std::nullopt (none) by
+										default. */
 };
 
 

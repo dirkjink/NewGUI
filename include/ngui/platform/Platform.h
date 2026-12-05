@@ -350,10 +350,9 @@ public:
 	virtual	void				SetMaterials(const std::vector<MaterialArea>& areas);
 									/*!< NewGUI (18.20): the window system draws these
 										materials behind the window's pixels, which show
-										them where they are translucent, and casts the
-										window's shadow itself while there are any; none
-										for an empty \a areas. Only for a transparent
-										window (WindowSpec::transparent), where
+										them where they are translucent; none for an
+										empty \a areas. Only for a transparent window
+										(WindowSpec::transparent), where
 										Platform::HasMaterials(). Ignored by default. */
 };
 
