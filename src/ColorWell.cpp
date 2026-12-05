@@ -88,7 +88,7 @@ public:
 	{
 		auto control = std::make_unique<BColorControl>(
 			gfx::Point{kPickerBorder + kPickerInset, kPickerBorder + kPickerInset},
-			BColorControlLayout::Cells32x8, 8, "color",
+			BColorControlLayout::Cells32x8, 8.0f, "color",
 			std::make_unique<BMessage>(kPickerColor));
 		control->SetValue(ToValue(well->Color()));
 		fControl = static_cast<BColorControl*>(AddChild(std::move(control)));
