@@ -808,6 +808,10 @@ private:
 			std::vector<std::unique_ptr<BView>> fDisposals;
 									// destroyed after the message being dispatched
 			const BView*		fCursorView = nullptr;
+			std::optional<std::uint8_t> fFrameCursor;
+									// NewGUI (18.9): a resize cursor (a BCursorID) over
+									// the part of NewGUI's frame that resizes, before
+									// the cursor of the view under the mouse
 			std::vector<std::string> fDropPaths;
 			std::string			fDropText;
 			bool				fDropTextSeen = false;

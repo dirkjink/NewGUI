@@ -29,6 +29,7 @@
 #include <ngui/Bitmap.h>
 #include <ngui/GroupLayout.h>
 #include <ngui/InterfaceDefs.h>
+#include <ngui/Cursor.h>
 #include <ngui/LookRegistry.h>
 #include <ngui/Looper.h>
 #include <ngui/View.h>
@@ -168,6 +169,11 @@ public:
 	WindowRef Window()
 	{
 		return fDriver->Window("Frames");
+	}
+
+	HeadlessPlatform& Host()
+	{
+		return *fPlatform;
 	}
 
 	HeadlessWindow* Platform()
@@ -1175,6 +1181,55 @@ TEST(WindowFramesTest, AFrameMayResizeAtItsEdges)
 	EXPECT_EQ(wider, (gfx::Rect{100, 100, 330, 200}));
 	EXPECT_EQ(leftward, (gfx::Rect{80, 100, 330, 200}));
 	EXPECT_TRUE(none.empty());
+}
+
+
+TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes)
+{
+	// What is tested: The mouse moved over a framed window whose frame
+	//   resizes at strips of 4 left and right of the content (EdgeDecorator):
+	//   onto the right strip, into the content, onto the left strip, out of
+	//   the window; the same window not resizable, the mouse on the right
+	//   strip.
+	// Success criteria: On a strip the cursor is the resize cursor between
+	//   east and west; in the content and outside the window the arrow. Not
+	//   resizable, the arrow on the strip too.
+	// Why it matters: Under macOS the window system resizes nothing at
+	//   NewGUI's frame (SDL only moves there), so it shows no resize cursor
+	//   either; the frame showed none in the macOS look's desktop test.
+	//
+	// Given
+	const LookFrames frames;
+	const EdgeFrame look;
+	const auto cursor = [](FramedApp& app) {
+		return static_cast<BCursorID>(app.Host().Cursor().system);
+	};
+
+	// When
+	std::vector<BCursorID> shown;
+	{
+		FramedApp app;
+		app.Mouse(kMouseMoved, {202, 50}, 0);
+		shown.push_back(cursor(app));
+		app.Mouse(kMouseMoved, {100, 50}, 0);
+		shown.push_back(cursor(app));
+		app.Mouse(kMouseMoved, {-2, 50}, 0);
+		shown.push_back(cursor(app));
+		BMessage left(kMouseMoved);
+		(void)left.AddPoint("where", {1, 50});
+		(void)left.AddBool("be:exited", true);
+		(void)app.Platform()->Send(left);
+		(void)app.Drive().WaitForIdle();
+		shown.push_back(cursor(app));
+	}
+	FramedApp fixed(BWindowFlag::NotResizable);
+	fixed.Mouse(kMouseMoved, {202, 50}, 0);
+	const BCursorID notResizable = cursor(fixed);
+
+	// Then
+	EXPECT_EQ(shown, (std::vector<BCursorID>{BCursorID::ResizeEastWest,
+		BCursorID::SystemDefault, BCursorID::ResizeEastWest, BCursorID::SystemDefault}));
+	EXPECT_EQ(notResizable, BCursorID::SystemDefault);
 }
 
 

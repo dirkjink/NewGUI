@@ -216,6 +216,31 @@ ForEachView(BView* view, Visit visit)
 }
 
 
+// NewGUI (18.9): the cursor over a frame's \a region that resizes; the
+// arrow for a region that is no border or corner.
+BCursorID
+ResizeCursor(WindowDecorator::Region region)
+{
+	using Region = WindowDecorator::Region;
+	switch (region) {
+		case Region::LeftBorder:
+		case Region::RightBorder:
+			return BCursorID::ResizeEastWest;
+		case Region::TopBorder:
+		case Region::BottomBorder:
+			return BCursorID::ResizeNorthSouth;
+		case Region::LeftTopCorner:
+		case Region::RightBottomCorner:
+			return BCursorID::ResizeNorthWestSouthEast;
+		case Region::RightTopCorner:
+		case Region::LeftBottomCorner:
+			return BCursorID::ResizeNorthEastSouthWest;
+		default:
+			return BCursorID::SystemDefault;
+	}
+}
+
+
 // NewGUI (18.9): what a press on a frame's \a region that resizes does in
 // the window system; nullopt for a region that is no border or corner.
 std::optional<platform::WindowFrameHit>
@@ -3002,7 +3027,9 @@ BWindow::_UpdateCursor(const BView* under)
 {
 	fCursorView = under;
 	std::optional<platform::CursorShape> cursor;
-	if (under != nullptr && under->fCursor != nullptr)
+	if (fFrameCursor.has_value())
+		cursor = platform::CursorShape{.system = *fFrameCursor, .image = nullptr};
+	else if (under != nullptr && under->fCursor != nullptr)
 		cursor = under->fCursor->Shape();
 	detail::CursorState::Default().SetViewCursor(cursor);
 }
@@ -3843,12 +3870,27 @@ BWindow::_FrameMouse(BMessage* message)
 	if (message->what == kMouseMoved) {
 		// NewGUI: the part of the frame under the mouse, for frames that
 		// show their buttons then (macOS); the views hear the move as well
-		const Region hover = message->GetBool("be:exited", false) ? Region::None
-			: fDecorator->RegionAt(where);
+		const bool exited = message->GetBool("be:exited", false);
+		const Region hover = exited ? Region::None : fDecorator->RegionAt(where);
 		if (hover != fDecorator->Hover()) {
 			fDecorator->SetHover(hover);
 			_FrameChanged();
 		}
+		// NewGUI (18.9): the resize cursor where the frame resizes, also where
+		// the window system does not show its own (SDL under macOS); the
+		// cursor of the views elsewhere (_UpdateCursor())
+		std::optional<std::uint8_t> cursor;
+		if (!exited && fDecorator->IsResizable()) {
+			for (const WindowDecorator::ResizeArea& area : fDecorator->ResizeAreas()) {
+				if (area.rect.Contains(where)) {
+					cursor = static_cast<std::uint8_t>(ResizeCursor(area.region));
+					break;
+				}
+			}
+			if (!cursor.has_value() && fDecorator->ResizeRect().Contains(where))
+				cursor = static_cast<std::uint8_t>(ResizeCursor(Region::RightBottomCorner));
+		}
+		fFrameCursor = cursor;
 		return false;
 	}
 	if (message->what != kMouseDown)
