@@ -722,17 +722,8 @@ BOutlineListView::ExpandOrCollapse(BListItem* item, bool expand)
 gfx::Rect
 BOutlineListView::LatchRect(gfx::Rect itemRect, int32 level) const
 {
-	const TextSystem& text = TextSystem::Default();
-	const float latchWidth = text.FontSize(FontRole::Plain);
-	const float latchHeight = text.FontSize(FontRole::Plain);
-	const float indentOffset = static_cast<float>(level) * Look().DefaultItemSpacing(text);
-	// Haiku's inclusive height
-	const float heightOffset = (itemRect.Height() - 1) / 2 - latchHeight / 2;
-
-	const float left = itemRect.x0 + indentOffset;
-	const float top = itemRect.y0 + heightOffset;
-	// Haiku's BRect(0, 0, latchWidth, latchHeight) covers one pixel more
-	return {left, top, left + latchWidth + 1, top + latchHeight + 1};
+	// NewGUI (18.17): where the look places it, by default Haiku's
+	return Look().OutlineRow(TextSystem::Default(), itemRect, level, LookKind()).latch;
 }
 
 
@@ -761,8 +752,10 @@ BOutlineListView::DrawItem(BListItem* item, DrawContext& context, gfx::Rect item
 			item->IsSelected() || complete, false);
 	}
 
-	// Haiku moved the left edge to the latch's inclusive right edge
-	itemRect.x0 = LatchRect(itemRect, level).x1 - 1;
+	// NewGUI (18.17): where the look begins the item; Haiku's moved the left
+	// edge to the latch's inclusive right edge
+	itemRect.x0 = Look().OutlineRow(TextSystem::Default(), itemRect, level, LookKind())
+		.contentLeft;
 	BListView::DrawItem(item, context, itemRect, complete);
 }
 

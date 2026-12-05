@@ -412,6 +412,26 @@ ControlLook::DrawListLatch(DrawContext& context, gfx::Rect rect, const gfx::Colo
 }
 
 
+OutlineRowLayout
+ControlLook::OutlineRow(const TextSystem& text, gfx::Rect row, std::int32_t level,
+	ListKind /*kind*/) const
+{
+	// Haiku's BOutlineListView::LatchRect() and DrawItem()
+	const float latchWidth = text.FontSize(FontRole::Plain);
+	const float latchHeight = text.FontSize(FontRole::Plain);
+	const float indentOffset = static_cast<float>(level) * DefaultItemSpacing(text);
+	// Haiku's inclusive height
+	const float heightOffset = (row.Height() - 1) / 2 - latchHeight / 2;
+
+	const float left = row.x0 + indentOffset;
+	const float top = row.y0 + heightOffset;
+	// Haiku's BRect(0, 0, latchWidth, latchHeight) covers one pixel more;
+	// the item begins at its inclusive right edge
+	const gfx::Rect latch = {left, top, left + latchWidth + 1, top + latchHeight + 1};
+	return {latch, latch.x1 - 1};
+}
+
+
 void
 ControlLook::DrawMenuItemMark(DrawContext& context, const gfx::Rect& margin,
 	const gfx::Color& color, ControlStateFlags /*flags*/) const
