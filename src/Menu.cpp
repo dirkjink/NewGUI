@@ -1446,13 +1446,17 @@ BMenu::_Show(bool selectFirstItem, BWindow* window)
 		// frame, and attach scrollers.
 		frame = frame & compat::FromBRect(ScreenFrameAt(ScreenLocation()));
 	}
-	auto popup = std::make_unique<MenuFrame>(gfx::Rect{frame.x0 - 1, frame.y0 - 1,
-		frame.x1 + 1, frame.y1 + 1}, this);
+	// Haiku's border of B_BORDERED_WINDOW_LOOK around the menu, 1 pixel.
+	// NewGUI (18.16): none where the look rounds menus; it draws their edge
+	// itself (DrawMenuBackground()), and the border would lie around it.
+	const float border = window->Look().MenuCornerRadius() > 0 ? 0.0f : 1.0f;
+	auto popup = std::make_unique<MenuFrame>(gfx::Rect{frame.x0 - border, frame.y0 - border,
+		frame.x1 + border, frame.y1 + border}, this, border);
 	MenuFrame* menuFrame = popup.get();
 	std::unique_ptr<BMenu> self = standalone ? std::unique_ptr<BMenu>(this)
 		: std::move(superitem->fOwnedSubmenu);
 	fStandalone = standalone;
-	MoveTo({1, 1});
+	MoveTo({border, border});
 	popup->AddChild(std::move(self));
 	if (scroll) {
 		float itemHeight = 0;
@@ -1581,10 +1585,11 @@ BMenu::_HitTestItems(gfx::Point where) const
 // #pragma mark - MenuFrame
 
 
-MenuFrame::MenuFrame(gfx::Rect frame, BMenu* menu)
+MenuFrame::MenuFrame(gfx::Rect frame, BMenu* menu, float border)
 	:
 	BView(frame, "menu frame", kFollowAll, BViewFlag::WillDraw),
-	fMenu(menu)
+	fMenu(menu),
+	fBorder(border)
 {
 	// NewGUI: the menu background is filled in Draw(), where it knows
 	// whether a material lies behind the menu (18.20)
@@ -1615,13 +1620,15 @@ MenuFrame::Draw(DrawContext& context)
 			compat::B_DISABLED_LABEL_TINT);
 		const ShapedText shaped = detail::ViewText::Shape(fMenu->_OwnFont(), context.text,
 			"<empty>");
-		shaped.Draw(context.canvas, {1 + left, 1 + top + height.ascent},
+		shaped.Draw(context.canvas, {fBorder + left, fBorder + top + height.ascent},
 			gfx::Paint{.color = compat::ToColor(disabled)});
 	}
 
 	// NewGUI: the one pixel border of B_BORDERED_WINDOW_LOOK, which Haiku's
 	// DefaultDecorator draws: the window border color, darkened by
-	// B_DARKEN_3_TINT (its colors[5]).
+	// B_DARKEN_3_TINT (its colors[5]); none where the look rounds menus
+	if (fBorder <= 0)
+		return;
 	compat::CompatView view(context);
 	view.SetHighColor(compat::tint_color(
 		compat::ToRgbColor(context.palette.Get(BColorWhich::WindowBorder)),
@@ -1648,21 +1655,22 @@ MenuFrame::AttachScrollers()
 		return;
 
 	const gfx::Rect bounds = Bounds();
-	const float width = bounds.Width() - 2;
-	const float height = bounds.Height() - 2;
+	const float width = bounds.Width() - 2 * fBorder;
+	const float height = bounds.Height() - 2 * fBorder;
 
 	fValue = 0;
 	fLimit = std::max(fMenu->Bounds().Height() - (height - 2 * kMenuScrollerHeight), 0.0f);
 
 	fUpperScroller = static_cast<MenuScroller*>(AddChild(std::make_unique<MenuScroller>(
-		gfx::Rect{1, 1, 1 + width, 1 + kMenuScrollerHeight}, true)));
+		gfx::Rect{fBorder, fBorder, fBorder + width, fBorder + kMenuScrollerHeight}, true)));
 	fLowerScroller = static_cast<MenuScroller*>(AddChild(std::make_unique<MenuScroller>(
-		gfx::Rect{1, 1 + height - kMenuScrollerHeight, 1 + width, 1 + height}, false)));
+		gfx::Rect{fBorder, fBorder + height - kMenuScrollerHeight, fBorder + width,
+			fBorder + height}, false)));
 
 	fUpperScroller->SetEnabled(fValue > 0);
 	fLowerScroller->SetEnabled(fValue < fLimit);
 
-	fMenu->MoveTo({1, 1 + kMenuScrollerHeight});
+	fMenu->MoveTo({fBorder, fBorder + kMenuScrollerHeight});
 	fMenu->ResizeTo(width, height - 2 * kMenuScrollerHeight);
 }
 

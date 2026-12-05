@@ -57,7 +57,7 @@ inline constexpr float kMenuScrollerHeight = 12;
 // a smaller BMenuFrame).
 class MenuFrame : public BView {
 public:
-								MenuFrame(gfx::Rect frame, BMenu* menu);
+								MenuFrame(gfx::Rect frame, BMenu* menu, float border);
 
 			void				Draw(DrawContext& context) override;
 
@@ -79,6 +79,9 @@ private:
 			void				_ScrollBy(float step);
 
 			BMenu*				fMenu;
+			// Haiku's border around the menu, 1; 0 where the look rounds
+			// menus and draws their edge itself (18.16)
+			float				fBorder;
 			MenuScroller*		fUpperScroller = nullptr;
 			MenuScroller*		fLowerScroller = nullptr;
 			float				fScrollStep = 19.0f;
