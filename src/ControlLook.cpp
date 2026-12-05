@@ -389,6 +389,29 @@ ControlLook::HighlightsMenuFieldLabel() const
 }
 
 
+std::optional<gfx::Color>
+ControlLook::ListBackground(const Palette& /*palette*/, ListKind /*kind*/) const
+{
+	return std::nullopt;
+}
+
+
+gfx::Color
+ControlLook::ListItemTextColor(const Palette& palette, ControlStateFlags flags,
+	ListKind /*kind*/) const
+{
+	return ListRowTextColor(palette, flags);
+}
+
+
+void
+ControlLook::DrawListLatch(DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+	bool expanded, ControlStateFlags flags, ListKind /*kind*/) const
+{
+	DrawDisclosure(context, rect, base, expanded, flags);
+}
+
+
 void
 ControlLook::DrawMenuItemMark(DrawContext& context, const gfx::Rect& margin,
 	const gfx::Color& color, ControlStateFlags /*flags*/) const

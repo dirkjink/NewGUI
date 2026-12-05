@@ -103,19 +103,24 @@ BListView::~BListView()
 void
 BListView::Draw(DrawContext& context)
 {
+	const gfx::Rect bounds = Bounds();
+	const ControlLook& look = Look();
+	const ListKind kind = LookKind();
+	// NewGUI (18.17): the look's background of the kind of list, over the
+	// whole list
+	gfx::Color base = ViewColor().value_or(context.palette.Get(BColorWhich::ListBackground));
+	if (const std::optional<gfx::Color> background = look.ListBackground(context.palette, kind)) {
+		base = *background;
+		context.canvas.FillRect(bounds, {.color = base});
+	}
+
 	const int32 count = CountItems();
 	if (count == 0)
 		return;
 
-	const gfx::Rect bounds = Bounds();
 	// NewGUI (18.17): the look may draw the selected rows, across the whole
 	// row, before the items
-	const ControlLook& look = Look();
 	const bool rowsByLook = look.ListRowsByLook();
-	const ListKind kind = dynamic_cast<const BOutlineListView*>(this) != nullptr
-		? ListKind::Outline : ListKind::List;
-	const gfx::Color base = ViewColor().value_or(
-		context.palette.Get(BColorWhich::ListBackground));
 	for (int32 i = 0; i < count; i++) {
 		BListItem* item = ItemAt(i);
 		const gfx::Rect itemFrame = {bounds.x0, item->Top(), bounds.x1,
@@ -1137,10 +1142,40 @@ BListView::DrawItem(BListItem* item, DrawContext& context, gfx::Rect itemRect, b
 		textColor = compat::ToColor(disabledColor);
 	} else {
 		// NewGUI (18.17): as the look has it, selected or not, focused or not
-		textColor = Look().ListRowTextColor(context.palette, _RowFlags(item));
+		textColor = Look().ListItemTextColor(context.palette, _RowFlags(item), LookKind());
 	}
 
 	item->DrawItem(this, context, itemRect, textColor, complete);
+}
+
+
+void
+BListView::SetSidebar(bool sidebar)
+{
+	if (fSidebar == sidebar)
+		return;
+	fSidebar = sidebar;
+	// the look may give the items another height and text inset
+	if (Window() != nullptr)
+		_UpdateItems();
+	Invalidate();
+}
+
+
+bool
+BListView::IsSidebar() const
+{
+	return fSidebar;
+}
+
+
+ListKind
+BListView::LookKind() const
+{
+	const bool outline = dynamic_cast<const BOutlineListView*>(this) != nullptr;
+	if (fSidebar)
+		return outline ? ListKind::SidebarOutline : ListKind::SidebarList;
+	return outline ? ListKind::Outline : ListKind::List;
 }
 
 
