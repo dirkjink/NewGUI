@@ -2231,6 +2231,17 @@ BWindow::_PopupOf(const BView* root) const
 }
 
 
+bool
+BWindow::_InPopup(const BView* view) const
+{
+	if (view == nullptr)
+		return false;
+	while (view->Parent() != nullptr)
+		view = view->Parent();
+	return _PopupOf(view) != nullptr;
+}
+
+
 void
 BWindow::_RootFrameChanged(BView* root)
 {
@@ -3235,8 +3246,10 @@ BWindow::_KeyEvent(BMessage* message)
 		return;
 	}
 	// The default button hears Enter without modifiers, as in Haiku's
-	// _DetermineTarget().
-	if (fDefaultButton != nullptr && bytes.size() == 1 && bytes[0] == keys::kEnter
+	// _DetermineTarget(); not while the focus is in a popup, which in Haiku
+	// would be a window of its own, without the default button.
+	if (fDefaultButton != nullptr && !_InPopup(fFocus) && bytes.size() == 1
+		&& bytes[0] == keys::kEnter
 		&& !modifiers.HasAny(BModifier::Shift | BModifier::Command | BModifier::Control
 			| BModifier::Option)) {
 		if (message->what == kKeyDown)

@@ -17,6 +17,7 @@
 
 #include <ngui/AppDefs.h>
 #include <ngui/Application.h>
+#include <ngui/Button.h>
 #include <ngui/ColorControl.h>
 #include <ngui/InterfaceDefs.h>
 #include <ngui/Looper.h>
@@ -44,18 +45,23 @@ using namespace std::chrono_literals;
 
 
 constexpr std::uint32_t kChanged = FourCharCode("CHGD");
+constexpr std::uint32_t kDefault = FourCharCode("DFLT");
 constexpr int32 kRed = static_cast<int32>(0xFF000000u);
 constexpr int32 kWhite = static_cast<int32>(0xFFFFFF00u);
 
-// How often the window heard the well's message.
+// How often the window heard the well's message, and the default
+// button's.
 std::atomic<int> gChanged{0};
+std::atomic<int> gDefault{0};
 
 
 // A window "Wells" of 300 x 200 with the color well "well" at (10, 10),
-// red, sending kChanged to the window, which counts it into gChanged.
+// red, sending kChanged to the window, which counts it into gChanged;
+// \a withDefaultButton, also a default button "ok" at (10, 160) sending
+// kDefault, counted into gDefault.
 class WellWindow : public BWindow {
 public:
-	WellWindow()
+	explicit WellWindow(bool withDefaultButton)
 		:
 		BWindow({100, 100, 400, 300}, "Wells")
 	{
@@ -63,12 +69,21 @@ public:
 			std::make_unique<BMessage>(kChanged));
 		well->SetValue(kRed);
 		(void)AddChild(std::move(well));
+		if (withDefaultButton) {
+			auto* ok = static_cast<BButton*>(AddChild(std::make_unique<BButton>(
+				gfx::Rect{10, 160, 90, 190}, "ok", "OK", std::make_unique<BMessage>(kDefault))));
+			ok->MakeDefault(true);
+		}
 	}
 
 	void MessageReceived(BMessage* message) override
 	{
 		if (message->what == kChanged) {
 			gChanged++;
+			return;
+		}
+		if (message->what == kDefault) {
+			gDefault++;
 			return;
 		}
 		BWindow::MessageReceived(message);
@@ -80,15 +95,16 @@ public:
 // system, driven.
 class WellApp {
 public:
-	WellApp()
+	explicit WellApp(bool withDefaultButton = false)
 		:
 		fApp("application/x-vnd.ngui-color-well-test")
 	{
 		gChanged = 0;
+		gDefault = 0;
 		TextSystem::SetDefault(&fText);
 		(void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>());
 		fDriver = std::make_unique<Driver>(fApp);
-		auto window = std::make_unique<WellWindow>();
+		auto window = std::make_unique<WellWindow>(withDefaultButton);
 		window->Show();
 		fWindow = *BLooper::Run(std::move(window));
 		(void)fDriver->WaitForIdle();
@@ -366,17 +382,19 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt)
 
 TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers)
 {
-	// What is tested: The red color well's picker opened by a click; a click
-	//   into the picker's green field, its text selected, "128" typed and
-	//   Enter.
+	// What is tested: The red color well's picker opened by a click, in a
+	//   window with a default button; a click into the picker's green field,
+	//   its text selected, "128" typed and Enter.
 	// Success criteria: The well becomes #ff8000 and its message is invoked;
-	//   the picker stays open.
+	//   the default button is not; the picker stays open.
 	// Why it matters: The popup gets no keyboard focus of the window
 	//   system; the window passes the keys to the focused view in it, so
-	//   Haiku's fields for red, green and blue work as in a window.
+	//   Haiku's fields for red, green and blue work as in a window of their
+	//   own, which has no default button to take Enter (desktop test on
+	//   macOS, 2026-12-05: Enter took no typed value).
 	//
 	// Given
-	WellApp app;
+	WellApp app(true);
 	ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
 	(void)app.Drive().WaitForIdle();
 
@@ -409,6 +427,7 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers)
 	// Then
 	EXPECT_EQ(value, static_cast<int32>(0xFF800000u));
 	EXPECT_GE(gChanged, 1);
+	EXPECT_EQ(gDefault, 0);
 	EXPECT_TRUE(app.Open());
 }
 

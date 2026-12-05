@@ -34,7 +34,8 @@ class ControlLook {                                                             
 
 - **Picker:** a popup of the window (`BWindow::OpenPopup()`) below the well, with a `BColorControl` that sends each
   color to the well; the well takes it and invokes its message, so the application follows the choice as it is made.
-  Keys reach the popup's focused view through the window, so the control's fields take numbers.
+  Keys reach the popup's focused view through the window, so the control's fields take numbers. Enter goes to that
+  view too, not to the window's default button: in Haiku the popup would be a window of its own, without one.
 - **Closing:** a popup has no closing of its own. While its picker is open the well hears every press of the window
   and its popups (`SetEventMask(Pointer)`): outside the picker one closes it, on the well one closes it without
   reopening. Escape, the window's deactivation, disabling and detaching close it too. The picker tells the well when
