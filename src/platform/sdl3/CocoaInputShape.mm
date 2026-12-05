@@ -133,6 +133,13 @@ SetInputShapeCocoa(std::uintptr_t handle, const std::vector<gfx::Rect>& input)
 	if (window == nil)
 		return;
 	std::vector<Shape>& shapes = Shapes();
+	// a new shape keeps the last decision: the window's parts change at
+	// each resize, the decision is traced only when it changes
+	int ignored = -1;
+	for (const Shape& shape : shapes) {
+		if (shape.window == window)
+			ignored = shape.ignored;
+	}
 	std::erase_if(shapes, [window](const Shape& shape) {
 		return shape.window == nil || shape.window == window;
 	});
@@ -140,7 +147,7 @@ SetInputShapeCocoa(std::uintptr_t handle, const std::vector<gfx::Rect>& input)
 		window.ignoresMouseEvents = NO;
 		return;
 	}
-	shapes.push_back({window, input});
+	shapes.push_back({window, input, ignored});
 	Monitor();
 	Update();
 }
