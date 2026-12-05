@@ -117,8 +117,8 @@ public:
 		context.canvas.FillRect(bounds,
 			{.color = context.palette.Get(BColorWhich::PanelBackground)});
 		const gfx::Color edge = context.palette.Get(BColorWhich::ControlBorder);
-		context.canvas.StrokeRect({bounds.x0 + 0.5f, bounds.y0 + 0.5f, bounds.x1 - 0.5f,
-			bounds.y1 - 0.5f}, {.color = edge, .strokeWidth = kPickerBorder});
+		// StrokeRect() strokes inside the bounds
+		context.canvas.StrokeRect(bounds, {.color = edge, .strokeWidth = kPickerBorder});
 	}
 
 	BColorControl* Control() const

@@ -439,8 +439,8 @@ ControlLook::DrawColorWell(DrawContext& context, gfx::Rect rect, const gfx::Colo
 	const auto line = [&context](gfx::Rect frame) {
 		const gfx::Color edge = context.palette.IsDark()
 			? gfx::Color{1, 1, 1, 0.3f} : gfx::Color{0, 0, 0, 0.3f};
-		context.canvas.StrokeRect({frame.x0 + 0.5f, frame.y0 + 0.5f, frame.x1 - 0.5f,
-			frame.y1 - 0.5f}, {.color = edge, .strokeWidth = 1});
+		// StrokeRect() strokes inside the frame
+		context.canvas.StrokeRect(frame, {.color = edge, .strokeWidth = 1});
 	};
 
 	if (style == ColorWellStyle::Minimal) {
