@@ -22,6 +22,7 @@
 #include <ngui/Accessibility.h>
 #include <ngui/Error.h>
 #include <ngui/InterfaceDefs.h>
+#include <ngui/Material.h>
 #include <ngui/Message.h>
 #include <ngui/Messenger.h>
 #include <ngui/SupportDefs.h>
@@ -179,6 +180,19 @@ struct WindowFrameArea {
 };
 
 
+/*!	Where the window system draws a material behind a window's pixels
+	(NewGUI, 18.20): a rectangle in window coordinates, rounded by
+	#radius. */
+struct MaterialArea {
+			gfx::Rect			rect;					/*!< In window coordinates. */
+			float				radius = 0;				/*!< Its corners' radius. */
+			Material			material = Material::Menu;	/*!< What is drawn there. */
+
+			bool				operator==(const MaterialArea& other) const = default;
+									/*!< Same area, same material. */
+};
+
+
 /*!	The frame NewGUI draws around a window's content (BWindowFrames::Look),
 	for the platform: where the content lies in the window and which areas
 	the frame covers (the rest is transparent). */
@@ -330,6 +344,14 @@ public:
 										(BWindowFrames::Look): mouse positions come in
 										window coordinates, the content at
 										layout.contentOffset. Ignored by default. */
+	virtual	void				SetMaterials(const std::vector<MaterialArea>& areas);
+									/*!< NewGUI (18.20): the window system draws these
+										materials behind the window's pixels, which show
+										them where they are translucent, and casts the
+										window's shadow itself while there are any; none
+										for an empty \a areas. Only for a transparent
+										window (WindowSpec::transparent), where
+										Platform::HasMaterials(). Ignored by default. */
 };
 
 
@@ -531,6 +553,11 @@ public:
 									/*!< Whether windows may be transparent (WindowSpec::
 										transparent), for the frames NewGUI draws. False
 										by default. */
+	virtual	bool				HasMaterials() const;
+									/*!< NewGUI (18.20): whether the window system draws
+										materials behind transparent windows
+										(PlatformWindow::SetMaterials()). False by
+										default. */
 	virtual	std::expected<void, Error> ShowNotification(const NotificationSpec& spec);
 									/*!< Hands \a spec to the system's notifications and
 										returns at once; a click later sends its onClick to

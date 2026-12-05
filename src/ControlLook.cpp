@@ -470,6 +470,13 @@ ControlLook::DrawColorWell(DrawContext& context, gfx::Rect rect, const gfx::Colo
 }
 
 
+std::optional<gfx::Color>
+ControlLook::MaterialTint(Material /*material*/, const Palette& /*palette*/) const
+{
+	return std::nullopt;
+}
+
+
 OutlineRowLayout
 ControlLook::OutlineRow(const TextSystem& text, gfx::Rect row, std::int32_t level,
 	ListKind /*kind*/) const

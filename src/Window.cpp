@@ -304,6 +304,9 @@ public:
 	// NewGUI: how far a menu's shadow reaches beyond it (18.16); the
 	// platform window is that much larger, the root at (left, top) in it
 	Insets				shadow{0, 0, 0, 0};
+	// NewGUI: the window system draws the look's material behind the menu
+	// (18.20) and casts its shadow
+	bool				material = false;
 
 	bool HasShadow() const
 	{
@@ -334,6 +337,15 @@ public:
 		platform::WindowFrameLayout layout;
 		layout.input = {Inner(frame)};
 		platformWindow->SetFrameLayout(layout);
+	}
+
+	// Tells the platform window where the menu's material lies, for the
+	// root's \a frame (18.20).
+	void SetMaterial(const gfx::Rect& frame)
+	{
+		if (platformWindow == nullptr || !material)
+			return;
+		platformWindow->SetMaterials({{Inner(frame), cornerRadius, Material::Menu}});
 	}
 };
 
@@ -2257,6 +2269,7 @@ BWindow::_RootFrameChanged(BView* root)
 		if (current.Width() != outer.Width() || current.Height() != outer.Height()) {
 			popup->platformWindow->ResizeTo({outer.Width(), outer.Height()});
 			popup->SetInputShape(frame);
+			popup->SetMaterial(frame);
 		}
 	}
 	// A new size needs a new surface.
@@ -2303,10 +2316,18 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 		if (platform == nullptr || !platform->HasTransparentWindows()) {
 			popup->cornerRadius = 0;
 			popup->shadow = {0, 0, 0, 0};
+		} else if (menu && platform->HasMaterials()
+				&& Look().MaterialTint(Material::Menu, fPalette).has_value()) {
+			// NewGUI (18.20): the window system's material behind the menu,
+			// and its shadow instead of the look's, which would show
+			// through the material
+			popup->material = true;
+			popup->shadow = {0, 0, 0, 0};
 		}
 		if (platform != nullptr) {
 			platform::WindowSpec spec;
-			spec.transparent = popup->cornerRadius > 0 || popup->HasShadow();
+			spec.transparent = popup->cornerRadius > 0 || popup->HasShadow()
+				|| popup->material;
 			spec.title = fTitle;
 			spec.frame = popup->Outer(frame);
 			spec.decorated = false;
@@ -2320,6 +2341,7 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 				popup->platformWindow = std::move(*window);
 				popup->scale = popup->platformWindow->Scale();
 				popup->SetInputShape(frame);
+				popup->SetMaterial(frame);
 				popup->platformWindow->Show();
 			}
 		}
@@ -4174,7 +4196,7 @@ BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps, const TextSyst
 		popup.dirty.push_back({0, 0, outer.Width(), outer.Height()});
 	}
 
-	const DrawEnvironment environment{caps, fPalette, text, popup.scale};
+	const DrawEnvironment environment{caps, fPalette, text, popup.scale, popup.material};
 	popup.lastFrame = PopupList(popup.root->RecordTree(environment),
 		{frame.Width(), frame.Height()}, popup.cornerRadius);
 	if (popup.HasShadow()) {
@@ -4189,7 +4211,7 @@ BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps, const TextSyst
 	// only the changed areas rastered anew (24.12); transparent beside a
 	// menu's rounded corners and in its shadow (18.16)
 	fBackend->BeginPartialFrame(*popup.surface,
-		popup.cornerRadius > 0 || popup.HasShadow() ? gfx::Color{0, 0, 0, 0}
+		popup.cornerRadius > 0 || popup.HasShadow() || popup.material ? gfx::Color{0, 0, 0, 0}
 			: fPalette.Get(BColorWhich::MenuBackground),
 		popup.dirty);
 	fBackend->Render(*popup.lastFrame, {0, 0});

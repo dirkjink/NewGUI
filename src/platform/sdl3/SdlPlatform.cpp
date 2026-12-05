@@ -60,6 +60,7 @@
 #ifdef __APPLE__
 #include "platform/sdl3/CocoaDragDrop.h"
 #include "platform/sdl3/CocoaInputShape.h"
+#include "platform/sdl3/CocoaMaterials.h"
 #include "platform/sdl3/CocoaNotifications.h"
 #include "platform/sdl3/CocoaMenuBar.h"
 #endif
@@ -1125,6 +1126,27 @@ public:
 #endif
 	}
 
+	void SetMaterials(const std::vector<MaterialArea>& areas) override
+	{
+#ifdef __APPLE__
+		// NewGUI (18.20): NSVisualEffectViews behind SDL's view
+		_Main([state = fState, areas] {
+			SDL_Window* window = nullptr;
+			{
+				std::scoped_lock lock(state->lock);
+				window = state->window;
+			}
+			if (window == nullptr)
+				return;
+			void* const nsWindow = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+				SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+			sdl3::SetMaterialsCocoa(reinterpret_cast<std::uintptr_t>(nsWindow), areas);
+		});
+#else
+		(void)areas;
+#endif
+	}
+
 	void SetFrameLayout(const WindowFrameLayout& layout) override
 	{
 		bool install = false;
@@ -2161,6 +2183,17 @@ SdlPlatform::AccentColor() const
 	return fData->accent != nullptr ? fData->accent->Color() : std::nullopt;
 #else
 	return std::nullopt;
+#endif
+}
+
+
+bool
+SdlPlatform::HasMaterials() const
+{
+#ifdef __APPLE__
+	return VideoDriver() == "cocoa";
+#else
+	return false;
 #endif
 }
 

@@ -399,16 +399,17 @@ if(NGUI_WITH_SDL3)
     # The application's menu bar (module P3), drag & drop with other
     # programs (module P4), the notifications (module P5), the accent color
     # (module G6), the windows' order (BWindow::SendBehind()) and where
-    # transparent windows take the mouse (18.16) on macOS; Objective-C++.
+    # transparent windows take the mouse (18.16) and the materials behind
+    # them (18.20) on macOS; Objective-C++.
     if(APPLE)
         target_sources(ngui_sdl3_exposed PRIVATE platform/sdl3/CocoaDragDrop.mm
             platform/sdl3/CocoaMenuBar.mm platform/sdl3/CocoaNotifications.mm
             platform/sdl3/CocoaAccent.mm platform/sdl3/CocoaStacking.mm
-            platform/sdl3/CocoaInputShape.mm)
+            platform/sdl3/CocoaInputShape.mm platform/sdl3/CocoaMaterials.mm)
         set_source_files_properties(platform/sdl3/CocoaDragDrop.mm platform/sdl3/CocoaMenuBar.mm
             platform/sdl3/CocoaNotifications.mm platform/sdl3/CocoaAccent.mm
             platform/sdl3/CocoaStacking.mm platform/sdl3/CocoaInputShape.mm
-            PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+            platform/sdl3/CocoaMaterials.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
         target_link_libraries(ngui_sdl3_exposed PRIVATE "-framework AppKit"
             "-framework UniformTypeIdentifiers" "-framework UserNotifications")
     endif()

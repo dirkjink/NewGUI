@@ -451,6 +451,22 @@ HeadlessWindow::FrameLayout() const
 }
 
 
+void
+HeadlessWindow::SetMaterials(const std::vector<MaterialArea>& areas)
+{
+	std::scoped_lock lock(fLock);
+	fMaterials = areas;
+}
+
+
+std::vector<MaterialArea>
+HeadlessWindow::Materials() const
+{
+	std::scoped_lock lock(fLock);
+	return fMaterials;
+}
+
+
 std::vector<std::vector<DragItem>>
 HeadlessWindow::SystemDrags() const
 {
@@ -686,6 +702,13 @@ bool
 HeadlessPlatform::HasTransparentWindows() const
 {
 	return true;
+}
+
+
+bool
+HeadlessPlatform::HasMaterials() const
+{
+	return fOptions.materials;
 }
 
 

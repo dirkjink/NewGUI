@@ -111,6 +111,10 @@ public:
 									/*!< Under Wayland, Windows and macOS; under X11 while a
 										compositing manager runs; not with the offscreen
 										driver. */
+			bool				HasMaterials() const override;
+									/*!< Under macOS (the video driver "cocoa"):
+										NSVisualEffectView behind the window's pixels
+										(18.20). */
 			std::expected<void, Error> ShowNotification(const NotificationSpec& spec) override;
 									/*!< The system's notifications: under Linux
 										org.freedesktop.Notifications on the session bus

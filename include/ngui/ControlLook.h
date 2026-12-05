@@ -13,6 +13,7 @@
 
 #include <ngui/Flags.h>
 #include <ngui/InterfaceDefs.h>
+#include <ngui/Material.h>
 #include <ngui/Palette.h>
 #include <ngui/TextSystem.h>
 #include <ngui/gfx/Backend.h>
@@ -254,6 +255,11 @@ struct DrawContext {
 									/*!< The font of the view being drawn
 										(BView::SetFont()); nullptr for the plain one. The
 										looks draw labels in it. */
+			bool				materials = false;
+									/*!< NewGUI (18.20): the window system draws the
+										look's materials (ControlLook::MaterialTint())
+										behind this surface; the look draws those
+										backgrounds in the tint instead of opaquely. */
 };
 
 
@@ -337,6 +343,8 @@ struct DrawContext {
 	  list's row, by its level (OutlineRow()); 18.17, interface version 20.
 	- Color wells: a look draws BColorWell (DrawColorWell()) at its size
 	  (ColorWellSize()); 18.19, interface version 21.
+	- Materials: a look may have the window system draw a material behind a
+	  menu, which it tints (MaterialTint()); 18.20, interface version 22.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -344,7 +352,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 21;
+	static constexpr std::uint32_t kInterfaceVersion = 22;
 
 	virtual						~ControlLook() = default;
 
@@ -1018,6 +1026,17 @@ public:
 										it, Expanded the color in a button and a button
 										with an arrow down beside it; pressed or
 										activated the buttons are pressed. */
+
+	// Added in interface version 22 (L8)
+
+	virtual	std::optional<gfx::Color> MaterialTint(Material material,
+									const Palette& palette) const;
+									/*!< Whether the look wants \a material behind what it
+										draws on it (18.20), and the color it draws over
+										it then: where the platform has materials, a menu
+										gets one, no shadow of the look but the window
+										system's, and DrawContext::materials while it is
+										drawn. std::nullopt (none) by default. */
 };
 
 
