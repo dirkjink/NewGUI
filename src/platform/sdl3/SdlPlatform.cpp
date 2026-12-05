@@ -59,6 +59,7 @@
 #endif
 #ifdef __APPLE__
 #include "platform/sdl3/CocoaDragDrop.h"
+#include "platform/sdl3/CocoaFrameTop.h"
 #include "platform/sdl3/CocoaInputShape.h"
 #include "platform/sdl3/CocoaNotifications.h"
 #include "platform/sdl3/CocoaMenuBar.h"
@@ -1143,6 +1144,28 @@ public:
 			}
 			ApplyInputShape(window, input);
 		});
+#ifdef __APPLE__
+		// and up to the menu bar with the frame's visible top, not with the
+		// shadow above it
+		float top = 0;
+		if (!layout.shape.empty()) {
+			top = std::ranges::min(layout.shape, {}, [](const gfx::Rect& rect) {
+				return rect.y0;
+			}).y0;
+		}
+		_Main([state = fState, top] {
+			SDL_Window* window = nullptr;
+			{
+				std::scoped_lock lock(state->lock);
+				window = state->window;
+			}
+			if (window == nullptr)
+				return;
+			void* const nsWindow = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+				SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+			sdl3::SetFrameTopCocoa(reinterpret_cast<std::uintptr_t>(nsWindow), top);
+		});
+#endif
 		if (!install)
 			return;
 		// the window system moves and resizes by the frame's areas
