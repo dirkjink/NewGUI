@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-04  
+**Last updated:** 2026-12-05  
 **Deciders:** Maintainer  
 **Related:** ADR-106 (frames drawn by NewGUI), ADR-114 (round corners and shadows of frames)
 
@@ -50,4 +51,6 @@ Recorded in specification 18.9.
 
 **Neutral:**
 
-- NewGUI does not set a resize cursor over the areas; where the window system resizes, it shows its own.
+- Since 2026-12-05 the window shows the resize cursor of the border or corner over the areas and `ResizeRect()`,
+  before the cursor of the view under the mouse; under macOS, where SDL resizes nothing, no other one appeared (the
+  macOS look's desktop test).
