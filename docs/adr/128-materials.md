@@ -41,6 +41,10 @@ class ControlLook {                                                         // i
   then (no `MenuShadowInsets()`), and the window system casts the window's shadow, as for macOS's own menus.
 - **macOS:** `NSVisualEffectView`s (`NSVisualEffectMaterialMenu`, blending behind the window, always active) below
   SDL's view in the window's content view, masked to the corner radius; the window's shadow on while there are any.
+  The area says whether the window draws dark (`MaterialArea::dark`, from its palette), and the view takes that
+  appearance: NewGUI's scheme may differ from the system's, and the material followed the system's (desktop test,
+  2026-12-05: a light menu material under white text). `NGUI_MATERIAL` picks another view for comparing them
+  (`popover`, `hud`, `sheet`, or macOS 26's `NSGlassEffectView` as `glass` / `glass-clear`, looked up at run time).
 - **Elsewhere:** no materials (`HasMaterials()` false); the look draws as before.
 
 Recorded in specification 18.20.

@@ -340,12 +340,12 @@ public:
 	}
 
 	// Tells the platform window where the menu's material lies, for the
-	// root's \a frame (18.20).
-	void SetMaterial(const gfx::Rect& frame)
+	// root's \a frame (18.20), dark for a \a dark palette.
+	void SetMaterial(const gfx::Rect& frame, bool dark)
 	{
 		if (platformWindow == nullptr || !material)
 			return;
-		platformWindow->SetMaterials({{Inner(frame), cornerRadius, Material::Menu}});
+		platformWindow->SetMaterials({{Inner(frame), cornerRadius, Material::Menu, dark}});
 	}
 };
 
@@ -2269,7 +2269,7 @@ BWindow::_RootFrameChanged(BView* root)
 		if (current.Width() != outer.Width() || current.Height() != outer.Height()) {
 			popup->platformWindow->ResizeTo({outer.Width(), outer.Height()});
 			popup->SetInputShape(frame);
-			popup->SetMaterial(frame);
+			popup->SetMaterial(frame, fPalette.IsDark());
 		}
 	}
 	// A new size needs a new surface.
@@ -2341,7 +2341,7 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 				popup->platformWindow = std::move(*window);
 				popup->scale = popup->platformWindow->Scale();
 				popup->SetInputShape(frame);
-				popup->SetMaterial(frame);
+				popup->SetMaterial(frame, fPalette.IsDark());
 				popup->platformWindow->Show();
 			}
 		}
