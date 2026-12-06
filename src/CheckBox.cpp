@@ -290,14 +290,19 @@ BCheckBox::LayoutInvalidated(bool /*descendants*/)
 gfx::Rect
 BCheckBox::_CheckBoxFrame(const FontHeight& fontHeight) const
 {
-	// NewGUI: the look may set the side of the box (18.14)
+	// NewGUI: the look may set the side of the box and keep room around it
+	// for the focus ring (18.14); Haiku's size mirrors the room (left and
+	// top) to the right and bottom
+	const Insets room = Look().MarkFocusInsets(TextSystem::Default());
+	const float left = std::isfinite(room.left) ? std::max(0.0f, room.left) : 0.0f;
+	const float top = std::isfinite(room.top) ? std::max(2.0f, room.top) : 2.0f;
 	if (const std::optional<float> side = Look().ControlHeight(ControlKind::CheckBox,
 			TextSystem::Default())) {
-		return {0.0f, 2.0f, *side, 2.0f + *side};
+		return {left, top, left + *side, top + *side};
 	}
 	// Haiku's BRect(0, 2, ceilf(3 + ascent), ceilf(5 + ascent)), inclusive
-	return {0.0f, 2.0f, std::ceil(3.0f + fontHeight.ascent) + 1,
-		std::ceil(5.0f + fontHeight.ascent) + 1};
+	return {left, top, left + std::ceil(3.0f + fontHeight.ascent) + 1,
+		top - 2.0f + std::ceil(5.0f + fontHeight.ascent) + 1};
 }
 
 

@@ -720,6 +720,66 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches)
 }
 
 
+TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo)
+{
+	// What is tested: A BListView with the items "a" to "d", "b" and "c"
+	//   selected (multiple selection), and a BColumnListView with the rows
+	//   "a" to "c", "b" and "c" selected, in a window whose look draws the
+	//   rows.
+	// Success criteria: In both, "b" comes with ControlState::SelectedBelow,
+	//   "c" (the last selected) and the rows that are not selected without.
+	// Why it matters: macOS joins adjacent selected rows (the upper one ends
+	//   in a lighter line); the look sees one row at a time and needs to know
+	//   whether the next continues the selection (18.17).
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BWindow window({0, 0, 400, 300}, "joined");
+	UseRowsLook(window);
+	auto* list = static_cast<BListView*>(window.AddChild(std::make_unique<BListView>(
+		gfx::Rect{0, 0, 200, 100}, "list", BListViewType::MultipleSelection)));
+	for (const char* name : {"a", "b", "c", "d"})
+		(void)list->AddItem(std::make_unique<BStringItem>(name));
+	list->Select(1, 2);
+	auto* columns = static_cast<BColumnListView*>(window.AddChild(
+		std::make_unique<BColumnListView>(gfx::Rect{0, 100, 300, 280}, "columns",
+			kFollowLeftTop, BViewFlag::Navigable)));
+	columns->AddColumn(std::make_unique<BStringColumn>("Name", 100.0f, 20.0f, 400.0f), 0);
+	columns->SetSelectionMode(BListViewType::MultipleSelection);
+	std::vector<BRow*> made;
+	for (const char* name : {"a", "b", "c"}) {
+		auto row = std::make_unique<BRow>();
+		row->SetField(std::make_unique<BStringField>(name), 0);
+		made.push_back(row.get());
+		ASSERT_TRUE(columns->AddRow(std::move(row)));
+	}
+	columns->AddToSelection(made[1]);
+	columns->AddToSelection(made[2]);
+
+	// When
+	(void)Recorded(*list);
+	const std::vector<Row> listRows = gRows;
+	(void)Recorded(*columns);
+	const std::vector<Row> columnRows = gRows;
+
+	// Then
+	ASSERT_EQ(listRows.size(), 4u);
+	EXPECT_FALSE(listRows[0].flags.Has(ControlState::SelectedBelow));
+	EXPECT_TRUE(listRows[1].flags.Has(ControlState::SelectedBelow));
+	EXPECT_FALSE(listRows[2].flags.Has(ControlState::SelectedBelow));
+	EXPECT_TRUE(listRows[2].flags.Has(ControlState::Activated));
+	EXPECT_FALSE(listRows[3].flags.Has(ControlState::SelectedBelow));
+	ASSERT_EQ(columnRows.size(), 3u);
+	EXPECT_FALSE(columnRows[0].flags.Has(ControlState::SelectedBelow));
+	EXPECT_TRUE(columnRows[1].flags.Has(ControlState::SelectedBelow));
+	EXPECT_FALSE(columnRows[2].flags.Has(ControlState::SelectedBelow));
+	EXPECT_TRUE(columnRows[2].flags.Has(ControlState::Activated));
+
+	TextSystem::SetDefault(nullptr);
+}
+
+
 TEST(ListRowsTest, TheDefaultsDrawAsHaiku)
 {
 	// What is tested: The defaults of ControlLook (through StubLook):
