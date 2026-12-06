@@ -1187,3 +1187,34 @@ The findings were fixed after the analysis, in one pull request per area. Each f
     is recorded as an ADR in `../adr/` (ADR-003 to ADR-008).
   - Four remain open: Q2, Q4, Q6 and Q8 need a sanitizer run with plugins, a measurement, AccessKit's sources or
     a trace.
+
+## 8. Re-verification (added 2026-12-06)
+
+This section was added on the user's request; sections 1 to 7 are unchanged.
+
+The analysis of 2026-12-06 (`./DEFECT_ANALYSIS-2026-12-06T09-48-07.md`) re-verified this report's findings at commit `e7dde8d`. Most fixes hold. The exceptions below were partly fixed, or their fix introduced a new defect. Each one became a finding of that report, and its fix is in the pull request named.
+
+| Item here | Status at `e7dde8d` | Finding there | Fix |
+|---|---|---|---|
+| 3 | partly fixed (Shift+Tab with the focus in a popup still hung) | 2 | #337 |
+| 15 | partly fixed (GDI printing still used the file of the settings) | 37 | #332 |
+| 17 | partly fixed (catalog header entries escaped the budget) | 20 | #332 |
+| 19 | partly fixed (the budget counted operations, not payload; Blend2D clip passes) | 18, 33 | #338 |
+| 26 | partly fixed (weights and spacings were still unchecked) | 32 | #331 |
+| 32 | partly fixed (the static capture forms still deadlocked in filters) | 9 | #337 |
+| 45 | fixed, but the fix misplaced the caret at CR LF line ends | 7 | #335 |
+| 51 | fixed, but the new Blend2D `ShapeRows` reintroduced the unclamped casts | 34 | #338 |
+| 69 | fixed, but `Quit()` from a drop handler now dereferenced a null drag | 1 | #337 |
+| Q13 | partly answered (a hook could reselect the item being removed) | 14 | #334 |
+| Q17 | partly answered (horizontal alignment kept removed items) | 4 | #331 |
+
+The four open questions of section 7 were carried over:
+
+| Question here | Question or finding there | Outcome |
+|---|---|---|
+| Q2 | Q1 | Premise confirmed; a plugin-contract decision is pending. |
+| Q4 | Q2 | Measured at 3–6 s for 3,000 CJK characters; a decision is pending. |
+| Q6 | Q3 | Confirmed as a use-after-free; fixed in #333. |
+| Q8 | finding 10 | Confirmed as a deadlock; fixed in #333. |
+
+Merge state (2026-12-06): #331 is merged; the other pull requests named in this section are open.
