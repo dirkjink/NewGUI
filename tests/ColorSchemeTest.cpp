@@ -25,6 +25,7 @@
 #include <ngui/LookRegistry.h>
 #include <ngui/Looper.h>
 #include <ngui/Palette.h>
+#include <ngui/StringView.h>
 #include <ngui/TextView.h>
 #include <ngui/View.h>
 #include <ngui/Window.h>
@@ -103,7 +104,7 @@ private:
 
 // The application on the headless platform with a window "Colors": a view
 // counting the colors' updates, a child of it with the parent's colors, a
-// text view with the system's colors.
+// label in it, a text view with the system's colors.
 class ColorApp {
 public:
 	explicit ColorApp(SystemColorScheme system)
@@ -126,6 +127,7 @@ public:
 			BViewFlags());
 		BView* childView = child.get();
 		view->AddChild(std::move(child));
+		view->AddChild(std::make_unique<BStringView>("label", "Label"));
 		window->AddChild(std::move(view));
 		childView->AdoptParentColors();
 		auto text = std::make_unique<BTextView>(gfx::Rect{0, 50, 200, 100}, "text",
@@ -220,6 +222,35 @@ TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors)
 	EXPECT_EQ(textDark, dark.Get(BColorWhich::DocumentBackground));
 	EXPECT_EQ(viewLight, TintColor(light.Get(BColorWhich::PanelBackground), kDarken1Tint));
 	EXPECT_EQ(textLight, light.Get(BColorWhich::DocumentBackground));
+}
+
+
+TEST(ColorSchemeTest, ALabelFollowsItsParentsColors)
+{
+	// What is tested: A label (BStringView) in a view whose background is
+	// the UI color panel background darkened once; the application's colors
+	// are set to Haiku's dark ones (Palette::SetCurrent()), then light again.
+	// Success criteria: The label's background is its parent's each time:
+	// the panel color darkened of the dark palette, then of the light one.
+	// Why it matters: A label took its parent's color as a fixed color when
+	// it was attached, not its role as Haiku does; after a change of the look
+	// or the scheme it kept the old background (the macOS look in the demo
+	// showed Haiku's gray around the counter).
+	//
+	// Given
+	ColorApp app(SystemColorScheme::Light);
+	const Palette& dark = Palette::Dark();
+	const Palette& light = Palette::Default();
+
+	// When
+	Palette::SetCurrent(dark);
+	const std::optional<gfx::Color> labelDark = app.ViewColorOf("label");
+	Palette::SetCurrent(light);
+	const std::optional<gfx::Color> labelLight = app.ViewColorOf("label");
+
+	// Then
+	EXPECT_EQ(labelDark, TintColor(dark.Get(BColorWhich::PanelBackground), kDarken1Tint));
+	EXPECT_EQ(labelLight, TintColor(light.Get(BColorWhich::PanelBackground), kDarken1Tint));
 }
 
 

@@ -27,6 +27,7 @@
 #include <ngui/RadioButton.h>
 #include <ngui/Slider.h>
 #include <ngui/Spinner.h>
+#include <ngui/TextView.h>
 #include <ngui/View.h>
 #include <ngui/Window.h>
 
@@ -43,17 +44,19 @@ using namespace ngui::test;
 
 // What the looks below drew: the flags of each switch, the arrows and
 // frames of the stepper's halves, the boxes of check boxes and radio
-// buttons.
+// buttons, the frames of text fields.
 struct Seen {
 	std::vector<ControlStateFlags> switches;
 	std::vector<std::pair<ArrowDirection, gfx::Rect>> stepper;
 	std::vector<gfx::Rect> boxes;
+	std::vector<gfx::Rect> textFields;
 };
 Seen gSeen;
 
 
-// A look with a switch of 40 x 20, a stepper, boxes 14 on a side and a
-// slider thumb of 20 x 16 (14 x 20 upright); it records into gSeen.
+// A look with a switch of 40 x 20, a stepper, boxes 14 on a side, a
+// slider thumb of 20 x 16 (14 x 20 upright) and text fields whose text lies
+// 6 in from the sides and 5 from top and bottom; it records into gSeen.
 class SizingLook : public StubLook {
 public:
 	LookInfo Info() const override
@@ -82,6 +85,17 @@ public:
 	bool HasStepper() const override
 	{
 		return true;
+	}
+
+	Insets TextControlInsets(const TextSystem&) const override
+	{
+		return {6, 5, 6, 5};
+	}
+
+	void DrawTextControlBorder(DrawContext&, gfx::Rect& rect, const gfx::Color&,
+		ControlStateFlags, BorderFlags) const override
+	{
+		gSeen.textFields.push_back(rect);
 	}
 
 	void DrawStepperButton(DrawContext&, gfx::Rect& rect, const gfx::Color&, ControlStateFlags,
@@ -266,6 +280,41 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper)
 		&& gSeen.stepper[1].first == ArrowDirection::Down)
 		|| (gSeen.stepper[0].first == ArrowDirection::Down
 			&& gSeen.stepper[1].first == ArrowDirection::Up));
+}
+
+
+TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl)
+{
+	// What is tested: A spinner of 200 x 24 at a frame in a window whose
+	//   look lays a text control's text 6 in from the sides and 5 from top
+	//   and bottom (TextControlInsets()) and has a stepper; recorded.
+	// Success criteria: The look draws the field's frame at {0, 0, 177,
+	//   24}, a pixel before the stepper (20 wide, 2 from the right); the
+	//   text view lies inside it by the look's margin, {6, 5, 171, 19}.
+	// Why it matters: The spinner kept Haiku's margin of 2 whatever the
+	//   look; the macOS look's text view then lay over the field's edge and
+	//   its focus ring (drawn under it), and the text touched the edge,
+	//   unlike in a text control of the same look.
+	//
+	// Given
+	BWindow window({0, 0, 300, 100}, "margin");
+	UseSizingLook(window);
+	auto spinner = std::make_unique<BSpinner>(gfx::Rect{0, 0, 200, 24}, "spinner", "",
+		nullptr);
+	gSeen = {};
+
+	// When
+	auto* added = static_cast<BSpinner*>(window.AddChild(std::move(spinner)));
+	Record(*added);
+
+	// Then
+	ASSERT_EQ(gSeen.textFields.size(), 1u);
+	EXPECT_EQ(gSeen.textFields[0], (gfx::Rect{0, 0, 177, 24}));
+	EXPECT_EQ(added->TextView()->Frame(), (gfx::Rect{6, 5, 171, 19}));
+	const BView* increment = added->FindView("increment");
+	ASSERT_NE(increment, nullptr);
+	EXPECT_EQ(increment->Frame().x0, 178);
+	EXPECT_EQ(increment->Frame().x1, 198);
 }
 
 

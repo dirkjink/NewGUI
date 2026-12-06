@@ -31,7 +31,9 @@ class ControlLook {                                       // interface version 1
 - The window draws its content under `ClipRRect(ContentShape())`.
 - A frame may reach beyond its visible parts (`Bounds()`) for a shadow; `input` is its footprint and the content,
   and the SDL platform sets the window's shape from it (`SDL_SetWindowShape()`), so clicks outside go through where
-  the window system supports shapes.
+  the window system supports shapes. SDL's renderer also masks what the window shows with that shape, which erased
+  the shadow; under macOS, Wayland (`wl_surface_set_input_region`) and X11 (`ShapeInput`) NewGUI therefore sets the
+  input shape natively instead (2026-12-06 for Wayland and X11).
 - A menu's popup is made transparent when the look rounds menus and the platform has transparent windows, cleared
   transparent, and its list cut to the radius; snapshots with popups show it rounded.
 

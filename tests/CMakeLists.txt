@@ -420,14 +420,19 @@ if(NGUI_WITH_SDL3)
         target_link_libraries(ngui_sdl3_tests PRIVATE ole32 shell32)
     endif()
     # ... on X11 (XDND): the test is the other program, with Xlib of its own,
-    # XTest for the mouse and XFixes for the cursor shown; it needs an X server (Xvfb in the CI) and is
-    # skipped without one.
+    # XTest for the mouse and XFixes for the cursor shown; the frames' test
+    # needs the Shape extension for where a window takes the mouse. They need
+    # an X server (Xvfb in the CI) and are skipped without one.
     if(UNIX AND NOT APPLE)
         find_package(X11)
         if(X11_FOUND AND X11_Xtst_FOUND AND X11_Xfixes_FOUND AND NGUI_XLIB_INCLUDE_DIR)
             target_sources(ngui_sdl3_tests PRIVATE sdl3/SdlX11DragDropTest.cpp
-                sdl3/SdlX11FramesTest.cpp sdl3/SdlX11WindowTest.cpp)
+                sdl3/SdlX11WindowTest.cpp)
             target_link_libraries(ngui_sdl3_tests PRIVATE X11::X11 X11::Xtst X11::Xfixes)
+        endif()
+        if(X11_FOUND AND X11_Xext_FOUND AND NGUI_XLIB_INCLUDE_DIR)
+            target_sources(ngui_sdl3_tests PRIVATE sdl3/SdlX11FramesTest.cpp)
+            target_link_libraries(ngui_sdl3_tests PRIVATE X11::X11 X11::Xext)
         endif()
     endif()
     # The desktop's notifications on Linux (module P5): the test is the
