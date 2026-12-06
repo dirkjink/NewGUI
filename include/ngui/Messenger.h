@@ -38,7 +38,7 @@ class BMessenger {
 public:
 	/*!	Wait without a time limit (B_INFINITE_TIMEOUT). */
 	static constexpr std::chrono::microseconds kInfiniteTimeout
-		= std::chrono::microseconds::max();
+		= (std::chrono::microseconds::max)();
 
 								BMessenger() = default;
 									/*!< An invalid messenger. */

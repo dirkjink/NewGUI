@@ -199,7 +199,7 @@ public:
 		return "fake";
 	}
 
-	std::expected<std::unique_ptr<platform::PlatformWindow>, Error> CreateWindow(
+	std::expected<std::unique_ptr<platform::PlatformWindow>, Error> CreatePlatformWindow(
 		const platform::WindowSpec& spec) override
 	{
 		auto window = std::make_unique<FakeWindow>(spec, windowScale);

@@ -47,7 +47,7 @@ class BLocker {
 public:
 	/*!	Wait without a time limit (B_INFINITE_TIMEOUT). */
 	static constexpr std::chrono::microseconds kInfiniteTimeout
-		= std::chrono::microseconds::max();
+		= (std::chrono::microseconds::max)();
 
 								BLocker(std::string_view name = {});
 									/*!< An unlocked locker; \a name is for debugging. */

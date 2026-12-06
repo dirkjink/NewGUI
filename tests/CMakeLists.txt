@@ -21,6 +21,9 @@ if(NOT NGUI_WITH_SKIA)
     list(FILTER fuzzTargetSources EXCLUDE REGEX "/(PdfExport|PartialFrame)Fuzz\\.cpp$")
 endif()
 
+# The public headers against the window system's macros (ADR-129).
+add_subdirectory(platform_macros)
+
 add_executable(ngui_tests
     AccessibilityTest.cpp
     AlertTest.cpp
