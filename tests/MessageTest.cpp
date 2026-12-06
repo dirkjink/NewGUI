@@ -872,14 +872,16 @@ TEST(MessageTest, ManyFieldsUnflattenInLinearTime)
 	// What is tested: FromFlattened() of a forged message with 200000
 	// fields of distinct names, and of the same message whose last name
 	// repeats the first.
-	// Success criteria: Both take less than 3 s together (linear: a few
-	// tens of milliseconds); the first gives all 200000 fields, the second
+	// Success criteria: Both take less than 30 s together (linear: about
+	// 0.2 s optimized, 6 s in the Debug build with coverage instrumentation
+	// of the docs workflow); the first gives all 200000 fields, the second
 	// is refused as BadData.
 	// Why it matters: Remote control reads frames of up to 16 MiB from
 	// other processes, room for about a million fields. The check for a
 	// repeated name compared every name with all before it, about 5 * 10^11
 	// comparisons, minutes in which the remote thread was stuck and the
-	// application could not end.
+	// application could not end; 30 s still tells that apart in every
+	// configuration the CI builds.
 	//
 	// Given
 	constexpr std::uint32_t kFields = 200000;
@@ -893,7 +895,7 @@ TEST(MessageTest, ManyFieldsUnflattenInLinearTime)
 	const auto took = std::chrono::steady_clock::now() - start;
 
 	// Then
-	EXPECT_LT(took, std::chrono::seconds(3));
+	EXPECT_LT(took, std::chrono::seconds(30));
 	ASSERT_TRUE(read.has_value());
 	EXPECT_EQ(read->CountNames(), static_cast<std::int32_t>(kFields));
 	EXPECT_TRUE(read->GetBool("f0199999", false));
