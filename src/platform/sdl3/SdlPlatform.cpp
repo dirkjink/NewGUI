@@ -1660,7 +1660,7 @@ SdlPlatform::VideoDriver() const
 
 
 std::expected<std::unique_ptr<PlatformWindow>, Error>
-SdlPlatform::CreateWindow(const WindowSpec& spec)
+SdlPlatform::CreatePlatformWindow(const WindowSpec& spec)
 {
 	const std::shared_ptr<sdl3::PlatformState> data = fData;
 	return fData->OnMain([data, spec]()

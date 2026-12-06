@@ -374,7 +374,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow)
 	platform::WindowSpec spec;
 	spec.title = "Native";
 	spec.frame = {10, 20, 110, 120};
-	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	window->Show();
 	const auto side = static_cast<std::int32_t>(100 * window->Scale());
 	const std::vector<std::byte> pixels(static_cast<std::size_t>(side * side * 4),
@@ -432,7 +432,7 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows)
 
 	// When
 	app.Platform()->SetAppMetadata({"Example", "1.2", "org.example.App"});
-	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	window->Show();
 	const auto handle = app.OnMain([] {
 		int count = 0;

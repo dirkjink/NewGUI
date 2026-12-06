@@ -33,8 +33,8 @@ class PlatformState;
 
 	SDL wants its video functions on one thread, the main thread: Create()
 	must be called there, and so must the application's Run(). Calls from
-	other threads (CreateWindow(), the methods of the windows) are handed
-	to the main thread; CreateWindow() waits for its result, so the main
+	other threads (CreatePlatformWindow(), the methods of the windows) are handed
+	to the main thread; CreatePlatformWindow() waits for its result, so the main
 	thread must be running the application's loop then, or be waiting in
 	it for a window (RunQueuedWork()).
 
@@ -59,7 +59,7 @@ public:
 			std::string_view	VideoDriver() const;
 									/*!< SDL's video driver: "x11", "wayland", "windows",
 										"offscreen" ... */
-			std::expected<std::unique_ptr<PlatformWindow>, Error> CreateWindow(
+			std::expected<std::unique_ptr<PlatformWindow>, Error> CreatePlatformWindow(
 									const WindowSpec& spec) override;
 									/*!< See Platform. */
 			std::vector<DisplayInfo> Displays() const override;
@@ -72,7 +72,7 @@ public:
 									/*!< See Platform. */
 			void				RunQueuedWork() override;
 									/*!< Runs what other threads handed to the main thread
-										(CreateWindow(), Displays(), the clipboard, the
+										(CreatePlatformWindow(), Displays(), the clipboard, the
 										methods of the windows, RunOnMainThread()); see
 										Platform. */
 			std::expected<void, Error> SetClipboard(const ClipboardData& data) override;

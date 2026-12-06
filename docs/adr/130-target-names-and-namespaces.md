@@ -5,8 +5,9 @@
 **Deciders:** Maintainer  
 **Related:** [ADR-010](010-port-phase-haiku-names.md) (the rename before release that this ADR shapes),
 [ADR-014](014-language-and-toolchain.md) (one namespace with nested ones; no modules),
-[ADR-018](018-names-describe-the-effect.md) (names describe the effect), ADR-129 (public names that are no
-macros of the platforms, PR #350), specification K1, K4, K5
+[ADR-018](018-names-describe-the-effect.md) (names describe the effect),
+[ADR-129](129-public-headers-and-platform-macros.md) (public names that are no macros of the platforms),
+specification K1, K4, K5
 
 ## Context
 

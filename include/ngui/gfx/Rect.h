@@ -171,8 +171,8 @@ Rect::Intersects(const Rect& other) const
 constexpr Rect
 Rect::operator&(const Rect& other) const
 {
-	return {std::max(x0, other.x0), std::max(y0, other.y0),
-		std::min(x1, other.x1), std::min(y1, other.y1)};
+	return {(std::max)(x0, other.x0), (std::max)(y0, other.y0),
+		(std::min)(x1, other.x1), (std::min)(y1, other.y1)};
 }
 
 
@@ -184,8 +184,8 @@ Rect::operator|(const Rect& other) const
 	if (IsEmpty())
 		return other;
 
-	return {std::min(x0, other.x0), std::min(y0, other.y0),
-		std::max(x1, other.x1), std::max(y1, other.y1)};
+	return {(std::min)(x0, other.x0), (std::min)(y0, other.y0),
+		(std::max)(x1, other.x1), (std::max)(y1, other.y1)};
 }
 
 

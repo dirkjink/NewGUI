@@ -21,21 +21,21 @@ estimate of 2026-11-22 (`toolkit-gesamtumfang.md`, section 2) states the choice 
 
 The platform layer is built on **SDL3**, used only inside that layer, with native code added where SDL falls short.
 
-- **Interface** (`ngui/platform/Platform.h`, PR #32): `Platform` and `PlatformWindow`. `CreateWindow()`,
-  `Displays()`, the window methods and `Wake()` may be called from any thread; `ProcessEvents()` and
-  `WaitForEvents()` run on the main thread. Events reach the window's target as `BMessage`s with Haiku's command
-  codes and field names (`AppDefs.h`).
+- **Interface** (`ngui/platform/Platform.h`, PR #32): `Platform` and `PlatformWindow`. `CreatePlatformWindow()`
+  (`CreateWindow()` until ADR-129), `Displays()`, the window methods and `Wake()` may be called from any thread;
+  `ProcessEvents()` and `WaitForEvents()` run on the main thread. Events reach the window's target as `BMessage`s with
+  Haiku's command codes and field names (`AppDefs.h`).
 - **Main loop:** `ProcessEvents()` → next message without waiting → otherwise `WaitForEvents()`. A waker on the
   application's queue calls `Wake()`, so neither the platform nor the queue starves and a message arriving between
   check and wait is not lost.
-- **SDL implementation** (`SdlPlatform`, library `ngui_sdl3`, vcpkg feature `sdl3`, PR #33): SDL video is
-  initialised on the main thread; calls from other threads are forwarded there (`CreateWindow`/`Displays` wait for
-  their result). `WaitForEvents()` is `SDL_WaitEvent`; `Wake()` pushes one registered user event, coalescing
-  repeated wake-ups. `Present()` copies dirty regions into a buffer that the main thread transfers into SDL's window
-  surface. No SDL header appears in a public header; only `src/platform/sdl3/` and `tests/sdl3/` include SDL, and
-  only `ngui_sdl3_exposed` links it, `PRIVATE`. The CI job `sdl-boundary` enforces both. On Linux
-  `ngui::sdl3` also hides SDL's symbols from the application (ADR-120). SDL is built without default
-  features (on Linux with `x11`, `wayland` and later `dbus`).
+- **SDL implementation** (`SdlPlatform`, library `ngui_sdl3`, vcpkg feature `sdl3`, PR #33): SDL video is initialised
+  on the main thread; calls from other threads are forwarded there (`CreatePlatformWindow`/`Displays` wait for their
+  result). `WaitForEvents()` is `SDL_WaitEvent`; `Wake()` pushes one registered user event, coalescing repeated
+  wake-ups. `Present()` copies dirty regions into a buffer that the main thread transfers into SDL's window surface.
+  No SDL header appears in a public header; only `src/platform/sdl3/` and `tests/sdl3/` include SDL, and only
+  `ngui_sdl3_exposed` links it, `PRIVATE`. The CI job `sdl-boundary` enforces both. On Linux `ngui::sdl3` also hides
+  SDL's symbols from the application (ADR-120). SDL is built without default features (on Linux with `x11`, `wayland`
+  and later `dbus`).
 - **Selection** (PR #92): `BApplication::UsePlatform()` by name or by `PlatformRegistry`; `SdlPlatform::Register()`
   adds `"sdl3"`, `NGUI_PLATFORM` overrides, and `"headless"` is only chosen by name (ADR-087).
 - **Native additions** where SDL does not reach (overview 14.2): drag and drop (OLE, NSPasteboard, XDND),

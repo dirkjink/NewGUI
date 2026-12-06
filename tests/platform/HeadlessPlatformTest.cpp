@@ -406,7 +406,7 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation)
 	spec.title = "A";
 	spec.frame = {0, 0, 100, 80};
 	spec.target = elsewhere;
-	auto a = platform.CreateWindow(spec);
+	auto a = platform.CreatePlatformWindow(spec);
 	ASSERT_TRUE(a.has_value());
 	constexpr int kRounds = 2000;
 
@@ -415,7 +415,7 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation)
 		WindowSpec bSpec = spec;
 		bSpec.title = "B";
 		bSpec.target = looper;
-		auto b = platform.CreateWindow(bSpec);
+		auto b = platform.CreatePlatformWindow(bSpec);
 		ASSERT_TRUE(b.has_value());
 		(*b)->Activate();
 		std::atomic<bool> ready = false;
