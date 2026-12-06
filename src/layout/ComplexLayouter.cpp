@@ -164,7 +164,8 @@ constexpr int64 kInfinite = (int64)1 << 50;
 // constructor
 ComplexLayouter::ComplexLayouter(int32 elementCount, float spacing)
 	: fElementCount(elementCount),
-	  fSpacing((int32)spacing),
+	  // NewGUI: NaN and huge spacings are not converted (undefined)
+	  fSpacing(LayouterSpacing(spacing)),
 	  fConstraints(static_cast<std::size_t>(elementCount), nullptr),
 	  fWeights(static_cast<std::size_t>(elementCount), 1.0f),
 	  fOptimizer(std::make_unique<LayoutOptimizer>(elementCount)),
@@ -242,7 +243,9 @@ ComplexLayouter::SetWeight(int32 element, float weight)
 	if (element < 0 || element >= fElementCount)
 		return;
 
-	fWeights[element] = std::max(weight, 0.0f);
+	// NewGUI: also NaN and infinity (finding 32 of the defect analysis of
+	// 2026-12-06)
+	fWeights[element] = LayouterWeight(weight);
 }
 
 

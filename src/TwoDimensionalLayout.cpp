@@ -1057,6 +1057,12 @@ BTwoDimensionalLayout::LocalLayouter::AddConstraints(
 	CompoundLayouter* compoundLayouter, Layouter* layouter)
 {
 	BOrientation orientation = compoundLayouter->Orientation();
+	// NewGUI: the list is rebuilt whenever the horizontal compound adds the
+	// constraints, also when another aligned layout validated it; it kept
+	// removed and destroyed items and grew (finding 4 of the defect analysis
+	// of 2026-12-06)
+	if (orientation == BOrientation::Horizontal)
+		fHeightForWidthItems.clear();
 	int itemCount = fLayout->CountItems();
 	if (itemCount > 0) {
 		for (int i = 0; i < itemCount; i++) {

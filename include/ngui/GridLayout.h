@@ -45,16 +45,20 @@ public:
 			float				VerticalSpacing() const;
 									/*!< The spacing between rows, constants resolved. */
 			void				SetHorizontalSpacing(float spacing);
-									/*!< Sets the spacing between columns. */
+									/*!< Sets the spacing between columns: pixels or a
+										spacing constant; NaN counts as 0. */
 			void				SetVerticalSpacing(float spacing);
-									/*!< Sets the spacing between rows. */
+									/*!< Sets the spacing between rows, as
+										SetHorizontalSpacing(). */
 			void				SetSpacing(float horizontal, float vertical);
 									/*!< Sets both spacings. */
 
 			float				ColumnWeight(int32 column) const;
 									/*!< Share of extra width (1 by default). */
 			void				SetColumnWeight(int32 column, float weight);
-									/*!< Sets the weight of \a column. */
+									/*!< Sets the weight of \a column, 0 or more; the
+										layout counts negative weights and NaN as 0 and
+										infinity as the largest float. */
 			float				MinColumnWidth(int32 column) const;
 									/*!< kSizeUnset if not set. */
 			void				SetMinColumnWidth(int32 column, float width);
@@ -67,7 +71,7 @@ public:
 			float				RowWeight(int32 row) const;
 									/*!< Share of extra height (1 by default). */
 			void				SetRowWeight(int32 row, float weight);
-									/*!< Sets the weight of \a row. */
+									/*!< Sets the weight of \a row, as SetColumnWeight(). */
 			float				MinRowHeight(int32 row) const;
 									/*!< kSizeUnset if not set. */
 			void				SetMinRowHeight(int32 row, float height);

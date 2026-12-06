@@ -115,7 +115,8 @@ public:
 // constructor
 SimpleLayouter::SimpleLayouter(int32 elementCount, float spacing)
 	: fElementCount(elementCount),
-	  fSpacing((int32)spacing),
+	  // NewGUI: NaN and huge spacings are not converted (undefined)
+	  fSpacing(LayouterSpacing(spacing)),
 	  fElements(static_cast<std::size_t>(elementCount)),
 	  fMin(0),
 	  fMax((int32)kSizeUnlimited),
@@ -167,7 +168,8 @@ SimpleLayouter::SetWeight(int32 element, float weight)
 		return;
 	}
 
-	fElements[element].weight = weight;
+	// NewGUI: NaN and infinite weights were converted to int64 (undefined)
+	fElements[element].weight = LayouterWeight(weight);
 }
 
 // MinSize

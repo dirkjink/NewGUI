@@ -33,7 +33,8 @@ public:
 			float				Spacing() const;
 									/*!< The spacing between items, constants resolved. */
 			void				SetSpacing(float spacing);
-									/*!< Sets the spacing (pixels or a spacing constant). */
+									/*!< Sets the spacing (pixels or a spacing constant);
+										NaN counts as 0. */
 
 			BOrientation		Orientation() const;
 									/*!< Row or column. */
@@ -43,7 +44,9 @@ public:
 			float				ItemWeight(int32 index) const;
 									/*!< The weight of item \a index; 0 if there is none. */
 			void				SetItemWeight(int32 index, float weight);
-									/*!< Sets the weight of item \a index. */
+									/*!< Sets the weight of item \a index, 0 or more; the
+										layout counts negative weights and NaN as 0 and
+										infinity as the largest float. */
 
 			using				BLayout::AddView;
 			using				BLayout::AddItem;

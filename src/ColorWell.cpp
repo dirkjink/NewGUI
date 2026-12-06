@@ -159,9 +159,8 @@ BColorWell::BColorWell(std::string_view name, std::unique_ptr<BMessage> message,
 
 BColorWell::~BColorWell()
 {
+	// a picker still open without a window forgets the well
 	ClosePicker();
-	if (fPicker != nullptr)
-		fPicker->Forget();
 }
 
 
@@ -244,8 +243,15 @@ BColorWell::ClosePicker()
 	PickerView* picker = fPicker;
 	if (window != nullptr)
 		(void)window->ClosePopup(picker);
-	// the popup's view is gone now and has told the well (_PickerGone());
-	// without a window it is already
+	else {
+		// Open without a window only if a subclass's DetachedFromWindow()
+		// did not call this class's, which closes it: the popup stays
+		// with the window and must not tell this well, which may go now
+		// (open question Q6 of the defect analysis of 2026-12-06).
+		picker->Forget();
+	}
+	// with a window, the popup's view is gone now and has told the well
+	// (_PickerGone())
 	fPicker = nullptr;
 }
 

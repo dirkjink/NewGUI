@@ -176,6 +176,11 @@ Decorator::SetTabLocation(float location)
 	if (!tabRect.IsValid())
 		return false;
 
+	// NewGUI: NaN passed both clamps and was converted to the unsigned
+	// offset (undefined); infinities are clamped below
+	if (std::isnan(location))
+		return false;
+
 	if (location < 0)
 		location = 0;
 
