@@ -130,6 +130,8 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
   the opposite of an interface meant to be implemented.
 - Classes that serve both levels (`ControlLook`, `TextSystem`) stay in the application namespace; their extension
   side is the protected virtual hooks.
+- **The API reference has a Doxygen group "Extending NewGUI"** that collects the extension API: the `extension`
+  namespaces and the hooks of the classes that serve both levels, which a namespace cannot mark.
 - **`detail` is the only name for private namespaces**; `internal` goes. The internal namespaces `ngui::layout`,
   `ngui::locale` and `ngui::print` become `layout::detail`, `locale::detail`, `print::detail`. Private classes
   carry no prefix (`BSplitLayout` → `layout::detail::SplitLayout`).
@@ -178,4 +180,3 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
   apply to new code.
 - Whether the extension API gets a weaker stability promise than the Semantic Versioning of K1 (for example:
   may change in minor versions while no third-party backends or platforms are known).
-- A Doxygen group "Extending NewGUI" for the extension API, in addition to the namespace.
