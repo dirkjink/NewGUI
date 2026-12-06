@@ -722,7 +722,7 @@ Weitere Looks lassen sich als **Plugins** nachrüsten, ohne NewGUI neu zu bauen.
 
 ### 11.5 Fensterrahmen im Stil des Looks
 
-Normalerweise zeichnet das Betriebssystem die Rahmen der Fenster, also Titelleiste und Buttons zum Schließen und Vergrößern. Auf Wunsch übernimmt NewGUI das selbst, im Stil des Looks (`BApplication::SetWindowFrames(BWindowFrames::Look)` oder `NGUI_WINDOW_FRAMES=look`). Im BeOS-Look sieht man dann den berühmten **gelben Tab**, der nur so breit ist wie der Fenstertitel. Für jeden Look ist der passende Rahmen aus Haiku übertragen.
+Normalerweise zeichnet das Betriebssystem die Rahmen der Fenster, also Titelleiste und Buttons zum Schließen und Vergrößern. Auf Wunsch übernimmt NewGUI das selbst, im Stil des Looks (`BApplication::SetWindowFrames(BWindowFrames::Look)` oder `NGUI_WINDOW_FRAMES=look`). Im BeOS-Look sieht man dann den berühmten **gelben Tab**, der nur so breit ist wie der Fenstertitel. Für jeden Look ist der passende Rahmen aus Haiku übertragen. Wie unter Haiku lässt sich der Rahmen auch getrennt vom Look der Controls wählen, etwa Haikus Controls in einem Fenster mit macOS-Titelleiste: `BApplication::SetWindowFrames(BWindowFrames::Look, "mac-liquid-glass")` oder `NGUI_WINDOW_FRAMES=look:mac-liquid-glass`.
 
 Den Rahmen liefert der Look (`ControlLook::CreateWindowDecorator()`), auch ein Look außerhalb von NewGUI oder aus einem Plugin. Er implementiert die öffentliche Schnittstelle `WindowDecorator`: Titelleiste, Ränder und Buttons zum Schließen, Zoomen und Minimieren, die er bei Bedarf erst zeigt, wenn die Maus darüber ist, wie unter macOS. Ein Look ohne eigenen Rahmen behält den des Betriebssystems.
 
@@ -1356,7 +1356,7 @@ Viele Einstellungen lassen sich beim Start eines Programms über Umgebungsvariab
 | `NGUI_RENDERER` | `gpu`: über die Grafikkarte zeichnen |
 | `NGUI_CONTROL_LOOK` | Look beim Start (`be`, `haiku`, `flat` oder ein Plugin) |
 | `NGUI_LOOK_PATH` | Verzeichnisse mit Look-Plugins, getrennt wie bei `PATH` |
-| `NGUI_WINDOW_FRAMES` | `look`: Fensterrahmen im Stil des Looks |
+| `NGUI_WINDOW_FRAMES` | `look`: Fensterrahmen im Stil des Looks; `look:id`: im Stil des Looks `id` |
 | `NGUI_COLOR_SCHEME` | `light`, `dark` oder `system` |
 | `NGUI_ACCENT_COLOR` | `look`: die Akzentfarbe des Looks statt der des Systems; `#rrggbb`: eine eigene |
 | `NGUI_BLENDING` | `linear`: Farben in linearem Licht mischen |

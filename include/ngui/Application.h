@@ -230,9 +230,25 @@ public:
 	static	void				SetWindowFrames(BWindowFrames frames);
 									/*!< NewGUI: who draws the frames of the windows made
 										from now on; System by default, Look with the
-										environment variable NGUI_WINDOW_FRAMES=look. */
+										environment variable NGUI_WINDOW_FRAMES=look. With
+										Look, each window's frame is its own look's. */
+	static	void				SetWindowFrames(BWindowFrames frames,
+									std::string_view frameLook);
+									/*!< NewGUI: as SetWindowFrames(frames), but with Look
+										the frames of the look \a frameLook (its id in
+										LookRegistry::Default()), whatever look the windows
+										draw their controls in, as Haiku chooses its
+										decorator apart from its control look; also
+										NGUI_WINDOW_FRAMES=look:haiku for "haiku". An empty
+										id, or a look that is not registered, does not fit
+										the backend (L9) or has no frame, leaves each window
+										its own look's frame. A window keeps this frame when
+										the looks change. */
 	static	BWindowFrames		WindowFrames();
 									/*!< Who draws the frames of new windows. */
+	static	std::string			WindowFramesLook();
+									/*!< The id of the look whose frames new windows get
+										with Look; empty for each window's own look. */
 	static	void				SetColorScheme(BColorScheme scheme);
 									/*!< NewGUI: which colors the application shows
 										(Palette::Current()); System by default, or as the

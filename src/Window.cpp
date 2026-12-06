@@ -473,9 +473,10 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 		// a decorator, the window may be transparent)
 		if (BApplication::WindowFrames() == BWindowFrames::Look
 			&& look != BWindowLook::NoBorder && platform->HasTransparentWindows()) {
-			fDecorator = fLook->CreateWindowDecorator(TextSystem::Default());
+			const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
+			fDecorator = frameLook->CreateWindowDecorator(TextSystem::Default());
 			if (fDecorator != nullptr)
-				fDecoratorLook = fLook;
+				fDecoratorLook = frameLook;
 		}
 		if (fDecorator != nullptr) {
 			fDecorator->SetWindowLook(look);
@@ -679,6 +680,26 @@ BWindow::_TakeLook()
 }
 
 
+// The look whose frame the window gets: the application's choice
+// (BApplication::SetWindowFrames() with a look), if it is registered, fits
+// the backend and has a frame; otherwise the window's own look.
+std::shared_ptr<const ControlLook>
+BWindow::_FrameLook() const
+{
+	const std::string id = BApplication::WindowFramesLook();
+	if (id.empty())
+		return fLook;
+	const gfx::Caps caps = fBackend != nullptr ? fBackend->Capabilities()
+		: LookRegistry::Default().BackendCaps();
+	auto found = LookRegistry::Default().Find(id, caps);
+	if (!found.has_value() || *found == nullptr
+			|| (*found)->CreateWindowDecorator(TextSystem::Default()) == nullptr) {
+		return fLook;
+	}
+	return *found;
+}
+
+
 const Palette&
 BWindow::_FramePalette() const
 {
@@ -712,10 +733,12 @@ void
 BWindow::_LookChanged()
 {
 	_TakeLook();
-	// NewGUI's frame follows the look, if the new one has a decorator
-	if (fDecorator != nullptr) {
+	// NewGUI's frame follows the look, if the new one has a decorator; a
+	// frame of the application's chosen look stays (SetWindowFrames())
+	const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
+	if (fDecorator != nullptr && frameLook != fDecoratorLook) {
 		std::unique_ptr<WindowDecorator> next
-			= fLook->CreateWindowDecorator(TextSystem::Default());
+			= frameLook->CreateWindowDecorator(TextSystem::Default());
 		if (next != nullptr) {
 			next->SetWindowLook(fDecorator->WindowLook());
 			next->SetFlags(fDecorator->WindowFlags());
@@ -724,7 +747,7 @@ BWindow::_LookChanged()
 			next->SetContentSize({fFrame.Width(), fFrame.Height()});
 			// the old frame goes before the look that made it
 			fDecorator = std::move(next);
-			fDecoratorLook = fLook;
+			fDecoratorLook = frameLook;
 			// the content stays where it is; the window around it changes
 			if (fPlatformWindow != nullptr) {
 				const gfx::Rect outer = _PlatformFrame(fFrame);
@@ -1424,10 +1447,11 @@ BWindow::SetLook(BWindowLook look)
 		}
 	} else {
 		if (fDecorator == nullptr) {
-			fDecorator = fLook->CreateWindowDecorator(TextSystem::Default());
+			const std::shared_ptr<const ControlLook> frameLook = _FrameLook();
+			fDecorator = frameLook->CreateWindowDecorator(TextSystem::Default());
 			if (fDecorator == nullptr)
 				return;
-			fDecoratorLook = fLook;
+			fDecoratorLook = frameLook;
 			fDecorator->SetFlags(fFlags);
 			fDecorator->SetTitle(fTitle);
 			fDecorator->SetFocus(fActive);
