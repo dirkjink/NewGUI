@@ -43,5 +43,5 @@ target_include_directories(ngui_platform_macro_check PRIVATE "${CMAKE_CURRENT_SO
 if(NOT WIN32)
     target_include_directories(ngui_platform_macro_check SYSTEM PRIVATE "${NGUI_XLIB_INCLUDE_DIR}")
 endif()
-target_link_libraries(ngui_platform_macro_check PRIVATE ngui::ngui ngui::testkit)
+target_link_libraries(ngui_platform_macro_check PRIVATE ngui::ngui ngui::testkit GTest::gtest)
 ngui_configure_target(ngui_platform_macro_check)
