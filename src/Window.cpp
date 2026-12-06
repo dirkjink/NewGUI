@@ -577,8 +577,9 @@ void
 BWindow::_ClosePopups()
 {
 	// Open menus give their popups back before the popups close; so does
-	// the tooltip.
-	if (fMenuTracking != nullptr)
+	// the tooltip. Also a menu that a done callback opened meanwhile: its
+	// popup must not destroy it while it is open.
+	while (fMenuTracking != nullptr)
 		fMenuTracking->CancelTracking();
 	fToolTip.reset();
 	fIdleRunner.reset();

@@ -44,6 +44,9 @@ public:
 								~MenuTracker() override;
 
 			bool				IsTracking() const;
+			// Expires with the tracker: who calls Stop() and goes on
+			// afterwards checks it (see Stop()).
+			std::weak_ptr<bool>	Alive() const;
 			// \a screen is the mouse position, if known (not when the
 			// keyboard starts).
 			void				Start(int32 menuIndex, bool sticky, bool showMenu,
@@ -60,8 +63,10 @@ public:
 			void				PollHook() override;
 			void				TrackWheel(float deltaY, bool shift) override;
 			// Ends the tracking; the hooks it calls last (done,
-			// MenusEnded()) may destroy this tracker.
-			void				Stop(BMenuItem* chosen);
+			// MenusEnded()) may destroy this tracker. With \a endedLater,
+			// MenusEnded() comes with a message after the current one (the
+			// bar is being detached; MenusEnded() may remove it).
+			void				Stop(BMenuItem* chosen, bool endedLater = false);
 
 			void				TrackMouse(std::uint32_t what, gfx::Point screen,
 									std::uint32_t buttons) override;

@@ -16,6 +16,7 @@
 #include <string>
 #include <optional>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -336,6 +337,7 @@ constexpr std::uint32_t kRemoveShortcut = FourCharCode("RMSC");
 constexpr std::uint32_t kMoveFile = FourCharCode("MVFL");
 constexpr std::uint32_t kDropBarWhenEnded = FourCharCode("DRPB");
 constexpr std::uint32_t kDisableSubmenus = FourCharCode("DSSM");
+constexpr std::uint32_t kRemoveBar = FourCharCode("RMBR");
 
 
 // A window with a menu bar "File" (New, Open, separator, Recent > a.txt,
@@ -348,7 +350,8 @@ constexpr std::uint32_t kDisableSubmenus = FourCharCode("DSSM");
 // down and the focus view's name. kRemoveShortcut removes Command+K.
 // kMoveFile takes "File" out of the bar and adds it again after "Edit";
 // after kDropBarWhenEnded, MenusEnded() removes and destroys the bar.
-// kDisableSubmenus disables "Recent" and "Edit".
+// kDisableSubmenus disables "Recent" and "Edit". kRemoveBar removes and
+// destroys the bar.
 class MenuWindow : public BWindow {
 public:
 	explicit MenuWindow(bool shortcuts)
@@ -414,6 +417,11 @@ public:
 		}
 		if (message->what == kDropBarWhenEnded) {
 			fDropBar = true;
+			return;
+		}
+		if (message->what == kRemoveBar) {
+			std::unique_ptr<BView> removed = RemoveChild(fBar);
+			fBar = nullptr;
 			return;
 		}
 		if (message->what == kDisableSubmenus) {
@@ -614,6 +622,35 @@ TEST(MenuBarTest, MenusEndedMayDestroyTheBar)
 	EXPECT_EQ(released.popups, 0);
 	EXPECT_FALSE(released.bar);
 	EXPECT_FALSE(released.tracking);
+}
+
+
+TEST(MenuBarTest, MenusEndedMayRemoveTheBarThatIsBeingRemoved)
+{
+	// What is tested: A window whose MenusEnded() removes and destroys its
+	// menu bar: the File menu clicked open, then the bar removed from the
+	// window and destroyed while the menu is open.
+	// Success criteria: The menus close (no popup), MenusEnded() is called
+	// once, the bar is gone and the window goes on handling messages.
+	// Why it matters: Removing the bar closes its menus, which calls
+	// MenusEnded() while the bar is being detached; a MenusEnded() that
+	// drops the bar removes it a second time from there.
+	//
+	// Given
+	RunningMenus menus;
+	menus.Send(kDropBarWhenEnded);
+	menus.Click({10, 8});
+	const MenuState opened = menus.Ask();
+
+	// When
+	menus.Send(kRemoveBar);
+	const MenuState removed = menus.Ask();
+
+	// Then
+	EXPECT_EQ(opened.popups, 1);
+	EXPECT_EQ(removed.popups, 0);
+	EXPECT_EQ(removed.ends, 1);
+	EXPECT_FALSE(removed.bar);
 }
 
 
@@ -980,15 +1017,19 @@ std::atomic<int> sMenusDestroyed = 0;
 
 constexpr std::uint32_t kResize = FourCharCode("RSZE");
 constexpr std::uint32_t kRemoveView = FourCharCode("RMVV");
+constexpr std::uint32_t kRebuildBarWhenEnded = FourCharCode("RBBE");
 
 
 // A running window whose bar (its width) has "File" (New: 1), "Edit"
 // (Cut: 2), "View" (Zoom: 3) and "Help" (4, no submenu). kResize makes
-// the window "width" wide; kRemoveView takes "View" out of the bar. It
-// answers kAsk with the items in the overflow menu, the frames of "Edit"
-// and "»", the open popups, the selected items from the bar down, what it
-// got, whether each submenu's superitem is its item, how "View" came out
-// and the bar's minimum width.
+// the window "width" wide; kRemoveView takes the third item ("View") out
+// of the bar. After kDropBarWhenEnded, MenusEnded() removes and destroys
+// the bar; after kRebuildBarWhenEnded, it replaces the bar's items with
+// "Other". It answers kAsk with whether it has the bar, the bar's items,
+// the items in the overflow menu, the frames of "Edit" and "»", the open
+// popups, the selected items from the bar down, what it got, whether each
+// submenu's superitem is its item, how "View" came out (and the label of
+// what was removed) and the bar's minimum width.
 class OverflowWindow : public BWindow {
 public:
 	OverflowWindow()
@@ -1022,6 +1063,11 @@ public:
 			fRemovedWhole = view != nullptr && view->Submenu() != nullptr
 				&& view->Submenu()->Superitem() == view.get()
 				&& view->Submenu()->Supermenu() == nullptr;
+			fRemoved = view != nullptr ? view->Label() : "-";
+			return;
+		}
+		if (message->what == kDropBarWhenEnded || message->what == kRebuildBarWhenEnded) {
+			fWhenEnded = message->what;
 			return;
 		}
 		if (message->what != kAsk) {
@@ -1030,12 +1076,22 @@ public:
 		}
 		UpdateIfNeeded();
 		BMessage reply(kAsk);
+		(void)reply.AddBool("bar", fBar != nullptr);
+		(void)reply.AddString("removed", fRemoved);
+		if (fBar == nullptr) {
+			(void)reply.AddInt32("popups", CountPopups());
+			(void)message->SendReply(reply);
+			return;
+		}
+		for (std::int32_t i = 0; i < fBar->CountItems(); i++)
+			(void)reply.AddString("item", fBar->ItemAt(i)->Label());
 		if (BMenuItem* overflow = fBar->OverflowItem(); overflow != nullptr) {
 			(void)reply.AddRect("overflow", overflow->Frame());
 			for (std::int32_t i = 0; i < overflow->Submenu()->CountItems(); i++)
 				(void)reply.AddString("hidden", overflow->Submenu()->ItemAt(i)->Label());
 		}
-		(void)reply.AddRect("edit", fBar->ItemAt(1)->Frame());
+		if (fBar->ItemAt(1) != nullptr)
+			(void)reply.AddRect("edit", fBar->ItemAt(1)->Frame());
 		(void)reply.AddInt32("popups", CountPopups());
 		for (BMenu* menu = fBar; menu != nullptr;) {
 			BMenu* next = nullptr;
@@ -1068,15 +1124,32 @@ public:
 		(void)message->SendReply(reply);
 	}
 
+	void MenusEnded() override
+	{
+		if (fWhenEnded == kDropBarWhenEnded && fBar != nullptr) {
+			(void)RemoveChild(fBar);
+			fBar = nullptr;
+		} else if (fWhenEnded == kRebuildBarWhenEnded && fBar != nullptr) {
+			(void)fBar->RemoveItems(0, fBar->CountItems());
+			(void)fBar->AddItem(Item("Other", 5));
+		}
+		fWhenEnded = 0;
+	}
+
 private:
 	BMenuBar* fBar = nullptr;
 	std::vector<std::int32_t> fChosen;
 	bool fRemovedWhole = false;
+	std::string fRemoved;
+	std::uint32_t fWhenEnded = 0;
 };
 
 
 // The state an OverflowWindow answers.
 struct OverflowState {
+	bool bar = false;
+	std::vector<std::string> items;
+	std::string removed;
 	std::vector<std::string> hidden;
 	std::optional<gfx::Rect> overflow;
 	gfx::Rect edit;
@@ -1088,6 +1161,36 @@ struct OverflowState {
 	float minWidth = 0;
 	float preferredWidth = 0;
 };
+
+
+// What an OverflowWindow answers to kAsk (the second of two answers).
+OverflowState
+AskOverflow(const BMessenger& window)
+{
+	BMessage reply;
+	EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+	EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+	OverflowState state;
+	state.bar = reply.GetBool("bar", false);
+	for (std::int32_t i = 0; auto item = reply.FindString("item", i); i++)
+		state.items.emplace_back(*item);
+	state.removed = reply.GetString("removed", "");
+	for (std::int32_t i = 0; auto hidden = reply.FindString("hidden", i); i++)
+		state.hidden.emplace_back(*hidden);
+	if (reply.HasRect("overflow"))
+		state.overflow = reply.GetRect("overflow", {});
+	state.edit = reply.GetRect("edit", {});
+	state.popups = reply.GetInt32("popups", -1);
+	for (std::int32_t i = 0; auto selected = reply.FindString("selected", i); i++)
+		state.selected.emplace_back(*selected);
+	for (std::int32_t i = 0; auto chosen = reply.FindInt32("chosen", i); i++)
+		state.chosen.push_back(*chosen);
+	state.own = reply.GetBool("own", false);
+	state.removedWhole = reply.GetBool("removedWhole", false);
+	state.minWidth = reply.GetFloat("minWidth", 0);
+	state.preferredWidth = reply.GetFloat("preferredWidth", 0);
+	return state;
+}
 
 
 TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu)
@@ -1110,27 +1213,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu)
 	//
 	// Given
 	const BMessenger window = *BLooper::Run(std::make_unique<OverflowWindow>());
-	const auto ask = [&window] {
-		BMessage reply;
-		EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-		EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-		OverflowState state;
-		for (std::int32_t i = 0; auto hidden = reply.FindString("hidden", i); i++)
-			state.hidden.emplace_back(*hidden);
-		if (reply.HasRect("overflow"))
-			state.overflow = reply.GetRect("overflow", {});
-		state.edit = reply.GetRect("edit", {});
-		state.popups = reply.GetInt32("popups", -1);
-		for (std::int32_t i = 0; auto selected = reply.FindString("selected", i); i++)
-			state.selected.emplace_back(*selected);
-		for (std::int32_t i = 0; auto chosen = reply.FindInt32("chosen", i); i++)
-			state.chosen.push_back(*chosen);
-		state.own = reply.GetBool("own", false);
-		state.removedWhole = reply.GetBool("removedWhole", false);
-		state.minWidth = reply.GetFloat("minWidth", 0);
-		state.preferredWidth = reply.GetFloat("preferredWidth", 0);
-		return state;
-	};
+	const auto ask = [&window] { return AskOverflow(window); };
 	const auto key = [&window](char byte, BModifierFlags modifiers = {}) {
 		BMessage message(kKeyDown);
 		(void)message.AddString("bytes", std::string(1, byte));
@@ -1196,6 +1279,59 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu)
 }
 
 
+TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves)
+{
+	// What is tested: Two running windows 150 wide whose bars have "File",
+	// "Edit", "View" and "Help" ("View" and "Help" in the overflow menu):
+	// "File" clicked open, then the third item ("View") removed from the
+	// bar while the menus are open. The first window's MenusEnded()
+	// removes and destroys the bar, the second's replaces the bar's items
+	// with "Other".
+	// Success criteria: Both windows close the menus and go on answering;
+	// the first has no bar any more, the second's bar holds "Other" alone.
+	// RemoveItem() gives nothing back in both: "View" was gone with the bar
+	// or the old items.
+	// Why it matters: Removing an item of a bar with an overflow menu
+	// closes the menus first, and MenusEnded() may rebuild the menus. The
+	// removal went on with the destroyed bar (a use-after-free) or with
+	// the old index past the end of the new items.
+	//
+	// Given
+	const BMessenger dropping = *BLooper::Run(std::make_unique<OverflowWindow>());
+	const BMessenger rebuilding = *BLooper::Run(std::make_unique<OverflowWindow>());
+	const auto openAndRemove = [](const BMessenger& window, std::uint32_t whenEnded) {
+		EXPECT_TRUE(window.SendMessage(BMessage(whenEnded)).has_value());
+		for (const auto& [what, buttons] : {std::pair{kMouseDown, 1}, std::pair{kMouseUp, 0}}) {
+			BMessage message(what);
+			(void)message.AddPoint("where", {10, 8});
+			(void)message.AddInt32("buttons", buttons);
+			EXPECT_TRUE(window.SendMessage(message).has_value());
+		}
+		const OverflowState open = AskOverflow(window);
+		EXPECT_EQ(open.popups, 1);
+		EXPECT_TRUE(window.SendMessage(BMessage(kRemoveView)).has_value());
+		return AskOverflow(window);
+	};
+
+	// When
+	const OverflowState dropped = openAndRemove(dropping, kDropBarWhenEnded);
+	const OverflowState rebuilt = openAndRemove(rebuilding, kRebuildBarWhenEnded);
+	for (const BMessenger& window : {dropping, rebuilding}) {
+		(void)window.SendMessage(kQuitRequested);
+		(void)window.WaitForLooperQuit(5s);
+	}
+
+	// Then
+	EXPECT_FALSE(dropped.bar);
+	EXPECT_EQ(dropped.popups, 0);
+	EXPECT_EQ(dropped.removed, "-");
+	EXPECT_TRUE(rebuilt.bar);
+	EXPECT_EQ(rebuilt.popups, 0);
+	EXPECT_EQ(rebuilt.items, std::vector<std::string>{"Other"});
+	EXPECT_EQ(rebuilt.removed, "-");
+}
+
+
 // A pop-up menu that counts its destruction.
 class CountingMenu : public BPopUpMenu {
 public:
@@ -1222,8 +1358,10 @@ public:
 // A view that opens a pop-up menu where the mouse is pressed: its own
 // (mode 0: auto invoke; mode 1: kept open; mode 3: auto invoke, destroyed
 // when done and made anew for the next press) or a new one it hands over
-// (mode 2, without auto invoke). It records the labels the menus report
-// done ("-" for none).
+// (mode 2, without auto invoke; mode 4: as 2, and the first menu closed
+// without a choice opens another one from its done callback). It records
+// the labels the menus report done ("-" for none) and, in mode 4, whether
+// opening the other menu succeeded ("reopened", "not reopened").
 class ContextView : public BView {
 public:
 	ContextView()
@@ -1241,6 +1379,19 @@ public:
 		};
 		if (mode == 2) {
 			(void)BPopUpMenu::Go(std::make_unique<CountingMenu>(), screen, {}, done);
+			return;
+		}
+		if (mode == 4) {
+			(void)BPopUpMenu::Go(std::make_unique<CountingMenu>(), screen, {},
+				[this, screen, done](BMenuItem* item) {
+					done(item);
+					if (item != nullptr || fReopened)
+						return;
+					fReopened = true;
+					const bool opened = BPopUpMenu::Go(std::make_unique<CountingMenu>(),
+						screen, {}, done).has_value();
+					fDone.emplace_back(opened ? "reopened" : "not reopened");
+				});
 			return;
 		}
 		if (mode == 3) {
@@ -1270,6 +1421,7 @@ public:
 private:
 	std::unique_ptr<CountingMenu> fMenu;
 	std::vector<std::string> fDone;
+	bool fReopened = false;
 };
 
 
@@ -1494,6 +1646,36 @@ TEST(PopUpMenuTest, AHandedOverMenuDestroysItself)
 	EXPECT_TRUE(chosen.chosen.empty());
 	EXPECT_EQ(chosen.done, (std::vector<std::string>{"Four"}));
 	EXPECT_EQ(submenu.popups, 2);
+	EXPECT_EQ(destroyed, 3);
+}
+
+
+TEST(PopUpMenuTest, AMenuOpenedWhileTheWindowQuitsIsDestroyedOnce)
+{
+	// What is tested: A menu handed over to Go() and left open when the
+	// window quits; its done callback, called without a choice, hands over
+	// another menu to Go().
+	// Success criteria: The first menu opens (one popup). The window quits;
+	// both handed-over menus and the view's own menu are destroyed, each
+	// once (three in all).
+	// Why it matters: Quit() closes the menus while the window is whole,
+	// and their done callbacks are application code. A menu opened there
+	// is closed with the other popups; it must neither stay open nor be
+	// destroyed twice, by its popup and by its owner.
+	//
+	// Given
+	const int destroyedBefore = sMenusDestroyed;
+	auto popUps = std::make_unique<RunningPopUps>();
+	popUps->Mode(4);
+	popUps->Click({100, 100});
+	const PopUpState opened = popUps->Ask();
+
+	// When
+	popUps.reset();
+	const int destroyed = sMenusDestroyed - destroyedBefore;
+
+	// Then
+	EXPECT_EQ(opened.popups, 1);
 	EXPECT_EQ(destroyed, 3);
 }
 

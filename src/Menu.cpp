@@ -474,6 +474,14 @@ BMenu::RemoveItem(int32 index)
 bool
 BMenu::RemoveItems(int32 index, int32 count)
 {
+	// NewGUI: a menu bar's menus close before its items leave (see
+	// _RemoveItemAt()), and the range is taken from the items left after
+	// MenusEnded(), which may destroy the bar or change its items
+	if (auto* bar = dynamic_cast<BMenuBar*>(this);
+		bar != nullptr && !bar->_RestoreOverflowForChange()) {
+		return false;
+	}
+
 	bool success = false;
 
 	// We iterate backwards because it's simpler
@@ -927,11 +935,16 @@ BMenu::_RemoveItemAt(int32 index)
 		return nullptr;
 
 	// NewGUI: a menu bar's item leaves with its submenu, which the overflow
-	// menu may have borrowed
+	// menu may have borrowed. Its menus close first; MenusEnded() may then
+	// have destroyed the bar or changed its items: the item is looked up
+	// again by its pointer (nullptr if it is gone).
 	if (auto* bar = dynamic_cast<BMenuBar*>(this); bar != nullptr && bar->_HasOverflow()) {
-		if (bar->IsTracking())
-			bar->fTracker->Stop(nullptr);
-		bar->_RestoreOverflow();
+		const BMenuItem* removing = ItemAt(index);
+		if (!bar->_RestoreOverflowForChange())
+			return nullptr;
+		index = IndexOf(removing);
+		if (index < 0)
+			return nullptr;
 	}
 
 	// NewGUI: deselected first, so that its open submenus close and go

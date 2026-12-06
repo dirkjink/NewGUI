@@ -65,6 +65,7 @@
 #include <ngui/Message.h>
 #include <ngui/Messenger.h>
 #include <ngui/Window.h>
+#include <ngui/platform/Platform.h>
 
 #include "ToolTipPopup.h"
 
@@ -154,6 +155,13 @@ bool
 MenuTracker::IsTracking() const
 {
 	return fTracking;
+}
+
+
+std::weak_ptr<bool>
+MenuTracker::Alive() const
+{
+	return fAlive;
 }
 
 
@@ -323,7 +331,7 @@ MenuTracker::TrackWheel(float deltaY, bool shift)
 
 
 void
-MenuTracker::Stop(BMenuItem* chosen)
+MenuTracker::Stop(BMenuItem* chosen, bool endedLater)
 {
 	if (!fTracking)
 		return;
@@ -374,7 +382,9 @@ MenuTracker::Stop(BMenuItem* chosen)
 	const bool ended = window != nullptr && fBar != nullptr;
 	if (done)
 		done(chosen);
-	if (ended)
+	if (ended && endedLater)
+		(void)window->PostMessage(platform::kSystemMenusEnded);
+	else if (ended)
 		window->MenusEnded();
 }
 

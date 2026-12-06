@@ -8,6 +8,7 @@
 #include <ngui/OutlineListView.h>
 
 #include <chrono>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <string>
@@ -358,6 +359,99 @@ TEST(OutlineListViewTest, RemovingASelectedItemKeepsTheFullListWhole)
 	EXPECT_EQ(TextOf(removed.get()), "Kits");
 	EXPECT_EQ(Full(list), std::vector<std::string>{"Apps"});
 	EXPECT_EQ(Visible(list), std::vector<std::string>{"Apps"});
+}
+
+
+// An outline whose SelectionChanged() runs a change once.
+class ChangingOutline : public BOutlineListView {
+public:
+	ChangingOutline()
+		:
+		BOutlineListView(gfx::Rect{0, 0, 150, 150}, "outline")
+	{
+	}
+
+	void SelectionChanged() override
+	{
+		std::function<void(BOutlineListView&)> change = std::move(fChange);
+		fChange = nullptr;
+		if (change)
+			change(*this);
+	}
+
+	std::function<void(BOutlineListView&)> fChange;
+};
+
+
+TEST(OutlineListViewTest, TheSelectionHookMayChangeTheOutlineWhileASubtreeLeaves)
+{
+	// What is tested: Two outlines of the first test, BView (a subitem of
+	// Interface under Kits) selected; Kits removed with its subitems. The
+	// first outline's SelectionChanged() empties the list, the second's
+	// sorts it by text.
+	// Success criteria: Both give back Kits. The first is empty afterwards,
+	// the second holds Apps alone, in the full list and among the visible
+	// items.
+	// Why it matters: The hook may change the outline. It ran while the
+	// subtree was half removed: emptying the list destroyed the subitems
+	// and Kits, which the removal then read (a use-after-free); sorting met
+	// visible items that had left the full list and threw out of the API.
+	//
+	// Given
+	ChangingOutline emptying;
+	AddKits(emptying);
+	emptying.Select(3);
+	emptying.fChange = [](BOutlineListView& list) { list.MakeEmpty(); };
+	ChangingOutline sorting;
+	AddKits(sorting);
+	sorting.Select(3);
+	sorting.fChange = [](BOutlineListView& list) {
+		list.FullListSortItems([](const BListItem* a, const BListItem* b) {
+			return TextOf(a).compare(TextOf(b));
+		});
+	};
+
+	// When
+	const std::unique_ptr<BListItem> emptied = emptying.RemoveItem(emptying.FullListItemAt(0));
+	const std::unique_ptr<BListItem> sorted = sorting.RemoveItem(sorting.FullListItemAt(0));
+
+	// Then
+	EXPECT_EQ(TextOf(emptied.get()), "Kits");
+	EXPECT_TRUE(Full(emptying).empty());
+	EXPECT_TRUE(Visible(emptying).empty());
+	EXPECT_EQ(TextOf(sorted.get()), "Kits");
+	EXPECT_EQ(Full(sorting), std::vector<std::string>{"Apps"});
+	EXPECT_EQ(Visible(sorting), std::vector<std::string>{"Apps"});
+}
+
+
+TEST(OutlineListViewTest, TheSelectionHookMayChangeTheOutlineWhileAnItemIsReplaced)
+{
+	// What is tested: An outline a, b, c, d with c selected, whose
+	// SelectionChanged() removes a; c replaced by x (not selected).
+	// Success criteria: ReplaceItem() gives back c; the full list and the
+	// visible items are b, x, d.
+	// Why it matters: The hook may change the outline. The replacement was
+	// written into the full list at c's old index after the hook: over d,
+	// while c, which the caller destroys, stayed in the full list.
+	//
+	// Given
+	ChangingOutline list;
+	for (const char* text : {"a", "b", "c", "d"})
+		list.AddItem(std::make_unique<BStringItem>(text));
+	list.Select(2);
+	list.fChange = [](BOutlineListView& changed) {
+		(void)changed.RemoveItem(changed.FullListItemAt(0));
+	};
+
+	// When
+	const std::unique_ptr<BListItem> old = list.ReplaceItem(2,
+		std::make_unique<BStringItem>("x"));
+
+	// Then
+	EXPECT_EQ(TextOf(old.get()), "c");
+	EXPECT_EQ(Full(list), (std::vector<std::string>{"b", "x", "d"}));
+	EXPECT_EQ(Visible(list), (std::vector<std::string>{"b", "x", "d"}));
 }
 
 

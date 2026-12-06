@@ -627,6 +627,150 @@ TEST(ListViewTest, TheSelectionHookMayChangeTheList)
 }
 
 
+// A multiple selection list of the items a, b, c ... whose
+// SelectionChanged() keeps an item selected: with nothing selected, it
+// selects the first item. It counts its calls.
+class KeepingList : public BListView {
+public:
+	explicit KeepingList(std::string_view labels)
+		:
+		BListView({0, 0, 100, 100}, "list", BListViewType::MultipleSelection)
+	{
+		for (char label : labels)
+			AddItem(std::make_unique<BStringItem>(std::string(1, label)));
+	}
+
+	void SelectionChanged() override
+	{
+		fCalls++;
+		if (CurrentSelection() < 0 && CountItems() > 0)
+			Select(0);
+	}
+
+	int fCalls = 0;
+};
+
+
+TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved)
+{
+	// What is tested: Lists whose SelectionChanged() selects the first item
+	// while nothing is selected: RemoveItem() of the selected a in a and in
+	// a b.
+	// Success criteria: Both give a back, deselected. The list of a is
+	// empty: CurrentSelection() is -1 for the first and the second
+	// selected item. In a b, the hook runs once more after a is out and
+	// selects b: CurrentSelection() is 0 and b is selected.
+	// Why it matters: The hook may change the list; one that keeps a
+	// selection selects the item again that is being removed. The removed
+	// item's index then stayed the first selected one, past the end of the
+	// list (CurrentSelection(1) and Enter read a null item) or on an item
+	// that is not selected.
+	//
+	// Given
+	KeepingList single("a");
+	single.Select(0);
+	KeepingList pair("ab");
+	pair.Select(0);
+
+	// When
+	const std::unique_ptr<BListItem> removedSingle = single.RemoveItem(0);
+	const std::unique_ptr<BListItem> removedFirst = pair.RemoveItem(0);
+
+	// Then
+	ASSERT_NE(removedSingle, nullptr);
+	EXPECT_FALSE(removedSingle->IsSelected());
+	EXPECT_EQ(single.CountItems(), 0);
+	EXPECT_EQ(single.CurrentSelection(), -1);
+	EXPECT_EQ(single.CurrentSelection(1), -1);
+	ASSERT_NE(removedFirst, nullptr);
+	EXPECT_EQ(static_cast<BStringItem*>(removedFirst.get())->Text(), "a");
+	EXPECT_FALSE(removedFirst->IsSelected());
+	EXPECT_EQ(pair.CountItems(), 1);
+	EXPECT_EQ(Selection(pair), std::vector<int32>{0});
+	EXPECT_TRUE(pair.IsItemSelected(0));
+}
+
+
+// A running window with a ChangingList a .. f, b .. e selected with the
+// anchor on b, whose SelectionChanged() removes all items after b. It
+// answers kAsk with the list's labels and its selection.
+class ShrinkingWindow : public BWindow {
+public:
+	ShrinkingWindow()
+		:
+		BWindow({0, 0, 200, 150}, "lists")
+	{
+		fList = static_cast<ChangingList*>(AddChild(std::make_unique<ChangingList>("abcdef")));
+		fList->MakeFocus(true);
+		fList->Select(2, 4);
+		fList->Select(1, true);
+		fList->fChange = [](BListView& changed) { (void)changed.RemoveItems(2, 4); };
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kAsk) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		BMessage reply(kAsk);
+		(void)reply.AddString("labels", fList->Labels());
+		for (int32 index : Selection(*fList))
+			(void)reply.AddInt32("selected", index);
+		(void)message->SendReply(reply);
+	}
+
+private:
+	ChangingList* fList = nullptr;
+};
+
+
+TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList)
+{
+	// What is tested: A running window with a multiple selection list
+	// a .. f, b .. e selected with the anchor on b; its SelectionChanged()
+	// removes all items after b. Shift+Down, then Shift+Up and Shift+Down.
+	// Success criteria: Shift+Down deselects b, the hook leaves a b, and
+	// the key ends there: nothing is selected, a and b are left. The window
+	// handles the keys after it too.
+	// Why it matters: The hook may change the list. Shift+Down went on to
+	// the items after the anchor up to the old end of the list and read a
+	// null item.
+	//
+	// Given
+	const BMessenger window = *BLooper::Run(std::make_unique<ShrinkingWindow>());
+	BMessage activated(kWindowActivated);
+	(void)activated.AddBool("active", true);
+	EXPECT_TRUE(window.SendMessage(activated).has_value());
+	const auto key = [&window](char byte) {
+		BMessage message(kKeyDown);
+		(void)message.AddString("bytes", std::string(1, byte));
+		(void)message.AddInt32("modifiers", static_cast<std::int32_t>(
+			BModifierFlags(BModifier::Shift).Raw()));
+		EXPECT_TRUE(window.SendMessage(message).has_value());
+	};
+	const auto ask = [&window] {
+		BMessage reply;
+		EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+		return reply;
+	};
+
+	// When
+	key(keys::kDownArrow);
+	const BMessage afterDown = ask();
+	key(keys::kUpArrow);
+	key(keys::kDownArrow);
+	const BMessage afterMore = ask();
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+
+	// Then
+	EXPECT_EQ(afterDown.GetString("labels", ""), "ab");
+	EXPECT_FALSE(afterDown.HasInt32("selected"));
+	EXPECT_EQ(afterMore.GetString("labels", ""), "ab");
+}
+
+
 TEST(ListViewTest, TheScrollBarCoversAllItems)
 {
 	// What is tested: A list of 100 × 50 in a BScrollView with a vertical

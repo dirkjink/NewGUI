@@ -54,7 +54,11 @@ enum class BMenuBarBorder : std::uint8_t {
 	them, with their submenus (NewGUI; Haiku cut them off). The bar's items
 	stay as they are (CountItems(), ItemAt()); while an item is in that
 	menu, its submenu's Superitem() is the item standing in for it there.
-	In a layout the bar may be as narrow as its first item and "»".
+	That menu is the bar's own: read it, but change the bar's items instead
+	(see OverflowItem()). Removing an item of the bar while that menu is in
+	use closes the open menus first; MenusEnded() may then change or destroy
+	the bar, and RemoveItem() gives back nullptr if the item is gone. In a
+	layout the bar may be as narrow as its first item and "»".
 
 	Differences to Haiku: tracking runs on the window's thread, driven by
 	events (Haiku: a thread of its own that polls the mouse); the window
@@ -79,7 +83,10 @@ public:
 			void				AttachedToWindow() override;
 									/*!< Becomes the window's key menu bar. */
 			void				DetachedFromWindow() override;
-									/*!< Closes its menus; is no longer the key menu bar. */
+									/*!< Closes its menus; is no longer the key menu bar.
+										The window's MenusEnded() then comes with the next
+										message (it may remove the bar, which is being
+										detached). */
 			void				Draw(DrawContext& context) override;
 									/*!< Border, background and items. */
 			void				MouseDown(gfx::Point where) override;
@@ -106,7 +113,11 @@ public:
 									/*!< Whether its menus are open. */
 			BMenuItem*			OverflowItem() const;
 									/*!< NewGUI: the item "»" while not all items fit, its
-										submenu holding the others; nullptr while all fit. */
+										submenu holding the others; nullptr while all fit.
+										Read-only: the bar fills the submenu with stand-ins
+										for its items, lends them their submenus and takes
+										them back; adding, removing or moving its items is
+										not supported. */
 
 			void				SetUsesSystemMenuBar(bool uses);
 									/*!< Whether, as the key menu bar, it goes into the
@@ -136,6 +147,7 @@ private:
 			bool				_HasOverflow() const;
 			void				_UpdateOverflow();
 			void				_RestoreOverflow();
+			bool				_RestoreOverflowForChange();
 			void				_SyncOverflow();
 			void				StartMenuBar(int32 menuIndex, bool sticky = true,
 									bool showMenu = false, gfx::Rect* specialRect = nullptr);
