@@ -25,6 +25,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-016](016-no-global-objects.md) — No global objects; process-wide replaceable defaults (Accepted)
 - [ADR-017](017-haiku-api-scope.md) — Scope of the Haiku API: what is dropped and what is kept for porting (Accepted)
 - [ADR-018](018-names-describe-the-effect.md) — New names describe the effect (Accepted)
+- [ADR-130](130-target-names-and-namespaces.md) — Target names and namespaces (Proposed)
 
 ### Threads, messaging and the end of the application
 
