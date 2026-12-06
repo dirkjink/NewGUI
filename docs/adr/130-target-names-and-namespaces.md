@@ -137,8 +137,11 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
 
 ### How the switch is made
 
-- Header directories follow the namespaces (`include/ngui/widgets/Button.h`), as `gfx/`, `text/` and
-  `platform/` do today.
+- **Header directories follow the namespaces** (decided): `include/ngui/widgets/Button.h` for
+  `ngui::widgets::Button`, `include/ngui/text/Font.h` for `ngui::text::Font`, as `gfx/`, `text/` and `platform/`
+  do today; the core's headers stay in `include/ngui/`. Extension and private headers follow their sub-namespace
+  (`include/ngui/gfx/extension/Backend.h`), private headers that no public header needs stay in `src/`. File
+  names keep following the main class without prefix (`CONVENTIONS.md` 8.1).
 - First a mapping table of every public and private name (old name → new name and namespace) for approval, then
   the rename per area on the syntax tree as ADR-010 prescribes, with the snapshot proof of ADR-010.
 - The X11 names that ADR-129 lists as known exceptions (`None`, `Bool`, `Success`, `CursorShape`) are renamed in
@@ -172,7 +175,7 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
 
 - **When** the switch is made; the maintainer has not decided yet. Until then the port-phase rules of ADR-010
   apply to new code.
-- The namespaces marked "proposed" above, and whether header directories follow them.
+- The namespaces marked "proposed" above.
 - Whether the extension API gets a weaker stability promise than the Semantic Versioning of K1 (for example:
   may change in minor versions while no third-party backends or platforms are known).
 - A Doxygen group "Extending NewGUI" for the extension API, in addition to the namespace.
