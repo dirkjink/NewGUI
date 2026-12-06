@@ -21,16 +21,19 @@
 #include <gtest/gtest.h>
 
 #include <ngui/Button.h>
+#include <ngui/CheckBox.h>
 #include <ngui/LookRegistry.h>
 #include <ngui/Menu.h>
 #include <ngui/MenuField.h>
 #include <ngui/MenuItem.h>
 #include <ngui/Palette.h>
+#include <ngui/RadioButton.h>
 #include <ngui/ScrollBar.h>
 #include <ngui/Slider.h>
 #include <ngui/TabView.h>
 #include <ngui/TextControl.h>
 #include <ngui/TextView.h>
+#include <ngui/gfx/Canvas.h>
 #include <ngui/View.h>
 #include <ngui/Window.h>
 
@@ -179,6 +182,86 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls)
 	EXPECT_EQ(lookTabHeight, 27);
 	EXPECT_EQ(lookTab.Height(), 28);
 	EXPECT_EQ(tabs->TabHeight(), 15);
+}
+
+
+// Where the look "focus-room" last drew a check box's and a radio
+// button's box.
+gfx::Rect gCheckBoxRect;
+gfx::Rect gRadioRect;
+
+
+// The look "focus-room": check boxes and radio buttons of 16, with room of 3
+// around the box for the focus ring (MarkFocusInsets()); it notes where it
+// draws the boxes.
+class FocusRoomLook : public StubLook {
+public:
+	LookInfo Info() const override
+	{
+		return {"focus-room", "Focus room", 1, ConformanceLevel::C1, {}};
+	}
+
+	std::optional<float> ControlHeight(ControlKind kind, const TextSystem&) const override
+	{
+		if (kind == ControlKind::CheckBox || kind == ControlKind::RadioButton)
+			return 16.0f;
+		return std::nullopt;
+	}
+
+	Insets MarkFocusInsets(const TextSystem&) const override
+	{
+		return {3, 3, 3, 3};
+	}
+
+	void DrawCheckBox(DrawContext&, gfx::Rect& rect, const gfx::Color&,
+		ControlStateFlags) const override
+	{
+		gCheckBoxRect = rect;
+	}
+
+	void DrawRadioButton(DrawContext&, gfx::Rect& rect, const gfx::Color&,
+		ControlStateFlags) const override
+	{
+		gRadioRect = rect;
+	}
+};
+
+
+TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing)
+{
+	// What is tested: A check box and a radio button without labels in a
+	//   window whose look makes their boxes 16 and keeps 3 around them for
+	//   the focus ring (MarkFocusInsets()); drawn, and their preferred sizes.
+	// Success criteria: The boxes are drawn at (3, 3) to (19, 19), and the
+	//   controls are 22 x 22 (Haiku's size mirrors the room to the right and
+	//   bottom). (Without the room, by default, the box lies at (0, 2) as in
+	//   Haiku; the other tests of check boxes keep that.)
+	// Why it matters: macOS's focus ring lies 3 outside the box
+	//   (docs of the macOS look); at the control's left edge it would be cut
+	//   off.
+	//
+	// Given
+	static const bool registered = LookRegistry::Default().Register("focus-room",
+		[] { return std::make_shared<const FocusRoomLook>(); });
+	(void)registered;
+	BWindow window({0, 0, 300, 200}, "room");
+	ASSERT_TRUE(window.SetControlLook("focus-room").has_value());
+	auto* check = static_cast<BCheckBox*>(window.AddChild(
+		std::make_unique<BCheckBox>("check", "", nullptr)));
+	auto* radio = static_cast<BRadioButton*>(window.AddChild(
+		std::make_unique<BRadioButton>("radio", "", nullptr)));
+
+	// When
+	const gfx::Caps caps;
+	const FixedTextSystem text;
+	(void)check->RecordTree({caps, Palette::Current(), text, 1});
+	(void)radio->RecordTree({caps, Palette::Current(), text, 1});
+
+	// Then
+	EXPECT_EQ(gCheckBoxRect, (gfx::Rect{3, 3, 19, 19}));
+	EXPECT_EQ(gRadioRect, (gfx::Rect{3, 3, 19, 19}));
+	EXPECT_EQ(check->PreferredSize(), (gfx::Size{22, 22}));
+	EXPECT_EQ(radio->PreferredSize(), (gfx::Size{22, 22}));
 }
 
 

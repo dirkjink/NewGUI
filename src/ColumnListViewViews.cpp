@@ -408,6 +408,10 @@ ColumnRowView::Draw(DrawContext& context)
 			rowFlags |= ControlState::Activated;
 		if (highlighted)
 			rowFlags |= ControlState::Focused;
+		// and whether the next row continues the selection
+		if (const auto next = std::next(shown);
+				row->fIsSelected && next != rows.end() && next->row->fIsSelected)
+			rowFlags |= ControlState::SelectedBelow;
 		if (rowsByLook) {
 			look.DrawListRow(context, rowRect,
 				fMaster->_Color(BColumnListViewColor::Background, palette), rowFlags,

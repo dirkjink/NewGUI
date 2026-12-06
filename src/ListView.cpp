@@ -126,8 +126,13 @@ BListView::Draw(DrawContext& context)
 		const gfx::Rect itemFrame = {bounds.x0, item->Top(), bounds.x1,
 			item->Top() + std::ceil(item->Height())};
 		if (itemFrame.y1 > bounds.y0 && itemFrame.y0 < bounds.y1) {
-			if (rowsByLook)
-				look.DrawListRow(context, itemFrame, base, _RowFlags(item), kind);
+			if (rowsByLook) {
+				// and whether the next row continues the selection
+				ControlStateFlags flags = _RowFlags(item);
+				if (item->IsSelected() && i + 1 < count && ItemAt(i + 1)->IsSelected())
+					flags |= ControlState::SelectedBelow;
+				look.DrawListRow(context, itemFrame, base, flags, kind);
+			}
 			DrawItem(item, context, itemFrame);
 		}
 	}

@@ -477,6 +477,13 @@ ControlLook::MaterialTint(Material /*material*/, const Palette& /*palette*/) con
 }
 
 
+Insets
+ControlLook::MarkFocusInsets(const TextSystem& /*text*/) const
+{
+	return {0, 0, 0, 0};
+}
+
+
 OutlineRowLayout
 ControlLook::OutlineRow(const TextSystem& text, gfx::Rect row, std::int32_t level,
 	ListKind /*kind*/) const

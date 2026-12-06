@@ -56,6 +56,9 @@ enum class ControlState : std::uint32_t {
 										shadow on dark backgrounds), unless
 										IgnoreOutline. Haiku did this for labels in its
 										desktop window. The controls never set it. */
+	SelectedBelow = 1u << 12,		/*!< NewGUI: a selected list row whose next row is
+										selected as well (DrawListRow(), 18.17), so that
+										the look can join them. */
 	BlendFrame = 1u << 16			/*!< Blend the frame with the background. */
 };
 NGUI_FLAG_ENUM(ControlState)
@@ -345,6 +348,10 @@ struct DrawContext {
 	  (ColorWellSize()); 18.19, interface version 21.
 	- Materials: a look may have the window system draw a material behind a
 	  menu, which it tints (MaterialTint()); 18.20, interface version 22.
+	- Focus room and joined rows: a look may keep room around the box of a
+	  check box or radio button for its focus ring (MarkFocusInsets(),
+	  18.14), and learns which selected list rows the next one continues
+	  (ControlState::SelectedBelow, 18.17); interface version 23.
 
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
@@ -352,7 +359,7 @@ struct DrawContext {
 class ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
-	static constexpr std::uint32_t kInterfaceVersion = 22;
+	static constexpr std::uint32_t kInterfaceVersion = 23;
 
 	virtual						~ControlLook() = default;
 
@@ -1039,6 +1046,16 @@ public:
 										gets one, and DrawContext::materials while it and
 										its shadow are drawn. std::nullopt (none) by
 										default. */
+
+	// Added in interface version 23 (L8)
+
+	virtual	Insets				MarkFocusInsets(const TextSystem& text) const;
+									/*!< The room a check box or radio button keeps
+										around its box for the focus ring (18.14): the
+										box lies that far in from the control's left and
+										at least that far from its top, and the control
+										grows to match. None by default (Haiku's box at
+										the left edge, 2 from the top). */
 };
 
 
