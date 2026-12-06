@@ -1192,12 +1192,12 @@ The findings were fixed after the analysis, in one pull request per area. Each f
 
 This section was added on the user's request; sections 1 to 7 are unchanged.
 
-The analysis of 2026-12-06 (`./DEFECT_ANALYSIS-2026-12-06T09-48-07.md`) re-verified this report's findings at commit `e7dde8d`. Most fixes hold. The exceptions below were partly fixed, or their fix introduced a new defect. Each one became a finding of that report, and its fix is in the pull request named.
+The analysis of 2026-12-06 (`./DEFECT_ANALYSIS-2026-12-06T09-48-07.md`) re-verified this report's findings at commit `e7dde8d`. Most fixes hold. The exceptions below were partly fixed, or their fix introduced a new defect. Each one became a finding of that report, and its fix is in the pull request named; item 15 turned out to be intended behaviour.
 
 | Item here | Status at `e7dde8d` | Finding there | Fix |
 |---|---|---|---|
 | 3 | partly fixed (Shift+Tab with the focus in a popup still hung) | 2 | #337 |
-| 15 | partly fixed (GDI printing still used the file of the settings) | 37 | #332 |
+| 15 | as intended: GDI printing uses the file of the settings for printers that write files (finding 37, no defect) | 37 | documentation in #332 |
 | 17 | partly fixed (catalog header entries escaped the budget) | 20 | #332 |
 | 19 | partly fixed (the budget counted operations, not payload; Blend2D clip passes) | 18, 33 | #338 |
 | 26 | partly fixed (weights and spacings were still unchecked) | 32 | #331 |
@@ -1217,4 +1217,4 @@ The four open questions of section 7 were carried over:
 | Q6 | Q3 | Confirmed as a use-after-free; fixed in #333. |
 | Q8 | finding 10 | Confirmed as a deadlock; fixed in #333. |
 
-Merge state (2026-12-06): #331 is merged; the other pull requests named in this section are open.
+Merge state (2026-12-06): all pull requests named in this section are merged.

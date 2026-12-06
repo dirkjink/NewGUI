@@ -852,18 +852,18 @@ This section, the tick boxes and the **Fix**, **Status** and **Resolution** line
 
 Every finding was first confirmed by execution: a regression test that fails, crashes or hangs without the fix (exceptions are noted per finding: 37 turned out to be no defect, 38 has no test, 22 and 29 and Q14 fail only on MSVC or macOS). Memory-safety findings were also confirmed under valgrind. The fixes are in one pull request per area. A ticked box (`- [x]`) marks a finding or open question whose fix or resolution is in the named pull request; an unticked box with a **Fix (partly)** or **Status** line marks what remains open.
 
-Merge state (2026-12-06): #331 is merged; the others are open. #332 and #333 are drafts until the Windows and macOS CI jobs are green.
+Merge state (2026-12-06): all eight pull requests, #331 to #338, are merged.
 
 | Pull request | Branch | Findings | Open questions |
 |---|---|---|---|
 | #337 | `fix/window-view-2` | 1, 2, 8, 9, 12, 13, 30, 38 | Q5 |
 | #336 | `fix/application-messaging-2` | 3, 26, 27 | Q4 |
-| #331 (merged) | `fix/layout-controls-2` | 4, 28, 32 | Q6 (Q1: decision) |
+| #331 | `fix/layout-controls-2` | 4, 28, 32 | Q6 (Q1: decision) |
 | #334 | `fix/menus-lists-2` | 5, 14, 15, 16, 31 | Q11, Q12, Q13 |
 | #335 | `fix/text-2` | 6, 7, 23 (partly), 24, 25 | (Q2, Q10: decisions) |
 | #338 | `fix/gfx-2` | 17, 18, 33, 34, 39 | Q7 (partly), Q8, Q9 |
-| #333 | `fix/platform-2` (draft) | 10, 19, 29 | Q3 |
-| #332 | `fix/io-remote-2` (draft) | 11, 20, 21, 22, 35, 36 (37: no defect) | Q14, Q15 (Q16: decision) |
+| #333 | `fix/platform-2` | 10, 19, 29 | Q3 |
+| #332 | `fix/io-remote-2` | 11, 20, 21, 22, 35, 36 (37: no defect) | Q14, Q15 (Q16: decision) |
 
 - **Findings:** 37 of 39 fixed; finding 23 only for left-to-right paragraphs; finding 37 is no defect (documentation clarified).
 - **Open questions:**
