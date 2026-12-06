@@ -613,15 +613,19 @@ BOutlineListView::DoMiscellaneous(MiscCode code, MiscData* data)
 			if (old == nullptr || replacement == nullptr)
 				return false;
 
-			const int32 fullListIndex = FullListIndexOf(old);
+			const auto fullListIndex = static_cast<std::size_t>(FullListIndexOf(old));
 			replacement->fLevel = old->fLevel;
 			replacement->fHasSubitems = old->fHasSubitems;
 			replacement->fExpanded = old->fExpanded;
 			replacement->SetItemVisible(true);
-			if (!BListView::DoMiscellaneous(code, data))
+			// in the full list first: the base runs SelectionChanged(),
+			// which may change the outline
+			fFullList[fullListIndex] = replacement;
+			if (!BListView::DoMiscellaneous(code, data)) {
+				fFullList[fullListIndex] = old;
 				return false;
+			}
 
-			fFullList[static_cast<std::size_t>(fullListIndex)] = replacement;
 			old->fHasSubitems = false;
 			return true;
 		}
@@ -1004,23 +1008,30 @@ BOutlineListView::_RemoveItem(BListItem* item, int32 fullListIndex)
 		}
 	}
 
-	for (auto subItem = subItems.rbegin(); subItem != subItems.rend(); subItem++) {
-		if ((*subItem)->IsItemVisible())
-			(void)BListView::RemoveItem(*subItem);
-		else
-			fHidden.erase(*subItem);
+	// NewGUI: the items leave deselected, so that no SelectionChanged()
+	// runs while the subtree is half removed (the hook may change the
+	// outline); it runs once at the end.
+	bool selectionChanged = false;
+	const auto take = [this, &selectionChanged](BListItem* leaving) {
+		if (leaving->IsSelected()) {
+			leaving->Deselect();
+			selectionChanged = true;
+		}
+		return leaving->IsItemVisible() ? BListView::RemoveItem(leaving)
+			: _TakeHidden(leaving);
+	};
+	for (auto subItem = subItems.rbegin(); subItem != subItems.rend(); subItem++)
+		(void)take(*subItem);
+
+	std::unique_ptr<BListItem> removed = take(item);
+	if (selectionChanged)
+		_UpdateSelectionRange();
+	if (removed != nullptr) {
+		removed->fHasSubitems = false;
+		removed->SetItemVisible(true);
 	}
-
-	std::unique_ptr<BListItem> removed;
-	if (item->IsItemVisible())
-		removed = BListView::RemoveItem(item);
-	else
-		removed = _TakeHidden(item);
-	if (removed == nullptr)
-		return nullptr;
-
-	removed->fHasSubitems = false;
-	removed->SetItemVisible(true);
+	if (selectionChanged)
+		_NotifySelection();
 	return removed;
 }
 

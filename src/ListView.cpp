@@ -216,9 +216,13 @@ BListView::KeyDown(std::string_view bytes)
 					}
 				} else {
 					Deselect(fAnchorIndex);
-					do
-						fAnchorIndex--;
-					while (fAnchorIndex > 0 && !ItemAt(fAnchorIndex)->IsEnabled());
+					// NewGUI: SelectionChanged() may have changed the list
+					// (and the anchor with it)
+					if (fAnchorIndex > 0) {
+						do
+							fAnchorIndex--;
+						while (fAnchorIndex > 0 && !ItemAt(fAnchorIndex)->IsEnabled());
+					}
 				}
 			}
 
@@ -240,9 +244,14 @@ BListView::KeyDown(std::string_view bytes)
 					}
 				} else {
 					Deselect(fAnchorIndex);
-					do
-						fAnchorIndex++;
-					while (fAnchorIndex < lastItem && !ItemAt(fAnchorIndex)->IsEnabled());
+					// NewGUI: SelectionChanged() may have changed the list
+					// (and the anchor with it)
+					const int32 last = CountItems() - 1;
+					if (fAnchorIndex < last) {
+						do
+							fAnchorIndex++;
+						while (fAnchorIndex < last && !ItemAt(fAnchorIndex)->IsEnabled());
+					}
 				}
 			}
 
@@ -646,11 +655,20 @@ BListView::RemoveItem(int32 index)
 	std::unique_ptr<BListItem> removed = std::move(fList[static_cast<std::size_t>(index)]);
 	fList.erase(fList.begin() + index);
 
-	if (fFirstSelected != -1 && index < fFirstSelected)
-		fFirstSelected--;
+	// NewGUI: the hook may have selected the item again; it leaves
+	// deselected, the range is taken from the items left, and the hook
+	// learns of it last
+	const bool selectedAgain = removed->IsSelected();
+	if (selectedAgain) {
+		removed->Deselect();
+		_UpdateSelectionRange();
+	} else {
+		if (fFirstSelected != -1 && index < fFirstSelected)
+			fFirstSelected--;
 
-	if (fLastSelected != -1 && index < fLastSelected)
-		fLastSelected--;
+		if (fLastSelected != -1 && index < fLastSelected)
+			fLastSelected--;
+	}
 
 	if (fAnchorIndex != -1 && index < fAnchorIndex)
 		fAnchorIndex--;
@@ -659,6 +677,9 @@ BListView::RemoveItem(int32 index)
 
 	_InvalidateFrom(index);
 	_FixupScrollBar();
+
+	if (selectedAgain)
+		_NotifySelection();
 
 	return removed;
 }

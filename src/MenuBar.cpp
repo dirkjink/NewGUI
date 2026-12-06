@@ -123,7 +123,9 @@ BMenuBar::UsesSystemMenuBar() const
 void
 BMenuBar::DetachedFromWindow()
 {
-	fTracker->Stop(nullptr);
+	// NewGUI: MenusEnded() comes after this message (as after Haiku's
+	// _MENUS_DONE_ message): it may remove the bar, which is being detached
+	fTracker->Stop(nullptr, true);
 	// NewGUI: Haiku's window kept the pointer.
 	if (Window()->KeyMenuBar() == this)
 		Window()->SetKeyMenuBar(nullptr);
@@ -326,6 +328,26 @@ BMenuBar::_RestoreOverflow()
 	(void)overflow->RemoveItems(0, overflow->CountItems());
 	fProxied.clear();
 	fFirstHidden = -1;
+}
+
+
+// Before items leave the bar: the lent submenus go back to their items;
+// open menus close first, their tracking holds the overflow menu's items.
+// Closing them calls MenusEnded(), which may destroy the bar or change its
+// items: false if the bar is gone.
+bool
+BMenuBar::_RestoreOverflowForChange()
+{
+	if (!_HasOverflow())
+		return true;
+	if (fTracker->IsTracking()) {
+		const std::weak_ptr<bool> alive = fTracker->Alive();
+		fTracker->Stop(nullptr);
+		if (alive.expired())
+			return false;
+	}
+	_RestoreOverflow();
+	return true;
 }
 
 

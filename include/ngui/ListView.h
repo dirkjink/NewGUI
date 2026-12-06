@@ -218,7 +218,9 @@ public:
 									/*!< Hook: the selection changed. It may change the
 										list; RemoveItem() then still takes out the item
 										it was called for (nullptr if the hook took it
-										out). */
+										out). Should the hook select that item again, it
+										still leaves, deselected, and the hook is called
+										once more. */
 	virtual	bool				InitiateDrag(gfx::Point where, int32 index,
 									bool wasSelected);
 									/*!< Hook: the mouse was pressed on item \a index at
