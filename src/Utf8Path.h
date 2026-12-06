@@ -32,4 +32,21 @@ PathFromUtf8(std::string_view text)
 }
 
 
+// \a path as UTF-8 text, for messages and for what takes UTF-8; empty where
+// it is none (on Windows a name with a lone UTF-16 surrogate). Not
+// path.string(): MSVC converts that to the process's code page and throws
+// std::system_error for characters the code page lacks (CJK on a Western
+// system, an emoji). Elsewhere the bytes are the path's as they are.
+inline std::string
+Utf8FromPath(const std::filesystem::path& path)
+{
+	try {
+		const std::u8string text = path.u8string();
+		return std::string(text.begin(), text.end());
+	} catch (const std::system_error&) {
+		return {};
+	}
+}
+
+
 } // namespace ngui::detail

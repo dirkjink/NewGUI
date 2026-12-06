@@ -46,6 +46,15 @@ inline constexpr std::uint32_t kMaxFrameSize = 16u * 1024 * 1024;
 inline constexpr std::uint32_t kMaxHelloSize = 64u * 1024;
 
 
+// The time \a timeout from now: now for a negative one, never (the
+// clock's last time) for one beyond the clock's range.
+std::chrono::steady_clock::time_point DeadlineAfter(std::chrono::milliseconds timeout);
+
+// What is left until \a deadline, rounded up to whole milliseconds; zero
+// once it has passed.
+std::chrono::milliseconds Left(std::chrono::steady_clock::time_point deadline);
+
+
 class Socket {
 public:
 								Socket();
@@ -81,14 +90,15 @@ public:
 	// socket's directory in the user's profile keeps others out).
 			bool				PeerIsSameUser() const;
 
-	// Writes all of \a bytes; TimedOut if the other end took nothing for
-	// \a timeout, or as soon as \a stop becomes true.
+	// Writes all of \a bytes; TimedOut unless the other end took all of
+	// them within \a timeout (in all, not for each piece), or as soon as
+	// \a stop becomes true.
 			std::expected<void, Error> WriteAll(std::span<const std::byte> bytes,
 									std::chrono::milliseconds timeout,
 									const std::atomic<bool>* stop = nullptr);
-	// Reads exactly \a bytes.size() bytes; TimedOut if nothing came for
-	// \a timeout, NotFound if the other end closed, TimedOut as well if
-	// \a stop becomes true.
+	// Reads exactly \a bytes.size() bytes; TimedOut unless all of them came
+	// within \a timeout (in all, not for each piece), NotFound if the other
+	// end closed, TimedOut as well if \a stop becomes true.
 			std::expected<void, Error> ReadExact(std::span<std::byte> bytes,
 									std::chrono::milliseconds timeout,
 									const std::atomic<bool>* stop = nullptr);
@@ -107,8 +117,9 @@ std::expected<BMessage, Error> DecodeFrame(std::span<const std::byte> frame);
 
 std::expected<void, Error> WriteFrame(Socket& socket, const BMessage& message,
 	std::chrono::milliseconds timeout, const std::atomic<bool>* stop = nullptr);
-// The next frame's message: BadData if its length is larger than \a limit
-// (nothing more is read then) or the payload is no message.
+// The next frame's message, all of it within \a timeout: BadData if its
+// length is larger than \a limit (nothing more is read then) or the
+// payload is no message.
 std::expected<BMessage, Error> ReadFrame(Socket& socket, std::chrono::milliseconds timeout,
 	const std::atomic<bool>* stop = nullptr, std::uint32_t limit = kMaxFrameSize);
 

@@ -8,12 +8,15 @@
 #include "LocalSocket.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <limits>
 #include <string>
 #include <system_error>
 #include <thread>
 #include <utility>
+
+#include "Utf8Path.h"
 
 #ifdef _WIN32
 #	ifndef NOMINMAX
@@ -124,14 +127,19 @@ NonBlocking(NativeSocket native)
 #endif
 
 
-// The address of \a path; InvalidArgument if it does not fit.
+// The address of \a path; InvalidArgument if it does not fit. UTF-8, which
+// is what Windows takes in sun_path ("a Win32 UTF-8 file system path",
+// Microsoft's announcement of AF_UNIX), not the code page of path.string();
+// elsewhere the path's bytes as they are.
 std::expected<sockaddr_un, Error>
 AddressOf(const std::filesystem::path& path)
 {
 	sockaddr_un address{};
 	address.sun_family = AF_UNIX;
-	const std::string text = path.string();
-	if (text.empty() || text.size() >= sizeof(address.sun_path))
+	const std::string text = ngui::detail::Utf8FromPath(path);
+	if (text.empty())
+		return Failure(ErrorCode::InvalidArgument, "the socket path is empty or no UTF-8");
+	if (text.size() >= sizeof(address.sun_path))
 		return Failure(ErrorCode::InvalidArgument, "the socket path is too long: " + text);
 	std::memcpy(address.sun_path, text.c_str(), text.size() + 1);
 	return address;
@@ -227,6 +235,32 @@ CloseNative(NativeSocket native)
 } // namespace
 
 
+std::chrono::steady_clock::time_point
+DeadlineAfter(std::chrono::milliseconds timeout)
+{
+	const auto now = std::chrono::steady_clock::now();
+	if (timeout <= std::chrono::milliseconds(0))
+		return now;
+	// beyond the clock's range: never (compared in milliseconds, which a
+	// huge timeout would overflow in the clock's unit)
+	if (timeout >= std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::time_point::max() - now)) {
+		return std::chrono::steady_clock::time_point::max();
+	}
+	return now + timeout;
+}
+
+
+std::chrono::milliseconds
+Left(std::chrono::steady_clock::time_point deadline)
+{
+	const auto now = std::chrono::steady_clock::now();
+	if (deadline <= now)
+		return std::chrono::milliseconds(0);
+	return std::chrono::ceil<std::chrono::milliseconds>(deadline - now);
+}
+
+
 Socket::Socket()
 	:
 	fNative(kInvalid)
@@ -295,7 +329,8 @@ Socket::Listen(const std::filesystem::path& path)
 	if (bind(Handle(listener.fNative), reinterpret_cast<const sockaddr*>(&*address),
 			sizeof(*address)) != 0
 		|| listen(Handle(listener.fNative), 4) != 0) {
-		return Failure(ErrorCode::IoError, "bind " + path.string() + ": " + LastError());
+		return Failure(ErrorCode::IoError, "bind " + ngui::detail::Utf8FromPath(path) + ": "
+			+ LastError());
 	}
 #else
 	// for the user only before it listens: until listen() no one can
@@ -304,7 +339,8 @@ Socket::Listen(const std::filesystem::path& path)
 	if (bind(listener.fNative, reinterpret_cast<const sockaddr*>(&*address),
 			sizeof(*address)) != 0
 		|| chmod(path.c_str(), 0600) != 0 || listen(listener.fNative, 4) != 0) {
-		return Failure(ErrorCode::IoError, "bind " + path.string() + ": " + LastError());
+		return Failure(ErrorCode::IoError, "bind " + ngui::detail::Utf8FromPath(path) + ": "
+			+ LastError());
 	}
 #endif
 	return listener;
@@ -320,13 +356,13 @@ Socket::Connect(const std::filesystem::path& path, std::chrono::milliseconds tim
 	Socket connection(NewSocket());
 	if (!connection.IsValid())
 		return Failure(ErrorCode::IoError, "socket: " + LastError());
-	const auto deadline = std::chrono::steady_clock::now()
-		+ std::max(timeout, std::chrono::milliseconds(0));
-	const auto refused = [&path](const std::string& why) {
-		return Failure(ErrorCode::NotFound, "connect " + path.string() + ": " + why);
+	const auto deadline = DeadlineAfter(timeout);
+	const std::string name = ngui::detail::Utf8FromPath(path);
+	const auto refused = [&name](const std::string& why) {
+		return Failure(ErrorCode::NotFound, "connect " + name + ": " + why);
 	};
-	const auto late = [&path] {
-		return Failure(ErrorCode::TimedOut, "connect " + path.string()
+	const auto late = [&name] {
+		return Failure(ErrorCode::TimedOut, "connect " + name
 			+ ": the application takes no more connections");
 	};
 	while (true) {
@@ -346,8 +382,7 @@ Socket::Connect(const std::filesystem::path& path, std::chrono::milliseconds tim
 		const bool pending = error == EINPROGRESS || error == EINTR;
 #endif
 		if (pending) {
-			const auto writable = Wait(connection.fNative, true, std::chrono::duration_cast<
-				std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()));
+			const auto writable = Wait(connection.fNative, true, Left(deadline));
 			if (!writable.has_value())
 				return std::unexpected(writable.error());
 			if (!*writable)
@@ -424,7 +459,9 @@ std::expected<void, Error>
 Socket::WriteAll(std::span<const std::byte> bytes, std::chrono::milliseconds timeout,
 	const std::atomic<bool>* stop)
 {
-	auto waited = std::chrono::milliseconds(0);
+	// all of it within \a timeout, not each piece: a peer that takes a byte
+	// now and then must not hold the connection for longer
+	const auto deadline = DeadlineAfter(timeout);
 	while (!bytes.empty()) {
 		if (stop != nullptr && stop->load())
 			return Failure(ErrorCode::TimedOut, "stopped");
@@ -443,20 +480,16 @@ Socket::WriteAll(std::span<const std::byte> bytes, std::chrono::milliseconds tim
 #endif
 		if (sent < 0 && WouldBlock()) {
 			// the other end reads nothing for now: wait for room
-			const auto writable = Wait(fNative, true, std::min(kSlice, timeout - waited));
+			if (std::chrono::steady_clock::now() >= deadline)
+				return Failure(ErrorCode::TimedOut, "the other end takes nothing");
+			const auto writable = Wait(fNative, true, std::min(kSlice, Left(deadline)));
 			if (!writable.has_value())
 				return std::unexpected(writable.error());
-			if (!*writable) {
-				waited += kSlice;
-				if (waited >= timeout)
-					return Failure(ErrorCode::TimedOut, "the other end takes nothing");
-			}
 			continue;
 		}
 		if (sent <= 0)
 			return Failure(ErrorCode::IoError, "send: " + LastError());
 		bytes = bytes.subspan(static_cast<std::size_t>(sent));
-		waited = std::chrono::milliseconds(0);
 	}
 	return {};
 }
@@ -466,16 +499,17 @@ std::expected<void, Error>
 Socket::ReadExact(std::span<std::byte> bytes, std::chrono::milliseconds timeout,
 	const std::atomic<bool>* stop)
 {
-	auto waited = std::chrono::milliseconds(0);
+	// all of it within \a timeout, not each piece: a peer that sends a byte
+	// now and then must not hold the connection for longer
+	const auto deadline = DeadlineAfter(timeout);
 	while (!bytes.empty()) {
 		if (stop != nullptr && stop->load())
 			return Failure(ErrorCode::TimedOut, "stopped");
-		const auto readable = Wait(fNative, false, std::min(kSlice, timeout - waited));
+		const auto readable = Wait(fNative, false, std::min(kSlice, Left(deadline)));
 		if (!readable.has_value())
 			return std::unexpected(readable.error());
 		if (!*readable) {
-			waited += kSlice;
-			if (waited >= timeout)
+			if (std::chrono::steady_clock::now() >= deadline)
 				return Failure(ErrorCode::TimedOut, "nothing to read");
 			continue;
 		}
@@ -494,7 +528,6 @@ Socket::ReadExact(std::span<std::byte> bytes, std::chrono::milliseconds timeout,
 		if (got < 0)
 			return Failure(ErrorCode::IoError, "recv: " + LastError());
 		bytes = bytes.subspan(static_cast<std::size_t>(got));
-		waited = std::chrono::milliseconds(0);
 	}
 	return {};
 }
@@ -561,6 +594,8 @@ std::expected<BMessage, Error>
 ReadFrame(Socket& socket, std::chrono::milliseconds timeout, const std::atomic<bool>* stop,
 	std::uint32_t limit)
 {
+	// length and payload within \a timeout
+	const auto deadline = DeadlineAfter(timeout);
 	std::vector<std::byte> frame(4);
 	if (auto read = socket.ReadExact(frame, timeout, stop); !read)
 		return std::unexpected(read.error());
@@ -568,7 +603,7 @@ ReadFrame(Socket& socket, std::chrono::milliseconds timeout, const std::atomic<b
 	if (size > std::min(limit, kMaxFrameSize))
 		return Failure(ErrorCode::BadData, "the frame is too large");
 	frame.resize(4 + static_cast<std::size_t>(size));
-	if (auto read = socket.ReadExact(std::span(frame).subspan(4), timeout, stop); !read)
+	if (auto read = socket.ReadExact(std::span(frame).subspan(4), Left(deadline), stop); !read)
 		return std::unexpected(read.error());
 	return DecodeFrame(frame);
 }

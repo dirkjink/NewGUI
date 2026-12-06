@@ -19,6 +19,7 @@
 #include <thread>
 
 #include <ngui/Error.h>
+#include <ngui/Message.h>
 #include <ngui/Messenger.h>
 
 #include "LocalSocket.h"
@@ -60,6 +61,7 @@ private:
 			void				_Run();
 			bool				_Welcome(Socket& connection);
 			void				_Serve(Socket& connection);
+			std::expected<BMessage, Error> _AskApplication(BMessage request);
 
 			std::filesystem::path fPath;
 			std::string			fToken;

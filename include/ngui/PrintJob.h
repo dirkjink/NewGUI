@@ -84,7 +84,12 @@ struct BPrintSettings {
 										int32 for all. */
 			std::string			file{};
 									/*!< For a printer that writes files (the PDF
-										printer): the file. */
+										printer): the file. On Windows a GDI printer
+										writes its job into it instead of printing
+										(DOCINFO's lpszOutput), which lets one that
+										writes files, such as "Microsoft Print to
+										PDF", print without asking; leave it empty
+										for a paper printer (the print panel does). */
 };
 
 

@@ -277,6 +277,37 @@ TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory)
 }
 
 
+TEST(CatalogTest, SharedHeadersCannotMultiplyTheWork)
+{
+	// What is tested: FromData() of a file of 65 headers (entries with an
+	// empty msgid) whose texts all point to the same 4096 bytes of short
+	// lines.
+	// Success criteria: It is BadData (reading the headers would take about
+	// fifty times its size).
+	// Why it matters: Each header is read through for its language and
+	// plural rule; many headers on the same bytes would make loading a small
+	// crafted catalog take time quadratic in its size (finding 20 of the
+	// defect analysis of 2026-12-06), so that the application hangs at its
+	// start, where a broken file must be BadData.
+	//
+	// Given
+	std::vector<std::pair<std::string, std::string>> entries;
+	entries.emplace_back("", std::string(4095, '\n') + "x");
+	for (int i = 0; i < 64; i++)
+		entries.emplace_back("", "t");
+	std::vector<std::byte> aliased = MoFile(entries);
+	for (std::size_t i = 1; i <= 64; i++)
+		ShareTranslation(aliased, i, 0);
+
+	// When
+	const auto multiplied = BCatalog::FromData(aliased);
+
+	// Then
+	ASSERT_FALSE(multiplied.has_value());
+	EXPECT_EQ(multiplied.error().code, ErrorCode::BadData);
+}
+
+
 TEST(CatalogTest, PseudoLocalizationLengthensAndKeepsPlaceholders)
 {
 	// What is tested: The pseudo catalog's translation of "Open %d files

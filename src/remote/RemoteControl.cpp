@@ -15,6 +15,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <memory>
+#include <optional>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -27,6 +29,7 @@
 #include "LocalSocket.h"
 #include "RemoteServer.h"
 #include "RemoteSource.h"
+#include "Utf8Path.h"
 
 #ifdef _WIN32
 #	ifndef NOMINMAX
@@ -59,13 +62,18 @@ using namespace std::chrono_literals;
 // How long the application may take to answer one request.
 constexpr auto kReplyTimeout = 10s;
 
-// How long a connection may stay silent before it is closed.
+// How soon a wait for the application's reply sees that remote control
+// stops.
+constexpr auto kStopSlice = 200ms;
+
+// How long a connection may take for its next request (silence included)
+// before it is closed.
 constexpr auto kIdleTimeout = 60s;
 
-// How long a new connection has to send its kRemoteHello.
+// How long a new connection has to send its kRemoteHello, all of it.
 constexpr auto kHelloTimeout = 5s;
 
-// How long a client may take nothing of an answer before it is closed.
+// How long a client may take to read an answer before it is closed.
 constexpr auto kWriteTimeout = 10s;
 
 // How long to wait after a connection could not be accepted.
@@ -82,11 +90,11 @@ std::expected<std::filesystem::path, Error>
 PrivateDirectory(const std::filesystem::path& directory)
 {
 	if (mkdir(directory.c_str(), 0700) != 0 && errno != EEXIST)
-		return Failure(ErrorCode::IoError, "cannot make " + directory.string());
+		return Failure(ErrorCode::IoError, "cannot make " + ngui::detail::Utf8FromPath(directory));
 	struct stat status{};
 	if (lstat(directory.c_str(), &status) != 0 || !S_ISDIR(status.st_mode)
 		|| status.st_uid != getuid() || (status.st_mode & 0077) != 0) {
-		return Failure(ErrorCode::InvalidArgument, directory.string()
+		return Failure(ErrorCode::InvalidArgument, ngui::detail::Utf8FromPath(directory)
 			+ " is not a private directory of the user's");
 	}
 	return directory;
@@ -135,14 +143,21 @@ std::expected<std::filesystem::path, Error>
 DefaultDirectory()
 {
 #ifdef _WIN32
-	const auto local = ngui::detail::EnvironmentVariable("LOCALAPPDATA");
-	if (!local.has_value() || local->empty())
+	// wide: the narrow environment is in the code page, which may lack
+	// characters of the user's profile path
+	wchar_t* local = nullptr;
+	std::size_t length = 0;
+	if (_wdupenv_s(&local, &length, L"LOCALAPPDATA") != 0 || local == nullptr)
 		return Failure(ErrorCode::NotFound, "no LOCALAPPDATA");
-	std::filesystem::path directory = std::filesystem::path(*local) / "ngui" / "remote";
+	const std::wstring localPath(local);
+	std::free(local);
+	if (localPath.empty())
+		return Failure(ErrorCode::NotFound, "no LOCALAPPDATA");
+	std::filesystem::path directory = std::filesystem::path(localPath) / "ngui" / "remote";
 	std::error_code error;
 	std::filesystem::create_directories(directory, error);
 	if (error)
-		return Failure(ErrorCode::IoError, "cannot make " + directory.string());
+		return Failure(ErrorCode::IoError, "cannot make " + ngui::detail::Utf8FromPath(directory));
 	return directory;
 #else
 	if (const auto runtime = ngui::detail::EnvironmentVariable("XDG_RUNTIME_DIR");
@@ -189,7 +204,7 @@ ListApplications(const std::filesystem::path& directory)
 	// increment(error), not ++: that one throws
 	for (std::filesystem::directory_iterator entry(where, error), entriesEnd;
 			!error && entry != entriesEnd; entry.increment(error)) {
-		const std::string name = entry->path().filename().string();
+		const std::string name = ngui::detail::Utf8FromPath(entry->path().filename());
 		if (!name.starts_with("ngui-") || !name.ends_with(".sock"))
 			continue;
 		const std::string_view stem = std::string_view(name).substr(5, name.size() - 10);
@@ -241,29 +256,25 @@ Client::Connect(const std::filesystem::path& path, std::chrono::milliseconds tim
 	if (!token.has_value())
 		return std::unexpected(token.error());
 	// the whole of it within \a timeout
-	const auto deadline = std::chrono::steady_clock::now() + std::max(timeout, 0ms);
-	const auto left = [deadline] {
-		return std::chrono::duration_cast<std::chrono::milliseconds>(deadline
-			- std::chrono::steady_clock::now());
-	};
-	auto socket = detail::Socket::Connect(path, left());
+	const auto deadline = detail::DeadlineAfter(timeout);
+	auto socket = detail::Socket::Connect(path, detail::Left(deadline));
 	if (!socket.has_value())
 		return std::unexpected(socket.error());
 	BMessage hello(kRemoteHello);
 	(void)hello.AddString("token", *token);
-	if (auto written = detail::WriteFrame(*socket, hello, left()); !written)
+	if (auto written = detail::WriteFrame(*socket, hello, detail::Left(deadline)); !written)
 		return std::unexpected(written.error());
-	const auto welcome = detail::ReadFrame(*socket, left());
+	const auto welcome = detail::ReadFrame(*socket, detail::Left(deadline));
 	if (!welcome.has_value()) {
 		// closed without an answer: the token was not the application's
 		if (welcome.error().code == ErrorCode::NotFound) {
-			return Failure(ErrorCode::InvalidArgument, "the application at " + path.string()
-				+ " refused the token");
+			return Failure(ErrorCode::InvalidArgument, "the application at "
+				+ ngui::detail::Utf8FromPath(path) + " refused the token");
 		}
 		return std::unexpected(welcome.error());
 	}
 	if (welcome->what != kRemoteWelcome)
-		return Failure(ErrorCode::BadData, "no welcome from " + path.string());
+		return Failure(ErrorCode::BadData, "no welcome from " + ngui::detail::Utf8FromPath(path));
 	Client client;
 	client.fData->socket = std::move(*socket);
 	return client;
@@ -275,12 +286,17 @@ Client::Send(const BMessage& message, std::chrono::milliseconds timeout)
 {
 	if (!fData->socket.IsValid())
 		return Failure(ErrorCode::NotFound, "not connected");
-	const auto deadline = std::chrono::steady_clock::now() + std::max(timeout, 0ms);
-	if (auto written = detail::WriteFrame(fData->socket, message, timeout); !written)
-		return std::unexpected(written.error());
-	const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline
-		- std::chrono::steady_clock::now());
-	return detail::ReadFrame(fData->socket, left);
+	const auto deadline = detail::DeadlineAfter(timeout);
+	const auto written = detail::WriteFrame(fData->socket, message, timeout);
+	std::expected<BMessage, Error> reply = written.has_value()
+		? detail::ReadFrame(fData->socket, detail::Left(deadline))
+		: std::expected<BMessage, Error>(std::unexpected(written.error()));
+	// after an error the stream may be out of step (a late reply, half a
+	// frame): the protocol has no request ids, so the next Send() would
+	// take what is left of it for its reply
+	if (!reply.has_value())
+		fData->socket.Close();
+	return reply;
 }
 
 
@@ -372,7 +388,7 @@ WriteToken(const std::filesystem::path& path, std::string_view token)
 		FILE_ATTRIBUTE_NORMAL, nullptr);
 	LocalFree(*descriptor);
 	if (file == INVALID_HANDLE_VALUE)
-		return Failure(ErrorCode::IoError, "cannot make " + path.string());
+		return Failure(ErrorCode::IoError, "cannot make " + ngui::detail::Utf8FromPath(path));
 	DWORD written = 0;
 	const bool wrote = WriteFile(file, token.data(), static_cast<DWORD>(token.size()), &written,
 		nullptr) && written == token.size();
@@ -381,14 +397,14 @@ WriteToken(const std::filesystem::path& path, std::string_view token)
 	const int file = open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,
 		0600);
 	if (file < 0)
-		return Failure(ErrorCode::IoError, "cannot make " + path.string());
+		return Failure(ErrorCode::IoError, "cannot make " + ngui::detail::Utf8FromPath(path));
 	const bool wrote = fchmod(file, 0600) == 0
 		&& write(file, token.data(), token.size()) == static_cast<ssize_t>(token.size());
 	close(file);
 #endif
 	if (!wrote) {
 		std::filesystem::remove(path, ignored);
-		return Failure(ErrorCode::IoError, "cannot write " + path.string());
+		return Failure(ErrorCode::IoError, "cannot write " + ngui::detail::Utf8FromPath(path));
 	}
 	return {};
 }
@@ -401,14 +417,14 @@ ReadToken(const std::filesystem::path& path)
 	if (!file) {
 		std::error_code error;
 		if (!std::filesystem::exists(path, error))
-			return Failure(ErrorCode::NotFound, "no token at " + path.string());
-		return Failure(ErrorCode::IoError, "cannot read " + path.string());
+			return Failure(ErrorCode::NotFound, "no token at " + ngui::detail::Utf8FromPath(path));
+		return Failure(ErrorCode::IoError, "cannot read " + ngui::detail::Utf8FromPath(path));
 	}
 	std::string token(2 * kTokenBytes + 1, '\0');
 	file.read(token.data(), static_cast<std::streamsize>(token.size()));
 	token.resize(static_cast<std::size_t>(file.gcount()));
 	if (token.size() != 2 * kTokenBytes)
-		return Failure(ErrorCode::BadData, "no token in " + path.string());
+		return Failure(ErrorCode::BadData, "no token in " + ngui::detail::Utf8FromPath(path));
 	return token;
 }
 
@@ -502,6 +518,34 @@ RemoteServer::_Welcome(Socket& connection)
 }
 
 
+// BMessenger::SendMessage() with a reply, but a wait that ends within
+// kStopSlice once fStop is set: the application's own thread may be the one
+// that stops remote control (DisableRemoteControl() in a handler) and then
+// waits for this thread, so it cannot answer meanwhile.
+std::expected<BMessage, Error>
+RemoteServer::_AskApplication(BMessage request)
+{
+	// from another process (BMessage::IsSourceRemote())
+	auto message = std::make_unique<BMessage>(std::move(request));
+	RemoteSourceMark::Set(*message);
+	const auto waiter = std::make_shared<ReplyWaiter>();
+	RemoteSourceMark::AwaitReply(*message, waiter);
+	if (auto sent = fApplication.ForwardMessage(std::move(message)); !sent)
+		return std::unexpected(sent.error());
+	const auto deadline = std::chrono::steady_clock::now() + kReplyTimeout;
+	while (!fStop.load()) {
+		const auto now = std::chrono::steady_clock::now();
+		if (now >= deadline)
+			return Failure(ErrorCode::TimedOut, "no reply in time");
+		std::optional<BMessage> reply = waiter->Wait(std::min<std::chrono::microseconds>(
+			kStopSlice, std::chrono::duration_cast<std::chrono::microseconds>(deadline - now)));
+		if (reply.has_value())
+			return std::move(*reply);
+	}
+	return Failure(ErrorCode::TimedOut, "remote control stopped");
+}
+
+
 void
 RemoteServer::_Serve(Socket& connection)
 {
@@ -517,18 +561,16 @@ RemoteServer::_Serve(Socket& connection)
 			}
 			return;
 		}
-		// from another process (BMessage::IsSourceRemote())
-		RemoteSourceMark::Set(*request);
 		BMessage reply(kMessageNotUnderstood);
 		if (!IsRemoteCommand(request->what)) {
 			(void)reply.AddInt32("error", ScriptingStatus(std::unexpected(Error{
 				ErrorCode::NotSupported, ""})));
 			(void)reply.AddString("message", "remote control takes scripting messages only");
-		} else if (auto sent = fApplication.SendMessage(*request, &reply, kReplyTimeout);
-				!sent) {
-			reply = BMessage(kMessageNotUnderstood);
-			(void)reply.AddInt32("error", ScriptingStatus(std::unexpected(sent.error())));
-			(void)reply.AddString("message", sent.error().message);
+		} else if (auto answer = _AskApplication(std::move(*request)); answer.has_value()) {
+			reply = std::move(*answer);
+		} else {
+			(void)reply.AddInt32("error", ScriptingStatus(std::unexpected(answer.error())));
+			(void)reply.AddString("message", answer.error().message);
 		}
 		// not for ever: a client that reads nothing must not keep the
 		// application from quitting

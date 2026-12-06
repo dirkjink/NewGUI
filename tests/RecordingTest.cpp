@@ -48,6 +48,7 @@
 #include <process.h>
 #else
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -610,6 +611,149 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent)
 	EXPECT_TRUE(loaded->start.windows.empty());
 	EXPECT_FALSE(without);
 }
+
+
+TEST(RecordingTest, AnEventTooLargeToRecordIsReported)
+{
+	// What is tested: A recording during which the application gets a
+	// platform event of 17 MiB (as a large drop would be), then a mouse
+	// click; then StopRecording().
+	// Success criteria: StopRecording() is IoError; the file loads and
+	// holds neither event: nothing is written after the one that could not
+	// be.
+	// Why it matters: A recording holds the events in the order they were
+	// dispatched; one left out silently would make the replay diverge
+	// without a word (finding 36 of the defect analysis of 2026-12-06).
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	TestEnvironment environment;
+	const std::filesystem::path file = TemporaryFile("ngui-recording-large");
+	BApplication app("application/x-vnd.ngui-recording-large");
+	BMessage large(FourCharCode("tBIG"));
+	(void)large.AddString("data", std::string(17 * 1024 * 1024, 'd'));
+	ASSERT_TRUE(app.StartRecording(file).has_value());
+
+	// When
+	detail::RecordPlatformEvent(app, nullptr, large);
+	detail::RecordPlatformEvent(app, nullptr, BMessage(kMouseDown));
+	const auto stopped = app.StopRecording();
+	const auto loaded = Recording::Load(file);
+	std::error_code ignored;
+	std::filesystem::remove(file, ignored);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_FALSE(stopped.has_value()) << "the recording went on without the event";
+	EXPECT_EQ(stopped.error().code, ErrorCode::IoError);
+	ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+	EXPECT_TRUE(loaded->events.empty());
+}
+
+
+TEST(RecordingTest, ARecordingMayHaveAnyName)
+{
+	// What is tested: StartRecording() into a file named with CJK
+	// characters ("記録.ngrec"), then StopRecording() and Load(); Save()
+	// and Load() of the recording under another such name; StartRecording()
+	// into a directory "無い" that does not exist.
+	// Success criteria: It records, saves and loads; the last is IoError
+	// and its message names the directory in UTF-8.
+	// Why it matters: Paths are UTF-8 and may hold any character. MSVC's
+	// path::string() throws for characters outside the process's code page,
+	// so StartRecording() would throw instead of returning an error
+	// (finding 22 of the defect analysis of 2026-12-06).
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	TestEnvironment environment;
+	const std::filesystem::path directory = TemporaryFile("ngui-names");
+	std::error_code ignored;
+	std::filesystem::remove_all(directory, ignored);
+	std::filesystem::create_directories(directory);
+	const std::filesystem::path named = directory / std::filesystem::path(u8"記録.ngrec");
+	const std::filesystem::path copy = directory / std::filesystem::path(u8"保存.ngrec");
+	const std::filesystem::path missing = directory / std::filesystem::path(u8"無い")
+		/ "x.ngrec";
+	BApplication app("application/x-vnd.ngui-recording-names");
+
+	// When
+	const auto started = app.StartRecording(named);
+	const auto stopped = app.StopRecording();
+	const auto loaded = Recording::Load(named);
+	const auto saved = loaded.has_value() ? loaded->Save(copy)
+		: std::expected<void, Error>(std::unexpected(loaded.error()));
+	const auto reloaded = Recording::Load(copy);
+	const auto refused = app.StartRecording(missing);
+	std::filesystem::remove_all(directory, ignored);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(started.has_value()) << started.error().message;
+	EXPECT_TRUE(stopped.has_value());
+	ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+	EXPECT_EQ(loaded->start.signature, "application/x-vnd.ngui-recording-names");
+	EXPECT_TRUE(saved.has_value());
+	ASSERT_TRUE(reloaded.has_value()) << reloaded.error().message;
+	ASSERT_FALSE(refused.has_value());
+	EXPECT_EQ(refused.error().code, ErrorCode::IoError);
+	EXPECT_NE(refused.error().message.find("\xE7\x84\xA1\xE3\x81\x84"), std::string::npos)
+		<< refused.error().message;
+}
+
+
+#ifndef _WIN32
+TEST(RecordingTest, ASavedRecordingIsPrivate)
+{
+	// What is tested: Recording::Save() of a recording with typed text over
+	// a file of mode 0600, and into a new file, while the process's file
+	// mode mask is 022.
+	// Success criteria: Both files have mode 0600.
+	// Why it matters: A recording holds what the user typed;
+	// StartRecording() writes it for the user only. Saving it must not make
+	// it readable for others, least of all by replacing a private file
+	// (open question Q15 of the defect analysis of 2026-12-06).
+	//
+	// Given
+	Recording recording;
+	recording.start = {"application/x-vnd.test", "haiku", {"en"}, {{"Main"}}};
+	BMessage key(kKeyDown);
+	(void)key.AddString("bytes", "s");
+	recording.events.push_back({250ms, 0, -1, false, key});
+	const std::filesystem::path old = TemporaryFile("ngui-private-old");
+	const std::filesystem::path fresh = TemporaryFile("ngui-private-new");
+	std::error_code ignored;
+	std::filesystem::remove(fresh, ignored);
+	{
+		std::ofstream file(old, std::ios::binary);
+		file << "an old recording";
+	}
+	std::filesystem::permissions(old, std::filesystem::perms::owner_read
+		| std::filesystem::perms::owner_write);
+	const mode_t previous = umask(022);
+
+	// When
+	const auto over = recording.Save(old);
+	const auto made = recording.Save(fresh);
+	struct stat overStatus{};
+	struct stat madeStatus{};
+	const int overStated = stat(old.c_str(), &overStatus);
+	const int madeStated = stat(fresh.c_str(), &madeStatus);
+	(void)umask(previous);
+	std::filesystem::remove(old, ignored);
+	std::filesystem::remove(fresh, ignored);
+
+	// Then
+	EXPECT_TRUE(over.has_value());
+	EXPECT_TRUE(made.has_value());
+	ASSERT_EQ(overStated, 0);
+	ASSERT_EQ(madeStated, 0);
+	EXPECT_EQ(overStatus.st_mode & 0777, 0600u) << std::oct << (overStatus.st_mode & 0777);
+	EXPECT_EQ(madeStatus.st_mode & 0777, 0600u) << std::oct << (madeStatus.st_mode & 0777);
+}
+#endif
 
 
 #ifdef NGUI_TEST_REPLAY
