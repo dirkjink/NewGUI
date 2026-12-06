@@ -485,7 +485,7 @@ struct AppMetadata {
 	whose loop then waits for the platform's events and its own messages
 	together, on the main thread.
 
-	CreateWindow() and Displays() may be called from any thread;
+	CreatePlatformWindow() and Displays() may be called from any thread;
 	ProcessEvents(), WaitForEvents() and RunQueuedWork() only on the main
 	thread; Wake() from any thread. A platform that runs such calls from
 	other threads on the main thread and waits for their result there (as
@@ -502,7 +502,7 @@ public:
 
 	virtual	std::string_view	Name() const = 0;
 									/*!< Its id, e.g. "sdl3", "headless". */
-	virtual	std::expected<std::unique_ptr<PlatformWindow>, Error> CreateWindow(
+	virtual	std::expected<std::unique_ptr<PlatformWindow>, Error> CreatePlatformWindow(
 									const WindowSpec& spec) = 0;
 									/*!< A new, hidden window. */
 	virtual	std::vector<DisplayInfo> Displays() const = 0;
@@ -517,7 +517,7 @@ public:
 									/*!< Ends WaitForEvents() early; from any thread. */
 	virtual	void				RunQueuedWork();
 									/*!< Runs the work that other threads queued for the
-										main thread and wait for (CreateWindow(),
+										main thread and wait for (CreatePlatformWindow(),
 										Displays(), Clipboard() ... from a window's
 										thread), without taking events; only on the main
 										thread. Nothing by default, for platforms that

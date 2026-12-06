@@ -82,6 +82,8 @@ BButton::BButton(const char* name, const char* label, BMessage* message)
 | Ausgabeparameter | Präfix `_` (`_width`, `_height`) |
 | lokale Variablen, Parameter | lowerCamelCase, ausgeschriebene Namen |
 
+**Keine Makronamen der Plattformen** (ADR-129): Ein Name in einem öffentlichen Header ist kein Makro von `<windows.h>` (ohne `WIN32_LEAN_AND_MEAN` und `NOMINMAX`) oder von Xlib, etwa `None`, `Bool`, `Success`, `CursorShape`, `CreateWindow`. `std::min`, `std::max` und `max()`-Member stehen dort in Klammern: `(std::max)(a, b)`. Ausgenommen sind Haikus Methoden `SendMessage`, `PostMessage`, `DispatchMessage` und `DrawText`; wie man unter Windows damit umgeht, beschreibt die API-Referenz (Seite „NewGUI and the platform's headers“). Das Ziel `ngui_platform_macro_check` (`tests/platform_macros/`) übersetzt jeden öffentlichen Header nach diesen Headern.
+
 Beispiele für **neue Namen wegen geänderter Bedeutung** (Regel K5):
 
 | Haiku | NewGUI | Grund |

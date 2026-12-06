@@ -493,7 +493,7 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look, BWin
 		fLookFrames = spec.transparent;
 		spec.resizable = !flags.Has(BWindowFlag::NotResizable);
 		spec.target = BMessenger(this);
-		auto window = platform->CreateWindow(spec);
+		auto window = platform->CreatePlatformWindow(spec);
 		if (window.has_value()) {
 			fPlatformWindow = std::move(*window);
 			fScale = fPlatformWindow->Scale();
@@ -2375,7 +2375,7 @@ BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip)
 			spec.parent = fPlatformWindow.get();
 			spec.popup = true;
 			spec.tooltip = tooltip;
-			auto window = platform->CreateWindow(spec);
+			auto window = platform->CreatePlatformWindow(spec);
 			if (window.has_value()) {
 				popup->platformWindow = std::move(*window);
 				popup->scale = popup->platformWindow->Scale();

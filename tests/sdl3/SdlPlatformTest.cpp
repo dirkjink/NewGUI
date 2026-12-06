@@ -93,7 +93,7 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree)
 	WindowSpec spec;
 	spec.title = "quiet";
 	spec.frame = {10, 20, 110, 120};
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	AccessibleTree tree;
 	AccessibleNode root;
 	root.id = 1;
@@ -141,7 +141,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented)
 	spec.frame = {10, 20, 40, 30};
 	spec.target = BMessenger(&handler);
 	const BMessenger looper = *BLooper::Run(std::move(owned));
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	window->Show();
 	const std::int32_t width = 30;
 	const std::int32_t height = 10;
@@ -210,7 +210,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented)
 
 TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow)
 {
-	// What is tested: A window of the platform right after CreateWindow(),
+	// What is tested: A window of the platform right after CreatePlatformWindow(),
 	// before Show(): its SDL window and SDL's window surface.
 	// Success criteria: The SDL window is still hidden and already has its
 	// surface (SDL_WindowHasSurface()).
@@ -227,7 +227,7 @@ TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow)
 	spec.frame = {10, 20, 110, 120};
 
 	// When
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	const auto [hidden, hasSurface] = app.OnMain([] {
 		int count = 0;
 		SDL_Window** windows = SDL_GetWindows(&count);
@@ -264,7 +264,7 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent)
 	WindowSpec spec;
 	spec.title = "test";
 	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	WindowSpec popupSpec;
 	popupSpec.frame = {25, 35, 45, 45};
 	popupSpec.parent = window.get();
@@ -273,7 +273,7 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent)
 	popupSpec.resizable = false;
 
 	// When
-	auto created = app.Platform()->CreateWindow(popupSpec);
+	auto created = app.Platform()->CreatePlatformWindow(popupSpec);
 	if (!created.has_value())
 		GTEST_SKIP() << "the video driver has no popups: " << created.error().message;
 	std::unique_ptr<PlatformWindow> popup = std::move(*created);
@@ -720,7 +720,7 @@ public:
 		WindowSpec spec;
 		spec.title = "created while locked";
 		spec.frame = {10, 20, 40, 30};
-		(void)fPlatform->CreateWindow(spec);
+		(void)fPlatform->CreatePlatformWindow(spec);
 	}
 
 private:
@@ -797,7 +797,7 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow)
 	WindowSpec spec;
 	spec.title = "test";
 	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	window->Show();
 	WindowSpec popupSpec;
 	popupSpec.frame = {25, 35, 45, 45};
@@ -807,7 +807,7 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow)
 	popupSpec.resizable = false;
 
 	// When
-	auto created = app.Platform()->CreateWindow(popupSpec);
+	auto created = app.Platform()->CreatePlatformWindow(popupSpec);
 	if (!created.has_value())
 		GTEST_SKIP() << "the video driver has no popups: " << created.error().message;
 	std::unique_ptr<PlatformWindow> popup = std::move(*created);
@@ -872,10 +872,10 @@ TEST(SdlPlatformTest, TheApplicationIsActiveWhileOneOfItsWindowsHasTheFocus)
 	WindowSpec spec;
 	spec.title = "one";
 	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<PlatformWindow> one = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<PlatformWindow> one = *app.Platform()->CreatePlatformWindow(spec);
 	spec.title = "two";
 	spec.frame = {60, 20, 90, 30};
-	std::unique_ptr<PlatformWindow> two = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<PlatformWindow> two = *app.Platform()->CreatePlatformWindow(spec);
 
 	// When
 	one->Show();
@@ -916,7 +916,7 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame)
 	WindowSpec spec;
 	spec.title = "test";
 	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	window->Show();
 	const std::int32_t width = 30;
 	const std::int32_t height = 10;
@@ -985,7 +985,7 @@ TEST(SdlPlatformTest, CursorsAreSdls)
 	platform::WindowSpec spec;
 	spec.title = "test";
 	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreateWindow(spec);
+	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
 	window->Show();
 	auto image = std::make_shared<platform::CursorImage>();
 	image->width = 2;

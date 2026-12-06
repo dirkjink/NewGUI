@@ -90,7 +90,7 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists)
 	WindowSpec spec;
 	spec.title = "gpu";
 	spec.frame = {10, 20, 250, 156};
-	auto created = app.Platform()->CreateWindow(spec);
+	auto created = app.Platform()->CreatePlatformWindow(spec);
 	ASSERT_TRUE(created.has_value()) << created.error().message;
 	std::unique_ptr<PlatformWindow> window = std::move(*created);
 	if (!window->DrawsLists())
@@ -140,7 +140,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu)
 	spec.frame = {10, 20, 40, 30};
 
 	// When
-	auto created = app.Platform()->CreateWindow(spec);
+	auto created = app.Platform()->CreatePlatformWindow(spec);
 	ASSERT_TRUE(created.has_value()) << created.error().message;
 	std::unique_ptr<PlatformWindow> window = std::move(*created);
 	window->Show();
@@ -202,7 +202,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws)
 	{
 		WindowSpec probe;
 		probe.frame = {0, 0, 10, 10};
-		auto created = app.Platform()->CreateWindow(probe);
+		auto created = app.Platform()->CreatePlatformWindow(probe);
 		ASSERT_TRUE(created.has_value()) << created.error().message;
 		if (!(*created)->DrawsLists())
 			GTEST_SKIP() << "no OpenGL for the offscreen driver";
@@ -266,7 +266,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow)
 	{
 		WindowSpec probe;
 		probe.frame = {0, 0, 10, 10};
-		auto created = app.Platform()->CreateWindow(probe);
+		auto created = app.Platform()->CreatePlatformWindow(probe);
 		ASSERT_TRUE(created.has_value()) << created.error().message;
 		if (!(*created)->DrawsLists())
 			GTEST_SKIP() << "no OpenGL for the offscreen driver";

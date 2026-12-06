@@ -261,7 +261,7 @@ public:
 
 			std::string_view	Name() const override;
 									/*!< "headless". */
-			std::expected<std::unique_ptr<PlatformWindow>, Error> CreateWindow(
+			std::expected<std::unique_ptr<PlatformWindow>, Error> CreatePlatformWindow(
 									const WindowSpec& spec) override;
 									/*!< A HeadlessWindow. */
 			std::vector<DisplayInfo> Displays() const override;

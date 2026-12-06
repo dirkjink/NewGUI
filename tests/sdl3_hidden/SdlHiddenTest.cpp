@@ -101,7 +101,7 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl)
 	WindowSpec spec;
 	spec.title = "hidden";
 	spec.frame = {10, 20, 110, 120};
-	auto window = platform->CreateWindow(spec);
+	auto window = platform->CreatePlatformWindow(spec);
 	const bool created = window.has_value() && *window != nullptr;
 	if (created) {
 		(*window)->Show();

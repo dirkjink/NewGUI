@@ -569,7 +569,7 @@ HeadlessPlatform::Name() const
 
 
 std::expected<std::unique_ptr<PlatformWindow>, Error>
-HeadlessPlatform::CreateWindow(const WindowSpec& spec)
+HeadlessPlatform::CreatePlatformWindow(const WindowSpec& spec)
 {
 	if (spec.popup && spec.parent == nullptr)
 		return Failure(ErrorCode::InvalidArgument, "a popup needs a parent window");

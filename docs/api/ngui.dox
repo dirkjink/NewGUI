@@ -15,6 +15,54 @@
 	The project is in its early port phase; there is no stable API yet. The
 	specification, the conventions and the test evidence are on the
 	<a href="../">documentation site</a>.
+
+	See also \ref platform_headers.
+*/
+
+
+/*!
+	\page platform_headers NewGUI and the platform's headers
+
+	A program may include the window system's headers, \<windows.h\> or
+	\<X11/Xlib.h\>, before or after NewGUI's. Apart from the names below, their
+	macros do not break NewGUI's headers: no other public name of NewGUI is
+	such a macro, and the build compiles every public header after those
+	headers (ADR-129).
+
+	\section platform_headers_windows Windows: Haiku's message methods
+
+	Four methods keep Haiku's names although \<windows.h\> defines macros of the
+	same names: BMessenger::SendMessage(), BLooper::PostMessage(),
+	BLooper::DispatchMessage() and BSlider::DrawText(). \<windows.h\> makes
+	SendMessage a macro for SendMessageW (SendMessageA without \c UNICODE),
+	likewise the others, and in a file that includes it before
+	NewGUI the compiler sees BMessenger::SendMessageW: the declaration still
+	compiles, but a call does not link, and an override of DispatchMessage()
+	or DrawText() overrides nothing. Including \<windows.h\> after NewGUI
+	does not help: the macros still rename every call that follows. In such a
+	file, one of:
+
+	- \c \#undef the names after \<windows.h\> and call the Windows functions
+	  by their full names (SendMessageW, DrawTextW ...):
+	  \code
+	  #include <windows.h>
+	  #undef DispatchMessage
+	  #undef DrawText
+	  #undef PostMessage
+	  #undef SendMessage
+	  #include <ngui/Window.h>
+	  \endcode
+	- keep the code that needs \<windows.h\> in files of its own, as NewGUI's
+	  platform layer does.
+
+	\section platform_headers_x11 X11: names still in the way
+
+	Until the names of NewGUI are switched over, four of them are X11 macros:
+	the value \c None of several enumerations (BBorderStyle::None ...),
+	BTypeCode::Bool, BColorWhich::Success and platform::CursorShape. A file that
+	includes \<X11/Xlib.h\> includes it after NewGUI and does not use these four
+	names after it, or \c \#undef \c None, \c Bool, \c Success and
+	\c CursorShape before including NewGUI.
 */
 
 
