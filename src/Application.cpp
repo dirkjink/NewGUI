@@ -96,6 +96,7 @@ std::atomic<bool> sAppActive = true;
 std::atomic<BWindowFrames> sWindowFrames = BWindowFrames::System;
 // which colors the application shows (from any thread)
 std::atomic<BColorScheme> sColorScheme = BColorScheme::System;
+std::atomic<BAccentColor> sAccentColor = BAccentColor::System;
 std::atomic<gfx::Blending> sBlending = gfx::Blending::Encoded;
 // which key of a PC keyboard is Command (from any thread: the platform's
 // events, the menus' symbols)
@@ -215,6 +216,14 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
 			sColorScheme = BColorScheme::Dark;
 		else if (*scheme == "system")
 			sColorScheme = BColorScheme::System;
+	}
+	// whose accent color (BAccentColor)
+	if (const std::optional<std::string> accent = detail::EnvironmentVariable(
+			"NGUI_ACCENT_COLOR")) {
+		if (*accent == "system")
+			sAccentColor = BAccentColor::System;
+		else if (*accent == "look")
+			sAccentColor = BAccentColor::Look;
 	}
 	// how the windows blend (specification 24.1)
 	if (const std::optional<std::string> blending = detail::EnvironmentVariable(
@@ -619,6 +628,21 @@ BApplication::ColorScheme()
 
 
 void
+BApplication::SetAccentColor(BAccentColor accent)
+{
+	sAccentColor = accent;
+	detail::ApplyColorScheme();
+}
+
+
+BAccentColor
+BApplication::AccentColor()
+{
+	return sAccentColor;
+}
+
+
+void
 BApplication::SetBlending(gfx::Blending blending)
 {
 	if (sBlending.exchange(blending) == blending)
@@ -652,15 +676,17 @@ void
 detail::ApplyColorScheme()
 {
 	// Haiku's light or dark ui colors, by the application's choice or the
-	// system's; following the system, with its accent color too. NewGUI:
-	// the current look's colors instead, if it has its own.
+	// system's; following the system, with its accent color too, unless the
+	// application keeps the look's (BAccentColor::Look). NewGUI: the current
+	// look's colors instead, if it has its own.
 	bool dark = sColorScheme == BColorScheme::Dark;
 	std::optional<gfx::Color> accent;
 	if (sColorScheme == BColorScheme::System) {
 		const PlatformUse use;
 		if (platform::Platform* platform = use.Get()) {
 			dark = platform->ColorScheme() == platform::SystemColorScheme::Dark;
-			accent = platform->AccentColor();
+			if (sAccentColor == BAccentColor::System)
+				accent = platform->AccentColor();
 		}
 	}
 	// NewGUI: the current look's colors, if it has its own (18.10)

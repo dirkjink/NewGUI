@@ -116,6 +116,7 @@ TestEnvironment::~TestEnvironment()
 	Clock::SetDefault(nullptr);
 	BLocaleRoster::Default()->SetPreferredLanguages({});
 	BApplication::SetColorScheme(BColorScheme::System);
+	BApplication::SetAccentColor(BAccentColor::System);
 }
 
 

@@ -789,8 +789,9 @@ protected:
 Ein Look kann eigene Systemfarben mitbringen: `ControlLook::Colors(dark, accent)` gibt die helle oder dunkle Palette des Looks zurück, mit der Akzentfarbe des Systems, wenn es eine hat. `std::nullopt` (Voreinstellung) heißt: Haikus Farben (`Palette::Default()`/`Dark()`, `Palette::WithAccent()`, ADR-054). Die drei eingebauten Looks haben keine eigenen. Die Methode kam mit Schnittstellenversion 4 hinzu (L8).
 
 - Die Farben folgen dem **aktuellen Look der Anwendung** (`LookRegistry::Default().Current()`), wie die Rollen-Schriften (`LookInfo::fonts`). Ein eigener Look einzelner Fenster (`BWindow::SetControlLook()`) ändert die Farben der Anwendung nicht.
-- Die Anwendung stellt die Palette neu, wenn sich ihr Look ändert (`LookRegistry::SetCurrent()`), wenn der Benutzer im System hell und dunkel umschaltet oder die Akzentfarbe ändert, und bei `BApplication::SetColorScheme()`. Jede Änderung erreicht die Fenster als `kColorsUpdated`.
-- **L15:** Ein Look mit eigenen Farben MUSS sie hell und dunkel liefern; `Palette::IsDark()` der dunklen MUSS `true` sein, der hellen `false`. Eine Akzentfarbe, die er bekommt, rechnet er nach seinen eigenen Regeln ein. Folgt die Anwendung nicht dem System (`BColorScheme::Light`/`Dark`), bekommt er keine.
+- Die Anwendung stellt die Palette neu, wenn sich ihr Look ändert (`LookRegistry::SetCurrent()`), wenn der Benutzer im System hell und dunkel umschaltet oder die Akzentfarbe ändert, und bei `BApplication::SetColorScheme()` und `BApplication::SetAccentColor()`. Jede Änderung erreicht die Fenster als `kColorsUpdated`.
+- **Wessen Akzentfarbe:** Mit `BAccentColor::System` (Voreinstellung) bekommt der Look die Akzentfarbe des Systems, mit `BAccentColor::Look` keine; dann zeigt ein Look mit eigenen Farben seine eigenen Akzentrollen, etwa der macOS-Look seine gemessenen Blautöne auch unter Linux und Windows. Gesetzt mit `BApplication::SetAccentColor()` oder `NGUI_ACCENT_COLOR=system|look`.
+- **L15:** Ein Look mit eigenen Farben MUSS sie hell und dunkel liefern; `Palette::IsDark()` der dunklen MUSS `true` sein, der hellen `false`. Eine Akzentfarbe, die er bekommt, rechnet er nach seinen eigenen Regeln ein. Folgt die Anwendung nicht dem System (`BColorScheme::Light`/`Dark`) oder behält sie die Akzentfarbe des Looks (`BAccentColor::Look`), bekommt er keine.
 
 ### 18.11 Fläche von Gruppen
 
