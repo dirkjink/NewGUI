@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <cmath>
 
@@ -155,6 +156,14 @@ BMenuItem::BMenuItem(std::unique_ptr<BMenu> menu, std::unique_ptr<BMessage> mess
 {
 	SetMessage(std::move(message));
 	_InitMenuData(std::move(menu));
+}
+
+
+uint64
+BMenuItem::_NextSerial()
+{
+	static std::atomic<uint64> sNext = 1;
+	return sNext.fetch_add(1, std::memory_order_relaxed);
 }
 
 

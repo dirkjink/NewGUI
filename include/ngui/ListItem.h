@@ -87,6 +87,7 @@ private:
 	friend class BListView;
 	friend class BOutlineListView;
 
+	static	uint64				_NextSerial();
 			bool				HasSubitems() const;
 			bool				IsItemVisible() const;
 			void				SetItemVisible(bool visible);
@@ -106,6 +107,10 @@ private:
 			bool				fExpanded;
 			bool				fHasSubitems = false;
 			bool				fVisible = true;
+			const uint64		fSerial = _NextSerial();
+									// NewGUI: unique in the process, never reused, so
+									// that an item is found again after a hook that may
+									// have destroyed it: a new item may get its address
 };
 
 

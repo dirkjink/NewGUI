@@ -128,6 +128,7 @@ private:
 			void				Select(bool select);
 			void				SetAutomaticTrigger(int32 index, uint32 trigger);
 
+	static	uint64				_NextSerial();
 			void				_InitMenuData(std::unique_ptr<BMenu> menu);
 			bool				_IsActivated() const;
 			void				_DrawMarkSymbol(DrawContext& context);
@@ -151,6 +152,10 @@ private:
 			bool				fSelected = false;
 			uint32				fTrigger = 0;
 			uint32				fShortcut = 0;
+			const uint64		fSerial = _NextSerial();
+									// NewGUI: unique in the process, never reused, so
+									// that an item is found again after a hook that may
+									// have destroyed it: a new item may get its address
 };
 
 
