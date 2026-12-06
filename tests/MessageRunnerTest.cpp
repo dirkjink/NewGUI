@@ -7,8 +7,12 @@
 
 #include <ngui/MessageRunner.h>
 
+#include <functional>
+#include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -70,6 +74,56 @@ private:
 	std::shared_ptr<LooperRecord> fRecord;
 	BMessenger fMessenger;
 	std::size_t fMarkers = 0;
+};
+
+
+// A clock whose due actions the test takes out and runs itself, as
+// SystemClock's thread does: it removes a due action under its lock and
+// runs it later, unlocked, when a Cancel() can no longer reach it.
+class HeldClock final : public Clock {
+public:
+	Time Now() const override
+	{
+		return Time::zero();
+	}
+
+	TimerId Schedule(Time when, std::function<void()> action) override
+	{
+		fTimers.emplace(++fLast, std::make_pair(when, std::move(action)));
+		return fLast;
+	}
+
+	bool Cancel(TimerId timer) override
+	{
+		return fTimers.erase(timer) > 0;
+	}
+
+	std::optional<Time> NextTimer() const override
+	{
+		std::optional<Time> next;
+		for (const auto& entry : fTimers) {
+			if (!next.has_value() || entry.second.first < *next)
+				next = entry.second.first;
+		}
+		return next;
+	}
+
+	// Removes the action scheduled first and gives it, unrun.
+	std::function<void()> Take()
+	{
+		std::function<void()> action = std::move(fTimers.begin()->second.second);
+		fTimers.erase(fTimers.begin());
+		return action;
+	}
+
+	std::size_t Pending() const
+	{
+		return fTimers.size();
+	}
+
+private:
+	std::map<TimerId, std::pair<Time, std::function<void()>>> fTimers;
+	TimerId fLast = 0;
 };
 
 
@@ -205,6 +259,49 @@ TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes)
 	EXPECT_EQ(clock.NextTimer(), Time::max());
 	EXPECT_EQ(target.Ticks(), 0);
 	EXPECT_EQ(runner.Count(), 3);
+}
+
+
+TEST(MessageRunnerTest, AChangeWhileItFiresKeepsOneChain)
+{
+	// What is tested: Two unlimited runners whose due action the clock has
+	// taken out but not yet run: one gets SetInterval(50 ms), the other
+	// SetCount(0) and SetCount(-1) in that gap; then the taken actions run.
+	// Success criteria: Afterwards each clock has exactly one action
+	// scheduled, and the late actions send nothing.
+	// Why it matters: SystemClock runs a due action on its own thread,
+	// unlocked, after removing it; a change in between could not cancel
+	// it, and the late action scheduled a successor next to the new one:
+	// two chains, so the runner sent at twice its rate for good (e.g. the
+	// pulse after SetPulseRate()).
+	//
+	// Given
+	HeldClock intervalClock;
+	HeldClock countClock;
+	Target target;
+	BMessageRunner interval(target.Messenger(), BMessage(kTick), Time(100ms), -1, {},
+		&intervalClock);
+	BMessageRunner count(target.Messenger(), BMessage(kTick), Time(100ms), -1, {},
+		&countClock);
+	ASSERT_EQ(intervalClock.Pending(), 1u);
+	ASSERT_EQ(countClock.Pending(), 1u);
+
+	// When
+	const std::function<void()> lateInterval = intervalClock.Take();
+	ASSERT_TRUE(interval.SetInterval(Time(50ms)).has_value());
+	lateInterval();
+	const std::function<void()> lateCount = countClock.Take();
+	ASSERT_TRUE(count.SetCount(0).has_value());
+	ASSERT_TRUE(count.SetCount(-1).has_value());
+	lateCount();
+
+	// Then
+	EXPECT_EQ(intervalClock.Pending(), 1u);
+	EXPECT_EQ(countClock.Pending(), 1u);
+	EXPECT_EQ(intervalClock.NextTimer(), Time(50ms));
+	EXPECT_EQ(target.Ticks(), 0);
+	EXPECT_EQ(interval.Count(), -1);
+	EXPECT_EQ(count.Count(), -1);
 }
 
 

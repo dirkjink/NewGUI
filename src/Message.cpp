@@ -13,7 +13,9 @@
 #include <cinttypes>
 #include <cstdio>
 #include <cstring>
+#include <string_view>
 #include <type_traits>
+#include <unordered_set>
 #include <utility>
 
 #include <ngui/AppDefs.h>
@@ -242,6 +244,11 @@ public:
 		if (fieldCount > reader.Left() / 13)
 			return Truncated();
 		message.fFields.reserve(Reservation(fieldCount));
+		// The names read so far, for the check for a repeated one: views of
+		// the data, which outlives the reading (the fields' own strings move
+		// as fFields grows).
+		std::unordered_set<std::string_view> names;
+		names.reserve(Reservation(fieldCount));
 		for (std::uint32_t f = 0; f < fieldCount; f++) {
 			std::span<const std::byte> name;
 			std::uint32_t type = 0;
@@ -251,8 +258,10 @@ public:
 			BMessage::Field field;
 			field.name.assign(reinterpret_cast<const char*>(name.data()), name.size());
 			field.type = static_cast<BTypeCode>(type);
-			if (field.name.empty() || message._FindField(field.name) != nullptr)
+			if (field.name.empty()
+				|| !names.emplace(reinterpret_cast<const char*>(name.data()), name.size()).second) {
 				return Failure(ErrorCode::BadData, "empty or repeated field name");
+			}
 			if (itemCount == 0 || itemCount > reader.Left())
 				return Truncated();
 			if (field.type == BTypeCode::Any || field.type == BTypeCode::Pointer

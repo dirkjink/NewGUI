@@ -7,7 +7,9 @@
 
 #include <ngui/Application.h>
 
+#include <algorithm>
 #include <atomic>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
@@ -303,6 +305,54 @@ TEST(ApplicationTest, QuittingAsksTheWindows)
 	}
 	EXPECT_EQ(asked, (std::vector<std::string>{"first asked", "second asked", "second asked",
 		"third asked"}));
+}
+
+
+TEST(ApplicationTest, AWindowThatNeverRanDoesNotHoldUpTheQuit)
+{
+	// What is tested: An application on a headless platform with the
+	// window "panel", made but never run (its owner keeps it, as a panel
+	// shown on demand), asked to quit; the window is destroyed after the
+	// application.
+	// Success criteria: The request is answered within 5 s and agrees,
+	// without asking the panel; Run() returns within 5 s; destroying the
+	// panel after the application is harmless.
+	// Why it matters: A window that never ran has no thread to answer or
+	// to end: the application waited for ever for its answer and for its
+	// end, so quitting, logging out or SIGTERM hung the process.
+	//
+	// Given
+	auto record = std::make_shared<LooperRecord>();
+	auto app = std::make_unique<TestApp>(record);
+	ASSERT_TRUE(app->UsePlatform(std::make_unique<platform::HeadlessPlatform>()).has_value());
+	app->SetPulseRate(Clock::Time::zero());
+	auto panel = std::make_unique<StubbornWindow>("panel", record, 0);
+	std::promise<void> ended;
+	std::thread runner([&] {
+		(void)app->Run();
+		ended.set_value();
+	});
+	ASSERT_TRUE(record->WaitForEntry("ready:launching", 1));
+
+	// When
+	BMessage reply;
+	const bool answered = AppMessenger().SendMessage(BMessage(kQuitRequested), &reply, 5s)
+		.has_value();
+	const bool runEnded = ended.get_future().wait_for(5s) == std::future_status::ready;
+	// without the fix: the panel's end lets the application go on, so that
+	// the test does not hang
+	if (!runEnded)
+		panel.reset();
+	runner.join();
+	app.reset();
+	panel.reset();
+
+	// Then
+	EXPECT_TRUE(answered) << "the application waited for the window that never ran";
+	EXPECT_TRUE(reply.GetBool("result", false));
+	EXPECT_TRUE(runEnded) << "Run() waited for the window that never ran";
+	const std::vector<std::string> received = record->Received();
+	EXPECT_EQ(std::ranges::count(received, std::string("panel asked")), 0);
 }
 
 

@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -364,8 +365,13 @@ BApplication::Run()
 		_RunOnThisThread(&events);
 	}
 	// The windows go before the application, and before its platform:
-	// quit without asking, as Haiku's _QuitAllWindows(true).
+	// quit without asking, as Haiku's _QuitAllWindows(true). NewGUI: not
+	// one that never ran, which has no thread to end it (its owner
+	// destroys it).
 	for (const BMessenger& window : Windows()) {
+		const std::shared_ptr<LooperPort> port = window.fPort.lock();
+		if (port == nullptr || !port->HasStarted())
+			continue;
 		if (window.SendMessage(kQuitNow).has_value())
 			(void)window.WaitForLooperQuit();
 	}
@@ -514,6 +520,12 @@ BApplication::QuitRequested()
 	// As Haiku's _WindowQuitLoop(): a window that agrees quits on its own
 	// (BLooper::DispatchMessage()), so the answer is all that is needed.
 	for (const BMessenger& window : Windows()) {
+		// NewGUI: a window that never ran has no thread to answer; it is
+		// not asked (Haiku asks it on the calling thread, but here it
+		// belongs to its owner).
+		const std::shared_ptr<LooperPort> port = window.fPort.lock();
+		if (port == nullptr || !port->HasStarted())
+			continue;
 		BMessage reply;
 		if (!window.SendMessage(BMessage(kQuitRequested), &reply).has_value())
 			continue;

@@ -86,6 +86,7 @@ BLooper::Run(std::unique_ptr<BLooper> looper)
 	BMessenger messenger(looper.get());
 	looper->fRunning = true;
 	looper->fOwnThread = true;
+	looper->fPort->SetStarted(true);
 	// The thread takes the looper over once it exists; if it cannot be
 	// started, the looper is destroyed here as one that never ran.
 	BLooper* const handOver = looper.get();
@@ -111,6 +112,7 @@ BLooper::Run(std::unique_ptr<BLooper> looper)
 		LooperThreads::NotStarted(serial);
 		looper->fRunning = false;
 		looper->fOwnThread = false;
+		looper->fPort->SetStarted(false);
 		return Failure(ErrorCode::OutOfMemory,
 			std::string("no thread for the looper: ") + error.what());
 	}
@@ -127,6 +129,7 @@ BLooper::_RunOnThisThread(EventSource* source)
 		return;
 	fRunning = true;
 	fThread = std::this_thread::get_id();
+	fPort->SetStarted(true);
 	fPort->SetThread(fThread);
 	fPort->SetName(Name());
 	if (source == nullptr) {

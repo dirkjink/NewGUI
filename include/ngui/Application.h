@@ -102,7 +102,9 @@ struct BAppInfo {
 	  So are the other loopers that run on threads of their own, which in
 	  Haiku end with the team: Run() returns once their threads have ended,
 	  thread_local objects destroyed, so nothing of theirs runs on while
-	  main() returns.
+	  main() returns. A window that never ran (made, but not handed to
+	  BLooper::Run()) is neither asked nor quit: it has no thread to
+	  answer, its owner destroys it.
 	- The cursor functions are static (there is no be_app to call them on):
 	  any thread may call them, and they act on the process's cursor.
 */
@@ -143,13 +145,14 @@ public:
 									/*!< Runs the loop on the calling thread until the
 										application quits; first ArgvReceived() (if there
 										are arguments) and ReadyToRun(). At its end it
-										quits the windows, then the other loopers with
-										threads of their own, without asking, and waits
-										until their threads have ended (a looper that does
-										not end within 10 s is reported on stderr); then
-										it waits for the calls of other threads that use
-										the platform (platform::Current()). 0, or 1 if
-										InitCheck() fails. */
+										quits the windows that ran, then the other
+										loopers with threads of their own, without
+										asking, and waits until their threads have ended
+										(a looper that does not end within 10 s is
+										reported on stderr); then it waits for the calls
+										of other threads that use the platform
+										(platform::Current()). 0, or 1 if InitCheck()
+										fails. */
 
 	virtual	void				ArgvReceived(std::span<const std::string> arguments);
 									/*!< The arguments after the program name. */
@@ -176,9 +179,10 @@ public:
 									/*!< Asks the windows in the order they were made, as
 										Haiku's: each that agrees quits at once, the first
 										that refuses ends the asking with false. True if all
-										agreed. Waits for each answer, so a window must not
-										wait for the application meanwhile. The platform's
-										work for the main thread goes on
+										agreed. A window that never ran (BLooper::Run())
+										is not asked. Waits for each answer, so a window
+										must not wait for the application meanwhile. The
+										platform's work for the main thread goes on
 										(platform::Platform::RunQueuedWork()), so the
 										window may make an alert or use the clipboard. */
 			std::int32_t		CountWindows() const;

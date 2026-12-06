@@ -7,6 +7,7 @@
 
 #include <ngui/MessageRunner.h>
 
+#include <cstdint>
 #include <mutex>
 #include <utility>
 
@@ -25,6 +26,7 @@ struct BMessageRunner::State {
 	Clock::Time			interval;
 	std::int32_t		count;
 	Clock::TimerId		timer = 0;
+	std::uint64_t		generation = 0;	// of the action scheduled last
 	bool				valid;
 	bool				detached = false;	// StartSending(): no runner object
 
@@ -44,27 +46,33 @@ struct BMessageRunner::State {
 	// Schedules the next message one interval after \a from; with lock held.
 	// A runner object holds its state, so the action holds it weakly; a
 	// detached one (StartSending()) lives through its scheduled actions.
+	// Each action carries its generation: one that the clock had already
+	// taken out when a change scheduled anew could not be cancelled, and
+	// must not start a second chain when it runs.
 	static void ScheduleNext(const std::shared_ptr<State>& state, Clock::Time from)
 	{
 		// A due time beyond the clock's range is its end, which never comes.
 		const Clock::Time due = from > Clock::Time::zero()
 				&& state->interval > Clock::Time::max() - from
 			? Clock::Time::max() : from + state->interval;
+		const std::uint64_t generation = ++state->generation;
 		if (state->detached) {
-			state->timer = state->clock.Schedule(due, [state, due] { Fire(state, due); });
+			state->timer = state->clock.Schedule(due,
+				[state, due, generation] { Fire(state, due, generation); });
 			return;
 		}
 		const std::weak_ptr<State> weak = state;
-		state->timer = state->clock.Schedule(due, [weak, due] {
+		state->timer = state->clock.Schedule(due, [weak, due, generation] {
 			if (const std::shared_ptr<State> alive = weak.lock())
-				Fire(alive, due);
+				Fire(alive, due, generation);
 		});
 	}
 
-	static void Fire(const std::shared_ptr<State>& state, Clock::Time due)
+	static void Fire(const std::shared_ptr<State>& state, Clock::Time due,
+		std::uint64_t generation)
 	{
 		std::scoped_lock guard(state->lock);
-		if (state->count == 0)
+		if (generation != state->generation || state->count == 0)
 			return;
 		const bool sent = state->target.SendMessage(state->message, state->replyTo)
 			.has_value();

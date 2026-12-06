@@ -93,6 +93,11 @@ public:
 
 	void SetThread(std::thread::id thread);
 	std::thread::id Thread() const;
+	// Whether the looper was handed to a thread (BLooper::Run(), or its
+	// caller's, the application's); before that it answers no message and
+	// cannot end on one, its owner destroys it.
+	void SetStarted(bool started);
+	bool HasStarted() const;
 
 	void Finish();
 	bool WaitFinished(std::chrono::microseconds timeout);
@@ -119,6 +124,7 @@ private:
 	int fWakersRunning = 0;
 	bool fClosed = false;
 	bool fDone = false;
+	bool fStarted = false;
 };
 
 
