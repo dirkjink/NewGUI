@@ -9,10 +9,16 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <future>
+#include <memory>
+#include <optional>
+#include <thread>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -483,6 +489,91 @@ TEST(Blend2DBackendTest, ARoundedClipCutsByPixelCentres)
 		const Rgba pixel = rendered.At(i, i);
 		EXPECT_TRUE(pixel == kWhite || pixel == kRed) << i;
 	}
+}
+
+
+// Renders \a list on a thread of its own and gives the pixels of row \a y,
+// or nothing if that takes longer than \a limit (the thread is then left
+// running, so that a hang fails the test instead of the whole run).
+std::optional<std::vector<Rgba>>
+RowWithin(std::chrono::seconds limit, const DisplayListRef& list, Size device, int y)
+{
+	auto row = std::make_shared<std::promise<std::vector<Rgba>>>();
+	std::future<std::vector<Rgba>> rendered = row->get_future();
+	std::thread([row, list, device, y] {
+		const Rendered pixels(list, device);
+		std::vector<Rgba> result;
+		for (int x = 0; x < static_cast<int>(device.w); x++)
+			result.push_back(pixels.At(x, y));
+		row->set_value(std::move(result));
+	}).detach();
+	if (rendered.wait_for(limit) != std::future_status::ready)
+		return std::nullopt;
+	return rendered.get();
+}
+
+
+TEST(Blend2DBackendTest, NestedClipsAreAppliedOnce)
+{
+	// What is tested: 32 lists nested in each other, each clipped to its
+	// bounds without the columns 4 and 5 (two rectangles), around a list
+	// that fills 10 × 10 pixels red.
+	// Success criteria: Rendered within 10 seconds (in milliseconds): the
+	// row is red but for the columns 4 and 5, which stay white.
+	// Why it matters: Each operation was drawn once per rectangle of its
+	// clip, a nested list as well, so the passes multiplied with the depth:
+	// 2^32 here, which never finished.
+	//
+	// Given
+	Canvas leaf({0, 0, 10, 10});
+	leaf.FillRect({0, 0, 10, 10}, kRedPaint);
+	DisplayListRef list = leaf.Finish();
+	for (int level = 0; level < 32; level++) {
+		Canvas canvas({0, 0, 10, 10});
+		canvas.ClipOutRect({4, 0, 6, 10});
+		canvas.DrawList(list, {0, 0});
+		list = canvas.Finish();
+	}
+
+	// When
+	const auto row = RowWithin(std::chrono::seconds(10), list, {10, 10}, 5);
+
+	// Then
+	ASSERT_TRUE(row.has_value()) << "the nested lists did not render within 10 seconds";
+	for (int x = 0; x < 10; x++)
+		EXPECT_EQ((*row)[static_cast<std::size_t>(x)], x == 4 || x == 5 ? kWhite : kRed) << x;
+}
+
+
+TEST(Blend2DBackendTest, FarReachingRoundedClipsVisitTheSurfaceOnly)
+{
+	// What is tested: A red fill under the rounded clip (0, -1e9, 10, 1e9)
+	// and one under (0, -1e30, 10, 1e30), both of radius 2, on 10 × 10
+	// pixels.
+	// Success criteria: Each is rendered within 10 seconds (in
+	// milliseconds), and the whole row 5 is red: the corners lie far away.
+	// Why it matters: The clip shape is stored as recorded. Its rows were
+	// cut from its whole height, two billion of them for 1e9, and
+	// converted to int unclamped: 1e30 is undefined behaviour, and on x86 it
+	// left no row at all, so nothing was drawn.
+	//
+	// Given
+	const auto clipped = [](float reach) {
+		Canvas canvas({0, 0, 10, 10});
+		canvas.ClipRRect({{0, -reach, 10, reach}, Radii::Uniform(2)});
+		canvas.FillRect({0, 0, 10, 10}, kRedPaint);
+		return canvas.Finish();
+	};
+
+	// When
+	const auto far = RowWithin(std::chrono::seconds(10), clipped(1e9f), {10, 10}, 5);
+	const auto farther = RowWithin(std::chrono::seconds(10), clipped(1e30f), {10, 10}, 5);
+
+	// Then
+	ASSERT_TRUE(far.has_value()) << "the clip of 1e9 did not render within 10 seconds";
+	ASSERT_TRUE(farther.has_value()) << "the clip of 1e30 did not render within 10 seconds";
+	EXPECT_EQ(*far, std::vector<Rgba>(10, kRed));
+	EXPECT_EQ(*farther, std::vector<Rgba>(10, kRed));
 }
 
 

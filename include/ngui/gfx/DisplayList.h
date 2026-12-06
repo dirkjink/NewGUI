@@ -309,7 +309,11 @@ public:
 		visits them: its own, and for each DrawList all those of the child
 		again, as often as the child is drawn. A child list may be drawn more
 		than once, so a small input of nested lists could otherwise make the
-		backends visit 2^64 operations. */
+		backends visit 2^64 operations. An operation counts once more for
+		every item it carries beyond the first (points, path verbs and
+		points, lines, glyphs and text bytes) and for every rectangle or
+		rounded rectangle of its clip beyond the first, as drawing and
+		dumping walk through them too. */
 	static constexpr std::uint64_t kMaxDrawnOpCount = 1u << 20;
 
 								~DisplayList();
@@ -347,7 +351,8 @@ public:
 										is exactly what Serialize() would give for a list the
 										Canvas could have recorded (finite coordinates, valid
 										paints, indices in range, at most #kMaxDepth levels)
-										and draws at most #kMaxDrawnOpCount operations. */
+										and draws at most #kMaxDrawnOpCount operations, counted
+										with their items and clips as there. */
 
 private:
 	friend class DisplayListBuilder;

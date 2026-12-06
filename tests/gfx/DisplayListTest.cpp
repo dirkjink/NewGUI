@@ -8,9 +8,11 @@
 #include <ngui/gfx/DisplayList.h>
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <span>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -430,6 +432,139 @@ TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn)
 	EXPECT_LT(doublingBytes.size(), 10000u);
 	ASSERT_FALSE(doubled.has_value());
 	EXPECT_EQ(doubled.error().code, ngui::ErrorCode::BadData);
+}
+
+
+TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations)
+{
+	// What is tested: Deserialize() of a list drawing 1023 and 1024 times a
+	// child that draws 1024 lines in one operation, the same with a child
+	// that fills one rectangle in a clip of 1024 rectangles, and of 18
+	// lists nested in each other that each draw their child twice, around a
+	// child of 80 lines.
+	// Success criteria: A child of 1024 lines or of 1024 clip rectangles
+	// counts 1024 operations: 1023 draws are 1023 + 1023 · 1024 = 2^20 − 1
+	// and accepted, 1024 draws are rejected with BadData. The 18 nested
+	// lists, which visit 2^18 · 80 lines, are rejected.
+	// Why it matters: The backends, the SVG export and the dumps walk
+	// through every line, point, glyph and clip rectangle of an operation
+	// each time they draw it; counting operations alone let a few kilobytes
+	// from outside make them draw 21 million lines.
+	//
+	// Given
+	std::vector<Line> manyLines;
+	for (int i = 0; i < 1024; i++) {
+		const float y = static_cast<float>(i);
+		manyLines.push_back({{0, y}, {1, y}, kRed});
+	}
+	DisplayListBuilder linesBuilder({0, 0, 1, 1});
+	linesBuilder.DrawLines(linesBuilder.AddClip(Region(IntRect{0, 0, 1, 1})), manyLines, 1,
+		Paint::Cap::Butt);
+	const DisplayListRef lines = linesBuilder.Finish();
+
+	Region bands;
+	for (int i = 0; i < 1024; i++)
+		bands.Include(IntRect{0, 2 * i, 1, 2 * i + 1});
+	DisplayListBuilder clippedBuilder({0, 0, 1, 2048});
+	clippedBuilder.FillRect(clippedBuilder.AddClip(bands), {0, 0, 1, 2048},
+		Paint{.color = kRed});
+	const DisplayListRef clipped = clippedBuilder.Finish();
+
+	const auto drawing = [](const DisplayListRef& child, int times) {
+		DisplayListBuilder builder({0, 0, 1, 1});
+		const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 1, 1}));
+		for (int i = 0; i < times; i++)
+			builder.DrawList(clip, child, {0, 0});
+		return builder.Finish()->Serialize();
+	};
+
+	DisplayListBuilder leafBuilder({0, 0, 1, 1});
+	leafBuilder.DrawLines(leafBuilder.AddClip(Region(IntRect{0, 0, 1, 1})),
+		std::span(manyLines).first(80), 1, Paint::Cap::Butt);
+	DisplayListRef doubling = leafBuilder.Finish();
+	for (int level = 0; level < 18; level++) {
+		DisplayListBuilder builder({0, 0, 1, 1});
+		const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 1, 1}));
+		builder.DrawList(clip, doubling, {0, 0});
+		builder.DrawList(clip, doubling, {0, 0});
+		doubling = builder.Finish();
+	}
+	const std::vector<std::byte> doublingBytes = doubling->Serialize();
+
+	// When
+	const auto linesLimit = DisplayList::Deserialize(drawing(lines, 1023));
+	const auto linesBeyond = DisplayList::Deserialize(drawing(lines, 1024));
+	const auto clippedLimit = DisplayList::Deserialize(drawing(clipped, 1023));
+	const auto clippedBeyond = DisplayList::Deserialize(drawing(clipped, 1024));
+	const auto doubled = DisplayList::Deserialize(doublingBytes);
+
+	// Then
+	EXPECT_EQ(bands.CountRects(), 1024);
+	EXPECT_TRUE(linesLimit.has_value()) << linesLimit.error().message;
+	ASSERT_FALSE(linesBeyond.has_value());
+	EXPECT_EQ(linesBeyond.error().code, ngui::ErrorCode::BadData);
+	EXPECT_TRUE(clippedLimit.has_value()) << clippedLimit.error().message;
+	ASSERT_FALSE(clippedBeyond.has_value());
+	EXPECT_EQ(clippedBeyond.error().code, ngui::ErrorCode::BadData);
+	EXPECT_LT(doublingBytes.size(), 10000u);
+	ASSERT_FALSE(doubled.has_value());
+	EXPECT_EQ(doubled.error().code, ngui::ErrorCode::BadData);
+}
+
+
+TEST(DisplayListTest, ManyImagesDeserializeInLinearTime)
+{
+	// What is tested: Deserialize() of a list of 200 000 DrawImage
+	// operations, each of its own image (11 MB), written by hand in the
+	// binary form of specification 11.3.
+	// Success criteria: It is accepted within 5 seconds (a fraction of a
+	// second when the images seen are kept in a set; half a minute when
+	// each operation searched the images seen before it).
+	// Why it matters: Lists from outside may be large; validating them must
+	// not take time quadratic in their size.
+	//
+	// Given
+	constexpr std::uint32_t kCount = 200000;
+	std::vector<std::byte> bytes;
+	const auto put = [&bytes](const auto& value) {
+		const auto* data = reinterpret_cast<const std::byte*>(&value);
+		bytes.insert(bytes.end(), data, data + sizeof(value));
+	};
+	// header: magic "NGDL", version, reserved, bounds, operations, their
+	// bytes, clips, images, fonts, children
+	put(std::uint32_t{0x4c44474e});
+	put(DisplayList::kVersion);
+	put(std::uint16_t{0});
+	put(Rect{0, 0, 1, 1});
+	put(kCount);
+	put(static_cast<std::uint32_t>(kCount * (kOpHeaderSize + sizeof(ImageRecord))));
+	put(std::uint32_t{1});
+	put(kCount);
+	put(std::uint32_t{0});
+	put(std::uint32_t{0});
+	// one clip of one rectangle and no rounded ones
+	put(std::uint32_t{1});
+	put(IntRect{0, 0, 1, 1});
+	put(std::uint32_t{0});
+	for (ImageHandle image = 1; image <= kCount; image++) {
+		put(OpCode::DrawImage);
+		put(std::uint16_t{0});
+		put(static_cast<std::uint32_t>(sizeof(ImageRecord)));
+		put(std::uint32_t{0});
+		put(ImageRecord{image, 1.0f, {0, 0, 1, 1}, {0, 0, 1, 1}});
+	}
+	for (ImageHandle image = 1; image <= kCount; image++)
+		put(image);
+
+	// When
+	const auto start = std::chrono::steady_clock::now();
+	const auto list = DisplayList::Deserialize(bytes);
+	const auto elapsed = std::chrono::steady_clock::now() - start;
+
+	// Then
+	ASSERT_TRUE(list.has_value()) << list.error().message;
+	EXPECT_EQ((*list)->Images().size(), kCount);
+	EXPECT_LT(elapsed, std::chrono::seconds(5));
 }
 
 

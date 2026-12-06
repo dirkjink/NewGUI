@@ -23,6 +23,12 @@ namespace ngui::gfx {
 namespace {
 
 
+// Nesting depth of DrawList beyond which children are not written, as in
+// the Skia and Blend2D backends: lists from the Canvas can be nested deeper
+// than Deserialize() allows, and each level is a recursion.
+constexpr int kMaxListDepth = 256;
+
+
 std::string
 _JsonNumber(float value)
 {
@@ -229,6 +235,10 @@ TextWriter::Write(const DisplayList& list, int depth)
 		}
 		_Line(depth, _Op(op));
 		if (op.Code() == OpCode::DrawList) {
+			if (depth >= kMaxListDepth) {
+				_Line(depth + 1, "nested too deeply, not written");
+				continue;
+			}
 			const std::span<const DisplayListRef> children = list.Children();
 			Write(*children[op.As<ListRecord>().child], depth + 1);
 		}
@@ -422,11 +432,11 @@ TextWriter::_Op(const Op& op)
 
 class JsonWriter {
 public:
-			void				Write(const DisplayList& list);
+			void				Write(const DisplayList& list, int depth);
 			std::string			Take() { return std::move(fOut); }
 
 private:
-			void				_Op(const DisplayList& list, const Op& op);
+			void				_Op(const DisplayList& list, const Op& op, int depth);
 	static	std::string			_Rect(const Rect& rect);
 	static	std::string			_RRect(const RRect& rrect);
 	static	std::string			_Point(Point point);
@@ -438,7 +448,7 @@ private:
 
 
 void
-JsonWriter::Write(const DisplayList& list)
+JsonWriter::Write(const DisplayList& list, int depth)
 {
 	fOut += std::format("{{\"bounds\":{},\"ops\":[", _Rect(list.Bounds()));
 	bool first = true;
@@ -446,14 +456,14 @@ JsonWriter::Write(const DisplayList& list)
 		if (!first)
 			fOut += ',';
 		first = false;
-		_Op(list, op);
+		_Op(list, op, depth);
 	}
 	fOut += "]}";
 }
 
 
 void
-JsonWriter::_Op(const DisplayList& list, const Op& op)
+JsonWriter::_Op(const DisplayList& list, const Op& op, int depth)
 {
 	const char* name = _OpName(op.Code());
 	fOut += std::format("{{\"op\":\"{}\",\"clip\":[", name != nullptr ? name : "Unknown");
@@ -580,7 +590,10 @@ JsonWriter::_Op(const DisplayList& list, const Op& op)
 		{
 			const ListRecord& record = op.As<ListRecord>();
 			fOut += std::format(",\"offset\":{},\"list\":", _Point(record.offset));
-			Write(*list.Children()[record.child]);
+			if (depth >= kMaxListDepth)
+				fOut += "null";
+			else
+				Write(*list.Children()[record.child], depth + 1);
 			break;
 		}
 		case OpCode::FillPath:
@@ -680,7 +693,7 @@ std::string
 DumpJson(const DisplayList& list)
 {
 	JsonWriter writer;
-	writer.Write(list);
+	writer.Write(list, 0);
 	return writer.Take();
 }
 

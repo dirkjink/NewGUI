@@ -47,12 +47,48 @@ FitInto(float iconWidth, float iconHeight, int width, int height)
 }
 
 
+// The <svg> elements an icon may have, the outer one and nested ones.
+// lunasvg finds the viewport of a nested <svg> without a view box from its
+// width and height, and each asks for the viewport around it anew: twice
+// per level, 2^n times for n nested ones. 30 of them in 4 KB took two
+// minutes (found by the fuzz target SvgCursor); 8 cost 256 at most.
+constexpr int kMaxSvgElements = 8;
+
+
+// Whether \a text has more than kMaxSvgElements start tags of <svg> as
+// lunasvg reads them: the name right after the '<', ended by a character
+// that cannot continue it. Occurrences in comments or ignored elements
+// count as well.
+bool
+HasTooManySvgElements(std::string_view text)
+{
+	const auto continuesName = [](char c) {
+		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+			|| c == '_' || c == ':' || c == '-' || c == '.';
+	};
+	int count = 0;
+	for (std::size_t at = text.find("<svg"); at != std::string_view::npos;
+			at = text.find("<svg", at + 4)) {
+		const std::size_t after = at + 4;
+		if (after < text.size() && continuesName(text[after]))
+			continue;
+		if (++count > kMaxSvgElements)
+			return true;
+	}
+	return false;
+}
+
+
 // \a icon read by lunasvg, with a finite, positive size; BadData otherwise.
 std::expected<std::unique_ptr<lunasvg::Document>, Error>
 Load(std::span<const std::uint8_t> icon)
 {
 	if (icon.empty())
 		return Failure(ErrorCode::BadData, "no SVG");
+	if (HasTooManySvgElements(std::string_view(reinterpret_cast<const char*>(icon.data()),
+			icon.size()))) {
+		return Failure(ErrorCode::BadData, "the SVG has too many <svg> elements");
+	}
 	std::unique_ptr<lunasvg::Document> document = lunasvg::Document::loadFromData(
 		reinterpret_cast<const char*>(icon.data()), icon.size());
 	if (document == nullptr)
@@ -149,6 +185,8 @@ LunaSvgRenderer::Render(std::span<const std::uint8_t> icon, BBitmap& result) con
 	const std::string linear = svg::detail::LinearizeColors(
 		std::string_view(reinterpret_cast<const char*>(icon.data()), icon.size()));
 	const std::string_view text = linear;
+	if (HasTooManySvgElements(text))
+		return Failure(ErrorCode::BadData, "the SVG has too many <svg> elements");
 	std::unique_ptr<lunasvg::Document> document
 		= lunasvg::Document::loadFromData(text.data(), text.size());
 	if (document == nullptr)

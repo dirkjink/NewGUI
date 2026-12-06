@@ -19,7 +19,9 @@ namespace ngui::gfx {
 	arguments, a `clip` line whenever the clip region changes (with all its
 	rectangles), nested lists indented below their DrawList. Numbers are
 	rounded to three decimals with trailing zeros removed, so the text is
-	the same on every platform.
+	the same on every platform. As in the backends, lists are written down
+	to 256 levels below \a list; a deeper one is the line
+	`nested too deeply, not written` below its DrawList.
 
 	\code
 	DisplayList bounds=[0 0 100 100] ops=2
@@ -34,7 +36,8 @@ std::string						DumpText(const DisplayList& list);
 /*!	The DisplayList \a list as deterministic JSON (specification 15): an
 	object with `bounds` and `ops`; every operation is an object with `op`
 	(its name), `clip` (the resolved rectangles) and its arguments; a
-	DrawList carries the nested list as `list`. Numbers are rounded like in
+	DrawList carries the nested list as `list`, which is `null` for a list
+	nested deeper than DumpText() writes. Numbers are rounded like in
 	DumpText(); text is valid UTF-8 (invalid bytes become U+FFFD).
 */
 std::string						DumpJson(const DisplayList& list);

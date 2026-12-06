@@ -8,13 +8,17 @@
 #include <ngui/Cursor.h>
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <expected>
+#include <future>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 
 #include <gtest/gtest.h>
 
@@ -253,6 +257,59 @@ TEST(SvgCursorTest, CursorsFromSvgRefuseWhatTheyCannotDraw)
 	EXPECT_EQ(tooLarge, ErrorCode::InvalidArgument);
 	EXPECT_EQ(noSvg, ErrorCode::BadData);
 	EXPECT_EQ(inPercent, ErrorCode::BadData);
+}
+
+
+TEST(SvgCursorTest, NestedSvgElementsAreLimited)
+{
+	// What is tested: BCursor::FromSvg() of an SVG with 40 <svg> elements
+	// nested in each other without a view box (under 500 bytes), on a
+	// thread of its own, and of one with 8, the most it takes, around the
+	// arrow.
+	// Success criteria: The 40 are refused with BadData within 10 seconds
+	// (in microseconds); the 8 give a cursor with the arrow's hot spot.
+	// Why it matters: lunasvg finds the viewport of each nested <svg> by
+	// asking for the one around it twice, so its work doubles with every
+	// level: 2^40 here. A cursor of 4 KB from the fuzz target SvgCursor
+	// took two minutes; cursors and icons come from themes of any origin.
+	//
+	// Given
+	const auto nested = [](int count, std::string_view content) {
+		std::string svg = R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
+			R"svg(height="22" viewBox="0 0 44 44">)svg";
+		for (int i = 1; i < count; i++)
+			svg += "<svg>";
+		svg += content;
+		for (int i = 1; i < count; i++)
+			svg += "</svg>";
+		return svg + "</svg>";
+	};
+	const std::string deep = nested(40, R"svg(<rect width="4" height="4"/>)svg");
+	const std::string allowed = nested(8, R"svg(<path d="M2 2L2 34L24 24Z"/>)svg"
+		R"svg(<circle id="ngui.hotspot" cx="2" cy="2" r="0"/>)svg");
+	// for the life of the program: a thread left running still draws with it
+	static const svg::LunaSvgRenderer renderer;
+	VectorIconRenderer::SetDefault(&renderer);
+
+	// When
+	auto refused = std::make_shared<std::promise<std::optional<ErrorCode>>>();
+	std::future<std::optional<ErrorCode>> deepResult = refused->get_future();
+	std::thread([refused, deep] {
+		const auto cursor = BCursor::FromSvg(Bytes(deep));
+		refused->set_value(cursor.has_value() ? std::nullopt
+			: std::optional(cursor.error().code));
+	}).detach();
+	const bool deepDone = deepResult.wait_for(std::chrono::seconds(10))
+		== std::future_status::ready;
+	const auto cursor = BCursor::FromSvg(Bytes(allowed));
+	VectorIconRenderer::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(deepDone) << "40 nested <svg> elements took longer than 10 seconds";
+	EXPECT_EQ(deepResult.get(), ErrorCode::BadData);
+	ASSERT_TRUE(cursor.has_value()) << cursor.error().message;
+	ASSERT_NE(cursor->Shape().image, nullptr);
+	EXPECT_EQ(cursor->Shape().image->hotspot, (gfx::Point{1, 1}));
 }
 
 

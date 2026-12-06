@@ -72,7 +72,8 @@ NGUI_FUZZ_TARGET(Rect)
 	// Success criteria: A point is in a & b exactly if it is in both; a | b
 	// contains both operands; Intersects agrees with a non-empty intersection
 	// and is symmetric; normalized radii are >= 0, at most half the shorter
-	// side, and two adjacent radii never exceed their edge.
+	// side, and two adjacent radii never exceed their edge; normalizing
+	// again changes nothing (DisplayList::Deserialize() requires that).
 	// Why it matters: The clip region (M2) and every drawing operation build on
 	// these operations; the half-open edges and the empty cases are where hand
 	// written tests miss combinations.
@@ -104,7 +105,9 @@ NGUI_FUZZ_TARGET(Rect)
 	if (a.IsEmpty() || !std::isfinite(a.Width()) || !std::isfinite(a.Height()))
 		return;
 
-	const Radii fitted = RRect{a, radii}.Normalized().radii;
+	const RRect normalized = RRect{a, radii}.Normalized();
+	NGUI_FUZZ_CHECK(normalized.Normalized() == normalized);
+	const Radii fitted = normalized.radii;
 	const float limit = std::min(a.Width(), a.Height()) / 2.0f;
 	for (float radius : {fitted.tl, fitted.tr, fitted.br, fitted.bl})
 		NGUI_FUZZ_CHECK(radius >= 0.0f && radius <= limit);
