@@ -130,6 +130,10 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
   the opposite of an interface meant to be implemented.
 - Classes that serve both levels (`ControlLook`, `TextSystem`) stay in the application namespace; their extension
   side is the protected virtual hooks.
+- **The extension API has a weaker stability promise.** Semantic Versioning (K1) applies to the application API
+  as stated. The extension API may change incompatibly in a minor release, never in a patch release, and the
+  release notes name every such change. Whether it gets the full promise is reconsidered once implementations
+  outside the repository are known.
 - **The API reference has a Doxygen group "Extending NewGUI"** that collects the extension API: the `extension`
   namespaces and the hooks of the classes that serve both levels, which a namespace cannot mark.
 - **`detail` is the only name for private namespaces**; `internal` goes. The internal namespaces `ngui::layout`,
@@ -159,6 +163,7 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
 - A `using` directive shows what a file does: use NewGUI, extend it, or (inside NewGUI) touch its internals.
 - Names read without knowing Haiku; Haiku stays one click away in the documentation.
 - Font and the other text types are found in one place.
+- Backends, platforms and looks can still be reshaped after 1.0 without a major release.
 
 **Negative:**
 
@@ -166,6 +171,7 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
   diffs against Haiku need the mapping table.
 - Code that combines areas gets longer (`layout::Builder::Group<>(...).Add(new widgets::Button(...))`); programs
   will use `using` directives or aliases (`namespace gx = ngui::gfx::extension;`), never in headers.
+- Those who implement the extension API outside the repository must follow its changes in minor releases.
 - `ngui::Window`, `ngui::text::Font` and others are also X11 type names; they collide only in code that writes
   `using namespace ngui` next to Xlib.
 
@@ -178,5 +184,3 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
 
 - **When** the switch is made; the maintainer has not decided yet. Until then the port-phase rules of ADR-010
   apply to new code.
-- Whether the extension API gets a weaker stability promise than the Semantic Versioning of K1 (for example:
-  may change in minor versions while no third-party backends or platforms are known).
