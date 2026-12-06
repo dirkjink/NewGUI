@@ -246,6 +246,11 @@ public:
 			if (event.type == PropertyNotify && event.xproperty.state == PropertyDelete
 				&& fTransfer.has_value() && event.xproperty.window == fTransfer->requestor
 				&& event.xproperty.atom == fTransfer->property) {
+				// stopped: no more pieces, as from a source that hangs
+				if (fPiecesLeft.has_value() && *fPiecesLeft == 0)
+					continue;
+				if (fPiecesLeft.has_value())
+					--*fPiecesLeft;
 				// the next piece of data in pieces (INCR), empty at the end
 				Transfer& transfer = *fTransfer;
 				const std::size_t size = std::min(fPiece, transfer.data.size() - transfer.offset);
@@ -318,6 +323,13 @@ public:
 		fWhole.push_back(type);
 	}
 
+	// Sends no more than \a count pieces of data in pieces (INCR), then stops
+	// in the middle, as a source that crashed or hangs.
+	void StopAfterPieces(std::size_t count)
+	{
+		fPiecesLeft = count;
+	}
+
 	// Whether data in pieces still waits for the target to take a piece.
 	bool Transferring() const
 	{
@@ -340,6 +352,7 @@ private:
 	std::size_t fPiece;
 	std::vector<std::string> fWhole;
 	std::optional<Transfer> fTransfer;
+	std::optional<std::size_t> fPiecesLeft;
 };
 
 
@@ -1292,6 +1305,90 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType)
 		"hi");
 	EXPECT_FALSE(dropped.FindData("image/png", BTypeCode::Mime).has_value());
 	EXPECT_FALSE(dropped.FindData("application/x-large", BTypeCode::Mime).has_value());
+}
+
+
+TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop)
+{
+	// What is tested: An application on the SDL platform with SDL's X11
+	// driver and a window "Drops" with a view; the test, as another
+	// program, drops image/png of 1 MiB on it in pieces of 64 KiB (INCR)
+	// and stops after two pieces, as a source that crashed or hangs; then,
+	// as a second program on a connection of its own, it drags
+	// text/uri-list with file:///tmp/b.txt onto the window and drops it.
+	// Success criteria: The first drop is not finished; the window answers
+	// the second drop with XdndFinished (accepted), and the view gets
+	// kSimpleData with the path "/tmp/b.txt". Skipped without an X server.
+	// Why it matters: The window kept the stopped transfer's state: it took
+	// the next source's data for a piece of the old transfer, so every later
+	// drop arrived empty, and it ignored every later leave, until the window
+	// was made anew (finding 19 of the defect analysis of 2026-12-06).
+	//
+	// Given
+	Display* display = OpenDisplay();
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	Source stopping(display);
+	stopping.StopAfterPieces(2);
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	RunningApp app;
+	if (app.Platform() == nullptr)
+		GTEST_SKIP() << "no X11 video";
+	std::mutex lock;
+	BMessage dropped;
+	std::atomic<bool> done = false;
+	auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+	owned->Show();
+	(void)BLooper::Run(std::move(owned));
+	const Window target = WindowOf(app, "Drops");
+	ASSERT_NE(target, 0u);
+	int rootX = 0;
+	int rootY = 0;
+	Window child = 0;
+	(void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50, 40, &rootX,
+		&rootY, &child);
+	const long where = (static_cast<long>(rootX) << 16) | rootY;
+	const auto servePng = [](const std::string& type) -> std::string {
+		return type == "image/png" ? BigPng() : "";
+	};
+	stopping.Enter(target, {stopping.Intern("image/png")});
+	stopping.Send(target, "XdndPosition", 0, where, CurrentTime,
+		static_cast<long>(stopping.Intern("XdndActionCopy")));
+	XClientMessageEvent status{};
+	const bool firstAnswered = stopping.WaitFor("XdndStatus", servePng, &status);
+	stopping.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+	XClientMessageEvent finished{};
+	const bool firstEnded = stopping.WaitFor("XdndFinished", servePng, &finished, 1s);
+	const bool firstStopped = stopping.Transferring();
+	Display* other = OpenDisplay();
+	ASSERT_NE(other, nullptr);
+	Source source(other);
+	const auto serve = [](const std::string& type) -> std::string {
+		return type == "text/uri-list" ? "file:///tmp/b.txt\r\n" : "";
+	};
+
+	// When
+	source.Enter(target, {source.Intern("text/uri-list")});
+	source.Send(target, "XdndPosition", 0, where, CurrentTime,
+		static_cast<long>(source.Intern("XdndActionCopy")));
+	const bool answered = source.WaitFor("XdndStatus", serve, &status);
+	source.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+	const bool ended = source.WaitFor("XdndFinished", serve, &finished);
+	const auto waitEnd = std::chrono::steady_clock::now() + 5s;
+	while (!done && std::chrono::steady_clock::now() < waitEnd)
+		std::this_thread::sleep_for(10ms);
+
+	// Then
+	ASSERT_TRUE(firstAnswered);
+	ASSERT_FALSE(firstEnded);
+	ASSERT_TRUE(firstStopped);
+	ASSERT_TRUE(answered);
+	ASSERT_TRUE(ended);
+	EXPECT_EQ(finished.data.l[1] & 1, 1);
+	ASSERT_TRUE(done);
+	std::scoped_lock guard(lock);
+	EXPECT_EQ(dropped.what, kSimpleData);
+	EXPECT_EQ(dropped.GetString("paths", ""), "/tmp/b.txt");
 }
 
 

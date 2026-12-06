@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <map>
 #include <mutex>
 #include <string>
@@ -26,9 +28,22 @@ using ngui::platform::NotificationSpec;
 namespace {
 
 
-// What a click on a notification sends where, by its identifier.
+// What a click on a notification sends where, and when it was kept.
+struct Click {
+	BMessenger		target;
+	BMessage		message;
+	std::uint64_t	order;
+};
+
+
+// The clicks by notification identifier; a click is forgotten once it was
+// delivered, and beyond kMaxClicks the oldest goes: the center tells no
+// closing, and a notification without an id has an identifier of its own
+// each time.
+constexpr std::size_t kMaxClicks = 256;
 std::mutex sLock;
-std::map<std::string, std::pair<BMessenger, BMessage>> sClicks;
+std::map<std::string, Click> sClicks;
+std::uint64_t sLastClick = 0;
 
 
 NSString*
@@ -62,6 +77,15 @@ IconFile(const NotificationSpec& spec)
 	NSURL* file = [NSURL fileURLWithPath:[NSTemporaryDirectory()
 		stringByAppendingPathComponent:name]];
 	return [png writeToURL:file atomically:YES] ? file : nil;
+}
+
+
+// Removes the icon's file of a request the center did not take; nil: none.
+void
+RemoveIconFile(NSURL* file)
+{
+	if (file != nil)
+		(void)[NSFileManager.defaultManager removeItemAtURL:file error:nil];
 }
 
 
@@ -164,11 +188,18 @@ CocoaNotifications::Show(const NotificationSpec& spec)
 	request.threadIdentifier = StringOf(content.thread);
 	request.interruptionLevel = content.timeSensitive
 		? UNNotificationInterruptionLevelTimeSensitive : UNNotificationInterruptionLevelActive;
-	if (NSURL* file = IconFile(spec)) {
+	// the center moves the icon's file into its own store when it takes the
+	// request; otherwise it is removed
+	NSURL* file = IconFile(spec);
+	if (file != nil) {
 		UNNotificationAttachment* icon = [UNNotificationAttachment
 			attachmentWithIdentifier:@"icon" URL:file options:nil error:nil];
-		if (icon != nil)
+		if (icon != nil) {
 			request.attachments = @[icon];
+		} else {
+			RemoveIconFile(file);
+			file = nil;
+		}
 	}
 	NSString* identifier = StringOf(content.identifier);
 	UNUserNotificationCenter* center = UNUserNotificationCenter.currentNotificationCenter;
@@ -176,10 +207,15 @@ CocoaNotifications::Show(const NotificationSpec& spec)
 	[center requestAuthorizationWithOptions:UNAuthorizationOptionAlert
 		| UNAuthorizationOptionSound completionHandler:^(BOOL granted, NSError* error) {
 			(void)error;
-			if (!granted)
+			if (!granted) {
+				RemoveIconFile(file);
 				return;
+			}
 			[center addNotificationRequest:[UNNotificationRequest requestWithIdentifier:identifier
-				content:request trigger:nil] withCompletionHandler:nil];
+				content:request trigger:nil] withCompletionHandler:^(NSError* failed) {
+					if (failed != nil)
+						RemoveIconFile(file);
+				}];
 		}];
 }
 
@@ -187,15 +223,19 @@ CocoaNotifications::Show(const NotificationSpec& spec)
 void
 CocoaNotifications::Clicked(const std::string& identifier)
 {
-	std::pair<BMessenger, BMessage> click;
+	BMessenger target;
+	BMessage message;
 	{
 		std::scoped_lock guard(sLock);
 		const auto found = sClicks.find(identifier);
 		if (found == sClicks.end())
 			return;
-		click = found->second;
+		// the click removed the notification from the center
+		target = found->second.target;
+		message = std::move(found->second.message);
+		sClicks.erase(found);
 	}
-	(void)click.first.SendMessage(click.second);
+	(void)target.SendMessage(message);
 }
 
 
@@ -203,10 +243,15 @@ void
 CocoaNotifications::Remember(const std::string& identifier, const NotificationSpec& spec)
 {
 	std::scoped_lock guard(sLock);
-	if (spec.onClick.has_value())
-		sClicks.insert_or_assign(identifier, std::make_pair(spec.target, *spec.onClick));
-	else
+	if (!spec.onClick.has_value()) {
 		sClicks.erase(identifier);
+		return;
+	}
+	sClicks.insert_or_assign(identifier, Click{spec.target, *spec.onClick, ++sLastClick});
+	if (sClicks.size() > kMaxClicks) {
+		sClicks.erase(std::ranges::min_element(sClicks, {},
+			[](const auto& entry) { return entry.second.order; }));
+	}
 }
 
 

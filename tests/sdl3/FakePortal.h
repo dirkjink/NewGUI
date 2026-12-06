@@ -89,6 +89,20 @@ public:
 		fPending.push_back(Change::Accent);
 	}
 
+	// Leaves the next \a count Reads of the accent color unanswered, as a
+	// portal that hangs would: the caller's call times out.
+	void IgnoreAccentReads(int count)
+	{
+		std::scoped_lock lock(fLock);
+		fIgnoredReads = count;
+	}
+
+	// How many Reads of the accent color came, answered or not.
+	int AccentReads() const
+	{
+		return fAccentReads;
+	}
+
 private:
 	static constexpr const char* kSettings = "org.freedesktop.portal.Settings";
 
@@ -151,6 +165,13 @@ private:
 		{
 			std::scoped_lock lock(fLock);
 			chosen = fAccent.has_value();
+			if (accent) {
+				++fAccentReads;
+				if (fIgnoredReads > 0) {
+					fIgnoredReads--;
+					return;
+				}
+			}
 		}
 		DBusMessage* reply = nullptr;
 		if (read && std::strcmp(name, "org.freedesktop.appearance") == 0
@@ -193,6 +214,8 @@ private:
 	std::uint32_t fScheme;
 	std::optional<Rgb> fAccent;
 	std::deque<Change> fPending;
+	int fIgnoredReads = 0;
+	std::atomic<int> fAccentReads = 0;
 	std::atomic<bool> fStop = false;
 	std::thread fThread;
 };

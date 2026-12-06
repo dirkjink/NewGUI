@@ -403,6 +403,18 @@ Finish(const Xlib& x, Window ours, Target& target)
 }
 
 
+// Forgets the data of the drop being taken, and that it comes in pieces.
+void
+ForgetData(Target& target)
+{
+	target.items.clear();
+	target.pending.clear();
+	target.incremental = false;
+	target.refused = false;
+	std::vector<std::byte>().swap(target.incoming);
+}
+
+
 // Asks the source for the next type, or finishes.
 void
 RequestNext(const Xlib& x, Window ours, Target& target)
@@ -424,6 +436,13 @@ ClientMessageOf(const Xlib& x, const XClientMessageEvent& message, Target& targe
 	const Atoms& atoms = target.atoms;
 	const Window ours = message.window;
 	if (message.message_type == atoms.enter) {
+		// a drop whose data has not all come is given up: its source stopped
+		// sending it (or the user drags anew before it came); kept, its state
+		// took the next drops' data and held off their leaves
+		if (!target.pending.empty()) {
+			Push(SDL_EVENT_DROP_COMPLETE, target);
+			ForgetData(target);
+		}
 		target.source = static_cast<Window>(message.data.l[0]);
 		target.offered.clear();
 		target.begun = false;
@@ -491,8 +510,7 @@ ClientMessageOf(const Xlib& x, const XClientMessageEvent& message, Target& targe
 	}
 	if (message.message_type == atoms.drop) {
 		target.time = static_cast<Time>(message.data.l[2]);
-		target.items.clear();
-		target.pending.clear();
+		ForgetData(target);
 		// each MIME type once, in the source's order; text as UTF-8 where
 		// the source offers it
 		for (const Atom atom : target.offered) {

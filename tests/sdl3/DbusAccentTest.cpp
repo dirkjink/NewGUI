@@ -21,9 +21,11 @@
 #include <gtest/gtest.h>
 
 #include <ngui/gfx/Color.h>
+#include <ngui/platform/SdlPlatform.h>
 
 #include "platform/sdl3/SystemAccent.h"
 #include "sdl3/FakePortal.h"
+#include "support/ScopedEnvironment.h"
 
 
 namespace {
@@ -113,6 +115,52 @@ TEST(DbusAccentTest, ADesktopWithoutAnAccentColorHasNone)
 	// Then
 	EXPECT_EQ(accent->Color(), std::nullopt);
 	EXPECT_EQ(changes, 0);
+}
+
+
+TEST(DbusAccentTest, AThreadAskingForTheAccentDoesNotWaitForAnother)
+{
+	// What is tested: The portal says GNOME's blue accent but leaves the
+	// first Read of it unanswered, as a hanging portal would (the call times
+	// out after 1 s); a thread asks the SDL platform for the accent color
+	// (AccentColor()), the first ask of the process; while its Read hangs,
+	// the test thread asks too.
+	// Success criteria: The test thread's ask returns the blue accent, from
+	// a Read of its own, without waiting for the other thread; afterwards
+	// the platform keeps the blue accent.
+	// Why it matters: The first ask held the platform's lock while it made
+	// the accent; on macOS it waits for the main thread there, and a main
+	// thread asking at the same time waited for that lock: a permanent hang
+	// of the application (finding 10 of the defect analysis of 2026-12-06).
+	// On Linux the main thread waited out the other thread's D-Bus calls.
+	//
+	// Given
+	if (std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr)
+		GTEST_SKIP() << "no session bus";
+	FakePortal portal(2, FakePortal::Rgb{53 / 255.0, 132 / 255.0, 228 / 255.0});
+	if (!portal.IsOwner())
+		GTEST_SKIP() << "a portal of the desktop runs";
+	portal.IgnoreAccentReads(1);
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "offscreen");
+	auto created = platform::SdlPlatform::Create();
+	ASSERT_TRUE(created.has_value());
+	const platform::SdlPlatform& platform = **created;
+	const gfx::Color blue = gfx::Color::FromRgba8(53, 132, 228, 255);
+
+	// When
+	std::thread first([&platform] { (void)platform.AccentColor(); });
+	const auto deadline = std::chrono::steady_clock::now() + 5s;
+	while (portal.AccentReads() < 1 && std::chrono::steady_clock::now() < deadline)
+		std::this_thread::sleep_for(5ms);
+	const bool firstAsked = portal.AccentReads() >= 1;
+	const std::optional<gfx::Color> asked = platform.AccentColor();
+	first.join();
+	const std::optional<gfx::Color> kept = platform.AccentColor();
+
+	// Then
+	ASSERT_TRUE(firstAsked);
+	EXPECT_EQ(asked, blue);
+	EXPECT_EQ(kept, blue);
 }
 
 
