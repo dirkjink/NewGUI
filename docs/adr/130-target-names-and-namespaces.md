@@ -100,9 +100,9 @@ namespace when it has its own vocabulary and does not depend on views and window
 | `ngui` | the core: `Application`, `Looper`, `Handler`, `Message`, `Messenger`, `MessageFilter`, `MessageRunner`, `Invoker`, `PropertyInfo`, `Clipboard`, `MimeType`, `Notification`, `Cursor`, **`Window`**, **`View`**, `Error`, `Flags`, `Locker`, `Clock`, the definitions of `AppDefs.h`, `InterfaceDefs.h`, `SupportDefs.h` | decided |
 | `ngui::widgets` | controls, lists, menus, views that show text (`TextView`, `TextField`, `Label`, `TextRun`), tab and scroll views, tooltips, and the finished dialogs `Alert` and `FilePanel`; `widgets::Control` stays the base of the elements with a value | decided |
 | `ngui::text` | `Font` and all font infrastructure: `TextSystem`, `FontSpec`, `FontHeight`, `ShapedText`, `TextLayout`, `UnicodeBlock`, `FontSource`, `FontTextSystem` | decided |
-| `ngui::layout` | layouts, layout items, `LayoutContext`, `LayoutUtils`, the layout builder, `GroupView`, `GridView`, `CardView`, `SplitView`, `Alignment`, `Orientation` | proposed |
-| `ngui::locale` | `Catalog`, `DateFormat`, `NumberFormat`, `LocaleRoster` | proposed |
-| `ngui::look` | `ControlLook`, `LookRegistry`, `LookPlugin`, the looks, `Palette`, `Material` | proposed |
+| `ngui::layout` | layouts, layout items, `LayoutContext`, `LayoutUtils`, the layout builder, `GroupView`, `GridView`, `CardView`, `SplitView`, `Alignment`, `Orientation` | decided |
+| `ngui::locale` | `Catalog`, `DateFormat`, `NumberFormat`, `LocaleRoster` | decided |
+| `ngui::look` | `ControlLook`, `LookRegistry`, `LookPlugin`, the looks, `Palette`, `Material` | decided |
 | `ngui::gfx` | as today, plus `Bitmap`, `Picture`, `Shape`, `Polygon`, `IconUtils` | proposed |
 | `ngui::print`, `ngui::accessibility`, `ngui::remote` | `PrintJob` and the print service; the accessibility model; remote control and recording | proposed |
 | `ngui::platform`, `ngui::svg`, `ngui::test` | as today | unchanged |
@@ -176,7 +176,8 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
 
 - **When** the switch is made; the maintainer has not decided yet. Until then the port-phase rules of ADR-010
   apply to new code.
-- The namespaces marked "proposed" above.
+- The namespaces still marked "proposed" above: `Bitmap`, `Picture`, `Shape`, `Polygon` and `IconUtils` in `gfx`;
+  `print`, `accessibility` and `remote`.
 - Whether the extension API gets a weaker stability promise than the Semantic Versioning of K1 (for example:
   may change in minor versions while no third-party backends or platforms are known).
 - A Doxygen group "Extending NewGUI" for the extension API, in addition to the namespace.
