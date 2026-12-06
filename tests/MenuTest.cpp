@@ -9,11 +9,13 @@
 
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <chrono>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <optional>
 #include <tuple>
 #include <utility>
@@ -42,6 +44,7 @@
 #include "MenuSymbols.h"
 #include "look/StubLook.h"
 #include "support/FixedTextSystem.h"
+#include "support/OneSlot.h"
 #include "support/ScopedLook.h"
 #include "support/RecordingLooper.h"
 
@@ -1016,6 +1019,27 @@ std::atomic<int> sMenusDestroyed = 0;
 
 
 constexpr std::uint32_t kResize = FourCharCode("RSZE");
+// A menu item in the one slot of OneSlot: a new one takes the address of
+// the one destroyed last.
+class SlotMenuItem : public BMenuItem {
+public:
+	using BMenuItem::BMenuItem;
+
+	static void* operator new(std::size_t size)
+	{
+		return test::OneSlot<SlotMenuItem>::Allocate(size);
+	}
+
+	static void operator delete(void* item)
+	{
+		test::OneSlot<SlotMenuItem>::Free(item);
+	}
+};
+
+
+static_assert(sizeof(SlotMenuItem) <= test::OneSlot<SlotMenuItem>::kSize);
+
+
 constexpr std::uint32_t kRemoveView = FourCharCode("RMVV");
 constexpr std::uint32_t kRebuildBarWhenEnded = FourCharCode("RBBE");
 
@@ -1032,16 +1056,23 @@ constexpr std::uint32_t kRebuildBarWhenEnded = FourCharCode("RBBE");
 // what was removed) and the bar's minimum width.
 class OverflowWindow : public BWindow {
 public:
-	OverflowWindow()
+	explicit OverflowWindow(bool sameAddress = false)
 		:
-		BWindow({0, 0, 150, 200}, "overflow")
+		BWindow({0, 0, 150, 200}, "overflow"),
+		fSameAddress(sameAddress)
 	{
 		auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 150, 20}, "bar");
 		for (const auto& [name, label, what] : {std::tuple{"File", "New", 1},
 				std::tuple{"Edit", "Cut", 2}, std::tuple{"View", "Zoom", 3}}) {
 			auto menu = std::make_unique<BMenu>(name);
 			menu->AddItem(Item(label, static_cast<std::uint32_t>(what)));
-			bar->AddItem(std::move(menu));
+			if (fSameAddress && std::string_view(name) == "View") {
+				auto item = std::make_unique<SlotMenuItem>(std::move(menu));
+				fViewAddress = reinterpret_cast<std::uintptr_t>(item.get());
+				bar->AddItem(std::move(item));
+			} else {
+				bar->AddItem(std::move(menu));
+			}
 		}
 		bar->AddItem(Item("Help", 4));
 		fBar = static_cast<BMenuBar*>(AddChild(std::move(bar)));
@@ -1078,6 +1109,7 @@ public:
 		BMessage reply(kAsk);
 		(void)reply.AddBool("bar", fBar != nullptr);
 		(void)reply.AddString("removed", fRemoved);
+		(void)reply.AddBool("sameAddress", fOtherHadViewsAddress);
 		if (fBar == nullptr) {
 			(void)reply.AddInt32("popups", CountPopups());
 			(void)message->SendReply(reply);
@@ -1131,7 +1163,15 @@ public:
 			fBar = nullptr;
 		} else if (fWhenEnded == kRebuildBarWhenEnded && fBar != nullptr) {
 			(void)fBar->RemoveItems(0, fBar->CountItems());
-			(void)fBar->AddItem(Item("Other", 5));
+			if (fSameAddress) {
+				auto other = std::make_unique<SlotMenuItem>("Other",
+					std::make_unique<BMessage>(5));
+				fOtherHadViewsAddress
+					= reinterpret_cast<std::uintptr_t>(other.get()) == fViewAddress;
+				(void)fBar->AddItem(std::move(other));
+			} else {
+				(void)fBar->AddItem(Item("Other", 5));
+			}
 		}
 		fWhenEnded = 0;
 	}
@@ -1142,12 +1182,16 @@ private:
 	bool fRemovedWhole = false;
 	std::string fRemoved;
 	std::uint32_t fWhenEnded = 0;
+	bool fSameAddress = false;
+	std::uintptr_t fViewAddress = 0;
+	bool fOtherHadViewsAddress = false;
 };
 
 
 // The state an OverflowWindow answers.
 struct OverflowState {
 	bool bar = false;
+	bool sameAddress = false;
 	std::vector<std::string> items;
 	std::string removed;
 	std::vector<std::string> hidden;
@@ -1172,6 +1216,7 @@ AskOverflow(const BMessenger& window)
 	EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
 	OverflowState state;
 	state.bar = reply.GetBool("bar", false);
+	state.sameAddress = reply.GetBool("sameAddress", false);
 	for (std::int32_t i = 0; auto item = reply.FindString("item", i); i++)
 		state.items.emplace_back(*item);
 	state.removed = reply.GetString("removed", "");
@@ -1326,6 +1371,47 @@ TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves)
 	EXPECT_EQ(dropped.popups, 0);
 	EXPECT_EQ(dropped.removed, "-");
 	EXPECT_TRUE(rebuilt.bar);
+	EXPECT_EQ(rebuilt.popups, 0);
+	EXPECT_EQ(rebuilt.items, std::vector<std::string>{"Other"});
+	EXPECT_EQ(rebuilt.removed, "-");
+}
+
+
+TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress)
+{
+	// What is tested: A running window 150 wide whose bar has "File",
+	// "Edit", "View" and "Help" ("View" and "Help" in the overflow menu):
+	// "File" clicked open, then "View" removed from the bar while the menus
+	// are open; MenusEnded() replaces the bar's items with "Other", which
+	// gets the address "View" had (SlotMenuItem, as MSVC's allocator did in
+	// the CI of 2026-12-06).
+	// Success criteria: "Other" had the address of "View" (the case is
+	// really made); the menus close; the bar holds "Other" alone, and
+	// RemoveItem() gives nothing back.
+	// Why it matters: The removal looked "View" up again by its pointer
+	// after MenusEnded() and found "Other" there: it removed the wrong item
+	// (and compared a pointer to a destroyed object).
+	//
+	// Given
+	const BMessenger window = *BLooper::Run(std::make_unique<OverflowWindow>(true));
+	EXPECT_TRUE(window.SendMessage(BMessage(kRebuildBarWhenEnded)).has_value());
+	for (const auto& [what, buttons] : {std::pair{kMouseDown, 1}, std::pair{kMouseUp, 0}}) {
+		BMessage message(what);
+		(void)message.AddPoint("where", {10, 8});
+		(void)message.AddInt32("buttons", buttons);
+		EXPECT_TRUE(window.SendMessage(message).has_value());
+	}
+	const OverflowState open = AskOverflow(window);
+
+	// When
+	EXPECT_TRUE(window.SendMessage(BMessage(kRemoveView)).has_value());
+	const OverflowState rebuilt = AskOverflow(window);
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+
+	// Then
+	EXPECT_EQ(open.popups, 1);
+	EXPECT_TRUE(rebuilt.sameAddress);
 	EXPECT_EQ(rebuilt.popups, 0);
 	EXPECT_EQ(rebuilt.items, std::vector<std::string>{"Other"});
 	EXPECT_EQ(rebuilt.removed, "-");

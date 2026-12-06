@@ -8,6 +8,7 @@
 #include <ngui/ListView.h>
 
 #include <chrono>
+#include <cstdint>
 #include <cstring>
 #include <functional>
 #include <memory>
@@ -28,6 +29,7 @@
 #include <ngui/Window.h>
 
 #include "support/FixedTextSystem.h"
+#include "support/OneSlot.h"
 
 
 namespace {
@@ -624,6 +626,62 @@ TEST(ListViewTest, TheSelectionHookMayChangeTheList)
 	EXPECT_TRUE(swapped);
 	EXPECT_EQ(swapping.CountItems(), 0);
 	EXPECT_EQ(visited, "abc");
+}
+
+
+// A string item in the one slot of OneSlot: a new one takes the address of
+// the one destroyed last.
+class SlotStringItem : public BStringItem {
+public:
+	using BStringItem::BStringItem;
+
+	static void* operator new(std::size_t size)
+	{
+		return test::OneSlot<SlotStringItem>::Allocate(size);
+	}
+
+	static void operator delete(void* item)
+	{
+		test::OneSlot<SlotStringItem>::Free(item);
+	}
+};
+
+
+static_assert(sizeof(SlotStringItem) <= test::OneSlot<SlotStringItem>::kSize);
+
+
+TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress)
+{
+	// What is tested: RemoveItem() of the selected c in a b c d when
+	// SelectionChanged() removes c itself and adds x at the front, which
+	// gets the address c had (SlotStringItem, as MSVC's allocator may do).
+	// Success criteria: x had the address of c (the case is really made);
+	// RemoveItem() gives nothing back, and the list is x a b d.
+	// Why it matters: RemoveItem() looked c up again by its pointer after
+	// the hook and found x there: it removed the wrong item (and compared
+	// a pointer to a destroyed object).
+	//
+	// Given
+	ChangingList list("abd");
+	auto c = std::make_unique<SlotStringItem>("c");
+	const auto cAddress = reinterpret_cast<std::uintptr_t>(c.get());
+	(void)list.AddItem(std::move(c), 2);
+	list.Select(2);
+	bool sameAddress = false;
+	list.fChange = [&](BListView& changed) {
+		(void)changed.RemoveItem(2);
+		auto x = std::make_unique<SlotStringItem>("x");
+		sameAddress = reinterpret_cast<std::uintptr_t>(x.get()) == cAddress;
+		(void)changed.AddItem(std::move(x), 0);
+	};
+
+	// When
+	const std::unique_ptr<BListItem> removed = list.RemoveItem(2);
+
+	// Then
+	EXPECT_TRUE(sameAddress);
+	EXPECT_EQ(removed, nullptr);
+	EXPECT_EQ(list.Labels(), "xabd");
 }
 
 

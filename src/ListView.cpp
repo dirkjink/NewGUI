@@ -644,12 +644,18 @@ BListView::RemoveItem(int32 index)
 		return nullptr;
 
 	if (item->IsSelected()) {
+		const uint64 removing = item->fSerial;
 		Deselect(index);
-		// SelectionChanged() may have changed the list: the item is
-		// removed by its pointer, as in Haiku
-		index = IndexOf(item);
-		if (index < 0)
+		// SelectionChanged() may have changed the list: the item is looked
+		// up again (Haiku: by its pointer), by its serial, as a new item
+		// may have the address of one the hook destroyed
+		const auto found = std::ranges::find_if(fList,
+			[removing](const std::unique_ptr<BListItem>& candidate) {
+				return candidate->fSerial == removing;
+			});
+		if (found == fList.end())
 			return nullptr;
+		index = static_cast<int32>(found - fList.begin());
 	}
 
 	std::unique_ptr<BListItem> removed = std::move(fList[static_cast<std::size_t>(index)]);

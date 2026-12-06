@@ -16,6 +16,8 @@
 
 #include <ngui/ListItem.h>
 
+#include <atomic>
+
 #include <ngui/ControlLook.h>
 #include <ngui/TextSystem.h>
 #include <ngui/View.h>
@@ -36,6 +38,14 @@ BListItem::BListItem(uint32 level, bool expanded)
 
 BListItem::~BListItem()
 {
+}
+
+
+uint64
+BListItem::_NextSerial()
+{
+	static std::atomic<uint64> sNext = 1;
+	return sNext.fetch_add(1, std::memory_order_relaxed);
 }
 
 

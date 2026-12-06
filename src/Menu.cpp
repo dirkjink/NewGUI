@@ -937,14 +937,19 @@ BMenu::_RemoveItemAt(int32 index)
 	// NewGUI: a menu bar's item leaves with its submenu, which the overflow
 	// menu may have borrowed. Its menus close first; MenusEnded() may then
 	// have destroyed the bar or changed its items: the item is looked up
-	// again by its pointer (nullptr if it is gone).
+	// again by its serial (nullptr if it is gone). Not by its pointer: a
+	// new item may have its address.
 	if (auto* bar = dynamic_cast<BMenuBar*>(this); bar != nullptr && bar->_HasOverflow()) {
-		const BMenuItem* removing = ItemAt(index);
+		const uint64 removing = ItemAt(index)->fSerial;
 		if (!bar->_RestoreOverflowForChange())
 			return nullptr;
-		index = IndexOf(removing);
-		if (index < 0)
+		const auto found = std::ranges::find_if(fItems,
+			[removing](const std::unique_ptr<BMenuItem>& item) {
+				return item->fSerial == removing;
+			});
+		if (found == fItems.end())
 			return nullptr;
+		index = static_cast<int32>(found - fItems.begin());
 	}
 
 	// NewGUI: deselected first, so that its open submenus close and go
