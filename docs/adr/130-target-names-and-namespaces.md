@@ -182,5 +182,5 @@ of its 38 headers are controls in NewGUI's sense (an element with a value that i
 
 ## Open
 
-- **When** the switch is made; the maintainer has not decided yet. Until then the port-phase rules of ADR-010
-  apply to new code.
+- **When** the switch is made. On 2026-12-06 the maintainer decided not to make it yet; the date is decided later.
+  Until then the port-phase rules of ADR-010 apply to new code, and this ADR stays Proposed.
