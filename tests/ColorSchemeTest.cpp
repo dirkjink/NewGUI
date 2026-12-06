@@ -33,6 +33,7 @@
 #include "look/StubLook.h"
 #include "support/FixedTextSystem.h"
 #include "support/PixelBackend.h"
+#include "support/ScopedEnvironment.h"
 
 
 namespace {
@@ -413,6 +414,79 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem)
 	EXPECT_EQ(light.Get(BColorWhich::PanelBackground), Rgb(250, 240, 230));
 	EXPECT_EQ(light.Get(BColorWhich::StatusBar), Rgb(53, 132, 228));
 	EXPECT_EQ(haiku, Palette::Default().WithAccent(Rgb(53, 132, 228)));
+}
+
+
+TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent)
+{
+	// What is tested: An application on a headless system set to dark with
+	// GNOME's blue accent, with the colors of the system's choice;
+	// SetAccentColor(BAccentColor::Look) with the look "be", then with the
+	// look "colored", which has colors of its own; then
+	// SetAccentColor(BAccentColor::System) again.
+	// Success criteria: With Look the application shows Haiku's dark colors
+	// without the accent, and "colored" its dark colors without it (its
+	// status bar Haiku's); AccentColor() says Look; back with System the
+	// look's colors take the blue accent again.
+	// Why it matters: A look such as the macOS one brings measured accent
+	// colors; an application may keep them instead of the desktop's, on
+	// every platform, and change its mind while it runs.
+	//
+	// Given
+	static const bool registered = LookRegistry::Default().Register("colored",
+		[] { return std::make_shared<const ColoredLook>(); });
+	(void)registered;
+	ColorApp app(SystemColorScheme::Dark);
+	app.Platform().SetAccentColor(Rgb(53, 132, 228));
+	BApplication::SetColorScheme(BColorScheme::System);
+	(void)app.Drive().WaitForIdle();
+
+	// When
+	BApplication::SetAccentColor(BAccentColor::Look);
+	const BAccentColor chosen = BApplication::AccentColor();
+	const Palette haiku = Palette::Current();
+	ASSERT_TRUE(LookRegistry::Default().SetCurrent("colored").has_value());
+	const Palette own = Palette::Current();
+	BApplication::SetAccentColor(BAccentColor::System);
+	const Palette accented = Palette::Current();
+	ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
+
+	// Then
+	EXPECT_EQ(chosen, BAccentColor::Look);
+	EXPECT_EQ(haiku, Palette::Dark());
+	EXPECT_EQ(own.Get(BColorWhich::PanelBackground), Rgb(10, 20, 30));
+	EXPECT_EQ(own.Get(BColorWhich::StatusBar), Palette::Dark().Get(BColorWhich::StatusBar));
+	EXPECT_EQ(accented.Get(BColorWhich::StatusBar), Rgb(53, 132, 228));
+	EXPECT_EQ(BApplication::AccentColor(), BAccentColor::System);
+}
+
+
+TEST(ColorSchemeTest, TheEnvironmentChoosesWhoseAccent)
+{
+	// What is tested: An application started with NGUI_ACCENT_COLOR=look on
+	// a headless system set to dark with GNOME's blue accent, with the
+	// colors of the system's choice.
+	// Success criteria: AccentColor() is Look and the application shows
+	// Haiku's dark colors without the accent.
+	// Why it matters: As the color scheme, the choice can be made without
+	// changing the program, e.g. to see the look's own colors on a desktop
+	// with an accent of its own.
+	//
+	// Given
+	const ScopedEnvironment variable("NGUI_ACCENT_COLOR", "look");
+	ColorApp app(SystemColorScheme::Dark);
+	app.Platform().SetAccentColor(Rgb(53, 132, 228));
+
+	// When
+	BApplication::SetColorScheme(BColorScheme::System);
+	(void)app.Drive().WaitForIdle();
+	const BAccentColor started = BApplication::AccentColor();
+	const Palette shown = Palette::Current();
+	BApplication::SetAccentColor(BAccentColor::System);
+
+	// Then
+	EXPECT_EQ(started, BAccentColor::Look);
+	EXPECT_EQ(shown, Palette::Dark());
 }
 
 } // namespace

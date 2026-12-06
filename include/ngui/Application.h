@@ -42,6 +42,17 @@ enum class BColorScheme : std::uint8_t {
 };
 
 
+/*!	NewGUI: whose accent color the application shows while it follows the
+	system's colors (BColorScheme::System). */
+enum class BAccentColor : std::uint8_t {
+	System,	/*!< The system's, as the user chose it (Palette::WithAccent(), or
+				the look's colors with it, ControlLook::Colors()). */
+	Look	/*!< The look's own: no system accent reaches the colors, so a look
+				with colors of its own shows its accent roles as it brings them
+				(the macOS look its measured blues) and any other Haiku's. */
+};
+
+
 /*!	Which key of a PC keyboard is the Command key (BModifier::Command), the key
 	of the shortcuts: Command+C copies, Command+Q quits. */
 enum class BCommandKey : std::uint8_t {
@@ -230,6 +241,14 @@ public:
 										application System shows the light colors. */
 	static	BColorScheme		ColorScheme();
 									/*!< Which colors the application shows. */
+	static	void				SetAccentColor(BAccentColor accent);
+									/*!< NewGUI: whose accent color the application shows
+										while it follows the system's colors: System by
+										default, or as the environment variable
+										NGUI_ACCENT_COLOR=system or look says. The colors
+										change at once. From any thread, at any time. */
+	static	BAccentColor		AccentColor();
+									/*!< Whose accent color the application shows. */
 	static	void				SetBlending(gfx::Blending blending);
 									/*!< NewGUI: how the windows blend colors and
 										interpolate gradients (specification 24.1):

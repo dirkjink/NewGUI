@@ -31,7 +31,10 @@ the scheme and `SDL_EVENT_SYSTEM_THEME_CHANGED` becomes `kSystemColorsChanged`, 
 
 **Accent colour.** `Palette::WithAccent()` sets the accent as the progress-bar colour and derives highlight,
 marking and keyboard-focus colours with Haiku's `ColorsView::_SetColor()` formulas (own `Hsl` with Haiku's
-rounding). It applies only with `BColorScheme::System`. NewGUI reads the accent itself, live:
+rounding). It applies only with `BColorScheme::System`, and only while the application takes the system's accent:
+`BAccentColor` {`System`, `Look`}, default `System`, set with `BApplication::SetAccentColor()` or
+`NGUI_ACCENT_COLOR=system|look` (added 2026-12-06, so that a look's own accent colours can stay on any desktop).
+NewGUI reads the accent itself, live:
 
 | System | Source | Changes |
 |---|---|---|

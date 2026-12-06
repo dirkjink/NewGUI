@@ -742,7 +742,7 @@ Statt fester Farben verwendet NewGUI wie Haiku **UI-Farben**: benannte Rollen wi
 
 NewGUI bringt Haikus helle und dunkle Palette mit und folgt standardmäßig der Einstellung des Betriebssystems. Schaltet der Benutzer im System auf dunkle Darstellung um, wechselt die Anwendung sofort mit. Ein Programm kann das Schema auch festlegen (`BApplication::SetColorScheme()`, `NGUI_COLOR_SCHEME=light|dark|system`).
 
-Ein Look kann statt Haikus Paletten **eigene Farben** mitbringen (`ControlLook::Colors()`), hell und dunkel, so wie er seine Schriften nennt. Ist er der Look der Anwendung, gelten seine Farben; wechselt sie den Look, wechseln die Farben mit. Hell und dunkel und die Akzentfarbe des Systems folgen weiterhin dem Betriebssystem, die Akzentfarbe rechnet der Look nach seinen eigenen Regeln ein.
+Ein Look kann statt Haikus Paletten **eigene Farben** mitbringen (`ControlLook::Colors()`), hell und dunkel, so wie er seine Schriften nennt. Ist er der Look der Anwendung, gelten seine Farben; wechselt sie den Look, wechseln die Farben mit. Hell und dunkel und die Akzentfarbe des Systems folgen weiterhin dem Betriebssystem, die Akzentfarbe rechnet der Look nach seinen eigenen Regeln ein. Soll die Anwendung die Akzentfarbe des Looks behalten statt der des Systems, etwa damit der macOS-Look auch unter Linux und Windows sein Blau zeigt, schaltet sie das ab (`BApplication::SetAccentColor(BAccentColor::Look)`, `NGUI_ACCENT_COLOR=look`).
 
 ### 12.3 Akzentfarbe
 
@@ -1358,6 +1358,7 @@ Viele Einstellungen lassen sich beim Start eines Programms über Umgebungsvariab
 | `NGUI_LOOK_PATH` | Verzeichnisse mit Look-Plugins, getrennt wie bei `PATH` |
 | `NGUI_WINDOW_FRAMES` | `look`: Fensterrahmen im Stil des Looks |
 | `NGUI_COLOR_SCHEME` | `light`, `dark` oder `system` |
+| `NGUI_ACCENT_COLOR` | `look`: die Akzentfarbe des Looks statt der des Systems |
 | `NGUI_BLENDING` | `linear`: Farben in linearem Licht mischen |
 | `NGUI_COMMAND_KEY` | `ctrl`: Strg statt Alt als Command-Taste für Shortcuts (Windows, Linux) |
 | `NGUI_ICON_DIR` | Verzeichnis mit Haikus Icons für `GetSystemIcon()` |
