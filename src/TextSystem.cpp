@@ -256,6 +256,18 @@ TextSystem::CaretsOf(std::string_view text, const ShapedText& shaped, bool right
 			}
 		}
 		carets[size] = rightToLeft ? spans.back().left : shaped.advance;
+	} else if (dynamic_cast<const PlaceholderTextSystem*>(this) != nullptr) {
+		// The placeholder's code points all have the same advance: the
+		// widths of the beginnings without measuring each anew, which took
+		// time growing with the square of the text's length (finding 6 of
+		// the defect analysis of 2026-12-06).
+		const float width = StringWidth(text, font);
+		const float advance = starts.empty() ? 0.0f : width / static_cast<float>(starts.size());
+		for (std::size_t k = 0; k < starts.size(); k++) {
+			const float before = advance * static_cast<float>(k);
+			carets[starts[k]] = rightToLeft ? width - before : before;
+		}
+		carets[size] = rightToLeft ? 0.0f : width;
 	} else {
 		const float width = StringWidth(text, font);
 		for (const std::size_t start : starts) {

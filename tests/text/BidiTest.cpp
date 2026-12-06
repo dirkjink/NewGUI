@@ -29,6 +29,7 @@
 #include <ngui/TextLayout.h>
 #include <ngui/TextView.h>
 #include <ngui/Window.h>
+#include <ngui/gfx/Dump.h>
 #include <ngui/gfx/Region.h>
 #include <ngui/text/FontSource.h>
 
@@ -342,6 +343,132 @@ TEST(BidiTest, ParagraphsEndAtEverySeparator)
 		EXPECT_NEAR(layout.PointAt(start).x, word, 0.5f);
 		EXPECT_NEAR(layout.PointAt(content.size()).x, 0, 0.5f);
 	}
+}
+
+
+TEST(BidiTest, TheCaretBeforeALineEndingStaysAfterTheText)
+{
+	// What is tested: TextLayouts of "abc def" followed by CR LF, a
+	// carriage return alone, NEL and U+2029, then "xyz", left aligned; the
+	// caret at each byte of the line ending, the selection from 4 to its
+	// start, and the offset a point right of the first line hits.
+	// Success criteria: The first line ends after the line ending. Before
+	// it and at each of its bytes the caret stands where "abc def" ends;
+	// the selection of "def" is one rectangle as wide as "def"; right of
+	// the line the point hits the offset before the line ending (7), not
+	// between CR and LF nor the next line's start.
+	// Why it matters: Findings 7 and 24 of the defect analysis of
+	// 2026-12-06: at a CR LF line end (Windows files, pasted text) the
+	// caret was drawn at the line's left edge, a selection ending there was
+	// invisible, and a click right of the line put the caret between CR
+	// and LF, so that typing split the line ending.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const float abcDef = text->StringWidth("abc def", FontRole::Plain);
+	const float def = text->StringWidth("def", FontRole::Plain);
+
+	for (const std::string_view ending : {"\r\n", "\r", "\xc2\x85", "\xe2\x80\xa9"}) {
+		// When
+		const std::string content = "abc def" + std::string(ending) + "xyz";
+		const TextLayout layout(*text, content, FontRole::Plain, {.width = 500});
+		const std::vector<gfx::Rect> selection = layout.SelectionRects(4, 7);
+
+		// Then
+		SCOPED_TRACE(testing::Message() << "line ending of " << ending.size() << " bytes");
+		ASSERT_EQ(layout.CountLines(), 2);
+		EXPECT_EQ(layout.LineAt(1).start, 7 + ending.size());
+		for (std::size_t offset = 7; offset < 7 + ending.size(); offset++)
+			EXPECT_NEAR(layout.PointAt(offset).x, abcDef, 0.5f) << "offset " << offset;
+		ASSERT_EQ(selection.size(), 1u);
+		EXPECT_NEAR(selection[0].x1 - selection[0].x0, def, 0.5f);
+		EXPECT_EQ(layout.OffsetAt({400, 5}), 7u);
+	}
+}
+
+
+TEST(BidiTest, ControlsOfClassBInsideALineDoNotEndIt)
+{
+	// What is tested: A TextLayout of "ab", U+001D (group separator) and
+	// "cd", whose line goes on after the control (UAX #14 breaks no line
+	// there), left aligned.
+	// Success criteria: It is one line; the caret after "cd" stands right
+	// of where "abcd" would end, and the line is at least as wide as
+	// "abcd": the text after the control is laid out and drawn.
+	// Why it matters: Finding 7 of the defect analysis of 2026-12-06: UAX
+	// #9 counts U+001C to U+001E as paragraph separators; ending the
+	// paragraph there in the middle of a line left the rest of the line
+	// out (GS1 barcode data, for example).
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const float abcd = text->StringWidth("abcd", FontRole::Plain);
+
+	// When
+	const TextLayout layout(*text, "ab\x1d" "cd", FontRole::Plain, {.width = 500});
+
+	// Then
+	ASSERT_EQ(layout.CountLines(), 1);
+	EXPECT_GE(layout.PointAt(5).x, abcd - 0.5f);
+	EXPECT_GT(layout.PointAt(5).x, layout.PointAt(3).x);
+	EXPECT_GE(layout.LineAt(0).width, abcd - kTolerance);
+}
+
+
+TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt)
+{
+	// What is tested: A BTextView of 60 lines "abc שלום" with 0 to 9 "x"
+	// after it, focused in an active window, recorded once with the caret
+	// and once with all of its text selected (with right-to-left runs, its
+	// region has a rectangle per line, the lines being of other widths).
+	// Success criteria: Selected, it draws fewer than five times the glyph
+	// runs it draws with the caret: the text, then over each rectangle of
+	// the selection the lines around it (all lines over each rectangle drew
+	// about 60 times as many).
+	// Why it matters: Finding 25 of the defect analysis of 2026-12-06: a
+	// selection over a long text with one right-to-left word cost the
+	// selected lines times all lines on every frame.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	std::string content;
+	for (int i = 0; i < 60; i++)
+		content += std::string("abc ") + kShalom + std::string(static_cast<std::size_t>(i % 10), 'x')
+			+ "\n";
+	BWindow window({0, 0, 400, 1500}, "text");
+	auto* view = static_cast<BTextView*>(window.AddChild(std::make_unique<BTextView>(
+		gfx::Rect{0, 0, 300, 1400}, "text", gfx::Rect{0, 0, 300, 1400})));
+	view->SetText(content);
+	view->MakeFocus(true);
+	BMessage activated(kWindowActivated);
+	(void)activated.AddBool("active", true);
+	window.DispatchMessage(&activated, &window);
+	const gfx::Caps caps;
+	const auto glyphRuns = [&] {
+		const std::string dump = gfx::DumpText(*view->RecordTree(
+			{caps, Palette::Default(), *text, 1}));
+		std::size_t count = 0;
+		for (std::size_t at = dump.find("DrawGlyphRun"); at != std::string::npos;
+				at = dump.find("DrawGlyphRun", at + 1)) {
+			count++;
+		}
+		return count;
+	};
+
+	// When
+	view->Select(0, 0);
+	const std::size_t withCaret = glyphRuns();
+	view->SelectAll();
+	const std::size_t selected = glyphRuns();
+	gfx::Region region;
+	view->GetTextRegion(0, view->TextLength(), &region);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_GE(region.CountRects(), 30);
+	EXPECT_GT(withCaret, 0u);
+	EXPECT_LT(selected, 5 * withCaret);
 }
 
 
