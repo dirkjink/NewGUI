@@ -350,6 +350,110 @@ TEST(DragTest, AReleaseOverTheDragImageDrops)
 }
 
 
+// A view that closes its window with Quit() when a drag is dropped on it or,
+// if \a onExit, when a drag leaves it.
+class QuittingTargetView : public BView {
+public:
+	QuittingTargetView(gfx::Rect frame, bool onExit, std::atomic<int>& quits)
+		:
+		BView(frame, "quitter", kFollowLeftTop, BViewFlag::WillDraw),
+		fOnExit(onExit),
+		fQuits(quits)
+	{
+	}
+
+	void MouseMoved(gfx::Point /*where*/, BMouseTransit transit,
+		const BMessage* dragMessage) override
+	{
+		if (fOnExit && dragMessage != nullptr && transit == BMouseTransit::Exited) {
+			fQuits++;
+			Window()->Quit();
+		}
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kDragged) {
+			BView::MessageReceived(message);
+			return;
+		}
+		if (!fOnExit) {
+			fQuits++;
+			Window()->Quit();
+		}
+	}
+
+private:
+	bool fOnExit;
+	std::atomic<int>& fQuits;
+};
+
+
+TEST(DragTest, AWindowMayQuitWhileItsDragEnds)
+{
+	// What is tested: A window at (100, 100) with a source view and a view at
+	// (150, 10) that calls Quit() on its window: once when a drag is dropped
+	// on it, once (a second window) when a drag leaves it out of the window.
+	// The source is pressed, the mouse moved over the target, then released
+	// there, or moved out of the window.
+	// Success criteria: The target quits its window once; the window ends
+	// within 5 s, without a crash.
+	// Why it matters: Finding 1 of the defect analysis of 2026-12-06: Quit()
+	// ends the drag (#249), and the window went on to use the ended drag
+	// after delivering the drop or the exit to its own views (a null
+	// dereference); a "drop the file here, then close" dialog crashed.
+	//
+	// Given
+	TestEnvironment environment;
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BApplication app("application/x-vnd.ngui-drag-quit-test");
+	Driver driver(app);
+	const auto mouse = [](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+		BMessage message(what);
+		(void)message.AddPoint("where", where);
+		(void)message.AddInt32("buttons", buttons);
+		(void)message.AddInt32("modifiers", 0);
+		if (what == kMouseDown)
+			(void)message.AddInt32("clicks", 1);
+		return message;
+	};
+	std::vector<int> quits;
+	std::vector<bool> ended;
+	for (const bool onExit : {false, true}) {
+		Seen seen;
+		std::atomic<int> quitCount = 0;
+		auto owned = MakeWindow({100, 100, 400, 250}, "Quit");
+		owned->AddChild(std::make_unique<SourceView>(gfx::Rect{10, 10, 110, 70}, "source",
+			seen));
+		owned->AddChild(std::make_unique<QuittingTargetView>(gfx::Rect{150, 10, 250, 70},
+			onExit, quitCount));
+		owned->Show();
+		const BMessenger window = *BLooper::Run(std::move(owned));
+		ASSERT_TRUE(driver.WaitForIdle().has_value());
+		HeadlessWindow* platformWindow = driver.Window("Quit").PlatformWindow();
+		ASSERT_NE(platformWindow, nullptr);
+
+		// When: the last event quits the window; nothing is sent after it
+		ASSERT_TRUE(platformWindow->Send(mouse(kMouseDown, {25, 28}, 1)).has_value());
+		ASSERT_TRUE(driver.WaitForIdle().has_value());
+		ASSERT_TRUE(platformWindow->Send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
+		ASSERT_TRUE(driver.WaitForIdle().has_value());
+		if (onExit)
+			ASSERT_TRUE(platformWindow->Send(mouse(kMouseMoved, {350, 30}, 1)).has_value());
+		else
+			ASSERT_TRUE(platformWindow->Send(mouse(kMouseUp, {170, 30}, 0)).has_value());
+		ended.push_back(window.WaitForLooperQuit(5s).has_value());
+		quits.push_back(quitCount);
+	}
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(quits, (std::vector<int>{1, 1}));
+	EXPECT_EQ(ended, (std::vector<bool>{true, true}));
+}
+
+
 TEST(DragTest, ADragCrossesIntoAnotherWindow)
 {
 	// What is tested: Two windows of the application side by side, the

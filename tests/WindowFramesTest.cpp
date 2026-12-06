@@ -1233,6 +1233,58 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes)
 }
 
 
+TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind)
+{
+	// What is tested: A framed window of 200 x 100 at (100, 100) whose frame
+	//   resizes at strips of 4 left and right of the content (EdgeDecorator):
+	//   the mouse moved onto the right strip, then the window made NoBorder;
+	//   in a second window the right strip pressed, the window made NoBorder
+	//   and Titled again, the mouse moved 30 to the right and released.
+	// Success criteria: On the strip the cursor is the resize cursor;
+	//   without the frame it is the arrow at once. The window made Titled
+	//   again keeps its size: the press on the frame that went away resizes
+	//   nothing.
+	// Why it matters: Finding 30 of the defect analysis of 2026-12-06:
+	//   SetLook(NoBorder) dropped the frame but kept its cursor and its
+	//   drag, so the resize cursor stayed for good (a borderless toggle)
+	//   and a later frame went on with the old drag.
+	//
+	// Given
+	const LookFrames frames;
+	const EdgeFrame look;
+	const auto cursor = [](FramedApp& app) {
+		return static_cast<BCursorID>(app.Host().Cursor().system);
+	};
+
+	// When
+	BCursorID onStrip = BCursorID::SystemDefault;
+	BCursorID withoutBorder = BCursorID::SystemDefault;
+	{
+		FramedApp app;
+		app.Mouse(kMouseMoved, {202, 50}, 0);
+		onStrip = cursor(app);
+		(void)app.ChangeLook(BWindowLook::NoBorder);
+		withoutBorder = cursor(app);
+	}
+	gfx::Rect after;
+	{
+		FramedApp app;
+		app.Mouse(kMouseMoved, {202, 50}, 0);
+		app.Mouse(kMouseDown, {202, 50}, 1);
+		(void)app.ChangeLook(BWindowLook::NoBorder);
+		(void)app.ChangeLook(BWindowLook::Titled);
+		app.Mouse(kMouseMoved, {232, 50}, 1);
+		app.Mouse(kMouseUp, {232, 50}, 0);
+		after = app.Frame();
+	}
+
+	// Then
+	EXPECT_EQ(onStrip, BCursorID::ResizeEastWest);
+	EXPECT_EQ(withoutBorder, BCursorID::SystemDefault);
+	EXPECT_EQ(after, (gfx::Rect{100, 100, 300, 200}));
+}
+
+
 TEST(WindowFramesTest, TheMinimizeButtonMinimizes)
 {
 	// What is tested: A framed window in the look "stub-frame"; its minimize

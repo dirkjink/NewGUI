@@ -841,6 +841,93 @@ TEST(WindowTest, ShiftTabWithoutANavigableViewEnds)
 }
 
 
+constexpr std::uint32_t kFocusInPopup = FourCharCode("FPOP");
+
+
+// A window that opens a popup with the navigable views P1 and P2 on
+// kFocusInPopup and focuses the view named in its "focus".
+class PopupFocusWindow : public TestWindow {
+public:
+	PopupFocusWindow()
+		:
+		TestWindow(gfx::Rect{0, 0, 100, 100})
+	{
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kFocusInPopup) {
+			TestWindow::MessageReceived(message);
+			return;
+		}
+		auto root = std::make_unique<FocusView>("popup", BViewFlags());
+		root->AddChild(std::make_unique<FocusView>("P1", BViewFlag::Navigable));
+		root->AddChild(std::make_unique<FocusView>("P2", BViewFlag::Navigable));
+		BView* popup = OpenPopup(std::move(root));
+		if (popup == nullptr)
+			return;
+		if (BView* focus = popup->FindView(message->GetString("focus", "")))
+			focus->MakeFocus(true);
+	}
+};
+
+
+TEST(WindowTest, TabStaysInThePopupOfTheFocus)
+{
+	// What is tested: A window with the focus in a popup of navigable views
+	// P1 and P2: once without a navigable view of its own, pressed
+	// Shift+Tab and Option+Shift+Tab from P1, Tab from P2; once with the
+	// navigable views A and B, pressed Shift+Tab from P1 and Tab from P2.
+	// Success criteria: The window still answers within 5 s each time. The
+	// focus goes round in the popup: Shift+Tab from P1 and Tab from P2 go
+	// to the other one, also when the window has navigable views;
+	// Option+Shift+Tab (to a jump group, of which there is none) leaves the
+	// focus where it is.
+	// Why it matters: Finding 2 of the defect analysis of 2026-12-06: the
+	// backward walk left the popup at its root and went round the window's
+	// own views for ever, looking for the focus (a hang of the window with
+	// the focus in a colour well's picker); in Haiku a popup is a window
+	// of its own.
+	//
+	// Given
+	const BMessenger plain = *BLooper::Run(std::make_unique<PopupFocusWindow>());
+	auto withViews = std::make_unique<PopupFocusWindow>();
+	withViews->AddChild(std::make_unique<FocusView>("A", BViewFlag::Navigable));
+	withViews->AddChild(std::make_unique<FocusView>("B", BViewFlag::Navigable));
+	const BMessenger navigable = *BLooper::Run(std::move(withViews));
+	const auto focusAndPress = [](const BMessenger& window, const char* focus,
+		BModifierFlags modifiers) -> std::string {
+		BMessage open(kFocusInPopup);
+		(void)open.AddString("focus", focus);
+		EXPECT_TRUE(window.SendMessage(open).has_value());
+		EXPECT_TRUE(window.SendMessage(Tab(modifiers)).has_value());
+		BMessage reply;
+		if (!window.SendMessage(BMessage(kAsk), &reply, 5s).has_value())
+			return "hangs";
+		return std::string(reply.GetString("focus", "?"));
+	};
+
+	// When
+	std::vector<std::string> focus;
+	focus.push_back(focusAndPress(plain, "P1", BModifier::Shift));
+	if (focus.back() != "hangs")
+		focus.push_back(focusAndPress(plain, "P1", BModifier::Shift | BModifier::Option));
+	if (focus.back() != "hangs")
+		focus.push_back(focusAndPress(plain, "P2", {}));
+	focus.push_back(focusAndPress(navigable, "P1", BModifier::Shift));
+	if (focus.back() != "hangs")
+		focus.push_back(focusAndPress(navigable, "P2", {}));
+
+	// Then
+	ASSERT_EQ(focus, (std::vector<std::string>{"P2", "P1", "P1", "P2", "P1"}))
+		<< "\"hangs\": the window did not answer within 5 s";
+	for (const BMessenger& window : {plain, navigable}) {
+		ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+		ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	}
+}
+
+
 // What views heard while they were out of the window, for the test thread.
 struct OutOfWindow {
 	std::mutex lock;

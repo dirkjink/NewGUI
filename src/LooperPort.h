@@ -273,5 +273,9 @@ std::expected<void, Error> RunOnLooper(const BMessenger& looper,
 // messages. BLooper calls it before dispatching.
 bool RunRequestedWork(BLooper& looper, BMessage& message);
 
+// The looper whose loop runs on the calling thread, nullptr if none; also
+// while its filters run, before its DispatchMessage().
+BLooper* LooperOfThisThread();
+
 
 } // namespace ngui

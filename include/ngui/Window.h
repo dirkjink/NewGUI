@@ -61,9 +61,9 @@ enum class BWindowLook : std::uint8_t {
 enum class BWindowFeel : std::uint8_t {
 	Normal,		/*!< B_NORMAL_WINDOW_FEEL */
 	ModalApp,	/*!< B_MODAL_APP_WINDOW_FEEL: while it is shown, the other windows of the
-					application take no mouse and keyboard input; a click on one of them
-					brings it to the front. Of several, the one shown last has the
-					input. */
+					application take no mouse and keyboard input, their popups neither;
+					a click on one of them brings it to the front. Of several, the one
+					shown last has the input. */
 	FloatingApp,	/*!< B_FLOATING_APP_WINDOW_FEEL: above the application's other
 					windows (a palette) while the application is active; hidden while
 					it is not, without IsHidden() changing (Haiku's app_server does
@@ -489,15 +489,20 @@ public:
 									const BSnapshotOptions& options = {});
 									/*!< Snapshot() of the window \a window; NotFound if it
 										is gone. On that window's own thread the result is
-										ready at once. From another window's thread, waiting
-										for the future deadlocks if \a window waits for that
-										one at the same time. */
+										ready at once, also in its message filters. On the
+										main thread of a running application the call waits
+										for the window, doing the platform's work for the
+										main thread meanwhile (the window may need it), and
+										the result is ready then. From another window's
+										thread, waiting for the future deadlocks if
+										\a window waits for that one at the same time. */
 			std::future<std::expected<BBitmap, Error>> CaptureFrame();
 									/*!< The frame shown last, as it is (level b); NotFound
 										before the first. From any thread while it lives. */
 	static	std::future<std::expected<BBitmap, Error>> CaptureFrame(const BMessenger& window);
 									/*!< CaptureFrame() of the window \a window; on its
-										own thread at once, as Snapshot(). */
+										own thread and on the main thread at once, as
+										Snapshot(). */
 			std::future<std::expected<gfx::DisplayListRef, Error>> Record(
 									const BSnapshotOptions& options = {});
 									/*!< The window recorded anew as a DisplayList, for an
@@ -512,7 +517,8 @@ public:
 									const BMessenger& window,
 									const BSnapshotOptions& options = {});
 									/*!< Record() of the window \a window; NotFound if it
-										is gone. On its own thread at once, as Snapshot(). */
+										is gone. On its own thread and on the main thread at
+										once, as Snapshot(). */
 
 	// Keyboard shortcuts
 

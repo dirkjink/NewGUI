@@ -15,6 +15,7 @@
 #include <ngui/AppDefs.h>
 #include <ngui/Bitmap.h>
 #include <ngui/Looper.h>
+#include <ngui/MessageFilter.h>
 #include <ngui/test/Driver.h>
 #include <ngui/test/Image.h>
 #include <ngui/test/ImageCompare.h>
@@ -179,6 +180,57 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread)
 	FixedTextSystem text;
 	TextSystem::SetDefault(&text);
 	const BMessenger window = *BLooper::Run(std::make_unique<SelfShotWindow>());
+
+	// When
+	BMessage reply;
+	const auto answered = window.SendMessage(BMessage(kShootSelf), &reply, 5s);
+	ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
+	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(reply.GetSize("snapshot", {0, 0}), (gfx::Size{120, 80}));
+	EXPECT_TRUE(reply.GetBool("captured", false));
+	EXPECT_TRUE(reply.GetBool("recorded", false));
+}
+
+
+TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters)
+{
+	// What is tested: A window of 120 × 80 with a common message filter
+	// that calls the static Snapshot(), CaptureFrame() and Record() with
+	// the window's messenger for kShootSelf, waits for their results,
+	// answers and skips the message.
+	// Success criteria: The window answers within 5 s: a snapshot of
+	// 120 × 80, a recording, and a capture or NotFound (no frame shown).
+	// Why it matters: Finding 9 of the defect analysis of 2026-12-06: the
+	// static forms knew the window's own thread only inside its
+	// DispatchMessage(); a filter (a screenshot hotkey) runs before that,
+	// on the same thread, and waited for itself for ever.
+	//
+	// Given
+	FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	auto owned = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Filter",
+		BWindowLook::Titled);
+	(void)owned->UseBackend(std::make_unique<PixelBackend>());
+	const BMessenger self(owned.get());
+	(void)owned->AddCommonFilter(std::make_unique<BMessageFilter>(kShootSelf,
+		[self](BMessage* message, BHandler**, BMessageFilter*) {
+			const auto shot = BWindow::Snapshot(self).get();
+			const auto frame = BWindow::CaptureFrame(self).get();
+			const auto recording = BWindow::Record(self).get();
+			BMessage reply(kReply);
+			(void)reply.AddSize("snapshot", shot.has_value()
+				? shot->Bounds().Size() : gfx::Size{0, 0});
+			(void)reply.AddBool("captured", frame.has_value()
+				|| frame.error().code == ErrorCode::NotFound);
+			(void)reply.AddBool("recorded", recording.has_value());
+			(void)message->SendReply(reply);
+			return BFilterResult::Skip;
+		}));
+	const BMessenger window = *BLooper::Run(std::move(owned));
 
 	// When
 	BMessage reply;
