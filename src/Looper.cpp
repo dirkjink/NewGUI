@@ -45,7 +45,42 @@ const std::vector<BPropertyInfoEntry> kLooperProperties = {
 };
 
 
+// The looper whose loop runs on this thread (Haiku's
+// BLooper::LooperForThread(find_thread(NULL))).
+thread_local BLooper* tLooperOfThisThread = nullptr;
+
+
+// Makes a looper the one of this thread while its loop runs.
+class LoopScope {
+public:
+	explicit LoopScope(BLooper* looper)
+		:
+		fPrevious(tLooperOfThisThread)
+	{
+		tLooperOfThisThread = looper;
+	}
+
+	~LoopScope()
+	{
+		tLooperOfThisThread = fPrevious;
+	}
+
+	LoopScope(const LoopScope&) = delete;
+	LoopScope& operator=(const LoopScope&) = delete;
+
+private:
+	BLooper* fPrevious;
+};
+
+
 } // namespace
+
+
+BLooper*
+LooperOfThisThread()
+{
+	return tLooperOfThisThread;
+}
 
 
 BLooper::BLooper(std::string_view name)
@@ -136,6 +171,7 @@ BLooper::_RunOnThisThread(EventSource* source)
 		_Loop();
 		return;
 	}
+	const LoopScope scope(this);
 
 	// The messages and the events of the source, in turn. A message that
 	// arrives while the source waits wakes it; one that arrived before
@@ -162,6 +198,7 @@ BLooper::_RunOnThisThread(EventSource* source)
 void
 BLooper::_Loop()
 {
+	const LoopScope scope(this);
 	while (!fQuitting) {
 		std::unique_ptr<BMessage> message = fPort->Pop();
 		if (message == nullptr)

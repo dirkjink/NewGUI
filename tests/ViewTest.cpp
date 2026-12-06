@@ -267,6 +267,111 @@ TEST(ViewTest, ADetachedChildIsInTheTreeDuringItsHooks)
 }
 
 
+TEST(ViewTest, RemovingAParentDetachesEveryChild)
+{
+	// What is tested: In a window, a parent P with the children S, C and T;
+	// P is removed from the window, and C's DetachedFromWindow() removes its
+	// earlier sibling S, which is detached already.
+	// Success criteria: S, C and T are out of the window: they have no
+	// window, and T is no handler of the window any more.
+	// Why it matters: Finding 12 of the defect analysis of 2026-12-06: the
+	// detach walked the children by index; S's removal moved T to C's
+	// place, so T was skipped and kept its window and the window's
+	// pointers to it (the focus, the mouse view): a use after free once the
+	// removed views were destroyed.
+	//
+	// Given
+	std::unique_ptr<BView> removed;
+	BWindow window({0, 0, 200, 100}, "detach", BWindowLook::Titled);
+	BView* parent = window.AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100},
+		"parent"));
+	BView* victim = nullptr;
+	BView* s = parent->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10}, "S"));
+	auto* c = static_cast<DetachChecker*>(parent->AddChild(
+		std::make_unique<DetachChecker>("C", &victim)));
+	BView* t = parent->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10}, "T"));
+	victim = s;
+
+	// When
+	removed = window.RemoveChild(parent);
+
+	// Then
+	ASSERT_EQ(removed.get(), parent);
+	EXPECT_EQ(c->removed.get(), s);
+	EXPECT_EQ(s->Window(), nullptr);
+	EXPECT_EQ(c->Window(), nullptr);
+	EXPECT_EQ(t->Window(), nullptr);
+	EXPECT_EQ(window.IndexOf(t), -1);
+}
+
+
+// A view whose first FrameResized() changes its siblings: it removes the one
+// named "victim" and adds eight new ones.
+class SiblingChanger : public BView {
+public:
+	explicit SiblingChanger(gfx::Rect frame)
+		:
+		BView(frame, "changer", kFollowAll, BViewFlag::FrameEvents)
+	{
+	}
+
+	void FrameResized(float /*width*/, float /*height*/) override
+	{
+		if (fChanged)
+			return;
+		fChanged = true;
+		if (BView* found = Parent()->FindView("victim"))
+			removed = found->RemoveSelf();
+		for (int i = 0; i < 8; i++)
+			Parent()->AddChild(std::make_unique<BView>(gfx::Rect{0, 0, 10, 10}, "added"));
+	}
+
+	std::unique_ptr<BView> removed;
+
+private:
+	bool fChanged = false;
+};
+
+
+TEST(ViewTest, AFrameHookMayChangeTheSiblingsThatFollow)
+{
+	// What is tested: A parent of 100 × 100 without a layout, with the
+	// children "first", a SiblingChanger, "victim" and "last", all following
+	// every side (kFollowAll); the parent grown by 10 × 10, and the changer's
+	// FrameResized() removes "victim" and adds eight views of 10 × 10.
+	// Success criteria: "first", the changer and "last" grow to 110 × 110
+	// once; "victim" is given to the hook unchanged; the added views stay
+	// 10 × 10; the parent has eleven children.
+	// Why it matters: Finding 13 of the defect analysis of 2026-12-06: the
+	// children followed their parent in a range-for over the list that the
+	// synchronous frame hooks changed (a heap use after free when the list
+	// grew, a null view when it shrank).
+	//
+	// Given
+	BView parent({0, 0, 100, 100}, "parent");
+	const gfx::Rect frame{0, 0, 100, 100};
+	BView* first = parent.AddChild(std::make_unique<BView>(frame, "first", kFollowAll));
+	auto* changer = static_cast<SiblingChanger*>(parent.AddChild(
+		std::make_unique<SiblingChanger>(frame)));
+	BView* victim = parent.AddChild(std::make_unique<BView>(frame, "victim", kFollowAll));
+	BView* last = parent.AddChild(std::make_unique<BView>(frame, "last", kFollowAll));
+
+	// When
+	parent.ResizeBy(10, 10);
+
+	// Then
+	const gfx::Rect grown{0, 0, 110, 110};
+	EXPECT_EQ(first->Frame(), grown);
+	EXPECT_EQ(changer->Frame(), grown);
+	EXPECT_EQ(last->Frame(), grown);
+	ASSERT_EQ(changer->removed.get(), victim);
+	EXPECT_EQ(victim->Frame(), frame);
+	ASSERT_EQ(parent.CountChildren(), 11);
+	for (std::int32_t i = 3; i < parent.CountChildren(); i++)
+		EXPECT_EQ(parent.ChildAt(i)->Frame(), (gfx::Rect{0, 0, 10, 10}));
+}
+
+
 TEST(ViewTest, GeometryIsHalfOpen)
 {
 	// What is tested: Frame() and Bounds() of a view of 100 × 50 at (10, 20),

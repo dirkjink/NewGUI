@@ -738,9 +738,11 @@ BWindow::_LookChanged()
 	}
 	fRoot->InvalidateLayout(true);
 	ForEachView(fRoot.get(), [](BView* view) { view->Invalidate(); });
-	for (const std::unique_ptr<PopupSurface>& popup : fPopups) {
-		popup->root->InvalidateLayout(true);
-		ForEachView(popup->root.get(), [](BView* view) { view->Invalidate(); });
+	// by index: the hooks may open or close popups
+	for (std::size_t i = 0; i < fPopups.size(); i++) {
+		BView* const root = fPopups[i]->root.get();
+		root->InvalidateLayout(true);
+		ForEachView(root, [](BView* view) { view->Invalidate(); });
 	}
 }
 
@@ -1413,6 +1415,13 @@ BWindow::SetLook(BWindowLook look)
 	if (look == BWindowLook::NoBorder) {
 		fDecorator.reset();
 		fDecoratorLook.reset();
+		// its drag and its cursor go with it (finding 30 of the defect
+		// analysis of 2026-12-06): the views' cursor at once
+		fFrameTracking.reset();
+		if (fFrameCursor.has_value()) {
+			fFrameCursor.reset();
+			_UpdateCursor(fCursorView);
+		}
 	} else {
 		if (fDecorator == nullptr) {
 			fDecorator = fLook->CreateWindowDecorator(TextSystem::Default());
@@ -1913,21 +1922,26 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 		}
 		return;
 	}
-	// a dropped message is data whatever its what, also for the window
-	if (handler != this || message->WasDropped()) {
-		BLooper::DispatchMessage(message, handler);
-		return;
-	}
 	// NewGUI: a shown modal window of the application takes the input of
-	// the others (Haiku's app_server does that); a click brings it to the
-	// front.
-	if (IsInput(message->what)) {
+	// the others, that of their popups too (Haiku's app_server does that;
+	// open question Q5 of the defect analysis of 2026-12-06); a click
+	// brings it to the front.
+	if (IsInput(message->what) && !message->WasDropped()
+		&& (handler == this
+			|| std::ranges::any_of(fPopups, [handler](const std::unique_ptr<PopupSurface>& popup) {
+				return static_cast<BHandler*>(popup.get()) == handler;
+			}))) {
 		BMessenger modal;
 		if (_BlockedByModal(&modal)) {
 			if (message->what == kMouseDown)
 				(void)modal.SendMessage(kActivateRequest);
 			return;
 		}
+	}
+	// a dropped message is data whatever its what, also for the window
+	if (handler != this || message->WasDropped()) {
+		BLooper::DispatchMessage(message, handler);
+		return;
 	}
 
 	switch (message->what) {
@@ -2055,8 +2069,9 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			// hear it and draw anew, the frame NewGUI draws too
 			_TakeLook();
 			ForEachView(fRoot.get(), [message](BView* view) { view->MessageReceived(message); });
-			for (const std::unique_ptr<PopupSurface>& popup : fPopups) {
-				ForEachView(popup->root.get(),
+			// by index: the views may open or close popups
+			for (std::size_t i = 0; i < fPopups.size(); i++) {
+				ForEachView(fPopups[i]->root.get(),
 					[message](BView* view) { view->MessageReceived(message); });
 			}
 			if (fDecorator != nullptr)
@@ -2084,8 +2099,9 @@ BWindow::DispatchMessage(BMessage* message, BHandler* handler)
 			}
 			// the views hear it: a text view takes the new role fonts
 			ForEachView(fRoot.get(), [message](BView* view) { view->MessageReceived(message); });
-			for (const std::unique_ptr<PopupSurface>& popup : fPopups) {
-				ForEachView(popup->root.get(),
+			// by index: the views may open or close popups
+			for (std::size_t i = 0; i < fPopups.size(); i++) {
+				ForEachView(fPopups[i]->root.get(),
 					[message](BView* view) { view->MessageReceived(message); });
 			}
 			return;
@@ -2916,6 +2932,10 @@ BWindow::_DragTo(gfx::Point screen, bool drop)
 {
 	if (fDrag == nullptr)
 		return;
+	// NewGUI: what this window's views hear of the drag may end it (Quit()
+	// does) or start another; then this one is not touched again
+	const std::int64_t number = fDrag->number;
+	const auto ended = [this, number] { return fDrag == nullptr || fDrag->number != number; };
 	if (fDrag->image != nullptr)
 		fDrag->image->MoveTo({screen.x - fDrag->offset.x, screen.y - fDrag->offset.y});
 	const BMessenger self(this);
@@ -2936,6 +2956,8 @@ BWindow::_DragTo(gfx::Point screen, bool drop)
 		BMessage gone(track);
 		(void)gone.AddInt32("phase", kDragGone);
 		send(fDrag->over, gone);
+		if (ended())
+			return;
 	}
 	fDrag->over = over;
 	// out of the application's windows: to the system, if it takes the data
@@ -2948,8 +2970,11 @@ BWindow::_DragTo(gfx::Point screen, bool drop)
 		}
 	}
 	(void)track.AddInt32("phase", drop ? kDragDropped : kDragOver);
-	if (over.IsValid())
+	if (over.IsValid()) {
 		send(over, track);
+		if (ended())
+			return;
+	}
 	if (drop) {
 		// the drop's window takes its replyTo when it gets the drop, which
 		// may be after this
@@ -2965,25 +2990,27 @@ BWindow::_DragTo(gfx::Point screen, bool drop)
 void
 BWindow::_EndDrag()
 {
-	if (fDrag == nullptr)
+	// NewGUI: taken over first, its image closed, before the views hear it
+	// is gone: a hook that ends it once more (Quit() does) finds no drag
+	std::unique_ptr<Drag> drag = std::move(fDrag);
+	if (drag == nullptr)
 		return;
-	if (fDrag->over.IsValid()) {
+	if (drag->number != 0) {
+		std::scoped_lock lock(sDragRepliesLock);
+		sDragReplies.erase(drag->number);
+	}
+	if (drag->image != nullptr)
+		(void)_ClosePopup(drag->image);
+	if (drag->over.IsValid()) {
 		BMessage gone(kDragTrack);
 		(void)gone.AddInt32("phase", kDragGone);
 		(void)gone.AddPoint("where", fLastMouse.value_or(gfx::Point{0, 0}));
-		(void)gone.AddMessage("message", fDrag->message);
-		if (fDrag->over == BMessenger(this))
+		(void)gone.AddMessage("message", drag->message);
+		if (drag->over == BMessenger(this))
 			_DragTrack(&gone);
 		else
-			(void)fDrag->over.SendMessage(gone);
+			(void)drag->over.SendMessage(gone);
 	}
-	if (fDrag->number != 0) {
-		std::scoped_lock lock(sDragRepliesLock);
-		sDragReplies.erase(fDrag->number);
-	}
-	if (fDrag->image != nullptr)
-		(void)_ClosePopup(fDrag->image);
-	fDrag.reset();
 }
 
 
@@ -3003,9 +3030,13 @@ BWindow::_DragTrack(BMessage* track)
 		return;
 	}
 	if (fDragView != nullptr) {
-		fDragView->MouseMoved(fDragView->ConvertFromWindow(where), BMouseTransit::Exited,
-			fDragOver.has_value() ? &*fDragOver : &drag);
-		fDragView = nullptr;
+		// NewGUI: taken before the hook, which may end the drag once more
+		// (Quit()): the view hears once that it is gone
+		BView* const view = std::exchange(fDragView, nullptr);
+		std::optional<BMessage> over = std::move(fDragOver);
+		fDragOver.reset();
+		view->MouseMoved(view->ConvertFromWindow(where), BMouseTransit::Exited,
+			over.has_value() ? &*over : &drag);
 	}
 	fDragOver.reset();
 	if (phase != kDragDropped)
@@ -3323,12 +3354,27 @@ BWindow::_KeyboardNavigation()
 }
 
 
+// NewGUI: the root of the surface of \a focus, where the navigation goes
+// round: the window's root view \a root, or a popup's when the focus is in
+// one (in Haiku a popup is a window of its own); \a root without a focus.
+static BView*
+NavigationTop(BView* focus, BView* root)
+{
+	if (focus == nullptr)
+		return root;
+	BView* top = focus;
+	while (top->Parent() != nullptr)
+		top = top->Parent();
+	return top;
+}
+
+
 BView*
 BWindow::_FindNextNavigable(BView* focus, BViewFlags flags) const
 {
 	// Ported from Haiku: the next view in depth-first order, wrapping
 	// around at the root view.
-	BView* const top = fRoot.get();
+	BView* const top = NavigationTop(focus, fRoot.get());
 	if (focus == nullptr)
 		focus = top;
 	BView* nextFocus = focus;
@@ -3362,7 +3408,7 @@ BWindow::_FindNextNavigable(BView* focus, BViewFlags flags) const
 BView*
 BWindow::_FindPreviousNavigable(BView* focus, BViewFlags flags) const
 {
-	BView* const top = fRoot.get();
+	BView* const top = NavigationTop(focus, fRoot.get());
 	if (focus == nullptr)
 		focus = top;
 	BView* previousFocus = focus;
@@ -4038,9 +4084,11 @@ BWindow::_Update()
 	// their areas to this frame instead of asking for another one.
 	if (!fRoot->IsLayoutValid())
 		Layout(false);
-	for (const std::unique_ptr<PopupSurface>& popup : fPopups) {
-		if (!popup->root->IsLayoutValid())
-			popup->root->Layout(false);
+	// by index: the layout hooks may open or close popups
+	for (std::size_t i = 0; i < fPopups.size(); i++) {
+		BView* const root = fPopups[i]->root.get();
+		if (!root->IsLayoutValid())
+			root->Layout(false);
 	}
 	fUpdatePending = false;
 	// DisableUpdates() or a view transaction: the frame waits, with its
@@ -4142,8 +4190,9 @@ BWindow::_Update()
 		fFrameDirty = false;
 	}
 
-	for (const std::unique_ptr<PopupSurface>& popup : fPopups)
-		_UpdatePopup(*popup, caps, text);
+	// by index: the drawing hooks may open or close popups
+	for (std::size_t i = 0; i < fPopups.size(); i++)
+		_UpdatePopup(*fPopups[i], caps, text);
 	_UpdateAccessibility();
 	_UpdateSystemMenuBar();
 }
@@ -4296,12 +4345,14 @@ Ready(std::expected<T, Error> value)
 }
 
 
-// The window dispatching on this thread if \a messenger targets it or one
-// of its handlers, else nullptr.
+// The window whose loop runs on this thread if \a messenger targets it or
+// one of its handlers, else nullptr. NewGUI: by the thread, not only while
+// the window dispatches: its filters run on that thread before (finding 9
+// of the defect analysis of 2026-12-06).
 BWindow*
-DispatchingWindowOf(const BMessenger& messenger)
+OwnWindowOf(const BMessenger& messenger)
 {
-	BWindow* const window = sDispatchingWindow;
+	auto* const window = dynamic_cast<BWindow*>(LooperOfThisThread());
 	if (window == nullptr)
 		return nullptr;
 	for (std::int32_t i = 0; i < window->CountHandlers(); i++) {
@@ -4313,15 +4364,17 @@ DispatchingWindowOf(const BMessenger& messenger)
 
 
 // \a work's result, run on the thread of the window \a window: at once on
-// its own thread, else from a thread of its own that waits for the window.
+// its own thread; on a thread that serves work while it waits (the main
+// thread) at once as well, after a wait that serves it; else from a thread
+// of its own that waits for the window.
 template<typename T>
 std::future<std::expected<T, Error>>
 OnWindowThread(const BMessenger& window, std::function<std::expected<T, Error>(BWindow&)> work)
 {
 	// NewGUI: waiting for the window's own thread would never end
-	if (BWindow* own = DispatchingWindowOf(window))
+	if (BWindow* own = OwnWindowOf(window))
 		return Ready(work(*own));
-	return std::async(std::launch::async, [window, work = std::move(work)] {
+	const auto wait = [window, work = std::move(work)] {
 		std::expected<T, Error> result = Failure(ErrorCode::NotFound, "the window is gone");
 		auto ran = RunOnLooper(window, [&](BLooper& looper) {
 			if (auto* target = dynamic_cast<BWindow*>(&looper))
@@ -4330,7 +4383,14 @@ OnWindowThread(const BMessenger& window, std::function<std::expected<T, Error>(B
 		if (!ran.has_value())
 			return std::expected<T, Error>(std::unexpected(ran.error()));
 		return result;
-	});
+	};
+	// NewGUI: the window may need the main thread for its work (a GPU
+	// window reads its frame there); a future the main thread waited for
+	// would not serve that, the wait for the reply does (finding 8 of the
+	// defect analysis of 2026-12-06, ADR-002)
+	if (WaitingWork::Current() != nullptr)
+		return Ready(wait());
+	return std::async(std::launch::async, wait);
 }
 
 
@@ -4420,19 +4480,23 @@ BWindow::_Record(const BSnapshotOptions& options, BView* view, const gfx::Caps& 
 	}
 	canvas.DrawList(root->RecordTree(environment), {0, 0});
 	if (view == nullptr && options.includePopups) {
-		for (const std::unique_ptr<PopupSurface>& popup : fPopups) {
-			const gfx::Rect frame = popup->root->Frame();
+		// by index: the drawing hooks may open or close popups; what the
+		// list needs of the popup is taken before them
+		for (std::size_t i = 0; i < fPopups.size(); i++) {
+			const PopupSurface& popup = *fPopups[i];
+			const gfx::Rect frame = popup.root->Frame();
 			const gfx::Point at{frame.x0 - fFrame.x0, frame.y0 - fFrame.y0};
-			if (popup->HasShadow()) {
+			const float radius = popup.cornerRadius;
+			if (popup.HasShadow()) {
 				DrawContext context{canvas, caps, palette, TextSystem::Default(), scale};
 				Look().DrawMenuShadow(context,
 					{at.x, at.y, at.x + frame.Width(), at.y + frame.Height()});
 			}
 			canvas.FillRRect({{at.x, at.y, at.x + frame.Width(), at.y + frame.Height()},
-				gfx::Radii::Uniform(popup->cornerRadius)},
+				gfx::Radii::Uniform(radius)},
 				gfx::Paint{.color = fPalette.Get(BColorWhich::MenuBackground)});
-			canvas.DrawList(PopupList(popup->root->RecordTree(environment),
-				{frame.Width(), frame.Height()}, popup->cornerRadius), at);
+			const gfx::DisplayListRef list = popup.root->RecordTree(environment);
+			canvas.DrawList(PopupList(list, {frame.Width(), frame.Height()}, radius), at);
 		}
 	}
 	return canvas.Finish();

@@ -293,8 +293,23 @@ BView::ResizeBy(float dw, float dh)
 		if (fWindow != nullptr)
 			Relayout();
 	} else {
-		for (std::unique_ptr<BView>& child : fChildren)
-			child->_ParentResized(dw, dh);
+		// NewGUI: a copy, since the frame hooks may change the children;
+		// each one still there follows once, those added meanwhile were
+		// placed for the new size (finding 13 of the defect analysis of
+		// 2026-12-06)
+		std::vector<BView*> children;
+		children.reserve(fChildren.size());
+		for (const std::unique_ptr<BView>& child : fChildren)
+			children.push_back(child.get());
+		for (std::size_t i = 0; i < children.size(); i++) {
+			BView* const child = children[i];
+			const bool here = (i < fChildren.size() && fChildren[i].get() == child)
+				|| std::ranges::any_of(fChildren, [child](const std::unique_ptr<BView>& other) {
+					return other.get() == child;
+				});
+			if (here)
+				child->_ParentResized(dw, dh);
+		}
 	}
 	if (fFlags.Has(BViewFlag::FrameEvents))
 		FrameResized(fFrame.Width(), fFrame.Height());
@@ -1461,11 +1476,21 @@ BView::_Detach()
 {
 	DetachedFromWindow();
 	// by index, since a hook may change the children; one removed in a hook
-	// is detached already
-	for (std::size_t i = 0; i < fChildren.size(); i++) {
+	// is detached already. NewGUI: a hook that removes an earlier sibling
+	// moves the rest forward; the walk then starts over, past the children
+	// detached already (finding 12 of the defect analysis of 2026-12-06).
+	std::size_t i = 0;
+	while (i < fChildren.size()) {
 		BView* child = fChildren[i].get();
-		if (child->fWindow != nullptr)
-			child->_Detach();
+		if (child->fWindow == nullptr) {
+			i++;
+			continue;
+		}
+		child->_Detach();
+		if (i < fChildren.size() && fChildren[i].get() == child)
+			i++;
+		else
+			i = 0;
 	}
 	AllDetached();
 	fWindow->_ViewDetached(this);

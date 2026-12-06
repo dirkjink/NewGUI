@@ -18,6 +18,10 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <expected>
+#include <future>
 #include <memory>
 #include <string>
 #include <thread>
@@ -25,6 +29,7 @@
 
 #include <gtest/gtest.h>
 
+#include <ngui/Bitmap.h>
 #include <ngui/Box.h>
 #include <ngui/FlatLook.h>
 #include <ngui/HaikuLook.h>
@@ -226,6 +231,71 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws)
 	EXPECT_EQ(onScreen.Height(), rendered.Height());
 	const RasterizerComparison alike = CompareRasterizers(rendered, onScreen);
 	EXPECT_TRUE(alike.passed) << alike.Describe();
+}
+
+
+// Ends the test program as failed: two threads wait for each other, and
+// RunningApp's destructor would wait for the application's thread for
+// ever. Each test runs in a process of its own (gtest_discover_tests), so
+// only this test fails.
+[[noreturn]] void
+FailDeadlocked(const char* what)
+{
+	std::fprintf(stderr, "FAILED: deadlock: %s\n", what);
+	std::fflush(stderr);
+	std::_Exit(1);
+}
+
+
+TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow)
+{
+	// What is tested: The window of AWindowShowsOnTheGpuWhatItDraws, with
+	// GPU rendering on; once it has shown a frame, the main thread calls
+	// the static CaptureFrame() and waits for the result.
+	// Success criteria: The main thread gets the frame within 5 s, at the
+	// size the test thread captures. Skipped where there is no OpenGL.
+	// Why it matters: Finding 8 of the defect analysis of 2026-12-06: the
+	// window reads its GPU frame on the main thread, and the main thread
+	// waited for the window without doing that work: a hang for good.
+	//
+	// Given
+	(void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+	RunningApp app;
+	ASSERT_NE(app.Platform(), nullptr);
+	app.Platform()->SetGpuRendering(true);
+	{
+		WindowSpec probe;
+		probe.frame = {0, 0, 10, 10};
+		auto created = app.Platform()->CreateWindow(probe);
+		ASSERT_TRUE(created.has_value()) << created.error().message;
+		if (!(*created)->DrawsLists())
+			GTEST_SKIP() << "no OpenGL for the offscreen driver";
+	}
+	auto owned = std::make_unique<GpuWindow>();
+	owned->Show();
+	const BMessenger window = *BLooper::Run(std::move(owned));
+	auto shown = BWindow::CaptureFrame(window).get();
+	for (int i = 0; i < 100 && !shown.has_value(); i++) {
+		std::this_thread::sleep_for(10ms);
+		shown = BWindow::CaptureFrame(window).get();
+	}
+	ASSERT_TRUE(shown.has_value()) << shown.error().message;
+
+	// When
+	std::promise<std::expected<BBitmap, Error>> onMain;
+	auto captured = onMain.get_future();
+	app.Platform()->RunOnMainThread([&onMain, window] {
+		onMain.set_value(BWindow::CaptureFrame(window).get());
+	});
+	if (captured.wait_for(5s) != std::future_status::ready)
+		FailDeadlocked("the main thread waits for the frame of a GPU window");
+	const auto frame = captured.get();
+	(void)window.SendMessage(kQuitRequested);
+	(void)window.WaitForLooperQuit(5s);
+
+	// Then
+	ASSERT_TRUE(frame.has_value()) << frame.error().message;
+	EXPECT_EQ(frame->Bounds(), shown->Bounds());
 }
 
 

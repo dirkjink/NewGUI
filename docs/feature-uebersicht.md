@@ -392,7 +392,7 @@ Der **Window-Look** (`BWindowLook`) bestimmt die äußere Erscheinung:
 Das **Window-Feel** (`BWindowFeel`) bestimmt das Verhalten gegenüber anderen Fenstern:
 
 - **Normal:** ein gewöhnliches Fenster.
-- **Modal:** Solange ein modales Fenster offen ist, nehmen andere Fenster keine Eingaben an. Ein Klick auf sie holt den Dialog nach vorn. Ein modales Fenster sperrt wahlweise die anderen Fenster der Anwendung (`ModalApp`), nur eine ausgewählte Gruppe (`ModalSubset`) oder alle (`ModalAll`).
+- **Modal:** Solange ein modales Fenster offen ist, nehmen andere Fenster keine Eingaben an, auch nicht ihre Popups (Menüs, Farbwähler). Ein Klick auf sie holt den Dialog nach vorn. Ein modales Fenster sperrt wahlweise die anderen Fenster der Anwendung (`ModalApp`), nur eine ausgewählte Gruppe (`ModalSubset`) oder alle (`ModalAll`).
 - **Schwebend (floating):** Das Fenster liegt immer über den anderen, wie eine Werkzeugpalette in einem Malprogramm. `FloatingApp` verschwindet, solange ein anderes Programm aktiv ist, `FloatingAll` bleibt über allen Fenstern aller Programme, `FloatingSubset` nur über einer Gruppe.
 
 Die Gruppen (**Subsets**) stellt man mit `AddToSubset()` zusammen. So kann ein Dialog nur das Dokument sperren, zu dem er gehört, und die anderen Dokumente bleiben bedienbar. Look und Feel lassen sich auch ändern, während das Fenster offen ist.

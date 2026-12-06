@@ -653,4 +653,65 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront)
 }
 
 
+TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks)
+{
+	// What is tested: A window "A" with a popup of its own (OpenPopup())
+	// whose view notes clicks; a click into the popup, then a ModalApp
+	// window "Dialog" shown and the popup clicked again.
+	// Success criteria: Only the first click reaches the popup's view; the
+	// second is blocked, as a click into A would be.
+	// Why it matters: Open question Q5 of the defect analysis of
+	// 2026-12-06: while a modal window is shown, the other windows take no
+	// input (ADR-061); a popup is a surface of its window (ADR-057), but
+	// its events went past the check, so a blocked window's popup stayed
+	// usable behind the dialog.
+	//
+	// Given
+	TestEnvironment environment;
+	BApplication app("application/x-vnd.ngui-window-state-test");
+	Driver driver(app);
+	auto record = std::make_shared<StateRecord>();
+	const BMessenger a = ShowWindow("A", record);
+	(void)driver.WaitForIdle();
+	OnWindow(driver, "A", [&record](BWindow& window) {
+		(void)window.OpenPopup(std::make_unique<ClickView>(gfx::Rect{120, 120, 200, 180},
+			record));
+	});
+	HeadlessWindow* main = driver.Window("A").PlatformWindow();
+	HeadlessWindow* popup = nullptr;
+	for (HeadlessWindow* candidate : driver.Platform().Windows()) {
+		if (candidate->IsPopup() && candidate->Parent() == main)
+			popup = candidate;
+	}
+	ASSERT_NE(popup, nullptr);
+	const auto clickPopup = [&] {
+		for (const std::uint32_t what : {kMouseDown, kMouseUp}) {
+			BMessage message(what);
+			(void)message.AddPoint("where", {10, 10});
+			(void)message.AddInt32("buttons", what == kMouseDown ? 1 : 0);
+			if (what == kMouseDown)
+				(void)message.AddInt32("clicks", 1);
+			(void)popup->Send(message);
+		}
+		(void)driver.WaitForIdle();
+	};
+
+	// When
+	clickPopup();
+	const BMessenger dialog = ShowWindow("Dialog", record, BWindowFeel::ModalApp);
+	(void)driver.WaitForIdle();
+	clickPopup();
+	std::vector<std::string> clicks;
+	{
+		std::scoped_lock lock(record->lock);
+		clicks = record->clicks;
+	}
+	Quit(dialog);
+	Quit(a);
+
+	// Then
+	EXPECT_EQ(clicks, std::vector<std::string>{"A"});
+}
+
+
 } // namespace
