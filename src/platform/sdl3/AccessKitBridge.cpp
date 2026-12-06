@@ -531,19 +531,22 @@ AccessKitBridge::_CurrentUpdate()
 accesskit_tree_update*
 AccessKitBridge::_Activated(void* userdata)
 {
-	std::scoped_lock bridges(sBridgesLock);
-	AccessKitBridge* bridge = BridgeOf(userdata);
-	// gone: no tree, AccessKit removes the adapter next
-	if (bridge == nullptr)
-		return nullptr;
-	bridge->fActive = true;
 	BMessenger target;
 	{
+		std::scoped_lock bridges(sBridgesLock);
+		AccessKitBridge* bridge = BridgeOf(userdata);
+		// gone: no tree, AccessKit removes the adapter next
+		if (bridge == nullptr)
+			return nullptr;
+		bridge->fActive = true;
 		std::scoped_lock lock(bridge->fLock);
 		target = bridge->fTarget;
 	}
+	// sent without sBridgesLock, which a bridge going elsewhere waits for
 	(void)target.SendMessage(kAccessibilityRequested);
-	return bridge->_CurrentUpdate();
+	std::scoped_lock bridges(sBridgesLock);
+	AccessKitBridge* bridge = BridgeOf(userdata);
+	return bridge != nullptr ? bridge->_CurrentUpdate() : nullptr;
 }
 
 
