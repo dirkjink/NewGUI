@@ -60,6 +60,12 @@ jobs:
       - name: Install the compiler
         run: command -v "$CXX" || .github/scripts/apt-install.sh "$CC"
 
+      # Xlib's headers for ngui_platform_macro_check, which compiles every
+      # public header after them with each compiler (ADR-129); the ci preset
+      # builds no X11 code.
+      - name: Install Xlib's headers
+        run: .github/scripts/apt-install.sh libx11-dev
+
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:

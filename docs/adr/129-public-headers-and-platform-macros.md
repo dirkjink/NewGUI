@@ -52,7 +52,7 @@ file that includes `<windows.h>` `#undef`s these names after it and calls the Wi
 warnings of the project:
 
 - on Linux after `<X11/Xlib.h>`, `<X11/Xutil.h>` and `<X11/Xatom.h>` (`X11PlatformMacros.h`), where the X11 headers
-  are installed;
+  are installed; every Linux job of the build installs them (`libx11-dev`), so each compiler of the matrix checks;
 - on Windows after `<windows.h>` without `WIN32_LEAN_AND_MEAN` and `NOMINMAX` (`WindowsPlatformMacros.h`).
 
 The object library `ngui_platform_macro_check` is built with the tests, so the Linux and Windows jobs of the
