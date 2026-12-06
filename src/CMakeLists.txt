@@ -382,6 +382,28 @@ if(NGUI_WITH_SDL3)
             target_link_libraries(ngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
     endif()
+    # ... and where transparent windows take the mouse (18.16) under Wayland
+    # and X11: the headers of libwayland-client and of the X Shape extension
+    # only, the libraries come with dlopen() as SDL loads them.
+    if(UNIX AND NOT APPLE)
+        find_path(NGUI_WAYLAND_INCLUDE_DIR wayland-client-core.h)
+        find_path(NGUI_XSHAPE_INCLUDE_DIR X11/extensions/shape.h)
+        if(NGUI_WAYLAND_INCLUDE_DIR OR (NGUI_XSHAPE_INCLUDE_DIR AND NGUI_XLIB_INCLUDE_DIR))
+            target_sources(ngui_sdl3_exposed PRIVATE platform/sdl3/LinuxInputShape.cpp)
+            target_link_libraries(ngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
+        endif()
+        if(NGUI_WAYLAND_INCLUDE_DIR)
+            target_include_directories(ngui_sdl3_exposed SYSTEM PRIVATE
+                "${NGUI_WAYLAND_INCLUDE_DIR}")
+            target_compile_definitions(ngui_sdl3_exposed PRIVATE
+                NGUI_WITH_WAYLAND_INPUT_SHAPE=1)
+        endif()
+        if(NGUI_XSHAPE_INCLUDE_DIR AND NGUI_XLIB_INCLUDE_DIR)
+            target_include_directories(ngui_sdl3_exposed SYSTEM PRIVATE
+                "${NGUI_XSHAPE_INCLUDE_DIR}" "${NGUI_XLIB_INCLUDE_DIR}")
+            target_compile_definitions(ngui_sdl3_exposed PRIVATE NGUI_WITH_X11_INPUT_SHAPE=1)
+        endif()
+    endif()
     # The desktop's notifications on Linux (module P5) and its accent color
     # (module G6, through the portal): D-Bus's headers only, the system's
     # libdbus comes with dlopen() as SDL loads it.

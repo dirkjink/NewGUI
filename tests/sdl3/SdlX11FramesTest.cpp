@@ -12,11 +12,14 @@
 // skipped.
 
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <memory>
 #include <string>
 #include <thread>
+#include <tuple>
+#include <vector>
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
@@ -34,6 +37,7 @@
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
 #include <X11/Xlib.h>
+#include <X11/extensions/shape.h>
 
 
 namespace {
@@ -172,6 +176,107 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks)
 	ASSERT_NE(framed, 0u);
 	EXPECT_EQ(framed & (SDL_WINDOW_BORDERLESS | SDL_WINDOW_TRANSPARENT),
 		SDL_WINDOW_BORDERLESS | SDL_WINDOW_TRANSPARENT);
+}
+
+
+TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse)
+{
+	// What is tested: SDL's X11 driver with a compositing manager (the test
+	// plays one by owning _NET_WM_CM_S<screen> if no one does); an
+	// application asking for the frames of the look makes a titled window
+	// "Shaped" in the look "be", whose frame leaves the window transparent
+	// beside the tab.
+	// Success criteria: The SDL window has no shape of SDL's
+	// (SDL_PROP_WINDOW_SHAPE_POINTER), and the X window's input shape is
+	// the frame's: more than one rectangle, none of them at the window's
+	// right top corner beside the tab. Skipped without an X server.
+	// Why it matters: SDL's renderer also masks what a window shows with
+	// SDL's shape, which erased a frame's shadow a few pixels outside the
+	// frame (the macOS look under Wayland, 2026-12-06); the input shape
+	// goes to the X server directly, and clicks beside the tab still reach
+	// what lies below.
+	//
+	// Given
+	Display* display = XOpenDisplay(nullptr);
+	if (display == nullptr)
+		GTEST_SKIP() << "no X server";
+	const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+	const std::string name = "_NET_WM_CM_S" + std::to_string(DefaultScreen(display));
+	const Atom selection = XInternAtom(display, name.c_str(), False);
+	Window owner = 0;
+	if (XGetSelectionOwner(display, selection) == None) {
+		owner = XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0, 1, 1, 0, 0, 0);
+		(void)XSetSelectionOwner(display, selection, owner, CurrentTime);
+		(void)XSync(display, False);
+	}
+	BApplication::SetWindowFrames(BWindowFrames::Look);
+	bool sdlShape = true;
+	std::vector<XRectangle> input;
+	int width = 0;
+	{
+		RunningApp app;
+		if (app.Platform() == nullptr) {
+			BApplication::SetWindowFrames(BWindowFrames::System);
+			if (owner != 0)
+				XDestroyWindow(display, owner);
+			XCloseDisplay(display);
+			GTEST_SKIP() << "no X11 video";
+		}
+		auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200}, "Shaped",
+			BWindowLook::Titled);
+		owned->Show();
+		const BMessenger window = *BLooper::Run(std::move(owned));
+
+		// When
+		const auto deadline = std::chrono::steady_clock::now() + 5s;
+		while (input.size() < 2 && std::chrono::steady_clock::now() < deadline) {
+			const auto [xWindow, shaped, pixels] = app.OnMain([] {
+				SDL_Window* sdl = WindowTitled("Shaped");
+				if (sdl == nullptr)
+					return std::tuple<Window, bool, int>{0, true, 0};
+				const SDL_PropertiesID properties = SDL_GetWindowProperties(sdl);
+				int w = 0;
+				(void)SDL_GetWindowSizeInPixels(sdl, &w, nullptr);
+				return std::tuple<Window, bool, int>{
+					static_cast<Window>(SDL_GetNumberProperty(properties,
+						SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)),
+					SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_SHAPE_POINTER,
+						nullptr) != nullptr, w};
+			});
+			sdlShape = shaped;
+			width = pixels;
+			input.clear();
+			if (xWindow != 0) {
+				int count = 0;
+				int ordering = 0;
+				XRectangle* rectangles = XShapeGetRectangles(display, xWindow, ShapeInput,
+					&count, &ordering);
+				for (int i = 0; rectangles != nullptr && i < count; i++)
+					input.push_back(rectangles[i]);
+				if (rectangles != nullptr)
+					XFree(rectangles);
+			}
+			if (input.size() < 2)
+				std::this_thread::sleep_for(20ms);
+		}
+		(void)window.SendMessage(kQuitRequested);
+		(void)window.WaitForLooperQuit(5s);
+	}
+	BApplication::SetWindowFrames(BWindowFrames::System);
+	if (owner != 0)
+		XDestroyWindow(display, owner);
+	XCloseDisplay(display);
+
+	// Then
+	EXPECT_FALSE(sdlShape);
+	EXPECT_GE(input.size(), 2u);
+	const int x = width - 2;
+	const int y = 2;
+	const bool rightTop = std::ranges::any_of(input, [x, y](const XRectangle& rect) {
+		return x >= rect.x && x < rect.x + rect.width && y >= rect.y
+			&& y < rect.y + rect.height;
+	});
+	EXPECT_FALSE(rightTop);
 }
 
 

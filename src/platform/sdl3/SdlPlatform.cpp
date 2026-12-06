@@ -57,6 +57,9 @@
 #ifdef _WIN32
 #include "platform/sdl3/WinNotifications.h"
 #endif
+#if defined(NGUI_WITH_WAYLAND_INPUT_SHAPE) || defined(NGUI_WITH_X11_INPUT_SHAPE)
+#include "platform/sdl3/LinuxInputShape.h"
+#endif
 #ifdef __APPLE__
 #include "platform/sdl3/CocoaDragDrop.h"
 #include "platform/sdl3/CocoaInputShape.h"
@@ -356,8 +359,11 @@ FrameHitTest(SDL_Window* /*window*/, const SDL_Point* area, void* data)
 // NewGUI (18.16): lets clicks through the parts of a transparent window
 // outside \a input (a frame's shadow), as SDL's window shape does where the
 // window system can; no shape when \a input covers the window; main thread.
-// Under macOS natively: SDL's renderer, which shows the window there, would
-// also mask the window with SDL's shape and so erase the shadow.
+// Under macOS, Wayland and X11 natively: SDL's renderer, which shows the
+// window there, would also mask the window with SDL's shape and so erase
+// the shadow. Without the native way there (no headers when NewGUI was
+// built, no library now) the window takes the mouse everywhere, but keeps
+// its shadow.
 void
 ApplyInputShape(SDL_Window* window, const std::vector<gfx::Rect>& input)
 {
@@ -377,6 +383,41 @@ ApplyInputShape(SDL_Window* window, const std::vector<gfx::Rect>& input)
 	sdl3::SetInputShapeCocoa(reinterpret_cast<std::uintptr_t>(nsWindow),
 		whole ? std::vector<gfx::Rect>{} : input);
 	return;
+#endif
+#if defined(__linux__) || defined(__FreeBSD__)
+	const std::string_view driver = SDL_GetCurrentVideoDriver() != nullptr
+		? SDL_GetCurrentVideoDriver() : "";
+	// unused where NewGUI was built without the headers
+	[[maybe_unused]] const std::vector<gfx::Rect> parts = whole ? std::vector<gfx::Rect>{}
+		: input;
+	[[maybe_unused]] const SDL_PropertiesID properties = SDL_GetWindowProperties(window);
+	if (driver == "wayland") {
+#ifdef NGUI_WITH_WAYLAND_INPUT_SHAPE
+		(void)sdl3::SetInputShapeWayland(
+			SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr),
+			SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr),
+			parts);
+#endif
+		return;
+	}
+	if (driver == "x11") {
+#ifdef NGUI_WITH_X11_INPUT_SHAPE
+		// in pixels
+		const float density = SDL_GetWindowPixelDensity(window);
+		std::vector<gfx::Rect> pixels;
+		pixels.reserve(parts.size());
+		for (const gfx::Rect& rect : parts) {
+			pixels.push_back({rect.x0 * density, rect.y0 * density, rect.x1 * density,
+				rect.y1 * density});
+		}
+		(void)sdl3::SetInputShapeX11(
+			SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr),
+			static_cast<std::uint64_t>(
+				SDL_GetNumberProperty(properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)),
+			pixels);
+#endif
+		return;
+	}
 #endif
 	if (input.empty() || whole) {
 		(void)SDL_SetWindowShape(window, nullptr);

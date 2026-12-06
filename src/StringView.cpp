@@ -88,9 +88,9 @@ void
 BStringView::AttachedToWindow()
 {
 	// Haiku takes the parent's view color (and the panel text color as high
-	// color, which Draw() uses).
-	if (BView* parent = Parent())
-		SetViewColor(parent->ViewColor());
+	// color, which Draw() uses): its role if it has one, so that the label
+	// follows the palette when the look or the scheme changes.
+	AdoptParentColors();
 
 	BView::AttachedToWindow();
 }

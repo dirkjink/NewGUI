@@ -56,7 +56,19 @@ namespace ngui {
 namespace {
 
 
+// Haiku's margin of the text field's frame around its text view, which
+// the buttons keep from the spinner's edges and sizes them by.
 constexpr float kFrameMargin = 2.0f;
+
+
+// NewGUI: how far the text view lies inside the frame the look draws
+// around it, as in a text control (ControlLook::TextControlInsets(), 18.13;
+// Haiku's kFrameMargin by default).
+Insets
+MarginOf(const ControlLook& look)
+{
+	return look.TextControlInsets(TextSystem::Default());
+}
 
 // Where a layout item has not been placed yet.
 constexpr gfx::Rect kNoFrame = {0, 0, -1, -1};
@@ -1179,8 +1191,9 @@ void
 BAbstractSpinner::_DrawTextView(DrawContext& context)
 {
 	const gfx::Rect frame = fTextView->Frame();
-	gfx::Rect rect = {frame.x0 - kFrameMargin, frame.y0 - kFrameMargin,
-		frame.x1 + kFrameMargin, frame.y1 + kFrameMargin};
+	const Insets margin = MarginOf(Look());
+	gfx::Rect rect = {frame.x0 - margin.left, frame.y0 - margin.top,
+		frame.x1 + margin.right, frame.y1 + margin.bottom};
 	if (rect.IsEmpty())
 		return;
 
@@ -1216,7 +1229,6 @@ BAbstractSpinner::_InitObject()
 	// NewGUI: the same geometry as _LayoutTextView(), in pixel counts
 	gfx::Rect rect(Bounds());
 	rect.x0 = fDivider;
-	rect.InsetBy(kFrameMargin, kFrameMargin);
 	gfx::Rect textFrame;
 	gfx::Rect decrementFrame;
 	gfx::Rect incrementFrame;
@@ -1247,12 +1259,11 @@ BAbstractSpinner::_LayoutTextView()
 		rect.x0 = fDivider;
 	}
 
-	rect.InsetBy(kFrameMargin, kFrameMargin);
 	gfx::Rect textFrame;
 	gfx::Rect decrementFrame;
 	gfx::Rect incrementFrame;
 	_Geometry(rect, textFrame, decrementFrame, incrementFrame);
-	const float height = std::max(rect.Height(), 0.0f);
+	const float height = std::max(textFrame.Height(), 0.0f);
 
 	fTextView->MoveTo({textFrame.x0, textFrame.y0});
 	fTextView->ResizeTo(textFrame.Width(), height);
@@ -1266,28 +1277,35 @@ BAbstractSpinner::_LayoutTextView()
 }
 
 
-// The text view's and the buttons' frames in \a rect, the text field
-// without its frame margin. NewGUI: in pixel counts; Haiku's inclusive
-// height is one less, which makes each button as wide as the text field is
-// high, side by side after it. A look's stepper (18.14) is one button wide,
-// the increment above the decrement.
+// The text view's and the buttons' frames in \a rect, the spinner without
+// its label. NewGUI: in pixel counts; the buttons keep Haiku's frame margin
+// from the right and are as wide as a text field of that margin is high
+// (Haiku's inclusive height is one less), side by side after the field; a
+// look's stepper (18.14) is one button wide, the increment above the
+// decrement, both as high as \a rect. The field's frame ends a pixel
+// before them, and the text view lies inside it by the look's margin
+// (MarginOf()), so that the look's frame and focus ring fit around it as
+// around a text control's.
 void
 BAbstractSpinner::_Geometry(const gfx::Rect& rect, gfx::Rect& textFrame,
 	gfx::Rect& decrementFrame, gfx::Rect& incrementFrame) const
 {
-	const float height = std::max(rect.Height(), 0.0f);
-	const float top = rect.y0 - kFrameMargin;
-	const float bottom = rect.y1 + kFrameMargin;
+	const float width = std::max(rect.Height() - 2 * kFrameMargin, 0.0f);
+	const float right = rect.x1 - kFrameMargin;
+	const float buttons = Look().HasStepper() ? 1.0f : 2.0f;
+	const float fieldRight = std::max(rect.x0, right - buttons * width - 1);
+	const Insets margin = MarginOf(Look());
+	textFrame = {rect.x0 + margin.left, rect.y0 + margin.top,
+		std::max(rect.x0 + margin.left, fieldRight - margin.right),
+		std::max(rect.y0 + margin.top, rect.y1 - margin.bottom)};
 	if (Look().HasStepper()) {
-		textFrame = {rect.x0, rect.y0, std::max(rect.x0, rect.x1 - height - 3), rect.y1};
-		const float middle = std::floor((top + bottom) / 2);
-		incrementFrame = {rect.x1 - height, top, rect.x1, middle};
-		decrementFrame = {rect.x1 - height, middle, rect.x1, bottom};
+		const float middle = std::floor((rect.y0 + rect.y1) / 2);
+		incrementFrame = {right - width, rect.y0, right, middle};
+		decrementFrame = {right - width, middle, right, rect.y1};
 		return;
 	}
-	textFrame = {rect.x0, rect.y0, std::max(rect.x0, rect.x1 - 2 * height - 3), rect.y1};
-	decrementFrame = {rect.x1 - 2 * height, top, rect.x1 - height, bottom};
-	incrementFrame = {rect.x1 - height, top, rect.x1, bottom};
+	decrementFrame = {right - 2 * width, rect.y0, right - width, rect.y1};
+	incrementFrame = {right - width, rect.y0, right, rect.y1};
 }
 
 
@@ -1370,11 +1388,18 @@ BAbstractSpinner::_ValidateLayoutData()
 
 	const float minTextWidth = detail::ViewText::Width(_OwnFont(), text, "99999");
 
-	// NewGUI: pixel counts, one more than Haiku's
-	const float textViewHeight = std::ceil(fTextView->LineHeight(0)) + kFrameMargin * 2 + 1;
+	// NewGUI: pixel counts, one more than Haiku's; the field's frame as a
+	// text control's, with the look's margin and height (18.13)
+	const Insets margin = MarginOf(Look());
+	float textViewHeight = std::ceil(fTextView->LineHeight(0)) + margin.top + margin.bottom + 1;
+	if (const std::optional<float> height = Look().ControlHeight(ControlKind::TextControl,
+			text)) {
+		textViewHeight = *height;
+	}
 	// NewGUI: a look's stepper takes one button's width (18.14)
 	const float buttons = Look().HasStepper() ? 1.0f : 2.0f;
-	const float textViewWidth = minTextWidth + textViewHeight * buttons + 1;
+	const float textViewWidth = minTextWidth + margin.left + margin.right - 2 * kFrameMargin
+		+ textViewHeight * buttons + 1;
 
 	fLayoutData.textViewWidth = textViewWidth;
 	fLayoutData.textViewHeight = textViewHeight;
