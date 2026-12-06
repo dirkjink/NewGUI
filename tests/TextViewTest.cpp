@@ -1369,4 +1369,49 @@ TEST(TextViewTest, ALookMayFillTheSelection)
 	EXPECT_NE(filled.find("origin=(3 11) color=(0 0 0 1)", fill), std::string::npos) << filled;
 }
 
+
+// FixedTextSystem that counts the layouts: each asks for the boundaries of
+// all of the text once.
+class LayoutCounter : public test::FixedTextSystem {
+public:
+	std::vector<TextBoundaryFlags> Boundaries(std::string_view text) const override
+	{
+		layouts++;
+		return FixedTextSystem::Boundaries(text);
+	}
+
+	mutable int layouts = 0;
+};
+
+
+TEST(TextViewTest, UndoingACutLaysTheTextOutOnce)
+{
+	// What is tested: A stylable text view (not in a window) with "Hello
+	// world", "Hello" cut to a clipboard of its own, then undone.
+	// Success criteria: The undo brings "Hello world" back and lays the
+	// text out once (it laid it out after inserting the text and again
+	// after restoring its styles).
+	// Why it matters: Finding 6 of the defect analysis of 2026-12-06: every
+	// layout of a long text costs, and the undo of a paste took up to three.
+	//
+	// Given
+	LayoutCounter text;
+	TextSystem::SetDefault(&text);
+	BClipboard clipboard("undo-layout");
+	BTextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+	view.SetStylable(true);
+	view.SetText("Hello world");
+	view.Select(0, 5);
+	view.Cut(&clipboard);
+
+	// When
+	text.layouts = 0;
+	view.Undo(&clipboard);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(view.Text(), "Hello world");
+	EXPECT_EQ(text.layouts, 1);
+}
+
 } // namespace

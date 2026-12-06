@@ -276,8 +276,10 @@ TextLayout::OffsetAt(int32 lineNum, float x) const
 	if (offset == line.end && offset > line.start) {
 		// special case: newlines aren't visible
 		// return the offset of the character preceding the newline
-		if (_IsChar(offset - 1, '\n'))
-			return offset - 1;
+		// (NewGUI: of any paragraph separator that ends the line, CR LF as
+		// one: not between CR and LF, nor the next line's start)
+		if (const std::size_t contentEnd = _ContentEnd(line); contentEnd < offset)
+			return contentEnd;
 
 		// special case: return the offset preceding any spaces that
 		// aren't at the end of the buffer
@@ -557,6 +559,7 @@ TextLayout::_Layout(const TextSystem& system)
 	const std::size_t textLength = fText.size();
 	float top = 0;
 	std::size_t fromOffset = 0;
+	Paragraph paragraph{0, 0, std::nullopt, std::nullopt};
 	do {
 		float ascent;
 		float descent;
@@ -568,13 +571,18 @@ TextLayout::_Layout(const TextSystem& system)
 		if (toOffset < nextOffset && fromOffset < textLength)
 			toOffset = nextOffset;
 
+		// NewGUI: a paragraph begins after a line that ends with a paragraph
+		// separator; it is found once for all of its lines
+		if (fromOffset == 0 || _SeparatorBefore(fromOffset) > 0)
+			paragraph = {fromOffset, _ParagraphEnd(fromOffset), std::nullopt, std::nullopt};
+
 		LineData data;
 		data.line = {fromOffset, toOffset, top, ascent, descent, 0};
 		const std::size_t contentEnd = _ContentEnd(data.line);
 		data.carets.assign(toOffset - fromOffset + 1, 0.0f);
 		std::vector<float> carets;
 		data.line.width = _Measure(system, fromOffset, contentEnd, 0, &carets,
-			&data.segments, &data);
+			&data.segments, &data, &paragraph);
 		std::copy(carets.begin(), carets.end(), data.carets.begin());
 		// after the content (its line break): where the caret after it is
 		for (std::size_t i = contentEnd - fromOffset + 1; i < data.carets.size(); i++)
@@ -625,9 +633,8 @@ TextLayout::_FindLineBreak(const TextSystem& system, std::size_t fromOffset, flo
 		// Text wrapping is turned off.
 		// Just find the next line break
 		std::size_t offset = NextBoundary(fromOffset, TextBoundary::MandatoryLine);
-		std::size_t toOffset = offset;
-		if (IsBoundary(offset, TextBoundary::MandatoryLine) && _IsChar(offset - 1, '\n'))
-			toOffset--;
+		// NewGUI: without any paragraph separator, not only a line feed
+		const std::size_t toOffset = _TextEnd(fromOffset, offset);
 
 		*inOutWidth = _Measure(system, fromOffset, toOffset, 0, nullptr, nullptr);
 		_Metrics(system, fromOffset, toOffset, _ascent, _descent);
@@ -653,8 +660,8 @@ TextLayout::_FindLineBreak(const TextSystem& system, std::size_t fromOffset, flo
 			// found a line break, we're done!
 			done = true;
 			// do not include the newline into width & height calculations
-			if (_IsChar(chunkEnd - 1, '\n'))
-				widthEnd--;
+			// (NewGUI: nor any other paragraph separator)
+			widthEnd = _TextEnd(offset, chunkEnd);
 		}
 
 		std::size_t beforeWhitespace = widthEnd;
@@ -663,8 +670,8 @@ TextLayout::_FindLineBreak(const TextSystem& system, std::size_t fromOffset, flo
 			beforeWhitespace--;
 		}
 
-		const float deltaWidth = _Measure(system, offset, widthEnd, strWidth, nullptr,
-			nullptr) - strWidth;
+		const float deltaWidth = _MeasureUpTo(system, offset, widthEnd, strWidth, maxWidth)
+			- strWidth;
 		_Metrics(system, offset, widthEnd, &ascent, &descent);
 		strWidth += deltaWidth;
 
@@ -684,7 +691,7 @@ TextLayout::_FindLineBreak(const TextSystem& system, std::size_t fromOffset, flo
 			strWidth -= deltaWidth;
 
 			// ... and compute the resulting width (of visible characters)
-			strWidth = _Measure(system, offset, beforeWhitespace, strWidth, nullptr, nullptr);
+			strWidth = _MeasureUpTo(system, offset, beforeWhitespace, strWidth, maxWidth);
 			if (strWidth >= maxWidth) {
 				// width of visible characters exceeds line, we need to wrap
 				// before the current "word"
@@ -751,24 +758,87 @@ ParagraphSeparatorLength(std::string_view text, std::size_t offset)
 }
 
 
-// Whether such a separator ends at \a offset, so that a paragraph begins
-// there.
-bool
-EndsParagraph(std::string_view text, std::size_t offset)
+} // namespace
+
+
+// NewGUI: the length of the paragraph separator at \a offset (CR LF as
+// one) after which a line must end; 0 if there is none. Only there a
+// paragraph ends: UAX #14 breaks no line after U+001C to U+001E, and in
+// the middle of a line they do not cut it.
+std::size_t
+TextLayout::_SeparatorAt(std::size_t offset) const
 {
-	for (std::size_t length = 1; length <= 3 && length <= offset; length++) {
-		if (ParagraphSeparatorLength(text, offset - length) == length)
-			return true;
+	std::size_t length = ParagraphSeparatorLength(fText, offset);
+	if (length == 1 && fText[offset] == '\r' && offset + 1 < fText.size()
+		&& fText[offset + 1] == '\n') {
+		length = 2;
 	}
-	return false;
+	return length > 0 && IsBoundary(offset + length, TextBoundary::MandatoryLine) ? length : 0;
 }
 
-} // namespace
+
+// NewGUI: the length of such a separator that ends at \a offset; 0 if
+// there is none. The longest first: CR LF, not its LF alone.
+std::size_t
+TextLayout::_SeparatorBefore(std::size_t offset) const
+{
+	for (std::size_t length = std::min<std::size_t>(offset, 3); length > 0; length--) {
+		if (_SeparatorAt(offset - length) == length)
+			return length;
+	}
+	return 0;
+}
+
+
+// NewGUI: the end of the paragraph that begins at \a from: the start of
+// the next such separator, or the text's end.
+std::size_t
+TextLayout::_ParagraphEnd(std::size_t from) const
+{
+	for (std::size_t offset = from; offset < fText.size(); offset++) {
+		if (_SeparatorAt(offset) > 0)
+			return offset;
+	}
+	return fText.size();
+}
+
+
+// NewGUI: \a to without the paragraph separator that ends there, but not
+// before \a from.
+std::size_t
+TextLayout::_TextEnd(std::size_t from, std::size_t to) const
+{
+	return to - std::min(_SeparatorBefore(to), to - from);
+}
+
+
+// NewGUI: _Measure() of \a from to \a to, but no further than it takes to
+// reach \a maxWidth: in pieces from \a from, each twice as long as the
+// last and ending on a grapheme boundary, until one reaches it. A word
+// without a break opportunity, many lines wide, is so not measured whole
+// for each line it is broken into (finding 6 of the defect analysis of
+// 2026-12-06).
+float
+TextLayout::_MeasureUpTo(const TextSystem& system, std::size_t from, std::size_t to,
+	float x, float maxWidth) const
+{
+	static constexpr std::size_t kFirstPiece = 64;
+	for (std::size_t length = kFirstPiece; length < to - from; length *= 2) {
+		const std::size_t end = _OnBoundary(from + length);
+		if (end <= from)
+			continue;
+		const float width = _Measure(system, from, end, x, nullptr, nullptr);
+		if (width >= maxWidth)
+			return width;
+	}
+	return _Measure(system, from, to, x, nullptr, nullptr);
+}
 
 
 float
 TextLayout::_Measure(const TextSystem& system, std::size_t from, std::size_t to, float x,
-	std::vector<float>* carets, std::vector<Segment>* segments, LineData* visual) const
+	std::vector<float>* carets, std::vector<Segment>* segments, LineData* visual,
+	Paragraph* paragraph) const
 {
 	if (fOptions.hideText)
 		return _MeasureHidden(system, from, to, x, carets, segments);
@@ -777,30 +847,43 @@ TextLayout::_Measure(const TextSystem& system, std::size_t from, std::size_t to,
 
 	// A line that is drawn goes in the visual order of its runs (UAX #9,
 	// in its paragraph: up to the paragraph separators around it, not only
-	// line feeds); widths do not depend on the order.
+	// line feeds); widths do not depend on the order. Separators are not
+	// measured: their carets are the one after the paragraph's text.
 	std::vector<DirectionRun> runs{{from, to, TextDirection::LeftToRight}};
-	if (segments != nullptr && to > from) {
-		std::size_t paragraphStart = from;
-		while (paragraphStart > 0 && !EndsParagraph(fText, paragraphStart))
-			paragraphStart--;
-		std::size_t paragraphEnd = from;
-		while (paragraphEnd < fText.size() && ParagraphSeparatorLength(fText, paragraphEnd) == 0)
-			paragraphEnd++;
-		const std::string_view paragraph(fText.data() + paragraphStart,
-			paragraphEnd - paragraphStart);
-		std::vector<DirectionRun> ordered = system.VisualRuns(paragraph,
-			from - paragraphStart, std::min(to, paragraphEnd) - paragraphStart);
+	std::size_t textEnd = to;
+	if (segments != nullptr && paragraph != nullptr && to > from) {
+		textEnd = std::clamp(paragraph->end, from, to);
+		runs.front().end = textEnd;
+		const std::string_view text(fText.data() + paragraph->start,
+			paragraph->end - paragraph->start);
+		if (!paragraph->leftToRight.has_value()) {
+			// NewGUI: a paragraph that is one left-to-right run as a whole
+			// has only level 0, and so has each of its lines (UAX #9, L1):
+			// asked once, not for each line over all of the paragraph
+			// (finding 23 of the defect analysis of 2026-12-06)
+			const std::vector<DirectionRun> whole = system.VisualRuns(text, 0, text.size());
+			paragraph->leftToRight = whole.size() == 1 && whole.front().start == 0
+				&& whole.front().end == text.size()
+				&& whole.front().direction == TextDirection::LeftToRight;
+		}
+		std::vector<DirectionRun> ordered;
+		if (!*paragraph->leftToRight) {
+			ordered = system.VisualRuns(text, from - paragraph->start,
+				textEnd - paragraph->start);
+		}
 		if (!ordered.empty()) {
 			for (DirectionRun& run : ordered) {
-				run.start += paragraphStart;
-				run.end += paragraphStart;
+				run.start += paragraph->start;
+				run.end += paragraph->start;
 			}
 			runs = std::move(ordered);
 		}
 		if (visual != nullptr && (runs.size() > 1
 				|| runs.front().direction == TextDirection::RightToLeft)) {
-			visual->rightToLeft
-				= system.ParagraphDirection(paragraph) == TextDirection::RightToLeft;
+			// NewGUI: once for all lines of the paragraph
+			if (!paragraph->direction.has_value())
+				paragraph->direction = system.ParagraphDirection(text);
+			visual->rightToLeft = *paragraph->direction == TextDirection::RightToLeft;
 		} else
 			visual = nullptr;
 	} else
@@ -880,12 +963,18 @@ TextLayout::_Measure(const TextSystem& system, std::size_t from, std::size_t to,
 		}
 	}
 
-	if (carets != nullptr)
-		(*carets)[to - from] = position;
+	if (carets != nullptr) {
+		for (std::size_t i = textEnd; i <= to; i++)
+			(*carets)[i - from] = position;
+	}
 	if (clusters != nullptr) {
 		std::ranges::stable_sort(*clusters, {}, &Cluster::left);
 		if (carets != nullptr)
 			_PlaceCarets(*visual, from, to, carets);
+	}
+	if (carets != nullptr) {
+		for (std::size_t i = textEnd + 1; i <= to; i++)
+			(*carets)[i - from] = (*carets)[textEnd - from];
 	}
 	return position;
 }
@@ -1031,10 +1120,9 @@ TextLayout::_RunEnd(std::size_t offset) const
 std::size_t
 TextLayout::_ContentEnd(const Line& line) const
 {
-	// without the line break at its end
-	if (line.end > line.start && _IsChar(line.end - 1, '\n'))
-		return line.end - 1;
-	return line.end;
+	// without the line break at its end (NewGUI: any paragraph separator
+	// that ends the line, CR LF as one)
+	return _TextEnd(line.start, line.end);
 }
 
 

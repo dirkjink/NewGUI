@@ -8,6 +8,7 @@
 #include <ngui/TextLayout.h>
 
 #include <array>
+#include <chrono>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -250,6 +251,126 @@ TEST(TextLayoutTest, HiddenTextIsBulletsAtTheTextsOffsets)
 	ASSERT_GE(wrapped.CountLines(), 2);
 	EXPECT_EQ(wrapped.LineAt(0).end, 3u);
 	EXPECT_EQ(wrapped.LineAt(0).width, 42.0f);
+}
+
+
+// FixedTextSystem that counts the bytes it shapes.
+class CountingTextSystem : public FixedTextSystem {
+public:
+	ShapedText Shape(std::string_view text, FontRole role) const override
+	{
+		shapedBytes += text.size();
+		return FixedTextSystem::Shape(text, role);
+	}
+
+	mutable std::size_t shapedBytes = 0;
+};
+
+
+TEST(TextLayoutTest, AWordWiderThanManyLinesIsNotMeasuredWholeForEachLine)
+{
+	// What is tested: 20000 bytes of "x" without a break opportunity,
+	// wrapped at a width of 200 (7 px per byte), with a text system that
+	// counts the bytes it shapes.
+	// Success criteria: The word is broken between graphemes as before: 28
+	// bytes (196 px) per line, 715 lines. All lines together shape fewer
+	// than 20 times the text's bytes (measuring the rest of the word for
+	// each line shaped about 360 times as many).
+	// Why it matters: Finding 6 of the defect analysis of 2026-12-06: a
+	// long base64 or hex blob stalled the window thread on every keystroke,
+	// and the nightly fuzz run of styled text timed out.
+	//
+	// Given
+	const CountingTextSystem text;
+	const std::string word(20000, 'x');
+
+	// When
+	const TextLayout layout(text, word, FontRole::Plain, {.width = 200});
+
+	// Then
+	EXPECT_EQ(layout.CountLines(), 715);
+	EXPECT_EQ(layout.LineAt(0).end, 28u);
+	EXPECT_EQ(layout.LineAt(714).start, 714u * 28u);
+	EXPECT_LT(text.shapedBytes, 20u * word.size());
+}
+
+
+// FixedTextSystem that counts the bytes of the paragraphs it orders.
+class OrderCountingTextSystem : public FixedTextSystem {
+public:
+	std::vector<DirectionRun> VisualRuns(std::string_view paragraph, std::size_t lineStart,
+		std::size_t lineEnd) const override
+	{
+		orderedBytes += paragraph.size();
+		return FixedTextSystem::VisualRuns(paragraph, lineStart, lineEnd);
+	}
+
+	mutable std::size_t orderedBytes = 0;
+};
+
+
+TEST(TextLayoutTest, ALongLeftToRightParagraphIsOrderedOnce)
+{
+	// What is tested: One paragraph of 1000 times "word " (5000 bytes)
+	// wrapped at a width of 200, with a text system whose VisualRuns()
+	// counts the bytes of the paragraphs it is given and orders them left
+	// to right, as the default does.
+	// Success criteria: It has 200 lines of five words (the trailing space
+	// hanging over); VisualRuns() is given fewer than twice the paragraph's
+	// bytes in all (once for all of it instead of all of it for each line,
+	// 200 times as many).
+	// Why it matters: Finding 23 of the defect analysis of 2026-12-06: a
+	// long paragraph (a log line, JSON) was ordered whole for each of its
+	// lines, its cost growing with the square of its length on every
+	// keystroke.
+	//
+	// Given
+	const OrderCountingTextSystem text;
+	std::string paragraph;
+	for (int i = 0; i < 1000; i++)
+		paragraph += "word ";
+
+	// When
+	const TextLayout layout(text, paragraph, FontRole::Plain, {.width = 200});
+
+	// Then
+	EXPECT_EQ(layout.CountLines(), 200);
+	EXPECT_EQ(layout.LineAt(0).end, 25u);
+	EXPECT_LT(text.orderedBytes, 2u * paragraph.size());
+}
+
+
+TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime)
+{
+	// What is tested: CaretPositions() of the text system that is used
+	// while no other is set (fixed advances, no glyphs), for 40000 "é" (two
+	// bytes each).
+	// Success criteria: The caret before the k-th "é" stands at k times the
+	// advance of one, its second byte has the value of its first, and the
+	// last caret is at the text's width; all of it in less than a second
+	// (measuring each beginning anew took several seconds).
+	// Why it matters: Finding 6 of the defect analysis of 2026-12-06: the
+	// fuzz targets run without fonts, and their text views timed out.
+	//
+	// Given
+	const TextSystem& text = TextSystem::Default();
+	std::string accents;
+	for (int i = 0; i < 40000; i++)
+		accents += "\xC3\xA9";
+	const float advance = text.StringWidth("\xC3\xA9", FontRole::Plain);
+
+	// When
+	const auto start = std::chrono::steady_clock::now();
+	const std::vector<float> carets = text.CaretPositions(accents, FontRole::Plain);
+	const auto elapsed = std::chrono::steady_clock::now() - start;
+
+	// Then
+	ASSERT_EQ(carets.size(), accents.size() + 1);
+	EXPECT_FLOAT_EQ(carets[2], advance);
+	EXPECT_FLOAT_EQ(carets[3], advance);
+	EXPECT_FLOAT_EQ(carets[2000], 1000 * advance);
+	EXPECT_FLOAT_EQ(carets.back(), text.StringWidth(accents, FontRole::Plain));
+	EXPECT_LT(elapsed, std::chrono::seconds(1));
 }
 
 

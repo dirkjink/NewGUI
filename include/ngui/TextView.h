@@ -17,6 +17,7 @@
 #include <string>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <ngui/Error.h>
@@ -538,6 +539,7 @@ private:
 			void				_ValidateLayoutData();
 			void				_ResetTextRect();
 			void				_Relayout();
+			std::pair<int32, int32> _LinesUnder(const gfx::Rect& rect) const;
 			std::function<bool(std::size_t, bool)> _LineBreaks();
 			void				_Refresh(std::optional<int32> scrollTo = std::nullopt);
 			void				_HandleBackspace(int32 modifiers = -1);
@@ -548,7 +550,8 @@ private:
 			void				_HandlePageKey(uint8 pageKey, int32 modifiers = -1);
 			void				_HandleAlphaKey(std::string_view bytes);
 			void				_DoInsertText(std::string_view text, int32 offset,
-									const BTextRunArray* runs = nullptr);
+									const BTextRunArray* runs = nullptr,
+									bool refresh = true);
 			bool				_ExceedsMaxBytes(int32 removedBytes,
 									std::size_t insertedBytes) const;
 			void				_ApplyStyleRange(int32 fromOffset, int32 toOffset,

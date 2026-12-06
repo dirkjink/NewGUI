@@ -567,10 +567,11 @@ BTextView::Draw(DrawContext& context)
 			GetTextRegion(from, to, &region);
 			for (int32 i = 0; i < region.CountRects(); i++) {
 				const gfx::Rect rect = region.RectAt(i).ToRect();
+				const auto [firstLine, lastLine] = _LinesUnder(rect);
 				context.canvas.Save();
 				context.canvas.ClipRect(rect);
 				context.canvas.FillRect(rect, gfx::Paint{.color = color});
-				fLayout.Draw(context.canvas, origin, text);
+				fLayout.Draw(context.canvas, origin, text, firstLine, lastLine);
 				context.canvas.Restore();
 			}
 		};
@@ -605,14 +606,15 @@ BTextView::Draw(DrawContext& context)
 		GetTextRegion(fSelStart, fSelEnd, &region);
 		for (int32 i = 0; i < region.CountRects(); i++) {
 			const gfx::Rect rect = region.RectAt(i).ToRect();
+			const auto [firstLine, lastLine] = _LinesUnder(rect);
 			context.canvas.Save();
 			context.canvas.ClipRect(rect);
 			if (fill.has_value()) {
 				context.canvas.FillRect(rect, gfx::Paint{.color = *fill});
-				fLayout.Draw(context.canvas, origin, text);
+				fLayout.Draw(context.canvas, origin, text, firstLine, lastLine);
 			} else {
 				context.canvas.FillRect(rect, gfx::Paint{.color = Inverted(background)});
-				fLayout.Draw(context.canvas, origin, text, 0, -1, Inverted);
+				fLayout.Draw(context.canvas, origin, text, firstLine, lastLine, Inverted);
 			}
 			context.canvas.Restore();
 		}
@@ -2660,6 +2662,19 @@ BTextView::CanEndLine(int32 offset)
 }
 
 
+// NewGUI: the first and last line under \a rect (view coordinates), with
+// the line above and the one below, whose glyphs may reach into it: what
+// Draw() draws again over each rectangle of the selection (it drew all
+// lines over each, finding 25 of the defect analysis of 2026-12-06).
+std::pair<int32, int32>
+BTextView::_LinesUnder(const gfx::Rect& rect) const
+{
+	const int32 first = fLayout.LineAtY(rect.y0 - fTextRect.y0);
+	const int32 last = fLayout.LineAtY(rect.y1 - fTextRect.y0);
+	return {std::max(first - 1, 0), last + 1};
+}
+
+
 void
 BTextView::_Relayout()
 {
@@ -3239,7 +3254,8 @@ BTextView::_HandleAlphaKey(std::string_view bytes)
 
 
 void
-BTextView::_DoInsertText(std::string_view text, int32 offset, const BTextRunArray* runs)
+BTextView::_DoInsertText(std::string_view text, int32 offset, const BTextRunArray* runs,
+	bool refresh)
 {
 	_CancelInputMethod();
 
@@ -3255,8 +3271,10 @@ BTextView::_DoInsertText(std::string_view text, int32 offset, const BTextRunArra
 	// copy data into buffer
 	InsertText(text, offset, runs);
 
-	// recalc line breaks and draw the text
-	_Refresh();
+	// recalc line breaks and draw the text (NewGUI: unless the caller
+	// does)
+	if (refresh)
+		_Refresh();
 }
 
 
@@ -3364,11 +3382,16 @@ BTextView::_InsertStyled(int32 offset, std::string_view text,
 	const int32 at = std::clamp(offset, 0, TextLength());
 	const int32 before = TextLength();
 	const auto length = static_cast<int32>(text.size());
-	Insert(at, text);
-	if (fStylable && !runs.empty() && length > 0 && TextLength() - before == length) {
+	if (length == 0)
+		return;
+	// NewGUI: laid out once, with the styles (Insert() laid the text out
+	// before they were set)
+	_DoInsertText(text, at, nullptr, false);
+	if (TextLength() - before != length)
+		return;
+	if (fStylable && !runs.empty())
 		_SetStyleRuns(at, at + length, runs);
-		_Refresh();
-	}
+	_Refresh();
 }
 
 

@@ -87,9 +87,12 @@ struct TextLayoutOptions {
 	from the line's start (Haiku: from each measured piece), and the widths
 	from shaping each line. A line is drawn in the visual order of its runs
 	(UAX #9, module X3): each paragraph (up to a line feed, a carriage
-	return, NEL or U+2029) takes the direction of its first strong
-	character, right-to-left runs are shaped right to left; the
-	alignment stays absolute, as in Haiku (Left is left). In a line with
+	return, CR LF, NEL or U+2029 after which a line must end; not up to
+	U+001C to U+001E, after which none does) takes the direction of its
+	first strong character, right-to-left runs are shaped right to left;
+	the separator has no width, and the caret before it stands after the
+	paragraph's text. The alignment stays absolute, as in Haiku (Left is
+	left). In a line with
 	right-to-left runs the caret before a character stands at its leading
 	edge (the right one right to left); where two directions meet, at the
 	edge of the character in the paragraph's direction (the "strong"
@@ -236,13 +239,30 @@ private:
 									// its paragraph's direction
 	};
 
+	// The paragraph (UAX #9) of the lines being laid out: from its start to
+	// the separator after it; once a line needs them, whether it is one
+	// left-to-right run and its direction.
+	struct Paragraph {
+			std::size_t			start;
+			std::size_t			end;
+			std::optional<bool>	leftToRight;
+			std::optional<TextDirection> direction;
+	};
+
 			void				_Layout(const TextSystem& system);
 			std::size_t			_FindLineBreak(const TextSystem& system, std::size_t from,
 									float* ascent, float* descent, float* width) const;
 			float				_Measure(const TextSystem& system, std::size_t from,
 									std::size_t to, float x, std::vector<float>* carets,
 									std::vector<Segment>* segments,
-									LineData* visual = nullptr) const;
+									LineData* visual = nullptr,
+									Paragraph* paragraph = nullptr) const;
+			float				_MeasureUpTo(const TextSystem& system, std::size_t from,
+									std::size_t to, float x, float maxWidth) const;
+			std::size_t			_SeparatorAt(std::size_t offset) const;
+			std::size_t			_SeparatorBefore(std::size_t offset) const;
+			std::size_t			_ParagraphEnd(std::size_t from) const;
+			std::size_t			_TextEnd(std::size_t from, std::size_t to) const;
 			float				_MeasureHidden(const TextSystem& system, std::size_t from,
 									std::size_t to, float x, std::vector<float>* carets,
 									std::vector<Segment>* segments) const;
