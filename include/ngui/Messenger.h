@@ -19,6 +19,7 @@
 namespace ngui {
 
 
+class BApplication;
 class BHandler;
 class BLooper;
 class BMessage;
@@ -99,6 +100,7 @@ public:
 										HashValue()); std::hash<BMessenger> uses it. */
 
 private:
+	friend class BApplication;
 	friend class BLooper;
 	friend class BMessage;
 

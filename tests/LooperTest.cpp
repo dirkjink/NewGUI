@@ -7,7 +7,9 @@
 
 #include <ngui/Looper.h>
 
+#include <cstdint>
 #include <cstdlib>
+#include <mutex>
 #include <expected>
 #include <memory>
 #include <string>
@@ -18,6 +20,7 @@
 
 #include <ngui/AppDefs.h>
 
+#include "LooperPort.h"
 #include "support/AddressSpaceLimit.h"
 #include "support/RecordingLooper.h"
 
@@ -28,6 +31,9 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
+
+
+constexpr std::uint32_t kMarker = FourCharCode("MARK");
 
 
 // Quits the looper behind \a messenger and waits until it is destroyed.
@@ -248,6 +254,36 @@ TEST(LooperTest, RunWithoutAThreadFailsAndDestroysTheLooper)
 
 	// When / Then
 	EXPECT_EXIT(std::_Exit(RunWithoutRoomForAThread()), ::testing::ExitedWithCode(0), "");
+}
+
+
+TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit)
+{
+	// What is tested: LooperThreads::QuitAll() (internal: the end of
+	// BApplication::Run()) with an infinite timeout, while a looper is busy
+	// with a message for 300 ms.
+	// Success criteria: It returns only once the looper's thread has
+	// ended: no looper is left over, the looper is destroyed.
+	// Why it matters: Its deadline was now + timeout, which overflows for
+	// BMessenger::kInfiniteTimeout (undefined behaviour); in practice a
+	// deadline in the past, so it gave up at once.
+	//
+	// Given
+	auto record = std::make_shared<LooperRecord>();
+	auto looper = std::make_unique<RecordingLooper>(record);
+	looper->action = [](BMessage&) { std::this_thread::sleep_for(300ms); };
+	const BMessenger messenger = *BLooper::Run(std::move(looper));
+	ASSERT_TRUE(messenger.SendMessage(kMarker).has_value());
+	ASSERT_TRUE(record->WaitForEntry("looper:" + std::to_string(kMarker), 1));
+
+	// When
+	const std::vector<std::string> left = LooperThreads::QuitAll(BMessenger::kInfiniteTimeout);
+
+	// Then
+	EXPECT_TRUE(left.empty());
+	EXPECT_FALSE(messenger.IsValid());
+	std::scoped_lock guard(record->lock);
+	EXPECT_TRUE(record->destroyed);
 }
 
 

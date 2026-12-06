@@ -313,6 +313,22 @@ LooperPort::Thread() const
 
 
 void
+LooperPort::SetStarted(bool started)
+{
+	std::scoped_lock lock(fLock);
+	fStarted = started;
+}
+
+
+bool
+LooperPort::HasStarted() const
+{
+	std::scoped_lock lock(fLock);
+	return fStarted;
+}
+
+
+void
 LooperPort::Finish()
 {
 	{
@@ -475,7 +491,12 @@ std::vector<std::string>
 LooperThreads::QuitAll(std::chrono::microseconds timeout)
 {
 	LooperThreadList& list = ThreadList();
-	const auto deadline = std::chrono::steady_clock::now() + timeout;
+	// beyond the clock's range the wait is infinite, as in WaitServingWork()
+	const auto now = std::chrono::steady_clock::now();
+	const auto longest = std::chrono::duration_cast<std::chrono::microseconds>(
+		std::chrono::steady_clock::time_point::max() - now);
+	const auto deadline = timeout >= longest
+		? std::chrono::steady_clock::time_point::max() : now + timeout;
 	const auto settled = [&list] {
 		return std::ranges::all_of(list.threads, [](const LooperThread& thread) {
 			return thread.asked;

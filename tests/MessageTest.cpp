@@ -8,13 +8,16 @@
 #include <ngui/Message.h>
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <expected>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -830,6 +833,72 @@ TEST(MessageTest, ForgedItemCountsReserveLittle)
 
 	// When / Then
 	EXPECT_EXIT(std::_Exit(ReadNestedCountLies()), ::testing::ExitedWithCode(0), "");
+}
+
+
+// A flattened message with \a count bool fields "f0000000", "f0000001",
+// ...; the last one repeats the first name if \a repeatFirst.
+std::vector<std::byte>
+ManyFields(std::uint32_t count, bool repeatFirst)
+{
+	std::vector<std::byte> data;
+	const auto put = [&data](std::string_view bytes) {
+		for (const char byte : bytes)
+			data.push_back(static_cast<std::byte>(byte));
+	};
+	const auto put32 = [&data](std::uint32_t value) {
+		for (int shift = 0; shift < 32; shift += 8)
+			data.push_back(static_cast<std::byte>((value >> shift) & 0xff));
+	};
+	put(std::string_view("NGMS\x01", 5));
+	put32(FourCharCode("MANY"));
+	put32(count);
+	for (std::uint32_t f = 0; f < count; f++) {
+		const std::uint32_t number = repeatFirst && f == count - 1 ? 0u : f;
+		std::string name = std::to_string(number);
+		name = "f" + std::string(7 - name.size(), '0') + name;
+		put32(static_cast<std::uint32_t>(name.size()));
+		put(name);
+		put32(static_cast<std::uint32_t>(BTypeCode::Bool));
+		put32(1);
+		data.push_back(std::byte{1});
+	}
+	return data;
+}
+
+
+TEST(MessageTest, ManyFieldsUnflattenInLinearTime)
+{
+	// What is tested: FromFlattened() of a forged message with 200000
+	// fields of distinct names, and of the same message whose last name
+	// repeats the first.
+	// Success criteria: Both take less than 3 s together (linear: a few
+	// tens of milliseconds); the first gives all 200000 fields, the second
+	// is refused as BadData.
+	// Why it matters: Remote control reads frames of up to 16 MiB from
+	// other processes, room for about a million fields. The check for a
+	// repeated name compared every name with all before it, about 5 * 10^11
+	// comparisons, minutes in which the remote thread was stuck and the
+	// application could not end.
+	//
+	// Given
+	constexpr std::uint32_t kFields = 200000;
+	const std::vector<std::byte> distinct = ManyFields(kFields, false);
+	const std::vector<std::byte> repeated = ManyFields(kFields, true);
+
+	// When
+	const auto start = std::chrono::steady_clock::now();
+	const std::expected<BMessage, Error> read = BMessage::FromFlattened(distinct);
+	const std::expected<BMessage, Error> refused = BMessage::FromFlattened(repeated);
+	const auto took = std::chrono::steady_clock::now() - start;
+
+	// Then
+	EXPECT_LT(took, std::chrono::seconds(3));
+	ASSERT_TRUE(read.has_value());
+	EXPECT_EQ(read->CountNames(), static_cast<std::int32_t>(kFields));
+	EXPECT_TRUE(read->GetBool("f0199999", false));
+	ASSERT_FALSE(refused.has_value());
+	EXPECT_EQ(refused.error().code, ErrorCode::BadData);
 }
 
 } // namespace
