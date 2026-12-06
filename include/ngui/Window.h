@@ -723,6 +723,7 @@ private:
 			void				_Resized(float width, float height, float scale);
 			void				_LayoutInvalidated();
 			void				_TakeLook();
+			std::shared_ptr<const ControlLook> _FrameLook() const;
 			std::optional<gfx::Rect> _ScreenArea() const;
 			void				_NeedPulse();
 			void				_ApplyFeel();

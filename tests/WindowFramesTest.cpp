@@ -20,6 +20,7 @@
 #include <expected>
 #include <limits>
 #include <memory>
+#include <string>
 #include <optional>
 #include <vector>
 
@@ -42,6 +43,7 @@
 #include "look/StubDecorator.h"
 #include "support/FixedTextSystem.h"
 #include "support/PixelBackend.h"
+#include "support/ScopedEnvironment.h"
 #include "support/ScopedLook.h"
 
 
@@ -553,6 +555,94 @@ TEST(WindowFramesTest, TheFrameFollowsTheLook)
 	EXPECT_FLOAT_EQ(haiku, 115);
 	EXPECT_EQ(content, (gfx::Rect{100, 100, 300, 200}));
 	EXPECT_FLOAT_EQ(back, 113);
+}
+
+
+TEST(WindowFramesTest, TheFrameCanBeAnotherLooksThanTheControls)
+{
+	// What is tested: SetWindowFrames(Look, "haiku") while "be" is the
+	// current look; a framed window; the current look becomes "haiku", then
+	// "be" again. Then SetWindowFrames(Look, "no-such-look") and another
+	// framed window.
+	// Success criteria: WindowFramesLook() is "haiku"; the window's tab is
+	// Haiku's (115 pixels wide, the BeDecorator's is 113) although its
+	// controls are drawn in "be", and stays Haiku's through both look
+	// changes. With a look that is not registered the window gets its own
+	// look's frame (113).
+	// Why it matters: As Haiku chooses its decorator apart from its control
+	// look, an application may draw, say, Haiku's controls in macOS's frame;
+	// a missing frame look must not leave a window without a frame.
+	//
+	// Given
+	const LookFrames frames;
+	BApplication::SetWindowFrames(BWindowFrames::Look, "haiku");
+	const std::string chosen = BApplication::WindowFramesLook();
+	float tab = 0;
+	float afterHaiku = 0;
+	float afterBe = 0;
+	{
+		FramedApp app;
+		const auto tabWidth = [&app]() {
+			const gfx::Rect bar = app.Platform()->FrameLayout().shape.back();
+			return bar.x1 - bar.x0;
+		};
+
+		// When
+		tab = tabWidth();
+		(void)LookRegistry::Default().SetCurrent("haiku");
+		(void)app.Drive().WaitForIdle();
+		afterHaiku = tabWidth();
+		(void)LookRegistry::Default().SetCurrent("be");
+		(void)app.Drive().WaitForIdle();
+		afterBe = tabWidth();
+	}
+	BApplication::SetWindowFrames(BWindowFrames::Look, "no-such-look");
+	float fallback = 0;
+	{
+		FramedApp app;
+		const gfx::Rect bar = app.Platform()->FrameLayout().shape.back();
+		fallback = bar.x1 - bar.x0;
+	}
+
+	// Then
+	EXPECT_EQ(chosen, "haiku");
+	EXPECT_FLOAT_EQ(tab, 115);
+	EXPECT_FLOAT_EQ(afterHaiku, 115);
+	EXPECT_FLOAT_EQ(afterBe, 115);
+	EXPECT_FLOAT_EQ(fallback, 113);
+}
+
+
+TEST(WindowFramesTest, TheEnvironmentChoosesTheFramesLook)
+{
+	// What is tested: An application started with
+	// NGUI_WINDOW_FRAMES=look:haiku while "be" is the current look, and a
+	// framed window; SetWindowFrames(System) afterwards.
+	// Success criteria: WindowFrames() is Look and WindowFramesLook()
+	// "haiku"; the window's tab is Haiku's (115 pixels); after
+	// SetWindowFrames(System) WindowFramesLook() is empty again.
+	// Why it matters: As the other choices, the frame's look can be chosen
+	// without changing the program.
+	//
+	// Given
+	const ScopedEnvironment variable("NGUI_WINDOW_FRAMES", "look:haiku");
+	BWindowFrames whose = BWindowFrames::System;
+	std::string chosen;
+	float tab = 0;
+	{
+		FramedApp app;
+		whose = BApplication::WindowFrames();
+		chosen = BApplication::WindowFramesLook();
+		const gfx::Rect bar = app.Platform()->FrameLayout().shape.back();
+		tab = bar.x1 - bar.x0;
+	}
+	BApplication::SetWindowFrames(BWindowFrames::System);
+
+	// Then
+	EXPECT_EQ(whose, BWindowFrames::Look);
+	EXPECT_EQ(chosen, "haiku");
+	EXPECT_FLOAT_EQ(tab, 115);
+	EXPECT_TRUE(BApplication::WindowFramesLook().empty());
 }
 
 

@@ -95,6 +95,10 @@ std::condition_variable sPlatformReleased;
 std::atomic<bool> sAppActive = true;
 // who draws the frames of new windows (from any thread)
 std::atomic<BWindowFrames> sWindowFrames = BWindowFrames::System;
+// the look whose frames the windows get (empty: their own look's); a lock of
+// its own, as windows read it from their threads
+std::mutex sWindowFramesLookLock;
+std::string sWindowFramesLook;
 // which colors the application shows (from any thread)
 std::atomic<BColorScheme> sColorScheme = BColorScheme::System;
 std::atomic<BAccentColor> sAccentColor = BAccentColor::System;
@@ -207,10 +211,15 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
 	// the frames of the windows (BWindowFrames)
 	if (const std::optional<std::string> frames = detail::EnvironmentVariable(
 			"NGUI_WINDOW_FRAMES")) {
-		if (*frames == "look")
+		if (*frames == "look") {
 			sWindowFrames = BWindowFrames::Look;
-		else if (*frames == "system")
+		} else if (frames->starts_with("look:") && frames->size() > 5) {
+			sWindowFrames = BWindowFrames::Look;
+			std::scoped_lock lock(sWindowFramesLookLock);
+			sWindowFramesLook = frames->substr(5);
+		} else if (*frames == "system") {
 			sWindowFrames = BWindowFrames::System;
+		}
 	}
 	// the colors (BColorScheme)
 	if (const std::optional<std::string> scheme = detail::EnvironmentVariable(
@@ -748,7 +757,26 @@ detail::ApplyColorScheme()
 void
 BApplication::SetWindowFrames(BWindowFrames frames)
 {
+	SetWindowFrames(frames, {});
+}
+
+
+void
+BApplication::SetWindowFrames(BWindowFrames frames, std::string_view frameLook)
+{
+	{
+		std::scoped_lock lock(sWindowFramesLookLock);
+		sWindowFramesLook = frameLook;
+	}
 	sWindowFrames = frames;
+}
+
+
+std::string
+BApplication::WindowFramesLook()
+{
+	std::scoped_lock lock(sWindowFramesLookLock);
+	return sWindowFramesLook;
 }
 
 

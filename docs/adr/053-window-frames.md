@@ -29,6 +29,10 @@ tab a window has here (no Stack & Tile, no outline resizing); `BeDecorator` (loo
   `_NET_WM_CM_S<n>`). Otherwise, and for looks without a decorator, the system frame stays. Since
   [ADR-106](106-window-frames-from-the-look.md) the look supplies its decorator through the public
   `WindowDecorator`, so a plugin can bring one.
+- **The frame's look, chosen apart (2026-12-06):** `BApplication::SetWindowFrames(BWindowFrames::Look, id)` or
+  `NGUI_WINDOW_FRAMES=look:id` takes the frames from the look `id` whatever look the controls are drawn in, as Haiku
+  chooses its decorator apart from its control look; windows keep that frame through look changes. A look that is not
+  registered, does not fit the backend or has no decorator leaves each window its own look's frame.
 - **Coordinates stay the content's:** `Frame()`, `MoveTo()`, `ResizeTo()`, size limits and view coordinates are
   those of the content, as in Haiku; events are converted at the platform boundary.
 - **One DisplayList:** frame and content are recorded together on a transparent background, so it works the same

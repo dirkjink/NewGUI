@@ -739,7 +739,7 @@ extern "C" const char*        ngui_look_plugin_build_key();   // LookPluginBuild
 
 ### 18.9 Fensterrahmen
 
-Zeichnet NewGUI den Fensterrahmen (24.9), liefert ihn der Look: `ControlLook::CreateWindowDecorator(text)` gibt einen neuen Rahmen zurück, `nullptr` für einen Look ohne eigenen Rahmen (Voreinstellung). Die drei eingebauten Looks liefern Haikus Decorators (ADR-053). Ein Look außerhalb von NewGUI, auch ein Plugin (18.6), liefert seinen eigenen. Die Methode kam mit Schnittstellenversion 3 hinzu (L8).
+Zeichnet NewGUI den Fensterrahmen (24.9), liefert ihn der Look: `ControlLook::CreateWindowDecorator(text)` gibt einen neuen Rahmen zurück, `nullptr` für einen Look ohne eigenen Rahmen (Voreinstellung). Welcher Look das ist, wählt die Anwendung: ohne Angabe der Look des Fensters, der dann bei einem Look-Wechsel mitwechselt; mit `BApplication::SetWindowFrames(BWindowFrames::Look, id)` oder `NGUI_WINDOW_FRAMES=look:id` der Look `id`, unabhängig vom Look der Controls, wie Haiku Decorator und Control-Look getrennt wählt. Diesen Rahmen behält ein Fenster bei jedem Look-Wechsel. Ist `id` nicht registriert, passt nicht zum Backend (L9) oder hat keinen Rahmen, bekommt das Fenster den Rahmen seines eigenen Looks. Die drei eingebauten Looks liefern Haikus Decorators (ADR-053). Ein Look außerhalb von NewGUI, auch ein Plugin (18.6), liefert seinen eigenen. Die Methode kam mit Schnittstellenversion 3 hinzu (L8).
 
 ```cpp
 namespace ngui {
