@@ -15,7 +15,7 @@ library is to build on Linux, Windows and macOS.
 Not every compiler that claims C++23 provides `std::expected` with every standard library: Clang 17 and 18
 report `__cpp_concepts` as `201907L`, while libstdc++ 13 and 14 require `202002L` before they offer
 `std::expected` (PR #9, checked on Ubuntu 24.04 in a container: Clang 17 and 18 fail, Clang 19.1 and 20.1 build
-and run). The sources give no reason for leaving out C++ modules.
+and run). The sources gave no reason for leaving out C++ modules; the addendum below records it.
 
 ## Decision
 
@@ -53,3 +53,33 @@ and run). The sources give no reason for leaving out C++ modules.
 
 - Only GCC and Clang versions are enforced in CMake; the MSVC and Xcode floors are documented, not checked.
 - Recorded in PR #1, PR #9, `CONVENTIONS.md` section 1 and the specification section 1 (K1, draft 0.7).
+
+## Addendum: why no modules (2026-12-06)
+
+The decision left out C++20 modules without saying why. The reasons, as the tools stand in December 2026:
+
+- **The compiler floor.** GCC 13, the oldest supported GCC, has only experimental module support (`-fmodules-ts`).
+  CMake's module scanning needs GCC 14 or newer (Clang 16 and MSVC 2022 17.4 or newer); Xcode's Clang is not among
+  the compilers it documents. Modules would raise the floor this ADR sets.
+- **The build.** CMake builds modules from 3.28 on (NewGUI requires 3.27) and only with the Ninja and Visual Studio
+  generators; `import std` is still experimental in CMake. Few vcpkg ports ship modules.
+- **Distribution.** A compiled module interface (BMI) fits only the compiler and flags it was built with, so a library
+  cannot ship one: every user compiles the interface again, and users without modules still need the headers. A
+  module could only be offered next to the headers, never instead of them.
+- **Macros.** A module exports no macros. `B_TRANSLATE()` (`Catalog.h`) and the snapshot macros of the test kit
+  (`EXPECT_LAYOUT_SNAPSHOT()` … in `test/GTest.h`) have to stay in headers either way.
+- **Tools.** Doxygen and clang-tidy handle module syntax only partly; the documentation build treats Doxygen warnings
+  as errors.
+
+Modules would bring two things headers cannot:
+
+- **Real encapsulation.** Names a module does not export are invisible to its importers; a `detail` namespace would be
+  hidden instead of hidden by agreement.
+- **Immunity to the user's macros.** A module is compiled on its own, so a macro defined before the import cannot
+  break it. With headers it can: `<X11/Xlib.h>` defines `None`, which public enumerations of NewGUI use as a value,
+  so including Xlib before a NewGUI header fails to compile.
+
+**Way forward:** headers stay the primary interface. Once the compiler floor allows it, an optional module can sit on
+top of them, as {fmt} offers one: a `ngui.cppm` that includes the headers and exports the public names with
+`export using`, so that users with a recent compiler write `import ngui;` and everyone else keeps `#include`. That
+would be its own ADR; it changes neither the headers nor the names in them.
