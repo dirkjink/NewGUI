@@ -130,6 +130,7 @@ add_executable(ngui_tests
     layout/LayouterTest.cpp
     look/ControlLookTest.cpp
     look/LabelHaloTest.cpp
+    look/LookCallsTest.cpp
     look/be/BeLookTest.cpp
     look/haiku/HaikuLookTest.cpp
     look/flat/FlatLookTest.cpp

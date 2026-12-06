@@ -30,10 +30,10 @@
 #include <ngui/gfx/Canvas.h>
 #include <ngui/test/Image.h>
 #include <ngui/test/ImageCompare.h>
+#include <ngui/test/LookCalls.h>
 #include <ngui/test/Render.h>
 #include <ngui/text/FontTextSystem.h>
 
-#include "look/LookCalls.h"
 #include "support/FixedTextSystem.h"
 
 

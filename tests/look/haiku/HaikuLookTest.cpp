@@ -18,8 +18,8 @@
 #include <ngui/gfx/Canvas.h>
 #include <ngui/gfx/Dump.h>
 #include <ngui/test/GTest.h>
+#include <ngui/test/LookCalls.h>
 
-#include "look/LookCalls.h"
 #include "support/FixedTextSystem.h"
 #include "support/ScopedEnvironment.h"
 

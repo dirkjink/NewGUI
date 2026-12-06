@@ -7,10 +7,13 @@
 
 
 // Every drawing method of a ControlLook and the states that change the
-// drawing, for the tests of the looks.
+// drawing, for the tests of the looks: NewGUI's and those of looks outside
+// it (the test kit, ngui::testkit).
 
 
+#include <cstddef>
 #include <functional>
+#include <iterator>
 #include <vector>
 
 #include <ngui/ControlLook.h>
@@ -20,15 +23,28 @@
 namespace ngui::test {
 
 
-// A drawing method by name, called on a DrawContext and a rectangle.
+// The lists below cover ControlLook up to this interface version. A new
+// version adds methods at the end (rule L8): add them to EveryAddedLookCall()
+// and raise the number here, so that the tests of every look reach them.
+static_assert(ControlLook::kInterfaceVersion == 23,
+	"ControlLook has a new interface version: add its drawing methods to "
+	"EveryAddedLookCall() in ngui/test/LookCalls.h");
+
+
+/*!	A drawing method of a look by name, called on a DrawContext and a
+	rectangle in a state. */
 struct LookCall {
-	const char*	name;
+	const char*	name;	/*!< The method, or the method and its variant. */
 	std::function<void(DrawContext&, gfx::Rect&, ControlStateFlags)> draw;
+						/*!< Calls it on \a look of EveryLookCall() or
+							EveryAddedLookCall(). */
 };
 
 
-// Every drawing method of \a look, the overloads of one method in one call,
-// on a rectangle of about 100 x 40. \a look must outlive the calls.
+/*!	Every drawing method of Haiku's BControlLook in \a look, the overloads
+	of one method in one call, on a rectangle of about 100 x 40. \a look
+	must outlive the calls. The methods NewGUI added are in
+	EveryAddedLookCall(). */
 inline std::vector<LookCall>
 EveryLookCall(const ControlLook& look)
 {
@@ -140,8 +156,91 @@ EveryLookCall(const ControlLook& look)
 }
 
 
-// No flags and every state that changes the drawing: disabled, activated,
-// focused, default button, hover, partially activated, and a mix.
+/*!	The drawing methods NewGUI added to Haiku's interface (switch, stepper,
+	the tab view's pages, scroll bars over the content, the menu's shadow and
+	check mark, column titles and sort indicator, latches, list rows, the
+	color well), one entry per method and per variant that draws a different
+	shape (each kind of list, each style of color well, a latch open and
+	closed), on a rectangle of about 100 x 40. \a look must outlive the
+	calls. Together with EveryLookCall() every drawing method of ControlLook
+	up to its interface version 23. */
+inline std::vector<LookCall>
+EveryAddedLookCall(const ControlLook& look)
+{
+	const gfx::Color kPanel = Palette::Default().Get(BColorWhich::PanelBackground);
+	const gfx::Color red{1, 0, 0, 1};
+	std::vector<LookCall> calls = {
+		{"DrawSwitch", [=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags f) {
+			gfx::Rect frame{r.x0, r.y0, r.x0 + 54, r.y0 + 24};
+			look.DrawSwitch(c, frame, kPanel, f); }},
+		{"DrawStepperButton", [=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags f) {
+			gfx::Rect up{r.x0, r.y0, r.x0 + 20, r.y0 + 12};
+			gfx::Rect down{r.x0, r.y0 + 12, r.x0 + 20, r.y0 + 24};
+			look.DrawStepperButton(c, up, kPanel, f, ArrowDirection::Up);
+			look.DrawStepperButton(c, down, kPanel, f, ArrowDirection::Down); }},
+		{"DrawTabContentFrame", [=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags) {
+			look.DrawTabContentFrame(c, r, kPanel, kAllBorders); }},
+		{"DrawOverlayScrollBar", [=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags f) {
+			const gfx::Rect bar{r.x0, r.y1 - 16, r.x1, r.y1};
+			const gfx::Rect thumb{r.x0 + 20, bar.y0, r.x0 + 60, bar.y1};
+			look.DrawOverlayScrollBar(c, bar, thumb, kPanel, f, BOrientation::Horizontal, 1); }},
+		{"DrawMenuShadow", [&look](DrawContext& c, gfx::Rect& r, ControlStateFlags) {
+			look.DrawMenuShadow(c, r.InsetByCopy(20, 8)); }},
+		{"DrawMenuItemMark", [&look](DrawContext& c, gfx::Rect& r, ControlStateFlags f) {
+			look.DrawMenuItemMark(c, {r.x0, r.y0, r.x0 + 26, r.y0 + 24}, {0, 0, 0, 1}, f); }},
+		{"DrawColumnTitleBackground",
+			[=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags f) {
+			look.DrawColumnTitleBackground(c, r, kPanel, f); }},
+		{"DrawColumnTitleSeparator",
+			[=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags) {
+			look.DrawColumnTitleSeparator(c, r, kPanel, kPanel, BOrientation::Horizontal);
+			look.DrawColumnTitleSeparator(c, {r.x0 + 40, r.y0, r.x0 + 41, r.y1}, kPanel,
+				kPanel, BOrientation::Vertical); }},
+		{"DrawSortIndicator", [=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags) {
+			look.DrawSortIndicator(c, {r.x0, r.y0, r.x0 + 7, r.y0 + 4.5f}, kPanel, true, true);
+			look.DrawSortIndicator(c, {r.x0 + 20, r.y0, r.x0 + 27, r.y0 + 4.5f}, kPanel,
+				false, true); }},
+		{"DrawDisclosure", [=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags f) {
+			look.DrawDisclosure(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, kPanel, false, f); }},
+		{"DrawDisclosure expanded",
+			[=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags f) {
+			look.DrawDisclosure(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, kPanel, true, f); }},
+		{"DrawListRowBackground", [=, &look](DrawContext& c, gfx::Rect& r, ControlStateFlags f) {
+			look.DrawListRowBackground(c, {r.x0, r.y0, r.x1, r.y0 + 24}, kPanel, f); }},
+	};
+	static const char* const kRowNames[] = {"DrawListRow List", "DrawListRow Outline",
+		"DrawListRow Columns", "DrawListRow SidebarList", "DrawListRow SidebarOutline"};
+	static const char* const kLatchNames[] = {"DrawListLatch List", "DrawListLatch Outline",
+		"DrawListLatch Columns", "DrawListLatch SidebarList", "DrawListLatch SidebarOutline"};
+	const ListKind kinds[] = {ListKind::List, ListKind::Outline, ListKind::Columns,
+		ListKind::SidebarList, ListKind::SidebarOutline};
+	for (std::size_t i = 0; i < std::size(kinds); i++) {
+		const ListKind kind = kinds[i];
+		calls.push_back({kRowNames[i], [=, &look](DrawContext& c, gfx::Rect& r,
+			ControlStateFlags f) {
+			look.DrawListRow(c, {r.x0, r.y0, r.x1, r.y0 + 24}, kPanel, f, kind); }});
+		calls.push_back({kLatchNames[i], [=, &look](DrawContext& c, gfx::Rect& r,
+			ControlStateFlags f) {
+			look.DrawListLatch(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, kPanel, true, f, kind); }});
+	}
+	static const char* const kWellNames[] = {"DrawColorWell Default", "DrawColorWell Minimal",
+		"DrawColorWell Expanded"};
+	const ColorWellStyle styles[] = {ColorWellStyle::Default, ColorWellStyle::Minimal,
+		ColorWellStyle::Expanded};
+	for (std::size_t i = 0; i < std::size(styles); i++) {
+		const ColorWellStyle style = styles[i];
+		calls.push_back({kWellNames[i], [=, &look](DrawContext& c, gfx::Rect& r,
+			ControlStateFlags f) {
+			const gfx::Size size = look.ColorWellSize(c.text, style);
+			look.DrawColorWell(c, {r.x0, r.y0, r.x0 + size.w, r.y0 + size.h}, kPanel, red, style,
+				f); }});
+	}
+	return calls;
+}
+
+
+/*!	No flags and every state that changes the drawing: disabled, activated,
+	focused, default button, hover, partially activated, and a mix. */
 inline std::vector<ControlStateFlags>
 LookStates()
 {
