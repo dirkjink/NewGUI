@@ -190,7 +190,9 @@ public:
 	virtual	bool				SetTabLocation(float offset);
 									/*!< Slides the title bar \a offset pixels from the
 										frame's left; true if it moved. The default does
-										not slide and gives false. */
+										not slide and gives false. The frames of the
+										ported looks keep the bar within the frame and
+										ignore NaN. */
 	virtual	float				TabOffset() const;
 									/*!< Pixels from the frame's left; 0 by default. */
 

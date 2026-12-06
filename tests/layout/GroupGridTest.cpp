@@ -459,6 +459,54 @@ TEST(GridLayoutTest, AnAlignedGridForgetsARemovedHeightForWidthItem)
 }
 
 
+TEST(GridLayoutTest, AHorizontallyAlignedGridForgetsARemovedHeightForWidthItem)
+{
+	// What is tested: Two grids in views of 300 × 100, the second aligned
+	// with the first horizontally (AlignLayoutWith(Horizontal)); the second
+	// holds an item whose height depends on its width (2000 / width) in
+	// column 0 and a box of at least 10 × 10 in column 1. Both laid out,
+	// then the item removed from the second grid and destroyed, the first
+	// grid laid out before the second.
+	// Success criteria: Before the removal the second grid has height for
+	// width; afterwards it has none, and the box stays laid out in column 1
+	// as the shared columns give it: (150, 0, 300, 100).
+	// Why it matters: Finding 4 of the defect analysis of 2026-12-06: the
+	// second grid's list of height-for-width items was cleared only when the
+	// second grid validated the shared columns itself; validated by the
+	// first grid, it kept the destroyed item (and gained copies of the
+	// others), and its layout asked the destroyed item for its height (a
+	// use-after-free).
+	//
+	// Given
+	BView first({0, 0, 300, 100}, "first");
+	BView second({0, 0, 300, 100}, "second");
+	auto* firstGrid = static_cast<BGridLayout*>(first.SetLayout(
+		std::make_unique<BGridLayout>(0.0f, 0.0f)));
+	auto* secondGrid = static_cast<BGridLayout*>(second.SetLayout(
+		std::make_unique<BGridLayout>(0.0f, 0.0f)));
+	(void)AddCell(firstGrid, {10, 10}, 0, 0);
+	(void)AddCell(firstGrid, {10, 10}, 1, 0);
+	BLayoutItem* wrap = secondGrid->AddItem(std::make_unique<WrapItem>(), 0, 0);
+	BView* box = AddCell(secondGrid, {10, 10}, 1, 0);
+	secondGrid->AlignLayoutWith(firstGrid, BOrientation::Horizontal);
+	first.Layout(false);
+	second.Layout(false);
+	const bool before = secondGrid->HasHeightForWidth();
+
+	// When
+	std::unique_ptr<BLayoutItem> removed = secondGrid->RemoveItem(wrap);
+	removed.reset();
+	first.Layout(false);
+	second.Layout(false);
+	const bool after = secondGrid->HasHeightForWidth();
+
+	// Then
+	EXPECT_TRUE(before);
+	EXPECT_FALSE(after);
+	EXPECT_EQ(box->Frame(), (gfx::Rect{150, 0, 300, 100}));
+}
+
+
 TEST(GroupLayoutTest, GroupAndGridViewsKeepTheirKindOfLayout)
 {
 	// What is tested: A BGroupView and a BGridView, each given a layout of
@@ -575,6 +623,61 @@ TEST(GroupLayoutTest, SizesBeyondInt32CountAsUnlimited)
 	EXPECT_EQ(first->Frame(), (gfx::Rect{0, 0, 200, 25}));
 	EXPECT_EQ(second->Frame(), (gfx::Rect{200, 0, 300, 25}));
 	EXPECT_EQ(spanning->Frame(), (gfx::Rect{0, 25, 300, 50}));
+}
+
+
+TEST(GroupLayoutTest, WeightsAndSpacingsOutsideTheirRangeAreLimited)
+{
+	// What is tested: A horizontal group with spacing NaN in a view of
+	// 300 × 50, holding three items of at least 40 × 20 with the weights
+	// NaN, infinity and -2; a grid without vertical spacing and with the
+	// horizontal spacing NaN in a view of 300 × 50, with three cells of at
+	// least 40 × 20 in row 0, a cell over all three columns in row 1, and
+	// the column weights NaN, infinity and -2.
+	// Success criteria: Both lay out as with spacing 0 and the weights 0,
+	// the largest float and 0: the middle item or column gets all the width
+	// beyond the minima, 220, the others 40. The weights read back as set.
+	// Why it matters: Finding 32 of the defect analysis of 2026-12-06: the
+	// layouters converted NaN and infinite weights and NaN spacings to
+	// integers (undefined), which gave garbage sizes; a computed weight
+	// such as 0 / 0 is easily NaN.
+	//
+	// Given
+	const float nan = std::numeric_limits<float>::quiet_NaN();
+	const float infinity = std::numeric_limits<float>::infinity();
+	BView groupOwner({0, 0, 300, 50}, "group");
+	auto* group = static_cast<BGroupLayout*>(groupOwner.SetLayout(
+		std::make_unique<BGroupLayout>(BOrientation::Horizontal, nan)));
+	BView* a = AddBox(group, {40, 20});
+	BView* b = AddBox(group, {40, 20});
+	BView* c = AddBox(group, {40, 20});
+	group->SetItemWeight(0, nan);
+	group->SetItemWeight(1, infinity);
+	group->SetItemWeight(2, -2);
+	BView gridOwner({0, 0, 300, 50}, "grid");
+	auto* grid = static_cast<BGridLayout*>(gridOwner.SetLayout(
+		std::make_unique<BGridLayout>(nan, 0.0f)));
+	BView* first = AddCell(grid, {40, 20}, 0, 0);
+	BView* second = AddCell(grid, {40, 20}, 1, 0);
+	BView* third = AddCell(grid, {40, 20}, 2, 0);
+	(void)AddCell(grid, {0, 20}, 0, 1, 3);
+	grid->SetColumnWeight(0, nan);
+	grid->SetColumnWeight(1, infinity);
+	grid->SetColumnWeight(2, -2);
+
+	// When
+	groupOwner.Layout(false);
+	gridOwner.Layout(false);
+
+	// Then
+	EXPECT_EQ(a->Frame(), (gfx::Rect{0, 0, 40, 50}));
+	EXPECT_EQ(b->Frame(), (gfx::Rect{40, 0, 260, 50}));
+	EXPECT_EQ(c->Frame(), (gfx::Rect{260, 0, 300, 50}));
+	EXPECT_EQ(first->Frame(), (gfx::Rect{0, 0, 40, 25}));
+	EXPECT_EQ(second->Frame(), (gfx::Rect{40, 0, 260, 25}));
+	EXPECT_EQ(third->Frame(), (gfx::Rect{260, 0, 300, 25}));
+	EXPECT_TRUE(std::isnan(group->ItemWeight(0)));
+	EXPECT_EQ(grid->ColumnWeight(1), infinity);
 }
 
 

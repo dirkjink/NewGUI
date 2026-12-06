@@ -63,6 +63,16 @@ public:
 // int32, which is undefined from 2^31 on.
 int32 LayouterSize(float size, int32 notANumber = 0);
 
+// NewGUI: a spacing as the layouters count it, whole pixels from
+// -kSizeUnlimited to kSizeUnlimited (negative spacing overlaps the elements,
+// as in Haiku); NaN counts as 0.
+int32 LayouterSpacing(float spacing);
+
+// NewGUI: a weight as the layouters use it, 0 or more: negative weights and
+// NaN count as 0, infinity as the largest float. Haiku converted infinite
+// and NaN weights to integers (undefined).
+float LayouterWeight(float weight);
+
 
 // NewGUI: how often a layout's DoLayout() lays out anew when frame hooks of
 // its items keep adding or removing items.

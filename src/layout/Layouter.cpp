@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <ngui/LayoutUtils.h>
 
@@ -69,6 +70,24 @@ LayouterSize(float size, int32 notANumber)
 	if (std::isnan(size))
 		return notANumber;
 	return (int32)std::clamp(size, 0.0f, kSizeUnlimited);
+}
+
+
+int32
+LayouterSpacing(float spacing)
+{
+	if (std::isnan(spacing))
+		return 0;
+	return (int32)std::clamp(spacing, -kSizeUnlimited, kSizeUnlimited);
+}
+
+
+float
+LayouterWeight(float weight)
+{
+	if (!(weight > 0))
+		return 0;
+	return std::min(weight, std::numeric_limits<float>::max());
 }
 
 

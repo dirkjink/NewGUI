@@ -91,7 +91,9 @@ public:
 			void				AttachedToWindow() override;
 									/*!< Measures it anew with the window's look. */
 			void				DetachedFromWindow() override;
-									/*!< Closes the picker. */
+									/*!< Closes the picker. An override that does not
+										call it leaves the picker open until the window
+										closes it. */
 			void				GetPreferredSize(float* width, float* height) override;
 									/*!< The look's size of the style. */
 			gfx::Size			MinSize() override;

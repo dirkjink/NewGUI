@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -828,6 +829,47 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings)
 	EXPECT_TRUE(set.has_value());
 	EXPECT_EQ(after.GetRect("tab frame", {}), (gfx::Rect{125, 76, 238, 96}));
 	EXPECT_EQ(after.GetFloat("tab location", -1), 30);
+}
+
+
+TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab)
+{
+	// What is tested: The titled window "Frames" in the frame of the look
+	// "be": SetDecoratorSettings() with a "tab location" of 30, then with
+	// NaN, then with infinity, the settings read after each.
+	// Success criteria: NaN leaves the tab where 30 put it ({125, 76, 238,
+	// 96}, tab location 30); infinity moves it to the frame's right end,
+	// the frame's 210 less the tab's 113 ({192, 76, 305, 96}, tab location
+	// 97).
+	// Why it matters: Finding 28 of the defect analysis of 2026-12-06: NaN
+	// passed both clamps of the decorator, made the tab's frame NaN and was
+	// converted to the unsigned offset (undefined); settings may come from a
+	// damaged file.
+	//
+	// Given
+	const LookFrames frames;
+	FramedApp app;
+	std::vector<BMessage> after(3);
+
+	// When
+	(void)app.Window().Find("probe").Run([&](BView& view) {
+		BWindow& window = *view.Window();
+		const float locations[] = {30.0f, std::numeric_limits<float>::quiet_NaN(),
+			std::numeric_limits<float>::infinity()};
+		for (std::size_t i = 0; i < after.size(); i++) {
+			BMessage settings;
+			(void)settings.AddFloat("tab location", locations[i]);
+			(void)window.SetDecoratorSettings(settings);
+			(void)window.GetDecoratorSettings(&after[i]);
+		}
+	});
+
+	// Then
+	EXPECT_EQ(after[0].GetRect("tab frame", {}), (gfx::Rect{125, 76, 238, 96}));
+	EXPECT_EQ(after[1].GetRect("tab frame", {}), (gfx::Rect{125, 76, 238, 96}));
+	EXPECT_EQ(after[1].GetFloat("tab location", -1), 30);
+	EXPECT_EQ(after[2].GetRect("tab frame", {}), (gfx::Rect{192, 76, 305, 96}));
+	EXPECT_EQ(after[2].GetFloat("tab location", -1), 97);
 }
 
 

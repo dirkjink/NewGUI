@@ -319,6 +319,11 @@ float
 BLayoutUtils::ComposeSpacing(float spacing, const ControlLook& look,
 	const TextSystem& text)
 {
+	// NewGUI: only the constants are converted to int; NaN and huge values
+	// stay as they are (the conversion is undefined for them)
+	if (!(spacing >= kUseBorderSpacing && spacing <= kUseDefaultSpacing))
+		return spacing;
+
 	switch ((int)spacing) {
 		case (int)kUseDefaultSpacing:
 		case (int)kUseItemSpacing:
@@ -346,8 +351,8 @@ BLayoutUtils::ComposeSpacing(float spacing, const ControlLook& look,
 float
 BLayoutUtils::ComposeSpacing(float spacing)
 {
-	// only the constants need a look
-	if (spacing > kUseDefaultSpacing || spacing < kUseBorderSpacing)
+	// only the constants need a look (NewGUI: NaN neither)
+	if (!(spacing >= kUseBorderSpacing && spacing <= kUseDefaultSpacing))
 		return spacing;
 
 	return ComposeSpacing(spacing, *LookRegistry::DefaultLook(), TextSystem::Default());

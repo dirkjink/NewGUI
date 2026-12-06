@@ -380,6 +380,66 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt)
 }
 
 
+// A color well whose DetachedFromWindow() does not call BColorWell's.
+class ForgetfulWell : public BColorWell {
+public:
+	ForgetfulWell()
+		:
+		BColorWell(gfx::Rect{10, 50, 60, 74}, "forgetful", nullptr)
+	{
+	}
+
+	void DetachedFromWindow() override
+	{
+	}
+};
+
+
+TEST(ColorWellTest, AWellGoneWithItsPickerOpenIsNotToldWhenThePickerCloses)
+{
+	// What is tested: A subclass of the color well whose DetachedFromWindow()
+	//   does not call the base class's, added to the window; its picker
+	//   opened; the well removed from the window and destroyed; then the
+	//   picker's popup closed by the window.
+	// Success criteria: The picker stays open while the window has it (one
+	//   popup), and closing it does not touch the destroyed well (no invalid
+	//   access under valgrind or ASan); no popup is left.
+	// Why it matters: Open question Q6 of the defect analysis of 2026-12-06:
+	//   the picker told its well when it closed; a well destroyed without
+	//   closing it was written to after it was freed.
+	//
+	// Given
+	WellApp app;
+	bool openBefore = false;
+	app.With([&openBefore](BColorWell& well) {
+		BWindow* window = well.Window();
+		auto* forgetful = static_cast<BColorWell*>(
+			window->AddChild(std::make_unique<ForgetfulWell>()));
+		forgetful->OpenPicker();
+		openBefore = forgetful->IsPickerOpen();
+	});
+
+	// When
+	app.With([](BColorWell& well) {
+		BWindow* window = well.Window();
+		std::unique_ptr<BView> removed = window->RemoveChild(window->FindView("forgetful"));
+		removed.reset();
+	});
+	const std::size_t popupsAfterRemoval = app.Popups().size();
+	app.With([](BColorWell& well) {
+		BWindow* window = well.Window();
+		if (window->CountPopups() > 0)
+			(void)window->ClosePopup(window->PopupAt(0));
+	});
+	const std::size_t popupsLeft = app.Popups().size();
+
+	// Then
+	EXPECT_TRUE(openBefore);
+	EXPECT_EQ(popupsAfterRemoval, 1u);
+	EXPECT_EQ(popupsLeft, 0u);
+}
+
+
 TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers)
 {
 	// What is tested: The red color well's picker opened by a click, in a
