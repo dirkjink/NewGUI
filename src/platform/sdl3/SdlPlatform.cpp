@@ -2165,21 +2165,35 @@ std::optional<gfx::Color>
 SdlPlatform::AccentColor() const
 {
 #if defined(NGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || defined(__APPLE__)
-	std::scoped_lock lock(fData->accentLock);
-	if (!fData->accentAsked) {
-		fData->accentAsked = true;
-		const auto create = [] {
-			// a change makes the application take its colors anew
-			return sdl3::CreateSystemAccent(
-				[] { (void)AppMessenger().SendMessage(kSystemColorsChanged); });
-		};
+	// Made without accentLock, which a thread asking meanwhile must not wait
+	// for: on macOS the making waits for the main thread, which may be the
+	// one asking, and on Linux its D-Bus calls may take long. Threads asking
+	// at the same time may each make one; the first made is kept.
+	const auto ask = [this] {
+		{
+			std::scoped_lock lock(fData->accentLock);
+			if (fData->accentAsked)
+				return;
+		}
+		// a change makes the application take its colors anew
+		std::unique_ptr<sdl3::SystemAccent> made = sdl3::CreateSystemAccent(
+			[] { (void)AppMessenger().SendMessage(kSystemColorsChanged); });
+		{
+			std::scoped_lock lock(fData->accentLock);
+			if (!fData->accentAsked) {
+				fData->accentAsked = true;
+				fData->accent = std::move(made);
+			}
+		}
+		// one made too late ends here, without the lock
+	};
 #ifdef __APPLE__
-		// AppKit's colors and notifications on the main thread
-		fData->accent = fData->OnMain(create);
+	// AppKit's colors and notifications on the main thread
+	fData->OnMain(ask);
 #else
-		fData->accent = create();
+	ask();
 #endif
-	}
+	std::scoped_lock lock(fData->accentLock);
 	return fData->accent != nullptr ? fData->accent->Color() : std::nullopt;
 #else
 	return std::nullopt;

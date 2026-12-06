@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <mutex>
 
 #if defined(__APPLE__)
@@ -168,6 +169,26 @@ TreeInfo(std::uint64_t root)
 	accesskit_tree_info_set_toolkit_name(info, "NewGUI");
 	accesskit_tree_info_set_toolkit_version(info, kVersionString);
 	return info;
+}
+
+
+// The bridges by the number their adapter's handlers get instead of their
+// address: freeing an adapter on Linux only queues its removal for
+// AccessKit's thread (accesskit_unix 0.24, Adapter::drop), which may still
+// call the handlers while and after the bridge goes. A handler finds its
+// bridge under sBridgesLock, which a bridge takes to leave.
+std::mutex sBridgesLock;
+std::map<std::uintptr_t, AccessKitBridge*> sBridges;
+std::uintptr_t sLastBridge = 0;
+
+
+// The bridge of a handler's \a userdata, nullptr once it is gone; under
+// sBridgesLock.
+AccessKitBridge*
+BridgeOf(void* userdata)
+{
+	const auto found = sBridges.find(reinterpret_cast<std::uintptr_t>(userdata));
+	return found != sBridges.end() ? found->second : nullptr;
 }
 
 
@@ -355,6 +376,9 @@ AccessKitBridge::AccessKitBridge(BMessenger target, std::string title)
 	fTarget(std::move(target)),
 	fTitle(std::move(title))
 {
+	std::scoped_lock bridges(sBridgesLock);
+	fNumber = ++sLastBridge;
+	sBridges.emplace(fNumber, this);
 }
 
 
@@ -365,17 +389,18 @@ AccessKitBridge::Create(SDL_Window* window, BMessenger target, std::string title
 		return nullptr;
 	std::unique_ptr<AccessKitBridge> bridge(new AccessKitBridge(std::move(target),
 		std::move(title)));
+	void* handlers = reinterpret_cast<void*>(bridge->fNumber);
 #if defined(_WIN32)
 	auto* hwnd = static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(window),
 		SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
 	if (hwnd == nullptr)
 		return nullptr;
 	bridge->fAdapter = accesskit_windows_subclassing_adapter_new(hwnd, &_Activated,
-		bridge.get(), &_Action, bridge.get());
+		handlers, &_Action, handlers);
 #elif defined(__linux__)
 	(void)window;
-	bridge->fAdapter = accesskit_unix_adapter_new(&_Activated, bridge.get(), &_Action,
-		bridge.get(), &_Deactivated, bridge.get());
+	bridge->fAdapter = accesskit_unix_adapter_new(&_Activated, handlers, &_Action,
+		handlers, &_Deactivated, handlers);
 #elif defined(__APPLE__)
 	// SDL's Cocoa window; none with the offscreen driver
 	void* nsWindow = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
@@ -391,9 +416,10 @@ AccessKitBridge::Create(SDL_Window* window, BMessenger target, std::string title
 			object_getClassName(static_cast<id>(nsWindow)));
 	});
 	bridge->fAdapter = accesskit_macos_subclassing_adapter_for_window(nsWindow, &_Activated,
-		bridge.get(), &_Action, bridge.get());
+		handlers, &_Action, handlers);
 #else
 	(void)window;
+	(void)handlers;
 #endif
 	return bridge;
 }
@@ -401,6 +427,11 @@ AccessKitBridge::Create(SDL_Window* window, BMessenger target, std::string title
 
 AccessKitBridge::~AccessKitBridge()
 {
+	// a handler running now ends first; later ones find no bridge
+	{
+		std::scoped_lock bridges(sBridgesLock);
+		sBridges.erase(fNumber);
+	}
 #if defined(_WIN32)
 	if (fAdapter != nullptr)
 		accesskit_windows_subclassing_adapter_free(fAdapter);
@@ -500,28 +531,38 @@ AccessKitBridge::_CurrentUpdate()
 accesskit_tree_update*
 AccessKitBridge::_Activated(void* userdata)
 {
-	auto* bridge = static_cast<AccessKitBridge*>(userdata);
-	bridge->fActive = true;
 	BMessenger target;
 	{
+		std::scoped_lock bridges(sBridgesLock);
+		AccessKitBridge* bridge = BridgeOf(userdata);
+		// gone: no tree, AccessKit removes the adapter next
+		if (bridge == nullptr)
+			return nullptr;
+		bridge->fActive = true;
 		std::scoped_lock lock(bridge->fLock);
 		target = bridge->fTarget;
 	}
+	// sent without sBridgesLock, which a bridge going elsewhere waits for
 	(void)target.SendMessage(kAccessibilityRequested);
-	return bridge->_CurrentUpdate();
+	std::scoped_lock bridges(sBridgesLock);
+	AccessKitBridge* bridge = BridgeOf(userdata);
+	return bridge != nullptr ? bridge->_CurrentUpdate() : nullptr;
 }
 
 
 void
 AccessKitBridge::_Action(accesskit_action_request* request, void* userdata)
 {
-	auto* bridge = static_cast<AccessKitBridge*>(userdata);
 	std::optional<BMessage> message = ActionMessage(*request);
 	accesskit_action_request_free(request);
 	if (!message.has_value())
 		return;
 	BMessenger target;
 	{
+		std::scoped_lock bridges(sBridgesLock);
+		AccessKitBridge* bridge = BridgeOf(userdata);
+		if (bridge == nullptr)
+			return;
 		std::scoped_lock lock(bridge->fLock);
 		target = bridge->fTarget;
 	}
@@ -532,7 +573,9 @@ AccessKitBridge::_Action(accesskit_action_request* request, void* userdata)
 void
 AccessKitBridge::_Deactivated(void* userdata)
 {
-	static_cast<AccessKitBridge*>(userdata)->fActive = false;
+	std::scoped_lock bridges(sBridgesLock);
+	if (AccessKitBridge* bridge = BridgeOf(userdata))
+		bridge->fActive = false;
 }
 
 

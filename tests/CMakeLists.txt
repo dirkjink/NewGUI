@@ -441,6 +441,11 @@ if(NGUI_WITH_SDL3)
             target_sources(ngui_sdl3_tests PRIVATE sdl3/DbusNotificationsTest.cpp
                 sdl3/DbusAccentTest.cpp sdl3/SdlX11ThemeTest.cpp)
             target_link_libraries(ngui_sdl3_tests PRIVATE dbus-1)
+            # ... and AccessKit's adapter with assistive technology listening
+            # on the desktop's accessibility bus
+            if(NGUI_WITH_ACCESSKIT)
+                target_sources(ngui_sdl3_tests PRIVATE sdl3/DbusAccessKitTest.cpp)
+            endif()
         endif()
     endif()
     # The application's menu bar (module P3), drag & drop (module P4), the

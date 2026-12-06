@@ -15,6 +15,7 @@
 
 #import <Foundation/Foundation.h>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -141,6 +142,57 @@ TEST(SdlCocoaNotificationsTest, AClickSendsTheClickMessage)
 	// Then
 	ASSERT_TRUE(clicked);
 	EXPECT_EQ(record->Received(), (std::vector<std::string>{"looper:" + std::to_string(kOpened)}));
+	(void)looper.SendMessage(kQuitRequested);
+}
+
+
+TEST(SdlCocoaNotificationsTest, ClicksAreForgottenOnceDeliveredOrOld)
+{
+	// What is tested: The click messages kept by identifier: "first" with
+	// 'frst', then 256 more ("n0" to "n255") with 'othr'; the user clicks
+	// "first", then "n255" twice; then "last" with 'last' is kept and
+	// clicked.
+	// Success criteria: The looper gets 'othr' once, then 'last': "first"
+	// was forgotten as the oldest beyond 256, "n255" once its click was
+	// delivered.
+	// Why it matters: A click message was kept for each notification for
+	// the life of the process, and a notification without an id has a new
+	// identifier each time: an application sending them now and then grew
+	// without end (finding 29 of the defect analysis of 2026-12-06).
+	//
+	// Given
+	constexpr std::uint32_t kFirst = 0x66727374;	// 'frst'
+	constexpr std::uint32_t kOther = 0x6f746872;	// 'othr'
+	constexpr std::uint32_t kLast = 0x6c617374;	// 'last'
+	auto record = std::make_shared<LooperRecord>();
+	const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
+	ASSERT_TRUE(started.has_value());
+	const BMessenger looper = *started;
+	NotificationSpec first;
+	first.target = looper;
+	first.onClick = BMessage(kFirst);
+	NotificationSpec other;
+	other.target = looper;
+	other.onClick = BMessage(kOther);
+	NotificationSpec last;
+	last.target = looper;
+	last.onClick = BMessage(kLast);
+	CocoaNotifications::Remember("first", first);
+	for (int i = 0; i < 256; i++)
+		CocoaNotifications::Remember("n" + std::to_string(i), other);
+
+	// When
+	CocoaNotifications::Clicked("first");
+	CocoaNotifications::Clicked("n255");
+	CocoaNotifications::Clicked("n255");
+	CocoaNotifications::Remember("last", last);
+	CocoaNotifications::Clicked("last");
+	const bool clicked = record->WaitFor(2);
+
+	// Then
+	ASSERT_TRUE(clicked);
+	EXPECT_EQ(record->Received(), (std::vector<std::string>{"looper:" + std::to_string(kOther),
+		"looper:" + std::to_string(kLast)}));
 	(void)looper.SendMessage(kQuitRequested);
 }
 

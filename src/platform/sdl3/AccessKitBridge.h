@@ -85,6 +85,9 @@ private:
 			std::optional<AccessibleTree> fTree;
 			double				fScale = 1;
 			std::atomic<bool>	fActive = false;
+	// what the adapter's handlers get to find the bridge, not its address
+	// (AccessKitBridge.cpp, sBridges)
+			std::uintptr_t		fNumber = 0;
 #if defined(_WIN32)
 			accesskit_windows_subclassing_adapter* fAdapter = nullptr;
 #elif defined(__linux__)
