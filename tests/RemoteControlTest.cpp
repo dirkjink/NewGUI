@@ -7,6 +7,7 @@
 
 #include <ngui/RemoteControl.h>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -18,6 +19,7 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -652,6 +654,246 @@ TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling)
 	EXPECT_GT(sent, 0);
 	EXPECT_LT(sent, 100000) << "the connection never filled up";
 	EXPECT_TRUE(inTime) << "DisableRemoteControl() waited for the client to read";
+}
+
+
+// Asks the application to disable remote control in its own handler.
+constexpr std::uint32_t kDisableInHandler = FourCharCode("tDIH");
+
+
+// An application that disables remote control in its handler of
+// kDisableInHandler as soon as another message waits behind it (the
+// client's request in flight), and tells how long that took.
+class DisablingApp : public BApplication {
+public:
+	DisablingApp()
+		:
+		BApplication(kSignature)
+	{
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kDisableInHandler) {
+			BApplication::MessageReceived(message);
+			return;
+		}
+		fEntered.set_value();
+		const auto limit = std::chrono::steady_clock::now() + 5s;
+		while (!IsMessageWaiting() && std::chrono::steady_clock::now() < limit)
+			std::this_thread::sleep_for(10ms);
+		fRequestWaited = IsMessageWaiting();
+		const auto start = std::chrono::steady_clock::now();
+		DisableRemoteControl();
+		fTook.set_value(std::chrono::steady_clock::now() - start);
+	}
+
+	std::promise<void>	fEntered;
+	std::promise<std::chrono::steady_clock::duration> fTook;
+	std::atomic<bool>	fRequestWaited = false;
+};
+
+
+TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest)
+{
+	// What is tested: An application whose handler calls
+	// DisableRemoteControl() on the application's thread while a client's
+	// request waits in the application's queue behind that handler.
+	// Success criteria: DisableRemoteControl() returns within 2 s (remote
+	// control waits up to 10 s for the application's answer); the client's
+	// request ends with an error.
+	// Why it matters: The application's thread cannot answer the request
+	// while it waits for remote control's thread to end; if that thread
+	// waits for the answer, the user interface freezes (finding 11 of the
+	// defect analysis of 2026-12-06).
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	DisablingApp app;
+	Driver driver(app);
+	(void)driver.WaitForIdle();
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	auto client = remote::Client::Connect(*path);
+	ASSERT_TRUE(client.has_value()) << client.error().message;
+	std::future<void> entered = app.fEntered.get_future();
+	std::future<std::chrono::steady_clock::duration> took = app.fTook.get_future();
+	BMessage count(kCountProperties);
+	(void)count.AddSpecifier("Window");
+	ASSERT_TRUE(AppMessenger().SendMessage(BMessage(kDisableInHandler)).has_value());
+	ASSERT_EQ(entered.wait_for(5s), std::future_status::ready);
+
+	// When
+	const auto answer = client->Send(count, 20s);
+	const bool disabled = took.wait_for(20s) == std::future_status::ready;
+
+	// Then
+	EXPECT_TRUE(app.fRequestWaited.load()) << "the request never reached the application";
+	ASSERT_TRUE(disabled) << "DisableRemoteControl() did not return";
+	EXPECT_LT(took.get(), 2s) << "DisableRemoteControl() waited for the request in flight";
+	EXPECT_FALSE(answer.has_value());
+}
+
+
+// An application that takes 600 ms to count its windows for a request with
+// the field "slow".
+class SlowApp : public BApplication {
+public:
+	SlowApp()
+		:
+		BApplication(kSignature)
+	{
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what == kCountProperties && message->GetBool("slow", false))
+			std::this_thread::sleep_for(600ms);
+		BApplication::MessageReceived(message);
+	}
+};
+
+
+TEST(RemoteControlTest, AClientIsClosedAfterAnError)
+{
+	// What is tested: A client's request that the application answers only
+	// after 600 ms, sent with a timeout of 100 ms; then a second request on
+	// the same client; then a new client's request.
+	// Success criteria: The first is TimedOut; the second is NotFound (the
+	// connection is closed), not the late answer to the first; the new
+	// client is answered.
+	// Why it matters: The protocol has no request ids: a connection kept
+	// after a timeout gives the next request the answer to the one before
+	// (finding 21 of the defect analysis of 2026-12-06), wrong results
+	// without any error in a test that scripts the application.
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	SlowApp app;
+	Driver driver(app);
+	(void)driver.WaitForIdle();
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	auto client = remote::Client::Connect(*path);
+	ASSERT_TRUE(client.has_value()) << client.error().message;
+	BMessage slow(kCountProperties);
+	(void)slow.AddSpecifier("Window");
+	(void)slow.AddBool("slow", true);
+	BMessage suites(kGetSupportedSuites);
+
+	// When
+	const auto late = client->Send(slow, 100ms);
+	const auto next = client->Send(suites, 5s);
+	auto again = remote::Client::Connect(*path);
+	const auto fresh = again.has_value() ? again->Send(suites, 5s)
+		: std::expected<BMessage, Error>(std::unexpected(again.error()));
+	client = std::unexpected(Error{ErrorCode::NotFound, ""});
+	again = std::unexpected(Error{ErrorCode::NotFound, ""});
+	app.DisableRemoteControl();
+
+	// Then
+	ASSERT_FALSE(late.has_value());
+	EXPECT_EQ(late.error().code, ErrorCode::TimedOut) << late.error().message;
+	ASSERT_FALSE(next.has_value()) << "the second request got an answer, what "
+		<< std::hex << next->what;
+	EXPECT_EQ(next.error().code, ErrorCode::NotFound) << next.error().message;
+	ASSERT_TRUE(fresh.has_value()) << fresh.error().message;
+	EXPECT_TRUE(fresh->HasString("suites"));
+}
+
+
+TEST(RemoteControlTest, AHelloMustComeWithinItsTimeInAll)
+{
+	// What is tested: A connection that sends a hello frame of 1000 bytes
+	// one byte every 400 ms, and looks after each byte whether the
+	// application closed it, for at most 12 s.
+	// Success criteria: The application closes the connection within 7 s
+	// (it gives a hello 5 s).
+	// Why it matters: Before it proves itself with the token, any process
+	// of the user may connect; the single connection remote control serves
+	// must not be held for as long as a slow sender likes, only for the
+	// time a hello has in all (finding 35 of the defect analysis of
+	// 2026-12-06).
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	BApplication app(kSignature);
+	const auto path = app.EnableRemoteControl(directory.Path());
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	auto raw = remote::detail::Socket::Connect(*path, 5s);
+	ASSERT_TRUE(raw.has_value()) << raw.error().message;
+	const std::uint32_t announced = 1000;
+	std::vector<std::byte> frame;
+	for (int shift = 0; shift < 32; shift += 8)
+		frame.push_back(static_cast<std::byte>((announced >> shift) & 0xff));
+	frame.resize(4 + announced, std::byte{'h'});
+
+	// When
+	const auto start = std::chrono::steady_clock::now();
+	bool closed = false;
+	for (std::size_t i = 0; i < frame.size() && !closed
+			&& std::chrono::steady_clock::now() - start < 12s; i++) {
+		closed = !raw->WriteAll(std::span(frame).subspan(i, 1), 1s).has_value();
+		std::array<std::byte, 1> answer{};
+		const auto read = raw->ReadExact(answer, 0ms);
+		closed = closed || (!read.has_value() && read.error().code == ErrorCode::NotFound);
+		if (!closed)
+			std::this_thread::sleep_for(400ms);
+	}
+	const auto took = std::chrono::steady_clock::now() - start;
+	raw->Close();
+	app.DisableRemoteControl();
+
+	// Then
+	EXPECT_TRUE(closed) << "a hello sent slowly held the connection";
+	EXPECT_LT(took, 7s);
+}
+
+
+TEST(RemoteControlTest, ItListensInADirectoryWithAnyName)
+{
+	// What is tested: An application listening in a directory named with
+	// CJK characters ("日本"); ListApplications() of that directory, then a
+	// client asking for the count of the windows.
+	// Success criteria: It listens, is listed with that socket, and the
+	// client is answered.
+	// Why it matters: Paths are UTF-8 and may hold any character. MSVC's
+	// path::string() throws for characters outside the process's code page,
+	// and Windows takes the socket's path as UTF-8 (finding 22 and open
+	// question Q14 of the defect analysis of 2026-12-06); a user's profile
+	// directory may be named so.
+	//
+	// Given
+	TestEnvironment environment;
+	const TemporaryDirectory directory;
+	const std::filesystem::path named = directory.Path()
+		/ std::filesystem::path(u8"日本");
+	std::filesystem::create_directories(named);
+	BApplication app(kSignature);
+	Driver driver(app);
+	(void)driver.WaitForIdle();
+	BMessage count(kCountProperties);
+	(void)count.AddSpecifier("Window");
+
+	// When
+	const auto path = app.EnableRemoteControl(named);
+	const std::vector<remote::Endpoint> listed = remote::ListApplications(named);
+	auto client = path.has_value() ? remote::Client::Connect(*path)
+		: std::expected<remote::Client, Error>(std::unexpected(path.error()));
+	const auto answer = client.has_value() ? client->Send(count)
+		: std::expected<BMessage, Error>(std::unexpected(client.error()));
+	client = std::unexpected(Error{ErrorCode::NotFound, ""});
+	app.DisableRemoteControl();
+
+	// Then
+	ASSERT_TRUE(path.has_value()) << path.error().message;
+	ASSERT_EQ(listed.size(), 1u);
+	EXPECT_EQ(listed[0].path, *path);
+	ASSERT_TRUE(answer.has_value()) << answer.error().message;
+	EXPECT_EQ(answer->GetInt32("result", -1), 0);
 }
 
 

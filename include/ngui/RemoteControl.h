@@ -109,7 +109,10 @@ public:
 										= std::chrono::seconds(10));
 									/*!< Sends \a message and waits for the reply; TimedOut
 										after \a timeout (a negative one is none), NotFound if
-										the application went away. */
+										the application went away. After any error the
+										connection is closed, since a late reply could
+										otherwise be taken for the next one's: each later
+										Send() is NotFound, Connect() again. */
 
 private:
 								Client();

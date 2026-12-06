@@ -10,7 +10,11 @@
 // control (BMessage::IsSourceRemote()); the remote server sets it.
 
 
+#include <memory>
+
 #include <ngui/Message.h>
+
+#include "LooperPort.h"
 
 
 namespace ngui {
@@ -20,6 +24,16 @@ struct RemoteSourceMark {
 	static void Set(BMessage& message)
 	{
 		message.fFromRemote = true;
+	}
+
+	// Makes \a message owe its reply to \a waiter, to be sent with
+	// BMessenger::ForwardMessage(): a synchronous send whose wait the
+	// remote server ends itself when it stops (BMessenger::SendMessage()
+	// with a reply waits until the reply or its timeout).
+	static void AwaitReply(BMessage& message, const std::shared_ptr<ReplyWaiter>& waiter)
+	{
+		message.fDelivery = std::make_unique<MessageDelivery>();
+		message.fDelivery->reply = std::make_unique<ReplyToken>(waiter, BMessenger());
 	}
 };
 

@@ -177,12 +177,13 @@ GdiPrint(std::string_view printer, std::string_view title, std::span<const BPrin
 	if (context.dc == nullptr)
 		return Failure(ErrorCode::NotFound, "Windows has no printer " + std::string(printer));
 
+	// settings.file is not the output: it is only for printers that write
+	// files (BPrintSettings::file), and these print on paper
 	const std::wstring document = Wide(title);
-	const std::wstring output = Wide(settings.file);
 	DOCINFOW info{};
 	info.cbSize = sizeof(info);
 	info.lpszDocName = document.c_str();
-	info.lpszOutput = output.empty() ? nullptr : output.c_str();
+	info.lpszOutput = nullptr;
 	if (StartDocW(context.dc, &info) <= 0)
 		return Failure(ErrorCode::IoError, "Windows cannot start the print job");
 	context.printing = true;

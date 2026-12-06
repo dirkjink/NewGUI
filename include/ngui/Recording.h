@@ -92,7 +92,9 @@ struct Recording {
 									/*!< Write() into the file \a path: into
 										"\a path.part" first, which then replaces \a path, so
 										that a save that fails (IoError) leaves an old file as
-										it was. */
+										it was. Only the user may read the file, as the one
+										BApplication::StartRecording() writes: what they typed
+										is in it. */
 };
 
 

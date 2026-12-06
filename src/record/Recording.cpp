@@ -31,6 +31,7 @@
 #include <ngui/Looper.h>
 #include <ngui/Window.h>
 
+#include "Utf8Path.h"
 #include "WindowList.h"
 #include "record/Recorder.h"
 #include "remote/LocalSocket.h"
@@ -105,11 +106,16 @@ void
 Write(Recorder& recorder, const RecordedEvent& event)
 {
 	const auto frame = remote::detail::EncodeFrame(EventMessage(event));
-	if (!frame.has_value())
-		return;
 	std::scoped_lock lock(recorder.lock);
 	if (recorder.file == nullptr || recorder.error.has_value())
 		return;
+	// an event too large for a frame (a drop of more than 16 MiB): the
+	// recording would go on without it and replay something else
+	if (!frame.has_value()) {
+		recorder.error = Error{ErrorCode::IoError, "cannot record an event: "
+			+ frame.error().message};
+		return;
+	}
 	// at once, so that a crash loses at most the event in hand; after a
 	// failed write no more frames, they would not follow on a whole one
 	if (std::fwrite(frame->data(), 1, frame->size(), recorder.file) != frame->size()
@@ -206,18 +212,19 @@ StartRecorder(const std::filesystem::path& path, const RecordingStart& start)
 	if (CurrentRecorder() != nullptr)
 		return Failure(ErrorCode::InvalidArgument, "a recording is running");
 	auto recorder = std::make_shared<Recorder>();
-	recorder->path = path.string();
+	recorder->path = Utf8FromPath(path);
 	recorder->file = OpenPrivate(path);
 	if (recorder->file == nullptr) {
-		return Failure(ErrorCode::IoError, "cannot write " + path.string() + ": "
-			+ std::error_code(errno, std::generic_category()).message());
+		const int error = errno;
+		return Failure(ErrorCode::IoError, "cannot write " + recorder->path + ": "
+			+ std::error_code(error, std::generic_category()).message());
 	}
 	const auto frame = remote::detail::EncodeFrame(StartMessage(start));
 	if (!frame.has_value())
 		return std::unexpected(frame.error());
 	if (std::fwrite(frame->data(), 1, frame->size(), recorder->file) != frame->size()
 		|| std::fflush(recorder->file) != 0) {
-		return Failure(ErrorCode::IoError, "cannot write " + path.string());
+		return Failure(ErrorCode::IoError, "cannot write " + recorder->path);
 	}
 
 	const std::vector<WindowEntry> windows = WindowEntries();
@@ -436,11 +443,11 @@ Recording::Load(const std::filesystem::path& path)
 {
 	std::ifstream file(path, std::ios::binary);
 	if (!file)
-		return Failure(ErrorCode::IoError, "cannot read " + path.string());
+		return Failure(ErrorCode::IoError, "cannot read " + detail::Utf8FromPath(path));
 	std::vector<char> chars((std::istreambuf_iterator<char>(file)),
 		std::istreambuf_iterator<char>());
 	if (file.bad())
-		return Failure(ErrorCode::IoError, "cannot read " + path.string());
+		return Failure(ErrorCode::IoError, "cannot read " + detail::Utf8FromPath(path));
 	return Read(std::as_bytes(std::span(chars)));
 }
 
@@ -470,22 +477,23 @@ Recording::Save(const std::filesystem::path& path) const
 	if (!bytes.has_value())
 		return std::unexpected(bytes.error());
 	// into a file beside it, closed (flushed) and checked, then over it: a
-	// save that fails leaves the old file as it was
+	// save that fails leaves the old file as it was. Private, as the
+	// recorder's file: what the user typed is in it, and the rename would
+	// otherwise make a recording others may read out of one they may not.
 	std::filesystem::path partial = path;
 	partial += ".part";
-	std::ofstream file(partial, std::ios::binary | std::ios::trunc);
-	if (file)
-		file.write(reinterpret_cast<const char*>(bytes->data()),
-			static_cast<std::streamsize>(bytes->size()));
-	if (file)
-		file.close();
+	std::FILE* file = detail::OpenPrivate(partial);
+	bool written = file != nullptr
+		&& std::fwrite(bytes->data(), 1, bytes->size(), file) == bytes->size();
+	if (file != nullptr && std::fclose(file) != 0)
+		written = false;
 	std::error_code error;
-	if (file)
+	if (written)
 		std::filesystem::rename(partial, path, error);
-	if (!file || error) {
+	if (!written || error) {
 		std::error_code ignored;
 		std::filesystem::remove(partial, ignored);
-		return Failure(ErrorCode::IoError, "cannot write " + path.string());
+		return Failure(ErrorCode::IoError, "cannot write " + detail::Utf8FromPath(path));
 	}
 	return {};
 }

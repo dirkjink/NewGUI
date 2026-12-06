@@ -199,7 +199,12 @@ BCatalog::FromData(std::span<const std::byte> data)
 		if (!string(originals + i * 8, &original) || !string(translations + i * 8, &translation))
 			return Failure(ErrorCode::BadData, "a string of the .mo file is cut off");
 		if (original.empty()) {
-			// the header
+			// the header; read through, not copied, but it counts as well:
+			// many headers on the same bytes would make loading take time
+			// quadratic in the size of the file
+			copied += translation.size();
+			if (copied > mostCopied)
+				return Failure(ErrorCode::BadData, "the strings of the .mo file overlap too much");
 			catalog->fData->language = HeaderField(translation, "Language");
 			if (const std::string_view rule = HeaderField(translation, "Plural-Forms");
 					!rule.empty()) {
