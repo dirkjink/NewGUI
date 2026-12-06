@@ -16,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <thread>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -488,5 +489,107 @@ TEST(ColorSchemeTest, TheEnvironmentChoosesWhoseAccent)
 	EXPECT_EQ(started, BAccentColor::Look);
 	EXPECT_EQ(shown, Palette::Dark());
 }
+
+TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere)
+{
+	// What is tested: An application on a headless system set to dark with
+	//   GNOME's blue accent, following the system; SetAccentColor() with an
+	//   orange of its own; then the system's accent becomes green; then the
+	//   application chooses Haiku's light colors (BColorScheme::Light); then
+	//   the look "colored", which has colors of its own; then
+	//   SetAccentColor(BAccentColor::System) again.
+	// Success criteria: AccentColor() is Custom and CustomAccentColor() the
+	//   orange; Haiku's dark colors with the orange, also after the system's
+	//   change; Haiku's light colors with the orange; the look's light colors
+	//   with the orange (its status bar); back with System and Light no
+	//   accent (Haiku's light colors).
+	// Why it matters: An application may show its own accent color, light
+	//   and dark, whatever the user chose for the system; before, it could
+	//   set the palette only until the next change of the system's colors
+	//   replaced it.
+	//
+	// Given
+	static const bool registered = LookRegistry::Default().Register("colored",
+		[] { return std::make_shared<const ColoredLook>(); });
+	(void)registered;
+	ColorApp app(SystemColorScheme::Dark);
+	app.Platform().SetAccentColor(Rgb(53, 132, 228));
+	BApplication::SetColorScheme(BColorScheme::System);
+	(void)app.Drive().WaitForIdle();
+	const gfx::Color orange = Rgb(255, 128, 0);
+
+	// When
+	BApplication::SetAccentColor(orange);
+	const BAccentColor whose = BApplication::AccentColor();
+	const gfx::Color custom = BApplication::CustomAccentColor();
+	const Palette own = Palette::Current();
+	app.Platform().SetAccentColor(Rgb(46, 194, 126));
+	(void)app.Drive().WaitForIdle();
+	const Palette afterSystem = Palette::Current();
+	BApplication::SetColorScheme(BColorScheme::Light);
+	const Palette light = Palette::Current();
+	ASSERT_TRUE(LookRegistry::Default().SetCurrent("colored").has_value());
+	const Palette looks = Palette::Current();
+	ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
+	BApplication::SetAccentColor(BAccentColor::System);
+	const Palette system = Palette::Current();
+	BApplication::SetColorScheme(BColorScheme::System);
+
+	// Then
+	EXPECT_EQ(whose, BAccentColor::Custom);
+	EXPECT_EQ(custom, orange);
+	EXPECT_EQ(own, Palette::Dark().WithAccent(orange));
+	EXPECT_EQ(afterSystem, Palette::Dark().WithAccent(orange));
+	EXPECT_EQ(light, Palette::Default().WithAccent(orange));
+	EXPECT_EQ(looks.Get(BColorWhich::StatusBar), orange);
+	EXPECT_EQ(looks.Get(BColorWhich::PanelBackground), Rgb(250, 240, 230));
+	EXPECT_EQ(system, Palette::Default());
+}
+
+
+TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent)
+{
+	// What is tested: An application started with NGUI_ACCENT_COLOR=#ff8000
+	//   on a headless system set to dark with GNOME's blue accent, following
+	//   the system; and ParseHexColor()'s refusals, through NGUI_ACCENT_COLOR
+	//   set to "#ff80" and "#gg8000" in two more applications.
+	// Success criteria: AccentColor() is Custom, CustomAccentColor() 255,
+	//   128, 0, and Haiku's dark colors carry it; the malformed values leave
+	//   the choice as it was (Look, set before).
+	// Why it matters: As the other choices, an own accent color can be given
+	//   without changing the program; a malformed value must not take effect.
+	//
+	// Given / When
+	BAccentColor fromColor;
+	gfx::Color color;
+	Palette shown;
+	{
+		const ScopedEnvironment variable("NGUI_ACCENT_COLOR", "#ff8000");
+		ColorApp app(SystemColorScheme::Dark);
+		app.Platform().SetAccentColor(Rgb(53, 132, 228));
+		BApplication::SetColorScheme(BColorScheme::System);
+		(void)app.Drive().WaitForIdle();
+		fromColor = BApplication::AccentColor();
+		color = BApplication::CustomAccentColor();
+		shown = Palette::Current();
+		BApplication::SetAccentColor(BAccentColor::System);
+	}
+	std::vector<BAccentColor> refused;
+	for (const char* malformed : {"#ff80", "#gg8000"}) {
+		// set anew each time: the test environment resets it to System
+		BApplication::SetAccentColor(BAccentColor::Look);
+		const ScopedEnvironment variable("NGUI_ACCENT_COLOR", malformed);
+		ColorApp app(SystemColorScheme::Dark);
+		refused.push_back(BApplication::AccentColor());
+	}
+	BApplication::SetAccentColor(BAccentColor::System);
+
+	// Then
+	EXPECT_EQ(fromColor, BAccentColor::Custom);
+	EXPECT_EQ(color, Rgb(255, 128, 0));
+	EXPECT_EQ(shown, Palette::Dark().WithAccent(Rgb(255, 128, 0)));
+	EXPECT_EQ(refused, (std::vector<BAccentColor>{BAccentColor::Look, BAccentColor::Look}));
+}
+
 
 } // namespace

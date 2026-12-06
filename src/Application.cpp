@@ -98,6 +98,10 @@ std::atomic<BWindowFrames> sWindowFrames = BWindowFrames::System;
 // which colors the application shows (from any thread)
 std::atomic<BColorScheme> sColorScheme = BColorScheme::System;
 std::atomic<BAccentColor> sAccentColor = BAccentColor::System;
+// The application's own accent color (BAccentColor::Custom); a lock of its
+// own, as ApplyColorScheme() reads it from any thread
+std::mutex sCustomAccentLock;
+gfx::Color sCustomAccent{};
 std::atomic<gfx::Blending> sBlending = gfx::Blending::Encoded;
 // which key of a PC keyboard is Command (from any thread: the platform's
 // events, the menus' symbols)
@@ -225,6 +229,11 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
 			sAccentColor = BAccentColor::System;
 		else if (*accent == "look")
 			sAccentColor = BAccentColor::Look;
+		else if (const std::optional<gfx::Color> color = detail::ParseHexColor(*accent)) {
+			std::scoped_lock lock(sCustomAccentLock);
+			sCustomAccent = *color;
+			sAccentColor = BAccentColor::Custom;
+		}
 	}
 	// how the windows blend (specification 24.1)
 	if (const std::optional<std::string> blending = detail::EnvironmentVariable(
@@ -647,10 +656,30 @@ BApplication::SetAccentColor(BAccentColor accent)
 }
 
 
+void
+BApplication::SetAccentColor(const gfx::Color& color)
+{
+	{
+		std::scoped_lock lock(sCustomAccentLock);
+		sCustomAccent = color;
+	}
+	sAccentColor = BAccentColor::Custom;
+	detail::ApplyColorScheme();
+}
+
+
 BAccentColor
 BApplication::AccentColor()
 {
 	return sAccentColor;
+}
+
+
+gfx::Color
+BApplication::CustomAccentColor()
+{
+	std::scoped_lock lock(sCustomAccentLock);
+	return sCustomAccent;
 }
 
 
@@ -689,8 +718,9 @@ detail::ApplyColorScheme()
 {
 	// Haiku's light or dark ui colors, by the application's choice or the
 	// system's; following the system, with its accent color too, unless the
-	// application keeps the look's (BAccentColor::Look). NewGUI: the current
-	// look's colors instead, if it has its own.
+	// application keeps the look's (BAccentColor::Look) or has its own
+	// (BAccentColor::Custom, in every scheme). NewGUI: the current look's
+	// colors instead, if it has its own.
 	bool dark = sColorScheme == BColorScheme::Dark;
 	std::optional<gfx::Color> accent;
 	if (sColorScheme == BColorScheme::System) {
@@ -701,6 +731,8 @@ detail::ApplyColorScheme()
 				accent = platform->AccentColor();
 		}
 	}
+	if (sAccentColor == BAccentColor::Custom)
+		accent = BApplication::CustomAccentColor();
 	// NewGUI: the current look's colors, if it has its own (18.10)
 	if (const std::shared_ptr<const ControlLook> look = LookRegistry::Default().Current()) {
 		if (std::optional<Palette> colors = look->Colors(dark, accent)) {

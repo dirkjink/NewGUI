@@ -42,14 +42,17 @@ enum class BColorScheme : std::uint8_t {
 };
 
 
-/*!	NewGUI: whose accent color the application shows while it follows the
-	system's colors (BColorScheme::System). */
+/*!	NewGUI: whose accent color the application shows. */
 enum class BAccentColor : std::uint8_t {
-	System,	/*!< The system's, as the user chose it (Palette::WithAccent(), or
-				the look's colors with it, ControlLook::Colors()). */
-	Look	/*!< The look's own: no system accent reaches the colors, so a look
+	System,	/*!< The system's, as the user chose it, while the application
+				follows the system's colors (BColorScheme::System;
+				Palette::WithAccent(), or the look's colors with it,
+				ControlLook::Colors()). */
+	Look,	/*!< The look's own: no system accent reaches the colors, so a look
 				with colors of its own shows its accent roles as it brings them
 				(the macOS look its measured blues) and any other Haiku's. */
+	Custom	/*!< The application's own (BApplication::SetAccentColor() with a
+				color), in every color scheme and whatever the system's is. */
 };
 
 
@@ -245,10 +248,24 @@ public:
 									/*!< NewGUI: whose accent color the application shows
 										while it follows the system's colors: System by
 										default, or as the environment variable
-										NGUI_ACCENT_COLOR=system or look says. The colors
-										change at once. From any thread, at any time. */
+										NGUI_ACCENT_COLOR=system or look says; Custom with
+										the color of SetAccentColor(const gfx::Color&).
+										The colors change at once. From any thread, at any
+										time. */
+	static	void				SetAccentColor(const gfx::Color& color);
+									/*!< NewGUI: \a color as the application's own accent
+										color (BAccentColor::Custom), light and dark, in
+										every color scheme; a change of the system's accent
+										or scheme keeps it. As the environment variable
+										NGUI_ACCENT_COLOR=#rrggbb. The colors change at
+										once. From any thread, at any time. */
 	static	BAccentColor		AccentColor();
 									/*!< Whose accent color the application shows. */
+	static	gfx::Color			CustomAccentColor();
+									/*!< The color of the last SetAccentColor() with a
+										color, or of NGUI_ACCENT_COLOR=#rrggbb; what
+										AccentColor() Custom shows. Transparent black
+										before any. */
 	static	void				SetBlending(gfx::Blending blending);
 									/*!< NewGUI: how the windows blend colors and
 										interpolate gradients (specification 24.1):

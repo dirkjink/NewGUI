@@ -8,6 +8,9 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
+
+#include <ngui/gfx/Color.h>
 
 
 namespace ngui::detail {
@@ -17,6 +20,11 @@ namespace ngui::detail {
 	deprecates std::getenv() (C4996) in favour of _dupenv_s(), which copies
 	the value; so does this. */
 std::optional<std::string> EnvironmentVariable(const char* name);
+
+
+/*!	The opaque color \a text names as "#rrggbb" (hex digits in either case),
+	as in NGUI_ACCENT_COLOR; nullopt for anything else. */
+std::optional<gfx::Color> ParseHexColor(std::string_view text);
 
 
 } // namespace ngui::detail

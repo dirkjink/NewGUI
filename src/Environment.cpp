@@ -7,6 +7,8 @@
 
 #include "Environment.h"
 
+#include <charconv>
+#include <cstdint>
 #include <cstdlib>
 
 
@@ -30,6 +32,22 @@ EnvironmentVariable(const char* name)
 		return std::nullopt;
 	return std::string(value);
 #endif
+}
+
+
+std::optional<gfx::Color>
+ParseHexColor(std::string_view text)
+{
+	if (text.size() != 7 || text[0] != '#')
+		return std::nullopt;
+	std::uint8_t rgb[3] = {};
+	for (int i = 0; i < 3; i++) {
+		const char* first = text.data() + 1 + 2 * i;
+		const auto [end, error] = std::from_chars(first, first + 2, rgb[i], 16);
+		if (error != std::errc() || end != first + 2)
+			return std::nullopt;
+	}
+	return gfx::Color::FromRgba8(rgb[0], rgb[1], rgb[2], 255);
 }
 
 
