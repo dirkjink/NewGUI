@@ -257,13 +257,13 @@ public:
 										color (BAccentColor::Custom), light and dark, in
 										every color scheme; a change of the system's accent
 										or scheme keeps it. As the environment variable
-										NGUI_ACCENT_COLOR=#rrggbb. The colors change at
+										NGUI_ACCENT_COLOR=\#rrggbb. The colors change at
 										once. From any thread, at any time. */
 	static	BAccentColor		AccentColor();
 									/*!< Whose accent color the application shows. */
 	static	gfx::Color			CustomAccentColor();
 									/*!< The color of the last SetAccentColor() with a
-										color, or of NGUI_ACCENT_COLOR=#rrggbb; what
+										color, or of NGUI_ACCENT_COLOR=\#rrggbb; what
 										AccentColor() Custom shows. Transparent black
 										before any. */
 	static	void				SetBlending(gfx::Blending blending);
