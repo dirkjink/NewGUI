@@ -440,6 +440,14 @@ ConvertBits(std::span<const std::uint8_t> source, std::span<std::uint8_t> dest,
 	if (columns <= 0 || rows <= 0)
 		return {};
 
+	// NewGUI: a first row past either buffer leaves nothing to convert, and
+	// the start below could overflow for it (both row lengths are positive
+	// here, as columns is)
+	if (srcOffsetY > static_cast<std::int64_t>(source.size()) / sourceBpr
+		|| dstOffsetY > static_cast<std::int64_t>(dest.size()) / destBpr) {
+		return {};
+	}
+
 	const std::int64_t srcStart = (srcOffsetY * srcBitsPerRow
 		+ srcOffsetX * from.bitsPerPixel) >> 3;
 	const std::int64_t dstStart = (dstOffsetY * dstBitsPerRow

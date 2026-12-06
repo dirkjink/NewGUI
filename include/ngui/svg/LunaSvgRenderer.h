@@ -32,7 +32,10 @@ namespace ngui::svg {
 	content reaches more than 65536 pixels out of the bitmap is BadData:
 	plutovg's rasterizer hangs on such coordinates where long has 32 bits
 	(Windows). Clip paths and masks are not measured; NewGUI's plutovg
-	(overlay port ports/plutovg) clamps their points instead.
+	(overlay port ports/plutovg) clamps their points instead. An SVG with
+	more than 8 `<svg>` elements, the outer one included, is BadData as
+	well: lunasvg's work for the viewports of nested ones doubles with
+	every level.
 
 	\code
 	ngui::svg::LunaSvgRenderer icons;
@@ -46,13 +49,14 @@ public:
 									/*!< Draws the SVG \a icon into \a result (RGBA32), fitted
 										by its width and height (or view box), centered;
 										InvalidArgument for another bitmap, BadData for an
-										SVG lunasvg cannot read, without size or reaching
-										too far. */
+										SVG lunasvg cannot read, without size, reaching too
+										far or with too many `<svg>` elements. */
 			std::expected<gfx::Size, Error> IntrinsicSize(
 									std::span<const std::uint8_t> icon) const override;
 									/*!< The SVG's width and height (from its view box
 										where it has none); BadData for an SVG lunasvg
-										cannot read or without size. */
+										cannot read, without size or with too many `<svg>`
+										elements. */
 			std::expected<std::optional<gfx::Point>, Error> CircleCenter(
 									std::span<const std::uint8_t> icon, std::string_view id,
 									gfx::Size size) const override;
@@ -62,7 +66,8 @@ public:
 										put it in a bitmap of \a size. InvalidArgument for
 										a size no bitmap has (below 1 pixel, at least 2^31,
 										or NaN), BadData for an SVG lunasvg cannot read,
-										without size, or a center in other units. */
+										without size or with too many `<svg>` elements, or
+										a center in other units. */
 };
 
 

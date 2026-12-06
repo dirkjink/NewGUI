@@ -257,6 +257,33 @@ TEST(BitmapTest, SizesBeyondInt32AreRefused)
 }
 
 
+TEST(BitmapTest, RowsFarPastTheDataImportNothing)
+{
+	// What is tested: ImportBits() of 16 bytes as B_RGBA32 rows of
+	// 2^31 − 1 bytes, from (2^28 − 32, 2^30) to (−28, 0), into a 4 × 1
+	// bitmap. The start of that row, 2^30 rows on, is 2^64 − 128 bits: it
+	// overflows 64 bits to 16 bytes before the data.
+	// Success criteria: The import succeeds and leaves the bitmap as it was:
+	// no byte from before the data reaches it (valgrind or ASan see no read
+	// outside the data).
+	// Why it matters: The bytes per row and the points come from the
+	// caller; an overflowing start read memory below the data into the
+	// bitmap.
+	//
+	// Given
+	BBitmap target({0, 0, 4, 1}, BColorSpace::RGBA32);
+	const std::vector<std::uint8_t> data(16, 7);
+
+	// When
+	const auto imported = target.ImportBits(data, 2147483647, BColorSpace::RGBA32,
+		{268435424.0f, 1073741824.0f}, {-28, 0}, {4, 1});
+
+	// Then
+	EXPECT_TRUE(imported.has_value());
+	EXPECT_EQ(FirstBytes(target, 16), std::vector<std::uint8_t>(16, 0));
+}
+
+
 TEST(BitmapTest, PixelCountsAreExactAwayFromTheOrigin)
 {
 	// What is tested: PixelWidth() and PixelHeight() of a bitmap with

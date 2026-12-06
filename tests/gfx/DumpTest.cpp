@@ -188,4 +188,49 @@ TEST(DumpTest, FalseBoldShowsItsWidth)
 	EXPECT_NE(json.find(",\"bold\":1.25,\"glyphs\":["), std::string::npos) << json;
 }
 
+
+TEST(DumpTest, DeepNestingEndsInAMarker)
+{
+	// What is tested: DumpText() and DumpJson() of 300 lists nested in each
+	// other with the Canvas, the innermost filling a rectangle.
+	// Success criteria: As in the backends, 256 levels below the outer list
+	// are written: the text has 257 "DisplayList" lines and once the line
+	// "nested too deeply, not written", indented 257 levels; the JSON has
+	// 257 "bounds" and once "list":null. The rectangle of the innermost list
+	// is in neither.
+	// Why it matters: The writers recurse for each level; lists from the
+	// Canvas may nest without a limit, and a deep one overflowed the stack.
+	//
+	// Given
+	Canvas leaf({0, 0, 4, 4});
+	leaf.FillRect({0, 0, 4, 4}, Paint{.color = kRed});
+	DisplayListRef list = leaf.Finish();
+	for (int level = 1; level < 300; level++) {
+		Canvas canvas({0, 0, 4, 4});
+		canvas.DrawList(list, {0, 0});
+		list = canvas.Finish();
+	}
+	const auto count = [](const std::string& text, const std::string& part) {
+		std::size_t found = 0;
+		for (std::size_t at = text.find(part); at != std::string::npos;
+				at = text.find(part, at + part.size())) {
+			found++;
+		}
+		return found;
+	};
+
+	// When
+	const std::string text = DumpText(*list);
+	const std::string json = DumpJson(*list);
+
+	// Then
+	EXPECT_EQ(count(text, "DisplayList bounds="), 257u);
+	EXPECT_EQ(count(text, "\n" + std::string(2 * 257, ' ') + "nested too deeply, not written\n"),
+		1u);
+	EXPECT_EQ(count(text, "FillRect"), 0u);
+	EXPECT_EQ(count(json, "\"bounds\""), 257u);
+	EXPECT_EQ(count(json, "\"list\":null"), 1u);
+	EXPECT_EQ(count(json, "FillRect"), 0u);
+}
+
 } // namespace

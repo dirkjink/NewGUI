@@ -135,11 +135,25 @@ struct Transform {
 };
 
 
-// The device pixels whose centres lie in \a shape, a rounded rectangle of a
-// clip (Canvas::ClipRRect()), as boxes of rows with the same span: Blend2D
-// clips to rectangles only, so the corners are cut in steps of a pixel.
+// A device coordinate as an int, as in the Skia backend: lists may hold any
+// finite number; clamped to 2^29, NaN 0.
+int
+DeviceInt(float device)
+{
+	constexpr float kLimit = 1 << 29;
+	if (std::isnan(device))
+		return 0;
+	return static_cast<int>(std::clamp(device, -kLimit, kLimit));
+}
+
+
+// The device pixels within \a bounds whose centres lie in \a shape, a
+// rounded rectangle of a clip (Canvas::ClipRRect()), as boxes of rows with
+// the same span: Blend2D clips to rectangles only, so the corners are cut in
+// steps of a pixel. The shape is stored as recorded and may reach far out;
+// only the rows of \a bounds are visited.
 std::vector<BLBoxI>
-ShapeRows(const RRect& shape, const Transform& transform)
+ShapeRows(const RRect& shape, const Transform& transform, const BLBoxI& bounds)
 {
 	const float s = transform.scale;
 	const Rect r{(shape.rect.x0 + transform.offset.x) * s, (shape.rect.y0 + transform.offset.y) * s,
@@ -155,8 +169,8 @@ ShapeRows(const RRect& shape, const Transform& transform)
 		return radius - std::sqrt(std::max(0.0f, radius * radius - dy * dy));
 	};
 	std::vector<BLBoxI> rows;
-	const int top = static_cast<int>(std::floor(r.y0));
-	const int bottom = static_cast<int>(std::ceil(r.y1));
+	const int top = std::max(DeviceInt(std::floor(r.y0)), bounds.y0);
+	const int bottom = std::min(DeviceInt(std::ceil(r.y1)), bounds.y1);
 	for (int y = top; y < bottom; y++) {
 		const float centre = static_cast<float>(y) + 0.5f;
 		if (centre < r.y0 || centre >= r.y1)
@@ -165,8 +179,8 @@ ShapeRows(const RRect& shape, const Transform& transform)
 		const float fromBottom = r.y1 - centre;
 		const float left = r.x0 + std::max(inset(radii.tl, fromTop), inset(radii.bl, fromBottom));
 		const float right = r.x1 - std::max(inset(radii.tr, fromTop), inset(radii.br, fromBottom));
-		const int x0 = static_cast<int>(std::ceil(left - 0.5f));
-		const int x1 = static_cast<int>(std::ceil(right - 0.5f));
+		const int x0 = std::max(DeviceInt(std::ceil(left - 0.5f)), bounds.x0);
+		const int x1 = std::min(DeviceInt(std::ceil(right - 0.5f)), bounds.x1);
 		if (x1 <= x0)
 			continue;
 		if (!rows.empty() && rows.back().x0 == x0 && rows.back().x1 == x1 && rows.back().y1 == y)
@@ -175,6 +189,23 @@ ShapeRows(const RRect& shape, const Transform& transform)
 			rows.push_back(BLBoxI(x0, y, x1, y + 1));
 	}
 	return rows;
+}
+
+
+// The box around all of \a boxes; empty for none.
+BLBoxI
+Bounding(const std::vector<BLBoxI>& boxes)
+{
+	if (boxes.empty())
+		return BLBoxI(0, 0, 0, 0);
+	BLBoxI result = boxes.front();
+	for (const BLBoxI& box : boxes) {
+		result.x0 = std::min(result.x0, box.x0);
+		result.y0 = std::min(result.y0, box.y0);
+		result.x1 = std::max(result.x1, box.x1);
+		result.y1 = std::max(result.y1, box.y1);
+	}
+	return result;
 }
 
 
@@ -200,18 +231,6 @@ float
 Transform::Device(float logical, float shift) const
 {
 	return std::floor((logical + shift) * scale + 0.5f);
-}
-
-
-// A device coordinate as an int, as in the Skia backend: lists may hold any
-// finite number; clamped to 2^29, NaN 0.
-int
-DeviceInt(float device)
-{
-	constexpr float kLimit = 1 << 29;
-	if (std::isnan(device))
-		return 0;
-	return static_cast<int>(std::clamp(device, -kLimit, kLimit));
 }
 
 
@@ -369,13 +388,15 @@ struct Blend2DBackend::Data {
 			std::unordered_map<FontId, std::shared_ptr<Font>> fonts;
 
 			Blend2DSurface*		frame = nullptr;
+			// the device pixels the frame may change: the surface, or the
+			// rectangle around the damage
+			BLBoxI				frameBox = BLBoxI(0, 0, 0, 0);
 			BLContext			context;
 			Blend2DBackend*		owner = nullptr;
 
 			void				RenderList(const DisplayList& list, const Transform& transform,
-									int depth);
-			void				Draw(const DisplayList& list, const Op& op,
-									const Transform& transform, int depth);
+									int depth, const std::vector<BLBoxI>& outer);
+			void				Draw(const Op& op, const Transform& transform);
 			void				FillDevice(const BLBoxI& box, const PaintRecord& paint,
 									const Transform& transform);
 			void				Under(const Transform& transform);
@@ -386,31 +407,46 @@ struct Blend2DBackend::Data {
 };
 
 
-// The clip region of each operation, as rectangles in device pixels, one
-// pass per rectangle (14.2); nested lists add their own region inside.
+// The clip region of each operation, as rectangles in device pixels within
+// \a outer (those of the enclosing lists, or the frame's), one pass per
+// rectangle (14.2). A nested list is drawn once, within the rectangles of
+// its DrawList: drawn once per rectangle, lists each clipped to two
+// rectangles and nested 64 deep would take 2^64 passes.
 void
 Blend2DBackend::Data::RenderList(const DisplayList& list, const Transform& transform,
-	int depth)
+	int depth, const std::vector<BLBoxI>& outer)
 {
 	std::uint32_t clip = UINT32_MAX;
 	std::vector<BLBoxI> boxes;
 	for (const Op& op : list.Ops()) {
 		if (op.ClipIndex() != clip) {
 			clip = op.ClipIndex();
-			boxes.clear();
+			std::vector<BLBoxI> own;
 			for (const IntRect& rect : list.Clip(clip)) {
 				const BLBoxI box = transform.DeviceBox(rect.ToRect());
 				if (box.x1 > box.x0 && box.y1 > box.y0)
-					boxes.push_back(box);
+					own.push_back(box);
 			}
-			for (const RRect& shape : list.ClipShapes(clip))
-				boxes = Intersected(boxes, ShapeRows(shape, transform));
+			boxes = Intersected(own, outer);
+			for (const RRect& shape : list.ClipShapes(clip)) {
+				if (boxes.empty())
+					break;
+				boxes = Intersected(boxes, ShapeRows(shape, transform, Bounding(boxes)));
+			}
+		}
+		if (op.Code() == OpCode::DrawList) {
+			const ListRecord& record = op.As<ListRecord>();
+			if (depth < kMaxListDepth && !boxes.empty()) {
+				const Transform child = {transform.offset + record.offset, transform.scale};
+				RenderList(*list.Children()[record.child], child, depth + 1, boxes);
+			}
+			continue;
 		}
 		for (const BLBoxI& box : boxes) {
 			(void)context.save();
 			(void)context.resetTransform();
 			(void)context.clipToRect(BLRectI(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0));
-			Draw(list, op, transform, depth);
+			Draw(op, transform);
 			(void)context.restore();
 		}
 	}
@@ -472,8 +508,7 @@ Blend2DBackend::Data::FillDevice(const BLBoxI& box, const PaintRecord& paint,
 
 
 void
-Blend2DBackend::Data::Draw(const DisplayList& list, const Op& op, const Transform& transform,
-	int depth)
+Blend2DBackend::Data::Draw(const Op& op, const Transform& transform)
 {
 	switch (op.Code()) {
 		case OpCode::FillRect:
@@ -730,14 +765,8 @@ Blend2DBackend::Data::Draw(const DisplayList& list, const Op& op, const Transfor
 			break;
 		}
 		case OpCode::DrawList:
-		{
-			const ListRecord& record = op.As<ListRecord>();
-			if (depth >= kMaxListDepth)
-				break;
-			const Transform child = {transform.offset + record.offset, transform.scale};
-			RenderList(*list.Children()[record.child], child, depth + 1);
+			// drawn by RenderList(), once within all its clip's rectangles
 			break;
-		}
 		default:
 			// unknown opcodes are skipped (specification 12)
 			break;
@@ -915,6 +944,7 @@ Blend2DBackend::BeginFrame(Surface& surface, const Color& clear)
 		fData->frame = nullptr;
 		return;
 	}
+	fData->frameBox = BLBoxI(0, 0, fData->frame->fImage.width(), fData->frame->fImage.height());
 	(void)fData->context.setCompOp(BL_COMP_OP_SRC_COPY);
 	(void)fData->context.fillAll(ToRgba32(clear));
 	(void)fData->context.setCompOp(BL_COMP_OP_SRC_OVER);
@@ -960,6 +990,8 @@ Blend2DBackend::BeginPartialFrame(Surface& surface, const Color& clear,
 	y1 = std::clamp(y1, y0, device.h);
 	(void)fData->context.clipToRect(BLRectI(static_cast<int>(x0), static_cast<int>(y0),
 		static_cast<int>(x1 - x0), static_cast<int>(y1 - y0)));
+	fData->frameBox = BLBoxI(static_cast<int>(x0), static_cast<int>(y0), static_cast<int>(x1),
+		static_cast<int>(y1));
 	(void)fData->context.setCompOp(BL_COMP_OP_SRC_COPY);
 	(void)fData->context.fillAll(ToRgba32(clear));
 	(void)fData->context.setCompOp(BL_COMP_OP_SRC_OVER);
@@ -971,7 +1003,7 @@ Blend2DBackend::Render(const DisplayList& list, Point offset)
 {
 	if (fData->frame == nullptr || !offset.IsFinite())
 		return;
-	fData->RenderList(list, {offset, fData->frame->fScale}, 0);
+	fData->RenderList(list, {offset, fData->frame->fScale}, 0, {fData->frameBox});
 }
 
 

@@ -13,6 +13,7 @@
 #include <cstring>
 #include <functional>
 #include <optional>
+#include <unordered_set>
 #include <utility>
 
 #include <ngui/gfx/ImageRegistry.h>
@@ -184,7 +185,7 @@ _IsCanonicalClip(std::span<const IntRect> rects)
 // are (specification 11.2).
 bool
 _IsValidPayload(OpCode code, std::span<const std::byte> payload, std::uint32_t childCount,
-	std::vector<std::uint32_t>& childOrder)
+	std::vector<std::uint32_t>& childOrder, std::unordered_set<std::uint32_t>& seenChildren)
 {
 	switch (code) {
 		case OpCode::FillRect:
@@ -321,12 +322,42 @@ _IsValidPayload(OpCode code, std::span<const std::byte> payload, std::uint32_t c
 			const auto record = _Read<ListRecord>(payload.data());
 			if (record.child >= childCount || !record.offset.IsFinite())
 				return false;
-			if (std::ranges::find(childOrder, record.child) == childOrder.end())
+			if (seenChildren.insert(record.child).second)
 				childOrder.push_back(record.child);
 			return true;
 		}
 	}
 	return payload.size() % 4 == 0;
+}
+
+
+// What drawing the valid operation \a op walks through besides its record:
+// the points, path verbs, lines, glyphs and text bytes it carries. At least
+// 1, the operation itself.
+std::uint64_t
+_DrawnItems(const Op& op)
+{
+	std::uint64_t items = 0;
+	switch (op.Code()) {
+		case OpCode::FillConvexPolygon:
+		case OpCode::StrokePolyline:
+			items = op.As<PointsRecord>().count;
+			break;
+		case OpCode::FillPath:
+		case OpCode::StrokePath:
+			items = std::uint64_t(op.As<PathRecord>().verbCount) + op.As<PathRecord>().pointCount;
+			break;
+		case OpCode::DrawLines:
+			items = op.As<LinesRecord>().count;
+			break;
+		case OpCode::DrawGlyphRun:
+			items = std::uint64_t(op.As<GlyphRunRecord>().glyphCount)
+				+ op.As<GlyphRunRecord>().textBytes;
+			break;
+		default:
+			break;
+	}
+	return std::max<std::uint64_t>(items, 1);
 }
 
 
@@ -737,9 +768,15 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth, std::uint6
 	if (!ops->empty())
 		std::memcpy(list->fOps.data(), ops->data(), ops->size());
 
+	// What drawing the list walks through (#kMaxDrawnOpCount): each
+	// operation with its items, and the parts of its clip beyond the first.
+	std::uint64_t drawnUnits = 0;
 	std::vector<ImageHandle> usedImages;
+	std::unordered_set<ImageHandle> seenImages;
 	std::vector<FontId> usedFonts;
+	std::unordered_set<FontId> seenFonts;
 	std::vector<std::uint32_t> childOrder;
+	std::unordered_set<std::uint32_t> seenChildren;
 	std::vector<std::uint32_t> drawnChildren;
 	std::uint32_t count = 0;
 	for (std::size_t at = 0; at < list->fOps.size(); count++) {
@@ -749,29 +786,34 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth, std::uint6
 		const std::uint32_t size = _Read<std::uint32_t>(opHeader + 4);
 		if (size % 4 != 0 || size > list->fOps.size() - at - kOpHeaderSize)
 			return _Bad("operation size invalid");
-		if (_Read<std::uint32_t>(opHeader + 8) >= clipCount)
+		const std::uint32_t clip = _Read<std::uint32_t>(opHeader + 8);
+		if (clip >= clipCount)
 			return _Bad("clip index out of range");
 
 		const Op op(opHeader);
-		if (!_IsValidPayload(op.Code(), op.Payload(), childCount, childOrder))
+		if (!_IsValidPayload(op.Code(), op.Payload(), childCount, childOrder, seenChildren))
 			return _Bad("operation payload invalid");
 		if (op.Code() == OpCode::DrawImage) {
 			const ImageHandle image = op.As<ImageRecord>().image;
-			if (std::ranges::find(usedImages, image) == usedImages.end())
+			if (seenImages.insert(image).second)
 				usedImages.push_back(image);
 		} else if (op.Code() == OpCode::DrawGlyphRun) {
 			const FontId font = op.As<GlyphRunRecord>().font;
-			if (std::ranges::find(usedFonts, font) == usedFonts.end())
+			if (seenFonts.insert(font).second)
 				usedFonts.push_back(font);
 		} else if (op.Code() == OpCode::DrawList) {
 			drawnChildren.push_back(op.As<ListRecord>().child);
 		}
+		const std::uint64_t clipParts = std::uint64_t(list->fClipStarts[clip + 1])
+			- list->fClipStarts[clip] + list->fClipShapeStarts[clip + 1]
+			- list->fClipShapeStarts[clip];
+		drawnUnits += _DrawnItems(op) + std::max<std::uint64_t>(clipParts, 1) - 1;
+		if (drawnUnits > kMaxDrawnOpCount)
+			return _Bad("display list draws too many operations");
 		at += kOpHeaderSize + size;
 	}
 	if (count != list->fOpCount)
 		return _Bad("operation count does not match");
-	if (list->fOpCount > kMaxDrawnOpCount)
-		return _Bad("display list draws too many operations");
 
 	// Resources: exactly the ones the operations use, in order of first use.
 	const auto readHandles = [&](std::uint32_t n, std::vector<std::uint32_t>& out) {
@@ -814,16 +856,15 @@ DisplayList::_Deserialize(std::span<const std::byte> data, int depth, std::uint6
 		childDrawnOps.push_back(childOps);
 	}
 
-	// The operations a backend visits: a child counts each time it is drawn
-	// (a list drawing its child twice, nested 64 times, would be 2^64).
-	// Each term is at most kMaxDrawnOpCount, so the sum cannot overflow.
-	std::uint64_t drawnOps = list->fOpCount;
+	// A child counts each time it is drawn (a list drawing its child twice,
+	// nested 64 times, would be 2^64). Each term is at most
+	// kMaxDrawnOpCount, so the sum cannot overflow.
 	for (const std::uint32_t child : drawnChildren) {
-		drawnOps += childDrawnOps[child];
-		if (drawnOps > kMaxDrawnOpCount)
+		drawnUnits += childDrawnOps[child];
+		if (drawnUnits > kMaxDrawnOpCount)
 			return _Bad("display list draws too many operations");
 	}
-	_drawnOps = drawnOps;
+	_drawnOps = drawnUnits;
 
 	if (!rest.empty())
 		return _Bad("trailing bytes after the display list");
