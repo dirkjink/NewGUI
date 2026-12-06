@@ -1110,6 +1110,7 @@ Nach dem Vorbild von Haikus Scripting-Protokoll (`B_GET_PROPERTY`, `B_SET_PROPER
 
 - Adapter für GoogleTest (Makros aus 20.5 in `<ngui/test/GTest.h>`, Fixtures mit `TestEnvironment`); einen Adapter für Catch2 gibt es nicht
 - Labels für CTest, Berichte und Differenzbilder als CI-Artefakte
+- Für die Tests von Looks, auch solchen außerhalb von NewGUI: `<ngui/test/LookCalls.h>` mit jeder Zeichenmethode von `ControlLook` (`EveryLookCall()`: Haikus Methoden, `EveryAddedLookCall()`: NewGUIs Ergänzungen) und den Zuständen, die die Zeichnung ändern (`LookStates()`). Ein `static_assert` auf die Schnittstellenversion verlangt, dass eine neue Version ihre Methoden dort ergänzt (L8).
 
 ### 20.10 Grenzen
 
