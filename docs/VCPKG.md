@@ -109,3 +109,4 @@ Der Job `standalone` des Build-Workflows tut genau das, dazu baut er `ngui_hey` 
 - [vcpkg: manifest mode](https://learn.microsoft.com/vcpkg/concepts/manifest-mode)
 - [vcpkg.json reference](https://learn.microsoft.com/vcpkg/reference/vcpkg-json)
 - [vcpkg: privacy](https://learn.microsoft.com/vcpkg/about/privacy)
+
