@@ -8,10 +8,11 @@
 #   ngui_strip_in_release(<target>)
 #
 # Sets C++23 without compiler extensions (PUBLIC for libraries, PRIVATE for
-# executables) and, with MSVC, the options NewGUI's sources need to compile
-# at all. Warnings, warnings as errors, coverage, the sanitizers of the
-# fuzz build and the prefix map of reproducible builds come from the presets
-# (CMakePresets.json), as in the cmake-canonical template.
+# executables), with MSVC the options NewGUI's sources need to compile at
+# all, and with GCC and Clang the prefix maps of reproducible builds
+# (ADR-098). Warnings, warnings as errors, coverage and the sanitizers of the
+# fuzz build come from the presets (CMakePresets.json), as in the
+# cmake-canonical template.
 
 function(ngui_configure_target target)
     get_target_property(type ${target} TYPE)
@@ -29,6 +30,33 @@ function(ngui_configure_target target)
         # UTF-8 sources and string literals, __cplusplus as the standard
         # defines it, and the standard's rules instead of MSVC's extensions.
         target_compile_options(${target} PRIVATE /utf-8 /Zc:__cplusplus /permissive-)
+    elseif(NOT CMAKE_CXX_FLAGS MATCHES "--coverage")
+        # Reproducible builds (ADR-098): no absolute paths in the objects
+        # (e.g. in __FILE__ or debug information). Unlike its other flags,
+        # which the presets set, the package sets these itself, so that they
+        # also hold when an application adds NewGUI with add_subdirectory()
+        # and its own flags (CONVENTIONS.md 8.2, a deliberate deviation from
+        # the template). Besides the sources, the debug information records
+        # the build directory (the compilation directory, without a trailing
+        # slash, and the generated sources) and vcpkg's headers. Below the
+        # source directory, as with the presets, the first map covers them;
+        # a build directory elsewhere needs the others. The package libngui
+        # (the directory above this file's) is mapped as well: the tools are
+        # packages of their own, and the inline functions and macros of
+        # libngui's headers they compile carry libngui's paths. Left out of a
+        # coverage build: the map also rewrites the paths in the coverage
+        # notes, and gcovr could no longer find the sources.
+        cmake_path(GET CMAKE_CURRENT_FUNCTION_LIST_DIR PARENT_PATH libnguiRoot)
+        target_compile_options(${target} PRIVATE
+            "-ffile-prefix-map=${PROJECT_SOURCE_DIR}/="
+            "-ffile-prefix-map=${CMAKE_BINARY_DIR}=build")
+        if(NOT libnguiRoot STREQUAL PROJECT_SOURCE_DIR)
+            target_compile_options(${target} PRIVATE "-ffile-prefix-map=${libnguiRoot}/=")
+        endif()
+        if(VCPKG_INSTALLED_DIR)
+            target_compile_options(${target} PRIVATE
+                "-ffile-prefix-map=${VCPKG_INSTALLED_DIR}=vcpkg_installed")
+        endif()
     endif()
 endfunction()
 
