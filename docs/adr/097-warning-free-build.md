@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
+**Last updated:** 2026-12-07  
 **Deciders:** Maintainer  
 **Related:** ADR-014 (the supported compilers), ADR-098 (the reproducibility job in the check), ADR-092 (the
 rationale job in the check), ADR-099 (the dependency scan kept outside it), ADR-100 (the rest of the CI hardening)
@@ -31,6 +32,11 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
   Actions as its source, together with no deletion, no force push and required resolution of review threads.
 - **Outside the required check:** the dependency scan (ADR-099) and Skia with MSVC, "until its build time and
   stability are known".
+- **Pull requests that change only documentation** (since 2026-12-07): the first job, "Changes", compares the
+  pull request with its base. If every changed file is a Markdown file outside `vcpkg-ports/`, `mkdocs.yml` or an
+  issue form, the jobs that build, test or scan the code are skipped, and "Build" counts them as passed. Spelling
+  must still pass, and the docs workflow still builds the site. A push to `main`, the weekly run and a manual run
+  always run every job. A failing comparison stops "Changes", and "Build" then fails.
 - **macOS only warns, as a dated workaround** (2026-11-30): "Build" still waits for both macOS jobs, but a result
   other than `success` becomes `::warning title=macOS not required::…`. The comment says to remove it "once they run
   reliably", so that macOS fails the check again.
@@ -41,12 +47,17 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 
 - Code that compiles cleanly on one compiler but warns on another cannot be merged.
 - Adding or removing a compiler changes the matrix, not the branch protection.
+- A pull request that changes only documentation waits minutes, not the half hour of the code jobs, and needs no
+  macOS runner.
 
 **Negative:**
 
 - Every pull request waits for the slowest required job (the macOS Skia job took about 25 minutes with a warm cache
   when it became required, PR #130).
 - While the workaround is in place, a real macOS failure only warns and can be merged unnoticed.
+- A Markdown file that a build or test reads would pass a documentation-only pull request unchecked; the
+  classification in "Changes" must grow with such a file. `vcpkg-ports/` is excluded for that reason: its files are
+  part of a port's vcpkg hash.
 - libc++ gaps found by the macOS jobs constrain all code: no `std::atomic<std::shared_ptr>` (LookRegistry and the
   recorder use a mutex), no `std::from_chars` for floats before LLVM 20 (PR #125).
 
@@ -63,3 +74,5 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 - PR #125 (2026-11-27) added the two macOS jobs outside the required check; PR #130 made them required the same day,
   after both had run green twice on `main` and in #128/#129. PR #222 (2026-11-30) turned their failures into
   warnings.
+- 2026-12-07: the job "Changes" skips the code jobs for pull requests that change only documentation; CodeQL ignores
+  such pull requests by path.

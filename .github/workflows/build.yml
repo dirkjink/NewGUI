@@ -11,7 +11,8 @@
 # block and that SDL stays inside the platform layer. The dependency scan and
 # Skia on Windows run alongside, outside the required check.
 # The job "Build" summarizes the others and is the required status check
-# for "main". Every job that configures gets vcpkg at the registry baseline
+# for "main". A pull request that changes only documentation skips the
+# jobs that build, test or scan the code (job "Changes"). Every job that configures gets vcpkg at the registry baseline
 # (.github/actions/setup-vcpkg, docs/VCPKG.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
@@ -40,8 +41,57 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Whether a pull request changes more than documentation. The jobs that
+  # build, test or scan the code run only if it does; spelling, the build
+  # check and the docs site (docs.yml) run always. Documentation are the
+  # Markdown files outside vcpkg-ports/ (a port's files are part of its
+  # vcpkg hash), mkdocs.yml and the issue forms. A push to main, the weekly
+  # run and a manual one always run every job.
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - name: Check out
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Classify the changed files
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            # A failing git diff ends the step (bash -e), and an empty list
+            # keeps code=true: when in doubt, every job runs.
+            files=$(git diff --name-only "$BASE...$HEAD")
+            printf '%s\n' "$files"
+            if [ -n "$files" ]; then
+              code=false
+              while IFS= read -r file; do
+                case "$file" in
+                  vcpkg-ports/*) code=true ;;
+                  *.md | mkdocs.yml | .github/ISSUE_TEMPLATE/*) ;;
+                  *) code=true ;;
+                esac
+              done <<<"$files"
+            fi
+          fi
+          echo "code: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   linux:
     name: Linux (${{ matrix.compiler.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -96,6 +146,8 @@ jobs:
 
   windows:
     name: Windows (msvc-2022${{ matrix.preset == 'shared-msvc' && ', DLLs' || '' }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-2022
     timeout-minutes: 45
     # ci-msvc builds static libraries; shared-msvc builds them as DLLs, the
@@ -146,6 +198,8 @@ jobs:
   # required check "Build".
   macos:
     name: macOS (apple-clang)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -182,6 +236,8 @@ jobs:
   # headers for ngui_platform_macro_check (ADR-129), as in the job "linux".
   presets:
     name: Preset ${{ matrix.preset }} (gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -241,6 +297,8 @@ jobs:
   # explicitly (docs/VCPKG.md, rule V1 and *Recipes*).
   standalone:
     name: Standalone against an installation (gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -300,6 +358,8 @@ jobs:
   # the sources it would map the build directory away unseen.
   reproducible:
     name: Reproducible (${{ matrix.compiler.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -354,6 +414,8 @@ jobs:
   # minute). Part of the required check "Build".
   skia:
     name: Linux (skia, gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -420,6 +482,8 @@ jobs:
   # bar) use SDL's Cocoa driver. Part of the required check "Build".
   skia-macos:
     name: macOS (skia, apple-clang)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: macos-15
     timeout-minutes: 120
     steps:
@@ -478,6 +542,8 @@ jobs:
   # the required check until its build time and stability are known.
   skia-windows:
     name: Windows (skia, msvc-2022)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-2022
     timeout-minutes: 150
     steps:
@@ -548,6 +614,8 @@ jobs:
   # the SBOM holds exactly the shipped ports.
   dependency-scan:
     name: Dependency vulnerability scan
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -603,6 +671,8 @@ jobs:
   # before it can reach the page. Reads the sources only, no build needed.
   test-rationale:
     name: Test rationale
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -620,6 +690,8 @@ jobs:
   # Reads the sources only, no build needed.
   sdl-boundary:
     name: SDL boundary
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -633,11 +705,14 @@ jobs:
 
   # The required status check for "main": succeeds only if every job above
   # succeeded (a skipped or canceled one fails it too), except the dependency
-  # scan and Skia on Windows, which run alongside.
+  # scan and Skia on Windows, which run alongside. For a pull request that
+  # changes only documentation, the jobs that "changes" leaves out count as
+  # passed when skipped; spelling must still pass.
   build:
     name: Build
     if: always()
     needs:
+      - changes
       - linux
       - windows
       - macos
@@ -660,10 +735,15 @@ jobs:
       - name: Check results
         env:
           NEEDS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.changes.outputs.code }}
         run: |
+          echo "code changed: ${CODE:-unknown}"
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
           jq -r 'to_entries[] | select(.key | startswith("macos") or endswith("-macos"))
-            | select(.value.result != "success")
+            | select(.value.result != "success" and .value.result != "skipped")
             | "::warning title=macOS not required::\(.key) is \(.value.result); macOS is left out of this check for now"' <<<"$NEEDS"
-          jq -e 'with_entries(select(.key | (startswith("macos") or endswith("-macos")) | not))
-            | all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null
+          jq -e --arg code "$CODE" 'with_entries(select(.key | (startswith("macos") or endswith("-macos")) | not))
+            | to_entries
+            | all(.[]; .value.result == "success"
+                or ($code == "false" and .value.result == "skipped"
+                    and .key != "changes" and .key != "style"))' <<<"$NEEDS" >/dev/null
