@@ -11,6 +11,7 @@
 #include <memory>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
@@ -29,7 +30,7 @@ class BLooper;
 	target is a BMessenger (no Target() returning a handler, CONVENTIONS.md
 	3.4); no observers (InvokeNotify() comes with the controls).
 */
-class BInvoker {
+class NGUI_EXPORT BInvoker {
 public:
 								BInvoker();
 									/*!< No message, no target. */

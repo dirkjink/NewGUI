@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/TextSystem.hpp>
 #include <libngui/UnicodeBlock.hpp>
@@ -117,7 +118,7 @@ enum class BFontMetricMode : std::uint8_t {
 	application), and UnloadFont() leaves the file loaded until the process
 	ends, so that text already drawn in it stays valid.
 */
-class BFont {
+class NGUI_EXPORT BFont {
 public:
 								BFont();
 									/*!< The plain font (be_plain_font). */

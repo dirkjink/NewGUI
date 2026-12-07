@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Backend.hpp>
 
 
@@ -26,7 +27,7 @@ namespace ngui::gfx {
 	"dump" (DumpBackend) with priority 0; Skia and Blend2D register
 	themselves with higher priorities when they are built in.
 */
-class BackendRegistry {
+class NGUI_EXPORT BackendRegistry {
 public:
 	/*!	Creates a new backend. */
 	using Factory = std::function<std::unique_ptr<Backend>()>;
@@ -59,7 +60,7 @@ public:
 										otherwise the one with the highest priority. */
 
 private:
-			struct Entry {
+			struct NGUI_EXPORT Entry {
 				std::string		name;
 				int				priority;
 				Factory			factory;

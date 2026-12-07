@@ -15,6 +15,7 @@
 
 #include <libngui/Bitmap.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/ExportSkia.hpp>
 #include <libngui/PrintJob.hpp>
 #include <libngui/gfx/PdfDocument.hpp>
 
@@ -57,7 +58,7 @@ struct SkiaPrintOptions {
 	Without CUPS or printers only the PDF printer is there, and it is then
 	the default one. Thread-safe.
 */
-class SkiaPrintService final : public BPrintService {
+class NGUI_SKIA_EXPORT SkiaPrintService final : public BPrintService {
 public:
 	explicit					SkiaPrintService(const TextSystem* text = nullptr,
 									SkiaPrintOptions options = {});

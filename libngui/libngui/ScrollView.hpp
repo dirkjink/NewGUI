@@ -13,6 +13,7 @@
 
 #include <libngui/ControlLook.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/View.hpp>
 
@@ -36,7 +37,7 @@ class BScrollBar;
 	pixel smaller, until the next layout). Sizes are pixel counts, one more
 	than Haiku's.
 */
-class BScrollView : public BView {
+class NGUI_EXPORT BScrollView : public BView {
 public:
 								BScrollView(std::string_view name,
 									std::unique_ptr<BView> target,

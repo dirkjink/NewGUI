@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Locker.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/SupportDefs.hpp>
@@ -36,7 +37,7 @@ namespace ngui {
 	Differences to Haiku: no watching (StartWatching(), B_CLIPBOARD_CHANGED)
 	and no DataSource(); the counts count the commits of this process.
 */
-class BClipboard {
+class NGUI_EXPORT BClipboard {
 public:
 	explicit					BClipboard(std::string_view name);
 									/*!< The clipboard \a name ("system" is the system's). */

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/SupportDefs.hpp>
 #include <libngui/gfx/DisplayList.hpp>
@@ -32,7 +33,7 @@ class BWindow;
 
 
 /*!	A paper size, in points (1/72 inch), standing upright. */
-struct BPaper {
+struct NGUI_EXPORT BPaper {
 			std::string			name;	/*!< Its name, such as "A4". */
 			gfx::Size			size;	/*!< Width and height in points, portrait. */
 
@@ -105,7 +106,7 @@ struct BPrinterInfo {
 
 /*!	A page of a print job: DisplayLists placed on paper of a size in points
 	(origin top left), as PdfDocument::Draw() takes them. */
-struct BPrintPage {
+struct NGUI_EXPORT BPrintPage {
 	/*!	A part of a list on the page. */
 	struct Placement {
 			gfx::DisplayListRef	list;	/*!< What is drawn. */
@@ -124,7 +125,7 @@ struct BPrintPage {
 	which writes PDF files and prints through CUPS or Windows' GDI. A
 	program installs one with SetDefault(); BPrintJob uses that one.
 */
-class BPrintService {
+class NGUI_EXPORT BPrintService {
 public:
 	virtual						~BPrintService() = default;
 
@@ -171,7 +172,7 @@ public:
 	  callback (Haiku blocked and returned a status).
 	- PrinterType() is gone: printers print in color.
 */
-class BPrintJob {
+class NGUI_EXPORT BPrintJob {
 public:
 	explicit					BPrintJob(std::string name);
 									/*!< A job called \a name with the default settings:

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/MessageFilter.hpp>
 
 
@@ -39,7 +40,7 @@ class BMessage;
 	kGetSupportedSuites, and replies kMessageNotUnderstood to a scripting
 	message nobody handles.
 */
-class BHandler {
+class NGUI_EXPORT BHandler {
 public:
 	explicit					BHandler(std::string_view name = {});
 									/*!< A handler outside any looper. */

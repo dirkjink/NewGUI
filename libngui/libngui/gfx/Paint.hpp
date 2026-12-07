@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Color.hpp>
 #include <libngui/gfx/LinearGradient.hpp>
 
@@ -24,7 +25,7 @@ namespace ngui::gfx {
 	An aggregate and trivially copyable, as the DisplayList requires:
 	`Paint{.color = red, .strokeWidth = 2}`.
 */
-struct Paint {
+struct NGUI_EXPORT Paint {
 	/*!	The end of an open stroke. */
 	enum class Cap : std::uint8_t {
 		Butt,	/*!< Ends exactly at the end point. */

@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/ExportTestkit.hpp>
 #include <libngui/test/Image.hpp>
 #include <libngui/test/ImageCompare.hpp>
 
@@ -20,7 +21,7 @@ namespace ngui::test {
 
 
 /*!	Where snapshots are kept and what happens to them (specification 20.5). */
-struct SnapshotSettings {
+struct NGUI_TESTKIT_EXPORT SnapshotSettings {
 			std::filesystem::path referenceDirectory = "snapshots";
 									/*!< The checked-in references. */
 			std::filesystem::path reportDirectory = "snapshot-report";
@@ -43,11 +44,13 @@ struct SnapshotSettings {
 /*!	The process-wide settings, from the environment at first use; the main
 	of the GoogleTest adapter applies the command line with
 	ConsumeSnapshotFlags(). */
+NGUI_TESTKIT_EXPORT
 SnapshotSettings&				Snapshots();
 
 /*!	Applies and removes the snapshot arguments of a command line:
 	`--update-snapshots`, `--snapshot-dir=<path>` and
 	`--snapshot-report-dir=<path>`. They override the environment. */
+NGUI_TESTKIT_EXPORT
 void							ConsumeSnapshotFlags(int& argc, char** argv,
 									SnapshotSettings& settings);
 
@@ -55,7 +58,7 @@ void							ConsumeSnapshotFlags(int& argc, char** argv,
 /*!	What a snapshot is of: its file is
 	`<name>.<look>.<backend>.<scale>x.<extension>` (specification 20.5),
 	e.g. `Button_pressed.be.skia.2x.png`. */
-struct SnapshotKey {
+struct NGUI_TESTKIT_EXPORT SnapshotKey {
 			std::string			name;				/*!< Unique within the directory. */
 			std::string			look = "none";		/*!< Look id, e.g. "be". */
 			std::string			backend = "none";	/*!< Backend id, e.g. "skia", "dump". */
@@ -75,7 +78,7 @@ enum class SnapshotOutcome {
 
 
 /*!	The result of a snapshot check. */
-struct SnapshotResult {
+struct NGUI_TESTKIT_EXPORT SnapshotResult {
 			SnapshotOutcome		outcome = SnapshotOutcome::Failed;
 									/*!< How it ended. */
 			std::string			message;
@@ -92,6 +95,7 @@ struct SnapshotResult {
 	A missing or different reference fails with a report, or is written in
 	update mode. A reference within the tolerance is never rewritten, so
 	updates change only what really changed. */
+NGUI_TESTKIT_EXPORT
 SnapshotResult					CheckImageSnapshot(const SnapshotSettings& settings,
 									const SnapshotKey& key, const Image& actual,
 									const Tolerance& tolerance = Tolerance::Exact());
@@ -99,6 +103,7 @@ SnapshotResult					CheckImageSnapshot(const SnapshotSettings& settings,
 /*!	Compares \a actual with the text reference of \a key (file extension
 	\a extension), exactly, after converting CR LF to LF in the reference.
 	Failures report a line diff. */
+NGUI_TESTKIT_EXPORT
 SnapshotResult					CheckTextSnapshot(const SnapshotSettings& settings,
 									const SnapshotKey& key, std::string_view extension,
 									std::string_view actual);

@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/TextSystem.hpp>
 #include <libngui/Window.hpp>
 #include <libngui/gfx/Point.hpp>
@@ -49,7 +50,7 @@ namespace ngui {
 	(a plugin's, 18.6); the window keeps that look while it has the
 	decorator.
 */
-class WindowDecorator {
+class NGUI_EXPORT WindowDecorator {
 public:
 	/*!	The parts of the frame (Haiku's Decorator::Region). */
 	enum class Region : std::uint8_t {

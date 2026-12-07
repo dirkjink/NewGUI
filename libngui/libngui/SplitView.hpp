@@ -10,6 +10,7 @@
 #include <memory>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutUtils.hpp>
 #include <libngui/SupportDefs.hpp>
@@ -33,7 +34,7 @@ class BSplitLayout;
 	(no cursors); insets and spacing may be spacing constants, resolved
 	when they are used. Sizes are pixel counts.
 */
-class BSplitView : public BView {
+class NGUI_EXPORT BSplitView : public BView {
 public:
 								BSplitView(BOrientation orientation = BOrientation::Horizontal,
 									float spacing = kUseDefaultSpacing);

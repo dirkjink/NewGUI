@@ -18,6 +18,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
 #include <libngui/gfx/Path.hpp>
@@ -188,7 +189,7 @@ struct ShapedFontRun {
 	draws them. Characters the font asked for does not have come in the
 	fonts of a fallback (module X1). The glyphs are in visual order, left to
 	right; in right-to-left parts (module X3) the clusters decrease. */
-struct ShapedText {
+struct NGUI_EXPORT ShapedText {
 			gfx::FontId			font = 0;	/*!< The font asked for; the glyphs are in it
 												unless #fontRuns says otherwise. */
 			float				sizePx = 0;	/*!< Font size in logical pixels. */
@@ -231,7 +232,7 @@ struct ShapedText {
 	HarfBuzz) and, for deterministic tests, by a test implementation with
 	fixed metrics. Thread-safe: several window threads use it at once.
 */
-class TextSystem {
+class NGUI_EXPORT TextSystem {
 public:
 	virtual						~TextSystem() = default;
 

@@ -9,6 +9,7 @@
 
 #include <memory>
 
+#include <libngui/Export.hpp>
 #include <libngui/LayoutItem.hpp>
 
 
@@ -21,7 +22,7 @@ namespace ngui {
 	NewGUI: sizes are pixel counts; spacing constants (kUseDefaultSpacing
 	...) are resolved by BLayoutUtils::ComposeSpacing() whenever the sizes
 	are asked for. */
-class BSpaceLayoutItem : public BLayoutItem {
+class NGUI_EXPORT BSpaceLayoutItem : public BLayoutItem {
 public:
 								BSpaceLayoutItem(gfx::Size minSize, gfx::Size maxSize,
 									gfx::Size preferredSize, BAlignment alignment);

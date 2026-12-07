@@ -12,6 +12,7 @@
 
 #include <libngui/Clock.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
@@ -29,7 +30,7 @@ namespace ngui {
 	StartSending() returns nothing to keep, the runner then lives until its
 	count is reached or the target is gone.
 */
-class BMessageRunner {
+class NGUI_EXPORT BMessageRunner {
 public:
 								BMessageRunner(BMessenger target, const BMessage& message,
 									Clock::Time interval, std::int32_t count = -1,

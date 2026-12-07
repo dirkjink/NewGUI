@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/ExportSkia.hpp>
 #include <libngui/gfx/DisplayList.hpp>
 #include <libngui/gfx/ExportBackend.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
@@ -80,7 +81,7 @@ struct PdfOptions {
 
 	Not thread-safe; the backend must not render elsewhere meanwhile.
 */
-class PdfDocument {
+class NGUI_SKIA_EXPORT PdfDocument {
 public:
 								PdfDocument(SkiaBackend& backend, std::ostream& out,
 									const PdfOptions& options = {});
@@ -133,7 +134,7 @@ private:
 	embedded fonts, images always embedded. Draws with a SkiaBackend of its
 	own; it needs no window.
 */
-class PdfExportBackend final : public ExportBackend {
+class NGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
 public:
 	explicit					PdfExportBackend(const TextSystem* text = nullptr,
 									const PdfOptions& options = {});
@@ -162,6 +163,7 @@ private:
 
 /*!	\a list as a PDF document of one page over \a bounds, through
 	PdfExportBackend with \a text (TextSystem::Default() if nullptr). */
+NGUI_SKIA_EXPORT
 std::expected<std::vector<std::byte>, Error> ExportPdf(const DisplayList& list,
 	const Rect& bounds, const ExportOptions& options = {}, const TextSystem* text = nullptr,
 	const PdfOptions& pdf = {});

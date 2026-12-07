@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Color.hpp>
 
 
@@ -71,7 +72,7 @@ inline constexpr std::size_t kColorWhichCount = static_cast<std::size_t>(BColorW
 	it is drawn in. Current() is what the application shows; a change sends
 	kColorsUpdated (B_COLORS_UPDATED) to every window.
 */
-class Palette {
+class NGUI_EXPORT Palette {
 public:
 	static	const Palette&		Default();
 									/*!< Haiku's default light colors. */
@@ -129,6 +130,7 @@ inline constexpr float kDisabledMarkTint = kLighten2Tint;		/*!< B_DISABLED_MARK_
 	tint_color(): on 8-bit components, truncated, alpha unchanged. The 8-bit
 	steps are what makes the ported looks pixel-identical to Haiku.
 */
+NGUI_EXPORT
 gfx::Color						TintColor(const gfx::Color& color, float tint);
 
 

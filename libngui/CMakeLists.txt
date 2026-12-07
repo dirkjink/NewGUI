@@ -86,6 +86,7 @@ endif()
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+include(GenerateExportHeader)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(NguiCompilerOptions)
 
@@ -137,7 +138,17 @@ set_target_properties(libngui PROPERTIES
     SOVERSION ${PROJECT_VERSION_MAJOR}
     # Look plugins link libngui statically (specification 18.6), so it is
     # position independent; they are loaded with dlopen() (CMAKE_DL_LIBS).
-    POSITION_INDEPENDENT_CODE ON)
+    POSITION_INDEPENDENT_CODE ON
+    # Only what is marked NGUI_EXPORT leaves a shared library, on Linux and
+    # macOS as with a Windows DLL: a missing mark shows on every platform,
+    # not only in the Windows build (ADR-131).
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON)
+# NGUI_EXPORT in <libngui/Export.hpp>; static builds define
+# NGUI_STATIC_DEFINE for everyone who links them, the macro is then empty.
+generate_export_header(libngui
+    BASE_NAME ngui
+    EXPORT_FILE_NAME "${PROJECT_BINARY_DIR}/libngui/Export.hpp")
 
 # All file sets are created here, in the package root, with explicit base
 # dirs, so that the headers install with their <libngui/...> prefix.
@@ -439,6 +450,7 @@ target_sources(libngui
     PUBLIC FILE_SET generated TYPE HEADERS
     BASE_DIRS "${PROJECT_BINARY_DIR}"
     FILES
+        "${PROJECT_BINARY_DIR}/libngui/Export.hpp"
         "${PROJECT_BINARY_DIR}/libngui/Version.hpp"
     # Internal headers (private/): usable while building, never installed.
     # The other libraries of this package and the unit tests include them
@@ -540,6 +552,9 @@ target_sources(libngui
         libngui/private/svg/IconGamma.hpp
         libngui/private/test/Report.hpp)
 ngui_configure_target(libngui)
+if(NOT BUILD_SHARED_LIBS)
+    target_compile_definitions(libngui PUBLIC NGUI_STATIC_DEFINE)
+endif()
 target_link_libraries(libngui PRIVATE ${CMAKE_DL_LIBS})
 # remote control over AF_UNIX sockets (Winsock); its token from the
 # system's random source (bcrypt), its file for the user only (advapi32)
@@ -548,24 +563,49 @@ if(WIN32)
 endif()
 list(APPEND libngui_installed_targets libngui)
 
-# libngui_add_library(<name> <export name> SOURCES ... HEADERS ...): one of
-# the optional libraries next to the core, linked PUBLIC to ngui::ngui:
-# target libngui_<name>, file libngui_<name>, imported as ngui::<export name>.
+# libngui_add_library(<name> <export name> [EXPORT_HEADER <file name>]
+#                     SOURCES ... HEADERS ...): one of the optional libraries
+# next to the core, linked PUBLIC to ngui::ngui: target libngui_<name>, file
+# libngui_<name>, imported as ngui::<export name>. With EXPORT_HEADER its
+# macro NGUI_<NAME>_EXPORT is in <libngui/<file name>>, as NGUI_EXPORT for
+# the core; without it the library is always static (a library with main()
+# cannot be a DLL).
 function(libngui_add_library name export_name)
-    cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "SOURCES;HEADERS")
-    add_library(libngui_${name})
+    cmake_parse_arguments(PARSE_ARGV 2 arg "" "EXPORT_HEADER" "SOURCES;HEADERS")
+    if(arg_EXPORT_HEADER)
+        add_library(libngui_${name})
+    else()
+        add_library(libngui_${name} STATIC)
+    endif()
     add_library(ngui::${export_name} ALIAS libngui_${name})
     set_target_properties(libngui_${name} PROPERTIES
         OUTPUT_NAME ngui_${name}
         EXPORT_NAME ${export_name}
         DEBUG_POSTFIX d
         VERSION ${PROJECT_VERSION}
-        SOVERSION ${PROJECT_VERSION_MAJOR})
+        SOVERSION ${PROJECT_VERSION_MAJOR}
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON)
     target_sources(libngui_${name}
         PRIVATE ${arg_SOURCES}
         PUBLIC FILE_SET HEADERS
         BASE_DIRS "${PROJECT_SOURCE_DIR}"
         FILES ${arg_HEADERS})
+    if(arg_EXPORT_HEADER)
+        string(TOUPPER "${name}" upperName)
+        set(exportHeader "${PROJECT_BINARY_DIR}/libngui/${arg_EXPORT_HEADER}")
+        generate_export_header(libngui_${name}
+            BASE_NAME ngui_${name}
+            EXPORT_FILE_NAME "${exportHeader}")
+        target_sources(libngui_${name}
+            PUBLIC FILE_SET generated TYPE HEADERS
+            BASE_DIRS "${PROJECT_BINARY_DIR}"
+            FILES "${exportHeader}")
+        get_target_property(type libngui_${name} TYPE)
+        if(type STREQUAL "STATIC_LIBRARY")
+            target_compile_definitions(libngui_${name} PUBLIC NGUI_${upperName}_STATIC_DEFINE)
+        endif()
+    endif()
     target_link_libraries(libngui_${name} PUBLIC ngui::ngui)
     ngui_configure_target(libngui_${name})
 endfunction()
@@ -575,7 +615,7 @@ endfunction()
 # in its sources only (13.5).
 if(LIBNGUI_WITH_SKIA)
     find_package(unofficial-skia CONFIG REQUIRED)
-    libngui_add_library(skia skia
+    libngui_add_library(skia skia EXPORT_HEADER ExportSkia.hpp
         SOURCES
             libngui/gfx/skia/PdfDocument.cpp
             libngui/gfx/skia/SkiaBackend.cpp
@@ -620,7 +660,7 @@ endif()
 # Blend2D headers appear in its sources only.
 if(LIBNGUI_WITH_BLEND2D)
     find_package(blend2d CONFIG REQUIRED)
-    libngui_add_library(blend2d blend2d
+    libngui_add_library(blend2d blend2d EXPORT_HEADER ExportBlend2D.hpp
         SOURCES
             libngui/gfx/blend2d/Blend2DBackend.cpp
         HEADERS
@@ -659,7 +699,7 @@ if(LIBNGUI_WITH_TEXT)
             VERBATIM)
         list(APPEND libngui_embedded_fonts "${output}")
     endforeach()
-    libngui_add_library(text text
+    libngui_add_library(text text EXPORT_HEADER ExportText.hpp
         SOURCES
             libngui/text/CoreTextSource.cpp
             libngui/text/DirectWriteSource.cpp
@@ -693,7 +733,7 @@ endif()
 # lunasvg headers appear in its sources only.
 if(LIBNGUI_WITH_SVG)
     find_package(lunasvg CONFIG REQUIRED)
-    libngui_add_library(svg svg
+    libngui_add_library(svg svg EXPORT_HEADER ExportSvg.hpp
         SOURCES
             libngui/svg/IconGamma.cpp
             libngui/svg/LunaSvgRenderer.cpp
@@ -890,7 +930,7 @@ else()
 endif()
 if(libngui_tests OR LIBNGUI_BUILD_TESTKIT OR LIBNGUI_FUZZING OR LIBNGUI_BUILD_BENCHMARKS)
     find_package(PNG REQUIRED)
-    libngui_add_library(testkit testkit
+    libngui_add_library(testkit testkit EXPORT_HEADER ExportTestkit.hpp
         SOURCES
             libngui/test/Driver.cpp
             libngui/test/Image.cpp

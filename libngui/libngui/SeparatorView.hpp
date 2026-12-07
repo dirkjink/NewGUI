@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/View.hpp>
 
@@ -33,7 +34,7 @@ namespace ngui {
 	parent's high color). Sizes are pixel counts, one more than Haiku's.
 	No archiving.
 */
-class BSeparatorView : public BView {
+class NGUI_EXPORT BSeparatorView : public BView {
 public:
 	explicit					BSeparatorView(BOrientation orientation,
 									BBorderStyle border = BBorderStyle::Plain);

@@ -9,6 +9,7 @@
 
 #include <string>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/SupportDefs.hpp>
 #include <libngui/gfx/Rect.hpp>
@@ -72,7 +73,7 @@ class TextSystem;
 	or subtracts 1 when it combines sizes; NewGUI's layout engine is ported
 	without these corrections, everything else follows Haiku.
 */
-class BLayoutUtils {
+class NGUI_EXPORT BLayoutUtils {
 public:
 	static	int32				AddSizesInt32(int32 a, int32 b);
 									/*!< \a a + \a b, at most kSizeUnlimited. */

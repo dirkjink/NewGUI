@@ -18,6 +18,7 @@
 
 #include <libngui/Clock.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Looper.hpp>
 #include <libngui/MessageRunner.hpp>
 #include <libngui/Messenger.hpp>
@@ -122,7 +123,7 @@ struct BAppInfo {
 	- The cursor functions are static (there is no be_app to call them on):
 	  any thread may call them, and they act on the process's cursor.
 */
-class BApplication : public BLooper {
+class NGUI_EXPORT BApplication : public BLooper {
 public:
 	/*!	The default pulse rate of Haiku: 0.5 s. */
 	static constexpr Clock::Time kDefaultPulseRate = Clock::Time(500000);
@@ -410,6 +411,7 @@ private:
 
 /*!	The messenger of the application, from any thread: Haiku's
 	be_app_messenger. Invalid when there is no application or it has quit. */
+NGUI_EXPORT
 BMessenger						AppMessenger();
 
 

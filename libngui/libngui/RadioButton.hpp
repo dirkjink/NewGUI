@@ -11,6 +11,7 @@
 #include <string_view>
 
 #include <libngui/Control.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -26,7 +27,7 @@ namespace ngui {
 	special cases of BBox come with BBox (W1). Sizes are pixel counts, one
 	more than Haiku's.
 */
-class BRadioButton : public BControl {
+class NGUI_EXPORT BRadioButton : public BControl {
 public:
 								BRadioButton(gfx::Rect frame, std::string_view name,
 									std::string_view label,

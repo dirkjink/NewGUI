@@ -9,6 +9,7 @@
 #include <memory>
 
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -22,6 +23,7 @@ namespace ngui {
 	Deviations from Haiku, all documented in the port:
 	- No labels on the Tracker desktop (L4).
 */
+NGUI_EXPORT
 std::shared_ptr<const ControlLook> CreateHaikuLook();
 
 

@@ -6,6 +6,7 @@
 #pragma once
 
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Canvas.hpp>
 #include <libngui/gfx/DisplayList.hpp>
 #include <libngui/gfx/Point.hpp>
@@ -32,7 +33,7 @@ class BBitmap;
 	callbacks, no archiving and flattening (gfx::DisplayList::Serialize()
 	writes the recording without the pixels of its images).
 */
-class BPicture {
+class NGUI_EXPORT BPicture {
 public:
 								BPicture();
 									/*!< An empty picture: it draws nothing. */

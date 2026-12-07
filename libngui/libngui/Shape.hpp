@@ -11,6 +11,7 @@
 #include <span>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Path.hpp>
 #include <libngui/gfx/Point.hpp>
 #include <libngui/gfx/Rect.hpp>
@@ -29,7 +30,7 @@ class BShape;
 	nothing (Haiku's status_t was not checked); Iterate() takes a constant
 	shape.
 */
-class BShapeIterator {
+class NGUI_EXPORT BShapeIterator {
 public:
 	virtual						~BShapeIterator();
 									/*!< Default. */
@@ -68,7 +69,7 @@ public:
 	half-open like every NewGUI rectangle. Views draw through their
 	DrawContext's Canvas (no BView::FillShape()).
 */
-class BShape {
+class NGUI_EXPORT BShape {
 public:
 								BShape() = default;
 									/*!< An empty shape. */

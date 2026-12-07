@@ -17,6 +17,7 @@
 
 #include <libngui/Catalog.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -39,7 +40,7 @@ namespace ngui {
 	catalog that is replaced stays alive until the roster goes, since the
 	texts of B_TRANSLATE() point into it. Thread-safe.
 */
-class BLocaleRoster {
+class NGUI_EXPORT BLocaleRoster {
 public:
 	static	BLocaleRoster*		Default();
 									/*!< The roster of the process. */

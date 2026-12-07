@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/View.hpp>
 #include <libngui/gfx/Color.hpp>
 
@@ -29,7 +30,7 @@ namespace ngui {
 	the view color stays unset and the text and the bar use the parent's
 	view color as background. Sizes are pixel counts, one more than Haiku's.
 */
-class BStatusBar : public BView {
+class NGUI_EXPORT BStatusBar : public BView {
 public:
 								BStatusBar(gfx::Rect frame, std::string_view name,
 									std::string_view label = {},

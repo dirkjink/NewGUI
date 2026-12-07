@@ -18,6 +18,7 @@
 #include <libngui/Clock.hpp>
 #include <libngui/ControlLook.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/Font.hpp>
 #include <libngui/Handler.hpp>
@@ -211,7 +212,7 @@ enum class BViewBitmapTiling : std::uint8_t {
 	  size changes and, in a window, before each frame in which a layout
 	  was invalidated.
 */
-class BView : public BHandler {
+class NGUI_EXPORT BView : public BHandler {
 public:
 								BView(gfx::Rect frame, std::string_view name,
 									BResizingMode resizingMode = kFollowLeftTop,

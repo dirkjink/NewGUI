@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <libngui/Clock.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Invoker.hpp>
@@ -94,7 +95,7 @@ inline constexpr std::size_t kColumnListViewColorCount = 12;
 	logical field index, a column draws and compares the fields of its
 	index. Derived classes hold the data; BStringField (ColumnTypes.h) a
 	string. */
-class BField {
+class NGUI_EXPORT BField {
 public:
 								BField();
 									/*!< An empty field. */
@@ -110,13 +111,15 @@ public:
 	std::unique_ptr) and its subrows; the default height follows the font
 	(Haiku: 16 pixels); HasLatch() is true when the row has subrows.
 */
-class BRow {
+class NGUI_EXPORT BRow {
 public:
 								BRow();
 									/*!< A row as high as a line of the plain font and 4
 										pixels. */
 	explicit					BRow(float height);
 									/*!< A row of \a height pixels. */
+								BRow(const BRow&) = delete;
+			BRow&				operator=(const BRow&) = delete;
 	virtual						~BRow();
 									/*!< Destroys its fields and subrows. */
 
@@ -168,7 +171,7 @@ private:
 	color to draw text in; GetColumnName() fills a std::string. New:
 	GetFieldText() for screen readers.
 */
-class BColumn {
+class NGUI_EXPORT BColumn {
 public:
 								BColumn(float width, float minWidth, float maxWidth,
 									BHorizontalAlignment alignment = BHorizontalAlignment::Left);
@@ -316,7 +319,7 @@ private:
 	- The menu of columns opens with any secondary click on the titles;
 	  the last visible column cannot be hidden.
 */
-class BColumnListView : public BView, public BInvoker {
+class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
 public:
 								BColumnListView(gfx::Rect frame, std::string_view name,
 									BResizingMode resizingMode, BViewFlags flags,

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/platform/Platform.hpp>
 
 
@@ -28,7 +29,7 @@ namespace ngui::platform {
 	name ("headless": a program without a display must not run unseen).
 	Thread-safe.
 */
-class PlatformRegistry {
+class NGUI_EXPORT PlatformRegistry {
 public:
 	/*!	Creates a new platform; an error if it cannot (no display ...). */
 	using Factory = std::function<std::expected<std::unique_ptr<Platform>, Error>()>;
@@ -61,7 +62,7 @@ public:
 										last error) if none can. */
 
 private:
-			struct Entry {
+			struct NGUI_EXPORT Entry {
 				std::string		name;
 				int				priority;
 				Factory			factory;

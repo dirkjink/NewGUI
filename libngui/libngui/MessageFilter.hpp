@@ -10,6 +10,8 @@
 #include <functional>
 #include <optional>
 
+#include <libngui/Export.hpp>
+
 
 namespace ngui {
 
@@ -60,7 +62,7 @@ enum class BMessageSource : std::uint8_t {
 	RemoveFilter() or BLooper::RemoveCommonFilter() go destroys itself and
 	its hook; it must then return without touching either.
 */
-class BMessageFilter {
+class NGUI_EXPORT BMessageFilter {
 public:
 	/*!	The hook form of Filter(). */
 	using Hook = std::function<BFilterResult(BMessage* message, BHandler** target,

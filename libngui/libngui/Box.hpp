@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/View.hpp>
 
@@ -30,7 +31,7 @@ namespace ngui {
 	back at the end, so it still counted for the layout's size). Sizes are
 	pixel counts, one more than Haiku's.
 */
-class BBox : public BView {
+class NGUI_EXPORT BBox : public BView {
 public:
 								BBox(gfx::Rect frame, std::string_view name = {},
 									BResizingMode resizingMode = kFollowLeftTop,

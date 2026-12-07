@@ -13,6 +13,7 @@
 #include <string_view>
 
 #include <libngui/Control.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/gfx/Color.hpp>
 
@@ -40,7 +41,7 @@ enum class BThumbStyle : std::uint8_t {
 	given out half-open: BarFrame() and ThumbFrame() cover the same pixels
 	as in Haiku. Sizes are pixel counts, one more than Haiku's.
 */
-class BSlider : public BControl {
+class NGUI_EXPORT BSlider : public BControl {
 public:
 								BSlider(gfx::Rect frame, std::string_view name,
 									std::string_view label,

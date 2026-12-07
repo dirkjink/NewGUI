@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Point.hpp>
 #include <libngui/platform/Platform.hpp>
 
@@ -71,7 +72,7 @@ enum class BCursorID : std::uint8_t {
 	color space). The R5 cursor data (68 bytes) is taken as a span. New in
 	NewGUI: cursors drawn from SVG (FromSvg()), with the hot spot in the SVG.
 */
-class BCursor {
+class NGUI_EXPORT BCursor {
 public:
 								BCursor(BCursorID id);
 									/*!< A system cursor. */

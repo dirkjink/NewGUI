@@ -13,6 +13,7 @@
 #include <string_view>
 
 #include <libngui/Error.hpp>
+#include <libngui/ExportSvg.hpp>
 #include <libngui/IconUtils.hpp>
 
 
@@ -43,7 +44,7 @@ namespace ngui::svg {
 	ngui::VectorIconRenderer::SetDefault(&icons);
 	\endcode
 */
-class LunaSvgRenderer : public VectorIconRenderer {
+class NGUI_SVG_EXPORT LunaSvgRenderer : public VectorIconRenderer {
 public:
 			std::expected<void, Error> Render(std::span<const std::uint8_t> icon,
 									BBitmap& result) const override;

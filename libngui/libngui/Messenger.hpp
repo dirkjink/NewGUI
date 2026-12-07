@@ -14,6 +14,7 @@
 #include <memory>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -34,7 +35,7 @@ class LooperPort;
 	no LockTarget(), since other threads reach a looper only through
 	messages (CONVENTIONS.md 3.4); WaitForLooperQuit() is new.
 */
-class BMessenger {
+class NGUI_EXPORT BMessenger {
 public:
 	/*!	Wait without a time limit (B_INFINITE_TIMEOUT). */
 	static constexpr std::chrono::microseconds kInfiniteTimeout

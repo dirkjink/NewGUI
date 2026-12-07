@@ -18,6 +18,7 @@
 
 #include <libngui/ControlLook.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Backend.hpp>
 
 
@@ -30,6 +31,7 @@ namespace ngui {
 	levels of 21.4 describe how far a backend is tested, not what it
 	reports. Level Extended needs every capability set in
 	LookInfo::extendedCaps. */
+NGUI_EXPORT
 bool							IsCompatible(const LookInfo& info, const gfx::Caps& caps);
 
 
@@ -60,7 +62,7 @@ struct LookPluginReport {
 	every window (kLookChanged, 18.5, module M17b), and a window without a
 	look of its own (BWindow::SetControlLook()) lays out and draws anew.
 */
-class LookRegistry {
+class NGUI_EXPORT LookRegistry {
 public:
 	/*!	Makes a new look. */
 	using Factory = std::function<std::shared_ptr<const ControlLook>()>;
@@ -147,7 +149,7 @@ public:
 										subdirectories. */
 
 private:
-			struct Entry {
+			struct NGUI_EXPORT Entry {
 				std::string		id;
 				Factory			factory;
 				std::shared_ptr<const ControlLook> look;

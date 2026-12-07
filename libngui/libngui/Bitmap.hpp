@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/SupportDefs.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
 #include <libngui/gfx/Point.hpp>
@@ -66,7 +67,7 @@ inline constexpr int32 kAnyBytesPerRow = -1;
 	31)); sizes count pixels. ImportBits() returns an Error instead of a
 	status_t. Not thread-safe.
 */
-class BBitmap {
+class NGUI_EXPORT BBitmap {
 public:
 								BBitmap(gfx::Rect bounds, BColorSpace colorSpace,
 									int32 bytesPerRow = kAnyBytesPerRow);
@@ -154,6 +155,7 @@ private:
 /*!	\a bitmap as a PNG file (specification 19.1, S4), by the encoder of the
 	backend \a backend (empty: the preferred one; with Skia, SkPngEncoder);
 	NotSupported if it has none, InvalidArgument for an invalid bitmap. */
+NGUI_EXPORT
 std::expected<std::vector<std::byte>, Error> EncodePng(const BBitmap& bitmap,
 	std::string_view backend = {});
 

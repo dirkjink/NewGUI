@@ -10,6 +10,7 @@
 #include <memory>
 #include <span>
 
+#include <libngui/ExportSkia.hpp>
 #include <libngui/gfx/Backend.hpp>
 #include <libngui/gfx/BackendRegistry.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
@@ -55,7 +56,7 @@ class PdfDocument;
 	Window surfaces are CPU raster surfaces of the window's size; the CPU
 	presenter of the platform layer shows them (specification 12).
 */
-class SkiaBackend : public Backend {
+class NGUI_SKIA_EXPORT SkiaBackend : public Backend {
 public:
 								SkiaBackend();
 									/*!< A backend without surfaces, images or fonts. */

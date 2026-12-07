@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/ListView.hpp>
 
 
@@ -44,7 +45,7 @@ namespace ngui {
 	  tree apart).
 	- EachItemUnder() and FullListDoForEach() take a std::function.
 */
-class BOutlineListView : public BListView {
+class NGUI_EXPORT BOutlineListView : public BListView {
 public:
 								BOutlineListView(gfx::Rect frame, std::string_view name,
 									BListViewType type = BListViewType::SingleSelection,
