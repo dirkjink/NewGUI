@@ -43,9 +43,10 @@ endif()
 option(LIBNGUI_BUILD_TESTS "Build libngui's unit, fuzz-regression and functional tests"
     ${PROJECT_IS_TOP_LEVEL})
 # For applications that include NewGUI with add_subdirectory() and test their
-# windows with it, without building NewGUI's own tests.
-option(LIBNGUI_BUILD_TESTKIT "Build the test kit (ngui::testkit, ngui::testkit_main)"
-    ${LIBNGUI_BUILD_TESTS})
+# windows with it, without building NewGUI's own tests. NewGUI's tests build
+# the test kit anyway, so it is off by default: with BUILD_TESTING=OFF (CodeQL,
+# the benchmarks) nothing needs GoogleTest.
+option(LIBNGUI_BUILD_TESTKIT "Build the test kit (ngui::testkit, ngui::testkit_main)" OFF)
 option(LIBNGUI_BUILD_API_DOCS "Add the target libngui_api_docs (requires Doxygen)" OFF)
 option(LIBNGUI_FUZZING "Build the fuzz targets as libFuzzer executables (Clang)" OFF)
 option(LIBNGUI_WITH_SKIA "Build with Skia (vcpkg feature skia)" OFF)
