@@ -63,8 +63,9 @@ strokes:
 - `IconUtilsTest.FarClipPathsAndMasksAreDrawnClamped` draws a clip path and
   a mask reaching 1e30. Without the patch nothing is drawn (Linux) or the
   test hangs (Windows).
-- The fuzz corpus has both SVGs (`tests/fuzz/corpus/VectorIcon/far-clip-path.bin`,
-  `far-mask.bin`); `FuzzRegressionTest.VectorIcon` draws them in every test
+- The fuzz corpus has both SVGs
+  (`libngui/fuzz/corpus/libngui.svg.VectorIcon.fuzz/far-clip-path.bin`,
+  `far-mask.bin`); the test `libngui.svg.VectorIcon.fuzz` draws them in every test
   run.
 
 **Upstream:** Not fixed in plutovg 1.3.3 (the latest release), nor in `main`
