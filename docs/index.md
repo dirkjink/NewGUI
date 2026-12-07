@@ -10,6 +10,7 @@ Ein plattformübergreifendes UI-Toolkit in C++23. Seine Architektur orientiert s
 |---|---|
 | [Funktionsübersicht](feature-uebersicht.md) | was die Bibliothek kann, für Leser ohne Vorwissen erklärt |
 | [Spezifikation der Canvas-Schicht](canvas-core-profil-spezifikation.md) | Canvas-Schicht, Backends, Looks, Export, Screenshots und Test-Kit |
+| [Projektstruktur auf einen Blick](project-structure.md) | Layout der Pakete und ihre Regeln auf einer Seite |
 | [Konventionen](project/CONVENTIONS.md) | Code und Projekt, Port-Phase und Ziel-Phase |
 | [Test-Nachweis](tests/test-evidence.md) | jeder Test des letzten Laufs auf `main`, mit Begründung |
 | [Leistung des CPU-Pfads](benchmarks/cpu-path.md) | was ein Frame je Fenstergröße und Skalierung auf der CPU kostet (Benchmarks des letzten Laufs) |

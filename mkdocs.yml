@@ -46,6 +46,7 @@ nav:
   # the guard against a hand-maintained, drifting copy).
   - Projektdokumente:
       - Funktionsübersicht: feature-uebersicht.md
+      - Projektstruktur auf einen Blick: project-structure.md
       - Spezifikation der Canvas-Schicht: canvas-core-profil-spezifikation.md
       - Konventionen: project/CONVENTIONS.md
       - Werkzeuge: TOOLSET.md
