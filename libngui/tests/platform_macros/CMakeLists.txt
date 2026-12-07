@@ -21,10 +21,20 @@ else()
     return()
 endif()
 
-# The public headers of the package: everything below libngui/libngui/
-# except the internal ones (private/).
-file(GLOB_RECURSE publicHeaders RELATIVE "${libngui_root}" CONFIGURE_DEPENDS
-    "${libngui_root}/libngui/*.hpp")
+# The public headers of the package: in-tree everything below
+# libngui/libngui/ except the internal ones (private/); against an
+# installation the headers it holds, which are those of the libraries it
+# was built with.
+get_target_property(headerRoot ngui::ngui IMPORTED)
+if(headerRoot)
+    # The base directory of the installed header file set.
+    get_target_property(headerRoot ngui::ngui HEADER_DIRS)
+    list(GET headerRoot 0 headerRoot)
+else()
+    set(headerRoot "${libngui_root}")
+endif()
+file(GLOB_RECURSE publicHeaders RELATIVE "${headerRoot}" CONFIGURE_DEPENDS
+    "${headerRoot}/libngui/*.hpp")
 list(FILTER publicHeaders EXCLUDE REGEX "^libngui/private/")
 set(sources)
 foreach(header IN LISTS publicHeaders)
