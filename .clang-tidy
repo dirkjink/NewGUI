@@ -20,12 +20,13 @@ Checks: >
   -bugprone-reserved-identifier,
   -performance-enum-size
 WarningsAsErrors: '*'
-# P1204R0 layout: sources live in libngui/libngui/, generated headers in
-# <build>/libngui/libngui/. Other headers are not analyzed, nor are
+# P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in
+# <build>/<pkg>/<pkg>/. Headers in other layouts are not analyzed, nor are
 # third-party headers: vcpkg provides them as SYSTEM includes (docs/VCPKG.md).
-# (A back reference such as '([a-z]+)/\1/' would match any package, but
-# clang-tidy's regular expressions have none: such a filter matches nothing.)
-HeaderFilterRegex: '.*/libngui/libngui/.*'
+# clang-tidy applies this filter only when it runs from the build directory,
+# as the preset tidy does; run by hand from the source root it ignores the
+# filter and reports no header at all (clang-tidy 20).
+HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
 # Names follow the Haiku style of CONVENTIONS.md 4.2 (for the switch in
 # section 7; readability-identifier-naming is not yet among the Checks): types and functions
 # in UpperCamelCase, private methods _UpperCamelCase, locals and parameters
