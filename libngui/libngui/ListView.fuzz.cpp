@@ -177,6 +177,8 @@ NGUI_FUZZ_TARGET(ListView)
 			case 15:
 				list.ScrollToSelection();
 				break;
+			default:
+				break;
 		}
 
 		// Then

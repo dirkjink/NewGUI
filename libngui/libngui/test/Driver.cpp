@@ -340,6 +340,7 @@ WindowRef::FindAllIf(const std::function<bool(BView&)>& matches) const
 		for (std::int32_t i = 0; i < window->CountChildren(); i++)
 			Collect(window->ChildAt(i), matches, true, &found);
 	}, kQueryTimeout);
+	refs.reserve(found.size());
 	for (BView* view : found)
 		refs.push_back(ViewRef(windowMessenger, view));
 	return refs;
@@ -409,6 +410,7 @@ WindowRef::FindByPath(std::string_view path) const
 		windowMessenger = BMessenger(window);
 		// each name among the children of the view before
 		std::vector<BView*> level;
+		level.reserve(static_cast<std::size_t>(window->CountChildren()));
 		for (std::int32_t i = 0; i < window->CountChildren(); i++)
 			level.push_back(window->ChildAt(i));
 		for (std::size_t n = 0; n < names.size(); n++) {
@@ -566,6 +568,7 @@ Driver::Replay(const Recording& recording)
 			+ std::to_string(windows.size()));
 	}
 	std::vector<std::uint64_t> startSerials;
+	startSerials.reserve(windows.size());
 	for (const detail::WindowEntry& window : windows)
 		startSerials.push_back(window.serial);
 	const std::uint64_t firstNewSerial = detail::NextWindowSerial();

@@ -257,6 +257,7 @@ TEST(LookRegistryTest, CurrentIsReadSafelyWhileItChanges)
 
 	// When
 	std::vector<std::thread> readers;
+	readers.reserve(4);
 	for (int i = 0; i < 4; i++) {
 		readers.emplace_back([&] {
 			while (!done) {

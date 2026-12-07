@@ -72,6 +72,7 @@ std::vector<std::string>
 Names(const BColumnListView& list, BRow* parent = nullptr)
 {
 	std::vector<std::string> names;
+	names.reserve(static_cast<std::size_t>(list.CountRows(parent)));
 	for (int32 i = 0; i < list.CountRows(parent); i++)
 		names.push_back(NameOf(list.RowAt(i, parent)));
 	return names;

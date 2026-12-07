@@ -167,6 +167,7 @@ LookRegistry::LoadPlugin(const std::filesystem::path& file)
 		});
 
 	std::string id(look->Info().id);
+	// NOLINTNEXTLINE(performance-no-automatic-move): each call returns the same look
 	if (!Register(id, [look] { return look; })) {
 		return Failure(ErrorCode::InvalidArgument, file.string() + ": the look id \"" + id
 			+ "\" is empty or taken");

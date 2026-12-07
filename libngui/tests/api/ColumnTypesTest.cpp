@@ -42,7 +42,7 @@ TEST(ColumnTypesTest, SizesAreWrittenInBinaryUnits)
 	//
 	// Given
 	const BNumberFormat number;
-	const std::uint64_t kMiB = 1024 * 1024;
+	const std::uint64_t kMiB = static_cast<std::uint64_t>(1024 * 1024);
 
 	// When / Then
 	EXPECT_EQ(BSizeColumn::FormatSize(0), "0 bytes");

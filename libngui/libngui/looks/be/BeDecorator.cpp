@@ -127,7 +127,7 @@ DrawBits(CompatView& view, const unsigned char* outer, const unsigned char* inne
 	for (std::size_t i = 0; i < size; i++) {
 		const std::size_t at = rotated ? size - 1 - i : i;
 		const BPoint point(left + static_cast<float>(at % side),
-			top + static_cast<float>(at / side));
+			top + static_cast<float>(at / side)); // NOLINT(bugprone-integer-division): the row
 		if (outer[i] == 0)
 			StrokePoint(view, point, outerColor);
 		else if (inner != nullptr && inner[i] == 0)
@@ -299,7 +299,8 @@ BeDecorator::_DrawFrame(CompatView& view, BRect invalid)
 				for (int i = 0; i < 3; i++) {
 					const auto step = static_cast<float>(i);
 					StrokeLine(view, BPoint(r.left + step, r.top + step),
-						BPoint(r.right - step, r.top + step), colors[i * 2]);
+						BPoint(r.right - step, r.top + step),
+						colors[static_cast<std::ptrdiff_t>(i * 2)]);
 				}
 				if (fTitleBarRect.IsValid()) {
 					// gray along the bottom of the tab
@@ -317,7 +318,8 @@ BeDecorator::_DrawFrame(CompatView& view, BRect invalid)
 				for (int i = 0; i < 3; i++) {
 					const auto step = static_cast<float>(i);
 					StrokeLine(view, BPoint(r.left + step, r.top + step),
-						BPoint(r.left + step, r.bottom - step), colors[i * 2]);
+						BPoint(r.left + step, r.bottom - step),
+						colors[static_cast<std::ptrdiff_t>(i * 2)]);
 				}
 			}
 			// bottom

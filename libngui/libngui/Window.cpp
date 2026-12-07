@@ -2599,6 +2599,7 @@ BWindow::_ToListeners(const std::vector<BView*>& listeners, const BView* skip,
 {
 	// a copy: a hook may change the views; each still listening hears it
 	// once
+	// NOLINTNEXTLINE(performance-unnecessary-copy-initialization): see above
 	const std::vector<BView*> copy = listeners;
 	for (BView* view : copy) {
 		if (view != skip && std::ranges::find(listeners, view) != listeners.end())
@@ -3669,6 +3670,7 @@ detail::WindowEntries()
 {
 	std::scoped_lock lock(sWindowsLock);
 	std::vector<WindowEntry> entries;
+	entries.reserve(sWindows.size());
 	for (std::size_t i = 0; i < sWindows.size(); i++)
 		entries.push_back({sWindows[i], sWindowTitles[i], sWindowSerials[i]});
 	return entries;

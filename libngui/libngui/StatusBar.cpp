@@ -515,7 +515,7 @@ BStatusBar::_Background(const DrawContext& context) const
 {
 	// NewGUI: AdoptParentColors() and the low color
 	if (Parent() != nullptr && Parent()->ViewColor().has_value())
-		return *Parent()->ViewColor();
+		return *Parent()->ViewColor(); // NOLINT(bugprone-unchecked-optional-access): checked above
 
 	return context.palette.Get(BColorWhich::PanelBackground);
 }

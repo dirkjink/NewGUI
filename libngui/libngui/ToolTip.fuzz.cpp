@@ -156,6 +156,8 @@ NGUI_FUZZ_TARGET(ToolTip)
 			case 3:
 				view->HideToolTip();
 				break;
+			default:
+				break;
 		}
 		check();
 	}

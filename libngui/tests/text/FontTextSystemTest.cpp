@@ -168,6 +168,7 @@ TEST(FontTextSystemTest, ItIsSafeFromManyThreads)
 
 	// When
 	std::vector<std::thread> threads;
+	threads.reserve(4);
 	for (int t = 0; t < 4; t++) {
 		threads.emplace_back([&] {
 			for (int i = 0; i < 500; i++) {
@@ -402,9 +403,11 @@ TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont)
 
 	// Then
 	ASSERT_TRUE(o.has_value());
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
 	EXPECT_EQ(std::ranges::count(o->Verbs(), gfx::PathVerb::Move), 2);
 	EXPECT_EQ(std::ranges::count(o->Verbs(), gfx::PathVerb::Close), 2);
 	const gfx::Rect bounds = o->Bounds();
+	// NOLINTEND(bugprone-unchecked-optional-access)
 	EXPECT_GT(bounds.x0, 0);
 	EXPECT_LT(bounds.x1, 781);
 	EXPECT_GT(bounds.y0, -760);
@@ -412,6 +415,7 @@ TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont)
 	EXPECT_GT(bounds.y1, 0);
 	EXPECT_LT(bounds.y1, 20);
 	ASSERT_TRUE(space.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): ASSERT_TRUE checked it above
 	EXPECT_TRUE(space->IsEmpty());
 	EXPECT_FALSE(beyond.has_value());
 	EXPECT_FALSE(unknown.has_value());
@@ -455,6 +459,7 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation)
 	TextSystem::SetDefault(text.get());
 	const auto runFonts = [](const ShapedText& shaped) {
 		std::vector<gfx::FontId> fonts;
+		fonts.reserve(shaped.fontRuns.size());
 		for (const ShapedFontRun& run : shaped.fontRuns)
 			fonts.push_back(run.font);
 		return fonts;
@@ -486,6 +491,7 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation)
 	EXPECT_EQ(plainFamily, "Liberation Sans");
 	EXPECT_EQ(fixedFamily, "Liberation Mono");
 	ASSERT_TRUE(sans.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): ASSERT_TRUE checked it above
 	EXPECT_EQ(sans->font, 4u);
 	ASSERT_GE(files.size(), 6u);
 	EXPECT_EQ(files[5].id, 6u);

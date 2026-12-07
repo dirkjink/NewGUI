@@ -79,6 +79,7 @@ DecodedCodePoints(std::string_view text)
 		static_cast<int>(text.size()));
 	unsigned int count = 0;
 	const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
+	codePoints.reserve(count);
 	for (unsigned int i = 0; i < count; i++)
 		codePoints.push_back({static_cast<char32_t>(infos[i].codepoint), infos[i].cluster});
 	hb_buffer_destroy(buffer);
@@ -570,7 +571,7 @@ FontTextSystem::_Add(std::unique_ptr<Font> font) const
 	font->file = {id, FontRole::Plain, std::as_bytes(std::span(data, length)),
 		font->file.faceIndex};
 	font->look = {std::move(family), std::move(style), id, face, fixed};
-	const FontFamilyStyle look = font->look;
+	FontFamilyStyle look = font->look;
 	fFonts.push_back(std::move(font));
 	fStyleIndex.emplace(key, fStyles.size());
 	fStyles.push_back(look);
@@ -1207,6 +1208,7 @@ FontTextSystem::Fonts() const
 {
 	std::scoped_lock lock(fLock);
 	std::vector<FontFile> files;
+	files.reserve(fFonts.size());
 	for (const std::unique_ptr<Font>& font : fFonts)
 		files.push_back(font->file);
 	return files;

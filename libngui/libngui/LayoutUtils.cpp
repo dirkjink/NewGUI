@@ -341,6 +341,9 @@ BLayoutUtils::ComposeSpacing(float spacing, const ControlLook& look,
 
 		case (int)kUseBorderSpacing:
 			return std::max(1.0f, std::floor(look.DefaultItemSpacing(text) / 11.0f));
+
+		default:
+			break;
 	}
 
 	return spacing;

@@ -59,6 +59,8 @@ ControlLook::Flags(const BControl& control) const
 		case kControlPartiallyOn:
 			flags |= ControlState::PartiallyActivated;
 			break;
+		default:
+			break;
 	}
 
 	if (control.Parent() != nullptr
@@ -250,6 +252,7 @@ ControlLook::DrawDisclosure(DrawContext& context, gfx::Rect rect, const gfx::Col
 	// dark background (the sum of red, green and blue as bytes at most
 	// 128 * 3) lighter
 	const auto byte = [](float value) {
+		// NOLINTNEXTLINE(bugprone-incorrect-roundings): the value is not negative
 		return static_cast<int>(std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f);
 	};
 	const bool dark = byte(base.r) + byte(base.g) + byte(base.b) <= 128 * 3;

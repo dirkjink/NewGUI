@@ -563,6 +563,7 @@ BTwoDimensionalLayout::CompoundLayouter::RemoveLocalLayouter(
 
 void
 BTwoDimensionalLayout::CompoundLayouter::AbsorbCompoundLayouter(
+	// NOLINTNEXTLINE(performance-unnecessary-value-param): the caller's pointer changes below
 	std::shared_ptr<CompoundLayouter> other)
 {
 	if (other.get() == this)
@@ -1188,6 +1189,7 @@ BTwoDimensionalLayout::LocalLayouter::SetHeightForWidthConstraintsAdded(
 
 void
 BTwoDimensionalLayout::LocalLayouter::SetCompoundLayouter(
+	// NOLINTNEXTLINE(performance-unnecessary-value-param): stored below
 	std::shared_ptr<CompoundLayouter> compoundLayouter, BOrientation orientation)
 {
 	std::shared_ptr<CompoundLayouter> oldCompoundLayouter;

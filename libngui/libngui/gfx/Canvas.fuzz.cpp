@@ -75,7 +75,8 @@ Reader::Float()
 	// and then raw bits, for NaN, infinity and extreme values.
 	const std::uint8_t kind = Byte();
 	if (kind < 200)
-		return static_cast<float>(static_cast<int>(Byte()) - 64) / ((kind % 4) + 1);
+		return static_cast<float>(static_cast<int>(Byte()) - 64)
+			/ static_cast<float>((kind % 4) + 1);
 	std::uint8_t bytes[sizeof(float)] = {Byte(), Byte(), Byte(), Byte()};
 	float value;
 	std::memcpy(&value, bytes, sizeof(value));
@@ -107,10 +108,10 @@ Color
 Reader::NextColor()
 {
 	// Byte / 200 also gives values above 1, which are invalid on purpose.
-	const float r = Byte() / 200.0f;
-	const float g = Byte() / 200.0f;
-	const float b = Byte() / 200.0f;
-	const float a = Byte() / 200.0f;
+	const float r = static_cast<float>(Byte()) / 200.0f;
+	const float g = static_cast<float>(Byte()) / 200.0f;
+	const float b = static_cast<float>(Byte()) / 200.0f;
+	const float a = static_cast<float>(Byte()) / 200.0f;
 	return {r, g, b, a};
 }
 
@@ -275,7 +276,7 @@ NGUI_FUZZ_TARGET(Canvas)
 				const ImageHandle image = reader.Byte() % 3;
 				const Rect src = reader.NextRect();
 				const Rect dst = reader.NextRect();
-				canvas.DrawImage(image, src, dst, reader.Byte() / 200.0f);
+				canvas.DrawImage(image, src, dst, static_cast<float>(reader.Byte()) / 200.0f);
 				break;
 			}
 			case 16:
@@ -347,6 +348,8 @@ NGUI_FUZZ_TARGET(Canvas)
 						case 3:
 							path.Close();
 							break;
+						default:
+							break;
 					}
 				}
 				if (step % 2 == 0)
@@ -355,6 +358,8 @@ NGUI_FUZZ_TARGET(Canvas)
 					canvas.StrokePath(path, reader.NextPaint());
 				break;
 			}
+			default:
+				break;
 		}
 	}
 	const DisplayListRef list = canvas.Finish();

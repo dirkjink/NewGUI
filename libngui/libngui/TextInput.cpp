@@ -66,6 +66,7 @@ TextInput::KeyDown(std::string_view bytes)
 		}
 
 		case keys::kTab:
+			// NOLINTNEXTLINE(bugprone-parent-virtual-call): past BTextView, as in Haiku
 			BView::KeyDown(bytes);
 			break;
 

@@ -185,6 +185,7 @@ BChannelControl::InvokeChannel(const BMessage* message, int32 fromChannel, int32
 
 	for (int32 i = 0; i < channelCount; i++) {
 		(void)invokeMessage.AddInt32("be:channel_value",
+			// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 			fChannelValues[static_cast<std::size_t>(fromChannel + i)]);
 		const auto index = static_cast<std::size_t>(i);
 		(void)invokeMessage.AddBool("be:channel_changed",
@@ -276,6 +277,7 @@ BChannelControl::GetValue(std::span<int32> values, int32 fromChannel) const
 	for (; i < static_cast<int32>(values.size()); i++) {
 		if (fromChannel < 0 || fromChannel + i >= CountChannels())
 			break;
+		// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 		values[static_cast<std::size_t>(i)] = fChannelValues[static_cast<std::size_t>(
 			fromChannel + i)];
 	}
@@ -348,6 +350,7 @@ BChannelControl::SetLimitsFor(int32 fromChannel, std::span<const int32> minima,
 		if (minima[at] > maxima[at])
 			return Failure(ErrorCode::InvalidArgument, "a minimum is above its maximum");
 
+		// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 		const auto channel = static_cast<std::size_t>(fromChannel + i);
 		fChannelMin[channel] = minima[at];
 		fChannelMax[channel] = maxima[at];
@@ -374,7 +377,9 @@ BChannelControl::GetLimitsFor(int32 fromChannel, std::span<int32> minima,
 
 	for (int32 i = 0; i < channelCount; i++) {
 		const auto at = static_cast<std::size_t>(i);
+		// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 		minima[at] = fChannelMin[static_cast<std::size_t>(fromChannel + i)];
+		// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 		maxima[at] = fChannelMax[static_cast<std::size_t>(fromChannel + i)];
 	}
 
@@ -501,6 +506,7 @@ BChannelControl::_StuffValues(int32 fromChannel, std::span<const int32> values)
 	}
 
 	for (int32 i = 0; i < channelCount; i++) {
+		// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 		const auto channel = static_cast<std::size_t>(fromChannel + i);
 		const int32 value = values[static_cast<std::size_t>(i)];
 		if (value <= fChannelMax[channel] && value >= fChannelMin[channel])

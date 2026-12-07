@@ -124,6 +124,7 @@ TEST(DisplayListTest, RecordsOperationsInOrder)
 			{
 				const Paint paint = op.As<RectRecord>().paint.ToPaint();
 				ASSERT_TRUE(paint.gradient.has_value());
+				// NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
 				EXPECT_EQ(paint.gradient->Stops()[1].color, kBlue);
 				EXPECT_EQ(op.As<RectRecord>().rect, (Rect{0, 0, 50, 50}));
 				break;

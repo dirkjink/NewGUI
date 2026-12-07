@@ -222,7 +222,8 @@ HaikuDecorator::_DrawFrame(CompatView& view, BRect rect)
 					const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
 					const auto step = static_cast<float>(i);
 					StrokeLine(view, BPoint(border.left + step, border.top + step),
-						BPoint(border.right - step, border.top + step), colors[colorsIndex * 2]);
+						BPoint(border.right - step, border.top + step),
+						colors[static_cast<std::ptrdiff_t>(colorsIndex * 2)]);
 				}
 				if (fTitleBarRect.IsValid()) {
 					// gray along the bottom of the tab
@@ -247,7 +248,8 @@ HaikuDecorator::_DrawFrame(CompatView& view, BRect rect)
 					const int colorsIndex = ColorsIndex(i, fBorderWidth, 3);
 					const auto step = static_cast<float>(i);
 					StrokeLine(view, BPoint(border.left + step, border.top + step),
-						BPoint(border.left + step, border.bottom - step), colors[colorsIndex * 2]);
+						BPoint(border.left + step, border.bottom - step),
+						colors[static_cast<std::ptrdiff_t>(colorsIndex * 2)]);
 				}
 			}
 			// bottom

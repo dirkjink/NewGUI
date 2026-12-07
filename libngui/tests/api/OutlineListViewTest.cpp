@@ -50,6 +50,7 @@ std::vector<std::string>
 Visible(const BOutlineListView& list)
 {
 	std::vector<std::string> texts;
+	texts.reserve(static_cast<std::size_t>(list.CountItems()));
 	for (int32 i = 0; i < list.CountItems(); i++)
 		texts.push_back(TextOf(list.ItemAt(i)));
 	return texts;
@@ -61,6 +62,7 @@ std::vector<std::string>
 Full(const BOutlineListView& list)
 {
 	std::vector<std::string> texts;
+	texts.reserve(static_cast<std::size_t>(list.FullListCountItems()));
 	for (int32 i = 0; i < list.FullListCountItems(); i++)
 		texts.push_back(TextOf(list.FullListItemAt(i)));
 	return texts;

@@ -907,7 +907,7 @@ BSplitLayout::_SetSplitterValue(int32 index, int32 value)
 			int32 availableSpace = range.sumValue - spacing;
 			if (previousSize < nextSize && availableSpace >= range.nextMin
 				&& availableSpace <= range.nextMax
-				&& previousInfo->isCollapsible) {
+				&& previousInfo->isCollapsible) { // NOLINT(bugprone-branch-clone): as in Haiku
 				previousCollapsed = true;
 			} else if (availableSpace >= range.previousMin
 				&& availableSpace <= range.previousMax
@@ -944,7 +944,7 @@ BSplitLayout::_SetSplitterValue(int32 index, int32 value)
 			// if we can, also satisfy the max constraints
 			// NewGUI: summed in 64 bits; two unlimited maxima (2^30 each)
 			// overflowed int32 in Haiku.
-			if ((int64_t)range.previousMax + range.nextMax + 2 * spacing
+			if ((int64_t)range.previousMax + range.nextMax + static_cast<int64_t>(2 * spacing)
 					>= range.sumValue) {
 				if (previousSize > range.previousMax) {
 					previousSize = range.previousMax;

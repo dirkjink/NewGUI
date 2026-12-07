@@ -398,10 +398,10 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation)
 	auto record = std::make_shared<LooperRecord>();
 	const auto started = BLooper::Run(std::make_unique<ActivationLooper>(record));
 	ASSERT_TRUE(started.has_value());
-	const BMessenger looper = *started;
+	const BMessenger& looper = *started;
 	const auto startedElsewhere = BLooper::Run(std::make_unique<BLooper>("elsewhere"));
 	ASSERT_TRUE(startedElsewhere.has_value());
-	const BMessenger elsewhere = *startedElsewhere;
+	const BMessenger& elsewhere = *startedElsewhere;
 	WindowSpec spec;
 	spec.title = "A";
 	spec.frame = {0, 0, 100, 80};

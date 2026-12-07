@@ -92,7 +92,8 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash)
 	// Given
 	Image tiny(2, 2, {1, 2, 3, 255});
 	std::vector<std::byte> png = *EncodePng(tiny);
-	const std::vector<std::byte> truncated(png.begin(), png.begin() + png.size() / 2);
+	const std::vector<std::byte> truncated(png.begin(),
+		png.begin() + static_cast<std::ptrdiff_t>(png.size() / 2));
 	std::vector<std::byte> huge = png;
 	// The IHDR data start at byte 16 with width and height, big-endian; its
 	// CRC over type and data (bytes 12 to 28) follows at byte 29.
@@ -169,7 +170,7 @@ TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel)
 	//
 	// Given
 	BBitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, BColorSpace::RGBA32);
-	std::uint8_t* last = bitmap.Bits().data() + 171 * 4;
+	std::uint8_t* last = bitmap.Bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
 	last[2] = 255;
 	last[3] = 255;
 

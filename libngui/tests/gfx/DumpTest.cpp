@@ -225,7 +225,8 @@ TEST(DumpTest, DeepNestingEndsInAMarker)
 
 	// Then
 	EXPECT_EQ(count(text, "DisplayList bounds="), 257u);
-	EXPECT_EQ(count(text, "\n" + std::string(2 * 257, ' ') + "nested too deeply, not written\n"),
+	EXPECT_EQ(count(text, "\n" + std::string(static_cast<std::size_t>(2 * 257), ' ')
+		+ "nested too deeply, not written\n"),
 		1u);
 	EXPECT_EQ(count(text, "FillRect"), 0u);
 	EXPECT_EQ(count(json, "\"bounds\""), 257u);

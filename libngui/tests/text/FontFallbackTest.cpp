@@ -224,6 +224,7 @@ TEST(FontFallbackTest, ClustersStayTogetherAndThreadsShareTheFonts)
 	const ShapedText accented = text->Shape("日́", FontRole::Plain);
 	std::atomic<int> wrong = 0;
 	std::vector<std::thread> threads;
+	threads.reserve(8);
 	for (int i = 0; i < 8; i++) {
 		threads.emplace_back([&] {
 			for (int k = 0; k < 20; k++) {

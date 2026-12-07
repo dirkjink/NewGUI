@@ -56,6 +56,7 @@ public:
 	std::string_view Range(int32_t first, int32_t count) const
 	{
 		const auto begin = static_cast<std::size_t>(first);
+		// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 		const auto end = static_cast<std::size_t>(first + count);
 		const std::size_t from = begin < fStarts.size() ? fStarts[begin] : fString.size();
 		const std::size_t to = end < fStarts.size() ? fStarts[end] : fString.size();

@@ -903,6 +903,7 @@ BColumnListView::ResizeColumnToPreferred(int32 index)
 		int32				level;
 	};
 	std::vector<Pending> pending;
+	pending.reserve(fRows.size());
 	for (std::unique_ptr<BRow>& row : fRows)
 		pending.push_back({row.get(), 0});
 	while (!pending.empty()) {
@@ -2235,6 +2236,7 @@ BColumnListView::_DeselectHidden()
 
 	bool changed = false;
 	std::vector<BRow*> pending;
+	pending.reserve(fRows.size());
 	for (std::unique_ptr<BRow>& row : fRows)
 		pending.push_back(row.get());
 	while (!pending.empty()) {

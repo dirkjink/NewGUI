@@ -96,9 +96,11 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts)
 	for (const SourceFont& font : fonts)
 		EXPECT_TRUE(seen.emplace(font.family, font.style).second) << font.family;
 	ASSERT_TRUE(latin.has_value());
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
 	EXPECT_TRUE(EndsWith(latin->path, "arial.ttf")) << latin->path;
 	ASSERT_TRUE(han.has_value());
 	EXPECT_FALSE(han->path.empty());
+	// NOLINTEND(bugprone-unchecked-optional-access)
 }
 
 

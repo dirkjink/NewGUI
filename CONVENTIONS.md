@@ -173,7 +173,7 @@ Bis zum ersten `#include` folgen, wie in Haiku, zwei Leerzeilen.
 | `.editorconfig` | Tabs, Tabbreite, Zeilenenden, Leerzeichen am Zeilenende | vorhanden |
 | **haiku-format** (<https://github.com/owenca/haiku-format>, eine Abwandlung von clang-format) | Formatierung im Haiku-Stil einschließlich tabellarischer Klassendeklarationen | **einzurichten**; vorher prüfen, ob es mit C++23-Code zurechtkommt |
 | `checkstyle.py` aus Haiku (`src/tools/checkstyle/`) | Prüfung der Haiku-Regeln in der Port-Phase | optional |
-| clang-tidy | in der Port-Phase Prüfungen ohne Stilregeln (`bugprone-*`, `performance-*`); für die Umstellung in Abschnitt 7 die `modernize-*`-Prüfungen | einzurichten |
+| clang-tidy (`.clang-tidy`, Preset `tidy`) | in der Port-Phase Prüfungen ohne Stilregeln (`bugprone-*`, `performance-*`); für die Umstellung in Abschnitt 7 die `modernize-*`-Prüfungen und die Namensregeln, die `.clang-tidy` schon im Haiku-Stil beschreibt. Ausgenommen sind Prüfungen, die der Port-Phase widersprechen (die Begründungen stehen in `.clang-tidy`). Ein verworfenes `std::expected` ist erlaubt wie in Haiku ein verworfenes `status_t`. Eine Ausnahme im Code steht als `NOLINT(<Prüfung>)` mit Begründung | Port-Phase eingerichtet |
 
 ## 6. Ziel-Konventionen (ab Freigabe)
 

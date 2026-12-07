@@ -487,7 +487,7 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused)
 		header.push_back(static_cast<std::byte>((announced >> shift) & 0xff));
 	BMessage count(kCountProperties);
 	(void)count.AddSpecifier("Window");
-	(void)count.AddString("padding", std::string(100 * 1024, 'p'));
+	(void)count.AddString("padding", std::string(static_cast<std::size_t>(100 * 1024), 'p'));
 
 	// When
 	auto raw = remote::detail::Socket::Connect(*path, 5s);

@@ -237,6 +237,7 @@ BToolTipManager::Manager()
 
 
 void
+// NOLINTNEXTLINE(performance-unnecessary-value-param): the API in ToolTip.hpp
 BToolTipManager::ShowTip(std::shared_ptr<BToolTip> tip, gfx::Point where, const BView* owner)
 {
 	if (owner == nullptr || owner->Window() == nullptr)

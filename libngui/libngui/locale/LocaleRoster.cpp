@@ -45,6 +45,7 @@ BLocaleRoster::PreferredLanguages() const
 
 
 void
+// NOLINTNEXTLINE(performance-unnecessary-value-param): the public API's signature
 BLocaleRoster::SetPreferredLanguages(std::vector<std::string> languages)
 {
 	std::scoped_lock lock(fLock);

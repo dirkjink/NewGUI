@@ -536,6 +536,9 @@ BScrollBar::MouseDown(gfx::Point point)
 			}
 			_UpdateTargetValue(point);
 			break;
+
+		default:
+			break;
 	}
 
 	if (scrollValue != 0.0f) {
@@ -1216,6 +1219,9 @@ BScrollBar::_ButtonRectFor(int32 button) const
 			case ARROW4:
 				rect.OffsetTo(bounds.left, bounds.bottom - buttonSize + 1);
 				break;
+
+			default:
+				break;
 		}
 	} else {
 		switch (button) {
@@ -1232,6 +1238,9 @@ BScrollBar::_ButtonRectFor(int32 button) const
 
 			case ARROW4:
 				rect.OffsetTo(bounds.right - buttonSize + 1, bounds.top);
+				break;
+
+			default:
 				break;
 		}
 	}

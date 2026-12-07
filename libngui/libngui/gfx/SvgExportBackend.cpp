@@ -414,7 +414,7 @@ Writer::_Image(ImageHandle image, const Rect& src)
 	const std::int32_t y1 = clampTo(src.y1, size->h);
 	if (x1 <= x0 || y1 <= y0)
 		return std::nullopt;
-	const std::string id = "i" + std::to_string(fNextId++);
+	std::string id = "i" + std::to_string(fNextId++);
 	std::string element = "<image id=\"" + id + "\" width=\"" + std::to_string(x1 - x0)
 		+ "\" height=\"" + std::to_string(y1 - y0) + "\" preserveAspectRatio=\"none\"";
 	if (fOptions.embedImages) {
@@ -425,6 +425,7 @@ Writer::_Image(ImageHandle image, const Rect& src)
 				const auto row = pixels->begin()
 					+ static_cast<std::ptrdiff_t>((static_cast<std::size_t>(y) * width
 						+ static_cast<std::size_t>(x0)) * 4);
+				// NOLINTNEXTLINE(bugprone-implicit-widening-of-multiplication-result): row bytes
 				part.insert(part.end(), row, row + (x1 - x0) * 4);
 			}
 			element += " xlink:href=\"data:image/png;base64,"
@@ -695,10 +696,13 @@ Writer::_Op(const DisplayList& list, const Op& op, int depth)
 						: Rect{xMin - half, yMin - extend, xMax + half, yMax + extend};
 					if (r.x1 <= r.x0 || r.y1 <= r.y0)
 						continue;
+					// NOLINTBEGIN(performance-inefficient-string-concatenation): one
+					// element per line, as the other elements are written
 					_Element("<rect x=\"" + Number(r.x0) + "\" y=\"" + Number(r.y0)
 						+ "\" width=\"" + Number(r.x1 - r.x0) + "\" height=\""
 						+ Number(r.y1 - r.y0) + "\" fill=\"" + color + opacity
 						+ "\" shape-rendering=\"crispEdges\"/>");
+					// NOLINTEND(performance-inefficient-string-concatenation)
 					continue;
 				}
 				std::string element = "<line x1=\"" + Number(line.p0.x) + "\" y1=\""

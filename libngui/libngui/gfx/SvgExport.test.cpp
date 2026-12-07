@@ -382,7 +382,7 @@ TEST(SvgExportTest, EmbeddedImagesArePngs)
 	// has no zlib, so its blocks, checksums and padding must be right.
 	//
 	// Given
-	std::vector<std::uint8_t> pixels(300 * 300 * 4);
+	std::vector<std::uint8_t> pixels(static_cast<std::size_t>(300 * 300 * 4));
 	for (std::size_t i = 0; i < pixels.size(); i++)
 		pixels[i] = static_cast<std::uint8_t>(i * 7 % 251);
 

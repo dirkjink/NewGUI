@@ -62,7 +62,7 @@ BRegion::ToIntRect(BRect rect)
 	// NewGUI: kept within 2^30 before the conversion, which would be
 	// undefined for the huge update rectangle the looks get (kUpdateAll in
 	// PortedLook.h); Haiku converts unchecked.
-	static constexpr float kLimit = 1 << 30;
+	static constexpr float kLimit = static_cast<float>(1 << 30);
 	const auto edge = [](float value) {
 		return static_cast<int32>(std::clamp(value, -kLimit, kLimit));
 	};

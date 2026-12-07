@@ -884,6 +884,7 @@ BMenuField::_AddMenu(std::unique_ptr<BMenu> menu)
 	fMenu = menu.get();
 
 	BMenuItem* item = nullptr;
+	// NOLINTNEXTLINE(bugprone-assignment-in-if-condition): as in Haiku
 	if (!menu->IsRadioMode() || (item = menu->FindMarked()) == nullptr) {
 		// find the first enabled non-seperator item
 		int32 itemCount = menu->CountItems();

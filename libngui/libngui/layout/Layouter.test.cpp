@@ -47,6 +47,7 @@ LayOut(Layouter& layouter, float size, int32 count)
 	const std::unique_ptr<LayoutInfo> info = layouter.CreateLayoutInfo();
 	layouter.Layout(*info, size);
 	std::vector<Placed> placed;
+	placed.reserve(static_cast<std::size_t>(count));
 	for (int32 i = 0; i < count; i++)
 		placed.push_back({info->ElementLocation(i), info->ElementSize(i)});
 	return placed;

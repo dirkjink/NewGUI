@@ -347,6 +347,7 @@ std::vector<BMessageFilter*>
 BLooper::CommonFilterList() const
 {
 	std::vector<BMessageFilter*> filters;
+	filters.reserve(fCommonFilters.size());
 	for (const std::unique_ptr<BMessageFilter>& filter : fCommonFilters)
 		filters.push_back(filter.get());
 	return filters;

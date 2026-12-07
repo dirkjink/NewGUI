@@ -302,7 +302,7 @@ BColorWell::KeyDown(std::string_view bytes)
 		return;
 	}
 	// skip the BControl implementation, as BCheckBox does
-	BView::KeyDown(bytes);
+	BView::KeyDown(bytes); // NOLINT(bugprone-parent-virtual-call): past BControl, see above
 }
 
 

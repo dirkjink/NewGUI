@@ -198,6 +198,7 @@ std::vector<BMessageFilter*>
 BHandler::FilterList() const
 {
 	std::vector<BMessageFilter*> filters;
+	filters.reserve(fFilters.size());
 	for (const std::unique_ptr<BMessageFilter>& filter : fFilters)
 		filters.push_back(filter.get());
 	return filters;

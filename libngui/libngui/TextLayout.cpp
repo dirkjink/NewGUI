@@ -1061,6 +1061,7 @@ TextLayout::_PlaceCarets(const LineData& data, std::size_t from, std::size_t to,
 		const std::size_t next = starting[offset - from];
 		const std::size_t previous = ending[offset - from];
 		if (next != kNone && data.clusters[next].rightToLeft == data.rightToLeft)
+			// NOLINTNEXTLINE(bugprone-branch-clone): the order of the tests is the priority
 			(*carets)[offset - from] = leading(data.clusters[next]);
 		else if (previous != kNone && data.clusters[previous].rightToLeft == data.rightToLeft)
 			(*carets)[offset - from] = trailing(data.clusters[previous]);

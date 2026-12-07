@@ -261,8 +261,10 @@ TEST(CanvasTest, GradientsAndRadiiAreRecordedReadyToDraw)
 	ASSERT_EQ(ops.size(), 2u);
 	const Paint recorded = ops[0].As<RectRecord>().paint.ToPaint();
 	ASSERT_TRUE(recorded.gradient.has_value());
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
 	EXPECT_EQ(recorded.gradient->p0, (Point{5, 7}));
 	EXPECT_EQ(recorded.gradient->p1, (Point{5, 17}));
+	// NOLINTEND(bugprone-unchecked-optional-access)
 	EXPECT_EQ(ops[1].As<RRectRecord>().rrect.radii, Radii::Uniform(5));
 }
 

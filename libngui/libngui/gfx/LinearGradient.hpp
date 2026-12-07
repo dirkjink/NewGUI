@@ -36,7 +36,7 @@ struct GradientStop {
 constexpr float
 HaikuGradientOffset(std::uint8_t offset)
 {
-	return offset / 255.0f;
+	return static_cast<float>(offset) / 255.0f;
 }
 
 

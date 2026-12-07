@@ -53,6 +53,7 @@ PlatformRegistry::Names() const
 {
 	std::scoped_lock lock(fLock);
 	std::vector<std::string> names;
+	names.reserve(fEntries.size());
 	for (const Entry& entry : fEntries)
 		names.push_back(entry.name);
 	return names;

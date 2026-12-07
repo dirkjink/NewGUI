@@ -137,7 +137,7 @@ BCursor::BCursor(std::span<const std::uint8_t> cursorData)
 	image->width = 16;
 	image->height = 16;
 	image->hotspot = {static_cast<float>(cursorData[3]), static_cast<float>(cursorData[2])};
-	image->rgba.resize(16 * 16 * 4);
+	image->rgba.resize(static_cast<std::size_t>(16 * 16 * 4));
 	for (std::size_t y = 0; y < 16; y++) {
 		for (std::size_t x = 0; x < 16; x++) {
 			const std::size_t byte = y * 2 + x / 8;

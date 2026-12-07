@@ -340,8 +340,10 @@ TEST(FilePanelTest, TextThatIsNoUtf8IsNoPathOnWindowsOnly)
 	EXPECT_EQ(accented->native(), std::wstring(L"a\u00e9"));
 #else
 	ASSERT_TRUE(broken.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
 	EXPECT_EQ(broken->native(), "a\xFF");
 	ASSERT_TRUE(accented.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
 	EXPECT_EQ(accented->native(), "a\xC3\xA9");
 #endif
 }

@@ -121,7 +121,7 @@ struct FarTimerOutcome {
 // and starves its callers cannot hang the test; the outcome is set before
 // the clock is destroyed.
 void
-RunAFarTimer(std::shared_ptr<std::promise<FarTimerOutcome>> outcome)
+RunAFarTimer(const std::shared_ptr<std::promise<FarTimerOutcome>>& outcome)
 {
 	std::atomic<bool> farRan = false;
 	std::promise<void> nearRan;

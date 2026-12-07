@@ -100,7 +100,7 @@ TEST(PictureTest, PicturesComeFromRecordingsAndBitmaps)
 	recorded.Draw(canvas, {5, 3});
 	const gfx::DisplayListRef drawn = canvas.Finish();
 	const bool liveWithPicture = gfx::ImageRegistry::Default().PixelSize(image).has_value();
-	std::optional<BPicture> copy = *fromBitmap;
+	std::optional<BPicture> copy = fromBitmap;
 	fromBitmap.reset();
 	const bool liveWithCopy = gfx::ImageRegistry::Default().PixelSize(image).has_value();
 	const gfx::DisplayListRef copied = copy->DisplayList();
@@ -230,6 +230,8 @@ public:
 				(void)message->SendReply(reply);
 				return;
 			}
+			default:
+				break;
 		}
 		BWindow::MessageReceived(message);
 	}

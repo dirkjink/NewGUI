@@ -183,6 +183,7 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce)
 
 	// When
 	std::vector<std::thread> senders;
+	senders.reserve(4);
 	for (std::uint32_t sender = 0; sender < 4; sender++) {
 		senders.emplace_back([&, sender] {
 			for (std::uint32_t i = 0; i < 1000; i++)
@@ -222,7 +223,7 @@ RunWithoutRoomForAThread()
 	auto record = std::make_shared<LooperRecord>();
 	auto looper = std::make_unique<RecordingLooper>(record);
 	const BMessenger before(looper.get());
-	if (!LimitAddressSpace(1024 * 1024))
+	if (!LimitAddressSpace(static_cast<std::size_t>(1024 * 1024)))
 		return 2;
 	const std::expected<BMessenger, Error> messenger = BLooper::Run(std::move(looper));
 	if (messenger.has_value() || messenger.error().code != ErrorCode::OutOfMemory)

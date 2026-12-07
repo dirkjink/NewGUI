@@ -44,7 +44,7 @@ public:
 			void				Combine(const Bitmap& other, Function function);
 
 private:
-			std::array<bool, kSize * kSize> fPixels = {};
+			std::array<bool, static_cast<std::size_t>(kSize * kSize)> fPixels = {};
 };
 
 
@@ -239,10 +239,13 @@ NGUI_FUZZ_TARGET(Region)
 				modelA = modelB;
 				modelB = Bitmap();
 				break;
+			default:
+				break;
 		}
 
 		// Then
 		NGUI_FUZZ_CHECK(ngui::test::IsCanonical(a));
+		// NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
 		NGUI_FUZZ_CHECK(ngui::test::IsCanonical(b));
 		NGUI_FUZZ_CHECK(Matches(a, modelA));
 		NGUI_FUZZ_CHECK(Matches(b, modelB));

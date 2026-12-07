@@ -1791,6 +1791,8 @@ HaikuControlLook::DrawActiveTab(BView* view, BRect& rect,
 				base, edgeLightColor, frameShadowColor, bevelShadowColor,
 				fillGradient);
 			break;
+		default:
+			break;
 	}
 
 	// clip out the corners
@@ -1810,6 +1812,8 @@ HaikuControlLook::DrawActiveTab(BView* view, BRect& rect,
 			break;
 		case B_RIGHT_BORDER:
 			bordersToDraw = (B_RIGHT_BORDER | B_BOTTOM_BORDER | B_TOP_BORDER);
+			break;
+		default:
 			break;
 	}
 
@@ -3926,9 +3930,9 @@ HaikuControlLook::_RadioButtonAndCheckBoxMarkColor(const rgb_color& base,
 		// simply activated or partially activated
 	}
 
-	color.red = uint8(color.red * mix + base.red * (1.0 - mix));
-	color.green = uint8(color.green * mix + base.green * (1.0 - mix));
-	color.blue = uint8(color.blue * mix + base.blue * (1.0 - mix));
+	color.red = uint8(static_cast<float>(color.red) * mix + base.red * (1.0 - mix));
+	color.green = uint8(static_cast<float>(color.green) * mix + base.green * (1.0 - mix));
+	color.blue = uint8(static_cast<float>(color.blue) * mix + base.blue * (1.0 - mix));
 
 	return true;
 }

@@ -23,7 +23,7 @@ inline constexpr float kSizeUnset = -2;
 
 /*!	A size without limit, as Haiku's B_SIZE_UNLIMITED: 2^30 pixels. Sums
 	that reach it stay at it. */
-inline constexpr float kSizeUnlimited = 1024 * 1024 * 1024;
+inline constexpr float kSizeUnlimited = static_cast<float>(1024 * 1024 * 1024);
 
 /*!	A size whose width and height are both unset, as Haiku's BSize(). */
 inline constexpr gfx::Size kUnsetSize = {kSizeUnset, kSizeUnset};

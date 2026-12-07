@@ -58,7 +58,7 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied)
 	// Given
 	const std::vector<std::byte> sourceBytes = Numbered(20);
 	const gfx::CpuPixels source{4, 3, 20, gfx::PixelFormat::Bgra8Premul, sourceBytes};
-	std::vector<std::byte> targetBytes(16 * 3, std::byte{0});
+	std::vector<std::byte> targetBytes(static_cast<std::size_t>(16 * 3), std::byte{0});
 	const PixelTarget target{4, 3, 16, gfx::PixelFormat::Rgba8Premul, targetBytes};
 	const std::array<gfx::IntRect, 3> regions = {{{1, 0, 2, 1}, {2, 2, 9, 9}, {3, 1, 3, 2}}};
 
@@ -68,7 +68,8 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied)
 	// Then
 	EXPECT_EQ(copied, 3);
 	const auto at = [&](int x, int y) {
-		const std::byte* p = targetBytes.data() + y * 16 + x * 4;
+		const std::byte* p = targetBytes.data() + static_cast<std::ptrdiff_t>(y * 16)
+			+ static_cast<std::ptrdiff_t>(x * 4);
 		return std::array<int, 4>{static_cast<int>(p[0]), static_cast<int>(p[1]),
 			static_cast<int>(p[2]), static_cast<int>(p[3])};
 	};
@@ -92,8 +93,8 @@ TEST(CpuPresenterTest, TooSmallBuffersAreRefused)
 	// Given
 	const std::vector<std::byte> sourceBytes = Numbered(16);
 	const gfx::CpuPixels source{4, 3, 16, gfx::PixelFormat::Bgra8Premul, sourceBytes};
-	std::vector<std::byte> shortBytes(16 * 2);
-	std::vector<std::byte> targetBytes(16 * 3);
+	std::vector<std::byte> shortBytes(static_cast<std::size_t>(16 * 2));
+	std::vector<std::byte> targetBytes(static_cast<std::size_t>(16 * 3));
 	const std::array<gfx::IntRect, 1> all = {{{0, 0, 4, 3}}};
 
 	// When / Then

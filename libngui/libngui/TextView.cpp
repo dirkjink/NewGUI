@@ -674,6 +674,8 @@ BTextView::MouseDown(gfx::Point where)
 
 	SetMouseEventMask(BEventMask::Pointer);
 
+	// fTrackingMouse is set above; only _StopMouseTracking() resets it.
+	// NOLINTBEGIN(bugprone-unchecked-optional-access)
 	if (fSelStart != fSelEnd && !fTrackingMouse->shiftDown && !multipleClick) {
 		gfx::Region region;
 		GetTextRegion(fSelStart, fSelEnd, &region);
@@ -714,6 +716,7 @@ BTextView::MouseDown(gfx::Point where)
 		offset = fSelEnd;
 
 	fTrackingMouse->anchor = offset;
+	// NOLINTEND(bugprone-unchecked-optional-access)
 
 	MouseMoved(where, BMouseTransit::Inside, nullptr);
 }
@@ -3320,6 +3323,7 @@ BTextView::_SetRunArray(int32 startOffset, int32 endOffset, const BTextRunArray&
 			const int32 fromOffset = std::clamp(theRun.offset, 0, length) + startOffset;
 			int32 toOffset = endOffset;
 			if (index + 1 < numStyles) {
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 				toOffset = std::clamp(runs[static_cast<std::size_t>(index + 1)].offset, 0,
 					length) + startOffset;
 				toOffset = (toOffset > endOffset) ? endOffset : toOffset;
@@ -3360,6 +3364,7 @@ BTextView::_SetStyleRuns(int32 startOffset, int32 endOffset,
 		const int32 fromOffset = theRun.offset + startOffset;
 		int32 toOffset = endOffset;
 		if (index + 1 < numStyles) {
+			// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 			toOffset = std::min(runs[static_cast<std::size_t>(index + 1)].offset + startOffset,
 				endOffset);
 		}
@@ -3826,6 +3831,7 @@ BTextView::_AutoResize(bool redraw)
 	float grow = newWidth - oldWidth;
 
 	if (fAlignment == BHorizontalAlignment::Center) {
+		// NOLINTNEXTLINE(bugprone-integer-division): whole pixels, as in Haiku
 		grow = static_cast<float>(static_cast<int>(grow) / 2);
 		fContainerView->MoveBy(-grow, 0);
 		grow *= 2;
@@ -3853,6 +3859,7 @@ BTextView::_PerformAutoScrolling()
 {
 	// Scroll the view a bit if mouse is outside the view bounds
 	const gfx::Rect bounds = Bounds();
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): called only while tracking
 	const gfx::Point where = ConvertFromScreen(fTrackingMouse->where);
 	gfx::Point scrollBy{0, 0};
 

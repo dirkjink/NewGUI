@@ -178,6 +178,8 @@ NGUI_FUZZ_TARGET(OutlineListView)
 				else
 					(void)list.CountItemsUnder(list.FullListItemAt(fullIndex), (op & 0x10) != 0);
 				break;
+			default:
+				break;
 		}
 
 		// Then

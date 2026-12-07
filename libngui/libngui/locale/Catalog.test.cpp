@@ -255,6 +255,7 @@ TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory)
 	//
 	// Given
 	std::vector<std::pair<std::string, std::string>> entries;
+	entries.reserve(65);
 	for (int i = 0; i < 64; i++)
 		entries.emplace_back("k" + std::to_string(100 + i), "t");
 	entries.emplace_back("z", std::string(4096, 'x'));

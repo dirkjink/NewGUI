@@ -156,8 +156,10 @@ TEST(FontLoadTest, AFaceOfACollectionIsLoadedFromItsBytes)
 	EXPECT_EQ(family, "Noto Sans CJK KR");
 	EXPECT_EQ(hangul, std::vector<bool>{true});
 	ASSERT_TRUE(style.has_value());
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
 	EXPECT_FALSE(style->fixed);
 	EXPECT_TRUE(style->face.Has(BFontFace::Regular));
+	// NOLINTEND(bugprone-unchecked-optional-access)
 }
 
 

@@ -114,6 +114,7 @@ TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform)
 	ASSERT_TRUE(size.has_value());
 	EXPECT_EQ(*size, (gfx::Size{22, 22}));
 	ASSERT_TRUE(at22.has_value() && at22->has_value());
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
 	EXPECT_EQ(**at22, (gfx::Point{1, 2}));
 	ASSERT_TRUE(at44.has_value() && at44->has_value());
 	EXPECT_EQ(**at44, (gfx::Point{2, 4}));
@@ -123,6 +124,7 @@ TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform)
 	EXPECT_EQ(**moved, (gfx::Point{6, 5}));
 	ASSERT_TRUE(withUnits.has_value() && withUnits->has_value());
 	EXPECT_EQ(**withUnits, (gfx::Point{1, 2}));
+	// NOLINTEND(bugprone-unchecked-optional-access)
 	ASSERT_TRUE(missing.has_value());
 	EXPECT_FALSE(missing->has_value());
 	ASSERT_FALSE(inPercent.has_value());

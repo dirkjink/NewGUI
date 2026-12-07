@@ -341,7 +341,9 @@ BGridLayout::ItemRemoved(BLayoutItem* item, int32 /*fromIndex*/)
 	// remove the item from the grid
 	for (int x = 0; x < itemDimensions.width; x++) {
 		for (int y = 0; y < itemDimensions.height; y++) {
+			// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 			fGrid[(std::size_t)(itemDimensions.x + x)]
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 				[(std::size_t)(itemDimensions.y + y)] = nullptr;
 		}
 	}
@@ -482,6 +484,7 @@ BGridLayout::_InsertItemIntoGrid(BLayoutItem* item)
 	// enter the item in the grid
 	for (int32 x = 0; x < columnCount; x++) {
 		for (int32 y = 0; y < rowCount; y++)
+			// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): valid indices in int
 			fGrid[(std::size_t)(column + x)][(std::size_t)(row + y)] = item;
 	}
 

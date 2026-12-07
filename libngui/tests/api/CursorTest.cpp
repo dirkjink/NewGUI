@@ -9,6 +9,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <thread>
@@ -88,6 +89,7 @@ TEST(CursorTest, CursorsAreValues)
 
 	// When
 	const BCursor iBeam(BCursorID::IBeam);
+	// NOLINTNEXTLINE(performance-unnecessary-copy-initialization): the copy is under test
 	const BCursor copy = iBeam;
 	const BCursor fromBitmap(bitmap, {5, -3});
 	const BCursor fromInvalid(invalid, {0, 0});
@@ -245,7 +247,7 @@ TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel)
 	//
 	// Given
 	BBitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, BColorSpace::RGBA32);
-	std::uint8_t* last = bitmap.Bits().data() + 171 * 4;
+	std::uint8_t* last = bitmap.Bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
 	last[2] = 255;
 	last[3] = 255;
 
@@ -257,9 +259,10 @@ TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel)
 	const platform::CursorImage& image = *cursor.Shape().image;
 	EXPECT_EQ(image.width, 172);
 	EXPECT_EQ(image.height, 2);
-	ASSERT_EQ(image.rgba.size(), std::size_t{172 * 2 * 4});
-	EXPECT_EQ(std::vector<std::uint8_t>(image.rgba.begin() + 171 * 4,
-		image.rgba.begin() + 172 * 4), (std::vector<std::uint8_t>{255, 0, 0, 255}));
+	ASSERT_EQ(image.rgba.size(), static_cast<std::size_t>(172 * 2 * 4));
+	EXPECT_EQ(std::vector<std::uint8_t>(image.rgba.begin() + static_cast<std::ptrdiff_t>(171 * 4),
+		image.rgba.begin() + static_cast<std::ptrdiff_t>(172 * 4)),
+		(std::vector<std::uint8_t>{255, 0, 0, 255}));
 }
 
 

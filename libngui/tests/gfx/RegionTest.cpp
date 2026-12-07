@@ -287,6 +287,7 @@ TEST(RegionTest, CopyMoveAndOffset)
 	// Then
 	EXPECT_EQ(moved, region);
 	EXPECT_EQ(target, region);
+	// NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
 	EXPECT_TRUE(copy.IsEmpty());
 	EXPECT_TRUE(assigned.IsEmpty());
 	region.OffsetBy(5, -5);
@@ -321,6 +322,7 @@ TEST(RegionTest, MoveIntoRegionWithData)
 
 	// Then
 	EXPECT_EQ(target, expected);
+	// NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
 	EXPECT_TRUE(source.IsEmpty());
 }
 

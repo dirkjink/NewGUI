@@ -533,6 +533,7 @@ LooperThreads::QuitAll(std::chrono::microseconds timeout)
 			[&] { return list.threads.size() != count || !settled(); });
 	}
 	std::vector<std::string> names;
+	names.reserve(list.threads.size());
 	for (const LooperThread& thread : list.threads)
 		names.push_back(thread.name);
 	return names;

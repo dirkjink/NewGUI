@@ -130,12 +130,14 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration)
 	EXPECT_TRUE(bold->face.Has(BFontFace::Bold));
 	EXPECT_TRUE(fixed->face.Has(BFontFace::Regular));
 	ASSERT_TRUE(han.has_value());
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
 	EXPECT_EQ(*han, (FontLocation{kCollection, 0}));
 	ASSERT_TRUE(hangul.has_value());
 	EXPECT_EQ(*hangul, (FontLocation{kCollection, 1}));
 	EXPECT_FALSE(thai.has_value());
 	ASSERT_TRUE(latin.has_value());
 	EXPECT_EQ(latin->path, kMono);
+	// NOLINTEND(bugprone-unchecked-optional-access)
 	ASSERT_FALSE(missing.has_value());
 	EXPECT_EQ(missing.error().code, ErrorCode::IoError);
 }
@@ -193,6 +195,7 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies)
 	EXPECT_EQ(sansRegular, 1);
 	ASSERT_TRUE(kr.has_value());
 	ASSERT_TRUE(jp.has_value());
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
 	EXPECT_GE(kr->font, 7u);
 	EXPECT_NE(kr->font, jp->font);
 	EXPECT_EQ(fontsBefore, 6u);
@@ -204,6 +207,7 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies)
 	EXPECT_EQ(mixed.fontRuns[1].font, jp->font);
 	ASSERT_EQ(fonts.size(), 8u);
 	EXPECT_EQ(fonts[6].id, kr->font);
+	// NOLINTEND(bugprone-unchecked-optional-access)
 	EXPECT_EQ(fonts[6].faceIndex, 1u);
 	EXPECT_TRUE(chosen);
 	EXPECT_NEAR(width, 11.04f, 1e-3f);

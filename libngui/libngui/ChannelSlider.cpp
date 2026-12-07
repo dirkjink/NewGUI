@@ -182,6 +182,7 @@ void
 BChannelSlider::MouseDown(gfx::Point where)
 {
 	if (!IsEnabled()) {
+		// NOLINTNEXTLINE(bugprone-parent-virtual-call): past BChannelControl, as in Haiku
 		BControl::MouseDown(where);
 		return;
 	}
@@ -253,7 +254,7 @@ BChannelSlider::KeyDown(std::string_view bytes)
 {
 	// NewGUI: past BControl::KeyDown(), whose Space and Enter would set the
 	// current channel to 0 or 1
-	BView::KeyDown(bytes);
+	BView::KeyDown(bytes); // NOLINT(bugprone-parent-virtual-call): past BControl, see above
 }
 
 

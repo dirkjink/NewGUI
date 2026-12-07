@@ -152,6 +152,8 @@ namespace ngui::gfx {
          }\
        }
 
+// NOLINTBEGIN(bugprone-macro-parentheses): X11's macros, unchanged; the
+// callers pass only names and member accesses
 /*  this routine checks to see if the previous rectangle is the same
  *  or subsumes the new rectangle to add.
  */
@@ -201,6 +203,7 @@ namespace ngui::gfx {
         ( ((r).left <= x)) && \
         ( ((r).bottom >  y)) && \
         ( ((r).top <= y)) )
+// NOLINTEND(bugprone-macro-parentheses)
 
 
 
@@ -1196,6 +1199,8 @@ Region::Support::miUnionO (
 
     pNextRect = &pReg->fData[pReg->fCount];
 
+// NOLINTBEGIN(bugprone-macro-parentheses): X11's macro, unchanged; r is a
+// plain name
 #define MERGERECT(r) \
     if ((pReg->fCount != 0) &&  \
 	(pNextRect[-1].top == top) &&  \
@@ -1220,6 +1225,7 @@ Region::Support::miUnionO (
     }  \
     assert(pReg->fCount<=pReg->fDataSize);\
     r++;
+// NOLINTEND(bugprone-macro-parentheses)
 
     assert (top<bottom);
     while ((r1 != r1End) && (r2 != r2End))
@@ -1567,6 +1573,7 @@ Region::Support::XXorRegion(const Region* sra, const Region* srb,
     Region* tra = NULL;
     Region* trb = NULL;
 
+    // NOLINTNEXTLINE(bugprone-assignment-in-if-condition): as in X11
     if ((! (tra = CreateRegion())) || (! (trb = CreateRegion())))
     {
         DestroyRegion(tra);

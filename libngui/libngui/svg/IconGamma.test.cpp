@@ -120,7 +120,7 @@ TEST(IconGammaTest, IconsBlendInLinearLight)
 	const std::span<const std::uint8_t> gradientBits = std::as_const(gradient).Bits();
 	EXPECT_NEAR(halfBits[0], 186, 1);
 	EXPECT_EQ(halfBits[3], 255);
-	EXPECT_GT(gradientBits[4 * 4], 150);
+	EXPECT_GT(gradientBits[static_cast<std::size_t>(4 * 4)], 150);
 	EXPECT_EQ(gradientBits[7 * 4 + 3], 255);
 }
 

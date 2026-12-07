@@ -145,6 +145,9 @@ BOutlineListView::KeyDown(std::string_view bytes)
 				}
 				return;
 			}
+
+			default:
+				break;
 		}
 	}
 
@@ -465,6 +468,7 @@ BOutlineListView::GetPreferredSize(float* width, float* height)
 		if (height != nullptr)
 			*height = ItemAt(count - 1)->Bottom() + 1;
 	} else
+		// NOLINTNEXTLINE(bugprone-parent-virtual-call): past BListView, as in Haiku
 		BView::GetPreferredSize(width, height);
 }
 
@@ -692,6 +696,7 @@ BOutlineListView::ExpandOrCollapse(BListItem* item, bool expand)
 		while (index + 1 < CountItems() && ItemAt(index + 1)->fLevel > level) {
 			BListItem* subItem = ItemAt(index + 1);
 			std::unique_ptr<BListItem> owned
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 				= std::move(fList[static_cast<std::size_t>(index + 1)]);
 			fList.erase(fList.begin() + index + 1);
 			subItem->SetItemVisible(false);

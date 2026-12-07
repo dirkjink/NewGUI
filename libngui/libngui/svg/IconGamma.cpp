@@ -23,6 +23,7 @@ namespace {
 std::uint8_t
 Round(double value)
 {
+	// NOLINTNEXTLINE(bugprone-incorrect-roundings): AGG's rounding, kept bit-identical
 	return static_cast<std::uint8_t>(std::clamp(static_cast<int>(value + 0.5), 0, 255));
 }
 

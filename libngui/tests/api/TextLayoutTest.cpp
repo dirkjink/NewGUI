@@ -40,6 +40,7 @@ std::vector<std::pair<std::size_t, std::size_t>>
 Lines(const TextLayout& layout)
 {
 	std::vector<std::pair<std::size_t, std::size_t>> lines;
+	lines.reserve(static_cast<std::size_t>(layout.CountLines()));
 	for (int32 i = 0; i < layout.CountLines(); i++)
 		lines.emplace_back(layout.LineAt(i).start, layout.LineAt(i).end);
 	return lines;

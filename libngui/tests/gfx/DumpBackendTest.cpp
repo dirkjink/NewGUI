@@ -154,7 +154,7 @@ TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend)
 	// Given
 	BackendRegistry registry;
 	std::vector<std::string> made;
-	const auto factory = [&made](std::string name) {
+	const auto factory = [&made](const std::string& name) {
 		return [&made, name] {
 			made.push_back(name);
 			return std::make_unique<DumpBackend>();

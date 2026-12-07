@@ -148,6 +148,8 @@ NGUI_FUZZ_TARGET(Shape)
 			case 5:
 				shape.Close();
 				break;
+			default:
+				break;
 		}
 	}
 

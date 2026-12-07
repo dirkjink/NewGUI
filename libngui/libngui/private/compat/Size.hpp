@@ -7,6 +7,11 @@
  * Ported from Haiku: headers/os/interface/Size.h (commit b1d497bb69). Internal to the
  * compatibility layer (specification 17): Haiku's inclusive BRect,
  * never part of the public API.
+ *
+ * NewGUI changes:
+ * - The copy constructor and assignment are defaulted instead of copying
+ *   each member by hand: the same effect, and BSize is trivially copyable,
+ *   so passing it by value, as Haiku's signatures do, costs no call.
  */
 #pragma once
 
@@ -19,7 +24,7 @@ namespace ngui::compat {
 
 
 const float B_SIZE_UNSET		= -2;
-const float B_SIZE_UNLIMITED	= 1024 * 1024 * 1024;
+const float B_SIZE_UNLIMITED	= static_cast<float>(1024 * 1024 * 1024);
 
 
 class BSize {
@@ -28,7 +33,7 @@ public:
 			float				height;
 
 	inline						BSize();
-	inline						BSize(const BSize& other);
+								BSize(const BSize& other) = default;
 	inline						BSize(float width, float height);
 
 	inline	float				Width() const;
@@ -47,7 +52,7 @@ public:
 	inline	bool				operator==(const BSize& other) const;
 	inline	bool				operator!=(const BSize& other) const;
 
-	inline	BSize&				operator=(const BSize& other);
+			BSize&				operator=(const BSize& other) = default;
 };
 
 
@@ -55,14 +60,6 @@ inline
 BSize::BSize()
 	: width(B_SIZE_UNSET),
 	  height(B_SIZE_UNSET)
-{
-}
-
-
-inline
-BSize::BSize(const BSize& other)
-	: width(other.width),
-	  height(other.height)
 {
 }
 
@@ -151,15 +148,6 @@ inline bool
 BSize::operator!=(const BSize& other) const
 {
 	return !(*this == other);
-}
-
-
-inline BSize&
-BSize::operator=(const BSize& other)
-{
-	width = other.width;
-	height = other.height;
-	return *this;
 }
 
 

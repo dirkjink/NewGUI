@@ -456,9 +456,11 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens)
 	EXPECT_EQ(before, 0u);
 	EXPECT_EQ(first, 1u);
 	ASSERT_TRUE(initial.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): ASSERT_TRUE checked it above
 	EXPECT_EQ(initial->nodes, current.nodes);
 	EXPECT_GT(clicked, first);
 	ASSERT_TRUE(afterClick.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): ASSERT_TRUE checked it above
 	const AccessibleNode* save = afterClick->FindByName("Save automatically");
 	ASSERT_NE(save, nullptr);
 	EXPECT_FALSE(save->info.states.Has(AccessibleState::Checked));
@@ -626,7 +628,7 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews)
 	EXPECT_TRUE(chosen.has_value()) << chosen.error().message;
 	EXPECT_EQ(quits, 1);
 	EXPECT_EQ(after.Text().find("  menu \"File\""), std::string::npos);
-	const AccessibleTree final = after;
+	const AccessibleTree& final = after;
 	const AccessibleNode* finalFruits = final.FindByName("Fruits");
 	ASSERT_NE(finalFruits, nullptr);
 	EXPECT_NE(final.Text().find("    listitem \"Apple\" [selected] {click}\n"
@@ -867,6 +869,7 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn)
 	EXPECT_TRUE(moved.has_value()) << moved.error().message;
 	EXPECT_GT(platformWindow->CountAccessibleUpdates(), beforeSelect);
 	ASSERT_TRUE(pushed.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): ASSERT_TRUE checked it above
 	const AccessibleNode* name = pushed->FindByName("Name:");
 	ASSERT_NE(name, nullptr);
 	EXPECT_EQ(name->info.textSelection, (AccessibleTextSelection{{0, 2}, {0, 2}}));

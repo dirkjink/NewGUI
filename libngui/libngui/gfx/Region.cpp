@@ -81,7 +81,7 @@ Region::Region(const IntRect& rect)
 }
 
 
-Region::Region(Region&& other)
+Region::Region(Region&& other) noexcept
 	:
 	fCount(0),
 	fDataSize(0),
@@ -132,7 +132,7 @@ Region::operator=(const Region& other)
 
 
 Region&
-Region::operator=(Region&& other)
+Region::operator=(Region&& other) noexcept
 {
 	MoveFrom(other);
 

@@ -88,7 +88,8 @@ Trimmed(const BBitmap& bitmap, bool keepAspect)
 	std::uint8_t* dst = trimmed->Bits().data();
 	const int32 dstBpr = trimmed->BytesPerRow();
 	for (int32 y = top; y <= bottom; y++) {
-		std::memcpy(dst + (y - top) * dstBpr, bits + y * bpr + left * 4,
+		std::memcpy(dst + static_cast<std::ptrdiff_t>((y - top) * dstBpr),
+			bits + static_cast<std::ptrdiff_t>(y * bpr) + static_cast<std::ptrdiff_t>(left * 4),
 			static_cast<std::size_t>(right - left + 1) * 4);
 	}
 	return trimmed;
@@ -175,14 +176,16 @@ ControlIcon::_MakeBitmaps(const BBitmap& bitmap, BIconFlags flags)
 	if (normal == nullptr)
 		return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
 	std::unique_ptr<BBitmap> disabled;
+	// NOLINTNEXTLINE(bugprone-assignment-in-if-condition): make only the bitmaps asked for
 	if (flags.Has(BIconFlag::CreateDisabled) && (disabled = make()) == nullptr)
 		return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
 	std::unique_ptr<BBitmap> clicked;
 	if (flags.HasAny(BIconFlag::CreateActive | BIconFlag::CreatePartiallyActive)
-		&& (clicked = make()) == nullptr) {
+		&& (clicked = make()) == nullptr) { // NOLINT(bugprone-assignment-in-if-condition): as above
 		return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
 	}
 	std::unique_ptr<BBitmap> disabledClicked;
+	// NOLINTNEXTLINE(bugprone-assignment-in-if-condition): make only the bitmaps asked for
 	if (disabled != nullptr && clicked != nullptr && (disabledClicked = make()) == nullptr)
 		return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
 
@@ -205,8 +208,8 @@ ControlIcon::_MakeBitmaps(const BBitmap& bitmap, BIconFlags flags)
 	for (int32 y = 0; y < lines; y++) {
 		for (int32 x = 0; x < pixels; x++) {
 			const int32 offset = 4 * x;
-			const std::uint8_t* f = fBits + y * fbpr + offset;
-			std::uint8_t* n = nBits + y * nbpr + offset;
+			const std::uint8_t* f = fBits + static_cast<std::ptrdiff_t>(y * fbpr) + offset;
+			std::uint8_t* n = nBits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
 			n[0] = f[0];
 			n[1] = f[1];
 			n[2] = f[2];
@@ -214,30 +217,31 @@ ControlIcon::_MakeBitmaps(const BBitmap& bitmap, BIconFlags flags)
 
 			// clicked bits are darker (lame method...)
 			if (cBits != nullptr) {
-				std::uint8_t* c = cBits + y * nbpr + offset;
-				c[0] = byte(n[0] * 0.8f);
-				c[1] = byte(n[1] * 0.8f);
-				c[2] = byte(n[2] * 0.8f);
+				std::uint8_t* c = cBits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
+				c[0] = byte(static_cast<float>(n[0]) * 0.8f);
+				c[1] = byte(static_cast<float>(n[1]) * 0.8f);
+				c[2] = byte(static_cast<float>(n[2]) * 0.8f);
 				c[3] = f[3];
 			}
 
 			// disabled bits have less opacity
 			if (dBits != nullptr) {
-				std::uint8_t* d = dBits + y * nbpr + offset;
+				std::uint8_t* d = dBits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
+				// NOLINTNEXTLINE(bugprone-integer-division): a whole gray value, as in Haiku
 				const float gray = static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30)
 					/ 100);
-				d[0] = byte(gray + (n[0] - gray) * 0.3f);
-				d[1] = byte(gray + (n[1] - gray) * 0.3f);
-				d[2] = byte(gray + (n[2] - gray) * 0.3f);
-				d[3] = byte(f[3] * 0.3f);
+				d[0] = byte(gray + (static_cast<float>(n[0]) - gray) * 0.3f);
+				d[1] = byte(gray + (static_cast<float>(n[1]) - gray) * 0.3f);
+				d[2] = byte(gray + (static_cast<float>(n[2]) - gray) * 0.3f);
+				d[3] = byte(static_cast<float>(f[3]) * 0.3f);
 
 				// disabled bits have less contrast (lame method...)
 				if (dcBits != nullptr) {
-					std::uint8_t* dc = dcBits + y * nbpr + offset;
-					dc[0] = byte(d[0] * 0.8f);
-					dc[1] = byte(d[1] * 0.8f);
-					dc[2] = byte(d[2] * 0.8f);
-					dc[3] = byte(f[3] * 0.3f);
+					std::uint8_t* dc = dcBits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
+					dc[0] = byte(static_cast<float>(d[0]) * 0.8f);
+					dc[1] = byte(static_cast<float>(d[1]) * 0.8f);
+					dc[2] = byte(static_cast<float>(d[2]) * 0.8f);
+					dc[3] = byte(static_cast<float>(f[3]) * 0.3f);
 				}
 			}
 		}

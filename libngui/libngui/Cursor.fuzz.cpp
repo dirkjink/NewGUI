@@ -37,7 +37,7 @@ NGUI_FUZZ_TARGET(Cursor)
 	NGUI_FUZZ_CHECK(r5.InitCheck().has_value() == wellFormed);
 	if (wellFormed) {
 		NGUI_FUZZ_CHECK(r5.Shape().image != nullptr && r5.Shape().image->width == 16
-			&& r5.Shape().image->rgba.size() == 16 * 16 * 4);
+			&& r5.Shape().image->rgba.size() == static_cast<std::size_t>(16 * 16 * 4));
 	}
 
 	if (data.size() < 11)

@@ -59,7 +59,7 @@ IntRect::RoundedFrom(const Rect& rect)
 		return {0, 0, 0, 0};
 	}
 
-	static constexpr float kLimit = 1 << 30;
+	static constexpr float kLimit = static_cast<float>(1 << 30);
 	const auto round = [](float value) {
 		return static_cast<std::int32_t>(
 			std::clamp(std::floor(value + 0.5f), -kLimit, kLimit));

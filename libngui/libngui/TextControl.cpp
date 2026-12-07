@@ -1099,6 +1099,7 @@ BTextControl::PerformAccessibleAction(AccessibleAction action, const BMessage& d
 		case AccessibleAction::ReplaceSelectedText:
 			return text->PerformAccessibleAction(action, data);
 		default:
+			// NOLINTNEXTLINE(bugprone-parent-virtual-call): BControl adds only Click
 			return BView::PerformAccessibleAction(action, data);
 	}
 }

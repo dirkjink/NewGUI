@@ -8,6 +8,7 @@
 #include <libngui/Control.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 
@@ -38,7 +39,9 @@ Sample()
 	auto bitmap = std::make_unique<BBitmap>(gfx::Rect{0, 0, 8, 8}, BColorSpace::RGBA32);
 	for (int32 y = 1; y <= 4; y++) {
 		for (int32 x = 2; x <= 5; x++) {
-			std::uint8_t* pixel = bitmap->Bits().data() + y * bitmap->BytesPerRow() + x * 4;
+			std::uint8_t* pixel = bitmap->Bits().data()
+				+ static_cast<std::ptrdiff_t>(y * bitmap->BytesPerRow())
+				+ static_cast<std::ptrdiff_t>(x * 4);
 			pixel[0] = 200;
 			pixel[1] = 100;
 			pixel[2] = 50;
@@ -53,7 +56,9 @@ Sample()
 std::array<std::uint8_t, 4>
 PixelOf(const BBitmap& bitmap, int32 x, int32 y)
 {
-	const std::uint8_t* pixel = bitmap.Bits().data() + y * bitmap.BytesPerRow() + x * 4;
+	const std::uint8_t* pixel = bitmap.Bits().data()
+		+ static_cast<std::ptrdiff_t>(y * bitmap.BytesPerRow())
+		+ static_cast<std::ptrdiff_t>(x * 4);
 	return {pixel[0], pixel[1], pixel[2], pixel[3]};
 }
 
@@ -169,7 +174,9 @@ TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn)
 	BBitmap bitmap({4048.1877f, 0, 4219.6436f, 10}, BColorSpace::RGBA32);
 	ASSERT_EQ(bitmap.PixelWidth(), 172);
 	for (int32 y = 0; y < 10; y++) {
-		std::uint8_t* pixel = bitmap.Bits().data() + y * bitmap.BytesPerRow() + 171 * 4;
+		std::uint8_t* pixel = bitmap.Bits().data()
+			+ static_cast<std::ptrdiff_t>(y * bitmap.BytesPerRow())
+			+ static_cast<std::ptrdiff_t>(171 * 4);
 		pixel[0] = 200;
 		pixel[1] = 100;
 		pixel[2] = 50;

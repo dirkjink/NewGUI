@@ -1332,6 +1332,7 @@ BSlider::PerformAccessibleAction(AccessibleAction action, const BMessage& data)
 {
 	if (action != AccessibleAction::Increment && action != AccessibleAction::Decrement
 		&& action != AccessibleAction::SetValue) {
+		// NOLINTNEXTLINE(bugprone-parent-virtual-call): past BControl's Click, cleared above
 		return BView::PerformAccessibleAction(action, data);
 	}
 	if (!IsEnabled())

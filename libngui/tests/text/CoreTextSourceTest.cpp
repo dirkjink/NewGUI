@@ -93,11 +93,14 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts)
 		EXPECT_FALSE(font.family.starts_with(".")) << font.family;
 	}
 	ASSERT_TRUE(latin.has_value());
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
 	EXPECT_EQ(*latin, regular->location);
 	ASSERT_TRUE(han.has_value());
 	EXPECT_FALSE(han->path.empty());
 	ASSERT_TRUE(arabic.has_value());
 	EXPECT_FALSE(arabic->path.empty());
+	// NOLINTEND(bugprone-unchecked-optional-access)
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): only streamed if none holds a value
 	EXPECT_FALSE(none.has_value()) << none->path;
 }
 

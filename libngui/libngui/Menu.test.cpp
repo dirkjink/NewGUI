@@ -163,6 +163,7 @@ TEST(MenuTest, ItemsCanBeFoundMovedAndRemoved)
 		return a->Label().compare(b->Label());
 	});
 	std::vector<std::string> labels;
+	labels.reserve(static_cast<std::size_t>(menu.CountItems()));
 	for (int32 i = 0; i < menu.CountItems(); i++)
 		labels.push_back(menu.ItemAt(i)->Label());
 	EXPECT_EQ(labels, (std::vector<std::string>{"Alpha", "Charlie", "Delta", "Sub"}));
@@ -1128,6 +1129,7 @@ public:
 		for (BMenu* menu = fBar; menu != nullptr;) {
 			BMenu* next = nullptr;
 			std::vector<BMenuItem*> items;
+			items.reserve(static_cast<std::size_t>(menu->CountItems()));
 			for (std::int32_t i = 0; i < menu->CountItems(); i++)
 				items.push_back(menu->ItemAt(i));
 			if (menu == fBar && fBar->OverflowItem() != nullptr)
@@ -1280,6 +1282,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu)
 	// When
 	const OverflowState narrow = ask();
 	ASSERT_TRUE(narrow.overflow.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
 	const gfx::Point overflowMiddle = {(narrow.overflow->x0 + narrow.overflow->x1) / 2, 8};
 	mouse(kMouseDown, overflowMiddle, 1);
 	mouse(kMouseUp, overflowMiddle, 0);
@@ -1308,6 +1311,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu)
 
 	// Then
 	EXPECT_EQ(narrow.hidden, (std::vector<std::string>{"View", "Help"}));
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
 	EXPECT_EQ(narrow.overflow->x0, narrow.edit.x1);
 	EXPECT_EQ(clicked.popups, 1);
 	EXPECT_EQ(clicked.selected, (std::vector<std::string>{"»"}));

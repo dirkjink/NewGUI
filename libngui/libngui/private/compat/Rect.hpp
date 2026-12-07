@@ -7,6 +7,11 @@
  * Ported from Haiku: headers/os/interface/Rect.h (commit b1d497bb69). Internal to the
  * compatibility layer (specification 17): Haiku's inclusive BRect,
  * never part of the public API.
+ *
+ * NewGUI changes:
+ * - The copy constructor and assignment are defaulted instead of copying
+ *   each member by hand: the same effect, and BRect is trivially copyable,
+ *   so passing it by value, as Haiku's signatures do, costs no call.
  */
 #pragma once
 
@@ -28,7 +33,7 @@ public:
 			float				bottom;
 
 								BRect();
-								BRect(const BRect& other);
+								BRect(const BRect& other) = default;
 								BRect(float left, float top, float right,
 									float bottom);
 								BRect(BPoint leftTop, BPoint rightBottom);
@@ -36,7 +41,7 @@ public:
 								BRect(float side);
 								BRect(float width, float height);
 
-			BRect&				operator=(const BRect& other);
+			BRect&				operator=(const BRect& other) = default;
 			void				Set(float left, float top, float right,
 									float bottom);
 
@@ -148,17 +153,6 @@ BRect::BRect(float left, float top, float right, float bottom)
 
 
 inline
-BRect::BRect(const BRect& other)
-	:
-	left(other.left),
-	top(other.top),
-	right(other.right),
-	bottom(other.bottom)
-{
-}
-
-
-inline
 BRect::BRect(BPoint leftTop, BPoint rightBottom)
 	:
 	left(leftTop.x),
@@ -199,17 +193,6 @@ BRect::BRect(float width, float height)
 	right(width),
 	bottom(height)
 {
-}
-
-
-inline BRect&
-BRect::operator=(const BRect& other)
-{
-	left = other.left;
-	top = other.top;
-	right = other.right;
-	bottom = other.bottom;
-	return *this;
 }
 
 

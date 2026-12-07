@@ -287,6 +287,7 @@ BShape::AddShape(const BShape& other)
 	// NewGUI: a shape added to itself goes through a copy; insert() must
 	// not read from the vector it inserts into.
 	if (&other == this) {
+		// NOLINTNEXTLINE(performance-unnecessary-copy-initialization): other is this, see above
 		const BShape copy(other);
 		AddShape(copy);
 		return;

@@ -161,6 +161,8 @@ NGUI_FUZZ_TARGET(MenuBar)
 					}
 				}
 				break;
+			default:
+				break;
 		}
 		// as the window does before it draws
 		bar.Layout(false);

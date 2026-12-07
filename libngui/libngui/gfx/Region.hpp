@@ -52,14 +52,16 @@ public:
 									/*!< A copy of \a other. */
 	explicit					Region(const IntRect& rect);
 									/*!< The region covering \a rect; empty if \a rect is. */
-								Region(Region&& other);
+								Region(Region&& other) noexcept;
 									/*!< Takes over the rectangles of \a other, which becomes
 										empty. */
+									// NewGUI: noexcept; a move throws nothing, it calls
+									// malloc() at most.
 								~Region();
 
 			Region&				operator=(const Region& other);
 									/*!< Copies \a other. */
-			Region&				operator=(Region&& other);
+			Region&				operator=(Region&& other) noexcept;
 									/*!< Takes over the rectangles of \a other, which becomes
 										empty. */
 			bool				operator==(const Region& other) const;

@@ -632,7 +632,7 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported)
 	const std::filesystem::path file = TemporaryFile("ngui-recording-large");
 	BApplication app("application/x-vnd.ngui-recording-large");
 	BMessage large(FourCharCode("tBIG"));
-	(void)large.AddString("data", std::string(17 * 1024 * 1024, 'd'));
+	(void)large.AddString("data", std::string(static_cast<std::size_t>(17 * 1024 * 1024), 'd'));
 	ASSERT_TRUE(app.StartRecording(file).has_value());
 
 	// When

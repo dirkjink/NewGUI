@@ -577,6 +577,7 @@ BeControlLook::DrawScrollBarThumb(BView* view, BRect& rect,
 	view->SetDrawingMode(B_OP_OVER);
 
 	view->BeginLineArray(2);
+	// NOLINTNEXTLINE(bugprone-branch-clone): identical branches as in Haiku
 	if (orientation == B_VERTICAL) {
 		// shine
 		view->AddLine(rect.LeftTop(), rect.LeftBottom(), shine);
@@ -1939,6 +1940,7 @@ BeControlLook::DrawBorder(BView* view, BRect& rect, const BRect& updateRect,
 
 	view->BeginLineArray(8);
 
+	// NOLINTNEXTLINE(bugprone-branch-clone): identical branches as in Haiku
 	if (borderStyle == B_FANCY_BORDER) {
 		if ((borders & B_LEFT_BORDER) != 0) {
 			view->AddLine(rect.LeftBottom(), rect.LeftTop(), shadowColor);

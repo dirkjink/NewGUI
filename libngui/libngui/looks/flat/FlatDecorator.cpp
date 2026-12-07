@@ -259,7 +259,8 @@ FlatDecorator::_DrawFrame(CompatView& view, BRect rect)
 				for (int i = 0; i < 3; i++) {
 					const auto step = static_cast<float>(i);
 					StrokeLine(view, BPoint(r.left + step, r.top + step),
-						BPoint(r.left + step, r.bottom - step), colors[i * 2]);
+						BPoint(r.left + step, r.bottom - step),
+						colors[static_cast<std::ptrdiff_t>(i * 2)]);
 				}
 			}
 			// bottom

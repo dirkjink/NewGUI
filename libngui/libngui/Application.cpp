@@ -861,6 +861,7 @@ platform::PlatformWindow::DrawsLists() const
 
 
 std::expected<void, Error>
+// NOLINTNEXTLINE(performance-unnecessary-value-param): the virtual's signature in Platform.hpp
 platform::PlatformWindow::PresentList(gfx::DisplayListRef /*frame*/,
 	const gfx::Color& /*clear*/)
 {
@@ -883,6 +884,7 @@ platform::PlatformWindow::CanDragToSystem() const
 
 
 std::expected<void, Error>
+// NOLINTNEXTLINE(performance-unnecessary-value-param): the virtual's signature in Platform.hpp
 platform::PlatformWindow::StartSystemDrag(std::vector<DragItem> /*items*/)
 {
 	return Failure(ErrorCode::NotSupported, "the platform has no drags to other applications");
@@ -897,6 +899,7 @@ platform::PlatformWindow::HasSystemMenuBar() const
 
 
 void
+// NOLINTNEXTLINE(performance-unnecessary-value-param): the virtual's signature in Platform.hpp
 platform::PlatformWindow::SetSystemMenuBar(std::vector<SystemMenuItem> /*menus*/)
 {
 }
@@ -1015,6 +1018,7 @@ platform::Platform::SetCursorVisible(bool /*visible*/)
 
 std::expected<void, Error>
 platform::Platform::ShowFileDialog(const FileDialogSpec& /*spec*/,
+	// NOLINTNEXTLINE(performance-unnecessary-value-param): the virtual's signature in Platform.hpp
 	std::function<void(FileDialogResult)> /*done*/)
 {
 	return Failure(ErrorCode::NotSupported, "no file dialogs");

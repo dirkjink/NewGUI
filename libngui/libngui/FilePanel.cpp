@@ -119,6 +119,7 @@ BFilePanel::Show()
 	for (const auto& [name, patterns] : fFilters) {
 		if (!IsFilterPattern(patterns)) {
 			return Failure(ErrorCode::InvalidArgument, "the filter \"" + name + "\" has \""
+				// NOLINTNEXTLINE(performance-inefficient-string-concatenation): an error message
 				+ patterns + "\", not extensions like \"png;jpg\" or \"*\"");
 		}
 	}

@@ -7,6 +7,11 @@
  * Ported from Haiku: headers/os/interface/Point.h (commit b1d497bb69). Internal to the
  * compatibility layer (specification 17): Haiku's inclusive BRect,
  * never part of the public API.
+ *
+ * NewGUI changes:
+ * - The copy constructor and assignment are defaulted instead of copying
+ *   each member by hand: the same effect, and BPoint is trivially copyable,
+ *   so passing it by value, as Haiku's signatures do, costs no call.
  */
 #pragma once
 
@@ -27,9 +32,9 @@ public:
 
 								BPoint();
 								BPoint(float x, float y);
-								BPoint(const BPoint& p);
+								BPoint(const BPoint& other) = default;
 
-			BPoint&				operator=(const BPoint& other);
+			BPoint&				operator=(const BPoint& other) = default;
 			void				Set(float x, float y);
 
 			void				ConstrainTo(BRect rect);
@@ -65,24 +70,6 @@ BPoint::BPoint(float x, float y)
 	x(x),
 	y(y)
 {
-}
-
-
-inline
-BPoint::BPoint(const BPoint& other)
-	:
-	x(other.x),
-	y(other.y)
-{
-}
-
-
-inline BPoint&
-BPoint::operator=(const BPoint& other)
-{
-	x = other.x;
-	y = other.y;
-	return *this;
 }
 
 

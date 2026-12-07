@@ -1090,6 +1090,7 @@ BMessage::FindStrings(std::string_view name) const
 	if (field->type != BTypeCode::String)
 		return std::unexpected(WrongType(name));
 	std::vector<std::string> strings;
+	strings.reserve(field->items.size());
 	for (const Item& item : field->items)
 		strings.push_back(std::get<std::string>(item));
 	return strings;

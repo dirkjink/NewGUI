@@ -191,6 +191,7 @@ TextStyleBuffer::SetStyleRange(int32 fromOffset, int32 toOffset, int32 textLen,
 		const TextStyleRunEntry runDesc = fRuns[static_cast<std::size_t>(runIndex)];
 		int32 runEnd = textLen;
 		if (runIndex < NumRuns() - 1)
+			// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 			runEnd = fRuns[static_cast<std::size_t>(runIndex + 1)].offset;
 
 		TextStyle style = runDesc.style;
@@ -250,6 +251,7 @@ TextStyleBuffer::GetStyleRange(int32 startOffset, int32 endOffset) const
 
 	std::vector<TextStyleRunEntry> result;
 	for (int32 index = 0; index < numStyles; index++) {
+		// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 		TextStyleRunEntry run = fRuns[static_cast<std::size_t>(startIndex + index)];
 		run.offset -= startOffset;
 		if (run.offset < 0)
@@ -279,10 +281,12 @@ TextStyleBuffer::RemoveStyleRange(int32 fromOffset, int32 toOffset)
 	BumpOffset(fromOffset - toOffset, fromIndex + 1);
 
 	if (toIndex == fromIndex && toIndex < NumRuns() - 1)
+		// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 		fRuns[static_cast<std::size_t>(toIndex + 1)].offset = fromOffset;
 
 	if (fromIndex < NumRuns() - 1) {
 		if (fRuns[static_cast<std::size_t>(fromIndex)].offset
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 				== fRuns[static_cast<std::size_t>(fromIndex + 1)].offset) {
 			_RemoveRuns(fromIndex);
 			fromIndex--;
@@ -291,6 +295,7 @@ TextStyleBuffer::RemoveStyleRange(int32 fromOffset, int32 toOffset)
 
 	if (fromIndex >= 0 && fromIndex < NumRuns() - 1) {
 		if (fRuns[static_cast<std::size_t>(fromIndex)].style
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 				== fRuns[static_cast<std::size_t>(fromIndex + 1)].style) {
 			_RemoveRuns(fromIndex + 1);
 		}
@@ -366,6 +371,7 @@ TextStyleBuffer::OffsetToRun(int32 offset) const
 		index = (minIndex + maxIndex) >> 1;
 		if (offset >= fRuns[static_cast<std::size_t>(index)].offset) {
 			if (index >= itemCount - 1
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 				|| offset < fRuns[static_cast<std::size_t>(index + 1)].offset) {
 				break;
 			} else

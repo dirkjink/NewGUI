@@ -46,7 +46,8 @@ constexpr Color
 Color::FromRgba8(std::uint8_t red, std::uint8_t green, std::uint8_t blue,
 	std::uint8_t alpha)
 {
-	return {red / 255.0f, green / 255.0f, blue / 255.0f, alpha / 255.0f};
+	return {static_cast<float>(red) / 255.0f, static_cast<float>(green) / 255.0f,
+		static_cast<float>(blue) / 255.0f, static_cast<float>(alpha) / 255.0f};
 }
 
 

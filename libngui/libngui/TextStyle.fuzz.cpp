@@ -117,6 +117,8 @@ NGUI_FUZZ_TARGET(TextStyle)
 			case 9:
 				view.SetStylable((op & 0x10) == 0);
 				break;
+			default:
+				break;
 		}
 
 		// Then

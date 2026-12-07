@@ -24,6 +24,7 @@ using ngui::gfx::Color;
 std::uint8_t
 Byte(float value)
 {
+	// NOLINTNEXTLINE(bugprone-incorrect-roundings): values in [0, 1], as in the library
 	return static_cast<std::uint8_t>(value * 255.0f + 0.5f);
 }
 

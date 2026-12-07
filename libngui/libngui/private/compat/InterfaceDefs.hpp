@@ -51,7 +51,9 @@ struct rgb_color {
 		// by checking if the perceptual brightness is > 127.
 
 		return (uint8)roundf(sqrtf(
-			0.299f * red * red + 0.587f * green * green + 0.114f * blue * blue));
+			0.299f * static_cast<float>(red) * static_cast<float>(red)
+			+ 0.587f * static_cast<float>(green) * static_cast<float>(green)
+			+ 0.114f * static_cast<float>(blue) * static_cast<float>(blue)));
 	}
 
 	bool IsDark() const
@@ -86,6 +88,7 @@ ToRgbColor(const gfx::Color& color)
 {
 	const auto byte = [](float value) {
 		const float clamped = value < 0 ? 0 : (value > 1 ? 1 : value);
+		// NOLINTNEXTLINE(bugprone-incorrect-roundings): clamped is not negative
 		return static_cast<uint8>(clamped * 255.0f + 0.5f);
 	};
 	return {byte(color.r), byte(color.g), byte(color.b), byte(color.a)};

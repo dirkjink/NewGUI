@@ -84,6 +84,7 @@ LookRegistry::Ids() const
 {
 	std::lock_guard lock(fLock);
 	std::vector<std::string> ids;
+	ids.reserve(fEntries.size());
 	for (const Entry& entry : fEntries)
 		ids.push_back(entry.id);
 	return ids;

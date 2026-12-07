@@ -237,7 +237,7 @@ Flags<E>::operator^=(Flags other)
 		return true; \
 	} \
 	constexpr ::ngui::Flags<E> \
-	operator|(E first, E second) \
+	operator|(E first, E second) /* NOLINT(bugprone-macro-parentheses): a declaration */ \
 	{ \
 		return ::ngui::Flags<E>(first) | ::ngui::Flags<E>(second); \
 	}

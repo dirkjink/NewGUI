@@ -91,7 +91,7 @@ TransitName(BMouseTransit transit)
 // its top left 20 × 20 when pressed, and hears the replies.
 class SourceView : public BView {
 public:
-	SourceView(gfx::Rect frame, std::string name, Seen& seen)
+	SourceView(gfx::Rect frame, const std::string& name, Seen& seen)
 		:
 		BView(frame, name, kFollowLeftTop, BViewFlag::WillDraw),
 		fSeen(seen)
@@ -125,7 +125,7 @@ private:
 // A view that notes the drag passing and takes the drop, answering it.
 class TargetView : public BView {
 public:
-	TargetView(gfx::Rect frame, std::string name, Seen& seen)
+	TargetView(gfx::Rect frame, const std::string& name, Seen& seen)
 		:
 		BView(frame, name, kFollowLeftTop, BViewFlag::WillDraw),
 		fSeen(seen)

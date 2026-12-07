@@ -188,12 +188,14 @@ TEST(BitmapTest, PartsAreImportedAndClipped)
 	BBitmap source({0, 0, 3, 3}, BColorSpace::Gray8);
 	for (int32 y = 0; y < 3; y++) {
 		for (int32 x = 0; x < 3; x++)
+			// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): the index fits in int32
 			source.Bits()[static_cast<std::size_t>(y * 4 + x)] = static_cast<std::uint8_t>(
 				10 * (y + 1) + x);
 	}
 	BBitmap target({0, 0, 4, 3}, BColorSpace::Gray8);
 	const auto row = [&](int32 y) {
 		const std::span<const std::uint8_t> bits = target.Bits();
+		// NOLINTNEXTLINE(bugprone-implicit-widening-of-multiplication-result): offsets fit in int32
 		return std::vector<std::uint8_t>(bits.begin() + y * 4, bits.begin() + y * 4 + 4);
 	};
 	using Bytes = std::vector<std::uint8_t>;

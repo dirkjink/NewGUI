@@ -499,6 +499,7 @@ BColorControl::_DrawColorArea(DrawContext& context)
 		// colors
 		for (int col = 0; col < fColumns; col++) {
 			for (int row = 0; row < fRows; row++) {
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
 				const std::size_t colorIndex = static_cast<std::size_t>(row * fColumns + col);
 				const float x = fPaletteFrame.x0 + static_cast<float>(col) * fCellSize;
 				const float y = fPaletteFrame.y0 + static_cast<float>(row) * fCellSize;
@@ -639,6 +640,7 @@ BColorControl::_TextRectOffset()
 gfx::Rect
 BColorControl::_PaletteSelectorFrame(std::uint8_t colorIndex) const
 {
+	// NOLINTNEXTLINE(bugprone-integer-division): the whole row
 	const auto row = static_cast<float>(colorIndex / fColumns);
 	const auto column = static_cast<float>(colorIndex % fColumns);
 	const float x = fPaletteFrame.x0 + column * fCellSize;
@@ -798,7 +800,7 @@ BColorControl::KeyDown(std::string_view bytes)
 
 	// NewGUI: past BControl::KeyDown(), whose Space and Enter would make the
 	// value 0 or 1
-	BView::KeyDown(bytes);
+	BView::KeyDown(bytes); // NOLINT(bugprone-parent-virtual-call): past BControl, see above
 }
 
 

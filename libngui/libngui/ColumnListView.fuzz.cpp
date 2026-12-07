@@ -196,6 +196,8 @@ NGUI_FUZZ_TARGET(ColumnListView)
 				else
 					list.ScrollTo(some);
 				break;
+			default:
+				break;
 		}
 
 		// Then

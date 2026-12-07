@@ -82,7 +82,7 @@ const std::array<SystemIcon, 7> kSystemIcons = {{
 }};
 
 // Larger files are no icons (Haiku's largest SVG has some 100 KB).
-constexpr std::uintmax_t kLargestIconFile = 4 * 1024 * 1024;
+constexpr std::uintmax_t kLargestIconFile = static_cast<std::uintmax_t>(4 * 1024 * 1024);
 
 // The icon directory set and the icons read from it, by path: read once,
 // kept for the process so their spans stay valid.

@@ -133,6 +133,7 @@ NGUI_FUZZ_TARGET(Bitmap)
 			for (int32 row = 0; row < static_cast<int32>(height); row++) {
 				if (static_cast<float>(row) >= top && static_cast<float>(row) < bottom)
 					continue;
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a byte offset in int
 				const auto start = static_cast<std::size_t>(row * bitmap.BytesPerRow());
 				NGUI_FUZZ_CHECK(std::equal(after.begin() + static_cast<std::ptrdiff_t>(start),
 					after.begin() + static_cast<std::ptrdiff_t>(start

@@ -268,6 +268,7 @@ TEST(MessageTest, FlatteningIsCanonical)
 		1};							// true
 	const auto smallBytes = *small.Flatten();
 	std::vector<std::uint8_t> actual;
+	actual.reserve(smallBytes.size());
 	for (const std::byte byte : smallBytes)
 		actual.push_back(static_cast<std::uint8_t>(byte));
 	EXPECT_EQ(actual, expected);
@@ -804,8 +805,9 @@ NestedCountLies(int levels, std::size_t padding)
 int
 ReadNestedCountLies()
 {
-	const std::vector<std::byte> data = NestedCountLies(60, 4 * 1024 * 1024);
-	if (!test::LimitAddressSpace(256 * 1024 * 1024))
+	const std::vector<std::byte> data = NestedCountLies(60,
+		static_cast<std::size_t>(4 * 1024 * 1024));
+	if (!test::LimitAddressSpace(static_cast<std::size_t>(256 * 1024 * 1024)))
 		return 2;
 	const auto message = BMessage::FromFlattened(data);
 	if (message.has_value() || message.error().code != ErrorCode::BadData)
@@ -856,6 +858,7 @@ ManyFields(std::uint32_t count, bool repeatFirst)
 	for (std::uint32_t f = 0; f < count; f++) {
 		const std::uint32_t number = repeatFirst && f == count - 1 ? 0u : f;
 		std::string name = std::to_string(number);
+		// NOLINTNEXTLINE(performance-inefficient-string-concatenation): readable test data
 		name = "f" + std::string(7 - name.size(), '0') + name;
 		put32(static_cast<std::uint32_t>(name.size()));
 		put(name);

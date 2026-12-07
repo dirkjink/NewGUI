@@ -602,6 +602,7 @@ BMenu::SetTargetForItems(const BHandler* handler)
 
 
 void
+// NOLINTNEXTLINE(performance-unnecessary-value-param): Haiku's API
 BMenu::SetTargetForItems(BMessenger messenger)
 {
 	for (int32 i = 0; i < CountItems(); i++)
@@ -788,6 +789,7 @@ BMenu::DrawBackground(DrawContext& context)
 
 	gfx::Rect rect = Bounds();
 	BorderFlags borders = Border::Left | Border::Right;
+	// NOLINTNEXTLINE(bugprone-branch-clone): the popup case kept apart from Haiku's else
 	if (dynamic_cast<MenuFrame*>(Parent()) != nullptr) {
 		// NewGUI: in its popup, which it fills (Haiku: in its menu window)
 		borders |= Border::Top | Border::Bottom;

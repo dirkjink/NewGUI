@@ -166,6 +166,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput)
 	EXPECT_TRUE(byPath.IsValid());
 	EXPECT_EQ(buttons.size(), 2u);
 	ASSERT_TRUE(frame.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): ASSERT_TRUE checked it above
 	EXPECT_EQ(*frame, (gfx::Rect{20, 20, 100, 45}));
 	EXPECT_EQ(count, "1");
 	EXPECT_EQ(autosave, 1);
@@ -276,6 +277,7 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing)
 	EXPECT_FALSE(window.IsValid());
 	EXPECT_EQ(window.Title(), "");
 	ASSERT_TRUE(otherError.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): ASSERT_TRUE checked it above
 	EXPECT_EQ(otherError->code, ErrorCode::InvalidArgument);
 }
 

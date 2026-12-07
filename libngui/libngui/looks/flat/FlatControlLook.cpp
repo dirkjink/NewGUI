@@ -290,6 +290,7 @@ FlatControlLook::DrawMenuItemBackground(BView* view, BRect& rect,
 	float bottomTint;
 	rgb_color selectedColor = base;
 
+	// NOLINTNEXTLINE(bugprone-branch-clone): identical branches as in Haiku
 	if ((flags & B_ACTIVATED) != 0) {
 		topTint = 0.9f;
 		bottomTint = 0.95f;
@@ -574,6 +575,7 @@ FlatControlLook::DrawScrollBarThumb(BView* view, BRect& rect,
 					view->FillRect(knob.OffsetByCopy(1, spacer + 1));
 				}
 			}
+		// NOLINTNEXTLINE(bugprone-redundant-branch-condition): as in Haiku
 		} else if (knobStyle == B_KNOB_LINES && isEnabled) {
 			// draw lines on the scroll bar thumb
 			if (orientation == B_HORIZONTAL) {
@@ -683,6 +685,7 @@ FlatControlLook::DrawScrollViewFrame(BView* view, BRect& rect,
 	if (borderStyle == B_FANCY_BORDER)
 		_DrawOuterResessedFrame(view, rect, base, 1.0f, 1.0f, flags, borders);
 
+	// NOLINTNEXTLINE(bugprone-branch-clone): identical branches as in Haiku
 	if ((flags & B_FOCUSED) != 0) {
 		_DrawFrame(view, rect, scrollbarFrameColor, scrollbarFrameColor,
 			scrollbarFrameColor, scrollbarFrameColor, borders);
@@ -842,9 +845,12 @@ FlatControlLook::DrawSliderBar(BView* view, BRect rect, const BRect& updateRect,
 		frameLightAlpha = 40;
 		frameShadowAlpha = 45;
 
-		fillColor.red = uint8(fillColor.red * 0.4f + base.red * 0.6f);
-		fillColor.green = uint8(fillColor.green * 0.4f + base.green * 0.6f);
-		fillColor.blue = uint8(fillColor.blue * 0.4f + base.blue * 0.6f);
+		fillColor.red = uint8(static_cast<float>(fillColor.red) * 0.4f
+			+ static_cast<float>(base.red) * 0.6f);
+		fillColor.green = uint8(static_cast<float>(fillColor.green) * 0.4f
+			+ static_cast<float>(base.green) * 0.6f);
+		fillColor.blue = uint8(static_cast<float>(fillColor.blue) * 0.4f
+			+ static_cast<float>(base.blue) * 0.6f);
 	} else {
 		edgeLightTint = 1.1f;
 		edgeShadowTint = 1.1f;
@@ -980,7 +986,6 @@ FlatControlLook::DrawSliderThumb(BView* view, BRect& rect, const BRect& updateRe
 		frameShadowColor = tint_color(base, frameShadowTint);
 	}
 
-	BRect originalRect(rect);
 	rect.right--;
 	rect.bottom--;
 
@@ -1150,6 +1155,8 @@ FlatControlLook::DrawActiveTab(BView* view, BRect& rect,
 				base, edgeLightColor, frameShadowColor, bevelShadowColor,
 				fillGradient);
 			break;
+		default:
+			break;
 	}
 
 	// clip out the corners
@@ -1169,6 +1176,8 @@ FlatControlLook::DrawActiveTab(BView* view, BRect& rect,
 			break;
 		case B_RIGHT_BORDER:
 			bordersToDraw = (B_RIGHT_BORDER | B_BOTTOM_BORDER | B_TOP_BORDER);
+			break;
+		default:
 			break;
 	}
 
@@ -1911,6 +1920,7 @@ FlatControlLook::_DrawMenuFieldBackgroundInside(BView* view, BRect& rect,
 	rgb_color bevelColor2 = tint_color(indicatorBase, 0.5f);
 	rgb_color bevelColor3 = tint_color(indicatorBase, 1.03f);
 
+	// NOLINTNEXTLINE(bugprone-branch-clone): identical branches as in Haiku
 	if ((flags & B_DISABLED) != 0) {
 		cornerColor = tint_color(indicatorBase, 1.0f);
 		bevelColor1 = tint_color(indicatorBase, 1.0f);

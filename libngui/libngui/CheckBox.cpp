@@ -138,7 +138,7 @@ BCheckBox::KeyDown(std::string_view bytes)
 		(void)Invoke();
 	} else {
 		// skip the BControl implementation
-		BView::KeyDown(bytes);
+		BView::KeyDown(bytes); // NOLINT(bugprone-parent-virtual-call): past BControl, as in Haiku
 	}
 }
 

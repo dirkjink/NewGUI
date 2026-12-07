@@ -179,6 +179,7 @@ TEST(NotificationTest, SendHandsItToThePlatform)
 	EXPECT_EQ(shown[0].timeout, 5000ms);
 	EXPECT_EQ(shown[0].target, AppMessenger());
 	ASSERT_TRUE(shown[0].onClick.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): ASSERT_TRUE checked it above
 	EXPECT_EQ(shown[0].onClick->what, kOpenMail);
 	EXPECT_EQ(shown[0].iconWidth, 2);
 	EXPECT_EQ(shown[0].iconHeight, 1);

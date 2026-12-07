@@ -45,6 +45,7 @@ Bytes(std::string_view text)
 std::array<std::uint8_t, 4>
 Pixel(const BBitmap& bitmap, int32 x, int32 y)
 {
+	// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a byte offset in int
 	const auto at = static_cast<std::size_t>(y * bitmap.BytesPerRow() + x * 4);
 	const std::span<const std::uint8_t> bits = bitmap.Bits();
 	return {bits[at], bits[at + 1], bits[at + 2], bits[at + 3]};
@@ -506,6 +507,7 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots)
 			const std::span<const std::uint8_t> from = icon.Bits();
 			const std::span<std::uint8_t> to = row.Bits();
 			for (int y = 0; y < size; y++) {
+				// NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a byte offset in int
 				const auto source = static_cast<std::size_t>(y * icon.BytesPerRow());
 				const auto target = static_cast<std::size_t>(y * row.BytesPerRow())
 					+ i * static_cast<std::size_t>(size) * 4;
@@ -597,10 +599,12 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype)
 
 	// Then
 	ASSERT_TRUE(pdf && png && file && text);
+	// NOLINTBEGIN(bugprone-unchecked-optional-access): asserted above
 	EXPECT_TRUE(ShowsIcon(*pdf, "File_PDF"));
 	EXPECT_TRUE(ShowsIcon(*png, "File_Image_1"));
 	EXPECT_TRUE(ShowsIcon(*file, "File_Generic"));
 	EXPECT_TRUE(ShowsIcon(*text, "File_Text"));
+	// NOLINTEND(bugprone-unchecked-optional-access)
 	EXPECT_FALSE(iconOf("x-unknown/y").has_value());
 	EXPECT_FALSE(iconOf("x-unknown").has_value());
 }

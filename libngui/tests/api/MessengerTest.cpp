@@ -220,6 +220,7 @@ TEST(MessengerTest, CopiesCarryNoDelivery)
 	RecordingLooper* looperObject = owned.get();
 	owned->action = [&](BMessage& message) {
 		if (message.what == kAsk) {
+			// NOLINTNEXTLINE(performance-unnecessary-copy-initialization): the copy is under test
 			const BMessage copy = message;
 			copyDelivered = copy.WasDelivered();
 			BMessage writable = copy;

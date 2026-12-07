@@ -8,6 +8,7 @@
 #include <libngui/private/Environment.hpp>
 
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 
@@ -42,7 +43,7 @@ ParseHexColor(std::string_view text)
 		return std::nullopt;
 	std::uint8_t rgb[3] = {};
 	for (int i = 0; i < 3; i++) {
-		const char* first = text.data() + 1 + 2 * i;
+		const char* first = text.data() + 1 + static_cast<std::ptrdiff_t>(2 * i);
 		const auto [end, error] = std::from_chars(first, first + 2, rgb[i], 16);
 		if (error != std::errc() || end != first + 2)
 			return std::nullopt;
