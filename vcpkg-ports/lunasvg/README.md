@@ -47,5 +47,7 @@ An icon file of 30 bytes hangs the application's thread that draws it.
 `unclosed-inline-comment.bin`); the test `libngui.svg.VectorIcon.fuzz` draws them
 in every test run. Without the patch the test hangs until its timeout.
 
-**Upstream:** Not fixed in lunasvg 3.5.0 nor in `master` as of 2026-11-28
-(`removeStyleComments()` unchanged); not reported yet.
+**Upstream:** Not fixed in lunasvg 3.5.0 (the latest release) nor in
+`master` as of 2026-12-07 (470e78e, `removeStyleComments()` unchanged).
+Reported as [sammycage/lunasvg#288](https://github.com/sammycage/lunasvg/issues/288)
+(2026-12-07, open), with this patch as the suggested fix.

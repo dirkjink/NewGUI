@@ -56,7 +56,9 @@ mit Haikus Icons als Startkorpus einen Hänger gefunden. Der Port ist der der Re
   `Document::loadFromData()` nie zurückkehren. Eine Icon-Datei von 30 Bytes blockiert so den Thread, der sie zeichnet.
   Der Patch lässt einen offenen Kommentar wie in CSS bis zum Textende laufen.
 
-**Upstream:** in lunasvg 3.5.0 und in `master` (Stand 28.11.2026) nicht behoben, noch nicht gemeldet.
+**Upstream:** in lunasvg 3.5.0 und in `master` (Stand 7.12.2026) nicht behoben. Gemeldet als
+[sammycage/lunasvg#288](https://github.com/sammycage/lunasvg/issues/288) (7.12.2026, offen), mit dem Patch als
+Lösungsvorschlag.
 
 ## `accesskit-c`
 
