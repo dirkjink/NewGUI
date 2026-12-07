@@ -991,11 +991,24 @@ function(libngui_add_unit_test source)
     if(source MATCHES "\\.mm$")
         set_source_files_properties(${source} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     endif()
+    # One variable only: before CMake 4, gtest_discover_tests keeps only the
+    # first variable of a list (the runners have 3.31). The test's own, or
+    # else the sanitizer's; the tests with their own (SDL) are not part of
+    # the sanitizer builds.
+    if(arg_ENVIRONMENT)
+        list(LENGTH arg_ENVIRONMENT count)
+        if(count GREATER 1)
+            message(FATAL_ERROR "libngui_add_unit_test(${source}): one ENVIRONMENT variable at most")
+        endif()
+        set(environment "${arg_ENVIRONMENT}")
+    else()
+        set(environment "${libngui_sanitizer_environment}")
+    endif()
     gtest_discover_tests(${test_name}
         DISCOVERY_MODE PRE_TEST
         EXTRA_ARGS ${libngui_snapshot_arguments}
         PROPERTIES TIMEOUT ${libngui_test_timeout}
-            ENVIRONMENT "${libngui_sanitizer_environment};${arg_ENVIRONMENT}"
+            ENVIRONMENT "${environment}"
             RESOURCE_LOCK "${arg_RESOURCE_LOCK}")
 endfunction()
 

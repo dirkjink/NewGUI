@@ -100,11 +100,24 @@ function(libngui_tests_add group)
             set_source_files_properties(${source} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
         endif()
     endforeach()
+    # One variable only: before CMake 4, gtest_discover_tests keeps only the
+    # first variable of a list (the runners have 3.31). The group's own, or
+    # else the sanitizer's; the groups with their own (SDL) are not part of
+    # the sanitizer builds.
+    if(arg_ENVIRONMENT)
+        list(LENGTH arg_ENVIRONMENT count)
+        if(count GREATER 1)
+            message(FATAL_ERROR "libngui_tests_add(${group}): one ENVIRONMENT variable at most")
+        endif()
+        set(environment "${arg_ENVIRONMENT}")
+    else()
+        set(environment "${sanitizerEnvironment}")
+    endif()
     gtest_discover_tests(${target}
         DISCOVERY_MODE PRE_TEST
         EXTRA_ARGS ${snapshotArguments}
         PROPERTIES TIMEOUT ${testTimeout}
-            ENVIRONMENT "${sanitizerEnvironment};${arg_ENVIRONMENT}"
+            ENVIRONMENT "${environment}"
             RESOURCE_LOCK "${arg_RESOURCE_LOCK}")
 endfunction()
 
