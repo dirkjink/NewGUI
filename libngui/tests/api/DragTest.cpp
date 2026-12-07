@@ -191,7 +191,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView)
 	// delivery applies to it, one for programmed delivery does not; its
 	// reply reaches the source view; the image is gone afterwards.
 	// Why it matters: Haiku's programs move data between views by dragging
-	// a message (BView::DragMessage()): lists, file panels, colour wells.
+	// a message (BView::DragMessage()): lists, file panels, color wells.
 	//
 	// Given
 	TestEnvironment environment;
@@ -241,7 +241,7 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop)
 	// filter for dropped messages on the target view that skips them.
 	// Success criteria: The filter sees the drop once, as kDragged; the
 	// target's MessageReceived() does not get it, and the source gets no
-	// acknowledgement.
+	// acknowledgment.
 	// Why it matters: The window gave drops straight to the view under the
 	// mouse, past its filters, so a view could not refuse or redirect a
 	// drop with a BMessageFilter, as Haiku's programs do.

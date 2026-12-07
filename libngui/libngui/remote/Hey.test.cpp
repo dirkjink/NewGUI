@@ -182,7 +182,7 @@ TEST(HeyTest, RangesOfExtremeBoundsAreClamped)
 	// second, whose end is before its start, has the range 1.
 	// Why it matters: The distance of two int32 overflows int32; the
 	// number of items must be clamped, not wrap around (undefined
-	// behaviour) to a range of 1.
+	// behavior) to a range of 1.
 	//
 	// Given
 	const std::vector<std::string> widest = {"get", "Item", "[\t-2147483648", "to",

@@ -110,7 +110,7 @@ private:
 };
 
 
-// The entry labelled \a label among \a items, or an empty one.
+// The entry labeled \a label among \a items, or an empty one.
 SystemMenuItem
 Entry(const std::vector<SystemMenuItem>& items, const std::string& label)
 {

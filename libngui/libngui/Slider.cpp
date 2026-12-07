@@ -364,7 +364,7 @@ BSlider::SetLimitLabels(std::string_view minLabel, std::string_view maxLabel)
 	InvalidateLayout();
 
 	// TODO: This is for backwards compatibility and should
-	// probably be removed when breaking binary compatiblity.
+	// probably be removed when breaking binary compatibility.
 	// Applications like our own Mouse rely on this behavior.
 	if (!Flags().Has(BViewFlag::SupportsLayout))
 		ResizeToPreferred();

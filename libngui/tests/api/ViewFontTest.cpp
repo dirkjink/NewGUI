@@ -109,7 +109,7 @@ TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne)
 TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont)
 {
 	// What is tested: A string view, a button, a check box and a radio
-	// button labelled "Label", their preferred sizes and recorded glyph runs
+	// button labeled "Label", their preferred sizes and recorded glyph runs
 	// before and after SetFontSize(24); SetFont() with only the size of
 	// another font.
 	// Success criteria: Each grows in width and height; their text (the
@@ -171,7 +171,7 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont)
 TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont)
 {
 	// What is tested: A status bar, a text control, a slider, a spinner (each
-	// labelled "Label"), a box and a separator (labelled "Title"): their
+	// labeled "Label"), a box and a separator (labeled "Title"): their
 	// fonts before, their preferred sizes (PreferredSize(), as a layout
 	// asks) and the sizes of the glyph runs
 	// the box and the separator record, before and after SetFontSize(24).

@@ -465,10 +465,10 @@ TEST(Blend2DBackendTest, ARoundedClipCutsByPixelCentres)
 	//   clip (0, 0, 40, 40) with radius 12, rendered by Blend2D at scale 1 on
 	//   white.
 	// Success criteria: The corner pixel stays white, the middle is red, the
-	//   pixel at (3, 3), whose centre lies outside the corner's circle,
+	//   pixel at (3, 3), whose center lies outside the corner's circle,
 	//   white, the one at (4, 4), inside, red; no pixel between the two.
 	// Why it matters: Blend2D clips to rectangles only; it cuts the rounded
-	//   corners in whole pixels by their centres, the fallback specification
+	//   corners in whole pixels by their centers, the fallback specification
 	//   7.1 allows.
 	//
 	// Given
@@ -554,7 +554,7 @@ TEST(Blend2DBackendTest, FarReachingRoundedClipsVisitTheSurfaceOnly)
 	// milliseconds), and the whole row 5 is red: the corners lie far away.
 	// Why it matters: The clip shape is stored as recorded. Its rows were
 	// cut from its whole height, two billion of them for 1e9, and
-	// converted to int unclamped: 1e30 is undefined behaviour, and on x86 it
+	// converted to int unclamped: 1e30 is undefined behavior, and on x86 it
 	// left no row at all, so nothing was drawn.
 	//
 	// Given

@@ -73,9 +73,9 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot)
 	// inactive (another window is activated).
 	// Success criteria: The window as shown matches
 	// WindowFrameSkiaTest_Active.be.skia.1x.png, ..._Pressed and
-	// ..._Inactive within the text tolerance: BeOS R5's yellow tab (grey
+	// ..._Inactive within the text tolerance: BeOS R5's yellow tab (gray
 	// when inactive) with the bold title, the close and the zoom button,
-	// the five lines of the grey border with its resize marks, and the
+	// the five lines of the gray border with its resize marks, and the
 	// desktop transparent beside the tab.
 	// Why it matters: The frame is Haiku's BeDecorator ported line by line;
 	// the references, checked by eye against Haiku's BeDecorator, pin its

@@ -87,7 +87,7 @@ BMessenger sMessenger;
 std::string sSignature;
 platform::Platform* sPlatform = nullptr;
 // the calls of other threads that hold sPlatform (detail::PlatformUse);
-// signalled as the last one ends
+// signaled as the last one ends
 int sPlatformUses = 0;
 std::condition_variable sPlatformReleased;
 // whether the application is active (kAppActivated); floating windows
@@ -1069,7 +1069,7 @@ detail::PlatformUse::~PlatformUse()
 {
 	if (fPlatform == nullptr)
 		return;
-	// signalled under the lock: the application may go on as soon as it
+	// signaled under the lock: the application may go on as soon as it
 	// has the lock again
 	std::scoped_lock lock(sLock);
 	if (--sPlatformUses == 0)

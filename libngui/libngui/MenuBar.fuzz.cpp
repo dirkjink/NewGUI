@@ -29,7 +29,7 @@ using ngui::BMenuBar;
 using ngui::BMenuItem;
 
 
-// An item labelled by \a byte: with a submenu of one item, or without.
+// An item labeled by \a byte: with a submenu of one item, or without.
 std::unique_ptr<BMenuItem>
 MakeItem(std::uint8_t byte)
 {

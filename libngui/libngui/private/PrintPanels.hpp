@@ -23,7 +23,7 @@ namespace ngui {
 
 
 /*!	What a print panel reports: the new settings, or none if it was
-	cancelled or closed. Runs on the panel's thread. */
+	canceled or closed. Runs on the panel's thread. */
 using PrintPanelDone = std::function<void(std::optional<BPrintSettings> settings)>;
 
 

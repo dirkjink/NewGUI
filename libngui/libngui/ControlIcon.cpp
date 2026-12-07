@@ -224,11 +224,11 @@ ControlIcon::_MakeBitmaps(const BBitmap& bitmap, BIconFlags flags)
 			// disabled bits have less opacity
 			if (dBits != nullptr) {
 				std::uint8_t* d = dBits + y * nbpr + offset;
-				const float grey = static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30)
+				const float gray = static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30)
 					/ 100);
-				d[0] = byte(grey + (n[0] - grey) * 0.3f);
-				d[1] = byte(grey + (n[1] - grey) * 0.3f);
-				d[2] = byte(grey + (n[2] - grey) * 0.3f);
+				d[0] = byte(gray + (n[0] - gray) * 0.3f);
+				d[1] = byte(gray + (n[1] - gray) * 0.3f);
+				d[2] = byte(gray + (n[2] - gray) * 0.3f);
 				d[3] = byte(f[3] * 0.3f);
 
 				// disabled bits have less contrast (lame method...)

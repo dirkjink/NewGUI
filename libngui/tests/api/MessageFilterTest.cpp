@@ -101,7 +101,7 @@ TEST(MessageFilterTest, FiltersMayChangeTheirListWhileTheyRun)
 	// the removed filter runs once.
 	// Why it matters: One-shot filters that remove themselves, and filters
 	// that install others, are common in Haiku's programs; changing the
-	// list under a running iteration was undefined behaviour.
+	// list under a running iteration was undefined behavior.
 	//
 	// Given
 	constexpr int kAdded = 100;

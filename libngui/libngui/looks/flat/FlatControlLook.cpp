@@ -1448,7 +1448,7 @@ FlatControlLook::_DrawButtonFrame(BView* view, BRect& rect,
 	view->ClipToRect(rect);
 
 	// If the button is flat and neither activated nor otherwise highlighted
-	// (mouse hovering or focussed), draw it flat.
+	// (mouse hovering or focused), draw it flat.
 	if ((flags & B_FLAT) != 0 && (flags & (B_ACTIVATED | B_PARTIALLY_ACTIVATED)) == 0
 		&& ((flags & (B_HOVER | B_FOCUSED)) == 0 || (flags & B_DISABLED) != 0)) {
 		_DrawFrame(view, rect, background, background, background, background, borders);
@@ -1616,7 +1616,7 @@ FlatControlLook::_DrawButtonBackground(BView* view, BRect& rect,
 	view->ClipToRect(rect);
 
 	// If the button is flat and neither activated nor otherwise highlighted
-	// (mouse hovering or focussed), draw it flat.
+	// (mouse hovering or focused), draw it flat.
 	if ((flags & B_FLAT) != 0
 		&& (flags & (B_ACTIVATED | B_PARTIALLY_ACTIVATED)) == 0
 		&& ((flags & (B_HOVER | B_FOCUSED)) == 0

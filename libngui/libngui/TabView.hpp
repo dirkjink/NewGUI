@@ -180,7 +180,7 @@ public:
 										tabs if the look runs it through them (TabBar()). */
 	virtual	gfx::Rect			TabFrame(int32 index) const;
 									/*!< Where tab \a index is; empty for an invalid index.
-										Neighbouring tabs share a pixel, as in Haiku. The
+										Neighboring tabs share a pixel, as in Haiku. The
 										tabs start after the window spacing, or lie in the
 										middle of their side if the look centers them
 										(TabBar()). */

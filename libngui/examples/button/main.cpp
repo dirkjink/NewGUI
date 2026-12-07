@@ -409,7 +409,7 @@ public:
 		status->SetTo(0, {}, "0");
 		fStatus = status.get();
 
-		// The slider and the status bar in a labelled box.
+		// The slider and the status bar in a labeled box.
 		auto progress = std::make_unique<BGroupView>(BOrientation::Vertical);
 		BLayoutBuilder::Group<>(progress.get())
 			.SetInsets(kUseItemInsets)

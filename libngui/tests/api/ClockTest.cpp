@@ -29,11 +29,11 @@ using Time = Clock::Time;
 TEST(ClockTest, ManualClockRunsDueActionsInOrder)
 {
 	// What is tested: A ManualClock with actions at 30, 10, 20 and 50 ms,
-	// one of them cancelled, one scheduling another 5 ms later; Advance()
+	// one of them canceled, one scheduling another 5 ms later; Advance()
 	// by 25 ms and by 10 ms.
 	// Success criteria: Nothing runs before Advance(); the first advance
 	// runs 10, 20 and the follow-up at 15 in order of time, each seeing
-	// Now() at its own time; the second runs 30; the cancelled action never
+	// Now() at its own time; the second runs 30; the canceled action never
 	// runs; NextTimer() names the earliest pending action.
 	// Why it matters: Rule T1 (specification 20.3): tests drive time
 	// themselves, e.g. a blinking cursor or a message runner, without
@@ -53,7 +53,7 @@ TEST(ClockTest, ManualClockRunsDueActionsInOrder)
 		clock.Schedule(clock.Now() + Time(5ms), log("follow"));
 	});
 	clock.Schedule(Time(20ms), log("b"));
-	const Clock::TimerId cancelled = clock.Schedule(Time(50ms), log("never"));
+	const Clock::TimerId canceled = clock.Schedule(Time(50ms), log("never"));
 
 	// When / Then
 	EXPECT_TRUE(ran.empty());
@@ -61,8 +61,8 @@ TEST(ClockTest, ManualClockRunsDueActionsInOrder)
 	clock.Advance(25ms);
 	EXPECT_EQ(ran, (std::vector<std::string>{"a@10", "follow@15", "b@20"}));
 	EXPECT_EQ(clock.Now(), Time(25ms));
-	EXPECT_TRUE(clock.Cancel(cancelled));
-	EXPECT_FALSE(clock.Cancel(cancelled));
+	EXPECT_TRUE(clock.Cancel(canceled));
+	EXPECT_FALSE(clock.Cancel(canceled));
 	clock.Advance(100ms);
 	EXPECT_EQ(ran.back(), "c@30");
 	EXPECT_EQ(ran.size(), 4u);
@@ -74,9 +74,9 @@ TEST(ClockTest, ManualClockRunsDueActionsInOrder)
 TEST(ClockTest, SystemClockRunsActionsOnItsThread)
 {
 	// What is tested: The system clock with an action 20 ms ahead and a
-	// cancelled one.
+	// canceled one.
 	// Success criteria: The action runs once, not before its time, on a
-	// thread other than the caller's; the cancelled one does not run.
+	// thread other than the caller's; the canceled one does not run.
 	// Why it matters: The real clock drives timers in a running program;
 	// the clock's own thread keeps the loopers free.
 	//
@@ -87,10 +87,10 @@ TEST(ClockTest, SystemClockRunsActionsOnItsThread)
 	const Time start = clock.Now();
 
 	// When
-	const Clock::TimerId cancelled = clock.Schedule(start + Time(5ms), [&] {
+	const Clock::TimerId canceled = clock.Schedule(start + Time(5ms), [&] {
 		cancelledRan = true;
 	});
-	EXPECT_TRUE(clock.Cancel(cancelled));
+	EXPECT_TRUE(clock.Cancel(canceled));
 	clock.Schedule(start + Time(20ms), [&] {
 		ran.set_value({clock.Now(), std::this_thread::get_id()});
 	});
@@ -146,7 +146,7 @@ TEST(ClockTest, ATimerBeyondTheSteadyClocksRangeLetsTheClockSleep)
 	// does not, and the process uses less than 50 ms of processor time
 	// while the clock waits.
 	// Why it matters: A due time beyond the steady clock's range overflowed
-	// when it was converted for the wait (undefined behaviour); in practice
+	// when it was converted for the wait (undefined behavior); in practice
 	// the wait ended at once, and the clock's thread spun at full load and
 	// starved everyone who needed its lock.
 	//

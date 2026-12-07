@@ -50,7 +50,7 @@ TEST(IntRectTest, RoundedFromFollowsTheClipRule)
 	// ±2^30 are clamped; a NaN edge gives the empty rectangle {0, 0, 0, 0}.
 	// Why it matters: ClipRect() rounds this way after the translation
 	// (specification 7); without the clamp a huge float would overflow int32,
-	// which is undefined behaviour.
+	// which is undefined behavior.
 	//
 	// Given
 	const float nan = std::numeric_limits<float>::quiet_NaN();

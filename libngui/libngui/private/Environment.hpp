@@ -17,7 +17,7 @@ namespace ngui::detail {
 
 
 /*!	The environment variable \a name, nullopt if it is not set. MSVC
-	deprecates std::getenv() (C4996) in favour of _dupenv_s(), which copies
+	deprecates std::getenv() (C4996) in favor of _dupenv_s(), which copies
 	the value; so does this. */
 std::optional<std::string> EnvironmentVariable(const char* name);
 

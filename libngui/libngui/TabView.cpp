@@ -11,7 +11,7 @@
  *   view is not in the container view (Haiku: the tab owned it always).
  * - The geometry is Haiku's, computed with inclusive rectangles
  *   (compat::BRect) and given out half-open: TabFrame() covers the same
- *   pixels, neighbouring tabs share one. Sizes are pixel counts.
+ *   pixels, neighboring tabs share one. Sizes are pixel counts.
  * - fTabOffset is not ported: Haiku computes it in Select() but never
  *   uses it.
  * - RemoveTab() of the last tab also clears the selection; Haiku kept it,

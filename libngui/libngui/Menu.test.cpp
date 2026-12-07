@@ -185,7 +185,7 @@ TEST(MenuTest, RemoveItemsTakesAnyCount)
 	// nothing and fails; the largest count from -1 removes the rest.
 	// Why it matters: "All from here on" is naturally asked with the
 	// largest count. The last index, index + count - 1, overflowed (undefined
-	// behaviour): the first call removed nothing, the second the first item.
+	// behavior): the first call removed nothing, the second the first item.
 	//
 	// Given
 	BMenu menu("menu");

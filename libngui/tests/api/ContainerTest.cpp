@@ -64,7 +64,7 @@ TEST(BoxTest, SizesAddTheBorderAndTheLabel)
 	// least 65.4 + 3 = 68.4 wide for the label; preferred 86 × 46; maximum
 	// 206 × 116. The plain box adds 2 × 2: 52 × 22, 82 × 32, 202 × 102.
 	// The empty fancy box is 6 × 6 at least, unlimited at most. The top
-	// border of the labelled box is 4.5 down (half the label box).
+	// border of the labeled box is 4.5 down (half the label box).
 	// Why it matters: Haiku's preference panels group their controls in
 	// boxes sized by these formulas.
 	//
@@ -924,7 +924,7 @@ TEST(SplitViewTest, RemovingAPaneEndsTheDrag)
 	// Success criteria: The move changes nothing: the first pane keeps its
 	// frame (0, 0, 136, 100). Laid out again, it fills the split view.
 	// Why it matters: The drag kept the splitter's index; the move then
-	// used the removed pane as the splitter's neighbour (a null
+	// used the removed pane as the splitter's neighbor (a null
 	// dereference).
 	//
 	// Given

@@ -31,7 +31,7 @@ namespace ngui::gfx {
 	  covers them fully; frames as four rectangles. They are pixel for pixel
 	  the same as with the Skia backend.
 	- **A2:** everything else is antialiased (Blend2D always is, so
-	  Paint::antialias false is not honoured).
+	  Paint::antialias false is not honored).
 	- **Clip:** Blend2D clips to one rectangle only; an operation is drawn
 	  once for each rectangle of its clip region (fan-out, 14.2).
 	- **Gradients** are interpolated without premultiplication

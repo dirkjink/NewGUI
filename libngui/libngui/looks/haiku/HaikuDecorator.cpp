@@ -157,7 +157,7 @@ HaikuDecorator::_DrawFrame(CompatView& view, BRect rect)
 						BPoint(border.right - step, border.top + step), colors[colorsIndex]);
 				}
 				if (fTitleBarRect.IsValid()) {
-					// grey along the bottom of the tab
+					// gray along the bottom of the tab
 					// (overwrites "white" from frame)
 					const int overdraw
 						= static_cast<int>(std::ceil(static_cast<float>(fBorderWidth) / 5.0f));
@@ -225,7 +225,7 @@ HaikuDecorator::_DrawFrame(CompatView& view, BRect rect)
 						BPoint(border.right - step, border.top + step), colors[colorsIndex * 2]);
 				}
 				if (fTitleBarRect.IsValid()) {
-					// grey along the bottom of the tab
+					// gray along the bottom of the tab
 					// (overwrites "white" from frame)
 					const int overdraw
 						= static_cast<int>(std::ceil(static_cast<float>(fBorderWidth) / 5.0f));

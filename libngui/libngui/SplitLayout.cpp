@@ -17,7 +17,7 @@
  *   Haiku started at the insets, which misplaced a split layout nested in
  *   another layout.
  * - _SetSplitterValue() adds the maxima of both items in 64 bits; two
- *   unlimited maxima overflowed int32 in Haiku (undefined behaviour).
+ *   unlimited maxima overflowed int32 in Haiku (undefined behavior).
  * - DoLayout() lays out anew when a frame hook of an item added or
  *   removed items; the drag of a splitter ends when an item is added or
  *   removed.
@@ -678,7 +678,7 @@ BSplitLayout::ItemAdded(BLayoutItem* item, int32 /*atIndex*/)
 void
 BSplitLayout::ItemRemoved(BLayoutItem* item, int32 /*fromIndex*/)
 {
-	// NewGUI: the splitter being dragged or its neighbours may be gone; the
+	// NewGUI: the splitter being dragged or its neighbors may be gone; the
 	// drag ends (Haiku went on with the index)
 	fDraggingSplitterIndex = -1;
 
@@ -855,7 +855,7 @@ BSplitLayout::_SetSplitterValue(int32 index, int32 value)
 	int32 previousSize = value - spacing;
 	int32 nextSize = range.sumValue - value - spacing;
 
-	// Note: While this collapsed-check is mathmatically correct (i.e. we
+	// Note: While this collapsed-check is mathematically correct (i.e. we
 	// collapse an item, if it would become smaller than half its minimum
 	// size), we might want to change it, since for the user it looks like
 	// collapsing happens earlier. The reason being that the only visual mark

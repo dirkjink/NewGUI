@@ -222,7 +222,7 @@ public:
 			void				CancelJob();
 									/*!< Drops the job and its pages. */
 			bool				CanContinue() const;
-									/*!< Whether the job is begun and not cancelled,
+									/*!< Whether the job is begun and not canceled,
 										committed or failed. */
 
 			BPrintSettings		Settings() const;

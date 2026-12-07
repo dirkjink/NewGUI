@@ -213,7 +213,7 @@ private:
 	tools: windows render into CPU surfaces on a virtual screen of a given
 	size and scale; a virtual clipboard; the system's file dialogs replaced
 	by a placeholder that answers as the program says (by default as if
-	cancelled). BApplication::UsePlatform("headless") or the environment
+	canceled). BApplication::UsePlatform("headless") or the environment
 	variable NGUI_PLATFORM=headless choose it.
 
 	Post() runs work on the main thread, as the events of a window system
@@ -284,7 +284,7 @@ public:
 									std::function<void(FileDialogResult)> done) override;
 									/*!< The placeholder: \a done gets the answer of
 										SetFileDialogAnswer() (by default none, as
-										cancelled) on the main thread, later. */
+										canceled) on the main thread, later. */
 			std::expected<void, Error> ShowNotification(const NotificationSpec& spec) override;
 									/*!< Keeps \a spec as shown; one with the id of an
 										earlier one takes its place. */
@@ -335,7 +335,7 @@ public:
 										window that is no popup gets kScreenChanged. */
 			void				SetFileDialogAnswer(FileDialogAnswer answer);
 									/*!< How file dialogs are answered from now on;
-										nullptr: as cancelled. */
+										nullptr: as canceled. */
 			std::vector<FileDialogSpec> FileDialogs() const;
 									/*!< The file dialogs asked for so far. */
 			std::vector<NotificationSpec> Notifications() const;

@@ -642,7 +642,7 @@ jobs:
     steps:
       # Workaround (2026-11-30): the macOS jobs only warn. GitHub's hosted
       # macOS arm64 runners are short of capacity; the jobs of PRs #219 to
-      # #221 were cancelled unstarted ("not acquired by Runner of type
+      # #221 were canceled unstarted ("not acquired by Runner of type
       # hosted"). Remove the filter, so that macOS fails the check again,
       # once they run reliably.
       - name: Check results

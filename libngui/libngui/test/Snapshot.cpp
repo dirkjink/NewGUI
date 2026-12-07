@@ -95,7 +95,7 @@ Failed(const std::string& why, const std::filesystem::path& report)
 
 
 // A variable of the environment; MSVC deprecates std::getenv() (C4996)
-// in favour of _dupenv_s(), which copies the value.
+// in favor of _dupenv_s(), which copies the value.
 std::optional<std::string>
 EnvironmentVariable(const char* name)
 {

@@ -24,7 +24,7 @@ class BSplitLayout;
 
 /*!	Views or layout items in a row or a column with a splitter between each
 	two (Haiku's BSplitView). Dragging a splitter moves space from one
-	neighbour to the other; a collapsible item that would become smaller
+	neighbor to the other; a collapsible item that would become smaller
 	than half its minimum collapses. The weights of the items follow their
 	sizes after each drag.
 

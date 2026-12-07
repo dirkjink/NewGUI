@@ -265,7 +265,7 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit)
 	// Success criteria: It returns only once the looper's thread has
 	// ended: no looper is left over, the looper is destroyed.
 	// Why it matters: Its deadline was now + timeout, which overflows for
-	// BMessenger::kInfiniteTimeout (undefined behaviour); in practice a
+	// BMessenger::kInfiniteTimeout (undefined behavior); in practice a
 	// deadline in the past, so it gave up at once.
 	//
 	// Given

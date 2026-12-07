@@ -47,7 +47,7 @@ struct BMessageRunner::State {
 	// A runner object holds its state, so the action holds it weakly; a
 	// detached one (StartSending()) lives through its scheduled actions.
 	// Each action carries its generation: one that the clock had already
-	// taken out when a change scheduled anew could not be cancelled, and
+	// taken out when a change scheduled anew could not be canceled, and
 	// must not start a second chain when it runs.
 	static void ScheduleNext(const std::shared_ptr<State>& state, Clock::Time from)
 	{

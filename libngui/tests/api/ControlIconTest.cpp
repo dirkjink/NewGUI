@@ -80,8 +80,8 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku)
 	// Success criteria: Plain: the inactive bitmap is a copy, nothing else
 	// is made. Trimmed: 4 × 4, the square; keeping the aspect: cut by the
 	// smallest margin (1) on every side, 6 × 6. The active bitmap is 0.8 as
-	// bright with the same alpha; the disabled one is Haiku's pale grey
-	// (grey of 10 % blue, 60 % green, 30 % red, 30 % of the contrast) with
+	// bright with the same alpha; the disabled one is Haiku's pale gray
+	// (gray of 10 % blue, 60 % green, 30 % red, 30 % of the contrast) with
 	// 30 % of the alpha; the partially active ones copy the active ones.
 	// nullptr removes the icon. RGB32 becomes RGBA32, opaque. An invalid
 	// bitmap and nothing to trim are InvalidArgument and keep the icon.
@@ -133,7 +133,7 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku)
 	EXPECT_EQ(trimmedCorner, (std::array<std::uint8_t, 4>{200, 100, 50, 255}));
 	EXPECT_EQ(kept, (gfx::Rect{0, 0, 6, 6}));
 	EXPECT_EQ(active, (std::array<std::uint8_t, 4>{160, 80, 40, 255}));
-	// grey (200 * 10 + 100 * 60 + 50 * 30) / 100 = 95; 95 + (c - 95) * 0.3
+	// gray (200 * 10 + 100 * 60 + 50 * 30) / 100 = 95; 95 + (c - 95) * 0.3
 	EXPECT_EQ(disabled, (std::array<std::uint8_t, 4>{126, 96, 81, 76}));
 	EXPECT_EQ(disabledActive, (std::array<std::uint8_t, 4>{100, 76, 64, 76}));
 	EXPECT_EQ(partial, active);
@@ -198,7 +198,7 @@ TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn)
 
 TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon)
 {
-	// What is tested: A button labelled "Process everything" (wider than
+	// What is tested: A button labeled "Process everything" (wider than
 	// Haiku's minimum width of buttons), a check box and a radio button "OK"
 	// (fixed text system): their preferred sizes, then with an 8 × 8 icon,
 	// and which bitmaps their SetIcon() makes.

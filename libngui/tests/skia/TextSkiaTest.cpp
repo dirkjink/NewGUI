@@ -975,7 +975,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot)
 TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot)
 {
 	// What is tested: The Haiku look's label "Desktop" drawn with
-	// ControlState::LabelHalo on a dark blue and on a light grey background,
+	// ControlState::LabelHalo on a dark blue and on a light gray background,
 	// side by side ("LabelHalo"); with the bundled font, rendered by Skia at
 	// scale 1 and 2.
 	// Success criteria: Within the text tolerance of 21.2: on the dark
@@ -1648,7 +1648,7 @@ LampPicture(gfx::Color fill, gfx::Color dot)
 TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots)
 {
 	// What is tested: On the panel background: picture buttons of 32 × 32
-	// with vector pictures (a rounded square with a dot: grey and dark when
+	// with vector pictures (a rounded square with a dot: gray and dark when
 	// off, green and light when on, pale ones while disabled), side by
 	// side: one-state off, one-state on, two-state on, disabled off,
 	// disabled on; then one of a bitmap of 32 × 32 pixels (red to the

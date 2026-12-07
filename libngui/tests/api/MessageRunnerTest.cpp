@@ -243,7 +243,7 @@ TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes)
 	// message arrives.
 	// Why it matters: The constructor accepts any positive interval (also
 	// through SetPulseRate()); the due time must not overflow, which is
-	// undefined behaviour and in practice a due time in the past, so a
+	// undefined behavior and in practice a due time in the past, so a
 	// flood of messages.
 	//
 	// Given

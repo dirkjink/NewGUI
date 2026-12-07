@@ -19,7 +19,7 @@ Icon-O-Matic's SVG exporter, which only covers a subset:
   perspective transformer (the only StyleTransformer), then the shape matrix
   (IconRenderer::StyleHandler::_MergeTransformers). Linear gradients run from
   x=-64 to x=64, all others from 0 to 64 (IconRenderer.cpp).
-* Gradient colour tables are interpolated in sRGB with an optional
+* Gradient color tables are interpolated in sRGB with an optional
   "smooth" ease (Gradient::MakeGradient, GAMMA_BLEND is not defined).
 * Level of detail: a shape is visible at render scale s (= size / 64) when
   min <= s and (s <= max or max >= 4) (PathSourceShape::Visible).
@@ -647,7 +647,7 @@ def fit_affine(proj: np.ndarray, bounds) -> np.ndarray:
                      [0.0, 0.0, 1.0]])
 
 
-# --------------------------------------------------------------------------- colours
+# --------------------------------------------------------------------------- colors
 
 def _gauss(f: float) -> float:
     # GradientTransformable.cpp: "this aint' a real gauss function"
@@ -800,12 +800,12 @@ def _wedge_fills(gradient: Gradient, radius: float) -> list[str]:
 
     if gradient.type == GRADIENT_CONIC:
         # agg::gradient_conic: value = |atan2(y, x)| * d / pi, d1 = 0, d2 = 64.
-        # Thin wedges meeting at the centre leave anti-aliasing gaps
+        # Thin wedges meeting at the center leave anti-aliasing gaps
         # (conflation), so they are stacked over an opaque underlay: a disc in
-        # the mean colour, then coarse wedges, then fine wedges. Wedge k is
+        # the mean color, then coarse wedges, then fine wedges. Wedge k is
         # painted over [k, k + 2] steps; the next wedge covers the second
         # half, so the visible part is exactly [k, k + 1] with no seam. The
-        # colour is symmetric around 0 and pi, so overlapping across them is
+        # color is symmetric around 0 and pi, so overlapping across them is
         # harmless (the first wedge also reaches one step back over 0).
         mean = tuple(sum(c[i] for c in table) / len(table) for i in range(4))
         out.append(f'<circle r="{_n(radius)}" {fill_attrs(mean)}/>')
@@ -832,7 +832,7 @@ def _wedge_fills(gradient: Gradient, radius: float) -> list[str]:
         r = radius
         # Two passes: generously overlapping triangles as an opaque underlay,
         # then nearly exact ones, so diagonal anti-aliasing seams show the
-        # underlay (almost the same colour) instead of the background.
+        # underlay (almost the same color) instead of the background.
         for e in (r * 0.05, r * 0.002):
             tris = {
                 (1, 0): [(0, 0), (r, -r - e), (r, r + e)],

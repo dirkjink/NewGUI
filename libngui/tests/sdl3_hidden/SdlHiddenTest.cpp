@@ -88,7 +88,7 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl)
 		FAIL() << "SdlPlatform::Create() failed";
 	}
 	// Run() makes the platform the current one and the application's
-	// messenger valid only after the thread has signalled.
+	// messenger valid only after the thread has signaled.
 	const auto deadline = std::chrono::steady_clock::now() + 5s;
 	while ((Current() != platform || !AppMessenger().IsValid())
 		&& std::chrono::steady_clock::now() < deadline) {

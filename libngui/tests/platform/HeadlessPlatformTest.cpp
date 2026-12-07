@@ -344,7 +344,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual)
 	}
 	BFilePanel panel(BFilePanelMode::Open, inbox);
 	ASSERT_TRUE(panel.Show().has_value());
-	const bool cancelled = record->WaitFor(1);
+	const bool canceled = record->WaitFor(1);
 	app.Platform().SetFileDialogAnswer([](const FileDialogSpec&) {
 		return FileDialogResult(std::vector<std::string>{"/tmp/a.txt"});
 	});
@@ -364,7 +364,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual)
 	EXPECT_EQ(platformClipboard->front().first, "text/plain");
 	EXPECT_EQ(platformClipboard->front().second.size(), text.size());
 	EXPECT_EQ(read, "pasted");
-	EXPECT_TRUE(cancelled);
+	EXPECT_TRUE(canceled);
 	EXPECT_TRUE(answered);
 	EXPECT_EQ(record->Received(), (std::vector<std::string>{std::to_string(kCancel) + " ",
 		std::to_string(kRefsReceived) + " /tmp/a.txt", std::to_string(kCancel) + " "}));

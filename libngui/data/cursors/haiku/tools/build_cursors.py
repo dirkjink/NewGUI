@@ -65,7 +65,7 @@ td,th{{border-bottom:1px solid #e4e4e4;padding:6px 12px;text-align:left;vertical
 .hs{{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#e00;box-shadow:0 0 0 1px #fff}}
 .try{{width:90px;height:40px;background:#f3f3f3;border:1px dashed #bbb;display:flex;align-items:center;justify-content:center;color:#888}}</style></head><body>
 <h1 style="font-size:18px">Haiku cursors as SVG</h1>
-<p>64-unit source artwork, the 22&nbsp;px crop Haiku's app_server uses (3&times;, hotspot pixel centre in red), and a field to try it as a CSS cursor.</p>
+<p>64-unit source artwork, the 22&nbsp;px crop Haiku's app_server uses (3&times;, hotspot pixel center in red), and a field to try it as a CSS cursor.</p>
 <table><tr><th>File</th><th>Haiku cursor ID</th><th>Hotspot (px @22)</th><th>svg/</th><th>cursor-22px/ (3&times;)</th><th>Try</th></tr>
 {"".join(rows)}</table></body></html>'''
 open(f'{D}/index.html', 'w').write(page)

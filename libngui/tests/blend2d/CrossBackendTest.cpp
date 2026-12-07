@@ -314,7 +314,7 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame)
 	// quarter more than the plain one (thickened glyphs have more edge
 	// pixels and close narrow counters, where the rasterizers' coverage
 	// differs most), with at most 1 % of the pixels more than 64/255 apart;
-	// with each backend its ink (pixels darker than the middle grey) covers
+	// with each backend its ink (pixels darker than the middle gray) covers
 	// clearly more than the plain text's.
 	// Why it matters: False bold (Haiku's SetFalseBoldWidth(),
 	// specification 16) thickens the glyphs on every backend, the same way.

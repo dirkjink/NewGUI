@@ -571,7 +571,7 @@ LayoutOptimizer::RemoveAllConstraints()
 	and the optimization criterion to minimize
 	\sum_{i=0}^{n-1} (x_i - desired[i])^2.
 	The \a values array must contain a feasible solution when called and will
-	be overwritten with the optimial solution the method computes.
+	be overwritten with the optimal solution the method computes.
 */
 bool
 LayoutOptimizer::Solve(const double* desired, double size, double* values)

@@ -154,7 +154,7 @@ BOptionPopUp::AddOptionAt(std::string_view name, int32 value, int32 index)
 		return Failure(ErrorCode::OutOfMemory, "the item was not added");
 	item->SetTarget(this);
 
-	// We didnt' have any items before, so select the newly added one
+	// We didn't have any items before, so select the newly added one
 	if (numItems == 0)
 		SetValue(value);
 

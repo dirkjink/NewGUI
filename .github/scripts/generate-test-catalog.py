@@ -80,7 +80,7 @@ GTEST_NAME_RE = re.compile(r"^(?:\w+/)?(\w+)(?:/\w+)?\.(\w+)(?:/\w+)?$")
 QUESTIONS = [
     ("Was wird getestet?", re.compile(r"What is tested:")),
     ("Woran wird Erfolg gemessen?", re.compile(r"Success criteria:")),
-    ("Warum ist es wichtig?", re.compile(r"Why it matters:")),
+    ("Warum ist es wichtig?", re.compile(r"Why it matters:")),  # codespell:ignore
 ]
 # The rationale run may be followed by Given/When/Then comments; everything
 # from the first stage line on is test structure, not rationale. Matched per
@@ -321,7 +321,7 @@ def main() -> None:
     total = f"{totals['tests']} Test" if totals["tests"] == 1 else f"{totals['tests']} Tests"
     out.append(
         f"Der Lauf hat **{total}** ausgeführt ({totals['failures']} fehlgeschlagen,"
-        f" {totals['skipped']} übersprungen) in {totals['time']:.2f} s, mit GCC unter Linux"
+        f" {totals['skipped']} übersprungen) in {totals['time']:.2f} s, mit GCC unter Linux"  # codespell:ignore
         " (Preset `docs`). Wie die Begründungen aufgebaut sind, steht in"
         f" [`CONVENTIONS.md`, Abschnitt 8.3]({REPO_URL}/blob/main/CONVENTIONS.md)."
         f" Die Abdeckung desselben Laufs: [Coverage-Bericht]({SITE_URL}/coverage/)."

@@ -80,7 +80,7 @@ TEST(FormatsTest, YearsBeyondIntAreWrittenWhole)
 	// Skipped where time_t has 32 bits or the C library cannot break the
 	// time down (Windows ends at the year 3000): the date is then empty.
 	// Why it matters: tm_year + 1900 overflows int there (undefined
-	// behaviour, a negative year); Format() takes any time_t.
+	// behavior, a negative year); Format() takes any time_t.
 	//
 	// Given
 	if constexpr (sizeof(std::time_t) < 8)

@@ -886,7 +886,7 @@ TEST(WindowTest, TabStaysInThePopupOfTheFocus)
 	// Why it matters: Finding 2 of the defect analysis of 2026-12-06: the
 	// backward walk left the popup at its root and went round the window's
 	// own views for ever, looking for the focus (a hang of the window with
-	// the focus in a colour well's picker); in Haiku a popup is a window
+	// the focus in a color well's picker); in Haiku a popup is a window
 	// of its own.
 	//
 	// Given
@@ -1047,6 +1047,9 @@ TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse)
 	std::scoped_lock guard(record->lock);
 	EXPECT_EQ(record->removed.size(), 2u);
 	EXPECT_EQ(record->heard, std::vector<std::string>());
+	// The removed views hold the record that holds them: released here,
+	// or neither is ever freed (LeakSanitizer, preset asan).
+	record->removed.clear();
 }
 
 

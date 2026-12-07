@@ -426,7 +426,7 @@ void
 EndLooperThread(std::uint64_t serial)
 {
 	LooperThreadList& list = ThreadList();
-	// signalled under the lock: the waiter cannot go on, nor the process
+	// signaled under the lock: the waiter cannot go on, nor the process
 	// end, before the lock is released
 	std::scoped_lock lock(list.lock);
 	std::erase_if(list.threads,

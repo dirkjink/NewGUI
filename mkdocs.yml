@@ -11,14 +11,14 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: blue grey
+      primary: blue grey  # codespell:ignore grey (Material palette name)
       accent: amber
       toggle:
         icon: material/weather-night
         name: Dunkles Farbschema
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: blue grey
+      primary: blue grey  # codespell:ignore grey (Material palette name)
       accent: amber
       toggle:
         icon: material/weather-sunny
@@ -87,7 +87,7 @@ nav:
           - "ADR-034: CPU raster by default, GPU opt-in, partial frames": adr/034-cpu-default-gpu-opt-in.md
           - "ADR-035: Frame cycle: one update per batch, only dirty regions presented": adr/035-frame-cycle.md
           - "ADR-036: Image and backend registries with two-level handles": adr/036-image-registries.md
-          - "ADR-037: sRGB colours, not premultiplied; hard gradient stops": adr/037-colour-model.md
+          - "ADR-037: sRGB colours, not premultiplied; hard gradient stops": adr/037-colour-model.md  # codespell:ignore colours (ADR title)
           - "ADR-038: Paths in the Extended profile instead of general transforms": adr/038-paths-and-transforms.md
           - "ADR-039: No XOR drawing mode": adr/039-no-invert-mode.md
           - "ADR-040: BPicture is a DisplayList": adr/040-picture-is-displaylist.md
@@ -110,7 +110,7 @@ nav:
           - "ADR-051: Haiku's looks ported 1:1, BeOS look first": adr/051-haiku-looks.md
           - "ADR-052: Look plugins": adr/052-look-plugins.md
           - "ADR-053: Window frames from Haiku's decorators": adr/053-window-frames.md
-          - "ADR-054: System colours: Haiku palettes following the system": adr/054-system-colours.md
+          - "ADR-054: System colours: Haiku palettes following the system": adr/054-system-colours.md  # codespell:ignore colours (ADR title)
           - "ADR-055: No Haiku pixel fidelity": adr/055-no-pixel-fidelity.md
           - "ADR-056: The label halo stays": adr/056-label-halo.md
           - "ADR-057: Popups belong to their window": adr/057-popups-belong-to-window.md
@@ -125,7 +125,7 @@ nav:
           - "ADR-066: BColumnListView as own implementation": adr/066-column-list-view.md
           - "ADR-067: Hidden typing in password fields": adr/067-hidden-typing.md
           - "ADR-106: Window frames supplied by the look": adr/106-window-frames-from-the-look.md
-          - "ADR-107: System colours supplied by the look": adr/107-look-colours.md
+          - "ADR-107: System colours supplied by the look": adr/107-look-colours.md  # codespell:ignore colours (ADR title)
           - "ADR-108: Groups filled by the look": adr/108-group-surfaces.md
           - "ADR-109: Tab bar placed by the look": adr/109-tab-bar-layout.md
           - "ADR-110: Sizes and parts of controls from the look": adr/110-sizes-and-parts-from-the-look.md
@@ -145,7 +145,7 @@ nav:
           - "ADR-069: Overlay port for lunasvg": adr/069-lunasvg-overlay-port.md
           - "ADR-070: File-type icons without a type database": adr/070-file-type-icons.md
           - "ADR-071: Cursors from the system, Haiku cursors as SVG": adr/071-cursors.md
-      - Plattform:
+      - Plattform:  # codespell:ignore plattform
           - "ADR-072: SDL3 as platform layer with native additions": adr/072-sdl3-platform.md
           - "ADR-073: Native window restacking": adr/073-native-restacking.md
           - "ADR-074: Windows and input without an app_server": adr/074-windows-without-app-server.md

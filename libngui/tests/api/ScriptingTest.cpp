@@ -252,7 +252,7 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting)
 	BMessage counterSuites(kGetSupportedSuites);
 	(void)counterSuites.AddSpecifier("Handler", 1);
 	BMessage missing(kGetProperty);
-	(void)missing.AddSpecifier("Colour");
+	(void)missing.AddSpecifier("Colour"); // codespell:ignore colour
 	BMessage outOfRange(kGetProperty);
 	(void)outOfRange.AddSpecifier("Value");
 	(void)outOfRange.AddSpecifier("Handler", 7);
@@ -293,7 +293,7 @@ TEST(ScriptingTest, AReverseIndexCountsHandlersFromTheEnd)
 	// Success criteria: Reverse index 1 names the counter, the last
 	// handler; the negative ones are OutOfRange.
 	// Why it matters: hey and remote clients send any index; counting from
-	// the end must not overflow (it is undefined behaviour) for the most
+	// the end must not overflow (it is undefined behavior) for the most
 	// negative one.
 	//
 	// Given

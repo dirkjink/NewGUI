@@ -7,7 +7,7 @@
 
 // The bridge to AccessKit (toolkit scope 11.3): a window's accessibility
 // tree as AccessKit's tree updates, AccessKit's action requests as
-// kAccessibleAction for the window. Modelled on AccessKit's SDL example
+// kAccessibleAction for the window. Modeled on AccessKit's SDL example
 // (accesskit-c, examples/sdl/hello_world.c):
 // - The adapter is made on the main thread while the window is still
 //   hidden (the Windows adapter requires it).

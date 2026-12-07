@@ -344,7 +344,7 @@ TEST(PrintJobTest, ItSaysWhatIsWrong)
 {
 	// What is tested: A job without a print service; with one: a printer it
 	// does not have, drawing before BeginJob(), a view without a window, an
-	// empty area, committing without pages, a cancelled job, a printer that
+	// empty area, committing without pages, a canceled job, a printer that
 	// fails; the default papers.
 	// Success criteria: Without a service BeginJob() is NotSupported; the
 	// unknown printer NotFound; drawing before the job, without a window or
@@ -391,9 +391,9 @@ TEST(PrintJobTest, ItSaysWhatIsWrong)
 	ASSERT_TRUE(job.DrawList(square, {0, 0, 100, 50}, {0, 0}).has_value());
 	job.CancelJob();
 	EXPECT_FALSE(job.CanContinue());
-	const auto cancelled = job.CommitJob();
-	ASSERT_FALSE(cancelled.has_value());
-	EXPECT_EQ(cancelled.error().code, ErrorCode::InvalidArgument);
+	const auto canceled = job.CommitJob();
+	ASSERT_FALSE(canceled.has_value());
+	EXPECT_EQ(canceled.error().code, ErrorCode::InvalidArgument);
 
 	ASSERT_TRUE(job.BeginJob().has_value());
 	ASSERT_TRUE(job.DrawList(square, {0, 0, 100, 50}, {0, 0}).has_value());
@@ -435,14 +435,14 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale)
 	// What is tested: ConfigPage() of a job on A4 upright at 100 %: the panel
 	// "Page setup" shown, US Letter chosen, "Landscape" clicked, 150 typed
 	// as the scale, OK clicked; then the panel again, set to A5 and
-	// cancelled; then again and closed.
+	// canceled; then again and closed.
 	// Success criteria: ConfigPage() returns at once with the panel's
 	// messenger; the panel shows the paper, both orientations and the
 	// scale. After OK the job's settings are Letter, landscape, 150 % and
 	// the callback gets true; after Cancel and after closing it they stay,
 	// the callback gets false, and the panel is gone.
 	// Why it matters: Haiku's programs let the user choose the paper before
-	// printing (ConfigPage()); the choice must reach the job, a cancelled
+	// printing (ConfigPage()); the choice must reach the job, a canceled
 	// one must not.
 	//
 	// Given

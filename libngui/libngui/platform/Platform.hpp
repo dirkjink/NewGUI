@@ -410,7 +410,7 @@ struct FileDialogSpec {
 														system's. */
 			std::string			acceptLabel;		/*!< The accepting button, empty for
 														the system's. */
-			std::string			cancelLabel;		/*!< The cancelling button, empty
+			std::string			cancelLabel;		/*!< The canceling button, empty
 														for the system's. */
 			std::string			location;			/*!< The folder (or for Save, the
 														file) to start at; may be
@@ -427,7 +427,7 @@ struct FileDialogSpec {
 
 
 /*!	What a file dialog gives back: the chosen paths (UTF-8), empty if it was
-	cancelled. */
+	canceled. */
 using FileDialogResult = std::expected<std::vector<std::string>, Error>;
 
 

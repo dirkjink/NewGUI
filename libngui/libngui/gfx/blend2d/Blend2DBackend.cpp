@@ -147,7 +147,7 @@ DeviceInt(float device)
 }
 
 
-// The device pixels within \a bounds whose centres lie in \a shape, a
+// The device pixels within \a bounds whose centers lie in \a shape, a
 // rounded rectangle of a clip (Canvas::ClipRRect()), as boxes of rows with
 // the same span: Blend2D clips to rectangles only, so the corners are cut in
 // steps of a pixel. The shape is stored as recorded and may reach far out;
@@ -172,11 +172,11 @@ ShapeRows(const RRect& shape, const Transform& transform, const BLBoxI& bounds)
 	const int top = std::max(DeviceInt(std::floor(r.y0)), bounds.y0);
 	const int bottom = std::min(DeviceInt(std::ceil(r.y1)), bounds.y1);
 	for (int y = top; y < bottom; y++) {
-		const float centre = static_cast<float>(y) + 0.5f;
-		if (centre < r.y0 || centre >= r.y1)
+		const float center = static_cast<float>(y) + 0.5f;
+		if (center < r.y0 || center >= r.y1)
 			continue;
-		const float fromTop = centre - r.y0;
-		const float fromBottom = r.y1 - centre;
+		const float fromTop = center - r.y0;
+		const float fromBottom = r.y1 - center;
 		const float left = r.x0 + std::max(inset(radii.tl, fromTop), inset(radii.bl, fromBottom));
 		const float right = r.x1 - std::max(inset(radii.tr, fromTop), inset(radii.br, fromBottom));
 		const int x0 = std::max(DeviceInt(std::ceil(left - 0.5f)), bounds.x0);

@@ -842,7 +842,7 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn)
 	// B_TRANSPARENT_COLOR); the recording has no rectangle filled over the
 	// whole bar.
 	// Why it matters: A status bar draws its texts and bar on its parent's
-	// background. With BView's white it was a white rectangle on a grey or
+	// background. With BView's white it was a white rectangle on a gray or
 	// dark panel (the macOS look's desktop test, 2026-12-04).
 	//
 	// Given

@@ -269,7 +269,7 @@ private:
 };
 
 
-// The IDropSource of a drag: dropped when the buttons are up, cancelled by
+// The IDropSource of a drag: dropped when the buttons are up, canceled by
 // Escape; Windows' cursors.
 class DropSource final : public IDropSource {
 public:

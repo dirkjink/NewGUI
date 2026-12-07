@@ -10,7 +10,7 @@ nothing:
 
     <circle id="ngui.hotspot" cx="3" cy="3" r="0"/>
 
-cx and cy are in the SVG's user units, at the centre of the hot spot pixel:
+cx and cy are in the SVG's user units, at the center of the hot spot pixel:
 hotspots.json gives the pixel at 22 x 22 (its top left corner).
 
 - cursor-22px/ (for NewGUI): the view box tells how many units a pixel has

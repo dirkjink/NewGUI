@@ -2786,7 +2786,7 @@ BeControlLook::_DrawMenuFieldBackgroundInside(BView* view, BRect& rect,
 	view->BeginLineArray(6);
 
 	// bottom below item text, darker then BMenuBar
-	// would normaly draw it
+	// would normally draw it
 	view->AddLine(BPoint(rect.left, rect.bottom),
 		BPoint(rect.left - 1, rect.bottom), darken4);
 

@@ -16,14 +16,14 @@
 //   lengths from the start of the buffers, not from the offsets, and could
 //   read and write past their ends.
 // - Each component of a source pixel is converted alone. Haiku's masks let
-//   the top bits of the neighbouring component into the low bits of a
+//   the top bits of the neighboring component into the low bits of a
 //   widened one (B_RGB16 to B_RGB32: red 0xfc for 0xf8 with green set),
 //   and red into the one bit of B_RGBA15's alpha.
 // - Rows start at their offsets; Haiku advanced B_GRAY1 rows by a padding
 //   rounded to bytes, which drifted for offsets inside a byte.
 // - B_GRAY1 is written as it is read: a set bit is black, below half
 //   brightness. Haiku set the bit for bright pixels and ORed the brightness
-//   into the neighbouring bits of the byte.
+//   into the neighboring bits of the byte.
 // - The pixels are read and written in the byte order of the machine, as
 //   in Haiku; NewGUI's platforms are little endian.
 
@@ -499,7 +499,7 @@ ConvertBits(std::span<const std::uint8_t> source, std::span<std::uint8_t> dest,
 				pixel = ((pixel << 8) | (pixel >> 8)) & 0xffff;
 
 			// NewGUI: each component alone; Haiku's masks let the top bits of
-			// the neighbouring one into the low bits of a widened component
+			// the neighboring one into the low bits of a widened component
 			std::uint32_t result = (Shift(pixel & redMask, redShift) & to.redMask)
 				| (Shift(pixel & greenMask, greenShift) & to.greenMask)
 				| (Shift(pixel & blueMask, blueShift) & to.blueMask);

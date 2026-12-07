@@ -217,11 +217,11 @@ TEST(FilePanelTest, ASavePanelSendsFolderAndName)
 {
 	// What is tested: A save panel with its own message (what 'SVME'),
 	// starting in /tmp/x and suggesting "out.txt": answered with a path;
-	// shown again and cancelled; shown again and failing.
+	// shown again and canceled; shown again and failing.
 	// Success criteria: The dialog is Save, not many, at /tmp/x and
 	// out.txt, joined with the system's separator. The choice comes in the
 	// panel's message with "directory" /tmp/x/sub and "name" out.txt, then
-	// kCancel with "old_what" 'SVME'. A cancelled dialog sends only kCancel;
+	// kCancel with "old_what" 'SVME'. A canceled dialog sends only kCancel;
 	// a failing one kCancel with "error".
 	// Why it matters: Saving goes through B_SAVE_REQUESTED's fields, as in
 	// Haiku; a program learns that the panel closed either way.
@@ -350,7 +350,7 @@ TEST(FilePanelTest, TextThatIsNoUtf8IsNoPathOnWindowsOnly)
 TEST(FilePanelTest, ASaveNameThatIsNoUtf8IsLeftOutOnWindows)
 {
 	// What is tested: A save panel in /tmp/x suggesting "a\xFF.txt" (no
-	// UTF-8), shown and cancelled.
+	// UTF-8), shown and canceled.
 	// Success criteria: Show() succeeds and throws nothing. The dialog
 	// starts at /tmp/x/a\xFF.txt, or under Windows, where the name is no
 	// path, at /tmp/x.

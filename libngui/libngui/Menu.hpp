@@ -122,7 +122,7 @@ public:
 			int32				IndexOf(const BMenu* submenu) const;
 									/*!< The index of the item of \a submenu, or -1. */
 			BMenuItem*			FindItem(std::string_view label) const;
-									/*!< The item labelled \a label, also in submenus. */
+									/*!< The item labeled \a label, also in submenus. */
 			BMenuItem*			FindItem(uint32 command) const;
 									/*!< The item whose message is \a command, also in
 										submenus. */

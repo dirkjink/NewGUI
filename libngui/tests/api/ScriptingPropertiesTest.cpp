@@ -218,7 +218,7 @@ TEST(ScriptingPropertiesTest, ControlsAnswerTheirProperties)
 	// Success criteria: The check box is off, then on after setting Value
 	// 1; its label is "Save automatically"; it is disabled after setting
 	// Enabled false. The text is "Haiku", then "NewGUI" after setting
-	// "Value". View "absent" is NotFound; "Colour" is BadScriptSyntax. The
+	// "Value". View "absent" is NotFound; "Colour" is BadScriptSyntax. The // codespell:ignore colour
 	// suites name text control, control, view and handler.
 	// Why it matters: These are the standard properties of specification
 	// 20.7 (Control: Value, Label; TextControl: Text) as Haiku's classes
@@ -244,7 +244,7 @@ TEST(ScriptingPropertiesTest, ControlsAnswerTheirProperties)
 		[](BMessage& message) { (void)message.AddString("data", "NewGUI"); });
 	const BMessage changed = session.Get({{"Text"}, name, kSettings});
 	const BMessage absent = session.Get({{"Value"}, {"View", "absent"}, kSettings});
-	const BMessage colour = session.Get({{"Colour"}, check, kSettings});
+	const BMessage colour = session.Get({{"Colour"}, check, kSettings}); // codespell:ignore colour
 	const BMessage suites = session.Get({{"Suites"}, name, kSettings});
 
 	// Then
@@ -255,7 +255,7 @@ TEST(ScriptingPropertiesTest, ControlsAnswerTheirProperties)
 	EXPECT_EQ(text.GetString("result", ""), "Haiku");
 	EXPECT_EQ(changed.GetString("result", ""), "NewGUI");
 	EXPECT_EQ(ScriptingResult(absent).error().code, ErrorCode::NotFound);
-	EXPECT_EQ(ScriptingResult(colour).error().code, ErrorCode::BadScriptSyntax);
+	EXPECT_EQ(ScriptingResult(colour).error().code, ErrorCode::BadScriptSyntax); // codespell:ignore colour
 	EXPECT_EQ(suites.GetString("suites", ""), "suite/vnd.Be-text-control");
 	EXPECT_EQ(suites.FindString("suites", 1).value_or(""), "suite/vnd.Be-control");
 	EXPECT_EQ(suites.FindString("suites", 2).value_or(""), "suite/vnd.Be-view");

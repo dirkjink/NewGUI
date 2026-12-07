@@ -66,7 +66,7 @@ RunsOf(const ControlLook& look, gfx::Color base, ControlStateFlags flags)
 TEST(LabelHaloTest, LabelsGetHaikusHalo)
 {
 	// What is tested: The label "Desk" drawn by the Haiku, BeOS and Flat
-	// looks with ControlState::LabelHalo on a light (light grey) and on a
+	// looks with ControlState::LabelHalo on a light (light gray) and on a
 	// dark (dark blue) background color; with LabelHalo and IgnoreOutline;
 	// and without LabelHalo.
 	// Success criteria: As Haiku's DrawLabel() on its desktop: on the light

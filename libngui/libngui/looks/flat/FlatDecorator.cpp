@@ -245,7 +245,7 @@ FlatDecorator::_DrawFrame(CompatView& view, BRect rect)
 						BPoint(r.right - step, r.top + step), tint_color(colors[1], 0.95f));
 				}
 				if (fTitleBarRect.IsValid()) {
-					// grey along the bottom of the tab
+					// gray along the bottom of the tab
 					// (overwrites "white" from frame)
 					StrokeLine(view, BPoint(fTitleBarRect.left + 2, fTitleBarRect.bottom + 1),
 						BPoint(fTitleBarRect.right - 2, fTitleBarRect.bottom + 1), colors[2]);

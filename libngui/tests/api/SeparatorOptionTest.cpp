@@ -245,7 +245,7 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue)
 	// (7), also when it is marked.
 	// Why it matters: "int32 value; GetOptionAt(i, &name, &value);" is the
 	// usual way to call them. The variable was read as the default before
-	// it was set, which is undefined behaviour.
+	// it was set, which is undefined behavior.
 	//
 	// Given
 	FixedTextSystem text;

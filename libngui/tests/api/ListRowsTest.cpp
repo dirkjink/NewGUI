@@ -352,7 +352,7 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows)
 	//   own frame; its text has the look's color for a selected row with the
 	//   focus, red, only with the focus.
 	// Why it matters: macOS shows a selected row inset and rounded, in the
-	//   accent with the focus and grey without; only the list knows the whole
+	//   accent with the focus and gray without; only the list knows the whole
 	//   row and its focus.
 	//
 	// Given

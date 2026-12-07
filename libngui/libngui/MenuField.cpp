@@ -472,7 +472,7 @@ BMenuField::FrameResized(float newWidth, float newHeight)
 		// in fixed size mode, the menubar is supposed to
 		// be at the right end of the view always. Since
 		// the menu bar is in follow left/right mode then,
-		// resizing ourselfs might have caused the menubar
+		// resizing ourselves might have caused the menubar
 		// to be outside now
 		fMenuBar->ResizeTo(_MenuBarWidth(), fMenuBar->Frame().Height());
 	}
@@ -808,7 +808,7 @@ BMenuField::_DrawLabel(DrawContext& context)
 	gfx::Color base = ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
 	gfx::Color textColor;
 	if (fMenuBar->IsTracking() && look.HighlightsMenuFieldLabel()) {
-		// highlight the background of the label grey (like BeOS R5);
+		// highlight the background of the label gray (like BeOS R5);
 		// NewGUI: unless the look leaves it (18.18)
 		base = context.palette.Get(BColorWhich::MenuSelectedBackground);
 		const gfx::Rect fillRect = {rect.x0, rect.y0 + kVMargin, rect.x1, rect.y1 - kVMargin};

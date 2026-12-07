@@ -591,7 +591,7 @@ BScrollBar::MouseMoved(gfx::Point point, BMouseTransit transit,
 		// update the value at which we want to stop repeating
 		if (fPrivateData->fDoRepeat) {
 			_UpdateTargetValue(point);
-			// we might have to turn arround
+			// we might have to turn around
 			if ((fValue < fPrivateData->fStopValue
 					&& fPrivateData->fThumbInc < 0)
 				|| (fValue > fPrivateData->fStopValue

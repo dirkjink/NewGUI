@@ -197,7 +197,7 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox)
 	const BTabView* tabs = RecordedTabs(window, "centered tabs");
 
 	// Then
-	// neighbouring tabs share a pixel (Haiku's inclusive rectangles)
+	// neighboring tabs share a pixel (Haiku's inclusive rectangles)
 	const float width = tabs->TabFrame(0).Width() - 1;
 	EXPECT_EQ(tabs->TabFrame(0).x0, std::floor((300 - 3 * width) / 2));
 	EXPECT_EQ(tabs->TabFrame(1).x0, tabs->TabFrame(0).x0 + width);

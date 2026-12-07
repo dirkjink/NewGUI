@@ -64,16 +64,16 @@ def main() -> None:
         "Was ein Frame auf der CPU kostet (Spezifikation 24.12), gemessen mit "
         "`libngui/bench/ngui_bench` (Google Benchmark) im Docs-Workflow für diesen Stand. "
         "Das Fenster hat ein Formular, eine Liste und einen Text und füllt die "
-        "Fläche; die Größen sind Geräte-Pixel, bei Skalierung 2 ist das Fenster "
+        "Fläche; die Größen sind Geräte-Pixel, bei Skalierung 2 ist das Fenster "  # codespell:ignore
         "logisch halb so groß. Mediane aus drei Wiederholungen, in Millisekunden "
         "je Frame.",
         "",
-        "- **Frame, alles neu:** alle Views ungültig, bis der Frame übergeben ist "
+        "- **Frame, alles neu:** alle Views ungültig, bis der Frame übergeben ist "  # codespell:ignore
         "(Aufzeichnen, Rastern, Übergeben).",
         "- **Frame, ein Kontrollkästchen:** ein Kontrollkästchen umgeschaltet, bis "
-        "der Frame übergeben ist.",
+        "der Frame übergeben ist.",  # codespell:ignore
         "- **Rastern:** die aufgezeichnete Liste des Fensters in eine Fläche gleicher "
-        "Größe, je Backend; *linear* ist `gfx::Blending::Linear`.",
+        "Größe, je Backend; *linear* ist `gfx::Blending::Linear`.",  # codespell:ignore
         "- **Übergeben:** die Headless-Plattform übernimmt den ganzen Frame "
         "(eine Kopie aller Pixel).",
         "",
@@ -92,10 +92,10 @@ def main() -> None:
             "",
             "## Clip aus vielen Rechtecken",
             "",
-            "Was ein Clip aus *n* Rechtecken kostet (Spezifikation 14.2, offener "
+            "Was ein Clip aus *n* Rechtecken kostet (Spezifikation 14.2, offener "  # codespell:ignore
             "Punkt 24.7): eine Liste wie ein Fenster voller Controls (8 × 8 Zellen "
             "mit Verlauf, Rahmen, Linien, Ellipse und Beschriftung, 448 Operationen) "
-            "auf 512 × 512 Pixeln, unter *n* waagerechten Streifen mit fast gleich vielen "
+            "auf 512 × 512 Pixeln, unter *n* waagerechten Streifen mit fast gleich vielen "  # codespell:ignore
             "Pixeln für jedes *n*. Skia clippt einmal auf die Region, Blend2D zeichnet "
             "jede Operation einmal je Rechteck. Millisekunden je Frame.",
             "",

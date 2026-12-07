@@ -10,7 +10,7 @@
 // title bar of 24 over the whole width, without borders, with the close,
 // minimize and zoom buttons at its left (16 × 16 at x = 4, 24 and 44, as a
 // macOS window has them). It records every StateChanged() and draws the
-// title bar grey, the button under the mouse red; the hover it drew last is
+// title bar gray, the button under the mouse red; the hover it drew last is
 // kept for the tests of windows (LastDrawnHover()).
 
 

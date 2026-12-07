@@ -243,7 +243,7 @@ BeDecorator::_DrawFrame(CompatView& view, BRect invalid)
 						BPoint(r.right - step, r.top + step), colors[i]);
 				}
 				if (fTitleBarRect.IsValid()) {
-					// grey along the bottom of the tab
+					// gray along the bottom of the tab
 					// (overwrites "white" from frame)
 					StrokeLine(view, BPoint(fTitleBarRect.left + 2, fTitleBarRect.bottom + 1),
 						BPoint(fTitleBarRect.right - 2, fTitleBarRect.bottom + 1), colors[2]);
@@ -302,7 +302,7 @@ BeDecorator::_DrawFrame(CompatView& view, BRect invalid)
 						BPoint(r.right - step, r.top + step), colors[i * 2]);
 				}
 				if (fTitleBarRect.IsValid()) {
-					// grey along the bottom of the tab
+					// gray along the bottom of the tab
 					// (overwrites "white" from frame)
 					StrokeLine(view, BPoint(fTitleBarRect.left + 2, fTitleBarRect.bottom + 1),
 						BPoint(fTitleBarRect.right - 2, fTitleBarRect.bottom + 1), colors[2]);
@@ -506,7 +506,7 @@ BeDecorator::_DrawClose(CompatView& view, Tab* tab, BRect frame)
 	buttonColorLight1.red = plus(buttonColor.red, 35);
 	buttonColorLight1.green = plus(buttonColor.green, 35);
 	buttonColorLight1.blue = plus(buttonColor.blue, isGrayscale ? 35 : 0);
-		// greyscale color stays grayscale
+		// grayscale color stays grayscale
 
 	rgb_color buttonColorLight2(buttonColor);
 	buttonColorLight2.red = plus(buttonColor.red, 52);

@@ -1342,7 +1342,7 @@ BAbstractSpinner::_UpdateFrame()
 void
 BAbstractSpinner::_UpdateTextViewColors(bool enable)
 {
-	// Mimick BTextControl's appearance.
+	// Mimic BTextControl's appearance.
 	const Palette palette = Palette::Current();
 	gfx::Color textColor = palette.Get(BColorWhich::DocumentText);
 	gfx::Color viewColor = palette.Get(BColorWhich::DocumentBackground);
