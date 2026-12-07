@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Message.hpp>
 
 
@@ -60,7 +61,7 @@ struct BPropertyValue {
 /*!	A table of properties (Haiku's BPropertyInfo): what a handler
 	understands, for ResolveSpecifier() to match and GetSupportedSuites() to
 	report. */
-class BPropertyInfo {
+class NGUI_EXPORT BPropertyInfo {
 public:
 	explicit					BPropertyInfo(std::span<const BPropertyInfoEntry> properties,
 									std::span<const BPropertyValue> values = {});
@@ -100,16 +101,19 @@ private:
 
 /*!	The int32 "error" of a scripting reply: 0 for success, otherwise the
 	error's code plus 1 (Haiku: a status_t). */
+NGUI_EXPORT
 std::int32_t					ScriptingStatus(const std::expected<void, Error>& result);
 
 /*!	What a scripting reply says: success, or the error of its "error" and
 	"message" fields; a kMessageNotUnderstood without them is
 	BadScriptSyntax. */
+NGUI_EXPORT
 std::expected<void, Error>		ScriptingResult(const BMessage& reply);
 
 /*!	Answers the scripting message \a message with \a error: a
 	kMessageNotUnderstood with "error" and "message"
 	(Haiku's B_MESSAGE_NOT_UNDERSTOOD with B_BAD_SCRIPT_SYNTAX). */
+NGUI_EXPORT
 void							ReplyScriptingError(BMessage& message, const Error& error);
 
 

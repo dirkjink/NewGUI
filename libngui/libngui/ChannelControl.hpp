@@ -18,6 +18,7 @@
 
 #include <libngui/Control.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -42,7 +43,7 @@ namespace ngui {
 	"MaxLimitLabel", "MinLimitLabel") are answered; Haiku only listed them.
 	No archiving and no InvokeNotifyChannel() (no notices to watchers).
 */
-class BChannelControl : public BControl {
+class NGUI_EXPORT BChannelControl : public BControl {
 public:
 								BChannelControl(gfx::Rect frame, std::string_view name,
 									std::string_view label, std::unique_ptr<BMessage> model,

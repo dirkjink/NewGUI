@@ -17,6 +17,8 @@
 #include <thread>
 #include <utility>
 
+#include <libngui/Export.hpp>
+
 
 namespace ngui {
 
@@ -31,7 +33,7 @@ namespace ngui {
 	the thread that advances it (ManualClock), never with a lock of the
 	clock held; they must be short and should only send messages.
 */
-class Clock {
+class NGUI_EXPORT Clock {
 public:
 	/*!	A point in time: microseconds since the clock's epoch. */
 	using Time = std::chrono::microseconds;
@@ -65,7 +67,7 @@ public:
 
 /*!	The real time (steady, not affected by changes of the system time);
 	actions run on a thread of the clock. */
-class SystemClock final : public Clock {
+class NGUI_EXPORT SystemClock final : public Clock {
 public:
 								SystemClock();
 									/*!< Starts the timer thread. */
@@ -99,7 +101,7 @@ private:
 /*!	A clock that stands still until the test advances it (specification
 	20.3, T1): `clock.Advance(500ms)` runs every action due until then, in
 	order of time, on the calling thread. */
-class ManualClock final : public Clock {
+class NGUI_EXPORT ManualClock final : public Clock {
 public:
 	explicit					ManualClock(Time start = Time::zero());
 									/*!< A clock at \a start. */

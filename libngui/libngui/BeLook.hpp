@@ -9,6 +9,7 @@
 #include <memory>
 
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -23,6 +24,7 @@ namespace ngui {
 	  inverted (specification 16).
 	- No labels on the Tracker desktop (L4).
 */
+NGUI_EXPORT
 std::shared_ptr<const ControlLook> CreateBeLook();
 
 

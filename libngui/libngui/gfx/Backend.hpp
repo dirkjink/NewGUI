@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Color.hpp>
 #include <libngui/gfx/DisplayList.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
@@ -70,7 +71,7 @@ enum class SurfaceKind : std::uint8_t {
 	The backend converts it to its own format. Borrowed: whoever passes it
 	keeps the bytes alive for the duration of the call.
 */
-struct PixelData {
+struct NGUI_EXPORT PixelData {
 			std::int32_t		width;	/*!< Width in pixels, > 0. */
 			std::int32_t		height;	/*!< Height in pixels, > 0. */
 			std::size_t			stride;	/*!< Bytes per row, at least `width * 4`. */
@@ -106,7 +107,7 @@ struct CpuPixels {
 	scale is applied by the backend, a DisplayList does not know it
 	(specification 4.2).
 */
-class Surface {
+class NGUI_EXPORT Surface {
 public:
 	virtual						~Surface() = default;
 
@@ -154,7 +155,7 @@ struct NativeWindow;
 	Threads: CreateImage(), ReleaseImage() and AddFont() are thread-safe;
 	everything else runs on the render thread.
 */
-class Backend {
+class NGUI_EXPORT Backend {
 public:
 	virtual						~Backend() = default;
 

@@ -8,6 +8,7 @@
 
 
 #include <libngui/AbstractLayout.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -17,7 +18,7 @@ namespace ngui {
 	BCardLayout): the pages of a wizard or of tabs. Its sizes are those of
 	all items together, so that switching pages does not resize the
 	window. The first item added is shown. */
-class BCardLayout : public BAbstractLayout {
+class NGUI_EXPORT BCardLayout : public BAbstractLayout {
 public:
 								BCardLayout();
 								~BCardLayout() override;

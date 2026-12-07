@@ -13,6 +13,7 @@
 #include <string_view>
 
 #include <libngui/AbstractSpinner.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/NumberFormat.hpp>
 
 
@@ -30,7 +31,7 @@ namespace ngui {
 	"Precision", "Step", "Value") are answered (Haiku only listed them);
 	no archiving.
 */
-class BDecimalSpinner : public BAbstractSpinner {
+class NGUI_EXPORT BDecimalSpinner : public BAbstractSpinner {
 public:
 								BDecimalSpinner(gfx::Rect frame, std::string_view name,
 									std::string_view label,

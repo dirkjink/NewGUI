@@ -21,6 +21,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Font.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/TextLayout.hpp>
@@ -105,7 +106,7 @@ enum class BUndoState : std::uint8_t {
 	MIME fields, module P4); a drag that may be dropped shows a caret
 	where it would go. MakeResizable() fits a container to the text.
 */
-class BTextView : public BView {
+class NGUI_EXPORT BTextView : public BView {
 public:
 								BTextView(gfx::Rect frame, std::string_view name,
 									gfx::Rect textRect,

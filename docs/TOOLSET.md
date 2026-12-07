@@ -20,7 +20,7 @@ Die Presets schalten CMakes Suche nach C++-Modulen ab (`CMAKE_CXX_SCAN_FOR_MODUL
 | --- | --- | --- | --- |
 | GCC | 13, 14 | CI (Jobs `Linux (gcc-13)`, `Linux (gcc-14)`), lokal 13.3.0 | |
 | Clang | 19, 20 | CI (Jobs `Linux (clang-19)`, `Linux (clang-20)`), lokal 20.1.2 | 17 und 18 haben mit der GNU-Standardbibliothek kein `std::expected` |
-| MSVC | 2022 (17.x) | CI (Job `Windows (msvc-2022)`, Presets `ci-msvc`, `skia-msvc`) | eigene Presets mit `/W4` statt der GCC/Clang-Flags |
+| MSVC | 2022 (17.x) | CI (Jobs `Windows (msvc-2022)`, `Windows (msvc-2022, DLLs)`, Presets `ci-msvc`, `shared-msvc`, `skia-msvc`) | eigene Presets mit `/W4` statt der GCC/Clang-Flags |
 | Apple Clang | Xcode 16 oder neuer | CI (Job `macOS (apple-clang)`) | |
 
 ## Werkzeuge der Codequalität
@@ -51,4 +51,4 @@ Die Doku-Site (Preset `docs`, `.github/workflows/docs.yml`). Die Python-Werkzeug
 
 ## Eine Version ändern
 
-Alle Prüfungen des Build-Workflows durchlaufen lassen (Presets `ci`, `multi`, `shared`, `asan`, `tidy`, `docs`, `fuzz`, `skia`, `codespell` und den Build gegen eine Installation), dann diese Datei anpassen. Für vcpkg zusätzlich die Rezepte in [VCPKG.md](VCPKG.md).
+Alle Prüfungen des Build-Workflows durchlaufen lassen (Presets `ci`, `multi`, `shared`, `shared-msvc`, `asan`, `tidy`, `docs`, `fuzz`, `skia`, `codespell` und den Build gegen eine Installation), dann diese Datei anpassen. Für vcpkg zusätzlich die Rezepte in [VCPKG.md](VCPKG.md).

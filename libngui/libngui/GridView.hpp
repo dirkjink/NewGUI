@@ -10,6 +10,7 @@
 #include <memory>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/GridLayout.hpp>
 #include <libngui/View.hpp>
 
@@ -19,7 +20,7 @@ namespace ngui {
 
 /*!	A view with a BGridLayout (Haiku's BGridView), in the panel background
 	color. Only grid layouts can be set. */
-class BGridView : public BView {
+class NGUI_EXPORT BGridView : public BView {
 public:
 								BGridView(float horizontalSpacing = kUseDefaultSpacing,
 									float verticalSpacing = kUseDefaultSpacing);

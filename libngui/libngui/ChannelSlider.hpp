@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <libngui/ChannelControl.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 
 
@@ -38,7 +39,7 @@ namespace ngui {
 	the current channel to 0 or 1 (BControl::KeyDown()). Sizes are pixel
 	counts, one more than Haiku's. No archiving.
 */
-class BChannelSlider : public BChannelControl {
+class NGUI_EXPORT BChannelSlider : public BChannelControl {
 public:
 								BChannelSlider(gfx::Rect area, std::string_view name,
 									std::string_view label, std::unique_ptr<BMessage> message,

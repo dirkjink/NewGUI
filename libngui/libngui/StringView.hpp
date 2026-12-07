@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/TextSystem.hpp>
 #include <libngui/View.hpp>
 
@@ -25,7 +26,7 @@ namespace ngui {
 	Sizes are pixel counts, one more than Haiku's; the text is measured and
 	drawn with the plain font of the text system.
 */
-class BStringView : public BView {
+class NGUI_EXPORT BStringView : public BView {
 public:
 								BStringView(gfx::Rect frame, std::string_view name,
 									std::string_view text,

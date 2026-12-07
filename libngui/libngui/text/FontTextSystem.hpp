@@ -20,6 +20,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/ExportText.hpp>
 #include <libngui/TextSystem.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
 #include <libngui/text/FontSource.hpp>
@@ -53,7 +54,7 @@ namespace ngui::text {
 	the single characters (escapements), each in the font it comes in.
 	Thread-safe: fonts are only added, and a loaded font is not changed.
 */
-class FontTextSystem final : public TextSystem {
+class NGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
 public:
 	/*!	The size of all roles by default, in logical pixels: Haiku's 12. */
 	static constexpr float kDefaultSize = 12;

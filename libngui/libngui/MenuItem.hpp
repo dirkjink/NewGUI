@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Invoker.hpp>
 #include <libngui/SupportDefs.hpp>
@@ -34,7 +35,7 @@ class BWindow;
 	Frame() is half-open; internally the item keeps Haiku's inclusive
 	rectangle, so the layout arithmetic is Haiku's.
 */
-class BMenuItem : public BInvoker {
+class NGUI_EXPORT BMenuItem : public BInvoker {
 public:
 								BMenuItem(std::string_view label,
 									std::unique_ptr<BMessage> message,

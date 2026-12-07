@@ -89,6 +89,21 @@
       }
     },
     {
+      "name": "shared-msvc",
+      "displayName": "MSVC: Release, DLLs (functional tests), warnings as errors",
+      "description": "Shows a missing export macro on Windows. C4251 (an exported class with a member whose type is not exported, such as std::string) is off: the DLLs and their programs share one compiler and standard library (ADR-131). Programs and DLLs share bin/, where Windows finds the DLLs.",
+      "inherits": [
+        "base"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /W4 /wd4251",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
+        "CMAKE_RUNTIME_OUTPUT_DIRECTORY": "${sourceDir}/build/${presetName}/bin"
+      }
+    },
+    {
       "name": "multi",
       "displayName": "Ninja Multi-Config, static (Debug + Release in one tree)",
       "inherits": [
@@ -246,6 +261,10 @@
       "configurePreset": "ci-msvc"
     },
     {
+      "name": "shared-msvc",
+      "configurePreset": "shared-msvc"
+    },
+    {
       "name": "multi-debug",
       "configurePreset": "multi",
       "configuration": "Debug"
@@ -317,6 +336,13 @@
     {
       "name": "ci-msvc",
       "configurePreset": "ci-msvc",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "shared-msvc",
+      "configurePreset": "shared-msvc",
       "output": {
         "outputOnFailure": true
       }
@@ -399,6 +425,23 @@
         {
           "type": "test",
           "name": "ci-msvc"
+        }
+      ]
+    },
+    {
+      "name": "shared-msvc",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "shared-msvc"
+        },
+        {
+          "type": "build",
+          "name": "shared-msvc"
+        },
+        {
+          "type": "test",
+          "name": "shared-msvc"
         }
       ]
     },

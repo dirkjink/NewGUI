@@ -13,6 +13,7 @@
 
 #include <libngui/Control.hpp>
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutItem.hpp>
 
@@ -38,7 +39,7 @@ class TextInput;
 	live (see BMenuField::CreateLabelLayoutItem()); no archiving and
 	scripting; the text's color is set with BTextView::SetTextColor().
 */
-class BTextControl : public BControl {
+class NGUI_EXPORT BTextControl : public BControl {
 public:
 								BTextControl(gfx::Rect frame, std::string_view name,
 									std::string_view label, std::string_view text,

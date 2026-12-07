@@ -9,6 +9,7 @@
 #include <expected>
 
 #include <libngui/Error.hpp>
+#include <libngui/ExportTestkit.hpp>
 #include <libngui/gfx/Backend.hpp>
 #include <libngui/gfx/Color.hpp>
 #include <libngui/gfx/DisplayList.hpp>
@@ -24,6 +25,7 @@ namespace ngui::test {
 	to \a clear first; the left top corner of the bounds lands on pixel
 	(0, 0). Fails with NotSupported if the backend has no CPU pixels.
 */
+NGUI_TESTKIT_EXPORT
 std::expected<Image, Error>		RenderToImage(gfx::Backend& backend,
 									const gfx::DisplayList& list, float scale = 1,
 									const gfx::Color& clear = {1, 1, 1, 1});

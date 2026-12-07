@@ -12,6 +12,7 @@
 #include <span>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Color.hpp>
 #include <libngui/gfx/Point.hpp>
 
@@ -54,7 +55,7 @@ HaikuGradientOffset(std::uint8_t offset)
 	Create() checks the stops. The aggregate itself accepts anything, so that
 	the DisplayList can hold it as plain data; IsValid() tells.
 */
-struct LinearGradient {
+struct NGUI_EXPORT LinearGradient {
 			Point				p0;		/*!< Start, in Canvas coordinates before translation. */
 			Point				p1;		/*!< End, in Canvas coordinates before translation. */
 			std::array<GradientStop, 4> stops;

@@ -12,6 +12,7 @@
 #include <string_view>
 
 #include <libngui/Control.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -28,7 +29,7 @@ namespace ngui {
 	come with BBitmap (W7). Sizes are pixel counts, one more than Haiku's
 	sizes.
 */
-class BButton : public BControl {
+class NGUI_EXPORT BButton : public BControl {
 public:
 	/*!	How the button behaves. */
 	enum class BBehavior : std::uint8_t {

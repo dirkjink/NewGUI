@@ -9,6 +9,7 @@
 
 #include <memory>
 
+#include <libngui/Export.hpp>
 #include <libngui/Layout.hpp>
 
 
@@ -19,7 +20,7 @@ namespace ngui {
 	(Haiku's BAbstractLayout), the base of the group and grid layouts. With
 	an owner these are the owner view's explicit sizes, frame and
 	visibility; without one the layout keeps its own. */
-class BAbstractLayout : public BLayout {
+class NGUI_EXPORT BAbstractLayout : public BLayout {
 public:
 								BAbstractLayout();
 								~BAbstractLayout() override;

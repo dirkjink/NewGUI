@@ -11,6 +11,7 @@
 #include <string_view>
 
 #include <libngui/CardLayout.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/View.hpp>
 
 
@@ -19,7 +20,7 @@ namespace ngui {
 
 /*!	A view with a BCardLayout (Haiku's BCardView), in the panel background
 	color. Only card layouts can be set. */
-class BCardView : public BView {
+class NGUI_EXPORT BCardView : public BView {
 public:
 								BCardView(std::string_view name = "");
 									/*!< A card view called \a name. */

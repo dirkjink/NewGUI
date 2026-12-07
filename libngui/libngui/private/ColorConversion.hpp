@@ -13,6 +13,7 @@
 
 #include <libngui/Bitmap.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui::detail {
@@ -30,7 +31,8 @@ std::int32_t					BytesPerRow(BColorSpace colorSpace, std::int32_t width);
 // \a destBpr bytes in \a destSpace) at (\a toX, \a toY); Haiku's
 // BPrivate::ConvertBits(). Clipped to both buffers; never reads or writes
 // outside them. InvalidArgument for negative sizes or an unsupported color
-// space.
+// space. Exported for the test kit.
+NGUI_EXPORT
 std::expected<void, Error>		ConvertBits(std::span<const std::uint8_t> source,
 									std::span<std::uint8_t> dest, std::int32_t sourceBpr,
 									std::int32_t destBpr, BColorSpace sourceSpace,

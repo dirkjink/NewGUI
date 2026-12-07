@@ -10,6 +10,7 @@
 
 #include <libngui/Control.hpp>
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -28,7 +29,7 @@ class BColorControl;
 	specification 18.19) at the look's size (ControlLook::ColorWellSize()) in
 	one of three styles.
 */
-class BColorWell : public BControl {
+class NGUI_EXPORT BColorWell : public BControl {
 public:
 								BColorWell(gfx::Rect frame, std::string_view name,
 									std::unique_ptr<BMessage> message,

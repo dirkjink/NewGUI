@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include <libngui/Control.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Color.hpp>
 
 
@@ -36,7 +37,7 @@ enum class BColorControlLayout : std::uint8_t {
 
 /*!	The 256 colors of Haiku's system palette (B_CMAP8, kSystemPalette),
 	as 8-bit components. */
-struct BSystemPalette {
+struct NGUI_EXPORT BSystemPalette {
 	/*!	The color of \a index. */
 	static	gfx::Color			ColorForIndex(std::uint8_t index);
 	/*!	The index of the palette color nearest to \a color, as Haiku's
@@ -69,7 +70,7 @@ struct BSystemPalette {
 	passed them on); sizes are pixel counts, one more than Haiku's. No
 	archiving.
 */
-class BColorControl : public BControl {
+class NGUI_EXPORT BColorControl : public BControl {
 public:
 								BColorControl(gfx::Point leftTop, BColorControlLayout layout,
 									float cellSize, std::string_view name,

@@ -18,6 +18,7 @@
 
 #include <libngui/Clock.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/Looper.hpp>
 #include <libngui/View.hpp>
@@ -182,7 +183,7 @@ struct BWindowAlignmentInfo {
 	The application knows its windows: BApplication::QuitRequested() asks
 	them, and windows left when the application ends are quit.
 */
-class BWindow : public BLooper {
+class NGUI_EXPORT BWindow : public BLooper {
 public:
 								BWindow(gfx::Rect frame, std::string_view title,
 									BWindowLook look = BWindowLook::Titled,

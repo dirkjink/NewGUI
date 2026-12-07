@@ -8,6 +8,8 @@
 
 #include <cmath>
 
+#include <libngui/Export.hpp>
+
 
 namespace ngui::gfx {
 
@@ -18,7 +20,7 @@ namespace ngui::gfx {
 	An aggregate and trivially copyable, as the DisplayList requires
 	(specification 5): `Point{x, y}`.
 */
-struct Point {
+struct NGUI_EXPORT Point {
 			float				x;	/*!< Horizontal coordinate. */
 			float				y;	/*!< Vertical coordinate. */
 

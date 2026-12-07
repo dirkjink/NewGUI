@@ -33,11 +33,12 @@ set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 set(DOXYGEN_QUIET YES)
 # The tab width of the sources (CONVENTIONS.md, section 4.5).
 set(DOXYGEN_TAB_SIZE 4)
-# The export macro is noise in a signature: expanded to nothing.
+# The export macros are noise in a signature: expanded to nothing.
 set(DOXYGEN_ENABLE_PREPROCESSING YES)
 set(DOXYGEN_MACRO_EXPANSION YES)
 set(DOXYGEN_EXPAND_ONLY_PREDEF YES)
-set(DOXYGEN_PREDEFINED "LIBNGUI_EXPORT=")
+set(DOXYGEN_PREDEFINED NGUI_EXPORT= NGUI_SKIA_EXPORT= NGUI_BLEND2D_EXPORT= NGUI_TEXT_EXPORT=
+    NGUI_SVG_EXPORT= NGUI_TESTKIT_EXPORT=)
 # Reproducible output: no generation date in the page footers, and no
 # graphs, which would depend on whether Graphviz happens to be installed.
 set(DOXYGEN_TIMESTAMP NO)
@@ -45,8 +46,9 @@ set(DOXYGEN_HAVE_DOT NO)
 
 # The source directory is searched for *.hpp only: the sources and unit
 # tests sit next to the headers (P1204R0). Of the generated headers only
-# Version.hpp is documented; export.hpp is written by CMake
-# (GenerateExportHeader) and holds no API of its own; NewGUI has none yet.
+# Version.hpp is documented; Export.hpp and the Export*.hpp of the other
+# libraries are written by CMake (GenerateExportHeader) and hold no API of
+# their own.
 doxygen_add_docs(libngui_api_docs
     "${PROJECT_SOURCE_DIR}/docs/libngui.dox"
     "${PROJECT_SOURCE_DIR}/libngui"

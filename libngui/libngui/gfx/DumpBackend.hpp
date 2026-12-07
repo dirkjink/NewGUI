@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Backend.hpp>
 
 
@@ -19,7 +20,7 @@ namespace ngui::gfx {
 
 /*!	A surface of the DumpBackend: it keeps the text of the last frame
 	instead of pixels. */
-class DumpSurface : public Surface {
+class NGUI_EXPORT DumpSurface : public Surface {
 public:
 								DumpSurface(Size device, float scale);
 									/*!< A surface of \a device pixels at \a scale. */
@@ -52,7 +53,7 @@ private:
 	after a `render` line with its offset. For snapshot tests without a GPU
 	and for debugging; selectable as "dump" in BackendRegistry.
 */
-class DumpBackend : public Backend {
+class NGUI_EXPORT DumpBackend : public Backend {
 public:
 								DumpBackend() = default;
 									/*!< A backend without surfaces. */

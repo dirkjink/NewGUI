@@ -15,6 +15,7 @@
 #include <string_view>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Point.hpp>
 #include <libngui/gfx/Size.hpp>
 
@@ -30,7 +31,7 @@ class BMimeType;
 	(NewGUI). ngui_svg brings one for SVG (svg::LunaSvgRenderer); an
 	application installs it with SetDefault(), like the text system.
 */
-class VectorIconRenderer {
+class NGUI_EXPORT VectorIconRenderer {
 public:
 	virtual						~VectorIconRenderer() = default;
 									/*!< Default. */
@@ -80,7 +81,7 @@ public:
 	(SetSystemIconDirectory()), where an application installs the contents of
 	data/icons/haiku/svg/.
 */
-class BIconUtils {
+class NGUI_EXPORT BIconUtils {
 public:
 	static	std::expected<void, Error> GetVectorIcon(std::span<const std::uint8_t> icon,
 									BBitmap* result);

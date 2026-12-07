@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <libngui/Application.hpp>
+#include <libngui/ExportTestkit.hpp>
 #include <libngui/TextSystem.hpp>
 #include <libngui/test/Driver.hpp>
 
@@ -42,7 +43,7 @@ enum class LintSeverity : std::uint8_t {
 
 
 /*!	A finding of the layout lint. */
-struct LintFinding {
+struct NGUI_TESTKIT_EXPORT LintFinding {
 			LintCheck			check = LintCheck::Overlap;	/*!< What failed. */
 			LintSeverity		severity = LintSeverity::Error;	/*!< How bad. */
 			std::string			configuration;	/*!< The matrix configuration, or empty. */
@@ -67,7 +68,7 @@ struct LintOptions {
 
 
 /*!	The findings of a lint run. */
-struct LintReport {
+struct NGUI_TESTKIT_EXPORT LintReport {
 			std::vector<LintFinding> findings;	/*!< All of them, in order. */
 
 			bool				HasErrors() const;
@@ -80,7 +81,7 @@ struct LintReport {
 
 
 /*!	A configuration of the lint's matrix (specification 20.6). */
-struct LintConfiguration {
+struct NGUI_TESTKIT_EXPORT LintConfiguration {
 			std::string			name;		/*!< Names the findings, e.g. "2x". */
 			float				scale = 1;	/*!< The virtual screen's scale. */
 			bool				pseudoLocalized = false;
@@ -103,16 +104,19 @@ struct LintConfiguration {
 	window's thread; hidden views are left out. The truncation check draws
 	each view anew; a view that cuts a text is not reported below its
 	minimum as well (the same cause). */
+NGUI_TESTKIT_EXPORT
 LintReport Lint(const WindowRef& window, const LintOptions& options = {});
 
 /*!	The layout snapshot of \a window (specification 20.5): a line per view,
 	indented by depth, with its class, name, frame in its parent and
 	whether it is hidden. Stable across compilers. */
+NGUI_TESTKIT_EXPORT
 std::string LayoutText(const WindowRef& window);
 
 /*!	The default matrix: scales 1, 1.5 and 2, and pseudo-localized at 1. A
 	larger font needs a text system of the application's, given as a
 	configuration's text. */
+NGUI_TESTKIT_EXPORT
 std::vector<LintConfiguration> DefaultLintMatrix();
 
 /*!	Lints an application in each configuration: \a makeApplication makes a
@@ -120,6 +124,7 @@ std::vector<LintConfiguration> DefaultLintMatrix();
 	\a openWindows opens its windows through the driver; then every window
 	that is no popup is linted. Restores the default text system, look and
 	catalog afterwards. */
+NGUI_TESTKIT_EXPORT
 LintReport LintMatrix(std::span<const LintConfiguration> configurations,
 	const std::function<std::unique_ptr<BApplication>()>& makeApplication,
 	const std::function<void(Driver&)>& openWindows, const LintOptions& options = {});

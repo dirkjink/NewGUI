@@ -13,6 +13,7 @@
 #include <string_view>
 
 #include <libngui/Control.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Picture.hpp>
 
 
@@ -46,7 +47,7 @@ enum class BPictureButtonBehavior : std::uint8_t {
 	gives the size of the larger enabled picture (Haiku: the control's
 	size); a constructor for layouts. No archiving.
 */
-class BPictureButton : public BControl {
+class NGUI_EXPORT BPictureButton : public BControl {
 public:
 								BPictureButton(gfx::Rect frame, std::string_view name,
 									const BPicture& off, const BPicture& on,

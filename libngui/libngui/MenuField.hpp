@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutItem.hpp>
 #include <libngui/View.hpp>
@@ -42,7 +43,7 @@ class BMenuItem;
 	its menu with the mouse either. The layout items are handed over once
 	(see CreateLabelLayoutItem()). No archiving and scripting.
 */
-class BMenuField : public BView {
+class NGUI_EXPORT BMenuField : public BView {
 public:
 								BMenuField(gfx::Rect frame, std::string_view name,
 									std::string_view label, std::unique_ptr<BMenu> menu,

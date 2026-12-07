@@ -11,6 +11,8 @@
 #include <string>
 #include <utility>
 
+#include <libngui/Export.hpp>
+
 
 namespace ngui {
 
@@ -51,6 +53,7 @@ struct Error {
 
 
 /*!	The name of \a code as written in the source, e.g. "InvalidArgument". */
+NGUI_EXPORT
 const char*						ErrorCodeName(ErrorCode code);
 
 

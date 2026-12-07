@@ -12,6 +12,7 @@
 #include <string_view>
 
 #include <libngui/Clock.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/gfx/Point.hpp>
 
@@ -36,7 +37,7 @@ class ToolTipPopup;
 	one window at a time; its content is changed from the thread of that
 	window, or while it is not shown (Haiku locked the looper).
 */
-class BToolTip {
+class NGUI_EXPORT BToolTip {
 public:
 	explicit					BToolTip(std::unique_ptr<BView> view);
 									/*!< A tooltip showing \a view, which it owns: below
@@ -96,7 +97,7 @@ private:
 
 /*!	A tooltip of text (Haiku's BTextToolTip): a read-only BTextView without
 	word wrap, in the palette's tooltip colors. */
-class BTextToolTip : public BToolTip {
+class NGUI_EXPORT BTextToolTip : public BToolTip {
 public:
 	explicit					BTextToolTip(std::string_view text);
 									/*!< A tooltip showing \a text; lines break at
@@ -120,7 +121,7 @@ private:
 	not a window of its own with its own thread; ShowTip() and HideTip()
 	act on the window of the calling thread.
 */
-class BToolTipManager {
+class NGUI_EXPORT BToolTipManager {
 public:
 	static	BToolTipManager*	Manager();
 									/*!< The manager of the application. */

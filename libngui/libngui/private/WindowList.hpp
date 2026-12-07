@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/Messenger.hpp>
 
 
@@ -38,9 +39,11 @@ struct WindowEntry {
 
 // The windows of the process with their titles, in the order they were
 // made.
+NGUI_EXPORT
 std::vector<WindowEntry> WindowEntries();
 
 // The serial the next window will get.
+NGUI_EXPORT
 std::uint64_t NextWindowSerial();
 
 

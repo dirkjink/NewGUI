@@ -9,6 +9,8 @@
 
 #include <vector>
 
+#include <libngui/Export.hpp>
+
 
 namespace ngui {
 
@@ -18,7 +20,7 @@ class BLayoutContext;
 
 /*!	Learns when a layout pass ends (Haiku's BLayoutContextListener); layouts
 	use it to drop what they computed for one pass. */
-class BLayoutContextListener {
+class NGUI_EXPORT BLayoutContextListener {
 public:
 								BLayoutContextListener();
 	virtual						~BLayoutContextListener();
@@ -32,7 +34,7 @@ public:
 
 /*!	One layout pass (Haiku's BLayoutContext): made by BView::Layout(), given
 	to every view and layout laid out in it, destroyed at its end. */
-class BLayoutContext {
+class NGUI_EXPORT BLayoutContext {
 public:
 								BLayoutContext();
 								BLayoutContext(const BLayoutContext&) = delete;

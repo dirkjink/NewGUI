@@ -14,6 +14,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Handler.hpp>
 #include <libngui/Locker.hpp>
 #include <libngui/Message.hpp>
@@ -51,7 +52,7 @@ class LooperPort;
 	looper.WaitForLooperQuit();
 	\endcode
 */
-class BLooper : public BHandler {
+class NGUI_EXPORT BLooper : public BHandler {
 public:
 	explicit					BLooper(std::string_view name = {});
 									/*!< A looper that does not run yet; it is its own first
@@ -144,7 +145,7 @@ public:
 protected:
 	/*!	Other events a loop on the calling thread waits for besides its
 		messages, e.g. those of the platform on the main thread. */
-	class EventSource {
+	class NGUI_EXPORT EventSource {
 	public:
 		virtual					~EventSource() = default;
 								/*!< Default. */

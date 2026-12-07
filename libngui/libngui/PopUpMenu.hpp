@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Menu.hpp>
 
 
@@ -58,7 +59,7 @@ struct BPopUpOptions {
 	menu opened with Go() back to its supermenu when the mouse left it,
 	which ended Go() at once.
 */
-class BPopUpMenu : public BMenu {
+class NGUI_EXPORT BPopUpMenu : public BMenu {
 public:
 	/*!	How Go() tracks the menu. */
 	using GoOptions = BPopUpOptions;

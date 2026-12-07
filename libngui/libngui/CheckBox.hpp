@@ -12,6 +12,7 @@
 #include <string_view>
 
 #include <libngui/Control.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -24,7 +25,7 @@ namespace ngui {
 	Differences to Haiku: the mouse is always followed asynchronously; no
 	icons (W7); sizes are pixel counts, one more than Haiku's.
 */
-class BCheckBox : public BControl {
+class NGUI_EXPORT BCheckBox : public BControl {
 public:
 								BCheckBox(gfx::Rect frame, std::string_view name,
 									std::string_view label,

@@ -16,6 +16,7 @@
 #include <string_view>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -36,7 +37,7 @@ namespace ngui {
 	Pseudo() makes a catalog for pseudo-localization (specification 20.6).
 	Immutable and thread-safe; the strings it returns live as long as it.
 */
-class BCatalog {
+class NGUI_EXPORT BCatalog {
 public:
 	static	std::expected<std::shared_ptr<const BCatalog>, Error> FromData(
 									std::span<const std::byte> data);
@@ -88,9 +89,11 @@ private:
 namespace detail {
 
 /*!	B_TRANSLATE(): \a string translated by the default catalog. */
+NGUI_EXPORT
 const char* Translate(const char* string, const char* context);
 
 /*!	B_TRANSLATE_PLURAL(): the plural form for \a count. */
+NGUI_EXPORT
 const char* TranslatePlural(const char* singular, const char* plural, std::uint64_t count,
 	const char* context);
 

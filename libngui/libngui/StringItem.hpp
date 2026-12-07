@@ -10,6 +10,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/ListItem.hpp>
 
 
@@ -17,7 +18,7 @@ namespace ngui {
 
 
 /*!	A list item that shows a line of text (Haiku's BStringItem). */
-class BStringItem : public BListItem {
+class NGUI_EXPORT BStringItem : public BListItem {
 public:
 	explicit					BStringItem(std::string_view text, uint32 outlineLevel = 0,
 									bool expanded = true);

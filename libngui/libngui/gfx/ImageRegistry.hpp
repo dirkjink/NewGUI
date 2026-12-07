@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Backend.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
 #include <libngui/gfx/Size.hpp>
@@ -40,7 +41,7 @@ namespace ngui::gfx {
 	Backend::ReleaseImage() while holding its lock; a backend must not call
 	back into the registry from them.
 */
-class ImageRegistry {
+class NGUI_EXPORT ImageRegistry {
 public:
 								ImageRegistry() = default;
 									/*!< An empty registry; normally Default() is used. */
@@ -85,7 +86,7 @@ public:
 										it; for its destructor. */
 
 private:
-			struct Image {
+			struct NGUI_EXPORT Image {
 				std::int32_t	width;
 				std::int32_t	height;
 				std::vector<std::uint8_t> rgba;

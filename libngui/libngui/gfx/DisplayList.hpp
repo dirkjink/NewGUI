@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Color.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
 #include <libngui/gfx/IntRect.hpp>
@@ -88,7 +89,7 @@ struct GradientRecord {
 
 /*!	A Paint as stored in a DisplayList; Paint itself has no fixed layout
 	(std::optional). */
-struct PaintRecord {
+struct NGUI_EXPORT PaintRecord {
 			Color				color;			/*!< Paint::color. */
 			float				strokeWidth;	/*!< Paint::strokeWidth. */
 			std::uint8_t		cap;			/*!< Paint::cap. */
@@ -197,7 +198,7 @@ struct ListRecord {
 	yields it. The accessors for a record or its trailing arrays may only be
 	used for the opcodes they belong to.
 */
-class Op {
+class NGUI_EXPORT Op {
 public:
 			OpCode				Code() const;
 									/*!< The opcode; may be one this version does not know. */
@@ -262,10 +263,10 @@ private:
 	(specification 11.3); it is canonical, so `Serialize(Deserialize(data))`
 	gives `data` again.
 */
-class DisplayList {
+class NGUI_EXPORT DisplayList {
 public:
 	/*!	A forward iterator over the operations. */
-	class Iterator {
+	class NGUI_EXPORT Iterator {
 	public:
 		using iterator_category = std::forward_iterator_tag;	/*!< Forward iterator. */
 		using value_type = Op;									/*!< Yields Op. */

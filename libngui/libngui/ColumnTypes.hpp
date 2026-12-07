@@ -15,6 +15,7 @@
 #include <libngui/Bitmap.hpp>
 #include <libngui/ColumnListView.hpp>
 #include <libngui/DateFormat.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/NumberFormat.hpp>
 #include <libngui/TextSystem.hpp>
 
@@ -26,7 +27,7 @@ namespace ngui {
 	after its API): DrawTitle() draws the title, GetColumnName() gives it.
 	DrawString() draws text in a field as the derived columns do: aligned,
 	with a margin, on the baseline of the plain font centered vertically. */
-class BTitledColumn : public BColumn {
+class NGUI_EXPORT BTitledColumn : public BColumn {
 public:
 								BTitledColumn(std::string_view title, float width,
 									float minWidth, float maxWidth,
@@ -61,7 +62,7 @@ private:
 
 
 /*!	A field with a string (Haiku's BStringField). */
-class BStringField : public BField {
+class NGUI_EXPORT BStringField : public BField {
 public:
 	explicit					BStringField(std::string_view string);
 									/*!< A field with \a string. */
@@ -83,7 +84,7 @@ private:
 	Differences to Haiku: the shortened string is not kept in the field
 	(Haiku's SetClippedString() and HasClippedString() do not exist).
 */
-class BStringColumn : public BTitledColumn {
+class NGUI_EXPORT BStringColumn : public BTitledColumn {
 public:
 								BStringColumn(std::string_view title, float width,
 									float minWidth, float maxWidth,
@@ -113,7 +114,7 @@ private:
 
 
 /*!	A field with a point in time (Haiku's BDateField). */
-class BDateField : public BField {
+class NGUI_EXPORT BDateField : public BField {
 public:
 	explicit					BDateField(std::time_t time);
 									/*!< A field with \a time. */
@@ -133,7 +134,7 @@ private:
 	BTimeFormat), as long as it fits: the long date with the time, the short
 	date with the time, the short date, then the short date shortened. They
 	sort by time. */
-class BDateColumn : public BTitledColumn {
+class NGUI_EXPORT BDateColumn : public BTitledColumn {
 public:
 								BDateColumn(std::string_view title, float width,
 									float minWidth, float maxWidth,
@@ -163,7 +164,7 @@ private:
 
 
 /*!	A field with a size in bytes (Haiku's BSizeField). */
-class BSizeField : public BField {
+class NGUI_EXPORT BSizeField : public BField {
 public:
 	explicit					BSizeField(std::uint64_t size);
 									/*!< A field with \a size bytes. */
@@ -181,7 +182,7 @@ private:
 /*!	A column of BSizeFields (Haiku's BSizeColumn): "512 bytes", "1.50 KiB",
 	... up to TiB, with two decimals in the user's locale (BNumberFormat).
 	They sort by size. */
-class BSizeColumn : public BTitledColumn {
+class NGUI_EXPORT BSizeColumn : public BTitledColumn {
 public:
 								BSizeColumn(std::string_view title, float width,
 									float minWidth, float maxWidth,
@@ -208,7 +209,7 @@ public:
 
 
 /*!	A field with an integer (Haiku's BIntegerField). */
-class BIntegerField : public BField {
+class NGUI_EXPORT BIntegerField : public BField {
 public:
 	explicit					BIntegerField(std::int32_t value);
 									/*!< A field with \a value. */
@@ -225,7 +226,7 @@ private:
 
 /*!	A column of BIntegerFields (Haiku's BIntegerColumn): each number in the
 	user's locale (BNumberFormat); they sort by value. */
-class BIntegerColumn : public BTitledColumn {
+class NGUI_EXPORT BIntegerColumn : public BTitledColumn {
 public:
 								BIntegerColumn(std::string_view title, float width,
 									float minWidth, float maxWidth,
@@ -254,7 +255,7 @@ private:
 /*!	A column that shows BIntegerFields of 0 to 100 as a bar (Haiku's
 	GraphColumn): filled in the control highlight color as far as the value, with
 	the value and "%" centered on it. */
-class GraphColumn : public BIntegerColumn {
+class NGUI_EXPORT GraphColumn : public BIntegerColumn {
 public:
 								GraphColumn(std::string_view title, float width,
 									float minWidth, float maxWidth,
@@ -276,7 +277,7 @@ public:
 	Differences to Haiku: the field shares the bitmap (Haiku: it points to
 	one the application keeps).
 */
-class BBitmapField : public BField {
+class NGUI_EXPORT BBitmapField : public BField {
 public:
 	explicit					BBitmapField(std::shared_ptr<const BBitmap> bitmap);
 									/*!< A field with \a bitmap (may be nullptr). */
@@ -294,7 +295,7 @@ private:
 /*!	A column of BBitmapFields (Haiku's BBitmapColumn): each bitmap aligned
 	horizontally, centered vertically and scaled down if it does not fit.
 	They do not sort (CompareFields() gives 0). */
-class BBitmapColumn : public BTitledColumn {
+class NGUI_EXPORT BBitmapColumn : public BTitledColumn {
 public:
 								BBitmapColumn(std::string_view title, float width,
 									float minWidth, float maxWidth,

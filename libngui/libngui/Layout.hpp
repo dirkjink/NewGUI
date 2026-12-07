@@ -11,6 +11,7 @@
 #include <memory>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/LayoutItem.hpp>
 #include <libngui/SupportDefs.hpp>
 
@@ -38,7 +39,7 @@ class BLayoutContext;
 
 	Layout happens on the thread of the window of the target view.
 */
-class BLayout : public BLayoutItem {
+class NGUI_EXPORT BLayout : public BLayoutItem {
 public:
 								BLayout();
 								~BLayout() override;

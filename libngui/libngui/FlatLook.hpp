@@ -9,6 +9,7 @@
 #include <memory>
 
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -26,6 +27,7 @@ namespace ngui {
 	- A slider's bar is filled left of the thumb with the left fill color,
 	  as in the Haiku look (Haiku's flat look swaps the two colors).
 */
+NGUI_EXPORT
 std::shared_ptr<const ControlLook> CreateFlatLook();
 
 

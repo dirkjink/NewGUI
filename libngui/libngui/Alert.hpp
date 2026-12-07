@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Invoker.hpp>
 #include <libngui/Messenger.hpp>
@@ -62,7 +63,7 @@ enum class BButtonSpacing : std::uint8_t {
 	No sound, no archiving and scripting. The alert is modal to the
 	application (BWindowFeel::ModalApp).
 */
-class BAlert : public BWindow {
+class NGUI_EXPORT BAlert : public BWindow {
 public:
 								BAlert();
 									/*!< An empty info alert, buttons as wide as the widest. */

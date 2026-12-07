@@ -8,6 +8,7 @@
 
 #include <string>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/DisplayList.hpp>
 
 
@@ -30,6 +31,7 @@ namespace ngui::gfx {
 	StrokeArc oval=[0 0 20 20] start=0 sweep=270 color=(0 0 0 1) width=1 …
 	\endcode
 */
+NGUI_EXPORT
 std::string						DumpText(const DisplayList& list);
 
 
@@ -40,6 +42,7 @@ std::string						DumpText(const DisplayList& list);
 	nested deeper than DumpText() writes. Numbers are rounded like in
 	DumpText(); text is valid UTF-8 (invalid bytes become U+FFFD).
 */
+NGUI_EXPORT
 std::string						DumpJson(const DisplayList& list);
 
 

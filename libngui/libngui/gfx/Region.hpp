@@ -9,6 +9,7 @@
 #pragma once
 
 
+#include <libngui/Export.hpp>
 #include <libngui/SupportDefs.hpp>
 #include <libngui/gfx/IntRect.hpp>
 #include <libngui/gfx/Point.hpp>
@@ -44,7 +45,7 @@ typedef struct {
 	towards zero, and ScaleBy() and PrintToStream() are left out. As in Haiku
 	a failed allocation leaves the region empty instead of throwing.
 */
-class Region {
+class NGUI_EXPORT Region {
 public:
 								Region();
 									/*!< The empty region. */

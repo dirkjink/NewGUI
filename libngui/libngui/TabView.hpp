@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/SupportDefs.hpp>
 #include <libngui/View.hpp>
@@ -48,7 +49,7 @@ enum class BTabSide : std::uint8_t {
 	the tab view (Haiku: always; it deleted the view with the tab); drawing
 	hooks get the DrawContext.
 */
-class BTab {
+class NGUI_EXPORT BTab {
 public:
 	explicit					BTab(std::unique_ptr<BView> contentsView = nullptr);
 									/*!< A tab showing \a contentsView. */
@@ -124,7 +125,7 @@ private:
 	only their text (Canvas::SetTextTurn(); Haiku turned all the look
 	drew); no scripting. Sizes are pixel counts.
 */
-class BTabView : public BView {
+class NGUI_EXPORT BTabView : public BView {
 public:
 								BTabView(std::string_view name,
 									BButtonWidth width = BButtonWidth::FromWidest,
