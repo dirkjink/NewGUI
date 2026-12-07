@@ -200,7 +200,7 @@ Grobe Größenordnung: Tage bis zwei Wochen, solange die Regeln aus Abschnitt 3 
 
 ### 8.1 Verzeichnisse
 
-Das Repository ist ein Workspace aus Paketen nach dem kanonischen Projektlayout [P1204R0](https://wg21.link/P1204R0). Das Wurzelverzeichnis (`CMakeLists.txt`) setzt sie nur zusammen; jedes Paket baut auch für sich.
+Das Repository ist ein Workspace aus Paketen nach dem kanonischen Projektlayout [P1204R0](https://wg21.link/P1204R0). Das Wurzelverzeichnis (`CMakeLists.txt`) setzt sie nur zusammen; jedes Paket baut auch für sich. Eine Kurzfassung von Layout und Regeln steht in [`docs/project-structure.md`](docs/project-structure.md).
 
 | Verzeichnis | Inhalt |
 |---|---|

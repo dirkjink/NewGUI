@@ -22,6 +22,7 @@ Die Doku-Site **<https://dirkjink.github.io/NewGUI/>** enthält diese Dokumente,
 |---|---|
 | [`docs/feature-uebersicht.md`](docs/feature-uebersicht.md) | Was die Bibliothek kann, für Leser ohne Vorwissen erklärt, mit Abhängigkeiten, Einstellungen und Glossar |
 | [`docs/canvas-core-profil-spezifikation.md`](docs/canvas-core-profil-spezifikation.md) | Spezifikation der Canvas-Schicht, der Backends, Looks, Export, Screenshots und des Test-Kits |
+| [`docs/project-structure.md`](docs/project-structure.md) | Layout der Pakete und ihre Regeln auf einer Seite |
 | [`CONVENTIONS.md`](CONVENTIONS.md) | Konventionen für Code und Projekt (Port-Phase und Ziel-Phase), Verzeichnisse und Build (Abschnitt 8) |
 | [`docs/TOOLSET.md`](docs/TOOLSET.md) | Unterstützte Versionen von Compilern und Werkzeugen |
 | [`docs/VCPKG.md`](docs/VCPKG.md) | Abhängigkeiten über vcpkg: Regeln, SBOM, Rezepte |
