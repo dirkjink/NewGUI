@@ -10,6 +10,7 @@
 #include <span>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Point.hpp>
 #include <libngui/gfx/Rect.hpp>
 
@@ -43,7 +44,7 @@ enum class FillRule : std::uint8_t {
 	started (at 0, 0 for the first), as in Skia; a MoveTo() after a MoveTo()
 	replaces it. Not thread-safe.
 */
-class Path {
+class NGUI_EXPORT Path {
 public:
 	/*!	A contour as straight lines, from Flatten(). */
 	struct Polyline {

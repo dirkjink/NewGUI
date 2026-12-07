@@ -9,6 +9,7 @@
 
 #include <cmath>
 
+#include <libngui/Export.hpp>
 #include <libngui/SupportDefs.hpp>
 #include <libngui/gfx/Color.hpp>
 #include <libngui/gfx/Rect.hpp>
@@ -33,7 +34,7 @@ struct DrawContext;
 	high color); Update() gets the text system and the list's font. No
 	archiving.
 */
-class BListItem {
+class NGUI_EXPORT BListItem {
 public:
 	explicit					BListItem(uint32 outlineLevel = 0, bool expanded = true);
 									/*!< An item at \a outlineLevel. */

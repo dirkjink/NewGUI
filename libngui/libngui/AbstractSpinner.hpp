@@ -13,6 +13,7 @@
 #include <string_view>
 
 #include <libngui/Control.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 
 
@@ -52,7 +53,7 @@ enum class BSpinnerButtonStyle : std::uint8_t {
 	"Message" property is left out (a message is no scripting value
 	here). No archiving.
 */
-class BAbstractSpinner : public BControl {
+class NGUI_EXPORT BAbstractSpinner : public BControl {
 public:
 								BAbstractSpinner(gfx::Rect frame, std::string_view name,
 									std::string_view label,

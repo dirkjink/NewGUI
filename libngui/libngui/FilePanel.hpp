@@ -18,6 +18,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
@@ -82,7 +83,7 @@ using BNodeFlavors = Flags<BNodeFlavor>;
 	(AddFilter()); a system without dialogs (Linux without portal and
 	zenity) answers with kCancel and "error". Thread-safe.
 */
-class BFilePanel {
+class NGUI_EXPORT BFilePanel {
 public:
 								BFilePanel(BFilePanelMode mode = BFilePanelMode::Open,
 									BMessenger target = {}, std::string_view directory = {},

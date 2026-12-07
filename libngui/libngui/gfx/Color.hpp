@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <initializer_list>
 
+#include <libngui/Export.hpp>
+
 
 namespace ngui::gfx {
 
@@ -21,7 +23,7 @@ namespace ngui::gfx {
 	An aggregate and trivially copyable, as the DisplayList requires
 	(specification 5): `Color{r, g, b, a}`.
 */
-struct Color {
+struct NGUI_EXPORT Color {
 			float				r;	/*!< Red. */
 			float				g;	/*!< Green. */
 			float				b;	/*!< Blue. */

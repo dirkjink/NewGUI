@@ -21,6 +21,7 @@
 
 #include <libngui/Accessibility.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Material.hpp>
 #include <libngui/Message.hpp>
@@ -227,7 +228,7 @@ struct WindowFrameLayout {
 	be called from any thread; an implementation forwards them to the main
 	thread where the window system needs that.
 */
-class PlatformWindow {
+class NGUI_EXPORT PlatformWindow {
 public:
 	virtual						~PlatformWindow() = default;
 									/*!< Closes the window. */
@@ -376,7 +377,7 @@ struct CursorImage {
 
 /*!	The mouse cursor to show: a system cursor by Haiku's BCursorID value, or
 	an image. */
-struct CursorShape {
+struct NGUI_EXPORT CursorShape {
 			std::uint8_t		system = 1;		/*!< A BCursorID value; ignored with an
 													image. */
 			std::shared_ptr<const CursorImage> image;
@@ -397,7 +398,7 @@ enum class SystemColorScheme : std::uint8_t {
 
 
 /*!	A file dialog of the system (module P2): what to ask for. */
-struct FileDialogSpec {
+struct NGUI_EXPORT FileDialogSpec {
 	/*!	What the dialog picks. */
 	enum class Kind : std::uint8_t {
 		Open,	/*!< Existing files. */
@@ -433,7 +434,7 @@ using FileDialogResult = std::expected<std::vector<std::string>, Error>;
 
 /*!	A notification of the system (module P5): what BNotification::Send()
 	hands on. */
-struct NotificationSpec {
+struct NGUI_EXPORT NotificationSpec {
 	/*!	How it matters (Haiku's notification_type). */
 	enum class Kind : std::uint8_t {
 		Information,	/*!< Something to know. */
@@ -495,7 +496,7 @@ struct AppMetadata {
 	BApplication::QuitRequested(), at the end of BApplication::Run(), in a
 	synchronous BMessenger::SendMessage() and in BClipboard::Lock().
 */
-class Platform {
+class NGUI_EXPORT Platform {
 public:
 	virtual						~Platform() = default;
 									/*!< Default. */
@@ -582,6 +583,7 @@ public:
 	BFilePanel::Show(), the windows) therefore hold the platform for the
 	length of their call: the end of Run() waits for them, and once it has
 	begun they do nothing, or return NotSupported. */
+NGUI_EXPORT
 Platform*						Current();
 
 

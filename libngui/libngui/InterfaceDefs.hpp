@@ -8,6 +8,7 @@
 
 #include <cstdint>
 
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 
 
@@ -83,7 +84,7 @@ inline constexpr std::int32_t kMenuKeyCode = 0x65;	/*!< The Menu (Application) k
 
 
 /*!	Horizontal and vertical alignment together, like Haiku's BAlignment. */
-struct BAlignment {
+struct NGUI_EXPORT BAlignment {
 			BHorizontalAlignment horizontal = BHorizontalAlignment::Unset;
 									/*!< Horizontal part. */
 			BVerticalAlignment	vertical = BVerticalAlignment::Unset;

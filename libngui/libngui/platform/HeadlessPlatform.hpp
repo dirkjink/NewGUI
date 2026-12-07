@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/platform/Platform.hpp>
@@ -32,7 +33,7 @@ class HeadlessPlatform;
 	what is done to it and the last frame shown, and sends events to its
 	BWindow the way a window system does (Send()). Thread-safe.
 */
-class HeadlessWindow final : public PlatformWindow {
+class NGUI_EXPORT HeadlessWindow final : public PlatformWindow {
 public:
 	/*!	The last frame shown, as the window's CPU surface had it. */
 	struct PresentedFrame {
@@ -220,10 +221,10 @@ private:
 	come there; HeadlessWindow::Send() delivers events to a window.
 	Thread-safe.
 */
-class HeadlessPlatform final : public Platform {
+class NGUI_EXPORT HeadlessPlatform final : public Platform {
 public:
 	/*!	The virtual screen. */
-	struct Options {
+	struct NGUI_EXPORT Options {
 			gfx::Size			screen = {1920, 1080};
 									/*!< Its size in logical pixels. */
 			float				scale = 1;

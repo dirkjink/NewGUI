@@ -7,6 +7,7 @@
 #pragma once
 
 
+#include <libngui/Export.hpp>
 #include <libngui/LayoutItem.hpp>
 #include <libngui/LayoutUtils.hpp>
 
@@ -17,7 +18,7 @@ namespace ngui {
 /*!	A layout item that keeps explicit sizes and an explicit alignment and
 	composes them with base values (Haiku's BAbstractLayoutItem):
 	MinSize() is the explicit minimum where set, BaseMinSize() elsewhere. */
-class BAbstractLayoutItem : public BLayoutItem {
+class NGUI_EXPORT BAbstractLayoutItem : public BLayoutItem {
 public:
 								BAbstractLayoutItem();
 								~BAbstractLayoutItem() override;

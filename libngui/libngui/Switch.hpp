@@ -10,6 +10,7 @@
 #include <string_view>
 
 #include <libngui/Control.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -21,7 +22,7 @@ namespace ngui {
 	(ControlLook::DrawSwitch(), specification 18.14) at the look's size
 	(ControlLook::SwitchSize()), the label after it.
 */
-class BSwitch : public BControl {
+class NGUI_EXPORT BSwitch : public BControl {
 public:
 								BSwitch(gfx::Rect frame, std::string_view name,
 									std::string_view label,

@@ -10,6 +10,7 @@
 #include <memory>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/TwoDimensionalLayout.hpp>
 
 
@@ -22,7 +23,7 @@ namespace ngui {
 
 	NewGUI: weights are kept by the layout (Haiku: in the items' layout
 	data); AddView() and AddItem() take ownership as in BLayout. */
-class BGroupLayout : public BTwoDimensionalLayout {
+class NGUI_EXPORT BGroupLayout : public BTwoDimensionalLayout {
 public:
 								BGroupLayout(BOrientation orientation,
 									float spacing = kUseDefaultSpacing);

@@ -11,6 +11,7 @@
 #include <optional>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Material.hpp>
@@ -234,7 +235,7 @@ struct TabBarLayout {
 
 
 /*!	Who a look is and what it needs (specification 18.3). */
-struct LookInfo {
+struct NGUI_EXPORT LookInfo {
 			std::string_view	id;				/*!< Stable key: "be", "haiku", "flat". */
 			std::string_view	displayName;	/*!< Name for the settings. */
 			std::uint32_t		version;		/*!< Version of the look. */
@@ -356,7 +357,7 @@ struct DrawContext {
 	Methods added later go to the end of the class with a default
 	implementation, and kInterfaceVersion grows (L8, 18.6).
 */
-class ControlLook {
+class NGUI_EXPORT ControlLook {
 public:
 	/*!	Version of this interface, checked by look plugins (L12). */
 	static constexpr std::uint32_t kInterfaceVersion = 23;

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -35,7 +36,7 @@ class BBitmap;
 	type is guessed by its name only (GuessMimeType()), not by its content.
 	Types are compared without regard to case, as in Haiku.
 */
-class BMimeType {
+class NGUI_EXPORT BMimeType {
 public:
 								BMimeType() = default;
 									/*!< No type. */

@@ -9,6 +9,7 @@
 
 #include <memory>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/gfx/Rect.hpp>
 #include <libngui/gfx/Size.hpp>
@@ -34,7 +35,7 @@ class BView;
 	it from the layout takes the view out of the target view as well; the
 	item then holds the view, which lives as long as the item does.
 */
-class BLayoutItem {
+class NGUI_EXPORT BLayoutItem {
 public:
 								BLayoutItem();
 								BLayoutItem(const BLayoutItem&) = delete;

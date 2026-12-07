@@ -13,6 +13,8 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
+
 
 namespace ngui {
 
@@ -45,7 +47,7 @@ enum class BTimeFormatStyle : std::uint8_t {
 	long styles (Windows has no others); no parsing, no time zones but the
 	local one and UTC. Immutable and thread-safe.
 */
-class BDateFormat {
+class NGUI_EXPORT BDateFormat {
 public:
 								BDateFormat();
 									/*!< The user's locale. */
@@ -67,7 +69,7 @@ private:
 /*!	Times written as a locale writes them (Haiku's BTimeFormat): the C
 	library's T_FMT (Short without its seconds), under Windows
 	GetTimeFormatEx(). As BDateFormat otherwise ("C": "21:05:09"). */
-class BTimeFormat {
+class NGUI_EXPORT BTimeFormat {
 public:
 								BTimeFormat();
 									/*!< The user's locale. */

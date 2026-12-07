@@ -13,6 +13,7 @@
 #include <string_view>
 
 #include <libngui/AbstractSpinner.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -26,7 +27,7 @@ namespace ngui {
 	Differences to Haiku: the scripting properties "MinValue" and "MaxValue"
 	are answered (Haiku only listed them); no archiving.
 */
-class BSpinner : public BAbstractSpinner {
+class NGUI_EXPORT BSpinner : public BAbstractSpinner {
 public:
 								BSpinner(gfx::Rect frame, std::string_view name,
 									std::string_view label,

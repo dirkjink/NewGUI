@@ -153,10 +153,15 @@ if(TARGET ngui::skia)
     endif()
     set(sources skia/BeLookSkiaTest.cpp skia/FlatLookSkiaTest.cpp skia/HaikuLookSkiaTest.cpp
         skia/SkiaBackendTest.cpp skia/SkiaBlendingTest.cpp skia/SkiaSmokeTest.cpp)
-    set(libraries
-        # Skia's headers for the smoke test; the library comes once,
-        # through ngui::skia (Apple's ld warns about an archive twice).
-        $<COMPILE_ONLY:unofficial::skia::skia>)
+    # Skia for the smoke test. A static ngui::skia brings the library, which
+    # comes once (Apple's ld warns about an archive twice), so the test takes
+    # only its headers; a shared one keeps Skia's symbols to itself.
+    get_target_property(skiaType ngui::skia TYPE)
+    if(skiaType STREQUAL "SHARED_LIBRARY")
+        set(libraries unofficial::skia::skia)
+    else()
+        set(libraries $<COMPILE_ONLY:unofficial::skia::skia>)
+    endif()
     # The GPU surface (phase G) over an OpenGL context of EGL, where there is
     # EGL (Mesa's llvmpipe in the CI; the test skips without a context).
     # FindOpenGL makes OpenGL::EGL only with glvnd's libOpenGL, which the

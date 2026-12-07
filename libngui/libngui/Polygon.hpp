@@ -11,6 +11,7 @@
 #include <span>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Path.hpp>
 #include <libngui/gfx/Point.hpp>
 #include <libngui/gfx/Rect.hpp>
@@ -27,7 +28,7 @@ namespace ngui {
 	to (Haiku divided by zero); Points() gives the points (Haiku: only
 	BView could).
 */
-class BPolygon {
+class NGUI_EXPORT BPolygon {
 public:
 								BPolygon() = default;
 									/*!< No points. */

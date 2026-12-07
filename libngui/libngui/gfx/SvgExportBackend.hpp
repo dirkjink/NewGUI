@@ -9,6 +9,7 @@
 #include <expected>
 #include <string>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/ExportBackend.hpp>
 
 
@@ -40,7 +41,7 @@ namespace ngui::gfx {
 	and height the bounds times the scale (E2); colors are `#rrggbb` with
 	a separate opacity (E3).
 */
-class SvgExportBackend final : public ExportBackend {
+class NGUI_EXPORT SvgExportBackend final : public ExportBackend {
 public:
 	explicit					SvgExportBackend(const TextSystem* text = nullptr);
 									/*!< Glyphs from \a text (outlines, family names);
@@ -59,6 +60,7 @@ private:
 
 /*!	\a list as an SVG document of \a bounds, through SvgExportBackend with
 	\a text (TextSystem::Default() if nullptr). */
+NGUI_EXPORT
 std::expected<std::string, Error> ExportSvg(const DisplayList& list, const Rect& bounds,
 	const ExportOptions& options = {}, const TextSystem* text = nullptr);
 

@@ -8,6 +8,8 @@
 
 #include <cmath>
 
+#include <libngui/Export.hpp>
+
 
 namespace ngui::gfx {
 
@@ -18,7 +20,7 @@ namespace ngui::gfx {
 	BRect has the width 0), Size is the extent of a half-open rectangle: one
 	pixel is `Size{1, 1}` (specification 4.1).
 */
-struct Size {
+struct NGUI_EXPORT Size {
 			float				w;	/*!< Width. */
 			float				h;	/*!< Height. */
 

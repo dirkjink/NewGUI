@@ -28,6 +28,7 @@
 #include <thread>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
@@ -64,10 +65,10 @@ public:
 	// A new port, known to States() while it lives.
 	static std::shared_ptr<LooperPort> Create();
 	// The open ports, of loopers running or about to.
-	static std::vector<State> States();
+	NGUI_EXPORT static std::vector<State> States();
 	// Grows with every message pushed and every one dispatched: unchanged
 	// over a look at all States(), nothing happened in between.
-	static std::uint64_t Activity();
+	NGUI_EXPORT static std::uint64_t Activity();
 
 	// A number no other port of the process has; it stays when the port
 	// closes (BMessenger::HashValue()).
@@ -272,6 +273,7 @@ WaitServingWork(std::condition_variable& condition, Lock& lock,
 // \a timeout; NotFound if the looper is gone (or goes first), TimedOut if
 // it is busy for longer. For the test kit, whose queries read views on
 // their window's thread.
+NGUI_EXPORT
 std::expected<void, Error> RunOnLooper(const BMessenger& looper,
 	std::function<void(BLooper&)> work, std::chrono::microseconds timeout);
 

@@ -12,6 +12,7 @@
 #include <string_view>
 
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Menu.hpp>
 
 
@@ -65,7 +66,7 @@ enum class BMenuBarBorder : std::uint8_t {
 	hands it all mouse events and the keys while it runs. Enter, Space and
 	triggers open an item's submenu instead of closing the menus.
 */
-class BMenuBar : public BMenu {
+class NGUI_EXPORT BMenuBar : public BMenu {
 public:
 								BMenuBar(gfx::Rect frame, std::string_view name,
 									BResizingMode resizingMode = {

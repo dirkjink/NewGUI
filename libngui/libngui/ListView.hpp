@@ -17,6 +17,7 @@
 
 #include <libngui/Clock.hpp>
 #include <libngui/ControlLook.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Invoker.hpp>
 #include <libngui/ListItem.hpp>
 #include <libngui/View.hpp>
@@ -50,7 +51,7 @@ enum class BListViewType : std::uint8_t {
 	Haiku's lost track: after selecting a range with a disabled end and
 	after moving, swapping or replacing items.
 */
-class BListView : public BView, public BInvoker {
+class NGUI_EXPORT BListView : public BView, public BInvoker {
 public:
 								BListView(gfx::Rect frame, std::string_view name,
 									BListViewType type = BListViewType::SingleSelection,

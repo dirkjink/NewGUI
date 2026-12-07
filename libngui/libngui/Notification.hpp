@@ -17,6 +17,7 @@
 #include <libngui/Bitmap.hpp>
 #include <libngui/Clock.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Message.hpp>
 
 
@@ -50,7 +51,7 @@ enum class BNotificationType : std::uint8_t {
 	with a vector icon renderer) where Haiku shows the application's icon.
 	Strings are UTF-8.
 */
-class BNotification {
+class NGUI_EXPORT BNotification {
 public:
 	explicit					BNotification(BNotificationType type);
 									/*!< An empty notification of \a type, from the

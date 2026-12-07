@@ -23,6 +23,7 @@
 #include <libngui/Clock.hpp>
 #include <libngui/Recording.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/ExportTestkit.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/View.hpp>
@@ -43,7 +44,7 @@ class WindowRef;
 	the application's (FontTextSystem::CreateBundled() gives the same
 	metrics everywhere). Restores the defaults when it goes; one at a time.
 */
-class TestEnvironment {
+class NGUI_TESTKIT_EXPORT TestEnvironment {
 public:
 								TestEnvironment();
 									/*!< Sets the clock, the language and Haiku's light
@@ -67,7 +68,7 @@ private:
 	window's thread, so every question runs there; a view that is gone
 	since gives nothing (std::nullopt, false, empty). Copyable.
 */
-class ViewRef {
+class NGUI_TESTKIT_EXPORT ViewRef {
 public:
 								ViewRef() = default;
 									/*!< Refers to nothing. */
@@ -118,7 +119,7 @@ private:
 /*!	A window of the application under test, on the headless platform.
 	Copyable; a window that closed answers with nothing.
 */
-class WindowRef {
+class NGUI_TESTKIT_EXPORT WindowRef {
 public:
 								WindowRef() = default;
 									/*!< Refers to nothing. */
@@ -187,7 +188,7 @@ private:
 	The input methods return at once; WaitForIdle() waits for what they
 	cause. Use from one thread.
 */
-class Driver {
+class NGUI_TESTKIT_EXPORT Driver {
 public:
 	/*!	The longest WaitForIdle() waits by default. */
 	static constexpr std::chrono::milliseconds kDefaultTimeout{5000};

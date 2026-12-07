@@ -13,6 +13,7 @@
 #include <string_view>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/SupportDefs.hpp>
@@ -52,7 +53,7 @@ enum class BMenuLayout : std::uint8_t {
 	two. AddDynamicItem() never gets Abort (Haiku: when the mouse left the
 	item while the items were being added; NewGUI adds them in one go).
 */
-class BMenu : public BView {
+class NGUI_EXPORT BMenu : public BView {
 public:
 								BMenu(std::string_view name,
 									BMenuLayout layout = BMenuLayout::InColumn);

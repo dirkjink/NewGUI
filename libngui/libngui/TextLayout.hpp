@@ -14,6 +14,7 @@
 #include <string_view>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/SupportDefs.hpp>
 #include <libngui/TextSystem.hpp>
@@ -102,7 +103,7 @@ struct TextLayoutOptions {
 	SelectionRects() gives a rectangle per piece of the range on the
 	screen. Lines without right-to-left runs behave as Haiku's.
 */
-class TextLayout {
+class NGUI_EXPORT TextLayout {
 public:
 	/*!	A line: its offsets and vertical metrics (Haiku's STELine). */
 	struct Line {
@@ -219,7 +220,7 @@ private:
 
 	// A grapheme cluster of a line with right-to-left runs, where it is on
 	// the screen.
-	struct Cluster {
+	struct NGUI_EXPORT Cluster {
 			std::size_t			start = 0;
 			std::size_t			end = 0;
 			float				left = 0;

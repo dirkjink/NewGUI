@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/gfx/Rect.hpp>
@@ -261,7 +262,7 @@ struct AccessibleNode {
 
 
 /*!	The accessibility tree of a window: its nodes, the window first. */
-struct AccessibleTree {
+struct NGUI_EXPORT AccessibleTree {
 			std::vector<AccessibleNode> nodes;
 									/*!< All nodes, parents before their children. */
 			std::uint64_t		focus = 0;	/*!< The node with the focus, the window's if no
@@ -283,6 +284,7 @@ struct AccessibleTree {
 
 
 /*!	The name of \a role in AccessibleTree::Text(), e.g. "checkbox". */
+NGUI_EXPORT
 std::string_view				AccessibleRoleName(AccessibleRole role);
 
 

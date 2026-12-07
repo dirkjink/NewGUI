@@ -11,6 +11,7 @@
 #include <ostream>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Backend.hpp>
 #include <libngui/gfx/DisplayList.hpp>
 #include <libngui/gfx/Rect.hpp>
@@ -20,7 +21,7 @@ namespace ngui::gfx {
 
 
 /*!	How an export backend writes a DisplayList (specification 19.2). */
-struct ExportOptions {
+struct NGUI_EXPORT ExportOptions {
 	/*!	How glyph runs are written. */
 	enum class TextMode : std::uint8_t {
 		Paths,	/*!< The outlines of the glyphs: looks the same everywhere. */
@@ -43,7 +44,7 @@ struct ExportOptions {
 	(specification 19.2): the same lists as the render backends, under the
 	same rules (R1 to R3), with the whole core profile.
 */
-class ExportBackend {
+class NGUI_EXPORT ExportBackend {
 public:
 	virtual						~ExportBackend() = default;
 

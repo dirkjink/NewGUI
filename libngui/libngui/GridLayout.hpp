@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/TwoDimensionalLayout.hpp>
 
 
@@ -26,7 +27,7 @@ namespace ngui {
 	for the cells after the first of a spanning item (Haiku gave a
 	placeholder pointer there); weights and limits of columns and rows
 	invalidate the layout when they are set. */
-class BGridLayout : public BTwoDimensionalLayout {
+class NGUI_EXPORT BGridLayout : public BTwoDimensionalLayout {
 public:
 								BGridLayout(float horizontal = kUseDefaultSpacing,
 									float vertical = kUseDefaultSpacing);

@@ -11,6 +11,7 @@
 #include <memory>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/OptionControl.hpp>
 
 
@@ -27,7 +28,7 @@ class BMenuField;
 	Differences to Haiku: the menu field is owned as a child of the control;
 	sizes are pixel counts, one more than Haiku's. No archiving.
 */
-class BOptionPopUp : public BOptionControl {
+class NGUI_EXPORT BOptionPopUp : public BOptionControl {
 public:
 								BOptionPopUp(gfx::Rect frame, std::string_view name,
 									std::string_view label,

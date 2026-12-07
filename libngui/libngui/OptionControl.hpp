@@ -15,6 +15,7 @@
 #include <libngui/AppDefs.hpp>
 #include <libngui/Control.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -34,7 +35,7 @@ inline constexpr std::uint32_t kOptionControlValue = FourCharCode("_BMV");
 	Differences to Haiku: names come as std::string_view (valid until the
 	option changes), errors as std::expected (NotFound, OutOfRange).
 */
-class BOptionControl : public BControl {
+class NGUI_EXPORT BOptionControl : public BControl {
 public:
 								BOptionControl(gfx::Rect frame, std::string_view name,
 									std::string_view label,

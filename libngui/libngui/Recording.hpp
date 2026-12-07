@@ -16,6 +16,7 @@
 
 #include <libngui/Clock.hpp>
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/Message.hpp>
 
 
@@ -74,7 +75,7 @@ struct RecordedEvent {
 	in it, but never into password fields or views marked private
 	(BView::SetInputPrivate(); rule T5).
 */
-struct Recording {
+struct NGUI_EXPORT Recording {
 			RecordingStart		start;		/*!< The state at the start. */
 			std::vector<RecordedEvent> events;
 									/*!< The events, in the order they were dispatched. */

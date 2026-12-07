@@ -7,6 +7,7 @@
 #pragma once
 
 
+#include <libngui/Export.hpp>
 #include <libngui/MenuItem.hpp>
 
 
@@ -15,7 +16,7 @@ namespace ngui {
 
 /*!	A line between groups of menu items (Haiku's BSeparatorItem); it can
 	never be enabled or chosen. */
-class BSeparatorItem : public BMenuItem {
+class NGUI_EXPORT BSeparatorItem : public BMenuItem {
 public:
 								BSeparatorItem();
 									/*!< A separator. */

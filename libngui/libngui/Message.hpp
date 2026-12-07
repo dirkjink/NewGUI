@@ -18,6 +18,7 @@
 #include <vector>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/gfx/Color.hpp>
@@ -141,7 +142,7 @@ struct BFieldInfo {
 	  field "specifiers"; the current one is not flattened: a message read
 	  from Flatten() output starts at its last specifier, as a new one does.
 */
-class BMessage {
+class NGUI_EXPORT BMessage {
 public:
 			std::uint32_t		what = 0;
 									/*!< The command, e.g. FourCharCode("_QRQ"). */

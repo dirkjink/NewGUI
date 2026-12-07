@@ -10,6 +10,7 @@
 #include <memory>
 #include <span>
 
+#include <libngui/ExportBlend2D.hpp>
 #include <libngui/gfx/Backend.hpp>
 #include <libngui/gfx/BackendRegistry.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
@@ -44,7 +45,7 @@ namespace ngui::gfx {
 	Window surfaces are CPU images of the window's size; the CPU presenter
 	of the platform layer shows them (specification 12).
 */
-class Blend2DBackend : public Backend {
+class NGUI_BLEND2D_EXPORT Blend2DBackend : public Backend {
 public:
 								Blend2DBackend();
 									/*!< A backend without surfaces, images or fonts. */

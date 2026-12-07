@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Rect.hpp>
 
 
@@ -25,7 +26,7 @@ namespace ngui::gfx {
 
 	An aggregate and trivially copyable: `IntRect{x0, y0, x1, y1}`.
 */
-struct IntRect {
+struct NGUI_EXPORT IntRect {
 			std::int32_t		x0;	/*!< Left edge, inclusive. */
 			std::int32_t		y0;	/*!< Top edge, inclusive. */
 			std::int32_t		x1;	/*!< Right edge, exclusive. */

@@ -10,6 +10,7 @@
 #include <memory>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/GroupLayout.hpp>
 #include <libngui/View.hpp>
 
@@ -19,7 +20,7 @@ namespace ngui {
 
 /*!	A view with a BGroupLayout (Haiku's BGroupView), in the panel
 	background color. Only group layouts can be set. */
-class BGroupView : public BView {
+class NGUI_EXPORT BGroupView : public BView {
 public:
 								BGroupView(BOrientation orientation = BOrientation::Horizontal,
 									float spacing = kUseDefaultSpacing);

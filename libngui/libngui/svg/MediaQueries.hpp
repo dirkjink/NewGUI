@@ -9,6 +9,8 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/ExportSvg.hpp>
+
 
 namespace ngui::svg {
 
@@ -26,6 +28,7 @@ namespace ngui::svg {
 	a query it does not know. A rule without its closing brace takes the rest
 	of the text, as CSS reads it.
 */
+NGUI_SVG_EXPORT
 std::string						ResolveMediaQueries(std::string_view svg, float width);
 
 

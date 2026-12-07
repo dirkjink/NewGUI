@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Invoker.hpp>
 #include <libngui/View.hpp>
@@ -41,7 +42,7 @@ class ControlIcon;
 	Not ported (yet): the notices to watchers, and the field "be:sender" of
 	the invocation message (BMessage has no messenger fields).
 */
-class BControl : public BView, public BInvoker {
+class NGUI_EXPORT BControl : public BView, public BInvoker {
 public:
 								BControl(gfx::Rect frame, std::string_view name,
 									std::string_view label,

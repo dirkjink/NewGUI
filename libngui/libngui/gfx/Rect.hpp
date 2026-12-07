@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/Point.hpp>
 #include <libngui/gfx/Size.hpp>
 
@@ -31,7 +32,7 @@ namespace ngui::gfx {
 	An aggregate and trivially copyable, as the DisplayList requires
 	(specification 5): `Rect{x0, y0, x1, y1}`.
 */
-struct Rect {
+struct NGUI_EXPORT Rect {
 			float				x0;	/*!< Left edge, inclusive. */
 			float				y0;	/*!< Top edge, inclusive. */
 			float				x1;	/*!< Right edge, exclusive. */

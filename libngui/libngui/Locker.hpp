@@ -16,6 +16,7 @@
 #include <thread>
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -43,7 +44,7 @@ namespace ngui {
 	  creates a platform window); Haiku's app_server has a thread of its
 	  own.
 */
-class BLocker {
+class NGUI_EXPORT BLocker {
 public:
 	/*!	Wait without a time limit (B_INFINITE_TIMEOUT). */
 	static constexpr std::chrono::microseconds kInfiniteTimeout

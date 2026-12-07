@@ -15,6 +15,7 @@
 
 
 #include <libngui/Error.hpp>
+#include <libngui/Export.hpp>
 
 
 namespace ngui {
@@ -36,7 +37,7 @@ namespace ngui {
 	formats.
 	Immutable and thread-safe.
 */
-class BNumberFormat {
+class NGUI_EXPORT BNumberFormat {
 public:
 								BNumberFormat();
 									/*!< The user's locale. */

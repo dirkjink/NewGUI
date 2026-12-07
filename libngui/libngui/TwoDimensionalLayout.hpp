@@ -10,6 +10,7 @@
 #include <memory>
 
 #include <libngui/AbstractLayout.hpp>
+#include <libngui/Export.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutUtils.hpp>
 
@@ -27,7 +28,7 @@ namespace ngui {
 	they are kept as given and resolved whenever sizes are computed
 	(BLayoutUtils::ComposeSpacing()). Sizes are pixel counts.
 */
-class BTwoDimensionalLayout : public BAbstractLayout {
+class NGUI_EXPORT BTwoDimensionalLayout : public BAbstractLayout {
 public:
 								BTwoDimensionalLayout();
 								~BTwoDimensionalLayout() override;

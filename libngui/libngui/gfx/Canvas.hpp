@@ -11,6 +11,7 @@
 #include <span>
 #include <vector>
 
+#include <libngui/Export.hpp>
 #include <libngui/gfx/DisplayList.hpp>
 #include <libngui/gfx/GlyphRun.hpp>
 #include <libngui/gfx/Line.hpp>
@@ -53,7 +54,7 @@ class DisplayListBuilder;
 	Not thread-safe: a Canvas belongs to the thread that records, normally
 	the looper of its window.
 */
-class Canvas {
+class NGUI_EXPORT Canvas {
 public:
 	explicit					Canvas(const Rect& bounds);
 									/*!< A Canvas for a View with the given bounds; bounds
@@ -159,7 +160,7 @@ public:
 										do not count. */
 
 private:
-			struct State {
+			struct NGUI_EXPORT State {
 				Point			translation;
 				Region			clip;
 				std::vector<RRect> clipShapes;	// translated, normalized
