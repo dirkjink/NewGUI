@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Path.h>
+#include <libngui/gfx/Path.hpp>
 
 #include <algorithm>
 #include <cmath>

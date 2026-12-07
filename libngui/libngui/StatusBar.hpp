@@ -11,8 +11,8 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/View.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace ngui {

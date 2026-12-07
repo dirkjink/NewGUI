@@ -2,9 +2,10 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Check out vcpkg at exactly the builtin-baseline of vcpkg.json, bootstrap it
-# and restore the binary cache; on Linux and macOS also make sure Ninja is
-# present. The job saves the packages it built with ../save-vcpkg.
+# Check out vcpkg at exactly the registry baseline of vcpkg-configuration.json
+# (docs/VCPKG.md, rule V2), bootstrap it and restore the binary cache (rule
+# V7); on Linux and macOS also make sure Ninja is present. The job saves the
+# packages it built with ../save-vcpkg.
 #
 # The cache: each run that builds packages saves the whole directory under a
 # key of its own, and a run restores the newest one (restore-keys), so new
@@ -14,11 +15,11 @@
 # none of the old ones (macOS, while two images were rolled out). vcpkg
 # itself and its tools come from a cache of their own (step "Restore vcpkg
 # and its tools").
-# Sets VCPKG_ROOT and VCPKG_BINARY_SOURCES for the following steps. The
-# repository itself must already be checked out.
+# Sets VCPKG_ROOT, VCPKG_BINARY_SOURCES and VCPKG_DISABLE_METRICS for the
+# following steps. The repository itself must already be checked out.
 
 name: Set up vcpkg
-description: vcpkg at the manifest baseline, with a binary cache
+description: vcpkg at the registry baseline, with a binary cache
 
 inputs:
   cache-key:
@@ -32,13 +33,15 @@ runs:
       id: baseline
       shell: bash
       run: |
-        echo "sha=$(jq -r '."builtin-baseline"' vcpkg.json)" >> "$GITHUB_OUTPUT"
+        echo "sha=$(jq -er '."default-registry".baseline' vcpkg-configuration.json)" >> "$GITHUB_OUTPUT"
         mkdir -p .vcpkg-cache
         echo "VCPKG_ROOT=$GITHUB_WORKSPACE/vcpkg" >> "$GITHUB_ENV"
         echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/.vcpkg-cache,readwrite" >> "$GITHUB_ENV"
         echo "VCPKG_DISABLE_METRICS=1" >> "$GITHUB_ENV"
         echo "VCPKG_FORCE_DOWNLOADED_BINARIES=1" >> "$GITHUB_ENV"
 
+    # Shallow: with a git default registry, vcpkg fetches the registry itself
+    # and needs no history of this checkout (docs/VCPKG.md, rule V2).
     - name: Check out vcpkg at the baseline
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -49,11 +52,11 @@ runs:
 
     # vcpkg itself (the program the bootstrap downloads) and its own tools
     # (CMake, Ninja, ..., unpacked under downloads/tools), which it would
-    # download from GitHub's releases in every job, the tools to detect the
-    # compiler. Such downloads failed now and then with a response code 618,
-    # which neither vcpkg nor curl --retry repeats, and with them the job.
-    # vcpkg takes an unpacked tool without its archive. The baseline pins
-    # the program's and the tools' versions (scripts/vcpkg-tool-metadata.txt,
+    # otherwise download from GitHub's releases in every job, the tools to
+    # detect the compiler. Such downloads fail now and then with a response
+    # code 618, which neither vcpkg nor curl --retry repeats. vcpkg takes an
+    # unpacked tool without its archive. The baseline pins the program's and
+    # the tools' versions (scripts/vcpkg-tool-metadata.txt,
     # scripts/vcpkg-tools.json), so the key names it; one cache per system,
     # as all its jobs use the same (the repository's caches are near their
     # limit). Saved after the job, only when it succeeded.
@@ -121,16 +124,16 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .vcpkg-cache
-        key: vcpkg2-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json') }}
+        key: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
         restore-keys: |
-          vcpkg2-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json') }}-
-          vcpkg2-${{ runner.os }}-${{ inputs.cache-key }}-
+          vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}-
+          vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-
 
     # What save-vcpkg compares with, and the key it saves under.
     - name: Count vcpkg packages
       shell: bash
       env:
-        KEY: vcpkg2-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json') }}
+        KEY: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
       run: |
         count=$(find .vcpkg-cache -type f | wc -l | tr -d ' ')
         echo "packages restored: $count"

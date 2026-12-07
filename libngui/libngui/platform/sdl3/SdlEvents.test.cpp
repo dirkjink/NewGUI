@@ -5,16 +5,16 @@
  */
 
 
-#include "platform/sdl3/SdlEvents.h"
+#include <libngui/private/platform/sdl3/SdlEvents.hpp>
 
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/platform/SdlPlatform.hpp>
 
 
 namespace {

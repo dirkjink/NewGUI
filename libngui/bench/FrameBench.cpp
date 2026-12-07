@@ -36,34 +36,34 @@
 
 #include <benchmark/benchmark.h>
 
-#include "ClipBench.h"
+#include "ClipBench.hpp"
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Box.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/GroupView.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/ListView.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/ScrollView.h>
-#include <ngui/Slider.h>
-#include <ngui/SplitView.h>
-#include <ngui/StringItem.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Box.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/GroupView.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/Slider.hpp>
+#include <libngui/SplitView.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
 #ifdef NGUI_BENCH_WITH_BLEND2D
-#include <ngui/gfx/Blend2DBackend.h>
+#include <libngui/gfx/Blend2DBackend.hpp>
 #endif
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
 
 namespace {

@@ -9,7 +9,7 @@
  */
 
 
-#include <ngui/LayoutContext.h>
+#include <libngui/LayoutContext.hpp>
 
 #include <algorithm>
 

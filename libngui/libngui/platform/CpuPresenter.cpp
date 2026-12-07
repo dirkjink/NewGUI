@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/platform/CpuPresenter.h>
+#include <libngui/platform/CpuPresenter.hpp>
 
 #include <algorithm>
 #include <cstring>

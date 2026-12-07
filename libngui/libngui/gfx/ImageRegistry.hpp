@@ -14,10 +14,10 @@
 #include <unordered_map>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/gfx/Backend.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/Error.hpp>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui::gfx {

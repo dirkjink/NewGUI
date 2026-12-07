@@ -11,9 +11,9 @@
 #include <span>
 #include <vector>
 
-#include <ngui/gfx/Path.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace ngui {

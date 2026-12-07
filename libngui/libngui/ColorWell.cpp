@@ -9,7 +9,7 @@
  */
 
 
-#include <ngui/ColorWell.h>
+#include <libngui/ColorWell.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -17,14 +17,14 @@
 #include <cstdlib>
 #include <string>
 
-#include <ngui/AppDefs.h>
-#include <ngui/ColorControl.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/ColorControl.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
 
 namespace ngui {

@@ -15,7 +15,7 @@
 // of one pixel between them, so mostly the number of rectangles changes.
 
 
-#include "ClipBench.h"
+#include "ClipBench.hpp"
 
 #include <array>
 #include <optional>
@@ -24,13 +24,13 @@
 
 #include <benchmark/benchmark.h>
 
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Line.h>
-#include <ngui/gfx/LinearGradient.h>
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Line.hpp>
+#include <libngui/gfx/LinearGradient.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
 #ifdef NGUI_BENCH_WITH_BLEND2D
-#include <ngui/gfx/Blend2DBackend.h>
+#include <libngui/gfx/Blend2DBackend.hpp>
 #endif
 
 

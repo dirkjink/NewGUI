@@ -17,7 +17,7 @@
  */
 
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -30,14 +30,14 @@
 #include <cxxabi.h>
 #endif
 
-#include <ngui/ControlLook.h>
-#include <ngui/Layout.h>
-#include <ngui/LayoutItem.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/TextSystem.h>
-#include <ngui/View.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Layout.hpp>
+#include <libngui/LayoutItem.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
 
-#include "ViewLayoutItem.h"
+#include <libngui/private/ViewLayoutItem.hpp>
 
 
 namespace ngui {

@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -14,8 +14,8 @@
 #include <optional>
 #include <vector>
 
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
 
 
 NGUI_FUZZ_TARGET(PartialFrame)

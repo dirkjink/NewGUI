@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Cursor.h>
+#include <libngui/Cursor.hpp>
 
 #include <array>
 #include <chrono>
@@ -22,8 +22,8 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/IconUtils.h>
-#include <ngui/svg/LunaSvgRenderer.h>
+#include <libngui/IconUtils.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
 
 
 namespace {

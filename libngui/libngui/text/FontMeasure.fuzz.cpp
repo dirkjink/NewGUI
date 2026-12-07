@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -17,9 +17,9 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Font.h>
-#include <ngui/Shape.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/Font.hpp>
+#include <libngui/Shape.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
 
 namespace {

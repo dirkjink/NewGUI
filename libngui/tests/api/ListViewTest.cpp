@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/ListView.h>
+#include <libngui/ListView.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -18,18 +18,18 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Clock.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/ScrollView.h>
-#include <ngui/StringItem.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/Window.hpp>
 
-#include "support/FixedTextSystem.h"
-#include "support/OneSlot.h"
+#include "support/FixedTextSystem.hpp"
+#include "support/OneSlot.hpp"
 
 
 namespace {

@@ -7,7 +7,7 @@
 #pragma once
 
 
-#include <ngui/AbstractLayout.h>
+#include <libngui/AbstractLayout.hpp>
 
 
 namespace ngui {

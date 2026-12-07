@@ -10,10 +10,10 @@
 #include <expected>
 #include <memory>
 
-#include <ngui/Clock.h>
-#include <ngui/Error.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/Clock.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
 
 namespace ngui {

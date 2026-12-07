@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Cursor.h>
+#include <libngui/Cursor.hpp>
 
 #include <array>
 #include <chrono>
@@ -16,20 +16,20 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Bitmap.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/SplitView.h>
-#include <ngui/TextView.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/SplitView.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
-#include "support/FakePlatform.h"
-#include "support/FixedTextSystem.h"
-#include "support/PixelBackend.h"
+#include "support/FakePlatform.hpp"
+#include "support/FixedTextSystem.hpp"
+#include "support/PixelBackend.hpp"
 
 
 namespace {

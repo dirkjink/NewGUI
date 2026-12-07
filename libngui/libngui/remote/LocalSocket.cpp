@@ -5,7 +5,7 @@
  */
 
 
-#include "LocalSocket.h"
+#include <libngui/private/remote/LocalSocket.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -16,7 +16,7 @@
 #include <thread>
 #include <utility>
 
-#include "Utf8Path.h"
+#include <libngui/private/Utf8Path.hpp>
 
 #ifdef _WIN32
 #	ifndef NOMINMAX

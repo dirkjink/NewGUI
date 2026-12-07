@@ -15,8 +15,8 @@
 #include <optional>
 #include <string>
 
-#include <ngui/SupportDefs.h>
-#include <ngui/TextSystem.h>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/TextSystem.hpp>
 
 
 namespace ngui::compat {

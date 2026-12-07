@@ -30,14 +30,14 @@
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
-#include "sdl3/RunningApp.h"
-#include "support/ScopedEnvironment.h"
+#include "RunningApp.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros

@@ -15,10 +15,10 @@
 #include <cmath>
 #include <cstdint>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Palette.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace ngui::compat {

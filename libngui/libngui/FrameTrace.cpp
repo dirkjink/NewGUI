@@ -5,12 +5,12 @@
  */
 
 
-#include "FrameTrace.h"
+#include <libngui/private/FrameTrace.hpp>
 
 #include <cstdio>
 #include <mutex>
 
-#include "Environment.h"
+#include <libngui/private/Environment.hpp>
 
 
 namespace ngui::detail {

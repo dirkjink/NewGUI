@@ -32,7 +32,7 @@
  */
 
 
-#include <ngui/ScrollBar.h>
+#include <libngui/ScrollBar.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -40,17 +40,17 @@
 #include <mutex>
 #include <optional>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Clock.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/MessageRunner.h>
-#include <ngui/Messenger.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
-#include "compat/CompatView.h"
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Canvas.h>
+#include <libngui/gfx/Canvas.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -14,9 +14,9 @@
 #include <functional>
 #include <utility>
 
-#include <ngui/gfx/IntRect.h>
+#include <libngui/gfx/IntRect.hpp>
 
-#include "DisplayListBuilder.h"
+#include <libngui/private/gfx/DisplayListBuilder.hpp>
 
 
 namespace ngui::gfx {

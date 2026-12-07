@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/WindowStacking.h"
+#include <libngui/private/platform/sdl3/WindowStacking.hpp>
 
 #import <AppKit/AppKit.h>
 

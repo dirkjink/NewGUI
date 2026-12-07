@@ -6,7 +6,7 @@
 #pragma once
 
 
-#include <ngui/gfx/Rect.h>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace ngui::gfx {

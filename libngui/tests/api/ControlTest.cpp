@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Control.h>
+#include <libngui/Control.hpp>
 
 #include <chrono>
 #include <condition_variable>
@@ -17,21 +17,21 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Message.h>
-#include <ngui/RadioButton.h>
-#include <ngui/Slider.h>
-#include <ngui/StatusBar.h>
-#include <ngui/StringView.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/Slider.hpp>
+#include <libngui/StatusBar.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
 
-#include "support/FixedTextSystem.h"
-#include "support/RecordingLooper.h"
+#include "support/FixedTextSystem.hpp"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

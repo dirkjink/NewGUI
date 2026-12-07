@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/platform/CpuPresenter.h>
+#include <libngui/platform/CpuPresenter.hpp>
 
 #include <array>
 #include <cstddef>
@@ -14,8 +14,8 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/DumpBackend.h>
-#include <ngui/gfx/NativeWindow.h>
+#include <libngui/gfx/DumpBackend.hpp>
+#include <libngui/gfx/NativeWindow.hpp>
 
 
 namespace {

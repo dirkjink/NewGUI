@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/View.h>
+#include <libngui/View.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -14,22 +14,22 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Cursor.h>
-#include <ngui/LayoutContext.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Message.h>
-#include <ngui/MessageRunner.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/ToolTip.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Paint.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Cursor.hpp>
+#include <libngui/LayoutContext.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/ToolTip.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Paint.hpp>
 
-#include "ScriptingSupport.h"
-#include "ToolTipPopup.h"
-#include "ViewPrivate.h"
+#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/ToolTipPopup.hpp>
+#include <libngui/private/ViewPrivate.hpp>
 
 
 namespace ngui {

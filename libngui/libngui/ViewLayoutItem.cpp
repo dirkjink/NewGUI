@@ -10,9 +10,9 @@
  */
 
 
-#include "ViewLayoutItem.h"
+#include <libngui/private/ViewLayoutItem.hpp>
 
-#include <ngui/View.h>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

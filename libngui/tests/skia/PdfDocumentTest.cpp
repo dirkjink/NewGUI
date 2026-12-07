@@ -11,7 +11,7 @@
 // Linux CI installs poppler-utils); without them those tests are skipped.
 
 
-#include <ngui/gfx/PdfDocument.h>
+#include <libngui/gfx/PdfDocument.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -30,17 +30,17 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/HaikuLook.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/ImageRegistry.h>
-#include <ngui/gfx/SkiaBackend.h>
-#include <ngui/test/Image.h>
-#include <ngui/test/ImageCompare.h>
-#include <ngui/test/Render.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/HaikuLook.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/test/Image.hpp>
+#include <libngui/test/ImageCompare.hpp>
+#include <libngui/test/Render.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
-#include "look/LookGallery.h"
-#include "skia/Poppler.h"
+#include "look/LookGallery.hpp"
+#include "Poppler.hpp"
 
 
 namespace {

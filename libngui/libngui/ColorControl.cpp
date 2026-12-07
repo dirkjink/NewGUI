@@ -22,7 +22,7 @@
  */
 
 
-#include <ngui/ColorControl.h>
+#include <libngui/ColorControl.hpp>
 
 #include <algorithm>
 #include <array>
@@ -33,20 +33,20 @@
 #include <string>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/ControlLook.h>
-#include <ngui/Font.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextSystem.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Paint.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Paint.hpp>
 
-#include "ViewText.h"
+#include <libngui/private/ViewText.hpp>
 
 
 namespace ngui {

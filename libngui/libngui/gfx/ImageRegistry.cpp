@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/ImageRegistry.h>
+#include <libngui/gfx/ImageRegistry.hpp>
 
 #include <algorithm>
 #include <utility>

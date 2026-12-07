@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -13,8 +13,8 @@
 #include <cstring>
 #include <span>
 
-#include <ngui/Shape.h>
-#include <ngui/gfx/Path.h>
+#include <libngui/Shape.hpp>
+#include <libngui/gfx/Path.hpp>
 
 
 namespace {

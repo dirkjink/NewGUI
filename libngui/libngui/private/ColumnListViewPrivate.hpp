@@ -9,10 +9,10 @@
 #include <cstdint>
 #include <optional>
 
-#include <ngui/Clock.h>
-#include <ngui/ColumnListView.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/TextSystem.h>
+#include <libngui/Clock.hpp>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/TextSystem.hpp>
 
 
 namespace ngui {

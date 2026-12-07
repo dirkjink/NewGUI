@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-#include <ngui/gfx/GlyphRun.h>
+#include <libngui/gfx/GlyphRun.hpp>
 
 
 namespace ngui {

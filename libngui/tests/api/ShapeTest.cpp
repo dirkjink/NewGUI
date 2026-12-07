@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Shape.h>
+#include <libngui/Shape.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Polygon.h>
+#include <libngui/Polygon.hpp>
 
 
 namespace {

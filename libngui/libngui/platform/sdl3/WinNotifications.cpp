@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/WinNotifications.h"
+#include <libngui/private/platform/sdl3/WinNotifications.hpp>
 
 #include <algorithm>
 #include <atomic>

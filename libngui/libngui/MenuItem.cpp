@@ -23,7 +23,7 @@
  */
 
 
-#include <ngui/MenuItem.h>
+#include <libngui/MenuItem.hpp>
 
 #include <algorithm>
 #include <array>
@@ -31,20 +31,20 @@
 #include <cctype>
 #include <cmath>
 
-#include <ngui/Clock.h>
-#include <ngui/ControlLook.h>
-#include <ngui/Menu.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Paint.h>
+#include <libngui/Clock.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Paint.hpp>
 
-#include "ViewText.h"
-#include "MenuSymbols.h"
-#include "compat/CompatView.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/MenuSymbols.hpp>
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

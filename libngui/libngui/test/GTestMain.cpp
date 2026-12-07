@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/test/Snapshot.h>
+#include <libngui/test/Snapshot.hpp>
 
 
 int

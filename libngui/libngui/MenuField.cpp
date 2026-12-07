@@ -26,25 +26,25 @@
  */
 
 
-#include <ngui/MenuField.h>
+#include <libngui/MenuField.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-#include <ngui/AbstractLayoutItem.h>
-#include <ngui/AppDefs.h>
-#include <ngui/ControlLook.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Palette.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/AbstractLayoutItem.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
-#include "ViewText.h"
-#include "MenuFieldBar.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/MenuFieldBar.hpp>
 
 
 namespace ngui {

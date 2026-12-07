@@ -13,9 +13,9 @@
 #include <chrono>
 #include <cstdint>
 
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace ngui::test {

@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/text/FontTextSystem.hpp>
 
 
 namespace {

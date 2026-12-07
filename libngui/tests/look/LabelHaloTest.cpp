@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/ControlLook.h>
+#include <libngui/ControlLook.hpp>
 
 #include <memory>
 #include <string>
@@ -13,14 +13,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/BeLook.h>
-#include <ngui/FlatLook.h>
-#include <ngui/HaikuLook.h>
-#include <ngui/Palette.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/DisplayList.h>
+#include <libngui/BeLook.hpp>
+#include <libngui/FlatLook.hpp>
+#include <libngui/HaikuLook.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/DisplayList.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

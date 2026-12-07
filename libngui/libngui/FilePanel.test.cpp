@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/FilePanel.h>
+#include <libngui/FilePanel.hpp>
 
 #include <chrono>
 #include <condition_variable>
@@ -20,15 +20,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
 
-#include "Utf8Path.h"
-#include "support/FakePlatform.h"
+#include <libngui/private/Utf8Path.hpp>
+#include "support/FakePlatform.hpp"
 
 
 namespace {

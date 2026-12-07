@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/TextView.h>
+#include <libngui/TextView.hpp>
 
 #include <cstddef>
 #include <limits>
@@ -14,13 +14,13 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Clipboard.h>
-#include <ngui/Font.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
+#include <libngui/Clipboard.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
 
-#include "TextStyleBuffer.h"
-#include "support/FixedTextSystem.h"
+#include <libngui/private/TextStyleBuffer.hpp>
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +13,7 @@
 #include <span>
 #include <vector>
 
-#include <ngui/test/Image.h>
+#include <libngui/test/Image.hpp>
 
 
 NGUI_FUZZ_TARGET(Png)

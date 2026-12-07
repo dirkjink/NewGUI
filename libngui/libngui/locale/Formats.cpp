@@ -12,8 +12,8 @@
 // of numbers are written here (std::to_chars), grouped by the locale's
 // conventions. See NumberFormat.h and DateFormat.h for the differences.
 
-#include <ngui/DateFormat.h>
-#include <ngui/NumberFormat.h>
+#include <libngui/DateFormat.hpp>
+#include <libngui/NumberFormat.hpp>
 
 #include <array>
 #include <algorithm>
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-#include "NumberGrouping.h"
+#include <libngui/private/locale/NumberGrouping.hpp>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN

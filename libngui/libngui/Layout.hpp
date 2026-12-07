@@ -11,8 +11,8 @@
 #include <memory>
 #include <vector>
 
-#include <ngui/LayoutItem.h>
-#include <ngui/SupportDefs.h>
+#include <libngui/LayoutItem.hpp>
+#include <libngui/SupportDefs.hpp>
 
 
 namespace ngui {

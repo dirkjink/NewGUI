@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Locker.h>
+#include <libngui/Locker.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -16,7 +16,7 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Autolock.h>
+#include <libngui/Autolock.hpp>
 
 
 namespace {

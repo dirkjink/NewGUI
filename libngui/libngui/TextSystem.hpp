@@ -17,11 +17,11 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/Flags.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/gfx/Path.h>
-#include <ngui/gfx/Point.h>
+#include <libngui/Error.hpp>
+#include <libngui/Flags.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/Point.hpp>
 
 
 namespace ngui::gfx {

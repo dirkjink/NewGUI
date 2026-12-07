@@ -27,16 +27,16 @@
  */
 
 
-#include <ngui/OutlineListView.h>
+#include <libngui/OutlineListView.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <utility>
 
-#include <ngui/ControlLook.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
 
 
 

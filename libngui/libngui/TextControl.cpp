@@ -27,7 +27,7 @@
  */
 
 
-#include <ngui/TextControl.h>
+#include <libngui/TextControl.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -35,18 +35,18 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/AbstractLayoutItem.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Palette.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/TextSystem.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
+#include <libngui/AbstractLayoutItem.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
 
-#include "ViewText.h"
-#include "TextInput.h"
-#include "ScriptingSupport.h"
-#include "compat/InterfaceDefs.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/TextInput.hpp>
+#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/compat/InterfaceDefs.hpp>
 
 
 namespace ngui {

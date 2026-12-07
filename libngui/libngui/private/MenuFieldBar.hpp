@@ -11,7 +11,7 @@
 // one item, whose submenu is the field's menu. Internal.
 
 
-#include <ngui/MenuBar.h>
+#include <libngui/MenuBar.hpp>
 
 
 namespace ngui {

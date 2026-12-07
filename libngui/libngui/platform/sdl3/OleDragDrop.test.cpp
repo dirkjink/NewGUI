@@ -9,7 +9,7 @@
 // of the SDL platform, driven directly (a real drag needs a user's mouse).
 
 
-#include "platform/sdl3/OleDragDrop.h"
+#include <libngui/private/platform/sdl3/OleDragDrop.hpp>
 
 #include <chrono>
 #include <condition_variable>
@@ -40,9 +40,9 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
 
 
 namespace {

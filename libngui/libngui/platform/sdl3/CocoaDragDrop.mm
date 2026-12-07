@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/CocoaDragDrop.h"
+#include <libngui/private/platform/sdl3/CocoaDragDrop.hpp>
 
 #import <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -16,12 +16,12 @@
 
 #include <objc/runtime.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Message.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Message.hpp>
 
-#include "DragData.h"
-#include "PlatformEvent.h"
-#include "platform/sdl3/DropPayload.h"
+#include <libngui/private/DragData.hpp>
+#include <libngui/private/PlatformEvent.hpp>
+#include <libngui/private/platform/sdl3/DropPayload.hpp>
 
 
 using ngui::BMessage;

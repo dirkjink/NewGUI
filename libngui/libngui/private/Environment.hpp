@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace ngui::detail {

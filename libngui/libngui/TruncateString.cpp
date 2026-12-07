@@ -19,7 +19,7 @@
  */
 
 
-#include "TruncateString.h"
+#include <libngui/private/TruncateString.hpp>
 
 #include <cstdint>
 #include <vector>

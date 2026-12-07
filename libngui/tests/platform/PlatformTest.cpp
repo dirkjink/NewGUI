@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/platform/Platform.h>
+#include <libngui/platform/Platform.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -20,11 +20,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
 
-#include "support/FakePlatform.h"
-#include "support/RecordingLooper.h"
+#include "support/FakePlatform.hpp"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

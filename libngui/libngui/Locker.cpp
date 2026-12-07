@@ -5,11 +5,11 @@
  */
 
 
-#include <ngui/Locker.h>
+#include <libngui/Locker.hpp>
 
 #include <cassert>
 
-#include "LooperPort.h"
+#include <libngui/private/LooperPort.hpp>
 
 
 namespace ngui {

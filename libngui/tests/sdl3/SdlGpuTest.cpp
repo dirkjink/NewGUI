@@ -12,7 +12,7 @@
 // need a GPU window are skipped.
 
 
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/platform/SdlPlatform.hpp>
 
 #include <array>
 #include <chrono>
@@ -29,22 +29,22 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Box.h>
-#include <ngui/FlatLook.h>
-#include <ngui/HaikuLook.h>
-#include <ngui/Looper.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/gfx/SkiaBackend.h>
-#include <ngui/test/Image.h>
-#include <ngui/test/ImageCompare.h>
-#include <ngui/test/Render.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Box.hpp>
+#include <libngui/FlatLook.hpp>
+#include <libngui/HaikuLook.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/test/Image.hpp>
+#include <libngui/test/ImageCompare.hpp>
+#include <libngui/test/Render.hpp>
 
-#include "look/LookGallery.h"
-#include "sdl3/RunningApp.h"
-#include "support/ScopedEnvironment.h"
+#include "look/LookGallery.hpp"
+#include "RunningApp.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

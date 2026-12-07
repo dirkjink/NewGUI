@@ -5,17 +5,17 @@
  */
 
 
-#include "compat/CompatView.h"
+#include <libngui/private/compat/CompatView.hpp>
 
 #include <cmath>
 #include <cstdlib>
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Canvas.h>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "Rendered.h"
-#include "support/FixedTextSystem.h"
+#include "skia/Rendered.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

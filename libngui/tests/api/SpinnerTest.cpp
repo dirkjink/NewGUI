@@ -5,8 +5,8 @@
  */
 
 
-#include <ngui/DecimalSpinner.h>
-#include <ngui/Spinner.h>
+#include <libngui/DecimalSpinner.hpp>
+#include <libngui/Spinner.hpp>
 
 #include <chrono>
 #include <limits>
@@ -18,21 +18,21 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Clock.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/NumberFormat.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/NumberFormat.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "support/FixedTextSystem.h"
-#include "support/ScopedEnvironment.h"
+#include "support/FixedTextSystem.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

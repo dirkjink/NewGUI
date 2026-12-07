@@ -1,0 +1,10 @@
+[codespell]
+# US English in code, comments and the English documents (CONVENTIONS.md,
+# section 1). The project documents are German (README.md, CONVENTIONS.md,
+# SECURITY.md, docs/*.md and the issue forms) and skipped: codespell knows
+# no German, every second word would be a finding. The ADRs and the defect
+# analyses (docs/adr/, docs/assessment/) are records, not edited afterwards.
+builtin = clear,rare,en-GB_to_en-US
+check-hidden = true
+skip = ./build,./site,./.git,./.cache,./.claude,./vcpkg_installed,./README.md,./CONVENTIONS.md,./SECURITY.md,./docs/*.md,./docs/adr,./docs/assessment,./docs/project,./docs/tests,./docs/benchmarks,./.github/ISSUE_TEMPLATE,./.github/PULL_REQUEST_TEMPLATE.md
+ignore-words-list = intoto

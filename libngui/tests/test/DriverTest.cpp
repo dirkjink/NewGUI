@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/test/Driver.h>
+#include <libngui/test/Driver.hpp>
 
 #include <chrono>
 #include <memory>
@@ -14,17 +14,17 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Box.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/Looper.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Box.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/Window.hpp>
 
-#include "support/FakePlatform.h"
-#include "support/FixedTextSystem.h"
+#include "support/FakePlatform.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

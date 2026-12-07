@@ -9,7 +9,7 @@
 // after fontconfig's stable ABI (libfontconfig.so.1, fontconfig.h), so
 // that building needs no fontconfig headers.
 
-#include <ngui/text/FontSource.h>
+#include <libngui/text/FontSource.hpp>
 
 #include <algorithm>
 #include <memory>

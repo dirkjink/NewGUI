@@ -5,15 +5,15 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Cursor.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Cursor.hpp>
 
 
 NGUI_FUZZ_TARGET(Cursor)

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Version.h>
+#include <libngui/Version.hpp>
 
 
 namespace ngui {

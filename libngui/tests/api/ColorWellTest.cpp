@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/ColorWell.h>
+#include <libngui/ColorWell.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -15,24 +15,24 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Button.h>
-#include <ngui/ColorControl.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Message.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Dump.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/ColorControl.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

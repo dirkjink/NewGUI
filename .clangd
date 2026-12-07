@@ -1,0 +1,4 @@
+# clangd reads compile_commands.json from the dev preset's build directory,
+# so no symlink into the source tree is needed.
+CompileFlags:
+  CompilationDatabase: build/dev

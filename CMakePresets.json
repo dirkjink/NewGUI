@@ -2,137 +2,273 @@
   "version": 6,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 25,
+    "minor": 28,
     "patch": 0
   },
   "configurePresets": [
     {
       "name": "base",
       "hidden": true,
+      "inherits": [
+        "vcpkg"
+      ],
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "installDir": "${sourceDir}/build/${presetName}-install",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
         "VCPKG_MANIFEST_FEATURES": "tests;text;svg",
-        "NGUI_BUILD_TESTS": "ON",
-        "NGUI_WITH_TEXT": "ON",
-        "NGUI_WITH_SVG": "ON"
+        "LIBNGUI_WITH_TEXT": "ON",
+        "LIBNGUI_WITH_SVG": "ON",
+        "CMAKE_CXX_SCAN_FOR_MODULES": "OFF"
       }
     },
     {
-      "name": "debug",
-      "displayName": "Debug",
-      "inherits": "base",
+      "name": "vcpkg",
+      "hidden": true,
+      "description": "vcpkg toolchain in manifest mode, inherited by base. Needs VCPKG_ROOT; see docs/VCPKG.md.",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+    },
+    {
+      "name": "flags",
+      "hidden": true,
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
+        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wdate-time"
       }
     },
     {
-      "name": "release",
-      "displayName": "Release",
-      "inherits": "base",
+      "name": "dev",
+      "displayName": "Debug, static (unit + functional tests)",
+      "inherits": [
+        "base",
+        "flags"
+      ],
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_SHARED_LIBS": "OFF"
+      }
+    },
+    {
+      "name": "shared",
+      "displayName": "Debug, shared (functional tests)",
+      "inherits": [
+        "base",
+        "flags"
+      ],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_SHARED_LIBS": "ON"
       }
     },
     {
       "name": "ci",
-      "displayName": "CI (warnings as errors)",
-      "inherits": "base",
+      "displayName": "Release, static, warnings as errors, no absolute paths in the objects",
+      "inherits": [
+        "base",
+        "flags"
+      ],
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "NGUI_WARNINGS_AS_ERRORS": "ON"
+        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wdate-time -ffile-prefix-map=${sourceDir}/=",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "OFF",
+        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
+      }
+    },
+    {
+      "name": "ci-msvc",
+      "displayName": "MSVC: Release, static, warnings as errors",
+      "inherits": [
+        "base"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /W4",
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "OFF",
+        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
+      }
+    },
+    {
+      "name": "multi",
+      "displayName": "Ninja Multi-Config, static (Debug + Release in one tree)",
+      "inherits": [
+        "base",
+        "flags"
+      ],
+      "generator": "Ninja Multi-Config",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Debug;Release",
+        "BUILD_SHARED_LIBS": "OFF"
+      }
+    },
+    {
+      "name": "tidy",
+      "displayName": "Debug, static, clang-tidy on every compiled file",
+      "inherits": [
+        "dev"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_CLANG_TIDY": "clang-tidy"
+      }
+    },
+    {
+      "name": "asan",
+      "displayName": "Debug, static, AddressSanitizer + UndefinedBehaviorSanitizer",
+      "inherits": [
+        "dev"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wdate-time -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "CMAKE_MODULE_LINKER_FLAGS": "-fsanitize=address,undefined"
       }
     },
     {
       "name": "docs",
-      "displayName": "Docs (coverage with Skia and SDL3, test results, API reference)",
-      "inherits": "base",
+      "displayName": "Debug, static, coverage with Skia and SDL3, API reference, warnings as errors (docs site)",
+      "inherits": [
+        "dev"
+      ],
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wdate-time --coverage -fprofile-update=atomic",
+        "CMAKE_EXE_LINKER_FLAGS": "--coverage",
+        "CMAKE_SHARED_LINKER_FLAGS": "--coverage",
+        "CMAKE_MODULE_LINKER_FLAGS": "--coverage",
+        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
+        "LIBNGUI_BUILD_API_DOCS": "ON",
         "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility",
-        "NGUI_WITH_SKIA": "ON",
-        "NGUI_WITH_BLEND2D": "ON",
-        "NGUI_WITH_SDL3": "ON",
-        "NGUI_WITH_ACCESSKIT": "ON",
-        "NGUI_COVERAGE": "ON",
-        "NGUI_BUILD_API_DOCS": "ON",
-        "NGUI_WARNINGS_AS_ERRORS": "ON"
+        "LIBNGUI_WITH_SKIA": "ON",
+        "LIBNGUI_WITH_BLEND2D": "ON",
+        "LIBNGUI_WITH_SDL3": "ON",
+        "LIBNGUI_WITH_ACCESSKIT": "ON"
       }
     },
     {
       "name": "fuzz",
-      "displayName": "Fuzz (libFuzzer, ASan, UBSan; requires CC=clang CXX=clang++)",
-      "inherits": "base",
+      "displayName": "Clang only: fuzz targets as libFuzzer executables, ASan + UBSan",
+      "inherits": [
+        "dev"
+      ],
       "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wdate-time -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "CMAKE_MODULE_LINKER_FLAGS": "-fsanitize=address,undefined",
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "NGUI_FUZZING": "ON",
-        "NGUI_WARNINGS_AS_ERRORS": "ON"
+        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
+        "BUILD_TESTING": "OFF",
+        "LIBNGUI_FUZZING": "ON"
       }
     },
     {
       "name": "fuzz-skia",
-      "displayName": "Fuzz with Skia, for the targets that draw with it (requires CC=clang CXX=clang++)",
-      "inherits": "fuzz",
+      "displayName": "Clang only: fuzz targets with Skia, for the targets that draw with it",
+      "inherits": [
+        "fuzz"
+      ],
       "cacheVariables": {
         "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia",
-        "NGUI_WITH_SKIA": "ON"
+        "LIBNGUI_WITH_SKIA": "ON"
       }
     },
     {
       "name": "skia",
-      "displayName": "Skia and SDL3 (vcpkg features skia and sdl3, warnings as errors)",
-      "inherits": "base",
+      "displayName": "Skia, Blend2D, SDL3 and AccessKit, examples, warnings as errors",
+      "inherits": [
+        "base",
+        "flags"
+      ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "BUILD_SHARED_LIBS": "OFF",
+        "LIBNGUI_BUILD_EXAMPLES": "ON",
+        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility",
-        "NGUI_WITH_SKIA": "ON",
-        "NGUI_WITH_BLEND2D": "ON",
-        "NGUI_WITH_SDL3": "ON",
-        "NGUI_WITH_ACCESSKIT": "ON",
-        "NGUI_BUILD_EXAMPLES": "ON",
-        "NGUI_WARNINGS_AS_ERRORS": "ON"
+        "LIBNGUI_WITH_SKIA": "ON",
+        "LIBNGUI_WITH_BLEND2D": "ON",
+        "LIBNGUI_WITH_SDL3": "ON",
+        "LIBNGUI_WITH_ACCESSKIT": "ON"
+      }
+    },
+    {
+      "name": "skia-msvc",
+      "displayName": "MSVC: Skia, Blend2D, SDL3 and AccessKit, examples, warnings as errors",
+      "inherits": [
+        "base"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /W4",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "BUILD_SHARED_LIBS": "OFF",
+        "LIBNGUI_BUILD_EXAMPLES": "ON",
+        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
+        "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility",
+        "LIBNGUI_WITH_SKIA": "ON",
+        "LIBNGUI_WITH_BLEND2D": "ON",
+        "LIBNGUI_WITH_SDL3": "ON",
+        "LIBNGUI_WITH_ACCESSKIT": "ON"
       }
     },
     {
       "name": "bench",
       "displayName": "Benchmarks of the CPU path (Release, Skia and Blend2D)",
-      "inherits": "base",
+      "inherits": [
+        "base",
+        "flags"
+      ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "VCPKG_MANIFEST_FEATURES": "text;svg;skia;blend2d;bench",
-        "NGUI_BUILD_TESTS": "OFF",
-        "NGUI_BUILD_TOOLS": "OFF",
-        "NGUI_WITH_SKIA": "ON",
-        "NGUI_WITH_BLEND2D": "ON",
-        "NGUI_BUILD_BENCHMARKS": "ON",
-        "NGUI_WARNINGS_AS_ERRORS": "ON"
+        "BUILD_TESTING": "OFF",
+        "LIBNGUI_WITH_SKIA": "ON",
+        "LIBNGUI_WITH_BLEND2D": "ON",
+        "LIBNGUI_BUILD_BENCHMARKS": "ON",
+        "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
       }
     }
   ],
   "buildPresets": [
     {
-      "name": "debug",
-      "configurePreset": "debug"
+      "name": "dev",
+      "configurePreset": "dev"
     },
     {
-      "name": "release",
-      "configurePreset": "release"
+      "name": "shared",
+      "configurePreset": "shared"
     },
     {
       "name": "ci",
       "configurePreset": "ci"
     },
     {
-      "name": "docs",
-      "configurePreset": "docs"
+      "name": "ci-msvc",
+      "configurePreset": "ci-msvc"
     },
     {
-      "name": "docs-api",
+      "name": "multi-debug",
+      "configurePreset": "multi",
+      "configuration": "Debug"
+    },
+    {
+      "name": "multi-release",
+      "configurePreset": "multi",
+      "configuration": "Release"
+    },
+    {
+      "name": "tidy",
+      "configurePreset": "tidy"
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan"
+    },
+    {
+      "name": "docs",
       "configurePreset": "docs",
       "targets": [
-        "ngui_api_docs"
+        "all",
+        "libngui_api_docs"
       ]
     },
     {
@@ -148,39 +284,68 @@
       "configurePreset": "skia"
     },
     {
+      "name": "skia-msvc",
+      "configurePreset": "skia-msvc"
+    },
+    {
       "name": "bench",
       "configurePreset": "bench"
     }
   ],
   "testPresets": [
     {
-      "name": "base",
-      "hidden": true,
+      "name": "dev",
+      "configurePreset": "dev",
       "output": {
         "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error"
       }
     },
     {
-      "name": "debug",
-      "inherits": "base",
-      "configurePreset": "debug"
-    },
-    {
-      "name": "release",
-      "inherits": "base",
-      "configurePreset": "release"
+      "name": "shared",
+      "configurePreset": "shared",
+      "output": {
+        "outputOnFailure": true
+      }
     },
     {
       "name": "ci",
-      "inherits": "base",
-      "configurePreset": "ci"
+      "configurePreset": "ci",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "ci-msvc",
+      "configurePreset": "ci-msvc",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "multi-debug",
+      "configurePreset": "multi",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "multi-release",
+      "configurePreset": "multi",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "output": {
+        "outputOnFailure": true
+      }
     },
     {
       "name": "docs",
-      "inherits": "base",
       "configurePreset": "docs",
       "output": {
         "outputOnFailure": true,
@@ -188,14 +353,18 @@
       }
     },
     {
-      "name": "fuzz",
-      "inherits": "base",
-      "configurePreset": "fuzz"
+      "name": "skia",
+      "configurePreset": "skia",
+      "output": {
+        "outputOnFailure": true
+      }
     },
     {
-      "name": "skia",
-      "inherits": "base",
-      "configurePreset": "skia"
+      "name": "skia-msvc",
+      "configurePreset": "skia-msvc",
+      "output": {
+        "outputOnFailure": true
+      }
     }
   ],
   "workflowPresets": [
@@ -217,6 +386,48 @@
       ]
     },
     {
+      "name": "ci-msvc",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "ci-msvc"
+        },
+        {
+          "type": "build",
+          "name": "ci-msvc"
+        },
+        {
+          "type": "test",
+          "name": "ci-msvc"
+        }
+      ]
+    },
+    {
+      "name": "multi",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "multi"
+        },
+        {
+          "type": "build",
+          "name": "multi-debug"
+        },
+        {
+          "type": "build",
+          "name": "multi-release"
+        },
+        {
+          "type": "test",
+          "name": "multi-debug"
+        },
+        {
+          "type": "test",
+          "name": "multi-release"
+        }
+      ]
+    },
+    {
       "name": "docs",
       "steps": [
         {
@@ -230,27 +441,6 @@
         {
           "type": "test",
           "name": "docs"
-        },
-        {
-          "type": "build",
-          "name": "docs-api"
-        }
-      ]
-    },
-    {
-      "name": "fuzz",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "fuzz"
-        },
-        {
-          "type": "build",
-          "name": "fuzz"
-        },
-        {
-          "type": "test",
-          "name": "fuzz"
         }
       ]
     },
@@ -268,6 +458,23 @@
         {
           "type": "test",
           "name": "skia"
+        }
+      ]
+    },
+    {
+      "name": "skia-msvc",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "skia-msvc"
+        },
+        {
+          "type": "build",
+          "name": "skia-msvc"
+        },
+        {
+          "type": "test",
+          "name": "skia-msvc"
         }
       ]
     },

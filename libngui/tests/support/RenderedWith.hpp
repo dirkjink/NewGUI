@@ -15,9 +15,9 @@
 #include <ostream>
 #include <span>
 
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/Backend.h>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/Backend.hpp>
 
 
 namespace ngui::test {

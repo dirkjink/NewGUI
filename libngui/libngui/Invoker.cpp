@@ -5,11 +5,11 @@
  */
 
 
-#include <ngui/Invoker.h>
+#include <libngui/Invoker.hpp>
 
 #include <utility>
 
-#include <ngui/Handler.h>
+#include <libngui/Handler.hpp>
 
 
 namespace ngui {

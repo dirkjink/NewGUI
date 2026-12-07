@@ -8,8 +8,8 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/Control.h>
-#include <ngui/ControlLook.h>
+#include <libngui/Control.hpp>
+#include <libngui/ControlLook.hpp>
 
 
 namespace ngui {

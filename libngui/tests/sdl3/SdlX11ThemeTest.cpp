@@ -20,12 +20,12 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Application.h>
-#include <ngui/Palette.h>
+#include <libngui/Application.hpp>
+#include <libngui/Palette.hpp>
 
-#include "sdl3/FakePortal.h"
-#include "sdl3/RunningApp.h"
-#include "support/ScopedEnvironment.h"
+#include "FakePortal.hpp"
+#include "RunningApp.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

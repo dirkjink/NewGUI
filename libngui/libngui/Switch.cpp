@@ -8,17 +8,17 @@
  */
 
 
-#include <ngui/Switch.h>
+#include <libngui/Switch.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <ngui/AppDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/TextSystem.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/TextSystem.hpp>
 
-#include "ViewText.h"
+#include <libngui/private/ViewText.hpp>
 
 
 namespace ngui {

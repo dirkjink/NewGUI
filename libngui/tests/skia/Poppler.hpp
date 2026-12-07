@@ -23,7 +23,7 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/test/Image.h>
+#include <libngui/test/Image.hpp>
 
 
 namespace ngui::test {

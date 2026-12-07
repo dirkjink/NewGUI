@@ -5,9 +5,9 @@
  */
 
 
-#include "CompatView.h"
+#include <libngui/private/compat/CompatView.hpp>
 
-#include <ngui/Font.h>
+#include <libngui/Font.hpp>
 
 #include <algorithm>
 #include <array>
@@ -15,7 +15,7 @@
 #include <cstdio>
 #include <optional>
 
-#include <ngui/gfx/ImageRegistry.h>
+#include <libngui/gfx/ImageRegistry.hpp>
 
 
 namespace ngui::compat {

@@ -18,12 +18,12 @@
  */
 
 
-#include "looks/haiku/HaikuDecorator.h"
+#include <libngui/private/looks/haiku/HaikuDecorator.hpp>
 
 #include <cmath>
 #include <cstdint>
 
-#include "decor/DrawingEngine.h"
+#include <libngui/private/decor/DrawingEngine.hpp>
 
 
 namespace ngui::detail {

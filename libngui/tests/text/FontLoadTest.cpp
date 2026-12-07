@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Font.h>
+#include <libngui/Font.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -17,9 +17,9 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/text/FontTextSystem.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

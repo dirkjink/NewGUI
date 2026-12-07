@@ -9,9 +9,9 @@
 
 #include <cmath>
 
-#include <ngui/SupportDefs.h>
-#include <ngui/gfx/Color.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace ngui {

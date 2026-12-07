@@ -28,14 +28,14 @@
 /*! FlatControlLook flat Haiku */
 
 
-#include "FlatControlLook.h"
+#include <libngui/private/looks/flat/FlatControlLook.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include "compat/Gradient.h"
-#include "compat/Rect.h"
-#include "compat/Region.h"
+#include <libngui/private/compat/Gradient.hpp>
+#include <libngui/private/compat/Rect.hpp>
+#include <libngui/private/compat/Region.hpp>
 
 
 namespace ngui::compat {

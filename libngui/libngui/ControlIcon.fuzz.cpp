@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -13,8 +13,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Control.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Control.hpp>
 
 
 namespace {

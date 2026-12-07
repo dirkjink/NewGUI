@@ -5,15 +5,15 @@
  */
 
 
-#include "Languages.h"
+#include <libngui/private/locale/Languages.hpp>
 
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <string>
 
-#include "../Environment.h"
-#include "../ProcessInfo.h"
+#include <libngui/private/Environment.hpp>
+#include <libngui/private/ProcessInfo.hpp>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN

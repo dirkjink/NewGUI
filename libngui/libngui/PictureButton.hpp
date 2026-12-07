@@ -12,8 +12,8 @@
 #include <optional>
 #include <string_view>
 
-#include <ngui/Control.h>
-#include <ngui/Picture.h>
+#include <libngui/Control.hpp>
+#include <libngui/Picture.hpp>
 
 
 namespace ngui {

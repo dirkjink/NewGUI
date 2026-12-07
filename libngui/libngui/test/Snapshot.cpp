@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/test/Snapshot.h>
+#include <libngui/test/Snapshot.hpp>
 
 #include <cstdio>
 #include <cstdlib>
@@ -16,7 +16,7 @@
 #include <system_error>
 #include <vector>
 
-#include "Report.h"
+#include <libngui/private/test/Report.hpp>
 
 
 namespace ngui::test {

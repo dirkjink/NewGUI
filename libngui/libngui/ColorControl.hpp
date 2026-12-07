@@ -13,8 +13,8 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/Control.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/Control.hpp>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace ngui {

@@ -13,7 +13,7 @@
 // window test is skipped.
 
 
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/platform/SdlPlatform.hpp>
 
 #import <AppKit/AppKit.h>
 
@@ -30,16 +30,16 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Clock.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
-#include "platform/sdl3/CocoaDragDrop.h"
-#include "support/ScopedEnvironment.h"
+#include <libngui/private/platform/sdl3/CocoaDragDrop.hpp>
+#include "support/ScopedEnvironment.hpp"
 
 
 // What AppKit hands a window's performDragOperation: of a drag, as far as

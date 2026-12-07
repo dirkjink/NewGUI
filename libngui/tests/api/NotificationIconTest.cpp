@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Notification.h>
+#include <libngui/Notification.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -14,12 +14,12 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Application.h>
-#include <ngui/Bitmap.h>
-#include <ngui/IconUtils.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/svg/LunaSvgRenderer.h>
-#include <ngui/test/Driver.h>
+#include <libngui/Application.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/IconUtils.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/test/Driver.hpp>
 
 
 namespace {

@@ -9,27 +9,27 @@
 // queries on the windows' threads (RunOnLooper()), the idle state from
 // the loopers' ports (LooperPort::States() and Activity()).
 
-#include <ngui/test/Driver.h>
+#include <libngui/test/Driver.hpp>
 
 #include <algorithm>
 #include <sstream>
 #include <string>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Control.h>
-#include <ngui/LocaleRoster.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Control.hpp>
+#include <libngui/LocaleRoster.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
 
-#include "LooperPort.h"
-#include "PlatformEvent.h"
-#include "WindowList.h"
+#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/PlatformEvent.hpp>
+#include <libngui/private/WindowList.hpp>
 
 
 namespace ngui::test {

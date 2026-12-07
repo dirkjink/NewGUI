@@ -10,8 +10,8 @@
 // each, on the compatibility layer, so that their code ports line by line.
 
 
-#include "compat/CompatView.h"
-#include "compat/Gradient.h"
+#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/private/compat/Gradient.hpp>
 
 
 namespace ngui::detail::decor {

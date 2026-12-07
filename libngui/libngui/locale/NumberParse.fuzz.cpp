@@ -5,14 +5,14 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <limits>
 #include <string_view>
 
-#include <ngui/NumberFormat.h>
+#include <libngui/NumberFormat.hpp>
 
 
 NGUI_FUZZ_TARGET(NumberParse)

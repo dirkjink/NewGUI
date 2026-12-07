@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Dump.h>
+#include <libngui/gfx/Dump.hpp>
 
 #include <array>
 #include <cstdint>
@@ -13,7 +13,7 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Canvas.h>
+#include <libngui/gfx/Canvas.hpp>
 
 
 namespace {

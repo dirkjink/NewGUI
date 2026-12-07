@@ -5,11 +5,11 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <string_view>
 
-#include <ngui/MimeType.h>
+#include <libngui/MimeType.hpp>
 
 
 NGUI_FUZZ_TARGET(MimeType)

@@ -5,7 +5,7 @@
  */
 
 
-#include "PrintPanels.h"
+#include <libngui/private/PrintPanels.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -14,15 +14,15 @@
 #include <string_view>
 #include <utility>
 
-#include <ngui/Button.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/RadioButton.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
+#include <libngui/Button.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
 
 
 namespace ngui {

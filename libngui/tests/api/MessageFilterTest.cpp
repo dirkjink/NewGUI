@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/MessageFilter.h>
+#include <libngui/MessageFilter.hpp>
 
 #include <memory>
 #include <string>
@@ -13,10 +13,10 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
 
-#include "support/RecordingLooper.h"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

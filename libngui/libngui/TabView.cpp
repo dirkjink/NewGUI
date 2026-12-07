@@ -37,24 +37,24 @@
  */
 
 
-#include <ngui/TabView.h>
+#include <libngui/TabView.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <optional>
 
-#include <ngui/AppDefs.h>
-#include <ngui/CardLayout.h>
-#include <ngui/GroupLayout.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/CardLayout.hpp>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
-#include "ViewPrivate.h"
-#include "ViewText.h"
-#include "compat/CompatView.h"
+#include <libngui/private/ViewPrivate.hpp>
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

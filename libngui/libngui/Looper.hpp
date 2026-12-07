@@ -13,11 +13,11 @@
 #include <thread>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/Handler.h>
-#include <ngui/Locker.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/Error.hpp>
+#include <libngui/Handler.hpp>
+#include <libngui/Locker.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
 
 namespace ngui {

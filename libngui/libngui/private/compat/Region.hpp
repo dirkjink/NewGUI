@@ -15,10 +15,10 @@
 #include <algorithm>
 #include <cmath>
 
-#include <ngui/gfx/IntRect.h>
-#include <ngui/gfx/Region.h>
+#include <libngui/gfx/IntRect.hpp>
+#include <libngui/gfx/Region.hpp>
 
-#include "Rect.h"
+#include <libngui/private/compat/Rect.hpp>
 
 
 namespace ngui::compat {

@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,8 +13,8 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/Dump.hpp>
 
 
 namespace {

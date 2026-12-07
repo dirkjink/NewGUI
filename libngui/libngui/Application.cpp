@@ -5,8 +5,8 @@
  */
 
 
-#include <ngui/Application.h>
-#include <ngui/Palette.h>
+#include <libngui/Application.hpp>
+#include <libngui/Palette.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -23,25 +23,25 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Cursor.h>
-#include <ngui/LocaleRoster.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/Recording.h>
-#include <ngui/RemoteControl.h>
-#include <ngui/Window.h>
-#include <ngui/platform/PlatformRegistry.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Cursor.hpp>
+#include <libngui/LocaleRoster.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/Recording.hpp>
+#include <libngui/RemoteControl.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/PlatformRegistry.hpp>
 
-#include "record/Recorder.h"
-#include "ApplicationPrivate.h"
-#include "CursorState.h"
-#include "ProcessInfo.h"
-#include "Environment.h"
-#include "LooperPort.h"
-#include "remote/RemoteServer.h"
-#include "ScriptingSupport.h"
-#include "WindowList.h"
+#include <libngui/private/record/Recorder.hpp>
+#include <libngui/private/ApplicationPrivate.hpp>
+#include <libngui/private/CursorState.hpp>
+#include <libngui/private/ProcessInfo.hpp>
+#include <libngui/private/Environment.hpp>
+#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/remote/RemoteServer.hpp>
+#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/WindowList.hpp>
 
 
 namespace ngui {

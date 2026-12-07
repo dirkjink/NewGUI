@@ -12,7 +12,7 @@
  */
 
 
-#include <ngui/Spinner.h>
+#include <libngui/Spinner.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -23,10 +23,10 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/PropertyInfo.h>
-#include <ngui/TextView.h>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/TextView.hpp>
 
-#include "ScriptingSupport.h"
+#include <libngui/private/ScriptingSupport.hpp>
 
 
 namespace ngui {

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Dump.h>
+#include <libngui/gfx/Dump.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -14,7 +14,7 @@
 #include <string_view>
 #include <utility>
 
-#include "DumpNumber.h"
+#include <libngui/private/gfx/DumpNumber.hpp>
 
 
 namespace ngui::gfx {

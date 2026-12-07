@@ -15,13 +15,13 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/Messenger.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/Error.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui {

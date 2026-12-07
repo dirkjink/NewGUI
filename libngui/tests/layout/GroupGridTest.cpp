@@ -5,8 +5,8 @@
  */
 
 
-#include <ngui/GridLayout.h>
-#include <ngui/GroupLayout.h>
+#include <libngui/GridLayout.hpp>
+#include <libngui/GroupLayout.hpp>
 
 #include <cfloat>
 #include <cmath>
@@ -15,16 +15,16 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AbstractLayoutItem.h>
-#include <ngui/BeLook.h>
-#include <ngui/GridView.h>
-#include <ngui/GroupView.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/SpaceLayoutItem.h>
-#include <ngui/TextSystem.h>
-#include <ngui/View.h>
+#include <libngui/AbstractLayoutItem.hpp>
+#include <libngui/BeLook.hpp>
+#include <libngui/GridView.hpp>
+#include <libngui/GroupView.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/SpaceLayoutItem.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
 
-#include "support/StackLayout.h"
+#include "support/StackLayout.hpp"
 
 
 namespace {

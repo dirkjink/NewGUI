@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Flags.h>
+#include <libngui/Flags.hpp>
 
 #include <cstdint>
 #include <type_traits>

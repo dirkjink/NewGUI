@@ -31,13 +31,13 @@
 #include <dbus/dbus.h>
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/platform/Platform.hpp>
 
-#include "sdl3/RunningApp.h"
-#include "support/RecordingLooper.h"
+#include "RunningApp.hpp"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

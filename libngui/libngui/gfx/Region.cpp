@@ -12,13 +12,13 @@
  */
 
 
-#include <ngui/gfx/Region.h>
+#include <libngui/gfx/Region.hpp>
 
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "RegionSupport.h"
+#include <libngui/private/gfx/RegionSupport.hpp>
 
 
 namespace ngui::gfx {

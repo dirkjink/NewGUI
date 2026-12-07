@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Line.h>
+#include <libngui/gfx/Line.hpp>
 
 #include <type_traits>
 

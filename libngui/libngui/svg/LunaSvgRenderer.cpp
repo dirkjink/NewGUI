@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/svg/LunaSvgRenderer.h>
+#include <libngui/svg/LunaSvgRenderer.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -17,10 +17,10 @@
 
 #include <lunasvg.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/svg/MediaQueries.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/svg/MediaQueries.hpp>
 
-#include "svg/IconGamma.h"
+#include <libngui/private/svg/IconGamma.hpp>
 
 
 namespace ngui::svg {

@@ -16,8 +16,8 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Control.h>
-#include <ngui/Error.h>
+#include <libngui/Control.hpp>
+#include <libngui/Error.hpp>
 
 
 namespace ngui {

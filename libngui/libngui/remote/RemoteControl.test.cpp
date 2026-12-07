@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/RemoteControl.h>
+#include <libngui/RemoteControl.hpp>
 
 #include <array>
 #include <atomic>
@@ -27,14 +27,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/CheckBox.h>
-#include <ngui/Looper.h>
-#include <ngui/MessageFilter.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/MessageFilter.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -53,10 +53,10 @@
 #include <unistd.h>
 #endif
 
-#include "remote/LocalSocket.h"
-#include "remote/RemoteServer.h"
-#include "support/FixedTextSystem.h"
-#include "support/ScopedEnvironment.h"
+#include <libngui/private/remote/LocalSocket.hpp>
+#include <libngui/private/remote/RemoteServer.hpp>
+#include "support/FixedTextSystem.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

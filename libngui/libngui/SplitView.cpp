@@ -10,13 +10,13 @@
  */
 
 
-#include <ngui/SplitView.h>
+#include <libngui/SplitView.hpp>
 
-#include <ngui/ControlLook.h>
-#include <ngui/Cursor.h>
-#include <ngui/Palette.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Cursor.hpp>
+#include <libngui/Palette.hpp>
 
-#include "SplitLayout.h"
+#include <libngui/private/SplitLayout.hpp>
 
 
 namespace ngui {

@@ -15,16 +15,16 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/gfx/Color.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/gfx/IntRect.h>
-#include <ngui/gfx/Line.h>
-#include <ngui/gfx/Paint.h>
-#include <ngui/gfx/Path.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/RRect.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/Error.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/IntRect.hpp>
+#include <libngui/gfx/Line.hpp>
+#include <libngui/gfx/Paint.hpp>
+#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/RRect.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace ngui::gfx {

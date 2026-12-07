@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <cstring>
 #include <span>
 
-#include <ngui/gfx/LinearGradient.h>
+#include <libngui/gfx/LinearGradient.hpp>
 
 
 namespace {

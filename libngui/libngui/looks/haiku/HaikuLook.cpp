@@ -5,10 +5,10 @@
  */
 
 
-#include <ngui/HaikuLook.h>
+#include <libngui/HaikuLook.hpp>
 
-#include "HaikuControlLook.h"
-#include "looks/PortedLook.h"
+#include <libngui/private/looks/haiku/HaikuControlLook.hpp>
+#include <libngui/private/looks/PortedLook.hpp>
 
 
 namespace ngui {

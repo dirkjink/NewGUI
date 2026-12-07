@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace ngui {

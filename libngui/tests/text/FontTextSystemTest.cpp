@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/text/FontTextSystem.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -19,13 +19,13 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Font.h>
-#include <ngui/Shape.h>
-#include <ngui/TextLayout.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/SvgExportBackend.h>
+#include <libngui/Font.hpp>
+#include <libngui/Shape.hpp>
+#include <libngui/TextLayout.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/SvgExportBackend.hpp>
 
-#include "support/ScopedLook.h"
+#include "support/ScopedLook.hpp"
 
 
 namespace {

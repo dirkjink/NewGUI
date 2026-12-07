@@ -27,15 +27,15 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/ControlLook.h>
-#include <ngui/WindowDecorator.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/WindowDecorator.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
-#include "compat/CompatView.h"
-#include "compat/Font.h"
-#include "compat/InterfaceDefs.h"
-#include "compat/Rect.h"
+#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/private/compat/Font.hpp>
+#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/private/compat/Rect.hpp>
 
 
 namespace ngui {

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/ColumnListView.h>
+#include <libngui/ColumnListView.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -13,17 +13,17 @@
 #include <unordered_set>
 #include <utility>
 
-#include <ngui/Accessibility.h>
-#include <ngui/AppDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/Palette.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/Accessibility.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
-#include "ColumnListViewPrivate.h"
+#include <libngui/private/ColumnListViewPrivate.hpp>
 
 
 namespace ngui {

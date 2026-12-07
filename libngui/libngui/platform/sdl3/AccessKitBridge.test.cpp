@@ -5,14 +5,14 @@
  */
 
 
-#include "platform/sdl3/AccessKitTree.h"
+#include <libngui/private/platform/sdl3/AccessKitTree.hpp>
 
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <ngui/Version.h>
+#include <libngui/Version.hpp>
 
 
 namespace {

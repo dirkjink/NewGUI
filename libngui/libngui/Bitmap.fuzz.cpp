@@ -5,14 +5,14 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
-#include <ngui/Bitmap.h>
+#include <libngui/Bitmap.hpp>
 
 
 namespace {

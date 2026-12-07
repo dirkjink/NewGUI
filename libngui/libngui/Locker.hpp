@@ -15,7 +15,7 @@
 #include <string_view>
 #include <thread>
 
-#include <ngui/Error.h>
+#include <libngui/Error.hpp>
 
 
 namespace ngui {

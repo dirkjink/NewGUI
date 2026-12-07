@@ -26,20 +26,20 @@
  */
 
 
-#include <ngui/Slider.h>
+#include <libngui/Slider.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <optional>
 
-#include <ngui/AppDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
 
-#include "ViewText.h"
-#include "compat/CompatView.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

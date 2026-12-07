@@ -5,13 +5,13 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <string>
 #include <string_view>
 
-#include <ngui/svg/MediaQueries.h>
+#include <libngui/svg/MediaQueries.hpp>
 
 
 NGUI_FUZZ_TARGET(MediaQueries)

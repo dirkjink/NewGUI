@@ -5,8 +5,8 @@
  */
 
 
-#include <ngui/OptionPopUp.h>
-#include <ngui/SeparatorView.h>
+#include <libngui/OptionPopUp.hpp>
+#include <libngui/SeparatorView.hpp>
 
 #include <chrono>
 #include <memory>
@@ -17,20 +17,20 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Looper.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/StringView.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

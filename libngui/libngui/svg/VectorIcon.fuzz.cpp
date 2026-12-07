@@ -5,14 +5,14 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>
 
-#include <ngui/Bitmap.h>
-#include <ngui/IconUtils.h>
-#include <ngui/svg/LunaSvgRenderer.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/IconUtils.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
 
 
 NGUI_FUZZ_TARGET(VectorIcon)

@@ -2,8 +2,8 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Nightly time-boxed fuzzing of the fuzz targets (tests/fuzz/<Name>Fuzz.cpp,
-# CONVENTIONS.md 8.3) with libFuzzer, AddressSanitizer and
+# Nightly time-boxed fuzzing of the fuzz targets (*.fuzz.cpp next to the
+# code, CONVENTIONS.md 8.3) with libFuzzer, AddressSanitizer and
 # UndefinedBehaviorSanitizer - on the project's own toolchain, no OSS-Fuzz
 # containers. In every regular test run the same targets run in cheap
 # regression mode (the empty input plus the checked-in corpus); here they
@@ -38,17 +38,26 @@ jobs:
         with:
           persist-credentials: false
 
-      # The file name is the convention (tests/CMakeLists.txt finds the
-      # targets the same way), so there is no list to keep in sync.
+      # The file name is the convention, and the target name follows from the
+      # path as in <package>_add_fuzz_target(): <package>/<path>.fuzz.cpp ->
+      # target <path with "." for "/">.fuzz, so there is no list to keep in
+      # sync.
       - name: List the fuzz targets
         id: list
         run: |
-          targets=$(python3 -c 'import json, pathlib; print(json.dumps(sorted(p.name.removesuffix("Fuzz.cpp") for p in pathlib.Path("tests/fuzz").glob("*Fuzz.cpp"))))')
+          targets=$(git ls-files '*.fuzz.cpp' | python3 -c '
+          import json, sys
+          out = []
+          for line in sys.stdin.read().split():
+              package, _, rest = line.partition("/")
+              out.append({"package": package, "source": line,
+                          "target": rest.removesuffix(".cpp").replace("/", ".")})
+          print(json.dumps(sorted(out, key=lambda t: t["target"])))')
           echo "targets: $targets"
           echo "targets=$targets" >> "$GITHUB_OUTPUT"
 
   fuzz:
-    name: Fuzz (${{ matrix.target }})
+    name: Fuzz (${{ matrix.fuzz.target }})
     needs: targets
     if: needs.targets.outputs.targets != '[]'
     runs-on: ubuntu-24.04
@@ -58,11 +67,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+        fuzz: ${{ fromJSON(needs.targets.outputs.targets) }}
     env:
       CC: clang-20
       CXX: clang++-20
-      TARGET: ${{ matrix.target }}
+      PACKAGE: ${{ matrix.fuzz.package }}
+      SOURCE: ${{ matrix.fuzz.source }}
+      TARGET: ${{ matrix.fuzz.target }}
       SECONDS_PER_TARGET: ${{ inputs.seconds || '600' }}
     steps:
       - name: Check out
@@ -70,7 +81,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The newest Clang of the Ubuntu archive, with the runtimes of
+      # Clang 20 of the Ubuntu archive (docs/TOOLSET.md), with the runtimes of
       # libFuzzer and the sanitizers.
       - name: Install the compiler
         run: .github/scripts/apt-install.sh clang-20 libclang-rt-20-dev
@@ -81,7 +92,7 @@ jobs:
       - name: Choose the preset
         id: preset
         run: |
-          if grep -qE '<ngui/gfx/(PdfDocument|SkiaBackend)[.]h>' "tests/fuzz/${TARGET}Fuzz.cpp"; then
+          if grep -qE '<libngui/gfx/(PdfDocument|SkiaBackend)[.]hpp>' "$SOURCE"; then
             echo "preset=fuzz-skia" >> "$GITHUB_OUTPUT"
           else
             echo "preset=fuzz" >> "$GITHUB_OUTPUT"
@@ -101,7 +112,7 @@ jobs:
           PRESET: ${{ steps.preset.outputs.preset }}
         run: |
           cmake --preset "$PRESET"
-          cmake --build --preset "$PRESET" --target "ngui_fuzz_$TARGET"
+          cmake --build --preset "$PRESET" --target "$TARGET"
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -110,26 +121,28 @@ jobs:
 
       # The working corpus comes first: libFuzzer adds new inputs to the
       # first directory only, so the checked-in corpus stays untouched.
-      - name: Fuzz ${{ matrix.target }}
+      - name: Fuzz ${{ matrix.fuzz.target }}
         env:
           PRESET: ${{ steps.preset.outputs.preset }}
         run: |
           mkdir -p fuzz-work/corpus fuzz-work/findings
           seeds=()
-          if [ -d "tests/fuzz/corpus/$TARGET" ]; then seeds+=("tests/fuzz/corpus/$TARGET"); fi
-          "build/$PRESET/tests/ngui_fuzz_$TARGET" \
+          if [ -d "$PACKAGE/fuzz/corpus/$TARGET" ]; then seeds+=("$PACKAGE/fuzz/corpus/$TARGET"); fi
+          executable=$(find "build/$PRESET" -name "$TARGET" -type f -perm -u+x | head -n 1)
+          test -n "$executable"
+          "$executable" \
             -max_total_time="$SECONDS_PER_TARGET" -timeout=25 -rss_limit_mb=2048 \
             -artifact_prefix=fuzz-work/findings/ \
             fuzz-work/corpus "${seeds[@]}"
 
       # A finding is the input that crashed or broke an invariant. Committed
-      # to tests/fuzz/corpus/<Name>/, it becomes a permanent regression
+      # to <package>/fuzz/corpus/<target>/, it becomes a permanent regression
       # input of the normal test run; then fix the code.
       - name: Upload finding (reproducing input)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fuzz-finding-${{ matrix.target }}
+          name: fuzz-finding-${{ matrix.fuzz.target }}
           path: fuzz-work/findings/
           if-no-files-found: warn
 
@@ -138,7 +151,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fuzz-corpus-${{ matrix.target }}
+          name: fuzz-corpus-${{ matrix.fuzz.target }}
           path: fuzz-work/corpus/
           retention-days: 7
           if-no-files-found: ignore

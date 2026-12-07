@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Palette.h>
+#include <libngui/Palette.hpp>
 
 #include <algorithm>
 #include <array>
@@ -14,10 +14,10 @@
 #include <mutex>
 #include <optional>
 
-#include <ngui/AppDefs.h>
+#include <libngui/AppDefs.hpp>
 
-#include "Hsl.h"
-#include "WindowList.h"
+#include <libngui/private/Hsl.hpp>
+#include <libngui/private/WindowList.hpp>
 
 
 namespace ngui {

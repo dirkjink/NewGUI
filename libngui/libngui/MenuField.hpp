@@ -11,9 +11,9 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutItem.h>
-#include <ngui/View.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutItem.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

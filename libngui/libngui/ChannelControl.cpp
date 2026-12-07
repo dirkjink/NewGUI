@@ -13,16 +13,16 @@
  */
 
 
-#include <ngui/ChannelControl.h>
+#include <libngui/ChannelControl.hpp>
 
 #include <algorithm>
 #include <array>
 #include <optional>
 #include <utility>
 
-#include <ngui/PropertyInfo.h>
+#include <libngui/PropertyInfo.hpp>
 
-#include "ScriptingSupport.h"
+#include <libngui/private/ScriptingSupport.hpp>
 
 
 namespace ngui {

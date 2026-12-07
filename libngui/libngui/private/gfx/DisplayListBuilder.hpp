@@ -11,9 +11,9 @@
 #include <span>
 #include <vector>
 
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/Path.h>
-#include <ngui/gfx/Region.h>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/Region.hpp>
 
 
 namespace ngui::gfx {

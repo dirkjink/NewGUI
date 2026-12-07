@@ -11,7 +11,7 @@
 // its look lives.
 
 
-#include <ngui/LookRegistry.h>
+#include <libngui/LookRegistry.hpp>
 
 #include <algorithm>
 #include <array>
@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/LookPlugin.h>
+#include <libngui/LookPlugin.hpp>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN

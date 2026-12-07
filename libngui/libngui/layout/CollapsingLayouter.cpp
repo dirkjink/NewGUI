@@ -16,13 +16,13 @@
  */
 
 
-#include "CollapsingLayouter.h"
+#include <libngui/private/layout/CollapsingLayouter.hpp>
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
-#include "ComplexLayouter.h"
-#include "OneElementLayouter.h"
-#include "SimpleLayouter.h"
+#include <libngui/private/layout/ComplexLayouter.hpp>
+#include <libngui/private/layout/OneElementLayouter.hpp>
+#include <libngui/private/layout/SimpleLayouter.hpp>
 
 
 namespace ngui::layout {

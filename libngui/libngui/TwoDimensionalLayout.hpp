@@ -9,9 +9,9 @@
 
 #include <memory>
 
-#include <ngui/AbstractLayout.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutUtils.h>
+#include <libngui/AbstractLayout.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
 
 
 namespace ngui {

@@ -27,20 +27,20 @@
 #include <string>
 #include <vector>
 
-#include <ngui/ControlLook.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/gfx/Line.h>
-#include <ngui/gfx/Paint.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/Line.hpp>
+#include <libngui/gfx/Paint.hpp>
 
-#include "Bitmap.h"
-#include "Font.h"
-#include "Gradient.h"
-#include "InterfaceDefs.h"
-#include "Point.h"
-#include "Rect.h"
-#include "Region.h"
-#include "Shape.h"
+#include <libngui/private/compat/Bitmap.hpp>
+#include <libngui/private/compat/Font.hpp>
+#include <libngui/private/compat/Gradient.hpp>
+#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/private/compat/Point.hpp>
+#include <libngui/private/compat/Rect.hpp>
+#include <libngui/private/compat/Region.hpp>
+#include <libngui/private/compat/Shape.hpp>
 
 
 namespace ngui::compat {

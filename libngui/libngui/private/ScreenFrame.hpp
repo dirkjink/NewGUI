@@ -8,12 +8,12 @@
 
 #include <vector>
 
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/platform/Platform.hpp>
 
-#include "ApplicationPrivate.h"
-#include "compat/Rect.h"
+#include <libngui/private/ApplicationPrivate.hpp>
+#include <libngui/private/compat/Rect.hpp>
 
 
 namespace ngui {

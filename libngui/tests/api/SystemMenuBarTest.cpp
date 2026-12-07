@@ -9,7 +9,7 @@
 // headless platform acting as one that has it (Options::systemMenuBar).
 
 
-#include <ngui/MenuBar.h>
+#include <libngui/MenuBar.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -19,17 +19,17 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Looper.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/Window.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

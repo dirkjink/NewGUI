@@ -19,13 +19,13 @@
  */
 
 
-#include <ngui/GridLayout.h>
+#include <libngui/GridLayout.hpp>
 
 #include <algorithm>
 #include <utility>
 
-#include <ngui/LayoutUtils.h>
-#include <ngui/View.h>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

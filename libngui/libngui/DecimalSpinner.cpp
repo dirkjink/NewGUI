@@ -14,7 +14,7 @@
  */
 
 
-#include <ngui/DecimalSpinner.h>
+#include <libngui/DecimalSpinner.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -23,10 +23,10 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/PropertyInfo.h>
-#include <ngui/TextView.h>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/TextView.hpp>
 
-#include "ScriptingSupport.h"
+#include <libngui/private/ScriptingSupport.hpp>
 
 
 namespace ngui {

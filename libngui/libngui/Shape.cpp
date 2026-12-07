@@ -24,7 +24,7 @@
 // of its op (Haiku's count would run into the flags after 16 million
 // points).
 
-#include <ngui/Shape.h>
+#include <libngui/Shape.hpp>
 
 #include <algorithm>
 #include <cmath>

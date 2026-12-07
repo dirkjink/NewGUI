@@ -12,9 +12,9 @@
  */
 
 
-#include <ngui/SpaceLayoutItem.h>
+#include <libngui/SpaceLayoutItem.hpp>
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
 
 namespace ngui {

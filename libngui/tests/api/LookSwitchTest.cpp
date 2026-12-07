@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/LookRegistry.h>
+#include <libngui/LookRegistry.hpp>
 
 #include <chrono>
 #include <memory>
@@ -14,15 +14,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Button.h>
-#include <ngui/Looper.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
-#include "support/PixelBackend.h"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
+#include "support/PixelBackend.hpp"
 
 
 namespace {

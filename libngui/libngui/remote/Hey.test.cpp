@@ -5,7 +5,7 @@
  */
 
 
-#include "remote/Hey.h"
+#include <libngui/details/Hey.hpp>
 
 #include <array>
 #include <chrono>
@@ -20,13 +20,13 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/CheckBox.h>
-#include <ngui/Looper.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
 
 #ifdef _WIN32
 #include <process.h>
@@ -34,8 +34,8 @@
 #include <unistd.h>
 #endif
 
-#include "support/FixedTextSystem.h"
-#include "support/ScopedEnvironment.h"
+#include "support/FixedTextSystem.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

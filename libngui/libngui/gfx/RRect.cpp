@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/RRect.h>
+#include <libngui/gfx/RRect.hpp>
 
 #include <algorithm>
 #include <cmath>

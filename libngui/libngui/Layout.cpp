@@ -15,15 +15,15 @@
  */
 
 
-#include <ngui/Layout.h>
+#include <libngui/Layout.hpp>
 
 #include <algorithm>
 #include <utility>
 
-#include <ngui/LayoutContext.h>
-#include <ngui/View.h>
+#include <libngui/LayoutContext.hpp>
+#include <libngui/View.hpp>
 
-#include "ViewLayoutItem.h"
+#include <libngui/private/ViewLayoutItem.hpp>
 
 
 namespace ngui {

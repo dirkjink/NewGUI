@@ -5,17 +5,17 @@
  */
 
 
-#include "compat/CompatView.h"
+#include <libngui/private/compat/CompatView.hpp>
 
 #include <limits>
 #include <string>
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

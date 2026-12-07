@@ -33,7 +33,7 @@
  */
 
 
-#include <ngui/ListView.h>
+#include <libngui/ListView.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -41,21 +41,21 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/AppDefs.h>
-#include <ngui/ControlLook.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/OutlineListView.h>
-#include <ngui/Palette.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/StringItem.h>
-#include <ngui/ScrollView.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/OutlineListView.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
-#include "compat/InterfaceDefs.h"
-#include "ScriptingSupport.h"
+#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/private/ScriptingSupport.hpp>
 
 
 namespace ngui {

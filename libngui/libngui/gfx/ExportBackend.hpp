@@ -10,10 +10,10 @@
 #include <expected>
 #include <ostream>
 
-#include <ngui/Error.h>
-#include <ngui/gfx/Backend.h>
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/Error.hpp>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace ngui::gfx {

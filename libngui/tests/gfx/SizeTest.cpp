@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Size.h>
+#include <libngui/gfx/Size.hpp>
 
 #include <limits>
 #include <type_traits>

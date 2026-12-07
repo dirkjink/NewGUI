@@ -9,13 +9,13 @@
  */
 
 
-#include "Layouter.h"
+#include <libngui/private/layout/Layouter.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
 
 namespace ngui::layout {

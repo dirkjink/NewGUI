@@ -20,16 +20,16 @@
  */
 
 
-#include "MenuFieldBar.h"
+#include <libngui/private/MenuFieldBar.hpp>
 
 #include <algorithm>
 #include <optional>
 
-#include <ngui/LayoutUtils.h>
-#include <ngui/MenuField.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace ngui {

@@ -21,14 +21,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Looper.h>
-#include <ngui/Window.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "support/PixelBackend.h"
+#include "support/PixelBackend.hpp"
 
 
 namespace {
@@ -182,7 +182,7 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity)
 	EXPECT_GT(info.process, 0);
 	EXPECT_EQ(info.thread, app.Thread());
 	EXPECT_NE(info.thread, std::thread::id());
-	EXPECT_NE(info.executable.filename().string().find("ngui_tests"), std::string::npos)
+	EXPECT_NE(info.executable.filename().string().find("libngui-tests.api"), std::string::npos)
 		<< info.executable;
 	(void)one.SendMessage(kQuitRequested);
 	(void)one.WaitForLooperQuit(5s);

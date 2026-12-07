@@ -12,7 +12,7 @@
 // its target.
 
 
-#include <ngui/ScrollBar.h>
+#include <libngui/ScrollBar.hpp>
 
 #include <chrono>
 #include <memory>
@@ -20,16 +20,16 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Clock.h>
-#include <ngui/ColumnListView.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Palette.h>
-#include <ngui/ScrollView.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/Clock.hpp>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

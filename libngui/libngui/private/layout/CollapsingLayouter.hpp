@@ -13,7 +13,7 @@
 #include <memory>
 #include <vector>
 
-#include "Layouter.h"
+#include <libngui/private/layout/Layouter.hpp>
 
 
 namespace ngui::layout {

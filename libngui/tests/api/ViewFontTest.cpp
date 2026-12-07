@@ -15,30 +15,30 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Box.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/ColumnListView.h>
-#include <ngui/ColumnTypes.h>
-#include <ngui/Font.h>
-#include <ngui/ListView.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Palette.h>
-#include <ngui/RadioButton.h>
-#include <ngui/SeparatorView.h>
-#include <ngui/Slider.h>
-#include <ngui/Spinner.h>
-#include <ngui/StatusBar.h>
-#include <ngui/StringItem.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextSystem.h>
-#include <ngui/TextView.h>
-#include <ngui/View.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/Box.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/ColumnTypes.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/SeparatorView.hpp>
+#include <libngui/Slider.hpp>
+#include <libngui/Spinner.hpp>
+#include <libngui/StatusBar.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Dump.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

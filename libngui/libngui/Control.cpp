@@ -15,19 +15,19 @@
  */
 
 
-#include <ngui/Control.h>
+#include <libngui/Control.hpp>
 
 #include <optional>
 #include <vector>
 
-#include <ngui/Clock.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/Window.h>
+#include <libngui/Clock.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/Window.hpp>
 
-#include "ControlIcon.h"
-#include "ScriptingSupport.h"
+#include <libngui/private/ControlIcon.hpp>
+#include <libngui/private/ScriptingSupport.hpp>
 
 
 namespace ngui {

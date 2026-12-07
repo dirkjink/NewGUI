@@ -5,13 +5,13 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstdint>
 #include <cstring>
 #include <span>
 
-#include <ngui/Catalog.h>
+#include <libngui/Catalog.hpp>
 
 
 NGUI_FUZZ_TARGET(Catalog)

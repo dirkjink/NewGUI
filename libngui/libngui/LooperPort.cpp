@@ -5,13 +5,13 @@
  */
 
 
-#include "LooperPort.h"
+#include <libngui/private/LooperPort.hpp>
 
 #include <algorithm>
 #include <unordered_map>
 #include <utility>
 
-#include <ngui/AppDefs.h>
+#include <libngui/AppDefs.hpp>
 
 
 namespace ngui {

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Looper.h>
+#include <libngui/Looper.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -15,14 +15,14 @@
 #include <vector>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Autolock.h>
-#include <ngui/PropertyInfo.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Autolock.hpp>
+#include <libngui/PropertyInfo.hpp>
 
-#include "PlatformEvent.h"
-#include "record/Recorder.h"
-#include "LooperPort.h"
-#include "ScriptingSupport.h"
+#include <libngui/private/PlatformEvent.hpp>
+#include <libngui/private/record/Recorder.hpp>
+#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/ScriptingSupport.hpp>
 
 
 namespace ngui {

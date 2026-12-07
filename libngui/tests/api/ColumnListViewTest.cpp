@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/ColumnListView.h>
+#include <libngui/ColumnListView.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -17,16 +17,16 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Clock.h>
-#include <ngui/ColumnTypes.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/ColumnTypes.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/Window.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

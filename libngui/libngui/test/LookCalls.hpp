@@ -16,8 +16,8 @@
 #include <iterator>
 #include <vector>
 
-#include <ngui/ControlLook.h>
-#include <ngui/Palette.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Palette.hpp>
 
 
 namespace ngui::test {

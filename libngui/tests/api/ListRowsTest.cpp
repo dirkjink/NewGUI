@@ -14,7 +14,7 @@
 // defaults, which draw as Haiku.
 
 
-#include <ngui/ListView.h>
+#include <libngui/ListView.hpp>
 
 #include <algorithm>
 #include <format>
@@ -24,20 +24,20 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/ColumnListView.h>
-#include <ngui/ColumnTypes.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Message.h>
-#include <ngui/OutlineListView.h>
-#include <ngui/Palette.h>
-#include <ngui/StringItem.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/ColumnTypes.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/OutlineListView.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
 
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

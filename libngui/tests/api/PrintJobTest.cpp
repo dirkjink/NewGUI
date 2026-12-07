@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/PrintJob.h>
+#include <libngui/PrintJob.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -18,24 +18,24 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Bitmap.h>
-#include <ngui/Looper.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/TextControl.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/Image.h>
-#include <ngui/test/ImageCompare.h>
-#include <ngui/test/Render.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/Image.hpp>
+#include <libngui/test/ImageCompare.hpp>
+#include <libngui/test/Render.hpp>
 
-#include "support/FixedTextSystem.h"
-#include "support/PixelBackend.h"
+#include "support/FixedTextSystem.hpp"
+#include "support/PixelBackend.hpp"
 
 
 namespace {

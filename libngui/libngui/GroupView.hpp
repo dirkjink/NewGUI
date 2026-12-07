@@ -10,8 +10,8 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/GroupLayout.h>
-#include <ngui/View.h>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

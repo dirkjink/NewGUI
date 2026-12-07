@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/Dbus.h"
+#include <libngui/private/platform/sdl3/Dbus.hpp>
 
 #include <filesystem>
 #include <optional>
@@ -15,7 +15,7 @@
 
 #include <dlfcn.h>
 
-#include "Environment.h"
+#include <libngui/private/Environment.hpp>
 
 
 namespace ngui::platform::sdl3::dbus {

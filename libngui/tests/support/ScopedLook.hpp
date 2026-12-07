@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/LookRegistry.h>
+#include <libngui/LookRegistry.hpp>
 
 
 namespace ngui::test {

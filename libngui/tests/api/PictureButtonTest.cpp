@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/PictureButton.h>
+#include <libngui/PictureButton.hpp>
 
 #include <chrono>
 #include <memory>
@@ -16,18 +16,18 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Bitmap.h>
-#include <ngui/Button.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/Picture.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/ImageRegistry.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/Picture.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

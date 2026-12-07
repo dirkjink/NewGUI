@@ -22,8 +22,8 @@
 #include <span>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/Message.h>
+#include <libngui/Error.hpp>
+#include <libngui/Message.hpp>
 
 
 namespace ngui::remote::detail {

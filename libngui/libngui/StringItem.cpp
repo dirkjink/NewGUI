@@ -15,19 +15,19 @@
  */
 
 
-#include <ngui/StringItem.h>
+#include <libngui/StringItem.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <ngui/ControlLook.h>
-#include <ngui/OutlineListView.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
-#include <ngui/View.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/OutlineListView.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "ViewText.h"
+#include <libngui/private/ViewText.hpp>
 
 
 namespace ngui {

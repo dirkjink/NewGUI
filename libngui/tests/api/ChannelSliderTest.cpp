@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/ChannelSlider.h>
+#include <libngui/ChannelSlider.hpp>
 
 #include <array>
 #include <chrono>
@@ -17,15 +17,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

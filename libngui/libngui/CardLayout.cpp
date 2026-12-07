@@ -12,12 +12,12 @@
  */
 
 
-#include <ngui/CardLayout.h>
+#include <libngui/CardLayout.hpp>
 
 #include <algorithm>
 
-#include <ngui/LayoutItem.h>
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutItem.hpp>
+#include <libngui/LayoutUtils.hpp>
 
 
 namespace ngui {

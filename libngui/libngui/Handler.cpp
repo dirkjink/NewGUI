@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Handler.h>
+#include <libngui/Handler.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -13,10 +13,10 @@
 #include <string>
 #include <vector>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/PropertyInfo.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PropertyInfo.hpp>
 
 
 namespace ngui {

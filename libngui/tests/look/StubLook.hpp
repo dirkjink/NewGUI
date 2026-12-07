@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include <ngui/ControlLook.h>
+#include <libngui/ControlLook.hpp>
 
 
 namespace ngui::test {

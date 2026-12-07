@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/text/FontTextSystem.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -21,19 +21,19 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/TextLayout.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Dump.h>
-#include <ngui/gfx/Region.h>
-#include <ngui/text/FontSource.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/TextLayout.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/Region.hpp>
+#include <libngui/text/FontSource.hpp>
 
-#include "support/ScopedLook.h"
+#include "support/ScopedLook.hpp"
 
 
 namespace {

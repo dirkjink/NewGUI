@@ -11,14 +11,14 @@
  */
 
 
-#include <ngui/LayoutItem.h>
+#include <libngui/LayoutItem.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <ngui/Layout.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/View.h>
+#include <libngui/Layout.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

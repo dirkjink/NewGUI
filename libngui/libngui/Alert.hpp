@@ -14,11 +14,11 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Invoker.h>
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
+#include <libngui/Error.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Invoker.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace ngui {

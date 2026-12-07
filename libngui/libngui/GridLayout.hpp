@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/TwoDimensionalLayout.h>
+#include <libngui/TwoDimensionalLayout.hpp>
 
 
 namespace ngui {

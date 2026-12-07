@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -13,7 +13,7 @@
 #include <span>
 #include <vector>
 
-#include <ngui/gfx/DisplayList.h>
+#include <libngui/gfx/DisplayList.hpp>
 
 
 namespace {

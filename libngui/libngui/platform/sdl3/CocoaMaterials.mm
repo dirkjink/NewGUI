@@ -5,14 +5,14 @@
  */
 
 
-#include "platform/sdl3/CocoaMaterials.h"
+#include <libngui/private/platform/sdl3/CocoaMaterials.hpp>
 
 #include <cstdlib>
 #include <format>
 #include <string>
 #include <string_view>
 
-#include "FrameTrace.h"
+#include <libngui/private/FrameTrace.hpp>
 
 #import <AppKit/AppKit.h>
 

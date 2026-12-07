@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/SvgExportBackend.h>
+#include <libngui/gfx/SvgExportBackend.hpp>
 
 #include <algorithm>
 #include <array>
@@ -17,13 +17,13 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/ImageRegistry.h>
-#include <ngui/test/GTest.h>
-#include <ngui/test/Image.h>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/test/GTest.hpp>
+#include <libngui/test/Image.hpp>
 
-#include "gfx/PngWriter.h"
-#include "support/FixedTextSystem.h"
+#include <libngui/private/gfx/PngWriter.hpp>
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

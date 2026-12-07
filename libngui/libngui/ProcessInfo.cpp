@@ -5,7 +5,7 @@
  */
 
 
-#include "ProcessInfo.h"
+#include <libngui/private/ProcessInfo.hpp>
 
 #include <string>
 #include <system_error>

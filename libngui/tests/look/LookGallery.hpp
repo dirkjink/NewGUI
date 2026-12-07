@@ -10,11 +10,11 @@
 // looks.
 
 
-#include <ngui/ControlLook.h>
-#include <ngui/Palette.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace ngui::test {

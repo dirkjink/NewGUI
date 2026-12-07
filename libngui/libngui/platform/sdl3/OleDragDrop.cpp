@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/OleDragDrop.h"
+#include <libngui/private/platform/sdl3/OleDragDrop.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -35,11 +35,11 @@
 #undef DispatchMessage
 #endif
 
-#include <ngui/AppDefs.h>
-#include <ngui/Message.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Message.hpp>
 
-#include "DragData.h"
-#include "PlatformEvent.h"
+#include <libngui/private/DragData.hpp>
+#include <libngui/private/PlatformEvent.hpp>
 
 
 namespace ngui::platform::sdl3 {

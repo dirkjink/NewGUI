@@ -5,12 +5,12 @@
  */
 
 
-#include <ngui/MessageFilter.h>
+#include <libngui/MessageFilter.hpp>
 
 #include <utility>
 
-#include <ngui/Handler.h>
-#include <ngui/Message.h>
+#include <libngui/Handler.hpp>
+#include <libngui/Message.hpp>
 
 
 namespace ngui {

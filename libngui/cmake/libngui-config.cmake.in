@@ -1,0 +1,42 @@
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
+# find_package(libngui) for an installed NewGUI. The libraries are static by
+# default, so their private dependencies are needed to link an application:
+# they are found again for the libraries that were installed.
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+set(_libngui_targets "@LIBNGUI_INSTALLED_TARGETS@")
+if("libngui_skia" IN_LIST _libngui_targets)
+    find_dependency(unofficial-skia CONFIG)
+endif()
+if("libngui_blend2d" IN_LIST _libngui_targets)
+    find_dependency(blend2d CONFIG)
+endif()
+if("libngui_text" IN_LIST _libngui_targets)
+    find_dependency(harfbuzz CONFIG)
+    find_dependency(libunibreak CONFIG)
+    find_dependency(SheenBidi CONFIG)
+endif()
+if("libngui_svg" IN_LIST _libngui_targets)
+    find_dependency(lunasvg CONFIG)
+endif()
+if("libngui_sdl3_exposed" IN_LIST _libngui_targets)
+    find_dependency(SDL3 CONFIG)
+endif()
+if("@LIBNGUI_WITH_ACCESSKIT@" AND ("libngui_sdl3" IN_LIST _libngui_targets
+        OR "libngui_sdl3_exposed" IN_LIST _libngui_targets))
+    find_dependency(unofficial-accesskit-c CONFIG)
+endif()
+if("libngui_testkit" IN_LIST _libngui_targets)
+    find_dependency(PNG)
+endif()
+if("libngui_testkit_main" IN_LIST _libngui_targets)
+    find_dependency(GTest CONFIG)
+endif()
+unset(_libngui_targets)
+
+include("${CMAKE_CURRENT_LIST_DIR}/libngui-targets.cmake")
+check_required_components(libngui)

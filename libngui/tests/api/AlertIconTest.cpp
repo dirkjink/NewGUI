@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Alert.h>
+#include <libngui/Alert.hpp>
 
 #include <chrono>
 #include <memory>
@@ -13,14 +13,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Bitmap.h>
-#include <ngui/IconUtils.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/svg/LunaSvgRenderer.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/IconUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

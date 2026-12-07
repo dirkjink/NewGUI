@@ -5,14 +5,14 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <span>
 
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 
-#include "remote/LocalSocket.h"
+#include <libngui/private/remote/LocalSocket.hpp>
 
 
 NGUI_FUZZ_TARGET(RemoteFrame)

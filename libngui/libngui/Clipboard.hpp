@@ -13,10 +13,10 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/Error.h>
-#include <ngui/Locker.h>
-#include <ngui/Message.h>
-#include <ngui/SupportDefs.h>
+#include <libngui/Error.hpp>
+#include <libngui/Locker.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/SupportDefs.hpp>
 
 
 namespace ngui {

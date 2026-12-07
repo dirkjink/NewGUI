@@ -13,8 +13,8 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/MessageFilter.h>
+#include <libngui/Error.hpp>
+#include <libngui/MessageFilter.hpp>
 
 
 namespace ngui {

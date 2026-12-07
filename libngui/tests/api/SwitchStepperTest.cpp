@@ -11,7 +11,7 @@
 // radio buttons (ControlHeight()) and the slider's thumb (SliderThumbSize()).
 
 
-#include <ngui/Switch.h>
+#include <libngui/Switch.hpp>
 
 #include <memory>
 #include <optional>
@@ -20,19 +20,19 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/CheckBox.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Palette.h>
-#include <ngui/RadioButton.h>
-#include <ngui/Slider.h>
-#include <ngui/Spinner.h>
-#include <ngui/TextView.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/Slider.hpp>
+#include <libngui/Spinner.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

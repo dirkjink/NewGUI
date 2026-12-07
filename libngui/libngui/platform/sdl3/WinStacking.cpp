@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/WindowStacking.h"
+#include <libngui/private/platform/sdl3/WindowStacking.hpp>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN

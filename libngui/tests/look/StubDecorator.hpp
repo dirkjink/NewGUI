@@ -18,11 +18,11 @@
 #include <memory>
 #include <vector>
 
-#include <ngui/ControlLook.h>
-#include <ngui/WindowDecorator.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/WindowDecorator.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "look/StubLook.h"
+#include "StubLook.hpp"
 
 
 namespace ngui::test {

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/ImageRegistry.h>
+#include <libngui/gfx/ImageRegistry.hpp>
 
 #include <array>
 #include <cstdint>
@@ -14,8 +14,8 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/DumpBackend.h>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/DumpBackend.hpp>
 
 
 namespace {

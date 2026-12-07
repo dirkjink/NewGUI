@@ -9,7 +9,7 @@
 // (ngui/test/LookCalls.h).
 
 
-#include <ngui/test/LookCalls.h>
+#include <libngui/test/LookCalls.hpp>
 
 #include <memory>
 #include <set>
@@ -17,12 +17,12 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/BeLook.h>
-#include <ngui/FlatLook.h>
-#include <ngui/HaikuLook.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/BeLook.hpp>
+#include <libngui/FlatLook.hpp>
+#include <libngui/HaikuLook.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

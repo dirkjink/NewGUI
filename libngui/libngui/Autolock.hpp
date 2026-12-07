@@ -6,7 +6,7 @@
 #pragma once
 
 
-#include <ngui/Locker.h>
+#include <libngui/Locker.hpp>
 
 
 namespace ngui {

@@ -5,12 +5,12 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <string>
 
-#include "locale/NumberGrouping.h"
+#include <libngui/private/locale/NumberGrouping.hpp>
 
 
 NGUI_FUZZ_TARGET(NumberGrouping)

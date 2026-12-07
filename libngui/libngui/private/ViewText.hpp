@@ -16,8 +16,8 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/Font.h>
-#include <ngui/TextSystem.h>
+#include <libngui/Font.hpp>
+#include <libngui/TextSystem.hpp>
 
 
 namespace ngui::detail {

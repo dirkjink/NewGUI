@@ -5,8 +5,8 @@
  */
 
 
-#include "platform/sdl3/X11DragDrop.h"
-#include "platform/sdl3/WindowStacking.h"
+#include <libngui/private/platform/sdl3/X11DragDrop.hpp>
+#include <libngui/private/platform/sdl3/WindowStacking.hpp>
 
 #include <cstddef>
 #include <deque>
@@ -21,7 +21,7 @@
 
 #include <dlfcn.h>
 
-#include "platform/sdl3/DropPayload.h"
+#include <libngui/private/platform/sdl3/DropPayload.hpp>
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros

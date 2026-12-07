@@ -16,16 +16,16 @@
 #include <optional>
 #include <vector>
 
-#include <ngui/Clock.h>
-#include <ngui/Error.h>
-#include <ngui/Flags.h>
-#include <ngui/Looper.h>
-#include <ngui/View.h>
-#include <ngui/gfx/Backend.h>
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/IntRect.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/Clock.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/Flags.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/IntRect.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/platform/Platform.hpp>
 
 
 namespace ngui {

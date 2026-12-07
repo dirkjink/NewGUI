@@ -14,9 +14,9 @@
 #include <span>
 #include <string_view>
 
-#include <ngui/Error.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/Error.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui {

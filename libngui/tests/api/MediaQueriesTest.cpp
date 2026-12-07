@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/svg/MediaQueries.h>
+#include <libngui/svg/MediaQueries.hpp>
 
 #include <string>
 

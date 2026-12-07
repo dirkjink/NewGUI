@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -15,8 +15,8 @@
 #include <initializer_list>
 #include <span>
 
-#include <ngui/gfx/RRect.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/gfx/RRect.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace {

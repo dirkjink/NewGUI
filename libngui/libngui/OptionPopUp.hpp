@@ -11,7 +11,7 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/OptionControl.h>
+#include <libngui/OptionControl.hpp>
 
 
 namespace ngui {

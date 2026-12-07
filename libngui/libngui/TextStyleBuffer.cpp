@@ -13,7 +13,7 @@
  */
 
 
-#include "TextStyleBuffer.h"
+#include <libngui/private/TextStyleBuffer.hpp>
 
 #include <algorithm>
 #include <string>

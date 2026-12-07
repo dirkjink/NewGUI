@@ -13,9 +13,9 @@
 #include <span>
 #include <vector>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Error.h>
-#include <ngui/gfx/Backend.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/gfx/Backend.hpp>
 
 
 namespace ngui::test {

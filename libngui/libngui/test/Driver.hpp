@@ -18,16 +18,16 @@
 #include <type_traits>
 #include <vector>
 
-#include <ngui/Application.h>
-#include <ngui/Accessibility.h>
-#include <ngui/Clock.h>
-#include <ngui/Recording.h>
-#include <ngui/Error.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Messenger.h>
-#include <ngui/View.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/platform/HeadlessPlatform.h>
+#include <libngui/Application.hpp>
+#include <libngui/Accessibility.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/Recording.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
 
 
 namespace ngui::test {

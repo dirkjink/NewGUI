@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/test/Lint.h>
+#include <libngui/test/Lint.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -15,17 +15,17 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Box.h>
-#include <ngui/Button.h>
-#include <ngui/Catalog.h>
-#include <ngui/LocaleRoster.h>
-#include <ngui/Looper.h>
-#include <ngui/StringView.h>
-#include <ngui/Window.h>
-#include <ngui/test/GTest.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Box.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/Catalog.hpp>
+#include <libngui/LocaleRoster.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/GTest.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 #undef B_TRANSLATION_CONTEXT

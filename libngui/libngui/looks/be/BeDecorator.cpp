@@ -12,14 +12,14 @@
  */
 
 
-#include "looks/be/BeDecorator.h"
+#include <libngui/private/looks/be/BeDecorator.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
-#include "decor/DrawingEngine.h"
+#include <libngui/private/decor/DrawingEngine.hpp>
 
 
 namespace ngui::detail {

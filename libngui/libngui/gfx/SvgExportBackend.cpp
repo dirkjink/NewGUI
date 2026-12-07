@@ -9,7 +9,7 @@
 // in order of first use; then header, defs and body go out together.
 
 
-#include <ngui/gfx/SvgExportBackend.h>
+#include <libngui/gfx/SvgExportBackend.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -21,13 +21,13 @@
 #include <tuple>
 #include <vector>
 
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/ImageRegistry.h>
-#include <ngui/gfx/Path.h>
-#include <ngui/gfx/RRect.h>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/RRect.hpp>
 
-#include "DumpNumber.h"
-#include "PngWriter.h"
+#include <libngui/private/gfx/DumpNumber.hpp>
+#include <libngui/private/gfx/PngWriter.hpp>
 
 
 namespace ngui::gfx {

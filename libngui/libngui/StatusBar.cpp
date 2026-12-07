@@ -22,20 +22,20 @@
  */
 
 
-#include <ngui/StatusBar.h>
+#include <libngui/StatusBar.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <ngui/AppDefs.h>
-#include <ngui/ControlLook.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
 
-#include "ViewText.h"
-#include "compat/CompatView.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

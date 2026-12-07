@@ -11,9 +11,9 @@
 #include <expected>
 #include <span>
 
-#include <ngui/Error.h>
-#include <ngui/gfx/Color.h>
-#include <ngui/gfx/Point.h>
+#include <libngui/Error.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Point.hpp>
 
 
 namespace ngui::gfx {

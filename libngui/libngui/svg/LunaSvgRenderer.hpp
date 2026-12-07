@@ -12,8 +12,8 @@
 #include <span>
 #include <string_view>
 
-#include <ngui/Error.h>
-#include <ngui/IconUtils.h>
+#include <libngui/Error.hpp>
+#include <libngui/IconUtils.hpp>
 
 
 namespace ngui::svg {

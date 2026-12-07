@@ -14,15 +14,15 @@
  */
 
 
-#include <ngui/ListItem.h>
+#include <libngui/ListItem.hpp>
 
 #include <atomic>
 
-#include <ngui/ControlLook.h>
-#include <ngui/TextSystem.h>
-#include <ngui/View.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
 
-#include "ViewText.h"
+#include <libngui/private/ViewText.hpp>
 
 
 namespace ngui {

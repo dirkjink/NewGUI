@@ -5,8 +5,8 @@
  */
 
 
-#include <ngui/gfx/Blend2DBackend.h>
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/gfx/Blend2DBackend.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
 
 #include <algorithm>
 #include <array>
@@ -24,17 +24,17 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/BeLook.h>
-#include <ngui/FlatLook.h>
-#include <ngui/HaikuLook.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/test/Image.h>
-#include <ngui/test/ImageCompare.h>
-#include <ngui/test/LookCalls.h>
-#include <ngui/test/Render.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/BeLook.hpp>
+#include <libngui/FlatLook.hpp>
+#include <libngui/HaikuLook.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/test/Image.hpp>
+#include <libngui/test/ImageCompare.hpp>
+#include <libngui/test/LookCalls.hpp>
+#include <libngui/test/Render.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

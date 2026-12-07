@@ -5,15 +5,15 @@
  */
 
 
-#include <ngui/platform/HeadlessPlatform.h>
+#include <libngui/platform/HeadlessPlatform.hpp>
 
 #include <algorithm>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
 
-#include "PlatformEvent.h"
+#include <libngui/private/PlatformEvent.hpp>
 
 
 namespace ngui::platform {

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Blend2DBackend.h>
+#include <libngui/gfx/Blend2DBackend.hpp>
 
 #include <algorithm>
 #include <array>
@@ -23,14 +23,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Polygon.h>
-#include <ngui/Shape.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/ImageRegistry.h>
+#include <libngui/Polygon.hpp>
+#include <libngui/Shape.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
 
-#include <ngui/test/Image.h>
+#include <libngui/test/Image.hpp>
 
-#include "support/RenderedWith.h"
+#include "support/RenderedWith.hpp"
 
 
 namespace {

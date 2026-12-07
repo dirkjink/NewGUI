@@ -12,7 +12,7 @@
 // pixel by pixel, instead of through a cache of bitmaps.
 
 
-#include "decor/Decorator.h"
+#include <libngui/private/decor/Decorator.hpp>
 
 
 namespace ngui::detail {

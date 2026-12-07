@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Font.h>
+#include <libngui/Font.hpp>
 
 #include <limits>
 #include <string>
@@ -14,9 +14,9 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Shape.h>
+#include <libngui/Shape.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

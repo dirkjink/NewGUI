@@ -20,12 +20,12 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/Font.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/TextLayout.h>
-#include <ngui/View.h>
-#include <ngui/gfx/Region.h>
+#include <libngui/Error.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/TextLayout.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Region.hpp>
 
 
 namespace ngui {

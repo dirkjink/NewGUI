@@ -10,7 +10,7 @@
 // them as a user would.
 
 
-#include <ngui/Notification.h>
+#include <libngui/Notification.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -22,11 +22,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Bitmap.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
 
 
 namespace {

@@ -28,21 +28,21 @@
 // - No archiving, no locking: a tip's content is changed from the thread of
 //   the window that shows it.
 
-#include <ngui/ToolTip.h>
+#include <libngui/ToolTip.hpp>
 
 #include <algorithm>
 #include <atomic>
 
-#include <ngui/GroupLayout.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Palette.h>
-#include <ngui/TextView.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
-#include "ScreenFrame.h"
-#include "ToolTipPopup.h"
-#include "compat/CompatView.h"
+#include <libngui/private/ScreenFrame.hpp>
+#include <libngui/private/ToolTipPopup.hpp>
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

@@ -7,15 +7,15 @@
  * Authors (Haiku):
  *		Graham MacDonald (macdonag@btopenworld.com)
  */
-#include <ngui/PictureButton.h>
+#include <libngui/PictureButton.hpp>
 
 #include <algorithm>
 #include <utility>
 
-#include <ngui/ControlLook.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Palette.h>
-#include <ngui/Window.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace ngui {

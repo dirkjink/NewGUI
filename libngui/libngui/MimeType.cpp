@@ -12,13 +12,13 @@
 // the differences.
 
 
-#include <ngui/MimeType.h>
+#include <libngui/MimeType.hpp>
 
 #include <cstddef>
 
-#include <ngui/IconUtils.h>
+#include <libngui/IconUtils.hpp>
 
-#include "MimeTable.h"
+#include <libngui/private/MimeTable.hpp>
 
 
 namespace ngui {

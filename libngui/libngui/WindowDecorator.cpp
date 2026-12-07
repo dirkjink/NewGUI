@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/WindowDecorator.h>
+#include <libngui/WindowDecorator.hpp>
 
 #include <algorithm>
 

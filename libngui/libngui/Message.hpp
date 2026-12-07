@@ -17,13 +17,13 @@
 #include <variant>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Messenger.h>
-#include <ngui/gfx/Color.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/Error.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui {

@@ -13,8 +13,8 @@
 #include <cstdint>
 #include <string>
 
-#include <ngui/ControlLook.h>
-#include <ngui/Version.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Version.hpp>
 
 
 /*!	Marks a function a look plugin exports with C linkage. */

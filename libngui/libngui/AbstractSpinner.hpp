@@ -12,8 +12,8 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/Control.h>
-#include <ngui/InterfaceDefs.h>
+#include <libngui/Control.hpp>
+#include <libngui/InterfaceDefs.hpp>
 
 
 namespace ngui {

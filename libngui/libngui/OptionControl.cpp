@@ -12,7 +12,7 @@
  */
 
 
-#include <ngui/OptionControl.h>
+#include <libngui/OptionControl.hpp>
 
 #include <utility>
 

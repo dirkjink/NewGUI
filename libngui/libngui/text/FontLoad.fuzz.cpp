@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -15,10 +15,10 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Font.h>
-#include <ngui/Shape.h>
-#include <ngui/UnicodeBlock.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/Font.hpp>
+#include <libngui/Shape.hpp>
+#include <libngui/UnicodeBlock.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
 
 NGUI_FUZZ_TARGET(FontLoad)

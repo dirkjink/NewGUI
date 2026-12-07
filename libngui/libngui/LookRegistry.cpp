@@ -5,19 +5,19 @@
  */
 
 
-#include <ngui/LookRegistry.h>
+#include <libngui/LookRegistry.hpp>
 
 #include <algorithm>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/BeLook.h>
-#include <ngui/FlatLook.h>
-#include <ngui/HaikuLook.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/BeLook.hpp>
+#include <libngui/FlatLook.hpp>
+#include <libngui/HaikuLook.hpp>
 
 
-#include "ApplicationPrivate.h"
-#include "WindowList.h"
+#include <libngui/private/ApplicationPrivate.hpp>
+#include <libngui/private/WindowList.hpp>
 
 namespace ngui {
 

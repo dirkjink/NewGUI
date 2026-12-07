@@ -5,7 +5,7 @@
  */
 
 
-#include "svg/IconGamma.h"
+#include <libngui/private/svg/IconGamma.hpp>
 
 #include <cstdint>
 #include <span>
@@ -13,8 +13,8 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/svg/LunaSvgRenderer.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
 
 
 namespace {

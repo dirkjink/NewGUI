@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Point.h>
+#include <libngui/gfx/Point.hpp>
 
 #include <limits>
 #include <type_traits>

@@ -18,10 +18,10 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/PropertyInfo.h>
-#include <ngui/RemoteControl.h>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/RemoteControl.hpp>
 
-#include "remote/Hey.h"
+#include <libngui/details/Hey.hpp>
 
 
 namespace {

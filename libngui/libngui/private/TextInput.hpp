@@ -14,7 +14,7 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/TextView.h>
+#include <libngui/TextView.hpp>
 
 
 namespace ngui {

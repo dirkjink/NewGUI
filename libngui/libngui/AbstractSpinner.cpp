@@ -20,7 +20,7 @@
  */
 
 
-#include <ngui/AbstractSpinner.h>
+#include <libngui/AbstractSpinner.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -29,25 +29,25 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/AbstractLayoutItem.h>
-#include <ngui/ControlLook.h>
-#include <ngui/Font.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/MessageRunner.h>
-#include <ngui/Messenger.h>
-#include <ngui/Palette.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/TextSystem.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Paint.h>
+#include <libngui/AbstractLayoutItem.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Paint.hpp>
 
-#include "ViewText.h"
-#include "ScriptingSupport.h"
-#include "compat/InterfaceDefs.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/compat/InterfaceDefs.hpp>
 
 
 namespace ngui {

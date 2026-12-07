@@ -5,10 +5,10 @@
  */
 
 
-#include <ngui/FlatLook.h>
+#include <libngui/FlatLook.hpp>
 
-#include "FlatControlLook.h"
-#include "looks/PortedLook.h"
+#include <libngui/private/looks/flat/FlatControlLook.hpp>
+#include <libngui/private/looks/PortedLook.hpp>
 
 
 namespace ngui {

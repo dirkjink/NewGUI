@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Error.h>
+#include <libngui/Error.hpp>
 
 #include <expected>
 #include <string>

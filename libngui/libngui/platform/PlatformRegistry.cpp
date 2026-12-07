@@ -5,14 +5,14 @@
  */
 
 
-#include <ngui/platform/PlatformRegistry.h>
+#include <libngui/platform/PlatformRegistry.hpp>
 
 #include <algorithm>
 #include <optional>
 
-#include <ngui/platform/HeadlessPlatform.h>
+#include <libngui/platform/HeadlessPlatform.hpp>
 
-#include "../Environment.h"
+#include <libngui/private/Environment.hpp>
 
 
 namespace ngui::platform {

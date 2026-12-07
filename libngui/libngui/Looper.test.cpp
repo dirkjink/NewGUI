@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Looper.h>
+#include <libngui/Looper.hpp>
 
 #include <cstdint>
 #include <cstdlib>
@@ -18,11 +18,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
+#include <libngui/AppDefs.hpp>
 
-#include "LooperPort.h"
-#include "support/AddressSpaceLimit.h"
-#include "support/RecordingLooper.h"
+#include <libngui/private/LooperPort.hpp>
+#include "support/AddressSpaceLimit.hpp"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

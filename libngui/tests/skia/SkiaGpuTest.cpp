@@ -11,7 +11,7 @@
 // are skipped.
 
 
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/gfx/SkiaBackend.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -24,18 +24,18 @@
 #include <EGL/eglext.h>
 #include <gtest/gtest.h>
 
-#include <ngui/BeLook.h>
-#include <ngui/FlatLook.h>
-#include <ngui/HaikuLook.h>
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/ImageRegistry.h>
-#include <ngui/gfx/NativeWindow.h>
-#include <ngui/test/ImageCompare.h>
-#include <ngui/test/Render.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/BeLook.hpp>
+#include <libngui/FlatLook.hpp>
+#include <libngui/HaikuLook.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/NativeWindow.hpp>
+#include <libngui/test/ImageCompare.hpp>
+#include <libngui/test/Render.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
-#include "look/LookGallery.h"
+#include "look/LookGallery.hpp"
 
 
 namespace {

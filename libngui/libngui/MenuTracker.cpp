@@ -49,25 +49,25 @@
  */
 
 
-#include "MenuTracker.h"
+#include <libngui/private/MenuTracker.hpp>
 
-#include "MenuFieldBar.h"
+#include <libngui/private/MenuFieldBar.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 
-#include <ngui/AppDefs.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/Platform.hpp>
 
-#include "ToolTipPopup.h"
+#include <libngui/private/ToolTipPopup.hpp>
 
 
 namespace ngui {

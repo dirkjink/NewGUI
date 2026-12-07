@@ -5,7 +5,7 @@
  */
 
 
-#include "PluralForms.h"
+#include <libngui/private/locale/PluralForms.hpp>
 
 #include <cctype>
 #include <string>

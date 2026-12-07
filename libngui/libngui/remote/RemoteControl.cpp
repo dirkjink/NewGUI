@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/RemoteControl.h>
+#include <libngui/RemoteControl.hpp>
 
 #include <algorithm>
 #include <array>
@@ -22,14 +22,14 @@
 #include <thread>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/PropertyInfo.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/PropertyInfo.hpp>
 
-#include "Environment.h"
-#include "LocalSocket.h"
-#include "RemoteServer.h"
-#include "RemoteSource.h"
-#include "Utf8Path.h"
+#include <libngui/private/Environment.hpp>
+#include <libngui/private/remote/LocalSocket.hpp>
+#include <libngui/private/remote/RemoteServer.hpp>
+#include <libngui/private/RemoteSource.hpp>
+#include <libngui/private/Utf8Path.hpp>
 
 #ifdef _WIN32
 #	ifndef NOMINMAX

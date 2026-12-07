@@ -5,15 +5,15 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
-#include <ngui/Cursor.h>
-#include <ngui/IconUtils.h>
-#include <ngui/svg/LunaSvgRenderer.h>
+#include <libngui/Cursor.hpp>
+#include <libngui/IconUtils.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
 
 
 NGUI_FUZZ_TARGET(SvgCursor)

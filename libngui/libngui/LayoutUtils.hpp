@@ -9,10 +9,10 @@
 
 #include <string>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui {

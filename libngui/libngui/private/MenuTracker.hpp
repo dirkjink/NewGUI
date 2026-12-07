@@ -20,12 +20,12 @@
 #include <optional>
 #include <string_view>
 
-#include <ngui/Clock.h>
-#include <ngui/MessageRunner.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/Clock.hpp>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/gfx/Rect.hpp>
 
-#include "MenuPrivate.h"
-#include "compat/Rect.h"
+#include <libngui/private/MenuPrivate.hpp>
+#include <libngui/private/compat/Rect.hpp>
 
 
 namespace ngui {

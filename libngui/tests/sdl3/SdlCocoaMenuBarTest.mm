@@ -12,7 +12,7 @@
 // skipped.
 
 
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/platform/SdlPlatform.hpp>
 
 #import <AppKit/AppKit.h>
 
@@ -26,18 +26,18 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Clock.h>
-#include <ngui/Looper.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Messenger.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/Window.hpp>
 
-#include "support/ScopedEnvironment.h"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

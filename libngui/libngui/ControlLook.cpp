@@ -5,16 +5,16 @@
  */
 
 
-#include <ngui/ControlLook.h>
+#include <libngui/ControlLook.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 
-#include <ngui/Control.h>
-#include <ngui/Palette.h>
-#include <ngui/Window.h>
-#include <ngui/WindowDecorator.h>
+#include <libngui/Control.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/WindowDecorator.hpp>
 
 
 namespace ngui {

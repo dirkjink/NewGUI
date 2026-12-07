@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/DisplayList.h>
+#include <libngui/gfx/DisplayList.hpp>
 
 #include <array>
 #include <chrono>
@@ -17,7 +17,7 @@
 
 #include <gtest/gtest.h>
 
-#include "gfx/DisplayListBuilder.h"
+#include <libngui/private/gfx/DisplayListBuilder.hpp>
 
 
 namespace {

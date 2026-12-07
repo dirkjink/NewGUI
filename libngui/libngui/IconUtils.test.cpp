@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/IconUtils.h>
+#include <libngui/IconUtils.hpp>
 
 #include <algorithm>
 #include <array>
@@ -19,13 +19,13 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/MimeType.h>
-#include <ngui/svg/LunaSvgRenderer.h>
-#include <ngui/test/GTest.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/MimeType.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/test/GTest.hpp>
 
-#include "MimeTable.h"
-#include "support/ScopedEnvironment.h"
+#include <libngui/private/MimeTable.hpp>
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

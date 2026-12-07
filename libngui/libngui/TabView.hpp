@@ -12,10 +12,10 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/ControlLook.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/View.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

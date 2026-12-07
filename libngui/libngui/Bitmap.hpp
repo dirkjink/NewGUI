@@ -14,12 +14,12 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/Error.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui {

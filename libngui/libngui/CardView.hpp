@@ -10,8 +10,8 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/CardLayout.h>
-#include <ngui/View.h>
+#include <libngui/CardLayout.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

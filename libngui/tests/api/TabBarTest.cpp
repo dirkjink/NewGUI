@@ -11,7 +11,7 @@
 // tab drawn activated.
 
 
-#include <ngui/TabView.h>
+#include <libngui/TabView.hpp>
 
 #include <cmath>
 #include <memory>
@@ -22,14 +22,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/LayoutUtils.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Palette.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

@@ -10,7 +10,7 @@
 // exported to SVG.
 
 
-#include <ngui/gfx/Canvas.h>
+#include <libngui/gfx/Canvas.hpp>
 
 #include <cstring>
 #include <string>
@@ -18,11 +18,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/Dump.h>
-#include <ngui/gfx/SvgExportBackend.h>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/SvgExportBackend.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

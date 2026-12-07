@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/TextLayout.h>
+#include <libngui/TextLayout.hpp>
 
 #include <array>
 #include <chrono>
@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

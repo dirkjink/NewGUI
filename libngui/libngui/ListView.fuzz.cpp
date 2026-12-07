@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -15,9 +15,9 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/ListView.h>
-#include <ngui/Window.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace {

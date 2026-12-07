@@ -6,7 +6,7 @@
  */
 
 
-#include "Hsl.h"
+#include <libngui/private/Hsl.hpp>
 
 #include <algorithm>
 #include <cmath>

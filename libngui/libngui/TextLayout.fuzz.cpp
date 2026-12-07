@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,8 +13,8 @@
 #include <string>
 #include <vector>
 
-#include <ngui/TextLayout.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/TextLayout.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
 
 NGUI_FUZZ_TARGET(TextLayout)

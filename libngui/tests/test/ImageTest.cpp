@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/test/Image.h>
+#include <libngui/test/Image.hpp>
 
 #include <array>
 #include <cstddef>
@@ -16,7 +16,7 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Bitmap.h>
+#include <libngui/Bitmap.hpp>
 
 
 namespace {

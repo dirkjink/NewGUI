@@ -8,12 +8,14 @@ SDL owns the main thread, the event queue and the windows of the SDL
 platform; code outside the platform layer that calls SDL itself bypasses
 BApplication and BWindow. This check keeps SDL where it belongs:
 
-1. Only sources under src/platform/sdl3/ and tests/sdl3/ include an SDL
-   header (#include or #import of SDL3/..., SDL.h or SDL_*.h). A public
-   header under include/ never does.
-2. In CMake, SDL3 targets are linked only by ngui_sdl3_exposed in
-   src/CMakeLists.txt, and there only PRIVATE, so that no consumer gets
-   SDL's include paths; the tests (tests/CMakeLists.txt) may use them freely.
+1. Only sources under libngui/libngui/platform/sdl3/ (the platform and its
+   unit tests), its internal headers in libngui/libngui/private/platform/sdl3/
+   and libngui/tests/sdl3/ include an SDL header (#include or
+   #import of SDL3/..., SDL.h or SDL_*.h). A public header never does.
+2. In CMake, SDL3 targets are linked only by libngui_sdl3_exposed in
+   libngui/CMakeLists.txt, and there only PRIVATE, so that no consumer gets
+   SDL's include paths; the tests (libngui/tests/CMakeLists.txt) may use
+   them freely.
    find_package(SDL3) appears in these two files only.
 
 Reads the tracked sources only (git ls-files), no build needed. The Build
@@ -28,12 +30,13 @@ import subprocess
 import sys
 
 SOURCE_SUFFIXES = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".m", ".mm", ".in")
-ALLOWED_SOURCE_DIRS = ("src/platform/sdl3/", "tests/sdl3/")
+ALLOWED_SOURCE_DIRS = ("libngui/libngui/platform/sdl3/", "libngui/libngui/private/platform/sdl3/",
+                       "libngui/tests/sdl3/")
 SDL_INCLUDE = re.compile(
     r'^\s*#\s*(?:include|import)\s*[<"](?:SDL3/|SDL\.h|SDL_\w+\.h)', re.MULTILINE)
 
-PLATFORM_CMAKE = "src/CMakeLists.txt"
-TESTS_CMAKE = "tests/CMakeLists.txt"
+PLATFORM_CMAKE = "libngui/CMakeLists.txt"
+TESTS_CMAKE = "libngui/tests/CMakeLists.txt"
 LINK_CALL = re.compile(r"\btarget_link_libraries\s*\(", re.IGNORECASE)
 FIND_SDL = re.compile(r"\bfind_package\s*\(\s*SDL3\b", re.IGNORECASE)
 SCOPES = {"PUBLIC", "PRIVATE", "INTERFACE", "LINK_PUBLIC", "LINK_PRIVATE",
@@ -73,7 +76,7 @@ def check_sources(path, text, errors):
         return
     for match in SDL_INCLUDE.finditer(text):
         errors.append(f"{path}:{line_of(text, match.start())}: SDL header outside "
-                      "the platform layer (only src/platform/sdl3/ and tests/sdl3/)")
+                      "the platform layer (libngui/libngui/platform/sdl3/, its private headers, libngui/tests/sdl3/)")
 
 
 def check_cmake(path, text, errors):
@@ -93,10 +96,10 @@ def check_cmake(path, text, errors):
         for word in words[1:]:
             if word in SCOPES:
                 scope = word
-            elif "SDL3" in word and not (path == PLATFORM_CMAKE and target == "ngui_sdl3_exposed"
+            elif "SDL3" in word and not (path == PLATFORM_CMAKE and target == "libngui_sdl3_exposed"
                                          and scope == "PRIVATE"):
                 errors.append(f"{path}:{line_of(text, match.start())}: {target} links "
-                              f"{word} {scope or 'without scope'}; only ngui_sdl3_exposed "
+                              f"{word} {scope or 'without scope'}; only libngui_sdl3_exposed "
                               "may link SDL, and only PRIVATE")
 
 

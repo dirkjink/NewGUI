@@ -26,9 +26,9 @@
 #include <dbus/dbus.h>
 #include <gtest/gtest.h>
 
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 
-#include "platform/sdl3/AccessKitBridge.h"
+#include <libngui/private/platform/sdl3/AccessKitBridge.hpp>
 
 
 namespace {

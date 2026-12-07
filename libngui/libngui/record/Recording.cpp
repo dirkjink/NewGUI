@@ -9,7 +9,7 @@
 // file format of ngui/Recording.h.
 
 
-#include <ngui/Recording.h>
+#include <libngui/Recording.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -27,14 +27,14 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Window.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Window.hpp>
 
-#include "Utf8Path.h"
-#include "WindowList.h"
-#include "record/Recorder.h"
-#include "remote/LocalSocket.h"
+#include <libngui/private/Utf8Path.hpp>
+#include <libngui/private/WindowList.hpp>
+#include <libngui/private/record/Recorder.hpp>
+#include <libngui/private/remote/LocalSocket.hpp>
 
 #ifndef _WIN32
 #include <fcntl.h>

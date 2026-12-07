@@ -11,11 +11,11 @@
  */
 
 
-#include <ngui/CardView.h>
-#include <ngui/GridView.h>
-#include <ngui/GroupView.h>
+#include <libngui/CardView.hpp>
+#include <libngui/GridView.hpp>
+#include <libngui/GroupView.hpp>
 
-#include <ngui/Palette.h>
+#include <libngui/Palette.hpp>
 
 
 namespace ngui {

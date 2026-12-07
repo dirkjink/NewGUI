@@ -12,8 +12,8 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/AbstractSpinner.h>
-#include <ngui/NumberFormat.h>
+#include <libngui/AbstractSpinner.hpp>
+#include <libngui/NumberFormat.hpp>
 
 
 namespace ngui {

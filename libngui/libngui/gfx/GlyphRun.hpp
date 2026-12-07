@@ -10,7 +10,7 @@
 #include <span>
 #include <string_view>
 
-#include <ngui/gfx/Point.h>
+#include <libngui/gfx/Point.hpp>
 
 
 namespace ngui::gfx {

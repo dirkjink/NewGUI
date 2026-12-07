@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Layout.h>
+#include <libngui/Layout.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -14,13 +14,13 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AbstractLayoutItem.h>
-#include <ngui/LayoutContext.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/SpaceLayoutItem.h>
-#include <ngui/View.h>
+#include <libngui/AbstractLayoutItem.hpp>
+#include <libngui/LayoutContext.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/SpaceLayoutItem.hpp>
+#include <libngui/View.hpp>
 
-#include "support/StackLayout.h"
+#include "support/StackLayout.hpp"
 
 
 namespace {

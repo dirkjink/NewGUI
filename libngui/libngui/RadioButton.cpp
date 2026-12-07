@@ -16,20 +16,20 @@
  */
 
 
-#include <ngui/RadioButton.h>
+#include <libngui/RadioButton.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <optional>
 
-#include <ngui/Bitmap.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
 
-#include "ViewText.h"
+#include <libngui/private/ViewText.hpp>
 
 
 namespace ngui {

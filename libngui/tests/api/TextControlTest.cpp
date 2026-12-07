@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/TextControl.h>
+#include <libngui/TextControl.hpp>
 
 #include <chrono>
 #include <memory>
@@ -15,15 +15,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Accessibility.h>
-#include <ngui/AppDefs.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
+#include <libngui/Accessibility.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

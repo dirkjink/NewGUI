@@ -14,7 +14,7 @@ on:
   pull_request:
     branches: [main]
   # Weekly: the query packs improve over time, so unchanged code is worth
-  # re-analysing.
+  # re-analyzing.
   schedule:
     - cron: "23 5 * * 1"
 
@@ -41,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The library. CodeQL extracts C++ by tracing the compiler, so a
+          # The packages. CodeQL extracts C++ by tracing the compiler, so a
           # real build gives the most precise database.
           - language: c-cpp
             build-mode: manual
@@ -67,11 +67,13 @@ jobs:
 
       # Configured before CodeQL starts tracing: vcpkg builds or restores
       # Skia, SDL3, lunasvg and Blend2D here, and their code is not ours to
-      # analyse. The features are those of the preset skia without tests.
-      - name: Configure (dependencies, not analysed)
+      # analyze. The features are those of the preset skia without tests:
+      # they do not ship, and skipping them keeps the database to the code a
+      # user of the toolkit actually runs (the libraries and the tools).
+      - name: Configure (dependencies, not analyzed)
         if: matrix.build-mode == 'manual'
         run: >-
-          cmake --preset skia -DNGUI_BUILD_TESTS=OFF -DNGUI_BUILD_EXAMPLES=OFF
+          cmake --preset skia -DBUILD_TESTING=OFF -DLIBNGUI_BUILD_EXAMPLES=OFF
           -DVCPKG_MANIFEST_FEATURES="text;svg;skia;sdl3;blend2d;accessibility"
 
       # vcpkg's new packages for later runs, also when the step failed
@@ -81,9 +83,9 @@ jobs:
 
       # Overlay databases (incremental PR analysis) need build-mode none.
       # For C++ the manual build stays: it is more precise, and a build-less
-      # extraction would miss the headers vcpkg installs. Without this, init
-      # warns and falls back to a full database anyway. Drop it once overlay
-      # analysis supports build-mode manual.
+      # extraction would miss the headers vcpkg installs and the ones CMake
+      # generates. Without this, init warns and falls back to a full database
+      # anyway. Drop it once overlay analysis supports build-mode manual.
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         env:
@@ -92,9 +94,6 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
-      # The libraries only (core, text, Skia backend, SDL3 platform): the tests
-      # do not ship, and skipping them keeps the database to the code a user
-      # of the toolkit actually runs.
       - name: Build (CodeQL extraction)
         if: matrix.build-mode == 'manual'
         run: cmake --build --preset skia

@@ -14,10 +14,10 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Clock.h>
-#include <ngui/Error.h>
-#include <ngui/Message.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/Message.hpp>
 
 
 namespace ngui {

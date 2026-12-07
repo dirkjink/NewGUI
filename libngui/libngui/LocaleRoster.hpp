@@ -15,8 +15,8 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Catalog.h>
-#include <ngui/Error.h>
+#include <libngui/Catalog.hpp>
+#include <libngui/Error.hpp>
 
 
 namespace ngui {

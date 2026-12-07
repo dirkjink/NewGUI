@@ -14,20 +14,20 @@
  */
 
 
-#include <ngui/OptionPopUp.h>
+#include <libngui/OptionPopUp.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-#include <ngui/GroupLayout.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/TextSystem.h>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/TextSystem.hpp>
 
 
-#include "ViewText.h"
+#include <libngui/private/ViewText.hpp>
 
 
 namespace ngui {

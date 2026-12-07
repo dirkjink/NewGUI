@@ -11,7 +11,7 @@
 // notification itself.
 
 
-#include "platform/sdl3/SystemAccent.h"
+#include <libngui/private/platform/sdl3/SystemAccent.hpp>
 
 #import <AppKit/AppKit.h>
 
@@ -22,7 +22,7 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace {

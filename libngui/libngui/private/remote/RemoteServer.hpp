@@ -18,11 +18,11 @@
 #include <string_view>
 #include <thread>
 
-#include <ngui/Error.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/Error.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
-#include "LocalSocket.h"
+#include <libngui/private/remote/LocalSocket.hpp>
 
 
 namespace ngui::remote::detail {

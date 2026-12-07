@@ -13,10 +13,10 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Error.h>
-#include <ngui/PrintJob.h>
-#include <ngui/gfx/PdfDocument.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/PrintJob.hpp>
+#include <libngui/gfx/PdfDocument.hpp>
 
 
 namespace ngui {

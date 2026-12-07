@@ -15,12 +15,12 @@
 // 4 a look plugin whose look takes the id "plugin-look" again.
 
 
-#include <ngui/LookPlugin.h>
+#include <libngui/LookPlugin.hpp>
 
 #include <memory>
 
-#include "look/StubDecorator.h"
-#include "look/StubLook.h"
+#include "look/StubDecorator.hpp"
+#include "look/StubLook.hpp"
 
 
 namespace {

@@ -5,7 +5,7 @@
  */
 
 
-#include "DragData.h"
+#include <libngui/private/DragData.hpp>
 
 
 namespace ngui {

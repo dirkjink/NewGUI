@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Application.h>
+#include <libngui/Application.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -18,12 +18,12 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Window.h>
-#include <ngui/platform/HeadlessPlatform.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
 
-#include "support/RecordingLooper.h"
-#include "support/ScopedEnvironment.h"
+#include "support/RecordingLooper.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

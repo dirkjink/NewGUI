@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/text/FontTextSystem.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -25,10 +25,10 @@
 #include <linebreak.h>
 #include <wordbreak.h>
 
-#include <ngui/ControlLook.h>
-#include <ngui/LookRegistry.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/LookRegistry.hpp>
 
-#include "TruncateString.h"
+#include <libngui/private/TruncateString.hpp>
 
 
 namespace ngui::embedded {

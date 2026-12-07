@@ -18,8 +18,8 @@
 //   pixels, as AccessKit wants them.
 
 
-#include "platform/sdl3/AccessKitBridge.h"
-#include "platform/sdl3/AccessKitTree.h"
+#include <libngui/private/platform/sdl3/AccessKitBridge.hpp>
+#include <libngui/private/platform/sdl3/AccessKitTree.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -31,7 +31,7 @@
 #include <objc/runtime.h>
 #endif
 
-#include <ngui/Version.h>
+#include <libngui/Version.hpp>
 
 
 namespace ngui::platform::sdl3 {

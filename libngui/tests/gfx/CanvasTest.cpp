@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Canvas.h>
+#include <libngui/gfx/Canvas.hpp>
 
 #include <array>
 #include <cstdint>

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/LookPlugin.h>
+#include <libngui/LookPlugin.hpp>
 
 #include <algorithm>
 #include <filesystem>
@@ -15,14 +15,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Application.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Palette.h>
-#include <ngui/WindowDecorator.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/Application.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/WindowDecorator.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "support/FixedTextSystem.h"
-#include "support/ScopedEnvironment.h"
+#include "support/FixedTextSystem.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

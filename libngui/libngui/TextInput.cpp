@@ -16,13 +16,13 @@
  */
 
 
-#include "TextInput.h"
+#include <libngui/private/TextInput.hpp>
 
 #include <cmath>
 
-#include <ngui/AppDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/TextControl.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/TextControl.hpp>
 
 
 namespace ngui {

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Paint.h>
+#include <libngui/gfx/Paint.hpp>
 
 #include <limits>
 #include <type_traits>

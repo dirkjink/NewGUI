@@ -10,9 +10,9 @@
 #include <memory>
 #include <span>
 
-#include <ngui/gfx/Backend.h>
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/gfx/GlyphRun.h>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
 
 
 class SkCanvas;

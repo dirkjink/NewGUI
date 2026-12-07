@@ -14,8 +14,8 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/gfx/Backend.h>
+#include <libngui/Error.hpp>
+#include <libngui/gfx/Backend.hpp>
 
 
 namespace ngui::gfx {

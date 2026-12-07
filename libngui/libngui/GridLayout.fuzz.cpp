@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cfloat>
 #include <cstddef>
@@ -14,9 +14,9 @@
 #include <span>
 #include <vector>
 
-#include <ngui/GridLayout.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/View.h>
+#include <libngui/GridLayout.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/View.hpp>
 
 
 namespace {

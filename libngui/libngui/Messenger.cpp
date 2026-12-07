@@ -5,17 +5,17 @@
  */
 
 
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 
 #include <functional>
 #include <optional>
 #include <thread>
 #include <utility>
 
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
 
-#include "LooperPort.h"
+#include <libngui/private/LooperPort.hpp>
 
 
 namespace ngui {

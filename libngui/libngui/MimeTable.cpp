@@ -9,7 +9,7 @@
 // (src/data/mime_db, commit b1d497bb69); do not edit.
 
 
-#include "MimeTable.h"
+#include <libngui/private/MimeTable.hpp>
 
 
 namespace ngui::detail {

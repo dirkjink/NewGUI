@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 
 #include <future>
 #include <memory>
@@ -15,11 +15,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
 
-#include "support/RecordingLooper.h"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

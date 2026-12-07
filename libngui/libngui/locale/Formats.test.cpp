@@ -5,8 +5,8 @@
  */
 
 
-#include <ngui/DateFormat.h>
-#include <ngui/NumberFormat.h>
+#include <libngui/DateFormat.hpp>
+#include <libngui/NumberFormat.hpp>
 
 #include <chrono>
 #include <climits>
@@ -18,7 +18,7 @@
 
 #include <gtest/gtest.h>
 
-#include "locale/NumberGrouping.h"
+#include <libngui/private/locale/NumberGrouping.hpp>
 
 
 namespace {

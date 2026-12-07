@@ -13,8 +13,8 @@
 #include <optional>
 #include <string_view>
 
-#include <ngui/Error.h>
-#include <ngui/Menu.h>
+#include <libngui/Error.hpp>
+#include <libngui/Menu.hpp>
 
 
 namespace ngui {

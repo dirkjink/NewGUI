@@ -15,8 +15,8 @@
 #include <optional>
 #include <vector>
 
-#include <ngui/PrintJob.h>
-#include <ngui/Window.h>
+#include <libngui/PrintJob.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace ngui {

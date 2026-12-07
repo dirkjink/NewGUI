@@ -11,7 +11,7 @@
  */
 
 
-#include <ngui/AbstractLayoutItem.h>
+#include <libngui/AbstractLayoutItem.hpp>
 
 
 namespace ngui {

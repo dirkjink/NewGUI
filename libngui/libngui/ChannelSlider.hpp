@@ -12,8 +12,8 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/ChannelControl.h>
-#include <ngui/InterfaceDefs.h>
+#include <libngui/ChannelControl.hpp>
+#include <libngui/InterfaceDefs.hpp>
 
 
 namespace ngui {

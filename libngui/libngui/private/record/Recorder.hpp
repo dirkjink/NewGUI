@@ -15,10 +15,10 @@
 #include <expected>
 #include <filesystem>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Error.h>
-#include <ngui/Message.h>
-#include <ngui/Recording.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Recording.hpp>
 
 
 namespace ngui {

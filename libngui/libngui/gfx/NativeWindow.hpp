@@ -8,7 +8,7 @@
 
 #include <cstdint>
 
-#include <ngui/gfx/Size.h>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui::gfx {

@@ -17,17 +17,17 @@
  */
 
 
-#include "decor/Decorator.h"
+#include <libngui/private/decor/Decorator.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
 
-#include "looks/be/BeDecorator.h"
-#include "looks/flat/FlatDecorator.h"
-#include "looks/haiku/HaikuDecorator.h"
+#include <libngui/private/looks/be/BeDecorator.hpp>
+#include <libngui/private/looks/flat/FlatDecorator.hpp>
+#include <libngui/private/looks/haiku/HaikuDecorator.hpp>
 
 
 namespace ngui::detail {

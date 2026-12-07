@@ -10,7 +10,7 @@
 // and the application's choice reaching the windows.
 
 
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/gfx/SkiaBackend.hpp>
 
 #include <array>
 #include <chrono>
@@ -22,16 +22,16 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/LinearGradient.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/Image.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/LinearGradient.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/Image.hpp>
 
-#include "support/ScopedEnvironment.h"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

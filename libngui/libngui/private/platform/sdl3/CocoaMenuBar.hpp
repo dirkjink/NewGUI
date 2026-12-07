@@ -13,8 +13,8 @@
 
 #include <vector>
 
-#include <ngui/Messenger.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/Messenger.hpp>
+#include <libngui/platform/Platform.hpp>
 
 
 namespace ngui::platform::sdl3 {

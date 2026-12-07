@@ -15,9 +15,9 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Error.h>
-#include <ngui/Message.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/Message.hpp>
 
 
 /*!	Remote control (specification 20.7, module M26): scripting messages from

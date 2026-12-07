@@ -10,7 +10,7 @@
 // to another surface, as the SDL platform passes them on (X11 and Wayland).
 
 
-#include <ngui/Menu.h>
+#include <libngui/Menu.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -20,18 +20,18 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Looper.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

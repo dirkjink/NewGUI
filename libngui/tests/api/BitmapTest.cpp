@@ -5,14 +5,14 @@
  */
 
 
-#include <ngui/Bitmap.h>
+#include <libngui/Bitmap.hpp>
 
 #include <cstdint>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/ImageRegistry.h>
+#include <libngui/gfx/ImageRegistry.hpp>
 
 
 namespace {

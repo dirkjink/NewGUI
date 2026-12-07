@@ -7,7 +7,7 @@
 #pragma once
 
 
-#include <ngui/MenuItem.h>
+#include <libngui/MenuItem.hpp>
 
 
 namespace ngui {

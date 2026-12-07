@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Region.h>
+#include <libngui/gfx/Region.hpp>
 
 #include <cstdint>
 #include <cstdlib>
@@ -20,7 +20,7 @@
 
 #include <gtest/gtest.h>
 
-#include "RegionInvariants.h"
+#include "RegionInvariants.hpp"
 
 
 namespace {

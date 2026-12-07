@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/TextSystem.h>
+#include <libngui/TextSystem.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -14,10 +14,10 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Paint.h>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Paint.hpp>
 
-#include "TruncateString.h"
+#include <libngui/private/TruncateString.hpp>
 
 
 namespace ngui {

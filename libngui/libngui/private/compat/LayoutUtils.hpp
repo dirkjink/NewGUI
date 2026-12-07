@@ -19,11 +19,11 @@
 
 #include <cmath>
 
-#include <ngui/InterfaceDefs.h>
+#include <libngui/InterfaceDefs.hpp>
 
-#include "InterfaceDefs.h"
-#include "Rect.h"
-#include "Size.h"
+#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/private/compat/Rect.hpp>
+#include <libngui/private/compat/Size.hpp>
 
 
 namespace ngui::compat {

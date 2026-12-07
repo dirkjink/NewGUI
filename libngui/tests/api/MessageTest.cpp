@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 
 #include <array>
 #include <chrono>
@@ -22,9 +22,9 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
+#include <libngui/AppDefs.hpp>
 
-#include "support/AddressSpaceLimit.h"
+#include "support/AddressSpaceLimit.hpp"
 
 
 namespace {

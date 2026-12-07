@@ -5,7 +5,7 @@
  */
 
 
-#include "Report.h"
+#include <libngui/private/test/Report.hpp>
 
 #include <algorithm>
 #include <cstdint>

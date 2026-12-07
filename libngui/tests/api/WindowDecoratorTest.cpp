@@ -9,20 +9,20 @@
 // the state it keeps for the window, and which looks supply one.
 
 
-#include <ngui/WindowDecorator.h>
+#include <libngui/WindowDecorator.hpp>
 
 #include <memory>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <ngui/BeLook.h>
-#include <ngui/FlatLook.h>
-#include <ngui/HaikuLook.h>
+#include <libngui/BeLook.hpp>
+#include <libngui/FlatLook.hpp>
+#include <libngui/HaikuLook.hpp>
 
-#include "look/StubDecorator.h"
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
+#include "look/StubDecorator.hpp"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

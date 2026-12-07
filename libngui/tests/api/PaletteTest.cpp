@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Palette.h>
+#include <libngui/Palette.hpp>
 
 #include <cstdint>
 

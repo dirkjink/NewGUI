@@ -12,7 +12,7 @@
 // converts it (the components truncated to whole bytes).
 
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace ngui::detail {

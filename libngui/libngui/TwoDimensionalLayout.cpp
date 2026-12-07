@@ -21,17 +21,17 @@
  */
 
 
-#include <ngui/TwoDimensionalLayout.h>
+#include <libngui/TwoDimensionalLayout.hpp>
 
 #include <algorithm>
 #include <utility>
 #include <vector>
 
-#include <ngui/LayoutContext.h>
-#include <ngui/LayoutItem.h>
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutContext.hpp>
+#include <libngui/LayoutItem.hpp>
+#include <libngui/LayoutUtils.hpp>
 
-#include "layout/CollapsingLayouter.h"
+#include <libngui/private/layout/CollapsingLayouter.hpp>
 
 
 namespace ngui {

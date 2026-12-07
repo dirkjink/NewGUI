@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/PropertyInfo.h>
+#include <libngui/PropertyInfo.hpp>
 
 #include <chrono>
 #include <limits>
@@ -16,19 +16,19 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Box.h>
-#include <ngui/CheckBox.h>
-#include <ngui/ListView.h>
-#include <ngui/Looper.h>
-#include <ngui/StringItem.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Box.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

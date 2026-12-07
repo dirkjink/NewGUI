@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -14,11 +14,11 @@
 #include <memory>
 #include <string>
 
-#include <ngui/Menu.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/Window.h>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace {

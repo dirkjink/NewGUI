@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Catalog.h>
+#include <libngui/Catalog.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -21,11 +21,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/LocaleRoster.h>
+#include <libngui/LocaleRoster.hpp>
 
-#include "locale/Languages.h"
-#include "locale/PluralForms.h"
-#include "support/MoFile.h"
+#include <libngui/private/locale/Languages.hpp>
+#include <libngui/private/locale/PluralForms.hpp>
+#include "support/MoFile.hpp"
 
 
 #undef B_TRANSLATION_CONTEXT

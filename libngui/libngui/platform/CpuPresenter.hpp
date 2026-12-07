@@ -10,8 +10,8 @@
 #include <cstdint>
 #include <span>
 
-#include <ngui/gfx/Backend.h>
-#include <ngui/gfx/IntRect.h>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/IntRect.hpp>
 
 
 namespace ngui::platform {

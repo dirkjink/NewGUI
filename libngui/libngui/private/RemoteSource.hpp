@@ -12,9 +12,9 @@
 
 #include <memory>
 
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 
-#include "LooperPort.h"
+#include <libngui/private/LooperPort.hpp>
 
 
 namespace ngui {

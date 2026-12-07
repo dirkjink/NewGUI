@@ -18,7 +18,7 @@
 #include <memory>
 #include <optional>
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace ngui::platform::sdl3 {

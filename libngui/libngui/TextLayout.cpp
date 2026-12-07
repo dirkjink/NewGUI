@@ -30,13 +30,13 @@
  */
 
 
-#include <ngui/TextLayout.h>
+#include <libngui/TextLayout.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-#include <ngui/gfx/Canvas.h>
+#include <libngui/gfx/Canvas.hpp>
 
 
 namespace ngui {

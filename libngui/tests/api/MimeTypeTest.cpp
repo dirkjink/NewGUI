@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/MimeType.h>
+#include <libngui/MimeType.hpp>
 
 #include <algorithm>
 #include <string>

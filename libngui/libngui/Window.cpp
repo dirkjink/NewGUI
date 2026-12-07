@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Window.h>
+#include <libngui/Window.hpp>
 
 #include <algorithm>
 #include <format>
@@ -17,35 +17,35 @@
 #include <mutex>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Palette.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/Button.h>
-#include <ngui/Cursor.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/MenuBar.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/MenuItem.h>
-#include <ngui/MessageRunner.h>
-#include <ngui/TextSystem.h>
-#include <ngui/TextView.h>
-#include <ngui/ToolTip.h>
-#include <ngui/WindowDecorator.h>
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/Cursor.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/ToolTip.hpp>
+#include <libngui/WindowDecorator.hpp>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "FrameTrace.h"
-#include "LooperPort.h"
-#include "ApplicationPrivate.h"
-#include "CursorState.h"
-#include "MenuPrivate.h"
-#include "ToolTipPopup.h"
-#include "ViewPrivate.h"
-#include "ScriptingSupport.h"
-#include "DragData.h"
-#include "WindowList.h"
-#include "record/Recorder.h"
+#include <libngui/private/FrameTrace.hpp>
+#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/ApplicationPrivate.hpp>
+#include <libngui/private/CursorState.hpp>
+#include <libngui/private/MenuPrivate.hpp>
+#include <libngui/private/ToolTipPopup.hpp>
+#include <libngui/private/ViewPrivate.hpp>
+#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/DragData.hpp>
+#include <libngui/private/WindowList.hpp>
+#include <libngui/private/record/Recorder.hpp>
 
 
 namespace ngui {

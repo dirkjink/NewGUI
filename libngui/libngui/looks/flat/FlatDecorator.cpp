@@ -17,11 +17,11 @@
  */
 
 
-#include "looks/flat/FlatDecorator.h"
+#include <libngui/private/looks/flat/FlatDecorator.hpp>
 
 #include <cmath>
 
-#include "decor/DrawingEngine.h"
+#include <libngui/private/decor/DrawingEngine.hpp>
 
 
 namespace ngui::detail {

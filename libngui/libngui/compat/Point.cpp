@@ -14,14 +14,14 @@
  */
 
 
-#include "Point.h"
+#include <libngui/private/compat/Point.hpp>
 
 #include <algorithm>
 
 #include <stdio.h>
 
-#include <ngui/SupportDefs.h>
-#include "Rect.h"
+#include <libngui/SupportDefs.hpp>
+#include <libngui/private/compat/Rect.hpp>
 
 
 namespace ngui::compat {

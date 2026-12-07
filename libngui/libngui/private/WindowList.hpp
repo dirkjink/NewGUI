@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 
 
 namespace ngui {

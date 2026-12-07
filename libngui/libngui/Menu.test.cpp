@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Menu.h>
+#include <libngui/Menu.hpp>
 
 #include <atomic>
 #include <cmath>
@@ -23,30 +23,30 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Button.h>
-#include <ngui/Clock.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuItem.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/MenuField.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/TextSystem.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
 
-#include "MenuSymbols.h"
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
-#include "support/OneSlot.h"
-#include "support/ScopedLook.h"
-#include "support/RecordingLooper.h"
+#include <libngui/private/MenuSymbols.hpp>
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
+#include "support/OneSlot.hpp"
+#include "support/ScopedLook.hpp"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

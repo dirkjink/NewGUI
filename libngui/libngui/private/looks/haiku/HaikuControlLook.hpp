@@ -21,13 +21,13 @@
 #pragma once
 
 
-#include <ngui/TextSystem.h>
+#include <libngui/TextSystem.hpp>
 
-#include "compat/Bitmap.h"
-#include "compat/ControlLook.h"
-#include "compat/Gradient.h"
-#include "compat/InterfaceDefs.h"
-#include "compat/Rect.h"
+#include <libngui/private/compat/Bitmap.hpp>
+#include <libngui/private/compat/ControlLook.hpp>
+#include <libngui/private/compat/Gradient.hpp>
+#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/private/compat/Rect.hpp>
 
 
 namespace ngui::compat {

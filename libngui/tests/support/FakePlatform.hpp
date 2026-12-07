@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/platform/Platform.h>
+#include <libngui/platform/Platform.hpp>
 
 
 namespace ngui::test {

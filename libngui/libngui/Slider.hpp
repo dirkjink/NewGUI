@@ -12,9 +12,9 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/Control.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/Control.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/gfx/Color.hpp>
 
 
 namespace ngui {

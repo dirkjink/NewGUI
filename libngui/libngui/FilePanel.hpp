@@ -17,10 +17,10 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/Flags.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/Error.hpp>
+#include <libngui/Flags.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
 
 namespace ngui {

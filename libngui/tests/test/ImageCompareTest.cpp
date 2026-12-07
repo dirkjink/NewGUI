@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/test/ImageCompare.h>
+#include <libngui/test/ImageCompare.hpp>
 
 #include <gtest/gtest.h>
 

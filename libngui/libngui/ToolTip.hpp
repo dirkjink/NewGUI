@@ -11,9 +11,9 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/Clock.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/gfx/Point.h>
+#include <libngui/Clock.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/gfx/Point.hpp>
 
 
 namespace ngui {

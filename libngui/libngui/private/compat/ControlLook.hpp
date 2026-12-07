@@ -13,10 +13,10 @@
 #pragma once
 
 
-#include <ngui/SupportDefs.h>
+#include <libngui/SupportDefs.hpp>
 
-#include "CompatView.h"
-#include "Rect.h"
+#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/private/compat/Rect.hpp>
 
 
 namespace ngui::compat {

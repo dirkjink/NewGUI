@@ -16,12 +16,12 @@
 #include <thread>
 #include <vector>
 
-#include <ngui/Clock.h>
-#include <ngui/Error.h>
-#include <ngui/Looper.h>
-#include <ngui/MessageRunner.h>
-#include <ngui/Messenger.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/Clock.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/platform/Platform.hpp>
 
 
 namespace ngui {

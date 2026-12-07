@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/BeLook.h>
+#include <libngui/BeLook.hpp>
 
 #include <cmath>
 #include <functional>
@@ -14,12 +14,12 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Dump.h>
-#include <ngui/test/GTest.h>
-#include <ngui/test/LookCalls.h>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
+#include <libngui/test/GTest.hpp>
+#include <libngui/test/LookCalls.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

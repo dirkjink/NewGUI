@@ -10,7 +10,7 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/Control.h>
+#include <libngui/Control.hpp>
 
 
 namespace ngui {

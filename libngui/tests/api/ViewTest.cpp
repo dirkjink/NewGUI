@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/View.h>
+#include <libngui/View.hpp>
 
 #include <memory>
 #include <string>
@@ -13,11 +13,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

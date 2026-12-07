@@ -20,9 +20,9 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
-#include "platform/sdl3/WinAccent.h"
+#include <libngui/private/platform/sdl3/WinAccent.hpp>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 
 #include <algorithm>
 #include <array>
@@ -18,9 +18,9 @@
 #include <unordered_set>
 #include <utility>
 
-#include <ngui/AppDefs.h>
+#include <libngui/AppDefs.hpp>
 
-#include "LooperPort.h"
+#include <libngui/private/LooperPort.hpp>
 
 
 namespace ngui {

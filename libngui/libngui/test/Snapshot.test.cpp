@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/test/Snapshot.h>
+#include <libngui/test/Snapshot.hpp>
 
 #include <cstring>
 #include <exception>
@@ -18,7 +18,7 @@
 
 #include <gtest/gtest.h>
 
-#include "test/Report.h"
+#include <libngui/private/test/Report.hpp>
 
 #ifndef _WIN32
 #include <unistd.h>

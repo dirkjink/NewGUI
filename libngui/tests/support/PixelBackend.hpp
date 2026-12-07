@@ -13,8 +13,8 @@
 #include <span>
 #include <vector>
 
-#include <ngui/gfx/Backend.h>
-#include <ngui/gfx/NativeWindow.h>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/NativeWindow.hpp>
 
 
 namespace ngui::test {

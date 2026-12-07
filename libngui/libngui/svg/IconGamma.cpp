@@ -5,7 +5,7 @@
  */
 
 
-#include "svg/IconGamma.h"
+#include <libngui/private/svg/IconGamma.hpp>
 
 #include <algorithm>
 #include <cmath>

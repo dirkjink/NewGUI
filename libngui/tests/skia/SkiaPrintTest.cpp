@@ -10,7 +10,7 @@
 // and on Windows the printer "Microsoft Print to PDF" where it is installed.
 
 
-#include <ngui/SkiaPrintService.h>
+#include <libngui/SkiaPrintService.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -23,18 +23,18 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/HaikuLook.h>
-#include <ngui/PrintJob.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/SkiaBackend.h>
-#include <ngui/test/Image.h>
-#include <ngui/test/ImageCompare.h>
-#include <ngui/test/Render.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/HaikuLook.hpp>
+#include <libngui/PrintJob.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/test/Image.hpp>
+#include <libngui/test/ImageCompare.hpp>
+#include <libngui/test/Render.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
-#include "look/LookGallery.h"
-#include "skia/Poppler.h"
-#include "support/ScopedEnvironment.h"
+#include "look/LookGallery.hpp"
+#include "Poppler.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

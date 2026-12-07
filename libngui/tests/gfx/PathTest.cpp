@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Path.h>
+#include <libngui/gfx/Path.hpp>
 
 #include <cmath>
 #include <cstddef>
@@ -17,9 +17,9 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/Dump.hpp>
 
 
 namespace {

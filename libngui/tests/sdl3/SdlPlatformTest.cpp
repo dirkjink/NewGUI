@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/platform/SdlPlatform.hpp>
 
 #include <array>
 #include <atomic>
@@ -28,16 +28,16 @@
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
-#include <ngui/Alert.h>
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Autolock.h>
-#include <ngui/Clipboard.h>
-#include <ngui/Locker.h>
-#include <ngui/Window.h>
+#include <libngui/Alert.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Autolock.hpp>
+#include <libngui/Clipboard.hpp>
+#include <libngui/Locker.hpp>
+#include <libngui/Window.hpp>
 
-#include "sdl3/RunningApp.h"
-#include "support/RecordingLooper.h"
+#include "RunningApp.hpp"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

@@ -16,13 +16,13 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/ControlLook.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/RRect.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/RRect.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui {

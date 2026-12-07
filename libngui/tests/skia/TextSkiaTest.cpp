@@ -5,8 +5,8 @@
  */
 
 
-#include <ngui/text/FontTextSystem.h>
-#include <ngui/text/FontSource.h>
+#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/FontSource.hpp>
 
 #include <algorithm>
 #include <array>
@@ -26,65 +26,65 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/BeLook.h>
-#include <ngui/Bitmap.h>
-#include <ngui/Box.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/ChannelSlider.h>
-#include <ngui/Clock.h>
-#include <ngui/ColorControl.h>
-#include <ngui/DecimalSpinner.h>
-#include <ngui/ColumnListView.h>
-#include <ngui/ColumnTypes.h>
-#include <ngui/HaikuLook.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/PictureButton.h>
-#include <ngui/Font.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/ListView.h>
-#include <ngui/Alert.h>
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/OptionPopUp.h>
-#include <ngui/OutlineListView.h>
-#include <ngui/Palette.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/RadioButton.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/ScrollView.h>
-#include <ngui/SeparatorView.h>
-#include <ngui/Slider.h>
-#include <ngui/Spinner.h>
-#include <ngui/SplitView.h>
-#include <ngui/StatusBar.h>
-#include <ngui/StringItem.h>
-#include <ngui/StringView.h>
-#include <ngui/TabView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextLayout.h>
-#include <ngui/TextView.h>
-#include <ngui/ToolTip.h>
+#include <libngui/BeLook.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Box.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/ChannelSlider.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/ColorControl.hpp>
+#include <libngui/DecimalSpinner.hpp>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/ColumnTypes.hpp>
+#include <libngui/HaikuLook.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/PictureButton.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/Alert.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/OptionPopUp.hpp>
+#include <libngui/OutlineListView.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/SeparatorView.hpp>
+#include <libngui/Slider.hpp>
+#include <libngui/Spinner.hpp>
+#include <libngui/SplitView.hpp>
+#include <libngui/StatusBar.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TabView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextLayout.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/ToolTip.hpp>
 #if NGUI_TEST_WITH_SVG
-#include <ngui/IconUtils.h>
-#include <ngui/svg/LunaSvgRenderer.h>
+#include <libngui/IconUtils.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
 #endif
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/SkiaBackend.h>
-#include <ngui/test/GTest.h>
-#include <ngui/test/Render.h>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/test/GTest.hpp>
+#include <libngui/test/Render.hpp>
 
-#include "support/FakePlatform.h"
+#include "support/FakePlatform.hpp"
 
-#include "Rendered.h"
-#include "support/ScopedEnvironment.h"
-#include "support/ScopedLook.h"
+#include "Rendered.hpp"
+#include "support/ScopedEnvironment.hpp"
+#include "support/ScopedLook.hpp"
 
 
 namespace {

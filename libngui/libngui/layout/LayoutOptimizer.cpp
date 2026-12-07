@@ -13,7 +13,7 @@
  */
 
 
-#include "LayoutOptimizer.h"
+#include <libngui/private/layout/LayoutOptimizer.hpp>
 
 #include <algorithm>
 #include <cstring>

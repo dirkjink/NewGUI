@@ -21,8 +21,8 @@
 
 #include <SDL3/SDL.h>
 
-#include <ngui/Accessibility.h>
-#include <ngui/Messenger.h>
+#include <libngui/Accessibility.hpp>
+#include <libngui/Messenger.hpp>
 
 
 // AccessKit's types, declared only: its header brings windows.h, whose

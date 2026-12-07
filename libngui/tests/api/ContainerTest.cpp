@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Box.h>
+#include <libngui/Box.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -14,22 +14,22 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/CheckBox.h>
-#include <ngui/Clock.h>
-#include <ngui/GroupLayout.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/ScrollView.h>
-#include <ngui/SplitView.h>
-#include <ngui/TabView.h>
-#include <ngui/TextSystem.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/SplitView.hpp>
+#include <libngui/TabView.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace {

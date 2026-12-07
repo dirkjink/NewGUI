@@ -13,7 +13,7 @@
 
 #include <vector>
 
-#include "Point.h"
+#include <libngui/private/compat/Point.hpp>
 
 
 namespace ngui::compat {

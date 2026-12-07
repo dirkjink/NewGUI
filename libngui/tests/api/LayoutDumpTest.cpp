@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
 #include <cctype>
 #include <cstddef>
@@ -14,11 +14,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/GroupLayout.h>
-#include <ngui/GroupView.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/SpaceLayoutItem.h>
-#include <ngui/View.h>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/GroupView.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/SpaceLayoutItem.hpp>
+#include <libngui/View.hpp>
 
 
 namespace {

@@ -17,9 +17,9 @@
 #include <string>
 #include <vector>
 
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/platform/Platform.hpp>
 
 
 namespace ngui::platform {

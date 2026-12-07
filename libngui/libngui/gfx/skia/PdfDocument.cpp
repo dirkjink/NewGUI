@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/PdfDocument.h>
+#include <libngui/gfx/PdfDocument.hpp>
 
 #include <cmath>
 #include <sstream>
@@ -19,8 +19,8 @@
 #include "include/core/SkString.h"
 #include "include/docs/SkPDFDocument.h"
 
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
 
 
 namespace ngui::gfx {

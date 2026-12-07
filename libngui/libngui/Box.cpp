@@ -29,19 +29,19 @@
  */
 
 
-#include <ngui/Box.h>
+#include <libngui/Box.hpp>
 
 #include <cmath>
 
-#include <ngui/ControlLook.h>
-#include <ngui/Layout.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Layout.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
 
-#include "ViewPrivate.h"
-#include "ViewText.h"
-#include "compat/CompatView.h"
+#include <libngui/private/ViewPrivate.hpp>
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

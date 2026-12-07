@@ -21,10 +21,10 @@
 #pragma once
 
 
-#include <ngui/TextSystem.h>
+#include <libngui/TextSystem.hpp>
 
-#include "compat/ControlLook.h"
-#include "looks/haiku/HaikuControlLook.h"
+#include <libngui/private/compat/ControlLook.hpp>
+#include <libngui/private/looks/haiku/HaikuControlLook.hpp>
 
 
 namespace ngui::compat {

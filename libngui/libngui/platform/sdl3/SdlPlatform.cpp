@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/platform/SdlPlatform.hpp>
 
 #include <algorithm>
 #include <format>
@@ -30,45 +30,45 @@
 
 #include <SDL3/SDL.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/platform/CpuPresenter.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/platform/CpuPresenter.hpp>
 
-#include "Environment.h"
-#include "FrameTrace.h"
-#include "PlatformEvent.h"
-#include "SdlEvents.h"
-#include "platform/sdl3/DropPayload.h"
-#include "platform/sdl3/FrameHit.h"
-#include "platform/sdl3/SystemAccent.h"
-#include "platform/sdl3/WindowStacking.h"
+#include <libngui/private/Environment.hpp>
+#include <libngui/private/FrameTrace.hpp>
+#include <libngui/private/PlatformEvent.hpp>
+#include <libngui/private/platform/sdl3/SdlEvents.hpp>
+#include <libngui/private/platform/sdl3/DropPayload.hpp>
+#include <libngui/private/platform/sdl3/FrameHit.hpp>
+#include <libngui/private/platform/sdl3/SystemAccent.hpp>
+#include <libngui/private/platform/sdl3/WindowStacking.hpp>
 #ifdef NGUI_WITH_ACCESSKIT
-#include "platform/sdl3/AccessKitBridge.h"
+#include <libngui/private/platform/sdl3/AccessKitBridge.hpp>
 #endif
 #ifdef NGUI_WITH_X11_DND
-#include "platform/sdl3/X11DragDrop.h"
+#include <libngui/private/platform/sdl3/X11DragDrop.hpp>
 #endif
 #ifdef NGUI_WITH_DBUS_NOTIFICATIONS
-#include "platform/sdl3/DbusNotifications.h"
+#include <libngui/private/platform/sdl3/DbusNotifications.hpp>
 #endif
 #ifdef _WIN32
-#include "platform/sdl3/WinNotifications.h"
+#include <libngui/private/platform/sdl3/WinNotifications.hpp>
 #endif
 #if defined(NGUI_WITH_WAYLAND_INPUT_SHAPE) || defined(NGUI_WITH_X11_INPUT_SHAPE)
-#include "platform/sdl3/LinuxInputShape.h"
+#include <libngui/private/platform/sdl3/LinuxInputShape.hpp>
 #endif
 #ifdef __APPLE__
-#include "platform/sdl3/CocoaDragDrop.h"
-#include "platform/sdl3/CocoaInputShape.h"
-#include "platform/sdl3/CocoaMaterials.h"
-#include "platform/sdl3/CocoaNotifications.h"
-#include "platform/sdl3/CocoaMenuBar.h"
+#include <libngui/private/platform/sdl3/CocoaDragDrop.hpp>
+#include <libngui/private/platform/sdl3/CocoaInputShape.hpp>
+#include <libngui/private/platform/sdl3/CocoaMaterials.hpp>
+#include <libngui/private/platform/sdl3/CocoaNotifications.hpp>
+#include <libngui/private/platform/sdl3/CocoaMenuBar.hpp>
 #endif
 #ifdef _WIN32
-#include "platform/sdl3/OleDragDrop.h"
+#include <libngui/private/platform/sdl3/OleDragDrop.hpp>
 #endif
 
 

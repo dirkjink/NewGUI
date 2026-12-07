@@ -5,17 +5,17 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/ToolTip.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/ToolTip.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace {

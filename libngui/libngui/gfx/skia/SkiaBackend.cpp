@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/gfx/SkiaBackend.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -48,9 +48,9 @@
 #include "include/gpu/ganesh/gl/GrGLTypes.h"
 #endif
 
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/ImageRegistry.h>
-#include <ngui/gfx/NativeWindow.h>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/NativeWindow.hpp>
 
 
 namespace ngui::gfx {

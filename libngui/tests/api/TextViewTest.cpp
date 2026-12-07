@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/TextView.h>
+#include <libngui/TextView.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -18,21 +18,21 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Accessibility.h>
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Clipboard.h>
-#include <ngui/Clock.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Dump.h>
-#include <ngui/test/Driver.h>
+#include <libngui/Accessibility.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Clipboard.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Dump.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

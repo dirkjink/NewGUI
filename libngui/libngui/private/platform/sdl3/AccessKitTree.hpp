@@ -15,10 +15,10 @@
 #include <optional>
 #include <string>
 
-#include <ngui/Accessibility.h>
-#include <ngui/Message.h>
+#include <libngui/Accessibility.hpp>
+#include <libngui/Message.hpp>
 
-#include "platform/sdl3/AccessKit.h"
+#include <libngui/private/platform/sdl3/AccessKit.hpp>
 
 
 namespace ngui::platform::sdl3 {

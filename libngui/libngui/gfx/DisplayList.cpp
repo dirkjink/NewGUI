@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/DisplayList.h>
+#include <libngui/gfx/DisplayList.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -16,7 +16,7 @@
 #include <unordered_set>
 #include <utility>
 
-#include <ngui/gfx/ImageRegistry.h>
+#include <libngui/gfx/ImageRegistry.hpp>
 
 
 namespace ngui::gfx {

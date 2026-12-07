@@ -16,10 +16,10 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/Flags.h>
-#include <ngui/TextSystem.h>
-#include <ngui/UnicodeBlock.h>
+#include <libngui/Error.hpp>
+#include <libngui/Flags.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/UnicodeBlock.hpp>
 
 
 namespace ngui {

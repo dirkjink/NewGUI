@@ -14,7 +14,7 @@
  */
 
 
-#include "Rect.h"
+#include <libngui/private/compat/Rect.hpp>
 
 #include <algorithm>
 

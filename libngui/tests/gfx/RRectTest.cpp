@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/RRect.h>
+#include <libngui/gfx/RRect.hpp>
 
 #include <limits>
 #include <type_traits>

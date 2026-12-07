@@ -4,8 +4,11 @@
 
 # Builds the docs site and publishes it to GitHub Pages: the project
 # documents, the test-evidence page, the coverage report with its badge, the
-# API reference and the benchmarks of the CPU path. Everything on the site is generated from the commit
-# being deployed - the site never shows numbers a human typed.
+# API reference and the benchmarks of the CPU path. Everything on the site
+# is generated from the commit being deployed - the site never shows numbers
+# a human typed. Built with MkDocs Material: the ADRs link into the sources,
+# which the hook .github/scripts/mkdocs_links.py rewrites, and Zensical does
+# not run MkDocs hooks.
 #
 # Pull requests build the site without deploying it, so a change that breaks
 # the docs (a failing --strict build, a Doxygen warning) shows up before the
@@ -21,15 +24,15 @@ on:
       - mkdocs.yml
       - "*.md"
       # The test evidence, the coverage and the API reference are generated
-      # from the sources and the tests.
-      - include/**
-      - src/**
-      - tests/**
-      - bench/**
-      - cmake/**
+      # from the packages, their tests and the build setup.
+      - libngui/**
+      - ngui_hey/**
+      - ngui_replay/**
+      - ports/**
       - CMakeLists.txt
       - CMakePresets.json
       - vcpkg.json
+      - vcpkg-configuration.json
       - .github/workflows/docs.yml
       - .github/scripts/**
       - .github/actions/**
@@ -74,7 +77,8 @@ jobs:
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
 
       # From the signed Ubuntu archive; the version is fixed per Ubuntu
-      # release (1.9.8 on 24.04, the minimum cmake/NguiApiDocs.cmake asks for).
+      # release (1.9.8 on 24.04, the minimum that
+      # libngui/cmake/libngui-api-docs.cmake asks for, docs/TOOLSET.md).
       - name: Install Doxygen
         run: .github/scripts/apt-install.sh doxygen
 
@@ -103,7 +107,7 @@ jobs:
       - name: Build and run the benchmarks of the CPU path
         run: |
           cmake --workflow --preset bench
-          build/bench/bench/ngui_bench --benchmark_repetitions=3 \
+          build/bench/libngui/bench/ngui_bench --benchmark_repetitions=3 \
             --benchmark_report_aggregates_only=true \
             --benchmark_out=build/bench/bench.json --benchmark_out_format=json
 
@@ -118,13 +122,15 @@ jobs:
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-      # Library code only, the Skia backend and the SDL3 platform included:
-      # the tests and the generated headers in the build directory are not
-      # what the coverage is about.
+      # The packages' code only, the Skia backend and the SDL3 platform
+      # included: the tests, the fuzz targets and the headers generated into
+      # the build directory are not what the coverage is about.
       - name: Coverage report
         run: |
           mkdir -p build/docs/coverage
-          gcovr --root . --filter 'src/' --filter 'include/' \
+          gcovr --root . --filter 'libngui/libngui/' --filter 'ngui_hey/ngui_hey/' \
+            --filter 'ngui_replay/ngui_replay/' \
+            --exclude '.*\.test\.(cpp|mm)$' --exclude '.*\.fuzz\.cpp$' \
             --gcov-executable gcov-13 \
             --html-details build/docs/coverage/index.html --html-title "NewGUI – Coverage" \
             --json-summary build/docs/coverage-summary.json \
@@ -148,15 +154,19 @@ jobs:
       # are asserted by path.
       - name: Assert the generated pages made it into the site
         run: |
-          for page in tests/test-evidence benchmarks/cpu-path project/CONVENTIONS project/SECURITY; do
+          for page in tests/test-evidence benchmarks/cpu-path project/CONVENTIONS project/SECURITY \
+              TOOLSET VCPKG; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
 
+      # One API reference per library package: site/api/<package>/.
       - name: Add API reference, coverage report and badge to site
         run: |
-          cp -r build/docs/api/html site/api
+          mkdir -p site/api
+          cp -r build/docs/libngui/api/html site/api/libngui
           cp -r build/docs/coverage site/coverage
           python3 .github/scripts/generate-coverage-badge.py site/coverage/badge.svg build/docs/coverage-summary.json
+          test -f site/api/libngui/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -172,7 +182,7 @@ jobs:
     permissions:
       pages: write
       id-token: write
-    # One deployment at a time, and a running one is never cancelled.
+    # One deployment at a time, and a running one is never canceled.
     concurrency:
       group: pages
       cancel-in-progress: false

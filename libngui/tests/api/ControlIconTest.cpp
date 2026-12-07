@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Control.h>
+#include <libngui/Control.hpp>
 
 #include <array>
 #include <cstdint>
@@ -13,14 +13,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/ControlLook.h>
-#include <ngui/RadioButton.h>
-#include <ngui/TextSystem.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/TextSystem.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

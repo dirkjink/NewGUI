@@ -12,7 +12,7 @@
 // directly.
 
 
-#include "decor/Decorator.h"
+#include <libngui/private/decor/Decorator.hpp>
 
 
 namespace ngui::detail {

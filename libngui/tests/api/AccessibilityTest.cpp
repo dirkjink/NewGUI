@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Accessibility.h>
+#include <libngui/Accessibility.hpp>
 
 #include <chrono>
 #include <memory>
@@ -15,38 +15,38 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Box.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/ColumnListView.h>
-#include <ngui/ColumnTypes.h>
-#include <ngui/ListView.h>
-#include <ngui/Looper.h>
-#include <ngui/TabView.h>
-#include <ngui/StringItem.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/OutlineListView.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/RadioButton.h>
-#include <ngui/Slider.h>
-#include <ngui/StatusBar.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/GTest.h>
-#include <ngui/test/Lint.h>
-#include <ngui/platform/HeadlessPlatform.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Box.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/ColumnTypes.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/TabView.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/OutlineListView.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/Slider.hpp>
+#include <libngui/StatusBar.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/GTest.hpp>
+#include <libngui/test/Lint.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

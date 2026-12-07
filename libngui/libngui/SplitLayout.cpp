@@ -24,17 +24,17 @@
  */
 
 
-#include "SplitLayout.h"
+#include <libngui/private/SplitLayout.hpp>
 
 #include <algorithm>
 #include <cstdint>
 
-#include <ngui/LayoutItem.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/View.h>
+#include <libngui/LayoutItem.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/View.hpp>
 
-#include "layout/OneElementLayouter.h"
-#include "layout/SimpleLayouter.h"
+#include <libngui/private/layout/OneElementLayouter.hpp>
+#include <libngui/private/layout/SimpleLayouter.hpp>
 
 
 namespace ngui {

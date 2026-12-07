@@ -12,9 +12,9 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Flags.h>
-#include <ngui/Message.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/Flags.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 /*!	\file

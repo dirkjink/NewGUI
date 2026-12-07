@@ -11,8 +11,8 @@
 #include <expected>
 #include <span>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Error.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Error.hpp>
 
 
 namespace ngui::detail {

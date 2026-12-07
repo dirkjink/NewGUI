@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/LinearGradient.h>
+#include <libngui/gfx/LinearGradient.hpp>
 
 #include <algorithm>
 #include <cmath>

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/DumpBackend.h>
+#include <libngui/gfx/DumpBackend.hpp>
 
 #include <algorithm>
 #include <span>
@@ -14,10 +14,10 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "support/ScopedEnvironment.h"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

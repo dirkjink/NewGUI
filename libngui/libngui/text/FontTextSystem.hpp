@@ -19,10 +19,10 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/text/FontSource.h>
+#include <libngui/Error.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/text/FontSource.hpp>
 
 
 namespace ngui::text {

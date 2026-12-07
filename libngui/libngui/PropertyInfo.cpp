@@ -9,12 +9,12 @@
 // BMessage instead of Haiku's own format.
 
 
-#include <ngui/PropertyInfo.h>
+#include <libngui/PropertyInfo.hpp>
 
 #include <algorithm>
 #include <string>
 
-#include <ngui/AppDefs.h>
+#include <libngui/AppDefs.hpp>
 
 
 namespace ngui {

@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cfloat>
 #include <cstddef>
@@ -14,11 +14,11 @@
 #include <memory>
 #include <span>
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
-#include "layout/CollapsingLayouter.h"
-#include "layout/ComplexLayouter.h"
-#include "layout/SimpleLayouter.h"
+#include <libngui/private/layout/CollapsingLayouter.hpp>
+#include <libngui/private/layout/ComplexLayouter.hpp>
+#include <libngui/private/layout/SimpleLayouter.hpp>
 
 
 namespace {

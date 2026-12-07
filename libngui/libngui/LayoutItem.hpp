@@ -9,9 +9,9 @@
 
 #include <memory>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui {

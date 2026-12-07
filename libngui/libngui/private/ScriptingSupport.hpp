@@ -13,10 +13,10 @@
 #include <cstdint>
 #include <expected>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Error.h>
-#include <ngui/Message.h>
-#include <ngui/PropertyInfo.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PropertyInfo.hpp>
 
 
 namespace ngui::detail {

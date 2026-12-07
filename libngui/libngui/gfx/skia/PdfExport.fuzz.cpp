@@ -5,15 +5,15 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
 
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/PdfDocument.h>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/PdfDocument.hpp>
 
 
 NGUI_FUZZ_TARGET(PdfExport)

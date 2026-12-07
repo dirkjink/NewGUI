@@ -5,7 +5,7 @@
  */
 
 
-#include "SdlEvents.h"
+#include <libngui/private/platform/sdl3/SdlEvents.hpp>
 
 #include <SDL3/SDL_mouse.h>
 
@@ -13,12 +13,12 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/platform/SdlPlatform.hpp>
 
-#include "platform/sdl3/DropPayload.h"
+#include <libngui/private/platform/sdl3/DropPayload.hpp>
 
 
 namespace ngui::platform::sdl3 {

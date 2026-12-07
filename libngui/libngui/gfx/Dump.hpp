@@ -8,7 +8,7 @@
 
 #include <string>
 
-#include <ngui/gfx/DisplayList.h>
+#include <libngui/gfx/DisplayList.hpp>
 
 
 namespace ngui::gfx {

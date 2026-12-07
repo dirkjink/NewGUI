@@ -9,9 +9,9 @@
 #pragma once
 
 
-#include <ngui/SupportDefs.h>
-#include <ngui/gfx/IntRect.h>
-#include <ngui/gfx/Point.h>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/gfx/IntRect.hpp>
+#include <libngui/gfx/Point.hpp>
 
 
 namespace ngui::gfx {

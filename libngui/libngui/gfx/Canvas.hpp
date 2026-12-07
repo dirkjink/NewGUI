@@ -11,15 +11,15 @@
 #include <span>
 #include <vector>
 
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/gfx/Line.h>
-#include <ngui/gfx/Paint.h>
-#include <ngui/gfx/Path.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/RRect.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Region.h>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/Line.hpp>
+#include <libngui/gfx/Paint.hpp>
+#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/RRect.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Region.hpp>
 
 
 namespace ngui::gfx {

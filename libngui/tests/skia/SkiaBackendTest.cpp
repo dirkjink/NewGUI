@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/gfx/SkiaBackend.hpp>
 
 #include <array>
 #include <cmath>
@@ -16,15 +16,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Polygon.h>
-#include <ngui/Shape.h>
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/ImageRegistry.h>
-#include <ngui/test/Image.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Polygon.hpp>
+#include <libngui/Shape.hpp>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/test/Image.hpp>
 
-#include "Rendered.h"
+#include "Rendered.hpp"
 
 
 namespace {

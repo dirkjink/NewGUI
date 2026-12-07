@@ -14,7 +14,7 @@
 
 #include <utility>
 
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 
 
 namespace ngui {

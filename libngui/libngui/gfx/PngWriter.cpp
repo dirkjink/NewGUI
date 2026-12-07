@@ -5,7 +5,7 @@
  */
 
 
-#include "PngWriter.h"
+#include <libngui/private/gfx/PngWriter.hpp>
 
 #include <algorithm>
 #include <array>

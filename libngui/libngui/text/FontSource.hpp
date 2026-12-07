@@ -14,9 +14,9 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
+#include <libngui/Error.hpp>
 
-#include <ngui/TextSystem.h>
+#include <libngui/TextSystem.hpp>
 
 
 namespace ngui::text {

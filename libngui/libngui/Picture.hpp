@@ -6,10 +6,10 @@
 #pragma once
 
 
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace ngui {

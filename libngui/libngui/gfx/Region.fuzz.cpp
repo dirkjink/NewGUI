@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <array>
 #include <cstddef>
@@ -13,10 +13,10 @@
 #include <span>
 #include <utility>
 
-#include <ngui/gfx/IntRect.h>
-#include <ngui/gfx/Region.h>
+#include <libngui/gfx/IntRect.hpp>
+#include <libngui/gfx/Region.hpp>
 
-#include "../gfx/RegionInvariants.h"
+#include "gfx/RegionInvariants.hpp"
 
 
 namespace {

@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <ngui/gfx/Region.h>
+#include <libngui/gfx/Region.hpp>
 
 
 namespace ngui::test {

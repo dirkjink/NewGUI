@@ -22,18 +22,18 @@
  */
 
 
-#include <ngui/ScrollView.h>
+#include <libngui/ScrollView.hpp>
 
 #include <algorithm>
 
-#include <ngui/AppDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Palette.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
-#include "compat/CompatView.h"
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

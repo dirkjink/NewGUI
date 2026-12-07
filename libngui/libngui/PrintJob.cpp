@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/PrintJob.h>
+#include <libngui/PrintJob.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -13,11 +13,11 @@
 #include <mutex>
 #include <utility>
 
-#include <ngui/Looper.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/Looper.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
-#include "PrintPanels.h"
+#include <libngui/private/PrintPanels.hpp>
 
 
 namespace ngui {

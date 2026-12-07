@@ -15,11 +15,11 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Clock.h>
-#include <ngui/ControlLook.h>
-#include <ngui/Invoker.h>
-#include <ngui/ListItem.h>
-#include <ngui/View.h>
+#include <libngui/Clock.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Invoker.hpp>
+#include <libngui/ListItem.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

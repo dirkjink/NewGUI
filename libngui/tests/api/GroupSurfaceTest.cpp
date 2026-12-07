@@ -17,18 +17,18 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Box.h>
-#include <ngui/CheckBox.h>
-#include <ngui/GroupView.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/Palette.h>
-#include <ngui/TabView.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Dump.h>
+#include <libngui/Box.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/GroupView.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TabView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Dump.hpp>
 
-#include "look/StubLook.h"
-#include "support/FixedTextSystem.h"
+#include "look/StubLook.hpp"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

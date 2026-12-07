@@ -16,7 +16,7 @@
  */
 
 
-#include <ngui/ChannelSlider.h>
+#include <libngui/ChannelSlider.hpp>
 
 #include <algorithm>
 #include <array>
@@ -26,15 +26,15 @@
 #include <string>
 #include <utility>
 
-#include <ngui/ControlLook.h>
-#include <ngui/Palette.h>
-#include <ngui/PropertyInfo.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Paint.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PropertyInfo.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Paint.hpp>
 
-#include "ViewText.h"
-#include "ScriptingSupport.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/ScriptingSupport.hpp>
 
 
 namespace ngui {

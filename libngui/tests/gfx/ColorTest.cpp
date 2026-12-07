@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
 #include <limits>
 #include <type_traits>

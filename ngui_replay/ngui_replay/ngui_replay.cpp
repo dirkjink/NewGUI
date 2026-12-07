@@ -18,9 +18,9 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/Recording.h>
+#include <libngui/Recording.hpp>
 
-#include "remote/Hey.h"
+#include <libngui/details/Hey.hpp>
 
 
 namespace {

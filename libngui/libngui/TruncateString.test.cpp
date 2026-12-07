@@ -5,7 +5,7 @@
  */
 
 
-#include "TruncateString.h"
+#include <libngui/private/TruncateString.hpp>
 
 #include <string>
 #include <vector>

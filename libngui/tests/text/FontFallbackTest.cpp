@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/text/FontTextSystem.hpp>
 
 #include <atomic>
 #include <cstdint>
@@ -18,9 +18,9 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/text/FontSource.h>
+#include <libngui/text/FontSource.hpp>
 
-#include "support/ScopedLook.h"
+#include "support/ScopedLook.hpp"
 
 
 namespace {

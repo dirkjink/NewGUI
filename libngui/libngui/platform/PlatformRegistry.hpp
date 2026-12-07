@@ -14,8 +14,8 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/Error.hpp>
+#include <libngui/platform/Platform.hpp>
 
 
 namespace ngui::platform {

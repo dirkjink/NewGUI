@@ -5,15 +5,15 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <string>
 #include <vector>
 
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 
-#include "remote/Hey.h"
+#include <libngui/details/Hey.hpp>
 
 
 NGUI_FUZZ_TARGET(HeyCommand)

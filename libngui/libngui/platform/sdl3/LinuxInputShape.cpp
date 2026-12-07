@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/LinuxInputShape.h"
+#include <libngui/private/platform/sdl3/LinuxInputShape.hpp>
 
 #include <algorithm>
 #include <cmath>

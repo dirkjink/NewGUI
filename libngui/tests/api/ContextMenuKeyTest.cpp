@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/View.h>
+#include <libngui/View.hpp>
 
 #include <chrono>
 #include <cmath>
@@ -15,14 +15,14 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

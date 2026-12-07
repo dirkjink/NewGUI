@@ -5,12 +5,12 @@
  */
 
 
-#include "platform/sdl3/CocoaInputShape.h"
+#include <libngui/private/platform/sdl3/CocoaInputShape.hpp>
 
 #include <algorithm>
 #include <format>
 
-#include "FrameTrace.h"
+#include <libngui/private/FrameTrace.hpp>
 
 #import <AppKit/AppKit.h>
 

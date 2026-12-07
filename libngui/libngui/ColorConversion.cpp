@@ -27,7 +27,7 @@
 // - The pixels are read and written in the byte order of the machine, as
 //   in Haiku; NewGUI's platforms are little endian.
 
-#include "ColorConversion.h"
+#include <libngui/private/ColorConversion.hpp>
 
 #include <algorithm>
 #include <cstring>

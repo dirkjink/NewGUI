@@ -5,13 +5,13 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <span>
 
-#include <ngui/Recording.h>
+#include <libngui/Recording.hpp>
 
-#include "record/Recorder.h"
+#include <libngui/private/record/Recorder.hpp>
 
 
 NGUI_FUZZ_TARGET(Recording)

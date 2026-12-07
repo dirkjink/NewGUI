@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Clock.h>
+#include <libngui/Clock.hpp>
 
 #include <algorithm>
 #include <atomic>

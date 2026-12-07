@@ -10,7 +10,7 @@
 // user picks another one. Made and told on the main thread.
 
 
-#include "platform/sdl3/SystemAccent.h"
+#include <libngui/private/platform/sdl3/SystemAccent.hpp>
 
 #include <cmath>
 #include <cstdint>

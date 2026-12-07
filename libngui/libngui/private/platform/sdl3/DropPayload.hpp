@@ -13,8 +13,8 @@
 
 #include <vector>
 
-#include <ngui/gfx/Point.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/platform/Platform.hpp>
 
 
 namespace ngui::platform::sdl3 {

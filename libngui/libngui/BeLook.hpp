@@ -8,7 +8,7 @@
 
 #include <memory>
 
-#include <ngui/ControlLook.h>
+#include <libngui/ControlLook.hpp>
 
 
 namespace ngui {

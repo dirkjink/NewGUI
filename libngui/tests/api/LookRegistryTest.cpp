@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/LookRegistry.h>
+#include <libngui/LookRegistry.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -16,9 +16,9 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/BeLook.h>
+#include <libngui/BeLook.hpp>
 
-#include "look/StubLook.h"
+#include "look/StubLook.hpp"
 
 
 namespace {

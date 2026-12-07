@@ -12,8 +12,8 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/test/Image.h>
-#include <ngui/test/ImageCompare.h>
+#include <libngui/test/Image.hpp>
+#include <libngui/test/ImageCompare.hpp>
 
 
 namespace ngui::test {

@@ -5,7 +5,7 @@
  */
 
 
-#include "Environment.h"
+#include <libngui/private/Environment.hpp>
 
 #include <charconv>
 #include <cstdint>

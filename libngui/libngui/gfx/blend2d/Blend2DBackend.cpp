@@ -9,7 +9,7 @@
 // primitives are pixel for pixel the same (conformance level C1×).
 
 
-#include <ngui/gfx/Blend2DBackend.h>
+#include <libngui/gfx/Blend2DBackend.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -21,10 +21,10 @@
 
 #include <blend2d.h>
 
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/ImageRegistry.h>
-#include <ngui/gfx/NativeWindow.h>
-#include <ngui/gfx/RRect.h>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/NativeWindow.hpp>
+#include <libngui/gfx/RRect.hpp>
 
 
 namespace ngui::gfx {

@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
+#include <libngui/Error.hpp>
 
 
 namespace ngui::locale {

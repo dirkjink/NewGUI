@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/gfx/IntRect.h>
+#include <libngui/gfx/IntRect.hpp>
 
 #include <limits>
 #include <type_traits>

@@ -12,7 +12,7 @@
 // line by line (K3); the buttons' bitmaps are drawn directly.
 
 
-#include "decor/Decorator.h"
+#include <libngui/private/decor/Decorator.hpp>
 
 
 namespace ngui::detail {

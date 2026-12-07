@@ -5,16 +5,16 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-#include <ngui/Clipboard.h>
-#include <ngui/Font.h>
-#include <ngui/TextView.h>
+#include <libngui/Clipboard.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/TextView.hpp>
 
 
 NGUI_FUZZ_TARGET(TextStyle)

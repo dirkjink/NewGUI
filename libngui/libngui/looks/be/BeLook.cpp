@@ -5,10 +5,10 @@
  */
 
 
-#include <ngui/BeLook.h>
+#include <libngui/BeLook.hpp>
 
-#include "BeControlLook.h"
-#include "looks/PortedLook.h"
+#include <libngui/private/looks/be/BeControlLook.hpp>
+#include <libngui/private/looks/PortedLook.hpp>
 
 
 namespace ngui {

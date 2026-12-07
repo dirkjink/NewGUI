@@ -1,22 +1,23 @@
 version: 2
 updates:
-  # vcpkg: Dependabot moves the builtin-baseline of vcpkg.json forward as a
-  # whole. A baseline update is its own, traceable change (CONVENTIONS.md 8.2).
+  # vcpkg: the registry baseline in vcpkg-configuration.json (docs/VCPKG.md,
+  # rule V2). A baseline update is its own, traceable change.
   # The baseline is a master commit, which Dependabot takes for older than
   # any release tag: it proposes tags that are older than the baseline (a
-  # step back to known vulnerabilities, see #181 and #188). All tags up to
-  # the newest one older than the baseline are ignored; when the baseline
-  # moves past a newer tag by hand, raise the bound to that tag.
+  # step back to known vulnerabilities, see #181 and #188). All tags up to the newest one older than the
+  # baseline are ignored; when the baseline moves past a newer tag by hand,
+  # raise the bound to that tag.
   - package-ecosystem: vcpkg
     directory: /
     schedule:
       interval: weekly
     ignore:
-      - dependency-name: "github.com/microsoft/vcpkg"
+      - dependency-name: "https://github.com/microsoft/vcpkg"
         # every tag up to 2026.10.16 is older than the baseline 277978a of
         # 2026-11-22
         versions: ["<= 2026.10.16"]
-  # The workflows and the composite action under .github/actions.
+  # The SHA-pinned actions of the workflows and of the composite actions
+  # under .github/actions.
   - package-ecosystem: github-actions
     directories:
       - /
@@ -31,15 +32,16 @@ updates:
       codeql-action:
         patterns:
           - github/codeql-action*
-  # The hash-pinned Python dependencies: the documentation toolchain (MkDocs
-  # Material, gcovr) and the converters of Haiku's icons and cursors (numpy,
-  # shapely, Pillow; requirements.in compiled to requirements.txt). Pinning
-  # keeps a compromised release out, Dependabot keeps the pins from going
-  # stale.
+  # The hash-pinned Python tools: codespell for the build workflow
+  # (.github/requirements.txt), MkDocs Material and gcovr for the docs
+  # workflow (.github/docs-requirements.txt), and the converters of Haiku's
+  # icons and cursors (numpy, shapely, Pillow; requirements.in compiled to
+  # requirements.txt). Pinning keeps a compromised release out, Dependabot
+  # keeps the pins from going stale.
   - package-ecosystem: pip
     directories:
       - /.github
-      - /data/icons/haiku/tools
-      - /data/cursors/haiku/tools
+      - /libngui/data/icons/haiku/tools
+      - /libngui/data/cursors/haiku/tools
     schedule:
       interval: weekly

@@ -15,21 +15,21 @@
  */
 
 
-#include <ngui/MenuBar.h>
+#include <libngui/MenuBar.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <expected>
 #include <optional>
 
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
 
-#include "MenuTracker.h"
+#include <libngui/private/MenuTracker.hpp>
 
 
 namespace ngui {

@@ -11,10 +11,10 @@
 #include <cstdint>
 #include <memory>
 
-#include <ngui/AppDefs.h>
-#include <ngui/MessageRunner.h>
-#include <ngui/Message.h>
-#include <ngui/gfx/Point.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/gfx/Point.hpp>
 
 
 namespace ngui {

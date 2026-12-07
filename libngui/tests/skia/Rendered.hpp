@@ -9,9 +9,9 @@
 // Rendering with the Skia backend for its tests and those of the looks.
 
 
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/gfx/SkiaBackend.hpp>
 
-#include "support/RenderedWith.h"
+#include "support/RenderedWith.hpp"
 
 
 namespace ngui::test {

@@ -9,7 +9,7 @@
 
 #include <memory>
 
-#include <ngui/LayoutItem.h>
+#include <libngui/LayoutItem.hpp>
 
 
 namespace ngui {

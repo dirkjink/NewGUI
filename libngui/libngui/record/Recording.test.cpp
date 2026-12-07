@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Recording.h>
+#include <libngui/Recording.hpp>
 
 #include <algorithm>
 #include <array>
@@ -25,24 +25,24 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/CheckBox.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/test/Driver.hpp>
 
-#include "record/Recorder.h"
-#include "support/FixedTextSystem.h"
-#include "support/ScopedEnvironment.h"
+#include <libngui/private/record/Recorder.hpp>
+#include "support/FixedTextSystem.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 #ifdef _WIN32
 #include <process.h>

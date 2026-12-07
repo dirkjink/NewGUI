@@ -11,17 +11,17 @@
 #include <optional>
 #include <string_view>
 
-#include <ngui/Flags.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Material.h>
-#include <ngui/Palette.h>
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/Backend.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Color.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/Flags.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Material.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace ngui {

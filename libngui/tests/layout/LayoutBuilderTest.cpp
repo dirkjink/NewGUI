@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/LayoutBuilder.h>
+#include <libngui/LayoutBuilder.hpp>
 
 #include <cmath>
 #include <initializer_list>
@@ -13,15 +13,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AbstractLayoutItem.h>
-#include <ngui/CardView.h>
-#include <ngui/MenuBar.h>
-#include <ngui/Messenger.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/TextControl.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/AbstractLayoutItem.hpp>
+#include <libngui/CardView.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace {

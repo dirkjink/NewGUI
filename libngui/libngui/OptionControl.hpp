@@ -12,9 +12,9 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Control.h>
-#include <ngui/Error.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Control.hpp>
+#include <libngui/Error.hpp>
 
 
 namespace ngui {

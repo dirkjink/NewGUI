@@ -10,7 +10,7 @@
 // argv and with the differences Hey.h lists.
 
 
-#include "Hey.h"
+#include <libngui/details/Hey.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -21,7 +21,7 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/AppDefs.h>
+#include <libngui/AppDefs.hpp>
 
 
 namespace ngui::remote::detail {

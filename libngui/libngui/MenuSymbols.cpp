@@ -15,7 +15,7 @@
  */
 
 
-#include "MenuSymbols.h"
+#include <libngui/private/MenuSymbols.hpp>
 
 #include <array>
 #include <cstddef>
@@ -24,8 +24,8 @@
 #include <span>
 #include <vector>
 
-#include <ngui/Application.h>
-#include <ngui/gfx/ImageRegistry.h>
+#include <libngui/Application.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
 
 
 namespace ngui {

@@ -10,10 +10,10 @@
  */
 
 
-#include <ngui/AbstractLayout.h>
+#include <libngui/AbstractLayout.hpp>
 
-#include <ngui/LayoutUtils.h>
-#include <ngui/View.h>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

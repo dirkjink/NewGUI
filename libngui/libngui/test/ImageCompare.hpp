@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <string>
 
-#include <ngui/test/Image.h>
+#include <libngui/test/Image.hpp>
 
 
 namespace ngui::test {

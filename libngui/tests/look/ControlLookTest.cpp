@@ -5,14 +5,14 @@
  */
 
 
-#include <ngui/ControlLook.h>
+#include <libngui/ControlLook.hpp>
 
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include "StubLook.h"
+#include "StubLook.hpp"
 
 
 namespace {

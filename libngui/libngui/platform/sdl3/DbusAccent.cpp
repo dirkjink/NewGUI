@@ -12,7 +12,7 @@
 // session bus, with a thread that hears the signal.
 
 
-#include "platform/sdl3/SystemAccent.h"
+#include <libngui/private/platform/sdl3/SystemAccent.hpp>
 
 #include <atomic>
 #include <cmath>
@@ -22,7 +22,7 @@
 #include <thread>
 #include <utility>
 
-#include "platform/sdl3/Dbus.h"
+#include <libngui/private/platform/sdl3/Dbus.hpp>
 
 
 namespace ngui::platform::sdl3 {

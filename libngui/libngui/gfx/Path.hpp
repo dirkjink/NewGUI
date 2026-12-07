@@ -10,8 +10,8 @@
 #include <span>
 #include <vector>
 
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 
 namespace ngui::gfx {

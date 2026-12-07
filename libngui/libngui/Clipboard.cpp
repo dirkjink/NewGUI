@@ -14,16 +14,16 @@
  */
 
 
-#include <ngui/Clipboard.h>
+#include <libngui/Clipboard.hpp>
 
 #include <map>
 #include <mutex>
 #include <utility>
 #include <vector>
 
-#include <ngui/platform/Platform.h>
+#include <libngui/platform/Platform.hpp>
 
-#include "ApplicationPrivate.h"
+#include <libngui/private/ApplicationPrivate.hpp>
 
 
 namespace ngui {

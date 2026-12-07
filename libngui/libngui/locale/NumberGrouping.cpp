@@ -5,7 +5,7 @@
  */
 
 
-#include "NumberGrouping.h"
+#include <libngui/private/locale/NumberGrouping.hpp>
 
 #include <algorithm>
 #include <climits>

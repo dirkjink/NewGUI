@@ -32,29 +32,29 @@
  */
 
 
-#include <ngui/Menu.h>
+#include <libngui/Menu.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <set>
 
-#include <ngui/ControlLook.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Palette.h>
-#include <ngui/SeparatorItem.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/SeparatorItem.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/Platform.hpp>
 
-#include "ViewText.h"
-#include "MenuFieldBar.h"
-#include <ngui/MenuBar.h>
-#include "MenuTracker.h"
-#include "MenuPrivate.h"
-#include "MenuSymbols.h"
-#include "ScreenFrame.h"
-#include "compat/CompatView.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/MenuFieldBar.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/private/MenuTracker.hpp>
+#include <libngui/private/MenuPrivate.hpp>
+#include <libngui/private/MenuSymbols.hpp>
+#include <libngui/private/ScreenFrame.hpp>
+#include <libngui/private/compat/CompatView.hpp>
 
 
 namespace ngui {

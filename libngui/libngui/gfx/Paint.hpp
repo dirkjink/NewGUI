@@ -10,8 +10,8 @@
 #include <cstdint>
 #include <optional>
 
-#include <ngui/gfx/Color.h>
-#include <ngui/gfx/LinearGradient.h>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/LinearGradient.hpp>
 
 
 namespace ngui::gfx {

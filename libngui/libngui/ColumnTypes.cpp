@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/ColumnTypes.h>
+#include <libngui/ColumnTypes.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -14,12 +14,12 @@
 #include <string>
 #include <utility>
 
-#include <ngui/ControlLook.h>
-#include <ngui/Palette.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "ViewText.h"
-#include "ColumnListViewPrivate.h"
+#include <libngui/private/ViewText.hpp>
+#include <libngui/private/ColumnListViewPrivate.hpp>
 
 
 namespace ngui {

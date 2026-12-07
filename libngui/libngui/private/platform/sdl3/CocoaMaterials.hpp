@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <ngui/platform/Platform.h>
+#include <libngui/platform/Platform.hpp>
 
 
 namespace ngui::platform::sdl3 {

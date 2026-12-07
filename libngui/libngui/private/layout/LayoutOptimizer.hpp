@@ -14,7 +14,7 @@
 #include <memory>
 #include <vector>
 
-#include <ngui/SupportDefs.h>
+#include <libngui/SupportDefs.hpp>
 
 
 namespace ngui::layout {

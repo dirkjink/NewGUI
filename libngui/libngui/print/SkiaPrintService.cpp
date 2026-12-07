@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/SkiaPrintService.h>
+#include <libngui/SkiaPrintService.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -24,11 +24,11 @@
 #include "include/core/SkRect.h"
 #include "include/core/SkSurface.h"
 
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/SkiaBackend.h>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
 
-#include "SystemPrinters.h"
-#include "../Utf8Path.h"
+#include <libngui/private/print/SystemPrinters.hpp>
+#include <libngui/private/Utf8Path.hpp>
 
 
 namespace ngui {

@@ -14,9 +14,9 @@
 #include <string>
 #include <vector>
 
-#include <ngui/Application.h>
-#include <ngui/TextSystem.h>
-#include <ngui/test/Driver.h>
+#include <libngui/Application.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/test/Driver.hpp>
 
 
 namespace ngui::test {

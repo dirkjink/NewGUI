@@ -10,7 +10,7 @@
 // the test's main thread, as Cocoa requires.
 
 
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/platform/SdlPlatform.hpp>
 
 #import <AppKit/AppKit.h>
 
@@ -22,15 +22,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Clock.h>
-#include <ngui/Looper.h>
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
 
-#include "sdl3/StackWindow.h"
-#include "support/ScopedEnvironment.h"
+#include "StackWindow.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

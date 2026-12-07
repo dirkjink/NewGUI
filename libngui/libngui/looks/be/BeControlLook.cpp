@@ -34,15 +34,15 @@
 /*! BControlLook resembling BeOS R5 */
 
 
-#include "BeControlLook.h"
+#include <libngui/private/looks/be/BeControlLook.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include "compat/LayoutUtils.h"
-#include "compat/Region.h"
-#include "compat/String.h"
-#include "compat/TabView.h"
+#include <libngui/private/compat/LayoutUtils.hpp>
+#include <libngui/private/compat/Region.hpp>
+#include <libngui/private/compat/String.hpp>
+#include <libngui/private/compat/TabView.hpp>
 
 namespace ngui::compat {
 

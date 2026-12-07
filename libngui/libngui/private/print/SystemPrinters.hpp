@@ -19,8 +19,8 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/PrintJob.h>
+#include <libngui/Error.hpp>
+#include <libngui/PrintJob.hpp>
 
 
 namespace ngui::print {

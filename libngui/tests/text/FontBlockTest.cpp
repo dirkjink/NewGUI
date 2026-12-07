@@ -5,15 +5,15 @@
  */
 
 
-#include <ngui/Font.h>
+#include <libngui/Font.hpp>
 
 #include <memory>
 #include <string>
 
 #include <gtest/gtest.h>
 
-#include <ngui/UnicodeBlock.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/UnicodeBlock.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
 
 namespace {

@@ -8,7 +8,7 @@
 
 #include <cstdint>
 
-#include <ngui/Flags.h>
+#include <libngui/Flags.hpp>
 
 
 namespace ngui {

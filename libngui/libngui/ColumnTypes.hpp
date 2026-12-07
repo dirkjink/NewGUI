@@ -12,11 +12,11 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/Bitmap.h>
-#include <ngui/ColumnListView.h>
-#include <ngui/DateFormat.h>
-#include <ngui/NumberFormat.h>
-#include <ngui/TextSystem.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/DateFormat.hpp>
+#include <libngui/NumberFormat.hpp>
+#include <libngui/TextSystem.hpp>
 
 
 namespace ngui {

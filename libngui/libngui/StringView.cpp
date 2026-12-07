@@ -18,18 +18,18 @@
  */
 
 
-#include <ngui/StringView.h>
+#include <libngui/StringView.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <vector>
 
-#include <ngui/LayoutUtils.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Paint.h>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Paint.hpp>
 
 
-#include "ViewText.h"
+#include <libngui/private/ViewText.hpp>
 
 
 namespace ngui {

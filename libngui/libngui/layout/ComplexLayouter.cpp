@@ -32,15 +32,15 @@
  */
 
 
-#include "ComplexLayouter.h"
+#include <libngui/private/layout/ComplexLayouter.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
-#include "LayoutOptimizer.h"
-#include "SimpleLayouter.h"
+#include <libngui/private/layout/LayoutOptimizer.hpp>
+#include <libngui/private/layout/SimpleLayouter.hpp>
 
 
 namespace ngui::layout {

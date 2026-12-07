@@ -16,14 +16,14 @@
  */
 
 
-#include <ngui/PopUpMenu.h>
+#include <libngui/PopUpMenu.hpp>
 
 #include <utility>
 
-#include <ngui/MenuItem.h>
-#include <ngui/Window.h>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Window.hpp>
 
-#include "MenuTracker.h"
+#include <libngui/private/MenuTracker.hpp>
 
 
 namespace ngui {

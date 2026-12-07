@@ -19,7 +19,7 @@ target_link_libraries(ngui_bench
         ngui::testkit
         ngui::text
         benchmark::benchmark)
-if(NGUI_WITH_BLEND2D)
+if(LIBNGUI_WITH_BLEND2D)
     target_link_libraries(ngui_bench PRIVATE ngui::blend2d)
     target_compile_definitions(ngui_bench PRIVATE NGUI_BENCH_WITH_BLEND2D=1)
 endif()

@@ -12,7 +12,7 @@
 // system icons are Haiku's as SVG (data/icons/haiku/svg/): those NewGUI shows
 // itself built in, the others read from the icon directory.
 
-#include <ngui/IconUtils.h>
+#include <libngui/IconUtils.hpp>
 
 #include <array>
 #include <atomic>
@@ -26,11 +26,11 @@
 #include <string>
 #include <vector>
 
-#include <ngui/Bitmap.h>
-#include <ngui/MimeType.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/MimeType.hpp>
 
-#include "Environment.h"
-#include "Utf8Path.h"
+#include <libngui/private/Environment.hpp>
+#include <libngui/private/Utf8Path.hpp>
 
 
 namespace ngui::embedded {

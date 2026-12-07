@@ -1,2 +1,12 @@
-# Headers are C++ (GitHub language statistics, OpenSSF Scorecard).
-*.h linguist-language=C++
+# LF in the repository and in every checkout, on Windows too, as
+# .editorconfig asks for. A shell script checked out with CRLF fails to run
+# ("$'\r': command not found"), and the files stay byte-identical across
+# platforms.
+* text=auto eol=lf
+
+# Windows batch files need CRLF to run.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Fuzz corpus files are inputs, exact to the byte: no line-ending conversion.
+**/fuzz/corpus/** binary

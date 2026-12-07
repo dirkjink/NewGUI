@@ -14,7 +14,7 @@
 #include <string_view>
 
 
-#include <ngui/Error.h>
+#include <libngui/Error.hpp>
 
 
 namespace ngui {

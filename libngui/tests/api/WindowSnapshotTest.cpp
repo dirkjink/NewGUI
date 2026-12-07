@@ -5,24 +5,24 @@
  */
 
 
-#include <ngui/Window.h>
+#include <libngui/Window.hpp>
 
 #include <chrono>
 #include <memory>
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Bitmap.h>
-#include <ngui/Looper.h>
-#include <ngui/MessageFilter.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/Image.h>
-#include <ngui/test/ImageCompare.h>
-#include <ngui/test/Render.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/MessageFilter.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/Image.hpp>
+#include <libngui/test/ImageCompare.hpp>
+#include <libngui/test/Render.hpp>
 
-#include "support/FixedTextSystem.h"
-#include "support/PixelBackend.h"
+#include "support/FixedTextSystem.hpp"
+#include "support/PixelBackend.hpp"
 
 
 namespace {

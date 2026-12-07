@@ -11,7 +11,7 @@
 // notification needs a bundle and the user's permission.
 
 
-#include "platform/sdl3/CocoaNotifications.h"
+#include <libngui/private/platform/sdl3/CocoaNotifications.hpp>
 
 #import <Foundation/Foundation.h>
 
@@ -22,11 +22,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
 
-#include "support/RecordingLooper.h"
+#include "support/RecordingLooper.hpp"
 
 
 namespace {

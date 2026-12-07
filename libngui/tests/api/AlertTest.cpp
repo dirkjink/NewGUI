@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Alert.h>
+#include <libngui/Alert.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -16,17 +16,17 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Button.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Invoker.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/TextView.h>
-#include <ngui/View.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Invoker.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

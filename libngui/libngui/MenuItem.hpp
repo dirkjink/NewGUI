@@ -11,10 +11,10 @@
 #include <string>
 #include <string_view>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Invoker.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/View.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Invoker.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

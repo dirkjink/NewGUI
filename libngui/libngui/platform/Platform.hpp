@@ -19,21 +19,21 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/Accessibility.h>
-#include <ngui/Error.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Material.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/gfx/Backend.h>
-#include <ngui/gfx/Color.h>
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/IntRect.h>
-#include <ngui/gfx/NativeWindow.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/Accessibility.hpp>
+#include <libngui/Error.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Material.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/IntRect.hpp>
+#include <libngui/gfx/NativeWindow.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui::platform {

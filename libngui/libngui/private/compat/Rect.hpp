@@ -13,8 +13,8 @@
 
 #include <math.h>
 
-#include "Point.h"
-#include "Size.h"
+#include <libngui/private/compat/Point.hpp>
+#include <libngui/private/compat/Size.hpp>
 
 
 namespace ngui::compat {

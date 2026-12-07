@@ -5,7 +5,7 @@
  */
 
 
-#include "SystemPrinters.h"
+#include <libngui/private/print/SystemPrinters.hpp>
 
 #include <algorithm>
 #include <cmath>

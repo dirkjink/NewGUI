@@ -10,7 +10,7 @@
  */
 
 
-#include <ngui/Font.h>
+#include <libngui/Font.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -26,8 +26,8 @@
 #include <utility>
 #include <vector>
 
-#include <ngui/Shape.h>
-#include <ngui/gfx/Path.h>
+#include <libngui/Shape.hpp>
+#include <libngui/gfx/Path.hpp>
 
 
 namespace ngui {

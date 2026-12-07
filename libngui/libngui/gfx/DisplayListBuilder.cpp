@@ -5,7 +5,7 @@
  */
 
 
-#include "DisplayListBuilder.h"
+#include <libngui/private/gfx/DisplayListBuilder.hpp>
 
 #include <algorithm>
 #include <cmath>

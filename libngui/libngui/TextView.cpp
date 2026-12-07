@@ -57,7 +57,7 @@
  */
 
 
-#include <ngui/TextView.h>
+#include <libngui/TextView.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -66,26 +66,26 @@
 #include <span>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Bitmap.h>
-#include <ngui/Clipboard.h>
-#include <ngui/Clock.h>
-#include <ngui/ControlLook.h>
-#include <ngui/Cursor.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/MessageRunner.h>
-#include <ngui/Messenger.h>
-#include <ngui/Palette.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/ScrollBar.h>
-#include <ngui/TextSystem.h>
-#include <ngui/Window.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Clipboard.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Cursor.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/ScrollBar.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
-#include "TextStyleBuffer.h"
-#include "compat/InterfaceDefs.h"
+#include <libngui/private/TextStyleBuffer.hpp>
+#include <libngui/private/compat/InterfaceDefs.hpp>
 
 
 namespace ngui {

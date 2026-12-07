@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/CocoaNotifications.h"
+#include <libngui/private/platform/sdl3/CocoaNotifications.hpp>
 
 #import <AppKit/AppKit.h>
 #import <UserNotifications/UserNotifications.h>

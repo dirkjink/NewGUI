@@ -12,12 +12,12 @@
  */
 
 
-#include "SimpleLayouter.h"
+#include <libngui/private/layout/SimpleLayouter.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
 
 namespace ngui::layout {

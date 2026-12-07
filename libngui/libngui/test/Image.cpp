@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/test/Image.h>
+#include <libngui/test/Image.hpp>
 
 #include <cstring>
 #include <fstream>
@@ -15,7 +15,7 @@
 
 #include <png.h>
 
-#include "ColorConversion.h"
+#include <libngui/private/ColorConversion.hpp>
 
 
 namespace ngui::test {

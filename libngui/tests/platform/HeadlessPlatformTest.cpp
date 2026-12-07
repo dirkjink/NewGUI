@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/platform/HeadlessPlatform.h>
+#include <libngui/platform/HeadlessPlatform.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -19,19 +19,19 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Clipboard.h>
-#include <ngui/Cursor.h>
-#include <ngui/FilePanel.h>
-#include <ngui/Looper.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
-#include <ngui/platform/PlatformRegistry.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Clipboard.hpp>
+#include <libngui/Cursor.hpp>
+#include <libngui/FilePanel.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/PlatformRegistry.hpp>
 
-#include "support/PixelBackend.h"
-#include "support/RecordingLooper.h"
-#include "support/ScopedEnvironment.h"
+#include "support/PixelBackend.hpp"
+#include "support/RecordingLooper.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

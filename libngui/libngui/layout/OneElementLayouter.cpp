@@ -10,11 +10,11 @@
  */
 
 
-#include "OneElementLayouter.h"
+#include <libngui/private/layout/OneElementLayouter.hpp>
 
 #include <algorithm>
 
-#include <ngui/LayoutUtils.h>
+#include <libngui/LayoutUtils.hpp>
 
 
 namespace ngui::layout {

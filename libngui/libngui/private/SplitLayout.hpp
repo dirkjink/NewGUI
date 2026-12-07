@@ -14,12 +14,12 @@
 #include <unordered_map>
 #include <vector>
 
-#include <ngui/AbstractLayout.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/gfx/Point.h>
+#include <libngui/AbstractLayout.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/gfx/Point.hpp>
 
-#include "layout/Layouter.h"
+#include <libngui/private/layout/Layouter.hpp>
 
 
 namespace ngui {

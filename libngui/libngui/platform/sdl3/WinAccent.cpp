@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/WinAccent.h"
+#include <libngui/private/platform/sdl3/WinAccent.hpp>
 
 #include <cstdint>
 #include <mutex>

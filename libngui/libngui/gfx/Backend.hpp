@@ -14,13 +14,13 @@
 #include <span>
 #include <vector>
 
-#include <ngui/Error.h>
-#include <ngui/gfx/Color.h>
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/GlyphRun.h>
-#include <ngui/gfx/Point.h>
-#include <ngui/gfx/Rect.h>
-#include <ngui/gfx/Size.h>
+#include <libngui/Error.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/Size.hpp>
 
 
 namespace ngui::gfx {

@@ -5,18 +5,18 @@
  */
 
 
-#include <ngui/gfx/DumpBackend.h>
+#include <libngui/gfx/DumpBackend.hpp>
 
 #include <cmath>
 #include <format>
 #include <memory>
 #include <utility>
 
-#include <ngui/gfx/Dump.h>
-#include <ngui/gfx/ImageRegistry.h>
-#include <ngui/gfx/NativeWindow.h>
+#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/NativeWindow.hpp>
 
-#include "DumpNumber.h"
+#include <libngui/private/gfx/DumpNumber.hpp>
 
 
 namespace ngui::gfx {

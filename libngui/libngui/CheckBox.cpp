@@ -17,20 +17,20 @@
  */
 
 
-#include <ngui/CheckBox.h>
+#include <libngui/CheckBox.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <optional>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Bitmap.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/TextSystem.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/TextSystem.hpp>
 
 
-#include "ViewText.h"
+#include <libngui/private/ViewText.hpp>
 
 
 namespace ngui {

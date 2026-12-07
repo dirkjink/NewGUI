@@ -5,12 +5,12 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstdint>
 #include <string_view>
 
-#include "locale/PluralForms.h"
+#include <libngui/private/locale/PluralForms.hpp>
 
 
 NGUI_FUZZ_TARGET(PluralForms)

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/Menu.h>
+#include <libngui/Menu.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -17,15 +17,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/ListView.h>
-#include <ngui/Looper.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/StringItem.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/Window.hpp>
 
 
 namespace {

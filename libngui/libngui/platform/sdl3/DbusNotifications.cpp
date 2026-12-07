@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/DbusNotifications.h"
+#include <libngui/private/platform/sdl3/DbusNotifications.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -20,7 +20,7 @@
 #include <thread>
 #include <utility>
 
-#include "platform/sdl3/Dbus.h"
+#include <libngui/private/platform/sdl3/Dbus.hpp>
 
 
 namespace ngui::platform::sdl3 {

@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/ColumnTypes.h>
+#include <libngui/ColumnTypes.hpp>
 
 #include <cstdint>
 #include <ctime>
@@ -15,13 +15,13 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/ColumnListView.h>
-#include <ngui/DateFormat.h>
-#include <ngui/NumberFormat.h>
-#include <ngui/Window.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/DateFormat.hpp>
+#include <libngui/NumberFormat.hpp>
+#include <libngui/Window.hpp>
 
-#include "support/FixedTextSystem.h"
+#include "support/FixedTextSystem.hpp"
 
 
 namespace {

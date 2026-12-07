@@ -6,7 +6,7 @@
  */
 
 
-#include <ngui/Notification.h>
+#include <libngui/Notification.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -15,12 +15,12 @@
 #include <string_view>
 #include <utility>
 
-#include <ngui/Application.h>
-#include <ngui/Bitmap.h>
-#include <ngui/IconUtils.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/Application.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/IconUtils.hpp>
+#include <libngui/platform/Platform.hpp>
 
-#include "ApplicationPrivate.h"
+#include <libngui/private/ApplicationPrivate.hpp>
 
 
 namespace ngui {

@@ -5,15 +5,15 @@
  */
 
 
-#include <ngui/gfx/BackendRegistry.h>
+#include <libngui/gfx/BackendRegistry.hpp>
 
 #include <algorithm>
 #include <string>
 #include <utility>
 
-#include <ngui/gfx/DumpBackend.h>
+#include <libngui/gfx/DumpBackend.hpp>
 
-#include "Environment.h"
+#include <libngui/private/Environment.hpp>
 
 
 namespace ngui::gfx {

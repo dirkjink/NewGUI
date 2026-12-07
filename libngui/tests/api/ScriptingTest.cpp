@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/PropertyInfo.h>
+#include <libngui/PropertyInfo.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -16,11 +16,11 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Handler.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Handler.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
 
 namespace {

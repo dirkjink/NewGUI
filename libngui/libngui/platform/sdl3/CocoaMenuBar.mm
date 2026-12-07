@@ -5,7 +5,7 @@
  */
 
 
-#include "platform/sdl3/CocoaMenuBar.h"
+#include <libngui/private/platform/sdl3/CocoaMenuBar.hpp>
 
 #import <AppKit/AppKit.h>
 
@@ -14,10 +14,10 @@
 #include <cstdint>
 #include <string>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Message.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Message.hpp>
 
 
 using ngui::BMessage;

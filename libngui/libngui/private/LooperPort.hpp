@@ -27,9 +27,9 @@
 #include <vector>
 #include <thread>
 
-#include <ngui/Error.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/Error.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
 
 namespace ngui {

@@ -3,11 +3,11 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  */
-#include <ngui/Picture.h>
+#include <libngui/Picture.hpp>
 
 #include <utility>
 
-#include <ngui/Bitmap.h>
+#include <libngui/Bitmap.hpp>
 
 
 namespace ngui {

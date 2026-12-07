@@ -10,10 +10,10 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/SupportDefs.h>
-#include <ngui/View.h>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/SupportDefs.hpp>
+#include <libngui/View.hpp>
 
 
 namespace ngui {

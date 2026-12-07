@@ -18,12 +18,12 @@
 #include <vector>
 
 #include <gtest/gtest.h>
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Clock.h>
-#include <ngui/Messenger.h>
-#include <ngui/platform/Platform.h>
-#include <ngui/platform/SdlPlatform.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/platform/Platform.hpp>
+#include <libngui/platform/SdlPlatform.hpp>
 
 
 using namespace ngui;

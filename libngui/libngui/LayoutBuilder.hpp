@@ -14,21 +14,21 @@
 #include <memory>
 #include <string_view>
 
-#include <ngui/CardLayout.h>
-#include <ngui/CardView.h>
-#include <ngui/GridLayout.h>
-#include <ngui/GridView.h>
-#include <ngui/GroupLayout.h>
-#include <ngui/GroupView.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Palette.h>
-#include <ngui/SpaceLayoutItem.h>
-#include <ngui/SplitView.h>
-#include <ngui/TextControl.h>
-#include <ngui/View.h>
-#include <ngui/Window.h>
+#include <libngui/CardLayout.hpp>
+#include <libngui/CardView.hpp>
+#include <libngui/GridLayout.hpp>
+#include <libngui/GridView.hpp>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/GroupView.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/SpaceLayoutItem.hpp>
+#include <libngui/SplitView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
 
 
 // Documented in docs/api/ngui.dox.

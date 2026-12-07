@@ -5,7 +5,7 @@
  */
 
 
-#include <ngui/HaikuLook.h>
+#include <libngui/HaikuLook.hpp>
 
 #include <cmath>
 #include <string>
@@ -13,15 +13,15 @@
 
 #include <gtest/gtest.h>
 
-#include <ngui/Application.h>
-#include <ngui/LookRegistry.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Dump.h>
-#include <ngui/test/GTest.h>
-#include <ngui/test/LookCalls.h>
+#include <libngui/Application.hpp>
+#include <libngui/LookRegistry.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
+#include <libngui/test/GTest.hpp>
+#include <libngui/test/LookCalls.hpp>
 
-#include "support/FixedTextSystem.h"
-#include "support/ScopedEnvironment.h"
+#include "support/FixedTextSystem.hpp"
+#include "support/ScopedEnvironment.hpp"
 
 
 namespace {

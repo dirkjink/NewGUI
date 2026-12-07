@@ -5,7 +5,7 @@
  */
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -14,8 +14,8 @@
 #include <string_view>
 #include <vector>
 
-#include <ngui/gfx/DisplayList.h>
-#include <ngui/gfx/SvgExportBackend.h>
+#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/SvgExportBackend.hpp>
 
 
 namespace {

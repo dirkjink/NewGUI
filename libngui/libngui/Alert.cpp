@@ -18,32 +18,32 @@
  */
 
 
-#include <ngui/Alert.h>
+#include <libngui/Alert.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <string>
 #include <utility>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Bitmap.h>
-#include <ngui/Button.h>
-#include <ngui/ControlLook.h>
-#include <ngui/GroupLayout.h>
-#include <ngui/IconUtils.h>
-#include <ngui/Invoker.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/MessageFilter.h>
-#include <ngui/Palette.h>
-#include <ngui/SpaceLayoutItem.h>
-#include <ngui/TextSystem.h>
-#include <ngui/TextView.h>
-#include <ngui/platform/Platform.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/IconUtils.hpp>
+#include <libngui/Invoker.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/MessageFilter.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/SpaceLayoutItem.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/platform/Platform.hpp>
 
-#include "ApplicationPrivate.h"
-#include "compat/InterfaceDefs.h"
+#include <libngui/private/ApplicationPrivate.hpp>
+#include <libngui/private/compat/InterfaceDefs.hpp>
 
 
 namespace ngui {
