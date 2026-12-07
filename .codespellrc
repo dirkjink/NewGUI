@@ -6,7 +6,7 @@
 # analyses (docs/adr/, docs/assessment/) are records, not edited afterwards.
 builtin = clear,rare,en-GB_to_en-US
 check-hidden = true
-skip = ./build,./site,./.git,./.cache,./.claude,./vcpkg_installed,./README.md,./CONVENTIONS.md,./SECURITY.md,./docs/*.md,./docs/adr,./docs/assessment,./docs/project,./docs/tests,./docs/benchmarks,./.github/ISSUE_TEMPLATE,./.github/PULL_REQUEST_TEMPLATE.md,./libngui/data/icons/haiku/svg,./libngui/data/icons/haiku/SHA256SUMS,./libngui/data/icons/haiku/index.html,*.po,./ports,./libngui/fuzz/corpus
+skip = ./build,./site,./.git,./.cache,./.claude,./vcpkg_installed,./README.md,./CONVENTIONS.md,./SECURITY.md,./docs/*.md,./docs/adr,./docs/assessment,./docs/project,./docs/tests,./docs/benchmarks,./.github/ISSUE_TEMPLATE,./.github/PULL_REQUEST_TEMPLATE.md,./libngui/data/icons/haiku/svg,./libngui/data/icons/haiku/SHA256SUMS,./libngui/data/icons/haiku/index.html,*.po,./vcpkg-ports,./libngui/fuzz/corpus
 # Not misspellings: Haiku's data (icons, translations), the vcpkg ports'
 # upstream patches above, and below names and terms of other APIs: X11's
 # selection "requestor", OLE's FORMATETC "ptd", Shapely's join style

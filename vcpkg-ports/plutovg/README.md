@@ -2,9 +2,9 @@
 
 The `plutovg` port of the vcpkg baseline (`builtin-baseline` in
 `vcpkg.json`; plutovg 1.3.3), unchanged except for the patches below.
-`vcpkg-configuration.json` puts `ports/` before the baseline, so every
+`vcpkg-configuration.json` puts `vcpkg-ports/` before the baseline, so every
 preset, the CI and the fuzz workflow build plutovg from this port; lunasvg
-(`ports/lunasvg`) draws with it. The port version is 1, so the build can
+(`vcpkg-ports/lunasvg`) draws with it. The port version is 1, so the build can
 tell it apart from the baseline's (2 since the second patch).
 
 `portfile.cmake` is the baseline's, plus the `PATCHES` list of

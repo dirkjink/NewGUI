@@ -1,7 +1,7 @@
 # Overlay-Ports
 
 Dieses Verzeichnis enthält vcpkg-**Overlay-Ports**: Bauanleitungen für Bibliotheken, die NewGUI anders braucht, als
-die vcpkg-Registry sie liefert. `vcpkg-configuration.json` stellt `ports/` vor die Registry. Ein Port hier ersetzt
+die vcpkg-Registry sie liefert. `vcpkg-configuration.json` stellt `vcpkg-ports/` vor die Registry. Ein Port hier ersetzt
 deshalb den gleichnamigen Port der Registry in jedem Preset, in der CI und im Fuzz-Workflow.
 
 Hier liegt **kein Quellcode der Bibliotheken**, nur `portfile.cmake`, `vcpkg.json` und gegebenenfalls Patches. vcpkg

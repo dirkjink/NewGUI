@@ -26,7 +26,7 @@ Unter Windows entsprechend `bootstrap-vcpkg.bat -disableMetrics`. `~/vcpkg` aktu
 
 **V5. `VCPKG_ROOT` kommt aus der Umgebung, nie aus `CMakePresets.json`.** Shell und CI exportieren es; eine IDE, die die Umgebung der Shell nicht erbt, bekommt es aus einem User-Preset (Rezept unten). *Warum:* Der Pfad ist auf jedem Rechner ein anderer. Ohne ihn bricht das Konfigurieren mit „Could not find toolchain file: /scripts/buildsystems/vcpkg.cmake“ ab.
 
-**V6. Eigene oder angepasste Ports sind Overlay-Ports** in `ports/<Name>/`, eingetragen in `vcpkg-configuration.json` als `"overlay-ports": ["./ports"]` (plutovg und lunasvg, ADR-001 und ADR-069, sowie accesskit-c, ADR-081). Das `vcpkg.json` jedes Ports setzt `license`. *Warum:* Ein Overlay-Port hat Vorrang vor der Registry. Ohne `license` steht in der erzeugten SPDX-Datei `NOASSERTION`.
+**V6. Eigene oder angepasste Ports sind Overlay-Ports** in `vcpkg-ports/<Name>/`, eingetragen in `vcpkg-configuration.json` als `"overlay-ports": ["./vcpkg-ports"]` (plutovg und lunasvg, ADR-001 und ADR-069, sowie accesskit-c, ADR-081). Das `vcpkg.json` jedes Ports setzt `license`. *Warum:* Ein Overlay-Port hat Vorrang vor der Registry. Ohne `license` steht in der erzeugten SPDX-Datei `NOASSERTION`.
 
 **V7. Die CI hält vcpkgs Caches zwischen den Läufen:** den Binärcache (`VCPKG_BINARY_SOURCES`) je Compiler und Feature-Satz (`.github/actions/setup-vcpkg` und `save-vcpkg`, ADR-102). *Warum:* Ein Lauf mit Cache stellt jede Abhängigkeit wieder her, statt sie zu bauen; Skia allein braucht sonst 10 bis 15 Minuten.
 

@@ -210,7 +210,7 @@ TEST(IconUtilsTest, FarClipPathsAndMasksAreDrawnClamped)
 	// refuse far content, leaves out clip paths and masks, so plutovg
 	// rasterized their far points: undefined, nothing drawn on Linux, a
 	// hang where long has 32 bits (Windows). The overlay port
-	// ports/plutovg clamps them.
+	// vcpkg-ports/plutovg clamps them.
 	//
 	// Given
 	InstalledRenderer renderer;

@@ -32,7 +32,7 @@ namespace ngui::svg {
 	content reaches more than 65536 pixels out of the bitmap is BadData:
 	plutovg's rasterizer hangs on such coordinates where long has 32 bits
 	(Windows). Clip paths and masks are not measured; NewGUI's plutovg
-	(overlay port ports/plutovg) clamps their points instead. An SVG with
+	(overlay port vcpkg-ports/plutovg) clamps their points instead. An SVG with
 	more than 8 `<svg>` elements, the outer one included, is BadData as
 	well: lunasvg's work for the viewports of nested ones doubles with
 	every level.

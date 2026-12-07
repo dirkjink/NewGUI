@@ -215,7 +215,7 @@ Das Repository ist ein Workspace aus Paketen nach dem kanonischen Projektlayout 
 | `libngui/cmake/` | CMake-Module (`Ngui*.cmake`), die Paketkonfiguration (`libngui-config.cmake.in`) und die API-Referenz (`libngui-api-docs.cmake`) |
 | `libngui/data/`, `libngui/examples/`, `libngui/bench/`, `libngui/docs/` | Schriften und Icons, Beispiele, Benchmarks, Doxygen-Seiten |
 | `ngui_hey/`, `ngui_replay/` | die Programmpakete `ngui-hey` und `ngui-replay`, Quellen in `<Paket>/<Paket>/` |
-| `ports/` | vcpkg-Overlay-Ports |
+| `vcpkg-ports/` | vcpkg-Overlay-Ports (`vcpkg-ports/README.md`) |
 | `docs/` | Projektdokumente (Spezifikation, Funktionsübersicht, Werkzeuge, vcpkg, Releases) und die Quellen der Doku-Site. Im Wurzelverzeichnis bleiben nur `README.md`, `LICENSE`, `CONVENTIONS.md` und `SECURITY.md`. |
 
 **Dateinamen** folgen wie in Haiku der wichtigsten Klasse der Datei, in UpperCamelCase und ohne `B`-Präfix: `Rect.hpp`/`Rect.cpp`, `Button.hpp`/`Button.cpp` für `BButton`. So bleiben die Dateinamen bei der Umstellung in Abschnitt 7 unverändert. Generierte Header (`libngui/Version.hpp` aus `libngui/libngui/Version.hpp.in`) entstehen im Build-Verzeichnis und werden nicht eingecheckt.

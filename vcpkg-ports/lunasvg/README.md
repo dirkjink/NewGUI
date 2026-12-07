@@ -2,7 +2,7 @@
 
 The `lunasvg` port of the vcpkg baseline (`builtin-baseline` in
 `vcpkg.json`; lunasvg 3.5.0), unchanged except for the patches below.
-`vcpkg-configuration.json` puts `ports/` before the baseline, so every
+`vcpkg-configuration.json` puts `vcpkg-ports/` before the baseline, so every
 preset, the CI and the fuzz workflow build lunasvg from this port. The port
 version is 1, so the build can tell it apart from the baseline's.
 
