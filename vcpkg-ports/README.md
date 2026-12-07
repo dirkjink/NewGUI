@@ -11,7 +11,7 @@ vcpkg (ADR-095); Git-Submodule oder kopierte Quellen gibt es nicht.
 
 | Port | Version | Grund | Patches | ADR |
 |---|---|---|---|---|
-| [`plutovg`](plutovg/README.md) | 1.3.3, Port-Version 2 | Fehlerbehebungen, upstream noch offen | 2 | ADR-001 |
+| [`plutovg`](plutovg/README.md) | 1.3.3, Port-Version 3 | Fehlerbehebungen, upstream noch offen | 3 | ADR-001 |
 | [`lunasvg`](lunasvg/README.md) | 3.5.0, Port-Version 1 | Fehlerbehebung, upstream noch offen | 1 | ADR-069 |
 | [`accesskit-c`](accesskit-c/portfile.cmake) | 0.23.2, Port-Version 1 | kein Port in der Registry | keine | ADR-081 |
 
@@ -19,8 +19,8 @@ vcpkg (ADR-095); Git-Submodule oder kopierte Quellen gibt es nicht.
 
 **Warum als Overlay:** plutovg ist der Rasterizer, mit dem lunasvg die SVG-Icons zeichnet. Icons kommen aus
 Dateien, MIME-Daten und Ressourcen von Anwendungen und sind damit nicht vertrauenswürdig. Die Version der Registry
-hat zwei Fehler, die NewGUIs Defektanalyse vom 30.11.2026 gefunden hat (`docs/assessment/`). Der Port ist der der
-Registry, ergänzt nur um die `PATCHES`-Liste.
+hat drei Fehler: zwei hat NewGUIs Defektanalyse vom 30.11.2026 gefunden (`docs/assessment/`), einen das Fuzz-Ziel
+`libngui.svg.VectorIcon.fuzz`. Der Port ist der der Registry, ergänzt nur um die `PATCHES`-Liste.
 
 **Patches:**
 
@@ -33,16 +33,20 @@ Registry, ergänzt nur um die `PATCHES`-Liste.
 - **`font-cache-lock.patch`** (offene Frage Q5): Ohne C11-Threads, also unter macOS, sperrte das Lock des
   Glyphen-Caches nichts; zwei Fenster-Threads konnten den Cache gleichzeitig beschädigen. Der Patch nimmt dort einen
   rekursiven `pthread_mutex_t`. Windows und Linux bleiben unverändert.
+- **`bounded-dashes.patch`** (Fuzz-Ziel `VectorIcon`): plutovg macht jeden Strich einer gestrichelten Linie zu einem
+  eigenen Pfad, bevor irgendetwas abgeschnitten wird. Ein winziges SVG kostet so Gigabytes und stürzt ab.
+  - Der Patch strichelt nur, was sichtbar ist, und rechnet dabei in `double`. Bleiben mehr als 100 000 Striche,
+    wird durchgezogen gezeichnet, wie bei Skia.
+  - Die Pixel sind gleich oder genauer als vorher.
+  - Bis zu diesem Patch hat `LunaSvgRenderer` alle gestrichelten Linien durchgezogen gezeichnet.
 
 **Upstream:** in plutovg 1.3.3 und in `main` (Stand 1.12.2026) nicht behoben.
 
 - `far-coordinates.patch`: gemeldet als [sammycage/plutovg#99](https://github.com/sammycage/plutovg/issues/99)
-  (24.11.2026, offen).
+  (24.11.2026, offen), der Patch dort am 7.12.2026 als Lösung vorgeschlagen.
 - `font-cache-lock.patch`: noch nicht gemeldet.
-
-**Ohne Patch:** Gestrichelte Linien können in plutovg unbegrenzt Speicher und Zeit kosten
-([sammycage/plutovg#98](https://github.com/sammycage/plutovg/issues/98), offen). NewGUI umgeht das ohne Patch:
-`LunaSvgRenderer` zeichnet gestrichelte Linien durchgezogen, Icons brauchen keine Striche.
+- `bounded-dashes.patch`: gemeldet als [sammycage/plutovg#98](https://github.com/sammycage/plutovg/issues/98)
+  (24.11.2026, offen), der Patch dort am 7.12.2026 als Lösung vorgeschlagen.
 
 ## `lunasvg`
 

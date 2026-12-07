@@ -235,31 +235,72 @@ TEST(IconUtilsTest, FarClipPathsAndMasksAreDrawnClamped)
 }
 
 
-TEST(IconUtilsTest, DashesAreDrawnSolid)
+TEST(IconUtilsTest, DashesAreDrawnDashed)
 {
 	// What is tested: An SVG of 10 × 10 with a horizontal line through its
-	// middle to x 60 000, stroked 2 wide with dashes of 0.001 and gaps of
-	// 0.002, drawn into a 10 × 10 bitmap.
-	// Success criteria: It is drawn at once, with the line solid: the
-	// pixels at x 1 and 2 on it are both opaque.
-	// Why it matters: plutovg makes every dash a path of its own; these 20
-	// million dashes would take gigabytes (found by the fuzz target
-	// VectorIcon). Icons need no dashes.
+	// middle, stroked 2 wide with dashes of 2 and gaps of 2, drawn into a
+	// 10 × 10 bitmap.
+	// Success criteria: The dashes are opaque (x 0 and 4), the gap between
+	// them is transparent (x 2).
+	// Why it matters: Until NewGUI's plutovg bounded the dashes
+	// (bounded-dashes.patch), LunaSvgRenderer drew every dashed stroke solid.
 	//
 	// Given
 	InstalledRenderer renderer;
-	BBitmap bitmap({0, 0, 10, 10}, BColorSpace::RGBA32);
+	BBitmap bitmap({0, 0, 9, 9}, BColorSpace::RGBA32);
 
 	// When
 	const auto drawn = BIconUtils::GetVectorIcon(Bytes(
 		R"(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">)"
-		R"(<path d="M0 5L60000 5" stroke="#000" stroke-width="2")"
-		R"( stroke-dasharray="0.001 0.002"/></svg>)"), &bitmap);
+		R"(<path d="M0 5L10 5" stroke="#000" stroke-width="2")"
+		R"( stroke-dasharray="2 2"/></svg>)"), &bitmap);
 
 	// Then
 	ASSERT_TRUE(drawn.has_value());
-	EXPECT_EQ(Pixel(bitmap, 1, 4)[3], 255);
-	EXPECT_EQ(Pixel(bitmap, 2, 4)[3], 255);
+	EXPECT_EQ(Pixel(bitmap, 0, 4)[3], 255);
+	EXPECT_EQ(Pixel(bitmap, 2, 4)[3], 0);
+	EXPECT_EQ(Pixel(bitmap, 4, 4)[3], 255);
+}
+
+
+TEST(IconUtilsTest, LongAndFineDashesAreBounded)
+{
+	// What is tested: Two SVGs of 10 × 10 with a horizontal line through
+	// the middle, stroked 2 wide, drawn into 10 × 10 bitmaps: to x 60 000
+	// with dashes of 0.001 and gaps of 0.002; to x 20 with dashes and gaps
+	// of 0.0000001.
+	// Success criteria: Both are drawn at once. The first is dashed finer
+	// than a pixel, so the pixel at x 1 on the line is partly covered; the
+	// second would need 100 million dashes where it can be seen and is
+	// drawn solid, so that pixel is opaque.
+	// Why it matters: plutovg makes every dash a path of its own; both
+	// took gigabytes or crashed (found by the fuzz target VectorIcon,
+	// sammycage/plutovg#98), and past x 32 768 a float no longer grows by
+	// 0.001. NewGUI's plutovg dashes only what can be seen, in double, at
+	// most 100 000 dashes per path (bounded-dashes.patch). Lines reaching
+	// farther than 65 536 pixels are refused before plutovg
+	// (ContentFarOutsideIsRefused).
+	//
+	// Given
+	InstalledRenderer renderer;
+	const auto line = [](const char* end, const char* dashes) {
+		return std::string(R"(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">)")
+			+ R"(<path d="M0 5L)" + end + R"( 5" stroke="#000" stroke-width="2" stroke-dasharray=")"
+			+ dashes + R"("/></svg>)";
+	};
+	BBitmap fine({0, 0, 9, 9}, BColorSpace::RGBA32);
+	BBitmap tiny({0, 0, 9, 9}, BColorSpace::RGBA32);
+
+	// When
+	const auto fineDrawn = BIconUtils::GetVectorIcon(Bytes(line("60000", "0.001 0.002")), &fine);
+	const auto tinyDrawn = BIconUtils::GetVectorIcon(Bytes(line("20", "0.0000001 0.0000001")), &tiny);
+
+	// Then
+	ASSERT_TRUE(fineDrawn.has_value());
+	ASSERT_TRUE(tinyDrawn.has_value());
+	EXPECT_GT(Pixel(fine, 1, 4)[3], 0);
+	EXPECT_LT(Pixel(fine, 1, 4)[3], 255);
+	EXPECT_EQ(Pixel(tiny, 1, 4)[3], 255);
 }
 
 

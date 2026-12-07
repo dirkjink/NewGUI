@@ -1,6 +1,6 @@
 # The port of the vcpkg baseline (ports/plutovg), with NewGUI's patches
-# far-coordinates.patch and font-cache-lock.patch; drop the overlay once
-# plutovg has the fixes.
+# far-coordinates.patch, font-cache-lock.patch and bounded-dashes.patch;
+# drop the overlay once plutovg has the fixes.
 
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
@@ -16,6 +16,10 @@ vcpkg_from_github(
         # without C11 threads (macOS) the font cache's lock did nothing
         # (open question Q5 of NewGUI's defect analysis)
         font-cache-lock.patch
+        # a long or finely dashed stroke took gigabytes and crashed: dashes
+        # only where they can be seen, at most 100 000 of them
+        # (sammycage/plutovg#98, found by the fuzz target VectorIcon)
+        bounded-dashes.patch
 )
 
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS

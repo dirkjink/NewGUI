@@ -214,12 +214,6 @@ LunaSvgRenderer::Render(std::span<const std::uint8_t> icon, BBitmap& result) con
 		if (document->width() != iconWidth || document->height() != iconHeight)
 			return Failure(ErrorCode::BadData, "the SVG's size depends on its media queries");
 	}
-	// Dashed strokes are drawn solid: plutovg makes every dash a path of its
-	// own, so a long line with short dashes takes gigabytes and can crash
-	// (found by the fuzz target VectorIcon; sammycage/plutovg#98, open).
-	// Icons need no dashes; Haiku's HVIF has none.
-	document->applyStyleSheet("*{stroke-dasharray:none !important}");
-
 	// Nothing may reach far out of the bitmap: plutovg's rasterizer (from
 	// FreeType) computes with long, which has 32 bits on Windows, and hung
 	// on a line to x 23 333 330 there (found by the fuzz target VectorIcon).
