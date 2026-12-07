@@ -44,7 +44,8 @@ hat drei Fehler: zwei hat NewGUIs Defektanalyse vom 30.11.2026 gefunden (`docs/a
 
 - `far-coordinates.patch`: gemeldet als [sammycage/plutovg#99](https://github.com/sammycage/plutovg/issues/99)
   (24.11.2026, offen), der Patch dort am 7.12.2026 als Lösung vorgeschlagen.
-- `font-cache-lock.patch`: noch nicht gemeldet.
+- `font-cache-lock.patch`: gemeldet als [sammycage/plutovg#100](https://github.com/sammycage/plutovg/issues/100)
+  (7.12.2026, offen), mit dem Patch als Lösungsvorschlag.
 - `bounded-dashes.patch`: gemeldet als [sammycage/plutovg#98](https://github.com/sammycage/plutovg/issues/98)
   (24.11.2026, offen), der Patch dort am 7.12.2026 als Lösung vorgeschlagen.
 
