@@ -95,8 +95,13 @@ Windows and systems with C11 threads (Linux) are unchanged.
 (`docs/assessment/`). The macOS CI checked that the SDK has no
 `<threads.h>`.
 
-**Upstream:** Not fixed in plutovg 1.3.3, nor in `main` as of 2026-12-01; not
-reported yet.
+**Upstream:** Not fixed in plutovg 1.3.3, nor in `main` as of 2026-12-07
+(557a818). Reported as
+[sammycage/plutovg#100](https://github.com/sammycage/plutovg/issues/100)
+(2026-12-07, open), with this patch, without the `NewGUI:` marker, as the
+suggested fix. Built on Linux without `HAVE_THREADS_H` (the macOS branch),
+ThreadSanitizer reports 25 data races in the glyph cache for two threads
+drawing text with one font face, none with the patch.
 
 ### `bounded-dashes.patch`
 
