@@ -34,7 +34,15 @@ Registry, ergänzt nur um die `PATCHES`-Liste.
   Glyphen-Caches nichts; zwei Fenster-Threads konnten den Cache gleichzeitig beschädigen. Der Patch nimmt dort einen
   rekursiven `pthread_mutex_t`. Windows und Linux bleiben unverändert.
 
-**Upstream:** in plutovg 1.3.3 und in `main` (Stand 1.12.2026) nicht behoben, noch nicht gemeldet.
+**Upstream:** in plutovg 1.3.3 und in `main` (Stand 1.12.2026) nicht behoben.
+
+- `far-coordinates.patch`: gemeldet als [sammycage/plutovg#99](https://github.com/sammycage/plutovg/issues/99)
+  (24.11.2026, offen).
+- `font-cache-lock.patch`: noch nicht gemeldet.
+
+**Ohne Patch:** Gestrichelte Linien können in plutovg unbegrenzt Speicher und Zeit kosten
+([sammycage/plutovg#98](https://github.com/sammycage/plutovg/issues/98), offen). NewGUI umgeht das ohne Patch:
+`LunaSvgRenderer` zeichnet gestrichelte Linien durchgezogen, Icons brauchen keine Striche.
 
 ## `lunasvg`
 

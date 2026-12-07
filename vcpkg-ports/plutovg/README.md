@@ -69,7 +69,9 @@ strokes:
   run.
 
 **Upstream:** Not fixed in plutovg 1.3.3 (the latest release), nor in `main`
-as of 2026-12-01 (`FT_COORD` unchanged); not reported yet.
+as of 2026-12-01 (`FT_COORD` unchanged). Reported as
+[sammycage/plutovg#99](https://github.com/sammycage/plutovg/issues/99)
+(2026-11-24, open): the hang where `long` has 32 bits.
 
 ### `font-cache-lock.patch`
 
@@ -94,3 +96,19 @@ Windows and systems with C11 threads (Linux) are unchanged.
 
 **Upstream:** Not fixed in plutovg 1.3.3, nor in `main` as of 2026-12-01; not
 reported yet.
+
+## Not patched
+
+### Dashed strokes: [sammycage/plutovg#98](https://github.com/sammycage/plutovg/issues/98)
+
+**Problem:** plutovg makes every dash a sub-path of its own before anything
+is clipped to the canvas. A long line with short dashes in a tiny SVG takes
+gigabytes of memory and minutes of CPU, even on a canvas of 10 × 10 pixels;
+when an allocation fails, the process crashes (SIGSEGV). Found by the fuzz
+target `libngui.svg.VectorIcon.fuzz`.
+
+**Not a patch, a workaround:** `LunaSvgRenderer` draws every dashed stroke
+solid (`stroke-dasharray:none !important`); icons need no dashes. So the
+port needs no patch for it.
+
+**Upstream:** Reported as #98 (2026-11-24, open).
