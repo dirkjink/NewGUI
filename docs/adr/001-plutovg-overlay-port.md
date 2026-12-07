@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-01  
+**Last updated:** 2026-12-07  
 **Deciders:** Maintainer  
 **Related:** ADR-008 (the same stance on input from outside: bounded, not trusted)
 
@@ -42,12 +43,13 @@ baseline, so every preset, the CI and the fuzz workflow use it.
 |---|---|
 | `far-coordinates.patch` | Clamps coordinates and half the stroke width to ±2²⁰ pixels before the 26.6 conversion (NaN becomes 0); clamps the miter limit to 2¹⁴ (NaN becomes 4, SVG's default). |
 | `font-cache-lock.patch` | Uses a recursive `pthread_mutex_t` on POSIX systems without `<threads.h>` (macOS). |
+| `bounded-dashes.patch` | Dashes only where the stroke can be seen, in `double`, and strokes a path solid that would still need more than 100 000 dashes (added 2026-12-07, sammycage/plutovg#98). |
 
 The bound 2²⁰ was measured, not guessed: plutovg built with its `long` types as `int` (Windows' LLP64) under
 UBSan reports nothing with the patch up to 1e30, infinity and NaN, and overflows from 1e6–8e6 pixels without it.
 Values inside the bounds convert to the same bits as before, so the icon snapshots stay unchanged.
 
-The overlay is dropped once plutovg releases fixes for both patches and the baseline has that release.
+The overlay is dropped once plutovg releases fixes for all patches and the baseline has that release.
 
 ## Consequences
 
@@ -59,7 +61,7 @@ The overlay is dropped once plutovg releases fixes for both patches and the base
 
 **Negative:**
 
-- Two patches to carry across plutovg updates; Dependabot does not update an overlay port.
+- Three patches to carry across plutovg updates; Dependabot does not update an overlay port.
 - Content beyond 2²⁰ pixels is drawn with clamped geometry (only clip and mask content can get there; everything
   else is refused before rendering).
 
@@ -67,4 +69,5 @@ The overlay is dropped once plutovg releases fixes for both patches and the base
 
 - The font-cache lock has no regression test: a race between two threads cannot be checked deterministically.
   Both branches of the patch are compiled and the macOS CI confirmed the missing header.
-- Implemented in PR #251 (finding 18) and PR #258 (Q5).
+- Implemented in PR #251 (finding 18) and PR #258 (Q5). `bounded-dashes.patch` (2026-12-07) replaced the
+  stylesheet that had drawn every dashed stroke solid (ADR-068); its measurements are in the port's README.

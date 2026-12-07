@@ -1,0 +1,405 @@
+--- a/source/plutovg-path.c
++++ b/source/plutovg-path.c
+@@ -507,7 +507,8 @@
+                     l = 1.f;
+                 }
+ 
+-                if(d < threshold*l || b == beziers + 31) {
++                /* NewGUI: NaN counts as flat: otherwise the curve is split down to the depth limit, into 2^31 lines */
++                if(!(d >= threshold*l) || b == beziers + 31) {
+                     plutovg_point_t p = { b->x4, b->y4 };
+                     traverse_func(closure, PLUTOVG_PATH_COMMAND_LINE_TO, &p, 1);
+                     --b;
+@@ -523,16 +524,126 @@
+     }
+ }
+ 
++/*
++ * NewGUI: the dasher works in double precision: in float, the distance along a long
++ * segment stops growing once a dash is below its precision (0.5 at 2e7), and
++ * the loop never ends.
++ *
++ * With a cull rectangle (user space, NULL for none), the parts of the path
++ * outside it are not dashed: the dash pattern is only advanced across them,
++ * so the work is bounded by the visible length. If even the visible part
++ * would yield more than PLUTOVG_MAX_DASHES dashes (dashes far below a
++ * pixel), the path is traversed solid.
++ */
++#define PLUTOVG_MAX_DASHES 100000
++
+ typedef struct {
+     const float* dashes; int ndashes;
+-    float start_phase; float phase;
++    double period;
++    double start_phase; double phase;
+     int start_index; int index;
+     bool start_toggle; bool toggle;
++    bool pen_lifted;
+     plutovg_point_t current_point;
++    const plutovg_rect_t* cull_rect;
+     plutovg_path_traverse_func_t traverse_func;
+     void* closure;
+ } dasher_t;
+ 
++/* The part [t0, t1] of the segment from (x, y) by (dx, dy) inside rect. */
++static bool dash_clip_segment(const plutovg_rect_t* rect, double x, double y, double dx, double dy, double* t0, double* t1)
++{
++    const double p[4] = { -dx, dx, -dy, dy };
++    const double q[4] = { x - rect->x, rect->x + rect->w - x, y - rect->y, rect->y + rect->h - y };
++    double a = 0.0, b = 1.0;
++    for(int i = 0; i < 4; ++i) {
++        if(p[i] == 0.0) {
++            if(q[i] < 0.0)
++                return false;
++            continue;
++        }
++
++        double t = q[i] / p[i];
++        if(p[i] < 0.0) {
++            if(t > b)
++                return false;
++            if(t > a) {
++                a = t;
++            }
++        } else {
++            if(t < a)
++                return false;
++            if(t < b) {
++                b = t;
++            }
++        }
++    }
++
++    *t0 = a;
++    *t1 = b;
++    return true;
++}
++
++static void dash_next(dasher_t* dasher)
++{
++    dasher->phase = 0.0;
++    dasher->toggle = !dasher->toggle;
++    if(++dasher->index == dasher->ndashes) {
++        dasher->index = 0;
++    }
++}
++
++/* Advances the pattern by length without emitting anything. */
++static void dash_skip(dasher_t* dasher, double length)
++{
++    if(!(length > 0.0))
++        return;
++    length = fmod(length, dasher->period); /* the state repeats every period */
++    while(length > dasher->dashes[dasher->index] - dasher->phase) {
++        length -= dasher->dashes[dasher->index] - dasher->phase;
++        dash_next(dasher);
++    }
++
++    dasher->phase += length;
++    dasher->pen_lifted = true;
++}
++
++/* Dashes the part from distance d0 to d1 of the segment from p0 by (dx, dy) of the given length. */
++static void dash_segment(dasher_t* dasher, plutovg_point_t p0, double dx, double dy, double length, double d0, double d1)
++{
++    if(dasher->pen_lifted) {
++        dasher->pen_lifted = false;
++        if(dasher->toggle) {
++            plutovg_point_t p = { (float)(p0.x + d0 / length * dx), (float)(p0.y + d0 / length * dy) };
++            dasher->traverse_func(dasher->closure, PLUTOVG_PATH_COMMAND_MOVE_TO, &p, 1);
++        }
++    }
++
++    double distance = d0;
++    while(d1 - distance > dasher->dashes[dasher->index] - dasher->phase) {
++        distance += dasher->dashes[dasher->index] - dasher->phase;
++        double a = distance / length;
++        plutovg_point_t p = { (float)(p0.x + a * dx), (float)(p0.y + a * dy) };
++        if(dasher->toggle) {
++            dasher->traverse_func(dasher->closure, PLUTOVG_PATH_COMMAND_LINE_TO, &p, 1);
++        } else {
++            dasher->traverse_func(dasher->closure, PLUTOVG_PATH_COMMAND_MOVE_TO, &p, 1);
++        }
++
++        dash_next(dasher);
++    }
++
++    if(dasher->toggle) {
++        double a = d1 / length;
++        plutovg_point_t p = { (float)(p0.x + a * dx), (float)(p0.y + a * dy) };
++        if(d1 == length)
++            p = (plutovg_point_t){ (float)(p0.x + dx), (float)(p0.y + dy) };
++        dasher->traverse_func(dasher->closure, PLUTOVG_PATH_COMMAND_LINE_TO, &p, 1);
++    }
++
++    dasher->phase += d1 - distance;
++}
++
+ static void dash_traverse_func(void* closure, plutovg_path_command_t command, const plutovg_point_t* points, int npoints)
+ {
+     dasher_t* dasher = (dasher_t*)(closure);
+@@ -543,47 +654,66 @@
+         dasher->phase = dasher->start_phase;
+         dasher->index = dasher->start_index;
+         dasher->toggle = dasher->start_toggle;
++        dasher->pen_lifted = false;
+         return;
+     }
+ 
+     assert(command == PLUTOVG_PATH_COMMAND_LINE_TO || command == PLUTOVG_PATH_COMMAND_CLOSE);
+     plutovg_point_t p0 = dasher->current_point;
+     plutovg_point_t p1 = points[0];
+-    float dx = p1.x - p0.x;
+-    float dy = p1.y - p0.y;
+-    float dist0 = sqrtf(dx*dx + dy*dy);
+-    float dist1 = 0.f;
+-    while(dist0 - dist1 > dasher->dashes[dasher->index % dasher->ndashes] - dasher->phase) {
+-        dist1 += dasher->dashes[dasher->index % dasher->ndashes] - dasher->phase;
+-        float a = dist1 / dist0;
+-        plutovg_point_t p = { p0.x + a * dx, p0.y + a * dy };
+-        if(dasher->toggle) {
+-            dasher->traverse_func(dasher->closure, PLUTOVG_PATH_COMMAND_LINE_TO, &p, 1);
+-        } else {
+-            dasher->traverse_func(dasher->closure, PLUTOVG_PATH_COMMAND_MOVE_TO, &p, 1);
+-        }
+-
+-        dasher->phase = 0.f;
+-        dasher->toggle = !dasher->toggle;
+-        dasher->index++;
++    double dx = (double)p1.x - p0.x;
++    double dy = (double)p1.y - p0.y;
++    double length = sqrt(dx * dx + dy * dy);
++    double t0 = 0.0, t1 = 1.0;
++    if(dasher->cull_rect && !dash_clip_segment(dasher->cull_rect, p0.x, p0.y, dx, dy, &t0, &t1)) {
++        dash_skip(dasher, length);
++    } else {
++        dash_skip(dasher, t0 * length);
++        dash_segment(dasher, p0, dx, dy, length, t0 * length, t1 * length);
++        dash_skip(dasher, (1.0 - t1) * length);
+     }
+ 
+-    if(dasher->toggle) {
+-        dasher->traverse_func(dasher->closure, PLUTOVG_PATH_COMMAND_LINE_TO, &p1, 1);
++    dasher->current_point = p1;
++}
++
++typedef struct {
++    const plutovg_rect_t* cull_rect;
++    plutovg_point_t current_point;
++    double length;
++} dash_measure_t;
++
++static void dash_measure_func(void* closure, plutovg_path_command_t command, const plutovg_point_t* points, int npoints)
++{
++    dash_measure_t* measure = (dash_measure_t*)(closure);
++    if(command != PLUTOVG_PATH_COMMAND_MOVE_TO) {
++        plutovg_point_t p0 = measure->current_point;
++        double dx = (double)points[0].x - p0.x;
++        double dy = (double)points[0].y - p0.y;
++        double t0 = 0.0, t1 = 1.0;
++        if(!measure->cull_rect || dash_clip_segment(measure->cull_rect, p0.x, p0.y, dx, dy, &t0, &t1)) {
++            measure->length += (t1 - t0) * sqrt(dx * dx + dy * dy);
++        }
+     }
+ 
+-    dasher->phase += dist0 - dist1;
+-    dasher->current_point = p1;
++    measure->current_point = points[0];
+ }
+ 
+-void plutovg_path_traverse_dashed(const plutovg_path_t* path, float offset, const float* dashes, int ndashes, plutovg_path_traverse_func_t traverse_func, void* closure)
++static void plutovg_path_traverse_dashed_within(const plutovg_path_t* path, float offset, const float* dashes, int ndashes, const plutovg_rect_t* cull_rect, plutovg_path_traverse_func_t traverse_func, void* closure)
+ {
+-    float dash_sum = 0.f;
++    double dash_sum = 0.0;
+     for(int i = 0; i < ndashes; ++i)
+         dash_sum += dashes[i];
+     if(ndashes % 2 == 1)
+-        dash_sum *= 2.f;
+-    if(dash_sum <= 0.f) {
++        dash_sum *= 2.0;
++    if(!(dash_sum > 0.0) || isinf(dash_sum)) {
++        plutovg_path_traverse(path, traverse_func, closure);
++        return;
++    }
++
++    dash_measure_t measure = { cull_rect, PLUTOVG_EMPTY_POINT, 0.0 };
++    plutovg_path_traverse_flatten(path, dash_measure_func, &measure);
++    double dashes_per_period = ndashes % 2 == 1 ? ndashes : ndashes / 2;
++    if(!(measure.length / dash_sum * dashes_per_period <= PLUTOVG_MAX_DASHES)) {
+         plutovg_path_traverse(path, traverse_func, closure);
+         return;
+     }
+@@ -591,26 +721,36 @@
+     dasher_t dasher;
+     dasher.dashes = dashes;
+     dasher.ndashes = ndashes;
+-    dasher.start_phase = fmodf(offset, dash_sum);
+-    if(dasher.start_phase < 0.f)
++    dasher.period = dash_sum;
++    dasher.start_phase = fmod(offset, dash_sum);
++    if(dasher.start_phase < 0.0)
+         dasher.start_phase += dash_sum;
+     dasher.start_index = 0;
+     dasher.start_toggle = true;
+-    while(dasher.start_phase > 0.f && dasher.start_phase >= dasher.dashes[dasher.start_index % dasher.ndashes]) {
+-        dasher.start_phase -= dashes[dasher.start_index % dasher.ndashes];
++    while(dasher.start_phase > 0.0 && dasher.start_phase >= dasher.dashes[dasher.start_index]) {
++        dasher.start_phase -= dashes[dasher.start_index];
+         dasher.start_toggle = !dasher.start_toggle;
+-        dasher.start_index++;
++        if(++dasher.start_index == ndashes) {
++            dasher.start_index = 0;
++        }
+     }
+ 
+     dasher.phase = dasher.start_phase;
+     dasher.index = dasher.start_index;
+     dasher.toggle = dasher.start_toggle;
++    dasher.pen_lifted = false;
+     dasher.current_point = PLUTOVG_EMPTY_POINT;
++    dasher.cull_rect = cull_rect;
+     dasher.traverse_func = traverse_func;
+     dasher.closure = closure;
+     plutovg_path_traverse_flatten(path, dash_traverse_func, &dasher);
+ }
+ 
++void plutovg_path_traverse_dashed(const plutovg_path_t* path, float offset, const float* dashes, int ndashes, plutovg_path_traverse_func_t traverse_func, void* closure)
++{
++    plutovg_path_traverse_dashed_within(path, offset, dashes, ndashes, NULL, traverse_func, closure);
++}
++
+ plutovg_path_t* plutovg_path_clone(const plutovg_path_t* path)
+ {
+     plutovg_path_t* clone = plutovg_path_create();
+@@ -649,14 +789,19 @@
+     return clone;
+ }
+ 
+-plutovg_path_t* plutovg_path_clone_dashed(const plutovg_path_t* path, float offset, const float* dashes, int ndashes)
++plutovg_path_t* plutovg_path_clone_dashed_within(const plutovg_path_t* path, float offset, const float* dashes, int ndashes, const plutovg_rect_t* cull_rect)
+ {
+     plutovg_path_t* clone = plutovg_path_create();
+     plutovg_path_reserve(clone, path->elements.size + path->num_curves * 32);
+-    plutovg_path_traverse_dashed(path, offset, dashes, ndashes, clone_traverse_func, clone);
++    plutovg_path_traverse_dashed_within(path, offset, dashes, ndashes, cull_rect, clone_traverse_func, clone);
+     return clone;
+ }
+ 
++plutovg_path_t* plutovg_path_clone_dashed(const plutovg_path_t* path, float offset, const float* dashes, int ndashes)
++{
++    return plutovg_path_clone_dashed_within(path, offset, dashes, ndashes, NULL);
++}
++
+ typedef struct {
+     plutovg_point_t current_point;
+     bool is_first_point;
+--- a/source/plutovg-private.h
++++ b/source/plutovg-private.h
+@@ -173,6 +173,8 @@
+ void plutovg_span_buffer_extents(plutovg_span_buffer_t* span_buffer, plutovg_rect_t* extents);
+ void plutovg_span_buffer_intersect(plutovg_span_buffer_t* span_buffer, const plutovg_span_buffer_t* a, const plutovg_span_buffer_t* b);
+ 
++plutovg_path_t* plutovg_path_clone_dashed_within(const plutovg_path_t* path, float offset, const float* dashes, int ndashes, const plutovg_rect_t* cull_rect);
++
+ void plutovg_rasterize(plutovg_span_buffer_t* span_buffer, const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_rect_t* clip_rect, const plutovg_stroke_data_t* stroke_data, plutovg_fill_rule_t winding);
+ void plutovg_blend(plutovg_canvas_t* canvas, const plutovg_span_buffer_t* span_buffer);
+ void plutovg_memfill32(unsigned int* dest, int length, unsigned int value);
+--- a/source/plutovg-rasterize.c
++++ b/source/plutovg-rasterize.c
+@@ -270,12 +270,12 @@
+     }
+ }
+ 
+-static PVG_FT_Outline* ft_outline_convert_stroke(const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_stroke_data_t* stroke_data);
++static PVG_FT_Outline* ft_outline_convert_stroke(const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_rect_t* clip_rect, const plutovg_stroke_data_t* stroke_data);
+ 
+-static PVG_FT_Outline* ft_outline_convert(const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_stroke_data_t* stroke_data)
++static PVG_FT_Outline* ft_outline_convert(const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_rect_t* clip_rect, const plutovg_stroke_data_t* stroke_data)
+ {
+     if(stroke_data) {
+-        return ft_outline_convert_stroke(path, matrix, stroke_data);
++        return ft_outline_convert_stroke(path, matrix, clip_rect, stroke_data);
+     }
+ 
+     plutovg_path_iterator_t it;
+@@ -307,17 +307,33 @@
+     return outline;
+ }
+ 
+-static PVG_FT_Outline* ft_outline_convert_dash(const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_stroke_dash_t* stroke_dash)
++/*
++ * NewGUI: dashes are only made where they can be seen: in the clip rectangle grown
++ * by extent, the farthest the stroke reaches from the path in device space,
++ * mapped back to user space.
++ */
++static PVG_FT_Outline* ft_outline_convert_dash(const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_rect_t* clip_rect, double extent, const plutovg_stroke_dash_t* stroke_dash)
+ {
+     if(stroke_dash->array.size == 0)
+-        return ft_outline_convert(path, matrix, NULL);
+-    plutovg_path_t* dashed = plutovg_path_clone_dashed(path, stroke_dash->offset, stroke_dash->array.data, stroke_dash->array.size);
+-    PVG_FT_Outline* outline = ft_outline_convert(dashed, matrix, NULL);
++        return ft_outline_convert(path, matrix, NULL, NULL);
++    plutovg_rect_t cull_rect;
++    plutovg_matrix_t inverse;
++    const plutovg_rect_t* cull = NULL;
++    if(clip_rect && plutovg_matrix_invert(matrix, &inverse)) {
++        plutovg_rect_t rect = { (float)(clip_rect->x - extent), (float)(clip_rect->y - extent), (float)(clip_rect->w + 2.0 * extent), (float)(clip_rect->h + 2.0 * extent) };
++        plutovg_matrix_map_rect(&inverse, &rect, &cull_rect);
++        if(isfinite(cull_rect.x) && isfinite(cull_rect.y) && isfinite(cull_rect.w) && isfinite(cull_rect.h)) {
++            cull = &cull_rect;
++        }
++    }
++
++    plutovg_path_t* dashed = plutovg_path_clone_dashed_within(path, stroke_dash->offset, stroke_dash->array.data, stroke_dash->array.size, cull);
++    PVG_FT_Outline* outline = ft_outline_convert(dashed, matrix, NULL, NULL);
+     plutovg_path_destroy(dashed);
+     return outline;
+ }
+ 
+-static PVG_FT_Outline* ft_outline_convert_stroke(const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_stroke_data_t* stroke_data)
++static PVG_FT_Outline* ft_outline_convert_stroke(const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_rect_t* clip_rect, const plutovg_stroke_data_t* stroke_data)
+ {
+     double scale_x = sqrt(matrix->a * matrix->a + matrix->b * matrix->b);
+     double scale_y = sqrt(matrix->c * matrix->c + matrix->d * matrix->d);
+@@ -363,7 +379,13 @@
+     PVG_FT_Stroker_New(&stroker);
+     PVG_FT_Stroker_Set(stroker, ftWidth, ftCap, ftJoin, ftMiterLimit);
+ 
+-    PVG_FT_Outline* outline = ft_outline_convert_dash(path, matrix, &stroke_data->dash);
++    /* NewGUI: square caps reach sqrt(2) half widths from the path, miters up to the limit */
++    double reach = PLUTOVG_SQRT2;
++    if(ftJoin == PVG_FT_STROKER_LINEJOIN_MITER_FIXED && stroke_data->style.miter_limit > reach)
++        reach = stroke_data->style.miter_limit;
++    double extent = width * 0.5 * reach + 1.0;
++
++    PVG_FT_Outline* outline = ft_outline_convert_dash(path, matrix, clip_rect, extent, &stroke_data->dash);
+     PVG_FT_Stroker_ParseOutline(stroker, outline);
+ 
+     PVG_FT_UInt points;
+@@ -386,7 +408,7 @@
+ 
+ void plutovg_rasterize(plutovg_span_buffer_t* span_buffer, const plutovg_path_t* path, const plutovg_matrix_t* matrix, const plutovg_rect_t* clip_rect, const plutovg_stroke_data_t* stroke_data, plutovg_fill_rule_t winding)
+ {
+-    PVG_FT_Outline* outline = ft_outline_convert(path, matrix, stroke_data);
++    PVG_FT_Outline* outline = ft_outline_convert(path, matrix, clip_rect, stroke_data);
+     if(stroke_data) {
+         outline->flags = PVG_FT_OUTLINE_NONE;
+     } else {
+--- a/source/plutovg-ft-stroker.c
++++ b/source/plutovg-ft-stroker.c
+@@ -568,9 +568,11 @@
+ static void ft_stroke_border_export(PVG_FT_StrokeBorder border,
+                                     PVG_FT_Outline*     outline)
+ {
+-    /* copy point locations */
+-    memcpy(outline->points + outline->n_points, border->points,
+-           border->num_points * sizeof(PVG_FT_Vector));
++    /* NewGUI: copy point locations; an empty border has no arrays, and memcpy */
++    /* from NULL is undefined even for 0 bytes                          */
++    if (border->num_points > 0)
++        memcpy(outline->points + outline->n_points, border->points,
++               border->num_points * sizeof(PVG_FT_Vector));
+ 
+     /* copy tags */
+     {

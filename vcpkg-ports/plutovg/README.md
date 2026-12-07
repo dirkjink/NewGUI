@@ -2,10 +2,10 @@
 
 The `plutovg` port of the vcpkg baseline (`builtin-baseline` in
 `vcpkg.json`; plutovg 1.3.3), unchanged except for the patches below.
-`vcpkg-configuration.json` puts `ports/` before the baseline, so every
+`vcpkg-configuration.json` puts `vcpkg-ports/` before the baseline, so every
 preset, the CI and the fuzz workflow build plutovg from this port; lunasvg
-(`ports/lunasvg`) draws with it. The port version is 1, so the build can
-tell it apart from the baseline's (2 since the second patch).
+(`vcpkg-ports/lunasvg`) draws with it. The port version is 3, one per patch,
+so the build can tell it apart from the baseline's.
 
 `portfile.cmake` is the baseline's, plus the `PATCHES` list of
 `vcpkg_from_github()`. Drop the overlay once plutovg releases fixes for all
@@ -63,12 +63,16 @@ strokes:
 - `IconUtilsTest.FarClipPathsAndMasksAreDrawnClamped` draws a clip path and
   a mask reaching 1e30. Without the patch nothing is drawn (Linux) or the
   test hangs (Windows).
-- The fuzz corpus has both SVGs (`tests/fuzz/corpus/VectorIcon/far-clip-path.bin`,
-  `far-mask.bin`); `FuzzRegressionTest.VectorIcon` draws them in every test
+- The fuzz corpus has both SVGs
+  (`libngui/fuzz/corpus/libngui.svg.VectorIcon.fuzz/far-clip-path.bin`,
+  `far-mask.bin`); the test `libngui.svg.VectorIcon.fuzz` draws them in every test
   run.
 
 **Upstream:** Not fixed in plutovg 1.3.3 (the latest release), nor in `main`
-as of 2026-12-01 (`FT_COORD` unchanged); not reported yet.
+as of 2026-12-01 (`FT_COORD` unchanged). Reported as
+[sammycage/plutovg#99](https://github.com/sammycage/plutovg/issues/99)
+(2026-11-24, open): the hang where `long` has 32 bits. This patch, without
+the `NewGUI:` markers, proposed there on 2026-12-07.
 
 ### `font-cache-lock.patch`
 
@@ -93,3 +97,41 @@ Windows and systems with C11 threads (Linux) are unchanged.
 
 **Upstream:** Not fixed in plutovg 1.3.3, nor in `main` as of 2026-12-01; not
 reported yet.
+
+### `bounded-dashes.patch`
+
+**Problem:** plutovg makes every dash a sub-path of its own before anything
+is clipped to the canvas, so the work grows with path length / dash period:
+a line of 2e7 units with dashes of 1 takes 1.3 GB on a canvas of 10 × 10
+pixels. In `float`, the dasher's distance stops growing once a dash is
+below its precision (0.5 at 2e7) and its loop never ends. When an allocation
+fails, the process crashes (SIGSEGV).
+
+**Fix:**
+
+- The dasher counts in `double`.
+- `plutovg_rasterize()` passes its clip rectangle, grown by the stroke's
+  reach (half the width times √2 or the miter limit, plus 1 px) and mapped to
+  user space. Outside it, the pattern is only advanced (`fmod` by the
+  period), and no dashes are made.
+- If the visible part would still give more than 100 000 dashes (far below a
+  pixel), the path is stroked solid, as Skia does at 1 000 000.
+- Two fixes found while testing: a curve with NaN coordinates counts as flat
+  in `plutovg_path_traverse_flatten()` (it was split into 2^31 lines), and
+  `ft_stroke_border_export()` skips `memcpy` from NULL for an empty stroke.
+
+**Effect:** The reproducers of #98 take 4 MB and no measurable time
+(before: 1.3 GB, or SIGSEGV after 2 s). Of 4410 dashed test SVGs, the
+`double` dasher draws all identical to a `long double` one; 1.3.3 differed
+in 534 of them by its `float` drift. Culling changes 79 of them by at most
+6/255 on edge pixels (26.6 rounding of the new start points). Clean under
+ASan and UBSan. Measurements in the comment on #98.
+
+**Found by:** the fuzz target `libngui.svg.VectorIcon.fuzz` (corpus
+`long-dashes.bin`). Until this patch, `LunaSvgRenderer` drew every dashed
+stroke solid.
+
+**Upstream:** Reported as
+[sammycage/plutovg#98](https://github.com/sammycage/plutovg/issues/98)
+(2026-11-24, open); this patch, without the `NewGUI:` markers, proposed there
+on 2026-12-07.

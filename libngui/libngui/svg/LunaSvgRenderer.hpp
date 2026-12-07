@@ -25,14 +25,15 @@ namespace ngui::svg {
 	It blends in linear light as Haiku's IconRenderer does: the icon's colors
 	go through a gamma table of 2.2 before drawing, the pixels through its
 	inverse after, so semi-transparent shadows and edges look as in Haiku.
-	Dashed strokes are drawn solid: plutovg's dashes can take unbounded
-	memory (an icon needs none; Haiku's HVIF icons have none). Media queries
-	on the width are resolved for the width drawn (ResolveMediaQueries()), so
-	Haiku's icons show their level of detail. An SVG whose
+	Dashed strokes are drawn dashed where they can be seen, at most 100 000
+	dashes per path, otherwise solid: NewGUI's plutovg (overlay port
+	vcpkg-ports/plutovg) bounds them. Media queries on the width are
+	resolved for the width drawn (ResolveMediaQueries()), so Haiku's icons
+	show their level of detail. An SVG whose
 	content reaches more than 65536 pixels out of the bitmap is BadData:
 	plutovg's rasterizer hangs on such coordinates where long has 32 bits
 	(Windows). Clip paths and masks are not measured; NewGUI's plutovg
-	(overlay port ports/plutovg) clamps their points instead. An SVG with
+	(overlay port vcpkg-ports/plutovg) clamps their points instead. An SVG with
 	more than 8 `<svg>` elements, the outer one included, is BadData as
 	well: lunasvg's work for the viewports of nested ones doubles with
 	every level.

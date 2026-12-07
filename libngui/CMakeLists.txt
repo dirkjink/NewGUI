@@ -799,7 +799,7 @@ if(LIBNGUI_WITH_SDL3)
             "-framework UniformTypeIdentifiers" "-framework UserNotifications")
     endif()
     # Screen readers through AccessKit (toolkit scope 11.3; vcpkg feature
-    # accessibility, overlay port ports/accesskit-c).
+    # accessibility, overlay port vcpkg-ports/accesskit-c).
     if(LIBNGUI_WITH_ACCESSKIT)
         find_package(unofficial-accesskit-c CONFIG REQUIRED)
         target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/AccessKitBridge.cpp)

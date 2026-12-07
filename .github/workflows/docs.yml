@@ -28,7 +28,7 @@ on:
       - libngui/**
       - ngui_hey/**
       - ngui_replay/**
-      - ports/**
+      - vcpkg-ports/**
       - CMakeLists.txt
       - CMakePresets.json
       - vcpkg.json
