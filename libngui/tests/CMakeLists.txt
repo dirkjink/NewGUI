@@ -1,0 +1,293 @@
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
+# Functional tests of libngui: they use the public API and the test kit
+# only. One GoogleTest executable per group (libngui-tests.<group>). Built
+# in-tree (via add_subdirectory) or standalone against an installed libngui
+# with its test kit:
+#   cmake -S libngui/tests -B build/tests -DCMAKE_PREFIX_PATH=<install-prefix>
+cmake_minimum_required(VERSION 3.28...4.4)
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
+    message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "
+        "and CMakeFiles/, then configure with -B <dir> or a preset.")
+endif()
+project(libngui-tests LANGUAGES CXX)
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
+
+if(PROJECT_IS_TOP_LEVEL)
+    include(CTest)
+    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../cmake")
+    include(NguiCompilerOptions)
+endif()
+# In-tree the aliases already exist; standalone they come from the package.
+if(NOT TARGET ngui::ngui)
+    find_package(libngui 0.1 CONFIG REQUIRED)
+endif()
+find_package(GTest CONFIG REQUIRED)
+include(GoogleTest)
+
+# The package's directories, the same in-tree and standalone.
+get_filename_component(libngui_root "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+
+# Snapshots (specification 20.5): the references are checked in under
+# snapshots/, failed comparisons leave their HTML reports in
+# <build>/snapshot-report (a CI artifact).
+set(snapshotArguments
+    "--snapshot-dir=${CMAKE_CURRENT_SOURCE_DIR}/snapshots"
+    "--snapshot-report-dir=${CMAKE_BINARY_DIR}/snapshot-report")
+# A test that hangs fails after five minutes instead of holding the CI job
+# until its time limit.
+set(testTimeout 300)
+# Under AddressSanitizer: the global state of the system's fontconfig is no
+# leak (lsan.supp); without a sanitizer the variable does nothing.
+set(sanitizerEnvironment "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp")
+
+# The look plugins of LookPluginTest (plugin/TestLookPlugin.cpp, one per
+# variant), in a directory of their own with a file that is no plugin; the
+# generator expression keeps multi-config generators from adding a
+# subdirectory per configuration.
+set(lookPluginDir "${CMAKE_CURRENT_BINARY_DIR}/lookplugins")
+file(MAKE_DIRECTORY "${lookPluginDir}")
+file(WRITE "${lookPluginDir}/readme.txt" "Not a look plugin.\n")
+set(lookPlugins)
+foreach(variant IN ITEMS "0;test_look_plugin" "1;test_look_plugin_old"
+        "2;test_look_plugin_other_build" "3;test_look_plugin_none" "4;test_look_plugin_twin")
+    list(GET variant 0 number)
+    list(GET variant 1 name)
+    add_library(${name} MODULE plugin/TestLookPlugin.cpp)
+    ngui_configure_target(${name})
+    target_compile_definitions(${name} PRIVATE NGUI_TEST_PLUGIN_VARIANT=${number})
+    target_include_directories(${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(${name} PRIVATE ngui::ngui)
+    set_target_properties(${name} PROPERTIES
+        PREFIX ""
+        CXX_VISIBILITY_PRESET hidden
+        LIBRARY_OUTPUT_DIRECTORY "${lookPluginDir}$<0:>")
+    list(APPEND lookPlugins ${name})
+endforeach()
+
+# libngui_tests_add(<group> SOURCES <source>... [LIBRARIES <lib>...]
+#                   [ENVIRONMENT <var=value>...] [RESOURCE_LOCK <name>]): the executable
+# libngui-tests.<group> with the test kit's main, the shared helpers of
+# support/, look/ and sdl3/, and the optional libraries that are built.
+function(libngui_tests_add group)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "RESOURCE_LOCK" "SOURCES;LIBRARIES;ENVIRONMENT")
+    set(target libngui-tests.${group})
+    add_executable(${target} ${arg_SOURCES})
+    target_link_libraries(${target} PRIVATE ngui::ngui ngui::testkit ngui::testkit_main
+        ${arg_LIBRARIES})
+    foreach(library IN ITEMS text svg skia)
+        if(TARGET ngui::${library})
+            target_link_libraries(${target} PRIVATE ngui::${library})
+        endif()
+    endforeach()
+    target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_definitions(${target}
+        PRIVATE
+            NGUI_TEST_FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/fonts"
+            NGUI_BUNDLED_FONTS_DIR="${libngui_root}/data/fonts"
+            NGUI_HAIKU_ICONS_DIR="${libngui_root}/data/icons/haiku/svg"
+            NGUI_DEMO_CATALOG="${libngui_root}/examples/button/locale/de/LC_MESSAGES/newgui-demo.mo"
+            NGUI_TEST_LOOK_PLUGIN_DIR="${lookPluginDir}"
+            NGUI_TEST_LOOK_PLUGIN_SUFFIX="${CMAKE_SHARED_MODULE_SUFFIX}")
+    add_dependencies(${target} ${lookPlugins})
+    ngui_configure_target(${target})
+    foreach(source IN LISTS arg_SOURCES)
+        if(source MATCHES "\\.mm$")
+            set_source_files_properties(${source} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+        endif()
+    endforeach()
+    # One variable only: before CMake 4, gtest_discover_tests keeps only the
+    # first variable of a list (the runners have 3.31). The group's own, or
+    # else the sanitizer's; the groups with their own (SDL) are not part of
+    # the sanitizer builds.
+    if(arg_ENVIRONMENT)
+        list(LENGTH arg_ENVIRONMENT count)
+        if(count GREATER 1)
+            message(FATAL_ERROR "libngui_tests_add(${group}): one ENVIRONMENT variable at most")
+        endif()
+        set(environment "${arg_ENVIRONMENT}")
+    else()
+        set(environment "${sanitizerEnvironment}")
+    endif()
+    gtest_discover_tests(${target}
+        DISCOVERY_MODE PRE_TEST
+        EXTRA_ARGS ${snapshotArguments}
+        PROPERTIES TIMEOUT ${testTimeout}
+            ENVIRONMENT "${environment}"
+            RESOURCE_LOCK "${arg_RESOURCE_LOCK}")
+endfunction()
+
+# The public headers against the window system's macros (ADR-129).
+add_subdirectory(platform_macros)
+
+# --- The core library ---------------------------------------------------------
+# The tests of the vector icon renderer (vcpkg feature svg) need it.
+file(GLOB apiSources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS api/*.cpp)
+if(NOT TARGET ngui::svg)
+    list(FILTER apiSources EXCLUDE REGEX
+        "/(AlertIcon|MediaQueries|NotificationIcon|SvgCursor)Test\\.cpp$")
+endif()
+libngui_tests_add(api SOURCES ${apiSources})
+foreach(group IN ITEMS gfx layout look platform test)
+    file(GLOB_RECURSE sources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
+        ${group}/*Test.cpp)
+    libngui_tests_add(${group} SOURCES ${sources})
+endforeach()
+
+# --- The text subsystem with its bundled fonts (vcpkg feature text) ------------
+if(TARGET ngui::text)
+    file(GLOB sources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS text/*Test.cpp)
+    libngui_tests_add(text SOURCES ${sources})
+endif()
+
+# --- Skia (vcpkg feature skia): the backend and a smoke test of the port --------
+if(TARGET ngui::skia)
+    # Imported targets are visible in the directory of their find_package
+    # only; the smoke test uses Skia directly.
+    if(NOT TARGET unofficial::skia::skia)
+        find_package(unofficial-skia CONFIG REQUIRED)
+    endif()
+    set(sources skia/BeLookSkiaTest.cpp skia/FlatLookSkiaTest.cpp skia/HaikuLookSkiaTest.cpp
+        skia/SkiaBackendTest.cpp skia/SkiaBlendingTest.cpp skia/SkiaSmokeTest.cpp)
+    set(libraries
+        # Skia's headers for the smoke test; the library comes once,
+        # through ngui::skia (Apple's ld warns about an archive twice).
+        $<COMPILE_ONLY:unofficial::skia::skia>)
+    # The GPU surface (phase G) over an OpenGL context of EGL, where there is
+    # EGL (Mesa's llvmpipe in the CI; the test skips without a context).
+    # FindOpenGL makes OpenGL::EGL only with glvnd's libOpenGL, which the
+    # test does not need: EGL alone loads the functions of OpenGL.
+    find_path(NGUI_EGL_INCLUDE_DIR EGL/egl.h)
+    find_library(NGUI_EGL_LIBRARY EGL)
+    set(useEgl OFF)
+    if(NGUI_EGL_INCLUDE_DIR AND NGUI_EGL_LIBRARY AND TARGET ngui::text)
+        list(APPEND sources skia/SkiaGpuTest.cpp)
+        list(APPEND libraries "${NGUI_EGL_LIBRARY}")
+        set(useEgl ON)
+    endif()
+    # Text drawn with the bundled fonts (vcpkg feature text).
+    if(TARGET ngui::text)
+        list(APPEND sources skia/PdfDocumentTest.cpp skia/SkiaPrintTest.cpp
+            skia/TextSkiaTest.cpp skia/SnapshotSkiaTest.cpp skia/WindowFrameSkiaTest.cpp)
+    endif()
+    libngui_tests_add(skia SOURCES ${sources} LIBRARIES ${libraries})
+    if(useEgl)
+        target_include_directories(libngui-tests.skia SYSTEM PRIVATE "${NGUI_EGL_INCLUDE_DIR}")
+    endif()
+    # What a PDF shows and says, read by poppler where it is installed.
+    find_program(NGUI_PDFTOPPM pdftoppm)
+    find_program(NGUI_PDFTOTEXT pdftotext)
+    if(NGUI_PDFTOPPM)
+        target_compile_definitions(libngui-tests.skia PRIVATE NGUI_TEST_PDFTOPPM="${NGUI_PDFTOPPM}")
+    endif()
+    if(NGUI_PDFTOTEXT)
+        target_compile_definitions(libngui-tests.skia
+            PRIVATE NGUI_TEST_PDFTOTEXT="${NGUI_PDFTOTEXT}")
+    endif()
+    # A stand-in for libcups, loaded by the print service in its place.
+    if(TARGET ngui::text AND NOT WIN32)
+        add_library(ngui_fake_cups MODULE print/FakeCups.cpp)
+        ngui_configure_target(ngui_fake_cups)
+        add_dependencies(libngui-tests.skia ngui_fake_cups)
+        target_compile_definitions(libngui-tests.skia
+            PRIVATE NGUI_TEST_FAKE_CUPS="$<TARGET_FILE:ngui_fake_cups>")
+    endif()
+    # The alert's type icon (vcpkg feature svg).
+    if(TARGET ngui::svg)
+        target_compile_definitions(libngui-tests.skia PRIVATE NGUI_TEST_WITH_SVG=1)
+    endif()
+endif()
+
+# --- Blend2D (vcpkg feature blend2d) ----------------------------------------------
+# The backend's own tests, and with Skia the comparison of both (conformance
+# level C1x).
+if(TARGET ngui::blend2d)
+    set(sources blend2d/Blend2DBackendTest.cpp)
+    if(TARGET ngui::skia AND TARGET ngui::text)
+        list(APPEND sources blend2d/CrossBackendTest.cpp)
+    endif()
+    libngui_tests_add(blend2d SOURCES ${sources} LIBRARIES ngui::blend2d)
+endif()
+
+# --- SDL3 (vcpkg feature sdl3) ------------------------------------------------------
+# The platform with SDL visible (libngui_sdl3_exposed, in-tree only): the
+# tests look at SDL's windows and events themselves, with SDL's offscreen
+# video driver, so that they run without a display.
+if(TARGET libngui_sdl3_exposed)
+    if(NOT TARGET SDL3::SDL3)
+        find_package(SDL3 CONFIG REQUIRED)
+    endif()
+    set(sources sdl3/SdlPlatformTest.cpp)
+    set(libraries libngui_sdl3_exposed
+        # SDL's headers; the library comes once, through libngui_sdl3_exposed.
+        $<COMPILE_ONLY:SDL3::SDL3>)
+    # GPU windows (phase G) render with Skia
+    if(TARGET ngui::skia)
+        list(APPEND sources sdl3/SdlGpuTest.cpp)
+    endif()
+    # NSAccessibility through SDL's Cocoa windows, asked as VoiceOver asks
+    # (vcpkg feature accessibility).
+    if(LIBNGUI_WITH_ACCESSKIT AND APPLE)
+        list(APPEND sources sdl3/SdlCocoaAccessibilityTest.mm)
+    endif()
+    # The windows' Z order (BWindow::SendBehind()) on Windows.
+    if(WIN32)
+        list(APPEND sources sdl3/WinStackingTest.cpp)
+        list(APPEND libraries ole32 shell32)
+    endif()
+    # ... on X11 (XDND): the test is the other program, with Xlib of its own,
+    # XTest for the mouse and XFixes for the cursor shown. They need an X
+    # server (Xvfb in the CI) and are skipped without one.
+    if(UNIX AND NOT APPLE)
+        find_package(X11)
+        if(X11_FOUND AND X11_Xtst_FOUND AND X11_Xfixes_FOUND AND NGUI_XLIB_INCLUDE_DIR)
+            list(APPEND sources sdl3/SdlX11DragDropTest.cpp sdl3/SdlX11WindowTest.cpp)
+            list(APPEND libraries X11::X11 X11::Xtst X11::Xfixes)
+        endif()
+        # The desktop's notifications on Linux (module P5): the test is the
+        # notification server, with libdbus of its own; and the desktop's
+        # colors with SDL's X11 driver. They need a session bus
+        # (dbus-run-session in the CI) and are skipped without one.
+        # In-tree the package's directory has already found it.
+        if(NOT TARGET dbus-1)
+            find_package(DBus1 CONFIG QUIET)
+        endif()
+        if(TARGET dbus-1)
+            list(APPEND sources sdl3/DbusNotificationsTest.cpp sdl3/SdlX11ThemeTest.cpp)
+            list(APPEND libraries dbus-1)
+        endif()
+    endif()
+    # The application's menu bar (module P3) and the windows' order on
+    # macOS, with SDL's Cocoa windows (Objective-C++, with ARC).
+    if(APPLE)
+        list(APPEND sources sdl3/SdlCocoaMenuBarTest.mm sdl3/SdlCocoaStackingTest.mm)
+    endif()
+    # The X11 tests take the real display, and one of them its compositor
+    # selection (libngui.platform.sdl3.SdlX11Frames.test): they run one at
+    # a time.
+    libngui_tests_add(sdl3 SOURCES ${sources} LIBRARIES ${libraries}
+        ENVIRONMENT "SDL_VIDEODRIVER=offscreen" RESOURCE_LOCK display)
+    if(LIBNGUI_WITH_ACCESSKIT)
+        target_compile_definitions(libngui-tests.sdl3 PRIVATE NGUI_WITH_ACCESSKIT=1)
+    endif()
+endif()
+
+# ngui::sdl3 as applications get it, where SDL is hidden in it
+# (../CMakeLists.txt): it works, and a program that calls SDL itself
+# (ngui_sdl3_probe, built by the test) does not link.
+if(TARGET libngui_sdl3)
+    add_executable(ngui_sdl3_probe EXCLUDE_FROM_ALL sdl3_hidden/CallsSdl.cpp)
+    target_link_libraries(ngui_sdl3_probe PRIVATE ngui::sdl3)
+    ngui_configure_target(ngui_sdl3_probe)
+    libngui_tests_add(sdl3_hidden SOURCES sdl3_hidden/SdlHiddenTest.cpp
+        LIBRARIES ngui::sdl3
+        ENVIRONMENT "SDL_VIDEODRIVER=offscreen")
+    target_compile_definitions(libngui-tests.sdl3_hidden
+        PRIVATE
+            "NGUI_TEST_CMAKE=\"${CMAKE_COMMAND}\""
+            "NGUI_TEST_BUILD_DIR=\"${CMAKE_BINARY_DIR}\"")
+endif()

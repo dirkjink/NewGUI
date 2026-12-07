@@ -33,7 +33,7 @@ jobs:
       id-token: write
     steps:
       # persist-credentials: false is required by scorecard-action: it
-      # analyses the checkout and must not find a credentialed remote.
+      # analyzes the checkout and must not find a credentialed remote.
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

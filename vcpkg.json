@@ -5,7 +5,6 @@
   "description": "Cross-platform C++ UI toolkit inspired by the Haiku Interface Kit",
   "homepage": "https://github.com/dirkjink/NewGUI",
   "license": "MIT",
-  "builtin-baseline": "277978ad2eddc3b05ecf288dcd33071968cd2f79",
   "dependencies": [],
   "features": {
     "tests": {
@@ -16,7 +15,7 @@
       ]
     },
     "skia": {
-      "description": "Skia backend (CPU raster, OpenGL GPU surfaces for phase G, and PDF for export and printing, 19.4): PNG for screenshots, FreeType for typefaces made from the text subsystem's font files (specification 13.4); no Vulkan, Metal or Direct3D, no fontconfig (finding fonts is the text subsystem's job), no HarfBuzz/ICU (shaping too). FreeType is listed directly to switch off its default features (brotli, bzip2): vcpkg honours default-features false of a transitive dependency only if the manifest says so too.",
+      "description": "Skia backend (CPU raster, OpenGL GPU surfaces for phase G, and PDF for export and printing, 19.4): PNG for screenshots, FreeType for typefaces made from the text subsystem's font files (specification 13.4); no Vulkan, Metal or Direct3D, no fontconfig (finding fonts is the text subsystem's job), no HarfBuzz/ICU (shaping too). FreeType is listed directly to switch off its default features (brotli, bzip2): vcpkg honors default-features false of a transitive dependency only if the manifest says so too.",
       "dependencies": [
         {
           "name": "skia",

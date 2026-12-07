@@ -1,24 +1,33 @@
-# Build directories
+# Everything transient lives below build/: one directory per preset
+# (binaryDir) plus its install staging area (installDir).
 /build/
 /out/
 
-# vcpkg (manifest mode)
-/vcpkg_installed/
-
-# CMake: local presets and generated files
+# Local, per-developer presets (may include CMakePresets.json).
 /CMakeUserPresets.json
 compile_commands.json
 
-# IDEs and tools
-/.idea/
-/.vscode/
+# Created by a manual "vcpkg install" in the workspace root; the presets
+# install into build/<preset>/vcpkg_installed/ instead (docs/VCPKG.md).
+/vcpkg_installed/
+
+# Tool caches that insist on living in the source tree.
 /.cache/
+/.idea/
+/.vs/
+/.vscode/
 
-# Docs site: generated pages and output (.github/scripts/, mkdocs build)
-/docs/project/
-/docs/tests/
-/docs/benchmarks/
+# Build trees of IDE default profiles: CLion may add a "Debug" profile next
+# to the presets, building into cmake-build-debug/ in the source tree.
+/cmake-build-*/
+
+# Docs site output of "mkdocs build" (mkdocs.yml).
 /site/
+# Pages generated for the site by .github/scripts/generate-*.py; never
+# checked in, so they cannot drift from their sources.
+/docs/tests/
+/docs/project/
+/docs/benchmarks/
 
-# reports of failed snapshot comparisons (--snapshot-report-dir)
+# Reports of failed snapshot comparisons (--snapshot-report-dir).
 /snapshot-report/

@@ -5,7 +5,7 @@
 
 # Installs Debian packages on a GitHub runner, with time limits and retries:
 # an apt mirror that stalls must fail an attempt within minutes instead of
-# hanging the job until its timeout (as the nightly fuzz jobs did).
+# hanging the job until its timeout.
 
 set -euo pipefail
 

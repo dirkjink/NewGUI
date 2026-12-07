@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 """Write the docs page of the CPU path's benchmarks (specification 24.12).
 
-Reads the JSON of bench/ngui_bench (Google Benchmark, run with
+Reads the JSON of libngui/bench/ngui_bench (Google Benchmark, run with
 --benchmark_repetitions and --benchmark_report_aggregates_only) and writes
 a Markdown page with the medians per window size and scale, and those of
 the clip fan-out per number of rectangles (specification 14.2, 24.7). The page is
@@ -62,18 +62,18 @@ def main() -> None:
         "# Leistung des CPU-Pfads",
         "",
         "Was ein Frame auf der CPU kostet (Spezifikation 24.12), gemessen mit "
-        "`bench/ngui_bench` (Google Benchmark) im Docs-Workflow für diesen Stand. "
+        "`libngui/bench/ngui_bench` (Google Benchmark) im Docs-Workflow für diesen Stand. "
         "Das Fenster hat ein Formular, eine Liste und einen Text und füllt die "
-        "Fläche; die Größen sind Geräte-Pixel, bei Skalierung 2 ist das Fenster "
+        "Fläche; die Größen sind Geräte-Pixel, bei Skalierung 2 ist das Fenster "  # codespell:ignore
         "logisch halb so groß. Mediane aus drei Wiederholungen, in Millisekunden "
         "je Frame.",
         "",
-        "- **Frame, alles neu:** alle Views ungültig, bis der Frame übergeben ist "
+        "- **Frame, alles neu:** alle Views ungültig, bis der Frame übergeben ist "  # codespell:ignore
         "(Aufzeichnen, Rastern, Übergeben).",
         "- **Frame, ein Kontrollkästchen:** ein Kontrollkästchen umgeschaltet, bis "
-        "der Frame übergeben ist.",
+        "der Frame übergeben ist.",  # codespell:ignore
         "- **Rastern:** die aufgezeichnete Liste des Fensters in eine Fläche gleicher "
-        "Größe, je Backend; *linear* ist `gfx::Blending::Linear`.",
+        "Größe, je Backend; *linear* ist `gfx::Blending::Linear`.",  # codespell:ignore
         "- **Übergeben:** die Headless-Plattform übernimmt den ganzen Frame "
         "(eine Kopie aller Pixel).",
         "",
@@ -92,10 +92,10 @@ def main() -> None:
             "",
             "## Clip aus vielen Rechtecken",
             "",
-            "Was ein Clip aus *n* Rechtecken kostet (Spezifikation 14.2, offener "
+            "Was ein Clip aus *n* Rechtecken kostet (Spezifikation 14.2, offener "  # codespell:ignore
             "Punkt 24.7): eine Liste wie ein Fenster voller Controls (8 × 8 Zellen "
             "mit Verlauf, Rahmen, Linien, Ellipse und Beschriftung, 448 Operationen) "
-            "auf 512 × 512 Pixeln, unter *n* waagerechten Streifen mit fast gleich vielen "
+            "auf 512 × 512 Pixeln, unter *n* waagerechten Streifen mit fast gleich vielen "  # codespell:ignore
             "Pixeln für jedes *n*. Skia clippt einmal auf die Region, Blend2D zeichnet "
             "jede Operation einmal je Rechteck. Millisekunden je Frame.",
             "",

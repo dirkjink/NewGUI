@@ -1,0 +1,692 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <libngui/text/FontTextSystem.hpp>
+
+#include <chrono>
+#include <cstdint>
+#include <future>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <libngui/AppDefs.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/TextLayout.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/Region.hpp>
+#include <libngui/text/FontSource.hpp>
+
+#include "support/ScopedLook.hpp"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::text;
+using namespace std::chrono_literals;
+
+
+constexpr float kTolerance = 1e-3f;
+
+// Hebrew and Arabic come from the test fonts (tests/data/fonts/README.md).
+class RightToLeftSource : public FontSource {
+public:
+	std::optional<FontLocation> Fallback(char32_t codePoint,
+		const FontFamilyStyle&) const override
+	{
+		const std::string directory(NGUI_TEST_FONTS_DIR);
+		if (codePoint >= 0x0590 && codePoint <= 0x05ff)
+			return FontLocation{directory + "/NotoSansHebrew-Subset.ttf", 0};
+		if (codePoint >= 0x0600 && codePoint <= 0x06ff)
+			return FontLocation{directory + "/NotoSansArabic-Subset.ttf", 0};
+		return std::nullopt;
+	}
+};
+
+
+std::unique_ptr<FontTextSystem>
+WithRightToLeft()
+{
+	return std::move(*FontTextSystem::Create(std::make_unique<RightToLeftSource>()));
+}
+
+
+// "שלום" (shalom): four Hebrew letters of two bytes each.
+constexpr const char* kShalom = "שלום";
+// "مرحبا" (marhaban): five Arabic letters of two bytes each.
+constexpr const char* kMarhaban = "مرحبا";
+
+
+TEST(BidiTest, ParagraphsAndLinesFollowTheBidirectionalAlgorithm)
+{
+	// What is tested: ParagraphDirection() and VisualRuns() of the text
+	// subsystem for Latin and Hebrew in both orders, digits before Hebrew,
+	// text without strong characters, and an empty line.
+	// Success criteria: A paragraph takes the direction of its first strong
+	// character ("123 שלום" right to left, "(!)" left to right). In the
+	// left-to-right "abc שלום def" the runs are "abc " (L), the Hebrew (R)
+	// and " def" (L), in that order; in the right-to-left "שלום abc" the
+	// Latin run comes first from the left, then the space and the Hebrew,
+	// as one right-to-left run. A line without right-to-left characters is
+	// one left-to-right run; an empty line has that one empty run.
+	// Why it matters: UAX #9 decides where each piece of mixed text stands
+	// (module X3); its paragraph direction is automatic, as decided.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const std::string ltr = std::string("abc ") + kShalom + " def";
+	const std::string rtl = std::string(kShalom) + " abc";
+
+	// When / Then
+	EXPECT_EQ(text->ParagraphDirection(rtl), TextDirection::RightToLeft);
+	EXPECT_EQ(text->ParagraphDirection(ltr), TextDirection::LeftToRight);
+	EXPECT_EQ(text->ParagraphDirection(std::string("123 ") + kShalom),
+		TextDirection::RightToLeft);
+	EXPECT_EQ(text->ParagraphDirection("(!)"), TextDirection::LeftToRight);
+	EXPECT_EQ(text->VisualRuns(ltr, 0, ltr.size()), (std::vector<DirectionRun>{
+		{0, 4, TextDirection::LeftToRight}, {4, 12, TextDirection::RightToLeft},
+		{12, 16, TextDirection::LeftToRight}}));
+	EXPECT_EQ(text->VisualRuns(rtl, 0, rtl.size()), (std::vector<DirectionRun>{
+		{9, 12, TextDirection::LeftToRight}, {0, 9, TextDirection::RightToLeft}}));
+	EXPECT_EQ(text->VisualRuns("plain", 0, 5), (std::vector<DirectionRun>{
+		{0, 5, TextDirection::LeftToRight}}));
+	EXPECT_EQ(text->VisualRuns(rtl, 4, 4), (std::vector<DirectionRun>{
+		{4, 4, TextDirection::LeftToRight}}));
+}
+
+
+TEST(BidiTest, ShapingOrdersMirrorsAndJoins)
+{
+	// What is tested: Shape() of "ab שלום", of "ש(א)" (a right-to-left
+	// paragraph with brackets), of "مرحبا", and ShapeRun() of "ab" right to
+	// left.
+	// Success criteria: "ab שלום" has its glyphs in visual order: a, b, the
+	// space, then the Hebrew letters last first (clusters 0 1 2 9 7 5 3),
+	// the Hebrew in the fallback font with real glyphs. In "ש(א)" the
+	// brackets are mirrored: the logical ")" is drawn as "(" at the left.
+	// In "مرحبا" the first letter, drawn rightmost, joins: its glyph is not
+	// the isolated م. ShapeRun() of "ab" right to left puts b before a, as
+	// wide as left to right.
+	// Why it matters: Right-to-left text must read right to left, with its
+	// brackets turned and its letters joined (module X3).
+	//
+	// Given
+	// the bundled Noto as the role fonts: a look that names none
+	const test::ScopedLook noto("haiku");
+	const auto text = WithRightToLeft();
+
+	// When
+	const ShapedText mixed = text->Shape(std::string("ab ") + kShalom, FontRole::Plain);
+	const ShapedText brackets = text->Shape("ש(א)", FontRole::Plain);
+	const ShapedText open = text->Shape("(", FontRole::Plain);
+	const ShapedText close = text->Shape(")", FontRole::Plain);
+	const ShapedText word = text->Shape(kMarhaban, FontRole::Plain);
+	const ShapedText isolated = text->Shape("م", FontRole::Plain);
+	const ShapedText reversed = text->ShapeRun("ab", text->RoleFont(FontRole::Plain),
+		TextDirection::RightToLeft);
+	const ShapedText forward = text->ShapeRun("ab", text->RoleFont(FontRole::Plain),
+		TextDirection::LeftToRight);
+
+	// Then
+	EXPECT_EQ(mixed.clusters, (std::vector<std::uint32_t>{0, 1, 2, 9, 7, 5, 3}));
+	ASSERT_EQ(mixed.fontRuns.size(), 2u);
+	EXPECT_EQ(mixed.fontRuns[0].end, 3u);
+	EXPECT_GE(mixed.fontRuns[1].font, 4u);
+	for (std::size_t g = 3; g < mixed.glyphs.size(); g++)
+		EXPECT_NE(mixed.glyphs[g], 0u);
+	EXPECT_EQ(brackets.clusters, (std::vector<std::uint32_t>{5, 3, 2, 0}));
+	ASSERT_EQ(brackets.glyphs.size(), 4u);
+	EXPECT_EQ(brackets.glyphs[0], open.glyphs[0]);
+	EXPECT_EQ(brackets.glyphs[2], close.glyphs[0]);
+	ASSERT_FALSE(word.glyphs.empty());
+	EXPECT_EQ(word.clusters.back(), 0u);
+	EXPECT_NE(word.glyphs.back(), isolated.glyphs[0]);
+	EXPECT_EQ(reversed.clusters, (std::vector<std::uint32_t>{1, 0}));
+	EXPECT_NEAR(reversed.advance, forward.advance, kTolerance);
+}
+
+
+TEST(BidiTest, LayoutPutsCaretsWhereTheCharactersAre)
+{
+	// What is tested: A TextLayout of "abc שלום" and of the right-to-left
+	// "שלום", left aligned, and the carets around the right-to-left run.
+	// Success criteria: In "abc שלום" the caret before ש, where the space
+	// meets the Hebrew word, stands after the space, at the word's left
+	// edge (the "strong" caret, on the side of the paragraph's direction);
+	// the carets before ל, ו, ם step to the left from the word's right
+	// edge, all right of it; the caret after the text stands at the line's
+	// right end, where typing goes on. The right-to-left paragraph stays
+	// left aligned (alignment is absolute, as in Haiku): the caret before
+	// its first letter is at its right end, after its last at 0 (in whole
+	// pixels, as PointAt() gives them).
+	// Why it matters: The caret follows the characters on the screen, not
+	// their order in memory (module X3).
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const std::string mixedText = std::string("abc ") + kShalom;
+	const TextLayout mixed(*text, mixedText, FontRole::Plain, {.width = 500});
+	const TextLayout hebrew(*text, kShalom, FontRole::Plain, {.width = 500});
+
+	// When
+	const float lineWidth = mixed.LineAt(0).width;
+	const float afterAbc = mixed.PointAt(3).x;
+	const float beforeShin = mixed.PointAt(4).x;
+	const float beforeLamed = mixed.PointAt(6).x;
+	const float beforeVav = mixed.PointAt(8).x;
+	const float beforeMem = mixed.PointAt(10).x;
+	const float atEnd = mixed.PointAt(12).x;
+	const float word = text->StringWidth(kShalom, FontRole::Plain);
+
+	// Then
+	EXPECT_GT(beforeShin, afterAbc);
+	EXPECT_NEAR(beforeShin, lineWidth - word, 0.5f);
+	EXPECT_GT(beforeLamed, beforeVav);
+	EXPECT_GT(beforeVav, beforeMem);
+	EXPECT_GT(beforeMem, beforeShin);
+	EXPECT_NEAR(atEnd, lineWidth, 0.5f);
+	EXPECT_NEAR(hebrew.LineAt(0).width, word, kTolerance);
+	EXPECT_NEAR(hebrew.PointAt(0).x, word, 0.5f);
+	EXPECT_NEAR(hebrew.PointAt(8).x, 0, 0.5f);
+}
+
+
+// The offsets the caret goes through from \a from, moving with \a move
+// until it stays.
+template<typename Move>
+std::vector<std::size_t>
+Walk(std::size_t from, Move move)
+{
+	std::vector<std::size_t> offsets;
+	for (std::size_t offset = from, steps = 0; steps < 64; steps++) {
+		const std::size_t next = move(offset);
+		if (next == offset)
+			break;
+		offsets.push_back(next);
+		offset = next;
+	}
+	return offsets;
+}
+
+
+TEST(BidiTest, CaretsMoveHitAndSelectVisually)
+{
+	// What is tested: In the TextLayout of "abc שלום def" (left to right):
+	// CaretRight() from 0 and CaretLeft() from the end until they stay;
+	// OffsetAt() in the left half of ש and just left of the word's right
+	// edge; SelectionRects() of "c ש" (offsets 2 to 6).
+	// Success criteria: The caret moves over one grapheme on the screen at
+	// a time: right through "abc ", then into the Hebrew word at its left
+	// edge (offset 4) and over ם, ו, ל (10, 8, 6), out at its right edge
+	// as offset 12, then through " def"; left the same way back. A click in
+	// ש's left half hits offset 6, one at the word's right edge offset 12.
+	// The selection of "c ש" is two rectangles: "c " on the left and ש at
+	// the right end of the word.
+	// Why it matters: Arrow keys, clicks and selections in mixed text must
+	// follow what the user sees (module X3).
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const std::string content = std::string("abc ") + kShalom + " def";
+	const TextLayout layout(*text, content, FontRole::Plain, {.width = 500});
+
+	// When
+	const std::vector<std::size_t> right
+		= Walk(0, [&](std::size_t offset) { return layout.CaretRight(offset); });
+	const std::vector<std::size_t> left
+		= Walk(content.size(), [&](std::size_t offset) { return layout.CaretLeft(offset); });
+	const float y = layout.PointAt(0).y + 1;
+	const std::size_t inShin = layout.OffsetAt({layout.PointAt(6).x + 1, y});
+	const std::size_t atWordEnd = layout.OffsetAt({layout.PointAt(12).x - 1, y});
+	const std::vector<gfx::Rect> rects = layout.SelectionRects(2, 6);
+
+	// Then
+	EXPECT_TRUE(layout.HasRightToLeft());
+	EXPECT_EQ(right, (std::vector<std::size_t>{1, 2, 3, 4, 10, 8, 6, 12, 13, 14, 15, 16}));
+	EXPECT_EQ(left, (std::vector<std::size_t>{15, 14, 13, 12, 6, 8, 10, 4, 3, 2, 1, 0}));
+	EXPECT_EQ(inShin, 6u);
+	EXPECT_EQ(atWordEnd, 12u);
+	ASSERT_EQ(rects.size(), 2u);
+	EXPECT_NEAR(rects[0].x0, layout.PointAt(2).x, 0.5f);
+	EXPECT_NEAR(rects[0].x1, layout.PointAt(4).x, 0.5f);
+	EXPECT_NEAR(rects[1].x1, layout.PointAt(12).x, 0.5f);
+	EXPECT_GT(rects[1].x0, rects[0].x1);
+}
+
+
+TEST(BidiTest, TextViewsMoveAndHighlightVisually)
+{
+	// What is tested: A BTextView with "abc שלום" and the bundled fonts with
+	// the Hebrew test font: the right arrow pressed three times from offset
+	// 3, the left arrow then twice; the text region of offsets 2 to 6.
+	// Success criteria: The caret goes 4 (into the word at its left edge),
+	// 10, 8, then back 10, 4; the region of "c ש" has two rectangles. A text
+	// without right-to-left characters keeps Haiku's moves (tested
+	// elsewhere).
+	// Why it matters: Text views are where users edit mixed text (module
+	// X3).
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	BTextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
+	view.SetText((std::string("abc ") + kShalom).c_str());
+	view.Select(3, 3);
+
+	// When
+	std::vector<int32> carets;
+	const auto press = [&](char key) {
+		view.KeyDown(std::string(1, key));
+		int32 start = 0;
+		int32 end = 0;
+		view.GetSelection(&start, &end);
+		carets.push_back(start == end ? start : -1);
+	};
+	for (int i = 0; i < 3; i++)
+		press(keys::kRightArrow);
+	for (int i = 0; i < 2; i++)
+		press(keys::kLeftArrow);
+	gfx::Region region;
+	view.GetTextRegion(2, 6, &region);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(carets, (std::vector<int32>{4, 10, 8, 10, 4}));
+	EXPECT_EQ(region.CountRects(), 2);
+}
+
+
+TEST(BidiTest, ParagraphsEndAtEverySeparator)
+{
+	// What is tested: TextLayouts of "abc" and "שלום" separated by a
+	// carriage return alone, by NEL (U+0085) and by U+2029, left aligned.
+	// Success criteria: Each text has two lines, the second beginning after
+	// the separator; it is a right-to-left paragraph of its own: the caret
+	// before its first letter stands at the word's right end, the one
+	// after its last at the line's start.
+	// Why it matters: UAX #9 ends a paragraph at each of these separators,
+	// not only at a line feed; the Hebrew after them was laid out left to
+	// right, its letters reversed.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const float word = text->StringWidth(kShalom, FontRole::Plain);
+
+	for (const std::string_view separator : {"\r", "\xc2\x85", "\xe2\x80\xa9"}) {
+		// When
+		const std::string content = "abc" + std::string(separator) + kShalom;
+		const TextLayout layout(*text, content, FontRole::Plain, {.width = 500});
+		const std::size_t start = 3 + separator.size();
+
+		// Then
+		ASSERT_EQ(layout.CountLines(), 2) << "separator of " << separator.size() << " bytes";
+		EXPECT_EQ(layout.LineAt(1).start, start);
+		EXPECT_TRUE(layout.HasRightToLeft());
+		EXPECT_NEAR(layout.PointAt(start).x, word, 0.5f);
+		EXPECT_NEAR(layout.PointAt(content.size()).x, 0, 0.5f);
+	}
+}
+
+
+TEST(BidiTest, TheCaretBeforeALineEndingStaysAfterTheText)
+{
+	// What is tested: TextLayouts of "abc def" followed by CR LF, a
+	// carriage return alone, NEL and U+2029, then "xyz", left aligned; the
+	// caret at each byte of the line ending, the selection from 4 to its
+	// start, and the offset a point right of the first line hits.
+	// Success criteria: The first line ends after the line ending. Before
+	// it and at each of its bytes the caret stands where "abc def" ends;
+	// the selection of "def" is one rectangle as wide as "def"; right of
+	// the line the point hits the offset before the line ending (7), not
+	// between CR and LF nor the next line's start.
+	// Why it matters: Findings 7 and 24 of the defect analysis of
+	// 2026-12-06: at a CR LF line end (Windows files, pasted text) the
+	// caret was drawn at the line's left edge, a selection ending there was
+	// invisible, and a click right of the line put the caret between CR
+	// and LF, so that typing split the line ending.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const float abcDef = text->StringWidth("abc def", FontRole::Plain);
+	const float def = text->StringWidth("def", FontRole::Plain);
+
+	for (const std::string_view ending : {"\r\n", "\r", "\xc2\x85", "\xe2\x80\xa9"}) {
+		// When
+		const std::string content = "abc def" + std::string(ending) + "xyz";
+		const TextLayout layout(*text, content, FontRole::Plain, {.width = 500});
+		const std::vector<gfx::Rect> selection = layout.SelectionRects(4, 7);
+
+		// Then
+		SCOPED_TRACE(testing::Message() << "line ending of " << ending.size() << " bytes");
+		ASSERT_EQ(layout.CountLines(), 2);
+		EXPECT_EQ(layout.LineAt(1).start, 7 + ending.size());
+		for (std::size_t offset = 7; offset < 7 + ending.size(); offset++)
+			EXPECT_NEAR(layout.PointAt(offset).x, abcDef, 0.5f) << "offset " << offset;
+		ASSERT_EQ(selection.size(), 1u);
+		EXPECT_NEAR(selection[0].x1 - selection[0].x0, def, 0.5f);
+		EXPECT_EQ(layout.OffsetAt({400, 5}), 7u);
+	}
+}
+
+
+TEST(BidiTest, ControlsOfClassBInsideALineDoNotEndIt)
+{
+	// What is tested: A TextLayout of "ab", U+001D (group separator) and
+	// "cd", whose line goes on after the control (UAX #14 breaks no line
+	// there), left aligned.
+	// Success criteria: It is one line; the caret after "cd" stands right
+	// of where "abcd" would end, and the line is at least as wide as
+	// "abcd": the text after the control is laid out and drawn.
+	// Why it matters: Finding 7 of the defect analysis of 2026-12-06: UAX
+	// #9 counts U+001C to U+001E as paragraph separators; ending the
+	// paragraph there in the middle of a line left the rest of the line
+	// out (GS1 barcode data, for example).
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	const float abcd = text->StringWidth("abcd", FontRole::Plain);
+
+	// When
+	const TextLayout layout(*text, "ab\x1d" "cd", FontRole::Plain, {.width = 500});
+
+	// Then
+	ASSERT_EQ(layout.CountLines(), 1);
+	EXPECT_GE(layout.PointAt(5).x, abcd - 0.5f);
+	EXPECT_GT(layout.PointAt(5).x, layout.PointAt(3).x);
+	EXPECT_GE(layout.LineAt(0).width, abcd - kTolerance);
+}
+
+
+TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt)
+{
+	// What is tested: A BTextView of 60 lines "abc שלום" with 0 to 9 "x"
+	// after it, focused in an active window, recorded once with the caret
+	// and once with all of its text selected (with right-to-left runs, its
+	// region has a rectangle per line, the lines being of other widths).
+	// Success criteria: Selected, it draws fewer than five times the glyph
+	// runs it draws with the caret: the text, then over each rectangle of
+	// the selection the lines around it (all lines over each rectangle drew
+	// about 60 times as many).
+	// Why it matters: Finding 25 of the defect analysis of 2026-12-06: a
+	// selection over a long text with one right-to-left word cost the
+	// selected lines times all lines on every frame.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	std::string content;
+	for (int i = 0; i < 60; i++)
+		content += std::string("abc ") + kShalom + std::string(static_cast<std::size_t>(i % 10), 'x')
+			+ "\n";
+	BWindow window({0, 0, 400, 1500}, "text");
+	auto* view = static_cast<BTextView*>(window.AddChild(std::make_unique<BTextView>(
+		gfx::Rect{0, 0, 300, 1400}, "text", gfx::Rect{0, 0, 300, 1400})));
+	view->SetText(content);
+	view->MakeFocus(true);
+	BMessage activated(kWindowActivated);
+	(void)activated.AddBool("active", true);
+	window.DispatchMessage(&activated, &window);
+	const gfx::Caps caps;
+	const auto glyphRuns = [&] {
+		const std::string dump = gfx::DumpText(*view->RecordTree(
+			{caps, Palette::Default(), *text, 1}));
+		std::size_t count = 0;
+		for (std::size_t at = dump.find("DrawGlyphRun"); at != std::string::npos;
+				at = dump.find("DrawGlyphRun", at + 1)) {
+			count++;
+		}
+		return count;
+	};
+
+	// When
+	view->Select(0, 0);
+	const std::size_t withCaret = glyphRuns();
+	view->SelectAll();
+	const std::size_t selected = glyphRuns();
+	gfx::Region region;
+	view->GetTextRegion(0, view->TextLength(), &region);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_GE(region.CountRects(), 30);
+	EXPECT_GT(withCaret, 0u);
+	EXPECT_LT(selected, 5 * withCaret);
+}
+
+
+TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder)
+{
+	// What is tested: A BTextView with "abc שלום def" (the Hebrew from 4 to
+	// 12): Backspace with the caret at 12, 10 and 8, Delete at 4, each in
+	// that text; then Backspace at 12 undone.
+	// Success criteria: Each key removes one Hebrew letter, two bytes: the
+	// one before the caret in the text (10 to 12, 8 to 10, 6 to 8) or the
+	// one after it (4 to 6), and the caret stays where the letter was; the
+	// undo brings the text back with the caret at 12.
+	// Why it matters: Backspace and Delete edit the text, not the screen:
+	// stepping as the caret moves on the screen removed several letters,
+	// or none and moved the caret, and undo went wrong with them.
+	//
+	// Given
+	const auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	const std::string content = std::string("abc ") + kShalom + " def";
+	const auto press = [&](int32 caret, char key, bool undo = false) {
+		BTextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
+		view.SetText(content);
+		view.Select(caret, caret);
+		view.KeyDown(std::string(1, key));
+		if (undo)
+			view.Undo(nullptr);
+		int32 start = 0;
+		int32 end = 0;
+		view.GetSelection(&start, &end);
+		return std::tuple{std::string(view.Text()), start, end};
+	};
+	const auto without = [&](std::size_t from) {
+		std::string rest = content;
+		rest.erase(from, 2);
+		return rest;
+	};
+
+	// When
+	const auto at12 = press(12, keys::kBackspace);
+	const auto at10 = press(10, keys::kBackspace);
+	const auto at8 = press(8, keys::kBackspace);
+	const auto deleted = press(4, keys::kDelete);
+	const auto undone = press(12, keys::kBackspace, true);
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	EXPECT_EQ(at12, (std::tuple{without(10), 10, 10}));
+	EXPECT_EQ(at10, (std::tuple{without(8), 8, 8}));
+	EXPECT_EQ(at8, (std::tuple{without(6), 6, 6}));
+	EXPECT_EQ(deleted, (std::tuple{without(4), 4, 4}));
+	EXPECT_EQ(undone, (std::tuple{content, 12, 12}));
+}
+
+
+// Runs \a call on a thread of its own; whether it returned within five
+// seconds. A call that loops for ever cannot be stopped: its thread is
+// left running, and what it uses must stay alive.
+template<typename Call>
+bool
+ReturnsInTime(Call call)
+{
+	auto returned = std::make_shared<std::promise<void>>();
+	std::future<void> done = returned->get_future();
+	std::thread([returned, call = std::move(call)]() mutable {
+		call();
+		returned->set_value();
+	}).detach();
+	return done.wait_for(5s) == std::future_status::ready;
+}
+
+
+TEST(BidiTest, WordsAreFoundInRightToLeftText)
+{
+	// What is tested: FindWord() of a BTextView with "שלום abc", a text that
+	// begins with a right-to-left paragraph, at 0, inside the Hebrew word
+	// (4) and in "abc" (10), on a thread of its own.
+	// Success criteria: The calls return within five seconds; the words are
+	// the Hebrew one (0 to 8) and "abc" (9 to 12), by their order in the
+	// text.
+	// Why it matters: Words are found by stepping over the graphemes in the
+	// text's order; stepping as the caret moves on the screen stood still at
+	// the start of a right-to-left line, and the window hung (double click,
+	// word moves).
+	//
+	// Given
+	auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 300, 50}, "view",
+		gfx::Rect{0, 0, 300, 50});
+	view->SetText(std::string(kShalom) + " abc");
+	auto words = std::make_shared<std::vector<std::pair<int32, int32>>>();
+
+	// When
+	const bool returned = ReturnsInTime([words, raw = view.get()] {
+		for (const int32 offset : {0, 4, 10}) {
+			int32 from = -1;
+			int32 to = -1;
+			raw->FindWord(offset, &from, &to);
+			words->emplace_back(from, to);
+		}
+	});
+	if (!returned) {
+		// the thread still uses them
+		(void)view.release();
+		(void)text.release();
+	}
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(returned) << "FindWord() loops for ever";
+	EXPECT_EQ(*words, (std::vector<std::pair<int32, int32>>{{0, 8}, {0, 8}, {9, 12}}));
+}
+
+
+constexpr std::uint32_t kAskText = FourCharCode("ASKT");
+
+
+// A window with a focused text view of 300 × 50 holding \a content; it
+// answers kAskText with the text and the selection.
+class TextWindow : public BWindow {
+public:
+	explicit TextWindow(std::string_view content)
+		:
+		BWindow({0, 0, 320, 70}, "bidi")
+	{
+		auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 300, 50}, "text",
+			gfx::Rect{0, 0, 300, 50});
+		view->SetText(content);
+		fView = static_cast<BTextView*>(AddChild(std::move(view)));
+		fView->MakeFocus(true);
+	}
+
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != kAskText) {
+			BWindow::MessageReceived(message);
+			return;
+		}
+		int32 start = 0;
+		int32 end = 0;
+		fView->GetSelection(&start, &end);
+		BMessage reply(kAskText);
+		(void)reply.AddString("text", fView->Text());
+		(void)reply.AddInt32("start", start);
+		(void)reply.AddInt32("end", end);
+		(void)message->SendReply(reply);
+	}
+
+private:
+	BTextView* fView = nullptr;
+};
+
+
+TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText)
+{
+	// What is tested: A running window with a text view holding "שלום abc"
+	// (right to left), the caret at 0: Option+Right, Option+Left,
+	// Option+Down, Option+Up, then Option+Delete; after each key the window
+	// is asked for the text and the selection, waiting five seconds at
+	// most.
+	// Success criteria: The window answers each time. The caret goes to the
+	// end of the Hebrew word (8), back to its start (0), to the line's end
+	// (12) and to its start (0); Option+Delete removes the word with the
+	// space after it, "abc" is left.
+	// Why it matters: Word and line moves step over the text in its order;
+	// at the start of a right-to-left line the step as on the screen stood
+	// still, and the window thread looped for ever.
+	//
+	// Given
+	auto text = WithRightToLeft();
+	TextSystem::SetDefault(text.get());
+	const std::string content = std::string(kShalom) + " abc";
+	const BMessenger window = *BLooper::Run(std::make_unique<TextWindow>(content));
+	BMessage activated(kWindowActivated);
+	(void)activated.AddBool("active", true);
+	EXPECT_TRUE(window.SendMessage(activated).has_value());
+	using State = std::tuple<std::string, int32, int32>;
+	const auto press = [&window](char key) -> std::optional<State> {
+		BMessage message(kKeyDown);
+		(void)message.AddString("bytes", std::string(1, key));
+		(void)message.AddInt32("modifiers",
+			static_cast<std::int32_t>(BModifierFlags(BModifier::Option).Raw()));
+		BMessage reply;
+		if (!window.SendMessage(message).has_value()
+			|| !window.SendMessage(BMessage(kAskText), &reply, 5s).has_value()) {
+			return std::nullopt;
+		}
+		return State{std::string(reply.GetString("text", "?")), reply.GetInt32("start", -1),
+			reply.GetInt32("end", -1)};
+	};
+
+	// When
+	std::vector<State> states;
+	bool answered = true;
+	for (const char key : {keys::kRightArrow, keys::kLeftArrow, keys::kDownArrow,
+			keys::kUpArrow, keys::kDelete}) {
+		const std::optional<State> state = press(key);
+		if (!state.has_value()) {
+			answered = false;
+			break;
+		}
+		states.push_back(*state);
+	}
+	if (answered) {
+		(void)window.SendMessage(kQuitRequested);
+		(void)window.WaitForLooperQuit(5s);
+	} else {
+		// the window's thread still uses it
+		(void)text.release();
+	}
+	TextSystem::SetDefault(nullptr);
+
+	// Then
+	ASSERT_TRUE(answered) << "the window does not answer after key " << states.size() + 1;
+	EXPECT_EQ(states, (std::vector<State>{{content, 8, 8}, {content, 0, 0}, {content, 12, 12},
+		{content, 0, 0}, {"abc", 0, 0}}));
+}
+
+
+} // namespace

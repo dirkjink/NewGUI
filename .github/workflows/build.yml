@@ -2,12 +2,17 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Configure, build and test with warnings as errors (preset "ci") on all
-# supported compilers and with Skia (preset "skia"), check that the build is
-# reproducible and that the rationale blocks of the tests are well-formed.
-# The job "Build" summarizes these jobs and is the required status check for
-# "main". The dependency scan and Skia on Windows run alongside, outside
-# the required check.
+# Runs every check of README, *Usage*: the workflow preset "ci" on every
+# supported compiler (docs/TOOLSET.md) with GCC, Clang, MSVC and Apple's
+# Clang, "skia" with all backends on Linux, macOS and Windows, the presets
+# "multi", "shared", "asan" and "tidy", the standalone build against an
+# installation and codespell. Further jobs check that
+# the build is reproducible, that every test carries a well-formed rationale
+# block and that SDL stays inside the platform layer. The dependency scan and
+# Skia on Windows run alongside, outside the required check.
+# The job "Build" summarizes the others and is the required status check
+# for "main". Every job that configures gets vcpkg at the registry baseline
+# (.github/actions/setup-vcpkg, docs/VCPKG.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
 # otherwise run foreign code with this workflow's token. Dependabot keeps the
@@ -19,9 +24,10 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Weekly, so a newly published advisory surfaces even when nothing was
-  # committed - a scan that only runs on changes cannot see the world
-  # changing around unchanged code.
+  # Weekly, so that a change outside the repository surfaces even when
+  # nothing was committed: a newly published advisory for a dependency, a
+  # new runner image, compiler or CMake release, or a vcpkg package that no
+  # longer builds from the binary cache.
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -112,7 +118,7 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
           call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           set "VCPKG_ROOT=%GITHUB_WORKSPACE%\vcpkg"
-          cmake --workflow --preset ci
+          cmake --workflow --preset ci-msvc
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -125,7 +131,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snapshot-report-msvc-2022
-          path: build/ci/snapshot-report
+          path: build/ci-msvc/snapshot-report
           if-no-files-found: ignore
 
   # macOS on Apple Silicon with Xcode's Clang and libc++. Part of the
@@ -162,13 +168,128 @@ jobs:
           path: build/ci/snapshot-report
           if-no-files-found: ignore
 
-  # The library is built twice from copies of the source at different paths;
-  # both builds must give the same bytes. This guards -ffile-prefix-map and
-  # -Wdate-time (cmake/NguiCompilerOptions.cmake): a build that embeds its
-  # path or time fails here. With debug information and the build directory
-  # beside the sources, as an application that adds NewGUI with
-  # add_subdirectory() builds it: the debug information records the build
-  # directory, which a build below the sources would map away unseen.
+  # The remaining presets of README, *Usage*, with the default compiler of
+  # docs/TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer
+  # (docs/TOOLSET.md); the runner image's CMake is printed first. Xlib's
+  # headers for ngui_platform_macro_check (ADR-129), as in the job "linux".
+  presets:
+    name: Preset ${{ matrix.preset }} (gcc-13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [multi, shared, asan, tidy]
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md; the
+      # preset calls the unversioned name, which the image may not provide.
+      - name: Install clang-tidy
+        if: matrix.preset == 'tidy'
+        run: |
+          .github/scripts/apt-install.sh clang-tidy-20
+          clang-tidy-20 --version
+
+      - name: Install Xlib's headers
+        run: .github/scripts/apt-install.sh libx11-dev
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: ${{ matrix.preset }}-gcc-13
+
+      - name: Configure, build and test
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          cmake --version
+          case "$PRESET" in
+            multi) cmake --workflow --preset multi ;;
+            tidy)
+              cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+              cmake --build --preset tidy ;;
+            *)
+              cmake --preset "$PRESET"
+              cmake --build --preset "$PRESET"
+              ctest --preset "$PRESET" ;;
+          esac
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+  # The library on its own, then its functional tests and the tools against
+  # the installation (README, *Usage*). Only this build catches a test or a
+  # tool that includes the library's private headers. Without the presets,
+  # the vcpkg toolchain, the workspace manifest and its features are passed
+  # explicitly (docs/VCPKG.md, rule V1 and *Recipes*).
+  standalone:
+    name: Standalone against an installation (gcc-13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CC: gcc-13
+      CXX: g++-13
+      VCPKG_ARGS: --toolchain ${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_MANIFEST_DIR=${{ github.workspace }} -DVCPKG_MANIFEST_FEATURES=tests;text;svg
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Xlib's headers
+        run: .github/scripts/apt-install.sh libx11-dev
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: standalone-gcc-13
+
+      - name: Build, test and install libngui
+        run: |
+          cmake -S libngui -B build/libngui -G Ninja $VCPKG_ARGS -DLIBNGUI_WITH_TEXT=ON -DLIBNGUI_WITH_SVG=ON
+          cmake --build build/libngui
+          ctest --test-dir build/libngui --output-on-failure
+          cmake --install build/libngui --prefix "$RUNNER_TEMP/prefix"
+
+      - name: Test libngui against the installation
+        run: |
+          cmake -S libngui/tests -B build/libngui-tests -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build/libngui-tests
+          ctest --test-dir build/libngui-tests --output-on-failure
+
+      - name: Build and install the tools against the installation
+        run: |
+          for tool in ngui_hey ngui_replay; do
+            cmake -S $tool -B build/$tool -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+            cmake --build build/$tool
+            cmake --install build/$tool --prefix "$RUNNER_TEMP/prefix"
+          done
+          "$RUNNER_TEMP/prefix/bin/ngui-hey" --help
+          "$RUNNER_TEMP/prefix/bin/ngui-replay" --help
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+  # The workspace is built twice from copies of the source at different
+  # paths; both builds must give the same bytes. This guards the prefix maps
+  # of ngui_configure_target() and the presets' -Wdate-time (ADR-098,
+  # CONVENTIONS.md 8.2): a build that embeds its path or time fails here.
+  # With debug information (RelWithDebInfo), which records the source and
+  # build paths, with the build directory beside the sources, as an
+  # application that adds NewGUI with add_subdirectory() builds it, and
+  # without the preset's own map: an application's flags lack it, and below
+  # the sources it would map the build directory away unseen.
   reproducible:
     name: Reproducible (${{ matrix.compiler.name }})
     runs-on: ubuntu-24.04
@@ -199,18 +320,19 @@ jobs:
       - name: Build twice at different paths and compare
         run: |
           for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
-            mkdir -p "$dir/NewGUI"
-            git archive HEAD | tar -x -C "$dir/NewGUI"
-            (cd "$dir/NewGUI" \
-              && cmake --preset release -B "$dir/build" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-                -DNGUI_BUILD_TESTS=OFF -DVCPKG_MANIFEST_FEATURES="text;svg" \
+            mkdir -p "$dir/src"
+            git archive HEAD | tar -x -C "$dir/src"
+            (cd "$dir/src" \
+              && cmake --preset ci -B "$dir/build" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+                -DBUILD_TESTING=OFF -DCMAKE_CXX_FLAGS="-Wall -Wextra -Wpedantic -Wdate-time" \
               && cmake --build "$dir/build")
           done
           # The core library (with its embedded icons), the text library
-          # (embedded fonts) and the icon renderer.
-          for library in libngui.a libngui_text.a libngui_svg.a; do
-            sha256sum "$RUNNER_TEMP"/a/build/src/$library \
-              "$RUNNER_TEMP"/b/other/place/build/src/$library | tee hashes.txt
+          # (embedded fonts), the icon renderer and the tools.
+          for file in libngui/libngui.a libngui/libngui_text.a libngui/libngui_svg.a \
+              ngui_hey/ngui-hey ngui_replay/ngui-replay; do
+            sha256sum "$RUNNER_TEMP"/a/build/$file \
+              "$RUNNER_TEMP"/b/other/place/build/$file | tee hashes.txt
             test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
           done
 
@@ -258,14 +380,17 @@ jobs:
       # desktop's colors there: the tests need an X server (and the colors a
       # session bus for the portal the test plays), and the other tests run
       # without them (SDL's offscreen driver), so these run on their own.
+      # They are in several executables (functional tests in
+      # libngui-tests.sdl3, unit tests next to the platform code); ctest
+      # selects them by their GoogleTest name.
       - name: Test drag & drop, frames and colors on X11
-        run: dbus-run-session -- xvfb-run -a build/skia/tests/ngui_sdl3_tests --gtest_filter='SdlX11*'
+        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure
 
       # The desktop's notifications (module P5) and its accent color (module
       # G6): the tests are the notification server and the portal on a
       # session bus of their own, which the other tests do without.
       - name: Test notifications and the accent color over D-Bus
-        run: dbus-run-session -- env SDL_VIDEODRIVER=offscreen build/skia/tests/ngui_sdl3_tests --gtest_filter='Dbus*'
+        run: dbus-run-session -- ctest --test-dir build/skia -R '^Dbus' --output-on-failure
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -321,15 +446,15 @@ jobs:
       # tests of the SDL platform again under lldb, for the backtraces.
       - name: Backtrace of failed SDL tests
         if: failure()
-        working-directory: build/skia/tests
+        working-directory: build/skia/libngui/tests
         env:
           SDL_VIDEODRIVER: offscreen
         run: |
-          log=../Testing/Temporary/LastTestsFailed.log
+          log=../../Testing/Temporary/LastTestsFailed.log
           failed=$(grep -E "Sdl(Platform|Gpu)Test" "$log" | sed 's/^[0-9]*://' | paste -sd: -)
           if [ -n "$failed" ]; then
             lldb --batch -o run -k "thread backtrace all" -k quit \
-              -- ./ngui_sdl3_tests --gtest_filter="$failed" || true
+              -- ./libngui-tests.sdl3 --gtest_filter="$failed" || true
           fi
 
       # The HTML reports of failed snapshots (specification 20.5, 20.9).
@@ -366,7 +491,7 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
           call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           set "VCPKG_ROOT=%GITHUB_WORKSPACE%\vcpkg"
-          cmake --workflow --preset skia
+          cmake --workflow --preset skia-msvc
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -379,8 +504,34 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snapshot-report-skia-msvc-2022
-          path: build/skia/snapshot-report
+          path: build/skia-msvc/snapshot-report
           if-no-files-found: ignore
+
+  # Spelling (.codespellrc). Reads the sources only, no build needed. The
+  # formatting is not checked: clang-format cannot produce the tabular class
+  # declarations of the Haiku style (CONVENTIONS.md 4.5); haiku-format, a
+  # fork of it that can, is still to be set up (CONVENTIONS.md, section 5).
+  style:
+    name: Spelling
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # In a virtual environment: the runner's Python is externally managed
+      # (PEP 668). Hash-pinned, see .github/requirements.txt.
+      - name: Install codespell
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r .github/requirements.txt
+
+      - name: Check the spelling
+        run: |
+          "$RUNNER_TEMP/venv/bin/codespell" --version
+          "$RUNNER_TEMP/venv/bin/codespell"
 
   # Published advisories in the dependencies that ship (CONVENTIONS.md 8.2).
   # Deliberately not part of the required check "Build": a newly published
@@ -440,8 +591,8 @@ jobs:
           if-no-files-found: error
 
   # The rationale blocks of the tests feed the test-evidence page of the docs
-  # site (CONVENTIONS.md, section 8.3); a malformed one fails here, before it
-  # can reach the page. Reads the sources only, no build needed.
+  # site (CONVENTIONS.md, section 8.3); a missing or malformed one fails here,
+  # before it can reach the page. Reads the sources only, no build needed.
   test-rationale:
     name: Test rationale
     runs-on: ubuntu-24.04
@@ -455,8 +606,9 @@ jobs:
       - name: Check the rationale blocks
         run: python3 .github/scripts/generate-test-catalog.py --check
 
-  # SDL stays inside the platform layer (ADR-072): only src/platform/sdl3/
-  # and tests/sdl3/ include SDL headers, and only ngui_sdl3 links SDL, PRIVATE.
+  # SDL stays inside the platform layer (ADR-072): only the platform's
+  # directories include SDL headers, and only libngui_sdl3_exposed links
+  # SDL, PRIVATE.
   # Reads the sources only, no build needed.
   sdl-boundary:
     name: SDL boundary
@@ -471,35 +623,39 @@ jobs:
       - name: Check where SDL is used
         run: python3 .github/scripts/check-sdl-boundary.py
 
+  # The required status check for "main": succeeds only if every job above
+  # succeeded (a skipped or canceled one fails it too), except the dependency
+  # scan and Skia on Windows, which run alongside.
   build:
     name: Build
     if: always()
-    needs: [linux, windows, skia, macos, skia-macos, reproducible, test-rationale, sdl-boundary]
+    needs:
+      - linux
+      - windows
+      - macos
+      - presets
+      - standalone
+      - reproducible
+      - skia
+      - skia-macos
+      - style
+      - test-rationale
+      - sdl-boundary
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # Workaround (2026-11-30): the macOS jobs only warn. GitHub's hosted
+      # macOS arm64 runners are short of capacity; the jobs of PRs #219 to
+      # #221 were canceled unstarted ("not acquired by Runner of type
+      # hosted"). Remove the filter, so that macOS fails the check again,
+      # once they run reliably.
       - name: Check results
         env:
-          LINUX: ${{ needs.linux.result }}
-          WINDOWS: ${{ needs.windows.result }}
-          SKIA: ${{ needs.skia.result }}
-          MACOS: ${{ needs.macos.result }}
-          SKIA_MACOS: ${{ needs.skia-macos.result }}
-          REPRODUCIBLE: ${{ needs.reproducible.result }}
-          RATIONALE: ${{ needs.test-rationale.result }}
-          SDL_BOUNDARY: ${{ needs.sdl-boundary.result }}
-        # Workaround (2026-11-30): the macOS jobs only warn. GitHub's hosted
-        # macOS arm64 runners are short of capacity; the jobs of PRs #219 to
-        # #221 were cancelled unstarted ("not acquired by Runner of type
-        # hosted"). Remove it, so that macOS fails the check again, once they
-        # run reliably.
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "linux: $LINUX, windows: $WINDOWS, skia: $SKIA, macos: $MACOS, skia-macos: $SKIA_MACOS, reproducible: $REPRODUCIBLE, test rationale: $RATIONALE, sdl boundary: $SDL_BOUNDARY"
-          for job in "macos:$MACOS" "skia-macos:$SKIA_MACOS"; do
-            if test "${job#*:}" != success; then
-              echo "::warning title=macOS not required::${job%%:*} is ${job#*:}; macOS is left out of this check for now"
-            fi
-          done
-          test "$LINUX" = success && test "$WINDOWS" = success && test "$SKIA" = success \
-            && test "$REPRODUCIBLE" = success && test "$RATIONALE" = success \
-            && test "$SDL_BOUNDARY" = success
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -r 'to_entries[] | select(.key | startswith("macos") or endswith("-macos"))
+            | select(.value.result != "success")
+            | "::warning title=macOS not required::\(.key) is \(.value.result); macOS is left out of this check for now"' <<<"$NEEDS"
+          jq -e 'with_entries(select(.key | (startswith("macos") or endswith("-macos")) | not))
+            | all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null

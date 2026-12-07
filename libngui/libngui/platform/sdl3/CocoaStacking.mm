@@ -1,0 +1,34 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+
+#include <libngui/private/platform/sdl3/WindowStacking.hpp>
+
+#import <AppKit/AppKit.h>
+
+
+namespace ngui::platform::sdl3 {
+
+
+bool
+StackBehindCocoa(std::uintptr_t window, std::uintptr_t sibling)
+{
+	NSWindow* own = (__bridge NSWindow*)reinterpret_cast<void*>(window);
+	if (own == nil)
+		return false;
+	if (sibling == 0) {
+		[own orderBack:nil];
+		return true;
+	}
+	NSWindow* other = (__bridge NSWindow*)reinterpret_cast<void*>(sibling);
+	if (other == nil)
+		return false;
+	[own orderWindow:NSWindowBelow relativeTo:[other windowNumber]];
+	return true;
+}
+
+
+} // namespace ngui::platform::sdl3
