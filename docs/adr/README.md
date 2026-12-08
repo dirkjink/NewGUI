@@ -169,6 +169,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-105](105-english-reports-and-adrs.md) — English reports and ADRs (Accepted)
 - [ADR-121](121-release-programs-stripped.md) — Release programs are stripped (Accepted)
 - [ADR-131](131-export-macros-and-hidden-visibility.md) — Export macros and hidden visibility (Accepted)
+- [ADR-132](132-libunibreak-overlay-port.md) — Overlay port for libunibreak (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
 
 ## Obsolete (superseded)

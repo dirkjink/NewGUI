@@ -10,7 +10,7 @@ NewGUI/
 ├── CMakePresets.json          # Build-Politik: Warnungen, -Werror, statisch/gemeinsam, Sanitizer
 ├── vcpkg.json                 # die Abhängigkeiten aller Pakete, ein Feature je Bibliothek
 ├── vcpkg-configuration.json   # Baseline der Registry, Overlay-Ports
-├── vcpkg-ports/               # Overlay-Ports (plutovg, lunasvg, accesskit-c)
+├── vcpkg-ports/               # Overlay-Ports (plutovg, lunasvg, libunibreak, accesskit-c)
 ├── libngui/                   # Bibliothekspaket: Kern und alle Bibliotheken
 │   ├── CMakeLists.txt         # nennt jede Quelle und jeden Header
 │   ├── libngui/               # Quellen und Header nebeneinander = Include-Präfix
