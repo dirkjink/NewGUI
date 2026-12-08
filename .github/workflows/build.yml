@@ -5,8 +5,9 @@
 # Runs every check of README, *Usage*: the workflow preset "ci" on every
 # supported compiler (docs/TOOLSET.md) with GCC, Clang, MSVC and Apple's
 # Clang, "skia" with all backends on Linux, macOS and Windows, the presets
-# "multi", "shared", "shared-msvc", "asan" and "tidy", the standalone build
-# against an installation and codespell. Further jobs check that
+# "multi", "shared", "shared-msvc", "asan" and "tidy", the standalone builds
+# against an installation (library, tests and tools; demo and benchmarks
+# with Skia) and codespell. Further jobs check that
 # the build is reproducible, that every test carries a well-formed rationale
 # block and that SDL stays inside the platform layer. The dependency scan and
 # Skia on Windows run alongside, outside the required check.
@@ -341,6 +342,67 @@ jobs:
           done
           "$RUNNER_TEMP/prefix/bin/ngui-hey" --help
           "$RUNNER_TEMP/prefix/bin/ngui-replay" --help
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+  # The demo and the benchmarks on their own, against an installation of
+  # libngui with Skia, SDL3, Blend2D and the test kit (without GoogleTest's
+  # main, as the workspace builds it for the benchmarks). Like the job
+  # "standalone", only this build catches a program that uses the
+  # library's private headers or a target the installed package lacks.
+  # Same compiler and cache as the job "skia", so that Skia is built once.
+  standalone-programs:
+    name: Standalone demo and benchmarks against an installation (skia, gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CC: gcc-13
+      CXX: g++-13
+      VCPKG_ARGS: --toolchain ${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_MANIFEST_DIR=${{ github.workspace }} -DVCPKG_MANIFEST_FEATURES=text;svg;skia;sdl3;blend2d;bench
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: skia-gcc-13
+
+      # SDL3 and Skia's OpenGL backend build against the window system's
+      # development headers, as in the job "skia".
+      - name: Install the window system headers
+        run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
+
+      - name: Build and install libngui with Skia, SDL3 and the test kit
+        run: |
+          cmake -S libngui -B build/libngui -G Ninja $VCPKG_ARGS -DBUILD_TESTING=OFF \
+            -DLIBNGUI_WITH_TEXT=ON -DLIBNGUI_WITH_SVG=ON -DLIBNGUI_WITH_SKIA=ON \
+            -DLIBNGUI_WITH_BLEND2D=ON -DLIBNGUI_WITH_SDL3=ON \
+            -DLIBNGUI_BUILD_TESTKIT=ON -DLIBNGUI_BUILD_TESTKIT_MAIN=OFF
+          cmake --build build/libngui
+          cmake --install build/libngui --prefix "$RUNNER_TEMP/prefix"
+
+      # Neither program is installed (they read their files from beside
+      # them); each runs from its build tree: the demo on the headless
+      # platform until timeout ends it (exit status 124), the benchmarks
+      # list what they registered.
+      - name: Build the demo and the benchmarks against the installation
+        run: |
+          for program in ngui_demo ngui_bench; do
+            cmake -S $program -B build/$program -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+            cmake --build build/$program
+          done
+          status=0
+          NGUI_PLATFORM=headless timeout 5 build/ngui_demo/ngui-demo || status=$?
+          test "$status" -eq 124
+          build/ngui_bench/ngui-bench --benchmark_list_tests | grep -q '^Frame/Full/'
 
       # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
@@ -718,6 +780,7 @@ jobs:
       - macos
       - presets
       - standalone
+      - standalone-programs
       - reproducible
       - skia
       - skia-macos

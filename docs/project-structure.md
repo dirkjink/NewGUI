@@ -35,7 +35,7 @@ NewGUI/
 
 ## Regeln in Kürze
 
-- **Das Paket ist die Einheit.** Es enthält eine Bibliothek oder ein Programm, hat ein eigenes `project()` und konfiguriert, baut, testet und installiert für sich. Die Bibliotheken `skia`, `blend2d`, `text`, `svg`, `sdl3` und `testkit` sind Ziele im Paket `libngui`, keine eigenen Pakete; Optionen `LIBNGUI_WITH_*` schalten sie zu.
+- **Das Paket ist die Einheit.** Es enthält eine Bibliothek oder ein Programm, hat ein eigenes `project()` und konfiguriert, baut, testet und installiert für sich. Die CI baut jedes Paket auch für sich gegen eine Installation von `libngui` (Jobs `standalone` und `standalone-programs`). Die Bibliotheken `skia`, `blend2d`, `text`, `svg`, `sdl3` und `testkit` sind Ziele im Paket `libngui`, keine eigenen Pakete; Optionen `LIBNGUI_WITH_*` schalten sie zu.
 - **Includes immer mit dem Paket-Präfix**, auch im Paket selbst: `#include <libngui/gfx/Region.hpp>`.
 - **Dateimengen entscheiden über die Sichtbarkeit:** öffentliche Header in `FILE_SET HEADERS`, generierte (`libngui/Version.hpp`, `libngui/Export.hpp`) in `generated`, interne in `private`, das nie installiert wird. Was nicht installiert wird, ist keine API. Kein öffentlicher Header bindet einen internen ein.
 - **Namen:** Ziel `libngui`, Datei `libngui.a`, Export und Alias `ngui::ngui`; die weiteren Bibliotheken `libngui_skia` → `ngui::skia` usw. Optionen `LIBNGUI_*`, Makros im Code `NGUI_*`, Namensraum `ngui`, ein Modul als `ngui::<Modul>`; ein Programm hat einen eigenen Namensraum `<Paket>_app` (`ngui_hey_app`). Dateinamen folgen der wichtigsten Klasse in UpperCamelCase ohne `B`-Präfix (`Button.hpp` für `BButton`); die Code-Konventionen sind die der Port-Phase ([Konventionen](../CONVENTIONS.md), Abschnitte 4 bis 7).
