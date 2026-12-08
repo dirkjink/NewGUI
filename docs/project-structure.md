@@ -24,10 +24,11 @@ NewGUI/
 │   ├── tests/<Gruppe>/        # Funktionstests, ein eigenes Projekt (libngui-tests)
 │   ├── fuzz/                  # Gerüst der Fuzz-Ziele, Korpora in fuzz/corpus/<Ziel>/
 │   ├── cmake/                 # Ngui*.cmake, Paketkonfiguration, API-Referenz
-│   └── data/ bench/ docs/
+│   └── data/ docs/
 ├── ngui_hey/                  # Programmpaket: ngui_hey/ngui_hey/ngui_hey.cpp
 ├── ngui_replay/               # Programmpaket
 ├── ngui_demo/                 # Programmpaket: die Demo, mit po/ und locale/
+├── ngui_bench/                # Programmpaket: die Benchmarks des CPU-Pfads
 ├── docs/                      # Projektdokumente, ADRs, Quellen der Doku-Site
 └── build/<preset>/            # alles, was ein Build erzeugt; ignoriert
 ```

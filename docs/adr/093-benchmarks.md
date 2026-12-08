@@ -18,8 +18,9 @@ varies from run to run. The sources record no alternative to reporting explicitl
 **The CPU path is measured with Google Benchmark on every relevant change, and the results are published, not
 checked against limits.**
 
-- **Harness:** `bench/FrameBench.cpp` (`ngui_bench`, vcpkg feature `bench` with `benchmark` and `libpng`, option
-  `NGUI_BUILD_BENCHMARKS`, preset `bench` in Release with Skia and Blend2D) drives a typical window (form, list,
+- **Harness:** `ngui_bench/ngui_bench/FrameBench.cpp` (program package `ngui_bench`, program `ngui-bench`, vcpkg
+  feature `bench` with `benchmark` and `libpng`, option `NEWGUI_BUILD_BENCHMARKS`, preset `bench` in Release with
+  Skia and Blend2D) drives a typical window (form, list,
   text) on the headless platform at 640 × 480, 1920 × 1080 and 3840 × 2160 device pixels, each at scale 1 and 2.
 
   | Benchmark | What it measures |
@@ -51,7 +52,7 @@ checked against limits.**
 
 **Neutral:**
 
-- Benchmarks run in the docs workflow, so only for changes that touch its path filter (sources, tests, `bench/`,
+- Benchmarks run in the docs workflow, so only for changes that touch its path filter (sources, tests, `ngui_bench/`,
   build files).
 - Recorded in PR #158, PR #159, PR #160, specification 24.12 and the comment on the benchmark step in
   `.github/workflows/docs.yml`.

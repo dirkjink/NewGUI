@@ -26,6 +26,13 @@ set(LIBNGUI_BUILD_TESTS ON)
 # The demo needs Skia, SDL3, SVG and the text subsystem of libngui; the
 # presets skia and skia-msvc build it.
 option(NEWGUI_BUILD_DEMO "Build the demo ngui-demo (needs Skia, SDL3, SVG and text)" OFF)
+# The benchmarks need Skia and the text subsystem of libngui and drive their
+# windows with its test kit, without GoogleTest; the preset bench builds them.
+option(NEWGUI_BUILD_BENCHMARKS "Build the benchmarks ngui-bench (needs Skia and text)" OFF)
+if(NEWGUI_BUILD_BENCHMARKS)
+    set(LIBNGUI_BUILD_TESTKIT ON)
+    set(LIBNGUI_BUILD_TESTKIT_MAIN OFF)
+endif()
 
 # Order matters only for if(NOT TARGET ...) lookups: producers first.
 add_subdirectory(libngui)
@@ -33,6 +40,9 @@ add_subdirectory(ngui_hey)
 add_subdirectory(ngui_replay)
 if(NEWGUI_BUILD_DEMO)
     add_subdirectory(ngui_demo)
+endif()
+if(NEWGUI_BUILD_BENCHMARKS)
+    add_subdirectory(ngui_bench)
 endif()
 
 # The end-to-end tests of libngui run the built tools (remote control and

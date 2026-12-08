@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT
 """Write the docs page of the CPU path's benchmarks (specification 24.12).
 
-Reads the JSON of libngui/bench/ngui_bench (Google Benchmark, run with
+Reads the JSON of ngui_bench/ngui-bench (Google Benchmark, run with
 --benchmark_repetitions and --benchmark_report_aggregates_only) and writes
 a Markdown page with the medians per window size and scale, and those of
 the clip fan-out per number of rectangles (specification 14.2, 24.7). The page is
@@ -62,7 +62,7 @@ def main() -> None:
         "# Leistung des CPU-Pfads",
         "",
         "Was ein Frame auf der CPU kostet (Spezifikation 24.12), gemessen mit "
-        "`libngui/bench/ngui_bench` (Google Benchmark) im Docs-Workflow für diesen Stand. "
+        "`ngui_bench/ngui-bench` (Google Benchmark) im Docs-Workflow für diesen Stand. "
         "Das Fenster hat ein Formular, eine Liste und einen Text und füllt die "
         "Fläche; die Größen sind Geräte-Pixel, bei Skalierung 2 ist das Fenster "  # codespell:ignore
         "logisch halb so groß. Mediane aus drei Wiederholungen, in Millisekunden "

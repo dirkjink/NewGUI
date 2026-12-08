@@ -213,8 +213,8 @@ Das Repository ist ein Workspace aus Paketen nach dem kanonischen Projektlayout 
 | `libngui/tests/<Gruppe>/` | Funktionstests über die öffentliche API, ein Testprogramm je Gruppe (`libngui-tests.<Gruppe>`), dazu `snapshots/`, `data/` und gemeinsame Helfer; bauen auch gegen eine Installation |
 | `libngui/fuzz/` | das Gerüst der Fuzz-Ziele und ihre Korpora (`fuzz/corpus/<Ziel>/`) |
 | `libngui/cmake/` | CMake-Module (`Ngui*.cmake`), die Paketkonfiguration (`libngui-config.cmake.in`) und die API-Referenz (`libngui-api-docs.cmake`) |
-| `libngui/data/`, `libngui/bench/`, `libngui/docs/` | Schriften und Icons, Benchmarks, Doxygen-Seiten |
-| `ngui_hey/`, `ngui_replay/`, `ngui_demo/` | die Programmpakete `ngui-hey`, `ngui-replay` und die Demo `ngui-demo`, Quellen in `<Paket>/<Paket>/`; die Demo bringt ihre Übersetzungen in `po/` und `locale/` mit |
+| `libngui/data/`, `libngui/docs/` | Schriften und Icons, Doxygen-Seiten |
+| `ngui_hey/`, `ngui_replay/`, `ngui_demo/`, `ngui_bench/` | die Programmpakete `ngui-hey`, `ngui-replay`, die Demo `ngui-demo` und die Benchmarks `ngui-bench`, Quellen in `<Paket>/<Paket>/`; die Demo bringt ihre Übersetzungen in `po/` und `locale/` mit |
 | `vcpkg-ports/` | vcpkg-Overlay-Ports (`vcpkg-ports/README.md`) |
 | `docs/` | Projektdokumente (Spezifikation, Funktionsübersicht, Werkzeuge, vcpkg, Releases) und die Quellen der Doku-Site. Im Wurzelverzeichnis bleiben nur `README.md`, `LICENSE`, `CONVENTIONS.md` und `SECURITY.md`. |
 

@@ -26,6 +26,7 @@ on:
       # The test evidence, the coverage and the API reference are generated
       # from the packages, their tests and the build setup.
       - libngui/**
+      - ngui_bench/**
       - ngui_demo/**
       - ngui_hey/**
       - ngui_replay/**
@@ -108,7 +109,7 @@ jobs:
       - name: Build and run the benchmarks of the CPU path
         run: |
           cmake --workflow --preset bench
-          build/bench/libngui/bench/ngui_bench --benchmark_repetitions=3 \
+          build/bench/ngui_bench/ngui-bench --benchmark_repetitions=3 \
             --benchmark_report_aggregates_only=true \
             --benchmark_out=build/bench/bench.json --benchmark_out_format=json
 
