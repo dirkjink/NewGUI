@@ -22,7 +22,7 @@ configuration in the vcpkg directory instead of the user's `/etc/fonts`. The sou
 
 **Bundled fonts.** `ngui_text` embeds unhinted Noto Sans Regular and Bold and Noto Sans Mono (about 1.25 MB,
 specification 13.4: no hinting), later also Liberation Sans Regular and Bold and Liberation Mono 2.1.5 (ADR-045),
-all SIL OFL. `cmake/NguiEmbedFile.cmake` generates byte arrays without path or timestamp, so the build stays
+all SIL OFL. `libngui/cmake/NguiEmbedFile.cmake` generates byte arrays without path or timestamp, so the build stays
 reproducible; licence text and SHA-256 of the sources live in `data/fonts/`. Backends receive the files through
 `Backend::AddFont()`, before the first frame and, for fonts loaded later, before the frame that needs them.
 

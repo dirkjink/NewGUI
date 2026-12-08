@@ -29,7 +29,7 @@ There were three choices of build types: Release only, Release and RelWithDebInf
 
 **NewGUI's programs are stripped in Release builds; nothing else is.**
 
-- `ngui_strip_in_release(<target>)` in `cmake/NguiCompilerOptions.cmake` adds the link option under
+- `ngui_strip_in_release(<target>)` in `libngui/cmake/NguiCompilerOptions.cmake` adds the link option under
   `$<CONFIG:Release>`. `ngui_hey`, `ngui_replay`, `ngui_demo` and `ngui_bench` call it after
   `ngui_configure_target()`.
 - **Per toolchain:**

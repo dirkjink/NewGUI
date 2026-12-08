@@ -22,7 +22,7 @@ The sources record no alternatives to the approach.
 information and with the build directory outside the sources** (`CONVENTIONS.md` 8.2). The required check proves
 it.
 
-- **No paths** (`cmake/NguiCompilerOptions.cmake`, GCC and Clang):
+- **No paths** (`libngui/cmake/NguiCompilerOptions.cmake`, GCC and Clang):
 
   ```cmake
   "-ffile-prefix-map=${PROJECT_SOURCE_DIR}/="
@@ -33,7 +33,7 @@ it.
   The build directory is recorded as the compilation directory and through the generated sources; vcpkg's headers
   appear in the debug information.
 - **No time:** `-Wdate-time` makes `__DATE__` and `__TIME__` a warning, and with warnings as errors a build failure.
-- **Generated sources** (`cmake/NguiEmbedFile.cmake`) contain only the file name, no path and no timestamp.
+- **Generated sources** (`libngui/cmake/NguiEmbedFile.cmake`) contain only the file name, no path and no timestamp.
 - **Job `reproducible`** (GCC 13 and Clang 19, part of the required check "Build"): extracts `git archive HEAD` to
   two different paths, configures `RelWithDebInfo` with the build directory beside the sources, builds without
   tests and compares the SHA-256 of `libngui.a`, `libngui_text.a` (embedded fonts) and `libngui_svg.a`. "A build
@@ -58,7 +58,7 @@ it.
 
 - Reproducibility of the published artifact, the source archive, is checked in the release workflow (ADR-101).
 - Recorded in PR #2, PR #6, PR #38, PR #248, `CONVENTIONS.md` 8.2, the comments in
-  `cmake/NguiCompilerOptions.cmake` and on the job `reproducible` in `.github/workflows/build.yml`, and
+  `libngui/cmake/NguiCompilerOptions.cmake` and on the job `reproducible` in `.github/workflows/build.yml`, and
   `SECURITY.md`.
 
 ## History
