@@ -109,6 +109,7 @@ ist `libngui` ein Unterverzeichnis; dort warnt nichts.
 gibt es nicht.
 
 **Upstream:** im Port der Registry für libunibreak 7.0 (Baseline) und 8.0.1 (vcpkg `master`, Stand 8.12.2026) nicht
-behoben. In microsoft/vcpkg gibt es dazu noch kein Ticket (Stand 8.12.2026).
+behoben. Gemeldet als [microsoft/vcpkg#55564](https://github.com/microsoft/vcpkg/issues/55564) (8.12.2026, offen),
+mit der Korrektur als Lösungsvorschlag.
 
 **Eingeführt in:** [#364](https://github.com/dirkjink/NewGUI/pull/364).
