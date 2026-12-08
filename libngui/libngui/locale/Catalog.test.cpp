@@ -88,11 +88,11 @@ TEST(CatalogTest, TranslationsComeFromTheMoFile)
 
 TEST(CatalogTest, ItReadsWhatMsgfmtWrites)
 {
-	// What is tested: The demo's German catalog as GNU msgfmt wrote it
-	// (examples/button/locale/de/LC_MESSAGES/newgui-demo.mo, from
-	// examples/button/po/de.po, little endian, with msgfmt's hash table,
-	// which the reader does not need): texts in the context "Demo", one
-	// with an ellipsis and one with line breaks, and the plural message.
+	// What is tested: A German catalog as GNU msgfmt wrote it
+	// (tests/data/catalogs/de.mo, from de.po beside it, a copy of the
+	// demo's; little endian, with msgfmt's hash table, which the reader
+	// does not need): texts in the context "Demo", one with an ellipsis
+	// and one with line breaks, and the plural message.
 	// Success criteria: "Quit" in "Demo" is "Beenden", "Open…" "Öffnen…",
 	// the about text has its line breaks; "Clicked %d time(s)" is "%d-mal
 	// geklickt" for 1 and 5; 72 texts, language "de".
@@ -100,7 +100,7 @@ TEST(CatalogTest, ItReadsWhatMsgfmtWrites)
 	// NewGUI's tests (module G7).
 	//
 	// Given
-	const auto catalog = BCatalog::Load(NGUI_DEMO_CATALOG);
+	const auto catalog = BCatalog::Load(NGUI_TEST_CATALOG);
 
 	// When / Then
 	ASSERT_TRUE(catalog.has_value()) << catalog.error().message;

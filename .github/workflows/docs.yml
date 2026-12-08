@@ -26,6 +26,7 @@ on:
       # The test evidence, the coverage and the API reference are generated
       # from the packages, their tests and the build setup.
       - libngui/**
+      - ngui_demo/**
       - ngui_hey/**
       - ngui_replay/**
       - vcpkg-ports/**

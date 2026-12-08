@@ -23,11 +23,17 @@ include(CTest)
 # Packages enable their tests by default only when top-level; in the
 # workspace we want all of them.
 set(LIBNGUI_BUILD_TESTS ON)
+# The demo needs Skia, SDL3, SVG and the text subsystem of libngui; the
+# presets skia and skia-msvc build it.
+option(NEWGUI_BUILD_DEMO "Build the demo ngui-demo (needs Skia, SDL3, SVG and text)" OFF)
 
 # Order matters only for if(NOT TARGET ...) lookups: producers first.
 add_subdirectory(libngui)
 add_subdirectory(ngui_hey)
 add_subdirectory(ngui_replay)
+if(NEWGUI_BUILD_DEMO)
+    add_subdirectory(ngui_demo)
+endif()
 
 # The end-to-end tests of libngui run the built tools (remote control and
 # recordings, specification 20.7 and 20.8); the tools are defined after the

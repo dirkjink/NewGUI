@@ -9,7 +9,7 @@ with debug information), ADR-101 (the release artifacts: sources and SBOM, no bi
 ## Context
 
 Nothing in NewGUI's build was stripped. NewGUI builds static libraries and a few programs: the tools `ngui-hey` and
-`ngui-replay`, the example `ngui_example_button` and the benchmarks `ngui_bench`. The build types serve different
+`ngui-replay`, the demo `ngui-demo` and the benchmarks `ngui_bench`. The build types serve different
 purposes:
 
 - **Release:** presets `release` and `bench`.
@@ -30,7 +30,7 @@ There were three choices of build types: Release only, Release and RelWithDebInf
 **NewGUI's programs are stripped in Release builds; nothing else is.**
 
 - `ngui_strip_in_release(<target>)` in `cmake/NguiCompilerOptions.cmake` adds the link option under
-  `$<CONFIG:Release>`. `ngui_hey`, `ngui_replay`, `ngui_example_button` and `ngui_bench` call it after
+  `$<CONFIG:Release>`. `ngui_hey`, `ngui_replay`, `ngui_demo` and `ngui_bench` call it after
   `ngui_configure_target()`.
 - **Per toolchain:**
   - GCC and Clang on ELF: `-s`, which removes the whole symbol table.

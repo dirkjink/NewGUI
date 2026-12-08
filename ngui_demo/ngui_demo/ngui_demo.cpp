@@ -953,11 +953,11 @@ private:
 };
 
 
-class ButtonApp : public BApplication {
+class DemoApp : public BApplication {
 public:
-	ButtonApp(int argc, char** argv)
+	DemoApp(int argc, char** argv)
 		:
-		BApplication("application/x-vnd.ngui-example-button", argc, argv)
+		BApplication("application/x-vnd.ngui-demo", argc, argv)
 	{
 	}
 
@@ -991,11 +991,12 @@ main(int argc, char** argv)
 	}
 	TextSystem::SetDefault(fonts->get());
 	// The texts in the user's language: locale/<language>/LC_MESSAGES/
-	// newgui-demo.mo beside the executable (German comes with it);
+	// ngui-demo.mo beside the executable (German comes with it);
 	// NGUI_LANGUAGE=x-pseudo shows them pseudo-localized.
-	(void)BLocaleRoster::Default()->LoadCatalog("newgui-demo");
+	(void)BLocaleRoster::Default()->LoadCatalog("ngui-demo");
 	// Vector icons (Haiku's, as SVG) drawn by lunasvg; those not built into
-	// NewGUI from icons/haiku beside the executable (data/icons/haiku/svg).
+	// NewGUI from icons/haiku beside the executable
+	// (libngui/data/icons/haiku/svg).
 	const svg::LunaSvgRenderer icons;
 	VectorIconRenderer::SetDefault(&icons);
 	if (argc > 0) {
@@ -1007,7 +1008,7 @@ main(int argc, char** argv)
 	}
 	// SDL3, or the platform NGUI_PLATFORM names (headless for tests)
 	(void)platform::SdlPlatform::Register(platform::PlatformRegistry::Default());
-	ButtonApp app(argc, argv);
+	DemoApp app(argc, argv);
 	if (auto used = app.UsePlatform(std::string_view()); !used.has_value()) {
 		std::fprintf(stderr, "%s\n", used.error().message.c_str());
 		return 1;

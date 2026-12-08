@@ -5,7 +5,7 @@
 # The library package libngui (P1204R0): the core library ngui::ngui and the
 # optional libraries next to it (Skia, Blend2D, text, SVG, SDL3, test kit),
 # their unit tests and fuzz targets next to the code, the functional tests
-# in tests/, the examples and benchmarks. Builds on its own or as part of
+# in tests/ and the benchmarks. Builds on its own or as part of
 # the workspace (../CMakeLists.txt).
 cmake_minimum_required(VERSION 3.28...4.4)
 
@@ -65,7 +65,6 @@ endif()
 option(LIBNGUI_HIDE_SDL "Hide SDL from applications using ngui::sdl3 (static SDL, GCC, Clang)"
     ${libngui_hide_sdl_default})
 option(LIBNGUI_WITH_ACCESSKIT "Screen readers through AccessKit (vcpkg feature accessibility)" OFF)
-option(LIBNGUI_BUILD_EXAMPLES "Build the examples (needs Skia, SDL3, the text subsystem and SVG)" OFF)
 option(LIBNGUI_BUILD_BENCHMARKS "Build the benchmarks of the CPU path (needs Skia and the text subsystem)" OFF)
 
 # Minimum compilers (CONVENTIONS.md, section 1). Clang 17 and 18 do get
@@ -1002,7 +1001,7 @@ function(libngui_test_setup target)
             NGUI_TEST_FONTS_DIR="${PROJECT_SOURCE_DIR}/tests/data/fonts"
             NGUI_BUNDLED_FONTS_DIR="${PROJECT_SOURCE_DIR}/data/fonts"
             NGUI_HAIKU_ICONS_DIR="${PROJECT_SOURCE_DIR}/data/icons/haiku/svg"
-            NGUI_DEMO_CATALOG="${PROJECT_SOURCE_DIR}/examples/button/locale/de/LC_MESSAGES/newgui-demo.mo"
+            NGUI_TEST_CATALOG="${PROJECT_SOURCE_DIR}/tests/data/catalogs/de.mo"
             "$<$<TARGET_EXISTS:ngui_hey>:NGUI_TEST_HEY=\"$<TARGET_FILE:ngui_hey>\">"
             "$<$<TARGET_EXISTS:ngui_replay>:NGUI_TEST_REPLAY=\"$<TARGET_FILE:ngui_replay>\">")
     # The optional libraries, where they are built.
@@ -1224,7 +1223,7 @@ install(FILES
         "${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
 
-# --- Functional tests, examples, benchmarks ------------------------------------------
+# --- Functional tests, benchmarks ----------------------------------------------------
 if(libngui_tests)
     if(NOT libngui_unit_tests)
         message(STATUS "libngui: shared build, unit tests skipped (functional tests still run)")
@@ -1237,13 +1236,4 @@ if(LIBNGUI_BUILD_BENCHMARKS)
         message(FATAL_ERROR "LIBNGUI_BUILD_BENCHMARKS needs LIBNGUI_WITH_SKIA and LIBNGUI_WITH_TEXT")
     endif()
     add_subdirectory(bench)
-endif()
-
-if(LIBNGUI_BUILD_EXAMPLES)
-    if(NOT LIBNGUI_WITH_SKIA OR NOT LIBNGUI_WITH_SDL3 OR NOT LIBNGUI_WITH_TEXT
-            OR NOT LIBNGUI_WITH_SVG)
-        message(FATAL_ERROR "LIBNGUI_BUILD_EXAMPLES needs LIBNGUI_WITH_SKIA, LIBNGUI_WITH_SDL3, "
-            "LIBNGUI_WITH_TEXT and LIBNGUI_WITH_SVG")
-    endif()
-    add_subdirectory(examples)
 endif()
