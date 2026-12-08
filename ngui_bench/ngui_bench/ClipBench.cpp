@@ -15,7 +15,7 @@
 // of one pixel between them, so mostly the number of rectangles changes.
 
 
-#include "ClipBench.hpp"
+#include <ngui_bench/ClipBench.hpp>
 
 #include <array>
 #include <optional>

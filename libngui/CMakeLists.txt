@@ -5,8 +5,8 @@
 # The library package libngui (P1204R0): the core library ngui::ngui and the
 # optional libraries next to it (Skia, Blend2D, text, SVG, SDL3, test kit),
 # their unit tests and fuzz targets next to the code, the functional tests
-# in tests/ and the benchmarks. Builds on its own or as part of
-# the workspace (../CMakeLists.txt).
+# in tests/. Builds on its own or as part of the workspace
+# (../CMakeLists.txt).
 cmake_minimum_required(VERSION 3.28...4.4)
 
 # In-source builds would drop generated headers (Version.hpp, export.hpp)
@@ -45,8 +45,12 @@ option(LIBNGUI_BUILD_TESTS "Build libngui's unit, fuzz-regression and functional
 # For applications that include NewGUI with add_subdirectory() and test their
 # windows with it, without building NewGUI's own tests. NewGUI's tests build
 # the test kit anyway, so it is off by default: with BUILD_TESTING=OFF (CodeQL,
-# the benchmarks) nothing needs GoogleTest.
+# the benchmarks) nothing needs GoogleTest. A program that drives windows
+# without GoogleTest, as the benchmarks (ngui_bench) do, turns off
+# LIBNGUI_BUILD_TESTKIT_MAIN and needs only libpng.
 option(LIBNGUI_BUILD_TESTKIT "Build the test kit (ngui::testkit, ngui::testkit_main)" OFF)
+option(LIBNGUI_BUILD_TESTKIT_MAIN
+    "With LIBNGUI_BUILD_TESTKIT, also ngui::testkit_main (needs GoogleTest)" ON)
 option(LIBNGUI_BUILD_API_DOCS "Add the target libngui_api_docs (requires Doxygen)" OFF)
 option(LIBNGUI_FUZZING "Build the fuzz targets as libFuzzer executables (Clang)" OFF)
 option(LIBNGUI_WITH_SKIA "Build with Skia (vcpkg feature skia)" OFF)
@@ -65,7 +69,6 @@ endif()
 option(LIBNGUI_HIDE_SDL "Hide SDL from applications using ngui::sdl3 (static SDL, GCC, Clang)"
     ${libngui_hide_sdl_default})
 option(LIBNGUI_WITH_ACCESSKIT "Screen readers through AccessKit (vcpkg feature accessibility)" OFF)
-option(LIBNGUI_BUILD_BENCHMARKS "Build the benchmarks of the CPU path (needs Skia and the text subsystem)" OFF)
 
 # Minimum compilers (CONVENTIONS.md, section 1). Clang 17 and 18 do get
 # C++23, but not std::expected from libstdc++, so they fail later with less
@@ -920,14 +923,15 @@ endif()
 # The test kit (specification 20.5, 21; module M14): offscreen rendering,
 # image comparison, snapshots and their reports, for the tests of NewGUI and
 # later of applications. Built with the tests, whose vcpkg feature brings
-# libpng and GoogleTest, with the fuzz targets and benchmarks, which drive
-# windows with it, and for applications with LIBNGUI_BUILD_TESTKIT.
+# libpng and GoogleTest, with the fuzz targets, which drive windows with it,
+# and for applications and the benchmarks (ngui_bench) with
+# LIBNGUI_BUILD_TESTKIT.
 if(BUILD_TESTING AND LIBNGUI_BUILD_TESTS)
     set(libngui_tests ON)
 else()
     set(libngui_tests OFF)
 endif()
-if(libngui_tests OR LIBNGUI_BUILD_TESTKIT OR LIBNGUI_FUZZING OR LIBNGUI_BUILD_BENCHMARKS)
+if(libngui_tests OR LIBNGUI_BUILD_TESTKIT OR LIBNGUI_FUZZING)
     find_package(PNG REQUIRED)
     libngui_add_library(testkit testkit EXPORT_HEADER ExportTestkit.hpp
         SOURCES
@@ -949,7 +953,7 @@ if(libngui_tests OR LIBNGUI_BUILD_TESTKIT OR LIBNGUI_FUZZING OR LIBNGUI_BUILD_BE
     target_link_libraries(libngui_testkit PRIVATE PNG::PNG)
     list(APPEND libngui_installed_targets libngui_testkit)
 endif()
-if(libngui_tests OR LIBNGUI_BUILD_TESTKIT)
+if(libngui_tests OR (LIBNGUI_BUILD_TESTKIT AND LIBNGUI_BUILD_TESTKIT_MAIN))
     # GoogleTest's main plus --update-snapshots.
     find_package(GTest CONFIG REQUIRED)
     libngui_add_library(testkit_main testkit_main
@@ -1223,17 +1227,10 @@ install(FILES
         "${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
 
-# --- Functional tests, benchmarks ----------------------------------------------------
+# --- Functional tests ---------------------------------------------------------------
 if(libngui_tests)
     if(NOT libngui_unit_tests)
         message(STATUS "libngui: shared build, unit tests skipped (functional tests still run)")
     endif()
     add_subdirectory(tests)
-endif()
-
-if(LIBNGUI_BUILD_BENCHMARKS)
-    if(NOT LIBNGUI_WITH_SKIA OR NOT LIBNGUI_WITH_TEXT)
-        message(FATAL_ERROR "LIBNGUI_BUILD_BENCHMARKS needs LIBNGUI_WITH_SKIA and LIBNGUI_WITH_TEXT")
-    endif()
-    add_subdirectory(bench)
 endif()

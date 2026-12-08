@@ -36,7 +36,7 @@
 
 #include <benchmark/benchmark.h>
 
-#include "ClipBench.hpp"
+#include <ngui_bench/ClipBench.hpp>
 
 #include <libngui/AppDefs.hpp>
 #include <libngui/Application.hpp>

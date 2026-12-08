@@ -238,7 +238,7 @@
         "BUILD_TESTING": "OFF",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
-        "LIBNGUI_BUILD_BENCHMARKS": "ON",
+        "NEWGUI_BUILD_BENCHMARKS": "ON",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
       }
     }

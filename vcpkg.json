@@ -91,7 +91,7 @@
       ]
     },
     "bench": {
-      "description": "Benchmarks of the CPU path (specification 24.12, bench/): Google Benchmark, and libpng for the test kit they drive windows with",
+      "description": "Benchmarks of the CPU path (specification 24.12, ngui_bench/): Google Benchmark, and libpng for the test kit they drive windows with",
       "dependencies": [
         "benchmark",
         "libpng"
