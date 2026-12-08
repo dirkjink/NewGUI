@@ -90,7 +90,6 @@ function(libngui_tests_add group)
             NGUI_TEST_FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/fonts"
             NGUI_BUNDLED_FONTS_DIR="${libngui_root}/data/fonts"
             NGUI_HAIKU_ICONS_DIR="${libngui_root}/data/icons/haiku/svg"
-            NGUI_DEMO_CATALOG="${libngui_root}/examples/button/locale/de/LC_MESSAGES/newgui-demo.mo"
             NGUI_TEST_LOOK_PLUGIN_DIR="${lookPluginDir}"
             NGUI_TEST_LOOK_PLUGIN_SUFFIX="${CMAKE_SHARED_MODULE_SUFFIX}")
     add_dependencies(${target} ${lookPlugins})

@@ -24,9 +24,10 @@ NewGUI/
 │   ├── tests/<Gruppe>/        # Funktionstests, ein eigenes Projekt (libngui-tests)
 │   ├── fuzz/                  # Gerüst der Fuzz-Ziele, Korpora in fuzz/corpus/<Ziel>/
 │   ├── cmake/                 # Ngui*.cmake, Paketkonfiguration, API-Referenz
-│   └── data/ examples/ bench/ docs/
+│   └── data/ bench/ docs/
 ├── ngui_hey/                  # Programmpaket: ngui_hey/ngui_hey/ngui_hey.cpp
 ├── ngui_replay/               # Programmpaket
+├── ngui_demo/                 # Programmpaket: die Demo, mit po/ und locale/
 ├── docs/                      # Projektdokumente, ADRs, Quellen der Doku-Site
 └── build/<preset>/            # alles, was ein Build erzeugt; ignoriert
 ```
@@ -61,7 +62,7 @@ NewGUI/
 | `multi` | Debug und Release in einem Baum |
 | `tidy` | clang-tidy auf jeder Datei (CMake ≥ 3.30) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
-| `skia`, `skia-msvc` | alle Backends, SDL3, AccessKit und Beispiele, Warnungen als Fehler |
+| `skia`, `skia-msvc` | alle Backends, SDL3, AccessKit und die Demo, Warnungen als Fehler |
 | `docs` | Coverage mit allen Backends, Test-Nachweis und API-Referenz für die Doku-Site |
 | `fuzz`, `fuzz-skia` | libFuzzer-Ziele (Clang), `fuzz-skia` für die Ziele, die mit Skia zeichnen |
 | `bench` | Benchmarks des CPU-Pfads |

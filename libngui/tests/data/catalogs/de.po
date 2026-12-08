@@ -1,0 +1,313 @@
+# Test data of libngui.locale.Catalog.test: a copy of the German translation
+# of the demo (ngui_demo/po/de.po), so that the test does not depend on the
+# demo; it keeps the texts and the count the test checks.
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+#
+# Built into de.mo beside it with
+#   msgfmt -c -o de.mo de.po
+msgid ""
+msgstr ""
+"Project-Id-Version: NewGUI demo\n"
+"PO-Revision-Date: 2026-11-25 12:00+0100\n"
+"Last-Translator: The NewGUI Authors\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "Demo"
+msgid "Not clicked yet"
+msgstr "Noch nicht geklickt"
+
+msgctxt "Demo"
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgctxt "Demo"
+msgid "About"
+msgstr "Über"
+
+msgctxt "Demo"
+msgid "Click me"
+msgstr "Klick mich"
+
+msgctxt "Demo"
+msgid "Counts the clicks.\nEnter clicks it too."
+msgstr "Zählt die Klicks.\nDie Eingabetaste klickt auch."
+
+msgctxt "Demo"
+msgid "Value"
+msgstr "Wert"
+
+msgctxt "Demo"
+msgid "Drag the thumb or use the arrow keys"
+msgstr "Den Regler ziehen oder die Pfeiltasten benutzen"
+
+msgctxt "Demo"
+msgid "None"
+msgstr "Keine"
+
+msgctxt "Demo"
+msgid "Top"
+msgstr "Oben"
+
+msgctxt "Demo"
+msgid "Bottom"
+msgstr "Unten"
+
+msgctxt "Demo"
+msgid "Both"
+msgstr "Beide"
+
+msgctxt "Demo"
+msgid "Hash marks:"
+msgstr "Skalenstriche:"
+
+msgctxt "Demo"
+msgid "Where the slider draws its marks"
+msgstr "Wo der Schieberegler seine Striche zeichnet"
+
+msgctxt "Demo"
+msgid "Exact value:"
+msgstr "Genauer Wert:"
+
+msgctxt "Demo"
+msgid "Mixer"
+msgstr "Mischpult"
+
+msgctxt "Demo"
+msgid "Mixer: "
+msgstr "Mischpult: "
+
+msgctxt "Demo"
+msgid "Mute"
+msgstr "Stumm"
+
+msgctxt "Demo"
+msgid "Muted"
+msgstr "Stumm geschaltet"
+
+msgctxt "Demo"
+msgid "Sound on"
+msgstr "Ton an"
+
+msgctxt "Demo"
+msgid "Colors"
+msgstr "Farben"
+
+msgctxt "Demo"
+msgid "Color: "
+msgstr "Farbe: "
+
+msgctxt "Demo"
+msgid "Haiku's 256-color palette"
+msgstr "Haikus Palette mit 256 Farben"
+
+msgctxt "Demo"
+msgid "Thumb:"
+msgstr "Schieber:"
+
+msgctxt "Demo"
+msgid "Block"
+msgstr "Block"
+
+msgctxt "Demo"
+msgid "Triangle"
+msgstr "Dreieck"
+
+msgctxt "Demo"
+msgid "Account"
+msgstr "Konto"
+
+msgctxt "Demo"
+msgid "Name:"
+msgstr "Name:"
+
+msgctxt "Demo"
+msgid "Enter sends the name"
+msgstr "Die Eingabetaste sendet den Namen"
+
+msgctxt "Demo"
+msgid "Password:"
+msgstr "Passwort:"
+
+msgctxt "Demo"
+msgid "Shown as bullets; cannot be copied"
+msgstr "Wird als Punkte gezeigt; lässt sich nicht kopieren"
+
+msgctxt "Demo"
+msgid "Progress: "
+msgstr "Fortschritt: "
+
+msgctxt "Demo"
+msgid "Progress"
+msgstr "Fortschritt"
+
+msgctxt "Demo"
+msgid "Panels"
+msgstr "Bedienelemente"
+
+msgctxt "Demo"
+msgid "Notes"
+msgstr "Notizen"
+
+msgctxt "Demo"
+msgid "Lists"
+msgstr "Listen"
+
+msgctxt "Demo"
+msgid "Files"
+msgstr "Dateien"
+
+msgctxt "Demo"
+msgid "Name"
+msgstr "Name"
+
+msgctxt "Demo"
+msgid "Size"
+msgstr "Größe"
+
+msgctxt "Demo"
+msgid "Modified"
+msgstr "Geändert"
+
+msgctxt "Demo"
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] "%d Datei"
+msgstr[1] "%d Dateien"
+
+msgctxt "Demo"
+msgid "File"
+msgstr "Datei"
+
+msgctxt "Demo"
+msgid "Open…"
+msgstr "Öffnen…"
+
+msgctxt "Demo"
+msgid "Quit"
+msgstr "Beenden"
+
+msgctxt "Demo"
+msgid "Text"
+msgstr "Text"
+
+msgctxt "Demo"
+msgid "Look"
+msgstr "Aussehen"
+
+msgctxt "Demo"
+msgid "Plain"
+msgstr "Normal"
+
+msgctxt "Demo"
+msgid "Bold"
+msgstr "Fett"
+
+msgctxt "Demo"
+msgid "Large"
+msgstr "Groß"
+
+msgctxt "Demo"
+msgid "Red"
+msgstr "Rot"
+
+msgctxt "Demo"
+msgid "Help"
+msgstr "Hilfe"
+
+msgctxt "Demo"
+msgid "Hello, "
+msgstr "Hallo, "
+
+msgctxt "Demo"
+msgid "Chosen: "
+msgstr "Gewählt: "
+
+msgctxt "Demo"
+msgid "Reset the click counter?"
+msgstr "Den Klickzähler zurücksetzen?"
+
+msgctxt "Demo"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "Demo"
+msgid "Open files"
+msgstr "Dateien öffnen"
+
+msgctxt "Demo"
+msgid "All files"
+msgstr "Alle Dateien"
+
+msgctxt "Demo"
+msgid "Open"
+msgstr "Öffnen"
+
+msgctxt "Demo"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "Demo"
+msgid "Chosen:"
+msgstr "Gewählt:"
+
+msgctxt "Demo"
+msgid "Dropped:"
+msgstr "Abgelegt:"
+
+msgctxt "Demo"
+msgid "Drop"
+msgstr "Ablegen"
+
+msgctxt "Demo"
+msgid "NewGUI\n\nHaiku's Interface Kit on SDL3 and Skia."
+msgstr "NewGUI\n\nHaikus Interface Kit auf SDL3 und Skia."
+
+msgctxt "Demo"
+msgid "Icons"
+msgstr "Icons"
+
+msgctxt "Demo"
+msgid "Notify"
+msgstr "Benachrichtigen"
+
+msgctxt "Demo"
+msgid "Information"
+msgstr "Information"
+
+msgctxt "Demo"
+msgid "Important"
+msgstr "Wichtig"
+
+msgctxt "Demo"
+msgid "Error"
+msgstr "Fehler"
+
+msgctxt "Demo"
+msgid "NewGUI demo"
+msgstr "NewGUI-Demo"
+
+msgctxt "Demo"
+msgid "A notification with Haiku's icon of its type."
+msgstr "Eine Benachrichtigung mit Haikus Icon ihrer Art."
+
+msgctxt "Demo"
+msgid "Options"
+msgstr "Optionen"
+
+msgctxt "Demo"
+msgid "Linear blending"
+msgstr "Lineares Blending"
+
+#, c-format
+msgctxt "Demo"
+msgid "Clicked %d time"
+msgid_plural "Clicked %d times"
+msgstr[0] "%d-mal geklickt"
+msgstr[1] "%d-mal geklickt"

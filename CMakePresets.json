@@ -189,7 +189,7 @@
     },
     {
       "name": "skia",
-      "displayName": "Skia, Blend2D, SDL3 and AccessKit, examples, warnings as errors",
+      "displayName": "Skia, Blend2D, SDL3 and AccessKit, demo, warnings as errors",
       "inherits": [
         "base",
         "flags"
@@ -197,7 +197,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "BUILD_SHARED_LIBS": "OFF",
-        "LIBNGUI_BUILD_EXAMPLES": "ON",
+        "NEWGUI_BUILD_DEMO": "ON",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility",
         "LIBNGUI_WITH_SKIA": "ON",
@@ -208,7 +208,7 @@
     },
     {
       "name": "skia-msvc",
-      "displayName": "MSVC: Skia, Blend2D, SDL3 and AccessKit, examples, warnings as errors",
+      "displayName": "MSVC: Skia, Blend2D, SDL3 and AccessKit, demo, warnings as errors",
       "inherits": [
         "base"
       ],
@@ -216,7 +216,7 @@
         "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /W4",
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "BUILD_SHARED_LIBS": "OFF",
-        "LIBNGUI_BUILD_EXAMPLES": "ON",
+        "NEWGUI_BUILD_DEMO": "ON",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "VCPKG_MANIFEST_FEATURES": "tests;text;svg;skia;sdl3;blend2d;accessibility",
         "LIBNGUI_WITH_SKIA": "ON",

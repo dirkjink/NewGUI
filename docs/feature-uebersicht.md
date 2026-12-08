@@ -1134,7 +1134,7 @@ Für die üblichen Zwecke gibt es fertige **Presets**:
 
 ```sh
 cmake --workflow --preset skia                # bauen und testen
-build/skia/examples/ngui_example_button       # die Demo starten
+build/skia/ngui_demo/ngui-demo                # die Demo starten
 ```
 
 Die **Demo** zeigt die meisten Funktionen auf mehreren Tabs: Controls, Listen, eine Dateitabelle, Icons, Farben, die Looks zum Umschalten und Benachrichtigungen. Sie hat eine deutsche Übersetzung.

@@ -34,7 +34,7 @@ constexpr const char* kUsage =
 	"usage: ngui-hey [-s] [-o] <app> <verb> <specifier> [of <specifier>]*\n"
 	"                [to <value>] [with name=<value> [and name=<value>]*]\n"
 	"       ngui-hey -l\n"
-	"where  <app>       : a process id, a signature, or the end of one (newgui-demo)\n"
+	"where  <app>       : a process id, a signature, or the end of one (ngui-demo)\n"
 	"       <verb>      : do | get | set | count | create | delete | getsuites\n"
 	"       <specifier> : [the] <property> [ <index> | -<index> | [<index>] | [-<index>]\n"
 	"                     | [<index> to <end>] | <name> | \"<name>\" ]\n"
