@@ -7,7 +7,7 @@
 #define NGUI_BENCH_CLIP_BENCH_H
 
 
-namespace ngui::bench {
+namespace ngui_bench_app {
 
 
 // Registers Clip/<backend>/<n>: a list like a window of controls under a
@@ -16,7 +16,7 @@ namespace ngui::bench {
 void RegisterClipBenchmarks();
 
 
-} // namespace ngui::bench
+} // namespace ngui_bench_app
 
 
 #endif // NGUI_BENCH_CLIP_BENCH_H

@@ -23,6 +23,9 @@
 #include <libngui/details/Hey.hpp>
 
 
+namespace ngui_replay_app {
+
+
 namespace {
 
 
@@ -44,11 +47,8 @@ Plural(std::size_t count, const char* one, const char* many)
 }
 
 
-} // namespace
-
-
 int
-main(int argc, char** argv)
+Main(int argc, char** argv)
 {
 	const std::string_view first = argc > 1 ? argv[1] : "";
 	if (argc == 2 && (first == "-h" || first == "--help")) {
@@ -90,4 +90,17 @@ main(int argc, char** argv)
 		std::fputs(DescribeFields(event.message, "      ").c_str(), stdout);
 	}
 	return 0;
+}
+
+
+} // namespace
+
+
+} // namespace ngui_replay_app
+
+
+int
+main(int argc, char** argv)
+{
+	return ngui_replay_app::Main(argc, argv);
 }
