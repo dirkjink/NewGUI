@@ -28,13 +28,13 @@ two parts are replaced:
 
 - **Exact bounds in `ComplexLayouter`** (PR #40): the constraints are difference constraints on prefix sums, so
   their tightest bounds are shortest paths, computed incrementally in O(n²) per constraint. Contradictory maxima
-  are relaxed as in Haiku, in the same order and each only as far as needed. "Wo Haikus Propagation stimmt,
-  kommen dieselben Grenzen heraus." Each element also gets an explicit 0 ≤ xᵢ ≤ unlimited constraint.
+  are relaxed as in Haiku, in the same order and each only as far as needed. "Where Haiku's propagation is right,
+  the same bounds come out." Each element also gets an explicit 0 ≤ xᵢ ≤ unlimited constraint.
 - **Lazy spacing constants** (PR #42): `kUseDefaultSpacing`, `kUseItemSpacing`, `kUseHalfItemSpacing`,
   `kUseWindowInsets`, `kUseSmallSpacing`, `kUseCornerSpacing`, `kUseBigSpacing` and `kUseBorderSpacing` stay
   stored as constants and are resolved by `BLayoutUtils::ComposeSpacing()` when used, with the current look and
-  `TextSystem::Default()`. "Ändern sich Look oder Schrift, folgen die Abstände so mit dem nächsten
-  InvalidateLayout(true) (Regel L11)." `BSpaceLayoutItem` resolves them as well.
+  `TextSystem::Default()`. "If the look or the font changes, the spacings thus follow with the next
+  InvalidateLayout(true) (rule L11)." `BSpaceLayoutItem` resolves them as well.
 
 The remaining defects are fixed in place and described in `ComplexLayouter.cpp`; the group and grid layouts carry
 further marked corrections (e.g. `BGridLayout::ItemAt()` returned the placeholder pointer `0x1` for the extra

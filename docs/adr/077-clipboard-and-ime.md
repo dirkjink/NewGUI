@@ -59,4 +59,4 @@ messenger exists; the platform composes.
 **Neutral:**
 
 - The headless platform has a virtual clipboard for tests.
-- Recorded in PR #60 ("BClipboard", "Plattform") and PR #62 ("Abweichungen von Haiku").
+- Recorded in PR #60 ("BClipboard", "Platform") and PR #62 ("Deviations from Haiku").

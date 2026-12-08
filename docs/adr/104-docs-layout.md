@@ -19,12 +19,12 @@ expect them; `CONVENTIONS.md`, for one, is named in 20 source files. The sources
 ## Decision
 
 **Project documents live in `docs/`; the root keeps only `README.md`, `LICENSE`, `CONVENTIONS.md` and `SECURITY.md`**
-(`CONVENTIONS.md` 8.1), "wo GitHub und die Quellen sie erwarten".
+(`CONVENTIONS.md` 8.1), "where GitHub and the sources expect them".
 
-- The specification moved to `docs/canvas-core-profil-spezifikation.md`, with a "Stand" line; its section 23 (effort
-  estimate) is marked as the planning state of 2026-11-22. The new feature overview is
-  `docs/feature-uebersicht.md`.
-- `toolkit-gesamtumfang.md` was removed; "die Git-Historie enthält sie", and the specification says so.
+- The specification moved to `docs/canvas-core-profile-specification.md`, with an "As of" line (German "Stand" at
+  the time); its section 23 (effort estimate) is marked as the planning state of 2026-11-22. The new feature
+  overview is `docs/feature-overview.md`.
+- `toolkit-gesamtumfang.md` was removed; "the Git history contains it", and the specification says so.
 - `generate-doc-pages.py` copies only `CONVENTIONS.md` and `SECURITY.md` into `docs/project/`. Documents in `docs/`
   are ordinary pages that `--strict` checks like all others.
 - Pages in `docs/` link the way they read on GitHub (`../CONVENTIONS.md`). The MkDocs hook

@@ -1,8 +1,8 @@
 # vcpkg
 
-NewGUI bezieht alle Fremdbibliotheken über [vcpkg](https://learn.microsoft.com/vcpkg/) im Manifest-Modus (ADR-095). Das Preset `base` erbt das Preset `vcpkg`, jedes Preset bekommt damit vcpkgs Toolchain; `VCPKG_ROOT` muss überall gesetzt sein, wo der Workspace konfiguriert wird. Welche Bibliothek welches Feature braucht, steht in `vcpkg.json`, die Presets wählen die Features (`VCPKG_MANIFEST_FEATURES`).
+NewGUI obtains all third-party libraries through [vcpkg](https://learn.microsoft.com/vcpkg/) in manifest mode (ADR-095). The preset `base` inherits the preset `vcpkg`, so every preset gets vcpkg's toolchain; `VCPKG_ROOT` must be set wherever the workspace is configured. Which library needs which feature is stated in `vcpkg.json`; the presets select the features (`VCPKG_MANIFEST_FEATURES`).
 
-## Einrichtung auf einem neuen Rechner
+## Setup on a new machine
 
 ```sh
 git clone --filter=blob:none https://github.com/microsoft/vcpkg.git ~/vcpkg
@@ -10,41 +10,41 @@ git clone --filter=blob:none https://github.com/microsoft/vcpkg.git ~/vcpkg
 export VCPKG_ROOT=~/vcpkg PATH=~/vcpkg:$PATH
 ```
 
-Unter Windows entsprechend `bootstrap-vcpkg.bat -disableMetrics`. `~/vcpkg` aktuell halten mit `git -C ~/vcpkg pull && ~/vcpkg/bootstrap-vcpkg.sh -disableMetrics`; die Baseline der Registry hängt nicht von diesem Checkout ab (Regel V2).
+On Windows, use `bootstrap-vcpkg.bat -disableMetrics` accordingly. Keep `~/vcpkg` up to date with `git -C ~/vcpkg pull && ~/vcpkg/bootstrap-vcpkg.sh -disableMetrics`; the registry baseline does not depend on this checkout (rule V2).
 
-`-disableMetrics` schaltet vcpkgs Telemetrie ab, die sonst an ist; in der CI tut das die Umgebungsvariable `VCPKG_DISABLE_METRICS` ([vcpkg privacy](https://learn.microsoft.com/vcpkg/about/privacy)).
+`-disableMetrics` turns off vcpkg's telemetry, which is on otherwise; in CI the environment variable `VCPKG_DISABLE_METRICS` does this ([vcpkg privacy](https://learn.microsoft.com/vcpkg/about/privacy)).
 
-## Regeln
+## Rules
 
-**V1. Ein Manifest, im Wurzelverzeichnis des Workspace.** Die Pakete haben kein eigenes. Neben den Abhängigkeiten nennt das Manifest den Workspace: `name`, `version-semver` (die Release-Version, gleich dem `project()` im obersten `CMakeLists.txt`, vom Release-Workflow geprüft, `CONVENTIONS.md` 8.4), `description`, `homepage` und `license`. *Warum:* Der Workspace verwendet so von jeder Abhängigkeit eine Version. Ein Paket, das für sich gebaut wird, nimmt dasselbe Manifest über `-DVCPKG_MANIFEST_DIR=<Wurzelverzeichnis>` und die Features über `-DVCPKG_MANIFEST_FEATURES=…` (Rezept unten).
+**V1. One manifest, in the root directory of the workspace.** The packages have none of their own. Besides the dependencies, the manifest names the workspace: `name`, `version-semver` (the release version, equal to the `project()` in the top-level `CMakeLists.txt`, checked by the release workflow, `CONVENTIONS.md` 8.4), `description`, `homepage` and `license`. *Why:* This way the workspace uses one version of every dependency. A package built on its own takes the same manifest via `-DVCPKG_MANIFEST_DIR=<root directory>` and the features via `-DVCPKG_MANIFEST_FEATURES=…` (recipe below).
 
-**V2. Die Registry wird in `vcpkg-configuration.json` festgeschrieben, nicht mit `builtin-baseline`.** Die Baseline wird mit `vcpkg x-update-baseline` aktualisiert, in einem eigenen Commit; einzelne Versionen werden nur mit `overrides` in `vcpkg.json` festgelegt, wenn eine Abhängigkeit von der Baseline abweichen muss. *Warum:* Mit einer `git`-Registry holt vcpkg die Registry selbst, jeder vcpkg-Checkout funktioniert, auch ein flacher. `builtin-baseline` liest dagegen die Historie des Checkouts in `VCPKG_ROOT`; ein flacher Checkout scheitert dann mit „failed to `git show` versions/baseline.json“.
+**V2. The registry is pinned in `vcpkg-configuration.json`, not with `builtin-baseline`.** The baseline is updated with `vcpkg x-update-baseline`, in a commit of its own; individual versions are pinned with `overrides` in `vcpkg.json` only when a dependency has to deviate from the baseline. *Why:* With a `git` registry, vcpkg fetches the registry itself, and every vcpkg checkout works, even a shallow one. `builtin-baseline`, by contrast, reads the history of the checkout in `VCPKG_ROOT`; a shallow checkout then fails with "failed to `git show` versions/baseline.json".
 
-**V3. Pakete kennen nur `find_package` und Exportnamen.** Kein vcpkg-spezifischer CMake-Code in einem Paket. *Warum:* vcpkg bleibt eine Entscheidung des Workspace in `CMakePresets.json` und im Manifest; dasselbe Paket baut gegen Pakete der Distribution oder eine Installation. Abhängigkeiten kommen als importierte Ziele mit System-Include-Verzeichnissen, ihre Warnungen erreichen den Build nicht.
+**V3. Packages know only `find_package` and export names.** No vcpkg-specific CMake code in a package. *Why:* vcpkg stays a decision of the workspace in `CMakePresets.json` and in the manifest; the same package builds against distribution packages or an installation. Dependencies come as imported targets with system include directories; their warnings do not reach the build.
 
-**V4. Eine exportierte Bibliothek, die eine vcpkg-Abhängigkeit linkt, ruft in der Paketkonfiguration `find_dependency` auf** (`libngui/cmake/libngui-config.cmake.in`, je installierter Bibliothek). Wer die Installation benutzt, braucht die Abhängigkeit selbst: aus seinem eigenen vcpkg oder über `CMAKE_PREFIX_PATH`.
+**V4. An exported library that links a vcpkg dependency calls `find_dependency` in the package configuration** (`libngui/cmake/libngui-config.cmake.in`, per installed library). Whoever uses the installation needs the dependency themselves: from their own vcpkg or via `CMAKE_PREFIX_PATH`.
 
-**V5. `VCPKG_ROOT` kommt aus der Umgebung, nie aus `CMakePresets.json`.** Shell und CI exportieren es; eine IDE, die die Umgebung der Shell nicht erbt, bekommt es aus einem User-Preset (Rezept unten). *Warum:* Der Pfad ist auf jedem Rechner ein anderer. Ohne ihn bricht das Konfigurieren mit „Could not find toolchain file: /scripts/buildsystems/vcpkg.cmake“ ab.
+**V5. `VCPKG_ROOT` comes from the environment, never from `CMakePresets.json`.** The shell and CI export it; an IDE that does not inherit the shell's environment gets it from a user preset (recipe below). *Why:* The path is different on every machine. Without it, configuring aborts with "Could not find toolchain file: /scripts/buildsystems/vcpkg.cmake".
 
-**V6. Eigene oder angepasste Ports sind Overlay-Ports** in `vcpkg-ports/<Name>/`, eingetragen in `vcpkg-configuration.json` als `"overlay-ports": ["./vcpkg-ports"]` (plutovg, lunasvg und libunibreak, ADR-001, ADR-069 und ADR-132, sowie accesskit-c, ADR-081). Das `vcpkg.json` jedes Ports setzt `license`. *Warum:* Ein Overlay-Port hat Vorrang vor der Registry. Ohne `license` steht in der erzeugten SPDX-Datei `NOASSERTION`.
+**V6. Own or adapted ports are overlay ports** in `vcpkg-ports/<name>/`, registered in `vcpkg-configuration.json` as `"overlay-ports": ["./vcpkg-ports"]` (plutovg, lunasvg and libunibreak, ADR-001, ADR-069 and ADR-132, as well as accesskit-c, ADR-081). The `vcpkg.json` of every port sets `license`. *Why:* An overlay port takes precedence over the registry. Without `license`, the generated SPDX file says `NOASSERTION`.
 
-**V7. Die CI hält vcpkgs Caches zwischen den Läufen:** den Binärcache (`VCPKG_BINARY_SOURCES`) je Compiler und Feature-Satz (`.github/actions/setup-vcpkg` und `save-vcpkg`, ADR-102). *Warum:* Ein Lauf mit Cache stellt jede Abhängigkeit wieder her, statt sie zu bauen; Skia allein braucht sonst 10 bis 15 Minuten.
+**V7. CI keeps vcpkg's caches between runs:** the binary cache (`VCPKG_BINARY_SOURCES`) per compiler and feature set (`.github/actions/setup-vcpkg` and `save-vcpkg`, ADR-102). *Why:* A run with a cache restores every dependency instead of building it; otherwise Skia alone takes 10 to 15 minutes.
 
-## Was sich im Workspace ändert
+## What changes in the workspace
 
-- **Vorübergehende Dateien** bleiben unter `build/`: Jedes Preset installiert seine Abhängigkeiten nach `build/<Preset>/vcpkg_installed/`. vcpkgs eigene Arbeitsverzeichnisse liegen in `VCPKG_ROOT`, seine Caches in `~/.cache/vcpkg/`. `/vcpkg_installed/` ist ignoriert, falls jemand `vcpkg install` von Hand im Wurzelverzeichnis aufruft.
-- **Presets teilen sich die Binärpakete:** Ein weiteres Preset stellt die Abhängigkeiten aus dem Binärcache wieder her, statt sie erneut zu bauen.
-- **Multi-Config** linkt in Debug die Debug-Bibliotheken und in Release die Release-Bibliotheken.
-- **Sanitizer** erreichen die Abhängigkeiten nicht: vcpkg baut sie mit den Flags seines Triplets, nicht mit denen des Presets `asan`.
-- **Bestand:** Die direkten Abhängigkeiten stehen in `vcpkg.json`, ihre Versionen folgen aus der Baseline. vcpkg schreibt für jeden installierten Port, auch für transitive, eine SPDX-Datei und das Copyright: `build/<Preset>/vcpkg_installed/<Triplet>/share/<Port>/vcpkg.spdx.json`.
+- **Temporary files** stay under `build/`: every preset installs its dependencies into `build/<preset>/vcpkg_installed/`. vcpkg's own working directories are in `VCPKG_ROOT`, its caches in `~/.cache/vcpkg/`. `/vcpkg_installed/` is ignored in case someone runs `vcpkg install` by hand in the root directory.
+- **Presets share the binary packages:** another preset restores the dependencies from the binary cache instead of building them again.
+- **Multi-config** links the debug libraries in Debug and the release libraries in Release.
+- **Sanitizers** do not reach the dependencies: vcpkg builds them with the flags of its triplet, not with those of the preset `asan`.
+- **Inventory:** The direct dependencies are listed in `vcpkg.json`; their versions follow from the baseline. vcpkg writes an SPDX file and the copyright for every installed port, transitive ones included: `build/<preset>/vcpkg_installed/<triplet>/share/<port>/vcpkg.spdx.json`.
 
-## SBOM und Schwachstellen-Scan
+## SBOM and vulnerability scan
 
-`.github/scripts/vcpkg-sbom.py` fasst vcpkgs SPDX-Dateien zu einem SPDX-2.3-Dokument zusammen: Der Workspace (Version aus dem obersten `CMakeLists.txt`) enthält seine Pakete (jedes mit der Version seines `project()`) und hängt von jedem vcpkg-Port ab. vcpkgs Hilfsports (`vcpkg-cmake` …) und reine Host-Werkzeuge fehlen darin, ebenso die Features nur für Tests (`tests`, `bench`): Das Manifest wird mit den ausgelieferten Features installiert. Die SBOM ist deterministisch, derselbe Commit ergibt dieselben Bytes.
+`.github/scripts/vcpkg-sbom.py` merges vcpkg's SPDX files into one SPDX 2.3 document: the workspace (version from the top-level `CMakeLists.txt`) contains its packages (each with the version of its `project()`) and depends on every vcpkg port. vcpkg's helper ports (`vcpkg-cmake` …) and pure host tools are missing from it, as are the test-only features (`tests`, `bench`): the manifest is installed with the shipped features. The SBOM is deterministic; the same commit yields the same bytes.
 
-`.github/scripts/osv-scan.py` fragt die Datenbank [OSV](https://osv.dev/) nach der Upstream-Quelle jedes Ports (Git-Repository und Tag oder Commit, wie vcpkg sie festhält) und schlägt bei einer bekannten Schwachstelle fehl. Der Build-Workflow führt beides bei jedem PR, auf `main` und wöchentlich aus (Job „Dependency vulnerability scan“, außerhalb des Pflicht-Checks: Eine neue Meldung darf keine unabhängigen PRs blockieren, ADR-099); jedes Release bekommt die SBOM als Asset.
+`.github/scripts/osv-scan.py` queries the [OSV](https://osv.dev/) database for the upstream source of every port (Git repository and tag or commit, as vcpkg records them) and fails on a known vulnerability. The build workflow runs both on every PR, on `main` and weekly (job "Dependency vulnerability scan", outside the required check: a new report must not block unrelated PRs, ADR-099); every release gets the SBOM as an asset.
 
-Eine Ausnahme kommt nur für eine Schwachstelle, die sich noch nicht beheben lässt und hier nachweislich nicht ausnutzbar ist, mit Begründung und Ablaufdatum in `osv-scanner.toml`; das Gate selbst wird nie entfernt.
+An exception is made only for a vulnerability that cannot be fixed yet and is demonstrably not exploitable here, with a rationale and an expiry date in `osv-scanner.toml`; the gate itself is never removed.
 
 ```sh
 vcpkg install --triplet x64-linux --x-feature=text --x-feature=svg --x-feature=skia \
@@ -54,9 +54,9 @@ python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux build
 python3 .github/scripts/osv-scan.py build/sbom/newgui.spdx.json
 ```
 
-## Rezepte
+## Recipes
 
-**Eine Abhängigkeit hinzufügen:** den Port in `vcpkg.json` eintragen, im Feature der Bibliothek, die ihn braucht (ADR-094: der Kern bleibt ohne Fremdabhängigkeiten). Dann im Paket:
+**Adding a dependency:** add the port to `vcpkg.json`, in the feature of the library that needs it (ADR-094: the core stays free of third-party dependencies). Then in the package:
 
 ```cmake
 if(NOT TARGET fmt::fmt)
@@ -65,9 +65,9 @@ endif()
 target_link_libraries(libngui_text PRIVATE fmt::fmt)
 ```
 
-und in `libngui/cmake/libngui-config.cmake.in` das passende `find_dependency` (Regel V4).
+and the matching `find_dependency` in `libngui/cmake/libngui-config.cmake.in` (rule V4).
 
-**Die Baseline aktualisieren:**
+**Updating the baseline:**
 
 ```sh
 vcpkg x-update-baseline
@@ -75,9 +75,9 @@ git add vcpkg-configuration.json
 git commit -m "build: update vcpkg baseline"
 ```
 
-Dependabot schlägt das wöchentlich vor.
+Dependabot proposes this weekly.
 
-**Ein Paket für sich bauen, dann seine Funktionstests gegen die Installation:**
+**Building a package on its own, then its functional tests against the installation:**
 
 ```sh
 TC=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake
@@ -89,9 +89,9 @@ cmake -S libngui/tests -B build/libngui-tests -G Ninja --toolchain $TC -DVCPKG_M
 cmake --build build/libngui-tests && ctest --test-dir build/libngui-tests
 ```
 
-Der Job `standalone` des Build-Workflows tut genau das, dazu baut er `ngui_hey` und `ngui_replay` gegen die Installation.
+The build workflow's job `standalone` does exactly this; in addition it builds `ngui_hey` and `ngui_replay` against the installation.
 
-**`VCPKG_ROOT` für eine IDE** (`CMakeUserPresets.json`, nicht eingecheckt):
+**`VCPKG_ROOT` for an IDE** (`CMakeUserPresets.json`, not checked in):
 
 ```json
 {
@@ -103,7 +103,7 @@ Der Job `standalone` des Build-Workflows tut genau das, dazu baut er `ngui_hey` 
 }
 ```
 
-## Verweise
+## References
 
 - [vcpkg: CMake integration](https://learn.microsoft.com/vcpkg/users/buildsystems/cmake-integration)
 - [vcpkg: manifest mode](https://learn.microsoft.com/vcpkg/concepts/manifest-mode)

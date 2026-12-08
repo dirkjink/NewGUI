@@ -21,8 +21,8 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 "Build" is the only required check for `main`.**
 
 - **Warnings** (`CONVENTIONS.md` 1, `libngui/cmake/NguiCompilerOptions.cmake`): `-Wall -Wextra -Wpedantic
-  -Wdate-time` on GCC and Clang, `/W4 /permissive- /utf-8 /Zc:__cplusplus` on MSVC. Warnings are fixed, not suppressed; "Ein
-  unvermeidbarer Workaround wird kommentiert und entfernt, sobald er nicht mehr nötig ist." The preset `ci` sets
+  -Wdate-time` on GCC and Clang, `/W4 /permissive- /utf-8 /Zc:__cplusplus` on MSVC. Warnings are fixed, not suppressed; "An
+  unavoidable workaround is commented and removed as soon as it is no longer needed." The preset `ci` sets
   `NGUI_WARNINGS_AS_ERRORS` (`-Werror` / `/WX`); `cmake --workflow --preset ci` is the check before every commit.
 - **Matrix** (`.github/workflows/build.yml`): Linux with GCC 13 and 14 and Clang 19 and 20; Windows with MSVC 2022;
   macOS 15 on Apple Silicon with Xcode's Clang; Skia builds on Linux (GCC 13) and macOS; the reproducibility job
@@ -63,7 +63,7 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 
 **Neutral:**
 
-- The decision for Apple Silicon only is stated in PR #125 ("wie entschieden"); the sources give no reason for it.
+- The decision for Apple Silicon only is stated in PR #125 ("as decided"); the sources give no reason for it.
 - Recorded in PR #2, PR #3, PR #125, PR #127, PR #130, PR #222, `CONVENTIONS.md` 1 and 8.2, the header and the
   "Check results" comment of `.github/workflows/build.yml`, and the README.
 

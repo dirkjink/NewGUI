@@ -8,7 +8,7 @@ read them), ADR-081 (accessibility reports a password role), ADR-006 (assistive 
 
 ## Context
 
-Record and replay (spec 20.8, rule T5) requires that "Passwortfelder werden nie im Klartext aufgezeichnet", so
+Record and replay (spec 20.8, rule T5) requires that "Password fields are never recorded in plain text", so
 NewGUI first needs password fields. Haiku's `BTextView::HideTyping()` draws hidden text as bullets but still
 checks word and line boundaries on the real text, and its clipboard commands beep on hidden text.
 
@@ -18,7 +18,7 @@ breaks, right-to-left runs, scripting.
 ## Decision
 
 NewGUI ports `BTextView::HideTyping(bool)` / `IsTypingHidden()` and treats hidden text as **one word and one
-line**, so that "keine Grenze etwas über den Text verrät".
+line**, so that "no boundary reveals anything about the text".
 
 - `TextLayoutOptions::hideText`: every code point, also tab and line break, is measured and drawn as "•" in the
   font of its run; offsets stay those of the real text, so all editing in `BTextView` works unchanged. The caret

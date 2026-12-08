@@ -25,11 +25,11 @@ the question who moves the pinned versions forward, and how.
   change, with the advisories it fixes listed (PR #18: zlib, brotli and three expat CVEs).
 - **Optional parts are features**; test-only libraries sit in the feature `tests`.
 - **Transitive default features are switched off explicitly:** vcpkg honours `"default-features": false` of a
-  transitive dependency "nur, wenn das Manifest es ebenfalls sagt", so FreeType (without brotli and bzip2, PR #19)
+  transitive dependency "only if the manifest says so too", so FreeType (without brotli and bzip2, PR #19)
   and dbus (without systemd, PR #84) are listed directly.
 - **Own ports** live as overlay ports in `ports/` (`vcpkg-configuration.json`): plutovg, lunasvg, accesskit-c.
-- **No FetchContent:** a tool that fetches its own dependencies, like FuzzTest, "verstößt gegen „Abhängigkeiten nur
-  über vcpkg“" (PR #8).
+- **No FetchContent:** a tool that fetches its own dependencies, like FuzzTest, "violates 'dependencies only
+  through vcpkg'" (PR #8).
 - **Dependabot moves the baseline forward, never back.** Because the baseline is a `master` commit, Dependabot takes
   it for older than any release tag and proposed older tags (#181, #188), which would have reverted expat, harfbuzz
   and zlib to vulnerable versions. `.github/dependabot.yml` ignores all vcpkg tags `"<= 2026.10.16"`; the bound is

@@ -1,60 +1,60 @@
-# Konventionen für NewGUI
+# Conventions for NewGUI
 
 | | |
 |---|---|
-| **Status** | Entwurf 0.1 |
-| **Datum** | 2026-11-22 |
-| **Bezug** | [`canvas-core-profil-spezifikation.md`](docs/canvas-core-profil-spezifikation.md), Grundsätze K1, K4 und K5 |
+| **Status** | Draft 0.1 |
+| **Date** | 2026-11-22 |
+| **Reference** | [`canvas-core-profile-specification.md`](docs/canvas-core-profile-specification.md), principles K1, K4 and K5 |
 
-Die Schlüsselwörter **MUSS**, **DARF NICHT**, **SOLL** und **KANN** sind im Sinne von RFC 2119 zu lesen.
+The keywords **MUST**, **MUST NOT**, **SHOULD** and **MAY** are to be read as described in RFC 2119.
 
 ---
 
-## 1. Grundlagen
+## 1. Basics
 
-| Thema | Festlegung |
+| Topic | Decision |
 |---|---|
-| Sprache | **C++23**, ohne Module |
-| Compiler | GCC 13 oder neuer, Clang 19 oder neuer, MSVC 2022 (17.x), unter macOS Xcodes Clang (16 oder neuer; libc++ hat kein `std::atomic<std::shared_ptr>` und vor LLVM 20 kein `std::from_chars` für Gleitkommazahlen). Clang 17 und 18 fallen aus, weil sie mit der GNU-Standardbibliothek kein `std::expected` bekommen (sie melden `__cpp_concepts` als `201907L`, die Bibliothek verlangt `202002L`). |
-| Lizenz | **MIT** |
-| Namensraum | **`ngui`**, Untermodule als verschachtelte Namensräume (`ngui::gfx`, `ngui::test` …). Die Programme des Workspace haben einen eigenen Namensraum, den Paketnamen mit `_app` (`ngui_hey_app`, `ngui_demo_app` …), nie den der Bibliothek: Eine gleichnamige Funktion in Programm und Bibliothek würde sonst in einer gemeinsamen Bibliothek die der Bibliothek verdrängen (Vorlage cmake-canonical). `main()` ruft nur `<Paket>_app::Main()` auf. |
-| Header-Schutz | `#pragma once` |
-| Sprache im Code | US-Englisch für Namen und Kommentare (wie in Haiku). Projektdokumente sind auf Deutsch; ausgenommen sind die Berichte der Fehleranalyse (`docs/assessment/`) und die Architekturentscheidungen (`docs/adr/`), die auf Englisch sind. |
-| Warnungen | Der Build ist warnungsfrei: `-Wall -Wextra -Wpedantic` (GCC/Clang) bzw. `/W4` (MSVC). Warnungen werden behoben, nicht unterdrückt. Ein unvermeidbarer Workaround wird kommentiert und entfernt, sobald er nicht mehr nötig ist. |
+| Programming language | **C++23**, without modules |
+| Compilers | GCC 13 or newer, Clang 19 or newer, MSVC 2022 (17.x), on macOS Xcode's Clang (16 or newer; libc++ has no `std::atomic<std::shared_ptr>` and, before LLVM 20, no `std::from_chars` for floating-point numbers). Clang 17 and 18 are ruled out because with the GNU standard library they get no `std::expected` (they report `__cpp_concepts` as `201907L`, the library requires `202002L`). |
+| License | **MIT** |
+| Namespace | **`ngui`**, submodules as nested namespaces (`ngui::gfx`, `ngui::test` …). The programs of the workspace have a namespace of their own, the package name with `_app` (`ngui_hey_app`, `ngui_demo_app` …), never that of the library: otherwise a function with the same name in program and library would, in a shared library, displace the library's function (template cmake-canonical). `main()` only calls `<package>_app::Main()`. |
+| Header guard | `#pragma once` |
+| Language | US English for names, comments and all project documents (ADR-133). Haiku's own spelling of names is kept. |
+| Warnings | The build is warning-free: `-Wall -Wextra -Wpedantic` (GCC/Clang) or `/W4` (MSVC). Warnings are fixed, not suppressed. An unavoidable workaround is commented and removed as soon as it is no longer needed. |
 
-## 2. Zwei Phasen
+## 2. Two phases
 
-| Phase | Zeitraum | Ziel |
+| Phase | Period | Goal |
 |---|---|---|
-| **Port-Phase** | bis zur ersten öffentlichen Freigabe | Code aus Haiku mit möglichst **wenigen unnötigen Änderungen** übertragen. So bleiben Diffs gegenüber Haiku lesbar, und Fehlerbehebungen aus Haiku lassen sich übernehmen. |
-| **Ziel-Phase** | ab der ersten öffentlichen Freigabe | endgültige Namen und Konventionen (Abschnitt 6) |
+| **Port phase** | until the first public release | Transfer code from Haiku with as **few unnecessary changes** as possible. This keeps diffs against Haiku readable, and fixes from Haiku can be taken over. |
+| **Target phase** | from the first public release on | final names and conventions (section 6) |
 
-Die Umstellung (Abschnitt 7) MUSS **vor der ersten öffentlichen Freigabe** abgeschlossen sein. Ab Version 1.0 gilt Semantic Versioning (Spezifikation, Grundsatz K1), danach wäre jede Umbenennung ein Bruch der API.
+The switch-over (section 7) MUST be completed **before the first public release**. From version 1.0 on, Semantic Versioning applies (specification, principle K1); after that, every rename would break the API.
 
-## 3. Regeln für beide Phasen (Semantik und API-Gestalt)
+## 3. Rules for both phases (semantics and API shape)
 
-Diese Regeln betreffen Bedeutung und Signaturen. Sie lassen sich später nicht mechanisch ändern und gelten deshalb **von Anfang an**, auch für portierten Code:
+These rules concern meaning and signatures. They cannot be changed mechanically later and therefore apply **from the start**, also to ported code:
 
-1. **Geometrie und Farbe** kommen aus `ngui::gfx`: `Point`, `Size`, `Rect` (halboffen, Spezifikation 4.1), `Color`. Haikus `BPoint`, `BSize`, `BRect` und `rgb_color` werden für die öffentliche API und für neuen Code **nicht** portiert. Portierter Code wird an den betreffenden Stellen umgestellt, und jede Rechnung mit inklusiven Grenzen (`right - left + 1`, `right--` …) ist dabei ausdrücklich zu prüfen.
+1. **Geometry and color** come from `ngui::gfx`: `Point`, `Size`, `Rect` (half-open, specification 4.1), `Color`. Haiku's `BPoint`, `BSize`, `BRect` and `rgb_color` are **not** ported for the public API or for new code. Ported code is converted at the places concerned, and every calculation with inclusive bounds (`right - left + 1`, `right--` …) must be checked explicitly in the process.
 
-   **Ausnahme: die interne Kompatibilitätsschicht** (`libngui/libngui/compat/` mit den Headern in `libngui/libngui/private/compat/`, Spezifikation 17, K2 und K3). Für die 1:1-Ports der ControlLooks enthält sie `BPoint`, `BSize` und `BRect` mit Haikus Semantik (inklusiv), `rgb_color` sowie Haikus `B_`-Konstanten, alles im Namensraum `ngui::compat`. Die `CompatView` rechnet erst beim Zeichnen mit `FromBRect` und `PixelCenter` um (17.1). So bleibt der Look-Code nahe am Original. Diese Typen erscheinen nie in öffentlichen Headern, und ihre Header werden nicht installiert.
-2. **Fehlerbehandlung** mit `std::expected<T, ngui::Error>` statt `status_t`. Über die API-Grenze werden keine Exceptions geworfen.
-3. **Besitz** ist ausdrücklich geregelt: `std::unique_ptr` für exklusiven Besitz, `std::shared_ptr` nur bei echt geteiltem Besitz (z. B. Look-Objekte, Spezifikation L4/L10). Übergibt eine Funktion Besitz, ist das in der Signatur sichtbar.
-4. **Nebenläufigkeit:** Über Fenstergrenzen hinweg wird ausschließlich mit Nachrichten gearbeitet. Kein Zugriff auf Views fremder Fenster, kein Locking von außen.
+   **Exception: the internal compatibility layer** (`libngui/libngui/compat/` with the headers in `libngui/libngui/private/compat/`, specification 17, K2 and K3). For the 1:1 ports of the ControlLooks it contains `BPoint`, `BSize` and `BRect` with Haiku's semantics (inclusive), `rgb_color` and Haiku's `B_` constants, all in the namespace `ngui::compat`. The `CompatView` converts only when drawing, with `FromBRect` and `PixelCenter` (17.1). This keeps the look code close to the original. These types never appear in public headers, and their headers are not installed.
+2. **Error handling** with `std::expected<T, ngui::Error>` instead of `status_t`. No exceptions are thrown across the API boundary.
+3. **Ownership** is explicit: `std::unique_ptr` for exclusive ownership, `std::shared_ptr` only for truly shared ownership (e.g. look objects, specification L4/L10). If a function transfers ownership, this is visible in the signature.
+4. **Concurrency:** Across window boundaries, communication happens exclusively through messages. No access to views of other windows, no locking from outside.
 
-   **Looper gehören ihrem Thread** (G3, gilt ebenso für `BWindow` und `BApplication`): `BLooper::Run(std::unique_ptr<BLooper>)` übergibt den Looper an seinen Thread und gibt einen `BMessenger` zurück. Der Thread zerstört den Looper, wenn seine Schleife endet. Andere Threads beenden ihn mit `kQuitRequested` über den Messenger; `Quit()`, `Lock()`, `AddHandler()` und `PostMessage()` gehören dem eigenen Thread oder der Zeit vor `Run()`. Haikus `new BLooper`, `delete this` in `Quit()` und `LockLooper()` aus fremden Threads gibt es nicht. Beim Portieren ändern sich dadurch die Stellen, an denen Looper und Fenster erzeugt und beendet werden.
+   **Loopers belong to their thread** (G3, applies equally to `BWindow` and `BApplication`): `BLooper::Run(std::unique_ptr<BLooper>)` hands the looper over to its thread and returns a `BMessenger`. The thread destroys the looper when its loop ends. Other threads end it with `kQuitRequested` through the messenger; `Quit()`, `Lock()`, `AddHandler()` and `PostMessage()` belong to the looper's own thread or to the time before `Run()`. Haiku's `new BLooper`, `delete this` in `Quit()` and `LockLooper()` from other threads do not exist. When porting, this changes the places where loopers and windows are created and ended.
 
-   **Die Anwendung gehört `main`** (G4): `MyApp app(signature, argc, argv); return app.Run();`. `Run()` blockiert den Haupt-Thread mit der Schleife der Anwendung. Einen globalen Zeiger wie Haikus `be_app` gibt es nicht; andere Threads erreichen die Anwendung über `AppMessenger()`, das Gegenstück zu `be_app_messenger`.
-5. **Aufzählungen** sind `enum class` mit Werten in UpperCamelCase. Bitmengen gibt es über eine `Flags<E>`-Vorlage (Spezifikation L5). Haikus `B_`-Konstanten werden entsprechend abgebildet, z. B. `B_CONTROL_ON` → `BControlValue::On` in der Port-Phase bzw. `ngui::ControlValue::On` in der Ziel-Phase.
-6. **Typen in Signaturen** kommen aus der Standardbibliothek: `std::string`/`std::string_view` statt `BString`, `std::vector`/`std::span` statt `BList`/`BObjectList`, `std::function` für Rückrufe.
-7. **Entfällt vollständig:** Archivierung (`Archive`, `Instantiate`, Konstruktoren aus Archiv-Messages), Replicants, `_Reserved*`-Slots, `Perform()`-Hooks und andere Mittel zur Binärkompatibilität mit BeOS.
-8. **K5: Gleicher Name nur bei gleicher Bedeutung.** Ein Haiku-Name darf nur für eine Klasse, Funktion oder Konstante verwendet werden, deren Verhalten dem Haiku-Original entspricht. Ändert sich die Semantik, bekommt das Element einen neuen Namen (siehe Tabelle in 4.2).
+   **The application belongs to `main`** (G4): `MyApp app(signature, argc, argv); return app.Run();`. `Run()` blocks the main thread with the application's loop. There is no global pointer like Haiku's `be_app`; other threads reach the application through `AppMessenger()`, the counterpart of `be_app_messenger`.
+5. **Enumerations** are `enum class` with values in UpperCamelCase. Bit sets are provided by a `Flags<E>` template (specification L5). Haiku's `B_` constants are mapped accordingly, e.g. `B_CONTROL_ON` → `BControlValue::On` in the port phase or `ngui::ControlValue::On` in the target phase.
+6. **Types in signatures** come from the standard library: `std::string`/`std::string_view` instead of `BString`, `std::vector`/`std::span` instead of `BList`/`BObjectList`, `std::function` for callbacks.
+7. **Dropped completely:** archiving (`Archive`, `Instantiate`, constructors from archive messages), replicants, `_Reserved*` slots, `Perform()` hooks and other means of binary compatibility with BeOS.
+8. **K5: Same name only with the same meaning.** A Haiku name may only be used for a class, function or constant whose behavior matches the Haiku original. If the semantics change, the element gets a new name (see the table in 4.2).
 
-## 4. Port-Phase
+## 4. Port phase
 
-### 4.1 Grundsatz K4
+### 4.1 Principle K4
 
-In der Port-Phase gelten die **Coding Guidelines von Haiku** (<https://www.haiku-os.org/development/coding-guidelines/>) vollständig, mit den Abweichungen aus Abschnitt 3 und 4.3. Der gesamte Code liegt im Namensraum `ngui`. Wie in Haiku wird innerhalb von Namensräumen nicht eingerückt:
+In the port phase the **Haiku coding guidelines** (<https://www.haiku-os.org/development/coding-guidelines/>) apply in full, with the deviations from sections 3 and 4.3. All code lives in the namespace `ngui`. As in Haiku, code inside namespaces is not indented:
 
 ```cpp
 namespace ngui {
@@ -71,45 +71,45 @@ BButton::BButton(const char* name, const char* label, BMessage* message)
 } // namespace ngui
 ```
 
-### 4.2 Namen in der Port-Phase
+### 4.2 Names in the port phase
 
-| Element | Konvention |
+| Element | Convention |
 |---|---|
-| Portierte Klassen mit gleicher Bedeutung | Haiku-Name mit `B`-Präfix, im Namensraum `ngui` (`ngui::BWindow`, `ngui::BView`, `ngui::BButton`, `ngui::BLooper`, `ngui::BMessage` …) |
-| Neue Klassen ohne Haiku-Vorbild oder mit geänderter Bedeutung | **ohne** `B`-Präfix, schon in der Port-Phase (`ngui::gfx::Canvas`, `ngui::gfx::Rect`, `ngui::ControlLook`, `ngui::DrawContext`) |
-| Member-Variablen, statische Variablen, globale Variablen, Konstanten | Präfixe `f`, `s`, `g`, `k` |
-| private Methoden | `_PrivateMethod()` |
-| Ausgabeparameter | Präfix `_` (`_width`, `_height`) |
-| lokale Variablen, Parameter | lowerCamelCase, ausgeschriebene Namen |
+| Ported classes with the same meaning | Haiku name with `B` prefix, in the namespace `ngui` (`ngui::BWindow`, `ngui::BView`, `ngui::BButton`, `ngui::BLooper`, `ngui::BMessage` …) |
+| New classes without a Haiku model or with a changed meaning | **without** `B` prefix, already in the port phase (`ngui::gfx::Canvas`, `ngui::gfx::Rect`, `ngui::ControlLook`, `ngui::DrawContext`) |
+| Member variables, static variables, global variables, constants | prefixes `f`, `s`, `g`, `k` |
+| private methods | `_PrivateMethod()` |
+| output parameters | prefix `_` (`_width`, `_height`) |
+| local variables, parameters | lowerCamelCase, names written out in full |
 
-**Keine Makronamen der Plattformen** (ADR-129): Ein Name in einem öffentlichen Header ist kein Makro von `<windows.h>` (ohne `WIN32_LEAN_AND_MEAN` und `NOMINMAX`) oder von Xlib, etwa `None`, `Bool`, `Success`, `CursorShape`, `CreateWindow`. `std::min`, `std::max` und `max()`-Member stehen dort in Klammern: `(std::max)(a, b)`. Ausgenommen sind Haikus Methoden `SendMessage`, `PostMessage`, `DispatchMessage` und `DrawText`; wie man unter Windows damit umgeht, beschreibt die API-Referenz (Seite „NewGUI and the platform's headers“). Das Ziel `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) übersetzt jeden öffentlichen Header nach diesen Headern.
+**No platform macro names** (ADR-129): A name in a public header is not a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib, such as `None`, `Bool`, `Success`, `CursorShape`, `CreateWindow`. `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)`. Exempt are Haiku's methods `SendMessage`, `PostMessage`, `DispatchMessage` and `DrawText`; the API reference describes how to deal with them on Windows (page “NewGUI and the platform's headers”). The target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers.
 
-Beispiele für **neue Namen wegen geänderter Bedeutung** (Regel K5):
+Examples of **new names because of a changed meaning** (rule K5):
 
-| Haiku | NewGUI | Grund |
+| Haiku | NewGUI | Reason |
 |---|---|---|
-| `BRect` | `ngui::gfx::Rect` | halboffen statt inklusiv |
-| `BPoint`, `BSize`, `rgb_color` | `ngui::gfx::Point`, `Size`, `Color` | ein einheitlicher Satz Geometrie- und Farbtypen (Abschnitt 3, Regel 1) |
-| `BControlLook` | `ngui::ControlLook` | andere Schnittstelle (`DrawContext`, Canvas), Spezifikation 18.3 |
-| `status_t` | `std::expected<T, ngui::Error>` | anderes Fehlermodell |
-| anonyme `B_`-Konstanten | `enum class` mit `B`-Präfix im Typnamen, z. B. `BControlValue` | typsicher (Abschnitt 3, Regel 5) |
+| `BRect` | `ngui::gfx::Rect` | half-open instead of inclusive |
+| `BPoint`, `BSize`, `rgb_color` | `ngui::gfx::Point`, `Size`, `Color` | one uniform set of geometry and color types (section 3, rule 1) |
+| `BControlLook` | `ngui::ControlLook` | different interface (`DrawContext`, canvas), specification 18.3 |
+| `status_t` | `std::expected<T, ngui::Error>` | different error model |
+| anonymous `B_` constants | `enum class` with `B` prefix in the type name, e.g. `BControlValue` | type-safe (section 3, rule 5) |
 
-### 4.3 Abweichungen von den Haiku-Guidelines
+### 4.3 Deviations from the Haiku guidelines
 
-| Haiku-Guideline | Port-Phase | Grund |
+| Haiku guideline | Port phase | Reason |
 |---|---|---|
-| `#ifndef KLASSE_H` … `#endif` | `#pragma once` | Entscheidung für das Projekt |
-| `BString`, `BObjectList`, `status_t`, `AutoLock` bevorzugen | Standardbibliothek, `std::expected`, `std::scoped_lock` | Abschnitt 3 |
-| C-Header (`string.h`) bevorzugen | in portierten Dateien wie im Original, in neuen Dateien C++-Header (`<cstring>`) | geringe Diffs bzw. Zielkonvention |
-| `NULL` statt `0` | in portierten Dateien `NULL` wie im Original, in neuen Dateien `nullptr` | geringe Diffs bzw. Zielkonvention |
-| `int32`, `uint32` … aus `SupportDefs.h` | als Aliase in `libngui/SupportDefs.hpp` (`using int32 = std::int32_t;` …) für portierten Code, in neuen Dateien `<cstdint>`-Typen | geringe Diffs bzw. Zielkonvention |
-| Kopf mit „Haiku, Inc.“ | Kopf nach 4.4 | eigenes Projekt |
+| `#ifndef CLASS_H` … `#endif` | `#pragma once` | project decision |
+| prefer `BString`, `BObjectList`, `status_t`, `AutoLock` | standard library, `std::expected`, `std::scoped_lock` | section 3 |
+| prefer C headers (`string.h`) | in ported files as in the original, in new files C++ headers (`<cstring>`) | small diffs or target convention |
+| `NULL` instead of `0` | in ported files `NULL` as in the original, in new files `nullptr` | small diffs or target convention |
+| `int32`, `uint32` … from `SupportDefs.h` | as aliases in `libngui/SupportDefs.hpp` (`using int32 = std::int32_t;` …) for ported code, in new files `<cstdint>` types | small diffs or target convention |
+| header with “Haiku, Inc.” | header according to 4.4 | own project |
 
-**Faustregel:** In portierten Dateien gilt wie in Haiku „konsistent mit dem umgebenden Code“. Neue Dateien folgen in den Punkten aus Abschnitt 4.3 bereits den Zielkonventionen. So entsteht später weniger Arbeit beim Umstellen.
+**Rule of thumb:** In ported files, as in Haiku, “consistent with the surrounding code” applies. New files already follow the target conventions in the points from section 4.3. This means less work later during the switch-over.
 
-### 4.4 Datei-Köpfe
+### 4.4 File headers
 
-**Neue Datei:**
+**New file:**
 
 ```cpp
 /*
@@ -119,7 +119,7 @@ Beispiele für **neue Namen wegen geänderter Bedeutung** (Regel K5):
  */
 ```
 
-**Aus Haiku portierte Datei.** Der Haiku-Hinweis und die Autorenliste MÜSSEN erhalten bleiben. Herkunft und Ausgangs-Commit werden angegeben:
+**File ported from Haiku.** The Haiku notice and the list of authors MUST be kept. Provenance and the starting commit are stated:
 
 ```cpp
 /*
@@ -136,7 +136,7 @@ Beispiele für **neue Namen wegen geänderter Bedeutung** (Regel K5):
  */
 ```
 
-**Code, den Haiku selbst übernommen hat** (bisher nur `RegionSupport` aus X11, `libngui/libngui/gfx/RegionSupport.cpp` und `libngui/libngui/private/gfx/RegionSupport.hpp`): Die Original-Hinweise bleiben wörtlich erhalten. Davor steht ein kurzer NewGUI-Kopf mit Herkunft und der SPDX-Zeile für diese Hinweise, nicht `MIT`:
+**Code that Haiku itself took over** (so far only `RegionSupport` from X11, `libngui/libngui/gfx/RegionSupport.cpp` and `libngui/libngui/private/gfx/RegionSupport.hpp`): The original notices are kept verbatim. They are preceded by a short NewGUI header with the provenance and the SPDX line for these notices, not `MIT`:
 
 ```cpp
 /*
@@ -149,94 +149,94 @@ Beispiele für **neue Namen wegen geänderter Bedeutung** (Regel K5):
  */
 ```
 
-Bis zum ersten `#include` folgen, wie in Haiku, zwei Leerzeilen.
+As in Haiku, two blank lines follow before the first `#include`.
 
-### 4.5 Formatierung (Kurzfassung der Haiku-Guidelines)
+### 4.5 Formatting (summary of the Haiku guidelines)
 
-- Einrückung mit Tabs, Tabbreite 4, höchstens 100 Spalten
-- Fortsetzungszeilen: mindestens ein zusätzlicher Tab, ein weiterer pro Klammerebene. `&&` und `||` stehen am Anfang der Fortsetzungszeile.
-- Der Rückgabetyp steht auf einer eigenen Zeile, darunter `Klasse::Methode(...)`, dann `{` auf eigener Zeile.
-- Initialisierungsliste: eine Zeile nur mit `:`, dann eine Initialisierung pro Zeile, jeweils mit einem Tab eingerückt
-- Bei `if`, `for`, `while` und `switch` steht `{` auf derselben Zeile, ebenso `} else {`. Einzeilige Rümpfe stehen ohne Klammern auf der nächsten Zeile.
-- `case` wird um einen Tab eingerückt. Deklariert ein `case` Variablen, bekommt es eigene Klammern.
-- Genau zwei Leerzeilen zwischen Funktionen und zwischen den Blöcken mit Includes, Definitionen und Funktionen
-- `*` und `&` stehen am Typ: `BView* view`
-- Klassendeklarationen tabellarisch ausgerichtet, `public:`/`private:` in Spalte 0, eigenes `private:` vor den Feldern
-- Include-Reihenfolge: eigener Header, dann Systemheader, Standardbibliothek, Abhängigkeiten (Skia, SDL3 …), Header aus `ngui`, lokale Header. Jede Gruppe ist mit einer Kommentarzeile versehen und alphabetisch sortiert.
-- Kommentare mit `//`, API-Dokumentation als Doxygen `/*! */`. Kein auskommentierter Code, kein `#if 0`, keine Namen oder Wertungen in Kommentaren.
-- Casts im C++-Stil, keine Zuweisung in Bedingungen, kein `else` nach `return`, keine Klammern um Rückgabewerte, explizite Vergleiche (`pointer != NULL` bzw. `!= nullptr`)
+- Indentation with tabs, tab width 4, at most 100 columns
+- Continuation lines: at least one additional tab, one more per parenthesis level. `&&` and `||` go at the start of the continuation line.
+- The return type goes on a line of its own, below it `Class::Method(...)`, then `{` on a line of its own.
+- Initializer list: a line with only `:`, then one initialization per line, each indented by one tab
+- With `if`, `for`, `while` and `switch`, `{` goes on the same line, as does `} else {`. Single-line bodies go without braces on the next line.
+- `case` is indented by one tab. If a `case` declares variables, it gets braces of its own.
+- Exactly two blank lines between functions and between the blocks of includes, definitions and functions
+- `*` and `&` go with the type: `BView* view`
+- Class declarations aligned like a table, `public:`/`private:` in column 0, a separate `private:` before the fields
+- Include order: own header, then system headers, standard library, dependencies (Skia, SDL3 …), headers from `ngui`, local headers. Each group has a comment line and is sorted alphabetically.
+- Comments with `//`, API documentation as Doxygen `/*! */`. No commented-out code, no `#if 0`, no names or value judgments in comments.
+- C++-style casts, no assignment in conditions, no `else` after `return`, no parentheses around return values, explicit comparisons (`pointer != NULL` or `!= nullptr`)
 
-## 5. Werkzeuge
+## 5. Tools
 
-| Werkzeug | Zweck | Stand |
+| Tool | Purpose | Status |
 |---|---|---|
-| `.editorconfig` | Tabs, Tabbreite, Zeilenenden, Leerzeichen am Zeilenende | vorhanden |
-| **haiku-format** (<https://github.com/owenca/haiku-format>, eine Abwandlung von clang-format) | Formatierung im Haiku-Stil einschließlich tabellarischer Klassendeklarationen | **einzurichten**; vorher prüfen, ob es mit C++23-Code zurechtkommt |
-| `checkstyle.py` aus Haiku (`src/tools/checkstyle/`) | Prüfung der Haiku-Regeln in der Port-Phase | optional |
-| clang-tidy (`.clang-tidy`, Preset `tidy`) | in der Port-Phase Prüfungen ohne Stilregeln (`bugprone-*`, `performance-*`); für die Umstellung in Abschnitt 7 die `modernize-*`-Prüfungen und die Namensregeln, die `.clang-tidy` schon im Haiku-Stil beschreibt. Ausgenommen sind Prüfungen, die der Port-Phase widersprechen (die Begründungen stehen in `.clang-tidy`). Ein verworfenes `std::expected` ist erlaubt wie in Haiku ein verworfenes `status_t`. Eine Ausnahme im Code steht als `NOLINT(<Prüfung>)` mit Begründung | Port-Phase eingerichtet |
+| `.editorconfig` | tabs, tab width, line endings, trailing whitespace | in place |
+| **haiku-format** (<https://github.com/owenca/haiku-format>, a variant of clang-format) | formatting in Haiku style, including tabular class declarations | **to be set up**; check first whether it copes with C++23 code |
+| `checkstyle.py` from Haiku (`src/tools/checkstyle/`) | checking the Haiku rules in the port phase | optional |
+| clang-tidy (`.clang-tidy`, preset `tidy`) | in the port phase, checks without style rules (`bugprone-*`, `performance-*`); for the switch-over in section 7, the `modernize-*` checks and the naming rules that `.clang-tidy` already describes in Haiku style. Excluded are checks that contradict the port phase (the reasons are in `.clang-tidy`). A discarded `std::expected` is allowed, as a discarded `status_t` is in Haiku. An exception in the code is written as `NOLINT(<check>)` with a reason | set up for the port phase |
 
-## 6. Ziel-Konventionen (ab Freigabe)
+## 6. Target conventions (from release on)
 
-- Formatierung, Präfixe `f`/`s`/`g`/`k`, `_PrivateMethod` und die Regeln aus 4.5 **bleiben**.
-- Klassen im Namensraum `ngui` **ohne** `B`-Präfix: `ngui::Window`, `ngui::View`, `ngui::Button`, `ngui::Looper`, `ngui::Message`.
-- `enum class`-Typen ohne `B`-Präfix: `ngui::ControlValue`.
-- Überall `nullptr`, `<cstdint>`-Typen und C++-Header. Die Aliase aus `libngui/SupportDefs.hpp` entfallen.
-- Ein eventuell verbliebenes `B_`-Präfix an Konstanten entfällt.
+- Formatting, the prefixes `f`/`s`/`g`/`k`, `_PrivateMethod` and the rules from 4.5 **stay**.
+- Classes in the namespace `ngui` **without** `B` prefix: `ngui::Window`, `ngui::View`, `ngui::Button`, `ngui::Looper`, `ngui::Message`.
+- `enum class` types without `B` prefix: `ngui::ControlValue`.
+- `nullptr`, `<cstdint>` types and C++ headers everywhere. The aliases from `libngui/SupportDefs.hpp` are dropped.
+- Any `B_` prefix still left on constants is dropped.
 
-## 7. Umstellung vor der Freigabe
+## 7. Switch-over before release
 
-| Schritt | Werkzeug |
+| Step | Tool |
 |---|---|
-| 1. Klassen ohne `B`-Präfix umbenennen, nach einer gepflegten Zuordnungstabelle | clang-rename bzw. clang-tidy auf Basis des Syntaxbaums, **nicht** `sed` |
+| 1. Rename classes without `B` prefix, following a maintained mapping table | clang-rename or clang-tidy based on the syntax tree, **not** `sed` |
 | 2. `NULL` → `nullptr` | `clang-tidy modernize-use-nullptr` |
-| 3. `int32` … → `std::int32_t` …, danach Aliase entfernen | clang-tidy bzw. skriptgesteuert mit anschließendem Übersetzen |
-| 4. C-Header → C++-Header | `clang-tidy modernize-deprecated-headers` |
-| 5. Kopf-Kommentare und Dokumentation an die neuen Namen anpassen | Skript und Durchsicht |
-| 6. Nachweis | vollständiger Testlauf mit allen Snapshot-Arten (Spezifikation 20.5). Layout-, DisplayList- und SVG-Snapshots MÜSSEN unverändert bleiben, abgesehen von Namen im Layout-Snapshot. |
+| 3. `int32` … → `std::int32_t` …, then remove the aliases | clang-tidy or script-driven, followed by compiling |
+| 4. C headers → C++ headers | `clang-tidy modernize-deprecated-headers` |
+| 5. Adapt header comments and documentation to the new names | script and review |
+| 6. Evidence | full test run with all kinds of snapshots (specification 20.5). Layout, DisplayList and SVG snapshots MUST stay unchanged, apart from names in the layout snapshot. |
 
-Grobe Größenordnung: Tage bis zwei Wochen, solange die Regeln aus Abschnitt 3 von Anfang an eingehalten wurden.
+Rough order of magnitude: days to two weeks, as long as the rules from section 3 have been followed from the start.
 
-## 8. Verzeichnisstruktur und Build
+## 8. Directory structure and build
 
-### 8.1 Verzeichnisse
+### 8.1 Directories
 
-Das Repository ist ein Workspace aus Paketen nach dem kanonischen Projektlayout [P1204R0](https://wg21.link/P1204R0). Das Wurzelverzeichnis (`CMakeLists.txt`) setzt sie nur zusammen; jedes Paket baut auch für sich. Eine Kurzfassung von Layout und Regeln steht in [`docs/project-structure.md`](docs/project-structure.md).
+The repository is a workspace of packages following the canonical project layout [P1204R0](https://wg21.link/P1204R0). The root directory (`CMakeLists.txt`) only puts them together; each package also builds on its own. A summary of the layout and the rules is in [`docs/project-structure.md`](docs/project-structure.md).
 
-| Verzeichnis | Inhalt |
+| Directory | Contents |
 |---|---|
-| `libngui/` | das Bibliothekspaket mit allen Bibliotheken (Kern, `text`, `svg`, `skia`, `blend2d`, `sdl3`, `testkit`) |
-| `libngui/libngui/` | Header und Implementierung nebeneinander, ein Unterverzeichnis je Modul (`libngui/libngui/gfx/` …). Eingebunden wird immer als `<libngui/…>`. |
-| `libngui/libngui/private/` | interne Header mit derselben Unterstruktur; sie werden nicht installiert, und kein öffentlicher Header bindet sie ein |
-| `libngui/libngui/details/` | öffentliche Header, die nur die Werkzeuge des Workspace brauchen (`details/Hey.hpp`) |
-| `libngui/libngui/**/<Name>.test.cpp` | Unit-Tests neben dem Code, ein Testprogramm je Datei (`libngui.<Pfad>.<Name>.test`); sie dürfen interne Header einbinden |
-| `libngui/libngui/**/<Name>.fuzz.cpp` | Fuzz-Ziele neben dem Code (Abschnitt 8.3) |
-| `libngui/tests/<Gruppe>/` | Funktionstests über die öffentliche API, ein Testprogramm je Gruppe (`libngui-tests.<Gruppe>`), dazu `snapshots/`, `data/` und gemeinsame Helfer; bauen auch gegen eine Installation |
-| `libngui/fuzz/` | das Gerüst der Fuzz-Ziele und ihre Korpora (`fuzz/corpus/<Ziel>/`) |
-| `libngui/cmake/` | CMake-Module (`Ngui*.cmake`), die Paketkonfiguration (`libngui-config.cmake.in`) und die API-Referenz (`libngui-api-docs.cmake`) |
-| `libngui/data/`, `libngui/docs/` | Schriften und Icons, Doxygen-Seiten |
-| `ngui_hey/`, `ngui_replay/`, `ngui_demo/`, `ngui_bench/` | die Programmpakete `ngui-hey`, `ngui-replay`, die Demo `ngui-demo` und die Benchmarks `ngui-bench`, Quellen in `<Paket>/<Paket>/`; die Demo bringt ihre Übersetzungen in `po/` und `locale/` mit |
-| `vcpkg-ports/` | vcpkg-Overlay-Ports (`vcpkg-ports/README.md`) |
-| `docs/` | Projektdokumente (Spezifikation, Funktionsübersicht, Werkzeuge, vcpkg, Releases) und die Quellen der Doku-Site. Im Wurzelverzeichnis bleiben nur `README.md`, `LICENSE`, `CONVENTIONS.md` und `SECURITY.md`. |
+| `libngui/` | the library package with all libraries (core, `text`, `svg`, `skia`, `blend2d`, `sdl3`, `testkit`) |
+| `libngui/libngui/` | headers and implementation side by side, one subdirectory per module (`libngui/libngui/gfx/` …). Always included as `<libngui/…>`. |
+| `libngui/libngui/private/` | internal headers with the same substructure; they are not installed, and no public header includes them |
+| `libngui/libngui/details/` | public headers that only the tools of the workspace need (`details/Hey.hpp`) |
+| `libngui/libngui/**/<Name>.test.cpp` | unit tests next to the code, one test program per file (`libngui.<path>.<Name>.test`); they may include internal headers |
+| `libngui/libngui/**/<Name>.fuzz.cpp` | fuzz targets next to the code (section 8.3) |
+| `libngui/tests/<group>/` | functional tests through the public API, one test program per group (`libngui-tests.<group>`), plus `snapshots/`, `data/` and shared helpers; they also build against an installation |
+| `libngui/fuzz/` | the scaffolding of the fuzz targets and their corpora (`fuzz/corpus/<target>/`) |
+| `libngui/cmake/` | CMake modules (`Ngui*.cmake`), the package configuration (`libngui-config.cmake.in`) and the API reference (`libngui-api-docs.cmake`) |
+| `libngui/data/`, `libngui/docs/` | fonts and icons, Doxygen pages |
+| `ngui_hey/`, `ngui_replay/`, `ngui_demo/`, `ngui_bench/` | the program packages `ngui-hey`, `ngui-replay`, the demo `ngui-demo` and the benchmarks `ngui-bench`, sources in `<package>/<package>/`; the demo brings its translations along in `po/` and `locale/` |
+| `vcpkg-ports/` | vcpkg overlay ports (`vcpkg-ports/README.md`) |
+| `docs/` | project documents (specification, feature overview, tools, vcpkg, releases) and the sources of the docs site. Only `README.md`, `LICENSE`, `CONVENTIONS.md` and `SECURITY.md` stay in the root directory. |
 
-**Dateinamen** folgen wie in Haiku der wichtigsten Klasse der Datei, in UpperCamelCase und ohne `B`-Präfix: `Rect.hpp`/`Rect.cpp`, `Button.hpp`/`Button.cpp` für `BButton`. So bleiben die Dateinamen bei der Umstellung in Abschnitt 7 unverändert. Generierte Header (`libngui/Version.hpp` aus `libngui/libngui/Version.hpp.in`) entstehen im Build-Verzeichnis und werden nicht eingecheckt.
+**File names** follow, as in Haiku, the most important class of the file, in UpperCamelCase and without `B` prefix: `Rect.hpp`/`Rect.cpp`, `Button.hpp`/`Button.cpp` for `BButton`. This way the file names stay unchanged during the switch-over in section 7. Generated headers (`libngui/Version.hpp` from `libngui/libngui/Version.hpp.in`) are created in the build directory and are not checked in.
 
 ### 8.2 Build
 
-- **CMake** 3.28 oder neuer mit **Presets** (`CMakePresets.json`), Generator **Ninja**; das Preset `tidy` braucht 3.30 (`docs/TOOLSET.md`). Lokale Abweichungen gehören in `CMakeUserPresets.json`, das nicht eingecheckt wird.
-- **Abhängigkeiten** ausschließlich über das **vcpkg-Manifest** (`vcpkg.json`) mit festgeschriebener Baseline der Registry in `vcpkg-configuration.json` (`docs/VCPKG.md`). Eine Aktualisierung der Baseline ist eine eigene, nachvollziehbare Änderung. Abhängigkeiten, die nur für Tests nötig sind, stehen im Feature `tests`.
-- **Jedes Ziel** bekommt seine Einstellungen über `ngui_configure_target()` (`libngui/cmake/NguiCompilerOptions.cmake`): C++23 ohne Compiler-Erweiterungen, bei MSVC `/utf-8 /Zc:__cplusplus /permissive-`, bei GCC und Clang `-ffile-prefix-map` (siehe *Reproduzierbare Builds*). **Warnungen, Sanitizer und Coverage setzen die Presets** (`CMAKE_CXX_FLAGS`), nicht die CMake-Dateien: `-Wall -Wextra -Wpedantic -Wdate-time` bzw. `/W4`, Warnungen als Fehler (`CMAKE_COMPILE_WARNING_AS_ERROR`) in `ci`, `ci-msvc`, `shared-msvc`, `skia`, `docs` und `fuzz`. Die Optionen der Pakete heißen `LIBNGUI_*` (`LIBNGUI_WITH_SKIA`, `LIBNGUI_BUILD_TESTS` …), Makros im Code weiterhin `NGUI_*`.
-- **Programme** (Werkzeuge, Beispiele, Benchmarks) rufen zusätzlich `ngui_strip_in_release()` auf: Im Build-Typ Release linken sie ohne Symboltabelle und Debug-Informationen (ADR-121). Bibliotheken sowie RelWithDebInfo- und Debug-Builds bleiben unverändert.
-- **SDL nur in der Plattformschicht** (ADR-072): SDL-Header binden nur `libngui/libngui/platform/sdl3/`, die internen Header in `libngui/libngui/private/platform/sdl3/` und `libngui/tests/sdl3/` ein, kein öffentlicher Header. SDL linkt nur `libngui_sdl3_exposed`, und zwar `PRIVATE`, damit niemand SDLs Include-Pfade erbt. Unter Linux macht `ngui::sdl3` SDLs Symbole außerdem lokal (`libngui/cmake/NguiHideSdl.cmake`, ADR-120); NewGUIs eigene Plattform-Tests nutzen `libngui_sdl3_exposed`. Der Job `sdl-boundary` prüft beides (`.github/scripts/check-sdl-boundary.py`, Teil des Pflicht-Checks).
-- **Export-Makros** (ADR-131): Jede Bibliothek wird mit verborgener Sichtbarkeit übersetzt (`CXX_VISIBILITY_PRESET hidden`); eine gemeinsame Bibliothek exportiert nur, was markiert ist, unter Linux und macOS wie unter Windows. Eine Klasse in einem öffentlichen Header, die Member in einer Quelldatei oder virtuelle Funktionen hat, trägt das Makro ihrer Bibliothek (`class NGUI_EXPORT BButton`; `NGUI_SKIA_EXPORT`, `NGUI_TEXT_EXPORT` … aus `<libngui/Export*.hpp>`, von CMake erzeugt), ebenso eine in einer Quelldatei definierte freie Funktion, dort mit dem Makro in einer eigenen Zeile über der Deklaration (Abschnitt 4.5). Templates, Inline-Funktionen und Klassen, die ganz im Header stehen, bleiben ohne Makro. Interne Funktionen, die eine andere Bibliothek des Pakets braucht, tragen das Makro in ihrem privaten Header, mit einem Kommentar, wer sie braucht. Ein fehlendes Makro zeigen nur die gemeinsamen Builds: `shared` und unter Windows `shared-msvc`.
-- **Tests** mit GoogleTest. Sie werden über `gtest_discover_tests` bei CTest registriert. Das Preset `ci` bricht ab, wenn keine Tests gefunden werden. Unit-Tests gibt es nur bei statischer Bibliothek (sie sehen interne Symbole); die Funktionstests laufen auch gegen die gemeinsame Bibliothek (Preset `shared`) und gegen eine Installation (Job `standalone`).
-- **Prüfung vor jedem Commit:** `cmake --workflow --preset ci` (konfigurieren, bauen, testen mit Warnungen als Fehler); unter Windows `ci-msvc`.
-- **Reproduzierbare Builds:** Gleicher Commit und gleicher Compiler ergeben byte-identische Artefakte, unabhängig vom Ablageort, auch mit Debug-Informationen. Das gilt auch, wenn eine Anwendung NewGUI per `add_subdirectory()` einbindet und das Build-Verzeichnis damit außerhalb der Quellen liegt (ADR-098). Dafür setzt `ngui_configure_target()` `-ffile-prefix-map` für Quell-, Build- und vcpkg-Verzeichnis, außer im Coverage-Build; anders als in der Vorlage cmake-canonical, die solche Flags nur in Presets setzt, denn die Presets erreichen eine einbindende Anwendung nicht. Dazu kommt `-Wdate-time` (kein `__DATE__`/`__TIME__`) in den Presets. Der Build-Workflow baut den Workspace an zwei Orten mit Debug-Informationen und vergleicht die Prüfsummen der Bibliotheken und Programme (Job `reproducible`, Teil des Pflicht-Checks).
-- **SBOM und Schwachstellen-Scan:** Die SBOM (SPDX 2.3) fasst die SPDX-Dokumente zusammen, die vcpkg je Port erzeugt, ohne das Feature `tests` und ohne vcpkgs Hilfsports (`.github/scripts/vcpkg-sbom.py`). `.github/scripts/osv-scan.py` prüft die Upstream-Quellen gegen OSV, bei jedem PR, auf `main` und wöchentlich. Eine Ausnahme kommt nur mit Begründung und Ablaufdatum in `osv-scanner.toml`, das Gate wird nicht entfernt.
-- **Preset `docs`** (`cmake --workflow --preset docs`, GCC oder Clang): instrumentierter Build (`--coverage`) mit allen Backends, SDL3 und AccessKit, damit auch Skia-Backend, SDL3-Plattform, Icon-Renderer und die Referenzbild-Tests zählen, Testlauf mit JUnit-Ausgabe (`build/docs/test-results.xml`) und API-Referenz mit Doxygen (`LIBNGUI_BUILD_API_DOCS`, Ziel `libngui_api_docs`). Der Docs-Workflow erzeugt daraus die Doku-Site (Abschnitt 8.3).
+- **CMake** 3.28 or newer with **presets** (`CMakePresets.json`), generator **Ninja**; the preset `tidy` needs 3.30 (`docs/TOOLSET.md`). Local deviations belong in `CMakeUserPresets.json`, which is not checked in.
+- **Dependencies** exclusively through the **vcpkg manifest** (`vcpkg.json`) with a pinned registry baseline in `vcpkg-configuration.json` (`docs/VCPKG.md`). An update of the baseline is a separate, traceable change. Dependencies that are needed only for tests are in the feature `tests`.
+- **Every target** gets its settings through `ngui_configure_target()` (`libngui/cmake/NguiCompilerOptions.cmake`): C++23 without compiler extensions, with MSVC `/utf-8 /Zc:__cplusplus /permissive-`, with GCC and Clang `-ffile-prefix-map` (see *Reproducible builds*). **Warnings, sanitizers and coverage are set by the presets** (`CMAKE_CXX_FLAGS`), not by the CMake files: `-Wall -Wextra -Wpedantic -Wdate-time` or `/W4`, warnings as errors (`CMAKE_COMPILE_WARNING_AS_ERROR`) in `ci`, `ci-msvc`, `shared-msvc`, `skia`, `docs` and `fuzz`. The options of the packages are called `LIBNGUI_*` (`LIBNGUI_WITH_SKIA`, `LIBNGUI_BUILD_TESTS` …); macros in the code are still called `NGUI_*`.
+- **Programs** (tools, examples, benchmarks) also call `ngui_strip_in_release()`: in the Release build type they link without a symbol table and debug information (ADR-121). Libraries as well as RelWithDebInfo and Debug builds stay unchanged.
+- **SDL only in the platform layer** (ADR-072): SDL headers are included only by `libngui/libngui/platform/sdl3/`, the internal headers in `libngui/libngui/private/platform/sdl3/` and `libngui/tests/sdl3/`, never by a public header. Only `libngui_sdl3_exposed` links SDL, and it does so `PRIVATE`, so that nobody inherits SDL's include paths. On Linux `ngui::sdl3` also makes SDL's symbols local (`libngui/cmake/NguiHideSdl.cmake`, ADR-120); NewGUI's own platform tests use `libngui_sdl3_exposed`. The job `sdl-boundary` checks both (`.github/scripts/check-sdl-boundary.py`, part of the required check).
+- **Export macros** (ADR-131): Every library is compiled with hidden visibility (`CXX_VISIBILITY_PRESET hidden`); a shared library exports only what is marked, on Linux and macOS as on Windows. A class in a public header that has members in a source file or virtual functions carries the macro of its library (`class NGUI_EXPORT BButton`; `NGUI_SKIA_EXPORT`, `NGUI_TEXT_EXPORT` … from `<libngui/Export*.hpp>`, generated by CMake), and so does a free function defined in a source file, there with the macro on a line of its own above the declaration (section 4.5). Templates, inline functions and classes that are entirely in the header stay without a macro. Internal functions that another library of the package needs carry the macro in their private header, with a comment saying who needs them. Only the shared builds show a missing macro: `shared` and, on Windows, `shared-msvc`.
+- **Tests** with GoogleTest. They are registered with CTest through `gtest_discover_tests`. The preset `ci` fails if no tests are found. Unit tests exist only with the static library (they see internal symbols); the functional tests also run against the shared library (preset `shared`) and against an installation (job `standalone`).
+- **Check before every commit:** `cmake --workflow --preset ci` (configure, build, test with warnings as errors); on Windows `ci-msvc`.
+- **Reproducible builds:** The same commit and the same compiler produce byte-identical artifacts, independent of the location, also with debug information. This also holds when an application includes NewGUI through `add_subdirectory()` and the build directory therefore lies outside the sources (ADR-098). For this, `ngui_configure_target()` sets `-ffile-prefix-map` for the source, build and vcpkg directories, except in the coverage build; this differs from the template cmake-canonical, which sets such flags only in presets, because presets do not reach an including application. In addition there is `-Wdate-time` (no `__DATE__`/`__TIME__`) in the presets. The build workflow builds the workspace in two locations with debug information and compares the checksums of the libraries and programs (job `reproducible`, part of the required check).
+- **SBOM and vulnerability scan:** The SBOM (SPDX 2.3) merges the SPDX documents that vcpkg generates per port, without the feature `tests` and without vcpkg's helper ports (`.github/scripts/vcpkg-sbom.py`). `.github/scripts/osv-scan.py` checks the upstream sources against OSV, on every PR, on `main` and weekly. An exception is added only with a reason and an expiry date in `osv-scanner.toml`; the gate is not removed.
+- **Preset `docs`** (`cmake --workflow --preset docs`, GCC or Clang): instrumented build (`--coverage`) with all backends, SDL3 and AccessKit, so that the Skia backend, the SDL3 platform, the icon renderer and the reference image tests count too, a test run with JUnit output (`build/docs/test-results.xml`) and the API reference with Doxygen (`LIBNGUI_BUILD_API_DOCS`, target `libngui_api_docs`). The docs workflow generates the docs site from these (section 8.3).
 
-### 8.3 Tests, Nachweis und API-Dokumentation
+### 8.3 Tests, evidence and API documentation
 
-- **Begründungsblock:** Ein Test beginnt mit drei Kommentaren in genau dieser Reihenfolge: `What is tested:`, `Success criteria:`, `Why it matters:`. Ein Label darf über mehrere Zeilen gehen, ein viertes Label gibt es nicht. Folgen Given/When/Then-Kommentare, steht davor eine Zeile, die nur `//` enthält. Für einen Test ohne getrennte Phasen genügt `// Given / When / Then` bzw. `// When / Then`, die Phasen-Kommentare sind optional.
+- **Rationale block:** A test begins with three comments in exactly this order: `What is tested:`, `Success criteria:`, `Why it matters:`. A label may span several lines; there is no fourth label. If Given/When/Then comments follow, they are preceded by a line that contains only `//`. For a test without separate phases, `// Given / When / Then` or `// When / Then` is enough; the phase comments are optional.
 
   ```cpp
   TEST(RectTest, IntersectionIsHalfOpen)
@@ -250,29 +250,29 @@ Das Repository ist ein Workspace aus Paketen nach dem kanonischen Projektlayout 
   }
   ```
 
-- **Snapshots** (Spezifikation 20.5) mit der Bibliothek `ngui::testkit` und den Makros aus `<libngui/test/GTest.hpp>`: `EXPECT_LIST_SNAPSHOT` vergleicht den Dump einer DisplayList, `EXPECT_IMAGE_SNAPSHOT` ein gerendertes Bild mit den Toleranzen aus 21.2 (`Tolerance::Exact()` für achsparallele Primitive, `AntiAliased()`, `Gradient()`, `Text()`). Die Referenzen liegen in `libngui/tests/snapshots/` als `<Testsuite>_<Name>.<Look>.<Backend>.<Skalierung>x.<Endung>`. Schlägt ein Vergleich fehl, liegt der HTML-Bericht mit Referenz, Ergebnis und Differenzbild bzw. Zeilen-Diff in `build/<Preset>/snapshot-report/`, in der CI als Artefakt `snapshot-report-<Job>`.
-  - **Neue oder geänderte Referenzen** entstehen mit `NGUI_UPDATE_SNAPSHOTS=1 ctest --preset <Preset>` (oder `--update-snapshots` beim Aufruf des Testprogramms). Eine Referenz innerhalb der Toleranz wird dabei nicht neu geschrieben. Jede geänderte Referenz wird im PR wie Code geprüft: Der Bericht oder der Diff zeigt, was sich ändert.
-  - Auch für die 1:1-Ports erzeugt NewGUI die Referenzen selbst; Bildschirmfotos aus Haiku dienen nicht als Referenz (Spezifikation 21.3, entschieden in 24.11).
-- Aus den Blöcken und dem Testlauf erzeugt `.github/scripts/generate-test-catalog.py` die Seite **Test-Nachweis** der Doku-Site. Der Build-Workflow prüft die Form der Blöcke bei jedem PR (`--check`). Die erzeugten Seiten (`docs/tests/`, `docs/project/`) werden **nicht** eingecheckt und nicht von Hand bearbeitet.
-- **Fuzzing:** Code, der Daten von außen verarbeitet oder Grenzen berechnet (Region, Bilder, Schriften, serialisierte DisplayLists …), bekommt ein Fuzz-Ziel `<Name>.fuzz.cpp` neben dem Code, z. B. `libngui/libngui/gfx/Region.fuzz.cpp`, mit `NGUI_FUZZ_TARGET(Name) { … }` aus `libngui/fuzz/FuzzTarget.hpp`. Der Rumpf prüft die Invarianten mit `NGUI_FUZZ_CHECK` und trägt denselben Begründungsblock wie ein Test. Das Ziel heißt wie die Datei mit Pfad, `libngui.gfx.Region.fuzz`. Es läuft auf zwei Arten:
-  - **Regression, in jedem Testlauf** und mit jedem Compiler als Test `libngui.<Pfad>.<Name>.fuzz`: mit `libngui/fuzz/regression_main.cpp` gelinkt, spielt es die leere Eingabe und alle Dateien in `libngui/fuzz/corpus/<Ziel>/` ab.
-  - **Fuzzing, nachts** im Workflow `fuzz.yml`: libFuzzer mit AddressSanitizer und UndefinedBehaviorSanitizer (Preset `fuzz`, nur Clang, `CC=clang CXX=clang++`), je Ziel ein eigener Job. Lokal: `cmake --preset fuzz && cmake --build --preset fuzz`, dann `build/fuzz/libngui/<Ziel> <Arbeitsverzeichnis> libngui/fuzz/corpus/<Ziel>`. Ziele, die mit Skia zeichnen (sie binden `libngui/gfx/PdfDocument.hpp` oder `SkiaBackend.hpp` ein, z. B. `libngui.gfx.skia.PdfExport.fuzz`), baut der Workflow mit dem Preset `fuzz-skia`.
+- **Snapshots** (specification 20.5) with the library `ngui::testkit` and the macros from `<libngui/test/GTest.hpp>`: `EXPECT_LIST_SNAPSHOT` compares the dump of a DisplayList, `EXPECT_IMAGE_SNAPSHOT` a rendered image with the tolerances from 21.2 (`Tolerance::Exact()` for axis-aligned primitives, `AntiAliased()`, `Gradient()`, `Text()`). The references are in `libngui/tests/snapshots/` as `<TestSuite>_<Name>.<Look>.<Backend>.<scale>x.<extension>`. If a comparison fails, the HTML report with reference, result and difference image or line diff is in `build/<Preset>/snapshot-report/`, in CI as the artifact `snapshot-report-<Job>`.
+  - **New or changed references** are created with `NGUI_UPDATE_SNAPSHOTS=1 ctest --preset <Preset>` (or `--update-snapshots` when running the test program). A reference within the tolerance is not rewritten in the process. Every changed reference is reviewed in the PR like code: the report or the diff shows what changes.
+  - NewGUI generates the references itself for the 1:1 ports too; screenshots from Haiku do not serve as references (specification 21.3, decided in 24.11).
+- From the blocks and the test run, `.github/scripts/generate-test-catalog.py` generates the page **Test evidence** of the docs site. The build workflow checks the form of the blocks on every PR (`--check`). The generated pages (`docs/tests/`, `docs/project/`) are **not** checked in and not edited by hand.
+- **Fuzzing:** Code that processes data from outside or computes bounds (region, images, fonts, serialized DisplayLists …) gets a fuzz target `<Name>.fuzz.cpp` next to the code, e.g. `libngui/libngui/gfx/Region.fuzz.cpp`, with `NGUI_FUZZ_TARGET(Name) { … }` from `libngui/fuzz/FuzzTarget.hpp`. The body checks the invariants with `NGUI_FUZZ_CHECK` and carries the same rationale block as a test. The target is named like the file with its path, `libngui.gfx.Region.fuzz`. It runs in two ways:
+  - **Regression, in every test run** and with every compiler as the test `libngui.<path>.<Name>.fuzz`: linked with `libngui/fuzz/regression_main.cpp`, it replays the empty input and all files in `libngui/fuzz/corpus/<target>/`.
+  - **Fuzzing, nightly** in the workflow `fuzz.yml`: libFuzzer with AddressSanitizer and UndefinedBehaviorSanitizer (preset `fuzz`, Clang only, `CC=clang CXX=clang++`), one job per target. Locally: `cmake --preset fuzz && cmake --build --preset fuzz`, then `build/fuzz/libngui/<target> <work-directory> libngui/fuzz/corpus/<target>`. Targets that draw with Skia (they include `libngui/gfx/PdfDocument.hpp` or `SkiaBackend.hpp`, e.g. `libngui.gfx.skia.PdfExport.fuzz`) are built by the workflow with the preset `fuzz-skia`.
 
-  Ein Fund (Artefakt `fuzz-finding-<Ziel>`) kommt nach `libngui/fuzz/corpus/<Ziel>/` und ist damit dauerhaft eine Regressionseingabe. Danach wird der Code korrigiert. Die Ziele werden über den Dateinamen gefunden, eine Liste der Ziele gibt es nicht.
-- **API-Dokumentation:** Jedes Element der öffentlichen Header bekommt einen Doxygen-Kommentar `/*! */`. Bei Feldern, Aufzählungswerten und Methoden mit kurzer Beschreibung steht er nachgestellt als `/*!< */`: bei Feldern in derselben Zeile, bei Methoden in der Zeile darunter, eingerückt bis zur Namensspalte plus ein Tab. So bleibt die tabellarische Klassendeklaration (Abschnitt 4.5) lesbar. Doxygen bricht bei einem undokumentierten Element ab. Namensräume und die Hauptseite der Referenz sind in `libngui/docs/*.dox` dokumentiert.
+  A finding (artifact `fuzz-finding-<target>`) goes into `libngui/fuzz/corpus/<target>/` and thereby becomes a permanent regression input. Then the code is fixed. The targets are found by their file names; there is no list of targets.
+- **API documentation:** Every element of the public headers gets a Doxygen comment `/*! */`. For fields, enumerators and methods with a short description it is a trailing `/*!< */`: for fields on the same line, for methods on the line below, indented to the name column plus one tab. This keeps the tabular class declaration (section 4.5) readable. Doxygen fails on an undocumented element. Namespaces and the main page of the reference are documented in `libngui/docs/*.dox`.
 
 ### 8.4 Release
 
-1. **Versions-Commit** (per PR): die Version in `CMakeLists.txt` (`project(... VERSION x.y.z)`) und in `vcpkg.json` (`version-semver`) setzen. Der Release-Workflow bricht ab, wenn beide nicht zur Version des Tags passen. Ein Pre-Release-Tag `vX.Y.Z-rc.N` gibt die Version `X.Y.Z` frei.
-2. **Release** auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `main` veröffentlichen. Der Workflow `release.yml` baut aus dem Tag das Quellarchiv `newgui-X.Y.Z.tar.gz` und die SBOM `newgui-X.Y.Z.spdx.json`, hängt beide an das Release und ergänzt eine signierte SLSA-Provenance (`newgui-X.Y.Z.intoto.jsonl`). Die Namen tragen die volle Version des Tags ohne `v`, bei einem Pre-Release also z. B. `newgui-0.1.0-rc.1.tar.gz`; das gilt auch für das Präfix im Archiv (Schritt 3).
-3. **Reproduzierbarkeit:** Alle Zeitstempel kommen aus dem getaggten Commit (`SOURCE_DATE_EPOCH`), ein manuell gepflegter Zeitstempel ist nicht nötig. Jede Kopie des Quellarchivs lässt sich nachbauen und gegen das Release-Asset prüfen:
+1. **Version commit** (through a PR): set the version in `CMakeLists.txt` (`project(... VERSION x.y.z)`) and in `vcpkg.json` (`version-semver`). The release workflow fails if either does not match the version of the tag. A pre-release tag `vX.Y.Z-rc.N` accepts the version `X.Y.Z`.
+2. **Publish the release** on GitHub with the tag `vX.Y.Z` on the merged commit in `main`. From the tag, the workflow `release.yml` builds the source archive `newgui-X.Y.Z.tar.gz` and the SBOM `newgui-X.Y.Z.spdx.json`, attaches both to the release and adds a signed SLSA provenance (`newgui-X.Y.Z.intoto.jsonl`). The names carry the full version of the tag without `v`, so for a pre-release e.g. `newgui-0.1.0-rc.1.tar.gz`; this also applies to the prefix inside the archive (step 3).
+3. **Reproducibility:** All timestamps come from the tagged commit (`SOURCE_DATE_EPOCH`); a manually maintained timestamp is not needed. Every copy of the source archive can be rebuilt and checked against the release asset:
 
    ```sh
    git archive --format=tar --prefix=newgui-X.Y.Z/ vX.Y.Z | gzip -9n | sha256sum
    gh release download vX.Y.Z --pattern '*.tar.gz' --output - | sha256sum
    ```
 
-4. **Herkunft prüfen** mit [slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
+4. **Verify the provenance** with [slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
 
    ```sh
    slsa-verifier verify-artifact newgui-X.Y.Z.tar.gz \

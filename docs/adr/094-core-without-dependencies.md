@@ -18,7 +18,7 @@ no alternatives.
 ## Decision
 
 **The core library `ngui` has no third-party dependency; everything else is a vcpkg feature that builds a library
-of its own**, "damit ein Programm nur mitnimmt, was es braucht" (feature overview 24.2).
+of its own**, "so that a program only takes what it needs" (feature overview 24.2).
 
 - `vcpkg.json` lists `"dependencies": []` for the core. The core contains the canvas layer, messages, windows,
   views, controls, layout, looks and the headless platform, and links only system libraries (`CMAKE_DL_LIBS`; on
@@ -37,7 +37,7 @@ of its own**, "damit ein Programm nur mitnimmt, was es braucht" (feature overvie
   | `bench` | `ngui_bench` | benchmarks |
 
 - The core defines the interfaces (`TextSystem`, `VectorIconRenderer`, `Backend`, the platform) and the feature
-  libraries implement them; "Der Kern selbst bleibt ohne Abhängigkeiten" (PR #78, for the icon renderer). Third-party
+  libraries implement them; "The core itself stays without dependencies" (PR #78, for the icon renderer). Third-party
   headers appear only in the sources of their feature library; the one public header that includes one is the
   test kit's GoogleTest adapter `ngui/test/GTest.h`.
 

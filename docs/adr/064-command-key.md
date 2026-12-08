@@ -44,8 +44,8 @@ The **Command key is Alt by default**, as in Haiku's keymap, and Ctrl can be sel
 
 **Negative:**
 
-- The default surprises users of other systems ("eine Gewohnheit aus Haiku, die Benutzer anderer Systeme
-  überraschen kann", overview 25.2).
+- The default surprises users of other systems ("a habit from Haiku that can surprise users of other
+  systems", overview 25.2).
 - The Ctrl symbol is 5 pixels wider than Alt, so switching changes menu widths.
 
 **Neutral:**

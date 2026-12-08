@@ -22,7 +22,7 @@ Alternatives:
 
 ## Decision
 
-**Icons are SVG** (option 2; "Entschieden (2026-11-28): kein HVIF", spec 24.9). They are drawn by **lunasvg** into
+**Icons are SVG** (option 2; "Decided (2026-11-28): no HVIF", spec 24.9). They are drawn by **lunasvg** into
 a `BBitmap`.
 
 - **Renderer** (PR #78): the core defines the interface `VectorIconRenderer` with `Default()`/`SetDefault()`, like
@@ -60,8 +60,8 @@ a `BBitmap`.
 - The converter's Python dependencies (numpy, Pillow, shapely) are pinned with hashes and watched by Dependabot
   (PR #225). The MIT notice of the icons must travel with every redistribution (PR #221). The icons of HaikuArchives
   Weather (MIT) are in `data/icons/weather/`, not embedded or used by NewGUI (PR #228).
-- SVG instead of HVIF was decided before PR #70 (2026-11-24), which left room for the alert icons "später als
-  SVG"; spec 24.9 records "kein HVIF" with the date 2026-11-28, when Haiku's own icons arrived.
+- SVG instead of HVIF was decided before PR #70 (2026-11-24), which left room for the alert icons "later as
+  SVG"; spec 24.9 records "no HVIF" with the date 2026-11-28, when Haiku's own icons arrived.
 - Recorded in PR #70, PR #78, PR #151, PR #153, PR #221, PR #225, PR #228, spec 19.5 and 24.9, and overview 13.2.
 
 ## History
@@ -71,6 +71,6 @@ a `BBitmap`.
 - **2026-11-28 (PR #151):** replaced by Haiku's own icons; the four own SVGs were deleted. PR #153 added Haiku's
   notification icons as defaults for `BNotification`.
 - **2026-12-07:** dashes are drawn again. Since 2026-11-24, the stylesheet `*{stroke-dasharray:none !important}`
-  had drawn every dashed stroke solid ("Icons brauchen keine Striche; Haikus HVIF kennt keine."): plutovg made every
+  had drawn every dashed stroke solid ("Icons need no dashes; Haiku's HVIF has none."): plutovg made every
   dash a path of its own, and a long line with short dashes took gigabytes. `bounded-dashes.patch` in the plutovg
   overlay port bounds that work instead, and was proposed upstream in sammycage/plutovg#98.

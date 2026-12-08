@@ -14,7 +14,7 @@ key of a PC keyboard and Shift+F10 open the context menu of the active element i
 Alternatives:
 
 1. Haiku's `B_MENU_KEY` as a shortcut modifier.
-2. The Menu key and Shift+F10 open the context menu, "wie unter Windows und den Linux-Desktops".
+2. The Menu key and Shift+F10 open the context menu, "as on Windows and the Linux desktops".
 
 ## Decision
 
@@ -42,6 +42,6 @@ The Menu key and Shift+F10 open the context menu (option 2); Haiku's `B_MENU_KEY
 
 **Neutral:**
 
-- Listed as a deviation in overview 25.1 ("Menü-Taste").
+- Listed as a deviation in overview 25.1 ("Menu key").
 - The real Menu key was not tested on hardware; SDL reports it as `SDL_SCANCODE_APPLICATION`, which is 0x65.
 - Recorded in PR #179 and overview sections 5.2 and 25.1.

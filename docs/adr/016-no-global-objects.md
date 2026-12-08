@@ -20,7 +20,7 @@ rule 4 (G4); for process-wide defaults they record no alternative.
 
 ## Decision
 
-**Haiku's global objects do not exist** (overview 25.1, "Globale Objekte"). Their replacements are functions:
+**Haiku's global objects do not exist** (overview 25.1, "Global objects"). Their replacements are functions:
 
 | Haiku | NewGUI |
 |---|---|

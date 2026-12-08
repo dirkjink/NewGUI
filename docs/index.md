@@ -1,22 +1,22 @@
 # NewGUI
 
-Ein plattformübergreifendes UI-Toolkit in C++23. Seine Architektur orientiert sich am Interface Kit von [Haiku](https://www.haiku-os.org/): ein Looper pro Fenster, Nachrichten, ein dauerhaft bestehender View-Baum, Constraint-Layout und austauschbare Looks. Gezeichnet wird über eine austauschbare Canvas-Schicht, Ziel-Renderer ist Skia.
+A cross-platform UI toolkit in C++23. Its architecture follows the Interface Kit of [Haiku](https://www.haiku-os.org/): one looper per window, messages, a persistent view tree, constraint layout and interchangeable looks. Drawing goes through an interchangeable canvas layer; the target renderer is Skia.
 
-**Status:** frühe Entwurfs- und Port-Phase. Es gibt noch keine stabile API.
+**Status:** early design and port phase. There is no stable API yet.
 
-## Inhalt dieser Site
+## Contents of this site
 
-| Seite | Inhalt |
+| Page | Contents |
 |---|---|
-| [Funktionsübersicht](feature-uebersicht.md) | was die Bibliothek kann, für Leser ohne Vorwissen erklärt |
-| [Spezifikation der Canvas-Schicht](canvas-core-profil-spezifikation.md) | Canvas-Schicht, Backends, Looks, Export, Screenshots und Test-Kit |
-| [Projektstruktur auf einen Blick](project-structure.md) | Layout der Pakete und ihre Regeln auf einer Seite |
-| [Konventionen](project/CONVENTIONS.md) | Code und Projekt, Port-Phase und Ziel-Phase |
-| [Test-Nachweis](tests/test-evidence.md) | jeder Test des letzten Laufs auf `main`, mit Begründung |
-| [Leistung des CPU-Pfads](benchmarks/cpu-path.md) | was ein Frame je Fenstergröße und Skalierung auf der CPU kostet (Benchmarks des letzten Laufs) |
-| [Coverage-Bericht](https://dirkjink.github.io/NewGUI/coverage/) | Zeilen- und Zweig-Coverage der Bibliothek, mit Skia-Backend und SDL3-Plattform |
-| [API-Referenz](https://dirkjink.github.io/NewGUI/api/) | mit Doxygen aus den öffentlichen Headern erzeugt |
+| [Feature overview](feature-overview.md) | what the library can do, explained for readers without prior knowledge |
+| [Canvas layer specification](canvas-core-profile-specification.md) | canvas layer, backends, looks, export, screenshots and test kit |
+| [Project structure at a glance](project-structure.md) | layout of the packages and their rules on one page |
+| [Conventions](project/CONVENTIONS.md) | code and project, port phase and target phase |
+| [Test evidence](tests/test-evidence.md) | every test of the last run on `main`, with rationale |
+| [CPU path performance](benchmarks/cpu-path.md) | what a frame costs on the CPU per window size and scale (benchmarks of the last run) |
+| [Coverage report](https://dirkjink.github.io/NewGUI/coverage/) | line and branch coverage of the library, with Skia backend and SDL3 platform |
+| [API reference](https://dirkjink.github.io/NewGUI/api/) | generated with Doxygen from the public headers |
 
-Test-Nachweis, Coverage-Bericht und API-Referenz erzeugt der Docs-Workflow bei jeder Änderung auf `main` aus einem echten Lauf. Keine dieser Zahlen ist von Hand eingetragen.
+The docs workflow generates the test evidence, coverage report and API reference from a real run on every change on `main`. None of these numbers is entered by hand.
 
-Quellcode, Build-Anleitung und Lizenz: [github.com/dirkjink/NewGUI](https://github.com/dirkjink/NewGUI)
+Source code, build instructions and license: [github.com/dirkjink/NewGUI](https://github.com/dirkjink/NewGUI)

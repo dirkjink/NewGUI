@@ -17,7 +17,7 @@ The scope estimate (former `toolkit-gesamtumfang.md`, section 6 and open questio
 1. **ICU** for boundaries and BiDi ("complete, large").
 2. **Small libraries:** libunibreak for boundaries, SheenBidi or fribidi for BiDi.
 
-A second question was whether BiDi belongs in the first TextView (open question 2, "BiDi im MVP?").
+A second question was whether BiDi belongs in the first TextView (open question 2, "BiDi in the MVP?").
 
 ## Decision
 

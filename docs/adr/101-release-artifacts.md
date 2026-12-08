@@ -29,7 +29,7 @@ source archive is the published artifact - a vcpkg port or a package build downl
 - **SBOM** `newgui-<version>.spdx.json`, built like the one of the dependency scan.
 - **Provenance** `newgui-<version>.intoto.jsonl` from `slsa-github-generator` (generic SLSA level 3), signed keyless
   with Sigstore.
-- **No manual timestamp**, unlike the template: "Alle Zeitstempel kommen aus dem getaggten Commit."
+- **No manual timestamp**, unlike the template: "All timestamps come from the tagged commit."
 
 Anyone can rebuild and verify:
 

@@ -35,7 +35,7 @@ NewGUI fuzzes with **libFuzzer on its own toolchain**, with the targets in the n
   for ever, and then the code is fixed.
 - **Scope rule** (`CONVENTIONS.md` 8.3): code that processes data from outside or computes bounds gets a target.
 
-FuzzTest was rejected because it has "Kein vcpkg-Port (verstößt gegen „Abhängigkeiten nur über vcpkg“)", fetches
+FuzzTest was rejected because it has "No vcpkg port (violates 'dependencies only through vcpkg')", fetches
 Abseil, RE2 and GoogleTest itself by FetchContent, and fuzzes only with Clang, not at all with MSVC. libFuzzer needs
 no dependency, and Scorecard recognises C++ targets by `LLVMFuzzerTestOneInput`.
 

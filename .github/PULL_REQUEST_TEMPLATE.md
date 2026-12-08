@@ -1,18 +1,18 @@
-## Was
+## What
 
-<!-- Was ändert dieser PR? -->
+<!-- What does this PR change? -->
 
-## Warum
+## Why
 
-<!-- Warum ist die Änderung nötig? Issue verlinken, falls vorhanden: Fixes #... -->
+<!-- Why is the change needed? Link the issue, if there is one: Fixes #... -->
 
-## Checkliste
+## Checklist
 
-- [ ] `cmake --workflow --preset ci` läuft lokal durch (Bauen und Tests, Warnungen als Fehler)
-- [ ] Verhaltensänderungen sind durch Tests abgedeckt
-- [ ] Dokumentation (README, Spezifikation, `CONVENTIONS.md`) ist angepasst, wo nötig
-- [ ] Portierter Code: Datei-Kopf mit Herkunft und Ausgangs-Commit (`CONVENTIONS.md` 4.4),
-      Rechnungen mit inklusiven Grenzen auf halboffene `Rect` geprüft (Abschnitt 3, Regel 1)
-- [ ] Kommentare: Für jede Regel, die dieser PR aufstellt oder verschiebt: **Wo steht sie
-      schon?** (eine maßgebliche Stelle, sonst ein Satz mit Verweis); für jeden Verweis auf
-      Spezifikation oder Konventionen: **Habe ich den zitierten Abschnitt geöffnet?**
+- [ ] `cmake --workflow --preset ci` passes locally (building and tests, warnings as errors)
+- [ ] Behavior changes are covered by tests
+- [ ] Documentation (README, specification, `CONVENTIONS.md`) is updated where needed
+- [ ] Ported code: file header with provenance and source commit (`CONVENTIONS.md` 4.4),
+      computations with inclusive bounds checked against half-open `Rect` (section 3, rule 1)
+- [ ] Comments: for every rule this PR establishes or moves: **Where is it already
+      stated?** (one authoritative place, otherwise a sentence with a reference); for every
+      reference to the specification or conventions: **Did I open the cited section?**

@@ -34,7 +34,7 @@ preset, the CI and the fuzz workflow use it.
   ends.
 - **Regression:** both SVGs (`unclosed-style-comment.bin`, `unclosed-inline-comment.bin`) are in the fuzz corpus;
   `FuzzRegressionTest.VectorIcon` draws them in every test run and runs into its timeout without the patch.
-- **Exit:** "Sobald upstream den Fehler behebt, fällt der Overlay weg" — once lunasvg releases fixes for all
+- **Exit:** "As soon as upstream fixes the bug, the overlay goes away" — once lunasvg releases fixes for all
   patches and the baseline has that release, the directory is deleted.
 
 ## Consequences

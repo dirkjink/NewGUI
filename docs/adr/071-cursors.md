@@ -19,8 +19,8 @@ Alternatives for the system cursors:
 
 ## Decision
 
-`BCursorID` maps to the **operating system's cursors** (option 2; PR #81). NewGUI ships no images for them. "Die
-Zeiger sehen deshalb so aus, wie der Benutzer es von seinem System kennt." (overview 13.5)
+`BCursorID` maps to the **operating system's cursors** (option 2; PR #81). NewGUI ships no images for them. "The
+cursors therefore look the way the user knows them from their system." (overview 13.5)
 
 - Under SDL3 through `SDL_CreateSystemCursor()`, the nearest match: arrow where SDL has none (`ContextMenu`, `Copy`,
   `Help`, `ZoomIn`, `ZoomOut`, `CreateLink`), the hand for `FollowLink`, the move cursor for `Grab`/`Grabbing`, a
@@ -36,8 +36,8 @@ Zeiger sehen deshalb so aus, wie der Benutzer es von seinem System kennt." (over
   are parsed by hand because Xcode's libc++ lacks `from_chars()` for floats.
 - **Haiku's cursors as SVG** (PR #223, PR #226): the 29 cursors in `data/cursors/haiku/`; `cursor-22px/` (cut as
   the app_server shows them, 22 × 22 px) is for NewGUI, `svg/` holds the 64-unit originals as source material.
-  `tools/set_hotspots.py` sets the circle from `hotspots.json` at the centre of Haiku's hotspot pixel, so it "trifft
-  bei jeder Skalierung das richtige Pixel".
+  `tools/set_hotspots.py` sets the circle from `hotspots.json` at the centre of Haiku's hotspot pixel, so it "hits
+  the right pixel at every scale".
 
 ## Consequences
 

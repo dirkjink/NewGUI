@@ -31,7 +31,7 @@ checked against limits.**
   | `Present` | the platform taking over the frame |
 
 - **Where it runs:** the docs workflow builds and runs the benchmarks (three repetitions, aggregates only), keeps
-  the JSON as artifact `benchmarks-cpu-path` and generates the page "Leistung des CPU-Pfads" with
+  the JSON as artifact `benchmarks-cpu-path` and generates the page "CPU path performance" with
   `.github/scripts/generate-benchmark-page.py`. The page names machine and date and is not checked in.
 - **No thresholds:** "the numbers are reported, not checked against limits (shared runners)" (`docs.yml`).
 

@@ -21,7 +21,7 @@ colour spaces.
 
 **Dropped completely** (`CONVENTIONS.md` section 3, rule 7): archiving (`Archive`, `Instantiate`, constructors
 from archive messages), replicants, `_Reserved*` slots, `Perform()` hooks and the other means of binary
-compatibility with BeOS (overview 25.1, "Speichern von Objekten"). Scripting is not dropped with them; it comes
+compatibility with BeOS (overview 25.1, "Storing objects"). Scripting is not dropped with them; it comes
 back bundled as module M25 (ADR-082).
 
 **`BBitmap` colour spaces** (PR #77, overview 13.1): RGB32, RGBA32, RGB24, RGB16, RGB15, RGBA15, Gray8, Gray1

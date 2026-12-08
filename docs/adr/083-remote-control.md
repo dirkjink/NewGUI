@@ -67,7 +67,7 @@ itself.
 
 **Neutral:**
 
-- Spec 20.7 described the transport as "Unix-Domain-Socket bzw. Named Pipe" until PR #271 (2026-12-02) corrected it to
+- Spec 20.7 described the transport as "Unix domain socket or named pipe" until PR #271 (2026-12-02) corrected it to
   `AF_UNIX` on all platforms, as the code does.
 - The hello frame is capped at 64 KiB before authentication (ADR-008).
 - Recorded in spec 20.7 (T4) and section 24 point 14, PR #104, PR #105, PR #164 and `SECURITY.md`.

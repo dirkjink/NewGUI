@@ -1,72 +1,72 @@
-# Projektstruktur auf einen Blick
+# Project structure at a glance
 
-Ein CMake-Workspace aus unabhängigen Paketen im Layout von [P1204R0](https://wg21.link/P1204R0) (Canonical Project Structure), übernommen aus der Vorlage [cmake-canonical](https://github.com/dirkjink/cmake-canonical). Diese Seite ist die Kurzfassung. Die verbindlichen Regeln stehen in den [Konventionen](../CONVENTIONS.md), Abschnitt 8; die Gründe hinter dem Layout und den CMake-Regeln im [CMake-Strukturleitfaden](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md) der Vorlage.
+A CMake workspace of independent packages in the layout of [P1204R0](https://wg21.link/P1204R0) (Canonical Project Structure), taken from the template [cmake-canonical](https://github.com/dirkjink/cmake-canonical). This page is the short version. The binding rules are in the [conventions](../CONVENTIONS.md), section 8; the reasons behind the layout and the CMake rules are in the template's [CMake structure guide](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md).
 
 ## Layout
 
 ```
 NewGUI/
-├── CMakeLists.txt             # setzt die Pakete zusammen; trägt die Release-Version
-├── CMakePresets.json          # Build-Politik: Warnungen, -Werror, statisch/gemeinsam, Sanitizer
-├── vcpkg.json                 # die Abhängigkeiten aller Pakete, ein Feature je Bibliothek
-├── vcpkg-configuration.json   # Baseline der Registry, Overlay-Ports
-├── vcpkg-ports/               # Overlay-Ports (plutovg, lunasvg, libunibreak, accesskit-c)
-├── libngui/                   # Bibliothekspaket: Kern und alle Bibliotheken
-│   ├── CMakeLists.txt         # nennt jede Quelle und jeden Header
-│   ├── libngui/               # Quellen und Header nebeneinander = Include-Präfix
+├── CMakeLists.txt             # assembles the packages; carries the release version
+├── CMakePresets.json          # build policy: warnings, -Werror, static/shared, sanitizers
+├── vcpkg.json                 # the dependencies of all packages, one feature per library
+├── vcpkg-configuration.json   # registry baseline, overlay ports
+├── vcpkg-ports/               # overlay ports (plutovg, lunasvg, libunibreak, accesskit-c)
+├── libngui/                   # library package: core and all libraries
+│   ├── CMakeLists.txt         # names every source and every header
+│   ├── libngui/               # sources and headers side by side = include prefix
 │   │   ├── Button.hpp         # #include <libngui/Button.hpp>
 │   │   ├── Button.cpp
-│   │   ├── Menu.test.cpp      # Unit-Test neben dem Code
-│   │   ├── Message.fuzz.cpp   # Fuzz-Ziel neben dem Code
-│   │   ├── gfx/               # Modul: Namensraum ngui::gfx
-│   │   ├── details/           # installiert, nur für die Werkzeuge des Workspace
-│   │   └── private/           # interne Header, nie installiert
-│   ├── tests/<Gruppe>/        # Funktionstests, ein eigenes Projekt (libngui-tests)
-│   ├── fuzz/                  # Gerüst der Fuzz-Ziele, Korpora in fuzz/corpus/<Ziel>/
-│   ├── cmake/                 # Ngui*.cmake, Paketkonfiguration, API-Referenz
+│   │   ├── Menu.test.cpp      # unit test next to the code
+│   │   ├── Message.fuzz.cpp   # fuzz target next to the code
+│   │   ├── gfx/               # module: namespace ngui::gfx
+│   │   ├── details/           # installed, only for the workspace's tools
+│   │   └── private/           # internal headers, never installed
+│   ├── tests/<group>/         # functional tests, a project of their own (libngui-tests)
+│   ├── fuzz/                  # fuzz target scaffolding, corpora in fuzz/corpus/<target>/
+│   ├── cmake/                 # Ngui*.cmake, package configuration, API reference
 │   └── data/ docs/
-├── ngui_hey/                  # Programmpaket: ngui_hey/ngui_hey/ngui_hey.cpp
-├── ngui_replay/               # Programmpaket
-├── ngui_demo/                 # Programmpaket: die Demo, mit po/ und locale/
-├── ngui_bench/                # Programmpaket: die Benchmarks des CPU-Pfads
-├── docs/                      # Projektdokumente, ADRs, Quellen der Doku-Site
-└── build/<preset>/            # alles, was ein Build erzeugt; ignoriert
+├── ngui_hey/                  # program package: ngui_hey/ngui_hey/ngui_hey.cpp
+├── ngui_replay/               # program package
+├── ngui_demo/                 # program package: the demo, with po/ and locale/
+├── ngui_bench/                # program package: the benchmarks of the CPU path
+├── docs/                      # project documents, ADRs, sources of the docs site
+└── build/<preset>/            # everything a build produces; ignored
 ```
 
-## Regeln in Kürze
+## Rules in brief
 
-- **Das Paket ist die Einheit.** Es enthält eine Bibliothek oder ein Programm, hat ein eigenes `project()` und konfiguriert, baut, testet und installiert für sich. Die CI baut jedes Paket auch für sich gegen eine Installation von `libngui` (Jobs `standalone` und `standalone-programs`). Die Bibliotheken `skia`, `blend2d`, `text`, `svg`, `sdl3` und `testkit` sind Ziele im Paket `libngui`, keine eigenen Pakete; Optionen `LIBNGUI_WITH_*` schalten sie zu.
-- **Includes immer mit dem Paket-Präfix**, auch im Paket selbst: `#include <libngui/gfx/Region.hpp>`.
-- **Dateimengen entscheiden über die Sichtbarkeit:** öffentliche Header in `FILE_SET HEADERS`, generierte (`libngui/Version.hpp`, `libngui/Export.hpp`) in `generated`, interne in `private`, das nie installiert wird. Was nicht installiert wird, ist keine API. Kein öffentlicher Header bindet einen internen ein.
-- **Namen:** Ziel `libngui`, Datei `libngui.a`, Export und Alias `ngui::ngui`; die weiteren Bibliotheken `libngui_skia` → `ngui::skia` usw. Optionen `LIBNGUI_*`, Makros im Code `NGUI_*`, Namensraum `ngui`, ein Modul als `ngui::<Modul>`; ein Programm hat einen eigenen Namensraum `<Paket>_app` (`ngui_hey_app`). Dateinamen folgen der wichtigsten Klasse in UpperCamelCase ohne `B`-Präfix (`Button.hpp` für `BButton`); die Code-Konventionen sind die der Port-Phase ([Konventionen](../CONVENTIONS.md), Abschnitte 4 bis 7).
-- **Exporte:** Jede Bibliothek wird mit verborgener Sichtbarkeit übersetzt und hat ein eigenes Export-Makro (`NGUI_EXPORT` aus `<libngui/Export.hpp>`, `NGUI_SKIA_EXPORT` usw.). Eine gemeinsame Bibliothek exportiert nur, was markiert ist: Klassen mit Membern in einer Quelldatei oder virtuellen Funktionen und in Quelldateien definierte freie Funktionen (ADR-131).
-- **Pakete kennen sich nur über den Exportnamen:** `if(NOT TARGET ngui::ngui) find_package(libngui ...)`. Derselbe Code funktioniert dann im Workspace und gegen eine Installation.
-- **Build-Politik steht in den Presets, nicht in den CMake-Dateien der Pakete:** keine Warnungs-Flags, kein `-Werror`, kein `CMAKE_CXX_STANDARD`. Jedes Ziel ruft `ngui_configure_target()` auf: C++23 über `target_compile_features`, ohne Compiler-Erweiterungen, bei MSVC `/utf-8 /Zc:__cplusplus /permissive-`. **Abweichung von der Vorlage:** Die Funktion setzt auch `-ffile-prefix-map`, damit der Build reproduzierbar bleibt, wenn eine Anwendung NewGUI per `add_subdirectory()` einbindet (ADR-098); Presets erreichen eine solche Anwendung nicht.
+- **The package is the unit.** It contains one library or one program, has its own `project()` and configures, builds, tests and installs on its own. CI also builds every package on its own against an installation of `libngui` (jobs `standalone` and `standalone-programs`). The libraries `skia`, `blend2d`, `text`, `svg`, `sdl3` and `testkit` are targets in the package `libngui`, not packages of their own; options `LIBNGUI_WITH_*` enable them.
+- **Includes always use the package prefix**, even inside the package itself: `#include <libngui/gfx/Region.hpp>`.
+- **File sets decide visibility:** public headers in `FILE_SET HEADERS`, generated ones (`libngui/Version.hpp`, `libngui/Export.hpp`) in `generated`, internal ones in `private`, which is never installed. What is not installed is not API. No public header includes an internal one.
+- **Names:** target `libngui`, file `libngui.a`, export and alias `ngui::ngui`; the other libraries `libngui_skia` → `ngui::skia` and so on. Options `LIBNGUI_*`, macros in code `NGUI_*`, namespace `ngui`, a module as `ngui::<module>`; a program has its own namespace `<package>_app` (`ngui_hey_app`). File names follow the most important class in UpperCamelCase without the `B` prefix (`Button.hpp` for `BButton`); the code conventions are those of the port phase ([conventions](../CONVENTIONS.md), sections 4 to 7).
+- **Exports:** Every library is compiled with hidden visibility and has its own export macro (`NGUI_EXPORT` from `<libngui/Export.hpp>`, `NGUI_SKIA_EXPORT` and so on). A shared library exports only what is marked: classes with members in a source file or virtual functions, and free functions defined in source files (ADR-131).
+- **Packages know each other only by the export name:** `if(NOT TARGET ngui::ngui) find_package(libngui ...)`. The same code then works in the workspace and against an installation.
+- **Build policy lives in the presets, not in the packages' CMake files:** no warning flags, no `-Werror`, no `CMAKE_CXX_STANDARD`. Every target calls `ngui_configure_target()`: C++23 via `target_compile_features`, without compiler extensions, with MSVC `/utf-8 /Zc:__cplusplus /permissive-`. **Deviation from the template:** The function also sets `-ffile-prefix-map`, so that the build stays reproducible when an application includes NewGUI via `add_subdirectory()` (ADR-098); presets do not reach such an application.
 - **Tests:**
-  - Unit-Tests sind `*.test.cpp` neben dem Code, je Datei ein Testprogramm (`libngui.<Pfad>.<Name>.test`); sie laufen in statischen Builds und dürfen interne Header einbinden;
-  - Funktionstests in `tests/<Gruppe>/` nutzen nur die öffentliche API, je Gruppe ein Testprogramm (`libngui-tests.<Gruppe>`); sie laufen auch gegen die gemeinsame Bibliothek (Preset `shared`) und gegen eine Installation (Job `standalone`);
-  - Code, der Daten von außen verarbeitet oder Grenzen berechnet, bekommt ein Ziel `*.fuzz.cpp`; es läuft in jedem Testlauf als Regression über sein Korpus und nachts mit libFuzzer;
-  - Snapshots (DisplayList, Bild) liegen in `libngui/tests/snapshots/`;
-  - jeder Test beginnt mit einem Begründungsblock (*What is tested*, *Success criteria*, *Why it matters*), aus dem die Seite [Test-Nachweis](tests/test-evidence.md) entsteht.
-- **Abhängigkeiten** kommen aus vcpkg (Manifest im Wurzelverzeichnis, ein Feature je optionaler Bibliothek, Testabhängigkeiten im Feature `tests`) und erreichen ein Paket nur über `find_package` ([vcpkg](VCPKG.md)).
-- **Keine Submodule** (ADR-095): Fremdcode kommt über vcpkg; muss ein Port angepasst werden, liegt er als Overlay-Port in `vcpkg-ports/` ([`vcpkg-ports/README.md`](../vcpkg-ports/README.md)).
+  - Unit tests are `*.test.cpp` next to the code, one test program per file (`libngui.<path>.<name>.test`); they run in static builds and may include internal headers;
+  - functional tests in `tests/<group>/` use only the public API, one test program per group (`libngui-tests.<group>`); they also run against the shared library (preset `shared`) and against an installation (job `standalone`);
+  - code that processes data from outside or computes bounds gets a target `*.fuzz.cpp`; it runs in every test run as a regression over its corpus and nightly with libFuzzer;
+  - snapshots (DisplayList, image) live in `libngui/tests/snapshots/`;
+  - every test starts with a rationale block (*What is tested*, *Success criteria*, *Why it matters*), from which the [test evidence](tests/test-evidence.md) page is generated.
+- **Dependencies** come from vcpkg (manifest in the root directory, one feature per optional library, test dependencies in the feature `tests`) and reach a package only via `find_package` ([vcpkg](VCPKG.md)).
+- **No submodules** (ADR-095): third-party code comes via vcpkg; if a port has to be adapted, it lives as an overlay port in `vcpkg-ports/` ([`vcpkg-ports/README.md`](../vcpkg-ports/README.md)).
 
 ## Presets
 
-| Preset | Für |
+| Preset | For |
 | --- | --- |
-| `dev` | tägliche Arbeit: Debug, statisch, Unit- und Funktionstests |
-| `ci` | Release, Warnungen als Fehler, als Workflow: `cmake --workflow --preset ci` |
-| `ci-msvc` | dasselbe mit MSVC |
-| `shared` | gemeinsame Bibliotheken: Exporte, Funktionstests |
-| `shared-msvc` | dasselbe als DLLs mit MSVC |
-| `multi` | Debug und Release in einem Baum |
-| `tidy` | clang-tidy auf jeder Datei (CMake ≥ 3.30) |
+| `dev` | daily work: Debug, static, unit and functional tests |
+| `ci` | Release, warnings as errors, as a workflow: `cmake --workflow --preset ci` |
+| `ci-msvc` | the same with MSVC |
+| `shared` | shared libraries: exports, functional tests |
+| `shared-msvc` | the same as DLLs with MSVC |
+| `multi` | Debug and Release in one tree |
+| `tidy` | clang-tidy on every file (CMake ≥ 3.30) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
-| `skia`, `skia-msvc` | alle Backends, SDL3, AccessKit und die Demo, Warnungen als Fehler |
-| `docs` | Coverage mit allen Backends, Test-Nachweis und API-Referenz für die Doku-Site |
-| `fuzz`, `fuzz-skia` | libFuzzer-Ziele (Clang), `fuzz-skia` für die Ziele, die mit Skia zeichnen |
-| `bench` | Benchmarks des CPU-Pfads |
+| `skia`, `skia-msvc` | all backends, SDL3, AccessKit and the demo, warnings as errors |
+| `docs` | coverage with all backends, test evidence and API reference for the docs site |
+| `fuzz`, `fuzz-skia` | libFuzzer targets (Clang), `fuzz-skia` for the targets that draw with Skia |
+| `bench` | benchmarks of the CPU path |
 
 ```sh
 export VCPKG_ROOT=~/vcpkg
@@ -74,14 +74,14 @@ cmake --workflow --preset ci
 cmake --preset tidy && cmake --build --preset tidy
 ```
 
-Versionen von CMake, Compilern und Werkzeugen: [Werkzeuge](TOOLSET.md).
+Versions of CMake, compilers and tools: [Tools](TOOLSET.md).
 
-## Code hinzufügen
+## Adding code
 
-- **Eine Quelle oder ein Header:** in `libngui/CMakeLists.txt` eintragen; kein `file(GLOB)`. Ein interner Header kommt nach `libngui/libngui/private/` in dieselbe Unterstruktur. Eine neue öffentliche Klasse oder Funktion bekommt das Export-Makro ihrer Bibliothek; ein fehlendes zeigen nur die Presets `shared` und `shared-msvc`.
-- **Ein Unit-Test:** `<Name>.test.cpp` neben den Code legen und mit `libngui_add_unit_test()` eintragen.
-- **Ein Fuzz-Ziel:** `<Name>.fuzz.cpp` neben den Code legen, mit `NGUI_FUZZ_TARGET(Name)` aus `libngui/fuzz/FuzzTarget.hpp`, und ein Korpus in `libngui/fuzz/corpus/libngui.<Pfad>.<Name>.fuzz/` anlegen. Die Ziele werden über den Dateinamen gefunden, eine Liste gibt es nicht.
-- **Ein Funktionstest:** als `<Name>Test.cpp` in die passende Gruppe unter `libngui/tests/` legen. In den Gruppen `api`, `gfx`, `layout`, `look`, `platform`, `test` und `text` sammelt `libngui/tests/CMakeLists.txt` die Dateien selbst ein; in den übrigen wird die Datei dort eingetragen.
-- **Ein Modul:** ein Unterverzeichnis von `libngui/libngui/` mit dem Namensraum `ngui::<Modul>`; die Quellen stehen weiterhin in `libngui/CMakeLists.txt`.
-- **Eine Bibliothek mit eigener Abhängigkeit:** ein Feature in `vcpkg.json`, eine Option `LIBNGUI_WITH_*` und ein Aufruf von `libngui_add_library()` mit `EXPORT_HEADER` in `libngui/CMakeLists.txt`; der Kern bleibt ohne Fremdabhängigkeiten (ADR-094).
-- **Ein Paket:** der Checkliste am Ende des [CMake-Strukturleitfadens](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package) folgen.
+- **A source or a header:** add it to `libngui/CMakeLists.txt`; no `file(GLOB)`. An internal header goes to `libngui/libngui/private/` in the same substructure. A new public class or function gets the export macro of its library; only the presets `shared` and `shared-msvc` reveal a missing one.
+- **A unit test:** put `<Name>.test.cpp` next to the code and add it with `libngui_add_unit_test()`.
+- **A fuzz target:** put `<Name>.fuzz.cpp` next to the code, with `NGUI_FUZZ_TARGET(Name)` from `libngui/fuzz/FuzzTarget.hpp`, and create a corpus in `libngui/fuzz/corpus/libngui.<path>.<Name>.fuzz/`. The targets are found by file name; there is no list.
+- **A functional test:** put it as `<Name>Test.cpp` into the matching group under `libngui/tests/`. In the groups `api`, `gfx`, `layout`, `look`, `platform`, `test` and `text`, `libngui/tests/CMakeLists.txt` collects the files itself; in the others the file is added there.
+- **A module:** a subdirectory of `libngui/libngui/` with the namespace `ngui::<module>`; the sources are still listed in `libngui/CMakeLists.txt`.
+- **A library with its own dependency:** a feature in `vcpkg.json`, an option `LIBNGUI_WITH_*` and a call of `libngui_add_library()` with `EXPORT_HEADER` in `libngui/CMakeLists.txt`; the core stays free of third-party dependencies (ADR-094).
+- **A package:** follow the checklist at the end of the [CMake structure guide](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).
