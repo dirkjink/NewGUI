@@ -1171,7 +1171,7 @@ newgui 0.1.0
 │
 ├── [text]
 │   ├── harfbuzz 15.1.0#1  (ohne Default-Features)   (MIT)
-│   ├── libunibreak 7.0                      (zlib-acknowledgement)
+│   ├── libunibreak 7.0#1  (Overlay-Port)    (zlib-acknowledgement)
 │   └── sheenbidi 3.0.0                      (Apache-2.0)
 │
 ├── [svg]
@@ -1249,7 +1249,7 @@ Stand ist die vcpkg-Baseline `277978ad`. Als Release-Datum gilt das Datum des Gi
 | gtest | tests | Testframework der rund 740 Tests und Grundlage der Makros des Test-Kits (`EXPECT_IMAGE_SNAPSHOT`, `EXPECT_LAYOUT_SNAPSHOT`, `EXPECT_SVG_SNAPSHOT`, `EXPECT_ACCESSIBILITY_SNAPSHOT`). | 1.18.0 | 2026-08-10 | BSD-3-Clause | <https://github.com/google/googletest> |
 | harfbuzz | text | Formt Text zu Glyph-Runs, mit Kerning und Ligaturen, und liefert die Schriftmetriken: Höhe, BoundingBox, Unicode-Abdeckung für `BFont::Blocks()`, Spacing, False Bold. Grundlage von `BFont`, `TextLayout`, `BTextView` und allen Beschriftungen; ohne FreeType oder ICU. | 15.1.0 (Port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
 | libpng | tests, bench | Liest und schreibt PNG im Test-Kit (`DecodePng`/`EncodePng`): Referenzbilder der Snapshots, Differenzbilder, HTML-Bericht. Grenzen für Seitenlänge und Pixelzahl schützen vor manipulierten Headern. | 1.6.59 (Port #1) | 2026-09-28 ¹ | libpng-2.0 | <https://github.com/pnggroup/libpng> |
-| libunibreak | text | Liefert die Unicode-Grenzen: UAX #14 für Zeilen, UAX #29 für Grapheme und Wörter. Darauf beruhen Umbruch, Cursorbewegung je Graphem, Wortauswahl, Fallback-Schriften je Cluster und die Wortgrenzen für Screenreader. | 7.0 | 2026-04-10 | zlib-acknowledgement | <https://github.com/adah1972/libunibreak> |
+| libunibreak | text | Liefert die Unicode-Grenzen: UAX #14 für Zeilen, UAX #29 für Grapheme und Wörter. Darauf beruhen Umbruch, Cursorbewegung je Graphem, Wortauswahl, Fallback-Schriften je Cluster und die Wortgrenzen für Screenreader. | 7.0 (Port #1, Overlay) | 2026-04-10 | zlib-acknowledgement | <https://github.com/adah1972/libunibreak> |
 | lunasvg | svg | Rendert SVG-Icons in ein `BBitmap` (`ngui_svg`): Haikus 708 Icons, die Typsymbole von `BAlert`, die Icons der Benachrichtigungen, `BIconUtils`. Das Level of Detail kommt als CSS-Media-Queries; das Rendern ist unabhängig vom Backend. | 3.5.0 (Port #1, Overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
 | sdl3 [x11, wayland, dbus] | sdl3 | Die Plattformschicht für echte Fenster unter Linux (X11, Wayland), Windows und macOS (`ngui_sdl3`). SDL liefert Ereignisse, IME, Hoch-DPI, Bildschirme, Cursor, Zwischenablage, den OpenGL-Kontext für die GPU, transparente Fenster mit Hit-Test, Hell/Dunkel, Dateidialoge und Drops. NewGUI hängt sich zusätzlich an SDLs native Fenster: OLE, NSPasteboard und XDND für Drag & Drop, die macOS-Menüleiste, `SendBehind()`. | 3.4.20 | 2026-11-03 | Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib | <https://www.libsdl.org> |
 | sheenbidi | text | Bidirektionaler Text (UAX #9): gemischtes Arabisch, Hebräisch und Latein in visueller Reihenfolge, mit automatischer Absatzrichtung; Cursor, Klicks und Auswahl folgen dem Bildschirm. | 3.0.0 | 2026-01-24 | Apache-2.0 | <https://github.com/Tehreer/SheenBidi> |

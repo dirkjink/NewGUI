@@ -14,6 +14,7 @@ vcpkg (ADR-095); Git-Submodule oder kopierte Quellen gibt es nicht.
 | [`plutovg`](plutovg/README.md) | 1.3.3, Port-Version 3 | Fehlerbehebungen, upstream noch offen | 3 | ADR-001 |
 | [`lunasvg`](lunasvg/README.md) | 3.5.0, Port-Version 1 | Fehlerbehebung, upstream noch offen | 1 | ADR-069 |
 | [`accesskit-c`](accesskit-c/portfile.cmake) | 0.23.2, Port-Version 1 | kein Port in der Registry | keine | ADR-081 |
+| [`libunibreak`](libunibreak/libunibreak-config.cmake.in) | 7.0, Port-Version 1 | CMake-Konfiguration korrigiert, upstream noch offen | keine | ADR-132 |
 
 ## `plutovg`
 
@@ -93,3 +94,22 @@ Windows, NSAccessibility unter macOS. Die vcpkg-Registry hat keinen Port dafür.
   - eine README im Port-Verzeichnis, die je Patch Problem, Ursache, Lösung, Regressionstest und Upstream-Stand
     nennt;
   - eine ADR und ein Abschnitt in dieser Datei.
+
+## `libunibreak`
+
+**Warum als Overlay:** libunibreak liefert dem Text-Subsystem die Unicode-Grenzen (Zeilenumbruch, Grapheme, Wörter).
+Die Konfigurationsdatei des Registry-Ports setzt `LIBUNIBREAK_LIBRARY`, `LIBUNIBREAK_LIBRARIES` und
+`LIBUNIBREAK_INCLUDE_DIR` mit `PARENT_SCOPE`. Sie läuft aber im Scope des Aufrufers von `find_package()`. Auf der
+obersten Ebene eines Projekts gibt es keinen übergeordneten Scope, und CMake warnt dreimal: „Cannot set …: current
+scope has no parent“. Das trifft die Standalone-Builds von `libngui`, seinen Tests und den Werkzeugen. Im Workspace
+ist `libngui` ein Unterverzeichnis; dort warnt nichts.
+
+**Änderung:** In `libunibreak-config.cmake.in` entfällt bei den drei `set()`-Aufrufen `PARENT_SCOPE`. Alles andere
+(Quellen, `fix_export.patch`, `CMakeLists.txt`, `portfile.cmake`) ist der Port der Registry. Einen Patch der Quellen
+gibt es nicht.
+
+**Upstream:** im Port der Registry für libunibreak 7.0 (Baseline) und 8.0.1 (vcpkg `master`, Stand 8.12.2026) nicht
+behoben. Gemeldet als [microsoft/vcpkg#55564](https://github.com/microsoft/vcpkg/issues/55564) (8.12.2026, offen),
+mit der Korrektur als Lösungsvorschlag.
+
+**Eingeführt in:** [#364](https://github.com/dirkjink/NewGUI/pull/364).
