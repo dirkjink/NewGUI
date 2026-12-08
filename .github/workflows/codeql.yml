@@ -16,10 +16,20 @@ on:
     # Documentation only, as the job "Changes" of build.yml classifies it:
     # nothing to analyze. paths-ignore has no exceptions, so a README in
     # vcpkg-ports/ counts as documentation here; it changes no analyzed code.
+    # docs.yml stays analyzed: it is a workflow, which the "actions" analysis
+    # covers.
     paths-ignore:
       - "**.md"
       - mkdocs.yml
       - .github/ISSUE_TEMPLATE/**
+      - .github/docs-requirements.txt
+      - .github/scripts/generate-doc-pages.py
+      - .github/scripts/generate-coverage-badge.py
+      - .github/scripts/generate-benchmark-page.py
+      - .github/scripts/generate-test-catalog.py
+      - .github/scripts/mkdocs_links.py
+      - .codespellrc
+      - .github/requirements.txt
   # Weekly: the query packs improve over time, so unchanged code is worth
   # re-analyzing.
   schedule:
