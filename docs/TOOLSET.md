@@ -1,54 +1,60 @@
-# Werkzeuge
+# Toolset
 
-Die unterstützten Versionen der Werkzeuge. *Unterstützt* heißt: Der Workspace konfiguriert, baut, testet und besteht jede Prüfung mit dieser Version. Die Spalte *Geprüft* nennt, wo das nachgewiesen ist: in der CI (`.github/workflows/build.yml`) oder lokal unter Ubuntu 24.04.5 LTS im Dezember 2026. Die Festlegungen zu Sprache und Compilern stehen in `CONVENTIONS.md`, Abschnitt 1.
+Supported versions of the toolchain. *Supported* means: the workspace configures, builds, tests and passes every check with that version. The *Tested* column names the versions this workspace was run with on 2026-12-08: in CI (`.github/workflows/build.yml`, runner images below) and locally on Ubuntu 24.04.5 LTS. A lower bound is given with the reason a test or the code showed for it. The decisions on language and compilers are in `CONVENTIONS.md`, section 1.
 
-## Build-Werkzeuge
+## Build tools
 
-| Werkzeug | Unterstützt | Geprüft | Untergrenze, weil |
+| Tool | Supported | Tested | Lower bound because |
 | --- | --- | --- | --- |
-| CMake | 3.28 oder neuer (Policies bis 4.4) | 4.5.1 lokal; die CMake-Version der Runner in der CI | `cmake_minimum_required(VERSION 3.28...4.4)`, Dateimengen (`FILE_SET`) und `COMPILE_ONLY` |
-| CMake für das Preset `tidy` | 3.30 oder neuer | die CMake-Version der Runner | Vor 3.30 schreibt `GenerateExportHeader` `#if 0` ohne `NOLINT`, was clang-tidy meldet |
-| Schema der CMake-Presets | 6 | 6 | Workflow-Presets (`cmake --workflow`) |
-| Ninja | 1.11 oder neuer | 1.11.1 | Generator aller Presets |
-| vcpkg | die Version der Baseline | Registry-Commit `277978a` (2026-11-22) | siehe [VCPKG.md](VCPKG.md) |
+| CMake | 3.28 or newer (policies up to 4.4) | 3.31.6 (CI: Ubuntu, Windows), 4.5.1 (CI: macOS; locally) | `cmake_minimum_required(VERSION 3.28...4.4)`, file sets (`FILE_SET`) and `COMPILE_ONLY` |
+| CMake for the preset `tidy` | 3.30 or newer | 3.31.6 (CI), 4.5.1 (locally) | Before 3.30, `GenerateExportHeader` writes `#if 0` without `NOLINT`, which clang-tidy reports |
+| CMake presets schema | 6 | 6 | Workflow presets (`cmake --workflow`) |
+| Ninja | 1.11 or newer | 1.13.2 (CI), 1.11.1 (locally) | Generator of all presets; not determined below 1.11 |
+| Git | not determined | 2.56.1 (CI), 2.43.0 (locally, Ubuntu package 1:2.43.0-1ubuntu7.5) | vcpkg fetches the registry and the ports' sources with it |
+| vcpkg | the baseline's version | registry commit `277978a` (2026-11-23), tool 2026-10-29 (CI, from the baseline's `vcpkg-tool-metadata.txt`), 2026-11-30 (locally) | See [VCPKG.md](VCPKG.md) |
+| Python | 3 (not determined further) | 3.12.3 (CI: Ubuntu; locally) | The scripts in `.github/scripts/` (SBOM, test evidence, benchmark page, doc pages, SDL boundary) |
 
-Die Presets schalten CMakes Suche nach C++-Modulen ab (`CMAKE_CXX_SCAN_FOR_MODULES=OFF`): NewGUI verwendet keine Module (`CONVENTIONS.md`, Abschnitt 1), und Clang bräuchte dafür sonst `clang-scan-deps`.
+The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=OFF`): NewGUI uses no modules (`CONVENTIONS.md`, section 1), and Clang would otherwise need `clang-scan-deps` for it.
 
-## Compiler
+## Compilers
 
-| Compiler | Unterstützt | Geprüft | Hinweise |
+| Compiler | Supported | Tested | Notes |
 | --- | --- | --- | --- |
-| GCC | 13, 14 | CI (Jobs `Linux (gcc-13)`, `Linux (gcc-14)`), lokal 13.3.0 | |
-| Clang | 19, 20 | CI (Jobs `Linux (clang-19)`, `Linux (clang-20)`), lokal 20.1.2 | 17 und 18 haben mit der GNU-Standardbibliothek kein `std::expected` |
-| MSVC | 2022 (17.x) | CI (Jobs `Windows (msvc-2022)`, `Windows (msvc-2022, DLLs)`, Presets `ci-msvc`, `shared-msvc`, `skia-msvc`) | eigene Presets mit `/W4` statt der GCC/Clang-Flags |
-| Apple Clang | Xcode 16 oder neuer | CI (Job `macOS (apple-clang)`) | |
+| GCC | 13, 14 | 13.3.0 (CI: jobs `Linux (gcc-13)`, the presets `asan`, `multi`, `shared`, `tidy`, `docs`; locally), 14.2.0 (CI: `Linux (gcc-14)`) | |
+| Clang | 19, 20 | 19.1.1 (CI: `Linux (clang-19)`, `Reproducible (clang-19)`), 20.1.2 (CI: `Linux (clang-20)`, fuzzing; locally) | 17 and 18 have no `std::expected` with the GNU standard library |
+| MSVC | 2022 (17.x) | 19.44.35230 from Visual Studio 2022 17.14 (CI: `Windows (msvc-2022)`, `Windows (msvc-2022, DLLs)`, `Windows (skia, msvc-2022)`) | Own presets (`ci-msvc`, `shared-msvc`, `skia-msvc`) with `/W4` instead of the GCC/Clang flags |
+| Apple Clang | Xcode 16 or newer | AppleClang 17.0.0 from Xcode 16.4 (CI: `macOS (apple-clang)`, `macOS (skia, apple-clang)`) | Lower bound as set in `CONVENTIONS.md`, section 1 |
 
-## Werkzeuge der Codequalität
+## Code quality tools
 
-| Werkzeug | Unterstützt | Geprüft | Untergrenze, weil |
+| Tool | Supported | Tested | Lower bound because |
 | --- | --- | --- | --- |
-| clang-tidy | 20 | 20.1.2, CI (Preset `tidy`) und lokal | Die Version, mit der der Workspace befundfrei ist |
-| codespell | 2.3 oder neuer | 2.4.3 | 2.2.6 kennt den Kommentar `codespell:ignore` nicht |
-| libFuzzer (Preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`) | Die Version des Fuzz-Workflows; GCC hat kein libFuzzer, seine Testläufe spielen stattdessen die Korpora ab |
+| clang-tidy | 20 | 20.1.2 (CI: preset `tidy`; locally) | The version with which the workspace is free of findings |
+| codespell | 2.3 or newer | 2.4.3 (pinned in `.github/requirements.txt`; CI and locally) | 2.2.6 does not know the comment `codespell:ignore` |
+| libFuzzer (preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`) | The version of the fuzz workflow; GCC has no libFuzzer, its test runs replay the corpora instead |
+| clang-format | not used | – | Formatting is not checked: clang-format cannot produce the tabular class declarations of the Haiku style (`CONVENTIONS.md`, section 4.5); haiku-format is still to be set up (section 5) |
 
-## Dokumentation
+## Documentation tools
 
-Die Doku-Site (Preset `docs`, `.github/workflows/docs.yml`). Die Python-Werkzeuge sind per Hash in `.github/docs-requirements.txt` festgeschrieben; die CI verwendet genau diese Versionen.
+The docs site (preset `docs`, `.github/workflows/docs.yml`). The Python tools are pinned by hash in `.github/docs-requirements.txt`; CI uses exactly these versions.
 
-| Werkzeug | Unterstützt | Geprüft | Untergrenze, weil |
+| Tool | Supported | Tested | Lower bound because |
 | --- | --- | --- | --- |
-| Doxygen | 1.9.8 oder neuer | 1.9.8 | das Paket von Ubuntu 24.04, das die CI verwendet; `libngui/cmake/libngui-api-docs.cmake` verlangt es |
-| gcovr | festgeschriebene Version | CI | liest die Coverage-Daten mit dem `gcov` des Compilers, der sie geschrieben hat (`gcov-13`) |
-| MkDocs Material | festgeschriebene Version | CI | baut die Site aus `mkdocs.yml`, mit dem Hook `.github/scripts/mkdocs_links.py` |
+| Doxygen | 1.9.8 or newer | 1.9.8 (CI: Ubuntu package 1.9.8+ds-2ubuntu0.1; locally) | The Ubuntu 24.04 package that CI uses; `libngui/cmake/libngui-api-docs.cmake` requires it |
+| gcovr | pinned version | 8.9 | Reads the coverage data with the `gcov` of the compiler that wrote it (`gcov-13`) |
+| MkDocs | pinned version | 1.6.1 | Builds the site from `mkdocs.yml`, with the hook `.github/scripts/mkdocs_links.py` |
+| MkDocs Material | pinned version, until its end of life (2027-05-05) | 9.8.2 | Theme of the site |
 
-## Plattformen
+## Platforms
 
-| Plattform | Status |
-| --- | --- |
-| Linux (Ubuntu 24.04) | in der CI geprüft, alle Backends |
-| Windows (Windows Server 2022) | in der CI geprüft, Skia-Job außerhalb des Pflicht-Checks |
-| macOS (macOS 15, Apple Silicon) | in der CI geprüft, vorübergehend nur als Warnung im Pflicht-Check |
+| Platform | Runner image (CI) | Status |
+| --- | --- | --- |
+| Linux (Ubuntu 24.04) | `ubuntu-24.04`, version 20261129.29.1 | tested in CI, all backends; locally Ubuntu 24.04.5 LTS |
+| Windows (Windows Server 2022) | `windows-2022`, version 20261129.381.1 | tested in CI, Skia job outside the required check |
+| macOS (macOS 15, Apple Silicon) | `macos-15-arm64`, version 20261130.0572.1 (macOS 15.8.2) | tested in CI, temporarily only as a warning in the required check |
 
-## Eine Version ändern
+The runner images change weekly; their software lists are linked from the start of every job log (*Runner Image*, *Included Software*). GCC 13 and 14 come with the Ubuntu image; Clang 19 and 20 and clang-tidy 20 are installed by the jobs from the Ubuntu archive.
 
-Alle Prüfungen des Build-Workflows durchlaufen lassen (Presets `ci`, `multi`, `shared`, `shared-msvc`, `asan`, `tidy`, `docs`, `fuzz`, `skia`, `codespell` und den Build gegen eine Installation), dann diese Datei anpassen. Für vcpkg zusätzlich die Rezepte in [VCPKG.md](VCPKG.md).
+## Changing a version
+
+Run all checks of the build workflow (presets `ci`, `multi`, `shared`, `shared-msvc`, `asan`, `tidy`, `docs`, `fuzz`, `skia`, `codespell` and the build against an installation), then update this file. For vcpkg, also follow the recipes in [VCPKG.md](VCPKG.md).

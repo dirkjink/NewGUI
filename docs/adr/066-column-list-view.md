@@ -20,7 +20,7 @@ Alternatives:
 ## Decision
 
 `BColumnListView`, `BRow`, `BField`, `BColumn` and the field types of `<ngui/ColumnTypes.h>` are a **new
-implementation after Haiku's API** (option 2): "Damit NewGUI reines MIT bleibt, ist dies kein Port". Only the
+implementation after Haiku's API** (option 2): "So that NewGUI stays pure MIT, this is not a port". Only the
 shape of the headers and known behaviour were taken from Haiku, no code. The source files carry only the NewGUI
 copyright and the MIT license.
 
@@ -34,8 +34,8 @@ Where the behaviour differs from Haiku, the class documentation says so, among o
 - Only visible rows are selected; collapsing a row deselects its subrows.
 - `SaveState()`/`LoadState()` keep the columns by their logical field index, in a message of their own layout.
 - Drag and drop (PR #245): `InitiateDrag()` after 5 pixels, once per press. A press on a row that is already part
-  of a multiple selection changes the selection only on release (as Haiku's `BListView`), because otherwise "ließe
-  sich eine Auswahl aus mehreren Zeilen nicht ziehen"; Haiku's `BColumnListView` selects the row alone at once.
+  of a multiple selection changes the selection only on release (as Haiku's `BListView`), because otherwise "a
+  selection of several rows could not be dragged"; Haiku's `BColumnListView` selects the row alone at once.
   `MessageDropped()` passes the message on to `MessageReceived()` by default; Haiku's does nothing.
 
 ## Consequences

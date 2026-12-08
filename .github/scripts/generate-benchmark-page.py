@@ -20,16 +20,16 @@ import sys
 from pathlib import Path
 
 COLUMNS = [
-    ("Frame/Full", "Frame, alles neu"),
-    ("Frame/Small", "Frame, ein Kontrollkästchen"),
-    ("Raster/Skia", "Rastern Skia"),
-    ("Raster/SkiaLinear", "Rastern Skia linear"),
-    ("Raster/Blend2D", "Rastern Blend2D"),
-    ("Present", "Übergeben"),
+    ("Frame/Full", "Frame, all new"),
+    ("Frame/Small", "Frame, one check box"),
+    ("Raster/Skia", "Rasterize Skia"),
+    ("Raster/SkiaLinear", "Rasterize Skia linear"),
+    ("Raster/Blend2D", "Rasterize Blend2D"),
+    ("Present", "Present"),
 ]
 NAME_RE = re.compile(r"^(?P<kind>[A-Za-z0-9/]+)/(?P<width>\d+)x(?P<height>\d+)@(?P<scale>\d+)")
 CLIP_RE = re.compile(r"^Clip/(?P<backend>[A-Za-z0-9]+)/(?P<count>\d+)")
-CLIP_BACKENDS = [("Skia", "Skia (eine Region)"), ("Blend2D", "Blend2D (Fan-out)")]
+CLIP_BACKENDS = [("Skia", "Skia (one region)"), ("Blend2D", "Blend2D (fan-out)")]
 
 
 def milliseconds(entry: dict) -> float:
@@ -59,28 +59,27 @@ def main() -> None:
 
     context = data["context"]
     lines = [
-        "# Leistung des CPU-Pfads",
+        "# CPU path performance",
         "",
-        "Was ein Frame auf der CPU kostet (Spezifikation 24.12), gemessen mit "
-        "`ngui_bench/ngui-bench` (Google Benchmark) im Docs-Workflow für diesen Stand. "
-        "Das Fenster hat ein Formular, eine Liste und einen Text und füllt die "
-        "Fläche; die Größen sind Geräte-Pixel, bei Skalierung 2 ist das Fenster "  # codespell:ignore
-        "logisch halb so groß. Mediane aus drei Wiederholungen, in Millisekunden "
-        "je Frame.",
+        "What a frame costs on the CPU (specification 24.12), measured with "
+        "`ngui_bench/ngui-bench` (Google Benchmark) in the Docs workflow for this commit. "
+        "The window has a form, a list and a text and fills the area; the sizes "
+        "are device pixels, at scale 2 the window is logically half as large. "
+        "Medians of three repetitions, in milliseconds per frame.",
         "",
-        "- **Frame, alles neu:** alle Views ungültig, bis der Frame übergeben ist "  # codespell:ignore
-        "(Aufzeichnen, Rastern, Übergeben).",
-        "- **Frame, ein Kontrollkästchen:** ein Kontrollkästchen umgeschaltet, bis "
-        "der Frame übergeben ist.",  # codespell:ignore
-        "- **Rastern:** die aufgezeichnete Liste des Fensters in eine Fläche gleicher "
-        "Größe, je Backend; *linear* ist `gfx::Blending::Linear`.",  # codespell:ignore
-        "- **Übergeben:** die Headless-Plattform übernimmt den ganzen Frame "
-        "(eine Kopie aller Pixel).",
+        "- **Frame, all new:** all views invalid, until the frame is presented "
+        "(recording, rasterizing, presenting).",
+        "- **Frame, one check box:** one check box toggled, until the frame is "
+        "presented.",
+        "- **Rasterize:** the window's recorded list into a surface of the same "
+        "size, per backend; *linear* is `gfx::Blending::Linear`.",
+        "- **Present:** the headless platform takes over the whole frame "
+        "(a copy of all pixels).",
         "",
-        "Geteilte CI-Rechner schwanken; die Werte zeigen Größenordnungen und "
-        "Verhältnisse, keine Zusagen.",
+        "Shared CI machines vary; the values show orders of magnitude and "
+        "ratios, no guarantees.",
         "",
-        "| Geräte-Pixel | Skalierung | " + " | ".join(title for _, title in COLUMNS) + " |",
+        "| Device pixels | Scale | " + " | ".join(title for _, title in COLUMNS) + " |",
         "|---|---|" + "---:|" * len(COLUMNS),
     ]
     for (width, height, scale) in sorted(medians, key=lambda k: (k[0] * k[1], k[2])):
@@ -90,16 +89,16 @@ def main() -> None:
     if clips:
         lines += [
             "",
-            "## Clip aus vielen Rechtecken",
+            "## Clip of many rectangles",
             "",
-            "Was ein Clip aus *n* Rechtecken kostet (Spezifikation 14.2, offener "  # codespell:ignore
-            "Punkt 24.7): eine Liste wie ein Fenster voller Controls (8 × 8 Zellen "
-            "mit Verlauf, Rahmen, Linien, Ellipse und Beschriftung, 448 Operationen) "
-            "auf 512 × 512 Pixeln, unter *n* waagerechten Streifen mit fast gleich vielen "  # codespell:ignore
-            "Pixeln für jedes *n*. Skia clippt einmal auf die Region, Blend2D zeichnet "
-            "jede Operation einmal je Rechteck. Millisekunden je Frame.",
+            "What a clip of *n* rectangles costs (specification 14.2, open "
+            "point 24.7): a list like a window full of controls (8 × 8 cells "
+            "with gradient, frame, lines, ellipse and label, 448 operations) "
+            "on 512 × 512 pixels, under *n* horizontal strips with almost the same number "
+            "of pixels for every *n*. Skia clips once to the region, Blend2D draws "
+            "each operation once per rectangle. Milliseconds per frame.",
             "",
-            "| Rechtecke | " + " | ".join(title for _, title in CLIP_BACKENDS) + " |",
+            "| Rectangles | " + " | ".join(title for _, title in CLIP_BACKENDS) + " |",
             "|---:|" + "---:|" * len(CLIP_BACKENDS),
         ]
         for count in sorted(clips):
@@ -108,7 +107,7 @@ def main() -> None:
             lines.append(f"| {count} | " + " | ".join(cells) + " |")
     lines += [
         "",
-        f"Gemessen am {context['date'][:10]} auf {context['num_cpus']} CPUs zu "
+        f"Measured on {context['date'][:10]} on {context['num_cpus']} CPUs at "
         f"{context['mhz_per_cpu']} MHz, Google Benchmark {context.get('library_version', '?')}.",
         "",
     ]

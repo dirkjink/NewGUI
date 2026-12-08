@@ -71,5 +71,5 @@ without a window; the application collects their `kDropFile` paths and sends its
 
 **Neutral:**
 
-- Listed as deviations in overview 25.1 ("Dateisystem-API", "Haikus Anwendungen").
+- Listed as deviations in overview 25.1 ("File system API", "Haiku's applications").
 - Recorded in PR #82, PR #83, PR #84, PR #205 and overview sections 14.2 and 25.1.

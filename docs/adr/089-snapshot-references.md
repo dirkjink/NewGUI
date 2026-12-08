@@ -47,7 +47,7 @@ The test kit (`ngui::testkit`, `include/ngui/test/`) compares images and text ag
   image or line diff), uploaded in CI as `snapshot-report-<Job>`. A changed reference is reviewed like code.
 - **Storage in the main repository, without LFS** (option 1): PNG references for Skia at scales 1 and 2; Blend2D is
   checked against Skia by `CrossBackendTest` instead of having images of its own; SVG and text snapshots lie
-  alongside. "Wird das Verzeichnis deutlich größer, ist die Frage neu zu stellen" (spec 24.16).
+  alongside. "If the directory grows considerably, the question is to be asked again" (spec 24.16).
 - **Conformance stages** (spec 21.4): C1 (core without gradients, Skia CPU, BeOS look), C1× (Skia and Blend2D
   pixel-identical for all axis-aligned primitives of the BeOS corpus), C2 (with gradients, Haiku look), G (GPU
   surface within the 21.2 tolerances of the CPU reference).
@@ -65,19 +65,19 @@ The test kit (`ngui::testkit`, `include/ngui/test/`) compares images and text ag
 
 - Every look × backend × scale combination needs its own reference set (spec 21.3), and the repository grows with
   it (about 0.8 MB when 24.16 was recorded, just under 1 MB on 2026-12-01).
-- The tolerances are "Startwerte, werden kalibriert"; a tolerance that is too loose hides regressions.
+- The tolerances are "starting values, to be calibrated"; a tolerance that is too loose hides regressions.
 
 **Neutral:**
 
 - Not quite only Skia: three icon references (`IconUtilsTest_HaikuIcons*.none.lunasvg.1x.png`) are PNGs of the
   lunasvg renderer.
 - `CONVENTIONS.md` 8.3 named Haiku screenshots as the references of 1:1 ports, and spec 21.4 stage C1 said
-  "pixelidentisch zur Haiku-Referenz", until PR #271 (2026-12-02) aligned both with spec 24.11 (ADR-055).
+  "pixel-identical to the Haiku reference", until PR #271 (2026-12-02) aligned both with spec 24.11 (ADR-055).
 - Recorded in PR #25, PR #15 (Dump backend), PR #119, PR #161, specification 21.2–21.4 and 24.16, and
   `CONVENTIONS.md` 8.3.
 
 ## History
 
-- PR #25 (2026-11-23) gave only the pressed button of the BeOS look a self-generated reference, "weil er Haikus
-  Invertierung ersetzt"; the other states were to get Haiku screenshots in M15. Spec 24.11 (2026-11-28) dropped
+- PR #25 (2026-11-23) gave only the pressed button of the BeOS look a self-generated reference, "because it
+  replaces Haiku's inversion"; the other states were to get Haiku screenshots in M15. Spec 24.11 (2026-11-28) dropped
   Haiku references altogether; NewGUI generates all references itself (ADR-055).

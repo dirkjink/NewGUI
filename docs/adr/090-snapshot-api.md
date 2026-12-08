@@ -30,7 +30,7 @@ type (`Image`) as the result.
 - **Rules S1–S4** (spec 19.1): pending layout and invalidations are processed first (S1); with the window's backend
   and scale the image is bit-identical to what the CPU window shows (S2); open menus and tooltips are laid over only
   on request (`includePopups`, S3); PNG comes from the backend's encoder (`EncodePng()`, Skia's `SkPngEncoder`, S4).
-- **`BBitmap` instead of an own image type:** "Das passt zu Haiku und gehört zum Kern"; `Image` exists only in the
+- **`BBitmap` instead of an own image type:** "That fits Haiku and belongs to the core"; `Image` exists only in the
   test kit. The options struct is `BSnapshotOptions`, with a "B" so it does not clash with `test::SnapshotOptions`.
 - **Layout snapshot:** `LayoutText(window)` prints the view tree (class without namespace, name, frame);
   `EXPECT_LAYOUT_SNAPSHOT` compares it with a reference (backend "layout").

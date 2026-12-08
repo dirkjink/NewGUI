@@ -19,7 +19,7 @@ Alternatives:
 
 ## Decision
 
-`Go()` is **asynchronous only** (option 2; "Go() nur asynchron", decision for W3c). A blocking `Go()` that returns
+`Go()` is **asynchronous only** (option 2; "Go() asynchronous only", decision for W3c). A blocking `Go()` that returns
 the index does not exist.
 
 ```cpp
@@ -59,4 +59,4 @@ static std::expected<BMessenger, Error> BAlert::Go(std::unique_ptr<BAlert> alert
 **Neutral:**
 
 - The print dialogs `ConfigPage()`/`ConfigJob()` follow the same pattern (PR #124).
-- Recorded in PR #55, PR #70 and overview sections 4.5 and 25.1 ("Warten auf Dialoge").
+- Recorded in PR #55, PR #70 and overview sections 4.5 and 25.1 ("Waiting for dialogs").

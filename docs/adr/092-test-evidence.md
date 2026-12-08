@@ -9,7 +9,7 @@ block), ADR-097 (the required check the format check belongs to)
 ## Context
 
 The project checklist the repository was set up from asks for a documentation site with a generated test-evidence
-page and a coverage badge (PR #5, "Projekt-Checkliste"). A list of test names says little; the page should state
+page and a coverage badge (PR #5, "project checklist"). A list of test names says little; the page should state
 for every test what it checks and why. Such a page is only trustworthy if it is generated from a real test run and
 if malformed explanations cannot reach it. Coverage, too, has to measure the code that ships, including the parts
 that need optional features. The sources record no alternatives to the rationale block itself.
@@ -35,7 +35,7 @@ run.**
   }
   ```
 
-- **Generated page:** `.github/scripts/generate-test-catalog.py` builds the page "Test-Nachweis" from the CTest JUnit
+- **Generated page:** `.github/scripts/generate-test-catalog.py` builds the page "Test evidence" from the CTest JUnit
   file (`build/docs/test-results.xml`) and the blocks. Fuzz targets carry the same block and appear too (PR #8).
 - **Format check on every pull request:** the job "Test rationale" runs the script with `--check` on the sources
   alone ("a malformed one fails here, before it can reach the page") and is part of the required check `Build`.
@@ -67,4 +67,4 @@ run.**
 ## History
 
 - PR #5 (2026-11-22) measured coverage without Skia and SDL3. PR #71 (2026-11-24) added them, because without them
-  "fehlten das Skia-Backend, die SDL3-Plattform und alle Referenzbild-Tests".
+  "the Skia backend, the SDL3 platform and all reference-image tests were missing".

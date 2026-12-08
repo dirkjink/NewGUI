@@ -32,7 +32,7 @@ protection. And jobs on hosted runners hang on stalled package mirrors (two nigh
   deliberately does not grant", and takes minutes. It runs on pull requests, on `main` and weekly ("the query packs
   improve over time"), for C++ and for the workflows (`actions`). C++ uses a manual traced build of the libraries
   only (core, text, Skia backend, SDL3 platform); vcpkg installs the dependencies in the configure step *before*
-  `Initialize CodeQL`, so "CodeQL verfolgt nur den anschließenden Build, also nur unseren Code". Overlay databases
+  `Initialize CodeQL`, so "CodeQL traces only the build that follows, so only our code". Overlay databases
   (incremental PR analysis, which needs build-mode none) are switched off, since the manual build is more precise
   and a build-less extraction would miss vcpkg's headers.
 - **OpenSSF Scorecard** (`scorecard.yml`, on `main` and weekly, results published for the badge). Branch protection
@@ -53,8 +53,8 @@ protection. And jobs on hosted runners hang on stalled package mirrors (two nigh
 **Negative:**
 
 - Pins have to be bumped constantly (Dependabot pull requests).
-- Scorecard scores lower for branch protection, code review and the one tag-pinned action; the score is "ein
-  Hinweis auf die Aufstellung, keine Note" (`SECURITY.md`).
+- Scorecard scores lower for branch protection, code review and the one tag-pinned action; the score is "an
+  indication of the posture, not a grade" (`SECURITY.md`).
 - CodeQL needs Skia from the Skia job's vcpkg cache; a cold cache rebuilds it (120-minute limit).
 
 **Neutral:**

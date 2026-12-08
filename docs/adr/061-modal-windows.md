@@ -20,8 +20,8 @@ Alternatives:
 
 ## Decision
 
-`BWindow` implements modality itself (option 2). "Kein Elternfenster bei der Plattform: SDL zerstört Kindfenster mit
-ihrem Elternfenster, und das passt nicht zu den Lebenszeiten der Looper." (PR #70)
+`BWindow` implements modality itself (option 2). "No parent window at the platform: SDL destroys child windows with
+their parent window, and that does not fit the lifetimes of the loopers." (PR #70)
 
 - `BWindowFeel::ModalApp` (`B_MODAL_APP_WINDOW_FEEL`), with a constructor taking the feel and
   `SetFeel()`/`Feel()`.

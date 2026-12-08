@@ -49,7 +49,7 @@ choosing anything, as on any disabled item (Haiku's `_UpdateStateClose()`).
 **Negative:**
 
 - A deliberate deviation from Haiku: a user can no longer look into a disabled submenu to see what it would offer.
-  Documented in `MenuItem.h` and in the overview of deviations (`docs/feature-uebersicht.md`, section 25.1).
+  Documented in `MenuItem.h` and in the overview of deviations (`docs/feature-overview.md`, section 25.1).
 
 **Neutral:**
 

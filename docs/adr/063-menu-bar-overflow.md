@@ -8,8 +8,8 @@ which items fit)
 
 ## Context
 
-When a `BMenuBar` is narrower than its items, Haiku simply cuts off the menus that do not fit ("Haiku schneidet
-die überzähligen Menüs einfach ab", overview 8). Before this decision NewGUI's bar instead held its window at the
+When a `BMenuBar` is narrower than its items, Haiku simply cuts off the menus that do not fit ("Haiku simply
+cuts off the surplus menus", overview 8). Before this decision NewGUI's bar instead held its window at the
 full width of all menus, because its minimum size was the width of every item.
 
 Alternatives:
@@ -20,7 +20,7 @@ Alternatives:
 ## Decision
 
 A bar too narrow for its items shows a trailing **"»" item** that opens a menu with the items that do not fit,
-including their submenus (option 2; "das geht über Haiku hinaus, wie entschieden", PR #178).
+including their submenus (option 2; "that goes beyond Haiku, as decided", PR #178).
 
 - The bar's items stay as they are: `CountItems()` and `ItemAt()` do not change. The "»" menu holds **proxies**:
   a proxy for an item with a submenu borrows that submenu (its `Superitem()` is the proxy meanwhile, the item's

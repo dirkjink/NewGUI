@@ -1,5 +1,5 @@
 site_name: NewGUI
-site_description: Plattformübergreifendes UI-Toolkit in C++23, nach dem Vorbild des Interface Kit von Haiku
+site_description: Cross-platform UI toolkit in C++23, modeled on Haiku's Interface Kit
 site_url: https://dirkjink.github.io/NewGUI/
 repo_url: https://github.com/dirkjink/NewGUI
 repo_name: dirkjink/NewGUI
@@ -7,7 +7,7 @@ edit_uri: edit/main/docs/
 
 theme:
   name: material
-  language: de
+  language: en
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -15,14 +15,14 @@ theme:
       accent: amber
       toggle:
         icon: material/weather-night
-        name: Dunkles Farbschema
+        name: Dark color scheme
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: blue grey  # codespell:ignore grey (Material palette name)
       accent: amber
       toggle:
         icon: material/weather-sunny
-        name: Helles Farbschema
+        name: Light color scheme
   features:
     - navigation.sections
     - navigation.top
@@ -44,17 +44,17 @@ nav:
   # with rewritten links in the Docs workflow; not checked in - run the
   # script before building locally, or the --strict build fails (which is
   # the guard against a hand-maintained, drifting copy).
-  - Projektdokumente:
-      - Funktionsübersicht: feature-uebersicht.md
-      - Projektstruktur auf einen Blick: project-structure.md
-      - Spezifikation der Canvas-Schicht: canvas-core-profil-spezifikation.md
-      - Konventionen: project/CONVENTIONS.md
-      - Werkzeuge: TOOLSET.md
+  - Project documents:
+      - Feature overview: feature-overview.md
+      - Project structure at a glance: project-structure.md
+      - Canvas layer specification: canvas-core-profile-specification.md
+      - Conventions: project/CONVENTIONS.md
+      - Toolset: TOOLSET.md
       - vcpkg: VCPKG.md
-      - Sicherheitsrichtlinie: project/SECURITY.md
-  - Architekturentscheidungen:
-      - Übersicht: adr/README.md
-      - Grundlagen und Portierung:
+      - Security policy: project/SECURITY.md
+  - Architecture decisions:
+      - Overview: adr/README.md
+      - Basics and porting:
           - "ADR-009: No source or binary compatibility with Haiku": adr/009-no-haiku-compatibility.md
           - "ADR-010: Haiku names during the port phase, renamed before release": adr/010-port-phase-haiku-names.md
           - "ADR-011: Internal compatibility layer for 1:1 ports of Haiku code": adr/011-compatibility-layer.md
@@ -65,7 +65,7 @@ nav:
           - "ADR-016: No global objects; process-wide replaceable defaults": adr/016-no-global-objects.md
           - "ADR-017: Scope of the Haiku API: what is dropped and what is kept for porting": adr/017-haiku-api-scope.md
           - "ADR-018: New names describe the effect": adr/018-names-describe-the-effect.md
-      - Threads und Nachrichten:
+      - Threads and messages:
           - "ADR-002: Waits on the main thread serve the platform's work": adr/002-locker-waits-serve-main-thread-work.md
           - "ADR-003: Platform calls from any thread are safe at any time": adr/003-platform-calls-safe-at-any-time.md
           - "ADR-004: BApplication ends all looper threads before Run() returns": adr/004-application-ends-all-looper-threads.md
@@ -94,7 +94,7 @@ nav:
           - "ADR-040: BPicture is a DisplayList": adr/040-picture-is-displaylist.md
           - "ADR-041: BBitmap without an app_server": adr/041-bitmap-without-app-server.md
           - "ADR-113: A rounded clip in the canvas": adr/113-rounded-clip.md
-      - Text und Schriften:
+      - Text and fonts:
           - "ADR-042: Text stack: HarfBuzz, libunibreak, SheenBidi": adr/042-text-stack.md
           - "ADR-043: Pre-shaped glyph runs, grayscale antialiasing": adr/043-glyph-rendering.md
           - "ADR-044: Bundled fonts first, system fonts as fallback": adr/044-font-sources.md
@@ -103,7 +103,7 @@ nav:
           - "ADR-047: View fonts as view state": adr/047-view-fonts.md
           - "ADR-048: Loading fonts by path or bytes": adr/048-font-loading.md
           - "ADR-049: Translations and locale formats without ICU": adr/049-translations.md
-      - Looks, Fenster und UI-Modell:
+      - Looks, windows and UI model:
           - "ADR-005: Go() on a pop-up menu that has a supermenu": adr/005-popup-go-with-supermenu.md
           - "ADR-006: Text from assistive technology counts as typing": adr/006-assistive-technology-text-counts-as-typing.md
           - "ADR-007: A window's content size is never negative": adr/007-window-content-size-never-negative.md
@@ -140,7 +140,7 @@ nav:
           - "ADR-122: Menu item margins and mark by the look": adr/122-menu-item-margins-and-mark.md
           - "ADR-123: Resizing at the edges of a look's frame": adr/123-resize-areas.md
           - "ADR-124: Text selection and menu field label by the look": adr/124-text-selection-and-menu-field-label.md
-      - Icons und Cursor:
+      - Icons and cursors:
           - "ADR-001: Overlay port for plutovg": adr/001-plutovg-overlay-port.md
           - "ADR-068: Icons as SVG, no HVIF": adr/068-icons-as-svg.md
           - "ADR-069: Overlay port for lunasvg": adr/069-lunasvg-overlay-port.md
@@ -159,7 +159,7 @@ nav:
           - "ADR-081: Accessibility through AccessKit-C": adr/081-accessibility.md
           - "ADR-119: The application ID for the desktop": adr/119-application-id.md
           - "ADR-120: SDL hidden from applications": adr/120-sdl-hidden-from-applications.md
-      - Automatisierung, Export und Tests:
+      - Automation, export and tests:
           - "ADR-082: Haiku's scripting protocol in the core": adr/082-scripting.md
           - "ADR-083: Remote control over a local socket": adr/083-remote-control.md
           - "ADR-084: Record and replay with consent": adr/084-record-and-replay.md
@@ -172,7 +172,7 @@ nav:
           - "ADR-091: Fuzzing in the test tree": adr/091-fuzzing.md
           - "ADR-092: Test rationale and generated test evidence": adr/092-test-evidence.md
           - "ADR-093: Benchmarks reported, not gated": adr/093-benchmarks.md
-      - Build, CI, Lieferkette und Sicherheit:
+      - Build, CI, supply chain and security:
           - "ADR-008: Bounded allocations for same-user peers": adr/008-same-user-peers-are-bounded.md
           - "ADR-094: Core without third-party dependencies, features as libraries": adr/094-core-without-dependencies.md
           - "ADR-095: Dependencies through the vcpkg manifest": adr/095-vcpkg-dependencies.md
@@ -189,15 +189,16 @@ nav:
           - "ADR-121: Release programs are stripped": adr/121-release-programs-stripped.md
           - "ADR-131: Export macros and hidden visibility": adr/131-export-macros-and-hidden-visibility.md
           - "ADR-132: Overlay port for libunibreak": adr/132-libunibreak-overlay-port.md
+          - "ADR-133: All project documents in US English": adr/133-documents-in-us-english.md
       - Format: adr/ADR-FORMAT.md
-  - Test-Nachweis: tests/test-evidence.md
+  - Test evidence: tests/test-evidence.md
   # Generated by .github/scripts/generate-benchmark-page.py from the run of
   # ngui_bench/ngui-bench in the Docs workflow; not checked in, same guard.
-  - Leistung des CPU-Pfads: benchmarks/cpu-path.md
-  - Coverage-Bericht: https://dirkjink.github.io/NewGUI/coverage/
+  - CPU path performance: benchmarks/cpu-path.md
+  - Coverage report: https://dirkjink.github.io/NewGUI/coverage/
   # Copied into the site after the build: gcovr's HTML report and Doxygen's
   # HTML output, one reference per library package.
-  - "API-Referenz: libngui": https://dirkjink.github.io/NewGUI/api/libngui/
+  - "API reference: libngui": https://dirkjink.github.io/NewGUI/api/libngui/
 
 markdown_extensions:
   - admonition

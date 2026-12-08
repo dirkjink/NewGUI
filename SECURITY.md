@@ -1,37 +1,37 @@
-# Sicherheitsrichtlinie
+# Security policy
 
-## Unterstützte Versionen
+## Supported versions
 
-NewGUI ist in der frühen Entwurfs- und Port-Phase, es gibt noch keine Freigabe. Sicherheitskorrekturen fließen in `main` ein. Ab der ersten Freigabe erhält nur die jeweils neueste Version Korrekturen.
+NewGUI is in the early design and port phase; there is no release yet. Security fixes go into `main`. From the first release on, only the latest version receives fixes.
 
-## Eine Schwachstelle melden
+## Reporting a vulnerability
 
-Schwachstellen bitte **nicht** als öffentliches Issue melden, sondern vertraulich über
+Please do **not** report vulnerabilities as a public issue; report them confidentially via
 [GitHub Security Advisories](https://github.com/dirkjink/NewGUI/security/advisories/new).
 
-Hilfreich sind:
+Helpful are:
 
-- eine Beschreibung der Schwachstelle und ihrer Auswirkung
-- die betroffene Version bzw. der Commit
-- Schritte zur Reproduktion oder ein Proof of Concept, falls vorhanden
+- a description of the vulnerability and its impact
+- the affected version or commit
+- steps to reproduce or a proof of concept, if available
 
-Eine Eingangsbestätigung kommt innerhalb weniger Tage. Bitte vor einer Veröffentlichung angemessen Zeit für eine Korrektur lassen.
+An acknowledgment of receipt follows within a few days. Please allow reasonable time for a fix before any disclosure.
 
-## Hinweise zum Umfang
+## Notes on scope
 
-NewGUI verarbeitet Daten, die nicht von der Anwendung selbst stammen: Eingaben von Tastatur, Maus und Zwischenablage, Bilder, Schriften und serialisierte DisplayLists. Ausdrücklich willkommen sind Meldungen über **Speicherfehler** (Überläufe, Use-after-free, undefiniertes Verhalten) beim Verarbeiten solcher Daten und über die **Fernsteuerung** (Spezifikation, Abschnitt 20.7).
+NewGUI processes data that does not come from the application itself: input from keyboard, mouse and clipboard, images, fonts and serialized DisplayLists. Reports about **memory errors** (overflows, use-after-free, undefined behavior) while processing such data and about **remote control** (specification, section 20.7) are explicitly welcome.
 
-Bereits umgesetzte Maßnahmen:
+Measures already in place:
 
-- **Der Code wird statisch analysiert.** Der Workflow CodeQL untersucht die Bibliothek (C++) und die Workflow-Definitionen bei jeder Änderung und wöchentlich. Die Ergebnisse stehen unter Security → Code scanning.
-- **Abhängigkeiten werden laufend geprüft.** Der Build-Workflow erzeugt eine SBOM (SPDX 2.3) der ausgelieferten vcpkg-Abhängigkeiten und schlägt fehl, wenn eine davon von einer in [OSV](https://osv.dev/) bekannten Schwachstelle betroffen ist, bei jeder Änderung und wöchentlich. Die SBOM liegt jedem Lauf als Artefakt bei. Dependabot schlägt Aktualisierungen der vcpkg-Baseline und der per SHA gepinnten Actions vor.
-- **Der Build ist reproduzierbar.** Gleicher Commit und gleicher Compiler ergeben byte-identische Artefakte. Der Build-Workflow prüft das bei jeder Änderung.
-- **Die Aufstellung des Repositorys wird öffentlich bewertet.** Das OpenSSF-Scorecard-Badge im README verweist auf die aktuelle Bewertung je Prüfung. Sie ist ein Hinweis auf die Aufstellung, keine Note: Einige Prüfungen setzen ein Projekt mit mehreren Maintainern und Pflicht-Reviews voraus und fallen bei einem einzelnen Maintainer zwangsläufig niedrig aus. Bewusst in Kauf genommene Abzüge sind an der Stelle der Entscheidung begründet, siehe den Kommentar zu `repo_token` in `.github/workflows/scorecard.yml`.
+- **The code is statically analyzed.** The CodeQL workflow examines the library (C++) and the workflow definitions on every change and weekly. The results are under Security → Code scanning.
+- **Dependencies are checked continuously.** The build workflow generates an SBOM (SPDX 2.3) of the shipped vcpkg dependencies and fails if one of them is affected by a vulnerability known in [OSV](https://osv.dev/), on every change and weekly. The SBOM is attached to every run as an artifact. Dependabot proposes updates of the vcpkg baseline and of the SHA-pinned actions.
+- **The build is reproducible.** The same commit and the same compiler yield byte-identical artifacts. The build workflow checks this on every change.
+- **The repository's security posture is rated publicly.** The OpenSSF Scorecard badge in the README links to the current rating per check. It is an indication of the posture, not a grade: some checks assume a project with several maintainers and required reviews and necessarily score low with a single maintainer. Deductions accepted on purpose are justified where the decision is made; see the comment on `repo_token` in `.github/workflows/scorecard.yml`.
 
-- **Release-Assets tragen eine SLSA-Provenance.** Der Release-Workflow baut Quellarchiv und SBOM aus dem Release-Tag, hängt sie an das GitHub-Release und ergänzt eine mit Sigstore signierte SLSA-Provenance (`*.intoto.jsonl`), prüfbar mit [slsa-verifier](https://github.com/slsa-framework/slsa-verifier). Das Quellarchiv ist reproduzierbar, die Provenance gilt also für jede nachgebaute Kopie (`CONVENTIONS.md`, Abschnitt 8.4).
+- **Release assets carry SLSA provenance.** The release workflow builds the source archive and SBOM from the release tag, attaches them to the GitHub release and adds an SLSA provenance signed with Sigstore (`*.intoto.jsonl`), verifiable with [slsa-verifier](https://github.com/slsa-framework/slsa-verifier). The source archive is reproducible, so the provenance applies to every rebuilt copy (`CONVENTIONS.md`, section 8.4).
 
-- **Grenzflächen werden gefuzzt.** Code, der Daten von außen verarbeitet, bekommt ein libFuzzer-Ziel mit seinen Invarianten (`CONVENTIONS.md`, Abschnitt 8.3). Der Workflow Fuzz untersucht es jede Nacht mit AddressSanitizer und UndefinedBehaviorSanitizer, jeder Testlauf spielt die eingecheckten Funde erneut ab. Ziele sind unter anderem `Rect` (Mengenoperationen der Rechtecke, Normalisierung abgerundeter Rechtecke), `Region` (die Clip-Region, gegen ein Bitmap-Modell geprüft), `Gradient` (Farbberechnung linearer Gradienten), `DisplayList` (Deserialisierung beliebiger Bytes, kanonischer Rundlauf), `Canvas` (beliebige Aufruffolgen; was die Canvas aufzeichnet, muss die Deserialisierung annehmen) und `Dump` (Text- und JSON-Ausgabe beliebiger Listen, JSON stets wohlgeformt); dazu kommen Ziele für Bilder (PNG, SVG), Schriften, Übersetzungskataloge, Nachrichten, Aufzeichnungen und die Fernsteuerung (alle als `*.fuzz.cpp` neben dem Code, Korpora in `libngui/fuzz/corpus/`). Die Scorecard-Prüfung „Fuzzing“ sucht libFuzzer-Ziele nur, wenn C++ einen großen Anteil am Repository hat. Ihr Wert folgt also dem Sprachanteil, nicht dem tatsächlichen Fuzzing. Maßgeblich ist der Verlauf des Workflows Fuzz.
+- **Interfaces are fuzzed.** Code that processes data from outside gets a libFuzzer target with its invariants (`CONVENTIONS.md`, section 8.3). The Fuzz workflow examines it every night with AddressSanitizer and UndefinedBehaviorSanitizer; every test run replays the checked-in findings. Targets include `Rect` (set operations of rectangles, normalization of rounded rectangles), `Region` (the clip region, checked against a bitmap model), `Gradient` (color computation of linear gradients), `DisplayList` (deserialization of arbitrary bytes, canonical round trip), `Canvas` (arbitrary call sequences; what the canvas records, deserialization must accept) and `Dump` (text and JSON output of arbitrary lists, JSON always well-formed); in addition there are targets for images (PNG, SVG), fonts, translation catalogs, messages, recordings and remote control (all as `*.fuzz.cpp` next to the code, corpora in `libngui/fuzz/corpus/`). The Scorecard check "Fuzzing" looks for libFuzzer targets only if C++ makes up a large share of the repository. Its value therefore follows the language share, not the actual fuzzing. What counts is the history of the Fuzz workflow.
 
-- **Fremde Prozesse desselben Benutzers bestimmen nicht, wie viel NewGUI anlegt.** Auch ein anderes Programm desselben Benutzers gilt als nicht vertrauenswürdig, soweit es um den Speicher geht, den es NewGUI anlegen lassen kann. Die Fernsteuerung liest die erste Nachricht einer Verbindung, die sich noch nicht mit dem Token ausgewiesen hat, nur bis 64 KiB; eine größer angekündigte Nachricht schließt die Verbindung ohne Antwort, bevor Speicher dafür angelegt wird. Nach dem Token gilt die Grenze von 16 MiB je Nachricht. Unter X11 nimmt ein Drop von einem anderen Programm je Typ höchstens 64 MiB an, am Stück wie in Teilen (INCR); ein größerer Typ fehlt im Drop, die Übertragung wird trotzdem ordnungsgemäß zu Ende geführt.
+- **Other processes of the same user do not decide how much NewGUI allocates.** Even another program of the same user counts as untrusted where the memory it can make NewGUI allocate is concerned. Remote control reads the first message of a connection that has not yet authenticated with the token only up to 64 KiB; a message announced as larger closes the connection without a reply, before any memory is allocated for it. After the token, the limit of 16 MiB per message applies. Under X11, a drop from another program accepts at most 64 MiB per type, in one piece as well as in parts (INCR); a larger type is missing from the drop, and the transfer is still completed properly.
 
-- **Look-Plugins laden nur, wer es ausdrücklich will.** Ein Look-Plugin ist fremder Code, der mit den Rechten der Anwendung läuft. NewGUI lädt Plugins nur, wenn die Anwendung `LookRegistry::LoadPlugin()` oder `LoadPlugins()` aufruft oder der Start die Umgebungsvariable `NGUI_LOOK_PATH` vorfindet, nie aus einem Standardordner. Unter Windows sucht `LoadLibraryEx` die Abhängigkeiten eines Plugins nur in dessen Verzeichnis und den Systemverzeichnissen, nicht im aktuellen Verzeichnis oder in `PATH`. Ein Plugin, das für einen anderen Build oder eine andere Schnittstellenversion gebaut ist, wird abgelehnt.
+- **Look plugins are loaded only by those who explicitly want them.** A look plugin is third-party code that runs with the application's privileges. NewGUI loads plugins only when the application calls `LookRegistry::LoadPlugin()` or `LoadPlugins()` or the startup finds the environment variable `NGUI_LOOK_PATH`, never from a default folder. On Windows, `LoadLibraryEx` searches a plugin's dependencies only in its directory and the system directories, not in the current directory or in `PATH`. A plugin built for a different build or a different interface version is rejected.

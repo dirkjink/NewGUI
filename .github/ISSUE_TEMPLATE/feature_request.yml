@@ -1,24 +1,24 @@
-name: Vorschlag
-description: Eine Verbesserung oder neue Fähigkeit vorschlagen
+name: Proposal
+description: Propose an improvement or a new capability
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Welches Problem würde das lösen?
-      description: Beschreibe den Anwendungsfall, nicht nur die vorgeschlagene Lösung.
+      label: What problem would this solve?
+      description: Describe the use case, not only the proposed solution.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Vorgeschlagene Lösung
-      description: Wie soll es funktionieren? Eine Skizze der API hilft. Gibt es ein Vorbild in Haiku?
+      label: Proposed solution
+      description: How should it work? A sketch of the API helps. Is there a model in Haiku?
     validations:
       required: false
   - type: textarea
     id: alternatives
     attributes:
-      label: Erwogene Alternativen
+      label: Alternatives considered
     validations:
       required: false

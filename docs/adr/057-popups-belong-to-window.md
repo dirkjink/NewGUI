@@ -20,7 +20,7 @@ screen coordinates.
 ## Decision
 
 A popup is a **surface of the window that opened it**, drawn and fed events on that window's thread ("Popups
-gehören zum Fenster", the architecture decision for W3b).
+belong to the window", the architecture decision for W3b).
 
 - `BWindow::OpenPopup()`, `ClosePopup()`, `CountPopups()` and `PopupAt()` show a view in a platform popup of the
   window. The view's frame is on the screen; the popup is registered as a handler in the window's looper.
@@ -29,7 +29,7 @@ gehören zum Fenster", the architecture decision for W3b).
 - Mouse dispatch works in screen coordinates across surfaces: capture and enter/exit cross surface borders, and a
   view in a popup that holds the mouse also gets the movements over the window.
 - `WindowSpec` carries `parent` and `popup` (and later `tooltip`). Under SDL3 a popup is created with
-  `SDL_CreatePopupWindow`, placed relative to its parent, "die einzige Platzierung, die Wayland kennt".
+  `SDL_CreatePopupWindow`, placed relative to its parent, "the only placement Wayland knows".
 - Popups are created `SDL_WINDOW_NOT_FOCUSABLE` (PR #73): a focusable popup menu took the keyboard focus under
   Wayland, the owning window got `FOCUS_LOST`, and the menu closed. Keys go to the window and from there to the
   menus.

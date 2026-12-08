@@ -59,5 +59,5 @@ exists.
 - Overview 24.2 listed the runtime-loaded libraries without libX11 and said libdbus is loaded by SDL "for the
   portal and the notifications"; PR #271 (2026-12-02) corrected it: SDL loads libdbus for the portal, NewGUI itself for
   notifications and the accent colour.
-- Recorded in overview 24.2 ("Zur Laufzeit geladen, nicht über vcpkg", "Bewusst vermieden"), PR #84, PR #86,
+- Recorded in overview 24.2 ("Loaded at run time, not through vcpkg", "Deliberately avoided"), PR #84, PR #86,
   PR #122, PR #136, PR #139 and PR #175.

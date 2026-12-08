@@ -2,7 +2,7 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Runs every check of README, *Usage*: the workflow preset "ci" on every
+# Runs every check of README, *Building*: the workflow preset "ci" on every
 # supported compiler (docs/TOOLSET.md) with GCC, Clang, MSVC and Apple's
 # Clang, "skia" with all backends on Linux, macOS and Windows, the presets
 # "multi", "shared", "shared-msvc", "asan" and "tidy", the standalone builds
@@ -231,7 +231,7 @@ jobs:
           path: build/ci/snapshot-report
           if-no-files-found: ignore
 
-  # The remaining presets of README, *Usage*, with the default compiler of
+  # The remaining presets of README, *Building*, with the default compiler of
   # docs/TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer
   # (docs/TOOLSET.md); the runner image's CMake is printed first. Xlib's
   # headers for ngui_platform_macro_check (ADR-129), as in the job "linux".
@@ -292,7 +292,7 @@ jobs:
         uses: ./.github/actions/save-vcpkg
 
   # The library on its own, then its functional tests and the tools against
-  # the installation (README, *Usage*). Only this build catches a test or a
+  # the installation (README, *Building*). Only this build catches a test or a
   # tool that includes the library's private headers. Without the presets,
   # the vcpkg toolchain, the workspace manifest and its features are passed
   # explicitly (docs/VCPKG.md, rule V1 and *Recipes*).

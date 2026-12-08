@@ -170,6 +170,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-121](121-release-programs-stripped.md) — Release programs are stripped (Accepted)
 - [ADR-131](131-export-macros-and-hidden-visibility.md) — Export macros and hidden visibility (Accepted)
 - [ADR-132](132-libunibreak-overlay-port.md) — Overlay port for libunibreak (Accepted)
+- [ADR-133](133-documents-in-us-english.md) — All project documents in US English (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
 
 ## Obsolete (superseded)
@@ -178,5 +179,5 @@ None yet.
 
 ## Notes
 
-ADRs are written in English, as the format guide asks; the other project documents are in German
-(`CONVENTIONS.md`).
+ADRs are written in English, as the format guide asks; since [ADR-133](133-documents-in-us-english.md) all other
+project documents are in US English too (`CONVENTIONS.md`).
