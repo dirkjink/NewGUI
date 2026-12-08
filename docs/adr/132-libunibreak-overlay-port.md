@@ -59,4 +59,5 @@ with port version 1, so the build can tell it apart from the baseline's.
 **Neutral:**
 
 - libunibreak is built once more; it is a small C library.
-- Upstream status in `vcpkg-ports/README.md`.
+- Upstream status in `vcpkg-ports/README.md`; no ticket in microsoft/vcpkg yet (2026-12-08).
+- Recorded in PR #364 and `vcpkg-ports/README.md`.
