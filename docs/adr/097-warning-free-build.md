@@ -20,8 +20,8 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 **The build is warning-free on every supported compiler, CI treats warnings as errors, and one aggregate job
 "Build" is the only required check for `main`.**
 
-- **Warnings** (`CONVENTIONS.md` 1, `cmake/NguiCompilerOptions.cmake`): `-Wall -Wextra -Wpedantic -Wdate-time` on
-  GCC and Clang, `/W4 /permissive- /utf-8 /Zc:__cplusplus` on MSVC. Warnings are fixed, not suppressed; "Ein
+- **Warnings** (`CONVENTIONS.md` 1, `libngui/cmake/NguiCompilerOptions.cmake`): `-Wall -Wextra -Wpedantic
+  -Wdate-time` on GCC and Clang, `/W4 /permissive- /utf-8 /Zc:__cplusplus` on MSVC. Warnings are fixed, not suppressed; "Ein
   unvermeidbarer Workaround wird kommentiert und entfernt, sobald er nicht mehr nötig ist." The preset `ci` sets
   `NGUI_WARNINGS_AS_ERRORS` (`-Werror` / `/WX`); `cmake --workflow --preset ci` is the check before every commit.
 - **Matrix** (`.github/workflows/build.yml`): Linux with GCC 13 and 14 and Clang 19 and 20; Windows with MSVC 2022;

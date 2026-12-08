@@ -37,7 +37,7 @@ The options were:
     (`ngui_sdl3_tests`) use it, because they inspect SDL's windows and events themselves.
   - `ngui::sdl3`, the target for applications, is one object made from `ngui_sdl3_exposed` and the parts of the
     static SDL it needs. Every symbol that `libSDL3.a` defines is local in it, SDL's internal ones included.
-- **The merge** is `cmake/NguiHideSdl.cmake`, run by a custom command:
+- **The merge** is `libngui/cmake/NguiHideSdl.cmake`, run by a custom command:
   - **ELF:** `c++ -r --whole-archive`, then `objcopy --localize-symbols`.
   - **Mach-O:** `c++ -r -force_load` with `-unexported_symbols_list`. The listed symbols become private externs,
     which `-r` turns into local ones.
