@@ -17,7 +17,7 @@ Die Schlüsselwörter **MUSS**, **DARF NICHT**, **SOLL** und **KANN** sind im Si
 | Sprache | **C++23**, ohne Module |
 | Compiler | GCC 13 oder neuer, Clang 19 oder neuer, MSVC 2022 (17.x), unter macOS Xcodes Clang (16 oder neuer; libc++ hat kein `std::atomic<std::shared_ptr>` und vor LLVM 20 kein `std::from_chars` für Gleitkommazahlen). Clang 17 und 18 fallen aus, weil sie mit der GNU-Standardbibliothek kein `std::expected` bekommen (sie melden `__cpp_concepts` als `201907L`, die Bibliothek verlangt `202002L`). |
 | Lizenz | **MIT** |
-| Namensraum | **`ngui`**, Untermodule als verschachtelte Namensräume (`ngui::gfx`, `ngui::test` …) |
+| Namensraum | **`ngui`**, Untermodule als verschachtelte Namensräume (`ngui::gfx`, `ngui::test` …). Die Programme des Workspace haben einen eigenen Namensraum, den Paketnamen mit `_app` (`ngui_hey_app`, `ngui_demo_app` …), nie den der Bibliothek: Eine gleichnamige Funktion in Programm und Bibliothek würde sonst in einer gemeinsamen Bibliothek die der Bibliothek verdrängen (Vorlage cmake-canonical). `main()` ruft nur `<Paket>_app::Main()` auf. |
 | Header-Schutz | `#pragma once` |
 | Sprache im Code | US-Englisch für Namen und Kommentare (wie in Haiku). Projektdokumente sind auf Deutsch; ausgenommen sind die Berichte der Fehleranalyse (`docs/assessment/`) und die Architekturentscheidungen (`docs/adr/`), die auf Englisch sind. |
 | Warnungen | Der Build ist warnungsfrei: `-Wall -Wextra -Wpedantic` (GCC/Clang) bzw. `/W4` (MSVC). Warnungen werden behoben, nicht unterdrückt. Ein unvermeidbarer Workaround wird kommentiert und entfernt, sobald er nicht mehr nötig ist. |

@@ -24,6 +24,9 @@
 #include <libngui/details/Hey.hpp>
 
 
+namespace ngui_hey_app {
+
+
 namespace {
 
 
@@ -79,11 +82,8 @@ Matching(const std::vector<remote::Endpoint>& endpoints, std::string_view name)
 }
 
 
-} // namespace
-
-
 int
-main(int argc, char** argv)
+Main(int argc, char** argv)
 {
 	bool silent = false;
 	bool output = false;
@@ -151,4 +151,17 @@ main(int argc, char** argv)
 			break;
 	}
 	return status;
+}
+
+
+} // namespace
+
+
+} // namespace ngui_hey_app
+
+
+int
+main(int argc, char** argv)
+{
+	return ngui_hey_app::Main(argc, argv);
 }

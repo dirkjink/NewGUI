@@ -123,6 +123,9 @@
 #define B_TRANSLATION_CONTEXT "Demo"
 
 
+namespace ngui_demo_app {
+
+
 namespace {
 
 
@@ -970,11 +973,8 @@ public:
 };
 
 
-} // namespace
-
-
 int
-main(int argc, char** argv)
+Main(int argc, char** argv)
 {
 	gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
 #ifdef NGUI_DEMO_WITH_BLEND2D
@@ -1017,4 +1017,17 @@ main(int argc, char** argv)
 	VectorIconRenderer::SetDefault(nullptr);
 	TextSystem::SetDefault(nullptr);
 	return result;
+}
+
+
+} // namespace
+
+
+} // namespace ngui_demo_app
+
+
+int
+main(int argc, char** argv)
+{
+	return ngui_demo_app::Main(argc, argv);
 }

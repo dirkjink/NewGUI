@@ -66,6 +66,9 @@
 #include <libngui/text/FontTextSystem.hpp>
 
 
+namespace ngui_bench_app {
+
+
 namespace {
 
 
@@ -345,11 +348,8 @@ RegisterAll()
 }
 
 
-} // namespace
-
-
 int
-main(int argc, char** argv)
+Main(int argc, char** argv)
 {
 	gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
 	auto text = text::FontTextSystem::CreateBundled();
@@ -359,7 +359,7 @@ main(int argc, char** argv)
 	}
 	TextSystem::SetDefault(text->get());
 	RegisterAll();
-	bench::RegisterClipBenchmarks();
+	RegisterClipBenchmarks();
 	benchmark::Initialize(&argc, argv);
 	if (benchmark::ReportUnrecognizedArguments(argc, argv))
 		return 1;
@@ -367,4 +367,17 @@ main(int argc, char** argv)
 	benchmark::Shutdown();
 	TextSystem::SetDefault(nullptr);
 	return 0;
+}
+
+
+} // namespace
+
+
+} // namespace ngui_bench_app
+
+
+int
+main(int argc, char** argv)
+{
+	return ngui_bench_app::Main(argc, argv);
 }

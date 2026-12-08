@@ -34,10 +34,13 @@
 #endif
 
 
-namespace ngui::bench {
+namespace ngui_bench_app {
 
 
 namespace {
+
+
+using namespace ngui;
 
 
 constexpr float kSide = 512;
@@ -122,4 +125,4 @@ RegisterClipBenchmarks()
 }
 
 
-} // namespace ngui::bench
+} // namespace ngui_bench_app
