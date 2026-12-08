@@ -33,9 +33,11 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 - **Outside the required check:** the dependency scan (ADR-099) and Skia with MSVC, "until its build time and
   stability are known".
 - **Pull requests that change only documentation** (since 2026-12-07): the first job, "Changes", compares the
-  pull request with its base. If every changed file is a Markdown file outside `vcpkg-ports/`, `mkdocs.yml` or an
-  issue form, the jobs that build, test or scan the code are skipped, and "Build" counts them as passed. Spelling
-  must still pass, and the docs workflow still builds the site. A push to `main`, the weekly run and a manual run
+  pull request with its base. If every changed file is a Markdown file outside `vcpkg-ports/`, `mkdocs.yml`, an
+  issue form, or a file that only the always-running checks read (the docs workflow with its scripts, hook and
+  Python requirements; codespell's configuration and requirements), the jobs that build, test or scan the code are
+  skipped, and "Build" counts them as passed. Spelling and the rationale check must still pass, and the docs
+  workflow still builds the site. A push to `main`, the weekly run and a manual run
   always run every job. A failing comparison stops "Changes", and "Build" then fails.
 - **macOS only warns, as a dated workaround** (2026-11-30): "Build" still waits for both macOS jobs, but a result
   other than `success` becomes `::warning title=macOS not required::…`. The comment says to remove it "once they run
@@ -76,3 +78,6 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
   warnings.
 - 2026-12-07: the job "Changes" skips the code jobs for pull requests that change only documentation; CodeQL ignores
   such pull requests by path.
+- 2026-12-08: the docs tooling and codespell's files count as documentation too; a pull request that changed them
+  along with documents had built, tested and scanned everything. The rationale check reads one of those scripts
+  and runs for every change since.
