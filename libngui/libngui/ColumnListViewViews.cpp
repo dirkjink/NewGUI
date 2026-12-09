@@ -378,8 +378,6 @@ ColumnRowView::Draw(DrawContext& context)
 		return;
 
 	const bool highlighted = _Highlighted();
-	const gfx::Color selection = fMaster->_Color(highlighted
-		? BColumnListViewColor::Selection : BColumnListViewColor::NonFocusSelection, palette);
 	const gfx::Color divider = fMaster->_Color(BColumnListViewColor::RowDivider, palette);
 	const gfx::Color text = fMaster->_Color(BColumnListViewColor::Text, palette);
 	const gfx::Color selectedText = fMaster->_Color(BColumnListViewColor::SelectionText,
@@ -412,12 +410,13 @@ ColumnRowView::Draw(DrawContext& context)
 		if (const auto next = std::next(shown);
 				row->fIsSelected && next != rows.end() && next->row->fIsSelected)
 			rowFlags |= ControlState::SelectedBelow;
-		if (rowsByLook) {
-			look.DrawListRow(context, rowRect,
-				fMaster->_Color(BColumnListViewColor::Background, palette), rowFlags,
-				ListKind::Columns);
-		} else if (row->fIsSelected)
-			FillLine(canvas, rowRect, selection);
+		// NewGUI: the hook draws the background, by default the look's row or
+		// the selection; clipped, so that an override stays in its row
+		canvas.Save();
+		canvas.ClipRect(rowRect);
+		fMaster->DrawRowBackground(this, context, rowRect, row,
+			static_cast<int32>(shown - rows.begin()), rowFlags);
+		canvas.Restore();
 		// NewGUI: unless the look leaves them out (18.17)
 		if (dividers)
 			FillLine(canvas, {rowRect.x0, rowRect.y1 - 1, rowRect.x1, rowRect.y1}, divider);

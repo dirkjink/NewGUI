@@ -613,6 +613,7 @@ Beyond that:
 - **Remembering the state:** The arrangement can be saved and restored at the next start (`SaveState()`, `LoadState()`).
 - **Hierarchy:** Rows can have sub-rows that can be expanded and collapsed.
 - **Field types** for text, date, file size, number, progress bar and image. Custom types are possible.
+- **Row colors:** A subclass can draw the background of each row itself (`DrawRowBackground()`), for instance to let rows alternate or to mark rows by their content, such as reconciled entries in a ledger.
 - **Drag and drop:** If the user drags a row, the list calls `InitiateDrag()`; there the application can start the drag, for instance of the files of an archive into the file manager. What is dropped on the rows (rows, files from other programs) it receives through `MessageDropped()` together with the location. A selection of several rows is preserved while dragging.
 
 The API follows Haiku's, but the code is a new development. Haiku's version is under a different license than the rest of Haiku (Open Tracker License), and NewGUI is to remain entirely under the MIT license.

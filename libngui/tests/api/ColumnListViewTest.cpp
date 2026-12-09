@@ -8,7 +8,9 @@
 #include <libngui/ColumnListView.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <format>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -20,11 +22,16 @@
 #include <libngui/AppDefs.hpp>
 #include <libngui/Clock.hpp>
 #include <libngui/ColumnTypes.hpp>
+#include <libngui/ControlLook.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
+#include <libngui/Palette.hpp>
 #include <libngui/ScrollBar.hpp>
 #include <libngui/Window.hpp>
+#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Dump.hpp>
 
 #include "support/FixedTextSystem.hpp"
 
@@ -1367,6 +1374,175 @@ TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns)
 	EXPECT_EQ(list.ColumnAt(1)->Width(), 6 * 7 + 16);
 	EXPECT_EQ(list.ColumnAt(2)->Width(), 4 * 7 + 16);
 	EXPECT_EQ(list.ColumnAt(3)->Width(), 5 * 7 + 16);
+}
+
+
+// A column list that records each call of DrawRowBackground() as "name
+// shownIndex top bottom selected focused" into #calls; it fills the rows
+// that are not selected and have an odd shown index with #kStripe and
+// leaves the others to BColumnListView.
+class StripedList : public BColumnListView {
+public:
+	static constexpr gfx::Color kStripe{0, 1, 0, 1};
+
+	StripedList()
+		:
+		BColumnListView(gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
+			BViewFlag::Navigable)
+	{
+	}
+
+	void DrawRowBackground(BView* view, DrawContext& context, gfx::Rect frame, BRow* row,
+		int32 shownIndex, ControlStateFlags state) override
+	{
+		calls.push_back(std::format("{} {} {} {} {} {}", NameOf(row), shownIndex, frame.y0,
+			frame.y1, state.Has(ControlState::Activated), state.Has(ControlState::Focused)));
+		frames.push_back(frame);
+		if (shownIndex % 2 == 1 && !state.Has(ControlState::Activated)) {
+			context.canvas.FillRect(frame, gfx::Paint{.color = kStripe});
+			return;
+		}
+		BColumnListView::DrawRowBackground(view, context, frame, row, shownIndex, state);
+	}
+
+	std::vector<std::string> calls;
+	std::vector<gfx::Rect> frames;
+};
+
+
+// The rows of \a list recorded anew, as a dump.
+std::string
+RecordedRows(BColumnListView& list)
+{
+	const test::FixedTextSystem text;
+	const gfx::Caps caps;
+	const Palette palette = Palette::Current();
+	list.ScrollView()->Invalidate();
+	return gfx::DumpText(*list.ScrollView()->RecordTree({caps, palette, text, 1}));
+}
+
+
+// How often the dump \a dump fills \a rect with \a color.
+int
+Fills(const std::string& dump, const gfx::Rect& rect, const gfx::Color& color)
+{
+	const std::string needle = std::format("FillRect rect=[{} {} {} {}] color=({} {} {} {})",
+		rect.x0, rect.y0, rect.x1, rect.y1, color.r, color.g, color.b, color.a);
+	int count = 0;
+	for (std::size_t at = dump.find(needle); at != std::string::npos;
+			at = dump.find(needle, at + needle.size()))
+		count++;
+	return count;
+}
+
+
+TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow)
+{
+	// What is tested: A StripedList of 300 x 200 with the column "Name" and
+	//   the rows "a" (expanded, with the subrow "a1"), "b" and "c", "b"
+	//   selected, focused in an active window; its rows recorded.
+	// Success criteria: DrawRowBackground() is called once for each shown
+	//   row, from the top, with the shown index 0 to 3 (the subrow counted),
+	//   the row's frame across the whole width of the rows, and
+	//   ControlState::Activated only for "b", Focused for all. The rows with
+	//   an odd index, "a1" and "c", are filled with the stripe; "b" (also
+	//   odd, but selected) with the selection color, red, through the default.
+	// Why it matters: An application colors rows by their data or lets them
+	//   alternate (CapitalBe's register: reconciled and alternating rows);
+	//   the colors the list offers apply to all rows alike.
+	//
+	// Given
+	test::FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BWindow window({0, 0, 400, 300}, "striped");
+	auto* list = static_cast<StripedList*>(window.AddChild(std::make_unique<StripedList>()));
+	list->AddColumn(std::make_unique<BStringColumn>("Name", 100.0f, 20.0f, 400.0f), 0);
+	auto a = MakeRow({"a"});
+	BRow* aRow = a.get();
+	ASSERT_TRUE(list->AddRow(std::move(a)));
+	ASSERT_TRUE(list->AddRow(MakeRow({"a1"}), aRow));
+	list->ExpandOrCollapse(aRow, true);
+	auto b = MakeRow({"b"});
+	BRow* bRow = b.get();
+	ASSERT_TRUE(list->AddRow(std::move(b)));
+	ASSERT_TRUE(list->AddRow(MakeRow({"c"})));
+	list->AddToSelection(bRow);
+	const gfx::Color red{1, 0, 0, 1};
+	list->SetColor(BColumnListViewColor::Selection, red);
+	BMessage activated(kWindowActivated);
+	(void)activated.AddBool("active", true);
+	window.DispatchMessage(&activated, &window);
+	list->MakeFocus(true);
+
+	// When
+	const std::string dump = RecordedRows(*list);
+
+	// Then
+	const gfx::Rect bounds = list->ScrollView()->Bounds();
+	EXPECT_EQ(list->calls, (std::vector<std::string>{"a 0 0 17 false true",
+		"a1 1 17 34 false true", "b 2 34 51 true true", "c 3 51 68 false true"}));
+	ASSERT_EQ(list->frames.size(), 4u);
+	EXPECT_EQ(list->frames[3], (gfx::Rect{bounds.x0, 51, bounds.x1, 68}));
+	EXPECT_EQ(Fills(dump, list->frames[1], StripedList::kStripe), 1) << dump;
+	EXPECT_EQ(Fills(dump, list->frames[3], StripedList::kStripe), 1) << dump;
+	EXPECT_EQ(Fills(dump, list->frames[2], red), 1) << dump;
+	EXPECT_EQ(Fills(dump, list->frames[0], StripedList::kStripe), 0) << dump;
+	EXPECT_EQ(Fills(dump, list->frames[2], StripedList::kStripe), 0) << dump;
+
+	TextSystem::SetDefault(nullptr);
+}
+
+
+TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection)
+{
+	// What is tested: A BColumnListView of 300 x 200 with the column
+	//   "Name" and the rows "a", "b" and "c", "b" selected, with the colors
+	//   Selection red and NonFocusSelection blue; its rows recorded without
+	//   the focus, then focused in an active window.
+	// Success criteria: Without the focus "b"'s row is filled blue, with it
+	//   red, across the whole width of the rows; "a" and "c" are not filled
+	//   with either.
+	// Why it matters: DrawRowBackground() took over the drawing of the
+	//   selection; a list that does not override it looks as before.
+	//
+	// Given
+	test::FixedTextSystem text;
+	TextSystem::SetDefault(&text);
+	BWindow window({0, 0, 400, 300}, "plain");
+	auto* list = static_cast<BColumnListView*>(window.AddChild(
+		std::make_unique<BColumnListView>(gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
+			BViewFlag::Navigable)));
+	list->AddColumn(std::make_unique<BStringColumn>("Name", 100.0f, 20.0f, 400.0f), 0);
+	ASSERT_TRUE(list->AddRow(MakeRow({"a"})));
+	auto b = MakeRow({"b"});
+	BRow* bRow = b.get();
+	ASSERT_TRUE(list->AddRow(std::move(b)));
+	ASSERT_TRUE(list->AddRow(MakeRow({"c"})));
+	list->AddToSelection(bRow);
+	const gfx::Color red{1, 0, 0, 1};
+	const gfx::Color blue{0, 0, 1, 1};
+	list->SetColor(BColumnListViewColor::Selection, red);
+	list->SetColor(BColumnListViewColor::NonFocusSelection, blue);
+	const gfx::Rect bounds = list->ScrollView()->Bounds();
+	const gfx::Rect aRect{bounds.x0, 0, bounds.x1, kRow};
+	const gfx::Rect bRect{bounds.x0, kRow, bounds.x1, 2 * kRow};
+
+	// When
+	const std::string unfocused = RecordedRows(*list);
+	BMessage activated(kWindowActivated);
+	(void)activated.AddBool("active", true);
+	window.DispatchMessage(&activated, &window);
+	list->MakeFocus(true);
+	const std::string focused = RecordedRows(*list);
+
+	// Then
+	EXPECT_EQ(Fills(unfocused, bRect, blue), 1) << unfocused;
+	EXPECT_EQ(Fills(unfocused, bRect, red), 0) << unfocused;
+	EXPECT_EQ(Fills(focused, bRect, red), 1) << focused;
+	EXPECT_EQ(Fills(focused, bRect, blue), 0) << focused;
+	EXPECT_EQ(Fills(focused, aRect, red) + Fills(focused, aRect, blue), 0) << focused;
+
+	TextSystem::SetDefault(nullptr);
 }
 
 

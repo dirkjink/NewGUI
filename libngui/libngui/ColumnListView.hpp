@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <libngui/Clock.hpp>
+#include <libngui/ControlLook.hpp>
 #include <libngui/Export.hpp>
 #include <libngui/Flags.hpp>
 #include <libngui/InterfaceDefs.hpp>
@@ -318,6 +319,8 @@ private:
 	  index, in a message of their own layout.
 	- The menu of columns opens with any secondary click on the titles;
 	  the last visible column cannot be hidden.
+	- New: DrawRowBackground() draws the background of each row, so that a
+	  subclass can color rows by their data or let them alternate.
 */
 class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
 public:
@@ -558,6 +561,27 @@ public:
 										look's (ControlLook::DrawDisclosure(), 18.17), by
 										default an arrow pointing right (closed) or down
 										(open). */
+	virtual	void				DrawRowBackground(BView* view, DrawContext& context,
+									gfx::Rect frame, BRow* row, int32 shownIndex,
+									ControlStateFlags state);
+									/*!< Hook (NewGUI): draws the background of \a row in
+										\a frame, the row across the whole width of the
+										rows. \a shownIndex counts the shown rows from 0,
+										expanded subrows included, so that rows can
+										alternate. \a state has ControlState::Activated
+										when the row is selected, Focused while the list
+										has the focus in the active window and
+										SelectedBelow when the next shown row is selected
+										too. By default the look draws the row
+										(ControlLook::DrawListRow() with
+										ListKind::Columns, 18.17) if it draws the rows;
+										otherwise a selected row is filled with the
+										selection color and the others are left alone, so
+										that the list's background shows. The divider
+										line, the latch, the fields and the focus frame
+										are drawn over it. Override it to color rows by
+										their data, and call it for the rows you leave as
+										they are. */
 			void				SaveState(BMessage* state) const;
 									/*!< Adds the order, widths and visibility of the
 										columns ("columnID", "columnWidth",
