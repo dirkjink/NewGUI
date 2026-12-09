@@ -22,6 +22,7 @@
 #include <libngui/ScrollBar.hpp>
 #include <libngui/TextSystem.hpp>
 #include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
 #include <libngui/private/ColumnListViewPrivate.hpp>
 
@@ -1299,6 +1300,25 @@ BColumnListView::DrawLatch(BView* view, DrawContext& context, gfx::Rect frame, B
 	view->Look().DrawListLatch(context, latch, base, type != BLatchType::Closed,
 		type == BLatchType::Pressed ? ControlStateFlags(ControlState::Clicked)
 			: ControlStateFlags{}, ListKind::Columns);
+}
+
+
+void
+BColumnListView::DrawRowBackground(BView* view, DrawContext& context, gfx::Rect frame,
+	BRow* /*row*/, int32 /*shownIndex*/, ControlStateFlags state)
+{
+	const ControlLook& look = view->Look();
+	if (look.ListRowsByLook()) {
+		look.DrawListRow(context, frame, _Color(BColumnListViewColor::Background,
+			context.palette), state, ListKind::Columns);
+		return;
+	}
+	if (!state.Has(ControlState::Activated))
+		return;
+
+	const BColumnListViewColor which = state.Has(ControlState::Focused)
+		? BColumnListViewColor::Selection : BColumnListViewColor::NonFocusSelection;
+	context.canvas.FillRect(frame, gfx::Paint{.color = _Color(which, context.palette)});
 }
 
 
