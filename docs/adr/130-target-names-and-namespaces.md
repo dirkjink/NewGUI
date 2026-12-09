@@ -1,6 +1,6 @@
 # ADR-130: Target names and namespaces
 
-**Status:** Proposed  
+**Status:** Superseded by ADR-134 (2026-12-09)  
 **Date:** 2026-12-06  
 **Deciders:** Maintainer  
 **Related:** [ADR-010](010-port-phase-haiku-names.md) (the rename before release that this ADR shapes),

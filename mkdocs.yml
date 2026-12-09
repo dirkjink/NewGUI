@@ -49,6 +49,7 @@ nav:
       - Project structure at a glance: project-structure.md
       - Canvas layer specification: canvas-core-profile-specification.md
       - Conventions: project/CONVENTIONS.md
+      - Public names after the switch: naming/api-names.md
       - Toolset: TOOLSET.md
       - vcpkg: VCPKG.md
       - Security policy: project/SECURITY.md
@@ -57,6 +58,8 @@ nav:
       - Basics and porting:
           - "ADR-009: No source or binary compatibility with Haiku": adr/009-no-haiku-compatibility.md
           - "ADR-010: Haiku names during the port phase, renamed before release": adr/010-port-phase-haiku-names.md
+          - "ADR-130: Target names and namespaces": adr/130-target-names-and-namespaces.md
+          - "ADR-134: Names, files and format of the cmake-canonical template": adr/134-names-of-the-template.md
           - "ADR-011: Internal compatibility layer for 1:1 ports of Haiku code": adr/011-compatibility-layer.md
           - "ADR-012: Ported code fixes Haiku's bugs and marks every deviation": adr/012-marked-deviations.md
           - "ADR-013: Provenance and licensing of ported and bundled material": adr/013-provenance-and-licensing.md

@@ -16,7 +16,6 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 ### Foundations and porting
 
 - [ADR-009](009-no-haiku-compatibility.md) — No source or binary compatibility with Haiku (Accepted)
-- [ADR-010](010-port-phase-haiku-names.md) — Haiku names during the port phase, renamed before release (Accepted)
 - [ADR-011](011-compatibility-layer.md) — Internal compatibility layer for 1:1 ports of Haiku code (Accepted)
 - [ADR-012](012-marked-deviations.md) — Ported code fixes Haiku's bugs and marks every deviation (Accepted)
 - [ADR-013](013-provenance-and-licensing.md) — Provenance and licensing of ported and bundled material (Accepted)
@@ -25,7 +24,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-016](016-no-global-objects.md) — No global objects; process-wide replaceable defaults (Accepted)
 - [ADR-017](017-haiku-api-scope.md) — Scope of the Haiku API: what is dropped and what is kept for porting (Accepted)
 - [ADR-018](018-names-describe-the-effect.md) — New names describe the effect (Accepted)
-- [ADR-130](130-target-names-and-namespaces.md) — Target names and namespaces (Proposed)
+- [ADR-134](134-names-of-the-template.md) — Names, files and format of the cmake-canonical template (Accepted)
 
 ### Threads, messaging and the end of the application
 
@@ -175,7 +174,8 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 
 ## Obsolete (superseded)
 
-None yet.
+- [ADR-010](010-port-phase-haiku-names.md) — Haiku names during the port phase, renamed before release (Superseded by ADR-134)
+- [ADR-130](130-target-names-and-namespaces.md) — Target names and namespaces (Superseded by ADR-134)
 
 ## Notes
 
