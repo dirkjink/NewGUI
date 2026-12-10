@@ -814,27 +814,28 @@ void BColorControl::MakeFocus(bool focused) {
 
 // #pragma mark - accessibility
 
-void BColorControl::GetAccessibleInfo(AccessibleInfo* info) const {
+void BColorControl::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::ColorWell;
+  info->role = accessibility::AccessibleRole::color_well;
   info->value = Hex(FromValue(Value()));
-  info->actions.Clear(AccessibleAction::Click);
-  info->actions |= AccessibleAction::Focus;
+  info->actions.Clear(accessibility::AccessibleAction::click);
+  info->actions |= accessibility::AccessibleAction::focus;
   if (IsEnabled()) {
-    info->actions |= AccessibleAction::SetValue;
+    info->actions |= accessibility::AccessibleAction::set_value;
   }
 }
 
 std::expected<void, Error> BColorControl::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
-  if (action == AccessibleAction::Focus) {
+    accessibility::AccessibleAction action, const BMessage& data) {
+  if (action == accessibility::AccessibleAction::focus) {
     MakeFocus(true);
     return {};
   }
-  if (action != AccessibleAction::SetValue) {
+  if (action != accessibility::AccessibleAction::set_value) {
     return BControl::PerformAccessibleAction(action, data);
   }
   if (!IsEnabled()) {

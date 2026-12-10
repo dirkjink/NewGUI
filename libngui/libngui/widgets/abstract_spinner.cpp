@@ -332,11 +332,11 @@ class BAbstractSpinner::Button : public BView {
 
   void SetEnabled(bool enable) { fIsEnabled = enable; }
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override {
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override {
     // NewGUI: the spinner offers the steps; its buttons are not exposed
     BView::GetAccessibleInfo(info);
     if (info != nullptr) {
-      info->role = AccessibleRole::None;
+      info->role = accessibility::AccessibleRole::none;
     }
   }
 
@@ -454,11 +454,11 @@ class BAbstractSpinner::Field : public BTextView {
     fParent->Invalidate();
   }
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override {
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override {
     // NewGUI: the spinner is the node, with the text as its value
     BTextView::GetAccessibleInfo(info);
     if (info != nullptr) {
-      info->role = AccessibleRole::None;
+      info->role = accessibility::AccessibleRole::none;
     }
   }
 
@@ -911,36 +911,37 @@ BTextView* BAbstractSpinner::TextView() const { return fTextView; }
 
 // #pragma mark - accessibility
 
-void BAbstractSpinner::GetAccessibleInfo(AccessibleInfo* info) const {
+void BAbstractSpinner::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::SpinButton;
+  info->role = accessibility::AccessibleRole::spin_button;
   info->value = fTextView->Text();
-  info->actions.Clear(AccessibleAction::Click);
-  info->actions |= AccessibleAction::Focus;
+  info->actions.Clear(accessibility::AccessibleAction::click);
+  info->actions |= accessibility::AccessibleAction::focus;
   if (IsEnabled()) {
-    info->actions |= AccessibleAction::SetValue;
+    info->actions |= accessibility::AccessibleAction::set_value;
   }
   if (IsEnabled() && IsIncrementEnabled()) {
-    info->actions |= AccessibleAction::Increment;
+    info->actions |= accessibility::AccessibleAction::increment;
   }
   if (IsEnabled() && IsDecrementEnabled()) {
-    info->actions |= AccessibleAction::Decrement;
+    info->actions |= accessibility::AccessibleAction::decrement;
   }
 }
 
 std::expected<void, Error> BAbstractSpinner::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const BMessage& data) {
   switch (action) {
-    case AccessibleAction::Focus:
+    case accessibility::AccessibleAction::focus:
       MakeFocus(true);
       return {};
 
-    case AccessibleAction::Increment:
-    case AccessibleAction::Decrement:
-    case AccessibleAction::SetValue:
+    case accessibility::AccessibleAction::increment:
+    case accessibility::AccessibleAction::decrement:
+    case accessibility::AccessibleAction::set_value:
       break;
 
     default:
@@ -951,12 +952,12 @@ std::expected<void, Error> BAbstractSpinner::PerformAccessibleAction(
     return Failure(ErrorCode::NotSupported, "the spinner is disabled");
   }
 
-  if (action == AccessibleAction::Increment) {
+  if (action == accessibility::AccessibleAction::increment) {
     if (!IsIncrementEnabled()) {
       return Failure(ErrorCode::OutOfRange, "the spinner is at its maximum");
     }
     Increment();
-  } else if (action == AccessibleAction::Decrement) {
+  } else if (action == accessibility::AccessibleAction::decrement) {
     if (!IsDecrementEnabled()) {
       return Failure(ErrorCode::OutOfRange, "the spinner is at its minimum");
     }

@@ -4,8 +4,8 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
- * Ported from Haiku: src/kits/interface/ListItem.cpp (commit b1d497bb69),
- * without archiving (see ListItem.h).
+ * Ported from Haiku: src/kits/interface/list_item.cpp (commit b1d497bb69),
+ * without archiving (see list_item.h).
  *
  * Authors (Haiku):
  *      Ulrich Wimboeck

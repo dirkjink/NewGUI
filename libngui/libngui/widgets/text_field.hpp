@@ -118,18 +118,19 @@ class NGUI_EXPORT BTextControl : public BControl {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role TextInput, PasswordInput if its text view hides
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role text_input, password_input if its text view hides
        typing; its label as name, its text as value (never
-       a password), its text view's selection; ReadOnly
-       if it cannot be edited; Focus, Click, SetValue,
-       SetTextSelection and ReplaceSelectedText. */
-  void GetAccessibleItems(std::vector<AccessibleItem>* items) const override;
+       a password), its text view's selection; read_only
+       if it cannot be edited; focus, click, set_value,
+       set_text_selection and replace_selected_text. */
+  void GetAccessibleItems(
+      std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its text view's text runs. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
-  /*!< Focus and Click make its text view the focus; SetValue
-       ("value") sets the text as its text view's SetValue
+      accessibility::AccessibleAction action, const BMessage& data) override;
+  /*!< focus and click make its text view the focus; set_value
+       ("value") sets the text as its text view's set_value
        (under its MaxBytes() and DisallowChar()) and invokes
        it; the text actions as its text view's. */
 

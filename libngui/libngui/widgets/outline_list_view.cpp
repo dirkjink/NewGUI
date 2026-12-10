@@ -1029,41 +1029,42 @@ std::unique_ptr<BListItem> BOutlineListView::_TakeHidden(BListItem* item) {
 
 // #pragma mark - accessibility
 
-void BOutlineListView::GetAccessibleInfo(AccessibleInfo* info) const {
+void BOutlineListView::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BListView::GetAccessibleInfo(info);
   if (info != nullptr) {
-    info->role = AccessibleRole::Tree;
+    info->role = accessibility::AccessibleRole::tree;
   }
 }
 
 void BOutlineListView::GetAccessibleItems(
-    std::vector<AccessibleItem>* items) const {
+    std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
   const std::size_t first = items->size();
   BListView::GetAccessibleItems(items);
   for (std::size_t i = first; i < items->size(); i++) {
-    AccessibleItem& entry = (*items)[i];
+    accessibility::AccessibleItem& entry = (*items)[i];
     const BListItem* item = ItemAt(static_cast<int32>(i - first));
-    entry.info.role = AccessibleRole::TreeItem;
+    entry.info.role = accessibility::AccessibleRole::tree_item;
     entry.info.level = static_cast<std::int32_t>(item->OutlineLevel()) + 1;
     if (item->HasSubitems()) {
       if (item->IsExpanded()) {
-        entry.info.states |= AccessibleState::Expanded;
-        entry.info.actions |= AccessibleAction::Collapse;
+        entry.info.states |= accessibility::AccessibleState::expanded;
+        entry.info.actions |= accessibility::AccessibleAction::collapse;
       } else {
-        entry.info.states |= AccessibleState::Collapsed;
-        entry.info.actions |= AccessibleAction::Expand;
+        entry.info.states |= accessibility::AccessibleState::collapsed;
+        entry.info.actions |= accessibility::AccessibleAction::expand;
       }
     }
   }
 }
 
 std::expected<void, Error> BOutlineListView::PerformAccessibleItemAction(
-    int32 index, AccessibleAction action, const BMessage& data) {
-  if (action != AccessibleAction::Expand &&
-      action != AccessibleAction::Collapse) {
+    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
+  if (action != accessibility::AccessibleAction::expand &&
+      action != accessibility::AccessibleAction::collapse) {
     return BListView::PerformAccessibleItemAction(index, action, data);
   }
   BListItem* item = ItemAt(index);
@@ -1073,7 +1074,7 @@ std::expected<void, Error> BOutlineListView::PerformAccessibleItemAction(
   if (!item->HasSubitems()) {
     return Failure(ErrorCode::NotSupported, "the item has no subitems");
   }
-  if (action == AccessibleAction::Expand) {
+  if (action == accessibility::AccessibleAction::expand) {
     Expand(item);
   } else {
     Collapse(item);

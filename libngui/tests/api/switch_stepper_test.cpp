@@ -131,7 +131,7 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   //   switch, the label spacing and the label; space and Enter and the
   //   click inside switch it, the click released outside not; 7 is on. The
   //   look draws it with ControlState::Activated only when on. Its role is
-  //   Switch, Checked while on.
+  //   toggle_switch, checked while on.
   // Why it matters: macOS has on/off switches (NSSwitch) where Haiku has
   //   only check boxes; BSwitch is the control for them, drawn and sized by
   //   the look.
@@ -162,7 +162,7 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   toggle->MouseUp({500, 5});
   const int32 afterOutside = toggle->Value();
   toggle->SetValue(7);
-  AccessibleInfo info;
+  accessibility::AccessibleInfo info;
   toggle->GetAccessibleInfo(&info);
 
   // Then
@@ -177,9 +177,11 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   ASSERT_EQ(gSeen.switches.size(), 2u);
   EXPECT_FALSE(gSeen.switches[0].Has(ControlState::Activated));
   EXPECT_TRUE(gSeen.switches[1].Has(ControlState::Activated));
-  EXPECT_EQ(info.role, AccessibleRole::Switch);
-  EXPECT_TRUE(info.states.Has(AccessibleState::Checked));
-  EXPECT_EQ(AccessibleRoleName(AccessibleRole::Switch), "switch");
+  EXPECT_EQ(info.role, accessibility::AccessibleRole::toggle_switch);
+  EXPECT_TRUE(info.states.Has(accessibility::AccessibleState::checked));
+  EXPECT_EQ(accessibility::accessible_role_name(
+                accessibility::AccessibleRole::toggle_switch),
+            "switch");
 }
 
 TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {

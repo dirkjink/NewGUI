@@ -25,100 +25,100 @@
     whose role is None (layout containers, the text view inside a text
     control) are left out, their children are not. A platform passes the
     tree to the system's accessibility interface and the actions back to the
-    window as kAccessibleAction, which the view does
+    window as accessible_action, which the view does
     (BView::PerformAccessibleAction()) on the window's thread.
 
     Haiku has no accessibility; the roles and actions follow AccessKit's,
     which maps them to AT-SPI, UI Automation and NSAccessibility.
 */
 
-namespace ngui {
+namespace ngui::accessibility {
 
 /*! An action for a window from assistive technology: "node" (int64) the
-    node's id, "action" (int32) an AccessibleAction, for SetValue "value"
+    node's id, "action" (int32) an AccessibleAction, for set_value "value"
     (string) or "number" (double). A reply, if asked for, has "error" as
     scripting replies have (0 for done). */
-inline constexpr std::uint32_t kAccessibleAction = FourCharCode("_ACA");
+inline constexpr std::uint32_t accessible_action = FourCharCode("_ACA");
 
 /*! To a window (from any thread through its messenger): announce "text"
     (string) to assistive technology, "live" (int32) an AccessibleLive, as
     BWindow::Announce() does. */
-inline constexpr std::uint32_t kAnnounce = FourCharCode("_ANN");
+inline constexpr std::uint32_t announce = FourCharCode("_ANN");
 
 /*! From a platform to a window: assistive technology began to listen, the
     window passes its whole accessibility tree on at its next update
     (platform::PlatformWindow::UpdateAccessibility()). */
-inline constexpr std::uint32_t kAccessibilityRequested = FourCharCode("_ARQ");
+inline constexpr std::uint32_t accessibility_requested = FourCharCode("_ARQ");
 
 /*! What a view is to assistive technology. */
 enum class AccessibleRole : std::uint8_t {
-  None,               /*!< Not exposed; its children are (layout containers). */
-  Window,             /*!< A window (the root). */
-  Dialog,             /*!< A modal window. */
-  Alert,              /*!< An alert (BAlert). */
-  Group,              /*!< Views that belong together, e.g. a BBox. */
-  Label,              /*!< Static text (BStringView). */
-  Button,             /*!< A push button. */
-  CheckBox,           /*!< A check box. */
-  RadioButton,        /*!< A radio button. */
-  Slider,             /*!< A slider. */
-  TextInput,          /*!< A single-line text field (BTextControl). */
-  MultilineTextInput, /*!< A text view of several lines. */
-  PasswordInput,      /*!< A text field that hides typing; its text is never
-                           exposed. */
-  ComboBox,           /*!< A pop-up menu field (BMenuField). */
-  List,               /*!< A list of items to choose from (BListView). */
-  ListItem,           /*!< An item of a list. */
-  Tree,               /*!< An outline list (BOutlineListView). */
-  TreeItem,           /*!< An item of an outline list. */
-  MenuBar,            /*!< A menu bar. */
-  Menu,               /*!< An open menu. */
-  MenuItem,           /*!< An item of a menu. */
-  ScrollBar,          /*!< A scroll bar. */
-  ScrollView,         /*!< A view that scrolls its target. */
-  TabList,            /*!< The tabs of a tab view. */
-  Tab,                /*!< A tab. */
-  TabPanel,           /*!< The view of the selected tab. */
-  ProgressIndicator,  /*!< A status bar. */
-  Splitter,           /*!< The divider of a split view. */
-  Image,              /*!< An image or icon. */
-  Generic,            /*!< Something else with a name or actions. */
-  TextRun,            /*!< A piece of a text view's text (a line, or up to 255
-                           characters of one), an item of the text's node: its
-                           value is the text, with the lengths and positions of its
-                           characters. */
-  Table,              /*!< Rows in columns (BColumnListView). */
-  TreeTable,          /*!< A table whose rows have subrows. */
-  Row,                /*!< A row of a table, its cells its items. */
-  Cell,               /*!< A cell of a row. */
-  ColumnHeader,       /*!< The title of a column, in the first row. */
-  SpinButton,         /*!< A number field with buttons that step it (a
-                           spinner). */
-  ColorWell,    /*!< A control that chooses a color; its value "#rrggbb". */
-  ToggleButton, /*!< A button that stays on or off; Checked while on. */
-  Switch        /*!< An on/off switch (BSwitch); Checked while on. */
+  none,         /*!< Not exposed; its children are (layout containers). */
+  window,       /*!< A window (the root). */
+  dialog,       /*!< A modal window. */
+  alert,        /*!< An alert (BAlert). */
+  group,        /*!< Views that belong together, e.g. a BBox. */
+  label,        /*!< Static text (BStringView). */
+  button,       /*!< A push button. */
+  check_box,    /*!< A check box. */
+  radio_button, /*!< A radio button. */
+  slider,       /*!< A slider. */
+  text_input,   /*!< A single-line text field (BTextControl). */
+  multiline_text_input, /*!< A text view of several lines. */
+  password_input,       /*!< A text field that hides typing; its text is never
+                            exposed. */
+  combo_box,            /*!< A pop-up menu field (BMenuField). */
+  list,                 /*!< A list of items to choose from (BListView). */
+  list_item,            /*!< An item of a list. */
+  tree,                 /*!< An outline list (BOutlineListView). */
+  tree_item,            /*!< An item of an outline list. */
+  menu_bar,             /*!< A menu bar. */
+  menu,                 /*!< An open menu. */
+  menu_item,            /*!< An item of a menu. */
+  scroll_bar,           /*!< A scroll bar. */
+  scroll_view,          /*!< A view that scrolls its target. */
+  tab_list,             /*!< The tabs of a tab view. */
+  tab,                  /*!< A tab. */
+  tab_panel,            /*!< The view of the selected tab. */
+  progress_indicator,   /*!< A status bar. */
+  splitter,             /*!< The divider of a split view. */
+  image,                /*!< An image or icon. */
+  generic,              /*!< Something else with a name or actions. */
+  text_run,             /*!< A piece of a text view's text (a line, or up to 255
+                            characters of one), an item of the text's node: its
+                            value is the text, with the lengths and positions of its
+                            characters. */
+  table,                /*!< Rows in columns (BColumnListView). */
+  tree_table,           /*!< A table whose rows have subrows. */
+  row,                  /*!< A row of a table, its cells its items. */
+  cell,                 /*!< A cell of a row. */
+  column_header,        /*!< The title of a column, in the first row. */
+  spin_button,          /*!< A number field with buttons that step it (a
+                            spinner). */
+  color_well,    /*!< A control that chooses a color; its value "#rrggbb". */
+  toggle_button, /*!< A button that stays on or off; checked while on. */
+  toggle_switch  /*!< An on/off switch (BSwitch); checked while on. */
 };
 
 /*! How a screen reader announces changes of a view (a live region). */
 enum class AccessibleLive : std::uint8_t {
-  Off,      /*!< Not at all (the default). */
-  Polite,   /*!< When the user is idle, e.g. a status line. */
-  Assertive /*!< At once, interrupting, e.g. an error. */
+  off,      /*!< Not at all (the default). */
+  polite,   /*!< When the user is idle, e.g. a status line. */
+  assertive /*!< At once, interrupting, e.g. an error. */
 };
 
 /*! A state of an accessible view. */
 enum class AccessibleState : std::uint32_t {
-  Disabled = 1u << 0,  /*!< It takes no input. */
-  Focusable = 1u << 1, /*!< It can take the keyboard focus. */
-  Focused = 1u << 2,   /*!< It has the keyboard focus (in the active window). */
-  Checked = 1u << 3,   /*!< A check box or radio button that is on. */
-  Mixed = 1u << 4,     /*!< A check box that is partly on. */
-  Selected = 1u << 5,  /*!< A selected item. */
-  Expanded = 1u << 6,  /*!< An item whose children show. */
-  Collapsed = 1u << 7, /*!< An item whose children are hidden. */
-  ReadOnly = 1u << 8,  /*!< A text that cannot be edited. */
-  Default = 1u << 9,   /*!< The default button of its window. */
-  Modal = 1u << 10     /*!< A window that blocks the others. */
+  disabled = 1u << 0,  /*!< It takes no input. */
+  focusable = 1u << 1, /*!< It can take the keyboard focus. */
+  focused = 1u << 2,   /*!< It has the keyboard focus (in the active window). */
+  checked = 1u << 3,   /*!< A check box or radio button that is on. */
+  mixed = 1u << 4,     /*!< A check box that is partly on. */
+  selected = 1u << 5,  /*!< A selected item. */
+  expanded = 1u << 6,  /*!< An item whose children show. */
+  collapsed = 1u << 7, /*!< An item whose children are hidden. */
+  read_only = 1u << 8, /*!< A text that cannot be edited. */
+  is_default = 1u << 9, /*!< The default button of its window. */
+  modal = 1u << 10      /*!< A window that blocks the others. */
 };
 NGUI_FLAG_ENUM(AccessibleState)
 
@@ -127,19 +127,19 @@ using AccessibleStates = Flags<AccessibleState>;
 
 /*! What assistive technology can ask an accessible view to do. */
 enum class AccessibleAction : std::uint32_t {
-  Click = 1u << 0,     /*!< Activate it, as Space does (BControl::KeyDown()). */
-  Focus = 1u << 1,     /*!< Give it the keyboard focus. */
-  Increment = 1u << 2, /*!< Step its value up (sliders, scroll bars). */
-  Decrement = 1u << 3, /*!< Step its value down. */
-  SetValue = 1u << 4,  /*!< Set its value: a text ("value") or a number
-                            ("number"). */
-  Expand = 1u << 5,    /*!< Show an item's children (outline lists). */
-  Collapse = 1u << 6,  /*!< Hide an item's children. */
-  SetTextSelection = 1u << 7,
+  click = 1u << 0,     /*!< Activate it, as Space does (BControl::KeyDown()). */
+  focus = 1u << 1,     /*!< Give it the keyboard focus. */
+  increment = 1u << 2, /*!< Step its value up (sliders, scroll bars). */
+  decrement = 1u << 3, /*!< Step its value down. */
+  set_value = 1u << 4, /*!< Set its value: a text ("value") or a number
+                           ("number"). */
+  expand = 1u << 5,    /*!< Show an item's children (outline lists). */
+  collapse = 1u << 6,  /*!< Hide an item's children. */
+  set_text_selection = 1u << 7,
   /*!< Select a text, or place the caret: "anchorItem",
        "anchorCharacter", "focusItem", "focusCharacter"
        (int32), positions in the node's text runs. */
-  ReplaceSelectedText = 1u << 8
+  replace_selected_text = 1u << 8
   /*!< Replace the selected text by "value" (string), as
        typing does. */
 };
@@ -172,14 +172,14 @@ struct AccessibleTextSelection {
 
 /*! What a view tells assistive technology (BView::GetAccessibleInfo()). */
 struct AccessibleInfo {
-  AccessibleRole role = AccessibleRole::None;
+  AccessibleRole role = AccessibleRole::none;
   /*!< What it is; None leaves it out. */
   std::string name; /*!< What it is called: a label or a title. */
   std::string description;
   /*!< More about it, e.g. its tooltip. */
   std::string value; /*!< Its value as text (a text field's text, a
                           menu field's choice); never a password. */
-  std::optional<double> numericValue;
+  std::optional<double> numeric_value;
   /*!< Its value as a number (sliders, progress). */
   std::optional<double> minimum; /*!< The smallest number. */
   std::optional<double> maximum; /*!< The largest number. */
@@ -188,29 +188,29 @@ struct AccessibleInfo {
   AccessibleActions actions;     /*!< What it can be asked to do. */
   std::int32_t level = 0;        /*!< Its depth in an outline, from 1; 0 if it
                                       is in none. */
-  std::optional<std::int32_t> rowCount;
+  std::optional<std::int32_t> row_count;
   /*!< A table's rows, its title row too. */
-  std::optional<std::int32_t> columnCount;
+  std::optional<std::int32_t> column_count;
   /*!< A table's columns. */
-  std::optional<std::int32_t> rowIndex;
+  std::optional<std::int32_t> row_index;
   /*!< A row's or cell's row, from 0 (the titles). */
-  std::optional<std::int32_t> columnIndex;
+  std::optional<std::int32_t> column_index;
   /*!< A cell's or column header's column, from 0. */
-  AccessibleLive live = AccessibleLive::Off;
+  AccessibleLive live = AccessibleLive::off;
   /*!< Whether a screen reader announces its name when
        it changes or the node comes. */
-  std::optional<AccessibleTextSelection> textSelection;
+  std::optional<AccessibleTextSelection> text_selection;
   /*!< A text's selection or caret, in its text runs. */
-  std::vector<std::uint8_t> characterLengths;
+  std::vector<std::uint8_t> character_lengths;
   /*!< A text run's characters (graphemes): their
        lengths in bytes of its value. */
-  std::vector<std::uint8_t> wordStarts;
+  std::vector<std::uint8_t> word_starts;
   /*!< A text run's characters that begin a word (after
        the white space of the one before). */
-  std::vector<float> characterPositions;
+  std::vector<float> character_positions;
   /*!< Where its characters begin, from the run's left
        edge. */
-  std::vector<float> characterWidths;
+  std::vector<float> character_widths;
   /*!< How wide they are. */
 
   bool operator==(const AccessibleInfo& other) const = default;
@@ -254,11 +254,11 @@ struct NGUI_EXPORT AccessibleTree {
   std::uint64_t focus = 0; /*!< The node with the focus, the window's if no
                                 view has it. */
 
-  const AccessibleNode* Find(std::uint64_t id) const;
+  const AccessibleNode* find(std::uint64_t id) const;
   /*!< The node \a id, nullptr if there is none. */
-  const AccessibleNode* FindByName(std::string_view name) const;
+  const AccessibleNode* find_by_name(std::string_view name) const;
   /*!< The first node called \a name, or nullptr. */
-  std::string Text() const;
+  std::string text() const;
   /*!< A line per node, indented by depth: role, name,
        value, states and actions (the accessibility
        snapshot). Stable across platforms. */
@@ -268,8 +268,8 @@ struct NGUI_EXPORT AccessibleTree {
        passes a tree on only when it changed). */
 };
 
-/*! The name of \a role in AccessibleTree::Text(), e.g. "checkbox". */
+/*! The name of \a role in AccessibleTree::text(), e.g. "checkbox". */
 NGUI_EXPORT
-std::string_view AccessibleRoleName(AccessibleRole role);
+std::string_view accessible_role_name(AccessibleRole role);
 
-}  // namespace ngui
+}  // namespace ngui::accessibility

@@ -100,8 +100,8 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
 TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology) {
   // What is tested: The accessible info of a separator with the label
   // "Options" and of one without.
-  // Success criteria: With the label: role Label, named "Options";
-  // without: not exposed (role None).
+  // Success criteria: With the label: role label, named "Options";
+  // without: not exposed (role none).
   // Why it matters: A labeled separator heads a part of a window; a bare
   // line is decoration a screen reader should skip.
   //
@@ -110,15 +110,15 @@ TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology) {
   const BSeparatorView bare(BOrientation::Horizontal);
 
   // When
-  AccessibleInfo labeledInfo;
+  accessibility::AccessibleInfo labeledInfo;
   labeled.GetAccessibleInfo(&labeledInfo);
-  AccessibleInfo bareInfo;
+  accessibility::AccessibleInfo bareInfo;
   bare.GetAccessibleInfo(&bareInfo);
 
   // Then
-  EXPECT_EQ(labeledInfo.role, AccessibleRole::Label);
+  EXPECT_EQ(labeledInfo.role, accessibility::AccessibleRole::label);
   EXPECT_EQ(labeledInfo.name, "Options");
-  EXPECT_EQ(bareInfo.role, AccessibleRole::None);
+  EXPECT_EQ(bareInfo.role, accessibility::AccessibleRole::none);
 }
 
 TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
@@ -164,7 +164,7 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   popUp.RemoveOptionAt(1);
   const int32 count = popUp.CountOptions();
   popUp.SetEnabled(false);
-  AccessibleInfo info;
+  accessibility::AccessibleInfo info;
   popUp.GetAccessibleInfo(&info);
   TextSystem::SetDefault(nullptr);
 
@@ -187,7 +187,7 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   EXPECT_EQ(atValue, 0);
   EXPECT_EQ(count, 3);
   EXPECT_FALSE(popUp.MenuField()->IsEnabled());
-  EXPECT_EQ(info.role, AccessibleRole::None);
+  EXPECT_EQ(info.role, accessibility::AccessibleRole::none);
 }
 
 // A window "Options" with the pop-up "size" (Small 1, Medium 2, Large 3) at

@@ -1225,35 +1225,38 @@ gfx::Size BScrollBar::_MinSize() const {
 
 // #pragma mark - accessibility
 
-void BScrollBar::GetAccessibleInfo(AccessibleInfo* info) const {
+void BScrollBar::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::ScrollBar;
+  info->role = accessibility::AccessibleRole::scroll_bar;
   float minimum = 0;
   float maximum = 0;
   GetRange(&minimum, &maximum);
   float small = 0;
   float large = 0;
   GetSteps(&small, &large);
-  info->numericValue = Value();
+  info->numeric_value = Value();
   info->minimum = minimum;
   info->maximum = maximum;
   info->step = small;
-  info->actions |= AccessibleAction::Increment | AccessibleAction::Decrement;
+  info->actions |= accessibility::AccessibleAction::increment |
+                   accessibility::AccessibleAction::decrement;
 }
 
 std::expected<void, Error> BScrollBar::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
-  if (action != AccessibleAction::Increment &&
-      action != AccessibleAction::Decrement) {
+    accessibility::AccessibleAction action, const BMessage& data) {
+  if (action != accessibility::AccessibleAction::increment &&
+      action != accessibility::AccessibleAction::decrement) {
     return BView::PerformAccessibleAction(action, data);
   }
   float small = 0;
   float large = 0;
   GetSteps(&small, &large);
-  SetValue(Value() + (action == AccessibleAction::Increment ? small : -small));
+  SetValue(Value() + (action == accessibility::AccessibleAction::increment
+                          ? small
+                          : -small));
   return {};
 }
 

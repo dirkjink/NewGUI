@@ -348,7 +348,7 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   slider.MouseUp({10.5f + 89.5f, laneZero});
   (void)slider.SetValueFor(1, kMax);
   const auto stepped = slider.PerformAccessibleItemAction(
-      1, AccessibleAction::Increment, BMessage());
+      1, accessibility::AccessibleAction::increment, BMessage());
   TextSystem::SetDefault(nullptr);
 
   // Then
@@ -364,7 +364,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   // What is tested: Through the application, the sliders "mix" (three
   // channels) of the window "Mixer": "Orientation" read and set to 1,
   // "ChannelCount" read, "CurrentChannel" set to 2 and read, "MinLimitLabel"
-  // set; outside a window, the accessible items, Increment on channel 1,
+  // set; outside a window, the accessible items, increment on channel 1,
   // SetValue 40 on channel 0, an item that does not exist, disabled.
   // Success criteria: Orientation 0, then 1; three channels; channel 2;
   // the label "quiet". Three Slider items "Channel 1" to "Channel 3" from
@@ -415,21 +415,21 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   const BMessage label = script(kGetProperty, "MinLimitLabel", none);
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  std::vector<AccessibleItem> items;
+  std::vector<accessibility::AccessibleItem> items;
   loose.GetAccessibleItems(&items);
   const auto up = loose.PerformAccessibleItemAction(
-      1, AccessibleAction::Increment, BMessage());
+      1, accessibility::AccessibleAction::increment, BMessage());
   BMessage forty;
   (void)forty.AddDouble("number", 40);
-  const auto set =
-      loose.PerformAccessibleItemAction(0, AccessibleAction::SetValue, forty);
+  const auto set = loose.PerformAccessibleItemAction(
+      0, accessibility::AccessibleAction::set_value, forty);
   const auto missing = loose.PerformAccessibleItemAction(
-      5, AccessibleAction::Increment, BMessage());
+      5, accessibility::AccessibleAction::increment, BMessage());
   loose.SetEnabled(false);
-  std::vector<AccessibleItem> disabledItems;
+  std::vector<accessibility::AccessibleItem> disabledItems;
   loose.GetAccessibleItems(&disabledItems);
   const auto refused = loose.PerformAccessibleItemAction(
-      0, AccessibleAction::Increment, BMessage());
+      0, accessibility::AccessibleAction::increment, BMessage());
   TextSystem::SetDefault(nullptr);
 
   // Then
@@ -439,20 +439,21 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   EXPECT_EQ(channel.GetInt32("result", -1), 2);
   EXPECT_EQ(label.GetString("result", ""), "quiet");
   ASSERT_EQ(items.size(), 3u);
-  EXPECT_EQ(items[0].info.role, AccessibleRole::Slider);
+  EXPECT_EQ(items[0].info.role, accessibility::AccessibleRole::slider);
   EXPECT_EQ(items[2].info.name, "Channel 3");
   EXPECT_EQ(items[1].info.minimum, 0);
   EXPECT_EQ(items[1].info.maximum, 100);
-  EXPECT_EQ(items[1].info.numericValue, 0);
-  EXPECT_TRUE(items[1].info.actions.Has(AccessibleAction::Increment));
+  EXPECT_EQ(items[1].info.numeric_value, 0);
+  EXPECT_TRUE(
+      items[1].info.actions.Has(accessibility::AccessibleAction::increment));
   EXPECT_TRUE(up.has_value());
   EXPECT_EQ(loose.ValueFor(1), 1);
   EXPECT_TRUE(set.has_value());
   EXPECT_EQ(loose.ValueFor(0), 40);
   EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
   EXPECT_EQ(refused.error().code, ErrorCode::NotSupported);
-  EXPECT_FALSE(
-      disabledItems.at(0).info.actions.Has(AccessibleAction::Increment));
+  EXPECT_FALSE(disabledItems.at(0).info.actions.Has(
+      accessibility::AccessibleAction::increment));
 }
 
 }  // namespace

@@ -299,8 +299,8 @@ ViewRef WindowRef::FindIf(const std::function<bool(BView&)>& matches) const {
   return found.empty() ? ViewRef() : ViewRef(windowMessenger, found.front());
 }
 
-ngui::AccessibleTree WindowRef::AccessibleTree() const {
-  ngui::AccessibleTree tree;
+ngui::accessibility::AccessibleTree WindowRef::AccessibleTree() const {
+  ngui::accessibility::AccessibleTree tree;
   (void)RunOnLooper(
       fTarget,
       [&](BLooper& looper) {
@@ -459,13 +459,13 @@ std::expected<void, Error> Driver::Advance(Clock::Time duration) {
 }
 
 std::expected<void, Error> Driver::PerformAccessibleAction(
-    const WindowRef& window, std::uint64_t node, AccessibleAction action,
-    const BMessage& data) {
+    const WindowRef& window, std::uint64_t node,
+    accessibility::AccessibleAction action, const BMessage& data) {
   if (auto idle = WaitForIdle(); !idle.has_value()) {
     return idle;
   }
   BMessage message(data);
-  message.what = kAccessibleAction;
+  message.what = accessibility::accessible_action;
   (void)message.RemoveName("node");
   (void)message.RemoveName("action");
   (void)message.AddInt64("node", static_cast<std::int64_t>(node));

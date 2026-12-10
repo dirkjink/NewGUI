@@ -120,23 +120,23 @@ bool ReadsAfter(const gfx::Rect& before, const gfx::Rect& after) {
 
 // Whether a view of \a info must have a name: one a user works with
 // (an editable text, a control, a list).
-bool NeedsName(const AccessibleInfo& info) {
+bool NeedsName(const accessibility::AccessibleInfo& info) {
   switch (info.role) {
-    case AccessibleRole::Button:
-    case AccessibleRole::CheckBox:
-    case AccessibleRole::Switch:
-    case AccessibleRole::RadioButton:
-    case AccessibleRole::Slider:
-    case AccessibleRole::TextInput:
-    case AccessibleRole::PasswordInput:
-    case AccessibleRole::ComboBox:
-    case AccessibleRole::List:
-    case AccessibleRole::Tree:
-    case AccessibleRole::Table:
-    case AccessibleRole::TreeTable:
+    case accessibility::AccessibleRole::button:
+    case accessibility::AccessibleRole::check_box:
+    case accessibility::AccessibleRole::toggle_switch:
+    case accessibility::AccessibleRole::radio_button:
+    case accessibility::AccessibleRole::slider:
+    case accessibility::AccessibleRole::text_input:
+    case accessibility::AccessibleRole::password_input:
+    case accessibility::AccessibleRole::combo_box:
+    case accessibility::AccessibleRole::list:
+    case accessibility::AccessibleRole::tree:
+    case accessibility::AccessibleRole::table:
+    case accessibility::AccessibleRole::tree_table:
       return true;
-    case AccessibleRole::MultilineTextInput:
-      return !info.states.Has(AccessibleState::ReadOnly);
+    case accessibility::AccessibleRole::multiline_text_input:
+      return !info.states.Has(accessibility::AccessibleState::read_only);
     default:
       return false;
   }
@@ -266,11 +266,11 @@ std::vector<LintFinding> LintWindow(BWindow& window,
   // controls that assistive technology cannot name
   if (options.accessibleNames) {
     for (const Entry& entry : entries) {
-      AccessibleInfo info;
+      accessibility::AccessibleInfo info;
       entry.view->GetAccessibleInfo(&info);
       if (NeedsName(info) && info.name.empty()) {
         add(LintCheck::Unnamed, LintSeverity::Warning, entry.path,
-            "a " + std::string(AccessibleRoleName(info.role)) +
+            "a " + std::string(accessibility::accessible_role_name(info.role)) +
                 " without a name for screen readers "
                 "(BView::SetAccessibleName())");
       }

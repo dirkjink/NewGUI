@@ -913,51 +913,52 @@ std::expected<void, Error> BTextControl::GetSupportedSuites(BMessage* data) {
 
 // #pragma mark - accessibility
 
-void BTextControl::GetAccessibleInfo(AccessibleInfo* info) const {
+void BTextControl::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   const BTextView* text = TextView();
   const bool hidden = text != nullptr && text->IsTypingHidden();
-  info->role =
-      hidden ? AccessibleRole::PasswordInput : AccessibleRole::TextInput;
+  info->role = hidden ? accessibility::AccessibleRole::password_input
+                      : accessibility::AccessibleRole::text_input;
   if (!hidden) {
     info->value = Text();
   }
   if (text != nullptr) {
-    text->GetAccessibleText(nullptr, &info->textSelection);
+    text->GetAccessibleText(nullptr, &info->text_selection);
     if (text->IsSelectable()) {
-      info->actions |= AccessibleAction::SetTextSelection;
+      info->actions |= accessibility::AccessibleAction::set_text_selection;
     }
     if (text->IsEditable()) {
-      info->actions |= AccessibleAction::ReplaceSelectedText;
+      info->actions |= accessibility::AccessibleAction::replace_selected_text;
     }
   }
   if (text != nullptr && !text->IsEditable()) {
-    info->states |= AccessibleState::ReadOnly;
+    info->states |= accessibility::AccessibleState::read_only;
   }
   if (IsEnabled()) {
-    info->states |= AccessibleState::Focusable;
-    info->actions |= AccessibleAction::Focus;
+    info->states |= accessibility::AccessibleState::focusable;
+    info->actions |= accessibility::AccessibleAction::focus;
     if (text != nullptr && text->IsEditable()) {
-      info->actions |= AccessibleAction::SetValue;
+      info->actions |= accessibility::AccessibleAction::set_value;
     }
   }
 }
 
 std::expected<void, Error> BTextControl::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const BMessage& data) {
   if (!IsEnabled()) {
     return Failure(ErrorCode::NotSupported, "the text control is disabled");
   }
   BTextView* text = TextView();
   switch (action) {
-    case AccessibleAction::Click:
-    case AccessibleAction::Focus:
+    case accessibility::AccessibleAction::click:
+    case accessibility::AccessibleAction::focus:
       text->MakeFocus(true);
       return {};
-    case AccessibleAction::SetValue: {
+    case accessibility::AccessibleAction::set_value: {
       const auto value = data.FindString("value");
       if (!value.has_value()) {
         return Failure(ErrorCode::InvalidArgument,
@@ -981,8 +982,8 @@ std::expected<void, Error> BTextControl::PerformAccessibleAction(
       (void)Invoke();
       return {};
     }
-    case AccessibleAction::SetTextSelection:
-    case AccessibleAction::ReplaceSelectedText:
+    case accessibility::AccessibleAction::set_text_selection:
+    case accessibility::AccessibleAction::replace_selected_text:
       return text->PerformAccessibleAction(action, data);
     default:
       // NOLINTNEXTLINE(bugprone-parent-virtual-call): BControl adds only Click
@@ -991,7 +992,7 @@ std::expected<void, Error> BTextControl::PerformAccessibleAction(
 }
 
 void BTextControl::GetAccessibleItems(
-    std::vector<AccessibleItem>* items) const {
+    std::vector<accessibility::AccessibleItem>* items) const {
   const BTextView* text = TextView();
   if (items == nullptr || text == nullptr) {
     return;

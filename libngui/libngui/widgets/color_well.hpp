@@ -101,11 +101,11 @@ class NGUI_EXPORT BColorWell : public BControl {
   /*!< Left, vertically centered. */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role ColorWell, the value "#rrggbb"; Expanded while
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role color_well, the value "#rrggbb"; expanded while
        the picker is open. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< Click opens or closes the picker; SetValue
        ("#rrggbb" in "value") takes the color and invokes
        the message. */

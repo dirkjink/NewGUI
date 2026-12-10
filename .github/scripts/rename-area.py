@@ -512,15 +512,20 @@ def main():
 
     # Uses clang-tidy does not fix: in a macro (it then fixes none in that
     # translation unit) or in code the Linux build does not compile. A name
-    # that only one entity has is replaced as a word in the code of the
-    # area's files and of those that include one of its headers, outside
-    # comments and strings.
+    # that only one entity has is replaced as a word in the code, outside
+    # comments and strings: in the area's files and in those that include
+    # one of its headers; a type in every source file, where no call or
+    # member access shows another entity of the name. A name more entities
+    # share is replaced where its class qualifies it (PrintService::Default,
+    # which clang-tidy leaves for the keyword).
     owners = collections.Counter()
+    type_owners = collections.Counter()
     for e in entities.values():
         owners[e['old']] += 1
+        type_owners[e['old']] += e['type']
     uses_area = re.compile(r'^\s*#\s*include\s*[<"](?:libngui/)?' + (
-        re.escape(args.area) + '/' if args.area != 'core' else '') , re.M)
-    words = {}
+        re.escape(args.area) + '/' if args.area != 'core' else ''), re.M)
+    words = {}      # word -> [(file, offset, whether the file uses the area)]
     for dirpath, _, names in os.walk('.'):
         if '/build' in dirpath or '/.git' in dirpath or '/vcpkg' in dirpath:
             continue
@@ -528,28 +533,32 @@ def main():
             if n.endswith(('.hpp', '.cpp', '.mm', '.h', '.inc')):
                 f = top + os.path.normpath(os.path.join(dirpath, n))
                 rel = f[len(top + ROOT):] if f.startswith(top + ROOT) else None
-                if not (rel is not None and in_area(rel) or uses_area.search(text(f))):
-                    continue
+                near = bool(rel is not None and in_area(rel) or uses_area.search(text(f)))
                 for m in TOKEN.finditer(text(f)):
                     if m.group('word'):
-                        words.setdefault(m.group('word'), []).append((f, m.start()))
+                        words.setdefault(m.group('word'), []).append((f, m.start(), near))
                     elif m.group('pp'):
                         for w in re.finditer(r'[A-Za-z_]\w*', m.group('pp')):
-                            words.setdefault(w.group(0), []).append((f, m.start() + w.start()))
+                            words.setdefault(w.group(0), []).append(
+                                (f, m.start() + w.start(), near))
     added = collections.Counter()
-    # A name more entities share is replaced where its class qualifies it
-    # (PrintService::Default, which clang-tidy leaves for the keyword).
     for i, (decl, kind, old, new, ns, target, reps, ns_scope) in enumerate(renames):
         qual = quals[i]
         owner = qual.rsplit('::', 2)[-2] if qual and qual.count('::') >= 2 else None
-        if owners[old] != 1 and not (owner and re.match('[A-Z]', owner)):
-            continue
+        is_type = kind.split()[-1] in TYPE_KINDS or kind.endswith('type alias')
         covered = {(p, o) for p, o, _ in reps}
-        for f, off in words.get(old, ()):
+        for f, off, near in words.get(old, ()):
             if (f, off) in covered:
                 continue
-            if owners[old] != 1 and not re.search(
-                    r'\b' + re.escape(owner) + r'\s*::\s*$', text(f)[max(0, off - 100):off]):
+            t = text(f)
+            if owners[old] == 1 and near:
+                pass
+            elif is_type and type_owners[old] == 1 and not re.search(
+                    r'(?:\.|->)\s*$', t[max(0, off - 20):off]) and not re.match(
+                    r'\s*\(', t[off + len(old):off + len(old) + 20]):
+                pass
+            elif not (owner and re.match('[A-Z]', owner) and re.search(
+                    r'\b' + re.escape(owner) + r'\s*::\s*$', t[max(0, off - 100):off])):
                 continue
             reps.add((f, off, len(old)))
             added[f[len(top):]] += 1
@@ -588,7 +597,7 @@ def main():
         for qual, (decl, kind, old, new, ns, target, reps, ns_scope) in zip(quals, renames):
             if owners[old] == 1 and new != old:
                 f.write(f'{old}\t{new}\n')
-            elif qual and qual.count('::') >= 2 and new != old:
+            if qual and qual.count('::') >= 2 and new != old:
                 # PrintService::Default -> PrintService::get_default
                 owner = qual.rsplit('::', 2)[-2]
                 f.write(f'{owner}::{old}\t{types.get(owner, owner)}::{new}\n')

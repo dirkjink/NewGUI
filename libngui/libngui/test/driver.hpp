@@ -152,7 +152,7 @@ class NGUI_TESTKIT_EXPORT WindowRef {
   ViewRef FindByPath(std::string_view path) const;
   /*!< The view at \a path of names from the window's
        top views down, separated by "/" ("box/ok"). */
-  ngui::AccessibleTree AccessibleTree() const;
+  ngui::accessibility::AccessibleTree AccessibleTree() const;
   /*!< BWindow::GetAccessibleTree() of the window, from
        its thread; empty if it is gone. */
 
@@ -253,11 +253,12 @@ class NGUI_TESTKIT_EXPORT Driver {
        character, with \a modifiers, in the active
        window. */
   std::expected<void, Error> PerformAccessibleAction(
-      const WindowRef& window, std::uint64_t node, AccessibleAction action,
+      const WindowRef& window, std::uint64_t node,
+      accessibility::AccessibleAction action,
       const BMessage& data = BMessage());
   /*!< Asks the view \a node of \a window's
        accessibility tree to do \a action, as assistive
-       technology does (kAccessibleAction with the items
+       technology does (accessible_action with the items
        of \a data), and waits until idle: the view's
        answer, NotFound if there is no such node. */
   std::expected<void, Error> Replay(const Recording& recording);

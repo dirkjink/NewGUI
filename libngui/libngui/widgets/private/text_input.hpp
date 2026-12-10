@@ -33,7 +33,7 @@ class TextInput : public BTextView {
   void Paste(BClipboard* clipboard) override;
 
   // part of its text control, which is the accessible node
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
 
  protected:
   void InsertText(std::string_view text, int32 offset,

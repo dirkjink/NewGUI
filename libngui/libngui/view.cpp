@@ -1332,7 +1332,7 @@ void BView::SetToolTip(std::shared_ptr<BToolTip> tip) {
 
 std::shared_ptr<BToolTip> BView::ToolTip() const { return fToolTip; }
 
-void BView::GetAccessibleInfo(AccessibleInfo* info) const {
+void BView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   if (info == nullptr) {
     return;
   }
@@ -1345,30 +1345,35 @@ void BView::GetAccessibleInfo(AccessibleInfo* info) const {
     }
   }
   if (Flags().Has(BViewFlag::Navigable)) {
-    info->states |= AccessibleState::Focusable;
-    info->actions |= AccessibleAction::Focus;
+    info->states |= accessibility::AccessibleState::focusable;
+    info->actions |= accessibility::AccessibleAction::focus;
   }
 }
 
 std::expected<void, Error> BView::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& /* data*/) {
-  if (action == AccessibleAction::Focus && Flags().Has(BViewFlag::Navigable)) {
+    accessibility::AccessibleAction action, const BMessage& /* data*/) {
+  if (action == accessibility::AccessibleAction::focus &&
+      Flags().Has(BViewFlag::Navigable)) {
     MakeFocus(true);
     return {};
   }
   return Failure(ErrorCode::NotSupported, "the view does not take this action");
 }
 
-void BView::GetAccessibleItems(std::vector<AccessibleItem>* /* items*/) const {}
+void BView::GetAccessibleItems(
+    std::vector<accessibility::AccessibleItem>* /* items*/) const {}
 
 std::expected<void, Error> BView::PerformAccessibleItemAction(
-    int32 /* index*/, AccessibleAction /* action*/, const BMessage& /* data*/) {
+    int32 /* index*/, accessibility::AccessibleAction /* action*/,
+    const BMessage& /* data*/) {
   return Failure(ErrorCode::NotSupported, "the view has no items");
 }
 
-void BView::SetLiveRegion(AccessibleLive live) { fLiveRegion = live; }
+void BView::SetLiveRegion(accessibility::AccessibleLive live) {
+  fLiveRegion = live;
+}
 
-AccessibleLive BView::LiveRegion() const { return fLiveRegion; }
+accessibility::AccessibleLive BView::LiveRegion() const { return fLiveRegion; }
 
 void BView::SetAccessibleName(std::string_view name) { fAccessibleName = name; }
 

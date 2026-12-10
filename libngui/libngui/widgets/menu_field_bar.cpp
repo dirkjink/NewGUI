@@ -187,9 +187,10 @@ void MenuFieldBar::_Init() {
                  right + (fShowPopUpMarker ? kPopUpIndicatorWidth : 0), bottom);
 }
 
-void MenuFieldBar::GetAccessibleInfo(AccessibleInfo* info) const {
+void MenuFieldBar::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   if (info != nullptr) {
-    info->role = AccessibleRole::None;
+    info->role = accessibility::AccessibleRole::none;
   }
 }
 

@@ -411,9 +411,9 @@ TEST(ColorControlTest, ThePalettesRightBorderIsTheLastColumn) {
 
 TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   // What is tested: A color control outside a window at (40, 80, 120):
-  // the accessible info; SetValue "#102030", then "red"; disabled,
+  // the accessible info; set_value "#102030", then "red"; disabled,
   // SetValue again.
-  // Success criteria: Role ColorWell, value "#285078", with SetValue and
+  // Success criteria: Role color_well, value "#285078", with set_value and
   // Focus; "#102030" sets it, "red" is InvalidArgument; disabled, SetValue
   // is NotSupported.
   // Why it matters: Screen readers read and set the color as "#rrggbb"
@@ -426,27 +426,27 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   control.SetValue(gfx::Color::FromRgba8(40, 80, 120));
 
   // When
-  AccessibleInfo info;
+  accessibility::AccessibleInfo info;
   control.GetAccessibleInfo(&info);
   BMessage hex;
   (void)hex.AddString("value", "#102030");
-  const auto set =
-      control.PerformAccessibleAction(AccessibleAction::SetValue, hex);
+  const auto set = control.PerformAccessibleAction(
+      accessibility::AccessibleAction::set_value, hex);
   const int32 afterSet = control.Value();
   BMessage word;
   (void)word.AddString("value", "red");
-  const auto bad =
-      control.PerformAccessibleAction(AccessibleAction::SetValue, word);
+  const auto bad = control.PerformAccessibleAction(
+      accessibility::AccessibleAction::set_value, word);
   control.SetEnabled(false);
-  const auto disabled =
-      control.PerformAccessibleAction(AccessibleAction::SetValue, hex);
+  const auto disabled = control.PerformAccessibleAction(
+      accessibility::AccessibleAction::set_value, hex);
   TextSystem::SetDefault(nullptr);
 
   // Then
-  EXPECT_EQ(info.role, AccessibleRole::ColorWell);
+  EXPECT_EQ(info.role, accessibility::AccessibleRole::color_well);
   EXPECT_EQ(info.value, "#285078");
-  EXPECT_TRUE(info.actions.Has(AccessibleAction::SetValue));
-  EXPECT_TRUE(info.actions.Has(AccessibleAction::Focus));
+  EXPECT_TRUE(info.actions.Has(accessibility::AccessibleAction::set_value));
+  EXPECT_TRUE(info.actions.Has(accessibility::AccessibleAction::focus));
   EXPECT_TRUE(set.has_value());
   EXPECT_EQ(afterSet, Packed(0x10, 0x20, 0x30));
   ASSERT_FALSE(bad.has_value());

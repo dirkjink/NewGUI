@@ -447,19 +447,20 @@ void BChannelSlider::UpdateToolTip(int32 currentValue) {
 
 // #pragma mark - accessibility
 
-void BChannelSlider::GetAccessibleInfo(AccessibleInfo* info) const {
+void BChannelSlider::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BChannelControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::Group;
-  info->actions.Clear(AccessibleAction::Click);
-  info->numericValue.reset();
+  info->role = accessibility::AccessibleRole::group;
+  info->actions.Clear(accessibility::AccessibleAction::click);
+  info->numeric_value.reset();
   info->value.clear();
 }
 
 void BChannelSlider::GetAccessibleItems(
-    std::vector<AccessibleItem>* items) const {
+    std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
@@ -471,35 +472,35 @@ void BChannelSlider::GetAccessibleItems(
   for (int32 channel = 0; channel < CountChannels(); channel++) {
     const auto at = static_cast<std::size_t>(channel);
     const float lane = static_cast<float>(channel) * kLane;
-    AccessibleItem item;
+    accessibility::AccessibleItem item;
     item.frame = fIsVertical ? gfx::Rect{area.x0 + lane, area.y0,
                                          area.x0 + lane + thumb.w, area.y1}
                              : gfx::Rect{area.x0, area.y0 + lane, area.x1,
                                          area.y0 + lane + thumb.h};
-    item.info.role = AccessibleRole::Slider;
+    item.info.role = accessibility::AccessibleRole::slider;
     item.info.name = "Channel " + std::to_string(channel + 1);
     item.info.value = std::to_string(values[at]);
-    item.info.numericValue = values[at];
+    item.info.numeric_value = values[at];
     item.info.minimum = MinLimitList()[at];
     item.info.maximum = MaxLimitList()[at];
     item.info.step = 1;
     if (IsEnabled()) {
-      item.info.actions = AccessibleAction::Increment |
-                          AccessibleAction::Decrement |
-                          AccessibleAction::SetValue;
+      item.info.actions = accessibility::AccessibleAction::increment |
+                          accessibility::AccessibleAction::decrement |
+                          accessibility::AccessibleAction::set_value;
     }
     items->push_back(std::move(item));
   }
 }
 
 std::expected<void, Error> BChannelSlider::PerformAccessibleItemAction(
-    int32 index, AccessibleAction action, const BMessage& data) {
+    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
   if (index < 0 || index >= CountChannels()) {
     return Failure(ErrorCode::NotFound, "no such channel");
   }
-  if (action != AccessibleAction::Increment &&
-      action != AccessibleAction::Decrement &&
-      action != AccessibleAction::SetValue) {
+  if (action != accessibility::AccessibleAction::increment &&
+      action != accessibility::AccessibleAction::decrement &&
+      action != accessibility::AccessibleAction::set_value) {
     return BChannelControl::PerformAccessibleItemAction(index, action, data);
   }
   if (!IsEnabled()) {
@@ -509,14 +510,14 @@ std::expected<void, Error> BChannelSlider::PerformAccessibleItemAction(
   const auto at = static_cast<std::size_t>(index);
   // NewGUI: in 64 bits, the step must not overflow at the limits
   int64 value = ValueFor(index);
-  if (action == AccessibleAction::SetValue) {
+  if (action == accessibility::AccessibleAction::set_value) {
     const auto number = data.FindDouble("number");
     if (!number.has_value()) {
       return Failure(ErrorCode::InvalidArgument, "SetValue needs a \"number\"");
     }
     value = std::lround(std::clamp(*number, -2147483648.0, 2147483647.0));
   } else {
-    value += action == AccessibleAction::Increment ? 1 : -1;
+    value += action == accessibility::AccessibleAction::increment ? 1 : -1;
   }
   value = std::clamp<int64>(value, MinLimitList()[at], MaxLimitList()[at]);
 

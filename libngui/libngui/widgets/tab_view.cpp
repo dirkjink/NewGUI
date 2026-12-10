@@ -1108,29 +1108,30 @@ void BTabView::_LayoutContainerView(bool layouted) {
 
 // #pragma mark - accessibility
 
-void BTabView::GetAccessibleInfo(AccessibleInfo* info) const {
+void BTabView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info != nullptr) {
-    info->role = AccessibleRole::TabList;
+    info->role = accessibility::AccessibleRole::tab_list;
   }
 }
 
-void BTabView::GetAccessibleItems(std::vector<AccessibleItem>* items) const {
+void BTabView::GetAccessibleItems(
+    std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
   for (int32 i = 0; i < CountTabs(); i++) {
     const BTab* tab = TabAt(i);
-    AccessibleItem entry;
-    entry.info.role = AccessibleRole::Tab;
+    accessibility::AccessibleItem entry;
+    entry.info.role = accessibility::AccessibleRole::tab;
     entry.info.name = tab->Label();
     if (i == Selection()) {
-      entry.info.states |= AccessibleState::Selected;
+      entry.info.states |= accessibility::AccessibleState::selected;
     }
     if (!tab->IsEnabled()) {
-      entry.info.states |= AccessibleState::Disabled;
+      entry.info.states |= accessibility::AccessibleState::disabled;
     } else {
-      entry.info.actions |= AccessibleAction::Click;
+      entry.info.actions |= accessibility::AccessibleAction::click;
     }
     entry.frame = TabFrame(i);
     items->push_back(std::move(entry));
@@ -1138,12 +1139,12 @@ void BTabView::GetAccessibleItems(std::vector<AccessibleItem>* items) const {
 }
 
 std::expected<void, Error> BTabView::PerformAccessibleItemAction(
-    int32 index, AccessibleAction action, const BMessage& data) {
+    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
   const BTab* tab = TabAt(index);
   if (tab == nullptr) {
     return Failure(ErrorCode::NotFound, "no such tab");
   }
-  if (action != AccessibleAction::Click) {
+  if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleItemAction(index, action, data);
   }
   if (!tab->IsEnabled()) {

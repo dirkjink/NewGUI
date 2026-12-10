@@ -101,8 +101,8 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   (void)data.AddString("value", "Gxracey");
 
   // When
-  const auto result =
-      control.PerformAccessibleAction(AccessibleAction::SetValue, data);
+  const auto result = control.PerformAccessibleAction(
+      accessibility::AccessibleAction::set_value, data);
   TextSystem::SetDefault(nullptr);
 
   // Then

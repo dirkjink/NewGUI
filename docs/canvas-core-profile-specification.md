@@ -845,7 +845,7 @@ Added with interface version 8 (L8); the defaults leave Haiku's controls as they
 | `MarkFocusInsets(text)` (interface version 23) | no margins: the box at the left edge, 2 from the top (Haiku) | space around the box or circle for the focus ring: it lies this far from the left edge and at least this far from the top; the size according to Haiku's formula mirrors it to the right and bottom |
 | `SliderThumbSize(text, orientation)` | `std::nullopt`: Haiku's 18 along and bar plus 8 across | size of the block thumb of a slider, centered on the bar; the bar is indented at the ends by half the width |
 
-- **`BSwitch`** is a NewGUI control that Haiku does not have: on (`kControlOn`) or off (`kControlOff`), toggled by click, Enter or space like `BCheckBox`, with the label on the right. For accessibility it has the role `AccessibleRole::Switch` (AccessKit: Switch), Checked while on.
+- **`BSwitch`** is a NewGUI control that Haiku does not have: on (`kControlOn`) or off (`kControlOff`), toggled by click, Enter or space like `BCheckBox`, with the label on the right. For accessibility it has the role `AccessibleRole::toggle_switch` (AccessKit: Switch), Checked while on.
 - As in L18: spinners and switches measure and lay themselves out again when they are added to a window, because its look may have a stepper or different measurements.
 
 ### 18.15 Scroll bars over the content
@@ -907,7 +907,7 @@ A color well like macOS' `NSColorWell` (interface version 21, L8):
 - **Closing:** The picker closes on a click outside it (for this the well listens to all clicks of the window and its popups, `SetEventMask(BEventMask::Pointer)`), a click on the well (which does not open it again), Escape, Enter or space on the well, when the window becomes inactive, or when the well is disabled or leaves the window.
 - **Styles:** `ColorWellStyle::Default` (the color in a frame), `Minimal` (only the color), `Expanded` (the color and a button beside it); `SetStyle()`.
 - **Look:** `ColorWellSize(text, style)` gives the size; default the height of a button (line of the plain font plus 6), twice as wide, `Expanded` one square more. `DrawColorWell(context, rect, base, color, style, flags)` draws it, with `ControlState::Activated` while the picker is open, `Clicked` when pressed, `Focused`, `Disabled`; default like Haiku's buttons: `Default` a button with the color in its frame, `Minimal` the color with a line around it, `Expanded` additionally a button with a downward arrow; when pressed or activated the buttons are drawn pressed.
-- **Accessibility:** role `ColorWell`, value `#rrggbb`, `Expanded` while the picker is open; `Click` opens or closes it, `SetValue` with `#rrggbb` sets the color and triggers the message.
+- **Accessibility:** role `color_well`, value `#rrggbb`, `expanded` while the picker is open; `click` opens or closes it, `set_value` with `#rrggbb` sets the color and triggers the message.
 
 ### 18.20 Materials behind menus
 

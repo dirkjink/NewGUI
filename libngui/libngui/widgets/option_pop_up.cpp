@@ -260,10 +260,11 @@ int32 BOptionPopUp::SelectedOption(std::string_view* outName,
 
 // #pragma mark - accessibility
 
-void BOptionPopUp::GetAccessibleInfo(AccessibleInfo* info) const {
+void BOptionPopUp::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BOptionControl::GetAccessibleInfo(info);
   if (info != nullptr) {
-    info->role = AccessibleRole::None;
+    info->role = accessibility::AccessibleRole::none;
   }
 }
 

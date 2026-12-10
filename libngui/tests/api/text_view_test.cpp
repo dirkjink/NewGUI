@@ -1044,7 +1044,7 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
 
   // When
   over.KeyDown("\xf0\x9f\x98\x80");
-  std::vector<AccessibleItem> runs;
+  std::vector<accessibility::AccessibleItem> runs;
   over.GetAccessibleText(&runs, nullptr);
   int32 overStart = -1;
   int32 overEnd = -1;
@@ -1076,10 +1076,10 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
 
 TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   // What is tested: Text that assistive technology sets
-  // (PerformAccessibleAction()): SetValue "abcdefgh" in a view with "12"
+  // (PerformAccessibleAction()): set_value "abcdefgh" in a view with "12"
   // and SetMaxBytes(5), then undone; SetValue "abcd\xC3\xA9" ("\xC3\xA9"
-  // two bytes, the fifth and sixth) at most 5; ReplaceSelectedText "axb"
-  // with DisallowChar('x') in an empty view; ReplaceSelectedText "12345"
+  // two bytes, the fifth and sixth) at most 5; replace_selected_text "axb"
+  // with DisallowChar('x') in an empty view; replace_selected_text "12345"
   // for "el" selected in "hello" at most 7, then undone.
   // Success criteria: "abcde" with the caret at 5, and the undo brings
   // "12" back; "abcd" (the cut before the two-byte character, not inside
@@ -1110,19 +1110,19 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   replaced.Select(1, 3);
 
   // When
-  const auto setResult = set.PerformAccessibleAction(AccessibleAction::SetValue,
-                                                     valueOf("abcdefgh"));
+  const auto setResult = set.PerformAccessibleAction(
+      accessibility::AccessibleAction::set_value, valueOf("abcdefgh"));
   const std::string setText(set.Text());
   int32 setStart = -1;
   int32 setEnd = -1;
   set.GetSelection(&setStart, &setEnd);
   set.Undo(nullptr);
   const auto wideResult = wide.PerformAccessibleAction(
-      AccessibleAction::SetValue, valueOf("abcd\xC3\xA9"));
+      accessibility::AccessibleAction::set_value, valueOf("abcd\xC3\xA9"));
   const auto filteredResult = filtered.PerformAccessibleAction(
-      AccessibleAction::ReplaceSelectedText, valueOf("axb"));
+      accessibility::AccessibleAction::replace_selected_text, valueOf("axb"));
   const auto replacedResult = replaced.PerformAccessibleAction(
-      AccessibleAction::ReplaceSelectedText, valueOf("12345"));
+      accessibility::AccessibleAction::replace_selected_text, valueOf("12345"));
   const std::string replacedText(replaced.Text());
   int32 replacedStart = -1;
   int32 replacedEnd = -1;

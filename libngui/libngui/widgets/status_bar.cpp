@@ -422,17 +422,17 @@ gfx::Color BStatusBar::_Background(const DrawContext& context) const {
 
 // #pragma mark - accessibility
 
-void BStatusBar::GetAccessibleInfo(AccessibleInfo* info) const {
+void BStatusBar::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::ProgressIndicator;
+  info->role = accessibility::AccessibleRole::progress_indicator;
   if (info->name.empty()) {
     info->name = Label();
   }
   info->value = Text();
-  info->numericValue = CurrentValue();
+  info->numeric_value = CurrentValue();
   info->minimum = 0.0;
   info->maximum = MaxValue();
 }

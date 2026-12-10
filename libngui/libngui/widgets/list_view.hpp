@@ -242,13 +242,15 @@ class NGUI_EXPORT BListView : public BView, public BInvoker {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role List; Focus. */
-  void GetAccessibleItems(std::vector<AccessibleItem>* items) const override;
-  /*!< Its items: ListItem, the text of a BStringItem as name,
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role list; focus. */
+  void GetAccessibleItems(
+      std::vector<accessibility::AccessibleItem>* items) const override;
+  /*!< Its items: list_item, the text of a BStringItem as name,
        Selected, Disabled; Click. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, AccessibleAction action, const BMessage& data) override;
+      int32 index, accessibility::AccessibleAction action,
+      const BMessage& data) override;
   /*!< Click selects the item (alone), as a click does. */
 
  protected:

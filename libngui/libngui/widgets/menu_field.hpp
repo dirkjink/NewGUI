@@ -138,11 +138,11 @@ class NGUI_EXPORT BMenuField : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role ComboBox: its label as name, the marked item
-       as value; Click. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role combo_box: its label as name, the marked item
+       as value; click. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< Click opens its menu, as Space does. */
 
  protected:

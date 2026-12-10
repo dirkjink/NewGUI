@@ -506,35 +506,37 @@ class NGUI_EXPORT BView : public BHandler {
 
   // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
 
-  virtual void GetAccessibleInfo(AccessibleInfo* info) const;
+  virtual void GetAccessibleInfo(accessibility::AccessibleInfo* info) const;
   /*!< What it tells assistive technology. The view's
-       own: role None (left out of the tree), the name and
+       own: role none (left out of the tree), the name and
        description set below (the description by default
-       its text tooltip), Focusable if it is navigable,
-       and Focus then. The toolkit's classes add their
+       its text tooltip), focusable if it is navigable,
+       and focus then. The toolkit's classes add their
        role, value, states and actions; a name set here
        wins over their label. */
   virtual std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data);
+      accessibility::AccessibleAction action, const BMessage& data);
   /*!< Does \a action of assistive technology, on the
-       window's thread: Focus makes a navigable view the
-       focus; the toolkit's classes do theirs (Click as
+       window's thread: focus makes a navigable view the
+       focus; the toolkit's classes do theirs (click as
        Space does). NotSupported for an action it does
        not take, InvalidArgument without the data
-       SetValue needs. */
-  virtual void GetAccessibleItems(std::vector<AccessibleItem>* items) const;
+       set_value needs. */
+  virtual void GetAccessibleItems(
+      std::vector<accessibility::AccessibleItem>* items) const;
   /*!< Its parts that are no views (list items, tabs,
        menu items), as nodes below it, before its child
        views; none by default. */
   virtual std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, AccessibleAction action, const BMessage& data);
+      int32 index, accessibility::AccessibleAction action,
+      const BMessage& data);
   /*!< Does \a action for its item \a index, on the
        window's thread; NotSupported by default. */
-  void SetLiveRegion(AccessibleLive live);
+  void SetLiveRegion(accessibility::AccessibleLive live);
   /*!< Whether a screen reader announces changes of its
-       name (a status line: Polite; an error:
-       Assertive). Off by default. */
-  AccessibleLive LiveRegion() const;
+       name (a status line: polite; an error:
+       assertive). off by default. */
+  accessibility::AccessibleLive LiveRegion() const;
   /*!< As SetLiveRegion() set it. */
   void SetAccessibleName(std::string_view name);
   /*!< Its name for assistive technology, for views
@@ -820,7 +822,8 @@ class NGUI_EXPORT BView : public BHandler {
   std::shared_ptr<BToolTip> fToolTip;
   bool fInputPrivate = false;
   std::string fAccessibleName;
-  AccessibleLive fLiveRegion = AccessibleLive::Off;
+  accessibility::AccessibleLive fLiveRegion =
+      accessibility::AccessibleLive::off;
   std::string fAccessibleDescription;
   std::unique_ptr<BCursor> fCursor;
 

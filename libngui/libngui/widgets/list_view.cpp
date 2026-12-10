@@ -1079,7 +1079,7 @@ ListKind BListView::LookKind() const {
 }
 
 // NewGUI (18.17): \a item's state for the look: Activated when it is
-// selected, Focused while the list has the focus in the active window.
+// selected, focused while the list has the focus in the active window.
 ControlStateFlags BListView::_RowFlags(const BListItem* item) const {
   ControlStateFlags flags;
   if (item->IsSelected()) {
@@ -1768,31 +1768,32 @@ std::expected<void, Error> BListView::GetSupportedSuites(BMessage* data) {
 
 // #pragma mark - accessibility
 
-void BListView::GetAccessibleInfo(AccessibleInfo* info) const {
+void BListView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info != nullptr) {
-    info->role = AccessibleRole::List;
+    info->role = accessibility::AccessibleRole::list;
   }
 }
 
-void BListView::GetAccessibleItems(std::vector<AccessibleItem>* items) const {
+void BListView::GetAccessibleItems(
+    std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
   for (int32 i = 0; i < CountItems(); i++) {
     const BListItem* item = ItemAt(i);
-    AccessibleItem entry;
-    entry.info.role = AccessibleRole::ListItem;
+    accessibility::AccessibleItem entry;
+    entry.info.role = accessibility::AccessibleRole::list_item;
     if (const auto* text = dynamic_cast<const BStringItem*>(item)) {
       entry.info.name = text->Text();
     }
     if (IsItemSelected(i)) {
-      entry.info.states |= AccessibleState::Selected;
+      entry.info.states |= accessibility::AccessibleState::selected;
     }
     if (!item->IsEnabled()) {
-      entry.info.states |= AccessibleState::Disabled;
+      entry.info.states |= accessibility::AccessibleState::disabled;
     } else {
-      entry.info.actions |= AccessibleAction::Click;
+      entry.info.actions |= accessibility::AccessibleAction::click;
     }
     // NewGUI: ItemFrame() changes nothing
     entry.frame = const_cast<BListView*>(this)->ItemFrame(i);
@@ -1801,11 +1802,11 @@ void BListView::GetAccessibleItems(std::vector<AccessibleItem>* items) const {
 }
 
 std::expected<void, Error> BListView::PerformAccessibleItemAction(
-    int32 index, AccessibleAction action, const BMessage& data) {
+    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
   if (index < 0 || index >= CountItems()) {
     return Failure(ErrorCode::NotFound, "no such item");
   }
-  if (action != AccessibleAction::Click) {
+  if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleItemAction(index, action, data);
   }
   if (!ItemAt(index)->IsEnabled()) {

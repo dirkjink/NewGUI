@@ -6,13 +6,13 @@
 
 // The bridge to AccessKit (toolkit scope 11.3): a window's accessibility
 // tree as AccessKit's tree updates, AccessKit's action requests as
-// kAccessibleAction for the window. Modeled on AccessKit's SDL example
+// accessible_action for the window. Modeled on AccessKit's SDL example
 // (accesskit-c, examples/sdl/hello_world.c):
 // - The adapter is made on the main thread while the window is still
 //   hidden (the Windows adapter requires it).
 // - Assistive technology that begins to listen gets the tree the window
 //   passed on last, or the window alone, and the window is asked for its
-//   whole tree (kAccessibilityRequested).
+//   whole tree (accessibility_requested).
 // - Bounds are in logical pixels, which the window's node scales to device
 //   pixels, as AccessKit wants them.
 
@@ -39,109 +39,110 @@ namespace {
 // passed its tree on.
 constexpr std::uint64_t kPlaceholderId = std::uint64_t{1} << 62;
 
-accesskit_role RoleOf(const AccessibleInfo& info) {
+accesskit_role RoleOf(const accessibility::AccessibleInfo& info) {
   switch (info.role) {
-    case AccessibleRole::Window:
+    case accessibility::AccessibleRole::window:
       return ACCESSKIT_ROLE_WINDOW;
-    case AccessibleRole::Dialog:
+    case accessibility::AccessibleRole::dialog:
       return ACCESSKIT_ROLE_DIALOG;
-    case AccessibleRole::Alert:
+    case accessibility::AccessibleRole::alert:
       return ACCESSKIT_ROLE_ALERT_DIALOG;
-    case AccessibleRole::Group:
+    case accessibility::AccessibleRole::group:
       return ACCESSKIT_ROLE_GROUP;
-    case AccessibleRole::Label:
+    case accessibility::AccessibleRole::label:
       return ACCESSKIT_ROLE_LABEL;
-    case AccessibleRole::Button:
-      return info.states.Has(AccessibleState::Default)
+    case accessibility::AccessibleRole::button:
+      return info.states.Has(accessibility::AccessibleState::is_default)
                  ? ACCESSKIT_ROLE_DEFAULT_BUTTON
                  : ACCESSKIT_ROLE_BUTTON;
-    case AccessibleRole::CheckBox:
+    case accessibility::AccessibleRole::check_box:
       return ACCESSKIT_ROLE_CHECK_BOX;
-    case AccessibleRole::RadioButton:
+    case accessibility::AccessibleRole::radio_button:
       return ACCESSKIT_ROLE_RADIO_BUTTON;
-    case AccessibleRole::Slider:
+    case accessibility::AccessibleRole::slider:
       return ACCESSKIT_ROLE_SLIDER;
-    case AccessibleRole::TextInput:
+    case accessibility::AccessibleRole::text_input:
       return ACCESSKIT_ROLE_TEXT_INPUT;
-    case AccessibleRole::MultilineTextInput:
+    case accessibility::AccessibleRole::multiline_text_input:
       return ACCESSKIT_ROLE_MULTILINE_TEXT_INPUT;
-    case AccessibleRole::PasswordInput:
+    case accessibility::AccessibleRole::password_input:
       return ACCESSKIT_ROLE_PASSWORD_INPUT;
-    case AccessibleRole::ComboBox:
+    case accessibility::AccessibleRole::combo_box:
       return ACCESSKIT_ROLE_COMBO_BOX;
-    case AccessibleRole::List:
+    case accessibility::AccessibleRole::list:
       return ACCESSKIT_ROLE_LIST_BOX;
-    case AccessibleRole::ListItem:
+    case accessibility::AccessibleRole::list_item:
       return ACCESSKIT_ROLE_LIST_BOX_OPTION;
-    case AccessibleRole::Tree:
+    case accessibility::AccessibleRole::tree:
       return ACCESSKIT_ROLE_TREE;
-    case AccessibleRole::TreeItem:
+    case accessibility::AccessibleRole::tree_item:
       return ACCESSKIT_ROLE_TREE_ITEM;
-    case AccessibleRole::MenuBar:
+    case accessibility::AccessibleRole::menu_bar:
       return ACCESSKIT_ROLE_MENU_BAR;
-    case AccessibleRole::Menu:
+    case accessibility::AccessibleRole::menu:
       return ACCESSKIT_ROLE_MENU;
-    case AccessibleRole::MenuItem:
+    case accessibility::AccessibleRole::menu_item:
       return ACCESSKIT_ROLE_MENU_ITEM;
-    case AccessibleRole::ScrollBar:
+    case accessibility::AccessibleRole::scroll_bar:
       return ACCESSKIT_ROLE_SCROLL_BAR;
-    case AccessibleRole::ScrollView:
+    case accessibility::AccessibleRole::scroll_view:
       return ACCESSKIT_ROLE_SCROLL_VIEW;
-    case AccessibleRole::TabList:
+    case accessibility::AccessibleRole::tab_list:
       return ACCESSKIT_ROLE_TAB_LIST;
-    case AccessibleRole::Tab:
+    case accessibility::AccessibleRole::tab:
       return ACCESSKIT_ROLE_TAB;
-    case AccessibleRole::TabPanel:
+    case accessibility::AccessibleRole::tab_panel:
       return ACCESSKIT_ROLE_TAB_PANEL;
-    case AccessibleRole::ProgressIndicator:
+    case accessibility::AccessibleRole::progress_indicator:
       return ACCESSKIT_ROLE_PROGRESS_INDICATOR;
-    case AccessibleRole::Splitter:
+    case accessibility::AccessibleRole::splitter:
       return ACCESSKIT_ROLE_SPLITTER;
-    case AccessibleRole::Image:
+    case accessibility::AccessibleRole::image:
       return ACCESSKIT_ROLE_IMAGE;
-    case AccessibleRole::TextRun:
+    case accessibility::AccessibleRole::text_run:
       return ACCESSKIT_ROLE_TEXT_RUN;
-    case AccessibleRole::Table:
+    case accessibility::AccessibleRole::table:
       return ACCESSKIT_ROLE_TABLE;
-    case AccessibleRole::TreeTable:
+    case accessibility::AccessibleRole::tree_table:
       return ACCESSKIT_ROLE_TREE_GRID;
-    case AccessibleRole::Row:
+    case accessibility::AccessibleRole::row:
       return ACCESSKIT_ROLE_ROW;
-    case AccessibleRole::Cell:
+    case accessibility::AccessibleRole::cell:
       return ACCESSKIT_ROLE_CELL;
-    case AccessibleRole::ColumnHeader:
+    case accessibility::AccessibleRole::column_header:
       return ACCESSKIT_ROLE_COLUMN_HEADER;
-    case AccessibleRole::SpinButton:
+    case accessibility::AccessibleRole::spin_button:
       return ACCESSKIT_ROLE_SPIN_BUTTON;
-    case AccessibleRole::ColorWell:
+    case accessibility::AccessibleRole::color_well:
       return ACCESSKIT_ROLE_COLOR_WELL;
-    case AccessibleRole::ToggleButton:
+    case accessibility::AccessibleRole::toggle_button:
       // a button with a toggled state (AT-SPI: toggle button)
       return ACCESSKIT_ROLE_BUTTON;
-    case AccessibleRole::Switch:
+    case accessibility::AccessibleRole::toggle_switch:
       return ACCESSKIT_ROLE_SWITCH;
-    case AccessibleRole::None:
-    case AccessibleRole::Generic:
+    case accessibility::AccessibleRole::none:
+    case accessibility::AccessibleRole::generic:
       break;
   }
   return ACCESSKIT_ROLE_GENERIC_CONTAINER;
 }
 
 struct ActionPair {
-  AccessibleAction ours;
+  accessibility::AccessibleAction ours;
   accesskit_action theirs;
 };
 
 constexpr ActionPair kActions[] = {
-    {AccessibleAction::Click, ACCESSKIT_ACTION_CLICK},
-    {AccessibleAction::Focus, ACCESSKIT_ACTION_FOCUS},
-    {AccessibleAction::Increment, ACCESSKIT_ACTION_INCREMENT},
-    {AccessibleAction::Decrement, ACCESSKIT_ACTION_DECREMENT},
-    {AccessibleAction::SetValue, ACCESSKIT_ACTION_SET_VALUE},
-    {AccessibleAction::Expand, ACCESSKIT_ACTION_EXPAND},
-    {AccessibleAction::Collapse, ACCESSKIT_ACTION_COLLAPSE},
-    {AccessibleAction::SetTextSelection, ACCESSKIT_ACTION_SET_TEXT_SELECTION},
-    {AccessibleAction::ReplaceSelectedText,
+    {accessibility::AccessibleAction::click, ACCESSKIT_ACTION_CLICK},
+    {accessibility::AccessibleAction::focus, ACCESSKIT_ACTION_FOCUS},
+    {accessibility::AccessibleAction::increment, ACCESSKIT_ACTION_INCREMENT},
+    {accessibility::AccessibleAction::decrement, ACCESSKIT_ACTION_DECREMENT},
+    {accessibility::AccessibleAction::set_value, ACCESSKIT_ACTION_SET_VALUE},
+    {accessibility::AccessibleAction::expand, ACCESSKIT_ACTION_EXPAND},
+    {accessibility::AccessibleAction::collapse, ACCESSKIT_ACTION_COLLAPSE},
+    {accessibility::AccessibleAction::set_text_selection,
+     ACCESSKIT_ACTION_SET_TEXT_SELECTION},
+    {accessibility::AccessibleAction::replace_selected_text,
      ACCESSKIT_ACTION_REPLACE_SELECTED_TEXT}};
 
 // The node of item \a item of the node \a owner (window.cpp gives items such
@@ -175,8 +176,9 @@ AccessKitBridge* BridgeOf(void* userdata) {
 
 }  // namespace
 
-accesskit_node* MakeNode(const AccessibleNode& node, bool root, double scale) {
-  const AccessibleInfo& info = node.info;
+accesskit_node* MakeNode(const accessibility::AccessibleNode& node, bool root,
+                         double scale) {
+  const accessibility::AccessibleInfo& info = node.info;
   accesskit_node* made = accesskit_node_new(RoleOf(info));
   if (!info.name.empty()) {
     accesskit_node_set_label(made, info.name.c_str());
@@ -186,14 +188,16 @@ accesskit_node* MakeNode(const AccessibleNode& node, bool root, double scale) {
   }
   // a text run always has a value, empty for an empty line (AccessKit
   // panics without one when assistive technology reads its text)
-  if (!info.value.empty() || info.role == AccessibleRole::TextRun) {
+  if (!info.value.empty() ||
+      info.role == accessibility::AccessibleRole::text_run) {
     accesskit_node_set_value(made, info.value.c_str());
-  } else if (info.role == AccessibleRole::Label && !info.name.empty()) {
+  } else if (info.role == accessibility::AccessibleRole::label &&
+             !info.name.empty()) {
     // AccessKit reads static text from the value (AT-SPI's name and text)
     accesskit_node_set_value(made, info.name.c_str());
   }
-  if (info.numericValue.has_value()) {
-    accesskit_node_set_numeric_value(made, *info.numericValue);
+  if (info.numeric_value.has_value()) {
+    accesskit_node_set_numeric_value(made, *info.numeric_value);
   }
   if (info.minimum.has_value()) {
     accesskit_node_set_min_numeric_value(made, *info.minimum);
@@ -211,37 +215,38 @@ accesskit_node* MakeNode(const AccessibleNode& node, bool root, double scale) {
   const auto count = [](std::int32_t value) {
     return static_cast<std::size_t>(std::max(value, 0));
   };
-  if (info.rowCount.has_value()) {
-    accesskit_node_set_row_count(made, count(*info.rowCount));
+  if (info.row_count.has_value()) {
+    accesskit_node_set_row_count(made, count(*info.row_count));
   }
-  if (info.columnCount.has_value()) {
-    accesskit_node_set_column_count(made, count(*info.columnCount));
+  if (info.column_count.has_value()) {
+    accesskit_node_set_column_count(made, count(*info.column_count));
   }
-  if (info.rowIndex.has_value()) {
-    accesskit_node_set_row_index(made, count(*info.rowIndex));
+  if (info.row_index.has_value()) {
+    accesskit_node_set_row_index(made, count(*info.row_index));
   }
-  if (info.columnIndex.has_value()) {
-    accesskit_node_set_column_index(made, count(*info.columnIndex));
+  if (info.column_index.has_value()) {
+    accesskit_node_set_column_index(made, count(*info.column_index));
   }
   // text runs and the selection in them
-  if (!info.characterLengths.empty()) {
-    accesskit_node_set_character_lengths(made, info.characterLengths.size(),
-                                         info.characterLengths.data());
+  if (!info.character_lengths.empty()) {
+    accesskit_node_set_character_lengths(made, info.character_lengths.size(),
+                                         info.character_lengths.data());
   }
-  if (!info.wordStarts.empty()) {
-    accesskit_node_set_word_starts(made, info.wordStarts.size(),
-                                   info.wordStarts.data());
+  if (!info.word_starts.empty()) {
+    accesskit_node_set_word_starts(made, info.word_starts.size(),
+                                   info.word_starts.data());
   }
-  if (!info.characterPositions.empty()) {
-    accesskit_node_set_character_positions(made, info.characterPositions.size(),
-                                           info.characterPositions.data());
+  if (!info.character_positions.empty()) {
+    accesskit_node_set_character_positions(
+        made, info.character_positions.size(), info.character_positions.data());
   }
-  if (!info.characterWidths.empty()) {
-    accesskit_node_set_character_widths(made, info.characterWidths.size(),
-                                        info.characterWidths.data());
+  if (!info.character_widths.empty()) {
+    accesskit_node_set_character_widths(made, info.character_widths.size(),
+                                        info.character_widths.data());
   }
-  if (info.textSelection.has_value()) {
-    const AccessibleTextSelection& selection = *info.textSelection;
+  if (info.text_selection.has_value()) {
+    const accessibility::AccessibleTextSelection& selection =
+        *info.text_selection;
     accesskit_node_set_text_selection(
         made,
         {{ItemId(node.id, selection.anchor.item),
@@ -249,38 +254,38 @@ accesskit_node* MakeNode(const AccessibleNode& node, bool root, double scale) {
          {ItemId(node.id, selection.focus.item),
           static_cast<std::size_t>(std::max(selection.focus.character, 0))}});
   }
-  if (info.live == AccessibleLive::Polite) {
+  if (info.live == accessibility::AccessibleLive::polite) {
     accesskit_node_set_live(made, ACCESSKIT_LIVE_POLITE);
-  } else if (info.live == AccessibleLive::Assertive) {
+  } else if (info.live == accessibility::AccessibleLive::assertive) {
     accesskit_node_set_live(made, ACCESSKIT_LIVE_ASSERTIVE);
   }
 
-  const AccessibleStates states = info.states;
-  if (states.Has(AccessibleState::Disabled)) {
+  const accessibility::AccessibleStates states = info.states;
+  if (states.Has(accessibility::AccessibleState::disabled)) {
     accesskit_node_set_disabled(made);
   }
-  if (states.Has(AccessibleState::Mixed)) {
+  if (states.Has(accessibility::AccessibleState::mixed)) {
     accesskit_node_set_toggled(made, ACCESSKIT_TOGGLED_MIXED);
-  } else if (states.Has(AccessibleState::Checked)) {
+  } else if (states.Has(accessibility::AccessibleState::checked)) {
     accesskit_node_set_toggled(made, ACCESSKIT_TOGGLED_TRUE);
-  } else if (info.role == AccessibleRole::CheckBox ||
-             info.role == AccessibleRole::RadioButton ||
-             info.role == AccessibleRole::ToggleButton ||
-             info.role == AccessibleRole::Switch) {
+  } else if (info.role == accessibility::AccessibleRole::check_box ||
+             info.role == accessibility::AccessibleRole::radio_button ||
+             info.role == accessibility::AccessibleRole::toggle_button ||
+             info.role == accessibility::AccessibleRole::toggle_switch) {
     accesskit_node_set_toggled(made, ACCESSKIT_TOGGLED_FALSE);
   }
-  if (states.Has(AccessibleState::Selected)) {
+  if (states.Has(accessibility::AccessibleState::selected)) {
     accesskit_node_set_selected(made, true);
   }
-  if (states.Has(AccessibleState::Expanded)) {
+  if (states.Has(accessibility::AccessibleState::expanded)) {
     accesskit_node_set_expanded(made, true);
-  } else if (states.Has(AccessibleState::Collapsed)) {
+  } else if (states.Has(accessibility::AccessibleState::collapsed)) {
     accesskit_node_set_expanded(made, false);
   }
-  if (states.Has(AccessibleState::ReadOnly)) {
+  if (states.Has(accessibility::AccessibleState::read_only)) {
     accesskit_node_set_read_only(made);
   }
-  if (states.Has(AccessibleState::Modal)) {
+  if (states.Has(accessibility::AccessibleState::modal)) {
     accesskit_node_set_modal(made);
   }
   for (const ActionPair& action : kActions) {
@@ -300,7 +305,7 @@ accesskit_node* MakeNode(const AccessibleNode& node, bool root, double scale) {
   return made;
 }
 
-accesskit_tree_update* MakeTreeUpdate(const AccessibleTree& tree,
+accesskit_tree_update* MakeTreeUpdate(const accessibility::AccessibleTree& tree,
                                       double scale) {
   if (tree.nodes.empty()) {
     return MakePlaceholderUpdate(kPlaceholderId, {});
@@ -340,7 +345,7 @@ std::optional<BMessage> ActionMessage(const accesskit_action_request& request) {
   if (pair == nullptr || request.target_node > kLargest) {
     return std::nullopt;
   }
-  BMessage message(kAccessibleAction);
+  BMessage message(accessibility::accessible_action);
   (void)message.AddInt64("node",
                          static_cast<std::int64_t>(request.target_node));
   (void)message.AddInt32("action", static_cast<std::int32_t>(pair->ours));
@@ -454,7 +459,8 @@ AccessKitBridge::~AccessKitBridge() {
 
 bool AccessKitBridge::IsActive() const { return fActive.load(); }
 
-void AccessKitBridge::SetTree(const AccessibleTree& tree, double scale) {
+void AccessKitBridge::SetTree(const accessibility::AccessibleTree& tree,
+                              double scale) {
   std::scoped_lock lock(fLock);
   fTree = tree;
   fScale = scale;
@@ -536,7 +542,7 @@ accesskit_tree_update* AccessKitBridge::_Activated(void* userdata) {
     target = bridge->fTarget;
   }
   // sent without sBridgesLock, which a bridge going elsewhere waits for
-  (void)target.SendMessage(kAccessibilityRequested);
+  (void)target.SendMessage(accessibility::accessibility_requested);
   std::scoped_lock bridges(sBridgesLock);
   AccessKitBridge* bridge = BridgeOf(userdata);
   return bridge != nullptr ? bridge->_CurrentUpdate() : nullptr;

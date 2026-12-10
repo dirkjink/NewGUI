@@ -613,18 +613,20 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Table (TreeTable if a row has subrows), with
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role table (tree_table if a row has subrows), with
        the number of rows (the titles' row too) and of
        visible columns. */
-  void GetAccessibleItems(std::vector<AccessibleItem>* items) const override;
+  void GetAccessibleItems(
+      std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< A Row of ColumnHeaders (the column names), then a
        Row for each shown row (Selected, Expanded or
        Collapsed, Focused for the focus row; its level in
-       a TreeTable) with a Cell for each visible column
+       a tree_table) with a Cell for each visible column
        (BColumn::GetFieldText()). */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, AccessibleAction action, const BMessage& data) override;
+      int32 index, accessibility::AccessibleAction action,
+      const BMessage& data) override;
   /*!< On a column header, Click sorts as a click on the
        title. On a row or its cells, Click selects the row
        alone, Focus makes it the focus row (and focuses

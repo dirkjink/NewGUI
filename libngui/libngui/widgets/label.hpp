@@ -73,8 +73,8 @@ class NGUI_EXPORT BStringView : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Label, its text as name. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role label, its text as name. */
 
  protected:
   void LayoutInvalidated(bool descendants = false) override;

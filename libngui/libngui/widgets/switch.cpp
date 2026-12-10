@@ -149,14 +149,14 @@ void BSwitch::SetValue(int32 value) {
   }
 }
 
-void BSwitch::GetAccessibleInfo(AccessibleInfo* info) const {
+void BSwitch::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::Switch;
+  info->role = accessibility::AccessibleRole::toggle_switch;
   if (Value() == kControlOn) {
-    info->states |= AccessibleState::Checked;
+    info->states |= accessibility::AccessibleState::checked;
   }
 }
 
