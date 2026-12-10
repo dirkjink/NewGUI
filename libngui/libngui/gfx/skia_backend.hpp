@@ -16,9 +16,9 @@
 
 class SkCanvas;
 
-namespace ngui {
+namespace ngui::print {
 class SkiaPrintService;
-}
+}  // namespace ngui::print
 
 namespace ngui::gfx {
 
@@ -111,7 +111,7 @@ class NGUI_SKIA_EXPORT SkiaBackend : public Backend {
   // canvas, nullptr if none, \a adapted whether it was made anew.
   SkCanvas* _StartFrame(Surface& surface, bool* adapted);
   friend class PdfDocument;
-  friend class ngui::SkiaPrintService;
+  friend class ngui::print::SkiaPrintService;
 
   struct Data;
 

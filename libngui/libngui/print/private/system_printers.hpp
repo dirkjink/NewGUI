@@ -20,7 +20,7 @@
 #include <libngui/error.hpp>
 #include <libngui/print/print_job.hpp>
 
-namespace ngui::print {
+namespace ngui::print::details {
 
 /*! A page in pixels: rows of B, G, R, A from the top, opaque. */
 struct RasterPage {
@@ -31,34 +31,34 @@ struct RasterPage {
 
 /*! Rasters a page at a resolution in dots per inch. */
 using PageRasterizer = std::function<std::expected<RasterPage, Error>(
-    const BPrintPage& page, float dpi)>;
+    const print::PrintPage& page, float dpi)>;
 
 /*! The destinations of CUPS loaded from \a library (the system's if empty);
     none without it. */
-std::vector<BPrinterInfo> CupsPrinters(const std::string& library);
+std::vector<print::PrinterInfo> cups_printers(const std::string& library);
 
 /*! Sends \a pdf to the CUPS destination \a printer as the job \a title, in
     \a copies copies. NotSupported without the library, IoError if CUPS
     refuses it. */
-std::expected<void, Error> CupsPrint(const std::string& library,
-                                     std::string_view printer,
-                                     std::string_view title,
-                                     std::span<const std::byte> pdf,
-                                     int32 copies);
+std::expected<void, Error> cups_print(const std::string& library,
+                                      std::string_view printer,
+                                      std::string_view title,
+                                      std::span<const std::byte> pdf,
+                                      int32 copies);
 
 /*! The printers of Windows; none elsewhere. */
-std::vector<BPrinterInfo> GdiPrinters();
+std::vector<print::PrinterInfo> gdi_printers();
 
 /*! Prints \a pages on the Windows printer \a printer through GDI, each
     rastered by \a raster at the printer's resolution (at most 300 dpi);
     NotSupported elsewhere. */
-std::expected<void, Error> GdiPrint(std::string_view printer,
-                                    std::string_view title,
-                                    std::span<const BPrintPage> pages,
-                                    const BPrintSettings& settings,
-                                    const PageRasterizer& raster);
+std::expected<void, Error> gdi_print(std::string_view printer,
+                                     std::string_view title,
+                                     std::span<const print::PrintPage> pages,
+                                     const print::PrintSettings& settings,
+                                     const PageRasterizer& raster);
 
 /*! The dots per inch of the Windows printer \a printer; 300 if unknown. */
-int32 GdiResolution(std::string_view printer);
+int32 gdi_resolution(std::string_view printer);
 
-}  // namespace ngui::print
+}  // namespace ngui::print::details

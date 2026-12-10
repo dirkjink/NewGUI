@@ -85,12 +85,12 @@ std::vector<std::byte> DeviceMode(const std::wstring& printer, gfx::Size page,
   }
   // the paper upright in tenths of a millimeter, turned for a wide page
   const bool landscape = page.w > page.h;
-  const float shortSide = std::min(page.w, page.h);
-  const float longSide = std::max(page.w, page.h);
+  const float short_side = std::min(page.w, page.h);
+  const float long_side = std::max(page.w, page.h);
   mode->dmFields |= DM_PAPERWIDTH | DM_PAPERLENGTH | DM_ORIENTATION | DM_COPIES;
   mode->dmPaperSize = 0;
-  mode->dmPaperWidth = static_cast<short>(std::lround(shortSide * 254 / 72));
-  mode->dmPaperLength = static_cast<short>(std::lround(longSide * 254 / 72));
+  mode->dmPaperWidth = static_cast<short>(std::lround(short_side * 254 / 72));
+  mode->dmPaperLength = static_cast<short>(std::lround(long_side * 254 / 72));
   mode->dmOrientation =
       static_cast<short>(landscape ? DMORIENT_LANDSCAPE : DMORIENT_PORTRAIT);
   mode->dmCopies = static_cast<short>(std::clamp(copies, 1, 9999));
@@ -118,52 +118,50 @@ struct DeviceContext {
 
 }  // namespace
 
-std::vector<BPrinterInfo> CupsPrinters(const std::string& /* library*/) {
+std::vector<PrinterInfo> details::cups_printers(
+    const std::string& /* library*/) {
   return {};
 }
 
-std::expected<void, Error> CupsPrint(const std::string& /* library*/,
-                                     std::string_view /* printer*/,
-                                     std::string_view /* title*/,
-                                     std::span<const std::byte> /* pdf*/,
-                                     int32 /* copies*/) {
+std::expected<void, Error> details::cups_print(
+    const std::string& /* library*/, std::string_view /* printer*/,
+    std::string_view /* title*/, std::span<const std::byte> /* pdf*/,
+    int32 /* copies*/) {
   return Failure(ErrorCode::NotSupported, "CUPS is not used on Windows");
 }
 
-std::vector<BPrinterInfo> GdiPrinters() {
+std::vector<PrinterInfo> details::gdi_printers() {
   DWORD needed = 0;
   DWORD count = 0;
-  constexpr DWORD kFlags = PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS;
-  (void)EnumPrintersW(kFlags, nullptr, 4, nullptr, 0, &needed, &count);
+  constexpr DWORD flags = PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS;
+  (void)EnumPrintersW(flags, nullptr, 4, nullptr, 0, &needed, &count);
   if (needed == 0) {
     return {};
   }
   std::vector<std::byte> buffer(needed);
-  if (!EnumPrintersW(kFlags, nullptr, 4,
-                     reinterpret_cast<LPBYTE>(buffer.data()), needed, &needed,
-                     &count)) {
+  if (!EnumPrintersW(flags, nullptr, 4, reinterpret_cast<LPBYTE>(buffer.data()),
+                     needed, &needed, &count)) {
     return {};
   }
-  const std::wstring defaultPrinter = DefaultPrinter();
+  const std::wstring default_printer = DefaultPrinter();
   const auto* infos = reinterpret_cast<const PRINTER_INFO_4W*>(buffer.data());
-  std::vector<BPrinterInfo> printers;
+  std::vector<PrinterInfo> printers;
   for (DWORD i = 0; i < count; i++) {
     if (infos[i].pPrinterName == nullptr) {
       continue;
     }
     printers.push_back({Utf8(infos[i].pPrinterName),
                         {},
-                        defaultPrinter == infos[i].pPrinterName,
+                        default_printer == infos[i].pPrinterName,
                         false});
   }
   return printers;
 }
 
-std::expected<void, Error> GdiPrint(std::string_view printer,
-                                    std::string_view title,
-                                    std::span<const BPrintPage> pages,
-                                    const BPrintSettings& settings,
-                                    const PageRasterizer& raster) {
+std::expected<void, Error> details::gdi_print(
+    std::string_view printer, std::string_view title,
+    std::span<const PrintPage> pages, const PrintSettings& settings,
+    const details::PageRasterizer& raster) {
   const std::wstring name = Wide(printer);
   const std::vector<std::byte> mode =
       DeviceMode(name, pages.front().size, settings.copies);
@@ -188,12 +186,12 @@ std::expected<void, Error> GdiPrint(std::string_view printer,
   context.printing = true;
 
   // the printable area: device pixels from the paper's corner
-  const int dpiX = GetDeviceCaps(context.dc, LOGPIXELSX);
-  const int dpiY = GetDeviceCaps(context.dc, LOGPIXELSY);
-  const int offsetX = GetDeviceCaps(context.dc, PHYSICALOFFSETX);
-  const int offsetY = GetDeviceCaps(context.dc, PHYSICALOFFSETY);
-  const float dpi = static_cast<float>(std::min(std::max(dpiX, dpiY), 300));
-  for (const BPrintPage& page : pages) {
+  const int dpi_x = GetDeviceCaps(context.dc, LOGPIXELSX);
+  const int dpi_y = GetDeviceCaps(context.dc, LOGPIXELSY);
+  const int offset_x = GetDeviceCaps(context.dc, PHYSICALOFFSETX);
+  const int offset_y = GetDeviceCaps(context.dc, PHYSICALOFFSETY);
+  const float dpi = static_cast<float>(std::min(std::max(dpi_x, dpi_y), 300));
+  for (const PrintPage& page : pages) {
     auto pixels = raster(page, dpi);
     if (!pixels.has_value()) {
       return std::unexpected(pixels.error());
@@ -209,11 +207,11 @@ std::expected<void, Error> GdiPrint(std::string_view printer,
     bitmap.bmiHeader.biBitCount = 32;
     bitmap.bmiHeader.biCompression = BI_RGB;
     const int width = static_cast<int>(
-        std::lround(page.size.w / 72 * static_cast<float>(dpiX)));
+        std::lround(page.size.w / 72 * static_cast<float>(dpi_x)));
     const int height = static_cast<int>(
-        std::lround(page.size.h / 72 * static_cast<float>(dpiY)));
+        std::lround(page.size.h / 72 * static_cast<float>(dpi_y)));
     const int drawn = StretchDIBits(
-        context.dc, -offsetX, -offsetY, width, height, 0, 0, pixels->width,
+        context.dc, -offset_x, -offset_y, width, height, 0, 0, pixels->width,
         pixels->height, pixels->bgra.data(), &bitmap, DIB_RGB_COLORS, SRCCOPY);
     if (drawn == 0 || drawn == static_cast<int>(GDI_ERROR) ||
         EndPage(context.dc) <= 0) {
@@ -227,7 +225,7 @@ std::expected<void, Error> GdiPrint(std::string_view printer,
   return {};
 }
 
-int32 GdiResolution(std::string_view printer) {
+int32 details::gdi_resolution(std::string_view printer) {
   const std::wstring name =
       Wide(printer.empty() ? Utf8(DefaultPrinter().c_str()) : printer);
   HDC dc = CreateICW(nullptr, name.c_str(), nullptr, nullptr);

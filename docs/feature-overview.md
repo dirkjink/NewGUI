@@ -986,11 +986,11 @@ Because everything NewGUI draws first exists as a DisplayList (chapter 3), the s
 
 ### 19.3 Printing
 
-Printing works as on Haiku, with **`BPrintJob`**:
+Printing works as on Haiku, with **`PrintJob`**:
 
-1. `ConfigPage()` shows a dialog for paper size, orientation and scale.
-2. `ConfigJob()` shows the print dialog with printer selection, copies and page range.
-3. The program draws its pages with `DrawView()`, finishes each with `SpoolPage()` and sends the job with `CommitJob()`.
+1. `config_page()` shows a dialog for paper size, orientation and scale.
+2. `config_job()` shows the print dialog with printer selection, copies and page range.
+3. The program draws its pages with `draw_view()`, finishes each with `spool_page()` and sends the job with `commit_job()`.
 
 Output is a **PDF file**, on Linux and macOS via **CUPS**, the usual printing system there, and on Windows via its printing interface. While printing, `IsPrinting()` tells a view to leave out things that belong only on the screen, for example the focus frame.
 
