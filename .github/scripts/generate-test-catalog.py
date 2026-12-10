@@ -68,6 +68,7 @@ EXCLUDED_DIRS = ("third_party/",)
 
 # GoogleTest's test definitions; the body starts after the first "{".
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
+TEST_HEAD_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*\w+\s*,\s*$")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
 # libFuzzer's entry point, or NewGUI's macro that defines it through
 # fuzz/LibFuzzerMain.cpp (CONVENTIONS.md 8.3).
@@ -187,6 +188,9 @@ def extract_rationales():
     for source in tracked_files("*.cpp", "*.cc", "*.cxx", "*.mm"):
         lines = source.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines):
+            # clang-format puts a long test name on the next line.
+            if TEST_HEAD_RE.match(line) and i + 1 < len(lines):
+                line = f"{line} {lines[i + 1].strip()}"
             test = TEST_RE.match(line)
             fuzz = FUZZ_RE.match(line) and is_fuzz_target(source)
             if not test and not fuzz and not (MAIN_RE.match(line) and is_test_source(source)):
