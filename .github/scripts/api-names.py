@@ -158,6 +158,11 @@ def read_api(build_dir, clang):
 def snake(name):
     """CamelCase -> lower_case; an acronym run is one word (IPAExtensions)."""
     name = name.replace('UInt', 'Uint').replace('RRect', 'Rrect')
+    # Product names that are one word: Blend2D, GoogleTest's GTest,
+    # lunasvg, AccessKit, DirectWrite, libFuzzer.
+    for word in ('Blend2D', 'GTest', 'LunaSvg', 'AccessKit', 'DirectWrite',
+                 'LibFuzzer'):
+        name = name.replace(word, word[0] + word[1:].lower())
     name = re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1_\2', name)
     name = re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', name)
     return name.lower()

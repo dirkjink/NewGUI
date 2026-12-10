@@ -95,7 +95,7 @@ Names the rules cannot give: keyword clashes, Haiku names that read badly withou
 | `<libngui/DecimalSpinner.hpp>` | `<libngui/widgets/decimal_spinner.hpp>` |
 | `<libngui/Error.hpp>` | `<libngui/error.hpp>` |
 | `<libngui/Export.hpp>` | `<libngui/export.hpp>` |
-| `<libngui/ExportBlend2D.hpp>` | `<libngui/export_blend2_d.hpp>` |
+| `<libngui/ExportBlend2D.hpp>` | `<libngui/export_blend2d.hpp>` |
 | `<libngui/ExportSkia.hpp>` | `<libngui/export_skia.hpp>` |
 | `<libngui/ExportSvg.hpp>` | `<libngui/export_svg.hpp>` |
 | `<libngui/ExportTestkit.hpp>` | `<libngui/export_testkit.hpp>` |
@@ -180,7 +180,7 @@ Names the rules cannot give: keyword clashes, Haiku names that read badly withou
 | `<libngui/details/Hey.hpp>` | `<libngui/remote/details/hey.hpp>` |
 | `<libngui/gfx/Backend.hpp>` | `<libngui/gfx/extension/backend.hpp>` |
 | `<libngui/gfx/BackendRegistry.hpp>` | `<libngui/gfx/backend_registry.hpp>` |
-| `<libngui/gfx/Blend2DBackend.hpp>` | `<libngui/gfx/blend2_d_backend.hpp>` |
+| `<libngui/gfx/Blend2DBackend.hpp>` | `<libngui/gfx/blend2d_backend.hpp>` |
 | `<libngui/gfx/Canvas.hpp>` | `<libngui/gfx/canvas.hpp>` |
 | `<libngui/gfx/Color.hpp>` | `<libngui/gfx/color.hpp>` |
 | `<libngui/gfx/DisplayList.hpp>` | `<libngui/gfx/display_list.hpp>` |
@@ -208,10 +208,10 @@ Names the rules cannot give: keyword clashes, Haiku names that read badly withou
 | `<libngui/platform/Platform.hpp>` | `<libngui/platform/extension/platform.hpp>` |
 | `<libngui/platform/PlatformRegistry.hpp>` | `<libngui/platform/platform_registry.hpp>` |
 | `<libngui/platform/SdlPlatform.hpp>` | `<libngui/platform/sdl_platform.hpp>` |
-| `<libngui/svg/LunaSvgRenderer.hpp>` | `<libngui/svg/luna_svg_renderer.hpp>` |
+| `<libngui/svg/LunaSvgRenderer.hpp>` | `<libngui/svg/lunasvg_renderer.hpp>` |
 | `<libngui/svg/MediaQueries.hpp>` | `<libngui/svg/media_queries.hpp>` |
 | `<libngui/test/Driver.hpp>` | `<libngui/test/driver.hpp>` |
-| `<libngui/test/GTest.hpp>` | `<libngui/test/g_test.hpp>` |
+| `<libngui/test/GTest.hpp>` | `<libngui/test/gtest.hpp>` |
 | `<libngui/test/Image.hpp>` | `<libngui/test/image.hpp>` |
 | `<libngui/test/ImageCompare.hpp>` | `<libngui/test/image_compare.hpp>` |
 | `<libngui/test/Lint.hpp>` | `<libngui/test/lint.hpp>` |
