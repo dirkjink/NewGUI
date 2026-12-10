@@ -1103,7 +1103,7 @@ if(LIBNGUI_WITH_SDL3)
     # Drag & drop (module P4), notifications (module P5) and the accent color
     # (module G6) on Windows.
     if(WIN32)
-        foreach(test IN ITEMS OleDragDrop WinNotifications WinAccent)
+        foreach(test IN ITEMS ole_drag_drop win_notifications win_accent)
             libngui_add_unit_test(libngui/platform/sdl3/${test}.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries} ole32 shell32
                 ENVIRONMENT ${libngui_sdl3_test_environment})
@@ -1136,7 +1136,7 @@ if(LIBNGUI_WITH_SDL3)
     # Drag & drop, notifications and the accent color on macOS, with SDL's
     # Cocoa windows (Objective-C++, with ARC).
     if(APPLE)
-        foreach(test IN ITEMS SdlCocoaDragDrop SdlCocoaNotifications SdlCocoaAccent)
+        foreach(test IN ITEMS sdl_cocoa_drag_drop sdl_cocoa_notifications sdl_cocoa_accent)
             libngui_add_unit_test(libngui/platform/sdl3/${test}.test.mm
                 LIBRARIES ${libngui_sdl3_test_libraries}
                 ENVIRONMENT ${libngui_sdl3_test_environment})
