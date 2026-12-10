@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace ngui::locale {
+namespace ngui::locale::details {
 
 /*! How a locale writes numbers (C's lconv, Windows' LOCALE_S*). */
 struct NumberConventions {
@@ -26,7 +26,7 @@ struct NumberConventions {
     fraction (as std::to_chars writes them), in \a conventions: its integer
     digits grouped, its separators and sign theirs. Anything else (inf,
     nan) as it is. */
-std::string LocalizeNumber(std::string_view number,
-                           const NumberConventions& conventions);
+std::string localize_number(std::string_view number,
+                            const NumberConventions& conventions);
 
-}  // namespace ngui::locale
+}  // namespace ngui::locale::details

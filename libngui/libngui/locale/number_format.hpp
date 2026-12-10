@@ -15,7 +15,7 @@
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 
-namespace ngui {
+namespace ngui::locale {
 
 /*! Numbers written as a locale writes them (Haiku's BNumberFormat, module
     G7): its decimal and grouping separators, its grouping and minus sign,
@@ -33,20 +33,20 @@ namespace ngui {
     formats.
     Immutable and thread-safe.
 */
-class NGUI_EXPORT BNumberFormat {
+class NGUI_EXPORT NumberFormat {
  public:
-  BNumberFormat();
+  NumberFormat();
   /*!< The user's locale. */
-  explicit BNumberFormat(std::string_view locale);
+  explicit NumberFormat(std::string_view locale);
   /*!< The locale \a locale. */
 
-  std::string Format(double value, int fractionDigits = -1) const;
+  std::string format(double value, int fraction_digits = -1) const;
   /*!< \a value with \a fractionDigits digits after the
        separator (rounded), or as few as it needs (-1);
        "inf" and "nan" as they are. */
-  std::string Format(std::int64_t value) const;
+  std::string format(std::int64_t value) const;
   /*!< \a value, grouped. */
-  std::expected<double, Error> Parse(std::string_view text) const;
+  std::expected<double, Error> parse(std::string_view text) const;
   /*!< The number \a text writes in this locale: an
        optional minus sign (the locale's or "-") or "+",
        digits with the grouping separator between them, an
@@ -54,19 +54,19 @@ class NGUI_EXPORT BNumberFormat {
        around it. BadData for anything else (Haiku's
        Parse(): B_BAD_DATA). */
 
-  const std::string& DecimalSeparator() const;
+  const std::string& decimal_separator() const;
   /*!< E.g. "," in German. */
-  const std::string& GroupingSeparator() const;
+  const std::string& grouping_separator() const;
   /*!< E.g. "." in German; empty if the locale does not
        group. */
-  bool IsSystemLocale() const;
+  bool is_system_locale() const;
   /*!< Whether the system had the locale (otherwise it
        writes as "C"). */
 
  private:
   struct Data;
 
-  std::shared_ptr<const Data> fData;
+  std::shared_ptr<const Data> data_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::locale

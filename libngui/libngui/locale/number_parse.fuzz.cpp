@@ -14,7 +14,7 @@
 #include <libngui/locale/number_format.hpp>
 
 NGUI_FUZZ_TARGET(NumberParse) {
-  // What is tested: BNumberFormat::Parse() of arbitrary bytes in the "C"
+  // What is tested: NumberFormat::parse() of arbitrary bytes in the "C"
   // format; a number it reads written again with Format() and read back.
   // Success criteria: Nothing crashes (checked by the sanitizers); a
   // failure is BadData; a number read is not NaN, its text had a digit,
@@ -24,12 +24,12 @@ NGUI_FUZZ_TARGET(NumberParse) {
   // Why it matters: BDecimalSpinner reads whatever is typed into it.
   //
   // Given
-  static const ngui::BNumberFormat format("C");
+  static const ngui::locale::NumberFormat format("C");
   const std::string_view text(reinterpret_cast<const char*>(data.data()),
                               data.size());
 
   // When
-  const auto parsed = format.Parse(text);
+  const auto parsed = format.parse(text);
 
   // Then
   if (!parsed.has_value()) {
@@ -41,7 +41,7 @@ NGUI_FUZZ_TARGET(NumberParse) {
   if (!std::isfinite(*parsed)) {
     return;
   }
-  const auto again = format.Parse(format.Format(*parsed));
+  const auto again = format.parse(format.format(*parsed));
   NGUI_FUZZ_CHECK(again.has_value());
   if (std::fabs(*parsed) < std::numeric_limits<double>::min()) {
     NGUI_FUZZ_CHECK(std::fabs(*again) < std::numeric_limits<double>::min());

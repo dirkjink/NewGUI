@@ -389,14 +389,15 @@ LintReport LintMatrix(
   LintReport report;
   for (const LintConfiguration& configuration : configurations) {
     const TextSystem* text = &TextSystem::Default();
-    const std::shared_ptr<const BCatalog> catalog =
-        BLocaleRoster::Default()->Catalog();
+    const std::shared_ptr<const locale::Catalog> catalog =
+        locale::LocaleRoster::get_default()->catalog();
     const std::string look(LookRegistry::Default().Current()->Info().id);
     if (configuration.text != nullptr) {
       TextSystem::SetDefault(configuration.text);
     }
     if (configuration.pseudoLocalized) {
-      BLocaleRoster::Default()->SetCatalog(BCatalog::Pseudo());
+      locale::LocaleRoster::get_default()->set_catalog(
+          locale::Catalog::pseudo());
     }
     if (!configuration.look.empty()) {
       (void)LookRegistry::Default().SetCurrent(configuration.look);
@@ -422,7 +423,7 @@ LintReport LintMatrix(
       }
     }
     (void)LookRegistry::Default().SetCurrent(look);
-    BLocaleRoster::Default()->SetCatalog(catalog);
+    locale::LocaleRoster::get_default()->set_catalog(catalog);
     TextSystem::SetDefault(text);
   }
   return report;

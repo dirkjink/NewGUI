@@ -991,7 +991,7 @@ std::expected<void, Error> BApplication::StartRecording(
   if (const auto look = LookRegistry::DefaultLook()) {
     start.look = std::string(look->Info().id);
   }
-  start.languages = BLocaleRoster::Default()->PreferredLanguages();
+  start.languages = locale::LocaleRoster::get_default()->preferred_languages();
   for (const detail::WindowEntry& window : detail::WindowEntries()) {
     start.windows.push_back({window.title});
   }

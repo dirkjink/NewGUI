@@ -12,8 +12,8 @@
 #include <libngui/locale/private/plural_forms.hpp>
 
 NGUI_FUZZ_TARGET(PluralForms) {
-  // What is tested: PluralForms::Parse() of arbitrary bytes as a
-  // "Plural-Forms" value, then FormFor() for counts 0 to 200 and some
+  // What is tested: PluralForms::parse() of arbitrary bytes as a
+  // "Plural-Forms" value, then form_for() for counts 0 to 200 and some
   // large ones.
   // Success criteria: No crash, sanitizer report or stack overflow; a
   // rule that parses has 1 to 16 forms, and every form it gives is below
@@ -24,18 +24,18 @@ NGUI_FUZZ_TARGET(PluralForms) {
   // Given
   const std::string_view text(reinterpret_cast<const char*>(data.data()),
                               data.size());
-  const auto rule = ngui::locale::PluralForms::Parse(text);
+  const auto rule = ngui::locale::details::PluralForms::parse(text);
 
   // When / Then
   if (!rule.has_value()) {
     return;
   }
-  NGUI_FUZZ_CHECK(rule->Count() >= 1 && rule->Count() <= 16);
+  NGUI_FUZZ_CHECK(rule->count() >= 1 && rule->count() <= 16);
   for (std::uint64_t n = 0; n <= 200; n++) {
-    NGUI_FUZZ_CHECK(rule->FormFor(n) < rule->Count());
+    NGUI_FUZZ_CHECK(rule->form_for(n) < rule->count());
   }
   for (const std::uint64_t n :
        {UINT64_MAX, UINT64_MAX / 2 + 1, std::uint64_t{1} << 32}) {
-    NGUI_FUZZ_CHECK(rule->FormFor(n) < rule->Count());
+    NGUI_FUZZ_CHECK(rule->form_for(n) < rule->count());
   }
 }

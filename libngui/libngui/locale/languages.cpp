@@ -29,7 +29,7 @@ namespace ngui::locale {
 namespace {
 
 // The items of a list separated by ":".
-std::vector<std::string> Split(std::string_view list) {
+std::vector<std::string> split(std::string_view list) {
   std::vector<std::string> items;
   while (!list.empty()) {
     const std::size_t end = std::min(list.find(':'), list.size());
@@ -42,13 +42,13 @@ std::vector<std::string> Split(std::string_view list) {
 }
 
 // A variable of the environment, empty if it is not set.
-std::string Environment(const char* name) {
+std::string environment(const char* name) {
   return detail::EnvironmentVariable(name).value_or(std::string());
 }
 
 #ifdef _WIN32
 
-std::string Utf8(std::wstring_view text) {
+std::string to_utf8(std::wstring_view text) {
   if (text.empty()) {
     return {};
   }
@@ -66,7 +66,7 @@ std::string Utf8(std::wstring_view text) {
 
 }  // namespace
 
-std::string NormalizeLanguage(std::string_view tag) {
+std::string details::normalize_language(std::string_view tag) {
   tag = tag.substr(0, std::min(tag.find_first_of(".@"), tag.size()));
   if (tag == "C" || tag == "POSIX") {
     return {};
@@ -80,7 +80,7 @@ std::string NormalizeLanguage(std::string_view tag) {
   return language;
 }
 
-std::vector<std::string> WithFallbacks(
+std::vector<std::string> details::with_fallbacks(
     const std::vector<std::string>& languages) {
   std::vector<std::string> result;
   const auto add = [&](std::string language) {
@@ -90,7 +90,7 @@ std::vector<std::string> WithFallbacks(
     }
   };
   for (const std::string& tag : languages) {
-    const std::string language = NormalizeLanguage(tag);
+    const std::string language = details::normalize_language(tag);
     add(language);
     if (!language.starts_with("x-")) {
       add(language.substr(0, std::min(language.find('_'), language.size())));
@@ -99,33 +99,31 @@ std::vector<std::string> WithFallbacks(
   return result;
 }
 
-std::vector<std::string> LanguagesFromEnvironment(std::string_view ngui,
-                                                  std::string_view language,
-                                                  std::string_view lcAll,
-                                                  std::string_view lcMessages,
-                                                  std::string_view lang) {
+std::vector<std::string> details::languages_from_environment(
+    std::string_view ngui, std::string_view language, std::string_view lc_all,
+    std::string_view lc_messages, std::string_view lang) {
   if (!ngui.empty()) {
-    return WithFallbacks(Split(ngui));
+    return details::with_fallbacks(split(ngui));
   }
-  std::string_view locale = !lcAll.empty()        ? lcAll
-                            : !lcMessages.empty() ? lcMessages
-                                                  : lang;
-  if (NormalizeLanguage(locale).empty() && !locale.empty()) {
+  std::string_view locale = !lc_all.empty()        ? lc_all
+                            : !lc_messages.empty() ? lc_messages
+                                                   : lang;
+  if (details::normalize_language(locale).empty() && !locale.empty()) {
     return {};
   }
   if (!language.empty()) {
-    return WithFallbacks(Split(language));
+    return details::with_fallbacks(split(language));
   }
   if (!locale.empty()) {
-    return WithFallbacks({std::string(locale)});
+    return details::with_fallbacks({std::string(locale)});
   }
   return {};
 }
 
-std::vector<std::string> SystemLanguages() {
-  std::vector<std::string> languages = LanguagesFromEnvironment(
-      Environment("NGUI_LANGUAGE"), Environment("LANGUAGE"),
-      Environment("LC_ALL"), Environment("LC_MESSAGES"), Environment("LANG"));
+std::vector<std::string> details::system_languages() {
+  std::vector<std::string> languages = details::languages_from_environment(
+      environment("NGUI_LANGUAGE"), environment("LANGUAGE"),
+      environment("LC_ALL"), environment("LC_MESSAGES"), environment("LANG"));
 #ifdef _WIN32
   if (languages.empty()) {
     ULONG count = 0;
@@ -140,10 +138,11 @@ std::vector<std::string> SystemLanguages() {
         std::vector<std::string> names;
         for (std::size_t at = 0; at < buffer.size() && buffer[at] != L'\0';) {
           const std::size_t end = buffer.find(L'\0', at);
-          names.push_back(Utf8(std::wstring_view(buffer).substr(at, end - at)));
+          names.push_back(
+              to_utf8(std::wstring_view(buffer).substr(at, end - at)));
           at = end + 1;
         }
-        languages = WithFallbacks(names);
+        languages = details::with_fallbacks(names);
       }
     }
   }
@@ -151,7 +150,7 @@ std::vector<std::string> SystemLanguages() {
   return languages;
 }
 
-std::string ExecutableDirectory() {
+std::string details::executable_directory() {
   const std::filesystem::path path = detail::ExecutablePath();
   if (path.empty()) {
     return {};

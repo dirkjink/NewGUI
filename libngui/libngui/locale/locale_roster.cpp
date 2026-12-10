@@ -19,90 +19,89 @@
 #include <libngui/locale/private/languages.hpp>
 #include <libngui/private/utf8_path.hpp>
 
-namespace ngui {
+namespace ngui::locale {
 
-BLocaleRoster* BLocaleRoster::Default() {
+LocaleRoster* LocaleRoster::get_default() {
   // never destroyed: B_TRANSLATE() may be used until the end
-  static BLocaleRoster* const roster = new BLocaleRoster();
+  static LocaleRoster* const roster = new LocaleRoster();
   return roster;
 }
 
-std::vector<std::string> BLocaleRoster::PreferredLanguages() const {
+std::vector<std::string> LocaleRoster::preferred_languages() const {
   {
-    std::scoped_lock lock(fLock);
-    if (fLanguages.has_value()) {
-      return *fLanguages;
+    std::scoped_lock lock(lock_);
+    if (languages_.has_value()) {
+      return *languages_;
     }
   }
-  return locale::SystemLanguages();
+  return details::system_languages();
 }
 
 void
 // The public API's signature.
 // NOLINTNEXTLINE(performance-unnecessary-value-param)
-BLocaleRoster::SetPreferredLanguages(std::vector<std::string> languages) {
-  std::scoped_lock lock(fLock);
+LocaleRoster::set_preferred_languages(std::vector<std::string> languages) {
+  std::scoped_lock lock(lock_);
   if (languages.empty()) {
-    fLanguages.reset();
+    languages_.reset();
   } else {
-    fLanguages = locale::WithFallbacks(languages);
+    languages_ = details::with_fallbacks(languages);
   }
 }
 
-std::shared_ptr<const BCatalog> BLocaleRoster::Catalog() const {
-  std::scoped_lock lock(fLock);
-  return fCatalog;
+std::shared_ptr<const Catalog> LocaleRoster::catalog() const {
+  std::scoped_lock lock(lock_);
+  return catalog_;
 }
 
-void BLocaleRoster::SetCatalog(std::shared_ptr<const BCatalog> catalog) {
-  std::scoped_lock lock(fLock);
-  if (fCatalog != nullptr) {
-    fReplaced.push_back(std::move(fCatalog));
+void LocaleRoster::set_catalog(std::shared_ptr<const Catalog> catalog) {
+  std::scoped_lock lock(lock_);
+  if (catalog_ != nullptr) {
+    replaced_.push_back(std::move(catalog_));
   }
-  fCatalog = std::move(catalog);
+  catalog_ = std::move(catalog);
 }
 
-std::expected<void, Error> BLocaleRoster::LoadCatalog(
+std::expected<void, Error> LocaleRoster::load_catalog(
     std::string_view domain, std::vector<std::string> directories) {
   if (directories.empty()) {
-    directories = CatalogDirectories();
+    directories = catalog_directories();
   }
   // a part the system cannot take is empty, and that file is not found
-  const auto utf8Path = [](std::string_view text) {
+  const auto utf8_path = [](std::string_view text) {
     return detail::PathFromUtf8(text).value_or(std::filesystem::path());
   };
-  for (const std::string& language : PreferredLanguages()) {
+  for (const std::string& language : preferred_languages()) {
     if (language == "x-pseudo") {
-      SetCatalog(BCatalog::Pseudo());
+      set_catalog(Catalog::pseudo());
       return {};
     }
     for (const std::string& directory : directories) {
       const std::filesystem::path file =
-          utf8Path(directory) / utf8Path(language) / "LC_MESSAGES" /
-          (utf8Path(domain).native() + utf8Path(".mo").native());
+          utf8_path(directory) / utf8_path(language) / "LC_MESSAGES" /
+          (utf8_path(domain).native() + utf8_path(".mo").native());
       std::error_code error;
       if (!std::filesystem::is_regular_file(file, error)) {
         continue;
       }
       const std::u8string path = file.u8string();
-      if (auto catalog =
-              BCatalog::Load(std::string(path.begin(), path.end()))) {
-        SetCatalog(std::move(*catalog));
+      if (auto catalog = Catalog::load(std::string(path.begin(), path.end()))) {
+        set_catalog(std::move(*catalog));
         return {};
       }
     }
     // the texts are English
     if (language == "en" || language.starts_with("en_")) {
-      SetCatalog(nullptr);
+      set_catalog(nullptr);
       return {};
     }
   }
-  SetCatalog(nullptr);
+  set_catalog(nullptr);
   return Failure(ErrorCode::NotFound, "no catalog for the preferred languages");
 }
 
-std::vector<std::string> BLocaleRoster::CatalogDirectories() {
-  const std::string executable = locale::ExecutableDirectory();
+std::vector<std::string> LocaleRoster::catalog_directories() {
+  const std::string executable = details::executable_directory();
   if (executable.empty()) {
     return {};
   }
@@ -122,20 +121,21 @@ std::vector<std::string> BLocaleRoster::CatalogDirectories() {
   return directories;
 }
 
-const char* detail::Translate(const char* string, const char* context) {
-  const std::shared_ptr<const BCatalog> catalog =
-      BLocaleRoster::Default()->Catalog();
-  return catalog != nullptr ? catalog->GetString(string, context) : string;
+const char* details::translate(const char* string, const char* context) {
+  const std::shared_ptr<const Catalog> catalog =
+      LocaleRoster::get_default()->catalog();
+  return catalog != nullptr ? catalog->get_string(string, context) : string;
 }
 
-const char* detail::TranslatePlural(const char* singular, const char* plural,
-                                    std::uint64_t count, const char* context) {
-  const std::shared_ptr<const BCatalog> catalog =
-      BLocaleRoster::Default()->Catalog();
+const char* details::translate_plural(const char* singular, const char* plural,
+                                      std::uint64_t count,
+                                      const char* context) {
+  const std::shared_ptr<const Catalog> catalog =
+      LocaleRoster::get_default()->catalog();
   if (catalog == nullptr) {
     return count == 1 ? singular : plural;
   }
-  return catalog->GetPluralString(singular, plural, count, context);
+  return catalog->get_plural_string(singular, plural, count, context);
 }
 
-}  // namespace ngui
+}  // namespace ngui::locale

@@ -119,8 +119,8 @@ class NGUI_EXPORT BDateField : public BField {
 };
 
 /*! A column of BDateFields (Haiku's BDateColumn): each time in the local
-    time zone, written as the user's locale writes it (BDateFormat,
-    BTimeFormat), as long as it fits: the long date with the time, the short
+    time zone, written as the user's locale writes it (DateFormat,
+    TimeFormat), as long as it fits: the long date with the time, the short
     date with the time, the short date, then the short date shortened. They
     sort by time. */
 class NGUI_EXPORT BDateColumn : public BTitledColumn {
@@ -145,8 +145,8 @@ class NGUI_EXPORT BDateColumn : public BTitledColumn {
  private:
   std::string _Form(std::time_t time, int form) const;
 
-  BDateFormat fDateFormat;
-  BTimeFormat fTimeFormat;
+  locale::DateFormat fDateFormat;
+  locale::TimeFormat fTimeFormat;
 };
 
 /*! A field with a size in bytes (Haiku's BSizeField). */
@@ -165,7 +165,7 @@ class NGUI_EXPORT BSizeField : public BField {
 };
 
 /*! A column of BSizeFields (Haiku's BSizeColumn): "512 bytes", "1.50 KiB",
-    ... up to TiB, with two decimals in the user's locale (BNumberFormat).
+    ... up to TiB, with two decimals in the user's locale (NumberFormat).
     They sort by size. */
 class NGUI_EXPORT BSizeColumn : public BTitledColumn {
  public:
@@ -206,7 +206,7 @@ class NGUI_EXPORT BIntegerField : public BField {
 };
 
 /*! A column of BIntegerFields (Haiku's BIntegerColumn): each number in the
-    user's locale (BNumberFormat); they sort by value. */
+    user's locale (NumberFormat); they sort by value. */
 class NGUI_EXPORT BIntegerColumn : public BTitledColumn {
  public:
   BIntegerColumn(std::string_view title, float width, float minWidth,
@@ -227,7 +227,7 @@ class NGUI_EXPORT BIntegerColumn : public BTitledColumn {
   /*!< The width of the number and the margins. */
 
  private:
-  BNumberFormat fNumberFormat;
+  locale::NumberFormat fNumberFormat;
 };
 
 /*! A column that shows BIntegerFields of 0 to 100 as a bar (Haiku's

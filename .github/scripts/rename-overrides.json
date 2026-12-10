@@ -1,4 +1,9 @@
 {
   "ngui::SkiaPrintService::_RenderPage": "render_page_locked",
-  "ngui::print::Library": "load_cups"
+  "ngui::print::Library": "load_cups",
+  "ngui::locale::PluralForms::Node::Kind::And": "logical_and",
+  "ngui::locale::PluralForms::Node::Kind::Or": "logical_or",
+  "ngui::locale::PluralForms::Node::Kind::Not": "logical_not",
+  "ngui::locale::PluralForms::Parser::_And": "conjunction",
+  "ngui::locale::PluralForms::Parser::_Or": "disjunction"
 }

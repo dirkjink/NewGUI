@@ -12,7 +12,7 @@
 #include <libngui/locale/private/number_grouping.hpp>
 
 NGUI_FUZZ_TARGET(NumberGrouping) {
-  // What is tested: LocalizeNumber() with a grouping from the bytes (up
+  // What is tested: localize_number() with a grouping from the bytes (up
   // to the first byte 0xff, as C's lconv::grouping, any sizes, 0 and
   // CHAR_MAX), the separators "_" and "'", and a number made of the
   // remaining bytes as digits (a leading "-" and a "." from the bytes).
@@ -44,11 +44,12 @@ NGUI_FUZZ_TARGET(NumberGrouping) {
   if (number.empty() || number == "-" || number.back() == '.') {
     return;
   }
-  const ngui::locale::NumberConventions conventions{"'", "_", grouping, "-"};
+  const ngui::locale::details::NumberConventions conventions{"'", "_", grouping,
+                                                             "-"};
 
   // When
   const std::string localized =
-      ngui::locale::LocalizeNumber(number, conventions);
+      ngui::locale::details::localize_number(number, conventions);
 
   // Then
   std::string back;

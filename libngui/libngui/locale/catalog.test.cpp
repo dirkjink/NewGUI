@@ -34,22 +34,23 @@ namespace {
 using namespace ngui;
 using test::MoFile;
 
-constexpr const char* kGermanHeader =
+constexpr const char* german_header =
     "Project-Id-Version: test\n"
     "Language: de\n"
     "Content-Type: text/plain; charset=UTF-8\n"
     "Plural-Forms: nplurals=2; plural=(n != 1);\n";
 
-std::shared_ptr<const BCatalog> Catalog(const std::vector<std::byte>& file) {
-  auto catalog = BCatalog::FromData(file);
+std::shared_ptr<const locale::Catalog> catalog(
+    const std::vector<std::byte>& file) {
+  auto catalog = locale::Catalog::from_data(file);
   EXPECT_TRUE(catalog.has_value()) << (catalog ? "" : catalog.error().message);
-  return catalog.has_value() ? std::move(*catalog) : BCatalog::Pseudo();
+  return catalog.has_value() ? std::move(*catalog) : locale::Catalog::pseudo();
 }
 
 TEST(CatalogTest, TranslationsComeFromTheMoFile) {
   // What is tested: A German .mo file with "Open", "Open" in the context
   // "Menu" and the header, read in little and in big endian: GetString()
-  // with and without contexts, of a text it lacks; Language() and
+  // with and without contexts, of a text it lacks; language() and
   // CountItems().
   // Success criteria: "Open" is "Öffnen"; in "Menu" "Öffnen…"; in a
   // context it lacks the translation without context; a text it lacks
@@ -60,19 +61,19 @@ TEST(CatalogTest, TranslationsComeFromTheMoFile) {
   //
   // Given
   const std::vector<std::pair<std::string, std::string>> entries = {
-      {"", kGermanHeader}, {"Open", "Öffnen"}, {"Menu\x04Open", "Öffnen…"}};
-  const auto little = Catalog(MoFile(entries));
-  const auto big = Catalog(MoFile(entries, true));
+      {"", german_header}, {"Open", "Öffnen"}, {"Menu\x04Open", "Öffnen…"}};
+  const auto little = catalog(MoFile(entries));
+  const auto big = catalog(MoFile(entries, true));
   const char* close = "Close";
 
   // When / Then
   for (const auto& catalog : {little, big}) {
-    EXPECT_STREQ(catalog->GetString("Open"), "Öffnen");
-    EXPECT_STREQ(catalog->GetString("Open", "Menu"), "Öffnen…");
-    EXPECT_STREQ(catalog->GetString("Open", "Toolbar"), "Öffnen");
-    EXPECT_EQ(catalog->GetString(close), close);
-    EXPECT_EQ(catalog->Language(), "de");
-    EXPECT_EQ(catalog->CountItems(), 2u);
+    EXPECT_STREQ(catalog->get_string("Open"), "Öffnen");
+    EXPECT_STREQ(catalog->get_string("Open", "Menu"), "Öffnen…");
+    EXPECT_STREQ(catalog->get_string("Open", "Toolbar"), "Öffnen");
+    EXPECT_EQ(catalog->get_string(close), close);
+    EXPECT_EQ(catalog->language(), "de");
+    EXPECT_EQ(catalog->count_items(), 2u);
   }
 }
 
@@ -89,23 +90,23 @@ TEST(CatalogTest, ItReadsWhatMsgfmtWrites) {
   // NewGUI's tests (module G7).
   //
   // Given
-  const auto catalog = BCatalog::Load(NGUI_TEST_CATALOG);
+  const auto catalog = locale::Catalog::load(NGUI_TEST_CATALOG);
 
   // When / Then
   ASSERT_TRUE(catalog.has_value()) << catalog.error().message;
-  EXPECT_STREQ((*catalog)->GetString("Quit", "Demo"), "Beenden");
-  EXPECT_STREQ((*catalog)->GetString("Open\u2026", "Demo"), "Öffnen\u2026");
-  EXPECT_STREQ((*catalog)->GetString(
+  EXPECT_STREQ((*catalog)->get_string("Quit", "Demo"), "Beenden");
+  EXPECT_STREQ((*catalog)->get_string("Open\u2026", "Demo"), "Öffnen\u2026");
+  EXPECT_STREQ((*catalog)->get_string(
                    "NewGUI\n\nHaiku's Interface Kit on SDL3 and Skia.", "Demo"),
                "NewGUI\n\nHaikus Interface Kit auf SDL3 und Skia.");
-  EXPECT_STREQ((*catalog)->GetPluralString("Clicked %d time",
-                                           "Clicked %d times", 1, "Demo"),
+  EXPECT_STREQ((*catalog)->get_plural_string("Clicked %d time",
+                                             "Clicked %d times", 1, "Demo"),
                "%d-mal geklickt");
-  EXPECT_STREQ((*catalog)->GetPluralString("Clicked %d time",
-                                           "Clicked %d times", 5, "Demo"),
+  EXPECT_STREQ((*catalog)->get_plural_string("Clicked %d time",
+                                             "Clicked %d times", 5, "Demo"),
                "%d-mal geklickt");
-  EXPECT_EQ((*catalog)->CountItems(), 72u);
-  EXPECT_EQ((*catalog)->Language(), "de");
+  EXPECT_EQ((*catalog)->count_items(), 72u);
+  EXPECT_EQ((*catalog)->language(), "de");
 }
 
 TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
@@ -123,14 +124,14 @@ TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
   //
   // Given
   const auto polish =
-      Catalog(MoFile({{"",
+      catalog(MoFile({{"",
                        "Language: pl\nPlural-Forms: nplurals=3; "
                        "plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || "
                        "n%100>=20) ? 1 : 2);\n"},
                       {std::string("%d file\0%d files", 16),
                        std::string("%d plik\0%d pliki\0%d plików", 27)}}));
   const auto arabic =
-      Catalog(MoFile({{"",
+      catalog(MoFile({{"",
                        "Plural-Forms: nplurals=6; plural=n==0 ? 0 : "
                        "n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : "
                        "n%100>=11 ? 4 : 5;\n"},
@@ -142,41 +143,47 @@ TEST(CatalogTest, PluralsFollowTheCatalogsRule) {
                                                            "5",
                                                            11)}}));
   const auto german =
-      Catalog(MoFile({{"", "Language: de\n"},
+      catalog(MoFile({{"", "Language: de\n"},
                       {std::string("%d file\0%d files", 16),
                        std::string("%d Datei\0%d Dateien", 19)},
                       {std::string("a\0b", 3), std::string("A", 1)}}));
 
   // When / Then
-  EXPECT_STREQ(polish->GetPluralString("%d file", "%d files", 1), "%d plik");
-  EXPECT_STREQ(polish->GetPluralString("%d file", "%d files", 2), "%d pliki");
-  EXPECT_STREQ(polish->GetPluralString("%d file", "%d files", 22), "%d pliki");
-  EXPECT_STREQ(polish->GetPluralString("%d file", "%d files", 5), "%d plików");
-  EXPECT_STREQ(polish->GetPluralString("%d file", "%d files", 12), "%d plików");
+  EXPECT_STREQ(polish->get_plural_string("%d file", "%d files", 1), "%d plik");
+  EXPECT_STREQ(polish->get_plural_string("%d file", "%d files", 2), "%d pliki");
+  EXPECT_STREQ(polish->get_plural_string("%d file", "%d files", 22),
+               "%d pliki");
+  EXPECT_STREQ(polish->get_plural_string("%d file", "%d files", 5),
+               "%d plików");
+  EXPECT_STREQ(polish->get_plural_string("%d file", "%d files", 12),
+               "%d plików");
   const std::uint64_t counts[] = {0, 1, 2, 3, 11, 100};
   for (std::size_t i = 0; i < std::size(counts); i++) {
-    EXPECT_EQ(arabic->GetPluralString("x", "y", counts[i]), std::to_string(i));
+    EXPECT_EQ(arabic->get_plural_string("x", "y", counts[i]),
+              std::to_string(i));
   }
-  EXPECT_STREQ(german->GetPluralString("%d file", "%d files", 1), "%d Datei");
-  EXPECT_STREQ(german->GetPluralString("%d file", "%d files", 0), "%d Dateien");
-  EXPECT_STREQ(german->GetPluralString("a", "b", 2), "b");
-  EXPECT_STREQ(german->GetPluralString("dog", "dogs", 1), "dog");
-  EXPECT_STREQ(german->GetPluralString("dog", "dogs", 3), "dogs");
-  EXPECT_FALSE(
-      locale::PluralForms::Parse("nplurals=2; plural=n !=").has_value());
-  EXPECT_FALSE(
-      locale::PluralForms::Parse("nplurals=17; plural=n;").has_value());
-  EXPECT_FALSE(
-      locale::PluralForms::Parse("nplurals=2; plural=" + std::string(100, '(') +
-                                 "n" + std::string(100, ')') + ";")
-          .has_value());
-  const auto zero = locale::PluralForms::Parse("nplurals=2; plural=n/0 + n%0;");
+  EXPECT_STREQ(german->get_plural_string("%d file", "%d files", 1), "%d Datei");
+  EXPECT_STREQ(german->get_plural_string("%d file", "%d files", 0),
+               "%d Dateien");
+  EXPECT_STREQ(german->get_plural_string("a", "b", 2), "b");
+  EXPECT_STREQ(german->get_plural_string("dog", "dogs", 1), "dog");
+  EXPECT_STREQ(german->get_plural_string("dog", "dogs", 3), "dogs");
+  EXPECT_FALSE(locale::details::PluralForms::parse("nplurals=2; plural=n !=")
+                   .has_value());
+  EXPECT_FALSE(locale::details::PluralForms::parse("nplurals=17; plural=n;")
+                   .has_value());
+  EXPECT_FALSE(locale::details::PluralForms::parse(
+                   "nplurals=2; plural=" + std::string(100, '(') + "n" +
+                   std::string(100, ')') + ";")
+                   .has_value());
+  const auto zero =
+      locale::details::PluralForms::parse("nplurals=2; plural=n/0 + n%0;");
   ASSERT_TRUE(zero.has_value());
-  EXPECT_EQ(zero->FormFor(7), 0u);
+  EXPECT_EQ(zero->form_for(7), 0u);
 }
 
 TEST(CatalogTest, BrokenFilesAreRejected) {
-  // What is tested: FromData() of bytes too short, of a wrong magic
+  // What is tested: from_data() of bytes too short, of a wrong magic
   // number, of revision 2, with a table beyond the end, with a string
   // beyond the end; Load() of a file that is not there.
   // Success criteria: BadData for each broken file, IoError for the
@@ -199,17 +206,17 @@ TEST(CatalogTest, BrokenFilesAreRejected) {
   // When / Then
   for (const auto& broken :
        {std::vector<std::byte>(10), magic, revision, table, string}) {
-    const auto catalog = BCatalog::FromData(broken);
+    const auto catalog = locale::Catalog::from_data(broken);
     ASSERT_FALSE(catalog.has_value());
     EXPECT_EQ(catalog.error().code, ErrorCode::BadData);
   }
-  const auto missing = BCatalog::Load("/nonexistent/catalog.mo");
+  const auto missing = locale::Catalog::load("/nonexistent/catalog.mo");
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::IoError);
 }
 
 TEST(CatalogTest, APathThatIsNoUtf8IsAnIoError) {
-  // What is tested: BCatalog::Load() of "/nonexistent/\xFF.mo" (a byte
+  // What is tested: Catalog::load() of "/nonexistent/\xFF.mo" (a byte
   // that is no UTF-8).
   // Success criteria: IoError; nothing is thrown.
   // Why it matters: Open question Q1 of the defect analysis: the path
@@ -217,7 +224,7 @@ TEST(CatalogTest, APathThatIsNoUtf8IsAnIoError) {
   // no UTF-8.
   //
   // When
-  const auto catalog = BCatalog::Load("/nonexistent/\xFF.mo");
+  const auto catalog = locale::Catalog::load("/nonexistent/\xFF.mo");
 
   // Then
   ASSERT_FALSE(catalog.has_value());
@@ -225,7 +232,7 @@ TEST(CatalogTest, APathThatIsNoUtf8IsAnIoError) {
 }
 
 // The little-endian word at \a at of \a file.
-std::uint32_t WordAt(const std::vector<std::byte>& file, std::size_t at) {
+std::uint32_t word_at(const std::vector<std::byte>& file, std::size_t at) {
   std::uint32_t value = 0;
   for (std::size_t i = 0; i < 4; i++) {
     value |= std::to_integer<std::uint32_t>(file[at + i]) << (8 * i);
@@ -235,15 +242,15 @@ std::uint32_t WordAt(const std::vector<std::byte>& file, std::size_t at) {
 
 // Makes the translation of entry \a entry of the little-endian \a file
 // (msgfmt's order) the same bytes as that of entry \a like.
-void ShareTranslation(std::vector<std::byte>& file, std::size_t entry,
-                      std::size_t like) {
-  const std::size_t translations = WordAt(file, 16);
+void share_translation(std::vector<std::byte>& file, std::size_t entry,
+                       std::size_t like) {
+  const std::size_t translations = word_at(file, 16);
   std::memcpy(file.data() + translations + 8 * entry,
               file.data() + translations + 8 * like, 8);
 }
 
 TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory) {
-  // What is tested: FromData() of a file of 64 texts whose translations
+  // What is tested: from_data() of a file of 64 texts whose translations
   // all point to the same 4096 bytes, and of a file of two texts that
   // share one short translation.
   // Success criteria: The first is BadData (its copies would take about
@@ -263,26 +270,26 @@ TEST(CatalogTest, SharedStringsCannotMultiplyTheMemory) {
   entries.emplace_back("z", std::string(4096, 'x'));
   std::vector<std::byte> aliased = MoFile(entries);
   for (std::size_t i = 0; i < 64; i++) {
-    ShareTranslation(aliased, i, 64);
+    share_translation(aliased, i, 64);
   }
   std::vector<std::byte> shared =
       MoFile({{"Close", "Schließen"}, {"Open", "Öffnen"}});
-  ShareTranslation(shared, 0, 1);
+  share_translation(shared, 0, 1);
 
   // When
-  const auto multiplied = BCatalog::FromData(aliased);
-  const auto fine = BCatalog::FromData(shared);
+  const auto multiplied = locale::Catalog::from_data(aliased);
+  const auto fine = locale::Catalog::from_data(shared);
 
   // Then
   ASSERT_FALSE(multiplied.has_value());
   EXPECT_EQ(multiplied.error().code, ErrorCode::BadData);
   ASSERT_TRUE(fine.has_value()) << fine.error().message;
-  EXPECT_STREQ((*fine)->GetString("Open"), "Öffnen");
-  EXPECT_STREQ((*fine)->GetString("Close"), "Öffnen");
+  EXPECT_STREQ((*fine)->get_string("Open"), "Öffnen");
+  EXPECT_STREQ((*fine)->get_string("Close"), "Öffnen");
 }
 
 TEST(CatalogTest, SharedHeadersCannotMultiplyTheWork) {
-  // What is tested: FromData() of a file of 65 headers (entries with an
+  // What is tested: from_data() of a file of 65 headers (entries with an
   // empty msgid) whose texts all point to the same 4096 bytes of short
   // lines.
   // Success criteria: It is BadData (reading the headers would take about
@@ -301,11 +308,11 @@ TEST(CatalogTest, SharedHeadersCannotMultiplyTheWork) {
   }
   std::vector<std::byte> aliased = MoFile(entries);
   for (std::size_t i = 1; i <= 64; i++) {
-    ShareTranslation(aliased, i, 0);
+    share_translation(aliased, i, 0);
   }
 
   // When
-  const auto multiplied = BCatalog::FromData(aliased);
+  const auto multiplied = locale::Catalog::from_data(aliased);
 
   // Then
   ASSERT_FALSE(multiplied.has_value());
@@ -323,14 +330,14 @@ TEST(CatalogTest, PseudoLocalizationLengthensAndKeepsPlaceholders) {
   // layouts too tight for longer languages (specification 20.6).
   //
   // Given
-  const auto pseudo = BCatalog::Pseudo();
+  const auto pseudo = locale::Catalog::pseudo();
 
   // When
-  const std::string text = pseudo->GetString("Open %d files with {app}");
-  const std::string one = pseudo->GetPluralString("%d file", "%d files", 1);
+  const std::string text = pseudo->get_string("Open %d files with {app}");
+  const std::string one = pseudo->get_plural_string("%d file", "%d files", 1);
 
   // Then
-  EXPECT_EQ(pseudo->Language(), "x-pseudo");
+  EXPECT_EQ(pseudo->language(), "x-pseudo");
   EXPECT_TRUE(text.starts_with("[Ó"));
   EXPECT_TRUE(text.ends_with("~]"));
   EXPECT_NE(text.find("%d"), std::string::npos);
@@ -338,7 +345,7 @@ TEST(CatalogTest, PseudoLocalizationLengthensAndKeepsPlaceholders) {
   EXPECT_EQ(text.find("files"), std::string::npos);
   EXPECT_EQ(one.find("files"), std::string::npos);
   EXPECT_NE(one.find("%d"), std::string::npos);
-  EXPECT_EQ(pseudo->GetString("Open"), pseudo->GetString("Open"));
+  EXPECT_EQ(pseudo->get_string("Open"), pseudo->get_string("Open"));
 }
 
 TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
@@ -363,7 +370,7 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   std::filesystem::create_directories(directory / "de" / "LC_MESSAGES");
   {
     const std::vector<std::byte> file =
-        MoFile({{"", kGermanHeader},
+        MoFile({{"", german_header},
                 {"CatalogTest\x04Quit", "Beenden"},
                 {"Reset", "Zurücksetzen"},
                 {std::string("%d file\0%d files", 16),
@@ -376,43 +383,44 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   const std::u8string path = directory.u8string();
   const std::vector<std::string> directories{
       std::string(path.begin(), path.end())};
-  BLocaleRoster* roster = BLocaleRoster::Default();
+  locale::LocaleRoster* roster = locale::LocaleRoster::get_default();
 
   // When
-  const auto fromNgui =
-      locale::LanguagesFromEnvironment("x-pseudo", "fr", "", "", "de_DE");
-  const auto fromLanguage =
-      locale::LanguagesFromEnvironment("", "fr:it", "", "", "de_DE.UTF-8@euro");
-  const auto inC = locale::LanguagesFromEnvironment("", "fr", "C", "", "de_DE");
-  const auto fromLang =
-      locale::LanguagesFromEnvironment("", "", "", "", "de_DE.UTF-8@euro");
-  roster->SetPreferredLanguages({"de-DE"});
-  const std::vector<std::string> preferred = roster->PreferredLanguages();
-  const auto german = roster->LoadCatalog("demo", directories);
+  const auto from_ngui = locale::details::languages_from_environment(
+      "x-pseudo", "fr", "", "", "de_DE");
+  const auto from_language = locale::details::languages_from_environment(
+      "", "fr:it", "", "", "de_DE.UTF-8@euro");
+  const auto in_c =
+      locale::details::languages_from_environment("", "fr", "C", "", "de_DE");
+  const auto from_lang = locale::details::languages_from_environment(
+      "", "", "", "", "de_DE.UTF-8@euro");
+  roster->set_preferred_languages({"de-DE"});
+  const std::vector<std::string> preferred = roster->preferred_languages();
+  const auto german = roster->load_catalog("demo", directories);
   const std::string quit = B_TRANSLATE("Quit");
   const std::string reset = B_TRANSLATE("Reset");
   const std::string other = B_TRANSLATE_CONTEXT("Quit", "Elsewhere");
   const std::string files = B_TRANSLATE_PLURAL("%d file", "%d files", 3);
   const std::string marked = B_TRANSLATE_MARK("Reset");
-  roster->SetPreferredLanguages({"x-pseudo"});
-  const auto pseudo = roster->LoadCatalog("demo", directories);
-  const std::string pseudoLanguage = roster->Catalog()->Language();
-  roster->SetPreferredLanguages({"en_US", "de"});
-  const auto english = roster->LoadCatalog("demo", directories);
-  const bool englishHasNone = roster->Catalog() == nullptr;
-  roster->SetPreferredLanguages({"ja"});
-  const auto japanese = roster->LoadCatalog("demo", directories);
+  roster->set_preferred_languages({"x-pseudo"});
+  const auto pseudo = roster->load_catalog("demo", directories);
+  const std::string pseudo_language = roster->catalog()->language();
+  roster->set_preferred_languages({"en_US", "de"});
+  const auto english = roster->load_catalog("demo", directories);
+  const bool english_has_none = roster->catalog() == nullptr;
+  roster->set_preferred_languages({"ja"});
+  const auto japanese = roster->load_catalog("demo", directories);
   const std::string untranslated = B_TRANSLATE("Quit");
-  roster->SetPreferredLanguages({});
-  roster->SetCatalog(nullptr);
+  roster->set_preferred_languages({});
+  roster->set_catalog(nullptr);
   std::error_code ignored;
   std::filesystem::remove_all(directory, ignored);
 
   // Then
-  EXPECT_EQ(fromNgui, (std::vector<std::string>{"x-pseudo"}));
-  EXPECT_EQ(fromLanguage, (std::vector<std::string>{"fr", "it"}));
-  EXPECT_TRUE(inC.empty());
-  EXPECT_EQ(fromLang, (std::vector<std::string>{"de_DE", "de"}));
+  EXPECT_EQ(from_ngui, (std::vector<std::string>{"x-pseudo"}));
+  EXPECT_EQ(from_language, (std::vector<std::string>{"fr", "it"}));
+  EXPECT_TRUE(in_c.empty());
+  EXPECT_EQ(from_lang, (std::vector<std::string>{"de_DE", "de"}));
   EXPECT_EQ(preferred, (std::vector<std::string>{"de_DE", "de"}));
   ASSERT_TRUE(german.has_value()) << german.error().message;
   EXPECT_EQ(quit, "Beenden");
@@ -421,9 +429,9 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   EXPECT_EQ(files, "%d Dateien");
   EXPECT_EQ(marked, "Reset");
   EXPECT_TRUE(pseudo.has_value());
-  EXPECT_EQ(pseudoLanguage, "x-pseudo");
+  EXPECT_EQ(pseudo_language, "x-pseudo");
   EXPECT_TRUE(english.has_value());
-  EXPECT_TRUE(englishHasNone);
+  EXPECT_TRUE(english_has_none);
   ASSERT_FALSE(japanese.has_value());
   EXPECT_EQ(japanese.error().code, ErrorCode::NotFound);
   EXPECT_EQ(untranslated, "Quit");

@@ -31,23 +31,23 @@ TEST(ColumnTypesTest, SizesAreWrittenInBinaryUnits) {
   // 3 GiB + 512 MiB and 3 PiB.
   // Success criteria: Below 1024 the bytes as a whole number with
   // "bytes"; above it the value in the largest unit up to TiB with two
-  // decimals as the user's locale writes them (BNumberFormat), and the
+  // decimals as the user's locale writes them (NumberFormat), and the
   // unit.
   // Why it matters: Sizes in file lists must be short and readable.
   //
   // Given
-  const BNumberFormat number;
+  const locale::NumberFormat number;
   const std::uint64_t kMiB = static_cast<std::uint64_t>(1024 * 1024);
 
   // When / Then
   EXPECT_EQ(BSizeColumn::FormatSize(0), "0 bytes");
   EXPECT_EQ(BSizeColumn::FormatSize(1023), "1023 bytes");
-  EXPECT_EQ(BSizeColumn::FormatSize(1536), number.Format(1.5, 2) + " KiB");
-  EXPECT_EQ(BSizeColumn::FormatSize(5 * kMiB), number.Format(5.0, 2) + " MiB");
+  EXPECT_EQ(BSizeColumn::FormatSize(1536), number.format(1.5, 2) + " KiB");
+  EXPECT_EQ(BSizeColumn::FormatSize(5 * kMiB), number.format(5.0, 2) + " MiB");
   EXPECT_EQ(BSizeColumn::FormatSize(3584 * kMiB),
-            number.Format(3.5, 2) + " GiB");
+            number.format(3.5, 2) + " GiB");
   EXPECT_EQ(BSizeColumn::FormatSize(3 * kMiB * kMiB * 1024),
-            number.Format(3072.0, 2) + " TiB");
+            number.format(3072.0, 2) + " TiB");
 }
 
 TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
@@ -136,8 +136,11 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   EXPECT_EQ(byCount, (std::vector<std::int64_t>{-5, 3, 7}));
   EXPECT_EQ(dateColumn->GetPreferredWidth(nullptr, &list), 4 * 7 + 16);
   const std::string longest =
-      BDateFormat().Format(times[0], BDateFormatStyle::Long) + " " +
-      BTimeFormat().Format(times[0], BTimeFormatStyle::Short);
+      locale::DateFormat().format(times[0],
+                                  locale::DateFormatStyle::long_form) +
+      " " +
+      locale::TimeFormat().format(times[0],
+                                  locale::TimeFormatStyle::short_form);
   EXPECT_EQ(dateColumn->GetPreferredWidth(&dateField, &list),
             7 * static_cast<float>(longest.size()) + 16);
   EXPECT_EQ(
@@ -145,7 +148,7 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
       7 * static_cast<float>(BSizeColumn::FormatSize(30'000).size()) + 16);
   EXPECT_EQ(integerColumn->GetPreferredWidth(&integerField, &list),
             7 * static_cast<float>(
-                    BNumberFormat().Format(std::int64_t{-1234}).size()) +
+                    locale::NumberFormat().format(std::int64_t{-1234}).size()) +
                 16);
   EXPECT_EQ(bitmapColumn->GetPreferredWidth(&bitmapField, &list), 12 + 16);
   EXPECT_TRUE(dateColumn->AcceptsField(&dateField));

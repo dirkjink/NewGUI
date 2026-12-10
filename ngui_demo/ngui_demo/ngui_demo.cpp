@@ -778,9 +778,12 @@ class CounterWindow : public BWindow {
       const std::string text =
           std::string(B_TRANSLATE(
               "NewGUI\n\nHaiku's Interface Kit on SDL3 and Skia.")) +
-          "\n\n" + BDateFormat().Format(now, BDateFormatStyle::Long) + ", " +
-          BTimeFormat().Format(now, BTimeFormatStyle::Short) + "\n" +
-          BNumberFormat().Format(1234567.89, 2);
+          "\n\n" +
+          locale::DateFormat().format(now, locale::DateFormatStyle::long_form) +
+          ", " +
+          locale::TimeFormat().format(now,
+                                      locale::TimeFormatStyle::short_form) +
+          "\n" + locale::NumberFormat().format(1234567.89, 2);
       (void)BAlert::Go(std::make_unique<BAlert>(B_TRANSLATE("About"), text,
                                                 B_TRANSLATE("OK")),
                        [](int32) {});
@@ -1012,7 +1015,7 @@ int Main(int argc, char** argv) {
   // The texts in the user's language: locale/<language>/LC_MESSAGES/
   // ngui-demo.mo beside the executable (German comes with it);
   // NGUI_LANGUAGE=x-pseudo shows them pseudo-localized.
-  (void)BLocaleRoster::Default()->LoadCatalog("ngui-demo");
+  (void)locale::LocaleRoster::get_default()->load_catalog("ngui-demo");
   // Vector icons (Haiku's, as SVG) drawn by lunasvg; those not built into
   // NewGUI from icons/haiku beside the executable
   // (libngui/data/icons/haiku/svg).

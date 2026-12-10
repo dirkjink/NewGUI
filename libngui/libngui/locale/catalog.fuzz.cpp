@@ -13,8 +13,8 @@
 #include <libngui/locale/catalog.hpp>
 
 NGUI_FUZZ_TARGET(Catalog) {
-  // What is tested: BCatalog::FromData() of arbitrary bytes, then
-  // GetString() and GetPluralString() of a few texts, in a few contexts
+  // What is tested: Catalog::from_data() of arbitrary bytes, then
+  // GetString() and get_plural_string() of a few texts, in a few contexts
   // and for counts from the bytes, on the catalogs that load.
   // Success criteria: No crash or sanitizer report; a broken file is an
   // error, never a read outside the bytes; every text returned is there
@@ -23,7 +23,7 @@ NGUI_FUZZ_TARGET(Catalog) {
   // made to attack (module G7).
   //
   // Given
-  const auto catalog = ngui::BCatalog::FromData(std::as_bytes(data));
+  const auto catalog = ngui::locale::Catalog::from_data(std::as_bytes(data));
 
   // When / Then
   if (!catalog.has_value()) {
@@ -33,7 +33,7 @@ NGUI_FUZZ_TARGET(Catalog) {
   const char* contexts[] = {nullptr, "", "Menu", "a"};
   for (const char* text : texts) {
     for (const char* context : contexts) {
-      const char* translated = (*catalog)->GetString(text, context);
+      const char* translated = (*catalog)->get_string(text, context);
       NGUI_FUZZ_CHECK(translated != nullptr);
       (void)std::strlen(translated);
     }
@@ -42,7 +42,7 @@ NGUI_FUZZ_TARGET(Catalog) {
                                   11, 21, 101, data.empty() ? 7u : data[0]};
   for (const std::uint64_t count : counts) {
     const char* form =
-        (*catalog)->GetPluralString("%d file", "%d files", count, "Menu");
+        (*catalog)->get_plural_string("%d file", "%d files", count, "Menu");
     NGUI_FUZZ_CHECK(form != nullptr);
     (void)std::strlen(form);
   }

@@ -25,7 +25,7 @@ using namespace ngui;
 using namespace std::chrono;
 
 // 2026-11-25 21:05:09 UTC, a Wednesday.
-const std::time_t kTime = system_clock::to_time_t(
+const std::time_t time = system_clock::to_time_t(
     sys_days{year{2026} / 11 / 25} + hours{21} + minutes{5} + seconds{9});
 
 TEST(FormatsTest, TheCLocaleIsTheSameEverywhere) {
@@ -40,29 +40,33 @@ TEST(FormatsTest, TheCLocaleIsTheSameEverywhere) {
   // that does not depend on the machine (module G7).
   //
   // Given
-  const BNumberFormat numbers("C");
-  const BDateFormat dates("C");
-  const BTimeFormat times("C");
-  const BNumberFormat unknown("xx_YY");
+  const locale::NumberFormat numbers("C");
+  const locale::DateFormat dates("C");
+  const locale::TimeFormat times("C");
+  const locale::NumberFormat unknown("xx_YY");
 
   // When / Then
-  EXPECT_EQ(numbers.Format(1234567.5), "1234567.5");
-  EXPECT_EQ(numbers.Format(std::int64_t{-1234567}), "-1234567");
-  EXPECT_EQ(numbers.Format(3.14159, 2), "3.14");
-  EXPECT_EQ(numbers.Format(2.6, 0), "3");
-  EXPECT_EQ(numbers.Format(std::nan("")), "nan");
-  EXPECT_EQ(numbers.Format(std::numeric_limits<double>::infinity()), "inf");
-  EXPECT_EQ(numbers.DecimalSeparator(), ".");
-  EXPECT_EQ(numbers.GroupingSeparator(), "");
-  EXPECT_FALSE(numbers.IsSystemLocale());
-  EXPECT_EQ(dates.Format(kTime, BDateFormatStyle::Short, true), "11/25/26");
-  EXPECT_EQ(dates.Format(kTime, BDateFormatStyle::Long, true),
+  EXPECT_EQ(numbers.format(1234567.5), "1234567.5");
+  EXPECT_EQ(numbers.format(std::int64_t{-1234567}), "-1234567");
+  EXPECT_EQ(numbers.format(3.14159, 2), "3.14");
+  EXPECT_EQ(numbers.format(2.6, 0), "3");
+  EXPECT_EQ(numbers.format(std::nan("")), "nan");
+  EXPECT_EQ(numbers.format(std::numeric_limits<double>::infinity()), "inf");
+  EXPECT_EQ(numbers.decimal_separator(), ".");
+  EXPECT_EQ(numbers.grouping_separator(), "");
+  EXPECT_FALSE(numbers.is_system_locale());
+  EXPECT_EQ(dates.format(time, locale::DateFormatStyle::short_form, true),
+            "11/25/26");
+  EXPECT_EQ(dates.format(time, locale::DateFormatStyle::long_form, true),
             "Wed Nov 25 2026");
-  EXPECT_EQ(times.Format(kTime, BTimeFormatStyle::Short, true), "21:05");
-  EXPECT_EQ(times.Format(kTime, BTimeFormatStyle::Medium, true), "21:05:09");
-  EXPECT_FALSE(unknown.IsSystemLocale());
-  EXPECT_EQ(unknown.Format(1234567.5), "1234567.5");
-  EXPECT_EQ(BDateFormat("xx_YY").Format(kTime, BDateFormatStyle::Short, true),
+  EXPECT_EQ(times.format(time, locale::TimeFormatStyle::short_form, true),
+            "21:05");
+  EXPECT_EQ(times.format(time, locale::TimeFormatStyle::medium, true),
+            "21:05:09");
+  EXPECT_FALSE(unknown.is_system_locale());
+  EXPECT_EQ(unknown.format(1234567.5), "1234567.5");
+  EXPECT_EQ(locale::DateFormat("xx_YY").format(
+                time, locale::DateFormatStyle::short_form, true),
             "11/25/26");
 }
 
@@ -80,20 +84,21 @@ TEST(FormatsTest, YearsBeyondIntAreWrittenWhole) {
   if constexpr (sizeof(std::time_t) < 8) {
     GTEST_SKIP() << "time_t has 32 bits";
   }
-  const BDateFormat dates("C");
+  const locale::DateFormat dates("C");
   const auto far = static_cast<std::time_t>(67768036157116799LL);
 
   // When
-  const std::string longDate = dates.Format(far, BDateFormatStyle::Long, true);
-  const std::string shortDate =
-      dates.Format(far, BDateFormatStyle::Short, true);
+  const std::string long_date =
+      dates.format(far, locale::DateFormatStyle::long_form, true);
+  const std::string short_date =
+      dates.format(far, locale::DateFormatStyle::short_form, true);
 
   // Then
-  if (longDate.empty()) {
+  if (long_date.empty()) {
     GTEST_SKIP() << "the C library cannot break this time down";
   }
-  EXPECT_EQ(longDate, "Tue Nov 26 2147485546");
-  EXPECT_EQ(shortDate, "11/26/46");
+  EXPECT_EQ(long_date, "Tue Nov 26 2147485546");
+  EXPECT_EQ(short_date, "11/26/46");
 }
 
 TEST(FormatsTest, TheLongDateLeavesTheTimeOutCompletely) {
@@ -108,18 +113,18 @@ TEST(FormatsTest, TheLongDateLeavesTheTimeOutCompletely) {
   // garbage (module G7).
   //
   // Given
-  if (!BNumberFormat("C.UTF-8").IsSystemLocale()) {
+  if (!locale::NumberFormat("C.UTF-8").is_system_locale()) {
     GTEST_SKIP() << "the system has no C.UTF-8";
   }
-  const BDateFormat dates("C.UTF-8");
+  const locale::DateFormat dates("C.UTF-8");
 
   // When / Then
-  EXPECT_EQ(dates.Format(kTime, BDateFormatStyle::Long, true),
+  EXPECT_EQ(dates.format(time, locale::DateFormatStyle::long_form, true),
             "Wed Nov 25 2026");
 }
 
 TEST(FormatsTest, DigitsAreGroupedAsCSays) {
-  // What is tested: LocalizeNumber() with German separators and groups of
+  // What is tested: localize_number() with German separators and groups of
   // three, with Indian groups (3, then 2), with grouping ended by CHAR_MAX
   // after one group, without grouping, with a minus sign of its own, and
   // with text that is no number.
@@ -129,21 +134,22 @@ TEST(FormatsTest, DigitsAreGroupedAsCSays) {
   // it) decides where the separators go.
   //
   // Given
-  const locale::NumberConventions german{",", ".", "\3", "-"};
-  const locale::NumberConventions indian{".", ",", "\3\2", "-"};
-  const locale::NumberConventions once{".", ",",
-                                       std::string("\3") + char(CHAR_MAX), "-"};
-  const locale::NumberConventions none{".", ",", "", "-"};
-  const locale::NumberConventions minus{".", ",", "\3", "−"};
+  const locale::details::NumberConventions german{",", ".", "\3", "-"};
+  const locale::details::NumberConventions indian{".", ",", "\3\2", "-"};
+  const locale::details::NumberConventions once{
+      ".", ",", std::string("\3") + char(CHAR_MAX), "-"};
+  const locale::details::NumberConventions none{".", ",", "", "-"};
+  const locale::details::NumberConventions minus{".", ",", "\3", "−"};
 
   // When / Then
-  EXPECT_EQ(locale::LocalizeNumber("1234567.5", german), "1.234.567,5");
-  EXPECT_EQ(locale::LocalizeNumber("123", german), "123");
-  EXPECT_EQ(locale::LocalizeNumber("-1234567", indian), "-12,34,567");
-  EXPECT_EQ(locale::LocalizeNumber("1234567", once), "1234,567");
-  EXPECT_EQ(locale::LocalizeNumber("1234567", none), "1234567");
-  EXPECT_EQ(locale::LocalizeNumber("-42", minus), "−42");
-  EXPECT_EQ(locale::LocalizeNumber("inf", german), "inf");
+  EXPECT_EQ(locale::details::localize_number("1234567.5", german),
+            "1.234.567,5");
+  EXPECT_EQ(locale::details::localize_number("123", german), "123");
+  EXPECT_EQ(locale::details::localize_number("-1234567", indian), "-12,34,567");
+  EXPECT_EQ(locale::details::localize_number("1234567", once), "1234,567");
+  EXPECT_EQ(locale::details::localize_number("1234567", none), "1234567");
+  EXPECT_EQ(locale::details::localize_number("-42", minus), "−42");
+  EXPECT_EQ(locale::details::localize_number("inf", german), "inf");
 }
 
 TEST(FormatsTest, TheSystemsLocalesWriteTheirWay) {
@@ -160,42 +166,50 @@ TEST(FormatsTest, TheSystemsLocalesWriteTheirWay) {
   // look, as decided for module G7.
   //
   // Given
-  const BNumberFormat germanNumbers("de_DE");
-  const BNumberFormat englishNumbers("en-US");
-  if (!germanNumbers.IsSystemLocale() && !englishNumbers.IsSystemLocale()) {
+  const locale::NumberFormat german_numbers("de_DE");
+  const locale::NumberFormat english_numbers("en-US");
+  if (!german_numbers.is_system_locale() &&
+      !english_numbers.is_system_locale()) {
     GTEST_SKIP() << "the system has neither de_DE nor en_US";
   }
 
   // When / Then
-  if (germanNumbers.IsSystemLocale()) {
-    const BDateFormat dates("de_DE");
-    const BTimeFormat times("de_DE");
-    EXPECT_EQ(germanNumbers.Format(1234567.5), "1.234.567,5");
-    EXPECT_EQ(germanNumbers.DecimalSeparator(), ",");
-    EXPECT_EQ(dates.Format(kTime, BDateFormatStyle::Short, true), "25.11.2026");
+  if (german_numbers.is_system_locale()) {
+    const locale::DateFormat dates("de_DE");
+    const locale::TimeFormat times("de_DE");
+    EXPECT_EQ(german_numbers.format(1234567.5), "1.234.567,5");
+    EXPECT_EQ(german_numbers.decimal_separator(), ",");
+    EXPECT_EQ(dates.format(time, locale::DateFormatStyle::short_form, true),
+              "25.11.2026");
 #ifdef _WIN32
-    EXPECT_EQ(dates.Format(kTime, BDateFormatStyle::Long, true),
+    EXPECT_EQ(dates.format(time, locale::DateFormatStyle::long_form, true),
               "Mittwoch, 25. November 2026");
 #else
-    EXPECT_EQ(dates.Format(kTime, BDateFormatStyle::Long, true),
+    EXPECT_EQ(dates.format(time, locale::DateFormatStyle::long_form, true),
               "Mi 25 Nov 2026");
 #endif
-    EXPECT_EQ(times.Format(kTime, BTimeFormatStyle::Short, true), "21:05");
-    EXPECT_EQ(times.Format(kTime, BTimeFormatStyle::Medium, true), "21:05:09");
+    EXPECT_EQ(times.format(time, locale::TimeFormatStyle::short_form, true),
+              "21:05");
+    EXPECT_EQ(times.format(time, locale::TimeFormatStyle::medium, true),
+              "21:05:09");
   }
-  if (englishNumbers.IsSystemLocale()) {
-    const BDateFormat dates("en-US");
-    const BTimeFormat times("en-US");
-    EXPECT_EQ(englishNumbers.Format(1234567.5), "1,234,567.5");
-    EXPECT_EQ(englishNumbers.Format(std::int64_t{-1000}), "-1,000");
-    EXPECT_EQ(dates.Format(kTime, BDateFormatStyle::Short, true), "11/25/2026");
+  if (english_numbers.is_system_locale()) {
+    const locale::DateFormat dates("en-US");
+    const locale::TimeFormat times("en-US");
+    EXPECT_EQ(english_numbers.format(1234567.5), "1,234,567.5");
+    EXPECT_EQ(english_numbers.format(std::int64_t{-1000}), "-1,000");
+    EXPECT_EQ(dates.format(time, locale::DateFormatStyle::short_form, true),
+              "11/25/2026");
 #if defined(_WIN32)
-    EXPECT_EQ(times.Format(kTime, BTimeFormatStyle::Short, true), "9:05 PM");
+    EXPECT_EQ(times.format(time, locale::TimeFormatStyle::short_form, true),
+              "9:05 PM");
 #elif defined(__APPLE__)
     // macOS's C library writes en_US times with 24 hours (T_FMT %H:%M:%S)
-    EXPECT_EQ(times.Format(kTime, BTimeFormatStyle::Short, true), "21:05");
+    EXPECT_EQ(times.format(time, locale::TimeFormatStyle::short_form, true),
+              "21:05");
 #else
-    EXPECT_EQ(times.Format(kTime, BTimeFormatStyle::Short, true), "09:05 PM");
+    EXPECT_EQ(times.format(time, locale::TimeFormatStyle::short_form, true),
+              "09:05 PM");
 #endif
   }
 }
