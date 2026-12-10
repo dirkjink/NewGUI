@@ -77,7 +77,7 @@ class NGUI_EXPORT BSpinner : public BAbstractSpinner {
        a number is 0). */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
   /*!< Also the value, the limits and the step 1 as
        numbers. */
 

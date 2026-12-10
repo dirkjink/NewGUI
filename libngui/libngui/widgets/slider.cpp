@@ -1127,32 +1127,33 @@ gfx::Size BSlider::_ValidateMinSize() {
 
 // #pragma mark - accessibility
 
-void BSlider::GetAccessibleInfo(AccessibleInfo* info) const {
+void BSlider::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::Slider;
+  info->role = accessibility::AccessibleRole::slider;
   int32 minimum = 0;
   int32 maximum = 0;
   GetLimits(&minimum, &maximum);
-  info->numericValue = Value();
+  info->numeric_value = Value();
   info->minimum = minimum;
   info->maximum = maximum;
   info->step = KeyIncrementValue();
   info->value = UpdateText();
-  info->actions.Clear(AccessibleAction::Click);
+  info->actions.Clear(accessibility::AccessibleAction::click);
   if (IsEnabled()) {
-    info->actions |= AccessibleAction::Increment | AccessibleAction::Decrement |
-                     AccessibleAction::SetValue;
+    info->actions |= accessibility::AccessibleAction::increment |
+                     accessibility::AccessibleAction::decrement |
+                     accessibility::AccessibleAction::set_value;
   }
 }
 
 std::expected<void, Error> BSlider::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
-  if (action != AccessibleAction::Increment &&
-      action != AccessibleAction::Decrement &&
-      action != AccessibleAction::SetValue) {
+    accessibility::AccessibleAction action, const BMessage& data) {
+  if (action != accessibility::AccessibleAction::increment &&
+      action != accessibility::AccessibleAction::decrement &&
+      action != accessibility::AccessibleAction::set_value) {
     // Past BControl's Click, cleared above.
     // NOLINTNEXTLINE(bugprone-parent-virtual-call)
     return BView::PerformAccessibleAction(action, data);
@@ -1160,7 +1161,7 @@ std::expected<void, Error> BSlider::PerformAccessibleAction(
   if (!IsEnabled()) {
     return Failure(ErrorCode::NotSupported, "the slider is disabled");
   }
-  if (action == AccessibleAction::SetValue) {
+  if (action == accessibility::AccessibleAction::set_value) {
     const auto number = data.FindDouble("number");
     if (!number.has_value()) {
       return Failure(ErrorCode::InvalidArgument, "SetValue needs a \"number\"");
@@ -1171,7 +1172,7 @@ std::expected<void, Error> BSlider::PerformAccessibleAction(
     return {};
   }
   // as the arrow keys do
-  KeyDown(std::string(1, action == AccessibleAction::Increment
+  KeyDown(std::string(1, action == accessibility::AccessibleAction::increment
                              ? keys::kRightArrow
                              : keys::kLeftArrow));
   return {};

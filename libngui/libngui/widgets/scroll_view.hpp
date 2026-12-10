@@ -101,8 +101,8 @@ class NGUI_EXPORT BScrollView : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role ScrollView. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role scroll_view. */
 
  protected:
   void LayoutInvalidated(bool descendants) override;

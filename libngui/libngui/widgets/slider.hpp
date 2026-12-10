@@ -199,13 +199,13 @@ class NGUI_EXPORT BSlider : public BControl {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Slider: the value with its limits, the key
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role slider: the value with its limits, the key
        increment as step, UpdateText() as text;
-       Increment, Decrement and SetValue instead of
-       Click. */
+       increment, decrement and set_value instead of
+       click. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< Increment and Decrement as the arrow keys do, SetValue
        ("number") as SetValue() and Invoke(). */
 

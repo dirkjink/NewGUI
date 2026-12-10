@@ -351,28 +351,28 @@ BAlignment BColorWell::LayoutAlignment() {
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
 
-void BColorWell::GetAccessibleInfo(AccessibleInfo* info) const {
+void BColorWell::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::ColorWell;
+  info->role = accessibility::AccessibleRole::color_well;
   const gfx::Color color = Color();
   char hex[8];
   (void)std::snprintf(hex, sizeof hex, "#%02x%02x%02x", Byte(color.r),
                       Byte(color.g), Byte(color.b));
   info->value = hex;
   if (fPicker != nullptr) {
-    info->states |= AccessibleState::Expanded;
+    info->states |= accessibility::AccessibleState::expanded;
   }
   if (IsEnabled()) {
-    info->actions |= AccessibleAction::SetValue;
+    info->actions |= accessibility::AccessibleAction::set_value;
   }
 }
 
 std::expected<void, Error> BColorWell::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
-  if (action == AccessibleAction::Click) {
+    accessibility::AccessibleAction action, const BMessage& data) {
+  if (action == accessibility::AccessibleAction::click) {
     if (!IsEnabled()) {
       return Failure(ErrorCode::NotSupported, "the color well is disabled");
     }
@@ -384,7 +384,7 @@ std::expected<void, Error> BColorWell::PerformAccessibleAction(
     Invalidate();
     return {};
   }
-  if (action != AccessibleAction::SetValue) {
+  if (action != accessibility::AccessibleAction::set_value) {
     return BControl::PerformAccessibleAction(action, data);
   }
   if (!IsEnabled()) {

@@ -116,14 +116,16 @@ class NGUI_EXPORT BChannelSlider : public BChannelControl {
   /*!< Sets the tooltip to \a currentValue. */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Group, its label as name. */
-  void GetAccessibleItems(std::vector<AccessibleItem>* items) const override;
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role group, its label as name. */
+  void GetAccessibleItems(
+      std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< A Slider per channel ("Channel 1" …), its value,
        limits and step 1; Increment, Decrement and
        SetValue ("number") while enabled. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, AccessibleAction action, const BMessage& data) override;
+      int32 index, accessibility::AccessibleAction action,
+      const BMessage& data) override;
   /*!< Steps or sets that channel and invokes as a drag
        of it would. */
 

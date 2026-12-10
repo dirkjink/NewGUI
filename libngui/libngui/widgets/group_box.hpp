@@ -99,8 +99,8 @@ class NGUI_EXPORT BBox : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Group, its label as name. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role group, its label as name. */
 
  protected:
   void LayoutInvalidated(bool descendants) override;

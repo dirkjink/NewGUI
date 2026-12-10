@@ -81,8 +81,8 @@ class NGUI_EXPORT BOptionPopUp : public BOptionControl {
   /*!< The marked item. */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Not exposed: the menu field is (ComboBox). */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Not exposed: the menu field is (combo_box). */
 
  private:
   BMenuField* fMenuField = nullptr;

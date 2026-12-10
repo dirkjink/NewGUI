@@ -337,17 +337,18 @@ void BMenuBar::_InitData() {
 
 // #pragma mark - accessibility
 
-void BMenuBar::GetAccessibleInfo(AccessibleInfo* info) const {
+void BMenuBar::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BMenu::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::MenuBar;
+  info->role = accessibility::AccessibleRole::menu_bar;
 }
 
 std::expected<void, Error> BMenuBar::PerformAccessibleItemAction(
-    int32 index, AccessibleAction action, const BMessage& data) {
-  if (action != AccessibleAction::Click || fTracker->IsTracking()) {
+    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
+  if (action != accessibility::AccessibleAction::click ||
+      fTracker->IsTracking()) {
     return BMenu::PerformAccessibleItemAction(index, action, data);
   }
   const BMenuItem* item = ItemAt(index);

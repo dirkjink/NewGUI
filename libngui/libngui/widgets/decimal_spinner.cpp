@@ -281,12 +281,13 @@ void BDecimalSpinner::SetValueFromText() {
 
 // #pragma mark - accessibility
 
-void BDecimalSpinner::GetAccessibleInfo(AccessibleInfo* info) const {
+void BDecimalSpinner::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BAbstractSpinner::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->numericValue = fValue;
+  info->numeric_value = fValue;
   info->minimum = fMinValue;
   info->maximum = fMaxValue;
   info->step = fStep;

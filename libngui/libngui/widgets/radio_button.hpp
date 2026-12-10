@@ -74,8 +74,8 @@ class NGUI_EXPORT BRadioButton : public BControl {
   /*!< As BControl's, with disabled ones made
        too (as in Haiku). */
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role RadioButton, Checked when on. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role radio_button, checked when on. */
 
  private:
   gfx::Rect _KnobFrame(const FontHeight& fontHeight) const;

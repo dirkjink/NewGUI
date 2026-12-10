@@ -105,10 +105,10 @@ class NGUI_EXPORT BControl : public BView, public BInvoker {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Its label as name, Disabled, Click while enabled. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Its label as name, disabled, click while enabled. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< Click as Space does (KeyDown()), while enabled. */
 
  protected:

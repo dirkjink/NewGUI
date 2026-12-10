@@ -1310,7 +1310,8 @@ void BColumnListView::DoLayout() { _LayoutChildren(); }
 
 // #pragma mark - accessibility
 
-void BColumnListView::GetAccessibleInfo(AccessibleInfo* info) const {
+void BColumnListView::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
@@ -1319,13 +1320,14 @@ void BColumnListView::GetAccessibleInfo(AccessibleInfo* info) const {
   const bool tree = std::any_of(
       fRows.begin(), fRows.end(),
       [](const std::unique_ptr<BRow>& row) { return !row->fChildren.empty(); });
-  info->role = tree ? AccessibleRole::TreeTable : AccessibleRole::Table;
-  info->rowCount = static_cast<std::int32_t>(_VisibleRows().size()) + 1;
-  info->columnCount = _CountVisibleColumns();
+  info->role = tree ? accessibility::AccessibleRole::tree_table
+                    : accessibility::AccessibleRole::table;
+  info->row_count = static_cast<std::int32_t>(_VisibleRows().size()) + 1;
+  info->column_count = _CountVisibleColumns();
 }
 
 void BColumnListView::GetAccessibleItems(
-    std::vector<AccessibleItem>* items) const {
+    std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
@@ -1336,25 +1338,25 @@ void BColumnListView::GetAccessibleItems(
       columns.push_back(column.get());
     }
   }
-  AccessibleInfo listInfo;
+  accessibility::AccessibleInfo listInfo;
   GetAccessibleInfo(&listInfo);
-  const bool tree = listInfo.role == AccessibleRole::TreeTable;
+  const bool tree = listInfo.role == accessibility::AccessibleRole::tree_table;
 
   // the titles: a row of column headers
-  AccessibleItem titles;
-  titles.info.role = AccessibleRole::Row;
-  titles.info.rowIndex = 0;
+  accessibility::AccessibleItem titles;
+  titles.info.role = accessibility::AccessibleRole::row;
+  titles.info.row_index = 0;
   titles.frame = fTitleView->Frame();
   items->push_back(std::move(titles));
   const gfx::Rect titleBounds = fTitleView->Bounds();
   for (std::size_t j = 0; j < columns.size(); j++) {
-    AccessibleItem header;
-    header.info.role = AccessibleRole::ColumnHeader;
+    accessibility::AccessibleItem header;
+    header.info.role = accessibility::AccessibleRole::column_header;
     columns[j]->GetColumnName(&header.info.name);
-    header.info.rowIndex = 0;
-    header.info.columnIndex = static_cast<std::int32_t>(j);
+    header.info.row_index = 0;
+    header.info.column_index = static_cast<std::int32_t>(j);
     if (fSortingEnabled) {
-      header.info.actions |= AccessibleAction::Click;
+      header.info.actions |= accessibility::AccessibleAction::click;
     }
     const float left = _ColumnLeft(columns[j]);
     header.frame = fTitleView->ConvertToParent(gfx::Rect{
@@ -1369,24 +1371,27 @@ void BColumnListView::GetAccessibleItems(
   for (std::size_t k = 0; k < rows.size(); k++) {
     const VisibleRow& shown = rows[k];
     BRow* row = shown.row;
-    AccessibleItem entry;
-    entry.info.role = AccessibleRole::Row;
-    entry.info.rowIndex = static_cast<std::int32_t>(k) + 1;
+    accessibility::AccessibleItem entry;
+    entry.info.role = accessibility::AccessibleRole::row;
+    entry.info.row_index = static_cast<std::int32_t>(k) + 1;
     if (tree) {
       entry.info.level = shown.level + 1;
     }
     if (row->fIsSelected) {
-      entry.info.states |= AccessibleState::Selected;
+      entry.info.states |= accessibility::AccessibleState::selected;
     }
     if (row == fFocusRow) {
-      entry.info.states |= AccessibleState::Focused;
+      entry.info.states |= accessibility::AccessibleState::focused;
     }
-    entry.info.actions = AccessibleAction::Click | AccessibleAction::Focus;
+    entry.info.actions = accessibility::AccessibleAction::click |
+                         accessibility::AccessibleAction::focus;
     if (row->HasLatch()) {
-      entry.info.states |= row->fIsExpanded ? AccessibleState::Expanded
-                                            : AccessibleState::Collapsed;
-      entry.info.actions |= row->fIsExpanded ? AccessibleAction::Collapse
-                                             : AccessibleAction::Expand;
+      entry.info.states |= row->fIsExpanded
+                               ? accessibility::AccessibleState::expanded
+                               : accessibility::AccessibleState::collapsed;
+      entry.info.actions |= row->fIsExpanded
+                                ? accessibility::AccessibleAction::collapse
+                                : accessibility::AccessibleAction::expand;
     }
     entry.frame = fRowView->ConvertToParent(
         gfx::Rect{0, shown.top, width, shown.top + shown.height});
@@ -1394,14 +1399,14 @@ void BColumnListView::GetAccessibleItems(
     items->push_back(std::move(entry));
 
     for (std::size_t j = 0; j < columns.size(); j++) {
-      AccessibleItem cell;
-      cell.info.role = AccessibleRole::Cell;
+      accessibility::AccessibleItem cell;
+      cell.info.role = accessibility::AccessibleRole::cell;
       BField* field = row->GetField(columns[j]->fFieldID);
       if (field != nullptr && columns[j]->AcceptsField(field)) {
         columns[j]->GetFieldText(field, &cell.info.name);
       }
-      cell.info.rowIndex = static_cast<std::int32_t>(k) + 1;
-      cell.info.columnIndex = static_cast<std::int32_t>(j);
+      cell.info.row_index = static_cast<std::int32_t>(k) + 1;
+      cell.info.column_index = static_cast<std::int32_t>(j);
       cell.frame = fRowView->ConvertToParent(_FieldRect(shown, columns[j]));
       cell.parent = rowItem;
       items->push_back(std::move(cell));
@@ -1410,7 +1415,8 @@ void BColumnListView::GetAccessibleItems(
 }
 
 std::expected<void, Error> BColumnListView::PerformAccessibleItemAction(
-    int32 index, AccessibleAction action, const BMessage& /* data*/) {
+    int32 index, accessibility::AccessibleAction action,
+    const BMessage& /* data*/) {
   std::vector<BColumn*> columns;
   for (const std::unique_ptr<BColumn>& column : fColumns) {
     if (column->fVisible) {
@@ -1424,7 +1430,8 @@ std::expected<void, Error> BColumnListView::PerformAccessibleItemAction(
 
   // the titles' row and its column headers
   if (index < perRow) {
-    if (index == 0 || action != AccessibleAction::Click || !fSortingEnabled) {
+    if (index == 0 || action != accessibility::AccessibleAction::click ||
+        !fSortingEnabled) {
       return Failure(ErrorCode::NotSupported,
                      "the item does not take this action");
     }
@@ -1440,19 +1447,19 @@ std::expected<void, Error> BColumnListView::PerformAccessibleItemAction(
   }
   BRow* row = rows[shown].row;
   switch (action) {
-    case AccessibleAction::Click:
+    case accessibility::AccessibleAction::click:
       _ClickRow(row, {});
       return {};
-    case AccessibleAction::Focus:
+    case accessibility::AccessibleAction::focus:
       MakeFocus(true);
       SetFocusRow(row);
       return {};
-    case AccessibleAction::Expand:
-    case AccessibleAction::Collapse:
+    case accessibility::AccessibleAction::expand:
+    case accessibility::AccessibleAction::collapse:
       if (!row->HasLatch()) {
         return Failure(ErrorCode::NotSupported, "the row has no subrows");
       }
-      ExpandOrCollapse(row, action == AccessibleAction::Expand);
+      ExpandOrCollapse(row, action == accessibility::AccessibleAction::expand);
       return {};
     default:
       return Failure(ErrorCode::NotSupported,

@@ -446,7 +446,7 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   // What is tested: The accessible info of a spinner "Count:" from 0 to 5
   // at 4; Increment twice, Decrement, SetValue "2" and without a value;
   // disabled.
-  // Success criteria: Role SpinButton named "Count:", value "4", number
+  // Success criteria: Role spin_button named "Count:", value "4", number
   // 4 between 0 and 5 in steps of 1, with Increment, Decrement, SetValue
   // and Focus. Increment goes to 5, a second is OutOfRange (the up button
   // is off), Decrement to 4, SetValue "2" to 2; without "value" it is
@@ -463,41 +463,41 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   spinner.SetValue(4);
 
   // When
-  AccessibleInfo info;
+  accessibility::AccessibleInfo info;
   spinner.GetAccessibleInfo(&info);
-  const auto up =
-      spinner.PerformAccessibleAction(AccessibleAction::Increment, BMessage());
-  const auto past =
-      spinner.PerformAccessibleAction(AccessibleAction::Increment, BMessage());
-  const auto down =
-      spinner.PerformAccessibleAction(AccessibleAction::Decrement, BMessage());
+  const auto up = spinner.PerformAccessibleAction(
+      accessibility::AccessibleAction::increment, BMessage());
+  const auto past = spinner.PerformAccessibleAction(
+      accessibility::AccessibleAction::increment, BMessage());
+  const auto down = spinner.PerformAccessibleAction(
+      accessibility::AccessibleAction::decrement, BMessage());
   const int32 afterDown = spinner.Value();
   BMessage two;
   (void)two.AddString("value", "2");
-  const auto set =
-      spinner.PerformAccessibleAction(AccessibleAction::SetValue, two);
+  const auto set = spinner.PerformAccessibleAction(
+      accessibility::AccessibleAction::set_value, two);
   const int32 afterSet = spinner.Value();
-  const auto noValue =
-      spinner.PerformAccessibleAction(AccessibleAction::SetValue, BMessage());
+  const auto noValue = spinner.PerformAccessibleAction(
+      accessibility::AccessibleAction::set_value, BMessage());
   spinner.SetEnabled(false);
-  AccessibleInfo disabled;
+  accessibility::AccessibleInfo disabled;
   spinner.GetAccessibleInfo(&disabled);
-  const auto refused =
-      spinner.PerformAccessibleAction(AccessibleAction::Increment, BMessage());
+  const auto refused = spinner.PerformAccessibleAction(
+      accessibility::AccessibleAction::increment, BMessage());
   TextSystem::SetDefault(nullptr);
 
   // Then
-  EXPECT_EQ(info.role, AccessibleRole::SpinButton);
+  EXPECT_EQ(info.role, accessibility::AccessibleRole::spin_button);
   EXPECT_EQ(info.name, "Count:");
   EXPECT_EQ(info.value, "4");
-  EXPECT_EQ(info.numericValue, 4);
+  EXPECT_EQ(info.numeric_value, 4);
   EXPECT_EQ(info.minimum, 0);
   EXPECT_EQ(info.maximum, 5);
   EXPECT_EQ(info.step, 1);
-  EXPECT_TRUE(info.actions.Has(AccessibleAction::Increment));
-  EXPECT_TRUE(info.actions.Has(AccessibleAction::Decrement));
-  EXPECT_TRUE(info.actions.Has(AccessibleAction::SetValue));
-  EXPECT_TRUE(info.actions.Has(AccessibleAction::Focus));
+  EXPECT_TRUE(info.actions.Has(accessibility::AccessibleAction::increment));
+  EXPECT_TRUE(info.actions.Has(accessibility::AccessibleAction::decrement));
+  EXPECT_TRUE(info.actions.Has(accessibility::AccessibleAction::set_value));
+  EXPECT_TRUE(info.actions.Has(accessibility::AccessibleAction::focus));
   EXPECT_TRUE(up.has_value());
   ASSERT_FALSE(past.has_value());
   EXPECT_EQ(past.error().code, ErrorCode::OutOfRange);
@@ -507,8 +507,9 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   EXPECT_EQ(afterSet, 2);
   ASSERT_FALSE(noValue.has_value());
   EXPECT_EQ(noValue.error().code, ErrorCode::InvalidArgument);
-  EXPECT_FALSE(disabled.actions.Has(AccessibleAction::Increment));
-  EXPECT_TRUE(disabled.actions.Has(AccessibleAction::Focus));
+  EXPECT_FALSE(
+      disabled.actions.Has(accessibility::AccessibleAction::increment));
+  EXPECT_TRUE(disabled.actions.Has(accessibility::AccessibleAction::focus));
   EXPECT_EQ(refused.error().code, ErrorCode::NotSupported);
 }
 

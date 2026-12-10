@@ -842,12 +842,12 @@ float BMenuField::_MenuBarWidth() const {
 
 // #pragma mark - accessibility
 
-void BMenuField::GetAccessibleInfo(AccessibleInfo* info) const {
+void BMenuField::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::ComboBox;
+  info->role = accessibility::AccessibleRole::combo_box;
   if (info->name.empty()) {
     info->name = Label();
   }
@@ -857,15 +857,15 @@ void BMenuField::GetAccessibleInfo(AccessibleInfo* info) const {
     }
   }
   if (!IsEnabled()) {
-    info->states |= AccessibleState::Disabled;
+    info->states |= accessibility::AccessibleState::disabled;
   } else {
-    info->actions |= AccessibleAction::Click;
+    info->actions |= accessibility::AccessibleAction::click;
   }
 }
 
 std::expected<void, Error> BMenuField::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
-  if (action != AccessibleAction::Click) {
+    accessibility::AccessibleAction action, const BMessage& data) {
+  if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleAction(action, data);
   }
   if (!IsEnabled()) {

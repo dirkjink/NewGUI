@@ -278,9 +278,9 @@ class NGUI_EXPORT PlatformWindow {
        listens to the window: then the window passes its
        accessibility tree on when it changes. False by
        default. A platform that begins to listen sends
-       kAccessibilityRequested to the target; actions come
-       as kAccessibleAction. */
-  virtual void UpdateAccessibility(const AccessibleTree& tree);
+       accessibility_requested to the target; actions come
+       as accessible_action. */
+  virtual void UpdateAccessibility(const accessibility::AccessibleTree& tree);
   /*!< The window's accessibility tree, from the window's
        thread, while IsAccessibilityActive(). Nothing by
        default. */

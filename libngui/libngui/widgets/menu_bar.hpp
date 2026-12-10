@@ -122,10 +122,11 @@ class NGUI_EXPORT BMenuBar : public BMenu {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role MenuBar; its items as BMenu's. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role menu_bar; its items as BMenu's. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, AccessibleAction action, const BMessage& data) override;
+      int32 index, accessibility::AccessibleAction action,
+      const BMessage& data) override;
   /*!< Click opens the item's menu, as the keyboard does; while
        its menus are open, as BMenu's. */
 

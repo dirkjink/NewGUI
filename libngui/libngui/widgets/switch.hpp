@@ -62,8 +62,8 @@ class NGUI_EXPORT BSwitch : public BControl {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Switch, Checked when on. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role toggle_switch, checked when on. */
 
  protected:
   void LayoutInvalidated(bool descendants = false) override;

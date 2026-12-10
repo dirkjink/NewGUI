@@ -97,7 +97,7 @@ class NGUI_EXPORT BDecimalSpinner : public BAbstractSpinner {
        Precision(); text that is no number is ignored. */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
   /*!< Also the value, the limits and the step as numbers. */
 
  private:

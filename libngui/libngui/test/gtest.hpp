@@ -151,7 +151,7 @@ inline ::testing::AssertionResult MatchesLayoutSnapshot(
   return ::testing::AssertionFailure() << result.message;
 }
 
-/*! The accessibility tree of \a window (AccessibleTree::Text()) against its
+/*! The accessibility tree of \a window (AccessibleTree::text()) against its
     reference, for EXPECT_ACCESSIBILITY_SNAPSHOT; the backend in the file name
     is "a11y". */
 inline ::testing::AssertionResult MatchesAccessibilitySnapshot(
@@ -162,7 +162,7 @@ inline ::testing::AssertionResult MatchesAccessibilitySnapshot(
   }
   const SnapshotResult result =
       CheckTextSnapshot(Snapshots(), CurrentSnapshotKey(name, options), "txt",
-                        window.AccessibleTree().Text());
+                        window.AccessibleTree().text());
   if (result.Passed()) {
     return ::testing::AssertionSuccess() << result.message;
   }

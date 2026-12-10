@@ -143,9 +143,9 @@ BTextControl* TextInput::_TextControl() {
   return dynamic_cast<BTextControl*>(Parent());
 }
 
-void TextInput::GetAccessibleInfo(AccessibleInfo* info) const {
+void TextInput::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   if (info != nullptr) {
-    info->role = AccessibleRole::None;
+    info->role = accessibility::AccessibleRole::none;
   }
 }
 

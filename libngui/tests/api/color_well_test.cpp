@@ -302,10 +302,10 @@ TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled) {
 
 TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   // What is tested: The accessibility tree's node of the red color well;
-  //   the action SetValue with "#00ff00", then Click; SetValue with
+  //   the action set_value with "#00ff00", then click; set_value with
   //   "#12345" (too short).
-  // Success criteria: The node has the role ColorWell, the value
-  //   "#ff0000" and SetValue among its actions. SetValue makes the well
+  // Success criteria: The node has the role color_well, the value
+  //   "#ff0000" and set_value among its actions. set_value makes the well
   //   green and invokes its message once; Click opens the picker and the
   //   node is then Expanded; the short value is refused and changes
   //   nothing.
@@ -315,39 +315,41 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   // Given
   WellApp app;
   const auto node = [&app] {
-    const AccessibleTree tree = app.Window().AccessibleTree();
-    for (const AccessibleNode& candidate : tree.nodes) {
-      if (candidate.info.role == AccessibleRole::ColorWell) {
+    const accessibility::AccessibleTree tree = app.Window().AccessibleTree();
+    for (const accessibility::AccessibleNode& candidate : tree.nodes) {
+      if (candidate.info.role == accessibility::AccessibleRole::color_well) {
         return candidate;
       }
     }
-    return AccessibleNode{};
+    return accessibility::AccessibleNode{};
   };
 
   // When
-  const AccessibleNode red = node();
+  const accessibility::AccessibleNode red = node();
   BMessage green;
   (void)green.AddString("value", "#00ff00");
   const auto set = app.Drive().PerformAccessibleAction(
-      app.Window(), red.id, AccessibleAction::SetValue, green);
-  const AccessibleNode greenNode = node();
+      app.Window(), red.id, accessibility::AccessibleAction::set_value, green);
+  const accessibility::AccessibleNode greenNode = node();
   const auto clicked = app.Drive().PerformAccessibleAction(
-      app.Window(), red.id, AccessibleAction::Click);
-  const AccessibleNode expanded = node();
+      app.Window(), red.id, accessibility::AccessibleAction::click);
+  const accessibility::AccessibleNode expanded = node();
   BMessage shortValue;
   (void)shortValue.AddString("value", "#12345");
   const auto refused = app.Drive().PerformAccessibleAction(
-      app.Window(), red.id, AccessibleAction::SetValue, shortValue);
+      app.Window(), red.id, accessibility::AccessibleAction::set_value,
+      shortValue);
   int32 value = -1;
   app.With([&value](BColorWell& well) { value = well.Value(); });
 
   // Then
   EXPECT_EQ(red.info.value, "#ff0000");
-  EXPECT_TRUE(red.info.actions.Has(AccessibleAction::SetValue));
+  EXPECT_TRUE(red.info.actions.Has(accessibility::AccessibleAction::set_value));
   EXPECT_TRUE(set.has_value());
   EXPECT_EQ(greenNode.info.value, "#00ff00");
   EXPECT_TRUE(clicked.has_value());
-  EXPECT_TRUE(expanded.info.states.Has(AccessibleState::Expanded));
+  EXPECT_TRUE(
+      expanded.info.states.Has(accessibility::AccessibleState::expanded));
   EXPECT_EQ(value, static_cast<int32>(0x00FF0000u));
   EXPECT_EQ(gChanged, 1);
   EXPECT_FALSE(refused.has_value());

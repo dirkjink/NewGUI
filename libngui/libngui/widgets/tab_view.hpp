@@ -228,13 +228,15 @@ class NGUI_EXPORT BTabView : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role TabList. */
-  void GetAccessibleItems(std::vector<AccessibleItem>* items) const override;
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role tab_list. */
+  void GetAccessibleItems(
+      std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its tabs: Tab with the label as name, Selected for the
        selected one, Disabled; Click. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, AccessibleAction action, const BMessage& data) override;
+      int32 index, accessibility::AccessibleAction action,
+      const BMessage& data) override;
   /*!< Click selects the tab. */
 
  private:

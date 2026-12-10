@@ -605,25 +605,26 @@ class NGUI_EXPORT BWindow : public BLooper {
 
   // Accessibility (toolkit scope 11.3, ngui/Accessibility.h)
 
-  virtual void GetAccessibleInfo(AccessibleInfo* info) const;
-  /*!< The window's: role Window (Dialog and Modal for
+  virtual void GetAccessibleInfo(accessibility::AccessibleInfo* info) const;
+  /*!< The window's: role window (dialog and modal for
        BWindowFeel::ModalApp), its title as name. */
   void Announce(std::string_view text,
-                AccessibleLive live = AccessibleLive::Polite);
+                accessibility::AccessibleLive live =
+                    accessibility::AccessibleLive::polite);
   /*!< Has assistive technology announce \a text ("Saved",
        "3 results"): a node of its own below the window,
        new for each announcement, so that the same text
        is announced again; empty \a text takes the last
        one away. On the window's thread; other threads
-       send kAnnounce to its messenger. */
-  AccessibleTree GetAccessibleTree() const;
+       send announce to its messenger. */
+  accessibility::AccessibleTree GetAccessibleTree() const;
   /*!< The accessibility tree of the window, on its
        thread: the window, then its shown views whose role
-       is not None, each under the nearest such parent,
+       is not none, each under the nearest such parent,
        with its bounds in window coordinates. The focus
        is the focus view or the nearest exposed view it is
-       in, Focused while the window is active.
-       kAccessibleAction does an action of a node. */
+       in, focused while the window is active.
+       accessible_action does an action of a node. */
 
  private:
   friend class BApplication;
@@ -755,9 +756,10 @@ class NGUI_EXPORT BWindow : public BLooper {
   float fScale = 1;
   std::vector<gfx::Rect> fDirty;
   gfx::DisplayListRef fLastFrame;
-  std::optional<AccessibleTree> fAccessibleTree;
+  std::optional<accessibility::AccessibleTree> fAccessibleTree;
   std::string fAnnouncement;
-  AccessibleLive fAnnouncementLive = AccessibleLive::Polite;
+  accessibility::AccessibleLive fAnnouncementLive =
+      accessibility::AccessibleLive::polite;
   std::uint32_t fAnnouncements = 0;
   // the last announcement and how many there were
   // what the platform has, while it listens

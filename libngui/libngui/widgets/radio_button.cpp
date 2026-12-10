@@ -257,14 +257,15 @@ gfx::Rect BRadioButton::_KnobFrame(const FontHeight& fontHeight) const {
 
 // #pragma mark - accessibility
 
-void BRadioButton::GetAccessibleInfo(AccessibleInfo* info) const {
+void BRadioButton::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::RadioButton;
+  info->role = accessibility::AccessibleRole::radio_button;
   if (Value() == kControlOn) {
-    info->states |= AccessibleState::Checked;
+    info->states |= accessibility::AccessibleState::checked;
   }
 }
 

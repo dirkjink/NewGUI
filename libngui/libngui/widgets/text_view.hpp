@@ -418,29 +418,30 @@ class NGUI_EXPORT BTextView : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role MultilineTextInput, PasswordInput if it hides
-       typing, Label if it can be neither edited nor
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role multiline_text_input, password_input if it hides
+       typing, label if it can be neither edited nor
        selected; its text as value (never a password),
-       its selection in its text runs, ReadOnly;
-       SetTextSelection if selectable; SetValue and
-       ReplaceSelectedText if editable. */
-  void GetAccessibleItems(std::vector<AccessibleItem>* items) const override;
+       its selection in its text runs, read_only;
+       set_text_selection if selectable; set_value and
+       replace_selected_text if editable. */
+  void GetAccessibleItems(
+      std::vector<accessibility::AccessibleItem>* items) const override;
   /*!< Its text runs (GetAccessibleText()), not for a
-       Label. */
+       label. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< SetValue ("value") sets the text;
-       SetTextSelection selects between the positions;
-       ReplaceSelectedText replaces the selection by
+       set_text_selection selects between the positions;
+       replace_selected_text replaces the selection by
        "value". Both edits count as typing: characters
        DisallowChar() names are dropped, the text is cut
        to MaxBytes() at the start of a character, the
        caret goes after the new text, and Undo() takes
        the edit back. */
   void GetAccessibleText(
-      std::vector<AccessibleItem>* runs,
-      std::optional<AccessibleTextSelection>* selection) const;
+      std::vector<accessibility::AccessibleItem>* runs,
+      std::optional<accessibility::AccessibleTextSelection>* selection) const;
   /*!< Its text as text runs, for its node or the node of
        a control it is part of: a run per line, or per 255
        characters of a long one, with the line break at
@@ -450,7 +451,8 @@ class NGUI_EXPORT BTextView : public BView {
        in its own coordinates. \a selection, if not
        nullptr, is its selection in them, the focus
        where the caret is. */
-  int32 AccessibleTextOffset(AccessibleTextPosition position) const;
+  int32 AccessibleTextOffset(
+      accessibility::AccessibleTextPosition position) const;
   /*!< The byte offset of \a position in its text runs,
        -1 if there is no such place. */
 

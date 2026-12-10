@@ -161,11 +161,11 @@ class NGUI_EXPORT BScrollBar : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role ScrollBar: the value in its range, the small step;
-       Increment and Decrement. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role scroll_bar: the value in its range, the small step;
+       increment and decrement. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< Increment and Decrement by the small step. */
 
  private:

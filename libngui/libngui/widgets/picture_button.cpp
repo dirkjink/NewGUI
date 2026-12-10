@@ -184,18 +184,19 @@ void BPictureButton::SetBehavior(BPictureButtonBehavior behavior) {
 
 BPictureButtonBehavior BPictureButton::Behavior() const { return fBehavior; }
 
-void BPictureButton::GetAccessibleInfo(AccessibleInfo* info) const {
+void BPictureButton::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   if (fBehavior == BPictureButtonBehavior::TwoState) {
-    info->role = AccessibleRole::ToggleButton;
+    info->role = accessibility::AccessibleRole::toggle_button;
     if (Value() == kControlOn) {
-      info->states |= AccessibleState::Checked;
+      info->states |= accessibility::AccessibleState::checked;
     }
   } else {
-    info->role = AccessibleRole::Button;
+    info->role = accessibility::AccessibleRole::button;
   }
 }
 

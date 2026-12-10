@@ -297,7 +297,7 @@ class CounterLabel : public BStringView {
  public:
   CounterLabel() : BStringView("label", B_TRANSLATE("Not clicked yet")) {
     // screen readers announce the count as it changes
-    SetLiveRegion(AccessibleLive::Polite);
+    SetLiveRegion(accessibility::AccessibleLive::polite);
   }
 
   void MouseDown(gfx::Point where) override {

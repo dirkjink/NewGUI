@@ -84,8 +84,8 @@ class NGUI_EXPORT BCheckBox : public BControl {
   /*!< As BControl's, with disabled ones made
        too (as in Haiku). */
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role CheckBox, Checked when on, Mixed when partly on. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role check_box, checked when on, mixed when partly on. */
 
  protected:
   void LayoutInvalidated(bool descendants = false) override;

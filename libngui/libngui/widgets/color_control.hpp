@@ -129,11 +129,11 @@ class NGUI_EXPORT BColorControl : public BControl {
   /*!< Focuses the red ramp (not in palette mode). */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role ColorWell, the value "#rrggbb"; Focus and
-       SetValue. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role color_well, the value "#rrggbb"; focus and
+       set_value. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< SetValue: "value" as "#rrggbb", which invokes;
        Focus. */
 

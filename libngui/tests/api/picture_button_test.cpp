@@ -350,8 +350,8 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   // Success criteria: The clicks turn it on and off, each sending its new
   // value. During the press from on, it is off over the button and on
   // outside; released outside it stays on and sends nothing. Space turns
-  // it off and sends 0. Accessible: ToggleButton, Checked only while on,
-  // with the Click action; the toggle button too.
+  // it off and sends 0. Accessible: toggle_button, checked only while on,
+  // with the click action; the toggle button too.
   // Why it matters: Haiku's B_TWO_STATE_BUTTON is a switch made of
   // pictures; NewGUI keeps a press that ends outside from changing it.
   //
@@ -382,18 +382,18 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   const std::vector<int32> sent = pictures.Sent();
   BPictureButton button({0, 0, 10, 10}, "toggle", BPicture(), BPicture(),
                         nullptr, BPictureButtonBehavior::TwoState);
-  AccessibleInfo offInfo;
+  accessibility::AccessibleInfo offInfo;
   button.GetAccessibleInfo(&offInfo);
   button.SetValue(kControlOn);
-  AccessibleInfo onInfo;
+  accessibility::AccessibleInfo onInfo;
   button.GetAccessibleInfo(&onInfo);
   button.SetBehavior(BPictureButtonBehavior::OneState);
-  AccessibleInfo pushInfo;
+  accessibility::AccessibleInfo pushInfo;
   button.GetAccessibleInfo(&pushInfo);
   BButton toggle({0, 0, 60, 24}, "toggle", "Mute", nullptr);
   toggle.SetBehavior(BButton::BBehavior::Toggle);
   toggle.SetValue(kControlOn);
-  AccessibleInfo toggleInfo;
+  accessibility::AccessibleInfo toggleInfo;
   toggle.GetAccessibleInfo(&toggleInfo);
 
   // Then
@@ -405,14 +405,16 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   EXPECT_EQ(outside, kControlOn);
   EXPECT_EQ(byKey, kControlOff);
   EXPECT_EQ(sent, (std::vector<int32>{1, 0, 1, 0}));
-  EXPECT_EQ(offInfo.role, AccessibleRole::ToggleButton);
-  EXPECT_FALSE(offInfo.states.Has(AccessibleState::Checked));
-  EXPECT_TRUE(offInfo.actions.Has(AccessibleAction::Click));
-  EXPECT_TRUE(onInfo.states.Has(AccessibleState::Checked));
-  EXPECT_EQ(pushInfo.role, AccessibleRole::Button);
-  EXPECT_EQ(toggleInfo.role, AccessibleRole::ToggleButton);
-  EXPECT_TRUE(toggleInfo.states.Has(AccessibleState::Checked));
-  EXPECT_EQ(AccessibleRoleName(AccessibleRole::ToggleButton), "togglebutton");
+  EXPECT_EQ(offInfo.role, accessibility::AccessibleRole::toggle_button);
+  EXPECT_FALSE(offInfo.states.Has(accessibility::AccessibleState::checked));
+  EXPECT_TRUE(offInfo.actions.Has(accessibility::AccessibleAction::click));
+  EXPECT_TRUE(onInfo.states.Has(accessibility::AccessibleState::checked));
+  EXPECT_EQ(pushInfo.role, accessibility::AccessibleRole::button);
+  EXPECT_EQ(toggleInfo.role, accessibility::AccessibleRole::toggle_button);
+  EXPECT_TRUE(toggleInfo.states.Has(accessibility::AccessibleState::checked));
+  EXPECT_EQ(accessibility::accessible_role_name(
+                accessibility::AccessibleRole::toggle_button),
+            "togglebutton");
 }
 
 }  // namespace

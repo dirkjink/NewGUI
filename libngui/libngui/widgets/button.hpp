@@ -115,9 +115,9 @@ class NGUI_EXPORT BButton : public BControl {
   /*!< As BControl's, with an active one and disabled ones made
        too (as in Haiku). */
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Button, Default if it is the default button;
-       a toggle button ToggleButton, Checked while on. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role button, is_default if it is the default button;
+       a toggle button toggle_button, checked while on. */
 
  protected:
   void LayoutInvalidated(bool descendants = false) override;

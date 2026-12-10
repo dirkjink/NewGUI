@@ -300,16 +300,16 @@ int32 BCheckBox::_NextState() const {
 
 // #pragma mark - accessibility
 
-void BCheckBox::GetAccessibleInfo(AccessibleInfo* info) const {
+void BCheckBox::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::CheckBox;
+  info->role = accessibility::AccessibleRole::check_box;
   if (Value() == kControlOn) {
-    info->states |= AccessibleState::Checked;
+    info->states |= accessibility::AccessibleState::checked;
   } else if (Value() == kControlPartiallyOn) {
-    info->states |= AccessibleState::Mixed;
+    info->states |= accessibility::AccessibleState::mixed;
   }
 }
 

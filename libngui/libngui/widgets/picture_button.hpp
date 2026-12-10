@@ -105,9 +105,9 @@ class NGUI_EXPORT BPictureButton : public BControl {
   /*!< One-state or two-state. */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Button; a two-state button ToggleButton,
-       Checked while on. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role button; a two-state button toggle_button,
+       checked while on. */
 
  private:
   const BPicture* _PictureNow() const;

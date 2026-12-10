@@ -1321,7 +1321,7 @@ class SdlWindow final : public PlatformWindow {
 #endif
   }
 
-  void UpdateAccessibility(const AccessibleTree& tree) override {
+  void UpdateAccessibility(const accessibility::AccessibleTree& tree) override {
 #ifdef NGUI_WITH_ACCESSKIT
     if (fState->accessibility == nullptr) {
       return;

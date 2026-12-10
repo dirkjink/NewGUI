@@ -574,12 +574,12 @@ std::expected<BMessenger, Error> BAlert::_Go(std::unique_ptr<BAlert> alert) {
 
 // #pragma mark - accessibility
 
-void BAlert::GetAccessibleInfo(AccessibleInfo* info) const {
+void BAlert::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BWindow::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->role = AccessibleRole::Alert;
+  info->role = accessibility::AccessibleRole::alert;
   if (const BTextView* text = TextView();
       text != nullptr && info->description.empty()) {
     info->description = text->Text();

@@ -4051,19 +4051,19 @@ static std::vector<TextRunPiece> RunPieces(const TextLayout& layout,
   return pieces;
 }
 
-void BTextView::GetAccessibleInfo(AccessibleInfo* info) const {
+void BTextView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   if (IsTypingHidden()) {
-    info->role = AccessibleRole::PasswordInput;
+    info->role = accessibility::AccessibleRole::password_input;
   } else if (!fEditable && !fSelectable) {
-    info->role = AccessibleRole::Label;
+    info->role = accessibility::AccessibleRole::label;
   } else {
-    info->role = AccessibleRole::MultilineTextInput;
+    info->role = accessibility::AccessibleRole::multiline_text_input;
   }
-  if (info->role == AccessibleRole::Label) {
+  if (info->role == accessibility::AccessibleRole::label) {
     if (info->name.empty()) {
       info->name = Text();
     }
@@ -4072,19 +4072,20 @@ void BTextView::GetAccessibleInfo(AccessibleInfo* info) const {
   if (!IsTypingHidden()) {
     info->value = Text();
   }
-  GetAccessibleText(nullptr, &info->textSelection);
+  GetAccessibleText(nullptr, &info->text_selection);
   if (fSelectable) {
-    info->actions |= AccessibleAction::SetTextSelection;
+    info->actions |= accessibility::AccessibleAction::set_text_selection;
   }
   if (!fEditable) {
-    info->states |= AccessibleState::ReadOnly;
+    info->states |= accessibility::AccessibleState::read_only;
   } else {
-    info->actions |=
-        AccessibleAction::SetValue | AccessibleAction::ReplaceSelectedText;
+    info->actions |= accessibility::AccessibleAction::set_value |
+                     accessibility::AccessibleAction::replace_selected_text;
   }
 }
 
-void BTextView::GetAccessibleItems(std::vector<AccessibleItem>* items) const {
+void BTextView::GetAccessibleItems(
+    std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr || (!fEditable && !fSelectable && !IsTypingHidden())) {
     return;
   }
@@ -4092,14 +4093,14 @@ void BTextView::GetAccessibleItems(std::vector<AccessibleItem>* items) const {
 }
 
 void BTextView::GetAccessibleText(
-    std::vector<AccessibleItem>* runs,
-    std::optional<AccessibleTextSelection>* selection) const {
+    std::vector<accessibility::AccessibleItem>* runs,
+    std::optional<accessibility::AccessibleTextSelection>* selection) const {
   const std::vector<TextRunPiece> pieces = RunPieces(fLayout, fText.size());
   const bool hidden = IsTypingHidden();
   if (runs != nullptr) {
     for (const TextRunPiece& piece : pieces) {
-      AccessibleItem run;
-      run.info.role = AccessibleRole::TextRun;
+      accessibility::AccessibleItem run;
+      run.info.role = accessibility::AccessibleRole::text_run;
       float height = 0;
       const gfx::Point start =
           PointAt(static_cast<int32>(piece.start), &height);
@@ -4116,28 +4117,28 @@ void BTextView::GetAccessibleText(
                      fText.size());
         if (hidden) {
           run.info.value += "\u2022";
-          run.info.characterLengths.push_back(3);
+          run.info.character_lengths.push_back(3);
         } else {
           run.info.value.append(fText, offset, next - offset);
-          run.info.characterLengths.push_back(static_cast<std::uint8_t>(
+          run.info.character_lengths.push_back(static_cast<std::uint8_t>(
               std::min<std::size_t>(next - offset, 255)));
           // a word begins after white space, and where the layout
           // sees one begin that is no white space
           if (!IsSpace(fText[offset]) &&
               fLayout.IsBoundary(offset, TextBoundary::Word)) {
-            run.info.wordStarts.push_back(static_cast<std::uint8_t>(k));
+            run.info.word_starts.push_back(static_cast<std::uint8_t>(k));
           }
         }
         const float x = PointAt(static_cast<int32>(offset)).x;
         const float after =
             fText[offset] == '\n' ? x : PointAt(static_cast<int32>(next)).x;
-        run.info.characterPositions.push_back(x - start.x);
-        run.info.characterWidths.push_back(std::max(after - x, 0.0f));
+        run.info.character_positions.push_back(x - start.x);
+        run.info.character_widths.push_back(std::max(after - x, 0.0f));
       }
       float right = start.x;
-      if (!run.info.characterPositions.empty()) {
-        right = start.x + run.info.characterPositions.back() +
-                run.info.characterWidths.back();
+      if (!run.info.character_positions.empty()) {
+        right = start.x + run.info.character_positions.back() +
+                run.info.character_widths.back();
       }
       run.frame = {start.x, start.y, std::max(right, start.x + 1),
                    start.y + height};
@@ -4159,20 +4160,21 @@ void BTextView::GetAccessibleText(
         const auto before = std::ranges::count_if(
             piece.characters,
             [&](std::size_t character) { return character < at; });
-        return AccessibleTextPosition{static_cast<std::int32_t>(i),
-                                      static_cast<std::int32_t>(before)};
+        return accessibility::AccessibleTextPosition{
+            static_cast<std::int32_t>(i), static_cast<std::int32_t>(before)};
       }
-      return AccessibleTextPosition{
+      return accessibility::AccessibleTextPosition{
           static_cast<std::int32_t>(pieces.size() - 1), 0};
     };
     const bool caretAtStart = fCaretOffset == fSelStart && fSelStart != fSelEnd;
-    *selection =
-        AccessibleTextSelection{position(caretAtStart ? fSelEnd : fSelStart),
-                                position(caretAtStart ? fSelStart : fSelEnd)};
+    *selection = accessibility::AccessibleTextSelection{
+        position(caretAtStart ? fSelEnd : fSelStart),
+        position(caretAtStart ? fSelStart : fSelEnd)};
   }
 }
 
-int32 BTextView::AccessibleTextOffset(AccessibleTextPosition position) const {
+int32 BTextView::AccessibleTextOffset(
+    accessibility::AccessibleTextPosition position) const {
   const std::vector<TextRunPiece> pieces = RunPieces(fLayout, fText.size());
   if (position.item < 0 ||
       static_cast<std::size_t>(position.item) >= pieces.size() ||
@@ -4190,10 +4192,10 @@ int32 BTextView::AccessibleTextOffset(AccessibleTextPosition position) const {
 }
 
 std::expected<void, Error> BTextView::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
+    accessibility::AccessibleAction action, const BMessage& data) {
   switch (action) {
-    case AccessibleAction::SetValue:
-    case AccessibleAction::ReplaceSelectedText: {
+    case accessibility::AccessibleAction::set_value:
+    case accessibility::AccessibleAction::replace_selected_text: {
       const auto value = data.FindString("value");
       if (!value.has_value()) {
         return Failure(ErrorCode::InvalidArgument,
@@ -4206,9 +4208,9 @@ std::expected<void, Error> BTextView::PerformAccessibleAction(
       // of the defect analysis): the characters DisallowChar() names
       // are dropped, as from a paste, and what does not fit into
       // MaxBytes() is cut at the start of a character. SetValue
-      // replaces the whole text, ReplaceSelectedText the selection;
+      // replaces the whole text, replace_selected_text the selection;
       // the caret is after the new text.
-      const bool whole = action == AccessibleAction::SetValue;
+      const bool whole = action == accessibility::AccessibleAction::set_value;
       const int32 from = whole ? 0 : fSelStart;
       const int32 to = whole ? TextLength() : fSelEnd;
       std::string text = _FilterDisallowedChars(*value);
@@ -4246,7 +4248,7 @@ std::expected<void, Error> BTextView::PerformAccessibleAction(
       ScrollToOffset(after);
       return {};
     }
-    case AccessibleAction::SetTextSelection: {
+    case accessibility::AccessibleAction::set_text_selection: {
       if (!fSelectable) {
         return Failure(ErrorCode::NotSupported, "the text cannot be selected");
       }

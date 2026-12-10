@@ -311,27 +311,27 @@ std::expected<void, Error> BControl::GetSupportedSuites(BMessage* data) {
 
 // #pragma mark - accessibility
 
-void BControl::GetAccessibleInfo(AccessibleInfo* info) const {
+void BControl::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  if (info->role == AccessibleRole::None) {
-    info->role = AccessibleRole::Generic;
+  if (info->role == accessibility::AccessibleRole::none) {
+    info->role = accessibility::AccessibleRole::generic;
   }
   if (info->name.empty()) {
     info->name = Label();
   }
   if (!IsEnabled()) {
-    info->states |= AccessibleState::Disabled;
+    info->states |= accessibility::AccessibleState::disabled;
   } else {
-    info->actions |= AccessibleAction::Click;
+    info->actions |= accessibility::AccessibleAction::click;
   }
 }
 
 std::expected<void, Error> BControl::PerformAccessibleAction(
-    AccessibleAction action, const BMessage& data) {
-  if (action != AccessibleAction::Click) {
+    accessibility::AccessibleAction action, const BMessage& data) {
+  if (action != accessibility::AccessibleAction::click) {
     return BView::PerformAccessibleAction(action, data);
   }
   if (!IsEnabled()) {

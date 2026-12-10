@@ -262,16 +262,17 @@ BView* BSeparatorView::LabelView() const { return fLabelView; }
 
 // #pragma mark - accessibility
 
-void BSeparatorView::GetAccessibleInfo(AccessibleInfo* info) const {
+void BSeparatorView::GetAccessibleInfo(
+    accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   if (fLabel.empty()) {
-    info->role = AccessibleRole::None;
+    info->role = accessibility::AccessibleRole::none;
     return;
   }
-  info->role = AccessibleRole::Label;
+  info->role = accessibility::AccessibleRole::label;
   if (info->name.empty()) {
     info->name = fLabel;
   }

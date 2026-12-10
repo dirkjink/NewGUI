@@ -144,12 +144,12 @@ class NGUI_EXPORT BAbstractSpinner : public BControl {
   /*!< The text field. */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role SpinButton, its label as name, its text as
-       value; Increment, Decrement and SetValue while
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role spin_button, its label as name, its text as
+       value; increment, decrement and set_value while
        enabled. */
   std::expected<void, Error> PerformAccessibleAction(
-      AccessibleAction action, const BMessage& data) override;
+      accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< Increment and Decrement step as the buttons do (if
        enabled); SetValue ("value") takes it as the text
        would be taken; Focus focuses the text field. */

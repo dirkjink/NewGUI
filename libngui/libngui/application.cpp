@@ -741,7 +741,7 @@ std::optional<gfx::Color> platform::Platform::AccentColor() const {
 }
 
 void platform::PlatformWindow::UpdateAccessibility(
-    const AccessibleTree& /* tree*/) {}
+    const accessibility::AccessibleTree& /* tree*/) {}
 
 void BApplication::SetCursor(const BCursor& cursor) {
   if (cursor.InitCheck().has_value()) {

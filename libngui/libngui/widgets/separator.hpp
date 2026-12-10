@@ -100,8 +100,8 @@ class NGUI_EXPORT BSeparatorView : public BView {
   /*!< The label view, or nullptr. */
 
   // Accessibility
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< With a label string: role Label, named by it;
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< With a label string: role label, named by it;
        otherwise not exposed (a line is decoration). */
 
  protected:

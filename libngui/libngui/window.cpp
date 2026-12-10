@@ -1868,17 +1868,19 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
                     [message](BView* view) { view->MessageReceived(message); });
       }
       return;
-    case kAccessibleAction:
+    case accessibility::accessible_action:
       _AccessibleAction(message);
       return;
-    case kAnnounce:
+    case accessibility::announce:
       fAnnouncement = message->GetString("text", "");
-      fAnnouncementLive = static_cast<AccessibleLive>(message->GetInt32(
-          "live", static_cast<std::int32_t>(AccessibleLive::Polite)));
+      fAnnouncementLive =
+          static_cast<accessibility::AccessibleLive>(message->GetInt32(
+              "live", static_cast<std::int32_t>(
+                          accessibility::AccessibleLive::polite)));
       fAnnouncements++;
       _ScheduleUpdate();
       return;
-    case kAccessibilityRequested:
+    case accessibility::accessibility_requested:
       // assistive technology listens: the whole tree at the next update
       fAccessibleTree.reset();
       _ScheduleUpdate();
@@ -3211,28 +3213,30 @@ BView* BWindow::_LastViewChild(BView* parent) const {
   }
 }
 
-void BWindow::GetAccessibleInfo(AccessibleInfo* info) const {
+void BWindow::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   if (info == nullptr) {
     return;
   }
   const bool modal = fFeel == BWindowFeel::ModalApp;
-  info->role = modal ? AccessibleRole::Dialog : AccessibleRole::Window;
+  info->role = modal ? accessibility::AccessibleRole::dialog
+                     : accessibility::AccessibleRole::window;
   info->name = fTitle;
   if (modal) {
-    info->states |= AccessibleState::Modal;
+    info->states |= accessibility::AccessibleState::modal;
   }
 }
 
-void BWindow::Announce(std::string_view text, AccessibleLive live) {
-  BMessage message(kAnnounce);
+void BWindow::Announce(std::string_view text,
+                       accessibility::AccessibleLive live) {
+  BMessage message(accessibility::announce);
   (void)message.AddString("text", text);
   (void)message.AddInt32("live", static_cast<std::int32_t>(live));
   (void)PostMessage(message);
 }
 
-AccessibleTree BWindow::GetAccessibleTree() const {
-  AccessibleTree tree;
-  AccessibleNode window;
+accessibility::AccessibleTree BWindow::GetAccessibleTree() const {
+  accessibility::AccessibleTree tree;
+  accessibility::AccessibleNode window;
   window.id =
       static_cast<std::uint64_t>(static_cast<const BHandler*>(this)->fToken);
   GetAccessibleInfo(&window.info);
@@ -3240,7 +3244,7 @@ AccessibleTree BWindow::GetAccessibleTree() const {
   tree.nodes.push_back(std::move(window));
   tree.focus = tree.nodes.front().id;
 
-  // the shown views, a node for each whose role is not None, its items
+  // the shown views, a node for each whose role is not none, its items
   // first; \a offset moves a popup's views into window coordinates
   std::function<void(const BView*, std::size_t, gfx::Point)> visit;
   const auto addChildren = [&](const BView* view, std::size_t parent,
@@ -3253,9 +3257,9 @@ AccessibleTree BWindow::GetAccessibleTree() const {
     if (view == nullptr || view->IsHidden()) {
       return;
     }
-    AccessibleNode node;
+    accessibility::AccessibleNode node;
     view->GetAccessibleInfo(&node.info);
-    if (node.info.role == AccessibleRole::None) {
+    if (node.info.role == accessibility::AccessibleRole::none) {
       addChildren(view, parent, offset);
       return;
     }
@@ -3267,13 +3271,13 @@ AccessibleTree BWindow::GetAccessibleTree() const {
     tree.nodes[parent].children.push_back(node.id);
     const std::size_t index = tree.nodes.size();
     tree.nodes.push_back(std::move(node));
-    std::vector<AccessibleItem> items;
+    std::vector<accessibility::AccessibleItem> items;
     view->GetAccessibleItems(&items);
     // where each item's node is, for the items that lie in it
     std::vector<std::size_t> itemNodes;
     itemNodes.reserve(items.size());
     for (std::size_t i = 0; i < items.size(); i++) {
-      AccessibleNode item;
+      accessibility::AccessibleNode item;
       item.id = (token << 32) | (static_cast<std::uint64_t>(i) + 1);
       item.info = std::move(items[i].info);
       item.bounds = view->ConvertToWindow(items[i].frame)
@@ -3310,7 +3314,7 @@ AccessibleTree BWindow::GetAccessibleTree() const {
   for (const BView* view = fFocus; view != nullptr; view = view->Parent()) {
     const auto id =
         static_cast<std::uint64_t>(static_cast<const BHandler*>(view)->fToken);
-    if (tree.Find(id) != nullptr) {
+    if (tree.find(id) != nullptr) {
       tree.focus = id;
       break;
     }
@@ -3318,9 +3322,9 @@ AccessibleTree BWindow::GetAccessibleTree() const {
   // an item of the focused view that has the focus itself (a table's
   // focus row)
   if (tree.focus != tree.nodes.front().id) {
-    for (const AccessibleNode& node : tree.nodes) {
+    for (const accessibility::AccessibleNode& node : tree.nodes) {
       if (node.id >> 32 == tree.focus &&
-          node.info.states.Has(AccessibleState::Focused)) {
+          node.info.states.Has(accessibility::AccessibleState::focused)) {
         tree.focus = node.id;
         break;
       }
@@ -3328,9 +3332,9 @@ AccessibleTree BWindow::GetAccessibleTree() const {
   }
   // the last announcement: a node of its own, new for each one
   if (!fAnnouncement.empty()) {
-    AccessibleNode announcement;
+    accessibility::AccessibleNode announcement;
     announcement.id = (tree.nodes.front().id << 32) | fAnnouncements;
-    announcement.info.role = AccessibleRole::Label;
+    announcement.info.role = accessibility::AccessibleRole::label;
     announcement.info.name = fAnnouncement;
     announcement.info.live = fAnnouncementLive;
     announcement.bounds = {0, 0, 0, 0};
@@ -3340,19 +3344,19 @@ AccessibleTree BWindow::GetAccessibleTree() const {
 
   // while menus are tracked, the selected item of the innermost menu
   if (fMenuTracking != nullptr) {
-    for (const AccessibleNode& node : tree.nodes) {
-      if (node.info.role == AccessibleRole::MenuItem &&
-          node.info.states.Has(AccessibleState::Selected)) {
+    for (const accessibility::AccessibleNode& node : tree.nodes) {
+      if (node.info.role == accessibility::AccessibleRole::menu_item &&
+          node.info.states.Has(accessibility::AccessibleState::selected)) {
         tree.focus = node.id;
       }
     }
   }
   // only the focus is focused, while the window is active
-  for (AccessibleNode& node : tree.nodes) {
+  for (accessibility::AccessibleNode& node : tree.nodes) {
     if (IsActive() && node.id == tree.focus && &node != &tree.nodes.front()) {
-      node.info.states |= AccessibleState::Focused;
+      node.info.states |= accessibility::AccessibleState::focused;
     } else {
-      node.info.states.Clear(AccessibleState::Focused);
+      node.info.states.Clear(accessibility::AccessibleState::focused);
     }
   }
   return tree;
@@ -3373,11 +3377,11 @@ BView* BWindow::_ViewWithToken(std::int32_t token) const {
   return found;
 }
 
-// kAccessibleAction: an action of assistive technology for a view.
+// accessible_action: an action of assistive technology for a view.
 void BWindow::_AccessibleAction(BMessage* message) {
   const std::int64_t node = message->GetInt64("node", 0);
-  const auto action =
-      static_cast<AccessibleAction>(message->GetInt32("action", 0));
+  const auto action = static_cast<accessibility::AccessibleAction>(
+      message->GetInt32("action", 0));
   std::expected<void, Error> result;
   // a view's token, or its token times 2^32 plus one of its items' index + 1
   const auto id = static_cast<std::uint64_t>(node);
@@ -4004,15 +4008,15 @@ void BWindow::_UpdateAccessibility() {
     fAccessibleTree.reset();
     return;
   }
-  AccessibleTree tree = GetAccessibleTree();
+  accessibility::AccessibleTree tree = GetAccessibleTree();
   if (fAccessibleTree.has_value() && *fAccessibleTree == tree) {
     return;
   }
   if (fDecorator != nullptr) {
     // the platform's window has NewGUI's frame around the content
-    AccessibleTree inWindow = tree;
+    accessibility::AccessibleTree inWindow = tree;
     const gfx::Point offset = _ContentOffset();
-    for (AccessibleNode& node : inWindow.nodes) {
+    for (accessibility::AccessibleNode& node : inWindow.nodes) {
       node.bounds = {node.bounds.x0 + offset.x, node.bounds.y0 + offset.y,
                      node.bounds.x1 + offset.x, node.bounds.y1 + offset.y};
     }

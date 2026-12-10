@@ -32,7 +32,7 @@ class MenuFieldBar : public BMenuBar {
   void MakeFocus(bool focused = true) override;
   void SetMaxContentWidth(float width) override;
   // part of its menu field, which is the accessible node
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
   void SetEnabled(bool enabled) override;
 
   void TogglePopUpMarker(bool show) { fShowPopUpMarker = show; }

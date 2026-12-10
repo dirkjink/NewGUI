@@ -89,7 +89,7 @@ class NGUI_EXPORT HeadlessWindow final : public PlatformWindow {
   bool IsAccessibilityActive() const override;
   /*!< As SetAccessibilityActive() set it; false at
        first. */
-  void UpdateAccessibility(const AccessibleTree& tree) override;
+  void UpdateAccessibility(const accessibility::AccessibleTree& tree) override;
   /*!< Keeps \a tree as the last one and counts it. */
   bool CanDragToSystem() const override;
   /*!< Options::systemDrag, for a window that is no
@@ -144,9 +144,9 @@ class NGUI_EXPORT HeadlessWindow final : public PlatformWindow {
        (kQuitRequested). */
   void SetAccessibilityActive(bool active);
   /*!< Acts as assistive technology that begins to
-       listen (kAccessibilityRequested to its BWindow)
+       listen (accessibility_requested to its BWindow)
        or stops, for tests. */
-  std::optional<AccessibleTree> LastAccessibleTree() const;
+  std::optional<accessibility::AccessibleTree> LastAccessibleTree() const;
   /*!< The tree its BWindow passed on last, nullopt
        before the first. */
   std::size_t CountAccessibleUpdates() const;
@@ -198,7 +198,7 @@ class NGUI_EXPORT HeadlessWindow final : public PlatformWindow {
   std::shared_ptr<const PresentedFrame> fLastFrame;
   std::size_t fFrames = 0;
   bool fAccessibilityActive = false;
-  std::optional<AccessibleTree> fAccessibleTree;
+  std::optional<accessibility::AccessibleTree> fAccessibleTree;
   std::size_t fAccessibleUpdates = 0;
   std::vector<std::vector<DragItem>> fSystemDrags;
   std::vector<SystemMenuItem> fSystemMenus;

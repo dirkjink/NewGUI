@@ -694,10 +694,10 @@ void BScrollView::_Init(std::unique_ptr<BView> target, bool horizontal,
 
 // #pragma mark - accessibility
 
-void BScrollView::GetAccessibleInfo(AccessibleInfo* info) const {
+void BScrollView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info != nullptr) {
-    info->role = AccessibleRole::ScrollView;
+    info->role = accessibility::AccessibleRole::scroll_view;
   }
 }
 

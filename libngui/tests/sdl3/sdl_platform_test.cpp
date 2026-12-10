@@ -88,10 +88,10 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
   spec.frame = {10, 20, 110, 120};
   std::unique_ptr<PlatformWindow> window =
       *app.Platform()->CreatePlatformWindow(spec);
-  AccessibleTree tree;
-  AccessibleNode root;
+  accessibility::AccessibleTree tree;
+  accessibility::AccessibleNode root;
   root.id = 1;
-  root.info.role = AccessibleRole::Window;
+  root.info.role = accessibility::AccessibleRole::window;
   root.info.name = "quiet";
   tree.nodes.push_back(root);
   tree.focus = 1;

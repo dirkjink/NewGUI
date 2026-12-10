@@ -54,7 +54,7 @@ class AccessKitBridge {
   // Whether assistive technology listens (any thread).
   bool IsActive() const;
   // Keeps \a tree for the next Push() (any thread).
-  void SetTree(const AccessibleTree& tree, double scale);
+  void SetTree(const accessibility::AccessibleTree& tree, double scale);
   // Passes the kept tree to the adapter (main thread).
   void Push();
   // The window got or lost the focus (main thread).
@@ -76,7 +76,7 @@ class AccessKitBridge {
   mutable std::mutex fLock;
   BMessenger fTarget;
   std::string fTitle;
-  std::optional<AccessibleTree> fTree;
+  std::optional<accessibility::AccessibleTree> fTree;
   double fScale = 1;
   std::atomic<bool> fActive = false;
   // what the adapter's handlers get to find the bridge, not its address

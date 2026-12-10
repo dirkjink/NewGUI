@@ -216,16 +216,18 @@ class NGUI_EXPORT BMenu : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role Menu (an open one, called as the item it opened
-       from; BMenuBar's MenuBar). */
-  void GetAccessibleItems(std::vector<AccessibleItem>* items) const override;
-  /*!< Its items: MenuItem with the label as name, Checked when
-       marked, Selected when selected, Expanded or Collapsed
-       with a submenu, Disabled; separators as Splitter;
-       Click. */
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role menu (an open one, called as the item it opened
+       from; BMenuBar's menu_bar). */
+  void GetAccessibleItems(
+      std::vector<accessibility::AccessibleItem>* items) const override;
+  /*!< Its items: menu_item with the label as name, checked when
+       marked, selected when selected, expanded or collapsed
+       with a submenu, disabled; separators as splitter;
+       click. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, AccessibleAction action, const BMessage& data) override;
+      int32 index, accessibility::AccessibleAction action,
+      const BMessage& data) override;
   /*!< Click chooses the item of an open menu (a submenu opens),
        as Enter does. */
 

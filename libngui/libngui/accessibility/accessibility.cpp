@@ -13,7 +13,7 @@
 #include <string>
 #include <utility>
 
-namespace ngui {
+namespace ngui::accessibility {
 
 namespace {
 
@@ -22,34 +22,34 @@ struct Name {
   const char* name;
 };
 
-constexpr Name kStateNames[] = {
-    {static_cast<std::uint32_t>(AccessibleState::Disabled), "disabled"},
-    {static_cast<std::uint32_t>(AccessibleState::Focusable), "focusable"},
-    {static_cast<std::uint32_t>(AccessibleState::Focused), "focused"},
-    {static_cast<std::uint32_t>(AccessibleState::Checked), "checked"},
-    {static_cast<std::uint32_t>(AccessibleState::Mixed), "mixed"},
-    {static_cast<std::uint32_t>(AccessibleState::Selected), "selected"},
-    {static_cast<std::uint32_t>(AccessibleState::Expanded), "expanded"},
-    {static_cast<std::uint32_t>(AccessibleState::Collapsed), "collapsed"},
-    {static_cast<std::uint32_t>(AccessibleState::ReadOnly), "readonly"},
-    {static_cast<std::uint32_t>(AccessibleState::Default), "default"},
-    {static_cast<std::uint32_t>(AccessibleState::Modal), "modal"}};
+constexpr Name state_names[] = {
+    {static_cast<std::uint32_t>(AccessibleState::disabled), "disabled"},
+    {static_cast<std::uint32_t>(AccessibleState::focusable), "focusable"},
+    {static_cast<std::uint32_t>(AccessibleState::focused), "focused"},
+    {static_cast<std::uint32_t>(AccessibleState::checked), "checked"},
+    {static_cast<std::uint32_t>(AccessibleState::mixed), "mixed"},
+    {static_cast<std::uint32_t>(AccessibleState::selected), "selected"},
+    {static_cast<std::uint32_t>(AccessibleState::expanded), "expanded"},
+    {static_cast<std::uint32_t>(AccessibleState::collapsed), "collapsed"},
+    {static_cast<std::uint32_t>(AccessibleState::read_only), "readonly"},
+    {static_cast<std::uint32_t>(AccessibleState::is_default), "default"},
+    {static_cast<std::uint32_t>(AccessibleState::modal), "modal"}};
 
-constexpr Name kActionNames[] = {
-    {static_cast<std::uint32_t>(AccessibleAction::Click), "click"},
-    {static_cast<std::uint32_t>(AccessibleAction::Focus), "focus"},
-    {static_cast<std::uint32_t>(AccessibleAction::Increment), "increment"},
-    {static_cast<std::uint32_t>(AccessibleAction::Decrement), "decrement"},
-    {static_cast<std::uint32_t>(AccessibleAction::SetValue), "setvalue"},
-    {static_cast<std::uint32_t>(AccessibleAction::Expand), "expand"},
-    {static_cast<std::uint32_t>(AccessibleAction::Collapse), "collapse"},
-    {static_cast<std::uint32_t>(AccessibleAction::SetTextSelection),
+constexpr Name action_names[] = {
+    {static_cast<std::uint32_t>(AccessibleAction::click), "click"},
+    {static_cast<std::uint32_t>(AccessibleAction::focus), "focus"},
+    {static_cast<std::uint32_t>(AccessibleAction::increment), "increment"},
+    {static_cast<std::uint32_t>(AccessibleAction::decrement), "decrement"},
+    {static_cast<std::uint32_t>(AccessibleAction::set_value), "setvalue"},
+    {static_cast<std::uint32_t>(AccessibleAction::expand), "expand"},
+    {static_cast<std::uint32_t>(AccessibleAction::collapse), "collapse"},
+    {static_cast<std::uint32_t>(AccessibleAction::set_text_selection),
      "settextselection"},
-    {static_cast<std::uint32_t>(AccessibleAction::ReplaceSelectedText),
+    {static_cast<std::uint32_t>(AccessibleAction::replace_selected_text),
      "replaceselectedtext"}};
 
 // The names of the flags \a bits, separated by ", ".
-std::string Names(std::uint32_t bits, std::span<const Name> names) {
+std::string names(std::uint32_t bits, std::span<const Name> names) {
   std::string text;
   for (const Name& name : names) {
     if ((bits & name.flag) != 0) {
@@ -59,24 +59,24 @@ std::string Names(std::uint32_t bits, std::span<const Name> names) {
   return text;
 }
 
-std::string Number(double value) { return std::format("{:g}", value); }
+std::string number(double value) { return std::format("{:g}", value); }
 
-std::string NodeLine(const AccessibleNode& node) {
+std::string node_line(const AccessibleNode& node) {
   const AccessibleInfo& info = node.info;
-  std::string line(AccessibleRoleName(info.role));
+  std::string line(accessible_role_name(info.role));
   if (!info.name.empty()) {
     line += " \"" + info.name + "\"";
   }
   if (!info.value.empty()) {
     line += " = \"" + info.value + "\"";
   }
-  if (info.numericValue.has_value()) {
-    line += " = " + Number(*info.numericValue);
+  if (info.numeric_value.has_value()) {
+    line += " = " + number(*info.numeric_value);
     if (info.minimum.has_value() || info.maximum.has_value()) {
-      line += " (" + (info.minimum ? Number(*info.minimum) : std::string("?")) +
-              ".." + (info.maximum ? Number(*info.maximum) : std::string("?"));
+      line += " (" + (info.minimum ? number(*info.minimum) : std::string("?")) +
+              ".." + (info.maximum ? number(*info.maximum) : std::string("?"));
       if (info.step.has_value()) {
-        line += " by " + Number(*info.step);
+        line += " by " + number(*info.step);
       }
       line += ")";
     }
@@ -84,48 +84,49 @@ std::string NodeLine(const AccessibleNode& node) {
   if (info.level > 0) {
     line += " level " + std::to_string(info.level);
   }
-  if (info.rowCount.has_value()) {
-    line += " rows " + std::to_string(*info.rowCount);
+  if (info.row_count.has_value()) {
+    line += " rows " + std::to_string(*info.row_count);
   }
-  if (info.columnCount.has_value()) {
-    line += " columns " + std::to_string(*info.columnCount);
+  if (info.column_count.has_value()) {
+    line += " columns " + std::to_string(*info.column_count);
   }
-  if (info.rowIndex.has_value()) {
-    line += " row " + std::to_string(*info.rowIndex);
+  if (info.row_index.has_value()) {
+    line += " row " + std::to_string(*info.row_index);
   }
-  if (info.columnIndex.has_value()) {
-    line += " column " + std::to_string(*info.columnIndex);
+  if (info.column_index.has_value()) {
+    line += " column " + std::to_string(*info.column_index);
   }
-  if (info.textSelection.has_value()) {
-    const AccessibleTextSelection& selection = *info.textSelection;
+  if (info.text_selection.has_value()) {
+    const AccessibleTextSelection& selection = *info.text_selection;
     line += " selection " + std::to_string(selection.anchor.item) + ":" +
             std::to_string(selection.anchor.character) + ".." +
             std::to_string(selection.focus.item) + ":" +
             std::to_string(selection.focus.character);
   }
-  if (info.role == AccessibleRole::TextRun) {
-    line += " (" + std::to_string(info.characterLengths.size()) + " characters";
-    if (!info.wordStarts.empty()) {
+  if (info.role == AccessibleRole::text_run) {
+    line +=
+        " (" + std::to_string(info.character_lengths.size()) + " characters";
+    if (!info.word_starts.empty()) {
       line += ", words at";
-      for (const std::uint8_t start : info.wordStarts) {
+      for (const std::uint8_t start : info.word_starts) {
         line += " " + std::to_string(start);
       }
     }
     line += ")";
   }
-  if (info.live == AccessibleLive::Polite) {
+  if (info.live == AccessibleLive::polite) {
     line += " live polite";
-  } else if (info.live == AccessibleLive::Assertive) {
+  } else if (info.live == AccessibleLive::assertive) {
     line += " live assertive";
   }
   if (!info.description.empty()) {
     line += " \"" + info.description + "\"";
   }
-  const std::string states = Names(info.states.Raw(), kStateNames);
+  const std::string states = names(info.states.Raw(), state_names);
   if (!states.empty()) {
     line += " [" + states + "]";
   }
-  const std::string actions = Names(info.actions.Raw(), kActionNames);
+  const std::string actions = names(info.actions.Raw(), action_names);
   if (!actions.empty()) {
     line += " {" + actions + "}";
   }
@@ -134,93 +135,93 @@ std::string NodeLine(const AccessibleNode& node) {
 
 }  // namespace
 
-std::string_view AccessibleRoleName(AccessibleRole role) {
+std::string_view accessible_role_name(AccessibleRole role) {
   switch (role) {
-    case AccessibleRole::None:
+    case AccessibleRole::none:
       return "none";
-    case AccessibleRole::Window:
+    case AccessibleRole::window:
       return "window";
-    case AccessibleRole::Dialog:
+    case AccessibleRole::dialog:
       return "dialog";
-    case AccessibleRole::Alert:
+    case AccessibleRole::alert:
       return "alert";
-    case AccessibleRole::Group:
+    case AccessibleRole::group:
       return "group";
-    case AccessibleRole::Label:
+    case AccessibleRole::label:
       return "label";
-    case AccessibleRole::Button:
+    case AccessibleRole::button:
       return "button";
-    case AccessibleRole::CheckBox:
+    case AccessibleRole::check_box:
       return "checkbox";
-    case AccessibleRole::RadioButton:
+    case AccessibleRole::radio_button:
       return "radiobutton";
-    case AccessibleRole::Slider:
+    case AccessibleRole::slider:
       return "slider";
-    case AccessibleRole::TextInput:
+    case AccessibleRole::text_input:
       return "textinput";
-    case AccessibleRole::MultilineTextInput:
+    case AccessibleRole::multiline_text_input:
       return "multilinetextinput";
-    case AccessibleRole::PasswordInput:
+    case AccessibleRole::password_input:
       return "passwordinput";
-    case AccessibleRole::ComboBox:
+    case AccessibleRole::combo_box:
       return "combobox";
-    case AccessibleRole::List:
+    case AccessibleRole::list:
       return "list";
-    case AccessibleRole::ListItem:
+    case AccessibleRole::list_item:
       return "listitem";
-    case AccessibleRole::Tree:
+    case AccessibleRole::tree:
       return "tree";
-    case AccessibleRole::TreeItem:
+    case AccessibleRole::tree_item:
       return "treeitem";
-    case AccessibleRole::MenuBar:
+    case AccessibleRole::menu_bar:
       return "menubar";
-    case AccessibleRole::Menu:
+    case AccessibleRole::menu:
       return "menu";
-    case AccessibleRole::MenuItem:
+    case AccessibleRole::menu_item:
       return "menuitem";
-    case AccessibleRole::ScrollBar:
+    case AccessibleRole::scroll_bar:
       return "scrollbar";
-    case AccessibleRole::ScrollView:
+    case AccessibleRole::scroll_view:
       return "scrollview";
-    case AccessibleRole::TabList:
+    case AccessibleRole::tab_list:
       return "tablist";
-    case AccessibleRole::Tab:
+    case AccessibleRole::tab:
       return "tab";
-    case AccessibleRole::TabPanel:
+    case AccessibleRole::tab_panel:
       return "tabpanel";
-    case AccessibleRole::ProgressIndicator:
+    case AccessibleRole::progress_indicator:
       return "progressindicator";
-    case AccessibleRole::Splitter:
+    case AccessibleRole::splitter:
       return "splitter";
-    case AccessibleRole::Image:
+    case AccessibleRole::image:
       return "image";
-    case AccessibleRole::Generic:
+    case AccessibleRole::generic:
       return "generic";
-    case AccessibleRole::TextRun:
+    case AccessibleRole::text_run:
       return "textrun";
-    case AccessibleRole::Table:
+    case AccessibleRole::table:
       return "table";
-    case AccessibleRole::TreeTable:
+    case AccessibleRole::tree_table:
       return "treetable";
-    case AccessibleRole::Row:
+    case AccessibleRole::row:
       return "row";
-    case AccessibleRole::Cell:
+    case AccessibleRole::cell:
       return "cell";
-    case AccessibleRole::ColumnHeader:
+    case AccessibleRole::column_header:
       return "columnheader";
-    case AccessibleRole::SpinButton:
+    case AccessibleRole::spin_button:
       return "spinbutton";
-    case AccessibleRole::ColorWell:
+    case AccessibleRole::color_well:
       return "colorwell";
-    case AccessibleRole::ToggleButton:
+    case AccessibleRole::toggle_button:
       return "togglebutton";
-    case AccessibleRole::Switch:
+    case AccessibleRole::toggle_switch:
       return "switch";
   }
   return "none";
 }
 
-const AccessibleNode* AccessibleTree::Find(std::uint64_t id) const {
+const AccessibleNode* AccessibleTree::find(std::uint64_t id) const {
   for (const AccessibleNode& node : nodes) {
     if (node.id == id) {
       return &node;
@@ -229,7 +230,8 @@ const AccessibleNode* AccessibleTree::Find(std::uint64_t id) const {
   return nullptr;
 }
 
-const AccessibleNode* AccessibleTree::FindByName(std::string_view name) const {
+const AccessibleNode* AccessibleTree::find_by_name(
+    std::string_view name) const {
   for (const AccessibleNode& node : nodes) {
     if (node.info.name == name) {
       return &node;
@@ -238,7 +240,7 @@ const AccessibleNode* AccessibleTree::FindByName(std::string_view name) const {
   return nullptr;
 }
 
-std::string AccessibleTree::Text() const {
+std::string AccessibleTree::text() const {
   std::string text;
   if (nodes.empty()) {
     return text;
@@ -246,9 +248,9 @@ std::string AccessibleTree::Text() const {
   const std::function<void(const AccessibleNode&, int)> add =
       [&](const AccessibleNode& node, int depth) {
         text += std::string(static_cast<std::size_t>(depth) * 2, ' ') +
-                NodeLine(node) + "\n";
+                node_line(node) + "\n";
         for (const std::uint64_t child : node.children) {
-          if (const AccessibleNode* found = Find(child)) {
+          if (const AccessibleNode* found = find(child)) {
             add(*found, depth + 1);
           }
         }
@@ -257,4 +259,4 @@ std::string AccessibleTree::Text() const {
   return text;
 }
 
-}  // namespace ngui
+}  // namespace ngui::accessibility

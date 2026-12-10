@@ -104,8 +104,8 @@ class NGUI_EXPORT BStatusBar : public BView {
 
   // Accessibility
 
-  void GetAccessibleInfo(AccessibleInfo* info) const override;
-  /*!< Role ProgressIndicator: its label as name, its text
+  void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
+  /*!< Role progress_indicator: its label as name, its text
        as value, the value from 0 to MaxValue(). */
 
  private:

@@ -278,7 +278,8 @@ bool HeadlessWindow::IsAccessibilityActive() const {
   return fAccessibilityActive;
 }
 
-void HeadlessWindow::UpdateAccessibility(const AccessibleTree& tree) {
+void HeadlessWindow::UpdateAccessibility(
+    const accessibility::AccessibleTree& tree) {
   std::scoped_lock lock(fLock);
   fAccessibleTree = tree;
   fAccessibleUpdates++;
@@ -291,11 +292,12 @@ void HeadlessWindow::SetAccessibilityActive(bool active) {
   }
   // not an input event (Record & Replay leaves it out)
   if (active) {
-    (void)Target().SendMessage(kAccessibilityRequested);
+    (void)Target().SendMessage(accessibility::accessibility_requested);
   }
 }
 
-std::optional<AccessibleTree> HeadlessWindow::LastAccessibleTree() const {
+std::optional<accessibility::AccessibleTree>
+HeadlessWindow::LastAccessibleTree() const {
   std::scoped_lock lock(fLock);
   return fAccessibleTree;
 }

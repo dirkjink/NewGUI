@@ -234,12 +234,12 @@ void BSpinner::SetValueFromText() {
 
 // #pragma mark - accessibility
 
-void BSpinner::GetAccessibleInfo(AccessibleInfo* info) const {
+void BSpinner::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BAbstractSpinner::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->numericValue = Value();
+  info->numeric_value = Value();
   info->minimum = fMinValue;
   info->maximum = fMaxValue;
   info->step = 1;
