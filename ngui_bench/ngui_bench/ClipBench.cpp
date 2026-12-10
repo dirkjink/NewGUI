@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 // What a clip of many rectangles costs (specification 14.2, open point
 // 24.7). Skia clips to the region once (SkRegion); Blend2D clips only to
 // rectangles and draws every operation once per rectangle (the fan-out).
@@ -13,7 +12,6 @@
 // ellipse and a label, 448 operations. The clip takes about the same
 // pixels for every n: n horizontal strips over the whole area with a gap
 // of one pixel between them, so mostly the number of rectangles changes.
-
 
 #include <ngui_bench/ClipBench.hpp>
 
@@ -33,96 +31,97 @@
 #include <libngui/gfx/Blend2DBackend.hpp>
 #endif
 
-
 namespace ngui_bench_app {
-
 
 namespace {
 
-
 using namespace ngui;
-
 
 constexpr float kSide = 512;
 constexpr float kCell = 64;
 constexpr std::array<int, 7> kCounts = {1, 4, 16, 32, 64, 128, 256};
 
-
 // The controls under a clip of \a count strips.
-gfx::DisplayListRef
-ClippedControls(int count)
-{
-	gfx::Canvas canvas({0, 0, kSide, kSide});
-	const float strip = kSide / static_cast<float>(count);
-	for (int i = 1; i < count; i++) {
-		const float y = strip * static_cast<float>(i);
-		canvas.ClipOutRect({0, y - 1, kSide, y});
-	}
-	const std::array<gfx::GradientStop, 2> stops = {
-		gfx::GradientStop{0, {0.95f, 0.95f, 0.95f, 1}},
-		gfx::GradientStop{1, {0.75f, 0.75f, 0.75f, 1}}};
-	const ShapedText label = TextSystem::Default().Shape("Button", FontRole::Plain);
-	const std::vector<gfx::GlyphRun> runs = label.Runs();
-	for (float y = 0; y < kSide; y += kCell) {
-		for (float x = 0; x < kSide; x += kCell) {
-			const gfx::Rect cell{x + 4, y + 4, x + kCell - 4, y + kCell - 4};
-			const auto gradient = gfx::LinearGradient::Create({x, y + 4},
-				{x, y + kCell - 4}, stops);
-			canvas.FillRRect({cell, gfx::Radii::Uniform(4)},
-				{.gradient = gradient.has_value() ? std::optional(*gradient) : std::nullopt});
-			canvas.StrokeRRect({cell, gfx::Radii::Uniform(4)},
-				{.color = {0.4f, 0.4f, 0.4f, 1}});
-			canvas.FillRect({x + 8, y + 8, x + 20, y + 20}, {.color = {0.2f, 0.4f, 0.8f, 1}});
-			constexpr gfx::Color kLineColor{0.6f, 0.6f, 0.6f, 1};
-			const std::array<gfx::Line, 2> lines = {
-				gfx::Line{{x + 8, y + 40}, {x + kCell - 8, y + 40}, kLineColor},
-				gfx::Line{{x + 8, y + 44}, {x + kCell - 8, y + 44}, kLineColor}};
-			canvas.DrawLines(lines, 1, gfx::Paint::Cap::Butt);
-			canvas.FillEllipse({x + 40, y + 8, x + 54, y + 22}, {.color = {0.8f, 0.3f, 0.2f, 1}});
-			for (const gfx::GlyphRun& run : runs)
-				canvas.DrawGlyphRun(run, {x + 8, y + 34}, {.color = {0, 0, 0, 1}});
-		}
-	}
-	return canvas.Finish();
+gfx::DisplayListRef ClippedControls(int count) {
+  gfx::Canvas canvas({0, 0, kSide, kSide});
+  const float strip = kSide / static_cast<float>(count);
+  for (int i = 1; i < count; i++) {
+    const float y = strip * static_cast<float>(i);
+    canvas.ClipOutRect({0, y - 1, kSide, y});
+  }
+  const std::array<gfx::GradientStop, 2> stops = {
+      gfx::GradientStop{0, {0.95f, 0.95f, 0.95f, 1}},
+      gfx::GradientStop{1, {0.75f, 0.75f, 0.75f, 1}}};
+  const ShapedText label =
+      TextSystem::Default().Shape("Button", FontRole::Plain);
+  const std::vector<gfx::GlyphRun> runs = label.Runs();
+  for (float y = 0; y < kSide; y += kCell) {
+    for (float x = 0; x < kSide; x += kCell) {
+      const gfx::Rect cell{x + 4, y + 4, x + kCell - 4, y + kCell - 4};
+      const auto gradient =
+          gfx::LinearGradient::Create({x, y + 4}, {x, y + kCell - 4}, stops);
+      canvas.FillRRect(
+          {cell, gfx::Radii::Uniform(4)},
+          {.gradient =
+               gradient.has_value() ? std::optional(*gradient) : std::nullopt});
+      canvas.StrokeRRect({cell, gfx::Radii::Uniform(4)},
+                         {.color = {0.4f, 0.4f, 0.4f, 1}});
+      canvas.FillRect({x + 8, y + 8, x + 20, y + 20},
+                      {.color = {0.2f, 0.4f, 0.8f, 1}});
+      constexpr gfx::Color kLineColor{0.6f, 0.6f, 0.6f, 1};
+      const std::array<gfx::Line, 2> lines = {
+          gfx::Line{{x + 8, y + 40}, {x + kCell - 8, y + 40}, kLineColor},
+          gfx::Line{{x + 8, y + 44}, {x + kCell - 8, y + 44}, kLineColor}};
+      canvas.DrawLines(lines, 1, gfx::Paint::Cap::Butt);
+      canvas.FillEllipse({x + 40, y + 8, x + 54, y + 22},
+                         {.color = {0.8f, 0.3f, 0.2f, 1}});
+      for (const gfx::GlyphRun& run : runs) {
+        canvas.DrawGlyphRun(run, {x + 8, y + 34}, {.color = {0, 0, 0, 1}});
+      }
+    }
+  }
+  return canvas.Finish();
 }
 
-
-template<typename Backend>
-void
-ClipBenchmark(benchmark::State& state, int count)
-{
-	const gfx::DisplayListRef list = ClippedControls(count);
-	Backend backend;
-	for (const FontFile& font : TextSystem::Default().Fonts())
-		(void)backend.AddFont(font.id, font.data, font.faceIndex);
-	const gfx::SurfaceRef surface = backend.CreateOffscreenSurface({kSide, kSide}, 1);
-	for (auto _ : state) {
-		backend.BeginFrame(*surface, {1, 1, 1, 1});
-		backend.Render(*list, {0, 0});
-		backend.EndFrame(*surface);
-		benchmark::DoNotOptimize(surface->Pixels());
-	}
-	state.counters["rects"] = count;
+template <typename Backend>
+void ClipBenchmark(benchmark::State& state, int count) {
+  const gfx::DisplayListRef list = ClippedControls(count);
+  Backend backend;
+  for (const FontFile& font : TextSystem::Default().Fonts()) {
+    (void)backend.AddFont(font.id, font.data, font.faceIndex);
+  }
+  const gfx::SurfaceRef surface =
+      backend.CreateOffscreenSurface({kSide, kSide}, 1);
+  for (auto _ : state) {
+    backend.BeginFrame(*surface, {1, 1, 1, 1});
+    backend.Render(*list, {0, 0});
+    backend.EndFrame(*surface);
+    benchmark::DoNotOptimize(surface->Pixels());
+  }
+  state.counters["rects"] = count;
 }
 
+}  // namespace
 
-} // namespace
-
-
-void
-RegisterClipBenchmarks()
-{
-	for (const int count : kCounts) {
-		benchmark::RegisterBenchmark("Clip/Skia/" + std::to_string(count),
-			[=](benchmark::State& state) { ClipBenchmark<gfx::SkiaBackend>(state, count); })
-			->Unit(benchmark::kMillisecond)->Iterations(20);
+void RegisterClipBenchmarks() {
+  for (const int count : kCounts) {
+    benchmark::RegisterBenchmark("Clip/Skia/" + std::to_string(count),
+                                 [=](benchmark::State& state) {
+                                   ClipBenchmark<gfx::SkiaBackend>(state,
+                                                                   count);
+                                 })
+        ->Unit(benchmark::kMillisecond)
+        ->Iterations(20);
 #ifdef NGUI_BENCH_WITH_BLEND2D
-		benchmark::RegisterBenchmark("Clip/Blend2D/" + std::to_string(count),
-			[=](benchmark::State& state) { ClipBenchmark<gfx::Blend2DBackend>(state, count); })
-			->Unit(benchmark::kMillisecond)->Iterations(20);
+    benchmark::RegisterBenchmark("Clip/Blend2D/" + std::to_string(count),
+                                 [=](benchmark::State& state) {
+                                   ClipBenchmark<gfx::Blend2DBackend>(state,
+                                                                      count);
+                                 })
+        ->Unit(benchmark::kMillisecond)
+        ->Iterations(20);
 #endif
-	}
+  }
 }
 
-
-} // namespace ngui_bench_app
+}  // namespace ngui_bench_app

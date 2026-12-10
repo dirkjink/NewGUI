@@ -5,13 +5,10 @@
  */
 #pragma once
 
-
 #include <cstddef>
 #include <new>
 
-
 namespace ngui::test {
-
 
 // An allocation of one slot for the class-specific operator new and delete
 // of a test's class: an object gets the slot whenever it is free, others the
@@ -19,37 +16,32 @@ namespace ngui::test {
 // allocator may do (MSVC's did), and code that finds an object again by its
 // address after a hook mistakes the new one for it. \a Tag separates the
 // slots of different classes.
-template<typename Tag>
+template <typename Tag>
 class OneSlot {
-public:
-	static constexpr std::size_t kSize = 1024;
+ public:
+  static constexpr std::size_t kSize = 1024;
 
-	static void* Allocate(std::size_t size)
-	{
-		if (!sUsed && size <= kSize) {
-			sUsed = true;
-			return sSlot;
-		}
-		return ::operator new(size);
-	}
+  static void* Allocate(std::size_t size) {
+    if (!sUsed && size <= kSize) {
+      sUsed = true;
+      return sSlot;
+    }
+    return ::operator new(size);
+  }
 
-	static void Free(void* object)
-	{
-		if (object == static_cast<void*>(sSlot))
-			sUsed = false;
-		else
-			::operator delete(object);
-	}
+  static void Free(void* object) {
+    if (object == static_cast<void*>(sSlot)) {
+      sUsed = false;
+    } else {
+      ::operator delete(object);
+    }
+  }
 
-	static bool Used()
-	{
-		return sUsed;
-	}
+  static bool Used() { return sUsed; }
 
-private:
-	alignas(std::max_align_t) static inline std::byte sSlot[kSize];
-	static inline bool sUsed = false;
+ private:
+  alignas(std::max_align_t) static inline std::byte sSlot[kSize];
+  static inline bool sUsed = false;
 };
 
-
-} // namespace ngui::test
+}  // namespace ngui::test

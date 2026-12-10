@@ -5,11 +5,9 @@
  */
 #pragma once
 
-
 // Record & Replay (specification 20.8): the recorder of the process, which
 // the loopers hand the events of the platform (PlatformEvent.h) as they
 // dispatch them, and the frames of a recording.
-
 
 #include <cstdint>
 #include <expected>
@@ -20,16 +18,13 @@
 #include <libngui/Message.hpp>
 #include <libngui/Recording.hpp>
 
-
 namespace ngui {
 class BHandler;
 class BLooper;
 class BWindow;
-}
-
+}  // namespace ngui
 
 namespace ngui::detail {
-
 
 // The 'what' of the frames.
 inline constexpr std::uint32_t kRecordingStart = FourCharCode("NRCS");
@@ -40,12 +35,11 @@ inline constexpr std::uint32_t kRecordWindowState = FourCharCode("_RWS");
 // The version of the frames.
 inline constexpr std::int32_t kRecordingFormat = 1;
 
-
 // Begins recording into \a path with \a start; the windows are numbered
 // from their serials now. InvalidArgument while recording, IoError if the
 // file cannot be written.
 std::expected<void, Error> StartRecorder(const std::filesystem::path& path,
-	const RecordingStart& start);
+                                         const RecordingStart& start);
 // Ends the recording and closes its file; the first error writing it met
 // (IoError), nothing else having been written after it.
 std::expected<void, Error> StopRecorder();
@@ -53,7 +47,8 @@ bool IsRecording();
 
 // Records the platform's event \a message, which \a looper dispatches to
 // \a target, on the looper's thread.
-void RecordPlatformEvent(BLooper& looper, const BHandler* target, const BMessage& message);
+void RecordPlatformEvent(BLooper& looper, const BHandler* target,
+                         const BMessage& message);
 // Records the frame and scale of \a window as its events kWindowMoved and
 // kWindowResized, on its thread.
 void RecordWindowState(BWindow& window, const gfx::Rect& frame, float scale);
@@ -70,5 +65,4 @@ bool IsTyping(std::uint32_t what);
 BMessage StartMessage(const RecordingStart& start);
 BMessage EventMessage(const RecordedEvent& event);
 
-
-} // namespace ngui::detail
+}  // namespace ngui::detail

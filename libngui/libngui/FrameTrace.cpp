@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 #include <libngui/private/FrameTrace.hpp>
 
 #include <cstdio>
@@ -12,29 +11,24 @@
 
 #include <libngui/private/Environment.hpp>
 
-
 namespace ngui::detail {
 
-
-bool
-FrameTraceOn()
-{
-	static const bool on = EnvironmentVariable("NGUI_TRACE_FRAME").value_or("") == "1";
-	return on;
+bool FrameTraceOn() {
+  static const bool on =
+      EnvironmentVariable("NGUI_TRACE_FRAME").value_or("") == "1";
+  return on;
 }
 
-
-void
-FrameTrace(std::string_view line)
-{
-	if (!FrameTraceOn())
-		return;
-	// whole lines from the window threads and the main thread
-	static std::mutex lock;
-	const std::scoped_lock locked(lock);
-	std::fprintf(stderr, "ngui frame: %.*s\n", static_cast<int>(line.size()), line.data());
-	std::fflush(stderr);
+void FrameTrace(std::string_view line) {
+  if (!FrameTraceOn()) {
+    return;
+  }
+  // whole lines from the window threads and the main thread
+  static std::mutex lock;
+  const std::scoped_lock locked(lock);
+  std::fprintf(stderr, "ngui frame: %.*s\n", static_cast<int>(line.size()),
+               line.data());
+  std::fflush(stderr);
 }
 
-
-} // namespace ngui::detail
+}  // namespace ngui::detail

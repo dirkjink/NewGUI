@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 #include <libngui/Cursor.hpp>
 
 #include <array>
@@ -25,294 +24,307 @@
 #include <libngui/IconUtils.hpp>
 #include <libngui/svg/LunaSvgRenderer.hpp>
 
-
 namespace {
-
 
 using namespace ngui;
 
-
-std::span<const std::uint8_t>
-Bytes(std::string_view text)
-{
-	return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
+std::span<const std::uint8_t> Bytes(std::string_view text) {
+  return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
-
 
 // A cursor as Haiku's: 22 × 22 pixels on a view box of 44 units, a black
 // triangle from the top left, its tip the hot spot at the pixel (1, 1).
-constexpr std::string_view kArrow
-	= R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44">
+constexpr std::string_view kArrow =
+    R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44">
 <path d="M2 2L2 34L24 24Z" fill="#000000"/>
 <circle id="ngui.hotspot" cx="2" cy="2" r="0"/>
 </svg>)svg";
 
 // The same arrow without the circle.
-constexpr std::string_view kArrowWithoutHotspot
-	= R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44">
+constexpr std::string_view kArrowWithoutHotspot =
+    R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 44 44">
 <path d="M2 2L2 34L24 24Z" fill="#000000"/>
 </svg>)svg";
 
-
 // Installs a renderer for the life of the object.
 class InstalledRenderer {
-public:
-	InstalledRenderer() { VectorIconRenderer::SetDefault(&fRenderer); }
-	~InstalledRenderer() { VectorIconRenderer::SetDefault(nullptr); }
-	InstalledRenderer(const InstalledRenderer&) = delete;
-	InstalledRenderer& operator=(const InstalledRenderer&) = delete;
+ public:
+  InstalledRenderer() { VectorIconRenderer::SetDefault(&fRenderer); }
+  ~InstalledRenderer() { VectorIconRenderer::SetDefault(nullptr); }
+  InstalledRenderer(const InstalledRenderer&) = delete;
+  InstalledRenderer& operator=(const InstalledRenderer&) = delete;
 
-private:
-	svg::LunaSvgRenderer fRenderer;
+ private:
+  svg::LunaSvgRenderer fRenderer;
 };
 
+TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform) {
+  // What is tested: IntrinsicSize() and CircleCenter() of the lunasvg
+  // renderer: a circle at (2, 4) on a view box of 44 units drawn at 22
+  // pixels, in bitmaps of 22 × 22, 44 × 44 and 44 × 22; inside a group
+  // moved by (10, 6); with "px", an exponent and white space; no such
+  // element; a center in percent or no number; an SVG without size.
+  // Success criteria: The size is 22 × 22. The center is (1, 2) at 22 ×
+  // 22, (2, 4) at 44 × 44 and (12, 2) at 44 × 22 (fitted evenly and
+  // centered, as Render() draws), (6, 5) in the moved group; "2px",
+  // " 2e0 " and "4" give (1, 2); a missing element gives nullopt; percent
+  // and "abc" give BadData, as does an SVG without size.
+  // Why it matters: A cursor's hot spot must land on the pixel the SVG
+  // marks, at any size the cursor is drawn.
+  //
+  // Given
+  const svg::LunaSvgRenderer renderer;
+  const auto svgWith = [](std::string_view inside) {
+    return std::string(
+               R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
+               R"svg(height="22" viewBox="0 0 44 44">)svg") +
+           std::string(inside) + "</svg>";
+  };
+  const std::string plain =
+      svgWith(R"svg(<circle id="ngui.hotspot" cx="2" cy="4" r="0"/>)svg");
+  const std::string grouped =
+      svgWith(R"svg(<g transform="translate(10 6)">)svg"
+              R"svg(<circle id="ngui.hotspot" cx="2" cy="4" r="0"/></g>)svg");
+  const std::string units =
+      svgWith(R"svg(<circle id="ngui.hotspot" cx="2px" cy=" 4e0 " r="0"/>)svg");
+  const std::string percent =
+      svgWith(R"svg(<circle id="ngui.hotspot" cx="10%" cy="4" r="0"/>)svg");
+  const std::string noNumber =
+      svgWith(R"svg(<circle id="ngui.hotspot" cx="abc" cy="4" r="0"/>)svg");
+  const std::string sizeless =
+      R"svg(<svg xmlns="http://www.w3.org/2000/svg"></svg>)svg";
 
-TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform)
-{
-	// What is tested: IntrinsicSize() and CircleCenter() of the lunasvg
-	// renderer: a circle at (2, 4) on a view box of 44 units drawn at 22
-	// pixels, in bitmaps of 22 × 22, 44 × 44 and 44 × 22; inside a group
-	// moved by (10, 6); with "px", an exponent and white space; no such
-	// element; a center in percent or no number; an SVG without size.
-	// Success criteria: The size is 22 × 22. The center is (1, 2) at 22 ×
-	// 22, (2, 4) at 44 × 44 and (12, 2) at 44 × 22 (fitted evenly and
-	// centered, as Render() draws), (6, 5) in the moved group; "2px",
-	// " 2e0 " and "4" give (1, 2); a missing element gives nullopt; percent
-	// and "abc" give BadData, as does an SVG without size.
-	// Why it matters: A cursor's hot spot must land on the pixel the SVG
-	// marks, at any size the cursor is drawn.
-	//
-	// Given
-	const svg::LunaSvgRenderer renderer;
-	const auto svgWith = [](std::string_view inside) {
-		return std::string(R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
-			R"svg(height="22" viewBox="0 0 44 44">)svg")
-			+ std::string(inside) + "</svg>";
-	};
-	const std::string plain = svgWith(R"svg(<circle id="ngui.hotspot" cx="2" cy="4" r="0"/>)svg");
-	const std::string grouped = svgWith(R"svg(<g transform="translate(10 6)">)svg"
-		R"svg(<circle id="ngui.hotspot" cx="2" cy="4" r="0"/></g>)svg");
-	const std::string units = svgWith(
-		R"svg(<circle id="ngui.hotspot" cx="2px" cy=" 4e0 " r="0"/>)svg");
-	const std::string percent = svgWith(R"svg(<circle id="ngui.hotspot" cx="10%" cy="4" r="0"/>)svg");
-	const std::string noNumber = svgWith(R"svg(<circle id="ngui.hotspot" cx="abc" cy="4" r="0"/>)svg");
-	const std::string sizeless = R"svg(<svg xmlns="http://www.w3.org/2000/svg"></svg>)svg";
+  // When
+  const auto size = renderer.IntrinsicSize(Bytes(plain));
+  const auto at22 =
+      renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {22, 22});
+  const auto at44 =
+      renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {44, 44});
+  const auto wide =
+      renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {44, 22});
+  const auto moved =
+      renderer.CircleCenter(Bytes(grouped), "ngui.hotspot", {22, 22});
+  const auto withUnits =
+      renderer.CircleCenter(Bytes(units), "ngui.hotspot", {22, 22});
+  const auto missing = renderer.CircleCenter(Bytes(plain), "other", {22, 22});
+  const auto inPercent =
+      renderer.CircleCenter(Bytes(percent), "ngui.hotspot", {22, 22});
+  const auto notANumber =
+      renderer.CircleCenter(Bytes(noNumber), "ngui.hotspot", {22, 22});
+  const auto withoutSize = renderer.IntrinsicSize(Bytes(sizeless));
 
-	// When
-	const auto size = renderer.IntrinsicSize(Bytes(plain));
-	const auto at22 = renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {22, 22});
-	const auto at44 = renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {44, 44});
-	const auto wide = renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {44, 22});
-	const auto moved = renderer.CircleCenter(Bytes(grouped), "ngui.hotspot", {22, 22});
-	const auto withUnits = renderer.CircleCenter(Bytes(units), "ngui.hotspot", {22, 22});
-	const auto missing = renderer.CircleCenter(Bytes(plain), "other", {22, 22});
-	const auto inPercent = renderer.CircleCenter(Bytes(percent), "ngui.hotspot", {22, 22});
-	const auto notANumber = renderer.CircleCenter(Bytes(noNumber), "ngui.hotspot", {22, 22});
-	const auto withoutSize = renderer.IntrinsicSize(Bytes(sizeless));
-
-	// Then
-	ASSERT_TRUE(size.has_value());
-	EXPECT_EQ(*size, (gfx::Size{22, 22}));
-	ASSERT_TRUE(at22.has_value() && at22->has_value());
-	// NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them above
-	EXPECT_EQ(**at22, (gfx::Point{1, 2}));
-	ASSERT_TRUE(at44.has_value() && at44->has_value());
-	EXPECT_EQ(**at44, (gfx::Point{2, 4}));
-	ASSERT_TRUE(wide.has_value() && wide->has_value());
-	EXPECT_EQ(**wide, (gfx::Point{12, 2}));
-	ASSERT_TRUE(moved.has_value() && moved->has_value());
-	EXPECT_EQ(**moved, (gfx::Point{6, 5}));
-	ASSERT_TRUE(withUnits.has_value() && withUnits->has_value());
-	EXPECT_EQ(**withUnits, (gfx::Point{1, 2}));
-	// NOLINTEND(bugprone-unchecked-optional-access)
-	ASSERT_TRUE(missing.has_value());
-	EXPECT_FALSE(missing->has_value());
-	ASSERT_FALSE(inPercent.has_value());
-	EXPECT_EQ(inPercent.error().code, ErrorCode::BadData);
-	ASSERT_FALSE(notANumber.has_value());
-	EXPECT_EQ(notANumber.error().code, ErrorCode::BadData);
-	ASSERT_FALSE(withoutSize.has_value());
-	EXPECT_EQ(withoutSize.error().code, ErrorCode::BadData);
+  // Then
+  ASSERT_TRUE(size.has_value());
+  EXPECT_EQ(*size, (gfx::Size{22, 22}));
+  ASSERT_TRUE(at22.has_value() && at22->has_value());
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
+  // above
+  EXPECT_EQ(**at22, (gfx::Point{1, 2}));
+  ASSERT_TRUE(at44.has_value() && at44->has_value());
+  EXPECT_EQ(**at44, (gfx::Point{2, 4}));
+  ASSERT_TRUE(wide.has_value() && wide->has_value());
+  EXPECT_EQ(**wide, (gfx::Point{12, 2}));
+  ASSERT_TRUE(moved.has_value() && moved->has_value());
+  EXPECT_EQ(**moved, (gfx::Point{6, 5}));
+  ASSERT_TRUE(withUnits.has_value() && withUnits->has_value());
+  EXPECT_EQ(**withUnits, (gfx::Point{1, 2}));
+  // NOLINTEND(bugprone-unchecked-optional-access)
+  ASSERT_TRUE(missing.has_value());
+  EXPECT_FALSE(missing->has_value());
+  ASSERT_FALSE(inPercent.has_value());
+  EXPECT_EQ(inPercent.error().code, ErrorCode::BadData);
+  ASSERT_FALSE(notANumber.has_value());
+  EXPECT_EQ(notANumber.error().code, ErrorCode::BadData);
+  ASSERT_FALSE(withoutSize.has_value());
+  EXPECT_EQ(withoutSize.error().code, ErrorCode::BadData);
 }
 
+TEST(SvgCursorTest, TheCircleCenterNeedsTheSizeOfABitmap) {
+  // What is tested: CircleCenter() of the arrow for the sizes NaN × NaN,
+  // 3e9 × 22, 22 × 0.5, 22 × -1 and 1 × 1.
+  // Success criteria: NaN, 3e9 (beyond int), below 1 and negative are
+  // InvalidArgument; 1 × 1 gives a center.
+  // Why it matters: The size was cast to int unchecked, which is
+  // undefined for NaN and beyond int; on x86 it gave a center far
+  // outside.
+  //
+  // Given
+  const svg::LunaSvgRenderer renderer;
+  constexpr float kNaN = std::numeric_limits<float>::quiet_NaN();
 
-TEST(SvgCursorTest, TheCircleCenterNeedsTheSizeOfABitmap)
-{
-	// What is tested: CircleCenter() of the arrow for the sizes NaN × NaN,
-	// 3e9 × 22, 22 × 0.5, 22 × -1 and 1 × 1.
-	// Success criteria: NaN, 3e9 (beyond int), below 1 and negative are
-	// InvalidArgument; 1 × 1 gives a center.
-	// Why it matters: The size was cast to int unchecked, which is
-	// undefined for NaN and beyond int; on x86 it gave a center far
-	// outside.
-	//
-	// Given
-	const svg::LunaSvgRenderer renderer;
-	constexpr float kNaN = std::numeric_limits<float>::quiet_NaN();
+  // When
+  const auto undefined =
+      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {kNaN, kNaN});
+  const auto huge =
+      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {3e9f, 22});
+  const auto thin =
+      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {22, 0.5f});
+  const auto negative =
+      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {22, -1});
+  const auto tiny =
+      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {1, 1});
 
-	// When
-	const auto undefined = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {kNaN, kNaN});
-	const auto huge = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {3e9f, 22});
-	const auto thin = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {22, 0.5f});
-	const auto negative = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {22, -1});
-	const auto tiny = renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {1, 1});
-
-	// Then
-	for (const auto* wrong : {&undefined, &huge, &thin, &negative}) {
-		ASSERT_FALSE(wrong->has_value());
-		EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
-	}
-	ASSERT_TRUE(tiny.has_value() && tiny->has_value());
+  // Then
+  for (const auto* wrong : {&undefined, &huge, &thin, &negative}) {
+    ASSERT_FALSE(wrong->has_value());
+    EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
+  }
+  ASSERT_TRUE(tiny.has_value() && tiny->has_value());
 }
 
+TEST(SvgCursorTest, ACursorFromSvgHasTheHotspotTheSvgMarks) {
+  // What is tested: BCursor::FromSvg() of a 22-pixel arrow whose circle
+  // "ngui.hotspot" lies at (2, 2) on a view box of 44 units, at scale 1
+  // and 2; the same arrow without the circle.
+  // Success criteria: At scale 1 the image is 22 × 22 with the hot spot at
+  // (1, 1), at scale 2 44 × 44 at (2, 2); the arrow is drawn (the pixel
+  // at (2, 4) is opaque black, the far corner transparent); the circle
+  // of radius 0 draws nothing (both images are equal); without the circle
+  // the hot spot is (0, 0).
+  // Why it matters: The SVG alone describes the cursor, artwork and hot
+  // spot, at every screen density.
+  //
+  // Given
+  const InstalledRenderer renderer;
 
-TEST(SvgCursorTest, ACursorFromSvgHasTheHotspotTheSvgMarks)
-{
-	// What is tested: BCursor::FromSvg() of a 22-pixel arrow whose circle
-	// "ngui.hotspot" lies at (2, 2) on a view box of 44 units, at scale 1
-	// and 2; the same arrow without the circle.
-	// Success criteria: At scale 1 the image is 22 × 22 with the hot spot at
-	// (1, 1), at scale 2 44 × 44 at (2, 2); the arrow is drawn (the pixel
-	// at (2, 4) is opaque black, the far corner transparent); the circle
-	// of radius 0 draws nothing (both images are equal); without the circle
-	// the hot spot is (0, 0).
-	// Why it matters: The SVG alone describes the cursor, artwork and hot
-	// spot, at every screen density.
-	//
-	// Given
-	const InstalledRenderer renderer;
+  // When
+  const std::expected<BCursor, Error> at1 = BCursor::FromSvg(Bytes(kArrow));
+  const std::expected<BCursor, Error> at2 = BCursor::FromSvg(Bytes(kArrow), 2);
+  const std::expected<BCursor, Error> without =
+      BCursor::FromSvg(Bytes(kArrowWithoutHotspot));
 
-	// When
-	const std::expected<BCursor, Error> at1 = BCursor::FromSvg(Bytes(kArrow));
-	const std::expected<BCursor, Error> at2 = BCursor::FromSvg(Bytes(kArrow), 2);
-	const std::expected<BCursor, Error> without = BCursor::FromSvg(Bytes(kArrowWithoutHotspot));
-
-	// Then
-	ASSERT_TRUE(at1.has_value());
-	ASSERT_TRUE(at2.has_value());
-	ASSERT_TRUE(without.has_value());
-	const platform::CursorImage* small = at1->Shape().image.get();
-	const platform::CursorImage* large = at2->Shape().image.get();
-	const platform::CursorImage* plain = without->Shape().image.get();
-	ASSERT_NE(small, nullptr);
-	ASSERT_NE(large, nullptr);
-	ASSERT_NE(plain, nullptr);
-	EXPECT_EQ(small->width, 22);
-	EXPECT_EQ(small->height, 22);
-	EXPECT_EQ(small->hotspot, (gfx::Point{1, 1}));
-	EXPECT_EQ(large->width, 44);
-	EXPECT_EQ(large->height, 44);
-	EXPECT_EQ(large->hotspot, (gfx::Point{2, 2}));
-	const auto pixel = [](const platform::CursorImage& image, int x, int y) {
-		const std::size_t at = (static_cast<std::size_t>(y)
-			* static_cast<std::size_t>(image.width) + static_cast<std::size_t>(x)) * 4;
-		return std::array<std::uint8_t, 4>{image.rgba[at], image.rgba[at + 1],
-			image.rgba[at + 2], image.rgba[at + 3]};
-	};
-	EXPECT_EQ(pixel(*small, 2, 4), (std::array<std::uint8_t, 4>{0, 0, 0, 255}));
-	EXPECT_EQ(pixel(*small, 21, 21)[3], 0);
-	EXPECT_EQ(small->rgba, plain->rgba);
-	EXPECT_EQ(plain->hotspot, (gfx::Point{0, 0}));
+  // Then
+  ASSERT_TRUE(at1.has_value());
+  ASSERT_TRUE(at2.has_value());
+  ASSERT_TRUE(without.has_value());
+  const platform::CursorImage* small = at1->Shape().image.get();
+  const platform::CursorImage* large = at2->Shape().image.get();
+  const platform::CursorImage* plain = without->Shape().image.get();
+  ASSERT_NE(small, nullptr);
+  ASSERT_NE(large, nullptr);
+  ASSERT_NE(plain, nullptr);
+  EXPECT_EQ(small->width, 22);
+  EXPECT_EQ(small->height, 22);
+  EXPECT_EQ(small->hotspot, (gfx::Point{1, 1}));
+  EXPECT_EQ(large->width, 44);
+  EXPECT_EQ(large->height, 44);
+  EXPECT_EQ(large->hotspot, (gfx::Point{2, 2}));
+  const auto pixel = [](const platform::CursorImage& image, int x, int y) {
+    const std::size_t at =
+        (static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width) +
+         static_cast<std::size_t>(x)) *
+        4;
+    return std::array<std::uint8_t, 4>{image.rgba[at], image.rgba[at + 1],
+                                       image.rgba[at + 2], image.rgba[at + 3]};
+  };
+  EXPECT_EQ(pixel(*small, 2, 4), (std::array<std::uint8_t, 4>{0, 0, 0, 255}));
+  EXPECT_EQ(pixel(*small, 21, 21)[3], 0);
+  EXPECT_EQ(small->rgba, plain->rgba);
+  EXPECT_EQ(plain->hotspot, (gfx::Point{0, 0}));
 }
 
+TEST(SvgCursorTest, CursorsFromSvgRefuseWhatTheyCannotDraw) {
+  // What is tested: BCursor::FromSvg() without a renderer, with the scale
+  // 0 and NaN, with an SVG larger than kSvgMaxSize, with bytes that are
+  // no SVG and with a hot spot in percent.
+  // Success criteria: NotSupported without a renderer; InvalidArgument
+  // for the scales and the size; BadData for the bytes and the hot spot.
+  // Why it matters: A cursor file comes from outside the program; a bad
+  // one must give an error, not a crash or a huge bitmap.
+  //
+  // Given
+  const std::string huge =
+      R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="4000" )svg"
+      R"svg(height="4000"></svg>)svg";
+  const std::string percent =
+      R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
+      R"svg(height="22"><circle id="ngui.hotspot" cx="5%" cy="0" r="0"/></svg>)svg";
 
-TEST(SvgCursorTest, CursorsFromSvgRefuseWhatTheyCannotDraw)
-{
-	// What is tested: BCursor::FromSvg() without a renderer, with the scale
-	// 0 and NaN, with an SVG larger than kSvgMaxSize, with bytes that are
-	// no SVG and with a hot spot in percent.
-	// Success criteria: NotSupported without a renderer; InvalidArgument
-	// for the scales and the size; BadData for the bytes and the hot spot.
-	// Why it matters: A cursor file comes from outside the program; a bad
-	// one must give an error, not a crash or a huge bitmap.
-	//
-	// Given
-	const std::string huge = R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="4000" )svg"
-		R"svg(height="4000"></svg>)svg";
-	const std::string percent = R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
-		R"svg(height="22"><circle id="ngui.hotspot" cx="5%" cy="0" r="0"/></svg>)svg";
+  // When
+  const auto withoutRenderer = BCursor::FromSvg(Bytes(kArrow));
+  std::optional<ErrorCode> zero;
+  std::optional<ErrorCode> notANumber;
+  std::optional<ErrorCode> tooLarge;
+  std::optional<ErrorCode> noSvg;
+  std::optional<ErrorCode> inPercent;
+  {
+    const InstalledRenderer renderer;
+    const auto code = [](const std::expected<BCursor, Error>& cursor) {
+      return cursor.has_value() ? std::nullopt
+                                : std::optional(cursor.error().code);
+    };
+    zero = code(BCursor::FromSvg(Bytes(kArrow), 0));
+    notANumber = code(BCursor::FromSvg(
+        Bytes(kArrow), std::numeric_limits<float>::quiet_NaN()));
+    tooLarge = code(BCursor::FromSvg(Bytes(huge)));
+    noSvg = code(BCursor::FromSvg(Bytes("no svg")));
+    inPercent = code(BCursor::FromSvg(Bytes(percent)));
+  }
 
-	// When
-	const auto withoutRenderer = BCursor::FromSvg(Bytes(kArrow));
-	std::optional<ErrorCode> zero;
-	std::optional<ErrorCode> notANumber;
-	std::optional<ErrorCode> tooLarge;
-	std::optional<ErrorCode> noSvg;
-	std::optional<ErrorCode> inPercent;
-	{
-		const InstalledRenderer renderer;
-		const auto code = [](const std::expected<BCursor, Error>& cursor) {
-			return cursor.has_value() ? std::nullopt : std::optional(cursor.error().code);
-		};
-		zero = code(BCursor::FromSvg(Bytes(kArrow), 0));
-		notANumber = code(BCursor::FromSvg(Bytes(kArrow), std::numeric_limits<float>::quiet_NaN()));
-		tooLarge = code(BCursor::FromSvg(Bytes(huge)));
-		noSvg = code(BCursor::FromSvg(Bytes("no svg")));
-		inPercent = code(BCursor::FromSvg(Bytes(percent)));
-	}
-
-	// Then
-	ASSERT_FALSE(withoutRenderer.has_value());
-	EXPECT_EQ(withoutRenderer.error().code, ErrorCode::NotSupported);
-	EXPECT_EQ(zero, ErrorCode::InvalidArgument);
-	EXPECT_EQ(notANumber, ErrorCode::InvalidArgument);
-	EXPECT_EQ(tooLarge, ErrorCode::InvalidArgument);
-	EXPECT_EQ(noSvg, ErrorCode::BadData);
-	EXPECT_EQ(inPercent, ErrorCode::BadData);
+  // Then
+  ASSERT_FALSE(withoutRenderer.has_value());
+  EXPECT_EQ(withoutRenderer.error().code, ErrorCode::NotSupported);
+  EXPECT_EQ(zero, ErrorCode::InvalidArgument);
+  EXPECT_EQ(notANumber, ErrorCode::InvalidArgument);
+  EXPECT_EQ(tooLarge, ErrorCode::InvalidArgument);
+  EXPECT_EQ(noSvg, ErrorCode::BadData);
+  EXPECT_EQ(inPercent, ErrorCode::BadData);
 }
 
+TEST(SvgCursorTest, NestedSvgElementsAreLimited) {
+  // What is tested: BCursor::FromSvg() of an SVG with 40 <svg> elements
+  // nested in each other without a view box (under 500 bytes), on a
+  // thread of its own, and of one with 8, the most it takes, around the
+  // arrow.
+  // Success criteria: The 40 are refused with BadData within 10 seconds
+  // (in microseconds); the 8 give a cursor with the arrow's hot spot.
+  // Why it matters: lunasvg finds the viewport of each nested <svg> by
+  // asking for the one around it twice, so its work doubles with every
+  // level: 2^40 here. A cursor of 4 KB from the fuzz target SvgCursor
+  // took two minutes; cursors and icons come from themes of any origin.
+  //
+  // Given
+  const auto nested = [](int count, std::string_view content) {
+    std::string svg =
+        R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
+        R"svg(height="22" viewBox="0 0 44 44">)svg";
+    for (int i = 1; i < count; i++) {
+      svg += "<svg>";
+    }
+    svg += content;
+    for (int i = 1; i < count; i++) {
+      svg += "</svg>";
+    }
+    return svg + "</svg>";
+  };
+  const std::string deep = nested(40, R"svg(<rect width="4" height="4"/>)svg");
+  const std::string allowed =
+      nested(8, R"svg(<path d="M2 2L2 34L24 24Z"/>)svg"
+                R"svg(<circle id="ngui.hotspot" cx="2" cy="2" r="0"/>)svg");
+  // for the life of the program: a thread left running still draws with it
+  static const svg::LunaSvgRenderer renderer;
+  VectorIconRenderer::SetDefault(&renderer);
 
-TEST(SvgCursorTest, NestedSvgElementsAreLimited)
-{
-	// What is tested: BCursor::FromSvg() of an SVG with 40 <svg> elements
-	// nested in each other without a view box (under 500 bytes), on a
-	// thread of its own, and of one with 8, the most it takes, around the
-	// arrow.
-	// Success criteria: The 40 are refused with BadData within 10 seconds
-	// (in microseconds); the 8 give a cursor with the arrow's hot spot.
-	// Why it matters: lunasvg finds the viewport of each nested <svg> by
-	// asking for the one around it twice, so its work doubles with every
-	// level: 2^40 here. A cursor of 4 KB from the fuzz target SvgCursor
-	// took two minutes; cursors and icons come from themes of any origin.
-	//
-	// Given
-	const auto nested = [](int count, std::string_view content) {
-		std::string svg = R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
-			R"svg(height="22" viewBox="0 0 44 44">)svg";
-		for (int i = 1; i < count; i++)
-			svg += "<svg>";
-		svg += content;
-		for (int i = 1; i < count; i++)
-			svg += "</svg>";
-		return svg + "</svg>";
-	};
-	const std::string deep = nested(40, R"svg(<rect width="4" height="4"/>)svg");
-	const std::string allowed = nested(8, R"svg(<path d="M2 2L2 34L24 24Z"/>)svg"
-		R"svg(<circle id="ngui.hotspot" cx="2" cy="2" r="0"/>)svg");
-	// for the life of the program: a thread left running still draws with it
-	static const svg::LunaSvgRenderer renderer;
-	VectorIconRenderer::SetDefault(&renderer);
+  // When
+  auto refused = std::make_shared<std::promise<std::optional<ErrorCode>>>();
+  std::future<std::optional<ErrorCode>> deepResult = refused->get_future();
+  std::thread([refused, deep] {
+    const auto cursor = BCursor::FromSvg(Bytes(deep));
+    refused->set_value(cursor.has_value() ? std::nullopt
+                                          : std::optional(cursor.error().code));
+  }).detach();
+  const bool deepDone = deepResult.wait_for(std::chrono::seconds(10)) ==
+                        std::future_status::ready;
+  const auto cursor = BCursor::FromSvg(Bytes(allowed));
+  VectorIconRenderer::SetDefault(nullptr);
 
-	// When
-	auto refused = std::make_shared<std::promise<std::optional<ErrorCode>>>();
-	std::future<std::optional<ErrorCode>> deepResult = refused->get_future();
-	std::thread([refused, deep] {
-		const auto cursor = BCursor::FromSvg(Bytes(deep));
-		refused->set_value(cursor.has_value() ? std::nullopt
-			: std::optional(cursor.error().code));
-	}).detach();
-	const bool deepDone = deepResult.wait_for(std::chrono::seconds(10))
-		== std::future_status::ready;
-	const auto cursor = BCursor::FromSvg(Bytes(allowed));
-	VectorIconRenderer::SetDefault(nullptr);
-
-	// Then
-	ASSERT_TRUE(deepDone) << "40 nested <svg> elements took longer than 10 seconds";
-	EXPECT_EQ(deepResult.get(), ErrorCode::BadData);
-	ASSERT_TRUE(cursor.has_value()) << cursor.error().message;
-	ASSERT_NE(cursor->Shape().image, nullptr);
-	EXPECT_EQ(cursor->Shape().image->hotspot, (gfx::Point{1, 1}));
+  // Then
+  ASSERT_TRUE(deepDone)
+      << "40 nested <svg> elements took longer than 10 seconds";
+  EXPECT_EQ(deepResult.get(), ErrorCode::BadData);
+  ASSERT_TRUE(cursor.has_value()) << cursor.error().message;
+  ASSERT_NE(cursor->Shape().image, nullptr);
+  EXPECT_EQ(cursor->Shape().image->hotspot, (gfx::Point{1, 1}));
 }
 
-
-} // namespace
+}  // namespace

@@ -23,7 +23,7 @@ The docs site **<https://dirkjink.github.io/NewGUI/>** contains these documents,
 | [`docs/feature-overview.md`](docs/feature-overview.md) | What the library can do, explained for readers without prior knowledge, with dependencies, settings and glossary |
 | [`docs/canvas-core-profile-specification.md`](docs/canvas-core-profile-specification.md) | Specification of the canvas layer, the backends, looks, export, screenshots and the test kit |
 | [`docs/project-structure.md`](docs/project-structure.md) | Layout of the packages and their rules on one page |
-| [`CONVENTIONS.md`](CONVENTIONS.md) | Conventions for code and project (port phase and target phase), directories and build (section 8) |
+| [`CONVENTION.md`](CONVENTION.md) | Conventions for the code: the template's, with NewGUI's deviations, API rules, directories and build (section "NewGUI") |
 | [`docs/TOOLSET.md`](docs/TOOLSET.md) | Supported versions of compilers and tools |
 | [`docs/VCPKG.md`](docs/VCPKG.md) | Dependencies via vcpkg: rules, SBOM, recipes |
 
@@ -37,7 +37,7 @@ The docs site **<https://dirkjink.github.io/NewGUI/>** contains these documents,
 
 The dependencies are listed in `vcpkg.json`, the registry baseline in `vcpkg-configuration.json`. vcpkg installs them automatically at configure time.
 
-**Layout.** The repository is a workspace of packages in the canonical layout [P1204R0](https://wg21.link/P1204R0) (`CONVENTIONS.md`, section 8.1): `libngui/` is the library package (headers and sources in `libngui/libngui/`, included as `<libngui/…>`, unit tests `*.test.cpp` and fuzz targets `*.fuzz.cpp` next to them, functional tests in `libngui/tests/`), `ngui_hey/` and `ngui_replay/` are the program packages of the tools, `ngui_demo/` that of the demo (`build/skia/ngui_demo/ngui-demo`, with the presets `skia` and `skia-msvc`), `ngui_bench/` that of the benchmarks (preset `bench`). Each package also builds on its own, against an installation of the library.
+**Layout.** The repository is a workspace of packages in the canonical layout [P1204R0](https://wg21.link/P1204R0) (`CONVENTION.md`, section N5.1): `libngui/` is the library package (headers and sources in `libngui/libngui/`, included as `<libngui/…>`, unit tests `*.test.cpp` and fuzz targets `*.fuzz.cpp` next to them, functional tests in `libngui/tests/`), `ngui_hey/` and `ngui_replay/` are the program packages of the tools, `ngui_demo/` that of the demo (`build/skia/ngui_demo/ngui-demo`, with the presets `skia` and `skia-msvc`), `ngui_bench/` that of the benchmarks (preset `bench`). Each package also builds on its own, against an installation of the library.
 
 ```sh
 cmake --preset dev
@@ -99,12 +99,12 @@ The benchmarks in the package `ngui_bench/` measure what a frame costs on the CP
 
 CI (`.github/workflows/build.yml`) runs the workflow `ci` with GCC 13 and 14 and Clang 19 and 20 on Linux, MSVC 2022 on Windows and Xcode's Clang on macOS (Apple Silicon), and the workflow `skia` on Linux, Windows and macOS. vcpkg is checked out there at exactly the commit of the registry baseline. In addition there are the presets `multi`, `shared`, `shared-msvc`, `asan` and `tidy`, the builds against an installation (library, tests and tools; demo and benchmarks with Skia) and spelling (codespell). The job `Build` sums up the results and is the required check for `main`. If a pull request changes only documentation (Markdown files outside `vcpkg-ports/`, `mkdocs.yml`, issue forms, the docs tooling, codespell's configuration), it skips the jobs that build, test or check code; spelling, the rationale check and the docs site still run. Temporarily (since 2026-11-30) the macOS jobs there only warn, because GitHub has too few macOS runners; they still run.
 
-The build workflow also checks that the build is reproducible (the workspace is built in two locations, and the checksums of libraries and programs must match). Besides that, it generates an SBOM (SPDX 2.3) of the shipped vcpkg dependencies and checks it against the [OSV database](https://osv.dev/), also weekly without a new commit. Details are in [`CONVENTIONS.md`](CONVENTIONS.md), section 8.2, and in [`docs/VCPKG.md`](docs/VCPKG.md).
+The build workflow also checks that the build is reproducible (the workspace is built in two locations, and the checksums of libraries and programs must match). Besides that, it generates an SBOM (SPDX 2.3) of the shipped vcpkg dependencies and checks it against the [OSV database](https://osv.dev/), also weekly without a new commit. Details are in [`CONVENTION.md`](CONVENTION.md), section N5.2, and in [`docs/VCPKG.md`](docs/VCPKG.md).
 
-Releases (`release.yml`) carry a reproducible source archive, the SBOM and a signed SLSA provenance. The procedure and the verification are described in [`CONVENTIONS.md`](CONVENTIONS.md), section 8.4.
+Releases (`release.yml`) carry a reproducible source archive, the SBOM and a signed SLSA provenance. The procedure and the verification are described in [`docs/RELEASE.md`](docs/RELEASE.md).
 
 More workflows: `docs.yml` (docs site to GitHub Pages, only built for PRs), `codeql.yml` (static analysis of C++ and the workflows), `scorecard.yml` (OpenSSF Scorecard), `release.yml` (release assets with provenance), `fuzz.yml` (nightly fuzzing with libFuzzer). Dependabot keeps the vcpkg baseline and the pinned actions up to date.
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). Code taken over from Haiku is also under the MIT license and keeps its original copyright notices (see [`CONVENTIONS.md`](CONVENTIONS.md), section 4.4).
+MIT, see [`LICENSE`](LICENSE). Code taken over from Haiku is also under the MIT license and keeps its original copyright notices (see [`CONVENTION.md`](CONVENTION.md), section N4).

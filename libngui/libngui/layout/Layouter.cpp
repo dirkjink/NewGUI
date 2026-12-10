@@ -8,7 +8,6 @@
  * b1d497bb69).
  */
 
-
 #include <libngui/private/layout/Layouter.hpp>
 
 #include <algorithm>
@@ -17,78 +16,54 @@
 
 #include <libngui/LayoutUtils.hpp>
 
-
 namespace ngui::layout {
 
-
 // constructor
-LayoutInfo::LayoutInfo()
-{
-}
-
+LayoutInfo::LayoutInfo() {}
 
 // destructor
-LayoutInfo::~LayoutInfo()
-{
-}
-
+LayoutInfo::~LayoutInfo() {}
 
 // ElementRangeSize
-float
-LayoutInfo::ElementRangeSize(int32 position, int32 length)
-{
-	if (length == 1)
-		return ElementSize(position);
+float LayoutInfo::ElementRangeSize(int32 position, int32 length) {
+  if (length == 1) {
+    return ElementSize(position);
+  }
 
-	int lastIndex = position + length - 1;
-	return ElementLocation(lastIndex) + ElementSize(lastIndex)
-		- ElementLocation(position);
+  int lastIndex = position + length - 1;
+  return ElementLocation(lastIndex) + ElementSize(lastIndex) -
+         ElementLocation(position);
 }
 
-
 // #pragma mark -
-
 
 // constructor
-Layouter::Layouter()
-{
-}
-
+Layouter::Layouter() {}
 
 // destructor
-Layouter::~Layouter()
-{
-}
-
+Layouter::~Layouter() {}
 
 // #pragma mark -
 
-
-int32
-LayouterSize(float size, int32 notANumber)
-{
-	if (std::isnan(size))
-		return notANumber;
-	return (int32)std::clamp(size, 0.0f, kSizeUnlimited);
+int32 LayouterSize(float size, int32 notANumber) {
+  if (std::isnan(size)) {
+    return notANumber;
+  }
+  return (int32)std::clamp(size, 0.0f, kSizeUnlimited);
 }
 
-
-int32
-LayouterSpacing(float spacing)
-{
-	if (std::isnan(spacing))
-		return 0;
-	return (int32)std::clamp(spacing, -kSizeUnlimited, kSizeUnlimited);
+int32 LayouterSpacing(float spacing) {
+  if (std::isnan(spacing)) {
+    return 0;
+  }
+  return (int32)std::clamp(spacing, -kSizeUnlimited, kSizeUnlimited);
 }
 
-
-float
-LayouterWeight(float weight)
-{
-	if (!(weight > 0))
-		return 0;
-	return std::min(weight, std::numeric_limits<float>::max());
+float LayouterWeight(float weight) {
+  if (!(weight > 0)) {
+    return 0;
+  }
+  return std::min(weight, std::numeric_limits<float>::max());
 }
 
-
-} // namespace ngui::layout
+}  // namespace ngui::layout

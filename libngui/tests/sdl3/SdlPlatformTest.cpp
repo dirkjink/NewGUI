@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 #include <libngui/platform/SdlPlatform.hpp>
 
 #include <array>
@@ -39,975 +38,953 @@
 #include "RunningApp.hpp"
 #include "support/RecordingLooper.hpp"
 
-
 namespace {
-
 
 using namespace ngui;
 using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
+TEST(SdlPlatformTest, ItRunsWithoutADisplay) {
+  // What is tested: SdlPlatform with SDL's offscreen video driver (set by
+  // CTest), on the main thread of a running application; Displays() from
+  // another thread.
+  // Success criteria: The platform starts with the driver "offscreen"; it
+  // reports at least one screen, the primary one first.
+  // Why it matters: The tests of the platform and later of windows run
+  // in CI without a display (specification 20.1).
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
 
-TEST(SdlPlatformTest, ItRunsWithoutADisplay)
-{
-	// What is tested: SdlPlatform with SDL's offscreen video driver (set by
-	// CTest), on the main thread of a running application; Displays() from
-	// another thread.
-	// Success criteria: The platform starts with the driver "offscreen"; it
-	// reports at least one screen, the primary one first.
-	// Why it matters: The tests of the platform and later of windows run
-	// in CI without a display (specification 20.1).
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
+  // When
+  const std::vector<DisplayInfo> displays = app.Platform()->Displays();
 
-	// When
-	const std::vector<DisplayInfo> displays = app.Platform()->Displays();
-
-	// Then
-	EXPECT_EQ(app.Platform()->Name(), "sdl3");
-	EXPECT_EQ(app.Platform()->VideoDriver(), "offscreen");
-	ASSERT_FALSE(displays.empty());
-	EXPECT_TRUE(displays.front().primary);
-	EXPECT_GT(displays.front().frame.Width(), 0);
+  // Then
+  EXPECT_EQ(app.Platform()->Name(), "sdl3");
+  EXPECT_EQ(app.Platform()->VideoDriver(), "offscreen");
+  ASSERT_FALSE(displays.empty());
+  EXPECT_TRUE(displays.front().primary);
+  EXPECT_GT(displays.front().frame.Width(), 0);
 }
 
+TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
+  // What is tested: A window of the platform (with AccessKit's adapter
+  // where the build has it) while no assistive technology listens: no
+  // D-Bus session in the CI on Linux, the offscreen driver's window
+  // without a native handle on Windows; UpdateAccessibility() of a tree
+  // anyway; the window closed.
+  // Success criteria: IsAccessibilityActive() is false; neither the
+  // update nor closing the window fails or blocks.
+  // Why it matters: Without a screen reader the toolkit builds no trees,
+  // and the adapter never stands in the way (toolkit scope 11.3).
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  WindowSpec spec;
+  spec.title = "quiet";
+  spec.frame = {10, 20, 110, 120};
+  std::unique_ptr<PlatformWindow> window =
+      *app.Platform()->CreatePlatformWindow(spec);
+  AccessibleTree tree;
+  AccessibleNode root;
+  root.id = 1;
+  root.info.role = AccessibleRole::Window;
+  root.info.name = "quiet";
+  tree.nodes.push_back(root);
+  tree.focus = 1;
 
-TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree)
-{
-	// What is tested: A window of the platform (with AccessKit's adapter
-	// where the build has it) while no assistive technology listens: no
-	// D-Bus session in the CI on Linux, the offscreen driver's window
-	// without a native handle on Windows; UpdateAccessibility() of a tree
-	// anyway; the window closed.
-	// Success criteria: IsAccessibilityActive() is false; neither the
-	// update nor closing the window fails or blocks.
-	// Why it matters: Without a screen reader the toolkit builds no trees,
-	// and the adapter never stands in the way (toolkit scope 11.3).
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	WindowSpec spec;
-	spec.title = "quiet";
-	spec.frame = {10, 20, 110, 120};
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
-	AccessibleTree tree;
-	AccessibleNode root;
-	root.id = 1;
-	root.info.role = AccessibleRole::Window;
-	root.info.name = "quiet";
-	tree.nodes.push_back(root);
-	tree.focus = 1;
+  // When
+  window->Show();
+  const bool active = window->IsAccessibilityActive();
+  window->UpdateAccessibility(tree);
+  window.reset();
 
-	// When
-	window->Show();
-	const bool active = window->IsAccessibilityActive();
-	window->UpdateAccessibility(tree);
-	window.reset();
-
-	// Then
-	EXPECT_FALSE(active);
-	EXPECT_EQ(window, nullptr);
+  // Then
+  EXPECT_FALSE(active);
+  EXPECT_EQ(window, nullptr);
 }
 
+TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
+  // What is tested: A window created from another thread, its geometry,
+  // Present() of a red frame and then of a blue area in it, read back
+  // from SDL's window surface; and the close button, pushed as an SDL
+  // event.
+  // Success criteria: The window has the frame of its spec at scale 1;
+  // after the first present the surface is red, after the second the
+  // dirty area is blue and the rest stays red; the close button reaches
+  // the window's target as kQuitRequested.
+  // Why it matters: This is the path of every frame (specification 12:
+  // CPU surface, presenter, window) and of the window's events.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  // The events go to a handler, not to the looper itself: kQuitRequested
+  // to a looper would quit it.
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingHandler handler("window", record);
+  owned->AddHandler(&handler);
+  WindowSpec spec;
+  spec.title = "test";
+  spec.frame = {10, 20, 40, 30};
+  spec.target = BMessenger(&handler);
+  const BMessenger looper = *BLooper::Run(std::move(owned));
+  std::unique_ptr<PlatformWindow> window =
+      *app.Platform()->CreatePlatformWindow(spec);
+  window->Show();
+  const std::int32_t width = 30;
+  const std::int32_t height = 10;
+  const auto frame = [&](std::uint8_t b, std::uint8_t g, std::uint8_t r) {
+    std::vector<std::byte> pixels(static_cast<std::size_t>(width * height * 4));
+    for (std::size_t i = 0; i < pixels.size(); i += 4) {
+      pixels[i] = std::byte{b};
+      pixels[i + 1] = std::byte{g};
+      pixels[i + 2] = std::byte{r};
+      pixels[i + 3] = std::byte{255};
+    }
+    return pixels;
+  };
+  // The SDL window behind it: the only one there is.
+  const auto sdlWindow = [] {
+    int count = 0;
+    SDL_Window** windows = SDL_GetWindows(&count);
+    SDL_Window* first = count > 0 ? windows[0] : nullptr;
+    SDL_free(windows);
+    return first;
+  };
+  const auto pixelAt = [&](int x, int y) {
+    return app.OnMain([&] {
+      SDL_Window* shown = sdlWindow();
+      SDL_Surface* surface =
+          shown != nullptr ? SDL_GetWindowSurface(shown) : nullptr;
+      std::array<std::uint8_t, 3> rgb{};
+      if (surface != nullptr) {
+        SDL_ReadSurfacePixel(surface, x, y, &rgb[0], &rgb[1], &rgb[2], nullptr);
+      }
+      return rgb;
+    });
+  };
 
-TEST(SdlPlatformTest, WindowsShowWhatIsPresented)
-{
-	// What is tested: A window created from another thread, its geometry,
-	// Present() of a red frame and then of a blue area in it, read back
-	// from SDL's window surface; and the close button, pushed as an SDL
-	// event.
-	// Success criteria: The window has the frame of its spec at scale 1;
-	// after the first present the surface is red, after the second the
-	// dirty area is blue and the rest stays red; the close button reaches
-	// the window's target as kQuitRequested.
-	// Why it matters: This is the path of every frame (specification 12:
-	// CPU surface, presenter, window) and of the window's events.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	// The events go to a handler, not to the looper itself: kQuitRequested
-	// to a looper would quit it.
-	auto record = std::make_shared<LooperRecord>();
-	auto owned = std::make_unique<RecordingLooper>(record);
-	RecordingHandler handler("window", record);
-	owned->AddHandler(&handler);
-	WindowSpec spec;
-	spec.title = "test";
-	spec.frame = {10, 20, 40, 30};
-	spec.target = BMessenger(&handler);
-	const BMessenger looper = *BLooper::Run(std::move(owned));
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
-	window->Show();
-	const std::int32_t width = 30;
-	const std::int32_t height = 10;
-	const auto frame = [&](std::uint8_t b, std::uint8_t g, std::uint8_t r) {
-		std::vector<std::byte> pixels(static_cast<std::size_t>(width * height * 4));
-		for (std::size_t i = 0; i < pixels.size(); i += 4) {
-			pixels[i] = std::byte{b};
-			pixels[i + 1] = std::byte{g};
-			pixels[i + 2] = std::byte{r};
-			pixels[i + 3] = std::byte{255};
-		}
-		return pixels;
-	};
-	// The SDL window behind it: the only one there is.
-	const auto sdlWindow = [] {
-		int count = 0;
-		SDL_Window** windows = SDL_GetWindows(&count);
-		SDL_Window* first = count > 0 ? windows[0] : nullptr;
-		SDL_free(windows);
-		return first;
-	};
-	const auto pixelAt = [&](int x, int y) {
-		return app.OnMain([&] {
-			SDL_Window* shown = sdlWindow();
-			SDL_Surface* surface = shown != nullptr ? SDL_GetWindowSurface(shown) : nullptr;
-			std::array<std::uint8_t, 3> rgb{};
-			if (surface != nullptr)
-				SDL_ReadSurfacePixel(surface, x, y, &rgb[0], &rgb[1], &rgb[2], nullptr);
-			return rgb;
-		});
-	};
+  // When
+  const std::vector<std::byte> red = frame(0, 0, 255);
+  const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
+  ASSERT_TRUE(window
+                  ->Present({width, height, width * 4u,
+                             gfx::PixelFormat::Bgra8Premul, red},
+                            all)
+                  .has_value());
+  const auto first = pixelAt(5, 5);
+  const std::vector<std::byte> blue = frame(255, 0, 0);
+  const std::array<gfx::IntRect, 1> part = {{{0, 0, 10, 10}}};
+  ASSERT_TRUE(window
+                  ->Present({width, height, width * 4u,
+                             gfx::PixelFormat::Bgra8Premul, blue},
+                            part)
+                  .has_value());
+  const auto inside = pixelAt(5, 5);
+  const auto outside = pixelAt(20, 5);
+  app.OnMain([&] {
+    SDL_Event close{};
+    close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+    close.window.windowID = SDL_GetWindowID(sdlWindow());
+    SDL_PushEvent(&close);
+    return 0;
+  });
+  const bool closed =
+      record->WaitForEntry("window:" + std::to_string(kQuitRequested), 1);
 
-	// When
-	const std::vector<std::byte> red = frame(0, 0, 255);
-	const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
-	ASSERT_TRUE(window->Present({width, height, width * 4u, gfx::PixelFormat::Bgra8Premul, red},
-		all).has_value());
-	const auto first = pixelAt(5, 5);
-	const std::vector<std::byte> blue = frame(255, 0, 0);
-	const std::array<gfx::IntRect, 1> part = {{{0, 0, 10, 10}}};
-	ASSERT_TRUE(window->Present({width, height, width * 4u, gfx::PixelFormat::Bgra8Premul,
-		blue}, part).has_value());
-	const auto inside = pixelAt(5, 5);
-	const auto outside = pixelAt(20, 5);
-	app.OnMain([&] {
-		SDL_Event close{};
-		close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
-		close.window.windowID = SDL_GetWindowID(sdlWindow());
-		SDL_PushEvent(&close);
-		return 0;
-	});
-	const bool closed = record->WaitForEntry("window:" + std::to_string(kQuitRequested), 1);
-
-	// Then
-	EXPECT_EQ(window->Frame(), (gfx::Rect{10, 20, 40, 30}));
-	EXPECT_EQ(window->Scale(), 1);
-	EXPECT_EQ(first, (std::array<std::uint8_t, 3>{255, 0, 0}));
-	EXPECT_EQ(inside, (std::array<std::uint8_t, 3>{0, 0, 255}));
-	EXPECT_EQ(outside, (std::array<std::uint8_t, 3>{255, 0, 0}));
-	EXPECT_TRUE(closed);
-	window.reset();
-	(void)looper.SendMessage(kQuitRequested);
-	(void)looper.WaitForLooperQuit(5s);
+  // Then
+  EXPECT_EQ(window->Frame(), (gfx::Rect{10, 20, 40, 30}));
+  EXPECT_EQ(window->Scale(), 1);
+  EXPECT_EQ(first, (std::array<std::uint8_t, 3>{255, 0, 0}));
+  EXPECT_EQ(inside, (std::array<std::uint8_t, 3>{0, 0, 255}));
+  EXPECT_EQ(outside, (std::array<std::uint8_t, 3>{255, 0, 0}));
+  EXPECT_TRUE(closed);
+  window.reset();
+  (void)looper.SendMessage(kQuitRequested);
+  (void)looper.WaitForLooperQuit(5s);
 }
 
+TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {
+  // What is tested: A window of the platform right after
+  // CreatePlatformWindow(), before Show(): its SDL window and SDL's window
+  // surface. Success criteria: The SDL window is still hidden and already has
+  // its surface (SDL_WindowHasSurface()).
+  // Why it matters: SDL may back the
+  // surface with an OpenGL renderer and make the window anew for it
+  // (SDL_RecreateWindow()), which hides and shows a shown window: it lost the
+  // focus for a moment, and a window that closes when it loses the focus closed
+  // right after it opened.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  WindowSpec spec;
+  spec.title = "hidden";
+  spec.frame = {10, 20, 110, 120};
 
-TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow)
-{
-	// What is tested: A window of the platform right after CreatePlatformWindow(),
-	// before Show(): its SDL window and SDL's window surface.
-	// Success criteria: The SDL window is still hidden and already has its
-	// surface (SDL_WindowHasSurface()).
-	// Why it matters: SDL may back the surface with an OpenGL renderer and
-	// make the window anew for it (SDL_RecreateWindow()), which hides and
-	// shows a shown window: it lost the focus for a moment, and a window
-	// that closes when it loses the focus closed right after it opened.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	WindowSpec spec;
-	spec.title = "hidden";
-	spec.frame = {10, 20, 110, 120};
+  // When
+  std::unique_ptr<PlatformWindow> window =
+      *app.Platform()->CreatePlatformWindow(spec);
+  const auto [hidden, hasSurface] = app.OnMain([] {
+    int count = 0;
+    SDL_Window** windows = SDL_GetWindows(&count);
+    SDL_Window* found = count > 0 ? windows[0] : nullptr;
+    SDL_free(windows);
+    return std::pair<bool, bool>{
+        found != nullptr &&
+            (SDL_GetWindowFlags(found) & SDL_WINDOW_HIDDEN) != 0,
+        found != nullptr && SDL_WindowHasSurface(found)};
+  });
 
-	// When
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
-	const auto [hidden, hasSurface] = app.OnMain([] {
-		int count = 0;
-		SDL_Window** windows = SDL_GetWindows(&count);
-		SDL_Window* found = count > 0 ? windows[0] : nullptr;
-		SDL_free(windows);
-		return std::pair<bool, bool>{found != nullptr
-				&& (SDL_GetWindowFlags(found) & SDL_WINDOW_HIDDEN) != 0,
-			found != nullptr && SDL_WindowHasSurface(found)};
-	});
-
-	// Then
-	EXPECT_TRUE(hidden);
-	EXPECT_TRUE(hasSurface);
-	window.reset();
+  // Then
+  EXPECT_TRUE(hidden);
+  EXPECT_TRUE(hasSurface);
+  window.reset();
 }
 
+TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
+  // What is tested: A window at (10, 20, 40, 30) and a popup of it at
+  // (25, 35, 45, 45) on the desktop, created from another thread; the
+  // popup moved to (30, 40).
+  // Success criteria: SDL makes the popup a popup menu window whose
+  // parent is the window, 15 pixels right of and below the window's
+  // content area (SDL places popups relative to their parent); its frame
+  // is reported on the desktop. Moved, it is at (20, 20) relative to the
+  // window and at (30, 40, 50, 50) on the desktop.
+  // Why it matters: Menus are popups of their window (W3b), also under
+  // Wayland, where only relative placement exists.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  WindowSpec spec;
+  spec.title = "test";
+  spec.frame = {10, 20, 40, 30};
+  std::unique_ptr<PlatformWindow> window =
+      *app.Platform()->CreatePlatformWindow(spec);
+  WindowSpec popupSpec;
+  popupSpec.frame = {25, 35, 45, 45};
+  popupSpec.parent = window.get();
+  popupSpec.popup = true;
+  popupSpec.decorated = false;
+  popupSpec.resizable = false;
 
-TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent)
-{
-	// What is tested: A window at (10, 20, 40, 30) and a popup of it at
-	// (25, 35, 45, 45) on the desktop, created from another thread; the
-	// popup moved to (30, 40).
-	// Success criteria: SDL makes the popup a popup menu window whose
-	// parent is the window, 15 pixels right of and below the window's
-	// content area (SDL places popups relative to their parent); its frame
-	// is reported on the desktop. Moved, it is at (20, 20) relative to the
-	// window and at (30, 40, 50, 50) on the desktop.
-	// Why it matters: Menus are popups of their window (W3b), also under
-	// Wayland, where only relative placement exists.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	WindowSpec spec;
-	spec.title = "test";
-	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
-	WindowSpec popupSpec;
-	popupSpec.frame = {25, 35, 45, 45};
-	popupSpec.parent = window.get();
-	popupSpec.popup = true;
-	popupSpec.decorated = false;
-	popupSpec.resizable = false;
+  // When
+  auto created = app.Platform()->CreatePlatformWindow(popupSpec);
+  if (!created.has_value()) {
+    GTEST_SKIP() << "the video driver has no popups: "
+                 << created.error().message;
+  }
+  std::unique_ptr<PlatformWindow> popup = std::move(*created);
+  const gfx::Rect frame = popup->Frame();
+  const auto sdlState = [&] {
+    return app.OnMain([] {
+      int count = 0;
+      SDL_Window** windows = SDL_GetWindows(&count);
+      SDL_Window* found = nullptr;
+      for (int i = 0; i < count; i++) {
+        if ((SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_POPUP_MENU) != 0) {
+          found = windows[i];
+        }
+      }
+      SDL_free(windows);
+      std::array<int, 3> state{-1, -1, 0};
+      if (found != nullptr) {
+        SDL_GetWindowPosition(found, &state[0], &state[1]);
+        state[2] = SDL_GetWindowParent(found) != nullptr ? 1 : 0;
+      }
+      return state;
+    });
+  };
+  const std::array<int, 3> before = sdlState();
+  popup->MoveTo({30, 40});
+  const std::array<int, 3> after = sdlState();
+  const gfx::Rect movedFrame = popup->Frame();
+  popup.reset();
+  window.reset();
 
-	// When
-	auto created = app.Platform()->CreatePlatformWindow(popupSpec);
-	if (!created.has_value())
-		GTEST_SKIP() << "the video driver has no popups: " << created.error().message;
-	std::unique_ptr<PlatformWindow> popup = std::move(*created);
-	const gfx::Rect frame = popup->Frame();
-	const auto sdlState = [&] {
-		return app.OnMain([] {
-			int count = 0;
-			SDL_Window** windows = SDL_GetWindows(&count);
-			SDL_Window* found = nullptr;
-			for (int i = 0; i < count; i++) {
-				if ((SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_POPUP_MENU) != 0)
-					found = windows[i];
-			}
-			SDL_free(windows);
-			std::array<int, 3> state{-1, -1, 0};
-			if (found != nullptr) {
-				SDL_GetWindowPosition(found, &state[0], &state[1]);
-				state[2] = SDL_GetWindowParent(found) != nullptr ? 1 : 0;
-			}
-			return state;
-		});
-	};
-	const std::array<int, 3> before = sdlState();
-	popup->MoveTo({30, 40});
-	const std::array<int, 3> after = sdlState();
-	const gfx::Rect movedFrame = popup->Frame();
-	popup.reset();
-	window.reset();
-
-	// Then
-	EXPECT_EQ(frame, (gfx::Rect{25, 35, 45, 45}));
-	EXPECT_EQ(before, (std::array<int, 3>{15, 15, 1}));
-	EXPECT_EQ(after, (std::array<int, 3>{20, 20, 1}));
-	EXPECT_EQ(movedFrame, (gfx::Rect{30, 40, 50, 50}));
+  // Then
+  EXPECT_EQ(frame, (gfx::Rect{25, 35, 45, 45}));
+  EXPECT_EQ(before, (std::array<int, 3>{15, 15, 1}));
+  EXPECT_EQ(after, (std::array<int, 3>{20, 20, 1}));
+  EXPECT_EQ(movedFrame, (gfx::Rect{30, 40, 50, 50}));
 }
 
+TEST(SdlPlatformTest, TheSystemClipboardIsSdls) {
+  // What is tested: The system clipboard of an application with the SDL
+  // platform: "text/plain" "Grüße" committed; then plain text set through
+  // SDL itself; then text and "application/x-ngui-test" committed
+  // together.
+  // Success criteria: SDL's clipboard text is what was committed, and
+  // BClipboard reads back text SDL set; data of other MIME types travels
+  // with the text and comes back as committed.
+  // Why it matters: Copy and paste between NewGUI and other applications
+  // go through the window system's clipboard.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  BClipboard& clipboard = BClipboard::System();
+  const auto commit =
+      [&](std::initializer_list<std::pair<const char*, std::string_view>>
+              items) {
+        ASSERT_TRUE(clipboard.Lock());
+        ASSERT_TRUE(clipboard.Clear().has_value());
+        for (const auto& [mime, data] : items) {
+          ASSERT_TRUE(
+              clipboard.Data()
+                  ->AddData(mime, BTypeCode::Mime,
+                            std::as_bytes(std::span(data.data(), data.size())))
+                  .has_value());
+        }
+        ASSERT_TRUE(clipboard.Commit().has_value());
+        clipboard.Unlock();
+      };
+  const auto read = [&](const char* mime) {
+    std::string text;
+    if (clipboard.Lock()) {
+      if (auto data = clipboard.Data()->FindData(mime, BTypeCode::Mime)) {
+        text.assign(reinterpret_cast<const char*>(data->data()), data->size());
+      }
+      clipboard.Unlock();
+    }
+    return text;
+  };
 
-TEST(SdlPlatformTest, TheSystemClipboardIsSdls)
-{
-	// What is tested: The system clipboard of an application with the SDL
-	// platform: "text/plain" "Grüße" committed; then plain text set through
-	// SDL itself; then text and "application/x-ngui-test" committed
-	// together.
-	// Success criteria: SDL's clipboard text is what was committed, and
-	// BClipboard reads back text SDL set; data of other MIME types travels
-	// with the text and comes back as committed.
-	// Why it matters: Copy and paste between NewGUI and other applications
-	// go through the window system's clipboard.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	BClipboard& clipboard = BClipboard::System();
-	const auto commit = [&](std::initializer_list<std::pair<const char*, std::string_view>>
-			items) {
-		ASSERT_TRUE(clipboard.Lock());
-		ASSERT_TRUE(clipboard.Clear().has_value());
-		for (const auto& [mime, data] : items) {
-			ASSERT_TRUE(clipboard.Data()->AddData(mime, BTypeCode::Mime,
-				std::as_bytes(std::span(data.data(), data.size()))).has_value());
-		}
-		ASSERT_TRUE(clipboard.Commit().has_value());
-		clipboard.Unlock();
-	};
-	const auto read = [&](const char* mime) {
-		std::string text;
-		if (clipboard.Lock()) {
-			if (auto data = clipboard.Data()->FindData(mime, BTypeCode::Mime))
-				text.assign(reinterpret_cast<const char*>(data->data()), data->size());
-			clipboard.Unlock();
-		}
-		return text;
-	};
+  // When
+  commit({{"text/plain",
+           "Gr\xC3\xBC\xC3\x9F"
+           "e"}});
+  const std::string sdlText = app.OnMain([] {
+    char* text = SDL_GetClipboardText();
+    std::string copy = text != nullptr ? text : "";
+    SDL_free(text);
+    return copy;
+  });
+  app.OnMain([] { (void)SDL_SetClipboardText("from SDL"); });
+  const std::string fromSdl = read("text/plain");
+  commit({{"text/plain", "both"}, {"application/x-ngui-test", "data"}});
+  const std::string bothText = read("text/plain");
+  const std::string bothData = read("application/x-ngui-test");
 
-	// When
-	commit({{"text/plain", "Gr\xC3\xBC\xC3\x9F" "e"}});
-	const std::string sdlText = app.OnMain([] {
-		char* text = SDL_GetClipboardText();
-		std::string copy = text != nullptr ? text : "";
-		SDL_free(text);
-		return copy;
-	});
-	app.OnMain([] { (void)SDL_SetClipboardText("from SDL"); });
-	const std::string fromSdl = read("text/plain");
-	commit({{"text/plain", "both"}, {"application/x-ngui-test", "data"}});
-	const std::string bothText = read("text/plain");
-	const std::string bothData = read("application/x-ngui-test");
-
-	// Then
-	EXPECT_EQ(sdlText, "Gr\xC3\xBC\xC3\x9F" "e");
-	EXPECT_EQ(fromSdl, "from SDL");
-	EXPECT_EQ(bothText, "both");
-	EXPECT_EQ(bothData, "data");
+  // Then
+  EXPECT_EQ(sdlText,
+            "Gr\xC3\xBC\xC3\x9F"
+            "e");
+  EXPECT_EQ(fromSdl, "from SDL");
+  EXPECT_EQ(bothText, "both");
+  EXPECT_EQ(bothData, "data");
 }
-
 
 // A window that refuses to quit the first time it is asked.
 class ReluctantWindow : public BWindow {
-public:
-	ReluctantWindow()
-		:
-		BWindow({20, 20, 120, 80}, "reluctant")
-	{
-	}
+ public:
+  ReluctantWindow() : BWindow({20, 20, 120, 80}, "reluctant") {}
 
-	bool QuitRequested() override
-	{
-		return fAsked++ > 0;
-	}
+  bool QuitRequested() override { return fAsked++ > 0; }
 
-private:
-	int fAsked = 0;
+ private:
+  int fAsked = 0;
 };
 
+TEST(SdlPlatformTest, AQuitEventAsksTheApplicationToQuit) {
+  // What is tested: A running application with the SDL platform and a
+  // window that refuses to quit once; SDL_EVENT_QUIT put into SDL's queue
+  // (as SIGTERM does), then again.
+  // Success criteria: The first time the window refuses, so the
+  // application keeps running; the second time the window agrees, and
+  // the application's Run() returns.
+  // Why it matters: Ctrl+C, kill and the end of the session quit a
+  // program through QuitRequested(), so that windows can save or refuse,
+  // as in Haiku.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  const BMessenger window = *BLooper::Run(std::make_unique<ReluctantWindow>());
 
-TEST(SdlPlatformTest, AQuitEventAsksTheApplicationToQuit)
-{
-	// What is tested: A running application with the SDL platform and a
-	// window that refuses to quit once; SDL_EVENT_QUIT put into SDL's queue
-	// (as SIGTERM does), then again.
-	// Success criteria: The first time the window refuses, so the
-	// application keeps running; the second time the window agrees, and
-	// the application's Run() returns.
-	// Why it matters: Ctrl+C, kill and the end of the session quit a
-	// program through QuitRequested(), so that windows can save or refuse,
-	// as in Haiku.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	const BMessenger window = *BLooper::Run(std::make_unique<ReluctantWindow>());
+  // When
+  app.PushQuit();
+  const bool endedAtFirst = app.WaitForEnd(300ms);
+  const bool windowAtFirst = window.IsValid();
+  app.PushQuit();
+  const bool ended = app.WaitForEnd(5s);
 
-	// When
-	app.PushQuit();
-	const bool endedAtFirst = app.WaitForEnd(300ms);
-	const bool windowAtFirst = window.IsValid();
-	app.PushQuit();
-	const bool ended = app.WaitForEnd(5s);
-
-	// Then
-	EXPECT_FALSE(endedAtFirst);
-	EXPECT_TRUE(windowAtFirst);
-	EXPECT_TRUE(ended);
-	EXPECT_FALSE(window.IsValid());
+  // Then
+  EXPECT_FALSE(endedAtFirst);
+  EXPECT_TRUE(windowAtFirst);
+  EXPECT_TRUE(ended);
+  EXPECT_FALSE(window.IsValid());
 }
-
 
 // Ends the test program as failed: two threads wait for each other, and
 // RunningApp's destructor would wait for the application's thread for
 // ever. Each test runs in a process of its own (gtest_discover_tests), so
 // only this test fails.
-[[noreturn]] void
-FailDeadlocked(const char* what)
-{
-	std::fprintf(stderr, "FAILED: deadlock: %s\n", what);
-	std::fflush(stderr);
-	std::_Exit(1);
+[[noreturn]] void FailDeadlocked(const char* what) {
+  std::fprintf(stderr, "FAILED: deadlock: %s\n", what);
+  std::fflush(stderr);
+  std::_Exit(1);
 }
-
 
 // Puts \a text on the system clipboard as "text/plain".
-void
-CommitText(std::string_view text)
-{
-	BClipboard& clipboard = BClipboard::System();
-	ASSERT_TRUE(clipboard.Lock());
-	ASSERT_TRUE(clipboard.Clear().has_value());
-	ASSERT_TRUE(clipboard.Data()->AddData("text/plain", BTypeCode::Mime,
-		std::as_bytes(std::span(text.data(), text.size()))).has_value());
-	ASSERT_TRUE(clipboard.Commit().has_value());
-	clipboard.Unlock();
+void CommitText(std::string_view text) {
+  BClipboard& clipboard = BClipboard::System();
+  ASSERT_TRUE(clipboard.Lock());
+  ASSERT_TRUE(clipboard.Clear().has_value());
+  ASSERT_TRUE(clipboard.Data()
+                  ->AddData("text/plain", BTypeCode::Mime,
+                            std::as_bytes(std::span(text.data(), text.size())))
+                  .has_value());
+  ASSERT_TRUE(clipboard.Commit().has_value());
+  clipboard.Unlock();
 }
-
 
 // The "text/plain" of the system clipboard.
-std::string
-ClipboardText()
-{
-	BClipboard& clipboard = BClipboard::System();
-	std::string text;
-	if (clipboard.Lock()) {
-		if (auto data = clipboard.Data()->FindData("text/plain", BTypeCode::Mime))
-			text.assign(reinterpret_cast<const char*>(data->data()), data->size());
-		clipboard.Unlock();
-	}
-	return text;
+std::string ClipboardText() {
+  BClipboard& clipboard = BClipboard::System();
+  std::string text;
+  if (clipboard.Lock()) {
+    if (auto data = clipboard.Data()->FindData("text/plain", BTypeCode::Mime)) {
+      text.assign(reinterpret_cast<const char*>(data->data()), data->size());
+    }
+    clipboard.Unlock();
+  }
+  return text;
 }
-
 
 // What a window did while the application quit; shared with the test.
 struct QuitObservations {
-	std::atomic<bool>	alertMade = false;
-	std::mutex			lock;
-	std::string			clipboardText;
+  std::atomic<bool> alertMade = false;
+  std::mutex lock;
+  std::string clipboardText;
 };
-
 
 // A window that asks "Save changes?" when it is asked to quit, as editors
 // do, and reads the clipboard; then it agrees.
 class SavingWindow : public BWindow {
-public:
-	explicit SavingWindow(std::shared_ptr<QuitObservations> seen)
-		:
-		BWindow({20, 20, 120, 80}, "saving"),
-		fSeen(std::move(seen))
-	{
-	}
+ public:
+  explicit SavingWindow(std::shared_ptr<QuitObservations> seen)
+      : BWindow({20, 20, 120, 80}, "saving"), fSeen(std::move(seen)) {}
 
-	bool QuitRequested() override
-	{
-		auto alert = std::make_unique<BAlert>("Quit", "Save changes?", "Save",
-			"Don't save");
-		fSeen->alertMade = alert != nullptr;
-		std::string text = ClipboardText();
-		std::scoped_lock guard(fSeen->lock);
-		fSeen->clipboardText = std::move(text);
-		return true;
-	}
+  bool QuitRequested() override {
+    auto alert =
+        std::make_unique<BAlert>("Quit", "Save changes?", "Save", "Don't save");
+    fSeen->alertMade = alert != nullptr;
+    std::string text = ClipboardText();
+    std::scoped_lock guard(fSeen->lock);
+    fSeen->clipboardText = std::move(text);
+    return true;
+  }
 
-private:
-	std::shared_ptr<QuitObservations> fSeen;
+ private:
+  std::shared_ptr<QuitObservations> fSeen;
 };
 
+TEST(SdlPlatformTest, AWindowAskedToQuitMayMakeAnAlertAndReadTheClipboard) {
+  // What is tested: A running application with the SDL platform and a
+  // window whose QuitRequested() makes a BAlert and reads the system
+  // clipboard; SDL_EVENT_QUIT put into SDL's queue (as SIGTERM does).
+  // Success criteria: The alert is made, the clipboard text is read, the
+  // window agrees and the application's Run() returns within 10 s
+  // (otherwise the test program ends as failed: a deadlock).
+  // Why it matters: The application waits on the main thread for each
+  // window's answer, while the window waits for the main thread to create
+  // the alert's window and to fetch the clipboard. Without that work
+  // going on during the wait, the usual "Save changes?" on quit hung the
+  // program for ever on Ctrl+C, kill or logout.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  CommitText("draft");
+  auto seen = std::make_shared<QuitObservations>();
+  const BMessenger window = *BLooper::Run(std::make_unique<SavingWindow>(seen));
 
-TEST(SdlPlatformTest, AWindowAskedToQuitMayMakeAnAlertAndReadTheClipboard)
-{
-	// What is tested: A running application with the SDL platform and a
-	// window whose QuitRequested() makes a BAlert and reads the system
-	// clipboard; SDL_EVENT_QUIT put into SDL's queue (as SIGTERM does).
-	// Success criteria: The alert is made, the clipboard text is read, the
-	// window agrees and the application's Run() returns within 10 s
-	// (otherwise the test program ends as failed: a deadlock).
-	// Why it matters: The application waits on the main thread for each
-	// window's answer, while the window waits for the main thread to create
-	// the alert's window and to fetch the clipboard. Without that work
-	// going on during the wait, the usual "Save changes?" on quit hung the
-	// program for ever on Ctrl+C, kill or logout.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	CommitText("draft");
-	auto seen = std::make_shared<QuitObservations>();
-	const BMessenger window = *BLooper::Run(std::make_unique<SavingWindow>(seen));
+  // When
+  app.PushQuit();
+  if (!app.WaitForEnd(10s)) {
+    FailDeadlocked(
+        "the application did not end after its window made an alert");
+  }
 
-	// When
-	app.PushQuit();
-	if (!app.WaitForEnd(10s))
-		FailDeadlocked("the application did not end after its window made an alert");
-
-	// Then
-	EXPECT_TRUE(seen->alertMade);
-	std::scoped_lock guard(seen->lock);
-	EXPECT_EQ(seen->clipboardText, "draft");
-	EXPECT_FALSE(window.IsValid());
+  // Then
+  EXPECT_TRUE(seen->alertMade);
+  std::scoped_lock guard(seen->lock);
+  EXPECT_EQ(seen->clipboardText, "draft");
+  EXPECT_FALSE(window.IsValid());
 }
 
-
 constexpr std::uint32_t kMakeAlertLater = FourCharCode("tMAL");
-
 
 // A window that, given kMakeAlertLater, makes an alert after a while: by
 // then the application has ended its loop and waits for the window to end.
 class LateAlertWindow : public BWindow {
-public:
-	explicit LateAlertWindow(std::shared_ptr<std::atomic<bool>> made)
-		:
-		BWindow({20, 20, 120, 80}, "late alert"),
-		fMade(std::move(made))
-	{
-	}
+ public:
+  explicit LateAlertWindow(std::shared_ptr<std::atomic<bool>> made)
+      : BWindow({20, 20, 120, 80}, "late alert"), fMade(std::move(made)) {}
 
-	void MessageReceived(BMessage* message) override
-	{
-		if (message->what != kMakeAlertLater) {
-			BWindow::MessageReceived(message);
-			return;
-		}
-		std::this_thread::sleep_for(300ms);
-		auto alert = std::make_unique<BAlert>("Late", "Still here", "OK");
-		*fMade = alert != nullptr;
-	}
+  void MessageReceived(BMessage* message) override {
+    if (message->what != kMakeAlertLater) {
+      BWindow::MessageReceived(message);
+      return;
+    }
+    std::this_thread::sleep_for(300ms);
+    auto alert = std::make_unique<BAlert>("Late", "Still here", "OK");
+    *fMade = alert != nullptr;
+  }
 
-private:
-	std::shared_ptr<std::atomic<bool>> fMade;
+ private:
+  std::shared_ptr<std::atomic<bool>> fMade;
 };
-
 
 // A window that, asked to quit, agrees and leaves a LateAlertWindow behind
 // that the application has not asked.
 class LeavingWindow : public BWindow {
-public:
-	explicit LeavingWindow(std::shared_ptr<std::atomic<bool>> made)
-		:
-		BWindow({20, 20, 120, 80}, "leaving"),
-		fMade(std::move(made))
-	{
-	}
+ public:
+  explicit LeavingWindow(std::shared_ptr<std::atomic<bool>> made)
+      : BWindow({20, 20, 120, 80}, "leaving"), fMade(std::move(made)) {}
 
-	bool QuitRequested() override
-	{
-		auto late = std::make_unique<LateAlertWindow>(fMade);
-		(void)late->PostMessage(kMakeAlertLater);
-		(void)BLooper::Run(std::move(late));
-		return true;
-	}
+  bool QuitRequested() override {
+    auto late = std::make_unique<LateAlertWindow>(fMade);
+    (void)late->PostMessage(kMakeAlertLater);
+    (void)BLooper::Run(std::move(late));
+    return true;
+  }
 
-private:
-	std::shared_ptr<std::atomic<bool>> fMade;
+ private:
+  std::shared_ptr<std::atomic<bool>> fMade;
 };
 
+TEST(SdlPlatformTest, AWindowLeftAtTheEndMayStillMakeAnAlert) {
+  // What is tested: A running application with the SDL platform that
+  // quits (SDL_EVENT_QUIT) while a window it did not ask is still busy: a
+  // window, asked to quit, starts another window that makes a BAlert
+  // 300 ms later, when the application has ended its loop and waits for
+  // the windows left (kQuitNow, WaitForLooperQuit()).
+  // Success criteria: The late alert is made and the application's Run()
+  // returns within 10 s (otherwise the test program ends as failed: a
+  // deadlock).
+  // Why it matters: At its end Run() waits on the main thread for the
+  // windows left; a window that waits for the main thread then (for its
+  // alert's window) must not hang the program.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  auto made = std::make_shared<std::atomic<bool>>(false);
+  (void)*BLooper::Run(std::make_unique<LeavingWindow>(made));
 
-TEST(SdlPlatformTest, AWindowLeftAtTheEndMayStillMakeAnAlert)
-{
-	// What is tested: A running application with the SDL platform that
-	// quits (SDL_EVENT_QUIT) while a window it did not ask is still busy: a
-	// window, asked to quit, starts another window that makes a BAlert
-	// 300 ms later, when the application has ended its loop and waits for
-	// the windows left (kQuitNow, WaitForLooperQuit()).
-	// Success criteria: The late alert is made and the application's Run()
-	// returns within 10 s (otherwise the test program ends as failed: a
-	// deadlock).
-	// Why it matters: At its end Run() waits on the main thread for the
-	// windows left; a window that waits for the main thread then (for its
-	// alert's window) must not hang the program.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	auto made = std::make_shared<std::atomic<bool>>(false);
-	(void)*BLooper::Run(std::make_unique<LeavingWindow>(made));
+  // When
+  app.PushQuit();
+  if (!app.WaitForEnd(10s)) {
+    FailDeadlocked("the application did not end while a window made an alert");
+  }
 
-	// When
-	app.PushQuit();
-	if (!app.WaitForEnd(10s))
-		FailDeadlocked("the application did not end while a window made an alert");
-
-	// Then
-	EXPECT_TRUE(*made);
+  // Then
+  EXPECT_TRUE(*made);
 }
 
-
 constexpr std::uint32_t kHoldClipboard = FourCharCode("tHCB");
-
 
 // A window that, given kHoldClipboard, locks the system clipboard, says
 // so, and fetches its content again a while later, still holding the
 // lock.
 class ClipboardHolder : public BWindow {
-public:
-	explicit ClipboardHolder(std::shared_ptr<std::promise<void>> locked)
-		:
-		BWindow({20, 20, 120, 80}, "clipboard holder"),
-		fLocked(std::move(locked))
-	{
-	}
+ public:
+  explicit ClipboardHolder(std::shared_ptr<std::promise<void>> locked)
+      : BWindow({20, 20, 120, 80}, "clipboard holder"),
+        fLocked(std::move(locked)) {}
 
-	void MessageReceived(BMessage* message) override
-	{
-		if (message->what != kHoldClipboard) {
-			BWindow::MessageReceived(message);
-			return;
-		}
-		BClipboard& clipboard = BClipboard::System();
-		if (!clipboard.Lock())
-			return;
-		fLocked->set_value();
-		std::this_thread::sleep_for(300ms);
-		(void)clipboard.Revert();
-		clipboard.Unlock();
-	}
+  void MessageReceived(BMessage* message) override {
+    if (message->what != kHoldClipboard) {
+      BWindow::MessageReceived(message);
+      return;
+    }
+    BClipboard& clipboard = BClipboard::System();
+    if (!clipboard.Lock()) {
+      return;
+    }
+    fLocked->set_value();
+    std::this_thread::sleep_for(300ms);
+    (void)clipboard.Revert();
+    clipboard.Unlock();
+  }
 
-private:
-	std::shared_ptr<std::promise<void>> fLocked;
+ private:
+  std::shared_ptr<std::promise<void>> fLocked;
 };
 
+TEST(SdlPlatformTest, TheMainThreadWaitsForTheClipboardWithoutStoppingIt) {
+  // What is tested: A running application with the SDL platform; a
+  // window locks the system clipboard and, 300 ms later, still holding
+  // the lock, fetches its content again (Revert()); meanwhile the main
+  // thread reads the clipboard (Lock()).
+  // Success criteria: The main thread gets the lock once the window
+  // unlocks and reads the committed text, within 10 s (otherwise the test
+  // program ends as failed: a deadlock).
+  // Why it matters: The SDL platform fetches the clipboard on the main
+  // thread. A window that holds the clipboard's lock waits for the main
+  // thread then; if the main thread only waited for the lock, both waited
+  // for ever.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  CommitText("shared");
+  auto locked = std::make_shared<std::promise<void>>();
+  std::future<void> lockedFuture = locked->get_future();
+  const BMessenger holder =
+      *BLooper::Run(std::make_unique<ClipboardHolder>(locked));
+  ASSERT_TRUE(holder.SendMessage(BMessage(kHoldClipboard)).has_value());
+  ASSERT_EQ(lockedFuture.wait_for(5s), std::future_status::ready);
 
-TEST(SdlPlatformTest, TheMainThreadWaitsForTheClipboardWithoutStoppingIt)
-{
-	// What is tested: A running application with the SDL platform; a
-	// window locks the system clipboard and, 300 ms later, still holding
-	// the lock, fetches its content again (Revert()); meanwhile the main
-	// thread reads the clipboard (Lock()).
-	// Success criteria: The main thread gets the lock once the window
-	// unlocks and reads the committed text, within 10 s (otherwise the test
-	// program ends as failed: a deadlock).
-	// Why it matters: The SDL platform fetches the clipboard on the main
-	// thread. A window that holds the clipboard's lock waits for the main
-	// thread then; if the main thread only waited for the lock, both waited
-	// for ever.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	CommitText("shared");
-	auto locked = std::make_shared<std::promise<void>>();
-	std::future<void> lockedFuture = locked->get_future();
-	const BMessenger holder = *BLooper::Run(std::make_unique<ClipboardHolder>(locked));
-	ASSERT_TRUE(holder.SendMessage(BMessage(kHoldClipboard)).has_value());
-	ASSERT_EQ(lockedFuture.wait_for(5s), std::future_status::ready);
+  // When
+  std::promise<std::string> textRead;
+  std::future<std::string> readFuture = textRead.get_future();
+  std::thread reader([&app, &textRead] {
+    textRead.set_value(app.OnMain([] { return ClipboardText(); }));
+  });
+  if (readFuture.wait_for(10s) != std::future_status::ready) {
+    FailDeadlocked(
+        "the main thread and a window both waited for the clipboard");
+  }
+  reader.join();
 
-	// When
-	std::promise<std::string> textRead;
-	std::future<std::string> readFuture = textRead.get_future();
-	std::thread reader([&app, &textRead] {
-		textRead.set_value(app.OnMain([] { return ClipboardText(); }));
-	});
-	if (readFuture.wait_for(10s) != std::future_status::ready)
-		FailDeadlocked("the main thread and a window both waited for the clipboard");
-	reader.join();
-
-	// Then
-	EXPECT_EQ(readFuture.get(), "shared");
+  // Then
+  EXPECT_EQ(readFuture.get(), "shared");
 }
 
-
 constexpr std::uint32_t kCreateWhileLocked = FourCharCode("tCWL");
-
 
 // A window that, on kCreateWhileLocked, locks \a shared, says so and,
 // 300 ms later, still holding it, creates a platform window, which the SDL
 // platform does on the main thread.
 class LockedCreator : public BWindow {
-public:
-	LockedCreator(platform::Platform* platform, BLocker& shared,
-		std::shared_ptr<std::promise<void>> locked)
-		:
-		BWindow({20, 20, 120, 80}, "locked creator"),
-		fPlatform(platform),
-		fShared(shared),
-		fLocked(std::move(locked))
-	{
-	}
+ public:
+  LockedCreator(platform::Platform* platform, BLocker& shared,
+                std::shared_ptr<std::promise<void>> locked)
+      : BWindow({20, 20, 120, 80}, "locked creator"),
+        fPlatform(platform),
+        fShared(shared),
+        fLocked(std::move(locked)) {}
 
-	void MessageReceived(BMessage* message) override
-	{
-		if (message->what != kCreateWhileLocked) {
-			BWindow::MessageReceived(message);
-			return;
-		}
-		BAutolock lock(fShared);
-		fLocked->set_value();
-		std::this_thread::sleep_for(300ms);
-		WindowSpec spec;
-		spec.title = "created while locked";
-		spec.frame = {10, 20, 40, 30};
-		(void)fPlatform->CreatePlatformWindow(spec);
-	}
+  void MessageReceived(BMessage* message) override {
+    if (message->what != kCreateWhileLocked) {
+      BWindow::MessageReceived(message);
+      return;
+    }
+    BAutolock lock(fShared);
+    fLocked->set_value();
+    std::this_thread::sleep_for(300ms);
+    WindowSpec spec;
+    spec.title = "created while locked";
+    spec.frame = {10, 20, 40, 30};
+    (void)fPlatform->CreatePlatformWindow(spec);
+  }
 
-private:
-	platform::Platform* fPlatform;
-	BLocker& fShared;
-	std::shared_ptr<std::promise<void>> fLocked;
+ private:
+  platform::Platform* fPlatform;
+  BLocker& fShared;
+  std::shared_ptr<std::promise<void>> fLocked;
 };
 
+TEST(SdlPlatformTest, TheMainThreadWaitsForASharedLockWithoutStoppingIt) {
+  // What is tested: A running application with the SDL platform and a
+  // BLocker its main thread shares with a window; the window locks it
+  // and, 300 ms later, still holding it, creates a platform window;
+  // meanwhile the main thread locks it too.
+  // Success criteria: The main thread gets the lock once the window
+  // unlocks, within 10 s (otherwise the test program ends as failed: a
+  // deadlock).
+  // Why it matters: The SDL platform creates windows on the main thread.
+  // A window that holds a lock the application shares (as Haiku programs
+  // guard their data) waits for the main thread then; if the main thread
+  // only waited for the lock, both waited for ever. Only the waits for
+  // replies, a looper's end and the clipboard went on with the main
+  // thread's work; now every BLocker does.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  BLocker shared("shared data");
+  auto locked = std::make_shared<std::promise<void>>();
+  std::future<void> lockedFuture = locked->get_future();
+  const BMessenger window = *BLooper::Run(
+      std::make_unique<LockedCreator>(app.Platform(), shared, locked));
+  ASSERT_TRUE(window.SendMessage(BMessage(kCreateWhileLocked)).has_value());
+  ASSERT_EQ(lockedFuture.wait_for(5s), std::future_status::ready);
 
-TEST(SdlPlatformTest, TheMainThreadWaitsForASharedLockWithoutStoppingIt)
-{
-	// What is tested: A running application with the SDL platform and a
-	// BLocker its main thread shares with a window; the window locks it
-	// and, 300 ms later, still holding it, creates a platform window;
-	// meanwhile the main thread locks it too.
-	// Success criteria: The main thread gets the lock once the window
-	// unlocks, within 10 s (otherwise the test program ends as failed: a
-	// deadlock).
-	// Why it matters: The SDL platform creates windows on the main thread.
-	// A window that holds a lock the application shares (as Haiku programs
-	// guard their data) waits for the main thread then; if the main thread
-	// only waited for the lock, both waited for ever. Only the waits for
-	// replies, a looper's end and the clipboard went on with the main
-	// thread's work; now every BLocker does.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	BLocker shared("shared data");
-	auto locked = std::make_shared<std::promise<void>>();
-	std::future<void> lockedFuture = locked->get_future();
-	const BMessenger window = *BLooper::Run(std::make_unique<LockedCreator>(app.Platform(),
-		shared, locked));
-	ASSERT_TRUE(window.SendMessage(BMessage(kCreateWhileLocked)).has_value());
-	ASSERT_EQ(lockedFuture.wait_for(5s), std::future_status::ready);
+  // When
+  std::promise<bool> lockedOnMain;
+  std::future<bool> lockedOnMainFuture = lockedOnMain.get_future();
+  std::thread waiter([&app, &lockedOnMain, &shared] {
+    lockedOnMain.set_value(app.OnMain([&shared] {
+      const bool gotIt = shared.Lock();
+      if (gotIt) {
+        shared.Unlock();
+      }
+      return gotIt;
+    }));
+  });
+  if (lockedOnMainFuture.wait_for(10s) != std::future_status::ready) {
+    FailDeadlocked(
+        "the main thread waited for a lock held by a window that waited for "
+        "it");
+  }
+  waiter.join();
+  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
 
-	// When
-	std::promise<bool> lockedOnMain;
-	std::future<bool> lockedOnMainFuture = lockedOnMain.get_future();
-	std::thread waiter([&app, &lockedOnMain, &shared] {
-		lockedOnMain.set_value(app.OnMain([&shared] {
-			const bool gotIt = shared.Lock();
-			if (gotIt)
-				shared.Unlock();
-			return gotIt;
-		}));
-	});
-	if (lockedOnMainFuture.wait_for(10s) != std::future_status::ready)
-		FailDeadlocked("the main thread waited for a lock held by a window that waited for it");
-	waiter.join();
-	ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
-	ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-
-	// Then
-	EXPECT_TRUE(lockedOnMainFuture.get());
+  // Then
+  EXPECT_TRUE(lockedOnMainFuture.get());
 }
 
+TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow) {
+  // What is tested: A shown window and a shown popup of it, created from
+  // another thread.
+  // Success criteria: SDL makes the popup a popup menu that cannot take
+  // the focus (SDL_WINDOW_NOT_FOCUSABLE), and the keyboard focus is not
+  // on it.
+  // Why it matters: Under Wayland SDL gives a focusable popup menu the
+  // keyboard focus when it is shown; its window then lost the focus,
+  // which ended the menus' tracking: menus closed as soon as they
+  // opened.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  WindowSpec spec;
+  spec.title = "test";
+  spec.frame = {10, 20, 40, 30};
+  std::unique_ptr<PlatformWindow> window =
+      *app.Platform()->CreatePlatformWindow(spec);
+  window->Show();
+  WindowSpec popupSpec;
+  popupSpec.frame = {25, 35, 45, 45};
+  popupSpec.parent = window.get();
+  popupSpec.popup = true;
+  popupSpec.decorated = false;
+  popupSpec.resizable = false;
 
-TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow)
-{
-	// What is tested: A shown window and a shown popup of it, created from
-	// another thread.
-	// Success criteria: SDL makes the popup a popup menu that cannot take
-	// the focus (SDL_WINDOW_NOT_FOCUSABLE), and the keyboard focus is not
-	// on it.
-	// Why it matters: Under Wayland SDL gives a focusable popup menu the
-	// keyboard focus when it is shown; its window then lost the focus,
-	// which ended the menus' tracking: menus closed as soon as they
-	// opened.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	WindowSpec spec;
-	spec.title = "test";
-	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
-	window->Show();
-	WindowSpec popupSpec;
-	popupSpec.frame = {25, 35, 45, 45};
-	popupSpec.parent = window.get();
-	popupSpec.popup = true;
-	popupSpec.decorated = false;
-	popupSpec.resizable = false;
+  // When
+  auto created = app.Platform()->CreatePlatformWindow(popupSpec);
+  if (!created.has_value()) {
+    GTEST_SKIP() << "the video driver has no popups: "
+                 << created.error().message;
+  }
+  std::unique_ptr<PlatformWindow> popup = std::move(*created);
+  popup->Show();
+  const auto [notFocusable, focused] = app.OnMain([] {
+    int count = 0;
+    SDL_Window** windows = SDL_GetWindows(&count);
+    SDL_Window* found = nullptr;
+    for (int i = 0; i < count; i++) {
+      if ((SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_POPUP_MENU) != 0) {
+        found = windows[i];
+      }
+    }
+    SDL_free(windows);
+    const bool flag = found != nullptr && (SDL_GetWindowFlags(found) &
+                                           SDL_WINDOW_NOT_FOCUSABLE) != 0;
+    return std::pair{flag, found != nullptr && SDL_GetKeyboardFocus() == found};
+  });
+  popup.reset();
+  window.reset();
 
-	// When
-	auto created = app.Platform()->CreatePlatformWindow(popupSpec);
-	if (!created.has_value())
-		GTEST_SKIP() << "the video driver has no popups: " << created.error().message;
-	std::unique_ptr<PlatformWindow> popup = std::move(*created);
-	popup->Show();
-	const auto [notFocusable, focused] = app.OnMain([] {
-		int count = 0;
-		SDL_Window** windows = SDL_GetWindows(&count);
-		SDL_Window* found = nullptr;
-		for (int i = 0; i < count; i++) {
-			if ((SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_POPUP_MENU) != 0)
-				found = windows[i];
-		}
-		SDL_free(windows);
-		const bool flag = found != nullptr
-			&& (SDL_GetWindowFlags(found) & SDL_WINDOW_NOT_FOCUSABLE) != 0;
-		return std::pair{flag, found != nullptr && SDL_GetKeyboardFocus() == found};
-	});
-	popup.reset();
-	window.reset();
-
-	// Then
-	EXPECT_TRUE(notFocusable);
-	EXPECT_FALSE(focused);
+  // Then
+  EXPECT_TRUE(notFocusable);
+  EXPECT_FALSE(focused);
 }
 
+TEST(SdlPlatformTest, TheApplicationIsActiveWhileOneOfItsWindowsHasTheFocus) {
+  // What is tested: A window shown, a second one shown (SDL's offscreen
+  // driver gives each shown window the keyboard focus), the second one
+  // hidden (the focus goes to none), then the first one hidden.
+  // Success criteria: AppActivated() hears true when the first window
+  // shows and false when the focus has left them; nothing when it moves
+  // from the first window to the second, nor when the first one hides
+  // without the focus.
+  // Why it matters: The platform tells the application B_APP_ACTIVATED
+  // from SDL's keyboard focus after all events, so that the focus moving
+  // between its windows (a loss, then a gain) does not look like leaving
+  // it.
+  //
+  // Given
+  std::mutex lock;
+  std::vector<bool> calls;
+  RunningApp app([&](bool active) {
+    std::scoped_lock guard(lock);
+    calls.push_back(active);
+  });
+  ASSERT_NE(app.Platform(), nullptr);
+  const auto callsSoFar = [&] {
+    std::scoped_lock guard(lock);
+    return calls;
+  };
+  // the calls once there are \a count, or after \a timeout; then a
+  // little longer for one that should not come
+  const auto waitFor = [&](std::size_t count,
+                           std::chrono::milliseconds timeout = 5s) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (callsSoFar().size() < count &&
+           std::chrono::steady_clock::now() < deadline) {
+      std::this_thread::sleep_for(5ms);
+    }
+    std::this_thread::sleep_for(100ms);
+    return callsSoFar();
+  };
+  WindowSpec spec;
+  spec.title = "one";
+  spec.frame = {10, 20, 40, 30};
+  std::unique_ptr<PlatformWindow> one =
+      *app.Platform()->CreatePlatformWindow(spec);
+  spec.title = "two";
+  spec.frame = {60, 20, 90, 30};
+  std::unique_ptr<PlatformWindow> two =
+      *app.Platform()->CreatePlatformWindow(spec);
 
-TEST(SdlPlatformTest, TheApplicationIsActiveWhileOneOfItsWindowsHasTheFocus)
-{
-	// What is tested: A window shown, a second one shown (SDL's offscreen
-	// driver gives each shown window the keyboard focus), the second one
-	// hidden (the focus goes to none), then the first one hidden.
-	// Success criteria: AppActivated() hears true when the first window
-	// shows and false when the focus has left them; nothing when it moves
-	// from the first window to the second, nor when the first one hides
-	// without the focus.
-	// Why it matters: The platform tells the application B_APP_ACTIVATED
-	// from SDL's keyboard focus after all events, so that the focus moving
-	// between its windows (a loss, then a gain) does not look like leaving
-	// it.
-	//
-	// Given
-	std::mutex lock;
-	std::vector<bool> calls;
-	RunningApp app([&](bool active) {
-		std::scoped_lock guard(lock);
-		calls.push_back(active);
-	});
-	ASSERT_NE(app.Platform(), nullptr);
-	const auto callsSoFar = [&] {
-		std::scoped_lock guard(lock);
-		return calls;
-	};
-	// the calls once there are \a count, or after \a timeout; then a
-	// little longer for one that should not come
-	const auto waitFor = [&](std::size_t count, std::chrono::milliseconds timeout = 5s) {
-		const auto deadline = std::chrono::steady_clock::now() + timeout;
-		while (callsSoFar().size() < count && std::chrono::steady_clock::now() < deadline)
-			std::this_thread::sleep_for(5ms);
-		std::this_thread::sleep_for(100ms);
-		return callsSoFar();
-	};
-	WindowSpec spec;
-	spec.title = "one";
-	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<PlatformWindow> one = *app.Platform()->CreatePlatformWindow(spec);
-	spec.title = "two";
-	spec.frame = {60, 20, 90, 30};
-	std::unique_ptr<PlatformWindow> two = *app.Platform()->CreatePlatformWindow(spec);
+  // When
+  one->Show();
+  const std::vector<bool> afterFirst = waitFor(1);
+  two->Show();
+  const std::vector<bool> afterSecond = waitFor(2, 300ms);
+  two->Hide();
+  const std::vector<bool> afterHiding = waitFor(2);
+  one->Hide();
+  const std::vector<bool> afterAll = waitFor(3, 300ms);
+  two.reset();
+  one.reset();
 
-	// When
-	one->Show();
-	const std::vector<bool> afterFirst = waitFor(1);
-	two->Show();
-	const std::vector<bool> afterSecond = waitFor(2, 300ms);
-	two->Hide();
-	const std::vector<bool> afterHiding = waitFor(2);
-	one->Hide();
-	const std::vector<bool> afterAll = waitFor(3, 300ms);
-	two.reset();
-	one.reset();
-
-	// Then
-	EXPECT_EQ(afterFirst, std::vector<bool>{true});
-	EXPECT_EQ(afterSecond, std::vector<bool>{true});
-	EXPECT_EQ(afterHiding, (std::vector<bool>{true, false}));
-	EXPECT_EQ(afterAll, (std::vector<bool>{true, false}));
+  // Then
+  EXPECT_EQ(afterFirst, std::vector<bool>{true});
+  EXPECT_EQ(afterSecond, std::vector<bool>{true});
+  EXPECT_EQ(afterHiding, (std::vector<bool>{true, false}));
+  EXPECT_EQ(afterAll, (std::vector<bool>{true, false}));
 }
 
+TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
+  // What is tested: A window of 30 × 10 with a red frame presented; then
+  // the SDL window resized by 2 pixels and back, as a window system
+  // does when it applies a size after the frame was drawn, and the
+  // events processed.
+  // Success criteria: Afterwards SDL's window surface (a new one after
+  // each resize) shows the red frame everywhere, not only where the last
+  // frame was dirty.
+  // Why it matters: Under Wayland the size arrives after the frame;
+  // the window showed a stale, squeezed surface with black areas, and
+  // the mouse no longer matched what it showed.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  WindowSpec spec;
+  spec.title = "test";
+  spec.frame = {10, 20, 40, 30};
+  std::unique_ptr<PlatformWindow> window =
+      *app.Platform()->CreatePlatformWindow(spec);
+  window->Show();
+  const std::int32_t width = 30;
+  const std::int32_t height = 10;
+  std::vector<std::byte> red(static_cast<std::size_t>(width * height * 4));
+  for (std::size_t i = 0; i < red.size(); i += 4) {
+    red[i + 2] = std::byte{255};
+    red[i + 3] = std::byte{255};
+  }
+  const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
+  ASSERT_TRUE(window
+                  ->Present({width, height, width * 4u,
+                             gfx::PixelFormat::Bgra8Premul, red},
+                            all)
+                  .has_value());
+  const auto resize = [&](int w, int h) {
+    (void)app.OnMain([w, h] {
+      int count = 0;
+      SDL_Window** windows = SDL_GetWindows(&count);
+      if (count > 0) {
+        SDL_SetWindowSize(windows[0], w, h);
+      }
+      SDL_free(windows);
+      return 0;
+    });
+  };
 
-TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame)
-{
-	// What is tested: A window of 30 × 10 with a red frame presented; then
-	// the SDL window resized by 2 pixels and back, as a window system
-	// does when it applies a size after the frame was drawn, and the
-	// events processed.
-	// Success criteria: Afterwards SDL's window surface (a new one after
-	// each resize) shows the red frame everywhere, not only where the last
-	// frame was dirty.
-	// Why it matters: Under Wayland the size arrives after the frame;
-	// the window showed a stale, squeezed surface with black areas, and
-	// the mouse no longer matched what it showed.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	WindowSpec spec;
-	spec.title = "test";
-	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
-	window->Show();
-	const std::int32_t width = 30;
-	const std::int32_t height = 10;
-	std::vector<std::byte> red(static_cast<std::size_t>(width * height * 4));
-	for (std::size_t i = 0; i < red.size(); i += 4) {
-		red[i + 2] = std::byte{255};
-		red[i + 3] = std::byte{255};
-	}
-	const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
-	ASSERT_TRUE(window->Present({width, height, width * 4u, gfx::PixelFormat::Bgra8Premul, red},
-		all).has_value());
-	const auto resize = [&](int w, int h) {
-		(void)app.OnMain([w, h] {
-			int count = 0;
-			SDL_Window** windows = SDL_GetWindows(&count);
-			if (count > 0)
-				SDL_SetWindowSize(windows[0], w, h);
-			SDL_free(windows);
-			return 0;
-		});
-	};
+  // When
+  resize(width + 2, height + 2);
+  resize(width, height);
+  // two rounds on the main thread: the events are processed in between
+  (void)app.OnMain([] { return 0; });
+  (void)app.OnMain([] { return 0; });
+  const auto pixels = app.OnMain([] {
+    int count = 0;
+    SDL_Window** windows = SDL_GetWindows(&count);
+    SDL_Window* shown = count > 0 ? windows[0] : nullptr;
+    SDL_free(windows);
+    SDL_Surface* surface =
+        shown != nullptr ? SDL_GetWindowSurface(shown) : nullptr;
+    std::array<std::uint8_t, 3> left{};
+    std::array<std::uint8_t, 3> right{};
+    if (surface != nullptr) {
+      SDL_ReadSurfacePixel(surface, 1, 1, &left[0], &left[1], &left[2],
+                           nullptr);
+      SDL_ReadSurfacePixel(surface, 28, 8, &right[0], &right[1], &right[2],
+                           nullptr);
+    }
+    return std::pair{left, right};
+  });
+  window.reset();
 
-	// When
-	resize(width + 2, height + 2);
-	resize(width, height);
-	// two rounds on the main thread: the events are processed in between
-	(void)app.OnMain([] { return 0; });
-	(void)app.OnMain([] { return 0; });
-	const auto pixels = app.OnMain([] {
-		int count = 0;
-		SDL_Window** windows = SDL_GetWindows(&count);
-		SDL_Window* shown = count > 0 ? windows[0] : nullptr;
-		SDL_free(windows);
-		SDL_Surface* surface = shown != nullptr ? SDL_GetWindowSurface(shown) : nullptr;
-		std::array<std::uint8_t, 3> left{};
-		std::array<std::uint8_t, 3> right{};
-		if (surface != nullptr) {
-			SDL_ReadSurfacePixel(surface, 1, 1, &left[0], &left[1], &left[2], nullptr);
-			SDL_ReadSurfacePixel(surface, 28, 8, &right[0], &right[1], &right[2], nullptr);
-		}
-		return std::pair{left, right};
-	});
-	window.reset();
-
-	// Then
-	EXPECT_EQ(pixels.first, (std::array<std::uint8_t, 3>{255, 0, 0}));
-	EXPECT_EQ(pixels.second, (std::array<std::uint8_t, 3>{255, 0, 0}));
+  // Then
+  EXPECT_EQ(pixels.first, (std::array<std::uint8_t, 3>{255, 0, 0}));
+  EXPECT_EQ(pixels.second, (std::array<std::uint8_t, 3>{255, 0, 0}));
 }
 
+TEST(SdlPlatformTest, CursorsAreSdls) {
+  // What is tested: SetCursor() from another thread with system cursors
+  // (the arrow, the I-beam, one SDL has no match for, NoCursor) and with a
+  // 2 × 2 image; SetCursorVisible(false) and (true); a window open, so
+  // that SDL has a mouse focus to show cursors in.
+  // Success criteria: Nothing fails or crashes, also where the video
+  // driver makes no cursors (offscreen); after SetCursorVisible(false)
+  // SDL reports the cursor hidden, after (true) shown.
+  // Why it matters: Cursors are SDL's state on the main thread; windows
+  // set them from their own threads.
+  //
+  // Given
+  RunningApp app;
+  ASSERT_NE(app.Platform(), nullptr);
+  platform::WindowSpec spec;
+  spec.title = "test";
+  spec.frame = {10, 20, 40, 30};
+  std::unique_ptr<platform::PlatformWindow> window =
+      *app.Platform()->CreatePlatformWindow(spec);
+  window->Show();
+  auto image = std::make_shared<platform::CursorImage>();
+  image->width = 2;
+  image->height = 2;
+  image->hotspot = {1, 1};
+  image->rgba.assign(16, 0xff);
 
-TEST(SdlPlatformTest, CursorsAreSdls)
-{
-	// What is tested: SetCursor() from another thread with system cursors
-	// (the arrow, the I-beam, one SDL has no match for, NoCursor) and with a
-	// 2 × 2 image; SetCursorVisible(false) and (true); a window open, so
-	// that SDL has a mouse focus to show cursors in.
-	// Success criteria: Nothing fails or crashes, also where the video
-	// driver makes no cursors (offscreen); after SetCursorVisible(false)
-	// SDL reports the cursor hidden, after (true) shown.
-	// Why it matters: Cursors are SDL's state on the main thread; windows
-	// set them from their own threads.
-	//
-	// Given
-	RunningApp app;
-	ASSERT_NE(app.Platform(), nullptr);
-	platform::WindowSpec spec;
-	spec.title = "test";
-	spec.frame = {10, 20, 40, 30};
-	std::unique_ptr<platform::PlatformWindow> window = *app.Platform()->CreatePlatformWindow(spec);
-	window->Show();
-	auto image = std::make_shared<platform::CursorImage>();
-	image->width = 2;
-	image->height = 2;
-	image->hotspot = {1, 1};
-	image->rgba.assign(16, 0xff);
+  // When
+  for (const std::uint8_t id :
+       {std::uint8_t{1}, std::uint8_t{2}, std::uint8_t{27}, std::uint8_t{12}}) {
+    app.Platform()->SetCursor({id, nullptr});
+  }
+  app.Platform()->SetCursor({1, image});
+  app.Platform()->SetCursorVisible(false);
+  const bool hidden = !app.OnMain([] { return SDL_CursorVisible(); });
+  app.Platform()->SetCursorVisible(true);
+  const bool shown = app.OnMain([] { return SDL_CursorVisible(); });
+  window.reset();
 
-	// When
-	for (const std::uint8_t id : {std::uint8_t{1}, std::uint8_t{2}, std::uint8_t{27},
-			std::uint8_t{12}})
-		app.Platform()->SetCursor({id, nullptr});
-	app.Platform()->SetCursor({1, image});
-	app.Platform()->SetCursorVisible(false);
-	const bool hidden = !app.OnMain([] { return SDL_CursorVisible(); });
-	app.Platform()->SetCursorVisible(true);
-	const bool shown = app.OnMain([] { return SDL_CursorVisible(); });
-	window.reset();
-
-	// Then
-	EXPECT_TRUE(hidden);
-	EXPECT_TRUE(shown);
+  // Then
+  EXPECT_TRUE(hidden);
+  EXPECT_TRUE(shown);
 }
 
-
-} // namespace
+}  // namespace

@@ -5,25 +5,20 @@
  */
 #pragma once
 
-
 // A drop with all its data (module P4), as an event of SDL's queue: the
 // Cocoa drop target pushes it, so that it comes after the positions SDL
 // queued during the drag. data1 of the event; ProcessEvents() deletes it.
-
 
 #include <vector>
 
 #include <libngui/gfx/Point.hpp>
 #include <libngui/platform/Platform.hpp>
 
-
 namespace ngui::platform::sdl3 {
 
-
 struct DropPayload {
-	std::vector<DragItem>	items;
-	gfx::Point				where;	// in the window's content, logical pixels
+  std::vector<DragItem> items;
+  gfx::Point where;  // in the window's content, logical pixels
 };
 
-
-} // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::sdl3

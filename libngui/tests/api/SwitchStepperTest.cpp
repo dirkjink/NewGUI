@@ -4,12 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 // The switch, the stepper and sizes a look decides (specification 18.14):
 // BSwitch and ControlLook::DrawSwitch()/SwitchSize(), a spinner's buttons as
 // a stepper (HasStepper(), DrawStepperButton()), the sides of check boxes and
 // radio buttons (ControlHeight()) and the slider's thumb (SliderThumbSize()).
-
 
 #include <libngui/Switch.hpp>
 
@@ -34,343 +32,313 @@
 #include "look/StubLook.hpp"
 #include "support/FixedTextSystem.hpp"
 
-
 namespace {
-
 
 using namespace ngui;
 using namespace ngui::test;
-
 
 // What the looks below drew: the flags of each switch, the arrows and
 // frames of the stepper's halves, the boxes of check boxes and radio
 // buttons, the frames of text fields.
 struct Seen {
-	std::vector<ControlStateFlags> switches;
-	std::vector<std::pair<ArrowDirection, gfx::Rect>> stepper;
-	std::vector<gfx::Rect> boxes;
-	std::vector<gfx::Rect> textFields;
+  std::vector<ControlStateFlags> switches;
+  std::vector<std::pair<ArrowDirection, gfx::Rect>> stepper;
+  std::vector<gfx::Rect> boxes;
+  std::vector<gfx::Rect> textFields;
 };
 Seen gSeen;
-
 
 // A look with a switch of 40 x 20, a stepper, boxes 14 on a side, a
 // slider thumb of 20 x 16 (14 x 20 upright) and text fields whose text lies
 // 6 in from the sides and 5 from top and bottom; it records into gSeen.
 class SizingLook : public StubLook {
-public:
-	LookInfo Info() const override
-	{
-		return {"sizing", "Sizing", 1, ConformanceLevel::C1, {}};
-	}
+ public:
+  LookInfo Info() const override {
+    return {"sizing", "Sizing", 1, ConformanceLevel::C1, {}};
+  }
 
-	std::optional<float> ControlHeight(ControlKind kind, const TextSystem&) const override
-	{
-		if (kind == ControlKind::CheckBox || kind == ControlKind::RadioButton)
-			return 14.0f;
-		return std::nullopt;
-	}
+  std::optional<float> ControlHeight(ControlKind kind,
+                                     const TextSystem&) const override {
+    if (kind == ControlKind::CheckBox || kind == ControlKind::RadioButton) {
+      return 14.0f;
+    }
+    return std::nullopt;
+  }
 
-	gfx::Size SwitchSize(const TextSystem&) const override
-	{
-		return {40, 20};
-	}
+  gfx::Size SwitchSize(const TextSystem&) const override { return {40, 20}; }
 
-	void DrawSwitch(DrawContext&, gfx::Rect&, const gfx::Color&,
-		ControlStateFlags flags) const override
-	{
-		gSeen.switches.push_back(flags);
-	}
+  void DrawSwitch(DrawContext&, gfx::Rect&, const gfx::Color&,
+                  ControlStateFlags flags) const override {
+    gSeen.switches.push_back(flags);
+  }
 
-	bool HasStepper() const override
-	{
-		return true;
-	}
+  bool HasStepper() const override { return true; }
 
-	Insets TextControlInsets(const TextSystem&) const override
-	{
-		return {6, 5, 6, 5};
-	}
+  Insets TextControlInsets(const TextSystem&) const override {
+    return {6, 5, 6, 5};
+  }
 
-	void DrawTextControlBorder(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-		ControlStateFlags, BorderFlags) const override
-	{
-		gSeen.textFields.push_back(rect);
-	}
+  void DrawTextControlBorder(DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                             ControlStateFlags, BorderFlags) const override {
+    gSeen.textFields.push_back(rect);
+  }
 
-	void DrawStepperButton(DrawContext&, gfx::Rect& rect, const gfx::Color&, ControlStateFlags,
-		ArrowDirection direction) const override
-	{
-		gSeen.stepper.emplace_back(direction, rect);
-	}
+  void DrawStepperButton(DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                         ControlStateFlags,
+                         ArrowDirection direction) const override {
+    gSeen.stepper.emplace_back(direction, rect);
+  }
 
-	void DrawCheckBox(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-		ControlStateFlags) const override
-	{
-		gSeen.boxes.push_back(rect);
-	}
+  void DrawCheckBox(DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                    ControlStateFlags) const override {
+    gSeen.boxes.push_back(rect);
+  }
 
-	void DrawRadioButton(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-		ControlStateFlags) const override
-	{
-		gSeen.boxes.push_back(rect);
-	}
+  void DrawRadioButton(DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                       ControlStateFlags) const override {
+    gSeen.boxes.push_back(rect);
+  }
 
-	std::optional<gfx::Size> SliderThumbSize(const TextSystem&,
-		BOrientation orientation) const override
-	{
-		return orientation == BOrientation::Horizontal ? gfx::Size{20, 16}
-			: gfx::Size{16, 20};
-	}
+  std::optional<gfx::Size> SliderThumbSize(
+      const TextSystem&, BOrientation orientation) const override {
+    return orientation == BOrientation::Horizontal ? gfx::Size{20, 16}
+                                                   : gfx::Size{16, 20};
+  }
 };
 
-
 // \a window in the look "sizing".
-void
-UseSizingLook(BWindow& window)
-{
-	static const bool registered = LookRegistry::Default().Register("sizing",
-		[] { return std::make_shared<const SizingLook>(); });
-	(void)registered;
-	ASSERT_TRUE(window.SetControlLook("sizing").has_value());
+void UseSizingLook(BWindow& window) {
+  static const bool registered = LookRegistry::Default().Register(
+      "sizing", [] { return std::make_shared<const SizingLook>(); });
+  (void)registered;
+  ASSERT_TRUE(window.SetControlLook("sizing").has_value());
 }
-
 
 // \a view recorded with the current palette.
-void
-Record(BView& view)
-{
-	const FixedTextSystem text;
-	const gfx::Caps caps;
-	const Palette palette = Palette::Current();
-	(void)view.RecordTree({caps, palette, text, 1});
+void Record(BView& view) {
+  const FixedTextSystem text;
+  const gfx::Caps caps;
+  const Palette palette = Palette::Current();
+  (void)view.RecordTree({caps, palette, text, 1});
 }
 
+TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
+  // What is tested: A switch "Wi-Fi" in a window whose look makes
+  //   switches 40 x 20; switched with space, Enter, a click inside and a
+  //   click released outside; set to 7; drawn off and on; its accessible
+  //   info.
+  // Success criteria: It is as high as the switch and as wide as the
+  //   switch, the label spacing and the label; space and Enter and the
+  //   click inside switch it, the click released outside not; 7 is on. The
+  //   look draws it with ControlState::Activated only when on. Its role is
+  //   Switch, Checked while on.
+  // Why it matters: macOS has on/off switches (NSSwitch) where Haiku has
+  //   only check boxes; BSwitch is the control for them, drawn and sized by
+  //   the look.
+  //
+  // Given
+  BWindow window({0, 0, 300, 100}, "switch");
+  UseSizingLook(window);
+  auto* toggle = static_cast<BSwitch*>(
+      window.AddChild(std::make_unique<BSwitch>("wifi", "Wi-Fi", nullptr)));
+  gSeen = {};
 
-TEST(SwitchStepperTest, ASwitchIsOnOrOff)
-{
-	// What is tested: A switch "Wi-Fi" in a window whose look makes
-	//   switches 40 x 20; switched with space, Enter, a click inside and a
-	//   click released outside; set to 7; drawn off and on; its accessible
-	//   info.
-	// Success criteria: It is as high as the switch and as wide as the
-	//   switch, the label spacing and the label; space and Enter and the
-	//   click inside switch it, the click released outside not; 7 is on. The
-	//   look draws it with ControlState::Activated only when on. Its role is
-	//   Switch, Checked while on.
-	// Why it matters: macOS has on/off switches (NSSwitch) where Haiku has
-	//   only check boxes; BSwitch is the control for them, drawn and sized by
-	//   the look.
-	//
-	// Given
-	BWindow window({0, 0, 300, 100}, "switch");
-	UseSizingLook(window);
-	auto* toggle = static_cast<BSwitch*>(window.AddChild(
-		std::make_unique<BSwitch>("wifi", "Wi-Fi", nullptr)));
-	gSeen = {};
+  // When
+  const gfx::Size preferred = toggle->PreferredSize();
+  toggle->ResizeTo(preferred.w, preferred.h);
+  const int32 initial = toggle->Value();
+  Record(*toggle);
+  toggle->KeyDown(" ");
+  const int32 afterSpace = toggle->Value();
+  toggle->Invalidate();
+  Record(*toggle);
+  toggle->KeyDown("\n");
+  const int32 afterEnter = toggle->Value();
+  toggle->MouseDown({5, 5});
+  toggle->MouseUp({5, 5});
+  const int32 afterClick = toggle->Value();
+  toggle->MouseDown({5, 5});
+  toggle->MouseMoved({500, 5}, BMouseTransit::Exited, nullptr);
+  toggle->MouseUp({500, 5});
+  const int32 afterOutside = toggle->Value();
+  toggle->SetValue(7);
+  AccessibleInfo info;
+  toggle->GetAccessibleInfo(&info);
 
-	// When
-	const gfx::Size preferred = toggle->PreferredSize();
-	toggle->ResizeTo(preferred.w, preferred.h);
-	const int32 initial = toggle->Value();
-	Record(*toggle);
-	toggle->KeyDown(" ");
-	const int32 afterSpace = toggle->Value();
-	toggle->Invalidate();
-	Record(*toggle);
-	toggle->KeyDown("\n");
-	const int32 afterEnter = toggle->Value();
-	toggle->MouseDown({5, 5});
-	toggle->MouseUp({5, 5});
-	const int32 afterClick = toggle->Value();
-	toggle->MouseDown({5, 5});
-	toggle->MouseMoved({500, 5}, BMouseTransit::Exited, nullptr);
-	toggle->MouseUp({500, 5});
-	const int32 afterOutside = toggle->Value();
-	toggle->SetValue(7);
-	AccessibleInfo info;
-	toggle->GetAccessibleInfo(&info);
-
-	// Then
-	EXPECT_EQ(preferred.h, 20);
-	EXPECT_GT(preferred.w, 40 + 5);
-	EXPECT_EQ(initial, kControlOff);
-	EXPECT_EQ(afterSpace, kControlOn);
-	EXPECT_EQ(afterEnter, kControlOff);
-	EXPECT_EQ(afterClick, kControlOn);
-	EXPECT_EQ(afterOutside, kControlOn);
-	EXPECT_EQ(toggle->Value(), kControlOn);
-	ASSERT_EQ(gSeen.switches.size(), 2u);
-	EXPECT_FALSE(gSeen.switches[0].Has(ControlState::Activated));
-	EXPECT_TRUE(gSeen.switches[1].Has(ControlState::Activated));
-	EXPECT_EQ(info.role, AccessibleRole::Switch);
-	EXPECT_TRUE(info.states.Has(AccessibleState::Checked));
-	EXPECT_EQ(AccessibleRoleName(AccessibleRole::Switch), "switch");
+  // Then
+  EXPECT_EQ(preferred.h, 20);
+  EXPECT_GT(preferred.w, 40 + 5);
+  EXPECT_EQ(initial, kControlOff);
+  EXPECT_EQ(afterSpace, kControlOn);
+  EXPECT_EQ(afterEnter, kControlOff);
+  EXPECT_EQ(afterClick, kControlOn);
+  EXPECT_EQ(afterOutside, kControlOn);
+  EXPECT_EQ(toggle->Value(), kControlOn);
+  ASSERT_EQ(gSeen.switches.size(), 2u);
+  EXPECT_FALSE(gSeen.switches[0].Has(ControlState::Activated));
+  EXPECT_TRUE(gSeen.switches[1].Has(ControlState::Activated));
+  EXPECT_EQ(info.role, AccessibleRole::Switch);
+  EXPECT_TRUE(info.states.Has(AccessibleState::Checked));
+  EXPECT_EQ(AccessibleRoleName(AccessibleRole::Switch), "switch");
 }
 
+TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {
+  // What is tested: ControlLook::DrawSwitch() and SwitchSize() as a look
+  //   without a switch of its own has them (the stub's), on.
+  // Success criteria: The switch is a slider's bar and its thumb; it is
+  //   twice as wide as high, as high as the plain font's line plus 2.
+  // Why it matters: Haiku's looks have no switch; BSwitch must still look
+  //   like one with them, from the slider they draw.
+  //
+  // Given
+  const StubLook look;
+  const FixedTextSystem text;
+  gfx::Canvas canvas({0, 0, 100, 40});
+  const gfx::Caps caps;
+  const Palette palette = Palette::Current();
+  DrawContext context{canvas, caps, palette, text, 1};
+  gfx::Rect rect{0, 0, 40, 20};
 
-TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider)
-{
-	// What is tested: ControlLook::DrawSwitch() and SwitchSize() as a look
-	//   without a switch of its own has them (the stub's), on.
-	// Success criteria: The switch is a slider's bar and its thumb; it is
-	//   twice as wide as high, as high as the plain font's line plus 2.
-	// Why it matters: Haiku's looks have no switch; BSwitch must still look
-	//   like one with them, from the slider they draw.
-	//
-	// Given
-	const StubLook look;
-	const FixedTextSystem text;
-	gfx::Canvas canvas({0, 0, 100, 40});
-	const gfx::Caps caps;
-	const Palette palette = Palette::Current();
-	DrawContext context{canvas, caps, palette, text, 1};
-	gfx::Rect rect{0, 0, 40, 20};
+  // When
+  look.DrawSwitch(context, rect, {}, ControlState::Activated);
+  const gfx::Size size = look.SwitchSize(text);
 
-	// When
-	look.DrawSwitch(context, rect, {}, ControlState::Activated);
-	const gfx::Size size = look.SwitchSize(text);
-
-	// Then
-	EXPECT_EQ(look.Calls(), (std::vector<std::string>{"DrawSliderBar", "DrawSliderThumb"}));
-	const FontHeight height = text.Height(FontRole::Plain);
-	EXPECT_EQ(size.h, std::ceil(height.ascent + height.descent) + 2);
-	EXPECT_EQ(size.w, 2 * size.h);
+  // Then
+  EXPECT_EQ(look.Calls(),
+            (std::vector<std::string>{"DrawSliderBar", "DrawSliderThumb"}));
+  const FontHeight height = text.Height(FontRole::Plain);
+  EXPECT_EQ(size.h, std::ceil(height.ascent + height.descent) + 2);
+  EXPECT_EQ(size.w, 2 * size.h);
 }
 
+TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
+  // What is tested: A spinner of 200 x 24 at a frame, made outside a
+  //   window and added to one whose look has a stepper; recorded.
+  // Success criteria: The increment button lies above the decrement,
+  //   both one button wide at the right, together as high as the spinner
+  //   is; the text field ends before them. The look draws the halves with
+  //   DrawStepperButton(), up and down.
+  // Why it matters: macOS steps a value with a stepper (NSStepper) beside
+  //   the field, its two halves stacked; Haiku puts two buttons side by
+  //   side.
+  //
+  // Given
+  BWindow window({0, 0, 300, 100}, "stepper");
+  UseSizingLook(window);
+  auto spinner = std::make_unique<BSpinner>(gfx::Rect{0, 0, 200, 24}, "spinner",
+                                            "", nullptr);
+  gSeen = {};
 
-TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper)
-{
-	// What is tested: A spinner of 200 x 24 at a frame, made outside a
-	//   window and added to one whose look has a stepper; recorded.
-	// Success criteria: The increment button lies above the decrement,
-	//   both one button wide at the right, together as high as the spinner
-	//   is; the text field ends before them. The look draws the halves with
-	//   DrawStepperButton(), up and down.
-	// Why it matters: macOS steps a value with a stepper (NSStepper) beside
-	//   the field, its two halves stacked; Haiku puts two buttons side by
-	//   side.
-	//
-	// Given
-	BWindow window({0, 0, 300, 100}, "stepper");
-	UseSizingLook(window);
-	auto spinner = std::make_unique<BSpinner>(gfx::Rect{0, 0, 200, 24}, "spinner", "",
-		nullptr);
-	gSeen = {};
+  // When
+  auto* added = static_cast<BSpinner*>(window.AddChild(std::move(spinner)));
+  Record(*added);
 
-	// When
-	auto* added = static_cast<BSpinner*>(window.AddChild(std::move(spinner)));
-	Record(*added);
-
-	// Then
-	const BView* increment = added->FindView("increment");
-	const BView* decrement = added->FindView("decrement");
-	ASSERT_NE(increment, nullptr);
-	ASSERT_NE(decrement, nullptr);
-	const gfx::Rect up = increment->Frame();
-	const gfx::Rect down = decrement->Frame();
-	EXPECT_EQ(up.x0, down.x0);
-	EXPECT_EQ(up.x1, down.x1);
-	EXPECT_EQ(up.y1, down.y0);
-	EXPECT_EQ(up.y0, 0);
-	EXPECT_EQ(down.y1, 24);
-	EXPECT_EQ(up.x1, 198);
-	ASSERT_EQ(gSeen.stepper.size(), 2u);
-	EXPECT_TRUE((gSeen.stepper[0].first == ArrowDirection::Up
-		&& gSeen.stepper[1].first == ArrowDirection::Down)
-		|| (gSeen.stepper[0].first == ArrowDirection::Down
-			&& gSeen.stepper[1].first == ArrowDirection::Up));
+  // Then
+  const BView* increment = added->FindView("increment");
+  const BView* decrement = added->FindView("decrement");
+  ASSERT_NE(increment, nullptr);
+  ASSERT_NE(decrement, nullptr);
+  const gfx::Rect up = increment->Frame();
+  const gfx::Rect down = decrement->Frame();
+  EXPECT_EQ(up.x0, down.x0);
+  EXPECT_EQ(up.x1, down.x1);
+  EXPECT_EQ(up.y1, down.y0);
+  EXPECT_EQ(up.y0, 0);
+  EXPECT_EQ(down.y1, 24);
+  EXPECT_EQ(up.x1, 198);
+  ASSERT_EQ(gSeen.stepper.size(), 2u);
+  EXPECT_TRUE((gSeen.stepper[0].first == ArrowDirection::Up &&
+               gSeen.stepper[1].first == ArrowDirection::Down) ||
+              (gSeen.stepper[0].first == ArrowDirection::Down &&
+               gSeen.stepper[1].first == ArrowDirection::Up));
 }
 
+TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
+  // What is tested: A spinner of 200 x 24 at a frame in a window whose
+  //   look lays a text control's text 6 in from the sides and 5 from top
+  //   and bottom (TextControlInsets()) and has a stepper; recorded.
+  // Success criteria: The look draws the field's frame at {0, 0, 177,
+  //   24}, a pixel before the stepper (20 wide, 2 from the right); the
+  //   text view lies inside it by the look's margin, {6, 5, 171, 19}.
+  // Why it matters: The spinner kept Haiku's margin of 2 whatever the
+  //   look; the macOS look's text view then lay over the field's edge and
+  //   its focus ring (drawn under it), and the text touched the edge,
+  //   unlike in a text control of the same look.
+  //
+  // Given
+  BWindow window({0, 0, 300, 100}, "margin");
+  UseSizingLook(window);
+  auto spinner = std::make_unique<BSpinner>(gfx::Rect{0, 0, 200, 24}, "spinner",
+                                            "", nullptr);
+  gSeen = {};
 
-TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl)
-{
-	// What is tested: A spinner of 200 x 24 at a frame in a window whose
-	//   look lays a text control's text 6 in from the sides and 5 from top
-	//   and bottom (TextControlInsets()) and has a stepper; recorded.
-	// Success criteria: The look draws the field's frame at {0, 0, 177,
-	//   24}, a pixel before the stepper (20 wide, 2 from the right); the
-	//   text view lies inside it by the look's margin, {6, 5, 171, 19}.
-	// Why it matters: The spinner kept Haiku's margin of 2 whatever the
-	//   look; the macOS look's text view then lay over the field's edge and
-	//   its focus ring (drawn under it), and the text touched the edge,
-	//   unlike in a text control of the same look.
-	//
-	// Given
-	BWindow window({0, 0, 300, 100}, "margin");
-	UseSizingLook(window);
-	auto spinner = std::make_unique<BSpinner>(gfx::Rect{0, 0, 200, 24}, "spinner", "",
-		nullptr);
-	gSeen = {};
+  // When
+  auto* added = static_cast<BSpinner*>(window.AddChild(std::move(spinner)));
+  Record(*added);
 
-	// When
-	auto* added = static_cast<BSpinner*>(window.AddChild(std::move(spinner)));
-	Record(*added);
-
-	// Then
-	ASSERT_EQ(gSeen.textFields.size(), 1u);
-	EXPECT_EQ(gSeen.textFields[0], (gfx::Rect{0, 0, 177, 24}));
-	EXPECT_EQ(added->TextView()->Frame(), (gfx::Rect{6, 5, 171, 19}));
-	const BView* increment = added->FindView("increment");
-	ASSERT_NE(increment, nullptr);
-	EXPECT_EQ(increment->Frame().x0, 178);
-	EXPECT_EQ(increment->Frame().x1, 198);
+  // Then
+  ASSERT_EQ(gSeen.textFields.size(), 1u);
+  EXPECT_EQ(gSeen.textFields[0], (gfx::Rect{0, 0, 177, 24}));
+  EXPECT_EQ(added->TextView()->Frame(), (gfx::Rect{6, 5, 171, 19}));
+  const BView* increment = added->FindView("increment");
+  ASSERT_NE(increment, nullptr);
+  EXPECT_EQ(increment->Frame().x0, 178);
+  EXPECT_EQ(increment->Frame().x1, 198);
 }
 
+TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
+  // What is tested: A check box and a radio button in a window whose look
+  //   makes their boxes 14 on a side, recorded; a horizontal slider of
+  //   200 x 40 whose look makes the thumb 20 x 16, at its minimum and its
+  //   maximum, and an upright one of 40 x 200 (thumb 16 x 20).
+  // Success criteria: Both boxes are 14 on a side. The thumb is 20 x 16,
+  //   centered on the bar across it, and stays inside the slider at both
+  //   ends; upright 16 x 20, centered across the bar.
+  // Why it matters: macOS's boxes are 16 points and its slider's thumb
+  //   20 x 16 at its font of 13; Haiku derives them from the font.
+  //
+  // Given
+  BWindow window({0, 0, 400, 300}, "sizes");
+  UseSizingLook(window);
+  auto* check = window.AddChild(std::make_unique<BCheckBox>(
+      gfx::Rect{0, 0, 100, 24}, "check", "Check", nullptr));
+  auto* radio = window.AddChild(std::make_unique<BRadioButton>(
+      gfx::Rect{0, 30, 100, 54}, "radio", "Radio", nullptr));
+  auto* slider =
+      static_cast<BSlider*>(window.AddChild(std::make_unique<BSlider>(
+          gfx::Rect{0, 60, 200, 100}, "slider", "", nullptr, 0, 10)));
+  auto* upright =
+      static_cast<BSlider*>(window.AddChild(std::make_unique<BSlider>(
+          gfx::Rect{210, 0, 250, 200}, "upright", "", nullptr, 0, 10)));
+  upright->SetOrientation(BOrientation::Vertical);
+  gSeen = {};
 
-TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb)
-{
-	// What is tested: A check box and a radio button in a window whose look
-	//   makes their boxes 14 on a side, recorded; a horizontal slider of
-	//   200 x 40 whose look makes the thumb 20 x 16, at its minimum and its
-	//   maximum, and an upright one of 40 x 200 (thumb 16 x 20).
-	// Success criteria: Both boxes are 14 on a side. The thumb is 20 x 16,
-	//   centered on the bar across it, and stays inside the slider at both
-	//   ends; upright 16 x 20, centered across the bar.
-	// Why it matters: macOS's boxes are 16 points and its slider's thumb
-	//   20 x 16 at its font of 13; Haiku derives them from the font.
-	//
-	// Given
-	BWindow window({0, 0, 400, 300}, "sizes");
-	UseSizingLook(window);
-	auto* check = window.AddChild(std::make_unique<BCheckBox>(gfx::Rect{0, 0, 100, 24},
-		"check", "Check", nullptr));
-	auto* radio = window.AddChild(std::make_unique<BRadioButton>(gfx::Rect{0, 30, 100, 54},
-		"radio", "Radio", nullptr));
-	auto* slider = static_cast<BSlider*>(window.AddChild(std::make_unique<BSlider>(
-		gfx::Rect{0, 60, 200, 100}, "slider", "", nullptr, 0, 10)));
-	auto* upright = static_cast<BSlider*>(window.AddChild(std::make_unique<BSlider>(
-		gfx::Rect{210, 0, 250, 200}, "upright", "", nullptr, 0, 10)));
-	upright->SetOrientation(BOrientation::Vertical);
-	gSeen = {};
+  // When
+  Record(*check);
+  Record(*radio);
+  slider->SetValue(0);
+  const gfx::Rect atMinimum = slider->ThumbFrame();
+  slider->SetValue(10);
+  const gfx::Rect atMaximum = slider->ThumbFrame();
+  const gfx::Rect bar = slider->BarFrame();
+  const gfx::Rect uprightThumb = upright->ThumbFrame();
+  const gfx::Rect uprightBar = upright->BarFrame();
 
-	// When
-	Record(*check);
-	Record(*radio);
-	slider->SetValue(0);
-	const gfx::Rect atMinimum = slider->ThumbFrame();
-	slider->SetValue(10);
-	const gfx::Rect atMaximum = slider->ThumbFrame();
-	const gfx::Rect bar = slider->BarFrame();
-	const gfx::Rect uprightThumb = upright->ThumbFrame();
-	const gfx::Rect uprightBar = upright->BarFrame();
-
-	// Then
-	ASSERT_EQ(gSeen.boxes.size(), 2u);
-	for (const gfx::Rect& box : gSeen.boxes) {
-		EXPECT_EQ(box.Width(), 14);
-		EXPECT_EQ(box.Height(), 14);
-	}
-	EXPECT_EQ(atMinimum.Width(), 20);
-	EXPECT_EQ(atMinimum.Height(), 16);
-	EXPECT_GE(atMinimum.x0, 0);
-	EXPECT_LE(atMaximum.x1, 200);
-	EXPECT_NEAR((atMinimum.y0 + atMinimum.y1) / 2, (bar.y0 + bar.y1) / 2, 0.5f);
-	EXPECT_EQ(uprightThumb.Width(), 16);
-	EXPECT_EQ(uprightThumb.Height(), 20);
-	EXPECT_NEAR((uprightThumb.x0 + uprightThumb.x1) / 2, (uprightBar.x0 + uprightBar.x1) / 2,
-		0.5f);
+  // Then
+  ASSERT_EQ(gSeen.boxes.size(), 2u);
+  for (const gfx::Rect& box : gSeen.boxes) {
+    EXPECT_EQ(box.Width(), 14);
+    EXPECT_EQ(box.Height(), 14);
+  }
+  EXPECT_EQ(atMinimum.Width(), 20);
+  EXPECT_EQ(atMinimum.Height(), 16);
+  EXPECT_GE(atMinimum.x0, 0);
+  EXPECT_LE(atMaximum.x1, 200);
+  EXPECT_NEAR((atMinimum.y0 + atMinimum.y1) / 2, (bar.y0 + bar.y1) / 2, 0.5f);
+  EXPECT_EQ(uprightThumb.Width(), 16);
+  EXPECT_EQ(uprightThumb.Height(), 20);
+  EXPECT_NEAR((uprightThumb.x0 + uprightThumb.x1) / 2,
+              (uprightBar.x0 + uprightBar.x1) / 2, 0.5f);
 }
 
-
-} // namespace
+}  // namespace

@@ -31,3 +31,6 @@ compile_commands.json
 
 # Reports of failed snapshot comparisons (--snapshot-report-dir).
 /snapshot-report/
+# Python's bytecode of the scripts in .github/scripts/ (mkdocs_links is
+# imported).
+__pycache__/

@@ -20,7 +20,6 @@
  *   removed items.
  */
 
-
 #include <libngui/TwoDimensionalLayout.hpp>
 
 #include <algorithm>
@@ -33,15 +32,12 @@
 
 #include <libngui/private/layout/CollapsingLayouter.hpp>
 
-
 namespace ngui {
-
 
 using layout::CollapsingLayouter;
 using layout::kMaxLayoutPasses;
-using layout::LayoutInfo;
 using layout::Layouter;
-
+using layout::LayoutInfo;
 
 // Some words of explanation:
 //
@@ -69,1184 +65,971 @@ using layout::Layouter;
 // code and serves as a proxy for the layout, providing service methods
 // needed by the CompoundLayouter.
 
-
 // CompoundLayouter
 class BTwoDimensionalLayout::CompoundLayouter
-	: public std::enable_shared_from_this<CompoundLayouter> {
-public:
-								CompoundLayouter(BOrientation orientation);
-	virtual						~CompoundLayouter();
+    : public std::enable_shared_from_this<CompoundLayouter> {
+ public:
+  CompoundLayouter(BOrientation orientation);
+  virtual ~CompoundLayouter();
 
-			BOrientation		Orientation();
+  BOrientation Orientation();
 
-	virtual	Layouter*			GetLayouter(bool minMax);
+  virtual Layouter* GetLayouter(bool minMax);
 
-			LayoutInfo*			GetLayoutInfo();
+  LayoutInfo* GetLayoutInfo();
 
-			void				AddLocalLayouter(LocalLayouter* localLayouter);
-			void				RemoveLocalLayouter(
-									LocalLayouter* localLayouter);
+  void AddLocalLayouter(LocalLayouter* localLayouter);
+  void RemoveLocalLayouter(LocalLayouter* localLayouter);
 
-			void				AbsorbCompoundLayouter(
-									std::shared_ptr<CompoundLayouter> other);
+  void AbsorbCompoundLayouter(std::shared_ptr<CompoundLayouter> other);
 
-	virtual	void				InvalidateLayout();
-			bool				IsMinMaxValid();
-			void				ValidateMinMax();
-			void				Layout(float size, LocalLayouter* localLayouter,
-									BLayoutContext* context);
+  virtual void InvalidateLayout();
+  bool IsMinMaxValid();
+  void ValidateMinMax();
+  void Layout(float size, LocalLayouter* localLayouter,
+              BLayoutContext* context);
 
-protected:
-	virtual	void				DoLayout(float size,
-									LocalLayouter* localLayouter,
-									BLayoutContext* context);
+ protected:
+  virtual void DoLayout(float size, LocalLayouter* localLayouter,
+                        BLayoutContext* context);
 
-			std::unique_ptr<Layouter> fLayouter;
-			std::unique_ptr<LayoutInfo> fLayoutInfo;
-			BOrientation		fOrientation;
-			std::vector<LocalLayouter*> fLocalLayouters;
-			BLayoutContext*		fLayoutContext;
-			float				fLastLayoutSize;
+  std::unique_ptr<Layouter> fLayouter;
+  std::unique_ptr<LayoutInfo> fLayoutInfo;
+  BOrientation fOrientation;
+  std::vector<LocalLayouter*> fLocalLayouters;
+  BLayoutContext* fLayoutContext;
+  float fLastLayoutSize;
 
-			void				_PrepareItems();
+  void _PrepareItems();
 
-			int32				_CountElements();
-			bool				_HasMultiElementItems();
+  int32 _CountElements();
+  bool _HasMultiElementItems();
 
-			void				_AddConstraints(Layouter* layouter);
+  void _AddConstraints(Layouter* layouter);
 
-			float				_Spacing();
+  float _Spacing();
 };
-
 
 // VerticalCompoundLayouter
 class BTwoDimensionalLayout::VerticalCompoundLayouter
-	: public CompoundLayouter, private BLayoutContextListener {
-public:
-								VerticalCompoundLayouter();
-								~VerticalCompoundLayouter() override;
+    : public CompoundLayouter,
+      private BLayoutContextListener {
+ public:
+  VerticalCompoundLayouter();
+  ~VerticalCompoundLayouter() override;
 
-			Layouter*			GetLayouter(bool minMax) override;
+  Layouter* GetLayouter(bool minMax) override;
 
-			void				InvalidateLayout() override;
+  void InvalidateLayout() override;
 
-			void				InvalidateHeightForWidth();
+  void InvalidateHeightForWidth();
 
-			void				InternalGetHeightForWidth(
-									LocalLayouter* localLayouter,
-									BLayoutContext* context,
-									bool realLayout, float* minHeight,
-									float* maxHeight, float* preferredHeight);
+  void InternalGetHeightForWidth(LocalLayouter* localLayouter,
+                                 BLayoutContext* context, bool realLayout,
+                                 float* minHeight, float* maxHeight,
+                                 float* preferredHeight);
 
-protected:
-			void				DoLayout(float size,
-									LocalLayouter* localLayouter,
-									BLayoutContext* context) override;
+ protected:
+  void DoLayout(float size, LocalLayouter* localLayouter,
+                BLayoutContext* context) override;
 
-private:
-			std::unique_ptr<Layouter> fHeightForWidthLayouter;
-			float				fCachedMinHeightForWidth;
-			float				fCachedMaxHeightForWidth;
-			float				fCachedPreferredHeightForWidth;
-			BLayoutContext*		fHeightForWidthLayoutContext;
+ private:
+  std::unique_ptr<Layouter> fHeightForWidthLayouter;
+  float fCachedMinHeightForWidth;
+  float fCachedMaxHeightForWidth;
+  float fCachedPreferredHeightForWidth;
+  BLayoutContext* fHeightForWidthLayoutContext;
 
-			bool				_HasHeightForWidth();
+  bool _HasHeightForWidth();
 
-			bool				_SetHeightForWidthLayoutContext(
-									BLayoutContext* context);
+  bool _SetHeightForWidthLayoutContext(BLayoutContext* context);
 
-	// BLayoutContextListener
-			void				LayoutContextLeft(BLayoutContext* context) override;
+  // BLayoutContextListener
+  void LayoutContextLeft(BLayoutContext* context) override;
 };
-
 
 // LocalLayouter
 class BTwoDimensionalLayout::LocalLayouter : private BLayoutContextListener {
-public:
-								LocalLayouter(BTwoDimensionalLayout* layout);
-								~LocalLayouter() override;
+ public:
+  LocalLayouter(BTwoDimensionalLayout* layout);
+  ~LocalLayouter() override;
 
-	// interface for the BTwoDimensionalLayout class
+  // interface for the BTwoDimensionalLayout class
 
-			gfx::Size			MinSize();
-			gfx::Size			MaxSize();
-			gfx::Size			PreferredSize();
+  gfx::Size MinSize();
+  gfx::Size MaxSize();
+  gfx::Size PreferredSize();
 
-			void				InvalidateLayout();
-			void				Layout(gfx::Size size);
+  void InvalidateLayout();
+  void Layout(gfx::Size size);
 
-			gfx::Rect			ItemFrame(Dimensions itemDimensions);
+  gfx::Rect ItemFrame(Dimensions itemDimensions);
 
-			void				ValidateMinMax();
+  void ValidateMinMax();
 
-			void				DoHorizontalLayout(float width);
+  void DoHorizontalLayout(float width);
 
-			void				InternalGetHeightForWidth(float width,
-									float* minHeight, float* maxHeight,
-									float* preferredHeight);
+  void InternalGetHeightForWidth(float width, float* minHeight,
+                                 float* maxHeight, float* preferredHeight);
 
-			void				AlignWith(LocalLayouter* other,
-									BOrientation orientation);
+  void AlignWith(LocalLayouter* other, BOrientation orientation);
 
-	// interface for the compound layout context
+  // interface for the compound layout context
 
-			void				PrepareItems(
-									CompoundLayouter* compoundLayouter);
-			int32				CountElements(
-									CompoundLayouter* compoundLayouter);
-			bool				HasMultiElementItems(
-									CompoundLayouter* compoundLayouter);
+  void PrepareItems(CompoundLayouter* compoundLayouter);
+  int32 CountElements(CompoundLayouter* compoundLayouter);
+  bool HasMultiElementItems(CompoundLayouter* compoundLayouter);
 
-			void				AddConstraints(
-									CompoundLayouter* compoundLayouter,
-									Layouter* layouter);
+  void AddConstraints(CompoundLayouter* compoundLayouter, Layouter* layouter);
 
-			float				Spacing(CompoundLayouter* compoundLayouter);
+  float Spacing(CompoundLayouter* compoundLayouter);
 
-			bool				HasHeightForWidth();
+  bool HasHeightForWidth();
 
-			bool				AddHeightForWidthConstraints(
-									VerticalCompoundLayouter* compoundLayouter,
-									Layouter* layouter,
-									BLayoutContext* context);
-			void				SetHeightForWidthConstraintsAdded(bool added);
+  bool AddHeightForWidthConstraints(VerticalCompoundLayouter* compoundLayouter,
+                                    Layouter* layouter,
+                                    BLayoutContext* context);
+  void SetHeightForWidthConstraintsAdded(bool added);
 
-			void				SetCompoundLayouter(
-									std::shared_ptr<CompoundLayouter> compoundLayouter,
-									BOrientation orientation);
+  void SetCompoundLayouter(std::shared_ptr<CompoundLayouter> compoundLayouter,
+                           BOrientation orientation);
 
-			void				InternalInvalidateLayout(
-									CompoundLayouter* compoundLayouter);
+  void InternalInvalidateLayout(CompoundLayouter* compoundLayouter);
 
-	// implementation private
-private:
-			BTwoDimensionalLayout* fLayout;
-			std::shared_ptr<CompoundLayouter> fHLayouter;
-			std::shared_ptr<VerticalCompoundLayouter> fVLayouter;
-			std::vector<BLayoutItem*> fHeightForWidthItems;
+  // implementation private
+ private:
+  BTwoDimensionalLayout* fLayout;
+  std::shared_ptr<CompoundLayouter> fHLayouter;
+  std::shared_ptr<VerticalCompoundLayouter> fVLayouter;
+  std::vector<BLayoutItem*> fHeightForWidthItems;
 
-	// active layout context when doing last horizontal layout
-			BLayoutContext*		fHorizontalLayoutContext;
-			float				fHorizontalLayoutWidth;
-			bool				fHeightForWidthConstraintsAdded;
+  // active layout context when doing last horizontal layout
+  BLayoutContext* fHorizontalLayoutContext;
+  float fHorizontalLayoutWidth;
+  bool fHeightForWidthConstraintsAdded;
 
-			void				_SetHorizontalLayoutContext(
-									BLayoutContext* context, float width);
+  void _SetHorizontalLayoutContext(BLayoutContext* context, float width);
 
-	// BLayoutContextListener
-			void				LayoutContextLeft(BLayoutContext* context) override;
+  // BLayoutContextListener
+  void LayoutContextLeft(BLayoutContext* context) override;
 };
-
 
 // #pragma mark -
 
-
 BTwoDimensionalLayout::BTwoDimensionalLayout()
-	:
-	fLocalLayouter(std::make_unique<LocalLayouter>(this))
-{
+    : fLocalLayouter(std::make_unique<LocalLayouter>(this)) {}
+
+BTwoDimensionalLayout::~BTwoDimensionalLayout() {}
+
+void BTwoDimensionalLayout::SetInsets(float left, float top, float right,
+                                      float bottom) {
+  fLeftInset = left;
+  fTopInset = top;
+  fRightInset = right;
+  fBottomInset = bottom;
+
+  InvalidateLayout();
 }
 
+void BTwoDimensionalLayout::SetInsets(float horizontal, float vertical) {
+  fLeftInset = horizontal;
+  fRightInset = fLeftInset;
 
-BTwoDimensionalLayout::~BTwoDimensionalLayout()
-{
+  fTopInset = vertical;
+  fBottomInset = fTopInset;
+
+  InvalidateLayout();
 }
 
+void BTwoDimensionalLayout::SetInsets(float insets) {
+  fLeftInset = insets;
+  fRightInset = fLeftInset;
+  fTopInset = fLeftInset;
+  fBottomInset = fLeftInset;
 
-void
-BTwoDimensionalLayout::SetInsets(float left, float top, float right,
-	float bottom)
-{
-	fLeftInset = left;
-	fTopInset = top;
-	fRightInset = right;
-	fBottomInset = bottom;
-
-	InvalidateLayout();
+  InvalidateLayout();
 }
 
-
-void
-BTwoDimensionalLayout::SetInsets(float horizontal, float vertical)
-{
-	fLeftInset = horizontal;
-	fRightInset = fLeftInset;
-
-	fTopInset = vertical;
-	fBottomInset = fTopInset;
-
-	InvalidateLayout();
+void BTwoDimensionalLayout::GetInsets(float* left, float* top, float* right,
+                                      float* bottom) const {
+  if (left) {
+    *left = BLayoutUtils::ComposeSpacing(fLeftInset);
+  }
+  if (top) {
+    *top = BLayoutUtils::ComposeSpacing(fTopInset);
+  }
+  if (right) {
+    *right = BLayoutUtils::ComposeSpacing(fRightInset);
+  }
+  if (bottom) {
+    *bottom = BLayoutUtils::ComposeSpacing(fBottomInset);
+  }
 }
 
+void BTwoDimensionalLayout::AlignLayoutWith(BTwoDimensionalLayout* other,
+                                            BOrientation orientation) {
+  if (!other || other == this) {
+    return;
+  }
 
-void
-BTwoDimensionalLayout::SetInsets(float insets)
-{
-	fLeftInset = insets;
-	fRightInset = fLeftInset;
-	fTopInset = fLeftInset;
-	fBottomInset = fLeftInset;
+  fLocalLayouter->AlignWith(other->fLocalLayouter.get(), orientation);
 
-	InvalidateLayout();
+  InvalidateLayout();
 }
 
-
-void
-BTwoDimensionalLayout::GetInsets(float* left, float* top, float* right,
-	float* bottom) const
-{
-	if (left)
-		*left = BLayoutUtils::ComposeSpacing(fLeftInset);
-	if (top)
-		*top = BLayoutUtils::ComposeSpacing(fTopInset);
-	if (right)
-		*right = BLayoutUtils::ComposeSpacing(fRightInset);
-	if (bottom)
-		*bottom = BLayoutUtils::ComposeSpacing(fBottomInset);
+gfx::Size BTwoDimensionalLayout::BaseMinSize() {
+  _ValidateMinMax();
+  return AddInsets(fLocalLayouter->MinSize());
 }
 
-
-void
-BTwoDimensionalLayout::AlignLayoutWith(BTwoDimensionalLayout* other,
-	BOrientation orientation)
-{
-	if (!other || other == this)
-		return;
-
-	fLocalLayouter->AlignWith(other->fLocalLayouter.get(), orientation);
-
-	InvalidateLayout();
+gfx::Size BTwoDimensionalLayout::BaseMaxSize() {
+  _ValidateMinMax();
+  return AddInsets(fLocalLayouter->MaxSize());
 }
 
-
-gfx::Size
-BTwoDimensionalLayout::BaseMinSize()
-{
-	_ValidateMinMax();
-	return AddInsets(fLocalLayouter->MinSize());
+gfx::Size BTwoDimensionalLayout::BasePreferredSize() {
+  _ValidateMinMax();
+  return AddInsets(fLocalLayouter->PreferredSize());
 }
 
-
-gfx::Size
-BTwoDimensionalLayout::BaseMaxSize()
-{
-	_ValidateMinMax();
-	return AddInsets(fLocalLayouter->MaxSize());
+BAlignment BTwoDimensionalLayout::BaseAlignment() {
+  return BAbstractLayout::BaseAlignment();
 }
 
-
-gfx::Size
-BTwoDimensionalLayout::BasePreferredSize()
-{
-	_ValidateMinMax();
-	return AddInsets(fLocalLayouter->PreferredSize());
+bool BTwoDimensionalLayout::HasHeightForWidth() {
+  _ValidateMinMax();
+  return fLocalLayouter->HasHeightForWidth();
 }
 
+void BTwoDimensionalLayout::GetHeightForWidth(float width, float* min,
+                                              float* max, float* preferred) {
+  if (!HasHeightForWidth()) {
+    return;
+  }
 
-BAlignment
-BTwoDimensionalLayout::BaseAlignment()
-{
-	return BAbstractLayout::BaseAlignment();
+  float outerSpacing = BLayoutUtils::ComposeSpacing(fLeftInset) +
+                       BLayoutUtils::ComposeSpacing(fRightInset);
+  fLocalLayouter->InternalGetHeightForWidth(
+      BLayoutUtils::SubtractDistances(width, outerSpacing), min, max,
+      preferred);
+  AddInsets(min, max, preferred);
 }
 
-
-bool
-BTwoDimensionalLayout::HasHeightForWidth()
-{
-	_ValidateMinMax();
-	return fLocalLayouter->HasHeightForWidth();
+void BTwoDimensionalLayout::SetFrame(gfx::Rect frame) {
+  BAbstractLayout::SetFrame(frame);
 }
 
-
-void
-BTwoDimensionalLayout::GetHeightForWidth(float width, float* min, float* max,
-	float* preferred)
-{
-	if (!HasHeightForWidth())
-		return;
-
-	float outerSpacing = BLayoutUtils::ComposeSpacing(fLeftInset)
-		+ BLayoutUtils::ComposeSpacing(fRightInset);
-	fLocalLayouter->InternalGetHeightForWidth(BLayoutUtils::SubtractDistances(
-		width, outerSpacing), min, max, preferred);
-	AddInsets(min, max, preferred);
+void BTwoDimensionalLayout::LayoutInvalidated(bool /* children*/) {
+  fLocalLayouter->InvalidateLayout();
 }
 
+void BTwoDimensionalLayout::DoLayout() {
+  // NewGUI: a frame hook (FrameMoved(), FrameResized()) of an item may add
+  // or remove items, and a layout in progress takes no invalidation. The
+  // count is read anew; when it changed, the layout is computed anew and
+  // the items are placed again, in kMaxLayoutPasses passes at most.
+  for (int32 pass = 0; pass < kMaxLayoutPasses; pass++) {
+    if (pass > 0) {
+      LayoutInvalidated(false);
+    }
 
-void
-BTwoDimensionalLayout::SetFrame(gfx::Rect frame)
-{
-	BAbstractLayout::SetFrame(frame);
+    _ValidateMinMax();
+
+    // layout the horizontal/vertical elements
+    const gfx::Rect area = LayoutArea();
+    gfx::Size size = SubtractInsets({area.Width(), area.Height()});
+
+    fLocalLayouter->Layout(size);
+
+    // layout the items
+    const float left = BLayoutUtils::ComposeSpacing(fLeftInset);
+    const float top = BLayoutUtils::ComposeSpacing(fTopInset);
+    const int32 itemCount = CountItems();
+    for (int32 i = 0; i < itemCount && CountItems() == itemCount; i++) {
+      BLayoutItem* item = ItemAt(i);
+      if (item->IsVisible()) {
+        Dimensions itemDimensions;
+        GetItemDimensions(item, &itemDimensions);
+        gfx::Rect frame = fLocalLayouter->ItemFrame(itemDimensions);
+        frame.x0 += left + area.x0;
+        frame.y0 += top + area.y0;
+        frame.x1 += left + area.x0;
+        frame.y1 += top + area.y0;
+
+        item->AlignInFrame(frame);
+      }
+    }
+
+    if (CountItems() == itemCount) {
+      return;
+    }
+  }
 }
 
-
-void
-BTwoDimensionalLayout::LayoutInvalidated(bool /*children*/)
-{
-	fLocalLayouter->InvalidateLayout();
+gfx::Size BTwoDimensionalLayout::AddInsets(gfx::Size size) {
+  size.w = BLayoutUtils::AddDistances(
+      size.w, BLayoutUtils::ComposeSpacing(fLeftInset) +
+                  BLayoutUtils::ComposeSpacing(fRightInset));
+  size.h = BLayoutUtils::AddDistances(
+      size.h, BLayoutUtils::ComposeSpacing(fTopInset) +
+                  BLayoutUtils::ComposeSpacing(fBottomInset));
+  return size;
 }
 
-
-void
-BTwoDimensionalLayout::DoLayout()
-{
-	// NewGUI: a frame hook (FrameMoved(), FrameResized()) of an item may add
-	// or remove items, and a layout in progress takes no invalidation. The
-	// count is read anew; when it changed, the layout is computed anew and
-	// the items are placed again, in kMaxLayoutPasses passes at most.
-	for (int32 pass = 0; pass < kMaxLayoutPasses; pass++) {
-		if (pass > 0)
-			LayoutInvalidated(false);
-
-		_ValidateMinMax();
-
-		// layout the horizontal/vertical elements
-		const gfx::Rect area = LayoutArea();
-		gfx::Size size = SubtractInsets({area.Width(), area.Height()});
-
-		fLocalLayouter->Layout(size);
-
-		// layout the items
-		const float left = BLayoutUtils::ComposeSpacing(fLeftInset);
-		const float top = BLayoutUtils::ComposeSpacing(fTopInset);
-		const int32 itemCount = CountItems();
-		for (int32 i = 0; i < itemCount && CountItems() == itemCount; i++) {
-			BLayoutItem* item = ItemAt(i);
-			if (item->IsVisible()) {
-				Dimensions itemDimensions;
-				GetItemDimensions(item, &itemDimensions);
-				gfx::Rect frame = fLocalLayouter->ItemFrame(itemDimensions);
-				frame.x0 += left + area.x0;
-				frame.y0 += top + area.y0;
-				frame.x1 += left + area.x0;
-				frame.y1 += top + area.y0;
-
-				item->AlignInFrame(frame);
-			}
-		}
-
-		if (CountItems() == itemCount)
-			return;
-	}
+void BTwoDimensionalLayout::AddInsets(float* minHeight, float* maxHeight,
+                                      float* preferredHeight) {
+  float insets = BLayoutUtils::ComposeSpacing(fTopInset) +
+                 BLayoutUtils::ComposeSpacing(fBottomInset);
+  if (minHeight) {
+    *minHeight = BLayoutUtils::AddDistances(*minHeight, insets);
+  }
+  if (maxHeight) {
+    *maxHeight = BLayoutUtils::AddDistances(*maxHeight, insets);
+  }
+  if (preferredHeight) {
+    *preferredHeight = BLayoutUtils::AddDistances(*preferredHeight, insets);
+  }
 }
 
-
-gfx::Size
-BTwoDimensionalLayout::AddInsets(gfx::Size size)
-{
-	size.w = BLayoutUtils::AddDistances(size.w,
-		BLayoutUtils::ComposeSpacing(fLeftInset)
-			+ BLayoutUtils::ComposeSpacing(fRightInset));
-	size.h = BLayoutUtils::AddDistances(size.h,
-		BLayoutUtils::ComposeSpacing(fTopInset)
-			+ BLayoutUtils::ComposeSpacing(fBottomInset));
-	return size;
+gfx::Size BTwoDimensionalLayout::SubtractInsets(gfx::Size size) {
+  size.w = BLayoutUtils::SubtractDistances(
+      size.w, BLayoutUtils::ComposeSpacing(fLeftInset) +
+                  BLayoutUtils::ComposeSpacing(fRightInset));
+  size.h = BLayoutUtils::SubtractDistances(
+      size.h, BLayoutUtils::ComposeSpacing(fTopInset) +
+                  BLayoutUtils::ComposeSpacing(fBottomInset));
+  return size;
 }
 
+void BTwoDimensionalLayout::PrepareItems(BOrientation /* orientation*/) {}
 
-void
-BTwoDimensionalLayout::AddInsets(float* minHeight, float* maxHeight,
-	float* preferredHeight)
-{
-	float insets = BLayoutUtils::ComposeSpacing(fTopInset)
-		+ BLayoutUtils::ComposeSpacing(fBottomInset);
-	if (minHeight)
-		*minHeight = BLayoutUtils::AddDistances(*minHeight, insets);
-	if (maxHeight)
-		*maxHeight = BLayoutUtils::AddDistances(*maxHeight, insets);
-	if (preferredHeight)
-		*preferredHeight = BLayoutUtils::AddDistances(*preferredHeight, insets);
+bool BTwoDimensionalLayout::HasMultiColumnItems() { return false; }
+
+bool BTwoDimensionalLayout::HasMultiRowItems() { return false; }
+
+void BTwoDimensionalLayout::_ValidateMinMax() {
+  fLocalLayouter->ValidateMinMax();
 }
-
-
-gfx::Size
-BTwoDimensionalLayout::SubtractInsets(gfx::Size size)
-{
-	size.w = BLayoutUtils::SubtractDistances(size.w,
-		BLayoutUtils::ComposeSpacing(fLeftInset)
-			+ BLayoutUtils::ComposeSpacing(fRightInset));
-	size.h = BLayoutUtils::SubtractDistances(size.h,
-		BLayoutUtils::ComposeSpacing(fTopInset)
-			+ BLayoutUtils::ComposeSpacing(fBottomInset));
-	return size;
-}
-
-
-void
-BTwoDimensionalLayout::PrepareItems(BOrientation /*orientation*/)
-{
-}
-
-
-bool
-BTwoDimensionalLayout::HasMultiColumnItems()
-{
-	return false;
-}
-
-
-bool
-BTwoDimensionalLayout::HasMultiRowItems()
-{
-	return false;
-}
-
-
-void
-BTwoDimensionalLayout::_ValidateMinMax()
-{
-	fLocalLayouter->ValidateMinMax();
-}
-
 
 // #pragma mark - CompoundLayouter
 
-
 BTwoDimensionalLayout::CompoundLayouter::CompoundLayouter(
-	BOrientation orientation)
-	:
-	fOrientation(orientation),
-	fLayoutContext(nullptr),
-	fLastLayoutSize(-1)
-{
+    BOrientation orientation)
+    : fOrientation(orientation), fLayoutContext(nullptr), fLastLayoutSize(-1) {}
+
+BTwoDimensionalLayout::CompoundLayouter::~CompoundLayouter() {}
+
+BOrientation BTwoDimensionalLayout::CompoundLayouter::Orientation() {
+  return fOrientation;
 }
 
-
-BTwoDimensionalLayout::CompoundLayouter::~CompoundLayouter()
-{
+Layouter* BTwoDimensionalLayout::CompoundLayouter::GetLayouter(
+    bool /* minMax*/) {
+  return fLayouter.get();
 }
 
-
-BOrientation
-BTwoDimensionalLayout::CompoundLayouter::Orientation()
-{
-	return fOrientation;
+LayoutInfo* BTwoDimensionalLayout::CompoundLayouter::GetLayoutInfo() {
+  return fLayoutInfo.get();
 }
 
-
-Layouter*
-BTwoDimensionalLayout::CompoundLayouter::GetLayouter(bool /*minMax*/)
-{
-	return fLayouter.get();
+void BTwoDimensionalLayout::CompoundLayouter::AddLocalLayouter(
+    LocalLayouter* localLayouter) {
+  if (localLayouter) {
+    if (std::find(fLocalLayouters.begin(), fLocalLayouters.end(),
+                  localLayouter) == fLocalLayouters.end()) {
+      fLocalLayouters.push_back(localLayouter);
+      InvalidateLayout();
+    }
+  }
 }
 
-
-LayoutInfo*
-BTwoDimensionalLayout::CompoundLayouter::GetLayoutInfo()
-{
-	return fLayoutInfo.get();
+void BTwoDimensionalLayout::CompoundLayouter::RemoveLocalLayouter(
+    LocalLayouter* localLayouter) {
+  if (std::erase(fLocalLayouters, localLayouter) > 0) {
+    InvalidateLayout();
+  }
 }
 
+void BTwoDimensionalLayout::CompoundLayouter::AbsorbCompoundLayouter(
+    // The caller's pointer changes below.
+    // NOLINTNEXTLINE(performance-unnecessary-value-param)
+    std::shared_ptr<CompoundLayouter> other) {
+  if (other.get() == this) {
+    return;
+  }
 
-void
-BTwoDimensionalLayout::CompoundLayouter::AddLocalLayouter(
-	LocalLayouter* localLayouter)
-{
-	if (localLayouter) {
-		if (std::find(fLocalLayouters.begin(), fLocalLayouters.end(), localLayouter)
-				== fLocalLayouters.end()) {
-			fLocalLayouters.push_back(localLayouter);
-			InvalidateLayout();
-		}
-	}
+  // NewGUI: a copy, since SetCompoundLayouter() removes the layouters from
+  // other's list.
+  const std::vector<LocalLayouter*> layouters = other->fLocalLayouters;
+  for (auto i = layouters.rbegin(); i != layouters.rend(); i++) {
+    LocalLayouter* layouter = *i;
+    AddLocalLayouter(layouter);
+    layouter->SetCompoundLayouter(shared_from_this(), fOrientation);
+  }
+
+  InvalidateLayout();
 }
 
+void BTwoDimensionalLayout::CompoundLayouter::InvalidateLayout() {
+  if (!fLayouter) {
+    return;
+  }
 
-void
-BTwoDimensionalLayout::CompoundLayouter::RemoveLocalLayouter(
-	LocalLayouter* localLayouter)
-{
-	if (std::erase(fLocalLayouters, localLayouter) > 0)
-		InvalidateLayout();
+  fLayouter.reset();
+  fLayoutInfo.reset();
+  fLayoutContext = nullptr;
+
+  // notify all local layouters to invalidate the respective views
+  // NewGUI: a copy, the invalidation must not change the list, but should
+  // not depend on that
+  const std::vector<LocalLayouter*> layouters = fLocalLayouters;
+  for (LocalLayouter* layouter : layouters) {
+    layouter->InternalInvalidateLayout(this);
+  }
 }
 
-
-void
-BTwoDimensionalLayout::CompoundLayouter::AbsorbCompoundLayouter(
-	// NOLINTNEXTLINE(performance-unnecessary-value-param): the caller's pointer changes below
-	std::shared_ptr<CompoundLayouter> other)
-{
-	if (other.get() == this)
-		return;
-
-	// NewGUI: a copy, since SetCompoundLayouter() removes the layouters from
-	// other's list.
-	const std::vector<LocalLayouter*> layouters = other->fLocalLayouters;
-	for (auto i = layouters.rbegin(); i != layouters.rend(); i++) {
-		LocalLayouter* layouter = *i;
-		AddLocalLayouter(layouter);
-		layouter->SetCompoundLayouter(shared_from_this(), fOrientation);
-	}
-
-	InvalidateLayout();
+bool BTwoDimensionalLayout::CompoundLayouter::IsMinMaxValid() {
+  return fLayouter != nullptr;
 }
 
+void BTwoDimensionalLayout::CompoundLayouter::ValidateMinMax() {
+  if (IsMinMaxValid()) {
+    return;
+  }
 
-void
-BTwoDimensionalLayout::CompoundLayouter::InvalidateLayout()
-{
-	if (!fLayouter)
-		return;
+  fLastLayoutSize = -1;
 
-	fLayouter.reset();
-	fLayoutInfo.reset();
-	fLayoutContext = nullptr;
+  // create the layouter
+  _PrepareItems();
 
-	// notify all local layouters to invalidate the respective views
-	// NewGUI: a copy, the invalidation must not change the list, but should
-	// not depend on that
-	const std::vector<LocalLayouter*> layouters = fLocalLayouters;
-	for (LocalLayouter* layouter : layouters)
-		layouter->InternalInvalidateLayout(this);
+  int elementCount = _CountElements();
+
+  fLayouter = std::make_unique<CollapsingLayouter>(elementCount, _Spacing());
+
+  // tell the layouter about our constraints
+  // TODO: We should probably ignore local layouters whose view is hidden.
+  // It's a bit tricky to find out, whether the view is hidden, though, since
+  // this doesn't necessarily mean only hidden relative to the parent, but
+  // hidden relative to a common parent.
+  _AddConstraints(fLayouter.get());
+
+  fLayoutInfo = fLayouter->CreateLayoutInfo();
 }
 
+void BTwoDimensionalLayout::CompoundLayouter::Layout(
+    float size, LocalLayouter* localLayouter, BLayoutContext* context) {
+  ValidateMinMax();
 
-bool
-BTwoDimensionalLayout::CompoundLayouter::IsMinMaxValid()
-{
-	return fLayouter != nullptr;
+  if (context != fLayoutContext || fLastLayoutSize != size) {
+    DoLayout(size, localLayouter, context);
+    fLayoutContext = context;
+    fLastLayoutSize = size;
+  }
 }
 
-
-void
-BTwoDimensionalLayout::CompoundLayouter::ValidateMinMax()
-{
-	if (IsMinMaxValid())
-		return;
-
-	fLastLayoutSize = -1;
-
-	// create the layouter
-	_PrepareItems();
-
-	int elementCount = _CountElements();
-
-	fLayouter = std::make_unique<CollapsingLayouter>(elementCount, _Spacing());
-
-	// tell the layouter about our constraints
-	// TODO: We should probably ignore local layouters whose view is hidden.
-	// It's a bit tricky to find out, whether the view is hidden, though, since
-	// this doesn't necessarily mean only hidden relative to the parent, but
-	// hidden relative to a common parent.
-	_AddConstraints(fLayouter.get());
-
-	fLayoutInfo = fLayouter->CreateLayoutInfo();
+void BTwoDimensionalLayout::CompoundLayouter::DoLayout(
+    float size, LocalLayouter* /* localLayouter*/,
+    BLayoutContext* /* context*/) {
+  fLayouter->Layout(*fLayoutInfo, size);
 }
 
-
-void
-BTwoDimensionalLayout::CompoundLayouter::Layout(float size,
-	LocalLayouter* localLayouter, BLayoutContext* context)
-{
-	ValidateMinMax();
-
-	if (context != fLayoutContext || fLastLayoutSize != size) {
-		DoLayout(size, localLayouter, context);
-		fLayoutContext = context;
-		fLastLayoutSize = size;
-	}
+void BTwoDimensionalLayout::CompoundLayouter::_PrepareItems() {
+  for (LocalLayouter* layouter : fLocalLayouters) {
+    layouter->PrepareItems(this);
+  }
 }
 
+int32 BTwoDimensionalLayout::CompoundLayouter::_CountElements() {
+  int32 elementCount = 0;
+  for (LocalLayouter* layouter : fLocalLayouters) {
+    int32 layouterCount = layouter->CountElements(this);
+    elementCount = std::max(elementCount, layouterCount);
+  }
 
-void
-BTwoDimensionalLayout::CompoundLayouter::DoLayout(float size,
-	LocalLayouter* /*localLayouter*/, BLayoutContext* /*context*/)
-{
-	fLayouter->Layout(*fLayoutInfo, size);
+  return elementCount;
 }
 
+bool BTwoDimensionalLayout::CompoundLayouter::_HasMultiElementItems() {
+  for (LocalLayouter* layouter : fLocalLayouters) {
+    if (layouter->HasMultiElementItems(this)) {
+      return true;
+    }
+  }
 
-void
-BTwoDimensionalLayout::CompoundLayouter::_PrepareItems()
-{
-	for (LocalLayouter* layouter : fLocalLayouters)
-		layouter->PrepareItems(this);
+  return false;
 }
 
-
-int32
-BTwoDimensionalLayout::CompoundLayouter::_CountElements()
-{
-	int32 elementCount = 0;
-	for (LocalLayouter* layouter : fLocalLayouters) {
-		int32 layouterCount = layouter->CountElements(this);
-		elementCount = std::max(elementCount, layouterCount);
-	}
-
-	return elementCount;
+void BTwoDimensionalLayout::CompoundLayouter::_AddConstraints(
+    Layouter* layouter) {
+  for (LocalLayouter* localLayouter : fLocalLayouters) {
+    localLayouter->AddConstraints(this, layouter);
+  }
 }
 
-
-bool
-BTwoDimensionalLayout::CompoundLayouter::_HasMultiElementItems()
-{
-	for (LocalLayouter* layouter : fLocalLayouters) {
-		if (layouter->HasMultiElementItems(this))
-			return true;
-	}
-
-	return false;
+float BTwoDimensionalLayout::CompoundLayouter::_Spacing() {
+  if (!fLocalLayouters.empty()) {
+    return fLocalLayouters.front()->Spacing(this);
+  }
+  return 0;
 }
-
-
-void
-BTwoDimensionalLayout::CompoundLayouter::_AddConstraints(Layouter* layouter)
-{
-	for (LocalLayouter* localLayouter : fLocalLayouters)
-		localLayouter->AddConstraints(this, layouter);
-}
-
-
-float
-BTwoDimensionalLayout::CompoundLayouter::_Spacing()
-{
-	if (!fLocalLayouters.empty())
-		return fLocalLayouters.front()->Spacing(this);
-	return 0;
-}
-
 
 // #pragma mark - VerticalCompoundLayouter
 
-
 BTwoDimensionalLayout::VerticalCompoundLayouter::VerticalCompoundLayouter()
-	:
-	CompoundLayouter(BOrientation::Vertical),
-	fCachedMinHeightForWidth(0),
-	fCachedMaxHeightForWidth(0),
-	fCachedPreferredHeightForWidth(0),
-	fHeightForWidthLayoutContext(nullptr)
-{
+    : CompoundLayouter(BOrientation::Vertical),
+      fCachedMinHeightForWidth(0),
+      fCachedMaxHeightForWidth(0),
+      fCachedPreferredHeightForWidth(0),
+      fHeightForWidthLayoutContext(nullptr) {}
+
+BTwoDimensionalLayout::VerticalCompoundLayouter::~VerticalCompoundLayouter() {
+  // NewGUI: leave a context that is still running
+  if (fHeightForWidthLayoutContext != nullptr) {
+    fHeightForWidthLayoutContext->RemoveListener(this);
+  }
 }
 
-
-BTwoDimensionalLayout::VerticalCompoundLayouter::~VerticalCompoundLayouter()
-{
-	// NewGUI: leave a context that is still running
-	if (fHeightForWidthLayoutContext != nullptr)
-		fHeightForWidthLayoutContext->RemoveListener(this);
+Layouter* BTwoDimensionalLayout::VerticalCompoundLayouter::GetLayouter(
+    bool minMax) {
+  return (minMax || !_HasHeightForWidth() ? fLayouter.get()
+                                          : fHeightForWidthLayouter.get());
 }
 
+void BTwoDimensionalLayout::VerticalCompoundLayouter::InvalidateLayout() {
+  CompoundLayouter::InvalidateLayout();
 
-Layouter*
-BTwoDimensionalLayout::VerticalCompoundLayouter::GetLayouter(bool minMax)
-{
-	return (minMax || !_HasHeightForWidth()
-		? fLayouter.get() : fHeightForWidthLayouter.get());
+  InvalidateHeightForWidth();
 }
 
+void BTwoDimensionalLayout::VerticalCompoundLayouter::
+    InvalidateHeightForWidth() {
+  if (fHeightForWidthLayouter != nullptr) {
+    fHeightForWidthLayouter.reset();
 
-void
-BTwoDimensionalLayout::VerticalCompoundLayouter::InvalidateLayout()
-{
-	CompoundLayouter::InvalidateLayout();
+    // also make sure we're not reusing the old layout info
+    fLastLayoutSize = -1;
 
-	InvalidateHeightForWidth();
+    for (LocalLayouter* layouter : fLocalLayouters) {
+      layouter->SetHeightForWidthConstraintsAdded(false);
+    }
+  }
 }
 
+void BTwoDimensionalLayout::VerticalCompoundLayouter::InternalGetHeightForWidth(
+    LocalLayouter* localLayouter, BLayoutContext* context, bool /* realLayout*/,
+    float* minHeight, float* maxHeight, float* preferredHeight) {
+  // NewGUI: the aligned layouts are validated first; one changed since
+  // its last validation still listed its old height-for-width items,
+  // destroyed ones too (open question Q17 of the defect analysis)
+  for (LocalLayouter* layouter : std::vector<LocalLayouter*>(fLocalLayouters)) {
+    layouter->ValidateMinMax();
+  }
 
-void
-BTwoDimensionalLayout::VerticalCompoundLayouter::InvalidateHeightForWidth()
-{
-	if (fHeightForWidthLayouter != nullptr) {
-		fHeightForWidthLayouter.reset();
+  bool updateCachedInfo = false;
 
-		// also make sure we're not reusing the old layout info
-		fLastLayoutSize = -1;
+  if (_SetHeightForWidthLayoutContext(context) ||
+      fHeightForWidthLayouter == nullptr) {
+    // Either the layout context changed or we haven't initialized the
+    // height for width layouter yet. We create it and init it now.
 
-		for (LocalLayouter* layouter : fLocalLayouters)
-			layouter->SetHeightForWidthConstraintsAdded(false);
-	}
+    // clone the vertical layouter
+    fHeightForWidthLayouter = fLayouter->CloneLayouter();
+    fLayoutInfo = fHeightForWidthLayouter->CreateLayoutInfo();
+
+    // add the children's height for width constraints
+    for (LocalLayouter* layouter : fLocalLayouters) {
+      if (layouter->HasHeightForWidth()) {
+        layouter->AddHeightForWidthConstraints(
+            this, fHeightForWidthLayouter.get(), context);
+      }
+    }
+
+    updateCachedInfo = true;
+  } else if (localLayouter->HasHeightForWidth()) {
+    // There is a height for width layouter and it has been initialized
+    // in the current layout context. So we just add the height for width
+    // constraints of the calling local layouter, if they haven't been
+    // added yet.
+    updateCachedInfo = localLayouter->AddHeightForWidthConstraints(
+        this, fHeightForWidthLayouter.get(), context);
+  }
+
+  // update cached height for width info, if something changed
+  if (updateCachedInfo) {
+    // get the height for width info
+    fCachedMinHeightForWidth = fHeightForWidthLayouter->MinSize();
+    fCachedMaxHeightForWidth = fHeightForWidthLayouter->MaxSize();
+    fCachedPreferredHeightForWidth = fHeightForWidthLayouter->PreferredSize();
+  }
+
+  if (minHeight) {
+    *minHeight = fCachedMinHeightForWidth;
+  }
+  if (maxHeight) {
+    *maxHeight = fCachedMaxHeightForWidth;
+  }
+  if (preferredHeight) {
+    *preferredHeight = fCachedPreferredHeightForWidth;
+  }
 }
 
+void BTwoDimensionalLayout::VerticalCompoundLayouter::DoLayout(
+    float size, LocalLayouter* localLayouter, BLayoutContext* context) {
+  Layouter* layouter;
+  if (_HasHeightForWidth()) {
+    float minHeight, maxHeight, preferredHeight;
+    InternalGetHeightForWidth(localLayouter, context, true, &minHeight,
+                              &maxHeight, &preferredHeight);
+    size = std::max(size, minHeight);
+    layouter = fHeightForWidthLayouter.get();
+  } else {
+    layouter = fLayouter.get();
+  }
 
-void
-BTwoDimensionalLayout::VerticalCompoundLayouter::InternalGetHeightForWidth(
-	LocalLayouter* localLayouter, BLayoutContext* context, bool /*realLayout*/,
-	float* minHeight, float* maxHeight, float* preferredHeight)
-{
-	// NewGUI: the aligned layouts are validated first; one changed since
-	// its last validation still listed its old height-for-width items,
-	// destroyed ones too (open question Q17 of the defect analysis)
-	for (LocalLayouter* layouter : std::vector<LocalLayouter*>(fLocalLayouters))
-		layouter->ValidateMinMax();
-
-	bool updateCachedInfo = false;
-
-	if (_SetHeightForWidthLayoutContext(context)
-		|| fHeightForWidthLayouter == nullptr) {
-		// Either the layout context changed or we haven't initialized the
-		// height for width layouter yet. We create it and init it now.
-
-		// clone the vertical layouter
-		fHeightForWidthLayouter = fLayouter->CloneLayouter();
-		fLayoutInfo = fHeightForWidthLayouter->CreateLayoutInfo();
-
-		// add the children's height for width constraints
-		for (LocalLayouter* layouter : fLocalLayouters) {
-			if (layouter->HasHeightForWidth()) {
-				layouter->AddHeightForWidthConstraints(this,
-					fHeightForWidthLayouter.get(), context);
-			}
-		}
-
-		updateCachedInfo = true;
-	} else if (localLayouter->HasHeightForWidth()) {
-		// There is a height for width layouter and it has been initialized
-		// in the current layout context. So we just add the height for width
-		// constraints of the calling local layouter, if they haven't been
-		// added yet.
-		updateCachedInfo = localLayouter->AddHeightForWidthConstraints(this,
-			fHeightForWidthLayouter.get(), context);
-	}
-
-	// update cached height for width info, if something changed
-	if (updateCachedInfo) {
-		// get the height for width info
-		fCachedMinHeightForWidth = fHeightForWidthLayouter->MinSize();
-		fCachedMaxHeightForWidth = fHeightForWidthLayouter->MaxSize();
-		fCachedPreferredHeightForWidth
-			= fHeightForWidthLayouter->PreferredSize();
-	}
-
-	if (minHeight)
-		*minHeight = fCachedMinHeightForWidth;
-	if (maxHeight)
-		*maxHeight = fCachedMaxHeightForWidth;
-	if (preferredHeight)
-		*preferredHeight = fCachedPreferredHeightForWidth;
+  layouter->Layout(*fLayoutInfo, size);
 }
 
+bool BTwoDimensionalLayout::VerticalCompoundLayouter::_HasHeightForWidth() {
+  for (LocalLayouter* layouter : fLocalLayouters) {
+    if (layouter->HasHeightForWidth()) {
+      return true;
+    }
+  }
 
-void
-BTwoDimensionalLayout::VerticalCompoundLayouter::DoLayout(float size,
-	LocalLayouter* localLayouter, BLayoutContext* context)
-{
-	Layouter* layouter;
-	if (_HasHeightForWidth()) {
-		float minHeight, maxHeight, preferredHeight;
-		InternalGetHeightForWidth(localLayouter, context, true, &minHeight,
-			&maxHeight, &preferredHeight);
-		size = std::max(size, minHeight);
-		layouter = fHeightForWidthLayouter.get();
-	} else
-		layouter = fLayouter.get();
-
-	layouter->Layout(*fLayoutInfo, size);
+  return false;
 }
 
+bool BTwoDimensionalLayout::VerticalCompoundLayouter ::
+    _SetHeightForWidthLayoutContext(BLayoutContext* context) {
+  if (context == fHeightForWidthLayoutContext) {
+    return false;
+  }
 
-bool
-BTwoDimensionalLayout::VerticalCompoundLayouter::_HasHeightForWidth()
-{
-	for (LocalLayouter* layouter : fLocalLayouters) {
-		if (layouter->HasHeightForWidth())
-			return true;
-	}
+  if (fHeightForWidthLayoutContext != nullptr) {
+    fHeightForWidthLayoutContext->RemoveListener(this);
+    fHeightForWidthLayoutContext = nullptr;
+  }
 
-	return false;
+  // We can ignore the whole context business, if we have no more than one
+  // local layouter. We use the layout context only to recognize when calls
+  // of different local layouters belong to the same context.
+  if (fLocalLayouters.size() <= 1) {
+    return false;
+  }
+
+  fHeightForWidthLayoutContext = context;
+
+  if (fHeightForWidthLayoutContext != nullptr) {
+    fHeightForWidthLayoutContext->AddListener(this);
+  }
+
+  InvalidateHeightForWidth();
+
+  return true;
 }
 
-
-bool
-BTwoDimensionalLayout::VerticalCompoundLayouter
-	::_SetHeightForWidthLayoutContext(BLayoutContext* context)
-{
-	if (context == fHeightForWidthLayoutContext)
-		return false;
-
-	if (fHeightForWidthLayoutContext != nullptr) {
-		fHeightForWidthLayoutContext->RemoveListener(this);
-		fHeightForWidthLayoutContext = nullptr;
-	}
-
-	// We can ignore the whole context business, if we have no more than one
-	// local layouter. We use the layout context only to recognize when calls
-	// of different local layouters belong to the same context.
-	if (fLocalLayouters.size() <= 1)
-		return false;
-
-	fHeightForWidthLayoutContext = context;
-
-	if (fHeightForWidthLayoutContext != nullptr)
-		fHeightForWidthLayoutContext->AddListener(this);
-
-	InvalidateHeightForWidth();
-
-	return true;
+void BTwoDimensionalLayout::VerticalCompoundLayouter::LayoutContextLeft(
+    BLayoutContext* /* context*/) {
+  fHeightForWidthLayoutContext = nullptr;
 }
-
-
-void
-BTwoDimensionalLayout::VerticalCompoundLayouter::LayoutContextLeft(
-	BLayoutContext* /*context*/)
-{
-	fHeightForWidthLayoutContext = nullptr;
-}
-
 
 // #pragma mark - LocalLayouter
 
-
 BTwoDimensionalLayout::LocalLayouter::LocalLayouter(
-		BTwoDimensionalLayout* layout)
-	:
-	fLayout(layout),
-	fHLayouter(std::make_shared<CompoundLayouter>(BOrientation::Horizontal)),
-	fVLayouter(std::make_shared<VerticalCompoundLayouter>()),
-	fHorizontalLayoutContext(nullptr),
-	fHorizontalLayoutWidth(0),
-	fHeightForWidthConstraintsAdded(false)
-{
-	fHLayouter->AddLocalLayouter(this);
-	fVLayouter->AddLocalLayouter(this);
+    BTwoDimensionalLayout* layout)
+    : fLayout(layout),
+      fHLayouter(std::make_shared<CompoundLayouter>(BOrientation::Horizontal)),
+      fVLayouter(std::make_shared<VerticalCompoundLayouter>()),
+      fHorizontalLayoutContext(nullptr),
+      fHorizontalLayoutWidth(0),
+      fHeightForWidthConstraintsAdded(false) {
+  fHLayouter->AddLocalLayouter(this);
+  fVLayouter->AddLocalLayouter(this);
 }
 
+BTwoDimensionalLayout::LocalLayouter::~LocalLayouter() {
+  if (fHLayouter != nullptr) {
+    fHLayouter->RemoveLocalLayouter(this);
+  }
 
-BTwoDimensionalLayout::LocalLayouter::~LocalLayouter()
-{
-	if (fHLayouter != nullptr)
-		fHLayouter->RemoveLocalLayouter(this);
+  if (fVLayouter != nullptr) {
+    fVLayouter->RemoveLocalLayouter(this);
+  }
 
-	if (fVLayouter != nullptr)
-		fVLayouter->RemoveLocalLayouter(this);
-
-	// NewGUI: leave a context that is still running
-	if (fHorizontalLayoutContext != nullptr)
-		fHorizontalLayoutContext->RemoveListener(this);
+  // NewGUI: leave a context that is still running
+  if (fHorizontalLayoutContext != nullptr) {
+    fHorizontalLayoutContext->RemoveListener(this);
+  }
 }
 
-
-gfx::Size
-BTwoDimensionalLayout::LocalLayouter::MinSize()
-{
-	return {fHLayouter->GetLayouter(true)->MinSize(),
-		fVLayouter->GetLayouter(true)->MinSize()};
+gfx::Size BTwoDimensionalLayout::LocalLayouter::MinSize() {
+  return {fHLayouter->GetLayouter(true)->MinSize(),
+          fVLayouter->GetLayouter(true)->MinSize()};
 }
 
-
-gfx::Size
-BTwoDimensionalLayout::LocalLayouter::MaxSize()
-{
-	return {fHLayouter->GetLayouter(true)->MaxSize(),
-		fVLayouter->GetLayouter(true)->MaxSize()};
+gfx::Size BTwoDimensionalLayout::LocalLayouter::MaxSize() {
+  return {fHLayouter->GetLayouter(true)->MaxSize(),
+          fVLayouter->GetLayouter(true)->MaxSize()};
 }
 
-
-gfx::Size
-BTwoDimensionalLayout::LocalLayouter::PreferredSize()
-{
-	return {fHLayouter->GetLayouter(true)->PreferredSize(),
-		fVLayouter->GetLayouter(true)->PreferredSize()};
+gfx::Size BTwoDimensionalLayout::LocalLayouter::PreferredSize() {
+  return {fHLayouter->GetLayouter(true)->PreferredSize(),
+          fVLayouter->GetLayouter(true)->PreferredSize()};
 }
 
-
-void
-BTwoDimensionalLayout::LocalLayouter::InvalidateLayout()
-{
-	fHLayouter->InvalidateLayout();
-	fVLayouter->InvalidateLayout();
+void BTwoDimensionalLayout::LocalLayouter::InvalidateLayout() {
+  fHLayouter->InvalidateLayout();
+  fVLayouter->InvalidateLayout();
 }
 
-
-void
-BTwoDimensionalLayout::LocalLayouter::Layout(gfx::Size size)
-{
-	DoHorizontalLayout(size.w);
-	fVLayouter->Layout(size.h, this, fLayout->LayoutContext());
+void BTwoDimensionalLayout::LocalLayouter::Layout(gfx::Size size) {
+  DoHorizontalLayout(size.w);
+  fVLayouter->Layout(size.h, this, fLayout->LayoutContext());
 }
 
-
-gfx::Rect
-BTwoDimensionalLayout::LocalLayouter::ItemFrame(Dimensions itemDimensions)
-{
-	LayoutInfo* hLayoutInfo = fHLayouter->GetLayoutInfo();
-	LayoutInfo* vLayoutInfo = fVLayouter->GetLayoutInfo();
-	float x = hLayoutInfo->ElementLocation(itemDimensions.x);
-	float y = vLayoutInfo->ElementLocation(itemDimensions.y);
-	float width = hLayoutInfo->ElementRangeSize(itemDimensions.x,
-		itemDimensions.width);
-	float height = vLayoutInfo->ElementRangeSize(itemDimensions.y,
-		itemDimensions.height);
-	return {x, y, x + width, y + height};
+gfx::Rect BTwoDimensionalLayout::LocalLayouter::ItemFrame(
+    Dimensions itemDimensions) {
+  LayoutInfo* hLayoutInfo = fHLayouter->GetLayoutInfo();
+  LayoutInfo* vLayoutInfo = fVLayouter->GetLayoutInfo();
+  float x = hLayoutInfo->ElementLocation(itemDimensions.x);
+  float y = vLayoutInfo->ElementLocation(itemDimensions.y);
+  float width =
+      hLayoutInfo->ElementRangeSize(itemDimensions.x, itemDimensions.width);
+  float height =
+      vLayoutInfo->ElementRangeSize(itemDimensions.y, itemDimensions.height);
+  return {x, y, x + width, y + height};
 }
 
+void BTwoDimensionalLayout::LocalLayouter::ValidateMinMax() {
+  if (fHLayouter->IsMinMaxValid() && fVLayouter->IsMinMaxValid()) {
+    return;
+  }
 
-void
-BTwoDimensionalLayout::LocalLayouter::ValidateMinMax()
-{
-	if (fHLayouter->IsMinMaxValid() && fVLayouter->IsMinMaxValid())
-		return;
+  if (!fHLayouter->IsMinMaxValid()) {
+    fHeightForWidthItems.clear();
+  }
 
-	if (!fHLayouter->IsMinMaxValid())
-		fHeightForWidthItems.clear();
+  _SetHorizontalLayoutContext(nullptr, -1);
 
-	_SetHorizontalLayoutContext(nullptr, -1);
-
-	fHLayouter->ValidateMinMax();
-	fVLayouter->ValidateMinMax();
-	fLayout->ResetLayoutInvalidation();
+  fHLayouter->ValidateMinMax();
+  fVLayouter->ValidateMinMax();
+  fLayout->ResetLayoutInvalidation();
 }
 
-
-void
-BTwoDimensionalLayout::LocalLayouter::DoHorizontalLayout(float width)
-{
-	BLayoutContext* context = fLayout->LayoutContext();
-	if (fHorizontalLayoutContext != context
-			|| width != fHorizontalLayoutWidth) {
-		_SetHorizontalLayoutContext(context, width);
-		fHLayouter->Layout(width, this, context);
-		fVLayouter->InvalidateHeightForWidth();
-	}
+void BTwoDimensionalLayout::LocalLayouter::DoHorizontalLayout(float width) {
+  BLayoutContext* context = fLayout->LayoutContext();
+  if (fHorizontalLayoutContext != context || width != fHorizontalLayoutWidth) {
+    _SetHorizontalLayoutContext(context, width);
+    fHLayouter->Layout(width, this, context);
+    fVLayouter->InvalidateHeightForWidth();
+  }
 }
 
-
-void
-BTwoDimensionalLayout::LocalLayouter::InternalGetHeightForWidth(float width,
-	float* minHeight, float* maxHeight, float* preferredHeight)
-{
-	DoHorizontalLayout(width);
-	fVLayouter->InternalGetHeightForWidth(this, fHorizontalLayoutContext, false,
-		minHeight, maxHeight, preferredHeight);
+void BTwoDimensionalLayout::LocalLayouter::InternalGetHeightForWidth(
+    float width, float* minHeight, float* maxHeight, float* preferredHeight) {
+  DoHorizontalLayout(width);
+  fVLayouter->InternalGetHeightForWidth(this, fHorizontalLayoutContext, false,
+                                        minHeight, maxHeight, preferredHeight);
 }
 
-
-void
-BTwoDimensionalLayout::LocalLayouter::AlignWith(LocalLayouter* other,
-	BOrientation orientation)
-{
-	if (orientation == BOrientation::Horizontal)
-		other->fHLayouter->AbsorbCompoundLayouter(fHLayouter);
-	else
-		other->fVLayouter->AbsorbCompoundLayouter(fVLayouter);
+void BTwoDimensionalLayout::LocalLayouter::AlignWith(LocalLayouter* other,
+                                                     BOrientation orientation) {
+  if (orientation == BOrientation::Horizontal) {
+    other->fHLayouter->AbsorbCompoundLayouter(fHLayouter);
+  } else {
+    other->fVLayouter->AbsorbCompoundLayouter(fVLayouter);
+  }
 }
 
-
-void
-BTwoDimensionalLayout::LocalLayouter::PrepareItems(
-	CompoundLayouter* compoundLayouter)
-{
-	fLayout->PrepareItems(compoundLayouter->Orientation());
+void BTwoDimensionalLayout::LocalLayouter::PrepareItems(
+    CompoundLayouter* compoundLayouter) {
+  fLayout->PrepareItems(compoundLayouter->Orientation());
 }
 
-
-int32
-BTwoDimensionalLayout::LocalLayouter::CountElements(
-	CompoundLayouter* compoundLayouter)
-{
-	if (compoundLayouter->Orientation() == BOrientation::Horizontal)
-		return fLayout->InternalCountColumns();
-	else
-		return fLayout->InternalCountRows();
+int32 BTwoDimensionalLayout::LocalLayouter::CountElements(
+    CompoundLayouter* compoundLayouter) {
+  if (compoundLayouter->Orientation() == BOrientation::Horizontal) {
+    return fLayout->InternalCountColumns();
+  } else {
+    return fLayout->InternalCountRows();
+  }
 }
 
-
-bool
-BTwoDimensionalLayout::LocalLayouter::HasMultiElementItems(
-	CompoundLayouter* compoundLayouter)
-{
-	if (compoundLayouter->Orientation() == BOrientation::Horizontal)
-		return fLayout->HasMultiColumnItems();
-	else
-		return fLayout->HasMultiRowItems();
+bool BTwoDimensionalLayout::LocalLayouter::HasMultiElementItems(
+    CompoundLayouter* compoundLayouter) {
+  if (compoundLayouter->Orientation() == BOrientation::Horizontal) {
+    return fLayout->HasMultiColumnItems();
+  } else {
+    return fLayout->HasMultiRowItems();
+  }
 }
 
+void BTwoDimensionalLayout::LocalLayouter::AddConstraints(
+    CompoundLayouter* compoundLayouter, Layouter* layouter) {
+  BOrientation orientation = compoundLayouter->Orientation();
+  // NewGUI: the list is rebuilt whenever the horizontal compound adds the
+  // constraints, also when another aligned layout validated it; it kept
+  // removed and destroyed items and grew (finding 4 of the defect analysis
+  // of 2026-12-06)
+  if (orientation == BOrientation::Horizontal) {
+    fHeightForWidthItems.clear();
+  }
+  int itemCount = fLayout->CountItems();
+  if (itemCount > 0) {
+    for (int i = 0; i < itemCount; i++) {
+      BLayoutItem* item = fLayout->ItemAt(i);
+      if (item->IsVisible()) {
+        Dimensions itemDimensions;
+        fLayout->GetItemDimensions(item, &itemDimensions);
 
-void
-BTwoDimensionalLayout::LocalLayouter::AddConstraints(
-	CompoundLayouter* compoundLayouter, Layouter* layouter)
-{
-	BOrientation orientation = compoundLayouter->Orientation();
-	// NewGUI: the list is rebuilt whenever the horizontal compound adds the
-	// constraints, also when another aligned layout validated it; it kept
-	// removed and destroyed items and grew (finding 4 of the defect analysis
-	// of 2026-12-06)
-	if (orientation == BOrientation::Horizontal)
-		fHeightForWidthItems.clear();
-	int itemCount = fLayout->CountItems();
-	if (itemCount > 0) {
-		for (int i = 0; i < itemCount; i++) {
-			BLayoutItem* item = fLayout->ItemAt(i);
-			if (item->IsVisible()) {
-				Dimensions itemDimensions;
-				fLayout->GetItemDimensions(item, &itemDimensions);
+        gfx::Size min = item->MinSize();
+        gfx::Size max = item->MaxSize();
+        gfx::Size preferred = item->PreferredSize();
 
-				gfx::Size min = item->MinSize();
-				gfx::Size max = item->MaxSize();
-				gfx::Size preferred = item->PreferredSize();
+        if (orientation == BOrientation::Horizontal) {
+          layouter->AddConstraints(itemDimensions.x, itemDimensions.width,
+                                   min.w, max.w, preferred.w);
 
-				if (orientation == BOrientation::Horizontal) {
-					layouter->AddConstraints(
-						itemDimensions.x,
-						itemDimensions.width,
-						min.w,
-						max.w,
-						preferred.w);
+          if (item->HasHeightForWidth()) {
+            fHeightForWidthItems.push_back(item);
+          }
 
-					if (item->HasHeightForWidth())
-						fHeightForWidthItems.push_back(item);
+        } else {
+          layouter->AddConstraints(itemDimensions.y, itemDimensions.height,
+                                   min.h, max.h, preferred.h);
+        }
+      }
+    }
 
-				} else {
-					layouter->AddConstraints(
-						itemDimensions.y,
-						itemDimensions.height,
-						min.h,
-						max.h,
-						preferred.h);
-				}
-			}
-		}
-
-		// add column/row constraints
-		int elementCount = CountElements(compoundLayouter);
-		for (int element = 0; element < elementCount; element++) {
-			ColumnRowConstraints constraints;
-			fLayout->GetColumnRowConstraints(orientation, element,
-				&constraints);
-			// NewGUI: a part that is not set has no limit (see the top)
-			float min = constraints.min;
-			float max = constraints.max;
-			if (BLayoutUtils::IsSet(min) || BLayoutUtils::IsSet(max)) {
-				if (!BLayoutUtils::IsSet(min))
-					min = 0;
-				if (!BLayoutUtils::IsSet(max))
-					max = kSizeUnlimited;
-			}
-			layouter->SetWeight(element, constraints.weight);
-			layouter->AddConstraints(element, 1, min, max, min);
-		}
-	}
+    // add column/row constraints
+    int elementCount = CountElements(compoundLayouter);
+    for (int element = 0; element < elementCount; element++) {
+      ColumnRowConstraints constraints;
+      fLayout->GetColumnRowConstraints(orientation, element, &constraints);
+      // NewGUI: a part that is not set has no limit (see the top)
+      float min = constraints.min;
+      float max = constraints.max;
+      if (BLayoutUtils::IsSet(min) || BLayoutUtils::IsSet(max)) {
+        if (!BLayoutUtils::IsSet(min)) {
+          min = 0;
+        }
+        if (!BLayoutUtils::IsSet(max)) {
+          max = kSizeUnlimited;
+        }
+      }
+      layouter->SetWeight(element, constraints.weight);
+      layouter->AddConstraints(element, 1, min, max, min);
+    }
+  }
 }
 
-
-float
-BTwoDimensionalLayout::LocalLayouter::Spacing(
-	CompoundLayouter* compoundLayouter)
-{
-	return BLayoutUtils::ComposeSpacing(
-		compoundLayouter->Orientation() == BOrientation::Horizontal
-			? fLayout->fHSpacing : fLayout->fVSpacing);
+float BTwoDimensionalLayout::LocalLayouter::Spacing(
+    CompoundLayouter* compoundLayouter) {
+  return BLayoutUtils::ComposeSpacing(compoundLayouter->Orientation() ==
+                                              BOrientation::Horizontal
+                                          ? fLayout->fHSpacing
+                                          : fLayout->fVSpacing);
 }
 
-
-bool
-BTwoDimensionalLayout::LocalLayouter::HasHeightForWidth()
-{
-	return !fHeightForWidthItems.empty();
+bool BTwoDimensionalLayout::LocalLayouter::HasHeightForWidth() {
+  return !fHeightForWidthItems.empty();
 }
 
+bool BTwoDimensionalLayout::LocalLayouter::AddHeightForWidthConstraints(
+    VerticalCompoundLayouter* /* compoundLayouter*/, Layouter* layouter,
+    BLayoutContext* context) {
+  if (context != fHorizontalLayoutContext) {
+    return false;
+  }
 
-bool
-BTwoDimensionalLayout::LocalLayouter::AddHeightForWidthConstraints(
-	VerticalCompoundLayouter* /*compoundLayouter*/, Layouter* layouter,
-	BLayoutContext* context)
-{
-	if (context != fHorizontalLayoutContext)
-		return false;
+  if (fHeightForWidthConstraintsAdded) {
+    return false;
+  }
 
-	if (fHeightForWidthConstraintsAdded)
-		return false;
+  // NewGUI: not laid out horizontally since its last change, it has no
+  // widths yet (Haiku read a null layout info); its next horizontal
+  // layout invalidates the height for width, which adds them then
+  LayoutInfo* hLayoutInfo = fHLayouter->GetLayoutInfo();
+  if (hLayoutInfo == nullptr || fHorizontalLayoutWidth < 0) {
+    return false;
+  }
 
-	// NewGUI: not laid out horizontally since its last change, it has no
-	// widths yet (Haiku read a null layout info); its next horizontal
-	// layout invalidates the height for width, which adds them then
-	LayoutInfo* hLayoutInfo = fHLayouter->GetLayoutInfo();
-	if (hLayoutInfo == nullptr || fHorizontalLayoutWidth < 0)
-		return false;
+  // add the children's height for width constraints
+  for (BLayoutItem* item : fHeightForWidthItems) {
+    Dimensions itemDimensions;
+    fLayout->GetItemDimensions(item, &itemDimensions);
 
-	// add the children's height for width constraints
-	for (BLayoutItem* item : fHeightForWidthItems) {
-		Dimensions itemDimensions;
-		fLayout->GetItemDimensions(item, &itemDimensions);
+    float minHeight, maxHeight, preferredHeight;
+    item->GetHeightForWidth(
+        hLayoutInfo->ElementRangeSize(itemDimensions.x, itemDimensions.width),
+        &minHeight, &maxHeight, &preferredHeight);
+    layouter->AddConstraints(itemDimensions.y, itemDimensions.height, minHeight,
+                             maxHeight, preferredHeight);
+  }
 
-		float minHeight, maxHeight, preferredHeight;
-		item->GetHeightForWidth(
-			hLayoutInfo->ElementRangeSize(itemDimensions.x,
-				itemDimensions.width),
-			&minHeight, &maxHeight, &preferredHeight);
-		layouter->AddConstraints(
-			itemDimensions.y,
-			itemDimensions.height,
-			minHeight,
-			maxHeight,
-			preferredHeight);
-	}
+  SetHeightForWidthConstraintsAdded(true);
 
-	SetHeightForWidthConstraintsAdded(true);
-
-	return true;
+  return true;
 }
 
-
-void
-BTwoDimensionalLayout::LocalLayouter::SetHeightForWidthConstraintsAdded(
-	bool added)
-{
-	fHeightForWidthConstraintsAdded = added;
+void BTwoDimensionalLayout::LocalLayouter::SetHeightForWidthConstraintsAdded(
+    bool added) {
+  fHeightForWidthConstraintsAdded = added;
 }
 
+void BTwoDimensionalLayout::LocalLayouter::SetCompoundLayouter(
+    // NOLINTNEXTLINE(performance-unnecessary-value-param): stored below
+    std::shared_ptr<CompoundLayouter> compoundLayouter,
+    BOrientation orientation) {
+  std::shared_ptr<CompoundLayouter> oldCompoundLayouter;
+  if (orientation == BOrientation::Horizontal) {
+    oldCompoundLayouter = fHLayouter;
+    fHLayouter = compoundLayouter;
+  } else {
+    oldCompoundLayouter = fVLayouter;
+    fVLayouter =
+        std::static_pointer_cast<VerticalCompoundLayouter>(compoundLayouter);
+  }
 
-void
-BTwoDimensionalLayout::LocalLayouter::SetCompoundLayouter(
-	// NOLINTNEXTLINE(performance-unnecessary-value-param): stored below
-	std::shared_ptr<CompoundLayouter> compoundLayouter, BOrientation orientation)
-{
-	std::shared_ptr<CompoundLayouter> oldCompoundLayouter;
-	if (orientation == BOrientation::Horizontal) {
-		oldCompoundLayouter = fHLayouter;
-		fHLayouter = compoundLayouter;
-	} else {
-		oldCompoundLayouter = fVLayouter;
-		fVLayouter = std::static_pointer_cast<VerticalCompoundLayouter>(
-			compoundLayouter);
-	}
+  if (compoundLayouter == oldCompoundLayouter) {
+    return;
+  }
 
-	if (compoundLayouter == oldCompoundLayouter)
-		return;
+  if (oldCompoundLayouter != nullptr) {
+    oldCompoundLayouter->RemoveLocalLayouter(this);
+  }
 
-	if (oldCompoundLayouter != nullptr)
-		oldCompoundLayouter->RemoveLocalLayouter(this);
-
-	InternalInvalidateLayout(compoundLayouter.get());
+  InternalInvalidateLayout(compoundLayouter.get());
 }
 
+void BTwoDimensionalLayout::LocalLayouter::InternalInvalidateLayout(
+    CompoundLayouter* /* compoundLayouter*/) {
+  _SetHorizontalLayoutContext(nullptr, -1);
 
-void
-BTwoDimensionalLayout::LocalLayouter::InternalInvalidateLayout(
-	CompoundLayouter* /*compoundLayouter*/)
-{
-	_SetHorizontalLayoutContext(nullptr, -1);
-
-	fLayout->BLayout::InvalidateLayout();
+  fLayout->BLayout::InvalidateLayout();
 }
 
+void BTwoDimensionalLayout::LocalLayouter::_SetHorizontalLayoutContext(
+    BLayoutContext* context, float width) {
+  if (context != fHorizontalLayoutContext) {
+    if (fHorizontalLayoutContext != nullptr) {
+      fHorizontalLayoutContext->RemoveListener(this);
+    }
 
-void
-BTwoDimensionalLayout::LocalLayouter::_SetHorizontalLayoutContext(
-	BLayoutContext* context, float width)
-{
-	if (context != fHorizontalLayoutContext) {
-		if (fHorizontalLayoutContext != nullptr)
-			fHorizontalLayoutContext->RemoveListener(this);
+    fHorizontalLayoutContext = context;
 
-		fHorizontalLayoutContext = context;
+    if (fHorizontalLayoutContext != nullptr) {
+      fHorizontalLayoutContext->AddListener(this);
+    }
+  }
 
-		if (fHorizontalLayoutContext != nullptr)
-			fHorizontalLayoutContext->AddListener(this);
-	}
-
-	fHorizontalLayoutWidth = width;
+  fHorizontalLayoutWidth = width;
 }
 
-
-void
-BTwoDimensionalLayout::LocalLayouter::LayoutContextLeft(
-	BLayoutContext* /*context*/)
-{
-	fHorizontalLayoutContext = nullptr;
-	fHorizontalLayoutWidth = -1;
+void BTwoDimensionalLayout::LocalLayouter::LayoutContextLeft(
+    BLayoutContext* /* context*/) {
+  fHorizontalLayoutContext = nullptr;
+  fHorizontalLayoutWidth = -1;
 }
 
-
-} // namespace ngui
+}  // namespace ngui

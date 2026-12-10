@@ -1,6 +1,6 @@
 # Toolset
 
-Supported versions of the toolchain. *Supported* means: the workspace configures, builds, tests and passes every check with that version. The *Tested* column names the versions this workspace was run with on 2026-12-08: in CI (`.github/workflows/build.yml`, runner images below) and locally on Ubuntu 24.04.5 LTS. A lower bound is given with the reason a test or the code showed for it. The decisions on language and compilers are in `CONVENTIONS.md`, section 1.
+Supported versions of the toolchain. *Supported* means: the workspace configures, builds, tests and passes every check with that version. The *Tested* column names the versions this workspace was run with on 2026-12-08: in CI (`.github/workflows/build.yml`, runner images below) and locally on Ubuntu 24.04.5 LTS. A lower bound is given with the reason a test or the code showed for it. The decisions on language and compilers are in `CONVENTION.md`, section 1.
 
 ## Build tools
 
@@ -14,7 +14,7 @@ Supported versions of the toolchain. *Supported* means: the workspace configures
 | vcpkg | the baseline's version | registry commit `277978a` (2026-11-23), tool 2026-10-29 (CI, from the baseline's `vcpkg-tool-metadata.txt`), 2026-11-30 (locally) | See [VCPKG.md](VCPKG.md) |
 | Python | 3 (not determined further) | 3.12.3 (CI: Ubuntu; locally) | The scripts in `.github/scripts/` (SBOM, test evidence, benchmark page, doc pages, SDL boundary) |
 
-The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=OFF`): NewGUI uses no modules (`CONVENTIONS.md`, section 1), and Clang would otherwise need `clang-scan-deps` for it.
+The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=OFF`): NewGUI uses no modules (`CONVENTION.md`, section N1), and Clang would otherwise need `clang-scan-deps` for it.
 
 ## Compilers
 
@@ -23,7 +23,7 @@ The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=O
 | GCC | 13, 14 | 13.3.0 (CI: jobs `Linux (gcc-13)`, the presets `asan`, `multi`, `shared`, `tidy`, `docs`; locally), 14.2.0 (CI: `Linux (gcc-14)`) | |
 | Clang | 19, 20 | 19.1.1 (CI: `Linux (clang-19)`, `Reproducible (clang-19)`), 20.1.2 (CI: `Linux (clang-20)`, fuzzing; locally) | 17 and 18 have no `std::expected` with the GNU standard library |
 | MSVC | 2022 (17.x) | 19.44.35230 from Visual Studio 2022 17.14 (CI: `Windows (msvc-2022)`, `Windows (msvc-2022, DLLs)`, `Windows (skia, msvc-2022)`) | Own presets (`ci-msvc`, `shared-msvc`, `skia-msvc`) with `/W4` instead of the GCC/Clang flags |
-| Apple Clang | Xcode 16 or newer | AppleClang 17.0.0 from Xcode 16.4 (CI: `macOS (apple-clang)`, `macOS (skia, apple-clang)`) | Lower bound as set in `CONVENTIONS.md`, section 1 |
+| Apple Clang | Xcode 16 or newer | AppleClang 17.0.0 from Xcode 16.4 (CI: `macOS (apple-clang)`, `macOS (skia, apple-clang)`) | Lower bound as set in `CONVENTION.md`, section N1 |
 
 ## Code quality tools
 
@@ -32,7 +32,7 @@ The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=O
 | clang-tidy | 20 | 20.1.2 (CI: preset `tidy`; locally) | The version with which the workspace is free of findings |
 | codespell | 2.3 or newer | 2.4.3 (pinned in `.github/requirements.txt`; CI and locally) | 2.2.6 does not know the comment `codespell:ignore` |
 | libFuzzer (preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`) | The version of the fuzz workflow; GCC has no libFuzzer, its test runs replay the corpora instead |
-| clang-format | not used | – | Formatting is not checked: clang-format cannot produce the tabular class declarations of the Haiku style (`CONVENTIONS.md`, section 4.5); haiku-format is still to be set up (section 5) |
+| clang-format | 20 | 20.1.2 (CI: job "Format and spelling"; locally) | The version CI checks with. On the template's code versions 15 to 23 give the same output; on NewGUI's it is checked with 20 only, and another version may format differently |
 
 ## Documentation tools
 

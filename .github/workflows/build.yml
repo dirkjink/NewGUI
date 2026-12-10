@@ -123,7 +123,7 @@ jobs:
           persist-credentials: false
 
       # The runner image ships Clang 16 to 18 only; 19 and 20 come from the
-      # Ubuntu archive (CONVENTIONS.md, section 1: Clang 19 or newer).
+      # Ubuntu archive (CONVENTION.md, section N1: Clang 19 or newer).
       - name: Install the compiler
         run: command -v "$CXX" || .github/scripts/apt-install.sh "$CC"
 
@@ -422,7 +422,7 @@ jobs:
   # The workspace is built twice from copies of the source at different
   # paths; both builds must give the same bytes. This guards the prefix maps
   # of ngui_configure_target() and the presets' -Wdate-time (ADR-098,
-  # CONVENTIONS.md 8.2): a build that embeds its path or time fails here.
+  # CONVENTION.md, section N5.2): a build that embeds its path or time fails here.
   # With debug information (RelWithDebInfo), which records the source and
   # build paths, with the build directory beside the sources, as an
   # application that adds NewGUI with add_subdirectory() builds it, and
@@ -653,12 +653,11 @@ jobs:
           path: build/skia-msvc/snapshot-report
           if-no-files-found: ignore
 
-  # Spelling (.codespellrc). Reads the sources only, no build needed. The
-  # formatting is not checked: clang-format cannot produce the tabular class
-  # declarations of the Haiku style (CONVENTIONS.md 4.5); haiku-format, a
-  # fork of it that can, is still to be set up (CONVENTIONS.md, section 5).
+  # Formatting (.clang-format) and spelling (.codespellrc). Reads the
+  # sources only, no build needed. The Objective-C++ sources of the macOS
+  # platform (.mm) are formatted too; the template has none.
   style:
-    name: Spelling
+    name: Format and spelling
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -666,6 +665,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # clang-format 20 from the Ubuntu archive, the version the code was
+      # formatted with (docs/TOOLSET.md).
+      - name: Install clang-format
+        run: .github/scripts/apt-install.sh clang-format-20
+
+      - name: Check the formatting
+        run: |
+          clang-format-20 --version
+          git ls-files -z '*.hpp' '*.cpp' '*.mm' | xargs -0 clang-format-20 --dry-run --Werror
 
       # In a virtual environment: the runner's Python is externally managed
       # (PEP 668). Hash-pinned, see .github/requirements.txt.
@@ -679,7 +688,7 @@ jobs:
           "$RUNNER_TEMP/venv/bin/codespell" --version
           "$RUNNER_TEMP/venv/bin/codespell"
 
-  # Published advisories in the dependencies that ship (CONVENTIONS.md 8.2).
+  # Published advisories in the dependencies that ship (CONVENTION.md, section N5.2).
   # Deliberately not part of the required check "Build": a newly published
   # advisory must be visible at once, but it must not block unrelated pull
   # requests. vcpkg installs the manifest without the "tests" feature, so
@@ -739,7 +748,7 @@ jobs:
           if-no-files-found: error
 
   # The rationale blocks of the tests feed the test-evidence page of the docs
-  # site (CONVENTIONS.md, section 8.3); a missing or malformed one fails here,
+  # site (CONVENTION.md, section N6); a missing or malformed one fails here,
   # before it can reach the page. Reads the sources only, no build needed,
   # so it runs for every change: the job "Changes" counts its script,
   # generate-test-catalog.py, as documentation.

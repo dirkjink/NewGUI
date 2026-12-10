@@ -7,7 +7,7 @@
 # in the build directory included (Version.hpp), and the main page in
 # docs/libngui.dox. Every Doxygen warning fails the target, an undocumented
 # element of the public API included, so the reference stays complete
-# (CONVENTIONS.md, section 1). Included by the package's CMakeLists.txt with
+# (CONVENTION.md, section 8). Included by the package's CMakeLists.txt with
 # LIBNGUI_BUILD_API_DOCS.
 
 find_package(Doxygen 1.9.8 REQUIRED)
@@ -31,7 +31,8 @@ set(DOXYGEN_EXTRACT_ALL NO)
 set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
 set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 set(DOXYGEN_QUIET YES)
-# The tab width of the sources (CONVENTIONS.md, section 4.5).
+# The sources have no tabs since they are formatted (CONVENTION.md,
+# section 4); 4 is Doxygen's width for any that come back.
 set(DOXYGEN_TAB_SIZE 4)
 # The export macros are noise in a signature: expanded to nothing.
 set(DOXYGEN_ENABLE_PREPROCESSING YES)

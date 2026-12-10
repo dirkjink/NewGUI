@@ -13,49 +13,44 @@
  */
 #pragma once
 
-
 #include <memory>
 
 #include <libngui/SupportDefs.hpp>
 
-
 namespace ngui::layout {
-
 
 // The result of Layouter::Layout(): where each element lies along one axis.
 class LayoutInfo {
-public:
-								LayoutInfo();
-	virtual						~LayoutInfo();
+ public:
+  LayoutInfo();
+  virtual ~LayoutInfo();
 
-	virtual	float				ElementLocation(int32 element) = 0;
-	virtual	float				ElementSize(int32 element) = 0;
-	virtual	float				ElementRangeSize(int32 position, int32 length);
+  virtual float ElementLocation(int32 element) = 0;
+  virtual float ElementSize(int32 element) = 0;
+  virtual float ElementRangeSize(int32 position, int32 length);
 };
-
 
 // Distributes a size along one axis over elements with constraints on
 // single elements or ranges of them (min, max, preferred) and weights.
 class Layouter {
-public:
-								Layouter();
-	virtual						~Layouter();
+ public:
+  Layouter();
+  virtual ~Layouter();
 
-	virtual	void				AddConstraints(int32 element, int32 length,
-									float min, float max, float preferred) = 0;
-	virtual	void				SetWeight(int32 element, float weight) = 0;
+  virtual void AddConstraints(int32 element, int32 length, float min, float max,
+                              float preferred) = 0;
+  virtual void SetWeight(int32 element, float weight) = 0;
 
-	virtual	float				MinSize() = 0;
-	virtual	float				MaxSize() = 0;
-	virtual	float				PreferredSize() = 0;
+  virtual float MinSize() = 0;
+  virtual float MaxSize() = 0;
+  virtual float PreferredSize() = 0;
 
-	virtual	std::unique_ptr<LayoutInfo> CreateLayoutInfo() = 0;
+  virtual std::unique_ptr<LayoutInfo> CreateLayoutInfo() = 0;
 
-	virtual	void				Layout(LayoutInfo& layoutInfo, float size) = 0;
+  virtual void Layout(LayoutInfo& layoutInfo, float size) = 0;
 
-	virtual	std::unique_ptr<Layouter> CloneLayouter() = 0;
+  virtual std::unique_ptr<Layouter> CloneLayouter() = 0;
 };
-
 
 // NewGUI: a size as the layouters count it, whole pixels from 0 to
 // kSizeUnlimited. Larger sizes (FLT_MAX meant as "no limit") count as
@@ -73,10 +68,8 @@ int32 LayouterSpacing(float spacing);
 // and NaN weights to integers (undefined).
 float LayouterWeight(float weight);
 
-
 // NewGUI: how often a layout's DoLayout() lays out anew when frame hooks of
 // its items keep adding or removing items.
 inline constexpr int32 kMaxLayoutPasses = 3;
 
-
-} // namespace ngui::layout
+}  // namespace ngui::layout

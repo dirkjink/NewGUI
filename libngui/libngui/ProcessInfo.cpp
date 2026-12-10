@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 #include <libngui/private/ProcessInfo.hpp>
 
 #include <string>
@@ -26,59 +25,56 @@
 #include <mach-o/dyld.h>
 #endif
 
-
 namespace ngui::detail {
 
-
-std::filesystem::path
-ExecutablePath()
-{
+std::filesystem::path ExecutablePath() {
 #if defined(_WIN32)
-	std::wstring buffer(MAX_PATH, L'\0');
-	while (true) {
-		const DWORD length = GetModuleFileNameW(nullptr, buffer.data(),
-			static_cast<DWORD>(buffer.size()));
-		if (length == 0)
-			return {};
-		if (length < buffer.size()) {
-			buffer.resize(length);
-			return buffer;
-		}
-		buffer.resize(buffer.size() * 2);
-	}
+  std::wstring buffer(MAX_PATH, L'\0');
+  while (true) {
+    const DWORD length = GetModuleFileNameW(nullptr, buffer.data(),
+                                            static_cast<DWORD>(buffer.size()));
+    if (length == 0) {
+      return {};
+    }
+    if (length < buffer.size()) {
+      buffer.resize(length);
+      return buffer;
+    }
+    buffer.resize(buffer.size() * 2);
+  }
 #elif defined(__linux__)
-	std::error_code error;
-	std::filesystem::path path = std::filesystem::read_symlink("/proc/self/exe", error);
-	if (error)
-		return {};
-	return path;
+  std::error_code error;
+  std::filesystem::path path =
+      std::filesystem::read_symlink("/proc/self/exe", error);
+  if (error) {
+    return {};
+  }
+  return path;
 #elif defined(__APPLE__)
-	std::uint32_t size = 0;
-	(void)_NSGetExecutablePath(nullptr, &size);
-	std::string buffer(size, '\0');
-	if (_NSGetExecutablePath(buffer.data(), &size) != 0)
-		return {};
-	buffer.resize(std::char_traits<char>::length(buffer.c_str()));
-	std::error_code error;
-	std::filesystem::path path = std::filesystem::canonical(buffer, error);
-	if (error)
-		return {};
-	return path;
+  std::uint32_t size = 0;
+  (void)_NSGetExecutablePath(nullptr, &size);
+  std::string buffer(size, '\0');
+  if (_NSGetExecutablePath(buffer.data(), &size) != 0) {
+    return {};
+  }
+  buffer.resize(std::char_traits<char>::length(buffer.c_str()));
+  std::error_code error;
+  std::filesystem::path path = std::filesystem::canonical(buffer, error);
+  if (error) {
+    return {};
+  }
+  return path;
 #else
-	return {};
+  return {};
 #endif
 }
 
-
-std::int64_t
-ProcessId()
-{
+std::int64_t ProcessId() {
 #ifdef _WIN32
-	return static_cast<std::int64_t>(_getpid());
+  return static_cast<std::int64_t>(_getpid());
 #else
-	return static_cast<std::int64_t>(getpid());
+  return static_cast<std::int64_t>(getpid());
 #endif
 }
 
-
-} // namespace ngui::detail
+}  // namespace ngui::detail

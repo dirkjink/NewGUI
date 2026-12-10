@@ -5,11 +5,9 @@
  */
 #pragma once
 
-
 // The translation of SDL's events into NewGUI's messages (module P2):
 // pure functions over a batch of events, so that tests can feed them
 // events without a window system.
-
 
 #include <cstdint>
 #include <functional>
@@ -22,42 +20,36 @@
 #include <libngui/Clock.hpp>
 #include <libngui/Message.hpp>
 
-
 namespace ngui::platform::sdl3 {
-
 
 // A message for the window \a window, or for the application if it is 0
 // (kApplicationEvent).
 struct TranslatedEvent {
-	SDL_WindowID	window;
-	BMessage		message;
+  SDL_WindowID window;
+  BMessage message;
 };
-
 
 // The "window" of a message for the application: SDL counts its windows
 // from 1.
 inline constexpr SDL_WindowID kApplicationEvent = 0;
 
-
 // What the translation needs to know beyond the events.
 struct TranslationContext {
-	Clock::Time						when{};
-	std::uint32_t					modifiers = 0;	// for mouse events, as BModifier bits
-	std::int32_t					buttons = 0;	// the mouse buttons down, as "buttons"
-	std::function<float(SDL_WindowID)> scale;		// device pixels per logical pixel
-	std::uint32_t					dropData = 0;	// the event type of a DropPayload,
-													// 0 for none (module P4)
+  Clock::Time when{};
+  std::uint32_t modifiers = 0;  // for mouse events, as BModifier bits
+  std::int32_t buttons = 0;     // the mouse buttons down, as "buttons"
+  std::function<float(SDL_WindowID)> scale;  // device pixels per logical pixel
+  std::uint32_t dropData = 0;                // the event type of a DropPayload,
+                                             // 0 for none (module P4)
 };
 
-
-std::uint32_t					Modifiers(SDL_Keymod modifiers);
-std::int32_t					Buttons(SDL_MouseButtonFlags buttons);
+std::uint32_t Modifiers(SDL_Keymod modifiers);
+std::int32_t Buttons(SDL_MouseButtonFlags buttons);
 
 // The messages of \a events, in order. A key down followed by the text it
 // typed becomes one kKeyDown with "bytes"; text on its own becomes a
 // kKeyDown with key 0. Events NewGUI does not use are left out.
-std::vector<TranslatedEvent>	Translate(std::span<const SDL_Event> events,
-									const TranslationContext& context);
+std::vector<TranslatedEvent> Translate(std::span<const SDL_Event> events,
+                                       const TranslationContext& context);
 
-
-} // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::sdl3

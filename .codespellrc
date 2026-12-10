@@ -1,6 +1,6 @@
 [codespell]
-# US English in code, comments and the documents (CONVENTIONS.md,
-# section 1). Skipped: the ADRs and the defect analyses (docs/adr/,
+# US English in code, comments and the documents (CONVENTION.md,
+# section 8). Skipped: the ADRs and the defect analyses (docs/adr/,
 # docs/assessment/), which are records, not edited afterwards, and the
 # pages the docs workflow generates (docs/project/, docs/tests/,
 # docs/benchmarks/).

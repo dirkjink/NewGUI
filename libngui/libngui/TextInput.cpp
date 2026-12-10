@@ -11,10 +11,9 @@
  * Invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
  *
  * Authors (Haiku):
- *		Frans van Nispen (xlr8@tref.nl)
- *		Marc Flerackers (mflerackers@androme.be)
+ *      Frans van Nispen (xlr8@tref.nl)
+ *      Marc Flerackers (mflerackers@androme.be)
  */
-
 
 #include <libngui/private/TextInput.hpp>
 
@@ -24,158 +23,130 @@
 #include <libngui/LayoutUtils.hpp>
 #include <libngui/TextControl.hpp>
 
-
 namespace ngui {
 
-
-TextInput::TextInput(gfx::Rect frame, gfx::Rect textRect, BResizingMode resizingMode,
-	BViewFlags flags)
-	:
-	BTextView(frame, "_input_", textRect, resizingMode, flags)
-{
-	SetWordWrap(false);
+TextInput::TextInput(gfx::Rect frame, gfx::Rect textRect,
+                     BResizingMode resizingMode, BViewFlags flags)
+    : BTextView(frame, "_input_", textRect, resizingMode, flags) {
+  SetWordWrap(false);
 }
 
-
-void
-TextInput::MouseDown(gfx::Point where)
-{
-	fInMouseDown = true;
-	BTextView::MouseDown(where);
-	fInMouseDown = false;
+void TextInput::MouseDown(gfx::Point where) {
+  fInMouseDown = true;
+  BTextView::MouseDown(where);
+  fInMouseDown = false;
 }
 
+void TextInput::KeyDown(std::string_view bytes) {
+  switch (bytes.empty() ? '\0' : bytes[0]) {
+    case keys::kEnter: {
+      BTextControl* control = _TextControl();
+      if (control == nullptr || !control->IsEnabled()) {
+        break;
+      }
 
-void
-TextInput::KeyDown(std::string_view bytes)
-{
-	switch (bytes.empty() ? '\0' : bytes[0]) {
-		case keys::kEnter:
-		{
-			BTextControl* control = _TextControl();
-			if (control == nullptr || !control->IsEnabled())
-				break;
+      if (!fPreviousText.has_value() || Text() != *fPreviousText) {
+        (void)control->Invoke();
+        fPreviousText = std::string(Text());
+      }
 
-			if (!fPreviousText.has_value() || Text() != *fPreviousText) {
-				(void)control->Invoke();
-				fPreviousText = std::string(Text());
-			}
+      SelectAll();
+      break;
+    }
 
-			SelectAll();
-			break;
-		}
+    case keys::kTab:
+      // Past BTextView, as in Haiku.
+      // NOLINTNEXTLINE(bugprone-parent-virtual-call)
+      BView::KeyDown(bytes);
+      break;
 
-		case keys::kTab:
-			// NOLINTNEXTLINE(bugprone-parent-virtual-call): past BTextView, as in Haiku
-			BView::KeyDown(bytes);
-			break;
-
-		default:
-			BTextView::KeyDown(bytes);
-			break;
-	}
+    default:
+      BTextView::KeyDown(bytes);
+      break;
+  }
 }
 
+void TextInput::MakeFocus(bool state) {
+  if (state == IsFocus()) {
+    return;
+  }
 
-void
-TextInput::MakeFocus(bool state)
-{
-	if (state == IsFocus())
-		return;
+  BTextView::MakeFocus(state);
 
-	BTextView::MakeFocus(state);
+  if (state) {
+    SetInitialText();
+    if (!fInMouseDown) {
+      SelectAll();
+    }
+  } else {
+    BTextControl* control = _TextControl();
+    if (control != nullptr &&
+        (!fPreviousText.has_value() || Text() != *fPreviousText)) {
+      (void)control->Invoke();
+    }
 
-	if (state) {
-		SetInitialText();
-		if (!fInMouseDown)
-			SelectAll();
-	} else {
-		BTextControl* control = _TextControl();
-		if (control != nullptr && (!fPreviousText.has_value() || Text() != *fPreviousText))
-			(void)control->Invoke();
+    fPreviousText.reset();
+  }
 
-		fPreviousText.reset();
-	}
-
-	if (Window() != nullptr) {
-		// Invalidate parent to draw or remove the focus mark
-		if (BTextControl* parent = _TextControl())
-			parent->Invalidate();
-	}
+  if (Window() != nullptr) {
+    // Invalidate parent to draw or remove the focus mark
+    if (BTextControl* parent = _TextControl()) {
+      parent->Invalidate();
+    }
+  }
 }
 
-
-gfx::Size
-TextInput::MinSize()
-{
-	gfx::Size min;
-	min.h = std::ceil(LineHeight(0) + 2.0f);
-	// we always add at least one pixel vertical inset top/bottom for
-	// the text rect.
-	min.w = min.h * 3;
-	return BLayoutUtils::ComposeSize(ExplicitMinSize(), min);
+gfx::Size TextInput::MinSize() {
+  gfx::Size min;
+  min.h = std::ceil(LineHeight(0) + 2.0f);
+  // we always add at least one pixel vertical inset top/bottom for
+  // the text rect.
+  min.w = min.h * 3;
+  return BLayoutUtils::ComposeSize(ExplicitMinSize(), min);
 }
 
+void TextInput::SetInitialText() { fPreviousText = std::string(Text()); }
 
-void
-TextInput::SetInitialText()
-{
-	fPreviousText = std::string(Text());
+void TextInput::Paste(BClipboard* clipboard) {
+  BTextView::Paste(clipboard);
+  Invalidate();
 }
 
+void TextInput::InsertText(std::string_view text, int32 offset,
+                           const BTextRunArray* runs) {
+  // Filter all line breaks
+  std::string filtered(text);
+  for (char& c : filtered) {
+    if (c == '\n' || c == '\r') {
+      c = ' ';
+    }
+  }
+  BTextView::InsertText(filtered, offset, runs);
 
-void
-TextInput::Paste(BClipboard* clipboard)
-{
-	BTextView::Paste(clipboard);
-	Invalidate();
+  if (BTextControl* control = _TextControl();
+      control != nullptr && control->ModificationMessage() != nullptr) {
+    (void)control->Invoke(control->ModificationMessage());
+  }
 }
 
+void TextInput::DeleteText(int32 fromOffset, int32 toOffset) {
+  BTextView::DeleteText(fromOffset, toOffset);
 
-void
-TextInput::InsertText(std::string_view text, int32 offset, const BTextRunArray* runs)
-{
-	// Filter all line breaks
-	std::string filtered(text);
-	for (char& c : filtered) {
-		if (c == '\n' || c == '\r')
-			c = ' ';
-	}
-	BTextView::InsertText(filtered, offset, runs);
-
-	if (BTextControl* control = _TextControl(); control != nullptr
-		&& control->ModificationMessage() != nullptr) {
-		(void)control->Invoke(control->ModificationMessage());
-	}
+  if (BTextControl* control = _TextControl();
+      control != nullptr && control->ModificationMessage() != nullptr) {
+    (void)control->Invoke(control->ModificationMessage());
+  }
 }
 
-
-void
-TextInput::DeleteText(int32 fromOffset, int32 toOffset)
-{
-	BTextView::DeleteText(fromOffset, toOffset);
-
-	if (BTextControl* control = _TextControl(); control != nullptr
-		&& control->ModificationMessage() != nullptr) {
-		(void)control->Invoke(control->ModificationMessage());
-	}
+BTextControl* TextInput::_TextControl() {
+  // NewGUI: nullptr while not yet a child (Haiku: debugger())
+  return dynamic_cast<BTextControl*>(Parent());
 }
 
-
-BTextControl*
-TextInput::_TextControl()
-{
-	// NewGUI: nullptr while not yet a child (Haiku: debugger())
-	return dynamic_cast<BTextControl*>(Parent());
+void TextInput::GetAccessibleInfo(AccessibleInfo* info) const {
+  if (info != nullptr) {
+    info->role = AccessibleRole::None;
+  }
 }
 
-
-void
-TextInput::GetAccessibleInfo(AccessibleInfo* info) const
-{
-	if (info != nullptr)
-		info->role = AccessibleRole::None;
-}
-
-
-} // namespace ngui
+}  // namespace ngui

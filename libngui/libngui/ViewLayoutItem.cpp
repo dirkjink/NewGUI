@@ -9,170 +9,96 @@
  * b1d497bb69), without archiving.
  */
 
-
 #include <libngui/private/ViewLayoutItem.hpp>
 
 #include <libngui/View.hpp>
 
-
 namespace ngui {
 
-
 BViewLayoutItem::BViewLayoutItem(BView* view)
-	:
-	fView(view),
-	fAncestorsVisible(true)
-{
+    : fView(view), fAncestorsVisible(true) {}
+
+BViewLayoutItem::~BViewLayoutItem() {}
+
+gfx::Size BViewLayoutItem::MinSize() { return fView->MinSize(); }
+
+gfx::Size BViewLayoutItem::MaxSize() { return fView->MaxSize(); }
+
+gfx::Size BViewLayoutItem::PreferredSize() { return fView->PreferredSize(); }
+
+BAlignment BViewLayoutItem::Alignment() { return fView->LayoutAlignment(); }
+
+void BViewLayoutItem::SetExplicitMinSize(gfx::Size size) {
+  fView->SetExplicitMinSize(size);
 }
 
-
-BViewLayoutItem::~BViewLayoutItem()
-{
+void BViewLayoutItem::SetExplicitMaxSize(gfx::Size size) {
+  fView->SetExplicitMaxSize(size);
 }
 
-
-gfx::Size
-BViewLayoutItem::MinSize()
-{
-	return fView->MinSize();
+void BViewLayoutItem::SetExplicitPreferredSize(gfx::Size size) {
+  fView->SetExplicitPreferredSize(size);
 }
 
-
-gfx::Size
-BViewLayoutItem::MaxSize()
-{
-	return fView->MaxSize();
+void BViewLayoutItem::SetExplicitAlignment(BAlignment alignment) {
+  fView->SetExplicitAlignment(alignment);
 }
 
-
-gfx::Size
-BViewLayoutItem::PreferredSize()
-{
-	return fView->PreferredSize();
+bool BViewLayoutItem::IsVisible() {
+  int showLevel = fView->fHideLevel;
+  return showLevel - (fAncestorsVisible ? 0 : 1) <= 0;
 }
 
-
-BAlignment
-BViewLayoutItem::Alignment()
-{
-	return fView->LayoutAlignment();
+void BViewLayoutItem::SetVisible(bool visible) {
+  if (visible != IsVisible()) {
+    if (visible) {
+      fView->Show();
+    } else {
+      fView->Hide();
+    }
+  }
 }
 
+gfx::Rect BViewLayoutItem::Frame() { return fView->Frame(); }
 
-void
-BViewLayoutItem::SetExplicitMinSize(gfx::Size size)
-{
-	fView->SetExplicitMinSize(size);
+void BViewLayoutItem::SetFrame(gfx::Rect frame) {
+  fView->MoveTo(frame.LeftTop());
+  fView->ResizeTo(frame.Width(), frame.Height());
 }
 
+bool BViewLayoutItem::HasHeightForWidth() { return fView->HasHeightForWidth(); }
 
-void
-BViewLayoutItem::SetExplicitMaxSize(gfx::Size size)
-{
-	fView->SetExplicitMaxSize(size);
+void BViewLayoutItem::GetHeightForWidth(float width, float* min, float* max,
+                                        float* preferred) {
+  fView->GetHeightForWidth(width, min, max, preferred);
 }
 
+BView* BViewLayoutItem::View() { return fView; }
 
-void
-BViewLayoutItem::SetExplicitPreferredSize(gfx::Size size)
-{
-	fView->SetExplicitPreferredSize(size);
+void BViewLayoutItem::Relayout(bool immediate) {
+  if (immediate) {
+    fView->Layout(false);
+  } else {
+    fView->Relayout();
+  }
 }
 
-
-void
-BViewLayoutItem::SetExplicitAlignment(BAlignment alignment)
-{
-	fView->SetExplicitAlignment(alignment);
+void BViewLayoutItem::LayoutInvalidated(bool children) {
+  fView->InvalidateLayout(children);
 }
 
+void BViewLayoutItem::AncestorVisibilityChanged(bool shown) {
+  if (fAncestorsVisible == shown) {
+    return;
+  }
 
-bool
-BViewLayoutItem::IsVisible()
-{
-	int showLevel = fView->fHideLevel;
-	return showLevel - (fAncestorsVisible ? 0 : 1) <= 0;
+  fAncestorsVisible = shown;
+  if (shown) {
+    fView->Show();
+  }
+  if (!shown) {
+    fView->Hide();
+  }
 }
 
-
-void
-BViewLayoutItem::SetVisible(bool visible)
-{
-	if (visible != IsVisible()) {
-		if (visible)
-			fView->Show();
-		else
-			fView->Hide();
-	}
-}
-
-
-gfx::Rect
-BViewLayoutItem::Frame()
-{
-	return fView->Frame();
-}
-
-
-void
-BViewLayoutItem::SetFrame(gfx::Rect frame)
-{
-	fView->MoveTo(frame.LeftTop());
-	fView->ResizeTo(frame.Width(), frame.Height());
-}
-
-
-bool
-BViewLayoutItem::HasHeightForWidth()
-{
-	return fView->HasHeightForWidth();
-}
-
-
-void
-BViewLayoutItem::GetHeightForWidth(float width, float* min, float* max,
-	float* preferred)
-{
-	fView->GetHeightForWidth(width, min, max, preferred);
-}
-
-
-BView*
-BViewLayoutItem::View()
-{
-	return fView;
-}
-
-
-void
-BViewLayoutItem::Relayout(bool immediate)
-{
-	if (immediate)
-		fView->Layout(false);
-	else
-		fView->Relayout();
-}
-
-
-void
-BViewLayoutItem::LayoutInvalidated(bool children)
-{
-	fView->InvalidateLayout(children);
-}
-
-
-void
-BViewLayoutItem::AncestorVisibilityChanged(bool shown)
-{
-	if (fAncestorsVisible == shown)
-		return;
-
-	fAncestorsVisible = shown;
-	if (shown)
-		fView->Show();
-	if (!shown)
-		fView->Hide();
-}
-
-
-} // namespace ngui
+}  // namespace ngui

@@ -8,64 +8,47 @@
  * b1d497bb69). BList became std::vector.
  */
 
-
 #include <libngui/LayoutContext.hpp>
 
 #include <algorithm>
 
-
 namespace ngui {
 
-
 // constructor
-BLayoutContextListener::BLayoutContextListener()
-{
-}
-
+BLayoutContextListener::BLayoutContextListener() {}
 
 // destructor
-BLayoutContextListener::~BLayoutContextListener()
-{
-}
-
+BLayoutContextListener::~BLayoutContextListener() {}
 
 // #pragma mark -
 
-
 // constructor
-BLayoutContext::BLayoutContext()
-{
-}
-
+BLayoutContext::BLayoutContext() {}
 
 // destructor
-BLayoutContext::~BLayoutContext()
-{
-	// notify the listeners
-	for (BLayoutContextListener* listener : fListeners)
-		listener->LayoutContextLeft(this);
+BLayoutContext::~BLayoutContext() {
+  // notify the listeners
+  for (BLayoutContextListener* listener : fListeners) {
+    listener->LayoutContextLeft(this);
+  }
 }
-
 
 // AddListener
-void
-BLayoutContext::AddListener(BLayoutContextListener* listener)
-{
-	if (listener)
-		fListeners.push_back(listener);
+void BLayoutContext::AddListener(BLayoutContextListener* listener) {
+  if (listener) {
+    fListeners.push_back(listener);
+  }
 }
-
 
 // RemoveListener
-void
-BLayoutContext::RemoveListener(BLayoutContextListener* listener)
-{
-	if (listener) {
-		const auto found = std::find(fListeners.begin(), fListeners.end(), listener);
-		if (found != fListeners.end())
-			fListeners.erase(found);
-	}
+void BLayoutContext::RemoveListener(BLayoutContextListener* listener) {
+  if (listener) {
+    const auto found =
+        std::find(fListeners.begin(), fListeners.end(), listener);
+    if (found != fListeners.end()) {
+      fListeners.erase(found);
+    }
+  }
 }
 
-
-} // namespace ngui
+}  // namespace ngui

@@ -5,10 +5,8 @@
  */
 #pragma once
 
-
 // AccessKit's C header (cbindgen), with what it leaves to C: anonymous
 // structs in unions, which C++ has as an extension only.
-
 
 #ifdef _WIN32
 // HWND for the Windows adapter

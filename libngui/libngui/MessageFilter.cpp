@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 #include <libngui/MessageFilter.hpp>
 
 #include <utility>
@@ -12,89 +11,54 @@
 #include <libngui/Handler.hpp>
 #include <libngui/Message.hpp>
 
-
 namespace ngui {
 
-
 BMessageFilter::BMessageFilter(std::optional<std::uint32_t> command, Hook hook)
-	:
-	BMessageFilter(BMessageDelivery::Any, BMessageSource::Any, command, std::move(hook))
-{
-}
-
+    : BMessageFilter(BMessageDelivery::Any, BMessageSource::Any, command,
+                     std::move(hook)) {}
 
 BMessageFilter::BMessageFilter(BMessageDelivery delivery, BMessageSource source,
-	std::optional<std::uint32_t> command, Hook hook)
-	:
-	fCommand(command),
-	fDelivery(delivery),
-	fSource(source),
-	fHook(std::move(hook))
-{
-}
-
+                               std::optional<std::uint32_t> command, Hook hook)
+    : fCommand(command),
+      fDelivery(delivery),
+      fSource(source),
+      fHook(std::move(hook)) {}
 
 BMessageFilter::~BMessageFilter() = default;
 
-
-BFilterResult
-BMessageFilter::Filter(BMessage* message, BHandler** target)
-{
-	return fHook ? fHook(message, target, this) : BFilterResult::Dispatch;
+BFilterResult BMessageFilter::Filter(BMessage* message, BHandler** target) {
+  return fHook ? fHook(message, target, this) : BFilterResult::Dispatch;
 }
 
+BMessageDelivery BMessageFilter::MessageDelivery() const { return fDelivery; }
 
-BMessageDelivery
-BMessageFilter::MessageDelivery() const
-{
-	return fDelivery;
+BMessageSource BMessageFilter::MessageSource() const { return fSource; }
+
+std::optional<std::uint32_t> BMessageFilter::Command() const {
+  return fCommand;
 }
 
+bool BMessageFilter::FiltersAnyCommand() const { return !fCommand.has_value(); }
 
-BMessageSource
-BMessageFilter::MessageSource() const
-{
-	return fSource;
+BLooper* BMessageFilter::Looper() const {
+  return fOwner != nullptr ? fOwner->Looper() : nullptr;
 }
 
-
-std::optional<std::uint32_t>
-BMessageFilter::Command() const
-{
-	return fCommand;
+bool BMessageFilter::Applies(const BMessage& message) const {
+  if (fCommand.has_value() && *fCommand != message.what) {
+    return false;
+  }
+  // As Haiku's BLooper::apply_filters(): programmed means not dropped,
+  // local means not from another process.
+  const bool dropped = message.WasDropped();
+  if ((fDelivery == BMessageDelivery::Dropped && !dropped) ||
+      (fDelivery == BMessageDelivery::Programmed && dropped)) {
+    return false;
+  }
+  const bool remote = message.IsSourceRemote();
+  return fSource == BMessageSource::Any ||
+         (fSource == BMessageSource::Remote && remote) ||
+         (fSource == BMessageSource::Local && !remote);
 }
 
-
-bool
-BMessageFilter::FiltersAnyCommand() const
-{
-	return !fCommand.has_value();
-}
-
-
-BLooper*
-BMessageFilter::Looper() const
-{
-	return fOwner != nullptr ? fOwner->Looper() : nullptr;
-}
-
-
-bool
-BMessageFilter::Applies(const BMessage& message) const
-{
-	if (fCommand.has_value() && *fCommand != message.what)
-		return false;
-	// As Haiku's BLooper::apply_filters(): programmed means not dropped,
-	// local means not from another process.
-	const bool dropped = message.WasDropped();
-	if ((fDelivery == BMessageDelivery::Dropped && !dropped)
-		|| (fDelivery == BMessageDelivery::Programmed && dropped)) {
-		return false;
-	}
-	const bool remote = message.IsSourceRemote();
-	return fSource == BMessageSource::Any || (fSource == BMessageSource::Remote && remote)
-		|| (fSource == BMessageSource::Local && !remote);
-}
-
-
-} // namespace ngui
+}  // namespace ngui

@@ -2,7 +2,7 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Common compiler settings for all NewGUI targets (CONVENTIONS.md, section 1).
+# Common compiler settings for all NewGUI targets (CONVENTION.md, section N5.2).
 #
 #   ngui_configure_target(<target>)
 #   ngui_strip_in_release(<target>)
@@ -35,7 +35,7 @@ function(ngui_configure_target target)
         # (e.g. in __FILE__ or debug information). Unlike its other flags,
         # which the presets set, the package sets these itself, so that they
         # also hold when an application adds NewGUI with add_subdirectory()
-        # and its own flags (CONVENTIONS.md 8.2, a deliberate deviation from
+        # and its own flags (CONVENTION.md, section N5.2, a deliberate deviation from
         # the template). Besides the sources, the debug information records
         # the build directory (the compilation directory, without a trailing
         # slash, and the generated sources) and vcpkg's headers. Below the

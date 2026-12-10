@@ -27,7 +27,7 @@ from pathlib import Path
 OUTPUT = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/project")
 REPO_URL = "https://github.com/dirkjink/NewGUI"
 DOCUMENTS = [
-    "CONVENTIONS.md",
+    "CONVENTION.md",
     "SECURITY.md",
 ]
 # Inline Markdown links and images: [text](target) - the target without a

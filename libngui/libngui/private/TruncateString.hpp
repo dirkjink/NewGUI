@@ -10,7 +10,6 @@
  */
 #pragma once
 
-
 #include <span>
 #include <string>
 #include <string_view>
@@ -18,18 +17,15 @@
 #include <libngui/Export.hpp>
 #include <libngui/TextSystem.hpp>
 
-
 namespace ngui {
-
 
 // \a string shortened with "…" so that it fits \a width. \a escapements has
 // the advance of each code point of \a string, in units of \a fontSize, as
 // Haiku's BFont::GetEscapements(); \a ellipsisWidth is the width of "…".
 // Too few escapements leave \a string as it is.
 NGUI_EXPORT
-std::string						TruncateString(std::string_view string, TruncationMode mode,
-									float width, std::span<const float> escapements,
-									float fontSize, float ellipsisWidth);
+std::string TruncateString(std::string_view string, TruncationMode mode,
+                           float width, std::span<const float> escapements,
+                           float fontSize, float ellipsisWidth);
 
-
-} // namespace ngui
+}  // namespace ngui

@@ -8,7 +8,7 @@ Reads the JUnit report of the test run (<build>/test-results.xml, written by
 the test preset "docs") - the authoritative record of what actually ran -
 and enriches each test with its rationale block: the "What is tested /
 Success criteria / Why it matters" comment run that opens the test
-(CONVENTIONS.md, section 8.3). Writes docs/tests/test-evidence.md, which the
+(CONVENTION.md, section N6). Writes docs/tests/test-evidence.md, which the
 Docs workflow feeds into the site.
 
 Where a test's rationale block lives:
@@ -68,9 +68,10 @@ EXCLUDED_DIRS = ("third_party/",)
 
 # GoogleTest's test definitions; the body starts after the first "{".
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
+TEST_HEAD_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*\w+\s*,\s*$")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
 # libFuzzer's entry point, or NewGUI's macro that defines it through
-# fuzz/LibFuzzerMain.cpp (CONVENTIONS.md 8.3).
+# fuzz/LibFuzzerMain.cpp (CONVENTION.md, section N6).
 FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(|NGUI_FUZZ_TARGET\s*\()')
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
@@ -155,8 +156,17 @@ def body_comment(lines: list[str], start: int) -> tuple[list[str], list[str], bo
     return comment, raw, reached_stage
 
 
+# Programs below a tests/ directory that a test builds as its input; their
+# main() is not a test, the rationale is the building test's.
+NOT_TESTS = {
+    Path("libngui/tests/sdl3_hidden/CallsSdl.cpp"),  # SdlHiddenTest
+}
+
+
 def is_test_source(source: Path) -> bool:
     """A source whose main() is a test: *.test.cpp or below a tests/ dir."""
+    if source in NOT_TESTS:
+        return False
     return source.name.endswith(".test.cpp") or "tests" in source.parts[:-1]
 
 
@@ -178,6 +188,9 @@ def extract_rationales():
     for source in tracked_files("*.cpp", "*.cc", "*.cxx", "*.mm"):
         lines = source.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines):
+            # clang-format puts a long test name on the next line.
+            if TEST_HEAD_RE.match(line) and i + 1 < len(lines):
+                line = f"{line} {lines[i + 1].strip()}"
             test = TEST_RE.match(line)
             fuzz = FUZZ_RE.match(line) and is_fuzz_target(source)
             if not test and not fuzz and not (MAIN_RE.match(line) and is_test_source(source)):
@@ -217,7 +230,7 @@ def extract_rationales():
     if problems:
         sys.exit(
             "error: tests whose rationale block is missing or breaks the shape of"
-            " CONVENTIONS.md, section 8.3 (the three labels, in order, then a bare `//`"
+            " CONVENTION.md, section N6 (the three labels, in order, then a bare `//`"
             " line before any stage line):\n  " + "\n  ".join(problems)
         )
     return by_name, by_source
@@ -306,7 +319,7 @@ def main() -> None:
         by_package[source.parent.as_posix()].append((name, status, seconds, rationale, source))
     if missing:
         sys.exit(
-            "error: tests without a rationale block (CONVENTIONS.md, section 8.3):\n  "
+            "error: tests without a rationale block (CONVENTION.md, section N6):\n  "
             + "\n  ".join(missing)
         )
 
@@ -323,7 +336,7 @@ def main() -> None:
         f"The run executed **{total}** ({totals['failures']} failed,"
         f" {totals['skipped']} skipped) in {totals['time']:.2f} s, with GCC on Linux"
         " (preset `docs`). How the rationale blocks are structured is described in"
-        f" [`CONVENTIONS.md`, section 8.3]({REPO_URL}/blob/main/CONVENTIONS.md)."
+        f" [`CONVENTION.md`, section N6]({REPO_URL}/blob/main/CONVENTION.md)."
         f" The coverage of the same run: [coverage report]({SITE_URL}/coverage/)."
     )
     out.append("")

@@ -5,29 +5,24 @@
  */
 #pragma once
 
-
 // Materials behind a transparent window on macOS (specification 18.20):
 // NSGlassEffectViews (or NSVisualEffectViews) below SDL's view in the
 // window's content view, blending what lies behind the window, so that a
 // menu is blurred glass as macOS's are. Main thread only.
-
 
 #include <cstdint>
 #include <vector>
 
 #include <libngui/platform/Platform.hpp>
 
-
 namespace ngui::platform::sdl3 {
-
 
 #ifdef __APPLE__
 // The NSWindow \a window shows \a areas (window coordinates in points, the
 // top left of its content at 0, 0) behind its pixels; none for \a areas
 // empty.
-void							SetMaterialsCocoa(std::uintptr_t window,
-									const std::vector<MaterialArea>& areas);
+void SetMaterialsCocoa(std::uintptr_t window,
+                       const std::vector<MaterialArea>& areas);
 #endif
 
-
-} // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::sdl3

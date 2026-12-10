@@ -5,7 +5,6 @@
  */
 #pragma once
 
-
 #include <optional>
 #include <string>
 #include <string_view>
@@ -13,20 +12,16 @@
 #include <libngui/Export.hpp>
 #include <libngui/gfx/Color.hpp>
 
-
 namespace ngui::detail {
 
-
-/*!	The environment variable \a name, nullopt if it is not set. MSVC
-	deprecates std::getenv() (C4996) in favor of _dupenv_s(), which copies
-	the value; so does this. Exported for the SDL3 platform. */
+/*! The environment variable \a name, nullopt if it is not set. MSVC
+    deprecates std::getenv() (C4996) in favor of _dupenv_s(), which copies
+    the value; so does this. Exported for the SDL3 platform. */
 NGUI_EXPORT
 std::optional<std::string> EnvironmentVariable(const char* name);
 
-
-/*!	The opaque color \a text names as "#rrggbb" (hex digits in either case),
-	as in NGUI_ACCENT_COLOR; nullopt for anything else. */
+/*! The opaque color \a text names as "#rrggbb" (hex digits in either case),
+    as in NGUI_ACCENT_COLOR; nullopt for anything else. */
 std::optional<gfx::Color> ParseHexColor(std::string_view text);
 
-
-} // namespace ngui::detail
+}  // namespace ngui::detail

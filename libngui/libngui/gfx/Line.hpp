@@ -5,29 +5,25 @@
  */
 #pragma once
 
-
 #include <libngui/gfx/Color.hpp>
 #include <libngui/gfx/Point.hpp>
 
-
 namespace ngui::gfx {
 
+/*! One line of Canvas::DrawLines, with its own color (specification 6.1).
+    The successor of the line arrays of Haiku's BView (BeginLineArray(),
+    AddLine(), EndLineArray()).
 
-/*!	One line of Canvas::DrawLines, with its own color (specification 6.1).
-	The successor of the line arrays of Haiku's BView (BeginLineArray(),
-	AddLine(), EndLineArray()).
-
-	An aggregate and trivially copyable, as the DisplayList requires:
-	`Line{p0, p1, color}`.
+    An aggregate and trivially copyable, as the DisplayList requires:
+    `Line{p0, p1, color}`.
 */
 struct Line {
-			Point				p0;		/*!< Start point. */
-			Point				p1;		/*!< End point. */
-			Color				color;	/*!< Color of this line. */
+  Point p0;    /*!< Start point. */
+  Point p1;    /*!< End point. */
+  Color color; /*!< Color of this line. */
 
-			constexpr bool		operator==(const Line& other) const = default;
-									/*!< Exact comparison of both points and the color. */
+  constexpr bool operator==(const Line& other) const = default;
+  /*!< Exact comparison of both points and the color. */
 };
 
-
-} // namespace ngui::gfx
+}  // namespace ngui::gfx

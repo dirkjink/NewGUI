@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 #include <libngui/private/Environment.hpp>
 
 #include <charconv>
@@ -12,44 +11,40 @@
 #include <cstdint>
 #include <cstdlib>
 
-
 namespace ngui::detail {
 
-
-std::optional<std::string>
-EnvironmentVariable(const char* name)
-{
+std::optional<std::string> EnvironmentVariable(const char* name) {
 #ifdef _MSC_VER
-	char* value = nullptr;
-	std::size_t length = 0;
-	if (_dupenv_s(&value, &length, name) != 0 || value == nullptr)
-		return std::nullopt;
-	std::string copy(value);
-	std::free(value);
-	return copy;
+  char* value = nullptr;
+  std::size_t length = 0;
+  if (_dupenv_s(&value, &length, name) != 0 || value == nullptr) {
+    return std::nullopt;
+  }
+  std::string copy(value);
+  std::free(value);
+  return copy;
 #else
-	const char* value = std::getenv(name);
-	if (value == nullptr)
-		return std::nullopt;
-	return std::string(value);
+  const char* value = std::getenv(name);
+  if (value == nullptr) {
+    return std::nullopt;
+  }
+  return std::string(value);
 #endif
 }
 
-
-std::optional<gfx::Color>
-ParseHexColor(std::string_view text)
-{
-	if (text.size() != 7 || text[0] != '#')
-		return std::nullopt;
-	std::uint8_t rgb[3] = {};
-	for (int i = 0; i < 3; i++) {
-		const char* first = text.data() + 1 + static_cast<std::ptrdiff_t>(2 * i);
-		const auto [end, error] = std::from_chars(first, first + 2, rgb[i], 16);
-		if (error != std::errc() || end != first + 2)
-			return std::nullopt;
-	}
-	return gfx::Color::FromRgba8(rgb[0], rgb[1], rgb[2], 255);
+std::optional<gfx::Color> ParseHexColor(std::string_view text) {
+  if (text.size() != 7 || text[0] != '#') {
+    return std::nullopt;
+  }
+  std::uint8_t rgb[3] = {};
+  for (int i = 0; i < 3; i++) {
+    const char* first = text.data() + 1 + static_cast<std::ptrdiff_t>(2 * i);
+    const auto [end, error] = std::from_chars(first, first + 2, rgb[i], 16);
+    if (error != std::errc() || end != first + 2) {
+      return std::nullopt;
+    }
+  }
+  return gfx::Color::FromRgba8(rgb[0], rgb[1], rgb[2], 255);
 }
 
-
-} // namespace ngui::detail
+}  // namespace ngui::detail

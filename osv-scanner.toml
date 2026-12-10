@@ -1,5 +1,5 @@
 # Exceptions for the dependency scan (.github/scripts/osv-scan.py,
-# CONVENTIONS.md 8.2): only for advisories that cannot be fixed yet and are
+# CONVENTION.md, section N5.2): only for advisories that cannot be fixed yet and are
 # provably not exploitable here, each with its reason and an expiry date, so
 # that it is assessed again.
 

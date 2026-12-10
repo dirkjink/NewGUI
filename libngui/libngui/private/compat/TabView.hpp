@@ -9,19 +9,16 @@
  */
 #pragma once
 
-
 namespace ngui::compat {
 
-
 class BTabView {
-public:
-			enum tab_side {
-				kLeftSide	= 1 << 0,
-				kRightSide	= 1 << 1,
-				kTopSide	= 1 << 2,
-				kBottomSide	= 1 << 3
-			};
+ public:
+  enum tab_side {
+    kLeftSide = 1 << 0,
+    kRightSide = 1 << 1,
+    kTopSide = 1 << 2,
+    kBottomSide = 1 << 3
+  };
 };
 
-
-} // namespace ngui::compat
+}  // namespace ngui::compat

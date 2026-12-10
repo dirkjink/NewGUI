@@ -14,11 +14,10 @@
  * - No 'TICK' message (no BMessageRunner sends it).
  *
  * Authors (Haiku):
- *		Stephan Aßmus, superstippi@gmx.de
- *		Marc Flerackers, mflerackers@androme.be
- *		John Scipione, jscipione@gmail.com
+ *      Stephan Aßmus, superstippi@gmx.de
+ *      Marc Flerackers, mflerackers@androme.be
+ *      John Scipione, jscipione@gmail.com
  */
-
 
 #include <libngui/private/MenuFieldBar.hpp>
 
@@ -31,204 +30,167 @@
 #include <libngui/TextSystem.hpp>
 #include <libngui/Window.hpp>
 
-
 namespace ngui {
-
 
 namespace {
 
-
 constexpr float kPopUpIndicatorWidth = 13.0f;
 
+}  // namespace
 
-} // namespace
-
-
-MenuFieldBar::MenuFieldBar(gfx::Rect frame, bool fixedSize, BMenuField* menuField)
-	:
-	BMenuBar(frame, "_mc_mb_", kFollowLeftTop, BMenuLayout::InRow, !fixedSize),
-	fMenuField(menuField),
-	fFixedSize(fixedSize)
-{
-	_Init();
+MenuFieldBar::MenuFieldBar(gfx::Rect frame, bool fixedSize,
+                           BMenuField* menuField)
+    : BMenuBar(frame, "_mc_mb_", kFollowLeftTop, BMenuLayout::InRow,
+               !fixedSize),
+      fMenuField(menuField),
+      fFixedSize(fixedSize) {
+  _Init();
 }
-
 
 MenuFieldBar::MenuFieldBar(BMenuField* menuField)
-	:
-	BMenuBar("_mc_mb_", BMenuLayout::InRow),
-	fMenuField(menuField),
-	fFixedSize(true)
-{
-	_Init();
+    : BMenuBar("_mc_mb_", BMenuLayout::InRow),
+      fMenuField(menuField),
+      fFixedSize(true) {
+  _Init();
 }
 
+void MenuFieldBar::AttachedToWindow() {
+  fMenuField = static_cast<BMenuField*>(Parent());
 
-void
-MenuFieldBar::AttachedToWindow()
-{
-	fMenuField = static_cast<BMenuField*>(Parent());
+  // Don't cause the KeyMenuBar to change by being attached
+  BMenuBar* menuBar = Window()->KeyMenuBar();
+  BMenuBar::AttachedToWindow();
+  Window()->SetKeyMenuBar(menuBar);
 
-	// Don't cause the KeyMenuBar to change by being attached
-	BMenuBar* menuBar = Window()->KeyMenuBar();
-	BMenuBar::AttachedToWindow();
-	Window()->SetKeyMenuBar(menuBar);
-
-	if (fFixedSize && !Flags().Has(BViewFlag::SupportsLayout))
-		SetResizingMode({BHorizontalFollow::LeftRight, BVerticalFollow::Top});
+  if (fFixedSize && !Flags().Has(BViewFlag::SupportsLayout)) {
+    SetResizingMode({BHorizontalFollow::LeftRight, BVerticalFollow::Top});
+  }
 }
 
+void MenuFieldBar::Draw(DrawContext& context) {
+  (void)_RelayoutIfNeeded();
 
-void
-MenuFieldBar::Draw(DrawContext& context)
-{
-	(void)_RelayoutIfNeeded();
+  gfx::Rect rect(Bounds());
+  ControlStateFlags flags;
+  if (!IsEnabled()) {
+    flags |= ControlState::Disabled;
+  }
+  if (IsFocus()) {
+    flags |= ControlState::Focused;
+  }
+  if (fIsInside) {
+    flags |= ControlState::Hover;
+  }
 
-	gfx::Rect rect(Bounds());
-	ControlStateFlags flags;
-	if (!IsEnabled())
-		flags |= ControlState::Disabled;
-	if (IsFocus())
-		flags |= ControlState::Focused;
-	if (fIsInside)
-		flags |= ControlState::Hover;
+  Look().DrawMenuFieldBackground(
+      context, rect, context.palette.Get(BColorWhich::ControlBackground),
+      fShowPopUpMarker, flags);
 
-	Look().DrawMenuFieldBackground(context, rect,
-		context.palette.Get(BColorWhich::ControlBackground), fShowPopUpMarker, flags);
-
-	DrawItems(context);
+  DrawItems(context);
 }
 
-
-void
-MenuFieldBar::MouseDown(gfx::Point where)
-{
-	// Haiku's _BMCFilter_: the menu field handles it.
-	if (fMenuField != nullptr)
-		fMenuField->MouseDown(ConvertToParent(where));
+void MenuFieldBar::MouseDown(gfx::Point where) {
+  // Haiku's _BMCFilter_: the menu field handles it.
+  if (fMenuField != nullptr) {
+    fMenuField->MouseDown(ConvertToParent(where));
+  }
 }
 
-
-void
-MenuFieldBar::MouseMoved(gfx::Point where, BMouseTransit transit,
-	const BMessage* /*dragMessage*/)
-{
-	bool inside = transit != BMouseTransit::Exited && Bounds().Contains(where);
-	if (inside != fIsInside) {
-		fIsInside = inside;
-		Invalidate();
-	}
+void MenuFieldBar::MouseMoved(gfx::Point where, BMouseTransit transit,
+                              const BMessage* /* dragMessage*/) {
+  bool inside = transit != BMouseTransit::Exited && Bounds().Contains(where);
+  if (inside != fIsInside) {
+    fIsInside = inside;
+    Invalidate();
+  }
 }
 
+void MenuFieldBar::FrameResized(float width, float height) {
+  // we need to take care of cleaning up the parent menu field
+  if (Window() != nullptr && fMenuField != nullptr) {
+    fMenuField->Invalidate();
+  }
 
-void
-MenuFieldBar::FrameResized(float width, float height)
-{
-	// we need to take care of cleaning up the parent menu field
-	if (Window() != nullptr && fMenuField != nullptr)
-		fMenuField->Invalidate();
-
-	BMenuBar::FrameResized(width, height);
+  BMenuBar::FrameResized(width, height);
 }
 
+void MenuFieldBar::MakeFocus(bool focused) {
+  if (IsFocus() == focused) {
+    return;
+  }
 
-void
-MenuFieldBar::MakeFocus(bool focused)
-{
-	if (IsFocus() == focused)
-		return;
-
-	BMenuBar::MakeFocus(focused);
+  BMenuBar::MakeFocus(focused);
 }
 
+void MenuFieldBar::SetMaxContentWidth(float width) {
+  float left;
+  float right;
+  GetItemMargins(&left, nullptr, &right, nullptr);
 
-void
-MenuFieldBar::SetMaxContentWidth(float width)
-{
-	float left;
-	float right;
-	GetItemMargins(&left, nullptr, &right, nullptr);
-
-	BMenuBar::SetMaxContentWidth(width - (left + right));
+  BMenuBar::SetMaxContentWidth(width - (left + right));
 }
 
+void MenuFieldBar::SetEnabled(bool enabled) {
+  if (fMenuField != nullptr) {
+    fMenuField->SetEnabled(enabled);
+  }
 
-void
-MenuFieldBar::SetEnabled(bool enabled)
-{
-	if (fMenuField != nullptr)
-		fMenuField->SetEnabled(enabled);
-
-	BMenuBar::SetEnabled(enabled);
+  BMenuBar::SetEnabled(enabled);
 }
 
-
-void
-MenuFieldBar::GetPreferredSize(float* width, float* height)
-{
-	BMenuBar::GetPreferredSize(width, height);
-	// NewGUI: the look may set the menu field's height (18.13)
-	if (height != nullptr) {
-		if (const std::optional<float> lookHeight = Look().ControlHeight(
-				ControlKind::MenuField, TextSystem::Default())) {
-			*height = std::max(0.0f, *lookHeight - 2 * kMenuFieldMargin);
-		}
-	}
+void MenuFieldBar::GetPreferredSize(float* width, float* height) {
+  BMenuBar::GetPreferredSize(width, height);
+  // NewGUI: the look may set the menu field's height (18.13)
+  if (height != nullptr) {
+    if (const std::optional<float> lookHeight = Look().ControlHeight(
+            ControlKind::MenuField, TextSystem::Default())) {
+      *height = std::max(0.0f, *lookHeight - 2 * kMenuFieldMargin);
+    }
+  }
 }
 
+gfx::Size MenuFieldBar::MinSize() {
+  gfx::Size size;
+  GetPreferredSize(&size.w, &size.h);
+  if (fShowPopUpMarker) {
+    // account for popup indicator + a few pixels margin
+    size.w += kPopUpIndicatorWidth;
+  }
 
-gfx::Size
-MenuFieldBar::MinSize()
-{
-	gfx::Size size;
-	GetPreferredSize(&size.w, &size.h);
-	if (fShowPopUpMarker) {
-		// account for popup indicator + a few pixels margin
-		size.w += kPopUpIndicatorWidth;
-	}
-
-	return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+  return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
 }
 
+gfx::Size MenuFieldBar::MaxSize() {
+  // The maximum width of a normal BMenuBar is unlimited, but we want it
+  // limited.
+  gfx::Size size;
+  GetPreferredSize(&size.w, &size.h);
 
-gfx::Size
-MenuFieldBar::MaxSize()
-{
-	// The maximum width of a normal BMenuBar is unlimited, but we want it
-	// limited.
-	gfx::Size size;
-	GetPreferredSize(&size.w, &size.h);
-
-	return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
+  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
 }
 
+void MenuFieldBar::_Init() {
+  SetFlags(Flags() | BViewFlag::FrameEvents | BViewFlag::FullUpdateOnResize);
+  SetBorder(BMenuBarBorder::Contents);
 
-void
-MenuFieldBar::_Init()
-{
-	SetFlags(Flags() | BViewFlag::FrameEvents | BViewFlag::FullUpdateOnResize);
-	SetBorder(BMenuBarBorder::Contents);
+  float left, top, right, bottom;
+  GetItemMargins(&left, &top, &right, &bottom);
 
-	float left, top, right, bottom;
-	GetItemMargins(&left, &top, &right, &bottom);
+  // TODO: Fix content location properly. This is just a quick fix to
+  // make the BMenuField label and the super-item of the BMenuBar
+  // align vertically.
+  top++;
+  bottom--;
 
-	// TODO: Fix content location properly. This is just a quick fix to
-	// make the BMenuField label and the super-item of the BMenuBar
-	// align vertically.
-	top++;
-	bottom--;
-
-	left = right = Look().DefaultLabelSpacing(TextSystem::Default());
-	SetItemMargins(left, top, right + (fShowPopUpMarker ? kPopUpIndicatorWidth : 0), bottom);
+  left = right = Look().DefaultLabelSpacing(TextSystem::Default());
+  SetItemMargins(left, top,
+                 right + (fShowPopUpMarker ? kPopUpIndicatorWidth : 0), bottom);
 }
 
-
-void
-MenuFieldBar::GetAccessibleInfo(AccessibleInfo* info) const
-{
-	if (info != nullptr)
-		info->role = AccessibleRole::None;
+void MenuFieldBar::GetAccessibleInfo(AccessibleInfo* info) const {
+  if (info != nullptr) {
+    info->role = AccessibleRole::None;
+  }
 }
 
-
-} // namespace ngui
+}  // namespace ngui

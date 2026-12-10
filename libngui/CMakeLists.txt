@@ -70,7 +70,7 @@ option(LIBNGUI_HIDE_SDL "Hide SDL from applications using ngui::sdl3 (static SDL
     ${libngui_hide_sdl_default})
 option(LIBNGUI_WITH_ACCESSKIT "Screen readers through AccessKit (vcpkg feature accessibility)" OFF)
 
-# Minimum compilers (CONVENTIONS.md, section 1). Clang 17 and 18 do get
+# Minimum compilers (CONVENTION.md, section N1). Clang 17 and 18 do get
 # C++23, but not std::expected from libstdc++, so they fail later with less
 # helpful errors.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
@@ -968,7 +968,7 @@ endif()
 # --- Unit tests ---------------------------------------------------------------------
 # Unit tests (*.test.cpp, *.test.mm next to the code) exercise internals:
 # they include private headers. One GoogleTest executable each
-# (CONVENTIONS.md 8.1), with the test kit's main; the
+# (CONVENTION.md, section N5.1), with the test kit's main; the
 # shared helpers come from tests/ (support/, look/, sdl3/). Static
 # configurations only, as in the template.
 get_target_property(libngui_type libngui TYPE)
@@ -1147,7 +1147,7 @@ endif()
 # --- Fuzz targets -------------------------------------------------------------------
 # A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines its
 # body with NGUI_FUZZ_TARGET (fuzz/FuzzTarget.hpp) and checks the invariants
-# of the code under test with NGUI_FUZZ_CHECK (CONVENTIONS.md 8.3).
+# of the code under test with NGUI_FUZZ_CHECK (CONVENTION.md, section N6).
 # fuzz/LibFuzzerMain.cpp turns it into libFuzzer's entry point
 # LLVMFuzzerTestOneInput. It is built one of two ways:
 # - regression, in every test run and with any compiler: linked with
@@ -1183,7 +1183,7 @@ function(libngui_add_fuzz_target source)
     ngui_configure_target(${name})
 endfunction()
 
-# The targets are found by their file name (CONVENTIONS.md 8.3); the Fuzz
+# The targets are found by their file name (CONVENTION.md, section N6); the Fuzz
 # workflow finds them the same way. Targets of optional
 # libraries are left out when those are not built.
 file(GLOB_RECURSE libngui_fuzz_sources RELATIVE "${PROJECT_SOURCE_DIR}" CONFIGURE_DEPENDS

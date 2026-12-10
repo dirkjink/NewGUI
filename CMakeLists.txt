@@ -11,7 +11,7 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
 endif()
 # The workspace version is the release version: the tag vX.Y.Z and
 # "version-semver" in vcpkg.json must match it (.github/workflows/release.yml,
-# CONVENTIONS.md 8.4). The packages keep their own versions in their project()
+# docs/RELEASE.md). The packages keep their own versions in their project()
 # calls.
 project(NewGUI VERSION 0.1.0
     DESCRIPTION "Cross-platform C++ UI toolkit inspired by the Haiku Interface Kit"
