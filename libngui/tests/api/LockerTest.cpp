@@ -151,7 +151,7 @@ TEST(LockerTest, LockingExcludesOtherThreads) {
   // Success criteria: The counter ends at exactly 80,000.
   // Why it matters: Mutual exclusion is the point of the lock; the
   // Lockable interface makes std::scoped_lock usable, as the conventions
-  // prefer it to AutoLock (CONVENTIONS.md 4.3).
+  // prefer it to AutoLock (CONVENTION.md, section N3).
   //
   // Given
   BLocker locker;

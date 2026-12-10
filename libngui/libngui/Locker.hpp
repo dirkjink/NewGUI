@@ -30,7 +30,7 @@ namespace ngui {
     - Thread ids are std::thread::id; there is no semaphore (Sem()) and no
       benaphore option, the lock is always cheap when it is free.
     - lock(), try_lock() and unlock() make it a Lockable, so that
-      std::scoped_lock works (CONVENTIONS.md 4.3).
+      std::scoped_lock works (CONVENTION.md, section N3).
     - Unlocking from a thread that does not hold the lock is a programming
       error: debug builds stop with an assertion, release builds ignore it.
     - Destroying a locker that a thread holds or waits for is undefined, as

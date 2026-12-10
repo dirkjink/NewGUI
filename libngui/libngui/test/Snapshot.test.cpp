@@ -278,7 +278,7 @@ TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
   // may not be entered (mode 0). Skipped for root, who may enter it.
   // Success criteria: No exception: the check fails as without a
   // reference, with a report.
-  // Why it matters: No exception crosses the API (CONVENTIONS.md 3.2);
+  // Why it matters: No exception crosses the API (CONVENTION.md, section N2.2);
   // a test run must report the snapshot, not end in std::terminate.
   //
   // Given

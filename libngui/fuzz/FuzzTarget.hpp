@@ -33,7 +33,7 @@ void FuzzCheckFailed(const char* expression, const char* file, int line);
 
 /*! Defines the fuzz target \a Name; the function body follows the macro.
     The target file is <Name>.fuzz.cpp next to the code it tests
-    (CONVENTIONS.md 8.3).
+    (CONVENTION.md, section N6).
 */
 #define NGUI_FUZZ_TARGET(Name)                                    \
   static void NguiFuzz##Name(std::span<const std::uint8_t> data); \

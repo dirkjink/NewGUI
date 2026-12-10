@@ -96,7 +96,7 @@ struct BAppInfo {
     \endcode
 
     Differences to Haiku, from the rules on ownership and threads
-    (CONVENTIONS.md 3.3, 3.4):
+    (CONVENTION.md, sections N2.3 and N2.4):
     - The application belongs to main: an object on its stack, no `new`
       and no `delete be_app`. Run() blocks until the application quits and
       returns an exit code instead of a thread id.
@@ -195,8 +195,7 @@ class NGUI_EXPORT BApplication : public BLooper {
   /*!< The windows of the application. */
   std::vector<BMessenger> Windows() const;
   /*!< Messengers to its windows, in the order they were
-       made; there are no pointers to them (CONVENTIONS.md
-       3.4). */
+       made; there are no pointers to them (CONVENTION.md, section N2.4). */
   BMessenger WindowAt(std::int32_t index) const;
   /*!< Window \a index of Windows(), an invalid messenger
        if there is none (Haiku returns a BWindow*). */

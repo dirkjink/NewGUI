@@ -156,7 +156,7 @@ jobs:
       # are asserted by path.
       - name: Assert the generated pages made it into the site
         run: |
-          for page in tests/test-evidence benchmarks/cpu-path project/CONVENTIONS project/SECURITY \
+          for page in tests/test-evidence benchmarks/cpu-path project/CONVENTION project/SECURITY \
               TOOLSET VCPKG project-structure; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done

@@ -154,7 +154,7 @@ struct BWindowAlignmentInfo {
     draws them.
 
     Life: made on any thread before it runs, then handed to its thread with
-    BLooper::Run() (CONVENTIONS.md 3.4); Show() makes it visible. Its
+    BLooper::Run() (CONVENTION.md, section N2.4); Show() makes it visible. Its
     platform window is created in the constructor if an application with a
     platform runs; without one the window still records and renders, for
     tests.

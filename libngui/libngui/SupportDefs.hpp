@@ -10,7 +10,7 @@
 namespace ngui {
 
 // Integer type aliases for code ported from Haiku (port phase, see
-// CONVENTIONS.md, section 4.3). New code uses the <cstdint> types directly.
+// CONVENTION.md, section N3). New code uses the <cstdint> types directly.
 // The aliases are removed before the first public release (section 7).
 
 using int8 = std::int8_t;     /*!< Signed 8-bit integer, port phase only. */

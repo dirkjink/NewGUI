@@ -29,7 +29,7 @@ class LooperPort;
 
     Differences to Haiku: only targets in the same process; no Target() and
     no LockTarget(), since other threads reach a looper only through
-    messages (CONVENTIONS.md 3.4); WaitForLooperQuit() is new.
+    messages (CONVENTION.md, section N2.4); WaitForLooperQuit() is new.
 */
 class NGUI_EXPORT BMessenger {
  public:

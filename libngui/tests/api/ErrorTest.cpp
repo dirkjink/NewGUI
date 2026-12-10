@@ -25,8 +25,8 @@ TEST(ErrorTest, FailureBuildsTheUnexpectedValue) {
   // reports an error with Failure().
   // Success criteria: The success path carries the value; the error path
   // carries code and message.
-  // Why it matters: This is the error model of the whole API (CONVENTIONS.md,
-  // section 3, rule 2); it replaces status_t and must stay this short to use.
+  // Why it matters: This is the error model of the whole API (CONVENTION.md,
+  // section N2.2); it replaces status_t and must stay this short to use.
   //
   // When
   const auto good = ParsePositive(3);

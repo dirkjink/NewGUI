@@ -28,7 +28,7 @@ class LooperPort;
     to its target handler, locked.
 
     Differences to Haiku, from the rules on ownership and threads
-    (CONVENTIONS.md 3.3 and 3.4):
+    (CONVENTION.md, sections N2.3 and N2.4):
     - **The thread owns the looper.** Run() takes it as std::unique_ptr and
       returns a BMessenger; the thread destroys the looper when its loop
       ends. There is no `new` and no `delete this`.

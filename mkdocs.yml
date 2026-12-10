@@ -28,7 +28,7 @@ theme:
     - navigation.top
     - content.code.copy
 
-# Links from the pages in docs/ to files outside of it (../CONVENTIONS.md,
+# Links from the pages in docs/ to files outside of it (../CONVENTION.md,
 # sources): onto the copies under project/ or the GitHub URLs, as the site
 # is built.
 hooks:
@@ -48,10 +48,13 @@ nav:
       - Feature overview: feature-overview.md
       - Project structure at a glance: project-structure.md
       - Canvas layer specification: canvas-core-profile-specification.md
-      - Conventions: project/CONVENTIONS.md
+      - Conventions: project/CONVENTION.md
       - Public names after the switch: naming/api-names.md
       - Toolset: TOOLSET.md
       - vcpkg: VCPKG.md
+      - Third-party code: THIRD_PARTY.md
+      - Releases: RELEASE.md
+      - CMake structure guide: cmake-project-structure-p1204r0-guide.md
       - Security policy: project/SECURITY.md
   - Architecture decisions:
       - Overview: adr/README.md

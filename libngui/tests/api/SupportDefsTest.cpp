@@ -21,7 +21,7 @@ TEST(SupportDefsTest, AliasesMatchFixedWidthTypes) {
   // Success criteria: Every alias is the same type as its std:: counterpart
   // (checked at compile time), and two samples have the expected size.
   // Why it matters: Ported code relies on the exact widths, and the switch
-  // to the target conventions (CONVENTIONS.md 7) replaces the aliases by the
+  // to the target conventions (ADR-134) replaces the aliases by the
   // std:: types one to one, which is only safe if they are identical.
   static_assert(kIsAlias<ngui::int8, std::int8_t>);
   static_assert(kIsAlias<ngui::uint8, std::uint8_t>);

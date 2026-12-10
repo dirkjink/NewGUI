@@ -8,7 +8,7 @@ Reads the JUnit report of the test run (<build>/test-results.xml, written by
 the test preset "docs") - the authoritative record of what actually ran -
 and enriches each test with its rationale block: the "What is tested /
 Success criteria / Why it matters" comment run that opens the test
-(CONVENTIONS.md, section 8.3). Writes docs/tests/test-evidence.md, which the
+(CONVENTION.md, section N6). Writes docs/tests/test-evidence.md, which the
 Docs workflow feeds into the site.
 
 Where a test's rationale block lives:
@@ -71,7 +71,7 @@ TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\
 TEST_HEAD_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*\w+\s*,\s*$")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
 # libFuzzer's entry point, or NewGUI's macro that defines it through
-# fuzz/LibFuzzerMain.cpp (CONVENTIONS.md 8.3).
+# fuzz/LibFuzzerMain.cpp (CONVENTION.md, section N6).
 FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(|NGUI_FUZZ_TARGET\s*\()')
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
@@ -230,7 +230,7 @@ def extract_rationales():
     if problems:
         sys.exit(
             "error: tests whose rationale block is missing or breaks the shape of"
-            " CONVENTIONS.md, section 8.3 (the three labels, in order, then a bare `//`"
+            " CONVENTION.md, section N6 (the three labels, in order, then a bare `//`"
             " line before any stage line):\n  " + "\n  ".join(problems)
         )
     return by_name, by_source
@@ -319,7 +319,7 @@ def main() -> None:
         by_package[source.parent.as_posix()].append((name, status, seconds, rationale, source))
     if missing:
         sys.exit(
-            "error: tests without a rationale block (CONVENTIONS.md, section 8.3):\n  "
+            "error: tests without a rationale block (CONVENTION.md, section N6):\n  "
             + "\n  ".join(missing)
         )
 
@@ -336,7 +336,7 @@ def main() -> None:
         f"The run executed **{total}** ({totals['failures']} failed,"
         f" {totals['skipped']} skipped) in {totals['time']:.2f} s, with GCC on Linux"
         " (preset `docs`). How the rationale blocks are structured is described in"
-        f" [`CONVENTIONS.md`, section 8.3]({REPO_URL}/blob/main/CONVENTIONS.md)."
+        f" [`CONVENTION.md`, section N6]({REPO_URL}/blob/main/CONVENTION.md)."
         f" The coverage of the same run: [coverage report]({SITE_URL}/coverage/)."
     )
     out.append("")

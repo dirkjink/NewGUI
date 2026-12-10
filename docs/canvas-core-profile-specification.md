@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft 0.7 (0.2: BeOS look as the first port; 0.3: replaceable looks; 0.4: Skia instead of ImGui as the first backend, Blend2D as the second; 0.5: export, screenshots and test kit; 0.6: no BeAPI compatibility, compatibility layer internal only; 0.7: namespace `ngui`, C++23, MIT, port phase per CONVENTIONS.md) |
+| **Status** | Draft 0.7 (0.2: BeOS look as the first port; 0.3: replaceable looks; 0.4: Skia instead of ImGui as the first backend, Blend2D as the second; 0.5: export, screenshots and test kit; 0.6: no BeAPI compatibility, compatibility layer internal only; 0.7: namespace `ngui`, C++23, MIT, port phase per CONVENTION.md) |
 | **Date** | 2026-11-22 |
 | **As of** | 2026-12-02, continuously updated. Phases 1 to 4, G and the blocks after them are implemented; all open points in section 24 are decided. Section 23 (size estimate) and appendix A (rejected ImGui backend) are planning state and stay in place for traceability. What the library can do today is described in the [feature overview](feature-overview.md). |
 | **Basis** | Analysis of the Haiku source tree (commit `b1d497bb69`): `src/kits/interface/HaikuControlLook.cpp`, `src/add-ons/control_look/FlatControlLook`, `src/add-ons/control_look/BeControlLook`, plus samples from the rest of the Interface Kit |
@@ -65,7 +65,7 @@ The phases and conformance levels are described in sections 21.4 and 23.3.
 - **Compatibility only internally and selectively:** where it supports the 1:1 ports of Haiku's drawing code, namely through the internal compatibility layer (section 17).
 - **Provenance:** Haiku code taken over verbatim (e.g. layout engine, region, ControlLooks) keeps its MIT copyright notices.
 - **Stability:** From version 1.0 on, semantic versioning applies to the source API. A stable ABI is not promised (cf. 18.6).
-- **K4: Port phase.** Until the first public release, Haiku's coding guidelines apply to names and formatting, including the `B` prefix for ported classes. The code already lives in the namespace `ngui` (e.g. `ngui::BWindow`). Rules on semantics and API shape (half-open rectangles, `std::expected`, ownership rules, messages instead of locking from outside, `enum class`) apply from the start. Before the release, names and conventions are switched over mechanically to the target form. Details are in [`CONVENTIONS.md`](../CONVENTIONS.md).
+- **K4: Port phase.** Until the first public release, Haiku's coding guidelines apply to names and formatting, including the `B` prefix for ported classes. The code already lives in the namespace `ngui` (e.g. `ngui::BWindow`). Rules on semantics and API shape (half-open rectangles, `std::expected`, ownership rules, messages instead of locking from outside, `enum class`) apply from the start. Before the release, names and conventions are switched over mechanically to the target form: those of the template cmake-canonical ([ADR-134](adr/134-names-of-the-template.md), [`CONVENTION.md`](../CONVENTION.md)).
 - **K5: Same name only for the same meaning.** A Haiku name is used only for an element whose behavior matches the original. If the semantics change, there is a new name, e.g. `ngui::gfx::Rect` instead of `BRect` or `ngui::ControlLook` instead of `BControlLook`.
 - **Names in the code examples** of this specification follow the port phase: ported classes with the `B` prefix (`BWindow`, `BView` …), new classes without (`Canvas`, `ControlLook`, `DrawContext` …).
 

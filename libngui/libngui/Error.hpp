@@ -15,8 +15,8 @@
 namespace ngui {
 
 /*! The kind of an error. Replaces Haiku's status_t codes; the list names the
-    Haiku code each one takes over when code is ported (CONVENTIONS.md,
-    section 3, rule 2).
+     Haiku code each one takes over when code is ported (CONVENTION.md, section
+    N2.2).
 */
 enum class ErrorCode : std::uint8_t {
   InvalidArgument, /*!< An argument is out of its domain (B_BAD_VALUE). */
@@ -37,7 +37,7 @@ enum class ErrorCode : std::uint8_t {
 
 /*! The error type of the API: every fallible function returns
     `std::expected<T, ngui::Error>`, no exception crosses the API boundary
-    (CONVENTIONS.md, section 3, rule 2). Failure() builds the error value.
+    (CONVENTION.md, section N2.2). Failure() builds the error value.
 */
 struct Error {
   ErrorCode code;      /*!< What went wrong. */

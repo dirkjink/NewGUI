@@ -11,7 +11,7 @@
 #
 # For a C++ workspace the source archive is the published artifact - a vcpkg
 # port or a package build downloads it. It is reproducible: the same tag
-# gives the same bytes with the command in CONVENTIONS.md 8.4, so the
+# gives the same bytes with the command in docs/RELEASE.md, so the
 # provenance verifies every copy, not only this one.
 
 name: Release

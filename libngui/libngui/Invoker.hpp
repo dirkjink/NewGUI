@@ -20,11 +20,11 @@ class BHandler;
 class BLooper;
 
 /*! A message and where to send it (module G3), as Haiku's BInvoker; the
-    base of controls and menu items, which send it when they are used.
+     base of controls and menu items, which send it when they are used.
 
-    Differences to Haiku: the message is owned as std::unique_ptr; the
-    target is a BMessenger (no Target() returning a handler, CONVENTIONS.md
-    3.4); no observers (InvokeNotify() comes with the controls).
+     Differences to Haiku: the message is owned as std::unique_ptr; the
+     target is a BMessenger (no Target() returning a handler, CONVENTION.md,
+    section N2.4); no observers (InvokeNotify() comes with the controls).
 */
 class NGUI_EXPORT BInvoker {
  public:

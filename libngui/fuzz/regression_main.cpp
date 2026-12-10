@@ -1,7 +1,7 @@
 // Replays inputs through a fuzz target in every test run, with any compiler:
 // the empty input, then every file in the directories or files given on the
 // command line, in sorted order. Linked in place of libFuzzer when the
-// package is not built for fuzzing (CONVENTIONS.md 8.3). A broken
+// package is not built for fuzzing (CONVENTION.md, section N6). A broken
 // invariant aborts, which fails the test.
 #include <algorithm>
 #include <cstddef>

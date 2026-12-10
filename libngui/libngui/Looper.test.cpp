@@ -45,7 +45,7 @@ TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
   // same thread, the messenger is invalid and sending fails with NotFound.
   // Why it matters: A looper is a thread with a queue (G3); it owns
   // itself and dies on its own thread, so nobody else can hold a dangling
-  // pointer to it (CONVENTIONS.md 3.3, the model chosen for G3).
+  // pointer to it (CONVENTION.md, section N2.3, the model chosen for G3).
   //
   // Given
   auto record = std::make_shared<LooperRecord>();
@@ -241,7 +241,7 @@ TEST(LooperTest, RunWithoutAThreadFailsAndDestroysTheLooper) {
   // Success criteria: Run() returns OutOfMemory instead of throwing; the
   // looper is destroyed on the calling thread; a messenger made before
   // Run() finds it gone (WaitForLooperQuit() returns at once).
-  // Why it matters: No exception crosses the API (CONVENTIONS.md 3.2),
+  // Why it matters: No exception crosses the API (CONVENTION.md, section N2.2),
   // but std::thread throws std::system_error when the system starts no
   // thread; a looper left marked as running would make
   // WaitForLooperQuit() wait for ever.

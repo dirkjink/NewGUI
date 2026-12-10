@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # Nightly time-boxed fuzzing of the fuzz targets (*.fuzz.cpp next to the
-# code, CONVENTIONS.md 8.3) with libFuzzer, AddressSanitizer and
+# code, CONVENTION.md, section N6) with libFuzzer, AddressSanitizer and
 # UndefinedBehaviorSanitizer - on the project's own toolchain, no OSS-Fuzz
 # containers. In every regular test run the same targets run in cheap
 # regression mode (the empty input plus the checked-in corpus); here they

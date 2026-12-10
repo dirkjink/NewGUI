@@ -11,7 +11,7 @@ A cross-platform UI toolkit in C++23. Its architecture follows the Interface Kit
 | [Feature overview](feature-overview.md) | what the library can do, explained for readers without prior knowledge |
 | [Canvas layer specification](canvas-core-profile-specification.md) | canvas layer, backends, looks, export, screenshots and test kit |
 | [Project structure at a glance](project-structure.md) | layout of the packages and their rules on one page |
-| [Conventions](project/CONVENTIONS.md) | code and project, port phase and target phase |
+| [Conventions](project/CONVENTION.md) | the code: the template's conventions with NewGUI's deviations and API rules |
 | [Test evidence](tests/test-evidence.md) | every test of the last run on `main`, with rationale |
 | [CPU path performance](benchmarks/cpu-path.md) | what a frame costs on the CPU per window size and scale (benchmarks of the last run) |
 | [Coverage report](https://dirkjink.github.io/NewGUI/coverage/) | line and branch coverage of the library, with Skia backend and SDL3 platform |

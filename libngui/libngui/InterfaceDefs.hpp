@@ -13,7 +13,7 @@
 namespace ngui {
 
 // Enumerations of Haiku's InterfaceDefs.h, Alignment.h and Slider.h with the
-// same meaning, as enum class (CONVENTIONS.md, section 3, rule 5); in the
+// same meaning, as enum class (CONVENTION.md, section N2.5); in the
 // port phase with the B prefix, without it after the switch (section 6).
 
 /*! Horizontal or vertical (Haiku's orientation). */

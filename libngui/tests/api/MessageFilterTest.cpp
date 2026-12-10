@@ -161,7 +161,7 @@ TEST(MessageFilterTest, FiltersAreOwnedAndMatched) {
   // and nullptr for one that is not there; the subclass's Filter() is
   // called; a filter for another command, for dropped messages or for
   // remote sources does not apply to a local message.
-  // Why it matters: Handlers own their filters (CONVENTIONS.md 3.3);
+  // Why it matters: Handlers own their filters (CONVENTION.md, section N2.3);
   // filters for drag and drop must not see ordinary messages.
   //
   // Given

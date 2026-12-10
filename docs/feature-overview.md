@@ -4,7 +4,7 @@
 |---|---|
 | **As of** | 2026-11-30 (`main` after PR #217) |
 | **Sources** | Source code (`include/ngui/`, `src/`, `examples/`), project documents, descriptions of the merged pull requests #1–#217 |
-| **Further reading** | [`canvas-core-profile-specification.md`](canvas-core-profile-specification.md), [`CONVENTIONS.md`](../CONVENTIONS.md), [API reference](https://dirkjink.github.io/NewGUI/api/) |
+| **Further reading** | [`canvas-core-profile-specification.md`](canvas-core-profile-specification.md), [`CONVENTION.md`](../CONVENTION.md), [API reference](https://dirkjink.github.io/NewGUI/api/) |
 
 ## About this document
 

@@ -2,14 +2,15 @@
 # Checks from clang-tidy versions newer than the minimum in docs/TOOLSET.md that
 # contradict this convention are excluded by name: IDEs bundle newer
 # clang-tidy versions than CI.
-# The checks of the port phase (CONVENTIONS.md section 5): bugprone-* and
-# performance-*, without style checks; the naming rules below and the
-# modernize-* checks follow with the switch in section 7 (ported code keeps
-# Haiku's names until then, 4.3: add_vectors(), FLAG_DEFAULT). Left out:
+# The checks until the switch of ADR-134 (CONVENTION.md, section N1):
+# bugprone-* and performance-*, without style checks; the template's naming
+# rules and its other check groups follow with the switch (ported code keeps
+# Haiku's names until then, section N3: add_vectors(), FLAG_DEFAULT). Left
+# out:
 # - bugprone-easily-swappable-parameters: Haiku's signatures (BRect's four
 #   floats, AddChild(view, before)) are the API.
 # - bugprone-reserved-identifier: _PrivateMethod() is the naming rule of
-#   CONVENTIONS.md 4.2.
+#   CONVENTION.md, section N3.
 # - performance-enum-size: the flag types are uint32 as in Haiku and travel
 #   in BMessages; a smaller type would change the API and the ABI.
 Checks: >
@@ -27,15 +28,15 @@ WarningsAsErrors: '*'
 # as the preset tidy does; run by hand from the source root it ignores the
 # filter and reports no header at all (clang-tidy 20).
 HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
-# Names follow the Haiku style of CONVENTIONS.md 4.2 (for the switch in
-# section 7; readability-identifier-naming is not yet among the Checks): types and functions
-# in UpperCamelCase, private methods _UpperCamelCase, locals and parameters
+# Names follow the Haiku style of CONVENTION.md, section N3, until the
+# switch (readability-identifier-naming is not yet among the Checks): types
+# and functions in UpperCamelCase, private methods _UpperCamelCase, locals and parameters
 # lowerCamelCase, members, statics, globals and constants with the prefixes
 # f, s, g and k. Haiku's own lower_case types (int32, rgb_color, status_t)
-# stay for ported code (CONVENTIONS.md 4.3), so do Haiku's private methods
+# stay for ported code (CONVENTION.md, section N3), so do Haiku's private methods
 # without the underscore (BListItem::SetTop()), its namespace
 # BLayoutBuilder and its macros min_c and max_c: ported code keeps the
-# original's names (4.3, "geringe Diffs"). Methods with the underscore that
+# original's names (section N3). Methods with the underscore that
 # are protected or public are the toolkit's own (BView::_OwnFont()); the
 # names of the standard's protocols (begin/end for range-for, lock/unlock
 # for std::lock_guard) stay what the standard requires.

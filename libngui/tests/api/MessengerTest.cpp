@@ -90,7 +90,7 @@ TEST(MessengerTest, RepliesCanGoToAnotherLooper) {
   // return address and its source not waiting; the second answer fails
   // with InvalidArgument (B_DUPLICATE_REPLY).
   // Why it matters: Asynchronous replies are how windows talk to each
-  // other without blocking (CONVENTIONS.md 3.4).
+  // other without blocking (CONVENTION.md, section N2.4).
   //
   // Given
   auto recordA = std::make_shared<LooperRecord>();

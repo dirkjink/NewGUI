@@ -181,3 +181,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 
 ADRs are written in English, as the format guide asks; since [ADR-133](133-documents-in-us-english.md) all other
 project documents are in US English too (`CONVENTIONS.md`).
+
+Records written before ADR-134 name `CONVENTIONS.md` and its sections: the conventions of the port phase, replaced
+by `CONVENTION.md` on 2026-12-10. That file, with the section numbers these records cite, is at the tag
+[`v0.1.0-rc.2`](https://github.com/dirkjink/NewGUI/blob/v0.1.0-rc.2/CONVENTIONS.md).
