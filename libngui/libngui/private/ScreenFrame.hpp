@@ -5,7 +5,6 @@
  */
 #pragma once
 
-
 #include <vector>
 
 #include <libngui/gfx/Point.hpp>
@@ -15,31 +14,27 @@
 #include <libngui/private/ApplicationPrivate.hpp>
 #include <libngui/private/compat/Rect.hpp>
 
-
 namespace ngui {
-
 
 // The screen \a where is on, as Haiku's inclusive BScreen::Frame(): the
 // first screen if none contains it; without a platform a very large one.
 // Used to place menus and tooltips.
-inline compat::BRect
-ScreenFrameAt(gfx::Point where)
-{
-	gfx::Rect frame{0, 0, 65536, 65536};
-	const detail::PlatformUse use;
-	if (platform::Platform* platform = use.Get()) {
-		const std::vector<platform::DisplayInfo> displays = platform->Displays();
-		if (!displays.empty())
-			frame = displays.front().frame;
-		for (const platform::DisplayInfo& display : displays) {
-			if (display.frame.Contains(where)) {
-				frame = display.frame;
-				break;
-			}
-		}
-	}
-	return compat::BRect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
+inline compat::BRect ScreenFrameAt(gfx::Point where) {
+  gfx::Rect frame{0, 0, 65536, 65536};
+  const detail::PlatformUse use;
+  if (platform::Platform* platform = use.Get()) {
+    const std::vector<platform::DisplayInfo> displays = platform->Displays();
+    if (!displays.empty()) {
+      frame = displays.front().frame;
+    }
+    for (const platform::DisplayInfo& display : displays) {
+      if (display.frame.Contains(where)) {
+        frame = display.frame;
+        break;
+      }
+    }
+  }
+  return compat::BRect(frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1);
 }
 
-
-} // namespace ngui
+}  // namespace ngui

@@ -13,7 +13,6 @@
  * uninitialized); the minimum of a cell is 0 pixels (Haiku: -1).
  */
 
-
 #include <libngui/GroupLayout.hpp>
 
 #include <algorithm>
@@ -22,211 +21,163 @@
 #include <libngui/LayoutUtils.hpp>
 #include <libngui/View.hpp>
 
-
 namespace ngui {
 
-
 BGroupLayout::BGroupLayout(BOrientation orientation, float spacing)
-	:
-	BTwoDimensionalLayout(),
-	fOrientation(orientation)
-{
-	fHSpacing = spacing;
-	fVSpacing = spacing;
+    : BTwoDimensionalLayout(), fOrientation(orientation) {
+  fHSpacing = spacing;
+  fVSpacing = spacing;
 }
 
+BGroupLayout::~BGroupLayout() {}
 
-BGroupLayout::~BGroupLayout()
-{
+float BGroupLayout::Spacing() const {
+  return BLayoutUtils::ComposeSpacing(fHSpacing);
 }
 
-
-float
-BGroupLayout::Spacing() const
-{
-	return BLayoutUtils::ComposeSpacing(fHSpacing);
+void BGroupLayout::SetSpacing(float spacing) {
+  if (spacing != fHSpacing) {
+    fHSpacing = spacing;
+    fVSpacing = spacing;
+    InvalidateLayout();
+  }
 }
 
+BOrientation BGroupLayout::Orientation() const { return fOrientation; }
 
-void
-BGroupLayout::SetSpacing(float spacing)
-{
-	if (spacing != fHSpacing) {
-		fHSpacing = spacing;
-		fVSpacing = spacing;
-		InvalidateLayout();
-	}
+void BGroupLayout::SetOrientation(BOrientation orientation) {
+  if (orientation != fOrientation) {
+    fOrientation = orientation;
+
+    InvalidateLayout();
+  }
 }
 
+float BGroupLayout::ItemWeight(int32 index) const {
+  if (index < 0 || index >= CountItems()) {
+    return 0;
+  }
 
-BOrientation
-BGroupLayout::Orientation() const
-{
-	return fOrientation;
+  return _Weight(ItemAt(index));
 }
 
+void BGroupLayout::SetItemWeight(int32 index, float weight) {
+  if (index < 0 || index >= CountItems()) {
+    return;
+  }
 
-void
-BGroupLayout::SetOrientation(BOrientation orientation)
-{
-	if (orientation != fOrientation) {
-		fOrientation = orientation;
+  BLayoutItem* item = ItemAt(index);
+  for (auto& entry : fWeights) {
+    if (entry.first == item) {
+      entry.second = weight;
+    }
+  }
 
-		InvalidateLayout();
-	}
+  InvalidateLayout();
 }
 
-
-float
-BGroupLayout::ItemWeight(int32 index) const
-{
-	if (index < 0 || index >= CountItems())
-		return 0;
-
-	return _Weight(ItemAt(index));
+BLayoutItem* BGroupLayout::AddView(std::unique_ptr<BView> child, float weight) {
+  return AddView(-1, std::move(child), weight);
 }
 
+BLayoutItem* BGroupLayout::AddView(int32 index, std::unique_ptr<BView> child,
+                                   float weight) {
+  BLayoutItem* item = AddView(index, std::move(child));
+  if (item != nullptr) {
+    SetItemWeight(IndexOfItem(item), weight);
+  }
 
-void
-BGroupLayout::SetItemWeight(int32 index, float weight)
-{
-	if (index < 0 || index >= CountItems())
-		return;
-
-	BLayoutItem* item = ItemAt(index);
-	for (auto& entry : fWeights) {
-		if (entry.first == item)
-			entry.second = weight;
-	}
-
-	InvalidateLayout();
+  return item;
 }
 
-
-BLayoutItem*
-BGroupLayout::AddView(std::unique_ptr<BView> child, float weight)
-{
-	return AddView(-1, std::move(child), weight);
+BLayoutItem* BGroupLayout::AddItem(std::unique_ptr<BLayoutItem> item,
+                                   float weight) {
+  return AddItem(-1, std::move(item), weight);
 }
 
+BLayoutItem* BGroupLayout::AddItem(int32 index,
+                                   std::unique_ptr<BLayoutItem> item,
+                                   float weight) {
+  BLayoutItem* added = AddItem(index, std::move(item));
+  if (added != nullptr) {
+    SetItemWeight(IndexOfItem(added), weight);
+  }
 
-BLayoutItem*
-BGroupLayout::AddView(int32 index, std::unique_ptr<BView> child, float weight)
-{
-	BLayoutItem* item = AddView(index, std::move(child));
-	if (item != nullptr)
-		SetItemWeight(IndexOfItem(item), weight);
-
-	return item;
+  return added;
 }
 
-
-BLayoutItem*
-BGroupLayout::AddItem(std::unique_ptr<BLayoutItem> item, float weight)
-{
-	return AddItem(-1, std::move(item), weight);
+bool BGroupLayout::ItemAdded(BLayoutItem* item, int32 /* atIndex*/) {
+  fWeights.emplace_back(item, 1.0f);
+  return true;
 }
 
-
-BLayoutItem*
-BGroupLayout::AddItem(int32 index, std::unique_ptr<BLayoutItem> item, float weight)
-{
-	BLayoutItem* added = AddItem(index, std::move(item));
-	if (added != nullptr)
-		SetItemWeight(IndexOfItem(added), weight);
-
-	return added;
+void BGroupLayout::ItemRemoved(BLayoutItem* item, int32 /* fromIndex*/) {
+  std::erase_if(fWeights,
+                [item](const auto& entry) { return entry.first == item; });
 }
 
-
-bool
-BGroupLayout::ItemAdded(BLayoutItem* item, int32 /*atIndex*/)
-{
-	fWeights.emplace_back(item, 1.0f);
-	return true;
+void BGroupLayout::PrepareItems(BOrientation /* orientation*/) {
+  // filter the visible items
+  fVisibleItems.clear();
+  int32 itemCount = CountItems();
+  for (int i = 0; i < itemCount; i++) {
+    BLayoutItem* item = ItemAt(i);
+    if (item->IsVisible()) {
+      fVisibleItems.push_back(item);
+    }
+  }
 }
 
-
-void
-BGroupLayout::ItemRemoved(BLayoutItem* item, int32 /*fromIndex*/)
-{
-	std::erase_if(fWeights, [item](const auto& entry) { return entry.first == item; });
+int32 BGroupLayout::InternalCountColumns() {
+  return (fOrientation == BOrientation::Horizontal ? (int32)fVisibleItems.size()
+                                                   : 1);
 }
 
-
-void
-BGroupLayout::PrepareItems(BOrientation /*orientation*/)
-{
-	// filter the visible items
-	fVisibleItems.clear();
-	int32 itemCount = CountItems();
-	for (int i = 0; i < itemCount; i++) {
-		BLayoutItem* item = ItemAt(i);
-		if (item->IsVisible())
-			fVisibleItems.push_back(item);
-	}
+int32 BGroupLayout::InternalCountRows() {
+  return (fOrientation == BOrientation::Vertical ? (int32)fVisibleItems.size()
+                                                 : 1);
 }
 
-
-int32
-BGroupLayout::InternalCountColumns()
-{
-	return (fOrientation == BOrientation::Horizontal
-		? (int32)fVisibleItems.size() : 1);
+void BGroupLayout::GetColumnRowConstraints(BOrientation /* orientation*/,
+                                           int32 index,
+                                           ColumnRowConstraints* constraints) {
+  constraints->min = 0;
+  constraints->max = kSizeUnlimited;
+  constraints->weight = 1;
+  if (index >= 0 && index < (int32)fVisibleItems.size()) {
+    constraints->weight = _Weight(fVisibleItems[(std::size_t)index]);
+  }
 }
 
+void BGroupLayout::GetItemDimensions(BLayoutItem* item,
+                                     Dimensions* dimensions) {
+  const auto found =
+      std::find(fVisibleItems.begin(), fVisibleItems.end(), item);
+  if (found == fVisibleItems.end()) {
+    return;
+  }
+  int32 index = (int32)(found - fVisibleItems.begin());
 
-int32
-BGroupLayout::InternalCountRows()
-{
-	return (fOrientation == BOrientation::Vertical
-		? (int32)fVisibleItems.size() : 1);
+  if (fOrientation == BOrientation::Horizontal) {
+    dimensions->x = index;
+    dimensions->y = 0;
+    dimensions->width = 1;
+    dimensions->height = 1;
+  } else {
+    dimensions->x = 0;
+    dimensions->y = index;
+    dimensions->width = 1;
+    dimensions->height = 1;
+  }
 }
 
-
-void
-BGroupLayout::GetColumnRowConstraints(BOrientation /*orientation*/, int32 index,
-	ColumnRowConstraints* constraints)
-{
-	constraints->min = 0;
-	constraints->max = kSizeUnlimited;
-	constraints->weight = 1;
-	if (index >= 0 && index < (int32)fVisibleItems.size())
-		constraints->weight = _Weight(fVisibleItems[(std::size_t)index]);
+float BGroupLayout::_Weight(BLayoutItem* item) const {
+  for (const auto& entry : fWeights) {
+    if (entry.first == item) {
+      return entry.second;
+    }
+  }
+  return 0;
 }
 
-
-void
-BGroupLayout::GetItemDimensions(BLayoutItem* item, Dimensions* dimensions)
-{
-	const auto found = std::find(fVisibleItems.begin(), fVisibleItems.end(), item);
-	if (found == fVisibleItems.end())
-		return;
-	int32 index = (int32)(found - fVisibleItems.begin());
-
-	if (fOrientation == BOrientation::Horizontal) {
-		dimensions->x = index;
-		dimensions->y = 0;
-		dimensions->width = 1;
-		dimensions->height = 1;
-	} else {
-		dimensions->x = 0;
-		dimensions->y = index;
-		dimensions->width = 1;
-		dimensions->height = 1;
-	}
-}
-
-
-float
-BGroupLayout::_Weight(BLayoutItem* item) const
-{
-	for (const auto& entry : fWeights) {
-		if (entry.first == item)
-			return entry.second;
-	}
-	return 0;
-}
-
-
-} // namespace ngui
+}  // namespace ngui

@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 // Look plugins for LookPluginTest, one source for every kind of plugin the
 // loader must handle; NGUI_TEST_PLUGIN_VARIANT chooses:
 // 0 a look plugin with the look "plugin-look" (the StubLook, which shrinks
@@ -14,7 +13,6 @@
 // 3 a shared library without the functions of a look plugin,
 // 4 a look plugin whose look takes the id "plugin-look" again.
 
-
 #include <libngui/LookPlugin.hpp>
 
 #include <memory>
@@ -22,37 +20,26 @@
 #include "look/StubDecorator.hpp"
 #include "look/StubLook.hpp"
 
-
 namespace {
 
-
 class PluginLook : public ngui::test::StubLook {
-public:
-	ngui::LookInfo Info() const override
-	{
-		return {"plugin-look", "Plugin look", 1, ngui::ConformanceLevel::C1, {}};
-	}
+ public:
+  ngui::LookInfo Info() const override {
+    return {"plugin-look", "Plugin look", 1, ngui::ConformanceLevel::C1, {}};
+  }
 
-	// a window frame of the plugin's own (18.9)
-	std::unique_ptr<ngui::WindowDecorator> CreateWindowDecorator(
-		const ngui::TextSystem& text) const override
-	{
-		return std::make_unique<ngui::test::StubDecorator>(text);
-	}
+  // a window frame of the plugin's own (18.9)
+  std::unique_ptr<ngui::WindowDecorator> CreateWindowDecorator(
+      const ngui::TextSystem& text) const override {
+    return std::make_unique<ngui::test::StubDecorator>(text);
+  }
 };
 
-
 #if NGUI_TEST_PLUGIN_VARIANT != 1 && NGUI_TEST_PLUGIN_VARIANT != 3
-ngui::ControlLook*
-CreatePluginLook()
-{
-	return new PluginLook();
-}
+ngui::ControlLook* CreatePluginLook() { return new PluginLook(); }
 #endif
 
-
-} // namespace
-
+}  // namespace
 
 #if NGUI_TEST_PLUGIN_VARIANT == 0 || NGUI_TEST_PLUGIN_VARIANT == 4
 
@@ -60,56 +47,40 @@ NGUI_LOOK_PLUGIN(CreatePluginLook)
 
 #elif NGUI_TEST_PLUGIN_VARIANT == 1
 
-NGUI_LOOK_PLUGIN_EXPORT ngui::ControlLook*
-ngui_create_control_look(std::uint32_t /*interfaceVersion*/)
-{
-	// built for an interface version the toolkit does not have (L12)
-	return nullptr;
+NGUI_LOOK_PLUGIN_EXPORT ngui::ControlLook* ngui_create_control_look(
+    std::uint32_t /* interfaceVersion*/) {
+  // built for an interface version the toolkit does not have (L12)
+  return nullptr;
 }
 
-
-NGUI_LOOK_PLUGIN_EXPORT void
-ngui_destroy_control_look(ngui::ControlLook* look)
-{
-	delete look;
+NGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(
+    ngui::ControlLook* look) {
+  delete look;
 }
 
-
-NGUI_LOOK_PLUGIN_EXPORT const char*
-ngui_look_plugin_build_key()
-{
-	static const std::string key = ngui::LookPluginBuildKey();
-	return key.c_str();
+NGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {
+  static const std::string key = ngui::LookPluginBuildKey();
+  return key.c_str();
 }
 
 #elif NGUI_TEST_PLUGIN_VARIANT == 2
 
-NGUI_LOOK_PLUGIN_EXPORT ngui::ControlLook*
-ngui_create_control_look(std::uint32_t /*interfaceVersion*/)
-{
-	return CreatePluginLook();
+NGUI_LOOK_PLUGIN_EXPORT ngui::ControlLook* ngui_create_control_look(
+    std::uint32_t /* interfaceVersion*/) {
+  return CreatePluginLook();
 }
 
-
-NGUI_LOOK_PLUGIN_EXPORT void
-ngui_destroy_control_look(ngui::ControlLook* look)
-{
-	delete look;
+NGUI_LOOK_PLUGIN_EXPORT void ngui_destroy_control_look(
+    ngui::ControlLook* look) {
+  delete look;
 }
 
-
-NGUI_LOOK_PLUGIN_EXPORT const char*
-ngui_look_plugin_build_key()
-{
-	return "ngui 0.0; another compiler";
+NGUI_LOOK_PLUGIN_EXPORT const char* ngui_look_plugin_build_key() {
+  return "ngui 0.0; another compiler";
 }
 
 #elif NGUI_TEST_PLUGIN_VARIANT == 3
 
-NGUI_LOOK_PLUGIN_EXPORT int
-ngui_test_not_a_look_plugin()
-{
-	return 3;
-}
+NGUI_LOOK_PLUGIN_EXPORT int ngui_test_not_a_look_plugin() { return 3; }
 
 #endif

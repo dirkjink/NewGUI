@@ -5,43 +5,35 @@
  */
 #pragma once
 
-
 #include <cstdlib>
 #include <string>
 
-
 namespace ngui::test {
-
 
 // Sets an environment variable for the life of the object.
 class ScopedEnvironment {
-public:
-	ScopedEnvironment(const char* name, const char* value)
-		:
-		fName(name)
-	{
+ public:
+  ScopedEnvironment(const char* name, const char* value) : fName(name) {
 #ifdef _WIN32
-		(void)_putenv_s(name, value);
+    (void)_putenv_s(name, value);
 #else
-		(void)setenv(name, value, 1);
+    (void)setenv(name, value, 1);
 #endif
-	}
+  }
 
-	~ScopedEnvironment()
-	{
+  ~ScopedEnvironment() {
 #ifdef _WIN32
-		(void)_putenv_s(fName.c_str(), "");
+    (void)_putenv_s(fName.c_str(), "");
 #else
-		(void)unsetenv(fName.c_str());
+    (void)unsetenv(fName.c_str());
 #endif
-	}
+  }
 
-	ScopedEnvironment(const ScopedEnvironment&) = delete;
-	ScopedEnvironment& operator=(const ScopedEnvironment&) = delete;
+  ScopedEnvironment(const ScopedEnvironment&) = delete;
+  ScopedEnvironment& operator=(const ScopedEnvironment&) = delete;
 
-private:
-	std::string fName;
+ private:
+  std::string fName;
 };
 
-
-} // namespace ngui::test
+}  // namespace ngui::test

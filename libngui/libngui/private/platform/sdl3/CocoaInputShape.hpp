@@ -5,7 +5,6 @@
  */
 #pragma once
 
-
 // Where a transparent window takes the mouse on macOS (specification
 // 18.16): not through SDL_SetWindowShape(), which SDL's renderer also
 // applies as a mask to what the window shows (SDL_RenderApplyWindowShape();
@@ -14,23 +13,19 @@
 // mouse (ignoresMouseEvents) while the mouse is outside the given parts, so
 // that clicks there reach what lies below. Main thread only.
 
-
 #include <cstdint>
 #include <vector>
 
 #include <libngui/gfx/Rect.hpp>
 
-
 namespace ngui::platform::sdl3 {
-
 
 #ifdef __APPLE__
 // The NSWindow \a window takes the mouse only in \a input (rectangles in
 // points, the top left of its content at 0, 0); everywhere with \a input
 // empty.
-void							SetInputShapeCocoa(std::uintptr_t window,
-									const std::vector<gfx::Rect>& input);
+void SetInputShapeCocoa(std::uintptr_t window,
+                        const std::vector<gfx::Rect>& input);
 #endif
 
-
-} // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::sdl3

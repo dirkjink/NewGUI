@@ -11,179 +11,114 @@
  * for, not in the constructor, so that they follow the look and the font.
  */
 
-
 #include <libngui/SpaceLayoutItem.hpp>
 
 #include <libngui/LayoutUtils.hpp>
 
-
 namespace ngui {
-
 
 namespace {
 
-
-gfx::Size
-ComposeSpacing(gfx::Size size)
-{
-	return {BLayoutUtils::ComposeSpacing(size.w), BLayoutUtils::ComposeSpacing(size.h)};
+gfx::Size ComposeSpacing(gfx::Size size) {
+  return {BLayoutUtils::ComposeSpacing(size.w),
+          BLayoutUtils::ComposeSpacing(size.h)};
 }
 
-
-} // namespace
-
+}  // namespace
 
 BSpaceLayoutItem::BSpaceLayoutItem(gfx::Size minSize, gfx::Size maxSize,
-	gfx::Size preferredSize, BAlignment alignment)
-	:
-	fMinSize(minSize),
-	fMaxSize(maxSize),
-	fPreferredSize(preferredSize),
-	fAlignment(alignment)
-{
+                                   gfx::Size preferredSize,
+                                   BAlignment alignment)
+    : fMinSize(minSize),
+      fMaxSize(maxSize),
+      fPreferredSize(preferredSize),
+      fAlignment(alignment) {}
+
+BSpaceLayoutItem::~BSpaceLayoutItem() {}
+
+std::unique_ptr<BSpaceLayoutItem> BSpaceLayoutItem::CreateGlue() {
+  return std::make_unique<BSpaceLayoutItem>(
+      gfx::Size{0, 0}, gfx::Size{kSizeUnlimited, kSizeUnlimited},
+      gfx::Size{0, 0},
+      BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
 }
 
-
-BSpaceLayoutItem::~BSpaceLayoutItem()
-{
+std::unique_ptr<BSpaceLayoutItem> BSpaceLayoutItem::CreateHorizontalStrut(
+    float width) {
+  return std::make_unique<BSpaceLayoutItem>(
+      gfx::Size{width, 0}, gfx::Size{width, kSizeUnlimited},
+      gfx::Size{width, 0},
+      BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
 }
 
-
-std::unique_ptr<BSpaceLayoutItem>
-BSpaceLayoutItem::CreateGlue()
-{
-	return std::make_unique<BSpaceLayoutItem>(
-		gfx::Size{0, 0},
-		gfx::Size{kSizeUnlimited, kSizeUnlimited},
-		gfx::Size{0, 0},
-		BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
+std::unique_ptr<BSpaceLayoutItem> BSpaceLayoutItem::CreateVerticalStrut(
+    float height) {
+  return std::make_unique<BSpaceLayoutItem>(
+      gfx::Size{0, height}, gfx::Size{kSizeUnlimited, height},
+      gfx::Size{0, height},
+      BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
 }
 
+gfx::Size BSpaceLayoutItem::MinSize() { return ComposeSpacing(fMinSize); }
 
-std::unique_ptr<BSpaceLayoutItem>
-BSpaceLayoutItem::CreateHorizontalStrut(float width)
-{
-	return std::make_unique<BSpaceLayoutItem>(
-		gfx::Size{width, 0},
-		gfx::Size{width, kSizeUnlimited},
-		gfx::Size{width, 0},
-		BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
+gfx::Size BSpaceLayoutItem::MaxSize() { return ComposeSpacing(fMaxSize); }
+
+gfx::Size BSpaceLayoutItem::PreferredSize() {
+  return ComposeSpacing(fPreferredSize);
 }
 
+BAlignment BSpaceLayoutItem::Alignment() { return fAlignment; }
 
-std::unique_ptr<BSpaceLayoutItem>
-BSpaceLayoutItem::CreateVerticalStrut(float height)
-{
-	return std::make_unique<BSpaceLayoutItem>(
-		gfx::Size{0, height},
-		gfx::Size{kSizeUnlimited, height},
-		gfx::Size{0, height},
-		BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
+void BSpaceLayoutItem::SetExplicitMinSize(gfx::Size size) {
+  if (BLayoutUtils::IsSet(size.w)) {
+    fMinSize.w = size.w;
+  }
+  if (BLayoutUtils::IsSet(size.h)) {
+    fMinSize.h = size.h;
+  }
+
+  InvalidateLayout();
 }
 
+void BSpaceLayoutItem::SetExplicitMaxSize(gfx::Size size) {
+  if (BLayoutUtils::IsSet(size.w)) {
+    fMaxSize.w = size.w;
+  }
+  if (BLayoutUtils::IsSet(size.h)) {
+    fMaxSize.h = size.h;
+  }
 
-gfx::Size
-BSpaceLayoutItem::MinSize()
-{
-	return ComposeSpacing(fMinSize);
+  InvalidateLayout();
 }
 
+void BSpaceLayoutItem::SetExplicitPreferredSize(gfx::Size size) {
+  if (BLayoutUtils::IsSet(size.w)) {
+    fPreferredSize.w = size.w;
+  }
+  if (BLayoutUtils::IsSet(size.h)) {
+    fPreferredSize.h = size.h;
+  }
 
-gfx::Size
-BSpaceLayoutItem::MaxSize()
-{
-	return ComposeSpacing(fMaxSize);
+  InvalidateLayout();
 }
 
+void BSpaceLayoutItem::SetExplicitAlignment(BAlignment alignment) {
+  if (alignment.horizontal != BHorizontalAlignment::Unset) {
+    fAlignment.horizontal = alignment.horizontal;
+  }
+  if (alignment.vertical != BVerticalAlignment::Unset) {
+    fAlignment.vertical = alignment.vertical;
+  }
 
-gfx::Size
-BSpaceLayoutItem::PreferredSize()
-{
-	return ComposeSpacing(fPreferredSize);
+  InvalidateLayout();
 }
 
+bool BSpaceLayoutItem::IsVisible() { return fVisible; }
 
-BAlignment
-BSpaceLayoutItem::Alignment()
-{
-	return fAlignment;
-}
+void BSpaceLayoutItem::SetVisible(bool visible) { fVisible = visible; }
 
+gfx::Rect BSpaceLayoutItem::Frame() { return fFrame; }
 
-void
-BSpaceLayoutItem::SetExplicitMinSize(gfx::Size size)
-{
-	if (BLayoutUtils::IsSet(size.w))
-		fMinSize.w = size.w;
-	if (BLayoutUtils::IsSet(size.h))
-		fMinSize.h = size.h;
+void BSpaceLayoutItem::SetFrame(gfx::Rect frame) { fFrame = frame; }
 
-	InvalidateLayout();
-}
-
-
-void
-BSpaceLayoutItem::SetExplicitMaxSize(gfx::Size size)
-{
-	if (BLayoutUtils::IsSet(size.w))
-		fMaxSize.w = size.w;
-	if (BLayoutUtils::IsSet(size.h))
-		fMaxSize.h = size.h;
-
-	InvalidateLayout();
-}
-
-
-void
-BSpaceLayoutItem::SetExplicitPreferredSize(gfx::Size size)
-{
-	if (BLayoutUtils::IsSet(size.w))
-		fPreferredSize.w = size.w;
-	if (BLayoutUtils::IsSet(size.h))
-		fPreferredSize.h = size.h;
-
-	InvalidateLayout();
-}
-
-
-void
-BSpaceLayoutItem::SetExplicitAlignment(BAlignment alignment)
-{
-	if (alignment.horizontal != BHorizontalAlignment::Unset)
-		fAlignment.horizontal = alignment.horizontal;
-	if (alignment.vertical != BVerticalAlignment::Unset)
-		fAlignment.vertical = alignment.vertical;
-
-	InvalidateLayout();
-}
-
-
-bool
-BSpaceLayoutItem::IsVisible()
-{
-	return fVisible;
-}
-
-
-void
-BSpaceLayoutItem::SetVisible(bool visible)
-{
-	fVisible = visible;
-}
-
-
-gfx::Rect
-BSpaceLayoutItem::Frame()
-{
-	return fFrame;
-}
-
-
-void
-BSpaceLayoutItem::SetFrame(gfx::Rect frame)
-{
-	fFrame = frame;
-}
-
-
-} // namespace ngui
+}  // namespace ngui

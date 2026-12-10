@@ -12,61 +12,55 @@
  */
 #pragma once
 
-
 #include <memory>
 #include <vector>
 
 #include <libngui/private/layout/Layouter.hpp>
 
-
 namespace ngui::layout {
 
-
 class SimpleLayouter : public Layouter {
-public:
-								SimpleLayouter(int32 elementCount,
-									float spacing);
-	virtual						~SimpleLayouter();
+ public:
+  SimpleLayouter(int32 elementCount, float spacing);
+  virtual ~SimpleLayouter();
 
-	virtual	void				AddConstraints(int32 element, int32 length,
-									float min, float max, float preferred);
-	virtual	void				SetWeight(int32 element, float weight);
+  virtual void AddConstraints(int32 element, int32 length, float min, float max,
+                              float preferred);
+  virtual void SetWeight(int32 element, float weight);
 
-	virtual	float				MinSize();
-	virtual	float				MaxSize();
-	virtual	float				PreferredSize();
+  virtual float MinSize();
+  virtual float MaxSize();
+  virtual float PreferredSize();
 
-	virtual	std::unique_ptr<LayoutInfo> CreateLayoutInfo();
+  virtual std::unique_ptr<LayoutInfo> CreateLayoutInfo();
 
-	virtual	void				Layout(LayoutInfo& layoutInfo, float size);
+  virtual void Layout(LayoutInfo& layoutInfo, float size);
 
-	virtual	std::unique_ptr<Layouter> CloneLayouter();
+  virtual std::unique_ptr<Layouter> CloneLayouter();
 
-	static	void				DistributeSize(int32 size, const float weights[],
-									int32 sizes[], int32 count);
+  static void DistributeSize(int32 size, const float weights[], int32 sizes[],
+                             int32 count);
 
-private:
-			class ElementLayoutInfo;
-			class ElementInfo;
-			class MyLayoutInfo;
+ private:
+  class ElementLayoutInfo;
+  class ElementInfo;
+  class MyLayoutInfo;
 
-	static	int64				_CalculateSumWeight(
-									std::vector<ElementInfo*>& elementInfos);
+  static int64 _CalculateSumWeight(std::vector<ElementInfo*>& elementInfos);
 
-			void				_ValidateMinMax();
-			void				_LayoutMax();
-			void				_LayoutStandard();
+  void _ValidateMinMax();
+  void _LayoutMax();
+  void _LayoutStandard();
 
-private:
-			int32				fElementCount;
-			int32				fSpacing;
-			std::vector<ElementInfo> fElements;
-			int32				fMin;
-			int32				fMax;
-			int32				fPreferred;
-			bool				fMinMaxValid;
-			MyLayoutInfo*		fLayoutInfo;
+ private:
+  int32 fElementCount;
+  int32 fSpacing;
+  std::vector<ElementInfo> fElements;
+  int32 fMin;
+  int32 fMax;
+  int32 fPreferred;
+  bool fMinMaxValid;
+  MyLayoutInfo* fLayoutInfo;
 };
 
-
-} // namespace ngui::layout
+}  // namespace ngui::layout

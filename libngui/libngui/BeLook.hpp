@@ -5,27 +5,23 @@
  */
 #pragma once
 
-
 #include <memory>
 
 #include <libngui/ControlLook.hpp>
 #include <libngui/Export.hpp>
 
-
 namespace ngui {
 
+/*! The BeOS look, id "be" (specification 18, 23.2: M13-Be): Haiku's
+    BeControlLook, ported 1:1. Conformance level C1, so it runs on every
+    backend and is the fallback look (L9).
 
-/*!	The BeOS look, id "be" (specification 18, 23.2: M13-Be): Haiku's
-	BeControlLook, ported 1:1. Conformance level C1, so it runs on every
-	backend and is the fallback look (L9).
-
-	Deviations from Haiku, all documented in the port:
-	- The pressed button is darkened with half transparency instead of
-	  inverted (specification 16).
-	- No labels on the Tracker desktop (L4).
+    Deviations from Haiku, all documented in the port:
+    - The pressed button is darkened with half transparency instead of
+      inverted (specification 16).
+    - No labels on the Tracker desktop (L4).
 */
 NGUI_EXPORT
 std::shared_ptr<const ControlLook> CreateBeLook();
 
-
-} // namespace ngui
+}  // namespace ngui

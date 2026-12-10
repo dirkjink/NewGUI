@@ -6,10 +6,8 @@
  */
 #pragma once
 
-
 // The icon of a control (Haiku's private BIcon): its bitmaps for the
 // states, enabled and disabled. Internal.
-
 
 #include <array>
 #include <expected>
@@ -19,28 +17,26 @@
 #include <libngui/Error.hpp>
 #include <libngui/InterfaceDefs.hpp>
 
-
 namespace ngui::detail {
 
-
 class ControlIcon {
-public:
-	// The bitmaps made from \a bitmap as \a flags say (Haiku's SetTo()).
-			std::expected<void, Error> SetTo(const BBitmap& bitmap, BIconFlags flags);
-	// One bitmap, a copy of \a bitmap in RGBA32 (nullptr: none).
-			std::expected<void, Error> SetBitmap(const BBitmap* bitmap, BIconState which,
-									bool disabled);
-			const BBitmap*		Bitmap(BIconState which, bool disabled) const;
-	// Whether it has no bitmap at all.
-			bool				IsEmpty() const;
+ public:
+  // The bitmaps made from \a bitmap as \a flags say (Haiku's SetTo()).
+  std::expected<void, Error> SetTo(const BBitmap& bitmap, BIconFlags flags);
+  // One bitmap, a copy of \a bitmap in RGBA32 (nullptr: none).
+  std::expected<void, Error> SetBitmap(const BBitmap* bitmap, BIconState which,
+                                       bool disabled);
+  const BBitmap* Bitmap(BIconState which, bool disabled) const;
+  // Whether it has no bitmap at all.
+  bool IsEmpty() const;
 
-private:
-			std::unique_ptr<BBitmap>& _Slot(BIconState which, bool disabled);
-			std::expected<void, Error> _MakeBitmaps(const BBitmap& bitmap, BIconFlags flags);
+ private:
+  std::unique_ptr<BBitmap>& _Slot(BIconState which, bool disabled);
+  std::expected<void, Error> _MakeBitmaps(const BBitmap& bitmap,
+                                          BIconFlags flags);
 
-			std::array<std::unique_ptr<BBitmap>, 3> fEnabled;
-			std::array<std::unique_ptr<BBitmap>, 3> fDisabled;
+  std::array<std::unique_ptr<BBitmap>, 3> fEnabled;
+  std::array<std::unique_ptr<BBitmap>, 3> fDisabled;
 };
 
-
-} // namespace ngui::detail
+}  // namespace ngui::detail

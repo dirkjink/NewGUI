@@ -8,110 +8,88 @@
  * b1d497bb69). NewGUI: errors as std::expected, names as string_view.
  *
  * Authors (Haiku):
- *		Stefano Ceccherini (burton666@libero.it)
+ *      Stefano Ceccherini (burton666@libero.it)
  */
-
 
 #include <libngui/OptionControl.hpp>
 
 #include <utility>
 
-
 namespace ngui {
 
-
-BOptionControl::BOptionControl(gfx::Rect frame, std::string_view name, std::string_view label,
-	std::unique_ptr<BMessage> message, BResizingMode resizingMode, BViewFlags flags)
-	:
-	BControl(frame, name, label, std::move(message), resizingMode, flags)
-{
-}
-
+BOptionControl::BOptionControl(gfx::Rect frame, std::string_view name,
+                               std::string_view label,
+                               std::unique_ptr<BMessage> message,
+                               BResizingMode resizingMode, BViewFlags flags)
+    : BControl(frame, name, label, std::move(message), resizingMode, flags) {}
 
 BOptionControl::BOptionControl(std::string_view name, std::string_view label,
-	std::unique_ptr<BMessage> message, BViewFlags flags)
-	:
-	BControl(name, label, std::move(message), flags)
-{
-}
-
+                               std::unique_ptr<BMessage> message,
+                               BViewFlags flags)
+    : BControl(name, label, std::move(message), flags) {}
 
 BOptionControl::~BOptionControl() = default;
 
-
-void
-BOptionControl::MessageReceived(BMessage* message)
-{
-	switch (message->what) {
-		case kOptionControlValue:
-		{
-			if (const auto value = message->FindInt32("be:value")) {
-				SetValue(*value);
-				(void)Invoke();
-			}
-			break;
-		}
-		default:
-			BControl::MessageReceived(message);
-			break;
-	}
+void BOptionControl::MessageReceived(BMessage* message) {
+  switch (message->what) {
+    case kOptionControlValue: {
+      if (const auto value = message->FindInt32("be:value")) {
+        SetValue(*value);
+        (void)Invoke();
+      }
+      break;
+    }
+    default:
+      BControl::MessageReceived(message);
+      break;
+  }
 }
 
-
-std::expected<void, Error>
-BOptionControl::AddOption(std::string_view name, int32 value)
-{
-	const int32 numOptions = CountOptions();
-	return AddOptionAt(name, value, numOptions);
+std::expected<void, Error> BOptionControl::AddOption(std::string_view name,
+                                                     int32 value) {
+  const int32 numOptions = CountOptions();
+  return AddOptionAt(name, value, numOptions);
 }
 
+std::expected<void, Error> BOptionControl::SelectOptionFor(int32 value) {
+  // XXX: I wonder why this method was created in the first place,
+  // since you can obtain the same result simply by calling SetValue().
+  // The only difference I can see is that this method iterates over
+  // all the options contained in the control, and then selects the right one.
+  const int32 numOptions = CountOptions();
+  for (int32 c = 0; c < numOptions; c++) {
+    int32 optionValue = 0;
+    if (GetOptionAt(c, nullptr, &optionValue) && optionValue == value) {
+      SetValue(optionValue);
+      return {};
+    }
+  }
 
-std::expected<void, Error>
-BOptionControl::SelectOptionFor(int32 value)
-{
-	// XXX: I wonder why this method was created in the first place,
-	// since you can obtain the same result simply by calling SetValue().
-	// The only difference I can see is that this method iterates over
-	// all the options contained in the control, and then selects the right one.
-	const int32 numOptions = CountOptions();
-	for (int32 c = 0; c < numOptions; c++) {
-		int32 optionValue = 0;
-		if (GetOptionAt(c, nullptr, &optionValue) && optionValue == value) {
-			SetValue(optionValue);
-			return {};
-		}
-	}
-
-	return Failure(ErrorCode::NotFound, "no option with this value");
+  return Failure(ErrorCode::NotFound, "no option with this value");
 }
 
+std::expected<void, Error> BOptionControl::SelectOptionFor(
+    std::string_view name) {
+  const int32 numOptions = CountOptions();
+  for (int32 c = 0; c < numOptions; c++) {
+    std::string_view optionName;
+    int32 optionValue = 0;
+    if (GetOptionAt(c, &optionName, &optionValue) && optionName == name) {
+      SetValue(optionValue);
+      return {};
+    }
+  }
 
-std::expected<void, Error>
-BOptionControl::SelectOptionFor(std::string_view name)
-{
-	const int32 numOptions = CountOptions();
-	for (int32 c = 0; c < numOptions; c++) {
-		std::string_view optionName;
-		int32 optionValue = 0;
-		if (GetOptionAt(c, &optionName, &optionValue) && optionName == name) {
-			SetValue(optionValue);
-			return {};
-		}
-	}
-
-	return Failure(ErrorCode::NotFound, "no option with this name");
+  return Failure(ErrorCode::NotFound, "no option with this name");
 }
 
+std::unique_ptr<BMessage> BOptionControl::MakeValueMessage(int32 value) {
+  auto message = std::make_unique<BMessage>(kOptionControlValue);
+  if (!message->AddInt32("be:value", value).has_value()) {
+    return nullptr;
+  }
 
-std::unique_ptr<BMessage>
-BOptionControl::MakeValueMessage(int32 value)
-{
-	auto message = std::make_unique<BMessage>(kOptionControlValue);
-	if (!message->AddInt32("be:value", value).has_value())
-		return nullptr;
-
-	return message;
+  return message;
 }
 
-
-} // namespace ngui
+}  // namespace ngui

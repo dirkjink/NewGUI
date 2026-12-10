@@ -4,18 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-
 #include <libngui/Version.hpp>
-
 
 namespace ngui {
 
+const char* LibraryVersionString() { return kVersionString; }
 
-const char*
-LibraryVersionString()
-{
-	return kVersionString;
-}
-
-
-} // namespace ngui
+}  // namespace ngui

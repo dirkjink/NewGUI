@@ -15,12 +15,11 @@
  *   DrawContext's text system, plain font role.
  *
  * Authors (Haiku):
- *		Marc Flerackers (mflerackers@androme.be)
- *		Axel Dörfler, axeld@pinc-software.de
- *		Stephan Aßmus <superstippi@gmx.de>
- *		Joseph Groover <looncraz@looncraz.net>
+ *      Marc Flerackers (mflerackers@androme.be)
+ *      Axel Dörfler, axeld@pinc-software.de
+ *      Stephan Aßmus <superstippi@gmx.de>
+ *      Joseph Groover <looncraz@looncraz.net>
  */
-
 
 #include <libngui/StatusBar.hpp>
 
@@ -37,507 +36,406 @@
 #include <libngui/private/ViewText.hpp>
 #include <libngui/private/compat/CompatView.hpp>
 
-
 namespace ngui {
-
 
 using compat::BRect;
 using compat::FromBRect;
 
-
 namespace {
 
-
-BRect
-ToBRect(const gfx::Rect& rect)
-{
-	return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
+BRect ToBRect(const gfx::Rect& rect) {
+  return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
 }
 
+}  // namespace
 
-
-} // namespace
-
-
-BStatusBar::BStatusBar(gfx::Rect frame, std::string_view name, std::string_view label,
-	std::string_view trailingLabel)
-	:
-	BView(frame, name, kFollowLeftTop, BViewFlag::WillDraw | BViewFlag::FrameEvents),
-	fLabel(label),
-	fTrailingLabel(trailingLabel)
-{
-	// Haiku's _InitObject(): B_TRANSPARENT_COLOR; the parent shows
-	// through, not BView's white
-	SetViewColor(std::nullopt);
+BStatusBar::BStatusBar(gfx::Rect frame, std::string_view name,
+                       std::string_view label, std::string_view trailingLabel)
+    : BView(frame, name, kFollowLeftTop,
+            BViewFlag::WillDraw | BViewFlag::FrameEvents),
+      fLabel(label),
+      fTrailingLabel(trailingLabel) {
+  // Haiku's _InitObject(): B_TRANSPARENT_COLOR; the parent shows
+  // through, not BView's white
+  SetViewColor(std::nullopt);
 }
-
 
 BStatusBar::BStatusBar(std::string_view name, std::string_view label,
-	std::string_view trailingLabel)
-	:
-	BView(name, BViewFlag::WillDraw | BViewFlag::FrameEvents),
-	fLabel(label),
-	fTrailingLabel(trailingLabel)
-{
-	// Haiku's _InitObject(): B_TRANSPARENT_COLOR; the parent shows
-	// through, not BView's white
-	SetViewColor(std::nullopt);
+                       std::string_view trailingLabel)
+    : BView(name, BViewFlag::WillDraw | BViewFlag::FrameEvents),
+      fLabel(label),
+      fTrailingLabel(trailingLabel) {
+  // Haiku's _InitObject(): B_TRANSPARENT_COLOR; the parent shows
+  // through, not BView's white
+  SetViewColor(std::nullopt);
 }
 
+BStatusBar::~BStatusBar() {}
 
-BStatusBar::~BStatusBar()
-{
+void BStatusBar::AttachedToWindow() {
+  BView::AttachedToWindow();
+
+  // resize so that the height fits
+  float width, height;
+  GetPreferredSize(&width, &height);
+  ResizeTo(Bounds().Width(), height);
 }
 
-
-void
-BStatusBar::AttachedToWindow()
-{
-	BView::AttachedToWindow();
-
-	// resize so that the height fits
-	float width, height;
-	GetPreferredSize(&width, &height);
-	ResizeTo(Bounds().Width(), height);
+void BStatusBar::FrameResized(float newWidth, float newHeight) {
+  BView::FrameResized(newWidth, newHeight);
+  Invalidate();
 }
 
+void BStatusBar::GetPreferredSize(float* _width, float* _height) {
+  if (_width) {
+    // AttachedToWindow() might not have been called yet
+    *_width =
+        std::ceil(StringWidth(fLabel)) +
+        std::ceil(StringWidth(fTrailingLabel)) + std::ceil(StringWidth(fText)) +
+        std::ceil(StringWidth(fTrailingText)) + 5 + 1;  // NewGUI: pixel counts
+  }
 
-void
-BStatusBar::FrameResized(float newWidth, float newHeight)
-{
-	BView::FrameResized(newWidth, newHeight);
-	Invalidate();
+  if (_height) {
+    float labelHeight = 0;
+    if (_HasText()) {
+      const FontHeight fontHeight =
+          detail::ViewText::Height(_OwnFont(), TextSystem::Default());
+      labelHeight = std::ceil(fontHeight.ascent + fontHeight.descent) + 6;
+    }
+
+    *_height = labelHeight + BarHeight() + 1;  // NewGUI: pixel counts
+  }
 }
 
+gfx::Size BStatusBar::MinSize() {
+  float width, height;
+  GetPreferredSize(&width, &height);
 
-void
-BStatusBar::GetPreferredSize(float* _width, float* _height)
-{
-	if (_width) {
-		// AttachedToWindow() might not have been called yet
-		*_width = std::ceil(StringWidth(fLabel))
-			+ std::ceil(StringWidth(fTrailingLabel))
-			+ std::ceil(StringWidth(fText))
-			+ std::ceil(StringWidth(fTrailingText))
-			+ 5
-			+ 1;	// NewGUI: pixel counts
-	}
-
-	if (_height) {
-		float labelHeight = 0;
-		if (_HasText()) {
-			const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(),
-				TextSystem::Default());
-			labelHeight = std::ceil(fontHeight.ascent + fontHeight.descent) + 6;
-		}
-
-		*_height = labelHeight + BarHeight()
-			+ 1;	// NewGUI: pixel counts
-	}
+  return BLayoutUtils::ComposeSize(ExplicitMinSize(), gfx::Size{width, height});
 }
 
+gfx::Size BStatusBar::MaxSize() {
+  float width, height;
+  GetPreferredSize(&width, &height);
 
-gfx::Size
-BStatusBar::MinSize()
-{
-	float width, height;
-	GetPreferredSize(&width, &height);
-
-	return BLayoutUtils::ComposeSize(ExplicitMinSize(), gfx::Size{width, height});
+  return BLayoutUtils::ComposeSize(ExplicitMaxSize(),
+                                   gfx::Size{kSizeUnlimited, height});
 }
 
+gfx::Size BStatusBar::PreferredSize() {
+  float width, height;
+  GetPreferredSize(&width, &height);
 
-gfx::Size
-BStatusBar::MaxSize()
-{
-	float width, height;
-	GetPreferredSize(&width, &height);
-
-	return BLayoutUtils::ComposeSize(ExplicitMaxSize(), gfx::Size{kSizeUnlimited, height});
+  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
+                                   gfx::Size{width, height});
 }
 
+void BStatusBar::Draw(DrawContext& context) {
+  const gfx::Color backgroundColor = _Background(context);
 
-gfx::Size
-BStatusBar::PreferredSize()
-{
-	float width, height;
-	GetPreferredSize(&width, &height);
+  const TextSystem& textSystem = context.text;
+  const FontHeight fontHeight =
+      detail::ViewText::Height(_OwnFont(), textSystem);
+  BRect barFrame = ToBRect(_BarFrame());
+  BRect outerFrame = barFrame.InsetByCopy(-2, -2);
 
-	return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), gfx::Size{width, height});
+  // NewGUI: the background is the parent's (no view color)
+
+  // Draw labels/texts
+
+  BRect rect = outerFrame;
+  rect.top = 0;
+  rect.bottom = outerFrame.top - 1;
+
+  {
+    // update labels
+    std::string leftText = fLabel + fText;
+    std::string rightText = fTrailingText + fTrailingLabel;
+
+    float baseLine = std::ceil(fontHeight.ascent) + 1;
+    float textDivider = rect.right;
+
+    if (!rightText.empty()) {
+      const std::string original = rightText;
+      rightText =
+          detail::ViewText::Truncate(_OwnFont(), textSystem, rightText,
+                                     rect.Width(), TruncationMode::Beginning);
+      TextSystem::ReportTruncation(original, rightText);
+      textDivider -= detail::ViewText::Width(_OwnFont(), textSystem, rightText);
+    }
+
+    if (!leftText.empty()) {
+      float width = std::max(0.0f, textDivider - rect.left);
+      const std::string original = leftText;
+      leftText = detail::ViewText::Truncate(_OwnFont(), textSystem, leftText,
+                                            width, TruncationMode::End);
+      TextSystem::ReportTruncation(original, leftText);
+    }
+
+    gfx::Color textColor = context.palette.Get(BColorWhich::PanelText);
+
+    if (backgroundColor != context.palette.Get(BColorWhich::PanelBackground)) {
+      if (compat::ToRgbColor(backgroundColor).IsLight()) {
+        textColor = gfx::Color::FromRgba8(0, 0, 0, 255);
+      } else {
+        textColor = gfx::Color::FromRgba8(255, 255, 255, 255);
+      }
+    }
+
+    const gfx::Paint paint{.color = textColor};
+    if (!leftText.empty()) {
+      const ShapedText shaped =
+          detail::ViewText::Shape(_OwnFont(), textSystem, leftText);
+      shaped.Draw(context.canvas, {rect.left, baseLine}, paint);
+    }
+
+    if (!rightText.empty()) {
+      const ShapedText shaped =
+          detail::ViewText::Shape(_OwnFont(), textSystem, rightText);
+      shaped.Draw(context.canvas, {textDivider, baseLine}, paint);
+    }
+  }
+
+  // Draw bar
+
+  gfx::Rect frame = FromBRect(outerFrame);
+  const gfx::Color barColor =
+      fBarColor.value_or(context.palette.Get(BColorWhich::StatusBar));
+  Look().DrawStatusBar(context, frame, backgroundColor, barColor,
+                       _BarPosition(_BarFrame()));
 }
 
+void BStatusBar::MessageReceived(BMessage* message) {
+  switch (message->what) {
+    case kUpdateStatusBar: {
+      const float delta = message->GetFloat("delta", 0.0f);
+      std::optional<std::string_view> text;
+      std::optional<std::string_view> trailingText;
+      if (auto found = message->FindString("text")) {
+        text = *found;
+      }
+      if (auto found = message->FindString("trailing_text")) {
+        trailingText = *found;
+      }
+      Update(delta, text, trailingText);
+      break;
+    }
 
-void
-BStatusBar::Draw(DrawContext& context)
-{
-	const gfx::Color backgroundColor = _Background(context);
+    case kResetStatusBar: {
+      const std::string label(message->GetString("label", ""));
+      const std::string trailingLabel(message->GetString("trailing_label", ""));
+      Reset(label, trailingLabel);
+      break;
+    }
 
-	const TextSystem& textSystem = context.text;
-	const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), textSystem);
-	BRect barFrame = ToBRect(_BarFrame());
-	BRect outerFrame = barFrame.InsetByCopy(-2, -2);
-
-	// NewGUI: the background is the parent's (no view color)
-
-	// Draw labels/texts
-
-	BRect rect = outerFrame;
-	rect.top = 0;
-	rect.bottom = outerFrame.top - 1;
-
-	{
-		// update labels
-		std::string leftText = fLabel + fText;
-		std::string rightText = fTrailingText + fTrailingLabel;
-
-		float baseLine = std::ceil(fontHeight.ascent) + 1;
-		float textDivider = rect.right;
-
-		if (!rightText.empty()) {
-			const std::string original = rightText;
-			rightText = detail::ViewText::Truncate(_OwnFont(), textSystem, rightText, rect.Width(),
-				TruncationMode::Beginning);
-			TextSystem::ReportTruncation(original, rightText);
-			textDivider -= detail::ViewText::Width(_OwnFont(), textSystem, rightText);
-		}
-
-		if (!leftText.empty()) {
-			float width = std::max(0.0f, textDivider - rect.left);
-			const std::string original = leftText;
-			leftText = detail::ViewText::Truncate(_OwnFont(), textSystem, leftText, width,
-				TruncationMode::End);
-			TextSystem::ReportTruncation(original, leftText);
-		}
-
-		gfx::Color textColor = context.palette.Get(BColorWhich::PanelText);
-
-		if (backgroundColor != context.palette.Get(BColorWhich::PanelBackground)) {
-			if (compat::ToRgbColor(backgroundColor).IsLight())
-				textColor = gfx::Color::FromRgba8(0, 0, 0, 255);
-			else
-				textColor = gfx::Color::FromRgba8(255, 255, 255, 255);
-		}
-
-		const gfx::Paint paint{.color = textColor};
-		if (!leftText.empty()) {
-			const ShapedText shaped = detail::ViewText::Shape(_OwnFont(), textSystem, leftText);
-			shaped.Draw(context.canvas, {rect.left, baseLine}, paint);
-		}
-
-		if (!rightText.empty()) {
-			const ShapedText shaped = detail::ViewText::Shape(_OwnFont(), textSystem, rightText);
-			shaped.Draw(context.canvas, {textDivider, baseLine}, paint);
-		}
-	}
-
-	// Draw bar
-
-	gfx::Rect frame = FromBRect(outerFrame);
-	const gfx::Color barColor = fBarColor.value_or(
-		context.palette.Get(BColorWhich::StatusBar));
-	Look().DrawStatusBar(context, frame, backgroundColor, barColor,
-		_BarPosition(_BarFrame()));
+    default:
+      BView::MessageReceived(message);
+      break;
+  }
 }
 
-
-void
-BStatusBar::MessageReceived(BMessage* message)
-{
-	switch (message->what) {
-		case kUpdateStatusBar:
-		{
-			const float delta = message->GetFloat("delta", 0.0f);
-			std::optional<std::string_view> text;
-			std::optional<std::string_view> trailingText;
-			if (auto found = message->FindString("text"))
-				text = *found;
-			if (auto found = message->FindString("trailing_text"))
-				trailingText = *found;
-			Update(delta, text, trailingText);
-			break;
-		}
-
-		case kResetStatusBar:
-		{
-			const std::string label(message->GetString("label", ""));
-			const std::string trailingLabel(message->GetString("trailing_label", ""));
-			Reset(label, trailingLabel);
-			break;
-		}
-
-		default:
-			BView::MessageReceived(message);
-			break;
-	}
+void BStatusBar::SetBarColor(gfx::Color color) {
+  fBarColor = color;
+  Invalidate();
 }
 
+void BStatusBar::SetBarHeight(float barHeight) {
+  float oldHeight = BarHeight();
 
-void
-BStatusBar::SetBarColor(gfx::Color color)
-{
-	fBarColor = color;
-	Invalidate();
+  fCustomBarHeight = true;
+  fBarHeight = barHeight;
+
+  if (barHeight == oldHeight) {
+    return;
+  }
+
+  // resize so that the height fits
+  if (Flags().Has(BViewFlag::SupportsLayout)) {
+    InvalidateLayout();
+  } else {
+    float width, height;
+    GetPreferredSize(&width, &height);
+    ResizeTo(Bounds().Width(), height);
+  }
 }
 
-
-void
-BStatusBar::SetBarHeight(float barHeight)
-{
-	float oldHeight = BarHeight();
-
-	fCustomBarHeight = true;
-	fBarHeight = barHeight;
-
-	if (barHeight == oldHeight)
-		return;
-
-	// resize so that the height fits
-	if (Flags().Has(BViewFlag::SupportsLayout))
-		InvalidateLayout();
-	else {
-		float width, height;
-		GetPreferredSize(&width, &height);
-		ResizeTo(Bounds().Width(), height);
-	}
+void BStatusBar::SetText(std::string_view string) {
+  _SetTextData(fText, string);
 }
 
-
-void
-BStatusBar::SetText(std::string_view string)
-{
-	_SetTextData(fText, string);
+void BStatusBar::SetTrailingText(std::string_view string) {
+  _SetTextData(fTrailingText, string);
 }
 
-
-void
-BStatusBar::SetTrailingText(std::string_view string)
-{
-	_SetTextData(fTrailingText, string);
+void BStatusBar::SetMaxValue(float max) {
+  // R5 and/or Zeta's SetMaxValue does not trigger an invalidate here.
+  // this is probably not ideal behavior, but it does break apps in some cases
+  // as observed with SpaceMonitor.
+  // TODO: revisit this when we break binary compatibility
+  fMax = max;
 }
 
-
-void
-BStatusBar::SetMaxValue(float max)
-{
-	// R5 and/or Zeta's SetMaxValue does not trigger an invalidate here.
-	// this is probably not ideal behavior, but it does break apps in some cases
-	// as observed with SpaceMonitor.
-	// TODO: revisit this when we break binary compatibility
-	fMax = max;
+void BStatusBar::Update(float delta, std::optional<std::string_view> text,
+                        std::optional<std::string_view> trailingText) {
+  // If any of these are NULL, the existing text remains (BeBook)
+  // NewGUI: copies, the views may point into the texts
+  const std::string newText(text.value_or(fText));
+  const std::string newTrailingText(trailingText.value_or(fTrailingText));
+  BStatusBar::SetTo(fCurrent + delta, newText, newTrailingText);
 }
 
+void BStatusBar::Reset(std::string_view label, std::string_view trailingLabel) {
+  // Reset replaces the label and trailing label with copies of the
+  // strings passed as arguments. If either argument is NULL, the
+  // label or trailing label will be deleted and erased.
+  fLabel = label;
+  fTrailingLabel = trailingLabel;
 
-void
-BStatusBar::Update(float delta, std::optional<std::string_view> text,
-	std::optional<std::string_view> trailingText)
-{
-	// If any of these are NULL, the existing text remains (BeBook)
-	// NewGUI: copies, the views may point into the texts
-	const std::string newText(text.value_or(fText));
-	const std::string newTrailingText(trailingText.value_or(fTrailingText));
-	BStatusBar::SetTo(fCurrent + delta, newText, newTrailingText);
+  // Reset deletes and erases any text or trailing text
+  fText.clear();
+  fTrailingText.clear();
+
+  fCurrent = 0;
+  fMax = 100;
+
+  Invalidate();
 }
 
+void BStatusBar::SetTo(float value, std::string_view text,
+                       std::string_view trailingText) {
+  SetText(text);
+  SetTrailingText(trailingText);
 
-void
-BStatusBar::Reset(std::string_view label, std::string_view trailingLabel)
-{
-	// Reset replaces the label and trailing label with copies of the
-	// strings passed as arguments. If either argument is NULL, the
-	// label or trailing label will be deleted and erased.
-	fLabel = label;
-	fTrailingLabel = trailingLabel;
+  if (value > fMax) {
+    value = fMax;
+  } else if (value < 0) {
+    value = 0;
+  }
+  if (value == fCurrent) {
+    return;
+  }
 
-	// Reset deletes and erases any text or trailing text
-	fText.clear();
-	fTrailingText.clear();
+  const gfx::Rect barFrame = _BarFrame();
+  float oldPosition = _BarPosition(barFrame);
 
-	fCurrent = 0;
-	fMax = 100;
+  fCurrent = value;
 
-	Invalidate();
+  float newPosition = _BarPosition(barFrame);
+  if (oldPosition == newPosition) {
+    return;
+  }
+
+  // NewGUI: the whole view is recorded anew (11.4), no update area.
+  Invalidate();
 }
 
+float BStatusBar::CurrentValue() const { return fCurrent; }
 
-void
-BStatusBar::SetTo(float value, std::string_view text, std::string_view trailingText)
-{
-	SetText(text);
-	SetTrailingText(trailingText);
+float BStatusBar::MaxValue() const { return fMax; }
 
-	if (value > fMax)
-		value = fMax;
-	else if (value < 0)
-		value = 0;
-	if (value == fCurrent)
-		return;
-
-	const gfx::Rect barFrame = _BarFrame();
-	float oldPosition = _BarPosition(barFrame);
-
-	fCurrent = value;
-
-	float newPosition = _BarPosition(barFrame);
-	if (oldPosition == newPosition)
-		return;
-
-	// NewGUI: the whole view is recorded anew (11.4), no update area.
-	Invalidate();
+gfx::Color BStatusBar::BarColor() const {
+  return fBarColor.value_or(Palette::Current().Get(BColorWhich::StatusBar));
 }
 
+float BStatusBar::BarHeight() const {
+  if (!fCustomBarHeight && fBarHeight == -1) {
+    // the default bar height is as height as the label
+    const FontHeight fontHeight =
+        detail::ViewText::Height(_OwnFont(), TextSystem::Default());
+    fBarHeight = fontHeight.ascent + fontHeight.descent + 5;
+  }
 
-float
-BStatusBar::CurrentValue() const
-{
-	return fCurrent;
+  return std::ceil(fBarHeight);
 }
 
+const std::string& BStatusBar::Text() const { return fText; }
 
-float
-BStatusBar::MaxValue() const
-{
-	return fMax;
-}
+const std::string& BStatusBar::TrailingText() const { return fTrailingText; }
 
+const std::string& BStatusBar::Label() const { return fLabel; }
 
-gfx::Color
-BStatusBar::BarColor() const
-{
-	return fBarColor.value_or(Palette::Current().Get(BColorWhich::StatusBar));
-}
-
-
-float
-BStatusBar::BarHeight() const
-{
-	if (!fCustomBarHeight && fBarHeight == -1) {
-		// the default bar height is as height as the label
-		const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
-		fBarHeight = fontHeight.ascent + fontHeight.descent + 5;
-	}
-
-	return std::ceil(fBarHeight);
-}
-
-
-const std::string&
-BStatusBar::Text() const
-{
-	return fText;
-}
-
-
-const std::string&
-BStatusBar::TrailingText() const
-{
-	return fTrailingText;
-}
-
-
-const std::string&
-BStatusBar::Label() const
-{
-	return fLabel;
-}
-
-
-const std::string&
-BStatusBar::TrailingLabel() const
-{
-	return fTrailingLabel;
-}
-
+const std::string& BStatusBar::TrailingLabel() const { return fTrailingLabel; }
 
 // #pragma mark - private
 
+void BStatusBar::_SetTextData(std::string& text, std::string_view source) {
+  // If there were no changes, we don't have to do anything
+  if (text == source) {
+    return;
+  }
 
-void
-BStatusBar::_SetTextData(std::string& text, std::string_view source)
-{
-	// If there were no changes, we don't have to do anything
-	if (text == source)
-		return;
+  bool oldHasText = _HasText();
+  text = source;
 
-	bool oldHasText = _HasText();
-	text = source;
+  if (oldHasText != _HasText()) {
+    InvalidateLayout();
+  }
 
-	if (oldHasText != _HasText())
-		InvalidateLayout();
-
-	Invalidate();
+  Invalidate();
 }
-
 
 /*!
-	Returns the inner bar frame without the surrounding bevel.
+    Returns the inner bar frame without the surrounding bevel.
 */
-gfx::Rect
-BStatusBar::_BarFrame() const
-{
-	float top = 2;
-	if (_HasText()) {
-		const FontHeight height = detail::ViewText::Height(_OwnFont(), TextSystem::Default());
-		top = std::ceil(height.ascent + height.descent) + 6;
-	}
+gfx::Rect BStatusBar::_BarFrame() const {
+  float top = 2;
+  if (_HasText()) {
+    const FontHeight height =
+        detail::ViewText::Height(_OwnFont(), TextSystem::Default());
+    top = std::ceil(height.ascent + height.descent) + 6;
+  }
 
-	const BRect bounds = ToBRect(Bounds());
-	return FromBRect(BRect(2, top, bounds.right - 2, top + BarHeight() - 4));
+  const BRect bounds = ToBRect(Bounds());
+  return FromBRect(BRect(2, top, bounds.right - 2, top + BarHeight() - 4));
 }
 
+float BStatusBar::_BarPosition(const gfx::Rect& frame) const {
+  const BRect barFrame = ToBRect(frame);
+  if (fCurrent == 0) {
+    return barFrame.left - 1;
+  }
 
-float
-BStatusBar::_BarPosition(const gfx::Rect& frame) const
-{
-	const BRect barFrame = ToBRect(frame);
-	if (fCurrent == 0)
-		return barFrame.left - 1;
-
-	return std::round(barFrame.left - 1
-		+ (fCurrent * (barFrame.Width() + 3) / fMax));
+  return std::round(barFrame.left - 1 +
+                    (fCurrent * (barFrame.Width() + 3) / fMax));
 }
 
+bool BStatusBar::_HasText() const {
+  // Force BeOS behavior where the size of the BStatusBar always included
+  // room for labels, even when there weren't any.
+  if (!Flags().Has(BViewFlag::SupportsLayout)) {
+    return true;
+  }
 
-bool
-BStatusBar::_HasText() const
-{
-	// Force BeOS behavior where the size of the BStatusBar always included
-	// room for labels, even when there weren't any.
-	if (!Flags().Has(BViewFlag::SupportsLayout))
-		return true;
-
-	return !fLabel.empty() || !fTrailingLabel.empty() || !fTrailingText.empty()
-		|| !fText.empty();
+  return !fLabel.empty() || !fTrailingLabel.empty() || !fTrailingText.empty() ||
+         !fText.empty();
 }
 
+gfx::Color BStatusBar::_Background(const DrawContext& context) const {
+  // NewGUI: AdoptParentColors() and the low color
+  if (Parent() != nullptr && Parent()->ViewColor().has_value()) {
+    return *Parent()
+                ->ViewColor();  // NOLINT(bugprone-unchecked-optional-access):
+                                // checked above
+  }
 
-gfx::Color
-BStatusBar::_Background(const DrawContext& context) const
-{
-	// NewGUI: AdoptParentColors() and the low color
-	if (Parent() != nullptr && Parent()->ViewColor().has_value())
-		return *Parent()->ViewColor(); // NOLINT(bugprone-unchecked-optional-access): checked above
-
-	return context.palette.Get(BColorWhich::PanelBackground);
+  return context.palette.Get(BColorWhich::PanelBackground);
 }
-
 
 // #pragma mark - accessibility
 
-
-void
-BStatusBar::GetAccessibleInfo(AccessibleInfo* info) const
-{
-	BView::GetAccessibleInfo(info);
-	if (info == nullptr)
-		return;
-	info->role = AccessibleRole::ProgressIndicator;
-	if (info->name.empty())
-		info->name = Label();
-	info->value = Text();
-	info->numericValue = CurrentValue();
-	info->minimum = 0.0;
-	info->maximum = MaxValue();
+void BStatusBar::GetAccessibleInfo(AccessibleInfo* info) const {
+  BView::GetAccessibleInfo(info);
+  if (info == nullptr) {
+    return;
+  }
+  info->role = AccessibleRole::ProgressIndicator;
+  if (info->name.empty()) {
+    info->name = Label();
+  }
+  info->value = Text();
+  info->numericValue = CurrentValue();
+  info->minimum = 0.0;
+  info->maximum = MaxValue();
 }
 
-
-} // namespace ngui
+}  // namespace ngui

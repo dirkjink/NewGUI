@@ -5,7 +5,6 @@
  */
 #pragma once
 
-
 // The language of Haiku's hey (src/bin/hey.cpp, commit b1d497bb69), for the
 // tool ngui-hey (specification 20.7): a command as words, made into a
 // scripting message, and a reply as text.
@@ -25,7 +24,6 @@
 // BRect is the half-open rectangle of NewGUI, rgb_color becomes a color
 // field; an "of" at the end is an error.
 
-
 #include <expected>
 #include <span>
 #include <string>
@@ -35,20 +33,20 @@
 #include <libngui/Export.hpp>
 #include <libngui/Message.hpp>
 
-
 namespace ngui::remote::detail {
-
 
 // The scripting message of the command \a words (after the application);
 // BadScriptSyntax with what is wrong, also for a value its message cannot
 // take (a field named twice with two types).
 NGUI_EXPORT
-std::expected<BMessage, Error> ParseHeyCommand(std::span<const std::string> words);
+std::expected<BMessage, Error> ParseHeyCommand(
+    std::span<const std::string> words);
 
 // A value as hey's add_data() adds it, to \a message under "data" or the
 // name before "=".
 NGUI_EXPORT
-std::expected<void, Error> AddHeyValue(BMessage& message, const std::string& value);
+std::expected<void, Error> AddHeyValue(BMessage& message,
+                                       const std::string& value);
 
 // \a reply as hey prints it: "Reply BMessage(B_REPLY):" and a line per item;
 // property tables of kGetSupportedSuites as a table.
@@ -68,5 +66,4 @@ std::string MessageName(std::uint32_t what);
 NGUI_EXPORT
 std::string DescribeFields(const BMessage& message, std::string_view indent);
 
-
-} // namespace ngui::remote::detail
+}  // namespace ngui::remote::detail
