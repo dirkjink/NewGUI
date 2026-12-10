@@ -1,0 +1,1362 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <libngui/widgets/text_view.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/window.hpp>
+
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+
+namespace {
+
+using namespace ngui;
+using namespace std::chrono_literals;
+
+constexpr std::uint32_t kAsk = FourCharCode("ASK ");
+constexpr std::uint32_t kSetText = FourCharCode("STXT");
+constexpr std::uint32_t kHide = FourCharCode("HIDE");
+constexpr std::uint32_t kDeleteRange = FourCharCode("DELR");
+
+// A window with a text view of 200 × 100 at (10, 10), focused; its text
+// begins at (13, 11) in the window (insets 3 and 1). It answers kAsk with
+// the text, the selection and the number of lines, sets the text for
+// kSetText and deletes "from" to "to" for kDeleteRange (as application code
+// would).
+class TextWindow : public BWindow {
+ public:
+  TextWindow() : BWindow({0, 0, 300, 200}, "text") {
+    auto view = std::make_unique<BTextView>(gfx::Rect{10, 10, 210, 110}, "text",
+                                            gfx::Rect{0, 0, 200, 100});
+    fView = static_cast<BTextView*>(AddChild(std::move(view)));
+    fView->MakeFocus(true);
+  }
+
+  void MessageReceived(BMessage* message) override {
+    if (message->what == kSetText) {
+      fView->SetText(message->GetString("text", ""));
+      return;
+    }
+    if (message->what == kHide) {
+      fView->HideTyping(message->GetBool("hide", true));
+      return;
+    }
+    if (message->what == kDeleteRange) {
+      fView->Delete(message->GetInt32("from", 0), message->GetInt32("to", 0));
+      return;
+    }
+    if (message->what == kUndo) {
+      // as a menu item targeting the focus would
+      fView->MessageReceived(message);
+      return;
+    }
+    if (message->what != kAsk) {
+      BWindow::MessageReceived(message);
+      return;
+    }
+    BMessage reply(kAsk);
+    int32 start = 0;
+    int32 end = 0;
+    fView->GetSelection(&start, &end);
+    (void)reply.AddString("text", fView->Text());
+    (void)reply.AddInt32("start", start);
+    (void)reply.AddInt32("end", end);
+    (void)reply.AddInt32("lines", fView->CountLines());
+    (void)reply.AddBool("hidden", fView->IsTypingHidden());
+    (void)reply.AddFloat("top", fView->Bounds().y0);
+    (void)reply.AddInt32("popups", CountPopups());
+    (void)message->SendReply(reply);
+  }
+
+ private:
+  BTextView* fView = nullptr;
+};
+
+struct TextState {
+  std::string text;
+  int32 start = -1;
+  int32 end = -1;
+  int32 lines = 0;
+  bool hidden = false;
+  float top = 0;
+  int32 popups = 0;
+};
+
+// The fixed text system for the duration of a test, and a running
+// TextWindow, activated.
+class RunningText {
+ public:
+  RunningText() {
+    TextSystem::SetDefault(&fText);
+    fWindow = *BLooper::Run(std::make_unique<TextWindow>());
+    BMessage activated(kWindowActivated);
+    (void)activated.AddBool("active", true);
+    EXPECT_TRUE(fWindow.SendMessage(activated).has_value());
+  }
+
+  ~RunningText() {
+    (void)fWindow.SendMessage(kQuitRequested);
+    (void)fWindow.WaitForLooperQuit(5s);
+    TextSystem::SetDefault(nullptr);
+  }
+
+  void Key(std::string_view bytes, BModifierFlags modifiers = {}) {
+    BMessage message(kKeyDown);
+    (void)message.AddString("bytes", bytes);
+    (void)message.AddInt32("modifiers",
+                           static_cast<std::int32_t>(modifiers.Raw()));
+    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+  }
+
+  void Type(std::string_view text) {
+    for (char c : text) {
+      Key(std::string(1, c));
+    }
+  }
+
+  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
+             BModifierFlags modifiers = {}) {
+    BMessage message(what);
+    (void)message.AddPoint("where", where);
+    (void)message.AddInt32("buttons", buttons);
+    (void)message.AddInt32("modifiers",
+                           static_cast<std::int32_t>(modifiers.Raw()));
+    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+  }
+
+  void Click(gfx::Point where, BModifierFlags modifiers = {}) {
+    Mouse(kMouseDown, where, 1, modifiers);
+    Mouse(kMouseUp, where, 0, modifiers);
+  }
+
+  void Send(std::uint32_t what) {
+    EXPECT_TRUE(fWindow.SendMessage(BMessage(what)).has_value());
+  }
+
+  void Compose(std::string_view text, bool confirmed = false) {
+    BMessage message(kInputMethodEvent);
+    if (text.empty() && !confirmed) {
+      (void)message.AddInt32("be:opcode", kInputMethodStopped);
+    } else {
+      (void)message.AddInt32("be:opcode", kInputMethodChanged);
+      (void)message.AddString("be:string", text);
+      (void)message.AddBool("be:confirmed", confirmed);
+      (void)message.AddInt32("be:selection", 0);
+      (void)message.AddInt32("be:selection",
+                             static_cast<std::int32_t>(text.size()));
+    }
+    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+  }
+
+  void Hide(bool hide) {
+    BMessage message(kHide);
+    (void)message.AddBool("hide", hide);
+    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+  }
+
+  void DeleteRange(int32 from, int32 to) {
+    BMessage message(kDeleteRange);
+    (void)message.AddInt32("from", from);
+    (void)message.AddInt32("to", to);
+    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+  }
+
+  void SetText(std::string_view text) {
+    BMessage message(kSetText);
+    (void)message.AddString("text", text);
+    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+  }
+
+  TextState Ask() {
+    BMessage reply;
+    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+    return {std::string(reply.GetString("text", "?")),
+            reply.GetInt32("start", -1),
+            reply.GetInt32("end", -1),
+            reply.GetInt32("lines", 0),
+            reply.GetBool("hidden", false),
+            reply.GetFloat("top", -1),
+            reply.GetInt32("popups", -1)};
+  }
+
+ private:
+  test::FixedTextSystem fText;
+  BMessenger fWindow;
+};
+
+// The window point in the middle of the byte \a offset of line \a line
+// (7 pixels per byte, 14 per line, text at (13, 11)).
+gfx::Point At(int32 offset, int32 line = 0) {
+  return {13 + 7.0f * static_cast<float>(offset) + 2,
+          11 + 14.0f * static_cast<float>(line) + 5};
+}
+
+TEST(TextViewTest, TheKeyboardEditsTheText) {
+  // What is tested: Typing "Hello world" into a focused text view of an
+  // active window; Left five times; Shift+Right five times; typing
+  // "there"; Command+Left; Backspace; End, Home, Shift+End; Command+A;
+  // Delete; Enter between two lines and Up.
+  // Success criteria: The text and the caret follow as in Haiku: Left
+  // moves the caret before "world" (6); Shift+Right selects "world"
+  // (6, 11), which the typed text replaces; Command+Left (a shortcut the
+  // view installs, the window keeps Command keys) goes to the start of
+  // "there"; Backspace removes the space before it; Home and End go to
+  // the line's ends, Shift+End selects to the end; Command+A selects all,
+  // Delete removes it; Enter makes two lines, Up goes to the first.
+  // Why it matters: A text view is used with the keyboard first.
+  //
+  // Given
+  RunningText text;
+
+  // When / Then
+  text.Type("Hello world");
+  EXPECT_EQ(text.Ask().text, "Hello world");
+  for (int i = 0; i < 5; i++) {
+    text.Key("\x1c");
+  }
+  EXPECT_EQ(text.Ask().start, 6);
+  for (int i = 0; i < 5; i++) {
+    text.Key("\x1d", BModifier::Shift);
+  }
+  const TextState selected = text.Ask();
+  EXPECT_EQ(selected.start, 6);
+  EXPECT_EQ(selected.end, 11);
+  text.Type("there");
+  EXPECT_EQ(text.Ask().text, "Hello there");
+  text.Key("\x1c", BModifier::Command);
+  EXPECT_EQ(text.Ask().start, 6);
+  text.Key("\x08");
+  const TextState backspaced = text.Ask();
+  EXPECT_EQ(backspaced.text, "Hellothere");
+  EXPECT_EQ(backspaced.start, 5);
+  text.Key("\x04");
+  EXPECT_EQ(text.Ask().start, 10);
+  text.Key("\x01");
+  EXPECT_EQ(text.Ask().start, 0);
+  text.Key("\x04", BModifier::Shift);
+  const TextState toEnd = text.Ask();
+  EXPECT_EQ(toEnd.start, 0);
+  EXPECT_EQ(toEnd.end, 10);
+  text.Key("\x1d");
+  text.Key("a", BModifier::Command);
+  const TextState all = text.Ask();
+  EXPECT_EQ(all.start, 0);
+  EXPECT_EQ(all.end, 10);
+  text.Key("\x7f");
+  EXPECT_EQ(text.Ask().text, "");
+  text.Type("ab");
+  text.Key("\n");
+  text.Type("cd");
+  const TextState twoLines = text.Ask();
+  EXPECT_EQ(twoLines.text, "ab\ncd");
+  EXPECT_EQ(twoLines.lines, 2);
+  text.Key("\x1e");
+  EXPECT_EQ(text.Ask().start, 2);
+}
+
+TEST(TextViewTest, TheMouseSelects) {
+  // What is tested: With a ManualClock, in "one two three\nfour": a click
+  // in "two"; a second click there at once; a third; a click later; a
+  // Shift+click into the second line; a click into that selection; a
+  // press in "one" dragged to "three" and released.
+  // Success criteria: A click places the caret where it hits (between
+  // the bytes nearest to the point); a double click selects the word
+  // (4, 7); a triple click the line with its line break (0, 14); a click
+  // after the click time is a single click again; Shift extends the
+  // selection from the caret; a click in the selection places the caret
+  // there; dragging selects from the press to the release.
+  // Why it matters: Selecting with the mouse works as in Haiku.
+  //
+  // Given
+  ManualClock clock;
+  Clock::SetDefault(&clock);
+  {
+    RunningText text;
+    text.SetText("one two three\nfour");
+
+    // When / Then
+    text.Click(At(5));
+    const TextState clicked = text.Ask();
+    EXPECT_EQ(clicked.start, 5);
+    EXPECT_EQ(clicked.end, 5);
+    text.Click(At(5));
+    const TextState word = text.Ask();
+    EXPECT_EQ(word.start, 4);
+    EXPECT_EQ(word.end, 7);
+    text.Click(At(5));
+    const TextState line = text.Ask();
+    EXPECT_EQ(line.start, 0);
+    EXPECT_EQ(line.end, 14);
+    clock.Advance(1s);
+    text.Click(At(1));
+    EXPECT_EQ(text.Ask().end, 1);
+    clock.Advance(1s);
+    text.Click(At(2, 1), BModifier::Shift);
+    const TextState extended = text.Ask();
+    EXPECT_EQ(extended.start, 1);
+    EXPECT_EQ(extended.end, 16);
+    clock.Advance(1s);
+    // a click in the selection ends it (a press there and a move would
+    // drag it)
+    text.Click(At(1));
+    const TextState collapsed = text.Ask();
+    clock.Advance(1s);
+    text.Mouse(kMouseDown, At(1), 1);
+    text.Mouse(kMouseMoved, At(10), 1);
+    text.Mouse(kMouseUp, At(10), 0);
+    const TextState dragged = text.Ask();
+    EXPECT_EQ(collapsed.start, 1);
+    EXPECT_EQ(collapsed.end, 1);
+    EXPECT_EQ(dragged.start, 1);
+    EXPECT_EQ(dragged.end, 10);
+  }
+  Clock::SetDefault(nullptr);
+}
+
+TEST(TextViewTest, LimitsWrappingAndGeometry) {
+  // What is tested: A text view (not in a window) of 100 × 50 with the
+  // fixed text system: a text wider than a line; then without word wrap;
+  // SetMaxBytes(5) on "abcdefgh"; DisallowChar('x'); right alignment;
+  // Autoindent.
+  // Success criteria: The text wraps within the text rect (100 minus
+  // insets of 3 each side, 94 wide) and PointAt() and OffsetAt() agree;
+  // without wrapping it is one line and the text rect as wide as the
+  // text; SetMaxBytes() cuts the text to 5 bytes and inserting beyond
+  // does nothing; right aligned, the line ends at the text rect's right
+  // edge.
+  // Why it matters: Text fields depend on these settings (a maximum
+  // length, forbidden characters, alignment).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  TextSystem::SetDefault(&fixed);
+  BTextView view({0, 0, 100, 50}, "view", {0, 0, 100, 50});
+
+  // When
+  view.SetText("aaaa bbbb cccc dddd");
+  const int32 wrappedLines = view.CountLines();
+  const gfx::Rect wrappedRect = view.TextRect();
+  const gfx::Point point = view.PointAt(10);
+  const int32 hit = view.OffsetAt({point.x + 1, point.y + 1});
+  view.SetWordWrap(false);
+  const int32 unwrappedLines = view.CountLines();
+  const float unwrappedWidth = view.TextRect().Width();
+  view.SetText("abcdefgh");
+  view.SetMaxBytes(5);
+  const std::string cut(view.Text());
+  view.Insert("z");
+  const std::string full(view.Text());
+  view.SetWordWrap(true);
+  view.SetAlignment(BHorizontalAlignment::Right);
+  const gfx::Point end = view.PointAt(5);
+
+  // Then
+  EXPECT_EQ(wrappedRect, (gfx::Rect{3, 1, 97, wrappedRect.y1}));
+  EXPECT_GT(wrappedLines, 1);
+  EXPECT_EQ(hit, 10);
+  EXPECT_EQ(unwrappedLines, 1);
+  EXPECT_EQ(unwrappedWidth, 7 * 19);
+  EXPECT_EQ(cut, "abcde");
+  EXPECT_EQ(full, "abcde");
+  EXPECT_EQ(end.x, 97);
+  TextSystem::SetDefault(nullptr);
+}
+
+// A text view whose lines may begin only at \a only.
+class OneBreakTextView : public BTextView {
+ public:
+  explicit OneBreakTextView(int32 only)
+      : BTextView({0, 0, 120, 50}, "view", {0, 0, 120, 50}), fOnly(only) {}
+
+  bool CanEndLine(int32 offset) override { return offset == fOnly; }
+
+ private:
+  int32 fOnly;
+};
+
+TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
+  // What is tested: "aaaa bbbb cccc dddd" in a text view of 120 (16
+  // characters of the fixed text system per line) with the default
+  // CanEndLine(), and in a subclass that lets a line begin only at 5;
+  // the default's answer for 5 and 2 afterwards.
+  // Success criteria: By default the second line begins at 15 (UAX #14,
+  // after the last space that fits); in the subclass at 5, although more
+  // would fit. Afterwards the default tells the laid-out lines: 5 may
+  // begin a line, 2 (inside a word) not.
+  // Why it matters: Haiku's code overrides CanEndLine() to break lines its
+  // own way (code, paths); NewGUI breaks by UAX #14 and asks the hook.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  TextSystem::SetDefault(&fixed);
+  BTextView plain({0, 0, 120, 50}, "view", {0, 0, 120, 50});
+  OneBreakTextView chosen(5);
+
+  // When
+  plain.SetText("aaaa bbbb cccc dddd");
+  chosen.SetText("aaaa bbbb cccc dddd");
+  const int32 plainSecond = plain.OffsetAt(1);
+  const int32 chosenSecond = chosen.OffsetAt(1);
+  const bool atFive = plain.CanEndLine(5);
+  const bool atTwo = plain.CanEndLine(2);
+
+  // Then
+  EXPECT_EQ(plain.CountLines(), 2);
+  EXPECT_EQ(plainSecond, 15);
+  EXPECT_EQ(chosen.CountLines(), 2);
+  EXPECT_EQ(chosenSecond, 5);
+  EXPECT_TRUE(atFive);
+  EXPECT_FALSE(atTwo);
+  TextSystem::SetDefault(nullptr);
+}
+
+// The "text/plain" of the system clipboard.
+std::string ClipboardText() {
+  BClipboard& clipboard = BClipboard::System();
+  std::string text;
+  if (clipboard.Lock()) {
+    if (auto data = clipboard.Data()->FindData("text/plain", BTypeCode::Mime)) {
+      text.assign(reinterpret_cast<const char*>(data->data()), data->size());
+    }
+    clipboard.Unlock();
+  }
+  return text;
+}
+
+TEST(TextViewTest, TheClipboardAndUndo) {
+  // What is tested: In a focused text view: "Hello world" typed, "world"
+  // selected with Shift+Left and copied (Command+C), the caret moved to
+  // the end, pasted (Command+V), undone and redone (kUndo); then all
+  // selected and cut (Command+X), undone; then "abc" typed, undone and
+  // redone.
+  // Success criteria: Command+C puts "world" on the system clipboard as
+  // "text/plain"; Command+V inserts it at the caret; undo restores the
+  // text before the paste and the caret, redo pastes again. Cutting
+  // empties the text and puts it on the clipboard; undo brings it back.
+  // Typing is undone as one change and redone.
+  // Why it matters: Cut, copy, paste and undo are what users expect of
+  // every text field (Haiku's UndoBuffer).
+  //
+  // Given
+  RunningText text;
+  text.Type("Hello world");
+
+  // When / Then
+  for (int i = 0; i < 5; i++) {
+    text.Key("\x1c", BModifier::Shift);
+  }
+  text.Key("c", BModifier::Command);
+  EXPECT_EQ(text.Ask().end, 11);
+  EXPECT_EQ(ClipboardText(), "world");
+  text.Key("\x1d");
+  text.Key("v", BModifier::Command);
+  EXPECT_EQ(text.Ask().text, "Hello worldworld");
+  text.Send(kUndo);
+  const TextState undone = text.Ask();
+  EXPECT_EQ(undone.text, "Hello world");
+  EXPECT_EQ(undone.start, 11);
+  text.Send(kUndo);
+  EXPECT_EQ(text.Ask().text, "Hello worldworld");
+  text.Key("a", BModifier::Command);
+  text.Key("x", BModifier::Command);
+  EXPECT_EQ(text.Ask().text, "");
+  EXPECT_EQ(ClipboardText(), "Hello worldworld");
+  text.Send(kUndo);
+  EXPECT_EQ(text.Ask().text, "Hello worldworld");
+  text.SetText("");
+  text.Type("abc");
+  text.Send(kUndo);
+  EXPECT_EQ(text.Ask().text, "");
+  text.Send(kUndo);
+  EXPECT_EQ(text.Ask().text, "abc");
+}
+
+TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
+  // What is tested: With a ManualClock, a text of 20 lines in the view of
+  // 100 pixels (7 lines): pressed on the first line and moved 30 pixels
+  // below the view, then the clock on by 25 ms twice with the mouse
+  // still; released, the clock on again; then in another view with a
+  // text that fits, the same.
+  // Success criteria: Each 25 ms the view scrolls down by the mouse's
+  // distance to its bottom (Haiku's _PerformAutoScrolling()) and the
+  // selection grows to the line under the mouse, one step behind the
+  // scrolling as in Haiku; after the release it stays. A text that fits
+  // does not scroll.
+  // Why it matters: Selecting more than the view shows needs the view to
+  // follow the mouse, as in Haiku.
+  //
+  // Given
+  ManualClock clock;
+  Clock::SetDefault(&clock);
+  {
+    RunningText text;
+    std::string lines;
+    for (int i = 0; i < 20; i++) {
+      lines += "line " + std::to_string(i) + "\n";
+    }
+    text.SetText(lines);
+    const gfx::Point below{20, 110 + 30};
+
+    // When
+    text.Mouse(kMouseDown, At(1), 1);
+    text.Mouse(kMouseMoved, below, 1);
+    const TextState moved = text.Ask();
+    clock.Advance(25ms);
+    const TextState once = text.Ask();
+    clock.Advance(25ms);
+    const TextState twice = text.Ask();
+    text.Mouse(kMouseUp, below, 0);
+    (void)text.Ask();
+    clock.Advance(100ms);
+    const TextState released = text.Ask();
+    RunningText shortText;
+    shortText.SetText("short");
+    shortText.Mouse(kMouseDown, At(1), 1);
+    shortText.Mouse(kMouseMoved, below, 1);
+    clock.Advance(100ms);
+    const TextState fits = shortText.Ask();
+    shortText.Mouse(kMouseUp, below, 0);
+
+    // Then
+    EXPECT_EQ(moved.top, 0);
+    EXPECT_GT(once.top, 0);
+    EXPECT_GT(twice.top, once.top);
+    EXPECT_EQ(twice.start, 1);
+    EXPECT_GT(twice.end, once.end);
+    EXPECT_GE(once.end, moved.end);
+    EXPECT_EQ(released.top, twice.top);
+    EXPECT_EQ(released.end, twice.end);
+    EXPECT_EQ(fits.top, 0);
+  }
+  Clock::SetDefault(nullptr);
+}
+
+TEST(TextViewTest, TheContextMenuEdits) {
+  // What is tested: "one two" with "two" selected (a double click); a
+  // secondary click into it, then Down and Enter; again, then Enter; then
+  // with nothing selected and nothing to undo, a secondary click and
+  // Escape.
+  // Success criteria: The secondary click opens a menu (one popup) and
+  // keeps the selection; with Undo and Redo disabled, Down from the top
+  // goes to Cut, which cuts "two" to the clipboard and closes the menu.
+  // Undo (now enabled, the first item) brings it back. Escape closes the
+  // menu without a change.
+  // Why it matters: Haiku's text views have this menu; a secondary click
+  // must not select or move the caret.
+  //
+  // Given
+  ManualClock clock;
+  Clock::SetDefault(&clock);
+  {
+    RunningText text;
+    text.SetText("one two");
+    text.Click(At(5));
+    text.Click(At(5));
+
+    // When
+    text.Mouse(kMouseDown, At(5), 2);
+    text.Mouse(kMouseUp, At(5), 0);
+    const TextState opened = text.Ask();
+    text.Key(std::string(1, keys::kDownArrow));
+    text.Key(std::string(1, keys::kEnter));
+    const TextState cut = text.Ask();
+    const std::string clipped = ClipboardText();
+    clock.Advance(1s);
+    text.Mouse(kMouseDown, At(2), 2);
+    text.Mouse(kMouseUp, At(2), 0);
+    text.Key(std::string(1, keys::kEnter));
+    const TextState undone = text.Ask();
+    clock.Advance(1s);
+    text.Mouse(kMouseDown, At(2), 2);
+    text.Mouse(kMouseUp, At(2), 0);
+    const TextState again = text.Ask();
+    text.Key(std::string(1, keys::kEscape));
+    const TextState escaped = text.Ask();
+
+    // Then
+    EXPECT_EQ(opened.popups, 1);
+    EXPECT_EQ(opened.start, 4);
+    EXPECT_EQ(opened.end, 7);
+    EXPECT_EQ(cut.text, "one ");
+    EXPECT_EQ(cut.popups, 0);
+    EXPECT_EQ(clipped, "two");
+    EXPECT_EQ(undone.text, "one two");
+    EXPECT_EQ(again.popups, 1);
+    EXPECT_EQ(escaped.popups, 0);
+    EXPECT_EQ(escaped.text, "one two");
+  }
+  Clock::SetDefault(nullptr);
+}
+
+TEST(TextViewTest, AResizableTextFitsItsContainer) {
+  // What is tested: A text view filling a container of 100 pixels at x 50
+  // (it follows all sides), made resizable with that container; "abc",
+  // then "abcdef"; centered, "abcdefgh"; aligned right, "abcdefghij"; then
+  // MakeResizable(false) and "abcdefghijkl".
+  // Success criteria: Resizable turns wrapping off. The container is as
+  // wide as the text with its insets: 21 pixels more for three more bytes
+  // (7 each), at x 50 while left aligned; centered it grows by 14 and
+  // moves left by 7; aligned right it moves left by its growth of 14. Not
+  // resizable, its frame stays.
+  // Why it matters: Haiku's MakeResizable(), as Tracker's rename field
+  // uses it: the field grows with what is typed.
+  //
+  // Given
+  test::TestEnvironment environment;
+  test::FixedTextSystem text;
+  TextSystem::SetDefault(&text);
+  BApplication app("application/x-vnd.ngui-text-resizable-test");
+  test::Driver driver(app);
+  auto owned = std::make_unique<BWindow>(gfx::Rect{0, 0, 300, 100}, "fit",
+                                         BWindowLook::Titled);
+  auto box = std::make_unique<BView>(gfx::Rect{50, 10, 150, 40}, "box",
+                                     kFollowLeftTop, BViewFlags{});
+  auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 100, 30}, "text",
+                                          gfx::Rect{0, 0, 100, 30}, kFollowAll);
+  BView* boxView = owned->AddChild(std::move(box));
+  auto* textView = static_cast<BTextView*>(boxView->AddChild(std::move(view)));
+  owned->Show();
+  const BMessenger window = *BLooper::Run(std::move(owned));
+  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  test::WindowRef ref = driver.Window("fit");
+  const auto set = [&](std::string_view content,
+                       std::optional<BHorizontalAlignment> alignment =
+                           std::nullopt) {
+    gfx::Rect frame;
+    (void)ref.Find("box").Run([&](BView& container) {
+      if (alignment.has_value()) {
+        textView->SetAlignment(*alignment);
+      }
+      textView->SetText(content);
+      frame = container.Frame();
+    });
+    return frame;
+  };
+
+  // When
+  bool wraps = true;
+  (void)ref.Find("box").Run([&](BView& container) {
+    textView->MakeResizable(true, &container);
+    wraps = textView->DoesWordWrap();
+  });
+  const gfx::Rect three = set("abc");
+  const gfx::Rect six = set("abcdef");
+  const gfx::Rect centered = set("abcdefgh", BHorizontalAlignment::Center);
+  const gfx::Rect right = set("abcdefghij", BHorizontalAlignment::Right);
+  (void)ref.Find("box").Run([&](BView&) { textView->MakeResizable(false); });
+  const gfx::Rect fixed = set("abcdefghijkl");
+  ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
+  ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
+  TextSystem::SetDefault(nullptr);
+
+  // Then
+  EXPECT_FALSE(wraps);
+  EXPECT_EQ(three.x0, 50);
+  EXPECT_EQ(six.x0, 50);
+  EXPECT_EQ(six.Width(), three.Width() + 21);
+  EXPECT_EQ(centered.Width(), six.Width() + 14);
+  EXPECT_EQ(centered.x0, six.x0 - 7);
+  EXPECT_EQ(right.Width(), centered.Width() + 14);
+  EXPECT_EQ(right.x0, centered.x0 - 14);
+  EXPECT_EQ(fixed, right);
+}
+
+TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
+  // What is tested: With a ManualClock: "old" typed, then HideTyping(true)
+  // and kUndo; "ab cd\n" typed; a click into the third bullet and a second
+  // click there; Command+C and Command+X with all of it selected; the down
+  // arrow; then HideTyping(false).
+  // Success criteria: Hiding deletes the text, and undo does not bring it
+  // back; the typed text is the view's Text() and one line (the line break
+  // a bullet too); the click hits at the bullets' widths (21 pixels in
+  // FixedTextSystem, so offset 2); the double click selects all of it;
+  // copying leaves the clipboard as it was, cutting the text too; the down
+  // arrow goes to the very end. Shown again, the text has its two lines.
+  // Why it matters: A password is typed and edited like any text, but it
+  // can neither be seen nor taken out with the shortcuts (Haiku's
+  // HideTyping(), specification 20.8 T5).
+  //
+  // Given
+  ManualClock clock;
+  Clock::SetDefault(&clock);
+  {
+    RunningText text;
+    text.Type("old");
+
+    // When / Then
+    text.Hide(true);
+    const TextState hidden = text.Ask();
+    EXPECT_TRUE(hidden.hidden);
+    EXPECT_EQ(hidden.text, "");
+    text.Send(kUndo);
+    EXPECT_EQ(text.Ask().text, "");
+    text.Type("ab cd\n");
+    const TextState typed = text.Ask();
+    EXPECT_EQ(typed.text, "ab cd\n");
+    EXPECT_EQ(typed.lines, 1);
+    clock.Advance(1s);
+    text.Click({13 + 21 * 2 + 3, 16});
+    EXPECT_EQ(text.Ask().end, 2);
+    text.Click({13 + 21 * 2 + 3, 16});
+    const TextState word = text.Ask();
+    EXPECT_EQ(word.start, 0);
+    EXPECT_EQ(word.end, 6);
+    const std::string before = ClipboardText();
+    text.Key("c", BModifier::Command);
+    text.Key("x", BModifier::Command);
+    EXPECT_EQ(ClipboardText(), before);
+    EXPECT_EQ(text.Ask().text, "ab cd\n");
+    text.Key("\x1f");
+    EXPECT_EQ(text.Ask().start, 6);
+    text.Hide(false);
+    const TextState shown = text.Ask();
+    EXPECT_FALSE(shown.hidden);
+    EXPECT_EQ(shown.text, "ab cd\n");
+    EXPECT_EQ(shown.lines, 2);
+  }
+  Clock::SetDefault(nullptr);
+}
+
+TEST(TextViewTest, InputMethodsComposeInline) {
+  // What is tested: After typing "a": an input method's composition
+  // "ni", then "nih"; Backspace while composing; the composition
+  // confirmed as "日本"; a new composition "x" stopped; a composition "y"
+  // ended by the key event of its final text "Y".
+  // Success criteria: The composed text stands at the caret in the text
+  // and is replaced as it changes; the input method's Backspace leaves
+  // the text alone; confirmed, it is typed (the caret after it); stopped,
+  // the composition goes; a typed text replaces a composition.
+  // Why it matters: Japanese, Chinese and Korean are typed this way, and
+  // so are many composed characters (Haiku's B_INPUT_METHOD_EVENT).
+  //
+  // Given
+  RunningText text;
+  text.Type("a");
+
+  // When / Then
+  text.Compose("ni");
+  EXPECT_EQ(text.Ask().text, "ani");
+  text.Compose("nih");
+  const TextState composing = text.Ask();
+  EXPECT_EQ(composing.text, "anih");
+  EXPECT_EQ(composing.start, 4);
+  text.Key("\x08");
+  EXPECT_EQ(text.Ask().text, "anih");
+  text.Compose("\xE6\x97\xA5\xE6\x9C\xAC", true);
+  const TextState confirmed = text.Ask();
+  EXPECT_EQ(confirmed.text, "a\xE6\x97\xA5\xE6\x9C\xAC");
+  EXPECT_EQ(confirmed.start, 7);
+  text.Compose("x");
+  EXPECT_EQ(text.Ask().text,
+            "a\xE6\x97\xA5\xE6\x9C\xAC"
+            "x");
+  text.Compose("");
+  EXPECT_EQ(text.Ask().text, "a\xE6\x97\xA5\xE6\x9C\xAC");
+  text.Compose("y");
+  text.Key("Y");
+  EXPECT_EQ(text.Ask().text,
+            "a\xE6\x97\xA5\xE6\x9C\xAC"
+            "Y");
+}
+
+TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
+  // What is tested: "hello world" with the caret after "hello"; an input
+  // method composes "ni" there; the application deletes "he"
+  // (Delete(0, 2)); the input method sends "nih".
+  // Success criteria: The deletion ends the composition and keeps its
+  // "ni" as text; "nih" comes as a new composition at the caret: the text
+  // is "lloninih world", the user's " world" intact.
+  // Why it matters: Open question Q14 of the defect analysis: the
+  // composition kept its old offsets, so its next update deleted two
+  // bytes of the user's text (" w") instead of its own "ni". Undo, Cut
+  // and assistive technology delete through Delete() as well; Insert()
+  // already ended the composition.
+  //
+  // Given
+  RunningText text;
+  text.Type("hello world");
+  for (int i = 0; i < 6; i++) {
+    text.Key(std::string_view("\x1c", 1));
+  }
+  text.Compose("ni");
+  const std::string composing = text.Ask().text;
+
+  // When
+  text.DeleteRange(0, 2);
+  text.Compose("nih");
+
+  // Then
+  EXPECT_EQ(composing, "helloni world");
+  EXPECT_EQ(text.Ask().text, "lloninih world");
+}
+
+TEST(TextViewTest, NavigationKeysMoveAndSelect) {
+  // What is tested: In "one two three\nfour five\nsix\n" (lines of 14,
+  // 10 and 4 bytes, then an empty one): Command+End, Command+Home; End,
+  // Shift+Home; Down, Shift+Down; Option+Right twice, Option+Shift+Right,
+  // Option+Left twice; Command+Right, Command+Left; Option+Backspace.
+  // Success criteria: Command+End and Command+Home go to the end and
+  // start of the text; End stops before the line break, Shift+Home
+  // selects back to the line's start; Down keeps the column on the next
+  // line, Shift+Down selects a line; Option+Right goes to the end of the
+  // next word, with Shift it selects it; Option+Left first collapses the
+  // selection to its start, then goes to the start of the word before;
+  // Command+Right and Command+Left go by words as Option does (Haiku);
+  // Option+Backspace removes the word before the caret.
+  // Why it matters: These are the keys of every text field and editor,
+  // as Haiku binds them (its navigation shortcuts included).
+  //
+  // Given
+  RunningText text;
+  text.SetText("one two three\nfour five\nsix\n");
+  // asked after each key: a key that is a shortcut of the window reaches
+  // the view as a message of its own, posted behind the keys already
+  // waiting (as in Haiku)
+  const auto caret = [&text] {
+    const TextState state = text.Ask();
+    return std::pair{state.start, state.end};
+  };
+  using Range = std::pair<int32, int32>;
+
+  // When / Then
+  text.Key("\x04", BModifier::Command);  // End
+  EXPECT_EQ(caret(), (Range{28, 28}));
+  text.Key("\x01", BModifier::Command);  // Home
+  EXPECT_EQ(caret(), (Range{0, 0}));
+  text.Key("\x04");
+  EXPECT_EQ(caret(), (Range{13, 13}));
+  text.Key("\x01", BModifier::Shift);
+  EXPECT_EQ(caret(), (Range{0, 13}));
+  text.Key("\x1d");
+  text.Key("\x1f");  // Down from column 13 of line 0
+  EXPECT_EQ(caret(), (Range{23, 23}));
+  text.Key("\x1f", BModifier::Shift);
+  EXPECT_EQ(caret(), (Range{23, 27}));
+  text.Key("\x01", BModifier::Command);
+  EXPECT_EQ(caret(), (Range{0, 0}));
+  text.Key("\x1d", BModifier::Option);
+  EXPECT_EQ(caret(), (Range{3, 3}));
+  text.Key("\x1d", BModifier::Option);
+  EXPECT_EQ(caret(), (Range{7, 7}));
+  text.Key("\x1d", BModifier::Option | BModifier::Shift);
+  EXPECT_EQ(caret(), (Range{7, 13}));
+  text.Key("\x1c", BModifier::Option);
+  EXPECT_EQ(caret(), (Range{7, 7}));
+  text.Key("\x1c", BModifier::Option);
+  EXPECT_EQ(caret(), (Range{4, 4}));
+  text.Key("\x1d", BModifier::Command);
+  EXPECT_EQ(caret(), (Range{7, 7}));
+  text.Key("\x1c", BModifier::Command);
+  EXPECT_EQ(caret(), (Range{4, 4}));
+  text.Key("\x08", BModifier::Option);  // Backspace
+  EXPECT_EQ(text.Ask().text, "two three\nfour five\nsix\n");
+}
+
+TEST(TextViewTest, PageKeysGoByTheViewsHeight) {
+  // What is tested: In a text of 30 lines in the view of 100 pixels
+  // (lines of 14): Page Down, Page Down with Shift, Page Up; Page Down,
+  // then Page Up with Shift twice.
+  // Success criteria: Page Down moves the caret about a view's height
+  // down (6 or 7 lines), Shift extends the selection by the same; Page Up
+  // moves back up; with Shift up to the start, the selection reaches
+  // from the start to where the caret was (its anchor).
+  // Why it matters: Long texts are read and selected page by page.
+  //
+  // Given
+  RunningText text;
+  std::string lines;
+  for (int i = 0; i < 30; i++) {
+    lines += "line " + std::to_string(i) + "\n";
+  }
+  text.SetText(lines);
+  const auto lineOf = [&](int32 offset) {
+    return static_cast<int32>(
+        std::count(lines.begin(), lines.begin() + offset, '\n'));
+  };
+
+  // When
+  text.Key("\x0c");  // Page Down
+  const TextState down = text.Ask();
+  text.Key("\x0c", BModifier::Shift);
+  const TextState selected = text.Ask();
+  text.Key("\x0b");  // Page Up
+  const TextState up = text.Ask();
+  text.Key("\x0c");
+  const TextState again = text.Ask();
+  text.Key("\x0b", BModifier::Shift);
+  text.Key("\x0b", BModifier::Shift);
+  const TextState turned = text.Ask();
+
+  // Then
+  EXPECT_EQ(down.start, down.end);
+  EXPECT_GE(lineOf(down.start), 6);
+  EXPECT_LE(lineOf(down.start), 7);
+  EXPECT_EQ(selected.start, down.start);
+  EXPECT_EQ(lineOf(selected.end) - lineOf(selected.start), lineOf(down.start));
+  EXPECT_EQ(up.start, up.end);
+  EXPECT_LT(up.start, selected.end);
+  EXPECT_EQ(turned.start, 0);
+  EXPECT_EQ(turned.end, again.start);
+}
+
+TEST(TextViewTest, SizesForTheLayout) {
+  // What is tested: With the fixed text system: a text view of 200 × 100
+  // (not in a window) with "aaaa bbbb cccc dddd": SetInsets() and
+  // GetInsets(); SetTabWidth() with "a\tb"; not editable, the height for
+  // a width of 50 and of 300; MinSize() and PreferredSize() wrapping and
+  // not wrapping.
+  // Success criteria: The insets come back and move the text rect; the
+  // tab stops at the tab width; not editable it has a height for width:
+  // more lines when narrower, each 14 pixels plus the insets; its
+  // minimum is three lines wide and one high (with the insets), without
+  // wrapping as wide as the text (NewGUI: SetWordWrap() invalidates the
+  // layout; Haiku kept the old size).
+  // Why it matters: Text views in layouts (labels of alerts, forms) get
+  // their size from these methods (Haiku's _ValidateLayoutData()).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  TextSystem::SetDefault(&fixed);
+  BTextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.SetText("aaaa bbbb cccc dddd");
+
+  // When
+  view.SetInsets(5, 6, 7, 8);
+  float left = 0;
+  float top = 0;
+  float right = 0;
+  float bottom = 0;
+  view.GetInsets(&left, &top, &right, &bottom);
+  const gfx::Rect textRect = view.TextRect();
+  view.SetText("a\tb");
+  view.SetTabWidth(40);
+  const float tabbed = view.PointAt(2).x - view.PointAt(0).x;
+  view.SetText("aaaa bbbb cccc dddd");
+  view.MakeEditable(false);
+  const bool heightForWidth = view.HasHeightForWidth();
+  float narrow = 0;
+  float wide = 0;
+  view.GetHeightForWidth(50, nullptr, nullptr, &narrow);
+  view.GetHeightForWidth(300, nullptr, nullptr, &wide);
+  const gfx::Size min = view.MinSize();
+  view.SetWordWrap(false);
+  const gfx::Size unwrapped = view.MinSize();
+  const gfx::Size preferred = view.PreferredSize();
+
+  // Then
+  EXPECT_EQ(left, 5);
+  EXPECT_EQ(top, 6);
+  EXPECT_EQ(right, 7);
+  EXPECT_EQ(bottom, 8);
+  EXPECT_EQ(textRect.x0, 5);
+  EXPECT_EQ(textRect.y0, 6);
+  EXPECT_EQ(textRect.x1, 200 - 7);
+  EXPECT_EQ(tabbed, 40);
+  EXPECT_TRUE(heightForWidth);
+  EXPECT_EQ(wide, 14 + 6 + 8);
+  EXPECT_GT(narrow, wide);
+  EXPECT_EQ(std::fmod(narrow - 14, 14), 0);
+  EXPECT_EQ(min.w, 3 * 14 + 5 + 7);
+  EXPECT_EQ(min.h, 14 + 6 + 8);
+  EXPECT_EQ(unwrapped.w, 7 * 19 + 5 + 7);
+  EXPECT_EQ(preferred.w, unwrapped.w);
+  TextSystem::SetDefault(nullptr);
+}
+
+TEST(TextViewTest, TheColorSpaceIsKept) {
+  // What is tested: ColorSpace() of a new text view, then after
+  // SetColorSpace(BColorSpace::RGBA32).
+  // Success criteria: RGB32 at first, then RGBA32.
+  // Why it matters: Ported code sets the color space of Haiku's offscreen
+  // drawing; NewGUI has none, but must answer as it was set.
+  //
+  // Given
+  BTextView view({0, 0, 100, 50}, "text", {0, 0, 100, 50});
+  const BColorSpace first = view.ColorSpace();
+
+  // When
+  view.SetColorSpace(BColorSpace::RGBA32);
+
+  // Then
+  EXPECT_EQ(first, BColorSpace::RGB32);
+  EXPECT_EQ(view.ColorSpace(), BColorSpace::RGBA32);
+}
+
+TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
+  // What is tested: Text views at their SetMaxBytes() limit: "abcd" (at
+  // most 5) with "bc" selected, where a character of four bytes is typed,
+  // then its text runs for assistive technology are read; "abcdefghij"
+  // (at most 10) with the caret at 0, where "x" is typed and undone;
+  // the same text with "ab" selected, where "XYZ" is pasted and undone.
+  // Success criteria: Nothing changes: the texts stay as they were, the
+  // selections too, there is nothing to undo after the typing, and an
+  // undo leaves the text alone. The text runs read "abcd".
+  // Why it matters: Text that does not fit used to delete the selection
+  // it replaced without being inserted, leaving the layout behind the
+  // text (reading it for a screen reader threw); its undo record
+  // deleted text that was never inserted.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  TextSystem::SetDefault(&fixed);
+  BClipboard clipboard("limits");
+  BTextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
+  source.SetText("XYZ");
+  source.SelectAll();
+  source.Copy(&clipboard);
+  BTextView over({0, 0, 200, 50}, "over", {0, 0, 200, 50});
+  over.SetText("abcd");
+  over.SetMaxBytes(5);
+  over.Select(1, 3);
+  BTextView typed({0, 0, 200, 50}, "typed", {0, 0, 200, 50});
+  typed.SetText("abcdefghij");
+  typed.SetMaxBytes(10);
+  BTextView pasted({0, 0, 200, 50}, "pasted", {0, 0, 200, 50});
+  pasted.SetText("abcdefghij");
+  pasted.SetMaxBytes(10);
+  pasted.Select(0, 2);
+
+  // When
+  over.KeyDown("\xf0\x9f\x98\x80");
+  std::vector<AccessibleItem> runs;
+  over.GetAccessibleText(&runs, nullptr);
+  int32 overStart = -1;
+  int32 overEnd = -1;
+  over.GetSelection(&overStart, &overEnd);
+  typed.KeyDown("x");
+  const BUndoState typedUndo = typed.UndoState(nullptr);
+  typed.Undo(&clipboard);
+  pasted.Paste(&clipboard);
+  const std::string afterPaste(pasted.Text());
+  int32 pastedStart = -1;
+  int32 pastedEnd = -1;
+  pasted.GetSelection(&pastedStart, &pastedEnd);
+  pasted.Undo(&clipboard);
+  TextSystem::SetDefault(nullptr);
+
+  // Then
+  EXPECT_EQ(over.Text(), "abcd");
+  EXPECT_EQ(overStart, 1);
+  EXPECT_EQ(overEnd, 3);
+  ASSERT_EQ(runs.size(), 1u);
+  EXPECT_EQ(runs[0].info.value, "abcd");
+  EXPECT_EQ(typedUndo, BUndoState::Unavailable);
+  EXPECT_EQ(typed.Text(), "abcdefghij");
+  EXPECT_EQ(afterPaste, "abcdefghij");
+  EXPECT_EQ(pastedStart, 0);
+  EXPECT_EQ(pastedEnd, 2);
+  EXPECT_EQ(pasted.Text(), "abcdefghij");
+}
+
+TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
+  // What is tested: Text that assistive technology sets
+  // (PerformAccessibleAction()): SetValue "abcdefgh" in a view with "12"
+  // and SetMaxBytes(5), then undone; SetValue "abcd\xC3\xA9" ("\xC3\xA9"
+  // two bytes, the fifth and sixth) at most 5; ReplaceSelectedText "axb"
+  // with DisallowChar('x') in an empty view; ReplaceSelectedText "12345"
+  // for "el" selected in "hello" at most 7, then undone.
+  // Success criteria: "abcde" with the caret at 5, and the undo brings
+  // "12" back; "abcd" (the cut before the two-byte character, not inside
+  // it); "ab"; "h1234lo" (the room the rest of the text leaves, 4 bytes)
+  // with the caret at 5, and the undo brings "hello" back.
+  // Why it matters: Text set by assistive technology counts as typing
+  // (open question Q16 of the defect analysis); it bypassed MaxBytes()
+  // and DisallowChar(), so TextLength() could exceed MaxBytes().
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  TextSystem::SetDefault(&fixed);
+  const auto valueOf = [](std::string_view text) {
+    BMessage data;
+    (void)data.AddString("value", text);
+    return data;
+  };
+  BTextView set({0, 0, 200, 50}, "set", {0, 0, 200, 50});
+  set.SetText("12");
+  set.SetMaxBytes(5);
+  BTextView wide({0, 0, 200, 50}, "wide", {0, 0, 200, 50});
+  wide.SetMaxBytes(5);
+  BTextView filtered({0, 0, 200, 50}, "filtered", {0, 0, 200, 50});
+  filtered.DisallowChar('x');
+  BTextView replaced({0, 0, 200, 50}, "replaced", {0, 0, 200, 50});
+  replaced.SetText("hello");
+  replaced.SetMaxBytes(7);
+  replaced.Select(1, 3);
+
+  // When
+  const auto setResult = set.PerformAccessibleAction(AccessibleAction::SetValue,
+                                                     valueOf("abcdefgh"));
+  const std::string setText(set.Text());
+  int32 setStart = -1;
+  int32 setEnd = -1;
+  set.GetSelection(&setStart, &setEnd);
+  set.Undo(nullptr);
+  const auto wideResult = wide.PerformAccessibleAction(
+      AccessibleAction::SetValue, valueOf("abcd\xC3\xA9"));
+  const auto filteredResult = filtered.PerformAccessibleAction(
+      AccessibleAction::ReplaceSelectedText, valueOf("axb"));
+  const auto replacedResult = replaced.PerformAccessibleAction(
+      AccessibleAction::ReplaceSelectedText, valueOf("12345"));
+  const std::string replacedText(replaced.Text());
+  int32 replacedStart = -1;
+  int32 replacedEnd = -1;
+  replaced.GetSelection(&replacedStart, &replacedEnd);
+  replaced.Undo(nullptr);
+  TextSystem::SetDefault(nullptr);
+
+  // Then
+  EXPECT_TRUE(setResult.has_value());
+  EXPECT_EQ(setText, "abcde");
+  EXPECT_EQ(setStart, 5);
+  EXPECT_EQ(setEnd, 5);
+  EXPECT_EQ(set.Text(), "12");
+  EXPECT_TRUE(wideResult.has_value());
+  EXPECT_EQ(wide.Text(), "abcd");
+  EXPECT_TRUE(filteredResult.has_value());
+  EXPECT_EQ(filtered.Text(), "ab");
+  EXPECT_TRUE(replacedResult.has_value());
+  EXPECT_EQ(replacedText, "h1234lo");
+  EXPECT_EQ(replacedStart, 5);
+  EXPECT_EQ(replacedEnd, 5);
+  EXPECT_EQ(replaced.Text(), "hello");
+}
+
+TEST(TextViewTest, AReversedRangeDeletesNothing) {
+  // What is tested: Delete(4, 1) in "hello" with the caret at its end.
+  // Success criteria: The text stays "hello", the caret at 5.
+  // Why it matters: Select() refuses a reversed range; Delete() moved
+  // the caret beyond the text with one (as Haiku's).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  TextSystem::SetDefault(&fixed);
+  BTextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+  view.SetText("hello");
+  view.Select(5, 5);
+
+  // When
+  view.Delete(4, 1);
+  int32 start = -1;
+  int32 end = -1;
+  view.GetSelection(&start, &end);
+  TextSystem::SetDefault(nullptr);
+
+  // Then
+  EXPECT_EQ(view.Text(), "hello");
+  EXPECT_EQ(start, 5);
+  EXPECT_EQ(end, 5);
+}
+
+TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect) {
+  // What is tested: A text view with "abc" and the caret at its end, made
+  // not selectable (MakeSelectable(false)) but still editable: "xy"
+  // typed, then undone.
+  // Success criteria: The typing goes in at the caret ("abcxy"); undo
+  // takes out what was typed, "abc" is left.
+  // Why it matters: The undo record read the selection through
+  // GetSelection(), which gives 0, 0 in a view that cannot select (as in
+  // Haiku), and undo deleted the text's first characters.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  TextSystem::SetDefault(&fixed);
+  BTextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+  view.SetText("abc");
+  view.Select(3, 3);
+  view.MakeSelectable(false);
+
+  // When
+  view.KeyDown("x");
+  view.KeyDown("y");
+  const std::string typed(view.Text());
+  view.Undo(nullptr);
+  TextSystem::SetDefault(nullptr);
+
+  // Then
+  EXPECT_EQ(typed, "abcxy");
+  EXPECT_EQ(view.Text(), "abc");
+}
+
+TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
+  // What is tested: With a ManualClock, "two" of "one two three" selected
+  // by a double click; later pressed in the selection, the text then
+  // replaced by "x" under the still mouse, the clock on by 25 ms (the
+  // tracking's ping); released.
+  // Success criteria: The ping finds the mouse over another offset and
+  // begins a drag, which ends the tracking; the view goes on answering
+  // with the text "x", not scrolled.
+  // Why it matters: The ping scrolled after the tracking had ended,
+  // through the empty tracking state (undefined behavior; a hardened
+  // standard library aborts).
+  //
+  // Given
+  ManualClock clock;
+  Clock::SetDefault(&clock);
+  {
+    RunningText text;
+    text.SetText("one two three");
+    text.Click(At(5));
+    text.Click(At(5));
+    const TextState selected = text.Ask();
+    clock.Advance(1s);
+
+    // When
+    text.Mouse(kMouseDown, At(5), 1);
+    text.SetText("x");
+    // the press handled (its ping runner made) before the clock goes on
+    (void)text.Ask();
+    clock.Advance(25ms);
+    const TextState pinged = text.Ask();
+    text.Mouse(kMouseUp, At(5), 0);
+    const TextState released = text.Ask();
+
+    // Then
+    EXPECT_EQ(selected.start, 4);
+    EXPECT_EQ(selected.end, 7);
+    EXPECT_EQ(pinged.text, "x");
+    EXPECT_EQ(pinged.top, 0);
+    EXPECT_EQ(released.text, "x");
+  }
+  Clock::SetDefault(nullptr);
+}
+
+// A look that fills a text view's selection with red.
+class SelectionLook : public test::StubLook {
+ public:
+  LookInfo Info() const override {
+    return {"selection-color", "Selection color", 1, ConformanceLevel::C1, {}};
+  }
+
+  std::optional<gfx::Color> TextSelectionBackground(
+      const Palette&, ControlStateFlags) const override {
+    return gfx::Color{1, 0, 0, 1};
+  }
+};
+
+TEST(TextViewTest, ALookMayFillTheSelection) {
+  // What is tested: A text view with "Hello" selected, focused in an
+  //   active window, recorded with the default look and with one whose
+  //   TextSelectionBackground() is red, on a white document.
+  // Success criteria: The default inverts the selection (Haiku's
+  //   B_OP_INVERT): it fills it ({3, 1, 38, 15}) black and draws the text
+  //   over it inverted. The other look fills it red and draws the text over
+  //   it in its own color, black.
+  // Why it matters: macOS marks selected text with a light blue under it,
+  //   the text keeping its color; Haiku's inversion made it black in the
+  //   macOS look (its desktop test, 2026-12-04).
+  //
+  // Given
+  test::FixedTextSystem text;
+  TextSystem::SetDefault(&text);
+  static const bool registered = LookRegistry::Default().Register(
+      "selection-color",
+      [] { return std::make_shared<const SelectionLook>(); });
+  (void)registered;
+  const auto recorded = [&text](bool red) {
+    BWindow window({0, 0, 300, 200}, "text");
+    if (red) {
+      EXPECT_TRUE(window.SetControlLook("selection-color").has_value());
+    }
+    auto* view =
+        static_cast<BTextView*>(window.AddChild(std::make_unique<BTextView>(
+            gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100})));
+    view->SetViewColor(gfx::Color{1, 1, 1, 1});
+    view->SetText("Hello");
+    view->MakeFocus(true);
+    BMessage activated(kWindowActivated);
+    (void)activated.AddBool("active", true);
+    window.DispatchMessage(&activated, &window);
+    view->Select(0, 5);
+    const gfx::Caps caps;
+    return gfx::DumpText(
+        *view->RecordTree({caps, Palette::Default(), text, 1}));
+  };
+
+  // When
+  const std::string inverted = recorded(false);
+  const std::string filled = recorded(true);
+  TextSystem::SetDefault(nullptr);
+
+  // Then
+  const std::string selection = "FillRect rect=[3 1 38 15] color=";
+  EXPECT_NE(inverted.find(selection + "(0 0 0 1)"), std::string::npos)
+      << inverted;
+  EXPECT_NE(inverted.find("origin=(3 11) color=(1 1 1 1)"), std::string::npos)
+      << inverted;
+  EXPECT_NE(filled.find(selection + "(1 0 0 1)"), std::string::npos) << filled;
+  EXPECT_EQ(filled.find(selection + "(0 0 0 1)"), std::string::npos) << filled;
+  const std::size_t fill = filled.find(selection);
+  EXPECT_NE(filled.find("origin=(3 11) color=(0 0 0 1)", fill),
+            std::string::npos)
+      << filled;
+}
+
+// FixedTextSystem that counts the layouts: each asks for the boundaries of
+// all of the text once.
+class LayoutCounter : public test::FixedTextSystem {
+ public:
+  std::vector<TextBoundaryFlags> Boundaries(
+      std::string_view text) const override {
+    layouts++;
+    return FixedTextSystem::Boundaries(text);
+  }
+
+  mutable int layouts = 0;
+};
+
+TEST(TextViewTest, UndoingACutLaysTheTextOutOnce) {
+  // What is tested: A stylable text view (not in a window) with "Hello
+  // world", "Hello" cut to a clipboard of its own, then undone.
+  // Success criteria: The undo brings "Hello world" back and lays the
+  // text out once (it laid it out after inserting the text and again
+  // after restoring its styles).
+  // Why it matters: Finding 6 of the defect analysis of 2026-12-06: every
+  // layout of a long text costs, and the undo of a paste took up to three.
+  //
+  // Given
+  LayoutCounter text;
+  TextSystem::SetDefault(&text);
+  BClipboard clipboard("undo-layout");
+  BTextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.SetStylable(true);
+  view.SetText("Hello world");
+  view.Select(0, 5);
+  view.Cut(&clipboard);
+
+  // When
+  text.layouts = 0;
+  view.Undo(&clipboard);
+  TextSystem::SetDefault(nullptr);
+
+  // Then
+  EXPECT_EQ(view.Text(), "Hello world");
+  EXPECT_EQ(text.layouts, 1);
+}
+
+}  // namespace

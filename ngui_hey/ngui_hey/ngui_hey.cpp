@@ -17,10 +17,10 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/RemoteControl.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/remote/remote_control.hpp>
 
-#include <libngui/details/Hey.hpp>
+#include <libngui/remote/details/hey.hpp>
 
 namespace ngui_hey_app {
 

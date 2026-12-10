@@ -38,13 +38,13 @@ An icon file of 30 bytes hangs the application's thread that draws it.
 **Fix:** An unclosed comment runs to the end of the text, as CSS reads it:
 `value.erase(start)` and the loop ends.
 
-**Found by:** NewGUI's fuzz target `libngui.svg.VectorIcon.fuzz`
-(`libngui/libngui/svg/VectorIcon.fuzz.cpp`), seeded with Haiku's icons
+**Found by:** NewGUI's fuzz target `libngui.svg.vector_icon.fuzz`
+(`libngui/libngui/svg/vector_icon.fuzz.cpp`), seeded with Haiku's icons
 (`libngui/data/icons/haiku/svg/`).
 
 **Regression tests:** The two SVGs above are in the fuzz corpus
-(`libngui/fuzz/corpus/libngui.svg.VectorIcon.fuzz/unclosed-style-comment.bin`,
-`unclosed-inline-comment.bin`); the test `libngui.svg.VectorIcon.fuzz` draws them
+(`libngui/fuzz/corpus/libngui.svg.vector_icon.fuzz/unclosed-style-comment.bin`,
+`unclosed-inline-comment.bin`); the test `libngui.svg.vector_icon.fuzz` draws them
 in every test run. Without the patch the test hangs until its timeout.
 
 **Upstream:** Not fixed in lunasvg 3.5.0 (the latest release) nor in

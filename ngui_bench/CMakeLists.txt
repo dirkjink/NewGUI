@@ -33,9 +33,9 @@ endforeach()
 find_package(benchmark CONFIG REQUIRED)
 
 add_executable(ngui_bench
-    ngui_bench/ClipBench.cpp
-    ngui_bench/ClipBench.hpp
-    ngui_bench/FrameBench.cpp)
+    ngui_bench/clip_bench.cpp
+    ngui_bench/clip_bench.hpp
+    ngui_bench/frame_bench.cpp)
 set_target_properties(ngui_bench PROPERTIES OUTPUT_NAME ngui-bench)
 # <ngui_bench/…> from the package root, as the template's include rule asks.
 target_include_directories(ngui_bench PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

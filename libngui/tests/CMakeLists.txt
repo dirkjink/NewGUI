@@ -45,7 +45,7 @@ set(testTimeout 300)
 # leak (lsan.supp); without a sanitizer the variable does nothing.
 set(sanitizerEnvironment "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp")
 
-# The look plugins of LookPluginTest (plugin/TestLookPlugin.cpp, one per
+# The look plugins of LookPluginTest (plugin/test_look_plugin.cpp, one per
 # variant), in a directory of their own with a file that is no plugin; the
 # generator expression keeps multi-config generators from adding a
 # subdirectory per configuration.
@@ -57,7 +57,7 @@ foreach(variant IN ITEMS "0;test_look_plugin" "1;test_look_plugin_old"
         "2;test_look_plugin_other_build" "3;test_look_plugin_none" "4;test_look_plugin_twin")
     list(GET variant 0 number)
     list(GET variant 1 name)
-    add_library(${name} MODULE plugin/TestLookPlugin.cpp)
+    add_library(${name} MODULE plugin/test_look_plugin.cpp)
     ngui_configure_target(${name})
     target_compile_definitions(${name} PRIVATE NGUI_TEST_PLUGIN_VARIANT=${number})
     target_include_directories(${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -128,18 +128,18 @@ add_subdirectory(platform_macros)
 file(GLOB apiSources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS api/*.cpp)
 if(NOT TARGET ngui::svg)
     list(FILTER apiSources EXCLUDE REGEX
-        "/(AlertIcon|MediaQueries|NotificationIcon|SvgCursor)Test\\.cpp$")
+        "/(alert_icon|media_queries|notification_icon|svg_cursor)_test\\.cpp$")
 endif()
 libngui_tests_add(api SOURCES ${apiSources})
 foreach(group IN ITEMS gfx layout look platform test)
     file(GLOB_RECURSE sources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS
-        ${group}/*Test.cpp)
+        ${group}/*_test.cpp)
     libngui_tests_add(${group} SOURCES ${sources})
 endforeach()
 
 # --- The text subsystem with its bundled fonts (vcpkg feature text) ------------
 if(TARGET ngui::text)
-    file(GLOB sources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS text/*Test.cpp)
+    file(GLOB sources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS text/*_test.cpp)
     libngui_tests_add(text SOURCES ${sources})
 endif()
 
@@ -150,8 +150,8 @@ if(TARGET ngui::skia)
     if(NOT TARGET unofficial::skia::skia)
         find_package(unofficial-skia CONFIG REQUIRED)
     endif()
-    set(sources skia/BeLookSkiaTest.cpp skia/FlatLookSkiaTest.cpp skia/HaikuLookSkiaTest.cpp
-        skia/SkiaBackendTest.cpp skia/SkiaBlendingTest.cpp skia/SkiaSmokeTest.cpp)
+    set(sources skia/be_look_skia_test.cpp skia/flat_look_skia_test.cpp skia/haiku_look_skia_test.cpp
+        skia/skia_backend_test.cpp skia/skia_blending_test.cpp skia/skia_smoke_test.cpp)
     # Skia for the smoke test. A static ngui::skia brings the library, which
     # comes once (Apple's ld warns about an archive twice), so the test takes
     # only its headers; a shared one keeps Skia's symbols to itself.
@@ -169,14 +169,14 @@ if(TARGET ngui::skia)
     find_library(NGUI_EGL_LIBRARY EGL)
     set(useEgl OFF)
     if(NGUI_EGL_INCLUDE_DIR AND NGUI_EGL_LIBRARY AND TARGET ngui::text)
-        list(APPEND sources skia/SkiaGpuTest.cpp)
+        list(APPEND sources skia/skia_gpu_test.cpp)
         list(APPEND libraries "${NGUI_EGL_LIBRARY}")
         set(useEgl ON)
     endif()
     # Text drawn with the bundled fonts (vcpkg feature text).
     if(TARGET ngui::text)
-        list(APPEND sources skia/PdfDocumentTest.cpp skia/SkiaPrintTest.cpp
-            skia/TextSkiaTest.cpp skia/SnapshotSkiaTest.cpp skia/WindowFrameSkiaTest.cpp)
+        list(APPEND sources skia/pdf_document_test.cpp skia/skia_print_test.cpp
+            skia/text_skia_test.cpp skia/snapshot_skia_test.cpp skia/window_frame_skia_test.cpp)
     endif()
     libngui_tests_add(skia SOURCES ${sources} LIBRARIES ${libraries})
     if(useEgl)
@@ -194,7 +194,7 @@ if(TARGET ngui::skia)
     endif()
     # A stand-in for libcups, loaded by the print service in its place.
     if(TARGET ngui::text AND NOT WIN32)
-        add_library(ngui_fake_cups MODULE print/FakeCups.cpp)
+        add_library(ngui_fake_cups MODULE print/fake_cups.cpp)
         ngui_configure_target(ngui_fake_cups)
         add_dependencies(libngui-tests.skia ngui_fake_cups)
         target_compile_definitions(libngui-tests.skia
@@ -210,9 +210,9 @@ endif()
 # The backend's own tests, and with Skia the comparison of both (conformance
 # level C1x).
 if(TARGET ngui::blend2d)
-    set(sources blend2d/Blend2DBackendTest.cpp)
+    set(sources blend2d/blend2d_backend_test.cpp)
     if(TARGET ngui::skia AND TARGET ngui::text)
-        list(APPEND sources blend2d/CrossBackendTest.cpp)
+        list(APPEND sources blend2d/cross_backend_test.cpp)
     endif()
     libngui_tests_add(blend2d SOURCES ${sources} LIBRARIES ngui::blend2d)
 endif()
@@ -225,22 +225,22 @@ if(TARGET libngui_sdl3_exposed)
     if(NOT TARGET SDL3::SDL3)
         find_package(SDL3 CONFIG REQUIRED)
     endif()
-    set(sources sdl3/SdlPlatformTest.cpp)
+    set(sources sdl3/sdl_platform_test.cpp)
     set(libraries libngui_sdl3_exposed
         # SDL's headers; the library comes once, through libngui_sdl3_exposed.
         $<COMPILE_ONLY:SDL3::SDL3>)
     # GPU windows (phase G) render with Skia
     if(TARGET ngui::skia)
-        list(APPEND sources sdl3/SdlGpuTest.cpp)
+        list(APPEND sources sdl3/sdl_gpu_test.cpp)
     endif()
     # NSAccessibility through SDL's Cocoa windows, asked as VoiceOver asks
     # (vcpkg feature accessibility).
     if(LIBNGUI_WITH_ACCESSKIT AND APPLE)
-        list(APPEND sources sdl3/SdlCocoaAccessibilityTest.mm)
+        list(APPEND sources sdl3/sdl_cocoa_accessibility_test.mm)
     endif()
     # The windows' Z order (BWindow::SendBehind()) on Windows.
     if(WIN32)
-        list(APPEND sources sdl3/WinStackingTest.cpp)
+        list(APPEND sources sdl3/win_stacking_test.cpp)
         list(APPEND libraries ole32 shell32)
     endif()
     # ... on X11 (XDND): the test is the other program, with Xlib of its own,
@@ -249,7 +249,7 @@ if(TARGET libngui_sdl3_exposed)
     if(UNIX AND NOT APPLE)
         find_package(X11)
         if(X11_FOUND AND X11_Xtst_FOUND AND X11_Xfixes_FOUND AND NGUI_XLIB_INCLUDE_DIR)
-            list(APPEND sources sdl3/SdlX11DragDropTest.cpp sdl3/SdlX11WindowTest.cpp)
+            list(APPEND sources sdl3/sdl_x11_drag_drop_test.cpp sdl3/sdl_x11_window_test.cpp)
             list(APPEND libraries X11::X11 X11::Xtst X11::Xfixes)
         endif()
         # The desktop's notifications on Linux (module P5): the test is the
@@ -261,17 +261,17 @@ if(TARGET libngui_sdl3_exposed)
             find_package(DBus1 CONFIG QUIET)
         endif()
         if(TARGET dbus-1)
-            list(APPEND sources sdl3/DbusNotificationsTest.cpp sdl3/SdlX11ThemeTest.cpp)
+            list(APPEND sources sdl3/dbus_notifications_test.cpp sdl3/sdl_x11_theme_test.cpp)
             list(APPEND libraries dbus-1)
         endif()
     endif()
     # The application's menu bar (module P3) and the windows' order on
     # macOS, with SDL's Cocoa windows (Objective-C++, with ARC).
     if(APPLE)
-        list(APPEND sources sdl3/SdlCocoaMenuBarTest.mm sdl3/SdlCocoaStackingTest.mm)
+        list(APPEND sources sdl3/sdl_cocoa_menu_bar_test.mm sdl3/sdl_cocoa_stacking_test.mm)
     endif()
     # The X11 tests take the real display, and one of them its compositor
-    # selection (libngui.platform.sdl3.SdlX11Frames.test): they run one at
+    # selection (libngui.platform.sdl3.sdl_x11_frames.test): they run one at
     # a time.
     libngui_tests_add(sdl3 SOURCES ${sources} LIBRARIES ${libraries}
         ENVIRONMENT "SDL_VIDEODRIVER=offscreen" RESOURCE_LOCK display)
@@ -284,10 +284,10 @@ endif()
 # (../CMakeLists.txt): it works, and a program that calls SDL itself
 # (ngui_sdl3_probe, built by the test) does not link.
 if(TARGET libngui_sdl3)
-    add_executable(ngui_sdl3_probe EXCLUDE_FROM_ALL sdl3_hidden/CallsSdl.cpp)
+    add_executable(ngui_sdl3_probe EXCLUDE_FROM_ALL sdl3_hidden/calls_sdl.cpp)
     target_link_libraries(ngui_sdl3_probe PRIVATE ngui::sdl3)
     ngui_configure_target(ngui_sdl3_probe)
-    libngui_tests_add(sdl3_hidden SOURCES sdl3_hidden/SdlHiddenTest.cpp
+    libngui_tests_add(sdl3_hidden SOURCES sdl3_hidden/sdl_hidden_test.cpp
         LIBRARIES ngui::sdl3
         ENVIRONMENT "SDL_VIDEODRIVER=offscreen")
     target_compile_definitions(libngui-tests.sdl3_hidden

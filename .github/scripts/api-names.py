@@ -23,6 +23,10 @@ usage: api-names.py [--build build/skia] [--clang clang++-20]
 
 The build tree needs every feature (preset skia), or the headers of the
 missing ones are not installed and their names are missing from the table.
+It must be built from the old names: the tables below name the headers as
+they were before step 3 of ADR-134 moved them. After that step, run it on a
+checkout of the commit before the moves ("Rename the files after the
+template's rules").
 """
 import argparse
 import collections
@@ -158,6 +162,11 @@ def read_api(build_dir, clang):
 def snake(name):
     """CamelCase -> lower_case; an acronym run is one word (IPAExtensions)."""
     name = name.replace('UInt', 'Uint').replace('RRect', 'Rrect')
+    # Product names that are one word: Blend2D, GoogleTest's GTest,
+    # lunasvg, AccessKit, DirectWrite, libFuzzer.
+    for word in ('Blend2D', 'GTest', 'LunaSvg', 'AccessKit', 'DirectWrite',
+                 'LibFuzzer'):
+        name = name.replace(word, word[0] + word[1:].lower())
     name = re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1_\2', name)
     name = re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', name)
     return name.lower()
@@ -229,8 +238,8 @@ AREA_OF_NAME = {
 }
 
 # The extension API (ADR-130): what one implements rather than calls.
-EXTENSION = {'libngui/gfx/Backend.hpp', 'libngui/gfx/NativeWindow.hpp',
-             'libngui/platform/Platform.hpp', 'libngui/LookPlugin.hpp'}
+EXTENSION = {'libngui/gfx/extension/backend.hpp', 'libngui/gfx/extension/native_window.hpp',
+             'libngui/platform/extension/platform.hpp', 'libngui/look/extension/look_plugin.hpp'}
 
 NAMESPACES = {
     'ngui::BLayoutBuilder': 'ngui::layout::builder',
@@ -366,7 +375,7 @@ def last_name(entry, old):
 def area_of(header):
     parts = PurePosixPath(header).parts
     if parts[1] == 'details':
-        return 'remote'        # details/Hey.hpp: the remote control's parser
+        return 'remote'        # remote/details/hey.hpp: the remote control's parser
     if len(parts) > 2:
         return parts[1]        # libngui/gfx/X.hpp -> gfx
     return AREA.get(header)

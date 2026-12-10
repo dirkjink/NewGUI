@@ -14,13 +14,17 @@ NewGUI/
 ├── libngui/                   # library package: core and all libraries
 │   ├── CMakeLists.txt         # names every source and every header
 │   ├── libngui/               # sources and headers side by side = include prefix
-│   │   ├── Button.hpp         # #include <libngui/Button.hpp>
-│   │   ├── Button.cpp
-│   │   ├── Menu.test.cpp      # unit test next to the code
-│   │   ├── Message.fuzz.cpp   # fuzz target next to the code
-│   │   ├── gfx/               # module: namespace ngui::gfx
-│   │   ├── details/           # installed, only for the workspace's tools
-│   │   └── private/           # internal headers, never installed
+│   │   ├── window.hpp         # the core: #include <libngui/window.hpp>
+│   │   ├── message.fuzz.cpp   # fuzz target next to the code
+│   │   ├── private/           # the core's internal headers, never installed
+│   │   ├── widgets/           # an area: namespace ngui::widgets
+│   │   │   ├── button.hpp     # #include <libngui/widgets/button.hpp>
+│   │   │   ├── button.cpp
+│   │   │   ├── menu.test.cpp  # unit test next to the code
+│   │   │   └── private/       # the area's internal headers
+│   │   ├── gfx/extension/     # API for implementers: ngui::gfx::extension
+│   │   ├── platform/sdl3/     # a platform: its own directory, no namespace
+│   │   └── remote/details/    # installed, only for the workspace's tools
 │   ├── tests/<group>/         # functional tests, a project of their own (libngui-tests)
 │   ├── fuzz/                  # fuzz target scaffolding, corpora in fuzz/corpus/<target>/
 │   ├── cmake/                 # Ngui*.cmake, package configuration, API reference
@@ -36,10 +40,10 @@ NewGUI/
 ## Rules in brief
 
 - **The package is the unit.** It contains one library or one program, has its own `project()` and configures, builds, tests and installs on its own. CI also builds every package on its own against an installation of `libngui` (jobs `standalone` and `standalone-programs`). The libraries `skia`, `blend2d`, `text`, `svg`, `sdl3` and `testkit` are targets in the package `libngui`, not packages of their own; options `LIBNGUI_WITH_*` enable them.
-- **Includes always use the package prefix**, even inside the package itself: `#include <libngui/gfx/Region.hpp>`.
-- **File sets decide visibility:** public headers in `FILE_SET HEADERS`, generated ones (`libngui/Version.hpp`, `libngui/Export.hpp`) in `generated`, internal ones in `private`, which is never installed. What is not installed is not API. No public header includes an internal one.
-- **Names:** target `libngui`, file `libngui.a`, export and alias `ngui::ngui`; the other libraries `libngui_skia` → `ngui::skia` and so on. Options `LIBNGUI_*`, macros in code `NGUI_*`, namespace `ngui`, a module as `ngui::<module>`; a program has its own namespace `<package>_app` (`ngui_hey_app`). File names follow the most important class in UpperCamelCase without the `B` prefix (`Button.hpp` for `BButton`); the code conventions are those of the port phase ([conventions](../CONVENTION.md), sections 4 to 7).
-- **Exports:** Every library is compiled with hidden visibility and has its own export macro (`NGUI_EXPORT` from `<libngui/Export.hpp>`, `NGUI_SKIA_EXPORT` and so on). A shared library exports only what is marked: classes with members in a source file or virtual functions, and free functions defined in source files (ADR-131).
+- **Includes always use the package prefix**, even inside the package itself: `#include <libngui/gfx/region.hpp>`.
+- **File sets decide visibility:** public headers in `FILE_SET HEADERS`, generated ones (`libngui/version.hpp`, `libngui/export.hpp`) in `generated`, internal ones in `private`, which is never installed. What is not installed is not API. No public header includes an internal one.
+- **Names:** target `libngui`, file `libngui.a`, export and alias `ngui::ngui`; the other libraries `libngui_skia` → `ngui::skia` and so on. Options `LIBNGUI_*`, macros in code `NGUI_*`, namespace `ngui`, a module as `ngui::<module>`; a program has its own namespace `<package>_app` (`ngui_hey_app`). File names in `lower_case` after the most important class without the `B` prefix, in the directory of its namespace (`widgets/button.hpp` for `BButton`); the names in the code are still those of the port phase until step 4 of ADR-134 ([conventions](../CONVENTION.md), section N3).
+- **Exports:** Every library is compiled with hidden visibility and has its own export macro (`NGUI_EXPORT` from `<libngui/export.hpp>`, `NGUI_SKIA_EXPORT` and so on). A shared library exports only what is marked: classes with members in a source file or virtual functions, and free functions defined in source files (ADR-131).
 - **Packages know each other only by the export name:** `if(NOT TARGET ngui::ngui) find_package(libngui ...)`. The same code then works in the workspace and against an installation.
 - **Build policy lives in the presets, not in the packages' CMake files:** no warning flags, no `-Werror`, no `CMAKE_CXX_STANDARD`. Every target calls `ngui_configure_target()`: C++23 via `target_compile_features`, without compiler extensions, with MSVC `/utf-8 /Zc:__cplusplus /permissive-`. **Deviation from the template:** The function also sets `-ffile-prefix-map`, so that the build stays reproducible when an application includes NewGUI via `add_subdirectory()` (ADR-098); presets do not reach such an application.
 - **Tests:**
@@ -80,7 +84,7 @@ Versions of CMake, compilers and tools: [Tools](TOOLSET.md).
 
 - **A source or a header:** add it to `libngui/CMakeLists.txt`; no `file(GLOB)`. An internal header goes to `libngui/libngui/private/` in the same substructure. A new public class or function gets the export macro of its library; only the presets `shared` and `shared-msvc` reveal a missing one.
 - **A unit test:** put `<Name>.test.cpp` next to the code and add it with `libngui_add_unit_test()`.
-- **A fuzz target:** put `<Name>.fuzz.cpp` next to the code, with `NGUI_FUZZ_TARGET(Name)` from `libngui/fuzz/FuzzTarget.hpp`, and create a corpus in `libngui/fuzz/corpus/libngui.<path>.<Name>.fuzz/`. The targets are found by file name; there is no list.
+- **A fuzz target:** put `<Name>.fuzz.cpp` next to the code, with `NGUI_FUZZ_TARGET(Name)` from `libngui/fuzz/fuzz_target.hpp`, and create a corpus in `libngui/fuzz/corpus/libngui.<path>.<Name>.fuzz/`. The targets are found by file name; there is no list.
 - **A functional test:** put it as `<Name>Test.cpp` into the matching group under `libngui/tests/`. In the groups `api`, `gfx`, `layout`, `look`, `platform`, `test` and `text`, `libngui/tests/CMakeLists.txt` collects the files itself; in the others the file is added there.
 - **A module:** a subdirectory of `libngui/libngui/` with the namespace `ngui::<module>`; the sources are still listed in `libngui/CMakeLists.txt`.
 - **A library with its own dependency:** a feature in `vcpkg.json`, an option `LIBNGUI_WITH_*` and a call of `libngui_add_library()` with `EXPORT_HEADER` in `libngui/CMakeLists.txt`; the core stays free of third-party dependencies (ADR-094).

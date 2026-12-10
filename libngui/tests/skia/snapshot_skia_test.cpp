@@ -1,0 +1,425 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <libngui/window.hpp>
+
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
+
+#include <gtest/gtest.h>
+
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/text_field.hpp>
+
+namespace {
+
+using namespace ngui;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+// A form drawn by Skia: a box with a button, a checked check box, a text
+// field with text, and a menu field with a pop-up menu.
+class FormWindow : public BWindow {
+ public:
+  FormWindow() : BWindow({100, 100, 340, 260}, "Form", BWindowLook::Titled) {
+    (void)UseBackend(std::make_unique<gfx::SkiaBackend>());
+    auto box = std::make_unique<BBox>(gfx::Rect{10, 10, 230, 150}, "box");
+    box->AddChild(std::make_unique<BButton>(
+        gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<BMessage>(1)));
+    auto check = std::make_unique<BCheckBox>(
+        gfx::Rect{10, 45, 200, 65}, "check", "Save automatically", nullptr);
+    check->SetValue(kControlOn);
+    box->AddChild(std::move(check));
+    box->AddChild(std::make_unique<BTextControl>(
+        gfx::Rect{10, 75, 210, 100}, "name", "Name:", "Haiku", nullptr));
+    auto popUp = std::make_unique<BPopUpMenu>("size");
+    for (const char* label : {"Small", "Medium", "Large"}) {
+      popUp->AddItem(
+          std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(2)));
+    }
+    popUp->ItemAt(1)->SetMarked(true);
+    auto field = std::make_unique<BMenuField>(
+        gfx::Rect{10, 108, 200, 132}, "size", "Size:", std::move(popUp), true);
+    field->SetDivider(40);
+    box->AddChild(std::move(field));
+    AddChild(std::move(box));
+  }
+};
+
+// The application with the bundled fonts, its form open.
+class FormApp {
+ public:
+  FormApp()
+      : fText(std::move(*text::FontTextSystem::CreateBundled())),
+        fApp("application/x-vnd.ngui-snapshot-skia-test") {
+    (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+    TextSystem::SetDefault(fText.get());
+    fDriver = std::make_unique<Driver>(fApp);
+    auto window = std::make_unique<FormWindow>();
+    window->Show();
+    fWindow = *BLooper::Run(std::move(window));
+    (void)fDriver->WaitForIdle();
+  }
+
+  ~FormApp() {
+    (void)fWindow.SendMessage(kQuitRequested);
+    (void)fWindow.WaitForLooperQuit(5s);
+    fDriver.reset();
+    TextSystem::SetDefault(nullptr);
+  }
+
+  Driver& Drive() { return *fDriver; }
+
+  WindowRef Window() { return fDriver->Window("Form"); }
+
+ private:
+  TestEnvironment fEnvironment;
+  std::unique_ptr<text::FontTextSystem> fText;
+  BApplication fApp;
+  std::unique_ptr<Driver> fDriver;
+  BMessenger fWindow;
+};
+
+// Whether \a part is \a whole's pixels from (\a left, \a top) on.
+bool IsPartOf(const Image& part, const Image& whole, std::int32_t left,
+              std::int32_t top) {
+  if (part.IsEmpty()) {
+    return false;
+  }
+  for (std::int32_t y = 0; y < part.Height(); y++) {
+    for (std::int32_t x = 0; x < part.Width(); x++) {
+      if (!(part.At(x, y) == whole.At(left + x, top + y))) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
+  // What is tested: A form drawn by Skia: the frame it shows
+  // (CaptureFrame()) and its snapshot; a snapshot of the OK button's area;
+  // the box's own snapshot (BView::Snapshot()); a snapshot at scale 2; the
+  // snapshot as a PNG; the window against its reference snapshot
+  // (EXPECT_IMAGE_SNAPSHOT with the window).
+  // Success criteria: The snapshot is the frame shown, pixel for pixel
+  // (rule S2). The area and the box are exactly those parts of it. At
+  // scale 2 it is twice as large. The PNG, decoded, is the snapshot. The
+  // window matches SnapshotSkiaTest_Form.be.skia.1x.png within the text
+  // tolerance.
+  // Why it matters: Screenshots must show what users see, so that tests,
+  // reports and documentation can rely on them (specification 19.1).
+  //
+  // Given
+  FormApp app;
+  WindowRef window = app.Window();
+
+  // When
+  const auto shown = window.CaptureFrame();
+  const auto snapshot = window.Snapshot();
+  const std::optional<gfx::Rect> ok = window.Find("ok").Frame();
+  const std::optional<gfx::Rect> boxFrame = window.Find("box").Frame();
+  BSnapshotOptions button;
+  button.area = ok;
+  const auto buttonShot = window.Snapshot(button);
+  std::optional<std::expected<BBitmap, Error>> boxShot;
+  (void)window.Find("box").Run([&](BView& box) { boxShot = box.Snapshot(); });
+  BSnapshotOptions twice;
+  twice.scale = 2;
+  const auto doubled = window.Snapshot(twice);
+  ASSERT_TRUE(snapshot.has_value()) << snapshot.error().message;
+  const auto png = EncodePng(*snapshot, "skia");
+
+  // Then
+  ASSERT_TRUE(shown.has_value()) << shown.error().message;
+  const Image image = Image::FromBitmap(*snapshot);
+  EXPECT_EQ(Image::FromBitmap(*shown), image);
+  ASSERT_TRUE(ok.has_value());
+  ASSERT_TRUE(buttonShot.has_value());
+  EXPECT_TRUE(IsPartOf(Image::FromBitmap(*buttonShot), image,
+                       static_cast<std::int32_t>(ok->x0),
+                       static_cast<std::int32_t>(ok->y0)));
+  ASSERT_TRUE(boxFrame.has_value());
+  ASSERT_TRUE(boxShot.has_value() && boxShot->has_value());
+  EXPECT_TRUE(IsPartOf(Image::FromBitmap(**boxShot), image,
+                       static_cast<std::int32_t>(boxFrame->x0),
+                       static_cast<std::int32_t>(boxFrame->y0)));
+  ASSERT_TRUE(doubled.has_value());
+  EXPECT_EQ(doubled->Bounds().Width(), 2 * snapshot->Bounds().Width());
+  ASSERT_TRUE(png.has_value()) << png.error().message;
+  const auto decoded = DecodePng(*png);
+  ASSERT_TRUE(decoded.has_value());
+  EXPECT_EQ(*decoded, image);
+  EXPECT_IMAGE_SNAPSHOT(
+      window, "Form",
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+}
+
+// Makes a look current for the life of the object, then "be" again.
+class CurrentLook {
+ public:
+  explicit CurrentLook(std::string_view id) {
+    (void)LookRegistry::Default().SetCurrent(id);
+  }
+
+  ~CurrentLook() { (void)LookRegistry::Default().SetCurrent("be"); }
+
+  CurrentLook(const CurrentLook&) = delete;
+  CurrentLook& operator=(const CurrentLook&) = delete;
+};
+
+TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
+  // What is tested: The form of SnapshotsAreWhatTheWindowShows, opened
+  // while the Haiku look is current, against its reference snapshot.
+  // Success criteria: It matches SnapshotSkiaTest_Form.haiku.skia.1x.png
+  // within the text tolerance: the same controls and texts as in the BeOS
+  // look, drawn with Haiku's gradients and rounded corners.
+  // Why it matters: The ported look must work with real controls, their
+  // layout and their labels, not only method by method; the reference,
+  // checked by eye against Haiku, pins that.
+  //
+  // Given
+  const CurrentLook haiku("haiku");
+  FormApp app;
+
+  // When
+  WindowRef window = app.Window();
+
+  // Then
+  EXPECT_IMAGE_SNAPSHOT(
+      window, "Form",
+      {.look = "haiku", .backend = "skia", .tolerance = Tolerance::Text()});
+}
+
+TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
+  // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
+  // look after the application switched to Haiku's dark colors
+  // (BColorScheme::Dark), against its reference snapshot.
+  // Success criteria: It matches SnapshotSkiaTest_DarkForm.be.skia.1x.png
+  // within the text tolerance: the same controls on Haiku's dark panel, a
+  // black text field with light text, light labels.
+  // Why it matters: Dark mode shows Haiku's dark colors through the looks
+  // and the views' UI colors; the reference, checked by eye, pins that the
+  // whole window follows (module G6).
+  //
+  // Given
+  FormApp app;
+
+  // When
+  BApplication::SetColorScheme(BColorScheme::Dark);
+  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  WindowRef window = app.Window();
+
+  // Then
+  EXPECT_IMAGE_SNAPSHOT(
+      window, "DarkForm",
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+  BApplication::SetColorScheme(BColorScheme::Light);
+}
+
+TEST(SnapshotSkiaTest, TheFormInLinearLight) {
+  // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
+  // look after the application switched to blending in linear light
+  // (BApplication::SetBlending(Linear)), against its reference snapshot.
+  // Success criteria: It matches SnapshotSkiaTest_LinearForm.be.skia.1x.png
+  // within the text tolerance: the same controls and colors, with lighter
+  // antialiased edges and text and gradients that run in linear light.
+  // Why it matters: The reference, checked by eye, pins what linear
+  // blending does to a whole window (specification 24.1).
+  //
+  // Given
+  FormApp app;
+
+  // When
+  BApplication::SetBlending(gfx::Blending::Linear);
+  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  WindowRef window = app.Window();
+
+  // Then
+  EXPECT_IMAGE_SNAPSHOT(
+      window, "LinearForm",
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+  BApplication::SetBlending(gfx::Blending::Encoded);
+}
+
+TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
+  // What is tested: The form on the headless platform; the check box
+  // clicked, a letter typed into the text field, the check box clicked
+  // again, each followed by the frame the window presents.
+  // Success criteria: After each change the presented frame (rastered
+  // only where views changed) is pixel for pixel what the window draws
+  // whole for a snapshot.
+  // Why it matters: A window rasters only the changed areas
+  // (specification 24.12); what it shows must not depend on that.
+  //
+  // Given
+  FormApp app;
+  WindowRef window = app.Window();
+  const auto shown = [&app]() -> Image {
+    for (platform::HeadlessWindow* platformWindow :
+         app.Drive().Platform().Windows()) {
+      const auto frame = platformWindow->LastFrame();
+      if (!platformWindow->IsPopup() && frame != nullptr) {
+        return Image::FromCpuPixels({frame->width, frame->height, frame->stride,
+                                     frame->format, frame->bytes});
+      }
+    }
+    return Image();
+  };
+  const auto whole = [&window]() {
+    const auto snapshot = window.Snapshot();
+    return snapshot.has_value() ? Image::FromBitmap(*snapshot) : Image();
+  };
+
+  // When / Then
+  ASSERT_TRUE(app.Drive().Click(window.Find<BCheckBox>("check")).has_value());
+  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  EXPECT_EQ(shown(), whole());
+  ASSERT_TRUE(
+      app.Drive().Type(window.Find<BTextControl>("name"), "s").has_value());
+  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  EXPECT_EQ(shown(), whole());
+  ASSERT_TRUE(app.Drive().Click(window.Find<BCheckBox>("check")).has_value());
+  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  EXPECT_EQ(shown(), whole());
+}
+
+TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
+  // What is tested: The form of SnapshotsAreWhatTheWindowShows, opened
+  // while the flat look is current, against its reference snapshot.
+  // Success criteria: It matches SnapshotSkiaTest_Form.flat.skia.1x.png
+  // within the text tolerance: the same controls, texts and layout as in
+  // the Haiku look, with the flat look's buttons, menu field, text field
+  // and frames.
+  // Why it matters: The flat look derives from the Haiku look and keeps
+  // its metrics; with real controls, their layout and labels it must look
+  // as Haiku's flat look does.
+  //
+  // Given
+  const CurrentLook flat("flat");
+  FormApp app;
+
+  // When
+  WindowRef window = app.Window();
+
+  // Then
+  EXPECT_IMAGE_SNAPSHOT(
+      window, "Form",
+      {.look = "flat", .backend = "skia", .tolerance = Tolerance::Text()});
+}
+
+TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
+  // What is tested: The form opened in the BeOS look, then the current
+  // look switched to "haiku" while it runs, then back to "be".
+  // Success criteria: After the switch the window matches
+  // SnapshotSkiaTest_Form.haiku.skia.1x.png, the reference of the form
+  // started in the Haiku look; after switching back it is pixel for pixel
+  // the image from before the switch.
+  // Why it matters: Specification 18.7: after SetCurrent(b) in a running
+  // window, the image must be the one after a restart with look b; that
+  // holds only if the window lays out and draws everything anew (L11).
+  //
+  // Given
+  const CurrentLook be("be");
+  FormApp app;
+  WindowRef window = app.Window();
+  const auto before = window.Snapshot();
+
+  // When
+  ASSERT_TRUE(LookRegistry::Default().SetCurrent("haiku").has_value());
+  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+
+  // Then
+  EXPECT_IMAGE_SNAPSHOT(
+      window, "Form",
+      {.look = "haiku", .backend = "skia", .tolerance = Tolerance::Text()});
+
+  // When
+  ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
+  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  const auto after = window.Snapshot();
+
+  // Then
+  ASSERT_TRUE(before.has_value() && after.has_value());
+  EXPECT_EQ(Image::FromBitmap(*after), Image::FromBitmap(*before));
+}
+
+TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
+  // What is tested: The form with its menu field's pop-up menu open
+  // (clicked by the driver): a snapshot without and one with its popups.
+  // Success criteria: Both have the window's size. Outside the menu they
+  // are the same; inside it they differ (the menu is laid over), as
+  // rule S3 has it.
+  // Why it matters: A screenshot of an open menu shows the menu, as the
+  // user sees it, only when asked for.
+  //
+  // Given
+  FormApp app;
+  WindowRef window = app.Window();
+  ASSERT_TRUE(app.Drive().Click(window.Find("size")).has_value());
+  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  gfx::Rect menu{0, 0, 0, 0};
+  for (WindowRef& other : app.Drive().Windows()) {
+    platform::HeadlessWindow* platformWindow = other.PlatformWindow();
+    if (platformWindow != nullptr && platformWindow->IsPopup()) {
+      menu = platformWindow->Frame();
+    }
+  }
+
+  // When
+  const auto without = window.Snapshot();
+  BSnapshotOptions popups;
+  popups.includePopups = true;
+  const auto with = window.Snapshot(popups);
+
+  // Then
+  ASSERT_GT(menu.Width(), 0);
+  ASSERT_TRUE(without.has_value());
+  ASSERT_TRUE(with.has_value());
+  const Image plain = Image::FromBitmap(*without);
+  const Image laid = Image::FromBitmap(*with);
+  ASSERT_EQ(plain.Width(), laid.Width());
+  ASSERT_EQ(plain.Height(), laid.Height());
+  const gfx::Rect frame = window.Frame();
+  const gfx::Rect inside{menu.x0 - frame.x0, menu.y0 - frame.y0,
+                         menu.x1 - frame.x0, menu.y1 - frame.y0};
+  int differentInside = 0;
+  int differentOutside = 0;
+  for (std::int32_t y = 0; y < plain.Height(); y++) {
+    for (std::int32_t x = 0; x < plain.Width(); x++) {
+      if (plain.At(x, y) == laid.At(x, y)) {
+        continue;
+      }
+      const bool in = static_cast<float>(x) >= inside.x0 &&
+                      static_cast<float>(x) < inside.x1 &&
+                      static_cast<float>(y) >= inside.y0 &&
+                      static_cast<float>(y) < inside.y1;
+      (in ? differentInside : differentOutside)++;
+    }
+  }
+  EXPECT_GT(differentInside, 100);
+  EXPECT_EQ(differentOutside, 0);
+}
+
+}  // namespace

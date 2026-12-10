@@ -1,0 +1,42 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+// Where a transparent window takes the mouse on Linux (specification
+// 18.16): not through SDL_SetWindowShape(), which SDL's renderer also
+// applies as a mask to what the window shows (SDL_RenderApplyWindowShape();
+// under Wayland the window's surface is always a renderer's texture, under
+// X11 mostly), so that a frame's shadow was cut off a few pixels outside the
+// frame. Here the window system is told directly: an input region of the
+// wl_surface under Wayland, the X Shape extension's input shape under X11.
+// The libraries are loaded with dlopen(), as SDL loads them. Main thread
+// only.
+
+#include <cstdint>
+#include <vector>
+
+#include <libngui/gfx/rect.hpp>
+
+namespace ngui::platform::sdl3 {
+
+#ifdef NGUI_WITH_WAYLAND_INPUT_SHAPE
+// The wl_surface \a surface of the wl_display \a display takes the mouse only
+// in \a input (rectangles in the surface's coordinates); everywhere with
+// \a input empty. Takes effect with the surface's next commit. False if
+// libwayland-client or the compositor's wl_compositor is not there.
+bool SetInputShapeWayland(void* display, void* surface,
+                          const std::vector<gfx::Rect>& input);
+#endif
+
+#ifdef NGUI_WITH_X11_INPUT_SHAPE
+// The X11 window \a window of \a display takes the mouse only in \a input
+// (rectangles in pixels); everywhere with \a input empty. False if libXext
+// or its Shape extension is not there.
+bool SetInputShapeX11(void* display, std::uint64_t window,
+                      const std::vector<gfx::Rect>& input);
+#endif
+
+}  // namespace ngui::platform::sdl3

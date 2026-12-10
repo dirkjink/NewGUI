@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # ngui-hey: scripting from the command line (specification 20.7), as
-# Haiku's hey; the parser lives in the library (libngui/details/Hey.hpp).
+# Haiku's hey; the parser lives in the library (libngui/remote/details/hey.hpp).
 cmake_minimum_required(VERSION 3.28...4.4)
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
     message(FATAL_ERROR "In-source builds are not supported. Remove CMakeCache.txt "

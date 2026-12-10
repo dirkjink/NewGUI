@@ -64,8 +64,8 @@ strokes:
   a mask reaching 1e30. Without the patch nothing is drawn (Linux) or the
   test hangs (Windows).
 - The fuzz corpus has both SVGs
-  (`libngui/fuzz/corpus/libngui.svg.VectorIcon.fuzz/far-clip-path.bin`,
-  `far-mask.bin`); the test `libngui.svg.VectorIcon.fuzz` draws them in every test
+  (`libngui/fuzz/corpus/libngui.svg.vector_icon.fuzz/far-clip-path.bin`,
+  `far-mask.bin`); the test `libngui.svg.vector_icon.fuzz` draws them in every test
   run.
 
 **Upstream:** Not fixed in plutovg 1.3.3 (the latest release), nor in `main`
@@ -132,7 +132,7 @@ in 534 of them by its `float` drift. Culling changes 79 of them by at most
 6/255 on edge pixels (26.6 rounding of the new start points). Clean under
 ASan and UBSan. Measurements in the comment on #98.
 
-**Found by:** the fuzz target `libngui.svg.VectorIcon.fuzz` (corpus
+**Found by:** the fuzz target `libngui.svg.vector_icon.fuzz` (corpus
 `long-dashes.bin`). Until this patch, `LunaSvgRenderer` drew every dashed
 stroke solid.
 

@@ -1,0 +1,1400 @@
+/*
+ * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Distributed under the terms of the MIT License.
+ * SPDX-License-Identifier: MIT
+ */
+
+// Drag & drop with other programs on X11 (module P4): the test is the other
+// program on a connection of its own. As an XDND source it drops on a
+// window of SDL's X11 driver as file managers and browsers do; as an XDND
+// target it takes a drag out of a NewGUI window, with the mouse moved and
+// pressed through XTest as a user would. Needs an X server (Xvfb in the
+// CI); without one the tests are skipped.
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <vector>
+
+#include <SDL3/SDL.h>
+#include <gtest/gtest.h>
+
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
+
+#include "running_app.hpp"
+#include "support/scoped_environment.hpp"
+
+// after NewGUI's headers: Xlib defines Bool, Status, None and others as
+// macros
+#include <X11/Xatom.h>
+#include <X11/Xlib.h>
+#include <X11/extensions/XTest.h>
+#include <X11/extensions/Xfixes.h>
+
+namespace {
+
+using namespace ngui;
+using namespace ngui::test;
+using namespace std::chrono_literals;
+
+// A connection to the X server, nullptr without one; with a few tries,
+// since the server may be starting over after the clients of the last test
+// left.
+Display* OpenDisplay() {
+  for (int attempt = 0; attempt < 50; attempt++) {
+    Display* display = XOpenDisplay(nullptr);
+    if (display != nullptr || std::getenv("DISPLAY") == nullptr) {
+      return display;
+    }
+    std::this_thread::sleep_for(20ms);
+  }
+  return nullptr;
+}
+
+// The X11 window of the shown SDL window titled \a title; 0 if there is
+// none within 5 s.
+Window WindowOf(RunningApp& app, const char* title) {
+  Window window = 0;
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (window == 0 && std::chrono::steady_clock::now() < deadline) {
+    window = app.OnMain([title] {
+      Window found = 0;
+      int count = 0;
+      SDL_Window** windows = SDL_GetWindows(&count);
+      for (int i = 0; windows != nullptr && i < count; i++) {
+        const char* shown = SDL_GetWindowTitle(windows[i]);
+        if (shown != nullptr && std::strcmp(shown, title) == 0 &&
+            (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
+          found = static_cast<Window>(
+              SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+                                    SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
+        }
+      }
+      SDL_free(windows);
+      return found;
+    });
+    if (window == 0) {
+      std::this_thread::sleep_for(20ms);
+    }
+  }
+  return window;
+}
+
+// A window "Drops" whose view keeps what is dropped on it.
+// The serial of the cursor shown now (0 if XFixes cannot tell): the same
+// cursor, the same serial.
+unsigned long ShownCursor(Display* display) {
+  XFixesCursorImage* image = XFixesGetCursorImage(display);
+  if (image == nullptr) {
+    return 0;
+  }
+  const unsigned long serial = image->cursor_serial;
+  XFree(image);
+  return serial;
+}
+
+// A "PNG" of 1 MiB: its signature, then bytes counting up (more than
+// one piece of INCR either way).
+std::string BigPng() {
+  std::string png = "\x89PNG";
+  png.resize(1024 * 1024);
+  for (std::size_t i = 4; i < png.size(); i++) {
+    png[i] = static_cast<char>(i * 7 % 251);
+  }
+  return png;
+}
+
+class DropWindow : public BWindow {
+ public:
+  DropWindow(std::mutex& lock, BMessage& dropped, std::atomic<bool>& done,
+             gfx::Rect frame = {200, 200, 400, 320})
+      : BWindow(frame, "Drops", BWindowLook::Titled) {
+    class DropView : public BView {
+     public:
+      DropView(std::mutex& lock, BMessage& dropped, std::atomic<bool>& done)
+          : BView(gfx::Rect{0, 0, 200, 120}, "drop", kFollowAll,
+                  BViewFlag::WillDraw),
+            fLock(lock),
+            fDropped(dropped),
+            fDone(done) {}
+
+      void MessageReceived(BMessage* message) override {
+        if (message->what == kSimpleData || message->what == kMimeData) {
+          std::scoped_lock guard(fLock);
+          fDropped = *message;
+          fDone = true;
+          return;
+        }
+        BView::MessageReceived(message);
+      }
+
+     private:
+      std::mutex& fLock;
+      BMessage& fDropped;
+      std::atomic<bool>& fDone;
+    };
+    AddChild(std::make_unique<DropView>(lock, dropped, done));
+  }
+};
+
+// An XDND source (version 5) on a connection of its own; data larger than
+// \a piece goes in pieces of that size (INCR), except of the types it is
+// told to give in one piece (GiveWhole()).
+class Source {
+ public:
+  explicit Source(Display* display, std::size_t piece = 64 * 1024)
+      : fDisplay(display),
+        fWindow(XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0,
+                                    10, 10, 0, 0, 0)),
+        fSelection(Intern("XdndSelection")),
+        fPiece(piece) {}
+
+  ~Source() {
+    XDestroyWindow(fDisplay, fWindow);
+    XCloseDisplay(fDisplay);
+  }
+
+  Atom Intern(const char* name) const {
+    return XInternAtom(fDisplay, name, False);
+  }
+
+  void Send(Window target, const char* type, long l1, long l2, long l3,
+            long l4) {
+    XEvent event{};
+    event.xclient.type = ClientMessage;
+    event.xclient.display = fDisplay;
+    event.xclient.window = target;
+    event.xclient.message_type = Intern(type);
+    event.xclient.format = 32;
+    event.xclient.data.l[0] = static_cast<long>(fWindow);
+    event.xclient.data.l[1] = l1;
+    event.xclient.data.l[2] = l2;
+    event.xclient.data.l[3] = l3;
+    event.xclient.data.l[4] = l4;
+    (void)XSendEvent(fDisplay, target, False, NoEventMask, &event);
+    (void)XFlush(fDisplay);
+  }
+
+  // Offers \a types, more than three: in XdndTypeList; with a \a format
+  // of 8 their bytes, as a malformed source might.
+  void Enter(Window target, const std::vector<Atom>& types, int format = 32) {
+    (void)XSetSelectionOwner(fDisplay, fSelection, fWindow, CurrentTime);
+    const std::size_t count =
+        format == 8 ? types.size() * sizeof(Atom) : types.size();
+    (void)XChangeProperty(fDisplay, fWindow, Intern("XdndTypeList"), XA_ATOM,
+                          format, PropModeReplace,
+                          reinterpret_cast<const unsigned char*>(types.data()),
+                          static_cast<int>(count));
+    Send(target, "XdndEnter", (5L << 24) | 1, 0, 0, 0);
+  }
+
+  // The next client message of \a type, serving requests for the data
+  // (\a serve: the bytes of a type) meanwhile; false after \a timeout.
+  template <typename Serve>
+  bool WaitFor(const char* type, Serve serve, XClientMessageEvent* message,
+               std::chrono::milliseconds timeout = 5s) {
+    const Atom wanted = Intern(type);
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (std::chrono::steady_clock::now() < deadline) {
+      if (XPending(fDisplay) == 0) {
+        std::this_thread::sleep_for(5ms);
+        continue;
+      }
+      XEvent event;
+      XNextEvent(fDisplay, &event);
+      if (event.type == ClientMessage && event.xclient.message_type == wanted) {
+        *message = event.xclient;
+        return true;
+      }
+      if (event.type == PropertyNotify &&
+          event.xproperty.state == PropertyDelete && fTransfer.has_value() &&
+          event.xproperty.window == fTransfer->requestor &&
+          event.xproperty.atom == fTransfer->property) {
+        // stopped: no more pieces, as from a source that hangs
+        if (fPiecesLeft.has_value() && *fPiecesLeft == 0) {
+          continue;
+        }
+        if (fPiecesLeft.has_value()) {
+          --*fPiecesLeft;
+        }
+        // the next piece of data in pieces (INCR), empty at the end
+        Transfer& transfer = *fTransfer;
+        const std::size_t size =
+            std::min(fPiece, transfer.data.size() - transfer.offset);
+        (void)XChangeProperty(fDisplay, transfer.requestor, transfer.property,
+                              transfer.type, 8, PropModeReplace,
+                              reinterpret_cast<const unsigned char*>(
+                                  transfer.data.data() + transfer.offset),
+                              static_cast<int>(size));
+        (void)XFlush(fDisplay);
+        transfer.offset += size;
+        if (size == 0) {
+          fTransfer.reset();
+        }
+        continue;
+      }
+      if (event.type != SelectionRequest) {
+        continue;
+      }
+      const XSelectionRequestEvent& request = event.xselectionrequest;
+      XEvent reply{};
+      reply.xselection.type = SelectionNotify;
+      reply.xselection.display = fDisplay;
+      reply.xselection.requestor = request.requestor;
+      reply.xselection.selection = request.selection;
+      reply.xselection.target = request.target;
+      reply.xselection.time = request.time;
+      reply.xselection.property = None;
+      char* name = XGetAtomName(fDisplay, request.target);
+      const std::string type(name);
+      XFree(name);
+      const std::string data = serve(type);
+      const bool whole = std::ranges::find(fWhole, type) != fWhole.end();
+      if (whole && data.size() > fPiece) {
+        // in one piece, appended in requests of the piece's size
+        for (std::size_t offset = 0; offset < data.size(); offset += fPiece) {
+          const std::size_t size = std::min(fPiece, data.size() - offset);
+          (void)XChangeProperty(
+              fDisplay, request.requestor, request.property, request.target, 8,
+              offset == 0 ? PropModeReplace : PropModeAppend,
+              reinterpret_cast<const unsigned char*>(data.data() + offset),
+              static_cast<int>(size));
+        }
+        reply.xselection.property = request.property;
+      } else if (data.size() > fPiece) {
+        // in pieces: INCR with the size; each deletion asks for the next
+        const long size = static_cast<long>(data.size());
+        (void)XSelectInput(fDisplay, request.requestor, PropertyChangeMask);
+        (void)XChangeProperty(fDisplay, request.requestor, request.property,
+                              Intern("INCR"), 32, PropModeReplace,
+                              reinterpret_cast<const unsigned char*>(&size), 1);
+        fTransfer = Transfer{request.requestor, request.property,
+                             request.target, data, 0};
+        reply.xselection.property = request.property;
+      } else if (!data.empty()) {
+        (void)XChangeProperty(
+            fDisplay, request.requestor, request.property, request.target, 8,
+            PropModeReplace,
+            reinterpret_cast<const unsigned char*>(data.data()),
+            static_cast<int>(data.size()));
+        reply.xselection.property = request.property;
+      }
+      (void)XSendEvent(fDisplay, request.requestor, False, NoEventMask, &reply);
+      (void)XFlush(fDisplay);
+    }
+    return false;
+  }
+
+  Display* Connection() const { return fDisplay; }
+
+  // The data of \a type in one piece, whatever its size.
+  void GiveWhole(const std::string& type) { fWhole.push_back(type); }
+
+  // Sends no more than \a count pieces of data in pieces (INCR), then stops
+  // in the middle, as a source that crashed or hangs.
+  void StopAfterPieces(std::size_t count) { fPiecesLeft = count; }
+
+  // Whether data in pieces still waits for the target to take a piece.
+  bool Transferring() const { return fTransfer.has_value(); }
+
+ private:
+  struct Transfer {
+    Window requestor;
+    Atom property;
+    Atom type;
+    std::string data;
+    std::size_t offset;
+  };
+
+  Display* fDisplay;
+  Window fWindow;
+  Atom fSelection;
+  std::size_t fPiece;
+  std::vector<std::string> fWhole;
+  std::optional<Transfer> fTransfer;
+  std::optional<std::size_t> fPiecesLeft;
+};
+
+TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drops" with a view; the test, as another
+  // program, drags onto it with XDND: four types (text/uri-list with
+  // file:///tmp/a%20b.txt, UTF8_STRING "hi", text/plain "latin" and
+  // image/png of 1 MiB) in XdndTypeList, a position at (50, 40) of the
+  // window, the drop, and the data on request: the PNG in pieces of 64
+  // KiB (INCR).
+  // Success criteria: The window answers the position with XdndStatus
+  // (accepted) and the drop with XdndFinished (accepted, copy); the view
+  // gets kSimpleData, WasDropped(), with the path "/tmp/a b.txt",
+  // text/plain "hi" (UTF-8 before the other text) and all of the PNG's
+  // bytes as image/png. Skipped without an X server.
+  // Why it matters: SDL takes only files and text on X11; NewGUI's
+  // windows must get images and other data from other programs too
+  // (module P4), in the protocol file managers and browsers speak.
+  //
+  // Given
+  Display* display = XOpenDisplay(nullptr);
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  Source source(display);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  std::mutex lock;
+  BMessage dropped;
+  std::atomic<bool> done = false;
+  auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+  owned->Show();
+  (void)BLooper::Run(std::move(owned));
+  Window target = 0;
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (target == 0 && std::chrono::steady_clock::now() < deadline) {
+    target = app.OnMain([] {
+      Window found = 0;
+      int count = 0;
+      SDL_Window** windows = SDL_GetWindows(&count);
+      for (int i = 0; windows != nullptr && i < count; i++) {
+        const char* title = SDL_GetWindowTitle(windows[i]);
+        if (title != nullptr && std::strcmp(title, "Drops") == 0 &&
+            (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
+          found = static_cast<Window>(
+              SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+                                    SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
+        }
+      }
+      SDL_free(windows);
+      return found;
+    });
+    if (target == 0) {
+      std::this_thread::sleep_for(20ms);
+    }
+  }
+  ASSERT_NE(target, 0u);
+  const auto serve = [](const std::string& type) -> std::string {
+    if (type == "text/uri-list") {
+      return "file:///tmp/a%20b.txt\r\n";
+    }
+    if (type == "UTF8_STRING") {
+      return "hi";
+    }
+    if (type == "text/plain") {
+      return "latin";
+    }
+    if (type == "image/png") {
+      return BigPng();
+    }
+    return {};
+  };
+
+  // When
+  source.Enter(target,
+               {source.Intern("text/uri-list"), source.Intern("text/plain"),
+                source.Intern("UTF8_STRING"), source.Intern("image/png")});
+  int rootX = 0;
+  int rootY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
+                              40, &rootX, &rootY, &child);
+  source.Send(target, "XdndPosition", 0,
+              (static_cast<long>(rootX) << 16) | rootY, CurrentTime,
+              static_cast<long>(source.Intern("XdndActionCopy")));
+  XClientMessageEvent status{};
+  const bool answered = source.WaitFor("XdndStatus", serve, &status);
+  source.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+  XClientMessageEvent finished{};
+  const bool ended = source.WaitFor("XdndFinished", serve, &finished);
+  const auto waitEnd = std::chrono::steady_clock::now() + 5s;
+  while (!done && std::chrono::steady_clock::now() < waitEnd) {
+    std::this_thread::sleep_for(10ms);
+  }
+
+  // Then
+  ASSERT_TRUE(answered);
+  EXPECT_EQ(status.data.l[1] & 1, 1);
+  ASSERT_TRUE(ended);
+  EXPECT_EQ(finished.data.l[1] & 1, 1);
+  EXPECT_EQ(static_cast<Atom>(finished.data.l[2]),
+            source.Intern("XdndActionCopy"));
+  ASSERT_TRUE(done);
+  std::scoped_lock guard(lock);
+  EXPECT_EQ(dropped.what, kSimpleData);
+  EXPECT_TRUE(dropped.WasDropped());
+  EXPECT_EQ(dropped.GetString("paths", ""), "/tmp/a b.txt");
+  const auto text = dropped.FindData("text/plain", BTypeCode::Mime);
+  ASSERT_TRUE(text.has_value());
+  EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()),
+                             text->size()),
+            "hi");
+  const auto png = dropped.FindData("image/png", BTypeCode::Mime);
+  ASSERT_TRUE(png.has_value());
+  EXPECT_EQ(
+      std::string_view(reinterpret_cast<const char*>(png->data()), png->size()),
+      BigPng());
+}
+
+TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drops" with a view; the test, as another
+  // program, drags text/uri-list with file:///tmp/a.zip onto it as
+  // Mutter does for Wayland programs, with the position, the drop, and
+  // right after the drop XdndLeave, before it serves the request for the
+  // data.
+  // Success criteria: The window answers the drop with XdndFinished
+  // (accepted); the view gets kSimpleData with the path "/tmp/a.zip".
+  // Skipped without an X server.
+  // Why it matters: Under GNOME, programs of SDL's X11 driver get drags
+  // from Wayland programs (Nautilus) through Mutter, which ends its grab
+  // on the release and so leaves the window just after the drop; the
+  // window ended the drop on that leave, threw the data away as it came,
+  // and nothing dropped from the file manager arrived.
+  //
+  // Given
+  Display* display = OpenDisplay();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  Source source(display);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  std::mutex lock;
+  BMessage dropped;
+  std::atomic<bool> done = false;
+  auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+  owned->Show();
+  (void)BLooper::Run(std::move(owned));
+  const Window target = WindowOf(app, "Drops");
+  ASSERT_NE(target, 0u);
+  const auto serve = [](const std::string& type) -> std::string {
+    return type == "text/uri-list" ? "file:///tmp/a.zip\r\n" : "";
+  };
+
+  // When
+  source.Enter(target, {source.Intern("text/uri-list")});
+  int rootX = 0;
+  int rootY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
+                              40, &rootX, &rootY, &child);
+  source.Send(target, "XdndPosition", 0,
+              (static_cast<long>(rootX) << 16) | rootY, CurrentTime,
+              static_cast<long>(source.Intern("XdndActionCopy")));
+  XClientMessageEvent status{};
+  const bool answered = source.WaitFor("XdndStatus", serve, &status);
+  source.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+  source.Send(target, "XdndLeave", 0, 0, 0, 0);
+  XClientMessageEvent finished{};
+  const bool ended = source.WaitFor("XdndFinished", serve, &finished);
+  const auto waitEnd = std::chrono::steady_clock::now() + 5s;
+  while (!done && std::chrono::steady_clock::now() < waitEnd) {
+    std::this_thread::sleep_for(10ms);
+  }
+
+  // Then
+  ASSERT_TRUE(answered);
+  ASSERT_TRUE(ended);
+  EXPECT_EQ(finished.data.l[1] & 1, 1);
+  ASSERT_TRUE(done);
+  std::scoped_lock guard(lock);
+  EXPECT_EQ(dropped.what, kSimpleData);
+  EXPECT_EQ(dropped.GetString("paths", ""), "/tmp/a.zip");
+}
+
+// A window "Drags" whose view drags "hello" and a PNG when it is pressed,
+// with the part \a dragged of the view as the drag image.
+class DragWindow : public BWindow {
+ public:
+  explicit DragWindow(gfx::Rect dragged = {0, 0, 10, 10})
+      : BWindow({200, 200, 400, 320}, "Drags", BWindowLook::Titled) {
+    class DragView : public BView {
+     public:
+      explicit DragView(gfx::Rect dragged)
+          : BView(gfx::Rect{0, 0, 200, 120}, "drag", kFollowAll,
+                  BViewFlag::WillDraw),
+            fDragged(dragged) {}
+
+      void MouseDown(gfx::Point /* where*/) override {
+        BMessage message(kSimpleData);
+        const std::string_view hello = "hello";
+        const std::string png = BigPng();
+        (void)message.AddData("text/plain", BTypeCode::Mime,
+                              std::as_bytes(std::span(hello)));
+        (void)message.AddData("image/png", BTypeCode::Mime,
+                              std::as_bytes(std::span(png)));
+        DragMessage(message, fDragged);
+      }
+
+     private:
+      gfx::Rect fDragged;
+    };
+    AddChild(std::make_unique<DragView>(dragged));
+  }
+};
+
+// An XDND target (version 5) of the test's own, a window at (600, 200) of
+// the screen; it takes every drag, and asks for UTF8_STRING and image/png.
+// With an \a awareFormat of 8 its XdndAware is the version as a byte, as a
+// malformed target might have it.
+class DropTarget {
+ public:
+  explicit DropTarget(Display* display, int awareFormat = 32)
+      : fDisplay(display) {
+    XSetWindowAttributes attributes{};
+    attributes.override_redirect = True;
+    fWindow = XCreateWindow(display, DefaultRootWindow(display), 600, 200, 200,
+                            150, 0, CopyFromParent, InputOutput, CopyFromParent,
+                            CWOverrideRedirect, &attributes);
+    const Atom version = 5;
+    const unsigned char versionByte = 5;
+    (void)XChangeProperty(
+        display, fWindow, Intern("XdndAware"), XA_ATOM, awareFormat,
+        PropModeReplace,
+        awareFormat == 8 ? &versionByte
+                         : reinterpret_cast<const unsigned char*>(&version),
+        1);
+    (void)XSelectInput(display, fWindow, PropertyChangeMask);
+    (void)XMapRaised(display, fWindow);
+    (void)XSync(display, False);
+  }
+
+  ~DropTarget() {
+    XDestroyWindow(fDisplay, fWindow);
+    XCloseDisplay(fDisplay);
+  }
+
+  Atom Intern(const char* name) const {
+    return XInternAtom(fDisplay, name, False);
+  }
+
+  // Handles the XDND messages and data that came.
+  void Pump() {
+    while (XPending(fDisplay) > 0) {
+      XEvent event;
+      XNextEvent(fDisplay, &event);
+      if (event.type == ClientMessage) {
+        _Message(event.xclient);
+      } else if (event.type == SelectionNotify) {
+        _Data(event.xselection);
+      } else if (event.type == PropertyNotify && fIncremental &&
+                 event.xproperty.state == PropertyNewValue &&
+                 event.xproperty.atom == Intern("TEST_DATA")) {
+        _Piece();
+      }
+    }
+  }
+
+  std::vector<std::string> types;
+  int positions = 0;
+  bool dropped = false;
+  bool left = false;
+  bool finished = false;
+  std::string text;
+  std::string png;
+  bool incremental = false;
+
+ private:
+  void _Message(const XClientMessageEvent& message) {
+    const Window source = static_cast<Window>(message.data.l[0]);
+    if (message.message_type == Intern("XdndEnter")) {
+      fSource = source;
+      types.clear();
+      Atom type = None;
+      int format = 0;
+      unsigned long count = 0;
+      unsigned long after = 0;
+      unsigned char* data = nullptr;
+      if ((message.data.l[1] & 1) != 0 &&
+          XGetWindowProperty(fDisplay, source, Intern("XdndTypeList"), 0, 64,
+                             False, XA_ATOM, &type, &format, &count, &after,
+                             &data) == Success &&
+          data) {
+        const auto* atoms = reinterpret_cast<const Atom*>(data);
+        for (unsigned long i = 0; i < count; i++) {
+          char* name = XGetAtomName(fDisplay, atoms[i]);
+          types.emplace_back(name);
+          XFree(name);
+        }
+      }
+      if (data != nullptr) {
+        XFree(data);
+      }
+    } else if (message.message_type == Intern("XdndPosition")) {
+      positions++;
+      _Send(Intern("XdndStatus"), 1, 0,
+            static_cast<long>(Intern("XdndActionCopy")));
+    } else if (message.message_type == Intern("XdndLeave")) {
+      left = true;
+    } else if (message.message_type == Intern("XdndDrop")) {
+      dropped = true;
+      fTime = static_cast<Time>(message.data.l[2]);
+      _Ask("UTF8_STRING");
+    }
+  }
+
+  void _Data(const XSelectionEvent& selection) {
+    std::string bytes;
+    if (selection.property != None) {
+      Atom type = None;
+      int format = 0;
+      unsigned long count = 0;
+      unsigned long after = 0;
+      unsigned char* data = nullptr;
+      if (XGetWindowProperty(fDisplay, fWindow, selection.property, 0, 1024,
+                             True, AnyPropertyType, &type, &format, &count,
+                             &after, &data) == Success &&
+          data != nullptr) {
+        bytes.assign(reinterpret_cast<const char*>(data), count);
+      }
+      if (data != nullptr) {
+        XFree(data);
+      }
+      if (type == Intern("INCR")) {
+        // in pieces: deleting the property (done) asks for each
+        fIncremental = true;
+        incremental = true;
+        png.clear();
+        return;
+      }
+    }
+    if (selection.target == Intern("UTF8_STRING")) {
+      text = bytes;
+      _Ask("image/png");
+      return;
+    }
+    png = bytes;
+    _Send(Intern("XdndFinished"), 1,
+          static_cast<long>(Intern("XdndActionCopy")), 0);
+    finished = true;
+  }
+
+  // A piece of the PNG coming in pieces; the empty one ends it.
+  void _Piece() {
+    Atom type = None;
+    int format = 0;
+    unsigned long count = 0;
+    unsigned long after = 0;
+    unsigned char* data = nullptr;
+    if (XGetWindowProperty(fDisplay, fWindow, Intern("TEST_DATA"), 0,
+                           1024 * 1024, True, AnyPropertyType, &type, &format,
+                           &count, &after, &data) == Success &&
+        data != nullptr) {
+      png.append(reinterpret_cast<const char*>(data), count);
+    }
+    if (data != nullptr) {
+      XFree(data);
+    }
+    if (count > 0) {
+      return;
+    }
+    fIncremental = false;
+    _Send(Intern("XdndFinished"), 1,
+          static_cast<long>(Intern("XdndActionCopy")), 0);
+    finished = true;
+  }
+
+  void _Ask(const char* type) {
+    (void)XConvertSelection(fDisplay, Intern("XdndSelection"), Intern(type),
+                            Intern("TEST_DATA"), fWindow, fTime);
+    (void)XFlush(fDisplay);
+  }
+
+  void _Send(Atom type, long l1, long l2, long l4) {
+    XEvent event{};
+    event.xclient.type = ClientMessage;
+    event.xclient.display = fDisplay;
+    event.xclient.window = fSource;
+    event.xclient.message_type = type;
+    event.xclient.format = 32;
+    event.xclient.data.l[0] = static_cast<long>(fWindow);
+    event.xclient.data.l[1] = l1;
+    event.xclient.data.l[2] = l2;
+    event.xclient.data.l[4] = l4;
+    (void)XSendEvent(fDisplay, fSource, False, NoEventMask, &event);
+    (void)XFlush(fDisplay);
+  }
+
+  Display* fDisplay;
+  Window fWindow = 0;
+  Window fSource = 0;
+  Time fTime = CurrentTime;
+  bool fIncremental = false;
+};
+
+TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drags" whose view drags "hello" (text/plain)
+  // and a PNG of 1 MiB (image/png) when pressed; the test, as another
+  // program, has
+  // an XDND target window at (600, 200) of the screen. Through XTest the
+  // mouse is pressed in the view, moved in steps onto the target and
+  // released there, then moved back into the window; the target accepts
+  // every position and asks for UTF8_STRING and image/png after the
+  // drop. The cursor shown (XFixes) before the press, between the
+  // windows, over the target and back in the window.
+  // Success criteria: The target hears XdndEnter with the types
+  // text/plain;charset=utf-8, UTF8_STRING, text/plain and image/png in
+  // XdndTypeList, at least one XdndPosition and the XdndDrop, no
+  // XdndLeave; it gets "hello" and all of the PNG, in pieces (INCR, as
+  // data larger than 256 KiB goes). The cursor between the windows (no
+  // drop), over the target (copy) and before the press are three
+  // different ones; back in the window after the drop it is neither drag
+  // cursor. Skipped without an X server or XTest.
+  // Why it matters: A drag out of NewGUI's windows must reach other
+  // programs on X11 as on Windows and macOS (module P4); SDL drags
+  // nothing out.
+  //
+  // Given
+  Display* display = XOpenDisplay(nullptr);
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  int event = 0;
+  int error = 0;
+  int major = 0;
+  int minor = 0;
+  if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+    XCloseDisplay(display);
+    GTEST_SKIP() << "no XTest";
+  }
+  DropTarget target(display);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  auto owned = std::make_unique<DragWindow>();
+  owned->Show();
+  (void)BLooper::Run(std::move(owned));
+  Window window = 0;
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (window == 0 && std::chrono::steady_clock::now() < deadline) {
+    window = app.OnMain([] {
+      Window found = 0;
+      int count = 0;
+      SDL_Window** windows = SDL_GetWindows(&count);
+      for (int i = 0; windows != nullptr && i < count; i++) {
+        const char* title = SDL_GetWindowTitle(windows[i]);
+        if (title != nullptr && std::strcmp(title, "Drags") == 0 &&
+            (SDL_GetWindowFlags(windows[i]) & SDL_WINDOW_HIDDEN) == 0) {
+          found = static_cast<Window>(
+              SDL_GetNumberProperty(SDL_GetWindowProperties(windows[i]),
+                                    SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
+        }
+      }
+      SDL_free(windows);
+      return found;
+    });
+    if (window == 0) {
+      std::this_thread::sleep_for(20ms);
+    }
+  }
+  ASSERT_NE(window, 0u);
+  // the window drawn and taking the mouse
+  std::this_thread::sleep_for(200ms);
+  int startX = 0;
+  int startY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, window, DefaultRootWindow(display), 50,
+                              40, &startX, &startY, &child);
+  const auto pause = [&target](std::chrono::milliseconds time) {
+    const auto end = std::chrono::steady_clock::now() + time;
+    while (std::chrono::steady_clock::now() < end) {
+      target.Pump();
+      std::this_thread::sleep_for(5ms);
+    }
+  };
+
+  // When
+  (void)XTestFakeMotionEvent(display, -1, startX, startY, CurrentTime);
+  (void)XFlush(display);
+  pause(100ms);
+  (void)XTestFakeButtonEvent(display, 1, True, CurrentTime);
+  (void)XFlush(display);
+  pause(100ms);
+  const unsigned long before = ShownCursor(display);
+  unsigned long noDrop = 0;
+  for (int step = 1; step <= 20; step++) {
+    (void)XTestFakeMotionEvent(display, -1, startX + (700 - startX) * step / 20,
+                               startY + (270 - startY) * step / 20,
+                               CurrentTime);
+    (void)XFlush(display);
+    pause(40ms);
+    // between the windows (x about 520)
+    if (step == 12) {
+      noDrop = ShownCursor(display);
+    }
+  }
+  pause(100ms);
+  const unsigned long copy = ShownCursor(display);
+  (void)XTestFakeButtonEvent(display, 1, False, CurrentTime);
+  (void)XFlush(display);
+  const auto end = std::chrono::steady_clock::now() + 5s;
+  while (!target.finished && std::chrono::steady_clock::now() < end) {
+    pause(10ms);
+  }
+  (void)XTestFakeMotionEvent(display, -1, startX, startY, CurrentTime);
+  (void)XFlush(display);
+  pause(200ms);
+  const unsigned long back = ShownCursor(display);
+
+  // Then
+  EXPECT_EQ(target.types,
+            (std::vector<std::string>{"text/plain;charset=utf-8", "UTF8_STRING",
+                                      "text/plain", "image/png"}));
+  EXPECT_GE(target.positions, 1);
+  EXPECT_TRUE(target.dropped);
+  EXPECT_FALSE(target.left);
+  EXPECT_EQ(target.text, "hello");
+  EXPECT_TRUE(target.incremental);
+  EXPECT_EQ(target.png, BigPng());
+  ASSERT_NE(before, 0u);
+  EXPECT_NE(noDrop, before);
+  EXPECT_NE(copy, before);
+  EXPECT_NE(copy, noDrop);
+  EXPECT_NE(back, copy);
+  EXPECT_NE(back, noDrop);
+}
+
+TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drags" whose view drags "hello" and a PNG with
+  // the whole view as the drag image, so that the image lies under the
+  // pointer; the test, as another program, has an XDND target window at
+  // (600, 200) of the screen. Through XTest the mouse is pressed in the
+  // view, moved in steps onto the target and released there.
+  // Success criteria: The target gets the drop and "hello"; afterwards the
+  // application still runs its main thread. Skipped without an X server
+  // or XTest.
+  // Why it matters: SDL makes all its windows XdndAware, the drag image
+  // too. When the drag left the application the image under the pointer
+  // was taken for the target and closed right then; the next message to
+  // it failed with BadWindow, and Xlib's handler ended the program
+  // (Beezer, dragging a file from one window to another program).
+  //
+  // Given
+  Display* display = OpenDisplay();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  int event = 0;
+  int error = 0;
+  int major = 0;
+  int minor = 0;
+  if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+    XCloseDisplay(display);
+    GTEST_SKIP() << "no XTest";
+  }
+  DropTarget target(display);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  auto owned = std::make_unique<DragWindow>(gfx::Rect{0, 0, 200, 120});
+  owned->Show();
+  (void)BLooper::Run(std::move(owned));
+  const Window window = WindowOf(app, "Drags");
+  ASSERT_NE(window, 0u);
+  // the window drawn and taking the mouse
+  std::this_thread::sleep_for(200ms);
+  int startX = 0;
+  int startY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, window, DefaultRootWindow(display), 50,
+                              40, &startX, &startY, &child);
+  const auto pause = [&target](std::chrono::milliseconds time) {
+    const auto end = std::chrono::steady_clock::now() + time;
+    while (std::chrono::steady_clock::now() < end) {
+      target.Pump();
+      std::this_thread::sleep_for(5ms);
+    }
+  };
+
+  // When
+  (void)XTestFakeMotionEvent(display, -1, startX, startY, CurrentTime);
+  (void)XFlush(display);
+  pause(100ms);
+  (void)XTestFakeButtonEvent(display, 1, True, CurrentTime);
+  (void)XFlush(display);
+  pause(100ms);
+  for (int step = 1; step <= 20; step++) {
+    (void)XTestFakeMotionEvent(display, -1, startX + (700 - startX) * step / 20,
+                               startY + (270 - startY) * step / 20,
+                               CurrentTime);
+    (void)XFlush(display);
+    pause(40ms);
+  }
+  pause(100ms);
+  (void)XTestFakeButtonEvent(display, 1, False, CurrentTime);
+  (void)XFlush(display);
+  const auto end = std::chrono::steady_clock::now() + 5s;
+  while (!target.finished && std::chrono::steady_clock::now() < end) {
+    pause(10ms);
+  }
+  const int running = app.OnMain([] { return 1; });
+
+  // Then
+  EXPECT_TRUE(target.dropped);
+  EXPECT_EQ(target.text, "hello");
+  EXPECT_EQ(running, 1);
+}
+
+TEST(SdlX11DragDropTest, ATypeListOfBytesOffersNothing) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drops" with a view; the test, as another
+  // program, drags onto it with XDND, its XdndTypeList of type ATOM but
+  // in format 8: the bytes of the atom UTF8_STRING. On request it would
+  // give "hi" as UTF8_STRING.
+  // Success criteria: The window answers the drop with XdndFinished, not
+  // accepted, and asks for no data. Skipped without an X server.
+  // Why it matters: Xlib gives data of format 8 as bytes; read as an array
+  // of atoms the list was read far past its end, garbage taken for types
+  // (possibly an X error that ends the program).
+  //
+  // Given
+  Display* display = OpenDisplay();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  Source source(display);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  std::mutex lock;
+  BMessage dropped;
+  std::atomic<bool> done = false;
+  auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+  owned->Show();
+  (void)BLooper::Run(std::move(owned));
+  const Window target = WindowOf(app, "Drops");
+  ASSERT_NE(target, 0u);
+  int requests = 0;
+  const auto serve = [&requests](const std::string& type) -> std::string {
+    requests++;
+    return type == "UTF8_STRING" ? "hi" : "";
+  };
+
+  // When
+  source.Enter(target, {source.Intern("UTF8_STRING")}, 8);
+  int rootX = 0;
+  int rootY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
+                              40, &rootX, &rootY, &child);
+  source.Send(target, "XdndPosition", 0,
+              (static_cast<long>(rootX) << 16) | rootY, CurrentTime,
+              static_cast<long>(source.Intern("XdndActionCopy")));
+  XClientMessageEvent status{};
+  const bool answered = source.WaitFor("XdndStatus", serve, &status);
+  source.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+  XClientMessageEvent finished{};
+  const bool ended = source.WaitFor("XdndFinished", serve, &finished);
+
+  // Then
+  ASSERT_TRUE(answered);
+  ASSERT_TRUE(ended);
+  EXPECT_EQ(finished.data.l[1] & 1, 0);
+  EXPECT_EQ(requests, 0);
+}
+
+TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drags" whose view drags "hello" and a PNG when
+  // pressed; the test, as another program, has a window at (600, 200) of
+  // the screen whose XdndAware has the type ATOM but format 8 (the version
+  // 5 as a byte). Through XTest the mouse is pressed in the view, moved in
+  // steps onto that window and released there.
+  // Success criteria: The test's window hears no XdndEnter, no
+  // XdndPosition and no XdndDrop. Skipped without an X server or XTest.
+  // Why it matters: Xlib gives data of format 8 as bytes; read as an
+  // atom, the version was read past the end of the data, and a window
+  // with a malformed XdndAware was taken for a drop target with a garbage
+  // version.
+  //
+  // Given
+  Display* display = OpenDisplay();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  int event = 0;
+  int error = 0;
+  int major = 0;
+  int minor = 0;
+  if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+    XCloseDisplay(display);
+    GTEST_SKIP() << "no XTest";
+  }
+  DropTarget target(display, 8);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  auto owned = std::make_unique<DragWindow>();
+  owned->Show();
+  (void)BLooper::Run(std::move(owned));
+  const Window window = WindowOf(app, "Drags");
+  ASSERT_NE(window, 0u);
+  // the window drawn and taking the mouse
+  std::this_thread::sleep_for(200ms);
+  int startX = 0;
+  int startY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, window, DefaultRootWindow(display), 50,
+                              40, &startX, &startY, &child);
+  const auto pause = [&target](std::chrono::milliseconds time) {
+    const auto end = std::chrono::steady_clock::now() + time;
+    while (std::chrono::steady_clock::now() < end) {
+      target.Pump();
+      std::this_thread::sleep_for(5ms);
+    }
+  };
+
+  // When
+  (void)XTestFakeMotionEvent(display, -1, startX, startY, CurrentTime);
+  (void)XFlush(display);
+  pause(100ms);
+  (void)XTestFakeButtonEvent(display, 1, True, CurrentTime);
+  (void)XFlush(display);
+  pause(100ms);
+  for (int step = 1; step <= 20; step++) {
+    (void)XTestFakeMotionEvent(display, -1, startX + (700 - startX) * step / 20,
+                               startY + (270 - startY) * step / 20,
+                               CurrentTime);
+    (void)XFlush(display);
+    pause(40ms);
+  }
+  pause(100ms);
+  (void)XTestFakeButtonEvent(display, 1, False, CurrentTime);
+  (void)XFlush(display);
+  pause(500ms);
+
+  // Then
+  EXPECT_TRUE(target.types.empty());
+  EXPECT_EQ(target.positions, 0);
+  EXPECT_FALSE(target.dropped);
+}
+
+TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and two windows: "Drags", whose view drags "hello" and a PNG
+  // of 1 MiB when pressed, and "Drops" at (600, 200), whose view keeps
+  // what is dropped on it. Through XTest the mouse is pressed in the view
+  // of "Drags", moved in steps out of it onto "Drops" and released there.
+  // The events the X server delivers to the clients of "Drops" (all
+  // event masks, XGetWindowAttributes()) before the drag and after the
+  // drop.
+  // Success criteria: "Drops" gets the drop with all of the PNG (in
+  // pieces, INCR, as data larger than 256 KiB goes); afterwards the
+  // window's event masks still have every bit they had before. Skipped
+  // without an X server or XTest.
+  // Why it matters: Data in pieces needs the property changes of the
+  // window that asked for it; selecting them replaced SDL's whole event
+  // mask of the window, and the end of the transfer cleared it, so a
+  // window that took a large drop from another window of the same
+  // application got no keys, exposures or focus changes any more and
+  // looked frozen.
+  //
+  // Given
+  Display* display = OpenDisplay();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  int event = 0;
+  int error = 0;
+  int major = 0;
+  int minor = 0;
+  if (!XTestQueryExtension(display, &event, &error, &major, &minor)) {
+    XCloseDisplay(display);
+    GTEST_SKIP() << "no XTest";
+  }
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    XCloseDisplay(display);
+    GTEST_SKIP() << "no X11 video";
+  }
+  std::mutex lock;
+  BMessage dropped;
+  std::atomic<bool> done = false;
+  auto drops = std::make_unique<DropWindow>(lock, dropped, done,
+                                            gfx::Rect{600, 200, 800, 320});
+  drops->Show();
+  (void)BLooper::Run(std::move(drops));
+  auto drags = std::make_unique<DragWindow>();
+  drags->Show();
+  (void)BLooper::Run(std::move(drags));
+  const Window dropsWindow = WindowOf(app, "Drops");
+  const Window dragsWindow = WindowOf(app, "Drags");
+  ASSERT_NE(dropsWindow, 0u);
+  ASSERT_NE(dragsWindow, 0u);
+  // the windows drawn and taking the mouse
+  std::this_thread::sleep_for(200ms);
+  XWindowAttributes attributes{};
+  ASSERT_NE(XGetWindowAttributes(display, dropsWindow, &attributes), 0);
+  const long before = attributes.all_event_masks;
+  int startX = 0;
+  int startY = 0;
+  int endX = 0;
+  int endY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, dragsWindow, DefaultRootWindow(display),
+                              50, 40, &startX, &startY, &child);
+  (void)XTranslateCoordinates(display, dropsWindow, DefaultRootWindow(display),
+                              100, 60, &endX, &endY, &child);
+
+  // When
+  (void)XTestFakeMotionEvent(display, -1, startX, startY, CurrentTime);
+  (void)XFlush(display);
+  std::this_thread::sleep_for(100ms);
+  (void)XTestFakeButtonEvent(display, 1, True, CurrentTime);
+  (void)XFlush(display);
+  std::this_thread::sleep_for(100ms);
+  for (int step = 1; step <= 20; step++) {
+    (void)XTestFakeMotionEvent(
+        display, -1, startX + (endX - startX) * step / 20,
+        startY + (endY - startY) * step / 20, CurrentTime);
+    (void)XFlush(display);
+    std::this_thread::sleep_for(40ms);
+  }
+  std::this_thread::sleep_for(100ms);
+  (void)XTestFakeButtonEvent(display, 1, False, CurrentTime);
+  (void)XFlush(display);
+  const auto end = std::chrono::steady_clock::now() + 5s;
+  while (!done && std::chrono::steady_clock::now() < end) {
+    std::this_thread::sleep_for(10ms);
+  }
+  // what the application asked of the X server after the drop got there
+  std::this_thread::sleep_for(300ms);
+  ASSERT_NE(XGetWindowAttributes(display, dropsWindow, &attributes), 0);
+  const long after = attributes.all_event_masks;
+  XCloseDisplay(display);
+  if ((after & before) != before) {
+    // SDL waits for an event it no longer gets when it hides the window:
+    // its events given back, so that the test ends
+    app.OnMain([dropsWindow, before] {
+      int count = 0;
+      SDL_Window** windows = SDL_GetWindows(&count);
+      for (int i = 0; windows != nullptr && i < count; i++) {
+        const SDL_PropertiesID properties = SDL_GetWindowProperties(windows[i]);
+        auto* connection = static_cast<Display*>(SDL_GetPointerProperty(
+            properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr));
+        if (connection != nullptr &&
+            static_cast<Window>(SDL_GetNumberProperty(
+                properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)) ==
+                dropsWindow) {
+          (void)XSelectInput(connection, dropsWindow, before);
+          (void)XFlush(connection);
+        }
+      }
+      SDL_free(windows);
+    });
+  }
+
+  // Then
+  ASSERT_TRUE(done);
+  {
+    std::scoped_lock guard(lock);
+    const auto png = dropped.FindData("image/png", BTypeCode::Mime);
+    ASSERT_TRUE(png.has_value());
+    EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(png->data()),
+                               png->size()),
+              BigPng());
+  }
+  EXPECT_NE(before, 0);
+  EXPECT_EQ(after & before, before);
+}
+
+TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drops" with a view; the test, as another
+  // program, drops on it with XDND three types: image/png of 64 MiB and
+  // one byte in pieces of 1 MiB (INCR), application/x-large of the same
+  // size in one piece, and UTF8_STRING "hi".
+  // Success criteria: The window answers the drop with XdndFinished
+  // (accepted, copy) after it took every piece of the PNG, so that the
+  // source's transfer ended; the view gets text/plain "hi" but neither
+  // image/png nor application/x-large. Skipped without an X server.
+  // Why it matters: Data of one type in one piece was taken only up to
+  // 64 MiB, in pieces without a limit: another program could make the
+  // application allocate what it liked (open question Q21 of the defect
+  // analysis). Data beyond the limit is left out, not cut short, and the
+  // source must not be left waiting for the target to take its pieces.
+  //
+  // Given
+  Display* display = OpenDisplay();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  Source source(display, 1024 * 1024);
+  source.GiveWhole("application/x-large");
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  std::mutex lock;
+  BMessage dropped;
+  std::atomic<bool> done = false;
+  auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+  owned->Show();
+  (void)BLooper::Run(std::move(owned));
+  const Window target = WindowOf(app, "Drops");
+  ASSERT_NE(target, 0u);
+  const auto serve = [](const std::string& type) -> std::string {
+    // one byte more than a drop takes of a type
+    if (type == "image/png" || type == "application/x-large") {
+      return std::string(64 * 1024 * 1024 + 1, 'x');
+    }
+    if (type == "UTF8_STRING") {
+      return "hi";
+    }
+    return {};
+  };
+
+  // When
+  source.Enter(
+      target, {source.Intern("image/png"), source.Intern("application/x-large"),
+               source.Intern("UTF8_STRING")});
+  int rootX = 0;
+  int rootY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
+                              40, &rootX, &rootY, &child);
+  source.Send(target, "XdndPosition", 0,
+              (static_cast<long>(rootX) << 16) | rootY, CurrentTime,
+              static_cast<long>(source.Intern("XdndActionCopy")));
+  XClientMessageEvent status{};
+  const bool answered = source.WaitFor("XdndStatus", serve, &status);
+  source.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+  XClientMessageEvent finished{};
+  const bool ended = source.WaitFor("XdndFinished", serve, &finished, 60s);
+  const auto waitEnd = std::chrono::steady_clock::now() + 5s;
+  while (!done && std::chrono::steady_clock::now() < waitEnd) {
+    std::this_thread::sleep_for(10ms);
+  }
+
+  // Then
+  ASSERT_TRUE(answered);
+  ASSERT_TRUE(ended);
+  EXPECT_EQ(finished.data.l[1] & 1, 1);
+  EXPECT_FALSE(source.Transferring());
+  ASSERT_TRUE(done);
+  std::scoped_lock guard(lock);
+  const auto text = dropped.FindData("text/plain", BTypeCode::Mime);
+  ASSERT_TRUE(text.has_value());
+  EXPECT_EQ(std::string_view(reinterpret_cast<const char*>(text->data()),
+                             text->size()),
+            "hi");
+  EXPECT_FALSE(dropped.FindData("image/png", BTypeCode::Mime).has_value());
+  EXPECT_FALSE(
+      dropped.FindData("application/x-large", BTypeCode::Mime).has_value());
+}
+
+TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drops" with a view; the test, as another
+  // program, drops image/png of 1 MiB on it in pieces of 64 KiB (INCR)
+  // and stops after two pieces, as a source that crashed or hangs; then,
+  // as a second program on a connection of its own, it drags
+  // text/uri-list with file:///tmp/b.txt onto the window and drops it.
+  // Success criteria: The first drop is not finished; the window answers
+  // the second drop with XdndFinished (accepted), and the view gets
+  // kSimpleData with the path "/tmp/b.txt". Skipped without an X server.
+  // Why it matters: The window kept the stopped transfer's state: it took
+  // the next source's data for a piece of the old transfer, so every later
+  // drop arrived empty, and it ignored every later leave, until the window
+  // was made anew (finding 19 of the defect analysis of 2026-12-06).
+  //
+  // Given
+  Display* display = OpenDisplay();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  Source stopping(display);
+  stopping.StopAfterPieces(2);
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.Platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  std::mutex lock;
+  BMessage dropped;
+  std::atomic<bool> done = false;
+  auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+  owned->Show();
+  (void)BLooper::Run(std::move(owned));
+  const Window target = WindowOf(app, "Drops");
+  ASSERT_NE(target, 0u);
+  int rootX = 0;
+  int rootY = 0;
+  Window child = 0;
+  (void)XTranslateCoordinates(display, target, DefaultRootWindow(display), 50,
+                              40, &rootX, &rootY, &child);
+  const long where = (static_cast<long>(rootX) << 16) | rootY;
+  const auto servePng = [](const std::string& type) -> std::string {
+    return type == "image/png" ? BigPng() : "";
+  };
+  stopping.Enter(target, {stopping.Intern("image/png")});
+  stopping.Send(target, "XdndPosition", 0, where, CurrentTime,
+                static_cast<long>(stopping.Intern("XdndActionCopy")));
+  XClientMessageEvent status{};
+  const bool firstAnswered = stopping.WaitFor("XdndStatus", servePng, &status);
+  stopping.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+  XClientMessageEvent finished{};
+  const bool firstEnded =
+      stopping.WaitFor("XdndFinished", servePng, &finished, 1s);
+  const bool firstStopped = stopping.Transferring();
+  Display* other = OpenDisplay();
+  ASSERT_NE(other, nullptr);
+  Source source(other);
+  const auto serve = [](const std::string& type) -> std::string {
+    return type == "text/uri-list" ? "file:///tmp/b.txt\r\n" : "";
+  };
+
+  // When
+  source.Enter(target, {source.Intern("text/uri-list")});
+  source.Send(target, "XdndPosition", 0, where, CurrentTime,
+              static_cast<long>(source.Intern("XdndActionCopy")));
+  const bool answered = source.WaitFor("XdndStatus", serve, &status);
+  source.Send(target, "XdndDrop", 0, CurrentTime, 0, 0);
+  const bool ended = source.WaitFor("XdndFinished", serve, &finished);
+  const auto waitEnd = std::chrono::steady_clock::now() + 5s;
+  while (!done && std::chrono::steady_clock::now() < waitEnd) {
+    std::this_thread::sleep_for(10ms);
+  }
+
+  // Then
+  ASSERT_TRUE(firstAnswered);
+  ASSERT_FALSE(firstEnded);
+  ASSERT_TRUE(firstStopped);
+  ASSERT_TRUE(answered);
+  ASSERT_TRUE(ended);
+  EXPECT_EQ(finished.data.l[1] & 1, 1);
+  ASSERT_TRUE(done);
+  std::scoped_lock guard(lock);
+  EXPECT_EQ(dropped.what, kSimpleData);
+  EXPECT_EQ(dropped.GetString("paths", ""), "/tmp/b.txt");
+}
+
+}  // namespace

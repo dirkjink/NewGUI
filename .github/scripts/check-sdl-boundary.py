@@ -8,9 +8,9 @@ SDL owns the main thread, the event queue and the windows of the SDL
 platform; code outside the platform layer that calls SDL itself bypasses
 BApplication and BWindow. This check keeps SDL where it belongs:
 
-1. Only sources under libngui/libngui/platform/sdl3/ (the platform and its
-   unit tests), its internal headers in libngui/libngui/private/platform/sdl3/
-   and libngui/tests/sdl3/ include an SDL header (#include or
+1. Only sources under libngui/libngui/platform/sdl3/ (the platform, its
+   unit tests and its internal headers in private/) and libngui/tests/sdl3/
+   include an SDL header (#include or
    #import of SDL3/..., SDL.h or SDL_*.h). A public header never does.
 2. In CMake, SDL3 targets are linked only by libngui_sdl3_exposed in
    libngui/CMakeLists.txt, and there only PRIVATE, so that no consumer gets
@@ -30,8 +30,7 @@ import subprocess
 import sys
 
 SOURCE_SUFFIXES = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".m", ".mm", ".in")
-ALLOWED_SOURCE_DIRS = ("libngui/libngui/platform/sdl3/", "libngui/libngui/private/platform/sdl3/",
-                       "libngui/tests/sdl3/")
+ALLOWED_SOURCE_DIRS = ("libngui/libngui/platform/sdl3/", "libngui/tests/sdl3/")
 SDL_INCLUDE = re.compile(
     r'^\s*#\s*(?:include|import)\s*[<"](?:SDL3/|SDL\.h|SDL_\w+\.h)', re.MULTILINE)
 

@@ -16,9 +16,9 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/Recording.hpp>
+#include <libngui/remote/recording.hpp>
 
-#include <libngui/details/Hey.hpp>
+#include <libngui/remote/details/hey.hpp>
 
 namespace ngui_replay_app {
 

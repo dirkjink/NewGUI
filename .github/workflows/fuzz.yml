@@ -92,7 +92,7 @@ jobs:
       - name: Choose the preset
         id: preset
         run: |
-          if grep -qE '<libngui/gfx/(PdfDocument|SkiaBackend)[.]hpp>' "$SOURCE"; then
+          if grep -qE '<libngui/gfx/(pdf_document|skia_backend)[.]hpp>' "$SOURCE"; then
             echo "preset=fuzz-skia" >> "$GITHUB_OUTPUT"
           else
             echo "preset=fuzz" >> "$GITHUB_OUTPUT"

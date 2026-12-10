@@ -20,7 +20,7 @@ in the vulnerability scan (ADR-099), and the CI's binary cache applies (ADR-102)
 
 **Why an overlay:** plutovg is the rasterizer with which lunasvg draws the SVG icons. Icons come from files, MIME
 data and application resources and are therefore untrusted. The registry version has three bugs: two were found by
-NewGUI's defect analysis of 2026-11-30 (`docs/assessment/`), one by the fuzz target `libngui.svg.VectorIcon.fuzz`. The
+NewGUI's defect analysis of 2026-11-30 (`docs/assessment/`), one by the fuzz target `libngui.svg.vector_icon.fuzz`. The
 port is the registry's, extended only by the `PATCHES` list.
 
 **Patches:**
@@ -52,7 +52,7 @@ port is the registry's, extended only by the `PATCHES` list.
 
 ## `lunasvg`
 
-**Why an overlay:** lunasvg parses and draws the SVG icons. The fuzz target `libngui.svg.VectorIcon.fuzz` found a
+**Why an overlay:** lunasvg parses and draws the SVG icons. The fuzz target `libngui.svg.vector_icon.fuzz` found a
 hang with Haiku's icons as the seed corpus. The port is the registry's, extended only by the `PATCHES` list.
 
 **Patch:**

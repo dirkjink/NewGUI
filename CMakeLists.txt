@@ -48,7 +48,7 @@ endif()
 # The end-to-end tests of libngui run the built tools (remote control and
 # recordings, specification 20.7 and 20.8); the tools are defined after the
 # library, so the dependency is added here.
-foreach(test IN ITEMS libngui.remote.Hey.test libngui.record.Recording.test)
+foreach(test IN ITEMS libngui.remote.details.hey.test libngui.remote.recording.test)
     if(TARGET ${test})
         add_dependencies(${test} ngui_hey ngui_replay)
     endif()
