@@ -16,14 +16,14 @@
 #include <string>
 #include <string_view>
 
-namespace ngui::svg::detail {
+namespace ngui::svg::details {
 
 /*! AGG's gamma_lut of 2.2: dir() into linear light, inv() back. */
 struct IconGamma {
   std::array<std::uint8_t, 256> dir;
   std::array<std::uint8_t, 256> inv;
 
-  static const IconGamma& Haiku();
+  static const IconGamma& haiku();
 };
 
 /*! \a svg with each color it gives fills, strokes, gradient stops and the
@@ -33,6 +33,6 @@ struct IconGamma {
     through IconGamma::dir(), the alpha stays. Other values (names, url(),
     none, currentColor) stay as they are; black and white are the same in
     linear light. */
-std::string LinearizeColors(std::string_view svg);
+std::string linearize_colors(std::string_view svg);
 
-}  // namespace ngui::svg::detail
+}  // namespace ngui::svg::details

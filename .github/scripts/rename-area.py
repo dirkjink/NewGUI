@@ -277,7 +277,7 @@ def rename_namespaces(area):
     print(f'{changed} files', file=sys.stderr)
 
 
-DOCS = ('README.md', 'docs/feature-overview.md',
+DOCS = ('README.md', 'docs/feature-overview.md', 'libngui/data/icons/haiku/README.md',
         'docs/canvas-core-profile-specification.md')
 
 

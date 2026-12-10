@@ -32,11 +32,11 @@ struct Fit {
   float y;
 };
 
-Fit FitInto(float iconWidth, float iconHeight, int width, int height) {
-  const float scale = std::min(static_cast<float>(width) / iconWidth,
-                               static_cast<float>(height) / iconHeight);
-  return {scale, (static_cast<float>(width) - iconWidth * scale) / 2,
-          (static_cast<float>(height) - iconHeight * scale) / 2};
+Fit fit_into(float icon_width, float icon_height, int width, int height) {
+  const float scale = std::min(static_cast<float>(width) / icon_width,
+                               static_cast<float>(height) / icon_height);
+  return {scale, (static_cast<float>(width) - icon_width * scale) / 2,
+          (static_cast<float>(height) - icon_height * scale) / 2};
 }
 
 // The <svg> elements an icon may have, the outer one and nested ones.
@@ -44,14 +44,14 @@ Fit FitInto(float iconWidth, float iconHeight, int width, int height) {
 // width and height, and each asks for the viewport around it anew: twice
 // per level, 2^n times for n nested ones. 30 of them in 4 KB took two
 // minutes (found by the fuzz target SvgCursor); 8 cost 256 at most.
-constexpr int kMaxSvgElements = 8;
+constexpr int max_svg_elements = 8;
 
-// Whether \a text has more than kMaxSvgElements start tags of <svg> as
+// Whether \a text has more than max_svg_elements start tags of <svg> as
 // lunasvg reads them: the name right after the '<', ended by a character
 // that cannot continue it. Occurrences in comments or ignored elements
 // count as well.
-bool HasTooManySvgElements(std::string_view text) {
-  const auto continuesName = [](char c) {
+bool has_too_many_svg_elements(std::string_view text) {
+  const auto continues_name = [](char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
            (c >= '0' && c <= '9') || c == '_' || c == ':' || c == '-' ||
            c == '.';
@@ -60,10 +60,10 @@ bool HasTooManySvgElements(std::string_view text) {
   for (std::size_t at = text.find("<svg"); at != std::string_view::npos;
        at = text.find("<svg", at + 4)) {
     const std::size_t after = at + 4;
-    if (after < text.size() && continuesName(text[after])) {
+    if (after < text.size() && continues_name(text[after])) {
       continue;
     }
-    if (++count > kMaxSvgElements) {
+    if (++count > max_svg_elements) {
       return true;
     }
   }
@@ -71,12 +71,12 @@ bool HasTooManySvgElements(std::string_view text) {
 }
 
 // \a icon read by lunasvg, with a finite, positive size; BadData otherwise.
-std::expected<std::unique_ptr<lunasvg::Document>, Error> Load(
+std::expected<std::unique_ptr<lunasvg::Document>, Error> load(
     std::span<const std::uint8_t> icon) {
   if (icon.empty()) {
     return Failure(ErrorCode::BadData, "no SVG");
   }
-  if (HasTooManySvgElements(std::string_view(
+  if (has_too_many_svg_elements(std::string_view(
           reinterpret_cast<const char*>(icon.data()), icon.size()))) {
     return Failure(ErrorCode::BadData, "the SVG has too many <svg> elements");
   }
@@ -99,14 +99,14 @@ std::expected<std::unique_ptr<lunasvg::Document>, Error> Load(
 // absence) is 0. std::nullopt for anything else, such as other units or
 // percentages. By hand: libc++ before LLVM 20 (Xcode's) has no
 // from_chars() for floats, and strtof() would follow the locale.
-std::optional<float> UserUnits(std::string_view text) {
-  const auto isSpace = [](char c) {
+std::optional<float> user_units(std::string_view text) {
+  const auto is_space = [](char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r';
   };
-  while (!text.empty() && isSpace(text.front())) {
+  while (!text.empty() && is_space(text.front())) {
     text.remove_prefix(1);
   }
-  while (!text.empty() && isSpace(text.back())) {
+  while (!text.empty() && is_space(text.back())) {
     text.remove_suffix(1);
   }
   if (text.empty()) {
@@ -146,20 +146,20 @@ std::optional<float> UserUnits(std::string_view text) {
   }
   if (at < text.size() && (text[at] == 'e' || text[at] == 'E')) {
     at++;
-    int exponentSign = 1;
+    int exponent_sign = 1;
     if (at < text.size() && (text[at] == '-' || text[at] == '+')) {
-      exponentSign = text[at++] == '-' ? -1 : 1;
+      exponent_sign = text[at++] == '-' ? -1 : 1;
     }
     int exponent = 0;
-    bool exponentDigits = false;
+    bool exponent_digits = false;
     for (; at < text.size() && text[at] >= '0' && text[at] <= '9'; at++) {
-      exponentDigits = true;
+      exponent_digits = true;
       exponent = std::min(exponent * 10 + (text[at] - '0'), 1000);
     }
-    if (!exponentDigits) {
+    if (!exponent_digits) {
       return std::nullopt;
     }
-    value *= std::pow(10.0, exponentSign * exponent);
+    value *= std::pow(10.0, exponent_sign * exponent);
   }
   if (at != text.size()) {
     return std::nullopt;
@@ -185,10 +185,10 @@ std::expected<void, Error> LunaSvgRenderer::Render(
   }
   // Blended in linear light as Haiku's IconRenderer: the colors into it
   // before drawing, the pixels back after.
-  const std::string linear = svg::detail::LinearizeColors(std::string_view(
+  const std::string linear = details::linearize_colors(std::string_view(
       reinterpret_cast<const char*>(icon.data()), icon.size()));
   const std::string_view text = linear;
-  if (HasTooManySvgElements(text)) {
+  if (has_too_many_svg_elements(text)) {
     return Failure(ErrorCode::BadData, "the SVG has too many <svg> elements");
   }
   std::unique_ptr<lunasvg::Document> document =
@@ -196,10 +196,10 @@ std::expected<void, Error> LunaSvgRenderer::Render(
   if (document == nullptr) {
     return Failure(ErrorCode::BadData, "not an SVG lunasvg can read");
   }
-  const float iconWidth = document->width();
-  const float iconHeight = document->height();
-  if (!(iconWidth > 0) || !(iconHeight > 0) || !std::isfinite(iconWidth) ||
-      !std::isfinite(iconHeight)) {
+  const float icon_width = document->width();
+  const float icon_height = document->height();
+  if (!(icon_width > 0) || !(icon_height > 0) || !std::isfinite(icon_width) ||
+      !std::isfinite(icon_height)) {
     return Failure(ErrorCode::BadData, "the SVG has no size");
   }
 
@@ -207,18 +207,19 @@ std::expected<void, Error> LunaSvgRenderer::Render(
   // the pixel counts, as Bounds().Width() can lose a pixel away from 0, 0.
   const int width = result.PixelWidth();
   const int height = result.PixelHeight();
-  const auto [scale, x, y] = FitInto(iconWidth, iconHeight, width, height);
+  const auto [scale, x, y] = fit_into(icon_width, icon_height, width, height);
 
   // The level of detail of Haiku's icons: media queries on the width drawn,
   // which lunasvg does not evaluate, resolved before it reads the icon anew.
   if (text.find("@media") != std::string_view::npos) {
-    const std::string resolved = ResolveMediaQueries(text, iconWidth * scale);
+    const std::string resolved =
+        resolve_media_queries(text, icon_width * scale);
     document =
         lunasvg::Document::loadFromData(resolved.data(), resolved.size());
     if (document == nullptr) {
       return Failure(ErrorCode::BadData, "not an SVG lunasvg can read");
     }
-    if (document->width() != iconWidth || document->height() != iconHeight) {
+    if (document->width() != icon_width || document->height() != icon_height) {
       return Failure(ErrorCode::BadData,
                      "the SVG's size depends on its media queries");
     }
@@ -231,13 +232,13 @@ std::expected<void, Error> LunaSvgRenderer::Render(
   // plutovg rasterizes to 2^20 pixels for those.
   const lunasvg::Box box = document->boundingBox();
   if (box.w >= 0 && box.h >= 0) {
-    constexpr float kLimit = 65536;
+    constexpr float limit = 65536;
     const float left = box.x * scale + x;
     const float top = box.y * scale + y;
     const float right = (box.x + box.w) * scale + x;
     const float bottom = (box.y + box.h) * scale + y;
     for (const float edge : {left, top, right, bottom}) {
-      if (!(std::fabs(edge) <= kLimit)) {
+      if (!(std::fabs(edge) <= limit)) {
         return Failure(ErrorCode::BadData, "the SVG reaches too far out");
       }
     }
@@ -252,15 +253,15 @@ std::expected<void, Error> LunaSvgRenderer::Render(
   // lunasvg's ARGB32 lies in memory as B, G, R, A like B_RGBA32, but
   // premultiplied; B_RGBA32 is not. Out of linear light as Haiku's
   // apply_gamma_inv(), on the colors that are not premultiplied.
-  const svg::detail::IconGamma& gamma = svg::detail::IconGamma::Haiku();
+  const details::IconGamma& gamma = details::IconGamma::haiku();
   const std::span<std::uint8_t> bits = result.Bits();
   const auto stride = static_cast<std::size_t>(canvas.stride());
-  const auto bytesPerRow = static_cast<std::size_t>(result.BytesPerRow());
+  const auto bytes_per_row = static_cast<std::size_t>(result.BytesPerRow());
   for (int row = 0; row < height; row++) {
     const std::uint8_t* from =
         canvas.data() + static_cast<std::size_t>(row) * stride;
     std::uint8_t* to =
-        bits.data() + static_cast<std::size_t>(row) * bytesPerRow;
+        bits.data() + static_cast<std::size_t>(row) * bytes_per_row;
     for (int column = 0; column < width; column++) {
       const std::uint32_t alpha = from[3];
       for (int component = 0; component < 3; component++) {
@@ -280,7 +281,7 @@ std::expected<void, Error> LunaSvgRenderer::Render(
 
 std::expected<gfx::Size, Error> LunaSvgRenderer::IntrinsicSize(
     std::span<const std::uint8_t> icon) const {
-  const auto document = Load(icon);
+  const auto document = load(icon);
   if (!document.has_value()) {
     return std::unexpected(document.error());
   }
@@ -295,7 +296,7 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::CircleCenter(
       !(size.h < 2147483648.0f)) {
     return Failure(ErrorCode::InvalidArgument, "no bitmap has this size");
   }
-  const auto document = Load(icon);
+  const auto document = load(icon);
   if (!document.has_value()) {
     return std::unexpected(document.error());
   }
@@ -306,8 +307,8 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::CircleCenter(
   // The center in the circle's user units; lunasvg gives the attributes
   // as written. Its bounding box does not do: a circle of radius 0 has
   // none.
-  const std::optional<float> cx = UserUnits(element.getAttribute("cx"));
-  const std::optional<float> cy = UserUnits(element.getAttribute("cy"));
+  const std::optional<float> cx = user_units(element.getAttribute("cx"));
+  const std::optional<float> cy = user_units(element.getAttribute("cy"));
   if (!cx.has_value() || !cy.has_value()) {
     return Failure(ErrorCode::BadData,
                    "the circle's center is no number in user units");
@@ -315,12 +316,12 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::CircleCenter(
   // Through its transforms and the view box into the document's pixels,
   // then placed as Render() places the document.
   const lunasvg::Matrix matrix = element.getGlobalMatrix();
-  const float documentX = matrix.a * *cx + matrix.c * *cy + matrix.e;
-  const float documentY = matrix.b * *cx + matrix.d * *cy + matrix.f;
+  const float document_x = matrix.a * *cx + matrix.c * *cy + matrix.e;
+  const float document_y = matrix.b * *cx + matrix.d * *cy + matrix.f;
   const auto [scale, x, y] =
-      FitInto((*document)->width(), (*document)->height(),
-              static_cast<int>(size.w), static_cast<int>(size.h));
-  const gfx::Point center{documentX * scale + x, documentY * scale + y};
+      fit_into((*document)->width(), (*document)->height(),
+               static_cast<int>(size.w), static_cast<int>(size.h));
+  const gfx::Point center{document_x * scale + x, document_y * scale + y};
   if (!std::isfinite(center.x) || !std::isfinite(center.y)) {
     return Failure(ErrorCode::BadData, "the circle's center is not finite");
   }

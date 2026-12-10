@@ -106,7 +106,7 @@ Icon-O-Matic's SVG exporter:
 | Level of detail (min/max visibility scale) | CSS media queries on the SVG's own width; without media-query support the 64 px variant is shown |
 
 lunasvg does not evaluate media queries; NewGUI resolves them for the size
-it draws an icon at before handing it over (`svg::ResolveMediaQueries()`),
+it draws an icon at before handing it over (`svg::resolve_media_queries()`),
 so small icons show Haiku's simpler level of detail.
 
 ## Blending
