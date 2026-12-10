@@ -155,8 +155,17 @@ def body_comment(lines: list[str], start: int) -> tuple[list[str], list[str], bo
     return comment, raw, reached_stage
 
 
+# Programs below a tests/ directory that a test builds as its input; their
+# main() is not a test, the rationale is the building test's.
+NOT_TESTS = {
+    Path("libngui/tests/sdl3_hidden/CallsSdl.cpp"),  # SdlHiddenTest
+}
+
+
 def is_test_source(source: Path) -> bool:
     """A source whose main() is a test: *.test.cpp or below a tests/ dir."""
+    if source in NOT_TESTS:
+        return False
     return source.name.endswith(".test.cpp") or "tests" in source.parts[:-1]
 
 
