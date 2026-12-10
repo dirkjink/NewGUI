@@ -1,6 +1,6 @@
 # Editor settings for every file in the repository. For C and C++,
-# .clang-format decides (CONVENTIONS.md, section 4); this only sets the
-# editor up the same way before the formatter runs.
+# .clang-format decides (CONVENTION.md, section 4); this only sets the editor
+# up the same way before the formatter runs.
 root = true
 
 [*]
@@ -9,12 +9,11 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-# Haiku's style (CONVENTIONS.md, section 4): tabs of width 4, 100 columns.
-[*.{c,cc,cpp,cxx,h,hh,hpp,hxx,inl,m,mm,hpp.in,h.in}]
-indent_style = tab
-indent_size = 4
-tab_width = 4
-max_line_length = 100
+# Objective-C++ (.m, .mm) as C++ (CONVENTION.md, section N1).
+[*.{c,cc,cpp,cppm,cxx,h,hh,hpp,hxx,inl,ixx,mxx,m,mm,hpp.in,h.in}]
+indent_style = space
+indent_size = 2
+max_line_length = 80
 
 [{CMakeLists.txt,*.cmake,*.cmake.in}]
 indent_style = space
@@ -32,7 +31,7 @@ indent_size = 2
 indent_style = space
 indent_size = 4
 
-# Fuzz corpus files are inputs, exact to the byte (CONVENTIONS.md 8.3).
+# Fuzz corpus files are inputs, exact to the byte (CONVENTION.md, section 9).
 [**/fuzz/corpus/**]
 charset = unset
 end_of_line = unset

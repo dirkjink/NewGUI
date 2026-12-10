@@ -653,12 +653,11 @@ jobs:
           path: build/skia-msvc/snapshot-report
           if-no-files-found: ignore
 
-  # Spelling (.codespellrc). Reads the sources only, no build needed. The
-  # formatting is not checked: clang-format cannot produce the tabular class
-  # declarations of the Haiku style (CONVENTIONS.md 4.5); haiku-format, a
-  # fork of it that can, is still to be set up (CONVENTIONS.md, section 5).
+  # Formatting (.clang-format) and spelling (.codespellrc). Reads the
+  # sources only, no build needed. The Objective-C++ sources of the macOS
+  # platform (.mm) are formatted too; the template has none.
   style:
-    name: Spelling
+    name: Format and spelling
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -666,6 +665,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # clang-format 20 from the Ubuntu archive, the version the code was
+      # formatted with (docs/TOOLSET.md).
+      - name: Install clang-format
+        run: .github/scripts/apt-install.sh clang-format-20
+
+      - name: Check the formatting
+        run: |
+          clang-format-20 --version
+          git ls-files -z '*.hpp' '*.cpp' '*.mm' | xargs -0 clang-format-20 --dry-run --Werror
 
       # In a virtual environment: the runner's Python is externally managed
       # (PEP 668). Hash-pinned, see .github/requirements.txt.
