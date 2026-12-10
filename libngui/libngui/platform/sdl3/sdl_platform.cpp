@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -29,45 +29,45 @@
 
 #include <SDL3/SDL.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/platform/CpuPresenter.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/platform/cpu_presenter.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include <libngui/private/Environment.hpp>
-#include <libngui/private/FrameTrace.hpp>
-#include <libngui/private/PlatformEvent.hpp>
-#include <libngui/private/platform/sdl3/DropPayload.hpp>
-#include <libngui/private/platform/sdl3/FrameHit.hpp>
-#include <libngui/private/platform/sdl3/SdlEvents.hpp>
-#include <libngui/private/platform/sdl3/SystemAccent.hpp>
-#include <libngui/private/platform/sdl3/WindowStacking.hpp>
+#include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/platform/sdl3/private/frame_hit.hpp>
+#include <libngui/platform/sdl3/private/sdl_events.hpp>
+#include <libngui/platform/sdl3/private/system_accent.hpp>
+#include <libngui/platform/sdl3/private/window_stacking.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/frame_trace.hpp>
+#include <libngui/private/platform_event.hpp>
 #ifdef NGUI_WITH_ACCESSKIT
-#include <libngui/private/platform/sdl3/AccessKitBridge.hpp>
+#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
 #ifdef NGUI_WITH_X11_DND
-#include <libngui/private/platform/sdl3/X11DragDrop.hpp>
+#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 #endif
 #ifdef NGUI_WITH_DBUS_NOTIFICATIONS
-#include <libngui/private/platform/sdl3/DbusNotifications.hpp>
+#include <libngui/platform/sdl3/private/dbus_notifications.hpp>
 #endif
 #ifdef _WIN32
-#include <libngui/private/platform/sdl3/WinNotifications.hpp>
+#include <libngui/platform/sdl3/private/win_notifications.hpp>
 #endif
 #if defined(NGUI_WITH_WAYLAND_INPUT_SHAPE) || defined(NGUI_WITH_X11_INPUT_SHAPE)
-#include <libngui/private/platform/sdl3/LinuxInputShape.hpp>
+#include <libngui/platform/sdl3/private/linux_input_shape.hpp>
 #endif
 #ifdef __APPLE__
-#include <libngui/private/platform/sdl3/CocoaDragDrop.hpp>
-#include <libngui/private/platform/sdl3/CocoaInputShape.hpp>
-#include <libngui/private/platform/sdl3/CocoaMaterials.hpp>
-#include <libngui/private/platform/sdl3/CocoaMenuBar.hpp>
-#include <libngui/private/platform/sdl3/CocoaNotifications.hpp>
+#include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
+#include <libngui/platform/sdl3/private/cocoa_input_shape.hpp>
+#include <libngui/platform/sdl3/private/cocoa_materials.hpp>
+#include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
+#include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
 #endif
 #ifdef _WIN32
-#include <libngui/private/platform/sdl3/OleDragDrop.hpp>
+#include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
 #endif
 
 namespace ngui::platform {

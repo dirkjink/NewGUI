@@ -10,9 +10,9 @@
 
 #include <memory>
 
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
-#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/looper_port.hpp>
 
 namespace ngui {
 

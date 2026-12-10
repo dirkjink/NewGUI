@@ -10,7 +10,7 @@
 // (LIBNGUI_FUZZING, Clang only), with regression_main.cpp in every test run.
 // A broken invariant aborts, which is a finding there and a failed test here.
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <cstdint>

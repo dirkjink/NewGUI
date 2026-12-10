@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/WindowStacking.hpp>
+#include <libngui/platform/sdl3/private/window_stacking.hpp>
 
 #import <AppKit/AppKit.h>
 

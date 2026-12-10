@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/Hsl.hpp>
+#include <libngui/look/private/hsl.hpp>
 
 #include <algorithm>
 #include <cmath>

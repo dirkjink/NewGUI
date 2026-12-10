@@ -8,7 +8,7 @@
  * (BWindow::OpenPopup()).
  */
 
-#include <libngui/ColorWell.hpp>
+#include <libngui/widgets/color_well.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -16,14 +16,14 @@
 #include <cstdlib>
 #include <string>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/ColorControl.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/color_control.hpp>
+#include <libngui/window.hpp>
 
 namespace ngui {
 

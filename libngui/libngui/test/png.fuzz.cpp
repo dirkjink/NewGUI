@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +12,7 @@
 #include <span>
 #include <vector>
 
-#include <libngui/test/Image.hpp>
+#include <libngui/test/image.hpp>
 
 NGUI_FUZZ_TARGET(Png) {
   // What is tested: DecodePng() of arbitrary bytes, and for every image it

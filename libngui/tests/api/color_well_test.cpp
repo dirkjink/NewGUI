@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ColorWell.hpp>
+#include <libngui/widgets/color_well.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -14,24 +14,24 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/ColorControl.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/color_control.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

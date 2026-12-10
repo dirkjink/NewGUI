@@ -12,25 +12,25 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Accessibility.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Flags.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/Handler.hpp>
-#include <libngui/Layout.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
-#include <libngui/gfx/Size.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui {
 

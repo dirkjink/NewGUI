@@ -20,13 +20,13 @@
  */
 #pragma once
 
-#include <libngui/TextSystem.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include <libngui/private/compat/Bitmap.hpp>
-#include <libngui/private/compat/ControlLook.hpp>
-#include <libngui/private/compat/Gradient.hpp>
-#include <libngui/private/compat/InterfaceDefs.hpp>
-#include <libngui/private/compat/Rect.hpp>
+#include <libngui/compat/private/bitmap.hpp>
+#include <libngui/compat/private/control_look.hpp>
+#include <libngui/compat/private/gradient.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/rect.hpp>
 
 namespace ngui::compat {
 

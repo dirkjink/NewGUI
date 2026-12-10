@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Catalog.hpp>
+#include <libngui/locale/catalog.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -20,11 +20,11 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/LocaleRoster.hpp>
+#include <libngui/locale/locale_roster.hpp>
 
-#include <libngui/private/locale/Languages.hpp>
-#include <libngui/private/locale/PluralForms.hpp>
-#include "support/MoFile.hpp"
+#include <libngui/locale/private/languages.hpp>
+#include <libngui/locale/private/plural_forms.hpp>
+#include "support/mo_file.hpp"
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "CatalogTest"

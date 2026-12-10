@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-#include <libngui/Export.hpp>
+#include <libngui/export.hpp>
 
 namespace ngui::gfx {
 

@@ -14,14 +14,14 @@
 #include <string>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/ExportSkia.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/ExportBackend.hpp>
-#include <libngui/gfx/GlyphRun.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
-#include <libngui/gfx/Size.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export_skia.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 
 namespace ngui {
 class TextSystem;

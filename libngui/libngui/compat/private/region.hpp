@@ -13,10 +13,10 @@
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/gfx/IntRect.hpp>
-#include <libngui/gfx/Region.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/region.hpp>
 
-#include <libngui/private/compat/Rect.hpp>
+#include <libngui/compat/private/rect.hpp>
 
 namespace ngui::compat {
 

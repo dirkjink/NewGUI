@@ -19,14 +19,14 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/window.hpp>
 
-#include "support/PixelBackend.hpp"
+#include "support/pixel_backend.hpp"
 
 namespace {
 

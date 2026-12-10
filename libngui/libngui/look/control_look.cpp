@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ControlLook.hpp>
+#include <libngui/look/control_look.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 
-#include <libngui/Control.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/WindowDecorator.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/look/window_decorator.hpp>
+#include <libngui/widgets/control.hpp>
+#include <libngui/window.hpp>
 
 namespace ngui {
 

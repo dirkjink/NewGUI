@@ -13,9 +13,9 @@
 #include <expected>
 #include <memory>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/InterfaceDefs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/interface_defs.hpp>
 
 namespace ngui::detail {
 

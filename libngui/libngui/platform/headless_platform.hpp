@@ -16,10 +16,10 @@
 #include <string>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform {
 

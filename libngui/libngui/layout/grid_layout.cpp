@@ -18,13 +18,13 @@
  * - The spacings are resolved when they are used.
  */
 
-#include <libngui/GridLayout.hpp>
+#include <libngui/layout/grid_layout.hpp>
 
 #include <algorithm>
 #include <utility>
 
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/View.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

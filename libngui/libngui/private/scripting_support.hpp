@@ -11,10 +11,10 @@
 #include <cstdint>
 #include <expected>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/PropertyInfo.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/property_info.hpp>
 
 namespace ngui::detail {
 

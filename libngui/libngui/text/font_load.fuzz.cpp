@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -14,10 +14,10 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Font.hpp>
-#include <libngui/Shape.hpp>
-#include <libngui/UnicodeBlock.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/gfx/shape.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/unicode_block.hpp>
 
 NGUI_FUZZ_TARGET(FontLoad) {
   // What is tested: BFont::LoadFont() with arbitrary bytes as a font file

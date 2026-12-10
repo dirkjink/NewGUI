@@ -9,8 +9,8 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/Export.hpp>
-#include <libngui/ListItem.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/list_item.hpp>
 
 namespace ngui {
 

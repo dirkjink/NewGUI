@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/test/Snapshot.hpp>
+#include <libngui/test/snapshot.hpp>
 
 int main(int argc, char** argv) {
   ::testing::InitGoogleTest(&argc, argv);

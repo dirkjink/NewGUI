@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/FilePanel.hpp>
+#include <libngui/widgets/file_panel.hpp>
 
 #include <chrono>
 #include <condition_variable>
@@ -19,15 +19,15 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/Utf8Path.hpp>
-#include "support/FakePlatform.hpp"
+#include <libngui/private/utf8_path.hpp>
+#include "support/fake_platform.hpp"
 
 namespace {
 

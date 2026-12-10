@@ -21,20 +21,20 @@
  *      Joseph Groover <looncraz@looncraz.net>
  */
 
-#include <libngui/StatusBar.hpp>
+#include <libngui/widgets/status_bar.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include <libngui/private/ViewText.hpp>
-#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/private/view_text.hpp>
 
 namespace ngui {
 

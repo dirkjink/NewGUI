@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/SvgExportBackend.hpp>
+#include <libngui/gfx/svg_export_backend.hpp>
 
 #include <algorithm>
 #include <array>
@@ -16,13 +16,13 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
-#include <libngui/test/GTest.hpp>
-#include <libngui/test/Image.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/image.hpp>
 
-#include <libngui/private/gfx/PngWriter.hpp>
-#include "support/FixedTextSystem.hpp"
+#include <libngui/gfx/private/png_writer.hpp>
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

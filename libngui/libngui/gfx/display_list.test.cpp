@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/display_list.hpp>
 
 #include <array>
 #include <chrono>
@@ -16,7 +16,7 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/private/gfx/DisplayListBuilder.hpp>
+#include <libngui/gfx/private/display_list_builder.hpp>
 
 namespace {
 

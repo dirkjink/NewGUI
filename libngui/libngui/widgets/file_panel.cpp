@@ -12,18 +12,18 @@
 // (TFilePanel::QuitRequested(), after a choice when it hides when done).
 // See FilePanel.h for the differences.
 
-#include <libngui/FilePanel.hpp>
+#include <libngui/widgets/file_panel.hpp>
 
 #include <filesystem>
 #include <string>
 #include <string_view>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ApplicationPrivate.hpp>
-#include <libngui/private/Utf8Path.hpp>
+#include <libngui/private/application_private.hpp>
+#include <libngui/private/utf8_path.hpp>
 
 namespace ngui {
 

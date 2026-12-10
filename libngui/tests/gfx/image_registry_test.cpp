@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
 #include <array>
 #include <cstdint>
@@ -13,8 +13,8 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/DumpBackend.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/dump_backend.hpp>
 
 namespace {
 

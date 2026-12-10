@@ -18,12 +18,12 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Application.hpp>
-#include <libngui/Palette.hpp>
+#include <libngui/application.hpp>
+#include <libngui/look/palette.hpp>
 
-#include "FakePortal.hpp"
-#include "RunningApp.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "fake_portal.hpp"
+#include "running_app.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

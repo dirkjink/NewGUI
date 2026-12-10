@@ -5,8 +5,8 @@
  */
 #pragma once
 
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
 
 namespace ngui::gfx {
 

@@ -71,7 +71,7 @@ TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\
 TEST_HEAD_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*\w+\s*,\s*$")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
 # libFuzzer's entry point, or NewGUI's macro that defines it through
-# fuzz/LibFuzzerMain.cpp (CONVENTION.md, section N6).
+# fuzz/libfuzzer_main.cpp (CONVENTION.md, section N6).
 FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(|NGUI_FUZZ_TARGET\s*\()')
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
@@ -159,7 +159,7 @@ def body_comment(lines: list[str], start: int) -> tuple[list[str], list[str], bo
 # Programs below a tests/ directory that a test builds as its input; their
 # main() is not a test, the rationale is the building test's.
 NOT_TESTS = {
-    Path("libngui/tests/sdl3_hidden/CallsSdl.cpp"),  # SdlHiddenTest
+    Path("libngui/tests/sdl3_hidden/calls_sdl.cpp"),  # SdlHiddenTest
 }
 
 

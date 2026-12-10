@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/dump.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -13,7 +13,7 @@
 #include <string_view>
 #include <utility>
 
-#include <libngui/private/gfx/DumpNumber.hpp>
+#include <libngui/gfx/private/dump_number.hpp>
 
 namespace ngui::gfx {
 

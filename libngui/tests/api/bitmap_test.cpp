@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Bitmap.hpp>
+#include <libngui/gfx/bitmap.hpp>
 
 #include <cstdint>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
 namespace {
 

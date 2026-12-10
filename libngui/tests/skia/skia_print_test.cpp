@@ -5,10 +5,10 @@
  */
 
 // The print service of ngui_skia: the PDF printer, CUPS (a stand-in library,
-// tests/print/FakeCups.cpp, where there is CUPS), the raster pages of GDI,
+// tests/print/fake_cups.cpp, where there is CUPS), the raster pages of GDI,
 // and on Windows the printer "Microsoft Print to PDF" where it is installed.
 
-#include <libngui/SkiaPrintService.hpp>
+#include <libngui/print/skia_print_service.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -21,18 +21,18 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/HaikuLook.hpp>
-#include <libngui/PrintJob.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
-#include <libngui/test/Image.hpp>
-#include <libngui/test/ImageCompare.hpp>
-#include <libngui/test/Render.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/print/print_job.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/text/font_text_system.hpp>
 
-#include "Poppler.hpp"
-#include "look/LookGallery.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "look/look_gallery.hpp"
+#include "poppler.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

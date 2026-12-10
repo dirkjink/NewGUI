@@ -12,8 +12,8 @@
 #include <functional>
 #include <memory>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
 
 namespace ngui {
 

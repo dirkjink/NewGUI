@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/MessageFilter.hpp>
+#include <libngui/message_filter.hpp>
 
 #include <utility>
 
-#include <libngui/Handler.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/message.hpp>
 
 namespace ngui {
 

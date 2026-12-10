@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/layout/CollapsingLayouter.hpp>
-#include <libngui/private/layout/ComplexLayouter.hpp>
-#include <libngui/private/layout/OneElementLayouter.hpp>
-#include <libngui/private/layout/SimpleLayouter.hpp>
+#include <libngui/layout/private/collapsing_layouter.hpp>
+#include <libngui/layout/private/complex_layouter.hpp>
+#include <libngui/layout/private/one_element_layouter.hpp>
+#include <libngui/layout/private/simple_layouter.hpp>
 
 #include <memory>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace {
 
@@ -180,7 +180,7 @@ TEST(LayouterTest, ComplexLayouterLetsMinimumWinOverMaximum) {
 
 TEST(LayouterTest, ComplexLayouterCorrectsHaikusBounds) {
   // What is tested: Three constraint sets that Haiku's ComplexLayouter
-  // gets wrong (found by fuzzing, see ComplexLayouter.cpp):
+  // gets wrong (found by fuzzing, see complex_layouter.cpp):
   // (a) four elements, spacing 6: 0..1 between 220 and 268, 1..3 exactly
   //     105, element 1 at least 20, element 3 at least 53; element 2 is
   //     covered by the span only;

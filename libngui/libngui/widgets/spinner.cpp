@@ -11,7 +11,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/Spinner.hpp>
+#include <libngui/widgets/spinner.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -22,10 +22,10 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/TextView.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/widgets/text_view.hpp>
 
-#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/scripting_support.hpp>
 
 namespace ngui {
 

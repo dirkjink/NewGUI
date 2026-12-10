@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Layout.hpp>
+#include <libngui/layout/layout.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -13,13 +13,13 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AbstractLayoutItem.hpp>
-#include <libngui/LayoutContext.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/SpaceLayoutItem.hpp>
-#include <libngui/View.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
+#include <libngui/layout/layout_context.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/space_layout_item.hpp>
+#include <libngui/view.hpp>
 
-#include "support/StackLayout.hpp"
+#include "support/stack_layout.hpp"
 
 namespace {
 

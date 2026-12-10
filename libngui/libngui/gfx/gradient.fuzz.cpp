@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <algorithm>
 #include <array>
@@ -13,7 +13,7 @@
 #include <cstring>
 #include <span>
 
-#include <libngui/gfx/LinearGradient.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
 
 namespace {
 

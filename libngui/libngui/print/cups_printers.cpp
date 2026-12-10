@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/print/SystemPrinters.hpp>
+#include <libngui/print/private/system_printers.hpp>
 
 #include <algorithm>
 #include <map>

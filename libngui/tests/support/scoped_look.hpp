@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/LookRegistry.hpp>
+#include <libngui/look/look_registry.hpp>
 
 namespace ngui::test {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -12,8 +12,8 @@
 #include <cstring>
 #include <span>
 
-#include <libngui/Shape.hpp>
-#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/shape.hpp>
 
 namespace {
 

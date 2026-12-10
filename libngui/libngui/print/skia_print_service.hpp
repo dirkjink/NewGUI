@@ -12,11 +12,11 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/ExportSkia.hpp>
-#include <libngui/PrintJob.hpp>
-#include <libngui/gfx/PdfDocument.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export_skia.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/pdf_document.hpp>
+#include <libngui/print/print_job.hpp>
 
 namespace ngui {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ChannelSlider.hpp>
+#include <libngui/widgets/channel_slider.hpp>
 
 #include <array>
 #include <chrono>
@@ -16,15 +16,15 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

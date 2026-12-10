@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/path.hpp>
 
 #include <algorithm>
 #include <cmath>

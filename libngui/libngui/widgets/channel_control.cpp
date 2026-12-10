@@ -12,16 +12,16 @@
  *      Stefano Ceccherini (stefano.ceccherini@gmail.com)
  */
 
-#include <libngui/ChannelControl.hpp>
+#include <libngui/widgets/channel_control.hpp>
 
 #include <algorithm>
 #include <array>
 #include <optional>
 #include <utility>
 
-#include <libngui/PropertyInfo.hpp>
+#include <libngui/property_info.hpp>
 
-#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/scripting_support.hpp>
 
 namespace ngui {
 

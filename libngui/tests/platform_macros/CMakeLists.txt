@@ -9,14 +9,14 @@
 # program has them (*PlatformMacros.hpp), then the header. Building the object
 # library is the check; it runs no test.
 if(WIN32)
-    set(prelude WindowsPlatformMacros.hpp)
+    set(prelude windows_platform_macros.hpp)
 elseif(UNIX AND NOT APPLE)
     find_path(NGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
     if(NOT NGUI_XLIB_INCLUDE_DIR)
         message(STATUS "No X11 headers: the public headers are not checked against X11's macros")
         return()
     endif()
-    set(prelude X11PlatformMacros.hpp)
+    set(prelude x11_platform_macros.hpp)
 else()
     return()
 endif()
@@ -35,12 +35,12 @@ else()
 endif()
 file(GLOB_RECURSE publicHeaders RELATIVE "${headerRoot}" CONFIGURE_DEPENDS
     "${headerRoot}/libngui/*.hpp")
-list(FILTER publicHeaders EXCLUDE REGEX "^libngui/private/")
+list(FILTER publicHeaders EXCLUDE REGEX "(^|/)private/")
 set(sources)
 foreach(header IN LISTS publicHeaders)
     string(MAKE_C_IDENTIFIER "${header}" name)
     set(first "")
-    if(header STREQUAL "libngui/test/GTest.hpp")
+    if(header STREQUAL "libngui/test/gtest.hpp")
         # GoogleTest's own names (testing::Bool() against X11's Bool) are not
         # NewGUI's to keep free.
         set(first "#include <gtest/gtest.h>\n")
@@ -58,15 +58,14 @@ if(NOT WIN32)
 endif()
 target_link_libraries(ngui_platform_macro_check PRIVATE ngui::ngui ngui::testkit GTest::gtest)
 # The headers of an optional library come with its export macro
-# (<libngui/ExportSkia.hpp> ...), which CMake writes only when the library
+# (<libngui/export_skia.hpp> ...), which CMake writes only when the library
 # is built. Without the library they are still checked, with an empty macro.
-foreach(library IN ITEMS Skia Blend2D Text Svg)
-    string(TOLOWER "${library}" target)
+foreach(target IN ITEMS skia blend2d text svg)
     if(TARGET ngui::${target})
         target_link_libraries(ngui_platform_macro_check PRIVATE ngui::${target})
     else()
-        string(TOUPPER "${library}" upper)
-        file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/stand-in/libngui/Export${library}.hpp"
+        string(TOUPPER "${target}" upper)
+        file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/stand-in/libngui/export_${target}.hpp"
             CONTENT "#pragma once\n#define NGUI_${upper}_EXPORT\n")
     endif()
 endforeach()

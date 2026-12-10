@@ -8,13 +8,13 @@
  * b1d497bb69).
  */
 
-#include <libngui/private/layout/Layouter.hpp>
+#include <libngui/layout/private/layouter.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui::layout {
 

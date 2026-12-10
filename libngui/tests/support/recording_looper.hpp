@@ -16,8 +16,8 @@
 #include <thread>
 #include <vector>
 
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 
 namespace ngui::test {
 

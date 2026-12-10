@@ -15,7 +15,7 @@ namespace ngui::test {
 */
 using FuzzFunction = void (*)(std::span<const std::uint8_t> data);
 
-/*! Registers a fuzz target: LibFuzzerMain.cpp makes it the function behind
+/*! Registers a fuzz target: libfuzzer_main.cpp makes it the function behind
     LLVMFuzzerTestOneInput, which libFuzzer calls in the fuzz build and
     regression_main.cpp calls with the corpus in every test run.
 */

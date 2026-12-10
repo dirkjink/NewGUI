@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/IconUtils.hpp>
+#include <libngui/gfx/icon_utils.hpp>
 
 #include <algorithm>
 #include <array>
@@ -18,13 +18,13 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/MimeType.hpp>
-#include <libngui/svg/LunaSvgRenderer.hpp>
-#include <libngui/test/GTest.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/mime_type.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
+#include <libngui/test/gtest.hpp>
 
-#include <libngui/private/MimeTable.hpp>
-#include "support/ScopedEnvironment.hpp"
+#include <libngui/private/mime_table.hpp>
+#include "support/scoped_environment.hpp"
 
 namespace {
 

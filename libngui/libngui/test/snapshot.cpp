@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/test/Snapshot.hpp>
+#include <libngui/test/snapshot.hpp>
 
 #include <cstdio>
 #include <cstdlib>
@@ -15,7 +15,7 @@
 #include <system_error>
 #include <vector>
 
-#include <libngui/private/test/Report.hpp>
+#include <libngui/test/private/report.hpp>
 
 namespace ngui::test {
 

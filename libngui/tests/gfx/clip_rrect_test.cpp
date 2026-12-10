@@ -8,7 +8,7 @@
 // the clip region, kept by Save() and Restore(), serialized, dumped and
 // exported to SVG.
 
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
 
 #include <cstring>
 #include <string>
@@ -16,11 +16,11 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/gfx/SvgExportBackend.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/svg_export_backend.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

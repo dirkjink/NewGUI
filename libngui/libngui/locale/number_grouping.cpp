@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/locale/NumberGrouping.hpp>
+#include <libngui/locale/private/number_grouping.hpp>
 
 #include <algorithm>
 #include <climits>

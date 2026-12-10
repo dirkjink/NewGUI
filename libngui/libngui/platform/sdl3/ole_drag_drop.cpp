@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/OleDragDrop.hpp>
+#include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -35,11 +35,11 @@
 #undef DispatchMessage
 #endif
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/message.hpp>
 
-#include <libngui/private/DragData.hpp>
-#include <libngui/private/PlatformEvent.hpp>
+#include <libngui/private/drag_data.hpp>
+#include <libngui/private/platform_event.hpp>
 
 namespace ngui::platform::sdl3 {
 

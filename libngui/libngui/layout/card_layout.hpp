@@ -6,8 +6,8 @@
  */
 #pragma once
 
-#include <libngui/AbstractLayout.hpp>
-#include <libngui/Export.hpp>
+#include <libngui/export.hpp>
+#include <libngui/layout/abstract_layout.hpp>
 
 namespace ngui {
 

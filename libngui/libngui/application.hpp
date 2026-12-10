@@ -15,13 +15,13 @@
 #include <thread>
 #include <vector>
 
-#include <libngui/Clock.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/MessageRunner.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message_runner.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui {
 

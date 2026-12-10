@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Font.hpp>
+#include <libngui/text/font.hpp>
 
 #include <memory>
 #include <string>
 
 #include <gtest/gtest.h>
 
-#include <libngui/UnicodeBlock.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/unicode_block.hpp>
 
 namespace {
 

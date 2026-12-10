@@ -15,20 +15,20 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/GTest.hpp>
-#include <libngui/test/Image.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/window.hpp>
 
 namespace {
 

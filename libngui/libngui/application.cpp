@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Application.hpp>
-#include <libngui/Palette.hpp>
+#include <libngui/application.hpp>
+#include <libngui/look/palette.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -22,25 +22,25 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Cursor.hpp>
-#include <libngui/LocaleRoster.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/Recording.hpp>
-#include <libngui/RemoteControl.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/PlatformRegistry.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/locale/locale_roster.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/platform/platform_registry.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/remote/recording.hpp>
+#include <libngui/remote/remote_control.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ApplicationPrivate.hpp>
-#include <libngui/private/CursorState.hpp>
-#include <libngui/private/Environment.hpp>
-#include <libngui/private/LooperPort.hpp>
-#include <libngui/private/ProcessInfo.hpp>
-#include <libngui/private/ScriptingSupport.hpp>
-#include <libngui/private/WindowList.hpp>
-#include <libngui/private/record/Recorder.hpp>
-#include <libngui/private/remote/RemoteServer.hpp>
+#include <libngui/private/application_private.hpp>
+#include <libngui/private/cursor_state.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/looper_port.hpp>
+#include <libngui/private/process_info.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/private/window_list.hpp>
+#include <libngui/remote/private/recorder.hpp>
+#include <libngui/remote/private/remote_server.hpp>
 
 namespace ngui {
 

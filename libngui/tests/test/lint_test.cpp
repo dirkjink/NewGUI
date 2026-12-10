@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/test/Lint.hpp>
+#include <libngui/test/lint.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -14,17 +14,17 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Box.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/Catalog.hpp>
-#include <libngui/LocaleRoster.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/test/GTest.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/locale/catalog.hpp>
+#include <libngui/locale/locale_roster.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "LintTest"

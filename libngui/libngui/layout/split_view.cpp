@@ -9,13 +9,13 @@
  * without archiving and cursors (see SplitView.h).
  */
 
-#include <libngui/SplitView.hpp>
+#include <libngui/layout/split_view.hpp>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Cursor.hpp>
-#include <libngui/Palette.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 
-#include <libngui/private/SplitLayout.hpp>
+#include <libngui/layout/private/split_layout.hpp>
 
 namespace ngui {
 

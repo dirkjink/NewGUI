@@ -7,7 +7,7 @@
 // Record & Replay (specification 20.8): the recorder of the process and the
 // file format of ngui/Recording.h.
 
-#include <libngui/Recording.hpp>
+#include <libngui/remote/recording.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -25,14 +25,14 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/Utf8Path.hpp>
-#include <libngui/private/WindowList.hpp>
-#include <libngui/private/record/Recorder.hpp>
-#include <libngui/private/remote/LocalSocket.hpp>
+#include <libngui/private/utf8_path.hpp>
+#include <libngui/private/window_list.hpp>
+#include <libngui/remote/private/local_socket.hpp>
+#include <libngui/remote/private/recorder.hpp>
 
 #ifndef _WIN32
 #include <fcntl.h>

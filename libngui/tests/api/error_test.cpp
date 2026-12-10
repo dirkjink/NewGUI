@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Error.hpp>
+#include <libngui/error.hpp>
 
 #include <expected>
 #include <string>

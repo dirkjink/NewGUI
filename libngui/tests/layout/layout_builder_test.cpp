@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/LayoutBuilder.hpp>
+#include <libngui/layout/layout_builder.hpp>
 
 #include <cmath>
 #include <initializer_list>
@@ -12,15 +12,15 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AbstractLayoutItem.hpp>
-#include <libngui/CardView.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/SeparatorItem.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
+#include <libngui/layout/card_view.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/window.hpp>
 
 namespace {
 

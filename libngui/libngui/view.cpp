@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/View.hpp>
+#include <libngui/view.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -13,22 +13,22 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Cursor.hpp>
-#include <libngui/LayoutContext.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/MessageRunner.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/ToolTip.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Paint.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/layout/layout_context.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/message.hpp>
+#include <libngui/message_runner.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/tool_tip.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ScriptingSupport.hpp>
-#include <libngui/private/ToolTipPopup.hpp>
-#include <libngui/private/ViewPrivate.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_private.hpp>
+#include <libngui/widgets/private/tool_tip_popup.hpp>
 
 namespace ngui {
 

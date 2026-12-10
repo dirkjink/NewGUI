@@ -12,7 +12,7 @@
  * is called on a fresh clone) and so copied nothing.
  */
 
-#include <libngui/private/layout/LayoutOptimizer.hpp>
+#include <libngui/layout/private/layout_optimizer.hpp>
 
 #include <algorithm>
 #include <cstring>

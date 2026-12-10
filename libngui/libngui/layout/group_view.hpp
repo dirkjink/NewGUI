@@ -9,9 +9,9 @@
 #include <memory>
 #include <string_view>
 
-#include <libngui/Export.hpp>
-#include <libngui/GroupLayout.hpp>
-#include <libngui/View.hpp>
+#include <libngui/export.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

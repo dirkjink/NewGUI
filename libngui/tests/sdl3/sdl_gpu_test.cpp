@@ -10,7 +10,7 @@
 // where there is no OpenGL the windows draw on the CPU and the tests that
 // need a GPU window are skipped.
 
-#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 
 #include <array>
 #include <chrono>
@@ -27,22 +27,22 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/Box.hpp>
-#include <libngui/FlatLook.hpp>
-#include <libngui/HaikuLook.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
-#include <libngui/test/Image.hpp>
-#include <libngui/test/ImageCompare.hpp>
-#include <libngui/test/Render.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/window.hpp>
 
-#include "RunningApp.hpp"
-#include "look/LookGallery.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "look/look_gallery.hpp"
+#include "running_app.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

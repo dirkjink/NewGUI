@@ -14,10 +14,10 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
 
 /*! Remote control (specification 20.7, module M26): scripting messages from
     another process of the same user, over a local socket.

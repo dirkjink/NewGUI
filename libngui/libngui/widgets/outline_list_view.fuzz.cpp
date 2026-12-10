@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -14,9 +14,9 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/OutlineListView.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
+#include <libngui/window.hpp>
 
 namespace {
 

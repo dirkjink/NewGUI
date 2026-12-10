@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/test/Snapshot.hpp>
+#include <libngui/test/snapshot.hpp>
 
 #include <cstring>
 #include <exception>
@@ -17,7 +17,7 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/private/test/Report.hpp>
+#include <libngui/test/private/report.hpp>
 
 #ifndef _WIN32
 #include <unistd.h>

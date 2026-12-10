@@ -18,12 +18,12 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/Color.hpp>
-#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 
-#include <libngui/private/platform/sdl3/SystemAccent.hpp>
-#include "sdl3/FakePortal.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include <libngui/platform/sdl3/private/system_accent.hpp>
+#include "sdl3/fake_portal.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

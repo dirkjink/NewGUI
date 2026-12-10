@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Region.hpp>
+#include <libngui/gfx/region.hpp>
 
 #include <cstdint>
 #include <cstdlib>
@@ -19,7 +19,7 @@
 
 #include <gtest/gtest.h>
 
-#include "RegionInvariants.hpp"
+#include "region_invariants.hpp"
 
 namespace {
 

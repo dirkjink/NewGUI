@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/svg/IconGamma.hpp>
+#include <libngui/svg/private/icon_gamma.hpp>
 
 #include <algorithm>
 #include <cmath>

@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/CocoaMaterials.hpp>
+#include <libngui/platform/sdl3/private/cocoa_materials.hpp>
 
 #include <cstdlib>
 #include <format>
 #include <string>
 #include <string_view>
 
-#include <libngui/private/FrameTrace.hpp>
+#include <libngui/private/frame_trace.hpp>
 
 #import <AppKit/AppKit.h>
 

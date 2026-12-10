@@ -7,7 +7,7 @@
 // The key menu bar in a menu bar of the system (macOS, module P3), on the
 // headless platform acting as one that has it (Options::systemMenuBar).
 
-#include <libngui/MenuBar.hpp>
+#include <libngui/widgets/menu_bar.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -17,17 +17,17 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/SeparatorItem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

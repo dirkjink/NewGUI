@@ -7,7 +7,7 @@
 // The layout lint and the layout snapshot of specification 20.5 and 20.6,
 // on the window's thread (RunOnLooper()).
 
-#include <libngui/test/Lint.hpp>
+#include <libngui/test/lint.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -22,13 +22,13 @@
 #include <cxxabi.h>
 #endif
 
-#include <libngui/Catalog.hpp>
-#include <libngui/LocaleRoster.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/locale/catalog.hpp>
+#include <libngui/locale/locale_roster.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/looper_port.hpp>
 
 namespace ngui::test {
 

@@ -16,11 +16,11 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Flags.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 namespace ngui {
 

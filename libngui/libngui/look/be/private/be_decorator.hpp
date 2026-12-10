@@ -10,7 +10,7 @@
 // BeOS R5, ported line by line (K3). The buttons' bitmaps are drawn directly,
 // pixel by pixel, instead of through a cache of bitmaps.
 
-#include <libngui/private/decor/Decorator.hpp>
+#include <libngui/look/private/decorator.hpp>
 
 namespace ngui::detail {
 

@@ -18,22 +18,22 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/Accessibility.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Material.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/SupportDefs.hpp>
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/IntRect.hpp>
-#include <libngui/gfx/NativeWindow.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
-#include <libngui/gfx/Size.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/material.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui::platform {
 

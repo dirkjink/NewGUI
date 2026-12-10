@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Font.hpp>
+#include <libngui/text/font.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -16,9 +16,9 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/font_text_system.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

@@ -9,9 +9,9 @@
  * b1d497bb69), without archiving.
  */
 
-#include <libngui/private/ViewLayoutItem.hpp>
+#include <libngui/layout/private/view_layout_item.hpp>
 
-#include <libngui/View.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

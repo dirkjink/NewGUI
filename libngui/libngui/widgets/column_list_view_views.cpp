@@ -4,22 +4,22 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/ColumnListViewPrivate.hpp>
+#include <libngui/widgets/private/column_list_view_private.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <iterator>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Cursor.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/window.hpp>
 
 namespace ngui {
 

@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
-#include <libngui/Cursor.hpp>
-#include <libngui/IconUtils.hpp>
-#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
 
 NGUI_FUZZ_TARGET(SvgCursor) {
   // What is tested: Arbitrary bytes as the SVG of a cursor, drawn by

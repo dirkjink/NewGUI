@@ -18,11 +18,11 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/ExportText.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/GlyphRun.hpp>
-#include <libngui/text/FontSource.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export_text.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui::text {
 

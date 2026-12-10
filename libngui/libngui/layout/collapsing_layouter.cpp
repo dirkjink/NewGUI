@@ -15,13 +15,13 @@
  * index, which is another element once one before it has collapsed.
  */
 
-#include <libngui/private/layout/CollapsingLayouter.hpp>
+#include <libngui/layout/private/collapsing_layouter.hpp>
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
-#include <libngui/private/layout/ComplexLayouter.hpp>
-#include <libngui/private/layout/OneElementLayouter.hpp>
-#include <libngui/private/layout/SimpleLayouter.hpp>
+#include <libngui/layout/private/complex_layouter.hpp>
+#include <libngui/layout/private/one_element_layouter.hpp>
+#include <libngui/layout/private/simple_layouter.hpp>
 
 namespace ngui::layout {
 

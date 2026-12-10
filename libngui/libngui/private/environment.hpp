@@ -9,8 +9,8 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
 
 namespace ngui::detail {
 

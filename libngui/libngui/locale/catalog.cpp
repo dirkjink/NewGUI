@@ -13,7 +13,7 @@
 // (\4); a plural message's msgid is singular \0 plural, its translation
 // the forms joined by \0. The entry with the empty msgid is the header.
 
-#include <libngui/Catalog.hpp>
+#include <libngui/locale/catalog.hpp>
 
 #include <algorithm>
 #include <filesystem>
@@ -24,8 +24,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include <libngui/private/Utf8Path.hpp>
-#include <libngui/private/locale/PluralForms.hpp>
+#include <libngui/locale/private/plural_forms.hpp>
+#include <libngui/private/utf8_path.hpp>
 
 namespace ngui {
 

@@ -13,7 +13,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/DecimalSpinner.hpp>
+#include <libngui/widgets/decimal_spinner.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -22,10 +22,10 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/TextView.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/widgets/text_view.hpp>
 
-#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/scripting_support.hpp>
 
 namespace ngui {
 

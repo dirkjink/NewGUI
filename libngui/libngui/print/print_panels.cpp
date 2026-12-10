@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/PrintPanels.hpp>
+#include <libngui/print/private/print_panels.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -13,15 +13,15 @@
 #include <string_view>
 #include <utility>
 
-#include <libngui/Button.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/message.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/text_field.hpp>
 
 namespace ngui {
 

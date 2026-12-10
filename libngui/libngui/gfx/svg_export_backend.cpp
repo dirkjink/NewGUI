@@ -8,7 +8,7 @@
 // collecting what goes into <defs> (clip paths, gradients, images, glyphs)
 // in order of first use; then header, defs and body go out together.
 
-#include <libngui/gfx/SvgExportBackend.hpp>
+#include <libngui/gfx/svg_export_backend.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -20,13 +20,13 @@
 #include <tuple>
 #include <vector>
 
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
-#include <libngui/gfx/Path.hpp>
-#include <libngui/gfx/RRect.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include <libngui/private/gfx/DumpNumber.hpp>
-#include <libngui/private/gfx/PngWriter.hpp>
+#include <libngui/gfx/private/dump_number.hpp>
+#include <libngui/gfx/private/png_writer.hpp>
 
 namespace ngui::gfx {
 

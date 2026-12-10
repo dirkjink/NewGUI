@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/platform/headless_platform.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -18,19 +18,19 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Clipboard.hpp>
-#include <libngui/Cursor.hpp>
-#include <libngui/FilePanel.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/PlatformRegistry.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/platform/platform_registry.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/file_panel.hpp>
+#include <libngui/window.hpp>
 
-#include "support/PixelBackend.hpp"
-#include "support/RecordingLooper.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/recording_looper.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

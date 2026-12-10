@@ -9,7 +9,7 @@
 // it on machines without a GPU (llvmpipe). Without EGL and OpenGL the tests
 // are skipped.
 
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/skia_backend.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -22,18 +22,18 @@
 #include <EGL/eglext.h>
 #include <gtest/gtest.h>
 
-#include <libngui/BeLook.hpp>
-#include <libngui/FlatLook.hpp>
-#include <libngui/HaikuLook.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
-#include <libngui/gfx/NativeWindow.hpp>
-#include <libngui/test/ImageCompare.hpp>
-#include <libngui/test/Render.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/look/be_look.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include "look/LookGallery.hpp"
+#include "look/look_gallery.hpp"
 
 namespace {
 

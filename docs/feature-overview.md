@@ -1424,8 +1424,8 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 
 | What | What for | Size |
 |---|---|---|
-| **Cursor data in BeOS R5 format** (`BCursor` from 68 bytes, 16 × 16 pixels with 1 bit, section 13.5) | old BeOS and Haiku code | small, part of `Cursor.cpp` (277 lines) |
-| **Pixel formats with 15 and 16 bits, big-endian variants, `Gray1`, `RGBA15`** in `BBitmap` including Haiku's color conversions | image data from Haiku programs; today's code uses 32-bit RGBA | `ColorConversion.cpp`, 517 lines |
+| **Cursor data in BeOS R5 format** (`BCursor` from 68 bytes, 16 × 16 pixels with 1 bit, section 13.5) | old BeOS and Haiku code | small, part of `cursor.cpp` (277 lines) |
+| **Pixel formats with 15 and 16 bits, big-endian variants, `Gray1`, `RGBA15`** in `BBitmap` including Haiku's color conversions | image data from Haiku programs; today's code uses 32-bit RGBA | `gfx/color_conversion.cpp`, 517 lines |
 | **`BUnicodeBlock`** with Haiku's 71 constants, which end at U+FFFF | Haiku code; `IncludesBlock()` with arbitrary character ranges is today's form | small |
 | **`BFontSpacing::Bitmap` and `Fixed`** | date from the era of bitmap fonts | small |
 | **Grid of the Haiku system palette** in `BColorControl` (`ColorForIndex()`, `IndexForColor()`, Haiku's table with 256 colors) | a Haiku heirloom, as a NewGUI option | small |

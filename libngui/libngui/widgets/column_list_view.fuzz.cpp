@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,11 +13,11 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/ColumnListView.hpp>
-#include <libngui/ColumnTypes.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/column_types.hpp>
+#include <libngui/window.hpp>
 
 namespace {
 

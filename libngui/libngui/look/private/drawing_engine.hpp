@@ -8,8 +8,8 @@
 // The calls of Haiku's DrawingEngine that the decorators make, with a color
 // each, on the compatibility layer, so that their code ports line by line.
 
-#include <libngui/private/compat/CompatView.hpp>
-#include <libngui/private/compat/Gradient.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/gradient.hpp>
 
 namespace ngui::detail::decor {
 

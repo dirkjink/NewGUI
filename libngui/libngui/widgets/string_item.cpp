@@ -14,19 +14,19 @@
  *      Rene Gollent
  */
 
-#include <libngui/StringItem.hpp>
+#include <libngui/widgets/string_item.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/OutlineListView.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
 
-#include <libngui/private/ViewText.hpp>
+#include <libngui/private/view_text.hpp>
 
 namespace ngui {
 

@@ -10,16 +10,16 @@
 #include <span>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/GlyphRun.hpp>
-#include <libngui/gfx/Line.hpp>
-#include <libngui/gfx/Paint.hpp>
-#include <libngui/gfx/Path.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/RRect.hpp>
-#include <libngui/gfx/Rect.hpp>
-#include <libngui/gfx/Region.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/region.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 namespace ngui::gfx {
 

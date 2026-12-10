@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/font_text_system.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -18,13 +18,13 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Font.hpp>
-#include <libngui/Shape.hpp>
-#include <libngui/TextLayout.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/SvgExportBackend.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/shape.hpp>
+#include <libngui/gfx/svg_export_backend.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_layout.hpp>
 
-#include "support/ScopedLook.hpp"
+#include "support/scoped_look.hpp"
 
 namespace {
 

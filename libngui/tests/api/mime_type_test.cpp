@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/MimeType.hpp>
+#include <libngui/mime_type.hpp>
 
 #include <algorithm>
 #include <string>

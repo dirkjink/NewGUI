@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <string>
 #include <vector>
 
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
-#include <libngui/details/Hey.hpp>
+#include <libngui/remote/details/hey.hpp>
 
 NGUI_FUZZ_TARGET(HeyCommand) {
   // What is tested: ParseHeyCommand() of arbitrary words (the bytes split

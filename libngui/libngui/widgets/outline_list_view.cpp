@@ -26,16 +26,16 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/OutlineListView.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <utility>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui {
 

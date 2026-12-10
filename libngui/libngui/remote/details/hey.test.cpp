@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/details/Hey.hpp>
+#include <libngui/remote/details/hey.hpp>
 
 #include <array>
 #include <chrono>
@@ -19,13 +19,13 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/window.hpp>
 
 #ifdef _WIN32
 #include <process.h>
@@ -33,8 +33,8 @@
 #include <unistd.h>
 #endif
 
-#include "support/FixedTextSystem.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

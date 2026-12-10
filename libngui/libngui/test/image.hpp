@@ -12,10 +12,10 @@
 #include <span>
 #include <vector>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/ExportTestkit.hpp>
-#include <libngui/gfx/Backend.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export_testkit.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 
 namespace ngui::test {
 

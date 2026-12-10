@@ -7,12 +7,12 @@
 
 #include <expected>
 
-#include <libngui/Error.hpp>
-#include <libngui/ExportTestkit.hpp>
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/test/Image.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export_testkit.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/test/image.hpp>
 
 namespace ngui::test {
 

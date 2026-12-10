@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/SkiaPrintService.hpp>
+#include <libngui/print/skia_print_service.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -23,11 +23,11 @@
 #include "include/core/SkRect.h"
 #include "include/core/SkSurface.h"
 
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include <libngui/private/Utf8Path.hpp>
-#include <libngui/private/print/SystemPrinters.hpp>
+#include <libngui/print/private/system_printers.hpp>
+#include <libngui/private/utf8_path.hpp>
 
 namespace ngui {
 

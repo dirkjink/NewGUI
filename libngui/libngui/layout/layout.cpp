@@ -14,15 +14,15 @@
  * and the other layout and needed BView::_LayoutLeft() for that).
  */
 
-#include <libngui/Layout.hpp>
+#include <libngui/layout/layout.hpp>
 
 #include <algorithm>
 #include <utility>
 
-#include <libngui/LayoutContext.hpp>
-#include <libngui/View.hpp>
+#include <libngui/layout/layout_context.hpp>
+#include <libngui/view.hpp>
 
-#include <libngui/private/ViewLayoutItem.hpp>
+#include <libngui/layout/private/view_layout_item.hpp>
 
 namespace ngui {
 

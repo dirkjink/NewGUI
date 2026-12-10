@@ -17,8 +17,8 @@
 #include <memory>
 #include <string>
 
-#include <libngui/Error.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform::sdl3 {
 

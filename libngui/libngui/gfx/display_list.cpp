@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/gfx/display_list.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -15,7 +15,7 @@
 #include <unordered_set>
 #include <utility>
 
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
 namespace ngui::gfx {
 
@@ -111,7 +111,7 @@ bool _SameSpans(std::span<const IntRect> a, std::span<const IntRect> b) {
   });
 }
 
-// The canonical banded form a Region keeps (RegionSupport.cpp), checked in
+// The canonical banded form a Region keeps (region_support.cpp), checked in
 // one pass: non-empty rectangles, sorted bands that do not overlap, no two
 // rectangles of a band touching, and no two touching bands with the same
 // rectangles.

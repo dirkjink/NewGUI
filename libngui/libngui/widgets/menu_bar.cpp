@@ -14,21 +14,21 @@
  *      Stephan Aßmus <superstippi@gmx.de>
  */
 
-#include <libngui/MenuBar.hpp>
+#include <libngui/widgets/menu_bar.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <expected>
 #include <optional>
 
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/MenuTracker.hpp>
+#include <libngui/widgets/private/menu_tracker.hpp>
 
 namespace ngui {
 

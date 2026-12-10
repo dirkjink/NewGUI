@@ -9,7 +9,7 @@
  * TextSystem::Default() when the font is measured.
  */
 
-#include <libngui/Font.hpp>
+#include <libngui/text/font.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -25,8 +25,8 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/Shape.hpp>
-#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/shape.hpp>
 
 namespace ngui {
 

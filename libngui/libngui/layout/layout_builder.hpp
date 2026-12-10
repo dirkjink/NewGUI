@@ -13,21 +13,21 @@
 #include <memory>
 #include <string_view>
 
-#include <libngui/CardLayout.hpp>
-#include <libngui/CardView.hpp>
-#include <libngui/GridLayout.hpp>
-#include <libngui/GridView.hpp>
-#include <libngui/GroupLayout.hpp>
-#include <libngui/GroupView.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/SpaceLayoutItem.hpp>
-#include <libngui/SplitView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/layout/card_layout.hpp>
+#include <libngui/layout/card_view.hpp>
+#include <libngui/layout/grid_layout.hpp>
+#include <libngui/layout/grid_view.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/group_view.hpp>
+#include <libngui/layout/space_layout_item.hpp>
+#include <libngui/layout/split_view.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/window.hpp>
 
 // Documented in docs/api/ngui.dox.
 namespace ngui::BLayoutBuilder {

@@ -17,32 +17,32 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/Alert.hpp>
+#include <libngui/widgets/alert.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <string>
 #include <utility>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/GroupLayout.hpp>
-#include <libngui/IconUtils.hpp>
-#include <libngui/Invoker.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/MessageFilter.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/SpaceLayoutItem.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/invoker.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/space_layout_item.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/text_view.hpp>
 
-#include <libngui/private/ApplicationPrivate.hpp>
-#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/private/application_private.hpp>
 
 namespace ngui {
 

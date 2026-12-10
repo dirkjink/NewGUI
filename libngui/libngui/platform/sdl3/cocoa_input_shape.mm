@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/CocoaInputShape.hpp>
+#include <libngui/platform/sdl3/private/cocoa_input_shape.hpp>
 
 #include <algorithm>
 #include <format>
 
-#include <libngui/private/FrameTrace.hpp>
+#include <libngui/private/frame_trace.hpp>
 
 #import <AppKit/AppKit.h>
 

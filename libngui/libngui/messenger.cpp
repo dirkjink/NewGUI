@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Messenger.hpp>
+#include <libngui/messenger.hpp>
 
 #include <functional>
 #include <optional>
 #include <thread>
 #include <utility>
 
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 
-#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/looper_port.hpp>
 
 namespace ngui {
 

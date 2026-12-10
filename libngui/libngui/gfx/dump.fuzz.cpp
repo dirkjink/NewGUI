@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -12,8 +12,8 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
 
 namespace {
 

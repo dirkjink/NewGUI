@@ -13,14 +13,14 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/private/compat/Point.hpp>
+#include <libngui/compat/private/point.hpp>
 
 #include <algorithm>
 
 #include <stdio.h>
 
-#include <libngui/SupportDefs.hpp>
-#include <libngui/private/compat/Rect.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui::compat {
 

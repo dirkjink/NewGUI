@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/TextControl.hpp>
+#include <libngui/widgets/text_field.hpp>
 
 #include <chrono>
 #include <memory>
@@ -14,15 +14,15 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Accessibility.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

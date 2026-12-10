@@ -11,7 +11,7 @@
 
 #include <vector>
 
-#include <libngui/private/compat/Point.hpp>
+#include <libngui/compat/private/point.hpp>
 
 namespace ngui::compat {
 

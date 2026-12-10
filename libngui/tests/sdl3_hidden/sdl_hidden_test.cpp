@@ -17,12 +17,12 @@
 #include <vector>
 
 #include <gtest/gtest.h>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/platform/Platform.hpp>
-#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 
 using namespace ngui;
 using namespace ngui::platform;

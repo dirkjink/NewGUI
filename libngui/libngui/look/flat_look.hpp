@@ -7,8 +7,8 @@
 
 #include <memory>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Export.hpp>
+#include <libngui/export.hpp>
+#include <libngui/look/control_look.hpp>
 
 namespace ngui {
 

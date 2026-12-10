@@ -12,11 +12,11 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Locker.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/SupportDefs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/locker.hpp>
+#include <libngui/message.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui {
 

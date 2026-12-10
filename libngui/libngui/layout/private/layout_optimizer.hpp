@@ -13,7 +13,7 @@
 #include <memory>
 #include <vector>
 
-#include <libngui/SupportDefs.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui::layout {
 

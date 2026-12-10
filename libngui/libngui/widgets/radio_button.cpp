@@ -15,19 +15,19 @@
  *      Stephan Aßmus <superstippi@gmx.de>
  */
 
-#include <libngui/RadioButton.hpp>
+#include <libngui/widgets/radio_button.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <optional>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ViewText.hpp>
+#include <libngui/private/view_text.hpp>
 
 namespace ngui {
 

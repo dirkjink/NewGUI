@@ -9,7 +9,7 @@
 // add_with(), and the printing of replies, over std::string instead of
 // argv and with the differences Hey.h lists.
 
-#include <libngui/details/Hey.hpp>
+#include <libngui/remote/details/hey.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -20,7 +20,7 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/AppDefs.hpp>
+#include <libngui/app_defs.hpp>
 
 namespace ngui::remote::detail {
 

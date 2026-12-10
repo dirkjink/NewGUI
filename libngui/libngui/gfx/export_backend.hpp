@@ -9,11 +9,11 @@
 #include <expected>
 #include <ostream>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
 
 namespace ngui::gfx {
 

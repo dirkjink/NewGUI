@@ -17,17 +17,17 @@
 #include <type_traits>
 #include <vector>
 
-#include <libngui/Accessibility.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/ExportTestkit.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Recording.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Rect.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export_testkit.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/remote/recording.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui::test {
 

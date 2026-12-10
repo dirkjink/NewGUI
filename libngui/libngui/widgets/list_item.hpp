@@ -8,10 +8,10 @@
 
 #include <cmath>
 
-#include <libngui/Export.hpp>
-#include <libngui/SupportDefs.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/skia_backend.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -47,9 +47,9 @@
 #include "include/gpu/ganesh/gl/GrGLTypes.h"
 #endif
 
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
-#include <libngui/gfx/NativeWindow.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
 namespace ngui::gfx {
 

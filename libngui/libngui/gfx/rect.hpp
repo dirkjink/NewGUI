@@ -8,9 +8,9 @@
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Size.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/size.hpp>
 
 namespace ngui::gfx {
 

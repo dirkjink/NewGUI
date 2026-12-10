@@ -11,14 +11,14 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
-#include <libngui/private/looks/be/BeDecorator.hpp>
+#include <libngui/look/be/private/be_decorator.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
-#include <libngui/private/decor/DrawingEngine.hpp>
+#include <libngui/look/private/drawing_engine.hpp>
 
 namespace ngui::detail {
 

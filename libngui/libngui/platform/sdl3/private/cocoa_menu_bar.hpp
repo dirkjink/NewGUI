@@ -11,8 +11,8 @@
 
 #include <vector>
 
-#include <libngui/Messenger.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform::sdl3 {
 

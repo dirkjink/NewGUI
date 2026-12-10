@@ -10,7 +10,7 @@
 // app_server (the tab with its gradient and the blended buttons), ported
 // line by line (K3); the buttons' bitmaps are drawn directly.
 
-#include <libngui/private/decor/Decorator.hpp>
+#include <libngui/look/private/decorator.hpp>
 
 namespace ngui::detail {
 

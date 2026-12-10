@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/PdfDocument.hpp>
+#include <libngui/gfx/pdf_document.hpp>
 
 #include <cmath>
 #include <sstream>
@@ -18,8 +18,8 @@
 #include "include/core/SkString.h"
 #include "include/docs/SkPDFDocument.h"
 
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui::gfx {
 

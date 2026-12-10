@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/AccessKitTree.hpp>
+#include <libngui/platform/sdl3/private/accesskit_tree.hpp>
 
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <libngui/Version.hpp>
+#include <libngui/version.hpp>
 
 namespace {
 

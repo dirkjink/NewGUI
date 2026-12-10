@@ -12,8 +12,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/ListView.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/list_view.hpp>
 
 namespace ngui {
 

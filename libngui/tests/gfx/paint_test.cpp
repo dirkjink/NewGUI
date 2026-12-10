@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Paint.hpp>
+#include <libngui/gfx/paint.hpp>
 
 #include <limits>
 #include <type_traits>

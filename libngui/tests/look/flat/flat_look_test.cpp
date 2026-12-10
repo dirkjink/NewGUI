@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/FlatLook.hpp>
+#include <libngui/look/flat_look.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -14,14 +14,14 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/HaikuLook.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/test/GTest.hpp>
-#include <libngui/test/LookCalls.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/look_calls.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

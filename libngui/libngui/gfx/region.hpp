@@ -8,16 +8,16 @@
  */
 #pragma once
 
-#include <libngui/Export.hpp>
-#include <libngui/SupportDefs.hpp>
-#include <libngui/gfx/IntRect.hpp>
-#include <libngui/gfx/Point.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui::gfx {
 
 /*! The rectangle format a Region stores internally: whole pixels, right and
     bottom exclusive, exactly like inside Haiku's BRegion. Not part of the
-    API; it keeps the ported banding code (RegionSupport.cpp) unchanged.
+    API; it keeps the ported banding code (region_support.cpp) unchanged.
 */
 typedef struct {
   int32 left;   /*!< Left edge, inclusive. */

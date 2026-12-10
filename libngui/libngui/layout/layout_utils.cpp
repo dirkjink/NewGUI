@@ -16,7 +16,7 @@
  *      Ingo Weinhold, ingo_weinhold@gmx.de
  */
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -29,14 +29,14 @@
 #include <cxxabi.h>
 #endif
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Layout.hpp>
-#include <libngui/LayoutItem.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/View.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 
-#include <libngui/private/ViewLayoutItem.hpp>
+#include <libngui/layout/private/view_layout_item.hpp>
 
 namespace ngui {
 

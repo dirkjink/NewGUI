@@ -7,8 +7,8 @@
 
 #include <cstdint>
 
-#include <libngui/Export.hpp>
-#include <libngui/Flags.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
 
 namespace ngui {
 

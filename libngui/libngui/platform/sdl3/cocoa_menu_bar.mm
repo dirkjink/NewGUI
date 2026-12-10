@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/CocoaMenuBar.hpp>
+#include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
 
 #import <AppKit/AppKit.h>
 
@@ -13,10 +13,10 @@
 #include <cstdint>
 #include <string>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
 
 using ngui::BMessage;
 using ngui::BMessenger;

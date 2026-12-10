@@ -31,29 +31,29 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/Menu.hpp>
+#include <libngui/widgets/menu.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <set>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/SeparatorItem.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/MenuBar.hpp>
-#include <libngui/private/MenuFieldBar.hpp>
-#include <libngui/private/MenuPrivate.hpp>
-#include <libngui/private/MenuSymbols.hpp>
-#include <libngui/private/MenuTracker.hpp>
-#include <libngui/private/ScreenFrame.hpp>
-#include <libngui/private/ViewText.hpp>
-#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/private/screen_frame.hpp>
+#include <libngui/private/view_text.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/private/menu_field_bar.hpp>
+#include <libngui/widgets/private/menu_private.hpp>
+#include <libngui/widgets/private/menu_symbols.hpp>
+#include <libngui/widgets/private/menu_tracker.hpp>
 
 namespace ngui {
 

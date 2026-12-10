@@ -13,9 +13,9 @@
 #include <optional>
 #include <vector>
 
-#include <libngui/Font.hpp>
-#include <libngui/SupportDefs.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/support_defs.hpp>
+#include <libngui/text/font.hpp>
 
 namespace ngui {
 

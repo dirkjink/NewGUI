@@ -18,7 +18,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
 
 namespace ngui::platform::sdl3 {
 

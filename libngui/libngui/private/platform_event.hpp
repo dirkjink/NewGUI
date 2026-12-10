@@ -12,7 +12,7 @@
 
 #include <utility>
 
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
 namespace ngui {
 

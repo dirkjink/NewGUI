@@ -12,10 +12,10 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/platform/Platform.hpp>
-#include <libngui/platform/PlatformRegistry.hpp>
+#include <libngui/error.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/platform_registry.hpp>
 
 namespace ngui::platform {
 

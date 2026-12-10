@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/Platform.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -19,11 +19,11 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 
-#include "support/FakePlatform.hpp"
-#include "support/RecordingLooper.hpp"
+#include "support/fake_platform.hpp"
+#include "support/recording_looper.hpp"
 
 namespace {
 

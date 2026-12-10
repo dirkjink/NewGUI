@@ -8,12 +8,12 @@
 // FindMatch(), FindCommand() and FindSpecifier(); the flattened form is a
 // BMessage instead of Haiku's own format.
 
-#include <libngui/PropertyInfo.hpp>
+#include <libngui/property_info.hpp>
 
 #include <algorithm>
 #include <string>
 
-#include <libngui/AppDefs.hpp>
+#include <libngui/app_defs.hpp>
 
 namespace ngui {
 

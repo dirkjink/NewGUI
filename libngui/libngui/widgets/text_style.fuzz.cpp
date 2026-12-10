@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-#include <libngui/Clipboard.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/TextView.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/widgets/text_view.hpp>
 
 NGUI_FUZZ_TARGET(TextStyle) {
   // What is tested: A stylable text view (not in a window), changed by

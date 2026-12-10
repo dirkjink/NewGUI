@@ -6,9 +6,9 @@
  */
 #pragma once
 
-#include <libngui/Export.hpp>
-#include <libngui/LayoutItem.hpp>
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/export.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui {
 

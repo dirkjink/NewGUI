@@ -32,7 +32,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/ListView.hpp>
+#include <libngui/widgets/list_view.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -40,21 +40,21 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/OutlineListView.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/ScrollView.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ScriptingSupport.hpp>
-#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/private/scripting_support.hpp>
 
 namespace ngui {
 

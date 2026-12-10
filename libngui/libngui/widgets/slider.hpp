@@ -11,10 +11,10 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/Control.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/widgets/control.hpp>
 
 namespace ngui {
 

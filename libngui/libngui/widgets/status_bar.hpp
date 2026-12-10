@@ -10,9 +10,9 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/Export.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

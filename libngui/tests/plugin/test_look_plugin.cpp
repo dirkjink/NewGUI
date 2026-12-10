@@ -13,12 +13,12 @@
 // 3 a shared library without the functions of a look plugin,
 // 4 a look plugin whose look takes the id "plugin-look" again.
 
-#include <libngui/LookPlugin.hpp>
+#include <libngui/look/extension/look_plugin.hpp>
 
 #include <memory>
 
-#include "look/StubDecorator.hpp"
-#include "look/StubLook.hpp"
+#include "look/stub_decorator.hpp"
+#include "look/stub_look.hpp"
 
 namespace {
 

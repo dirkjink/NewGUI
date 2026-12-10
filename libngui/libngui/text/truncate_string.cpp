@@ -18,7 +18,7 @@
  *      Joseph Groover <looncraz@looncraz.net>
  */
 
-#include <libngui/private/TruncateString.hpp>
+#include <libngui/text/private/truncate_string.hpp>
 
 #include <cstdint>
 #include <vector>

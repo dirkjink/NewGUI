@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/CpuPresenter.hpp>
+#include <libngui/platform/cpu_presenter.hpp>
 
 #include <algorithm>
 #include <cstring>

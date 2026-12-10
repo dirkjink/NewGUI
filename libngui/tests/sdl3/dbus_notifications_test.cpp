@@ -29,13 +29,13 @@
 #include <dbus/dbus.h>
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
-#include "RunningApp.hpp"
-#include "support/RecordingLooper.hpp"
+#include "running_app.hpp"
+#include "support/recording_looper.hpp"
 
 namespace {
 

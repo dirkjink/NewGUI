@@ -13,7 +13,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/private/compat/Rect.hpp>
+#include <libngui/compat/private/rect.hpp>
 
 #include <algorithm>
 

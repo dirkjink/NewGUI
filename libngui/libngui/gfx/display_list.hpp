@@ -14,17 +14,17 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/GlyphRun.hpp>
-#include <libngui/gfx/IntRect.hpp>
-#include <libngui/gfx/Line.hpp>
-#include <libngui/gfx/Paint.hpp>
-#include <libngui/gfx/Path.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/RRect.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 namespace ngui::gfx {
 

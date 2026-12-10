@@ -15,13 +15,13 @@
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/window.hpp>
 
-#include "RunningApp.hpp"
-#include "StackWindow.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "running_app.hpp"
+#include "stack_window.hpp"
+#include "support/scoped_environment.hpp"
 
 #ifndef NOMINMAX
 #define NOMINMAX

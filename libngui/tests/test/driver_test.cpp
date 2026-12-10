@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/test/Driver.hpp>
+#include <libngui/test/driver.hpp>
 
 #include <chrono>
 #include <memory>
@@ -13,17 +13,17 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Box.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FakePlatform.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "support/fake_platform.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

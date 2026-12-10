@@ -14,14 +14,14 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/RRect.hpp>
-#include <libngui/gfx/Rect.hpp>
-#include <libngui/gfx/Size.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/window.hpp>
 
 namespace ngui {
 

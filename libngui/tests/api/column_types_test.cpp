@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ColumnTypes.hpp>
+#include <libngui/widgets/column_types.hpp>
 
 #include <cstdint>
 #include <ctime>
@@ -14,13 +14,13 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/ColumnListView.hpp>
-#include <libngui/DateFormat.hpp>
-#include <libngui/NumberFormat.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/locale/date_format.hpp>
+#include <libngui/locale/number_format.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

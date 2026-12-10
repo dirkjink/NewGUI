@@ -10,18 +10,18 @@
 #include <optional>
 #include <string_view>
 
-#include <libngui/Export.hpp>
-#include <libngui/Flags.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Material.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/GlyphRun.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/material.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui {
 

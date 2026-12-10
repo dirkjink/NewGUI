@@ -12,9 +12,9 @@
 #include <optional>
 #include <string_view>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Menu.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/menu.hpp>
 
 namespace ngui {
 

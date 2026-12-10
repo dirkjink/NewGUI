@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/test/Image.hpp>
+#include <libngui/test/image.hpp>
 
 #include <array>
 #include <cstddef>
@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Bitmap.hpp>
+#include <libngui/gfx/bitmap.hpp>
 
 namespace {
 

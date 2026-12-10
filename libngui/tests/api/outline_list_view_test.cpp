@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/OutlineListView.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
 
 #include <chrono>
 #include <functional>
@@ -16,14 +16,14 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

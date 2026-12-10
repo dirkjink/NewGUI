@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Line.hpp>
+#include <libngui/gfx/line.hpp>
 
 #include <type_traits>
 

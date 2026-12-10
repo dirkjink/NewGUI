@@ -24,15 +24,15 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/gfx/SvgExportBackend.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/Image.hpp>
-#include <libngui/test/ImageCompare.hpp>
-#include <libngui/test/Lint.hpp>
-#include <libngui/test/Snapshot.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/svg_export_backend.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/lint.hpp>
+#include <libngui/test/snapshot.hpp>
 
 namespace ngui::test {
 

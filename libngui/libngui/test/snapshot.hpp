@@ -11,9 +11,9 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/ExportTestkit.hpp>
-#include <libngui/test/Image.hpp>
-#include <libngui/test/ImageCompare.hpp>
+#include <libngui/export_testkit.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
 
 namespace ngui::test {
 

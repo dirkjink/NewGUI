@@ -24,25 +24,25 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Cursor.hpp>
-#include <libngui/GroupLayout.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/decor/Decorator.hpp>
-#include "look/StubDecorator.hpp"
-#include "support/FixedTextSystem.hpp"
-#include "support/PixelBackend.hpp"
-#include "support/ScopedEnvironment.hpp"
-#include "support/ScopedLook.hpp"
+#include <libngui/look/private/decorator.hpp>
+#include "look/stub_decorator.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/scoped_environment.hpp"
+#include "support/scoped_look.hpp"
 
 namespace {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Accessibility.hpp>
+#include <libngui/accessibility/accessibility.hpp>
 
 #include <chrono>
 #include <memory>
@@ -14,38 +14,38 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Box.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/ColumnListView.hpp>
-#include <libngui/ColumnTypes.hpp>
-#include <libngui/ListView.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/OutlineListView.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/SeparatorItem.hpp>
-#include <libngui/Slider.hpp>
-#include <libngui/StatusBar.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TabView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/GTest.hpp>
-#include <libngui/test/Lint.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/lint.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/tab_view.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 
@@ -1070,7 +1070,7 @@ TEST(AccessibilityTest, EveryRoleHasAName) {
   window.info.name = "W";
   window.bounds = {0, 0, 10, 10};
   // not `= {2}`: GCC warns wrongly about the bounds of the initializer
-  // list (-Warray-bounds) in optimized builds, as in Window.cpp
+  // list (-Warray-bounds) in optimized builds, as in window.cpp
   window.children.push_back(2);
   broken.nodes.push_back(window);
 

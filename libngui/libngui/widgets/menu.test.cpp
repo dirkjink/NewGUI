@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Menu.hpp>
+#include <libngui/widgets/menu.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -22,30 +22,30 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/SeparatorItem.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/MenuSymbols.hpp>
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
-#include "support/OneSlot.hpp"
-#include "support/RecordingLooper.hpp"
-#include "support/ScopedLook.hpp"
+#include <libngui/widgets/private/menu_symbols.hpp>
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/one_slot.hpp"
+#include "support/recording_looper.hpp"
+#include "support/scoped_look.hpp"
 
 namespace {
 

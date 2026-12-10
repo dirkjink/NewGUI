@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/compat/private/compat_view.hpp>
 
 #include <limits>
 #include <string>
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/dump.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

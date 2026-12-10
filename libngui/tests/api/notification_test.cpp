@@ -8,7 +8,7 @@
 // to the platform, on the headless platform, which keeps them and clicks
 // them as a user would.
 
-#include <libngui/Notification.hpp>
+#include <libngui/notification.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -20,11 +20,11 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
 
 namespace {
 

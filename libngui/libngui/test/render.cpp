@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/test/Render.hpp>
+#include <libngui/test/render.hpp>
 
 #include <cmath>
 #include <optional>

@@ -7,8 +7,8 @@
 
 #include <cstdint>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Size.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/size.hpp>
 
 namespace ngui::gfx {
 

@@ -5,8 +5,8 @@
  */
 #pragma once
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/rect.hpp>
 
 namespace ngui::gfx {
 

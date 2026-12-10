@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <cstdint>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/IconUtils.hpp>
-#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
 
 NGUI_FUZZ_TARGET(VectorIcon) {
   // What is tested: Arbitrary bytes as an SVG icon, drawn with the lunasvg

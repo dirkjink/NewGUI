@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/PrintJob.hpp>
+#include <libngui/print/print_job.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -17,24 +17,24 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/Image.hpp>
-#include <libngui/test/ImageCompare.hpp>
-#include <libngui/test/Render.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
-#include "support/PixelBackend.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
 
 namespace {
 

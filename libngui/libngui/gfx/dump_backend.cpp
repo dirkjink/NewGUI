@@ -4,18 +4,18 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/DumpBackend.hpp>
+#include <libngui/gfx/dump_backend.hpp>
 
 #include <cmath>
 #include <format>
 #include <memory>
 #include <utility>
 
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
-#include <libngui/gfx/NativeWindow.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
-#include <libngui/private/gfx/DumpNumber.hpp>
+#include <libngui/gfx/private/dump_number.hpp>
 
 namespace ngui::gfx {
 

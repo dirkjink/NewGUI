@@ -14,8 +14,8 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
 
 namespace ngui {
 

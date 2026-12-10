@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
 #include <array>
 #include <chrono>
@@ -21,9 +21,9 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
+#include <libngui/app_defs.hpp>
 
-#include "support/AddressSpaceLimit.hpp"
+#include "support/address_space_limit.hpp"
 
 namespace {
 

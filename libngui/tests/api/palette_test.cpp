@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Palette.hpp>
+#include <libngui/look/palette.hpp>
 
 #include <cstdint>
 

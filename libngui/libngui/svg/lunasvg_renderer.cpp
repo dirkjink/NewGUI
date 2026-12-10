@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -16,10 +16,10 @@
 
 #include <lunasvg.h>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/svg/MediaQueries.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/svg/media_queries.hpp>
 
-#include <libngui/private/svg/IconGamma.hpp>
+#include <libngui/svg/private/icon_gamma.hpp>
 
 namespace ngui::svg {
 

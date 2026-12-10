@@ -14,12 +14,12 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Clock.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Invoker.hpp>
-#include <libngui/ListItem.hpp>
-#include <libngui/View.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/export.hpp>
+#include <libngui/invoker.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/list_item.hpp>
 
 namespace ngui {
 

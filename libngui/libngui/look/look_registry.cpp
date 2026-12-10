@@ -4,18 +4,18 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/LookRegistry.hpp>
+#include <libngui/look/look_registry.hpp>
 
 #include <algorithm>
 #include <utility>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/BeLook.hpp>
-#include <libngui/FlatLook.hpp>
-#include <libngui/HaikuLook.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/look/be_look.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
 
-#include <libngui/private/ApplicationPrivate.hpp>
-#include <libngui/private/WindowList.hpp>
+#include <libngui/private/application_private.hpp>
+#include <libngui/private/window_list.hpp>
 
 namespace ngui {
 

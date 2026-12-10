@@ -13,7 +13,7 @@
 // pixels for every n: n horizontal strips over the whole area with a gap
 // of one pixel between them, so mostly the number of rectangles changes.
 
-#include <ngui_bench/ClipBench.hpp>
+#include <ngui_bench/clip_bench.hpp>
 
 #include <array>
 #include <optional>
@@ -22,13 +22,13 @@
 
 #include <benchmark/benchmark.h>
 
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Line.hpp>
-#include <libngui/gfx/LinearGradient.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/text/text_system.hpp>
 #ifdef NGUI_BENCH_WITH_BLEND2D
-#include <libngui/gfx/Blend2DBackend.hpp>
+#include <libngui/gfx/blend2d_backend.hpp>
 #endif
 
 namespace ngui_bench_app {

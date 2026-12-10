@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -13,8 +13,8 @@
 #include <optional>
 #include <vector>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/skia_backend.hpp>
 
 NGUI_FUZZ_TARGET(PartialFrame) {
   // What is tested: A Skia surface of 1 to 64 × 1 to 64 device pixels at

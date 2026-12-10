@@ -6,7 +6,7 @@
 
 // Accessibility (toolkit scope 11.3): the tree of a window and its text.
 
-#include <libngui/Accessibility.hpp>
+#include <libngui/accessibility/accessibility.hpp>
 
 #include <format>
 #include <functional>

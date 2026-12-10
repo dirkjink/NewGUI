@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Flags.hpp>
+#include <libngui/flags.hpp>
 
 #include <cstdint>
 #include <type_traits>

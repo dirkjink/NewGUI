@@ -20,8 +20,8 @@
 #include <span>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
 
 namespace ngui::remote::detail {
 

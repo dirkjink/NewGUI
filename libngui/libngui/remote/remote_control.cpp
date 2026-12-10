@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/RemoteControl.hpp>
+#include <libngui/remote/remote_control.hpp>
 
 #include <algorithm>
 #include <array>
@@ -21,14 +21,14 @@
 #include <thread>
 #include <utility>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/PropertyInfo.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/property_info.hpp>
 
-#include <libngui/private/Environment.hpp>
-#include <libngui/private/RemoteSource.hpp>
-#include <libngui/private/Utf8Path.hpp>
-#include <libngui/private/remote/LocalSocket.hpp>
-#include <libngui/private/remote/RemoteServer.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/utf8_path.hpp>
+#include <libngui/remote/private/local_socket.hpp>
+#include <libngui/remote/private/remote_server.hpp>
+#include <libngui/remote/private/remote_source.hpp>
 
 #ifdef _WIN32
 #ifndef NOMINMAX

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
 
 #include <array>
 #include <cstdint>

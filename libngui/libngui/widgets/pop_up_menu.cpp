@@ -15,14 +15,14 @@
  *      Stefano Ceccherini, burton666@libero.it
  */
 
-#include <libngui/PopUpMenu.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 
 #include <utility>
 
-#include <libngui/MenuItem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/MenuTracker.hpp>
+#include <libngui/widgets/private/menu_tracker.hpp>
 
 namespace ngui {
 

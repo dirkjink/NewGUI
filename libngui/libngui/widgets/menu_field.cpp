@@ -25,25 +25,25 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/MenuField.hpp>
+#include <libngui/widgets/menu_field.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-#include <libngui/AbstractLayoutItem.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/SeparatorItem.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/MenuFieldBar.hpp>
-#include <libngui/private/ViewText.hpp>
+#include <libngui/private/view_text.hpp>
+#include <libngui/widgets/private/menu_field_bar.hpp>
 
 namespace ngui {
 

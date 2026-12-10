@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Backend.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 
 namespace ngui::gfx {
 

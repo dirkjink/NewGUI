@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/TextSystem.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -13,10 +13,10 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Paint.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/paint.hpp>
 
-#include <libngui/private/TruncateString.hpp>
+#include <libngui/text/private/truncate_string.hpp>
 
 namespace ngui {
 

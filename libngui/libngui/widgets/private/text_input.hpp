@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/TextView.hpp>
+#include <libngui/widgets/text_view.hpp>
 
 namespace ngui {
 

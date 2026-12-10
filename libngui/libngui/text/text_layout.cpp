@@ -29,13 +29,13 @@
  *      Axel Dörfler, axeld@pinc-software.de
  */
 
-#include <libngui/TextLayout.hpp>
+#include <libngui/text/text_layout.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
 
 namespace ngui {
 

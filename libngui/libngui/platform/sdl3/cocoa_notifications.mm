@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/CocoaNotifications.hpp>
+#include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
 
 #import <AppKit/AppKit.h>
 #import <UserNotifications/UserNotifications.h>

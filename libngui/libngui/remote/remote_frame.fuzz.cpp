@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <span>
 
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
-#include <libngui/private/remote/LocalSocket.hpp>
+#include <libngui/remote/private/local_socket.hpp>
 
 NGUI_FUZZ_TARGET(RemoteFrame) {
   // What is tested: DecodeFrame() of arbitrary bytes, as a remote control

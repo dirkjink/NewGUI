@@ -8,7 +8,7 @@
 // kSRGBA_8888 surfaces in linear sRGB, the CPU presenter's format read back,
 // and the application's choice reaching the windows.
 
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/skia_backend.hpp>
 
 #include <array>
 #include <chrono>
@@ -20,16 +20,16 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/LinearGradient.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/Image.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
-#include "support/ScopedEnvironment.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/CocoaDragDrop.hpp>
+#include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
 
 #import <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -15,12 +15,12 @@
 
 #include <objc/runtime.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/message.hpp>
 
-#include <libngui/private/DragData.hpp>
-#include <libngui/private/PlatformEvent.hpp>
-#include <libngui/private/platform/sdl3/DropPayload.hpp>
+#include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/private/drag_data.hpp>
+#include <libngui/private/platform_event.hpp>
 
 using ngui::BMessage;
 using ngui::BMessenger;

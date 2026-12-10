@@ -10,7 +10,7 @@
 // and signals its change (SettingChanged). A connection of its own to the
 // session bus, with a thread that hears the signal.
 
-#include <libngui/private/platform/sdl3/SystemAccent.hpp>
+#include <libngui/platform/sdl3/private/system_accent.hpp>
 
 #include <atomic>
 #include <cmath>
@@ -20,7 +20,7 @@
 #include <thread>
 #include <utility>
 
-#include <libngui/private/platform/sdl3/Dbus.hpp>
+#include <libngui/platform/sdl3/private/dbus.hpp>
 
 namespace ngui::platform::sdl3 {
 

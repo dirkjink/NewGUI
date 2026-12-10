@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/Cursor.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/gfx/bitmap.hpp>
 
 NGUI_FUZZ_TARGET(Cursor) {
   // What is tested: Arbitrary bytes as R5 cursor data; then, from the

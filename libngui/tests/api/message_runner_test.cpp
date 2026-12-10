@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/MessageRunner.hpp>
+#include <libngui/message_runner.hpp>
 
 #include <functional>
 #include <map>
@@ -15,10 +15,10 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Looper.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
 
-#include "support/RecordingLooper.hpp"
+#include "support/recording_looper.hpp"
 
 namespace {
 

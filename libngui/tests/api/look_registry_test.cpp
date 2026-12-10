@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/LookRegistry.hpp>
+#include <libngui/look/look_registry.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -15,9 +15,9 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/BeLook.hpp>
+#include <libngui/look/be_look.hpp>
 
-#include "look/StubLook.hpp"
+#include "look/stub_look.hpp"
 
 namespace {
 

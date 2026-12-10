@@ -8,7 +8,7 @@
 // 14.1; the rules A1 to A3 as in the Skia backend, so that axis-parallel
 // primitives are pixel for pixel the same (conformance level C1×).
 
-#include <libngui/gfx/Blend2DBackend.hpp>
+#include <libngui/gfx/blend2d_backend.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -20,10 +20,10 @@
 
 #include <blend2d.h>
 
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
-#include <libngui/gfx/NativeWindow.hpp>
-#include <libngui/gfx/RRect.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 namespace ngui::gfx {
 

@@ -15,7 +15,7 @@
  *      Stephan Aßmus <superstippi@gmx.de>
  */
 
-#include <libngui/ChannelSlider.hpp>
+#include <libngui/widgets/channel_slider.hpp>
 
 #include <algorithm>
 #include <array>
@@ -25,15 +25,15 @@
 #include <string>
 #include <utility>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Paint.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ScriptingSupport.hpp>
-#include <libngui/private/ViewText.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_text.hpp>
 
 namespace ngui {
 

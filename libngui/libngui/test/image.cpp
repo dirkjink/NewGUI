@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/test/Image.hpp>
+#include <libngui/test/image.hpp>
 
 #include <cstring>
 #include <fstream>
@@ -14,7 +14,7 @@
 
 #include <png.h>
 
-#include <libngui/private/ColorConversion.hpp>
+#include <libngui/gfx/private/color_conversion.hpp>
 
 namespace ngui::test {
 

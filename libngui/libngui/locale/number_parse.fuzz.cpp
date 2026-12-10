@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <limits>
 #include <string_view>
 
-#include <libngui/NumberFormat.hpp>
+#include <libngui/locale/number_format.hpp>
 
 NGUI_FUZZ_TARGET(NumberParse) {
   // What is tested: BNumberFormat::Parse() of arbitrary bytes in the "C"

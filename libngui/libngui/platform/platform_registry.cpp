@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/PlatformRegistry.hpp>
+#include <libngui/platform/platform_registry.hpp>
 
 #include <algorithm>
 #include <optional>
 
-#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/platform/headless_platform.hpp>
 
-#include <libngui/private/Environment.hpp>
+#include <libngui/private/environment.hpp>
 
 namespace ngui::platform {
 

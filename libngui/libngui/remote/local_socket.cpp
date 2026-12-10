@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/remote/LocalSocket.hpp>
+#include <libngui/remote/private/local_socket.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -15,7 +15,7 @@
 #include <thread>
 #include <utility>
 
-#include <libngui/private/Utf8Path.hpp>
+#include <libngui/private/utf8_path.hpp>
 
 #ifdef _WIN32
 #ifndef NOMINMAX

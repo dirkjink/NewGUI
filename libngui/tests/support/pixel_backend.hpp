@@ -12,8 +12,8 @@
 #include <span>
 #include <vector>
 
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/NativeWindow.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 
 namespace ngui::test {
 

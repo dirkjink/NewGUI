@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
 #include <algorithm>
 #include <utility>

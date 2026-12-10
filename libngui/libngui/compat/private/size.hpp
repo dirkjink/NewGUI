@@ -17,7 +17,7 @@
 
 #include <limits.h>
 
-#include <libngui/SupportDefs.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui::compat {
 

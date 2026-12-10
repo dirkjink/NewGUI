@@ -13,19 +13,19 @@
  *      Stefano Ceccherini (burton666@libero.it)
  */
 
-#include <libngui/OptionPopUp.hpp>
+#include <libngui/widgets/option_pop_up.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-#include <libngui/GroupLayout.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/TextSystem.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 
-#include <libngui/private/ViewText.hpp>
+#include <libngui/private/view_text.hpp>
 
 namespace ngui {
 

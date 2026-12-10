@@ -11,9 +11,9 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/ChannelControl.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/InterfaceDefs.hpp>
+#include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/widgets/channel_control.hpp>
 
 namespace ngui {
 

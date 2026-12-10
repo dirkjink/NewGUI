@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ColumnListView.hpp>
+#include <libngui/widgets/column_list_view.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -12,18 +12,18 @@
 #include <unordered_set>
 #include <utility>
 
-#include <libngui/Accessibility.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ColumnListViewPrivate.hpp>
+#include <libngui/widgets/private/column_list_view_private.hpp>
 
 namespace ngui {
 

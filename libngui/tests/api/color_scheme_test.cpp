@@ -18,22 +18,22 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
-#include "support/PixelBackend.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

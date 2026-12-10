@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Version.hpp>
+#include <libngui/version.hpp>
 
 namespace ngui {
 

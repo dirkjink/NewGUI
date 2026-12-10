@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/ExportSvg.hpp>
+#include <libngui/export_svg.hpp>
 
 namespace ngui::svg {
 

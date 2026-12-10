@@ -16,14 +16,14 @@
 #include <variant>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
-#include <libngui/gfx/Size.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/messenger.hpp>
 
 namespace ngui {
 

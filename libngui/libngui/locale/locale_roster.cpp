@@ -9,15 +9,15 @@
 // b1d497bb69): the preferred languages and the application's catalog; see
 // LocaleRoster.h for the differences.
 
-#include <libngui/LocaleRoster.hpp>
+#include <libngui/locale/locale_roster.hpp>
 
 #include <filesystem>
 #include <optional>
 #include <system_error>
 #include <utility>
 
-#include <libngui/private/Utf8Path.hpp>
-#include <libngui/private/locale/Languages.hpp>
+#include <libngui/locale/private/languages.hpp>
+#include <libngui/private/utf8_path.hpp>
 
 namespace ngui {
 

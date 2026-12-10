@@ -11,8 +11,8 @@
 #include <memory>
 #include <string_view>
 
-#include <libngui/AbstractSpinner.hpp>
-#include <libngui/Export.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/abstract_spinner.hpp>
 
 namespace ngui {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Path.hpp>
+#include <libngui/gfx/path.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -16,9 +16,9 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/dump.hpp>
 
 namespace {
 

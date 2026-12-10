@@ -8,9 +8,9 @@
 #include <memory>
 #include <string_view>
 
-#include <libngui/Control.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/Export.hpp>
+#include <libngui/export.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/widgets/control.hpp>
 
 namespace ngui {
 

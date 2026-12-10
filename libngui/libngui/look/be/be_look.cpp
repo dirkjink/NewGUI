@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/BeLook.hpp>
+#include <libngui/look/be_look.hpp>
 
-#include <libngui/private/looks/PortedLook.hpp>
-#include <libngui/private/looks/be/BeControlLook.hpp>
+#include <libngui/look/be/private/be_control_look.hpp>
+#include <libngui/look/private/ported_look.hpp>
 
 namespace ngui {
 

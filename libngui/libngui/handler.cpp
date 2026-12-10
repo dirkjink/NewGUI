@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Handler.hpp>
+#include <libngui/handler.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -12,10 +12,10 @@
 #include <string>
 #include <vector>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/PropertyInfo.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/property_info.hpp>
 
 namespace ngui {
 

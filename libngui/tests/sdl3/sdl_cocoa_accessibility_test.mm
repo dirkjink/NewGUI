@@ -10,7 +10,7 @@
 // and the test steps on another one; without a window server (a machine
 // without a login session) the test is skipped.
 
-#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 
 #import <AppKit/AppKit.h>
 
@@ -24,15 +24,15 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/window.hpp>
 
-#include "support/ScopedEnvironment.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

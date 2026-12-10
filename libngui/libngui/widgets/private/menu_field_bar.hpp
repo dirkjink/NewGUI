@@ -9,7 +9,7 @@
 // The menu bar inside a BMenuField (Haiku's _BMCMenuBar_ in BMCPrivate.h):
 // one item, whose submenu is the field's menu. Internal.
 
-#include <libngui/MenuBar.hpp>
+#include <libngui/widgets/menu_bar.hpp>
 
 namespace ngui {
 

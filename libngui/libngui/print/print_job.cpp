@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/PrintJob.hpp>
+#include <libngui/print/print_job.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -12,11 +12,11 @@
 #include <mutex>
 #include <utility>
 
-#include <libngui/Looper.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/PrintPanels.hpp>
+#include <libngui/print/private/print_panels.hpp>
 
 namespace ngui {
 

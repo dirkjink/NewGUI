@@ -10,8 +10,8 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/TwoDimensionalLayout.hpp>
+#include <libngui/export.hpp>
+#include <libngui/layout/two_dimensional_layout.hpp>
 
 namespace ngui {
 

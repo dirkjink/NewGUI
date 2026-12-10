@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/skia_backend.hpp>
 
 #include <array>
 #include <cmath>
@@ -15,15 +15,15 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/Polygon.hpp>
-#include <libngui/Shape.hpp>
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
-#include <libngui/test/Image.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/polygon.hpp>
+#include <libngui/gfx/shape.hpp>
+#include <libngui/test/image.hpp>
 
-#include "Rendered.hpp"
+#include "rendered.hpp"
 
 namespace {
 

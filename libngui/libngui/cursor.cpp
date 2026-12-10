@@ -11,17 +11,17 @@
 // black, a clear one white, the mask decides what is shown). CursorState
 // takes the part of Haiku's ServerApp that decides which cursor shows.
 
-#include <libngui/Cursor.hpp>
+#include <libngui/cursor.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <optional>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/IconUtils.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon_utils.hpp>
 
-#include <libngui/private/ApplicationPrivate.hpp>
-#include <libngui/private/CursorState.hpp>
+#include <libngui/private/application_private.hpp>
+#include <libngui/private/cursor_state.hpp>
 
 namespace ngui {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/svg/MediaQueries.hpp>
+#include <libngui/svg/media_queries.hpp>
 
 #include <string>
 

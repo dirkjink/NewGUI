@@ -22,15 +22,15 @@
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/platform/sdl3/FrameHit.hpp>
-#include <libngui/private/platform/sdl3/X11DragDrop.hpp>
-#include "sdl3/RunningApp.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include <libngui/platform/sdl3/private/frame_hit.hpp>
+#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
+#include "sdl3/running_app.hpp"
+#include "support/scoped_environment.hpp"
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros

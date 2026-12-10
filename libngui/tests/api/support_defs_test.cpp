@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/SupportDefs.hpp>
+#include <libngui/support_defs.hpp>
 
 #include <type_traits>
 

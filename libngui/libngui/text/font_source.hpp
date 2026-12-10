@@ -13,10 +13,10 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/ExportText.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export_text.hpp>
 
-#include <libngui/TextSystem.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui::text {
 

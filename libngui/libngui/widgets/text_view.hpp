@@ -19,13 +19,13 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/TextLayout.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Region.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/region.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_layout.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

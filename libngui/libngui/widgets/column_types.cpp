@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ColumnTypes.hpp>
+#include <libngui/widgets/column_types.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -13,12 +13,12 @@
 #include <string>
 #include <utility>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 
-#include <libngui/private/ColumnListViewPrivate.hpp>
-#include <libngui/private/ViewText.hpp>
+#include <libngui/private/view_text.hpp>
+#include <libngui/widgets/private/column_list_view_private.hpp>
 
 namespace ngui {
 

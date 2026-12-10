@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/LookPlugin.hpp>
+#include <libngui/look/extension/look_plugin.hpp>
 
 #include <algorithm>
 #include <filesystem>
@@ -14,14 +14,14 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Application.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/WindowDecorator.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/look/window_decorator.hpp>
 
-#include "support/FixedTextSystem.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 
@@ -31,7 +31,7 @@ using namespace ngui;
 // (.so also on macOS).
 constexpr const char* kExtension = NGUI_TEST_LOOK_PLUGIN_SUFFIX;
 
-// A plugin of tests/plugin/TestLookPlugin.cpp by its name.
+// A plugin of tests/plugin/test_look_plugin.cpp by its name.
 std::filesystem::path Plugin(const std::string& name) {
   return std::filesystem::path(NGUI_TEST_LOOK_PLUGIN_DIR) / (name + kExtension);
 }

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/PropertyInfo.hpp>
+#include <libngui/property_info.hpp>
 
 #include <chrono>
 #include <limits>
@@ -15,19 +15,19 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Box.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/ListView.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

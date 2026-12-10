@@ -12,10 +12,10 @@
  */
 #pragma once
 
-#include <libngui/SupportDefs.hpp>
+#include <libngui/support_defs.hpp>
 
-#include <libngui/private/compat/CompatView.hpp>
-#include <libngui/private/compat/Rect.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/rect.hpp>
 
 namespace ngui::compat {
 

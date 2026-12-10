@@ -16,8 +16,8 @@
 // - Bounds are in logical pixels, which the window's node scales to device
 //   pixels, as AccessKit wants them.
 
-#include <libngui/private/platform/sdl3/AccessKitBridge.hpp>
-#include <libngui/private/platform/sdl3/AccessKitTree.hpp>
+#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
+#include <libngui/platform/sdl3/private/accesskit_tree.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -29,7 +29,7 @@
 #include <objc/runtime.h>
 #endif
 
-#include <libngui/Version.hpp>
+#include <libngui/version.hpp>
 
 namespace ngui::platform::sdl3 {
 
@@ -144,7 +144,7 @@ constexpr ActionPair kActions[] = {
     {AccessibleAction::ReplaceSelectedText,
      ACCESSKIT_ACTION_REPLACE_SELECTED_TEXT}};
 
-// The node of item \a item of the node \a owner (Window.cpp gives items such
+// The node of item \a item of the node \a owner (window.cpp gives items such
 // ids).
 std::uint64_t ItemId(std::uint64_t owner, std::int32_t item) {
   return (owner << 32) | (static_cast<std::uint64_t>(item) + 1);

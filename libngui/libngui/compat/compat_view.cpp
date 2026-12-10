@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/compat/private/compat_view.hpp>
 
-#include <libngui/Font.hpp>
+#include <libngui/text/font.hpp>
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <cstdio>
 #include <optional>
 
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
 namespace ngui::compat {
 

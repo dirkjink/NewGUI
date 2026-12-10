@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Invoker.hpp>
+#include <libngui/invoker.hpp>
 
 #include <utility>
 
-#include <libngui/Handler.hpp>
+#include <libngui/handler.hpp>
 
 namespace ngui {
 

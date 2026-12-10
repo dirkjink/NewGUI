@@ -11,8 +11,8 @@
 #include <cstdint>
 #include <string>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Version.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/version.hpp>
 
 /*! Marks a function a look plugin exports with C linkage. */
 #if defined(_WIN32)

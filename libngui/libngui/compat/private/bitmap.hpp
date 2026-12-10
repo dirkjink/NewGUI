@@ -10,9 +10,9 @@
 
 #include <optional>
 
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
-#include <libngui/private/compat/Rect.hpp>
+#include <libngui/compat/private/rect.hpp>
 
 namespace ngui::compat {
 

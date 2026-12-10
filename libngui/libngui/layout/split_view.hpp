@@ -9,11 +9,11 @@
 #include <memory>
 #include <string_view>
 
-#include <libngui/Export.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/SupportDefs.hpp>
-#include <libngui/View.hpp>
+#include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/support_defs.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

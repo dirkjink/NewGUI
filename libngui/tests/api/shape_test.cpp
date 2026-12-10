@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Shape.hpp>
+#include <libngui/gfx/shape.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +14,7 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Polygon.hpp>
+#include <libngui/gfx/polygon.hpp>
 
 namespace {
 

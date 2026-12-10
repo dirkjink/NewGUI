@@ -8,10 +8,10 @@
 
 #include <memory>
 
-#include <libngui/AbstractLayout.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/abstract_layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui {
 

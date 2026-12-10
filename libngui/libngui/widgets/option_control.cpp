@@ -11,7 +11,7 @@
  *      Stefano Ceccherini (burton666@libero.it)
  */
 
-#include <libngui/OptionControl.hpp>
+#include <libngui/widgets/option_control.hpp>
 
 #include <utility>
 

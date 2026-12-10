@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Looper.hpp>
+#include <libngui/looper.hpp>
 
 #include <cstdint>
 #include <cstdlib>
@@ -17,11 +17,11 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
+#include <libngui/app_defs.hpp>
 
-#include <libngui/private/LooperPort.hpp>
-#include "support/AddressSpaceLimit.hpp"
-#include "support/RecordingLooper.hpp"
+#include <libngui/private/looper_port.hpp>
+#include "support/address_space_limit.hpp"
+#include "support/recording_looper.hpp"
 
 namespace {
 

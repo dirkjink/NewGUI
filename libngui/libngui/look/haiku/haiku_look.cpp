@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/HaikuLook.hpp>
+#include <libngui/look/haiku_look.hpp>
 
-#include <libngui/private/looks/PortedLook.hpp>
-#include <libngui/private/looks/haiku/HaikuControlLook.hpp>
+#include <libngui/look/haiku/private/haiku_control_look.hpp>
+#include <libngui/look/private/ported_look.hpp>
 
 namespace ngui {
 

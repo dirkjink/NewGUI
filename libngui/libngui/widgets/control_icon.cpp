@@ -13,7 +13,7 @@
  *      Stephan Aßmus <superstippi@gmx.de>
  *      Ingo Weinhold <ingo_weinhold@gmx.de>
  */
-#include <libngui/private/ControlIcon.hpp>
+#include <libngui/widgets/private/control_icon.hpp>
 
 #include <algorithm>
 #include <cstdint>

@@ -9,11 +9,11 @@
 #include <expected>
 #include <memory>
 
-#include <libngui/Clock.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 namespace ngui {
 

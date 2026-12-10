@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ListView.hpp>
+#include <libngui/widgets/list_view.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -17,18 +17,18 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/ScrollView.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
-#include "support/OneSlot.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/one_slot.hpp"
 
 namespace {
 

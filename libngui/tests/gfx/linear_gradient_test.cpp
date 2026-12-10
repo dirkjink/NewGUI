@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/LinearGradient.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
 
 #include <array>
 #include <limits>

@@ -28,21 +28,21 @@
 // - No archiving, no locking: a tip's content is changed from the thread of
 //   the window that shows it.
 
-#include <libngui/ToolTip.hpp>
+#include <libngui/widgets/tool_tip.hpp>
 
 #include <algorithm>
 #include <atomic>
 
-#include <libngui/GroupLayout.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ScreenFrame.hpp>
-#include <libngui/private/ToolTipPopup.hpp>
-#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/private/screen_frame.hpp>
+#include <libngui/widgets/private/tool_tip_popup.hpp>
 
 namespace ngui {
 
@@ -160,7 +160,7 @@ BToolTipManager* BToolTipManager::Manager() {
 }
 
 void
-// NOLINTNEXTLINE(performance-unnecessary-value-param): the API in ToolTip.hpp
+// NOLINTNEXTLINE(performance-unnecessary-value-param): the API in tool_tip.hpp
 BToolTipManager::ShowTip(std::shared_ptr<BToolTip> tip, gfx::Point where,
                          const BView* owner) {
   if (owner == nullptr || owner->Window() == nullptr) {

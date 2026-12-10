@@ -19,16 +19,16 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/private/MenuFieldBar.hpp>
+#include <libngui/widgets/private/menu_field_bar.hpp>
 
 #include <algorithm>
 #include <optional>
 
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/window.hpp>
 
 namespace ngui {
 

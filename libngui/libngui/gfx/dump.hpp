@@ -7,8 +7,8 @@
 
 #include <string>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/DisplayList.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/display_list.hpp>
 
 namespace ngui::gfx {
 

@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/UnicodeBlock.hpp>
+#include <libngui/text/unicode_block.hpp>
 
 #include <cstddef>
 #include <cstdint>
 
 #include <gtest/gtest.h>
 
-#include <libngui/Font.hpp>
+#include <libngui/text/font.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

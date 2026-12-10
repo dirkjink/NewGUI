@@ -5,11 +5,11 @@
  */
 #pragma once
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 
 namespace ngui {
 

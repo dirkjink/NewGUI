@@ -13,13 +13,13 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/SupportDefs.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/support_defs.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui {
 

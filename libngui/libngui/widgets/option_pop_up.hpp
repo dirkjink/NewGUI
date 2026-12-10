@@ -10,8 +10,8 @@
 #include <memory>
 #include <string_view>
 
-#include <libngui/Export.hpp>
-#include <libngui/OptionControl.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/option_control.hpp>
 
 namespace ngui {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Box.hpp>
+#include <libngui/widgets/group_box.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -13,22 +13,22 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/GroupLayout.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/ScrollView.hpp>
-#include <libngui/SplitView.hpp>
-#include <libngui/TabView.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/split_view.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/widgets/tab_view.hpp>
+#include <libngui/window.hpp>
 
 namespace {
 

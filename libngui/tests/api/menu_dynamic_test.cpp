@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Menu.hpp>
+#include <libngui/widgets/menu.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -16,15 +16,15 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/ListView.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/window.hpp>
 
 namespace {
 

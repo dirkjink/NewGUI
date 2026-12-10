@@ -10,8 +10,8 @@
 #include <optional>
 #include <string>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Backend.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 
 namespace ngui::gfx {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/LinuxInputShape.hpp>
+#include <libngui/platform/sdl3/private/linux_input_shape.hpp>
 
 #include <algorithm>
 #include <cmath>

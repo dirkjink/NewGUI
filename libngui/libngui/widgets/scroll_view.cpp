@@ -21,18 +21,18 @@
  *      John Scipione, jscpione@gmail.com
  */
 
-#include <libngui/ScrollView.hpp>
+#include <libngui/widgets/scroll_view.hpp>
 
 #include <algorithm>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/compat/private/compat_view.hpp>
 
 namespace ngui {
 

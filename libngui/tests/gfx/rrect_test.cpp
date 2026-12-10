@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/RRect.hpp>
+#include <libngui/gfx/rrect.hpp>
 
 #include <limits>
 #include <type_traits>

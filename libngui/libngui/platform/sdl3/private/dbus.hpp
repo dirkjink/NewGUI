@@ -13,7 +13,7 @@
 
 #include <dbus/dbus.h>
 
-#include <libngui/Error.hpp>
+#include <libngui/error.hpp>
 
 namespace ngui::platform::sdl3::dbus {
 

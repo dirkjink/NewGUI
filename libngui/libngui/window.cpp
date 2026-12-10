@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Window.hpp>
+#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -16,35 +16,35 @@
 #include <mutex>
 #include <utility>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/Cursor.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/MessageRunner.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/SeparatorItem.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/ToolTip.hpp>
-#include <libngui/WindowDecorator.hpp>
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/look/window_decorator.hpp>
+#include <libngui/message_runner.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/widgets/tool_tip.hpp>
 
-#include <libngui/private/ApplicationPrivate.hpp>
-#include <libngui/private/CursorState.hpp>
-#include <libngui/private/DragData.hpp>
-#include <libngui/private/FrameTrace.hpp>
-#include <libngui/private/LooperPort.hpp>
-#include <libngui/private/MenuPrivate.hpp>
-#include <libngui/private/ScriptingSupport.hpp>
-#include <libngui/private/ToolTipPopup.hpp>
-#include <libngui/private/ViewPrivate.hpp>
-#include <libngui/private/WindowList.hpp>
-#include <libngui/private/record/Recorder.hpp>
+#include <libngui/private/application_private.hpp>
+#include <libngui/private/cursor_state.hpp>
+#include <libngui/private/drag_data.hpp>
+#include <libngui/private/frame_trace.hpp>
+#include <libngui/private/looper_port.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_private.hpp>
+#include <libngui/private/window_list.hpp>
+#include <libngui/remote/private/recorder.hpp>
+#include <libngui/widgets/private/menu_private.hpp>
+#include <libngui/widgets/private/tool_tip_popup.hpp>
 
 namespace ngui {
 

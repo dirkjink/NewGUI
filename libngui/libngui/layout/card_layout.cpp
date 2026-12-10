@@ -11,12 +11,12 @@
  * by SetVisibleItem() (Haiku called the debugger).
  */
 
-#include <libngui/CardLayout.hpp>
+#include <libngui/layout/card_layout.hpp>
 
 #include <algorithm>
 
-#include <libngui/LayoutItem.hpp>
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui {
 

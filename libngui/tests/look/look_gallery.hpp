@@ -8,11 +8,11 @@
 // A gallery of controls drawn by a look, for the snapshot tests of the
 // looks.
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace ngui::test {
 

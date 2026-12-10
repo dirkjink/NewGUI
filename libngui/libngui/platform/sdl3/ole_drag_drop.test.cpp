@@ -7,7 +7,7 @@
 // Drag & drop with other programs on Windows (module P4): the OLE objects
 // of the SDL platform, driven directly (a real drag needs a user's mouse).
 
-#include <libngui/private/platform/sdl3/OleDragDrop.hpp>
+#include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
 
 #include <chrono>
 #include <condition_variable>
@@ -39,9 +39,9 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 
 namespace {
 

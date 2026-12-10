@@ -34,34 +34,34 @@
 
 #include <benchmark/benchmark.h>
 
-#include <ngui_bench/ClipBench.hpp>
+#include <ngui_bench/clip_bench.hpp>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Box.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/GroupView.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/ListView.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/ScrollView.hpp>
-#include <libngui/Slider.hpp>
-#include <libngui/SplitView.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/layout/group_view.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/split_view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 #ifdef NGUI_BENCH_WITH_BLEND2D
-#include <libngui/gfx/Blend2DBackend.hpp>
+#include <libngui/gfx/blend2d_backend.hpp>
 #endif
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/font_text_system.hpp>
 
 namespace ngui_bench_app {
 

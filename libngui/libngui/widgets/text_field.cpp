@@ -26,7 +26,7 @@
  *      Joseph Groover <looncraz@looncraz.net>
  */
 
-#include <libngui/TextControl.hpp>
+#include <libngui/widgets/text_field.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -34,18 +34,18 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/AbstractLayoutItem.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ScriptingSupport.hpp>
-#include <libngui/private/TextInput.hpp>
-#include <libngui/private/ViewText.hpp>
-#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_text.hpp>
+#include <libngui/widgets/private/text_input.hpp>
 
 namespace ngui {
 

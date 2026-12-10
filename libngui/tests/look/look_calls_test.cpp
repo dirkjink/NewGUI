@@ -7,7 +7,7 @@
 // The lists of the test kit that every look's tests draw from
 // (ngui/test/LookCalls.h).
 
-#include <libngui/test/LookCalls.hpp>
+#include <libngui/test/look_calls.hpp>
 
 #include <memory>
 #include <set>
@@ -15,12 +15,12 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/BeLook.hpp>
-#include <libngui/FlatLook.hpp>
-#include <libngui/HaikuLook.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/be_look.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

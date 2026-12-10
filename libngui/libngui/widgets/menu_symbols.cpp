@@ -14,7 +14,7 @@
  *      Stefano Ceccherini (stefano.ceccherini@gmail.com)
  */
 
-#include <libngui/private/MenuSymbols.hpp>
+#include <libngui/widgets/private/menu_symbols.hpp>
 
 #include <array>
 #include <cstddef>
@@ -23,8 +23,8 @@
 #include <span>
 #include <vector>
 
-#include <libngui/Application.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
 namespace ngui {
 

@@ -14,20 +14,20 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/MenuPrivate.hpp>
-#include "support/FakePlatform.hpp"
-#include "support/FixedTextSystem.hpp"
-#include "support/PixelBackend.hpp"
+#include <libngui/widgets/private/menu_private.hpp>
+#include "support/fake_platform.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
 
 namespace {
 

@@ -18,25 +18,25 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/Slider.hpp>
-#include <libngui/TabView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/tab_view.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

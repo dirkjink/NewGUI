@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
-#include <libngui/TextLayout.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_layout.hpp>
 
 NGUI_FUZZ_TARGET(TextLayout) {
   // What is tested: A TextLayout of arbitrary bytes in the bundled fonts:

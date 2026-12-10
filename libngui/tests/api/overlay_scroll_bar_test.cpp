@@ -10,7 +10,7 @@
 // then fading out (DrawOverlayScrollBar()); a scroll view lays them over
 // its target.
 
-#include <libngui/ScrollBar.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
 
 #include <chrono>
 #include <memory>
@@ -18,16 +18,16 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Clock.hpp>
-#include <libngui/ColumnListView.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/ScrollView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/window.hpp>
 
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

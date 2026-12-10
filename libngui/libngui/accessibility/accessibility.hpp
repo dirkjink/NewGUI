@@ -11,10 +11,10 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/Flags.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
 
 /*! \file
     Accessibility (toolkit scope 11.3): what assistive technology such as a

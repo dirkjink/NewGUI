@@ -14,9 +14,9 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Catalog.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/locale/catalog.hpp>
 
 namespace ngui {
 

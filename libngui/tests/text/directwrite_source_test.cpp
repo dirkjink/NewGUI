@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/text/FontSource.hpp>
+#include <libngui/text/font_source.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -18,10 +18,10 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Font.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/font_text_system.hpp>
 
-#include "support/ScopedLook.hpp"
+#include "support/scoped_look.hpp"
 
 namespace {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Locker.hpp>
+#include <libngui/locker.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Autolock.hpp>
+#include <libngui/autolock.hpp>
 
 namespace {
 

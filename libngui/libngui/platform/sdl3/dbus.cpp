@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/Dbus.hpp>
+#include <libngui/platform/sdl3/private/dbus.hpp>
 
 #include <filesystem>
 #include <optional>
@@ -14,7 +14,7 @@
 
 #include <dlfcn.h>
 
-#include <libngui/private/Environment.hpp>
+#include <libngui/private/environment.hpp>
 
 namespace ngui::platform::sdl3::dbus {
 

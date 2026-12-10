@@ -13,10 +13,10 @@
 #include <cstddef>
 #include <vector>
 
-#include <libngui/SupportDefs.hpp>
+#include <libngui/support_defs.hpp>
 
-#include <libngui/private/compat/InterfaceDefs.hpp>
-#include <libngui/private/compat/Point.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
 
 namespace ngui::compat {
 

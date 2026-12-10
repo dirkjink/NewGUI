@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <array>
 #include <cstddef>
@@ -12,10 +12,10 @@
 #include <span>
 #include <utility>
 
-#include <libngui/gfx/IntRect.hpp>
-#include <libngui/gfx/Region.hpp>
+#include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/region.hpp>
 
-#include "gfx/RegionInvariants.hpp"
+#include "gfx/region_invariants.hpp"
 
 namespace {
 

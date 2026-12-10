@@ -16,17 +16,17 @@
  *      Jacob Secunda, secundaja@gmail.com
  */
 
-#include <libngui/private/decor/Decorator.hpp>
+#include <libngui/look/private/decorator.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include <libngui/private/looks/be/BeDecorator.hpp>
-#include <libngui/private/looks/flat/FlatDecorator.hpp>
-#include <libngui/private/looks/haiku/HaikuDecorator.hpp>
+#include <libngui/look/be/private/be_decorator.hpp>
+#include <libngui/look/flat/private/flat_decorator.hpp>
+#include <libngui/look/haiku/private/haiku_decorator.hpp>
 
 namespace ngui::detail {
 

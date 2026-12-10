@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Palette.hpp>
+#include <libngui/look/palette.hpp>
 
 #include <algorithm>
 #include <array>
@@ -13,10 +13,10 @@
 #include <mutex>
 #include <optional>
 
-#include <libngui/AppDefs.hpp>
+#include <libngui/app_defs.hpp>
 
-#include <libngui/private/Hsl.hpp>
-#include <libngui/private/WindowList.hpp>
+#include <libngui/look/private/hsl.hpp>
+#include <libngui/private/window_list.hpp>
 
 namespace ngui {
 

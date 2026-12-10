@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/BeLook.hpp>
+#include <libngui/look/be_look.hpp>
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
-#include <libngui/test/GTest.hpp>
-#include <libngui/test/Render.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/render.hpp>
 
-#include "Rendered.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "rendered.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

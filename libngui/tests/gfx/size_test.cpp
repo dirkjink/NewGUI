@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Size.hpp>
+#include <libngui/gfx/size.hpp>
 
 #include <limits>
 #include <type_traits>

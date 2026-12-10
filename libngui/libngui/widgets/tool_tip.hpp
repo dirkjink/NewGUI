@@ -10,10 +10,10 @@
 #include <string>
 #include <string_view>
 
-#include <libngui/Clock.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/gfx/Point.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/interface_defs.hpp>
 
 namespace ngui {
 

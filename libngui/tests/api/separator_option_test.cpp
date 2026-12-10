@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/OptionPopUp.hpp>
-#include <libngui/SeparatorView.hpp>
+#include <libngui/widgets/option_pop_up.hpp>
+#include <libngui/widgets/separator.hpp>
 
 #include <chrono>
 #include <memory>
@@ -16,20 +16,20 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

@@ -10,7 +10,7 @@
 // real one needs a user's mouse); without a taskbar the icon test is
 // skipped.
 
-#include <libngui/private/platform/sdl3/WinNotifications.hpp>
+#include <libngui/platform/sdl3/private/win_notifications.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -21,11 +21,11 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
 
-#include "support/RecordingLooper.hpp"
+#include "support/recording_looper.hpp"
 
 #ifndef NOMINMAX
 #define NOMINMAX

@@ -8,8 +8,8 @@
 
 #include <memory>
 
-#include <libngui/Export.hpp>
-#include <libngui/LayoutItem.hpp>
+#include <libngui/export.hpp>
+#include <libngui/layout/layout_item.hpp>
 
 namespace ngui {
 

@@ -14,17 +14,17 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
-#include "support/PixelBackend.hpp"
+#include "support/pixel_backend.hpp"
 
 namespace {
 

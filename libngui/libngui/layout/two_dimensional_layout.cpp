@@ -20,17 +20,17 @@
  *   removed items.
  */
 
-#include <libngui/TwoDimensionalLayout.hpp>
+#include <libngui/layout/two_dimensional_layout.hpp>
 
 #include <algorithm>
 #include <utility>
 #include <vector>
 
-#include <libngui/LayoutContext.hpp>
-#include <libngui/LayoutItem.hpp>
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_context.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
-#include <libngui/private/layout/CollapsingLayouter.hpp>
+#include <libngui/layout/private/collapsing_layouter.hpp>
 
 namespace ngui {
 

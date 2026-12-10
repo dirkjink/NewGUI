@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/HaikuLook.hpp>
+#include <libngui/look/haiku_look.hpp>
 
 #include <cstdlib>
 #include <functional>
@@ -12,14 +12,14 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
-#include <libngui/test/GTest.hpp>
-#include <libngui/test/Render.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/render.hpp>
 
-#include "Rendered.hpp"
-#include "look/LookGallery.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "look/look_gallery.hpp"
+#include "rendered.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

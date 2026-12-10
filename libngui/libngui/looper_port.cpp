@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/looper_port.hpp>
 
 #include <algorithm>
 #include <unordered_map>
 #include <utility>
 
-#include <libngui/AppDefs.hpp>
+#include <libngui/app_defs.hpp>
 
 namespace ngui {
 

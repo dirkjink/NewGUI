@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/gfx/PngWriter.hpp>
+#include <libngui/gfx/private/png_writer.hpp>
 
 #include <algorithm>
 #include <array>

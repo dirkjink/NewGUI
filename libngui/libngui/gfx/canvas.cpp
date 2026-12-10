@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -13,9 +13,9 @@
 #include <functional>
 #include <utility>
 
-#include <libngui/gfx/IntRect.hpp>
+#include <libngui/gfx/int_rect.hpp>
 
-#include <libngui/private/gfx/DisplayListBuilder.hpp>
+#include <libngui/gfx/private/display_list_builder.hpp>
 
 namespace ngui::gfx {
 

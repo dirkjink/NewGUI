@@ -9,10 +9,10 @@
 #include <memory>
 #include <span>
 
-#include <libngui/ExportSkia.hpp>
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/export_skia.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 
 class SkCanvas;
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/TextLayout.hpp>
+#include <libngui/text/text_layout.hpp>
 
 #include <array>
 #include <chrono>
@@ -14,7 +14,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

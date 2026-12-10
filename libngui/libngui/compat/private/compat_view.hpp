@@ -25,20 +25,20 @@
 #include <string>
 #include <vector>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/GlyphRun.hpp>
-#include <libngui/gfx/Line.hpp>
-#include <libngui/gfx/Paint.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/line.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/look/control_look.hpp>
 
-#include <libngui/private/compat/Bitmap.hpp>
-#include <libngui/private/compat/Font.hpp>
-#include <libngui/private/compat/Gradient.hpp>
-#include <libngui/private/compat/InterfaceDefs.hpp>
-#include <libngui/private/compat/Point.hpp>
-#include <libngui/private/compat/Rect.hpp>
-#include <libngui/private/compat/Region.hpp>
-#include <libngui/private/compat/Shape.hpp>
+#include <libngui/compat/private/bitmap.hpp>
+#include <libngui/compat/private/font.hpp>
+#include <libngui/compat/private/gradient.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/point.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/compat/private/region.hpp>
+#include <libngui/compat/private/shape.hpp>
 
 namespace ngui::compat {
 

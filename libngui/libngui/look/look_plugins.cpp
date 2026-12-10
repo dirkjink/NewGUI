@@ -9,7 +9,7 @@
 // (build key, interface version, L12) and registered; it stays loaded while
 // its look lives.
 
-#include <libngui/LookRegistry.hpp>
+#include <libngui/look/look_registry.hpp>
 
 #include <algorithm>
 #include <array>
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/LookPlugin.hpp>
+#include <libngui/look/extension/look_plugin.hpp>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN

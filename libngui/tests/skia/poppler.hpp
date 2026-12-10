@@ -21,7 +21,7 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/test/Image.hpp>
+#include <libngui/test/image.hpp>
 
 namespace ngui::test {
 

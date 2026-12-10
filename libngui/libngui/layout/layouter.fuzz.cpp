@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cfloat>
 #include <cstddef>
@@ -13,11 +13,11 @@
 #include <memory>
 #include <span>
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
-#include <libngui/private/layout/CollapsingLayouter.hpp>
-#include <libngui/private/layout/ComplexLayouter.hpp>
-#include <libngui/private/layout/SimpleLayouter.hpp>
+#include <libngui/layout/private/collapsing_layouter.hpp>
+#include <libngui/layout/private/complex_layouter.hpp>
+#include <libngui/layout/private/simple_layouter.hpp>
 
 namespace {
 

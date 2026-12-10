@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/gfx/DisplayListBuilder.hpp>
+#include <libngui/gfx/private/display_list_builder.hpp>
 
 #include <algorithm>
 #include <cmath>

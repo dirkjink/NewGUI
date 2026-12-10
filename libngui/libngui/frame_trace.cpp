@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/FrameTrace.hpp>
+#include <libngui/private/frame_trace.hpp>
 
 #include <cstdio>
 #include <mutex>
 
-#include <libngui/private/Environment.hpp>
+#include <libngui/private/environment.hpp>
 
 namespace ngui::detail {
 

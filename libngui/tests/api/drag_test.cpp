@@ -7,7 +7,7 @@
 // Drag & drop inside the application (module P4): BView::DragMessage() as in
 // Haiku, between views of a window and between windows.
 
-#include <libngui/View.hpp>
+#include <libngui/view.hpp>
 
 #include <algorithm>
 #include <array>
@@ -24,20 +24,20 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Clipboard.hpp>
-#include <libngui/ListView.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/MessageFilter.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message_filter.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
-#include "support/PixelBackend.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
 
 namespace {
 

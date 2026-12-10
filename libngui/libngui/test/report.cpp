@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/test/Report.hpp>
+#include <libngui/test/private/report.hpp>
 
 #include <algorithm>
 #include <cstdint>

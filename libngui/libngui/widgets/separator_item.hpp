@@ -6,8 +6,8 @@
  */
 #pragma once
 
-#include <libngui/Export.hpp>
-#include <libngui/MenuItem.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 namespace ngui {
 

@@ -10,7 +10,7 @@
  * preferred size; Haiku composed the explicit maximum there.
  */
 
-#include <libngui/AbstractLayoutItem.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
 
 namespace ngui {
 

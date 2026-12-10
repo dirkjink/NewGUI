@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
 
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/PdfDocument.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/pdf_document.hpp>
 
 NGUI_FUZZ_TARGET(PdfExport) {
   // What is tested: The PDF export (through Skia) of every list

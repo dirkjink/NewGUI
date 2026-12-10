@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/PictureButton.hpp>
+#include <libngui/widgets/picture_button.hpp>
 
 #include <chrono>
 #include <memory>
@@ -15,18 +15,18 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/Picture.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/picture.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

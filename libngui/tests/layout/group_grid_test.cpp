@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/GridLayout.hpp>
-#include <libngui/GroupLayout.hpp>
+#include <libngui/layout/grid_layout.hpp>
+#include <libngui/layout/group_layout.hpp>
 
 #include <cfloat>
 #include <cmath>
@@ -14,16 +14,16 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AbstractLayoutItem.hpp>
-#include <libngui/BeLook.hpp>
-#include <libngui/GridView.hpp>
-#include <libngui/GroupView.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/SpaceLayoutItem.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/View.hpp>
+#include <libngui/layout/abstract_layout_item.hpp>
+#include <libngui/layout/grid_view.hpp>
+#include <libngui/layout/group_view.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/space_layout_item.hpp>
+#include <libngui/look/be_look.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 
-#include "support/StackLayout.hpp"
+#include "support/stack_layout.hpp"
 
 namespace {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,8 +14,8 @@
 #include <span>
 #include <vector>
 
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/IntRect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/int_rect.hpp>
 
 namespace {
 

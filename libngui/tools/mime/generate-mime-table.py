@@ -2,9 +2,11 @@
 # Copyright 2026, The NewGUI Authors. All rights reserved.
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
-"""Writes src/MimeTable.cpp from Haiku's MIME database (src/data/mime_db).
+"""Writes libngui/libngui/mime_table.cpp from Haiku's MIME database
+(src/data/mime_db).
 
 Usage: generate-mime-table.py <haiku checkout> <output file>
+Then format the output: clang-format -i <output file>.
 
 Takes each type's META:TYPE, META:S:DESC and file extensions (META:EXTENS).
 Haiku's types carry their icon as HVIF data (META:ICON), the icons of
@@ -148,7 +150,7 @@ def main():
         f"// (src/data/mime_db, commit {commit}); do not edit.",
         "",
         "",
-        '#include "MimeTable.h"',
+        "#include <libngui/private/mime_table.hpp>",
         "",
         "",
         "namespace ngui::detail {",
@@ -157,8 +159,8 @@ def main():
         f"const std::array<MimeTableEntry, {len(types)}> kMimeTable = {{{{",
     ]
     for mime, description, extensions, _ in types:
-        # each field on a line of its own, long ones as adjacent literals,
-        # within the 100 columns of the sources (tabs of 4)
+        # each field on a line of its own, long ones as adjacent literals;
+        # clang-format lays them out
         lines.append("\t{")
         for field in (mime, description, " ".join(extensions), ICONS.get(mime, "")):
             parts = [field[i:i + 80] for i in range(0, len(field), 80)] or [""]

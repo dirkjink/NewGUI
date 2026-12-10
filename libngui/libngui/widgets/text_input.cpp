@@ -15,13 +15,13 @@
  *      Marc Flerackers (mflerackers@androme.be)
  */
 
-#include <libngui/private/TextInput.hpp>
+#include <libngui/widgets/private/text_input.hpp>
 
 #include <cmath>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/TextControl.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/widgets/text_field.hpp>
 
 namespace ngui {
 

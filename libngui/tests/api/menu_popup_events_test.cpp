@@ -9,7 +9,7 @@
 // own coordinates, and a leave (be:exited at -1, -1) when the mouse goes on
 // to another surface, as the SDL platform passes them on (X11 and Wayland).
 
-#include <libngui/Menu.hpp>
+#include <libngui/widgets/menu.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -19,18 +19,18 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

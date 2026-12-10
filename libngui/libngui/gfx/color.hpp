@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <initializer_list>
 
-#include <libngui/Export.hpp>
+#include <libngui/export.hpp>
 
 namespace ngui::gfx {
 

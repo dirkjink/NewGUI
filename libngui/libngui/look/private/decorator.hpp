@@ -25,15 +25,15 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/WindowDecorator.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/window_decorator.hpp>
 
-#include <libngui/private/compat/CompatView.hpp>
-#include <libngui/private/compat/Font.hpp>
-#include <libngui/private/compat/InterfaceDefs.hpp>
-#include <libngui/private/compat/Rect.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/font.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/rect.hpp>
 
 namespace ngui {
 

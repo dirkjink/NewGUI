@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
 #include <algorithm>
 #include <array>
@@ -17,9 +17,9 @@
 #include <unordered_set>
 #include <utility>
 
-#include <libngui/AppDefs.hpp>
+#include <libngui/app_defs.hpp>
 
-#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/looper_port.hpp>
 
 namespace ngui {
 

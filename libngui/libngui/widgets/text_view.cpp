@@ -56,7 +56,7 @@
  *      Marc Flerackers, mflerackers@androme.be
  */
 
-#include <libngui/TextView.hpp>
+#include <libngui/widgets/text_view.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -65,26 +65,26 @@
 #include <span>
 #include <utility>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Clipboard.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/Cursor.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/MessageRunner.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/cursor.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/message_runner.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/TextStyleBuffer.hpp>
-#include <libngui/private/compat/InterfaceDefs.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/widgets/private/text_style_buffer.hpp>
 
 namespace ngui {
 

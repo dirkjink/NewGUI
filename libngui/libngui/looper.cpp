@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Looper.hpp>
+#include <libngui/looper.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -14,14 +14,14 @@
 #include <utility>
 #include <vector>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Autolock.hpp>
-#include <libngui/PropertyInfo.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/autolock.hpp>
+#include <libngui/property_info.hpp>
 
-#include <libngui/private/LooperPort.hpp>
-#include <libngui/private/PlatformEvent.hpp>
-#include <libngui/private/ScriptingSupport.hpp>
-#include <libngui/private/record/Recorder.hpp>
+#include <libngui/private/looper_port.hpp>
+#include <libngui/private/platform_event.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/remote/private/recorder.hpp>
 
 namespace ngui {
 

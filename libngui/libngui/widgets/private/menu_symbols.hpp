@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-#include <libngui/gfx/GlyphRun.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 
 namespace ngui {
 

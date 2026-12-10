@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ColumnListView.hpp>
+#include <libngui/widgets/column_list_view.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -18,21 +18,21 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/ColumnTypes.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

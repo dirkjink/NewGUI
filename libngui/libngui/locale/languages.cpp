@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/locale/Languages.hpp>
+#include <libngui/locale/private/languages.hpp>
 
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <string>
 
-#include <libngui/private/Environment.hpp>
-#include <libngui/private/ProcessInfo.hpp>
+#include <libngui/private/environment.hpp>
+#include <libngui/private/process_info.hpp>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN

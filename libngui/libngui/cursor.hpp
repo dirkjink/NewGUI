@@ -12,10 +12,10 @@
 #include <span>
 #include <string_view>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui {
 

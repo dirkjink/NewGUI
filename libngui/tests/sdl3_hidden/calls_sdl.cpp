@@ -9,7 +9,7 @@
 // the rest (EXCLUDE_FROM_ALL); the test builds it.
 #include <cstdint>
 
-#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 
 extern "C" bool SDL_Init(std::uint32_t flags);
 

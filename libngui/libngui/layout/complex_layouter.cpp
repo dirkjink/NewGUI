@@ -31,15 +31,15 @@
  * - CloneLayouter() copies the relaxed maximums and the bounds.
  */
 
-#include <libngui/private/layout/ComplexLayouter.hpp>
+#include <libngui/layout/private/complex_layouter.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
-#include <libngui/private/layout/LayoutOptimizer.hpp>
-#include <libngui/private/layout/SimpleLayouter.hpp>
+#include <libngui/layout/private/layout_optimizer.hpp>
+#include <libngui/layout/private/simple_layouter.hpp>
 
 namespace ngui::layout {
 

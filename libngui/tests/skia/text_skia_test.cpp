@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/text/FontSource.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/font_text_system.hpp>
 
 #include <algorithm>
 #include <array>
@@ -25,65 +25,65 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Alert.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/BeLook.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Box.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/ChannelSlider.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/ColorControl.hpp>
-#include <libngui/ColumnListView.hpp>
-#include <libngui/ColumnTypes.hpp>
-#include <libngui/DecimalSpinner.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/HaikuLook.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/ListView.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/OptionPopUp.hpp>
-#include <libngui/OutlineListView.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PictureButton.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/ScrollBar.hpp>
-#include <libngui/ScrollView.hpp>
-#include <libngui/SeparatorView.hpp>
-#include <libngui/Slider.hpp>
-#include <libngui/Spinner.hpp>
-#include <libngui/SplitView.hpp>
-#include <libngui/StatusBar.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TabView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextLayout.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/ToolTip.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/split_view.hpp>
+#include <libngui/look/be_look.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_layout.hpp>
+#include <libngui/widgets/alert.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/channel_slider.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/color_control.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/decimal_spinner.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/option_pop_up.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
+#include <libngui/widgets/picture_button.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/widgets/separator.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/spinner.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/tab_view.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/widgets/tool_tip.hpp>
 #if NGUI_TEST_WITH_SVG
-#include <libngui/IconUtils.hpp>
-#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
 #endif
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
-#include <libngui/test/GTest.hpp>
-#include <libngui/test/Render.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FakePlatform.hpp"
+#include "support/fake_platform.hpp"
 
-#include "Rendered.hpp"
-#include "support/ScopedEnvironment.hpp"
-#include "support/ScopedLook.hpp"
+#include "rendered.hpp"
+#include "support/scoped_environment.hpp"
+#include "support/scoped_look.hpp"
 
 namespace {
 

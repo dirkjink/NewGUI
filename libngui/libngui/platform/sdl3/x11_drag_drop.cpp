@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/WindowStacking.hpp>
-#include <libngui/private/platform/sdl3/X11DragDrop.hpp>
+#include <libngui/platform/sdl3/private/window_stacking.hpp>
+#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -20,7 +20,7 @@
 
 #include <dlfcn.h>
 
-#include <libngui/private/platform/sdl3/DropPayload.hpp>
+#include <libngui/platform/sdl3/private/drop_payload.hpp>
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros

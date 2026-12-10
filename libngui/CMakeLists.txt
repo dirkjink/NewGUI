@@ -9,7 +9,7 @@
 # (../CMakeLists.txt).
 cmake_minimum_required(VERSION 3.28...4.4)
 
-# In-source builds would drop generated headers (Version.hpp, export.hpp)
+# In-source builds would drop generated headers (version.hpp, export.hpp)
 # right next to the real ones in libngui/libngui/. Checked before project()
 # so it fails before compiler detection.
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
@@ -99,11 +99,11 @@ set(libngui_installed_targets)
 # --- Core library ---------------------------------------------------------------
 # Target name keeps the lib prefix (unique in a workspace), the file name and
 # the exported name drop it: libngui.a, imported as ngui::ngui.
-configure_file(libngui/Version.hpp.in "${PROJECT_BINARY_DIR}/libngui/Version.hpp" @ONLY)
+configure_file(libngui/version.hpp.in "${PROJECT_BINARY_DIR}/libngui/version.hpp" @ONLY)
 
 # The system icons NewGUI shows itself, Haiku's (data/icons/haiku/svg/),
 # embedded as generated sources; drawn by the vector icon renderer
-# (ngui::svg). The list matches kSystemIcons in IconUtils.cpp.
+# (ngui::svg). The list matches kSystemIcons in gfx/icon_utils.cpp.
 set(libngui_embedded_icons)
 foreach(icon IN ITEMS
         "Alert_Info|kAlertInfo"
@@ -146,413 +146,413 @@ set_target_properties(libngui PROPERTIES
     # not only in the Windows build (ADR-131).
     CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON)
-# NGUI_EXPORT in <libngui/Export.hpp>; static builds define
+# NGUI_EXPORT in <libngui/export.hpp>; static builds define
 # NGUI_STATIC_DEFINE for everyone who links them, the macro is then empty.
 generate_export_header(libngui
     BASE_NAME ngui
-    EXPORT_FILE_NAME "${PROJECT_BINARY_DIR}/libngui/Export.hpp")
+    EXPORT_FILE_NAME "${PROJECT_BINARY_DIR}/libngui/export.hpp")
 
 # All file sets are created here, in the package root, with explicit base
 # dirs, so that the headers install with their <libngui/...> prefix.
 target_sources(libngui
     PRIVATE
         ${libngui_embedded_icons}
-        libngui/AbstractLayout.cpp
-        libngui/AbstractLayoutItem.cpp
-        libngui/AbstractSpinner.cpp
-        libngui/Accessibility.cpp
-        libngui/Alert.cpp
-        libngui/Application.cpp
-        libngui/Bitmap.cpp
-        libngui/Box.cpp
-        libngui/Button.cpp
-        libngui/CardLayout.cpp
-        libngui/ChannelControl.cpp
-        libngui/ChannelSlider.cpp
-        libngui/CheckBox.cpp
-        libngui/Clipboard.cpp
-        libngui/Clock.cpp
-        libngui/ColorControl.cpp
-        libngui/ColorConversion.cpp
-        libngui/ColorWell.cpp
-        libngui/ColumnListView.cpp
-        libngui/ColumnListViewViews.cpp
-        libngui/ColumnTypes.cpp
-        libngui/Control.cpp
-        libngui/ControlIcon.cpp
-        libngui/ControlLook.cpp
-        libngui/Cursor.cpp
-        libngui/DecimalSpinner.cpp
-        libngui/DragData.cpp
-        libngui/Environment.cpp
-        libngui/Error.cpp
-        libngui/FilePanel.cpp
-        libngui/Font.cpp
-        libngui/FrameTrace.cpp
-        libngui/GridLayout.cpp
-        libngui/GroupLayout.cpp
-        libngui/Handler.cpp
-        libngui/Hsl.cpp
-        libngui/IconUtils.cpp
-        libngui/Invoker.cpp
-        libngui/Layout.cpp
-        libngui/LayoutContext.cpp
-        libngui/LayoutItem.cpp
-        libngui/LayoutUtils.cpp
-        libngui/LayoutViews.cpp
-        libngui/ListItem.cpp
-        libngui/ListView.cpp
-        libngui/Locker.cpp
-        libngui/LookPlugins.cpp
-        libngui/LookRegistry.cpp
-        libngui/Looper.cpp
-        libngui/LooperPort.cpp
-        libngui/Menu.cpp
-        libngui/MenuBar.cpp
-        libngui/MenuField.cpp
-        libngui/MenuFieldBar.cpp
-        libngui/MenuItem.cpp
-        libngui/MenuSymbols.cpp
-        libngui/MenuTracker.cpp
-        libngui/Message.cpp
-        libngui/MessageFilter.cpp
-        libngui/MessageRunner.cpp
-        libngui/Messenger.cpp
-        libngui/MimeTable.cpp
-        libngui/MimeType.cpp
-        libngui/Notification.cpp
-        libngui/OptionControl.cpp
-        libngui/OptionPopUp.cpp
-        libngui/OutlineListView.cpp
-        libngui/Palette.cpp
-        libngui/Picture.cpp
-        libngui/PictureButton.cpp
-        libngui/Polygon.cpp
-        libngui/PopUpMenu.cpp
-        libngui/PrintJob.cpp
-        libngui/PrintPanels.cpp
-        libngui/ProcessInfo.cpp
-        libngui/PropertyInfo.cpp
-        libngui/RadioButton.cpp
-        libngui/ScrollBar.cpp
-        libngui/ScrollView.cpp
-        libngui/SeparatorView.cpp
-        libngui/Shape.cpp
-        libngui/Slider.cpp
-        libngui/SpaceLayoutItem.cpp
-        libngui/Spinner.cpp
-        libngui/SplitLayout.cpp
-        libngui/SplitView.cpp
-        libngui/StatusBar.cpp
-        libngui/StringItem.cpp
-        libngui/StringView.cpp
-        libngui/Switch.cpp
-        libngui/TabView.cpp
-        libngui/TextControl.cpp
-        libngui/TextInput.cpp
-        libngui/TextLayout.cpp
-        libngui/TextStyleBuffer.cpp
-        libngui/TextSystem.cpp
-        libngui/TextView.cpp
-        libngui/ToolTip.cpp
-        libngui/TruncateString.cpp
-        libngui/TwoDimensionalLayout.cpp
-        libngui/Version.cpp
-        libngui/View.cpp
-        libngui/ViewLayoutItem.cpp
-        libngui/Window.cpp
-        libngui/WindowDecorator.cpp
-        libngui/compat/CompatView.cpp
-        libngui/compat/Point.cpp
-        libngui/compat/Rect.cpp
-        libngui/decor/Decorator.cpp
-        libngui/gfx/Backend.cpp
-        libngui/gfx/BackendRegistry.cpp
-        libngui/gfx/Canvas.cpp
-        libngui/gfx/DisplayList.cpp
-        libngui/gfx/DisplayListBuilder.cpp
-        libngui/gfx/Dump.cpp
-        libngui/gfx/DumpBackend.cpp
-        libngui/gfx/ImageRegistry.cpp
-        libngui/gfx/LinearGradient.cpp
-        libngui/gfx/Path.cpp
-        libngui/gfx/PngWriter.cpp
-        libngui/gfx/RRect.cpp
-        libngui/gfx/Region.cpp
-        libngui/gfx/RegionSupport.cpp
-        libngui/gfx/SvgExportBackend.cpp
-        libngui/layout/CollapsingLayouter.cpp
-        libngui/layout/ComplexLayouter.cpp
-        libngui/layout/LayoutOptimizer.cpp
-        libngui/layout/Layouter.cpp
-        libngui/layout/OneElementLayouter.cpp
-        libngui/layout/SimpleLayouter.cpp
-        libngui/locale/Catalog.cpp
-        libngui/locale/Formats.cpp
-        libngui/locale/Languages.cpp
-        libngui/locale/LocaleRoster.cpp
-        libngui/locale/NumberGrouping.cpp
-        libngui/locale/PluralForms.cpp
-        libngui/looks/be/BeControlLook.cpp
-        libngui/looks/be/BeDecorator.cpp
-        libngui/looks/be/BeLook.cpp
-        libngui/looks/flat/FlatControlLook.cpp
-        libngui/looks/flat/FlatDecorator.cpp
-        libngui/looks/flat/FlatLook.cpp
-        libngui/looks/haiku/HaikuControlLook.cpp
-        libngui/looks/haiku/HaikuDecorator.cpp
-        libngui/looks/haiku/HaikuLook.cpp
-        libngui/platform/CpuPresenter.cpp
-        libngui/platform/HeadlessPlatform.cpp
-        libngui/platform/PlatformRegistry.cpp
-        libngui/record/Recording.cpp
-        libngui/remote/Hey.cpp
-        libngui/remote/LocalSocket.cpp
-        libngui/remote/RemoteControl.cpp
+        libngui/layout/abstract_layout.cpp
+        libngui/layout/abstract_layout_item.cpp
+        libngui/widgets/abstract_spinner.cpp
+        libngui/accessibility/accessibility.cpp
+        libngui/widgets/alert.cpp
+        libngui/application.cpp
+        libngui/gfx/bitmap.cpp
+        libngui/widgets/group_box.cpp
+        libngui/widgets/button.cpp
+        libngui/layout/card_layout.cpp
+        libngui/widgets/channel_control.cpp
+        libngui/widgets/channel_slider.cpp
+        libngui/widgets/check_box.cpp
+        libngui/clipboard.cpp
+        libngui/clock.cpp
+        libngui/widgets/color_control.cpp
+        libngui/gfx/color_conversion.cpp
+        libngui/widgets/color_well.cpp
+        libngui/widgets/column_list_view.cpp
+        libngui/widgets/column_list_view_views.cpp
+        libngui/widgets/column_types.cpp
+        libngui/widgets/control.cpp
+        libngui/widgets/control_icon.cpp
+        libngui/look/control_look.cpp
+        libngui/cursor.cpp
+        libngui/widgets/decimal_spinner.cpp
+        libngui/drag_data.cpp
+        libngui/environment.cpp
+        libngui/error.cpp
+        libngui/widgets/file_panel.cpp
+        libngui/text/font.cpp
+        libngui/frame_trace.cpp
+        libngui/layout/grid_layout.cpp
+        libngui/layout/group_layout.cpp
+        libngui/handler.cpp
+        libngui/look/hsl.cpp
+        libngui/gfx/icon_utils.cpp
+        libngui/invoker.cpp
+        libngui/layout/layout.cpp
+        libngui/layout/layout_context.cpp
+        libngui/layout/layout_item.cpp
+        libngui/layout/layout_utils.cpp
+        libngui/layout/layout_views.cpp
+        libngui/widgets/list_item.cpp
+        libngui/widgets/list_view.cpp
+        libngui/locker.cpp
+        libngui/look/look_plugins.cpp
+        libngui/look/look_registry.cpp
+        libngui/looper.cpp
+        libngui/looper_port.cpp
+        libngui/widgets/menu.cpp
+        libngui/widgets/menu_bar.cpp
+        libngui/widgets/menu_field.cpp
+        libngui/widgets/menu_field_bar.cpp
+        libngui/widgets/menu_item.cpp
+        libngui/widgets/menu_symbols.cpp
+        libngui/widgets/menu_tracker.cpp
+        libngui/message.cpp
+        libngui/message_filter.cpp
+        libngui/message_runner.cpp
+        libngui/messenger.cpp
+        libngui/mime_table.cpp
+        libngui/mime_type.cpp
+        libngui/notification.cpp
+        libngui/widgets/option_control.cpp
+        libngui/widgets/option_pop_up.cpp
+        libngui/widgets/outline_list_view.cpp
+        libngui/look/palette.cpp
+        libngui/gfx/picture.cpp
+        libngui/widgets/picture_button.cpp
+        libngui/gfx/polygon.cpp
+        libngui/widgets/pop_up_menu.cpp
+        libngui/print/print_job.cpp
+        libngui/print/print_panels.cpp
+        libngui/process_info.cpp
+        libngui/property_info.cpp
+        libngui/widgets/radio_button.cpp
+        libngui/widgets/scroll_bar.cpp
+        libngui/widgets/scroll_view.cpp
+        libngui/widgets/separator.cpp
+        libngui/gfx/shape.cpp
+        libngui/widgets/slider.cpp
+        libngui/layout/space_layout_item.cpp
+        libngui/widgets/spinner.cpp
+        libngui/layout/split_layout.cpp
+        libngui/layout/split_view.cpp
+        libngui/widgets/status_bar.cpp
+        libngui/widgets/string_item.cpp
+        libngui/widgets/label.cpp
+        libngui/widgets/switch.cpp
+        libngui/widgets/tab_view.cpp
+        libngui/widgets/text_field.cpp
+        libngui/widgets/text_input.cpp
+        libngui/text/text_layout.cpp
+        libngui/widgets/text_style_buffer.cpp
+        libngui/text/text_system.cpp
+        libngui/widgets/text_view.cpp
+        libngui/widgets/tool_tip.cpp
+        libngui/text/truncate_string.cpp
+        libngui/layout/two_dimensional_layout.cpp
+        libngui/version.cpp
+        libngui/view.cpp
+        libngui/layout/view_layout_item.cpp
+        libngui/window.cpp
+        libngui/look/window_decorator.cpp
+        libngui/compat/compat_view.cpp
+        libngui/compat/point.cpp
+        libngui/compat/rect.cpp
+        libngui/look/decorator.cpp
+        libngui/gfx/extension/backend.cpp
+        libngui/gfx/backend_registry.cpp
+        libngui/gfx/canvas.cpp
+        libngui/gfx/display_list.cpp
+        libngui/gfx/display_list_builder.cpp
+        libngui/gfx/dump.cpp
+        libngui/gfx/dump_backend.cpp
+        libngui/gfx/image_registry.cpp
+        libngui/gfx/linear_gradient.cpp
+        libngui/gfx/path.cpp
+        libngui/gfx/png_writer.cpp
+        libngui/gfx/rrect.cpp
+        libngui/gfx/region.cpp
+        libngui/gfx/region_support.cpp
+        libngui/gfx/svg_export_backend.cpp
+        libngui/layout/collapsing_layouter.cpp
+        libngui/layout/complex_layouter.cpp
+        libngui/layout/layout_optimizer.cpp
+        libngui/layout/layouter.cpp
+        libngui/layout/one_element_layouter.cpp
+        libngui/layout/simple_layouter.cpp
+        libngui/locale/catalog.cpp
+        libngui/locale/formats.cpp
+        libngui/locale/languages.cpp
+        libngui/locale/locale_roster.cpp
+        libngui/locale/number_grouping.cpp
+        libngui/locale/plural_forms.cpp
+        libngui/look/be/be_control_look.cpp
+        libngui/look/be/be_decorator.cpp
+        libngui/look/be/be_look.cpp
+        libngui/look/flat/flat_control_look.cpp
+        libngui/look/flat/flat_decorator.cpp
+        libngui/look/flat/flat_look.cpp
+        libngui/look/haiku/haiku_control_look.cpp
+        libngui/look/haiku/haiku_decorator.cpp
+        libngui/look/haiku/haiku_look.cpp
+        libngui/platform/cpu_presenter.cpp
+        libngui/platform/headless_platform.cpp
+        libngui/platform/platform_registry.cpp
+        libngui/remote/recording.cpp
+        libngui/remote/details/hey.cpp
+        libngui/remote/local_socket.cpp
+        libngui/remote/remote_control.cpp
     # The public API and its public-facing details (details/). Base dir is
     # the package root, so the include path is <libngui/...> in the build
     # tree and after installation.
     PUBLIC FILE_SET HEADERS
     BASE_DIRS "${PROJECT_SOURCE_DIR}"
     FILES
-        libngui/AbstractLayout.hpp
-        libngui/AbstractLayoutItem.hpp
-        libngui/AbstractSpinner.hpp
-        libngui/Accessibility.hpp
-        libngui/Alert.hpp
-        libngui/AppDefs.hpp
-        libngui/Application.hpp
-        libngui/Autolock.hpp
-        libngui/BeLook.hpp
-        libngui/Bitmap.hpp
-        libngui/Box.hpp
-        libngui/Button.hpp
-        libngui/CardLayout.hpp
-        libngui/CardView.hpp
-        libngui/Catalog.hpp
-        libngui/ChannelControl.hpp
-        libngui/ChannelSlider.hpp
-        libngui/CheckBox.hpp
-        libngui/Clipboard.hpp
-        libngui/Clock.hpp
-        libngui/ColorControl.hpp
-        libngui/ColorWell.hpp
-        libngui/ColumnListView.hpp
-        libngui/ColumnTypes.hpp
-        libngui/Control.hpp
-        libngui/ControlLook.hpp
-        libngui/Cursor.hpp
-        libngui/DateFormat.hpp
-        libngui/DecimalSpinner.hpp
-        libngui/Error.hpp
-        libngui/FilePanel.hpp
-        libngui/Flags.hpp
-        libngui/FlatLook.hpp
-        libngui/Font.hpp
-        libngui/GridLayout.hpp
-        libngui/GridView.hpp
-        libngui/GroupLayout.hpp
-        libngui/GroupView.hpp
-        libngui/HaikuLook.hpp
-        libngui/Handler.hpp
-        libngui/IconUtils.hpp
-        libngui/InterfaceDefs.hpp
-        libngui/Invoker.hpp
-        libngui/Layout.hpp
-        libngui/LayoutBuilder.hpp
-        libngui/LayoutContext.hpp
-        libngui/LayoutItem.hpp
-        libngui/LayoutUtils.hpp
-        libngui/ListItem.hpp
-        libngui/ListView.hpp
-        libngui/LocaleRoster.hpp
-        libngui/Locker.hpp
-        libngui/LookPlugin.hpp
-        libngui/LookRegistry.hpp
-        libngui/Looper.hpp
-        libngui/Material.hpp
-        libngui/Menu.hpp
-        libngui/MenuBar.hpp
-        libngui/MenuField.hpp
-        libngui/MenuItem.hpp
-        libngui/Message.hpp
-        libngui/MessageFilter.hpp
-        libngui/MessageRunner.hpp
-        libngui/Messenger.hpp
-        libngui/MimeType.hpp
-        libngui/Notification.hpp
-        libngui/NumberFormat.hpp
-        libngui/OptionControl.hpp
-        libngui/OptionPopUp.hpp
-        libngui/OutlineListView.hpp
-        libngui/Palette.hpp
-        libngui/Picture.hpp
-        libngui/PictureButton.hpp
-        libngui/Polygon.hpp
-        libngui/PopUpMenu.hpp
-        libngui/PrintJob.hpp
-        libngui/PropertyInfo.hpp
-        libngui/RadioButton.hpp
-        libngui/Recording.hpp
-        libngui/RemoteControl.hpp
-        libngui/ScrollBar.hpp
-        libngui/ScrollView.hpp
-        libngui/SeparatorItem.hpp
-        libngui/SeparatorView.hpp
-        libngui/Shape.hpp
-        libngui/Slider.hpp
-        libngui/SpaceLayoutItem.hpp
-        libngui/Spinner.hpp
-        libngui/SplitView.hpp
-        libngui/StatusBar.hpp
-        libngui/StringItem.hpp
-        libngui/StringView.hpp
-        libngui/SupportDefs.hpp
-        libngui/Switch.hpp
-        libngui/TabView.hpp
-        libngui/TextControl.hpp
-        libngui/TextLayout.hpp
-        libngui/TextSystem.hpp
-        libngui/TextView.hpp
-        libngui/ToolTip.hpp
-        libngui/TwoDimensionalLayout.hpp
-        libngui/UnicodeBlock.hpp
-        libngui/View.hpp
-        libngui/Window.hpp
-        libngui/WindowDecorator.hpp
-        libngui/details/Hey.hpp
-        libngui/gfx/Backend.hpp
-        libngui/gfx/BackendRegistry.hpp
-        libngui/gfx/Canvas.hpp
-        libngui/gfx/Color.hpp
-        libngui/gfx/DisplayList.hpp
-        libngui/gfx/Dump.hpp
-        libngui/gfx/DumpBackend.hpp
-        libngui/gfx/ExportBackend.hpp
-        libngui/gfx/GlyphRun.hpp
-        libngui/gfx/ImageRegistry.hpp
-        libngui/gfx/IntRect.hpp
-        libngui/gfx/Line.hpp
-        libngui/gfx/LinearGradient.hpp
-        libngui/gfx/NativeWindow.hpp
-        libngui/gfx/Paint.hpp
-        libngui/gfx/Path.hpp
-        libngui/gfx/Point.hpp
-        libngui/gfx/RRect.hpp
-        libngui/gfx/Rect.hpp
-        libngui/gfx/Region.hpp
-        libngui/gfx/Size.hpp
-        libngui/gfx/SvgExportBackend.hpp
-        libngui/platform/CpuPresenter.hpp
-        libngui/platform/HeadlessPlatform.hpp
-        libngui/platform/Platform.hpp
-        libngui/platform/PlatformRegistry.hpp
+        libngui/layout/abstract_layout.hpp
+        libngui/layout/abstract_layout_item.hpp
+        libngui/widgets/abstract_spinner.hpp
+        libngui/accessibility/accessibility.hpp
+        libngui/widgets/alert.hpp
+        libngui/app_defs.hpp
+        libngui/application.hpp
+        libngui/autolock.hpp
+        libngui/look/be_look.hpp
+        libngui/gfx/bitmap.hpp
+        libngui/widgets/group_box.hpp
+        libngui/widgets/button.hpp
+        libngui/layout/card_layout.hpp
+        libngui/layout/card_view.hpp
+        libngui/locale/catalog.hpp
+        libngui/widgets/channel_control.hpp
+        libngui/widgets/channel_slider.hpp
+        libngui/widgets/check_box.hpp
+        libngui/clipboard.hpp
+        libngui/clock.hpp
+        libngui/widgets/color_control.hpp
+        libngui/widgets/color_well.hpp
+        libngui/widgets/column_list_view.hpp
+        libngui/widgets/column_types.hpp
+        libngui/widgets/control.hpp
+        libngui/look/control_look.hpp
+        libngui/cursor.hpp
+        libngui/locale/date_format.hpp
+        libngui/widgets/decimal_spinner.hpp
+        libngui/error.hpp
+        libngui/widgets/file_panel.hpp
+        libngui/flags.hpp
+        libngui/look/flat_look.hpp
+        libngui/text/font.hpp
+        libngui/layout/grid_layout.hpp
+        libngui/layout/grid_view.hpp
+        libngui/layout/group_layout.hpp
+        libngui/layout/group_view.hpp
+        libngui/look/haiku_look.hpp
+        libngui/handler.hpp
+        libngui/gfx/icon_utils.hpp
+        libngui/interface_defs.hpp
+        libngui/invoker.hpp
+        libngui/layout/layout.hpp
+        libngui/layout/layout_builder.hpp
+        libngui/layout/layout_context.hpp
+        libngui/layout/layout_item.hpp
+        libngui/layout/layout_utils.hpp
+        libngui/widgets/list_item.hpp
+        libngui/widgets/list_view.hpp
+        libngui/locale/locale_roster.hpp
+        libngui/locker.hpp
+        libngui/look/extension/look_plugin.hpp
+        libngui/look/look_registry.hpp
+        libngui/looper.hpp
+        libngui/look/material.hpp
+        libngui/widgets/menu.hpp
+        libngui/widgets/menu_bar.hpp
+        libngui/widgets/menu_field.hpp
+        libngui/widgets/menu_item.hpp
+        libngui/message.hpp
+        libngui/message_filter.hpp
+        libngui/message_runner.hpp
+        libngui/messenger.hpp
+        libngui/mime_type.hpp
+        libngui/notification.hpp
+        libngui/locale/number_format.hpp
+        libngui/widgets/option_control.hpp
+        libngui/widgets/option_pop_up.hpp
+        libngui/widgets/outline_list_view.hpp
+        libngui/look/palette.hpp
+        libngui/gfx/picture.hpp
+        libngui/widgets/picture_button.hpp
+        libngui/gfx/polygon.hpp
+        libngui/widgets/pop_up_menu.hpp
+        libngui/print/print_job.hpp
+        libngui/property_info.hpp
+        libngui/widgets/radio_button.hpp
+        libngui/remote/recording.hpp
+        libngui/remote/remote_control.hpp
+        libngui/widgets/scroll_bar.hpp
+        libngui/widgets/scroll_view.hpp
+        libngui/widgets/separator_item.hpp
+        libngui/widgets/separator.hpp
+        libngui/gfx/shape.hpp
+        libngui/widgets/slider.hpp
+        libngui/layout/space_layout_item.hpp
+        libngui/widgets/spinner.hpp
+        libngui/layout/split_view.hpp
+        libngui/widgets/status_bar.hpp
+        libngui/widgets/string_item.hpp
+        libngui/widgets/label.hpp
+        libngui/support_defs.hpp
+        libngui/widgets/switch.hpp
+        libngui/widgets/tab_view.hpp
+        libngui/widgets/text_field.hpp
+        libngui/text/text_layout.hpp
+        libngui/text/text_system.hpp
+        libngui/widgets/text_view.hpp
+        libngui/widgets/tool_tip.hpp
+        libngui/layout/two_dimensional_layout.hpp
+        libngui/text/unicode_block.hpp
+        libngui/view.hpp
+        libngui/window.hpp
+        libngui/look/window_decorator.hpp
+        libngui/remote/details/hey.hpp
+        libngui/gfx/extension/backend.hpp
+        libngui/gfx/backend_registry.hpp
+        libngui/gfx/canvas.hpp
+        libngui/gfx/color.hpp
+        libngui/gfx/display_list.hpp
+        libngui/gfx/dump.hpp
+        libngui/gfx/dump_backend.hpp
+        libngui/gfx/export_backend.hpp
+        libngui/gfx/glyph_run.hpp
+        libngui/gfx/image_registry.hpp
+        libngui/gfx/int_rect.hpp
+        libngui/gfx/line.hpp
+        libngui/gfx/linear_gradient.hpp
+        libngui/gfx/extension/native_window.hpp
+        libngui/gfx/paint.hpp
+        libngui/gfx/path.hpp
+        libngui/gfx/point.hpp
+        libngui/gfx/rrect.hpp
+        libngui/gfx/rect.hpp
+        libngui/gfx/region.hpp
+        libngui/gfx/size.hpp
+        libngui/gfx/svg_export_backend.hpp
+        libngui/platform/cpu_presenter.hpp
+        libngui/platform/headless_platform.hpp
+        libngui/platform/extension/platform.hpp
+        libngui/platform/platform_registry.hpp
     # Generated headers need their own file set: base dirs of one file set
     # must not nest, and the binary dir usually sits below the source dir.
     PUBLIC FILE_SET generated TYPE HEADERS
     BASE_DIRS "${PROJECT_BINARY_DIR}"
     FILES
-        "${PROJECT_BINARY_DIR}/libngui/Export.hpp"
-        "${PROJECT_BINARY_DIR}/libngui/Version.hpp"
+        "${PROJECT_BINARY_DIR}/libngui/export.hpp"
+        "${PROJECT_BINARY_DIR}/libngui/version.hpp"
     # Internal headers (private/): usable while building, never installed.
     # The other libraries of this package and the unit tests include them
     # through the base dir of the public file set.
     PRIVATE FILE_SET private TYPE HEADERS
     BASE_DIRS "${PROJECT_SOURCE_DIR}"
     FILES
-        libngui/private/ApplicationPrivate.hpp
-        libngui/private/ColorConversion.hpp
-        libngui/private/ColumnListViewPrivate.hpp
-        libngui/private/ControlIcon.hpp
-        libngui/private/CursorState.hpp
-        libngui/private/DragData.hpp
-        libngui/private/Environment.hpp
-        libngui/private/FrameTrace.hpp
-        libngui/private/Hsl.hpp
-        libngui/private/LooperPort.hpp
-        libngui/private/MenuFieldBar.hpp
-        libngui/private/MenuPrivate.hpp
-        libngui/private/MenuSymbols.hpp
-        libngui/private/MenuTracker.hpp
-        libngui/private/MimeTable.hpp
-        libngui/private/PlatformEvent.hpp
-        libngui/private/PrintPanels.hpp
-        libngui/private/ProcessInfo.hpp
-        libngui/private/RemoteSource.hpp
-        libngui/private/ScreenFrame.hpp
-        libngui/private/ScriptingSupport.hpp
-        libngui/private/SplitLayout.hpp
-        libngui/private/TextInput.hpp
-        libngui/private/TextStyleBuffer.hpp
-        libngui/private/ToolTipPopup.hpp
-        libngui/private/TruncateString.hpp
-        libngui/private/Utf8Path.hpp
-        libngui/private/ViewLayoutItem.hpp
-        libngui/private/ViewPrivate.hpp
-        libngui/private/ViewText.hpp
-        libngui/private/WindowList.hpp
-        libngui/private/compat/Bitmap.hpp
-        libngui/private/compat/CompatView.hpp
-        libngui/private/compat/ControlLook.hpp
-        libngui/private/compat/Font.hpp
-        libngui/private/compat/Gradient.hpp
-        libngui/private/compat/InterfaceDefs.hpp
-        libngui/private/compat/LayoutUtils.hpp
-        libngui/private/compat/Point.hpp
-        libngui/private/compat/Rect.hpp
-        libngui/private/compat/Region.hpp
-        libngui/private/compat/Shape.hpp
-        libngui/private/compat/Size.hpp
-        libngui/private/compat/String.hpp
-        libngui/private/compat/TabView.hpp
-        libngui/private/decor/Decorator.hpp
-        libngui/private/decor/DrawingEngine.hpp
-        libngui/private/gfx/DisplayListBuilder.hpp
-        libngui/private/gfx/DumpNumber.hpp
-        libngui/private/gfx/PngWriter.hpp
-        libngui/private/gfx/RegionSupport.hpp
-        libngui/private/layout/CollapsingLayouter.hpp
-        libngui/private/layout/ComplexLayouter.hpp
-        libngui/private/layout/LayoutOptimizer.hpp
-        libngui/private/layout/Layouter.hpp
-        libngui/private/layout/OneElementLayouter.hpp
-        libngui/private/layout/SimpleLayouter.hpp
-        libngui/private/locale/Languages.hpp
-        libngui/private/locale/NumberGrouping.hpp
-        libngui/private/locale/PluralForms.hpp
-        libngui/private/looks/PortedLook.hpp
-        libngui/private/looks/be/BeControlLook.hpp
-        libngui/private/looks/be/BeDecorator.hpp
-        libngui/private/looks/flat/FlatControlLook.hpp
-        libngui/private/looks/flat/FlatDecorator.hpp
-        libngui/private/looks/haiku/HaikuControlLook.hpp
-        libngui/private/looks/haiku/HaikuDecorator.hpp
-        libngui/private/platform/sdl3/AccessKit.hpp
-        libngui/private/platform/sdl3/AccessKitBridge.hpp
-        libngui/private/platform/sdl3/AccessKitTree.hpp
-        libngui/private/platform/sdl3/CocoaDragDrop.hpp
-        libngui/private/platform/sdl3/CocoaInputShape.hpp
-        libngui/private/platform/sdl3/CocoaMaterials.hpp
-        libngui/private/platform/sdl3/CocoaMenuBar.hpp
-        libngui/private/platform/sdl3/CocoaNotifications.hpp
-        libngui/private/platform/sdl3/Dbus.hpp
-        libngui/private/platform/sdl3/DbusNotifications.hpp
-        libngui/private/platform/sdl3/DropPayload.hpp
-        libngui/private/platform/sdl3/FrameHit.hpp
-        libngui/private/platform/sdl3/LinuxInputShape.hpp
-        libngui/private/platform/sdl3/OleDragDrop.hpp
-        libngui/private/platform/sdl3/SdlEvents.hpp
-        libngui/private/platform/sdl3/SystemAccent.hpp
-        libngui/private/platform/sdl3/WinAccent.hpp
-        libngui/private/platform/sdl3/WinNotifications.hpp
-        libngui/private/platform/sdl3/WindowStacking.hpp
-        libngui/private/platform/sdl3/X11DragDrop.hpp
-        libngui/private/print/SystemPrinters.hpp
-        libngui/private/record/Recorder.hpp
-        libngui/private/remote/LocalSocket.hpp
-        libngui/private/remote/RemoteServer.hpp
-        libngui/private/svg/IconGamma.hpp
-        libngui/private/test/Report.hpp)
+        libngui/private/application_private.hpp
+        libngui/gfx/private/color_conversion.hpp
+        libngui/widgets/private/column_list_view_private.hpp
+        libngui/widgets/private/control_icon.hpp
+        libngui/private/cursor_state.hpp
+        libngui/private/drag_data.hpp
+        libngui/private/environment.hpp
+        libngui/private/frame_trace.hpp
+        libngui/look/private/hsl.hpp
+        libngui/private/looper_port.hpp
+        libngui/widgets/private/menu_field_bar.hpp
+        libngui/widgets/private/menu_private.hpp
+        libngui/widgets/private/menu_symbols.hpp
+        libngui/widgets/private/menu_tracker.hpp
+        libngui/private/mime_table.hpp
+        libngui/private/platform_event.hpp
+        libngui/print/private/print_panels.hpp
+        libngui/private/process_info.hpp
+        libngui/remote/private/remote_source.hpp
+        libngui/private/screen_frame.hpp
+        libngui/private/scripting_support.hpp
+        libngui/layout/private/split_layout.hpp
+        libngui/widgets/private/text_input.hpp
+        libngui/widgets/private/text_style_buffer.hpp
+        libngui/widgets/private/tool_tip_popup.hpp
+        libngui/text/private/truncate_string.hpp
+        libngui/private/utf8_path.hpp
+        libngui/layout/private/view_layout_item.hpp
+        libngui/private/view_private.hpp
+        libngui/private/view_text.hpp
+        libngui/private/window_list.hpp
+        libngui/compat/private/bitmap.hpp
+        libngui/compat/private/compat_view.hpp
+        libngui/compat/private/control_look.hpp
+        libngui/compat/private/font.hpp
+        libngui/compat/private/gradient.hpp
+        libngui/compat/private/interface_defs.hpp
+        libngui/compat/private/layout_utils.hpp
+        libngui/compat/private/point.hpp
+        libngui/compat/private/rect.hpp
+        libngui/compat/private/region.hpp
+        libngui/compat/private/shape.hpp
+        libngui/compat/private/size.hpp
+        libngui/compat/private/string.hpp
+        libngui/compat/private/tab_view.hpp
+        libngui/look/private/decorator.hpp
+        libngui/look/private/drawing_engine.hpp
+        libngui/gfx/private/display_list_builder.hpp
+        libngui/gfx/private/dump_number.hpp
+        libngui/gfx/private/png_writer.hpp
+        libngui/gfx/private/region_support.hpp
+        libngui/layout/private/collapsing_layouter.hpp
+        libngui/layout/private/complex_layouter.hpp
+        libngui/layout/private/layout_optimizer.hpp
+        libngui/layout/private/layouter.hpp
+        libngui/layout/private/one_element_layouter.hpp
+        libngui/layout/private/simple_layouter.hpp
+        libngui/locale/private/languages.hpp
+        libngui/locale/private/number_grouping.hpp
+        libngui/locale/private/plural_forms.hpp
+        libngui/look/private/ported_look.hpp
+        libngui/look/be/private/be_control_look.hpp
+        libngui/look/be/private/be_decorator.hpp
+        libngui/look/flat/private/flat_control_look.hpp
+        libngui/look/flat/private/flat_decorator.hpp
+        libngui/look/haiku/private/haiku_control_look.hpp
+        libngui/look/haiku/private/haiku_decorator.hpp
+        libngui/platform/sdl3/private/accesskit.hpp
+        libngui/platform/sdl3/private/accesskit_bridge.hpp
+        libngui/platform/sdl3/private/accesskit_tree.hpp
+        libngui/platform/sdl3/private/cocoa_drag_drop.hpp
+        libngui/platform/sdl3/private/cocoa_input_shape.hpp
+        libngui/platform/sdl3/private/cocoa_materials.hpp
+        libngui/platform/sdl3/private/cocoa_menu_bar.hpp
+        libngui/platform/sdl3/private/cocoa_notifications.hpp
+        libngui/platform/sdl3/private/dbus.hpp
+        libngui/platform/sdl3/private/dbus_notifications.hpp
+        libngui/platform/sdl3/private/drop_payload.hpp
+        libngui/platform/sdl3/private/frame_hit.hpp
+        libngui/platform/sdl3/private/linux_input_shape.hpp
+        libngui/platform/sdl3/private/ole_drag_drop.hpp
+        libngui/platform/sdl3/private/sdl_events.hpp
+        libngui/platform/sdl3/private/system_accent.hpp
+        libngui/platform/sdl3/private/win_accent.hpp
+        libngui/platform/sdl3/private/win_notifications.hpp
+        libngui/platform/sdl3/private/window_stacking.hpp
+        libngui/platform/sdl3/private/x11_drag_drop.hpp
+        libngui/print/private/system_printers.hpp
+        libngui/remote/private/recorder.hpp
+        libngui/remote/private/local_socket.hpp
+        libngui/remote/private/remote_server.hpp
+        libngui/svg/private/icon_gamma.hpp
+        libngui/test/private/report.hpp)
 ngui_configure_target(libngui)
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(libngui PUBLIC NGUI_STATIC_DEFINE)
@@ -617,21 +617,21 @@ endfunction()
 # in its sources only (13.5).
 if(LIBNGUI_WITH_SKIA)
     find_package(unofficial-skia CONFIG REQUIRED)
-    libngui_add_library(skia skia EXPORT_HEADER ExportSkia.hpp
+    libngui_add_library(skia skia EXPORT_HEADER export_skia.hpp
         SOURCES
-            libngui/gfx/skia/PdfDocument.cpp
-            libngui/gfx/skia/SkiaBackend.cpp
-            libngui/print/SkiaPrintService.cpp
+            libngui/gfx/skia/pdf_document.cpp
+            libngui/gfx/skia/skia_backend.cpp
+            libngui/print/skia_print_service.cpp
         HEADERS
-            libngui/gfx/SkiaBackend.hpp
-            libngui/gfx/PdfDocument.hpp
-            libngui/SkiaPrintService.hpp)
+            libngui/gfx/skia_backend.hpp
+            libngui/gfx/pdf_document.hpp
+            libngui/print/skia_print_service.hpp)
     # The print systems: GDI on Windows, CUPS (loaded with dlopen) elsewhere.
     if(WIN32)
-        target_sources(libngui_skia PRIVATE libngui/print/GdiPrinters.cpp)
+        target_sources(libngui_skia PRIVATE libngui/print/gdi_printers.cpp)
         target_link_libraries(libngui_skia PRIVATE winspool gdi32)
     else()
-        target_sources(libngui_skia PRIVATE libngui/print/CupsPrinters.cpp)
+        target_sources(libngui_skia PRIVATE libngui/print/cups_printers.cpp)
         target_link_libraries(libngui_skia PRIVATE ${CMAKE_DL_LIBS})
     endif()
     # vcpkg's Skia names libpng and zlib by their files, the test kit by
@@ -662,11 +662,11 @@ endif()
 # Blend2D headers appear in its sources only.
 if(LIBNGUI_WITH_BLEND2D)
     find_package(blend2d CONFIG REQUIRED)
-    libngui_add_library(blend2d blend2d EXPORT_HEADER ExportBlend2D.hpp
+    libngui_add_library(blend2d blend2d EXPORT_HEADER export_blend2d.hpp
         SOURCES
-            libngui/gfx/blend2d/Blend2DBackend.cpp
+            libngui/gfx/blend2d/blend2d_backend.cpp
         HEADERS
-            libngui/gfx/Blend2DBackend.hpp)
+            libngui/gfx/blend2d_backend.hpp)
     target_link_libraries(libngui_blend2d PRIVATE blend2d::blend2d)
     list(APPEND libngui_installed_targets libngui_blend2d)
 endif()
@@ -701,17 +701,17 @@ if(LIBNGUI_WITH_TEXT)
             VERBATIM)
         list(APPEND libngui_embedded_fonts "${output}")
     endforeach()
-    libngui_add_library(text text EXPORT_HEADER ExportText.hpp
+    libngui_add_library(text text EXPORT_HEADER export_text.hpp
         SOURCES
-            libngui/text/CoreTextSource.cpp
-            libngui/text/DirectWriteSource.cpp
-            libngui/text/FontSource.cpp
-            libngui/text/FontTextSystem.cpp
-            libngui/text/FontconfigSource.cpp
+            libngui/text/core_text_source.cpp
+            libngui/text/directwrite_source.cpp
+            libngui/text/font_source.cpp
+            libngui/text/font_text_system.cpp
+            libngui/text/fontconfig_source.cpp
             ${libngui_embedded_fonts}
         HEADERS
-            libngui/text/FontSource.hpp
-            libngui/text/FontTextSystem.hpp)
+            libngui/text/font_source.hpp
+            libngui/text/font_text_system.hpp)
     target_link_libraries(libngui_text
         PRIVATE
             harfbuzz::harfbuzz
@@ -735,14 +735,14 @@ endif()
 # lunasvg headers appear in its sources only.
 if(LIBNGUI_WITH_SVG)
     find_package(lunasvg CONFIG REQUIRED)
-    libngui_add_library(svg svg EXPORT_HEADER ExportSvg.hpp
+    libngui_add_library(svg svg EXPORT_HEADER export_svg.hpp
         SOURCES
-            libngui/svg/IconGamma.cpp
-            libngui/svg/LunaSvgRenderer.cpp
-            libngui/svg/MediaQueries.cpp
+            libngui/svg/icon_gamma.cpp
+            libngui/svg/lunasvg_renderer.cpp
+            libngui/svg/media_queries.cpp
         HEADERS
-            libngui/svg/LunaSvgRenderer.hpp
-            libngui/svg/MediaQueries.hpp)
+            libngui/svg/lunasvg_renderer.hpp
+            libngui/svg/media_queries.hpp)
     target_link_libraries(libngui_svg PRIVATE lunasvg::lunasvg)
     list(APPEND libngui_installed_targets libngui_svg)
 endif()
@@ -757,12 +757,12 @@ if(LIBNGUI_WITH_SDL3)
     add_library(libngui_sdl3_exposed STATIC)
     target_sources(libngui_sdl3_exposed
         PRIVATE
-            libngui/platform/sdl3/SdlEvents.cpp
-            libngui/platform/sdl3/SdlPlatform.cpp
+            libngui/platform/sdl3/sdl_events.cpp
+            libngui/platform/sdl3/sdl_platform.cpp
         PUBLIC FILE_SET HEADERS
         BASE_DIRS "${PROJECT_SOURCE_DIR}"
         FILES
-            libngui/platform/SdlPlatform.hpp)
+            libngui/platform/sdl_platform.hpp)
     target_link_libraries(libngui_sdl3_exposed
         PUBLIC
             ngui::ngui
@@ -773,9 +773,9 @@ if(LIBNGUI_WITH_SDL3)
     # color (module G6; the registry) and the windows' Z order
     # (BWindow::SendBehind(); SetWindowPos).
     if(WIN32)
-        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/OleDragDrop.cpp
-            libngui/platform/sdl3/WinNotifications.cpp libngui/platform/sdl3/WinAccent.cpp
-            libngui/platform/sdl3/WinStacking.cpp)
+        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/ole_drag_drop.cpp
+            libngui/platform/sdl3/win_notifications.cpp libngui/platform/sdl3/win_accent.cpp
+            libngui/platform/sdl3/win_stacking.cpp)
         target_link_libraries(libngui_sdl3_exposed PRIVATE ole32 shell32 uuid)
     endif()
     # ... and on X11 (XDND); Xlib's headers only, the library comes with
@@ -783,7 +783,7 @@ if(LIBNGUI_WITH_SDL3)
     if(UNIX AND NOT APPLE)
         find_path(NGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
         if(NGUI_XLIB_INCLUDE_DIR)
-            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/X11DragDrop.cpp)
+            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/x11_drag_drop.cpp)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE "${NGUI_XLIB_INCLUDE_DIR}")
             target_compile_definitions(libngui_sdl3_exposed PRIVATE NGUI_WITH_X11_DND=1)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
@@ -796,7 +796,7 @@ if(LIBNGUI_WITH_SDL3)
         find_path(NGUI_WAYLAND_INCLUDE_DIR wayland-client-core.h)
         find_path(NGUI_XSHAPE_INCLUDE_DIR X11/extensions/shape.h)
         if(NGUI_WAYLAND_INCLUDE_DIR OR (NGUI_XSHAPE_INCLUDE_DIR AND NGUI_XLIB_INCLUDE_DIR))
-            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/LinuxInputShape.cpp)
+            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/linux_input_shape.cpp)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         endif()
         if(NGUI_WAYLAND_INCLUDE_DIR)
@@ -817,8 +817,8 @@ if(LIBNGUI_WITH_SDL3)
     if(UNIX AND NOT APPLE)
         find_package(DBus1 CONFIG QUIET)
         if(TARGET dbus-1)
-            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/Dbus.cpp
-                libngui/platform/sdl3/DbusNotifications.cpp libngui/platform/sdl3/DbusAccent.cpp)
+            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/dbus.cpp
+                libngui/platform/sdl3/dbus_notifications.cpp libngui/platform/sdl3/dbus_accent.cpp)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
                 "$<TARGET_PROPERTY:dbus-1,INTERFACE_INCLUDE_DIRECTORIES>")
             target_compile_definitions(libngui_sdl3_exposed PRIVATE NGUI_WITH_DBUS_NOTIFICATIONS=1)
@@ -831,10 +831,10 @@ if(LIBNGUI_WITH_SDL3)
     # transparent windows take the mouse (18.16) and the materials behind
     # them (18.20) on macOS; Objective-C++.
     if(APPLE)
-        set(libngui_cocoa_sources libngui/platform/sdl3/CocoaDragDrop.mm
-            libngui/platform/sdl3/CocoaMenuBar.mm libngui/platform/sdl3/CocoaNotifications.mm
-            libngui/platform/sdl3/CocoaAccent.mm libngui/platform/sdl3/CocoaStacking.mm
-            libngui/platform/sdl3/CocoaInputShape.mm libngui/platform/sdl3/CocoaMaterials.mm)
+        set(libngui_cocoa_sources libngui/platform/sdl3/cocoa_drag_drop.mm
+            libngui/platform/sdl3/cocoa_menu_bar.mm libngui/platform/sdl3/cocoa_notifications.mm
+            libngui/platform/sdl3/cocoa_accent.mm libngui/platform/sdl3/cocoa_stacking.mm
+            libngui/platform/sdl3/cocoa_input_shape.mm libngui/platform/sdl3/cocoa_materials.mm)
         target_sources(libngui_sdl3_exposed PRIVATE ${libngui_cocoa_sources})
         set_source_files_properties(${libngui_cocoa_sources} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
         target_link_libraries(libngui_sdl3_exposed PRIVATE "-framework AppKit"
@@ -844,7 +844,7 @@ if(LIBNGUI_WITH_SDL3)
     # accessibility, overlay port vcpkg-ports/accesskit-c).
     if(LIBNGUI_WITH_ACCESSKIT)
         find_package(unofficial-accesskit-c CONFIG REQUIRED)
-        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/AccessKitBridge.cpp)
+        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/accesskit_bridge.cpp)
         target_link_libraries(libngui_sdl3_exposed PRIVATE unofficial::accesskit-c::accesskit)
         target_compile_definitions(libngui_sdl3_exposed PRIVATE NGUI_WITH_ACCESSKIT=1)
     endif()
@@ -890,7 +890,7 @@ if(LIBNGUI_WITH_SDL3)
             PUBLIC FILE_SET HEADERS
             BASE_DIRS "${PROJECT_SOURCE_DIR}"
             FILES
-            libngui/platform/SdlPlatform.hpp)
+            libngui/platform/sdl_platform.hpp)
         # What the platform links besides SDL, and what SDL itself needs
         # (libm, threads, frameworks), but not SDL's headers.
         get_target_property(platformLibraries libngui_sdl3_exposed LINK_LIBRARIES)
@@ -933,23 +933,23 @@ else()
 endif()
 if(libngui_tests OR LIBNGUI_BUILD_TESTKIT OR LIBNGUI_FUZZING)
     find_package(PNG REQUIRED)
-    libngui_add_library(testkit testkit EXPORT_HEADER ExportTestkit.hpp
+    libngui_add_library(testkit testkit EXPORT_HEADER export_testkit.hpp
         SOURCES
-            libngui/test/Driver.cpp
-            libngui/test/Image.cpp
-            libngui/test/ImageCompare.cpp
-            libngui/test/Lint.cpp
-            libngui/test/Render.cpp
-            libngui/test/Report.cpp
-            libngui/test/Snapshot.cpp
+            libngui/test/driver.cpp
+            libngui/test/image.cpp
+            libngui/test/image_compare.cpp
+            libngui/test/lint.cpp
+            libngui/test/render.cpp
+            libngui/test/report.cpp
+            libngui/test/snapshot.cpp
         HEADERS
-            libngui/test/Driver.hpp
-            libngui/test/Image.hpp
-            libngui/test/ImageCompare.hpp
-            libngui/test/Lint.hpp
-            libngui/test/LookCalls.hpp
-            libngui/test/Render.hpp
-            libngui/test/Snapshot.hpp)
+            libngui/test/driver.hpp
+            libngui/test/image.hpp
+            libngui/test/image_compare.hpp
+            libngui/test/lint.hpp
+            libngui/test/look_calls.hpp
+            libngui/test/render.hpp
+            libngui/test/snapshot.hpp)
     target_link_libraries(libngui_testkit PRIVATE PNG::PNG)
     list(APPEND libngui_installed_targets libngui_testkit)
 endif()
@@ -958,9 +958,9 @@ if(libngui_tests OR (LIBNGUI_BUILD_TESTKIT AND LIBNGUI_BUILD_TESTKIT_MAIN))
     find_package(GTest CONFIG REQUIRED)
     libngui_add_library(testkit_main testkit_main
         SOURCES
-            libngui/test/GTestMain.cpp
+            libngui/test/gtest_main.cpp
         HEADERS
-            libngui/test/GTest.hpp)
+            libngui/test/gtest.hpp)
     target_link_libraries(libngui_testkit_main PUBLIC ngui::testkit GTest::gtest)
     list(APPEND libngui_installed_targets libngui_testkit_main)
 endif()
@@ -1020,7 +1020,7 @@ endfunction()
 # libngui_add_unit_test(<source> [LIBRARIES <lib>...] [ENVIRONMENT <var=value>...]
 #                       [RESOURCE_LOCK <name>]):
 # <source> is relative to the package root.
-# libngui/remote/Hey.test.cpp -> target libngui.remote.Hey.test
+# libngui/remote/details/hey.test.cpp -> target libngui.remote.details.hey.test
 function(libngui_add_unit_test source)
     if(NOT libngui_unit_tests)
         return()
@@ -1056,29 +1056,29 @@ function(libngui_add_unit_test source)
             RESOURCE_LOCK "${arg_RESOURCE_LOCK}")
 endfunction()
 
-libngui_add_unit_test(libngui/FilePanel.test.cpp)
-libngui_add_unit_test(libngui/Looper.test.cpp)
-libngui_add_unit_test(libngui/Menu.test.cpp)
-libngui_add_unit_test(libngui/MenuScrolling.test.cpp)
-libngui_add_unit_test(libngui/TextStyle.test.cpp)
-libngui_add_unit_test(libngui/TruncateString.test.cpp)
-libngui_add_unit_test(libngui/compat/CompatView.test.cpp)
-libngui_add_unit_test(libngui/decor/WindowFrames.test.cpp)
-libngui_add_unit_test(libngui/gfx/DisplayList.test.cpp)
-libngui_add_unit_test(libngui/gfx/SvgExport.test.cpp)
-libngui_add_unit_test(libngui/layout/Layouter.test.cpp)
-libngui_add_unit_test(libngui/locale/Catalog.test.cpp)
-libngui_add_unit_test(libngui/locale/Formats.test.cpp)
-libngui_add_unit_test(libngui/record/Recording.test.cpp)
-libngui_add_unit_test(libngui/remote/Hey.test.cpp)
-libngui_add_unit_test(libngui/remote/RemoteControl.test.cpp)
-libngui_add_unit_test(libngui/test/Snapshot.test.cpp)
+libngui_add_unit_test(libngui/widgets/file_panel.test.cpp)
+libngui_add_unit_test(libngui/looper.test.cpp)
+libngui_add_unit_test(libngui/widgets/menu.test.cpp)
+libngui_add_unit_test(libngui/widgets/menu_scrolling.test.cpp)
+libngui_add_unit_test(libngui/widgets/text_style.test.cpp)
+libngui_add_unit_test(libngui/text/truncate_string.test.cpp)
+libngui_add_unit_test(libngui/compat/compat_view.test.cpp)
+libngui_add_unit_test(libngui/look/window_frames.test.cpp)
+libngui_add_unit_test(libngui/gfx/display_list.test.cpp)
+libngui_add_unit_test(libngui/gfx/svg_export.test.cpp)
+libngui_add_unit_test(libngui/layout/layouter.test.cpp)
+libngui_add_unit_test(libngui/locale/catalog.test.cpp)
+libngui_add_unit_test(libngui/locale/formats.test.cpp)
+libngui_add_unit_test(libngui/remote/recording.test.cpp)
+libngui_add_unit_test(libngui/remote/details/hey.test.cpp)
+libngui_add_unit_test(libngui/remote/remote_control.test.cpp)
+libngui_add_unit_test(libngui/test/snapshot.test.cpp)
 if(LIBNGUI_WITH_SVG)
-    libngui_add_unit_test(libngui/IconUtils.test.cpp)
-    libngui_add_unit_test(libngui/svg/IconGamma.test.cpp)
+    libngui_add_unit_test(libngui/gfx/icon_utils.test.cpp)
+    libngui_add_unit_test(libngui/svg/icon_gamma.test.cpp)
 endif()
 if(LIBNGUI_WITH_SKIA)
-    libngui_add_unit_test(libngui/compat/CompatSkia.test.cpp)
+    libngui_add_unit_test(libngui/compat/compat_skia.test.cpp)
 endif()
 # The SDL3 platform with SDL visible: the tests look at SDL's windows and
 # events themselves, with SDL's offscreen video driver, so that they run
@@ -1086,17 +1086,17 @@ endif()
 if(LIBNGUI_WITH_SDL3)
     set(libngui_sdl3_test_libraries libngui_sdl3_exposed $<COMPILE_ONLY:SDL3::SDL3>)
     set(libngui_sdl3_test_environment "SDL_VIDEODRIVER=offscreen")
-    libngui_add_unit_test(libngui/platform/sdl3/SdlEvents.test.cpp
+    libngui_add_unit_test(libngui/platform/sdl3/sdl_events.test.cpp
         LIBRARIES ${libngui_sdl3_test_libraries}
         ENVIRONMENT ${libngui_sdl3_test_environment})
     # the bridge to AccessKit (vcpkg feature accessibility)
     if(LIBNGUI_WITH_ACCESSKIT)
-        libngui_add_unit_test(libngui/platform/sdl3/AccessKitBridge.test.cpp
+        libngui_add_unit_test(libngui/platform/sdl3/accesskit_bridge.test.cpp
             LIBRARIES ${libngui_sdl3_test_libraries}
                 $<COMPILE_ONLY:unofficial::accesskit-c::accesskit>
             ENVIRONMENT ${libngui_sdl3_test_environment})
-        if(TARGET libngui.platform.sdl3.AccessKitBridge.test)
-            target_compile_definitions(libngui.platform.sdl3.AccessKitBridge.test
+        if(TARGET libngui.platform.sdl3.accesskit_bridge.test)
+            target_compile_definitions(libngui.platform.sdl3.accesskit_bridge.test
                 PRIVATE NGUI_WITH_ACCESSKIT=1)
         endif()
     endif()
@@ -1114,7 +1114,7 @@ if(LIBNGUI_WITH_SDL3)
     if(UNIX AND NOT APPLE)
         find_package(X11)
         if(X11_FOUND AND X11_Xext_FOUND AND NGUI_XLIB_INCLUDE_DIR)
-            libngui_add_unit_test(libngui/platform/sdl3/SdlX11Frames.test.cpp
+            libngui_add_unit_test(libngui/platform/sdl3/sdl_x11_frames.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries} X11::X11 X11::Xext
                 ENVIRONMENT ${libngui_sdl3_test_environment}
                 RESOURCE_LOCK display)
@@ -1123,11 +1123,11 @@ if(LIBNGUI_WITH_SDL3)
         # AccessKit's adapter on the accessibility bus: the tests need a
         # session bus (dbus-run-session in the CI) and are skipped without one.
         if(TARGET dbus-1)
-            libngui_add_unit_test(libngui/platform/sdl3/DbusAccent.test.cpp
+            libngui_add_unit_test(libngui/platform/sdl3/dbus_accent.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries} dbus-1
                 ENVIRONMENT ${libngui_sdl3_test_environment})
             if(LIBNGUI_WITH_ACCESSKIT)
-                libngui_add_unit_test(libngui/platform/sdl3/DbusAccessKit.test.cpp
+                libngui_add_unit_test(libngui/platform/sdl3/dbus_accesskit.test.cpp
                     LIBRARIES ${libngui_sdl3_test_libraries} dbus-1
                     ENVIRONMENT ${libngui_sdl3_test_environment})
             endif()
@@ -1146,24 +1146,24 @@ endif()
 
 # --- Fuzz targets -------------------------------------------------------------------
 # A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines its
-# body with NGUI_FUZZ_TARGET (fuzz/FuzzTarget.hpp) and checks the invariants
+# body with NGUI_FUZZ_TARGET (fuzz/fuzz_target.hpp) and checks the invariants
 # of the code under test with NGUI_FUZZ_CHECK (CONVENTION.md, section N6).
-# fuzz/LibFuzzerMain.cpp turns it into libFuzzer's entry point
+# fuzz/libfuzzer_main.cpp turns it into libFuzzer's entry point
 # LLVMFuzzerTestOneInput. It is built one of two ways:
 # - regression, in every test run and with any compiler: linked with
 #   fuzz/regression_main.cpp, it replays the empty input and its corpus
 #   fuzz/corpus/<target>/ (static configurations only, as unit tests);
 # - with LIBNGUI_FUZZING (Clang, preset "fuzz"): a libFuzzer executable,
 #   run by the nightly Fuzz workflow.
-# libngui/gfx/Canvas.fuzz.cpp -> target libngui.gfx.Canvas.fuzz
+# libngui/gfx/canvas.fuzz.cpp -> target libngui.gfx.canvas.fuzz
 function(libngui_add_fuzz_target source)
     string(REGEX REPLACE "\\.cpp$" "" name "${source}")
     string(REPLACE "/" "." name "${name}")
     if(LIBNGUI_FUZZING)
-        add_executable(${name} ${source} fuzz/LibFuzzerMain.cpp)
+        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp)
         target_link_options(${name} PRIVATE -fsanitize=fuzzer)
     elseif(libngui_unit_tests)
-        add_executable(${name} ${source} fuzz/LibFuzzerMain.cpp fuzz/regression_main.cpp)
+        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp fuzz/regression_main.cpp)
         add_test(NAME ${name} COMMAND ${name} "${PROJECT_SOURCE_DIR}/fuzz/corpus/${name}")
         set_tests_properties(${name} PROPERTIES
             TIMEOUT ${libngui_test_timeout}
@@ -1172,7 +1172,7 @@ function(libngui_add_fuzz_target source)
         return()
     endif()
     target_link_libraries(${name} PRIVATE ngui::ngui ngui::testkit)
-    # FuzzTarget.hpp, and the shared helpers of the tests (gfx/RegionInvariants.hpp)
+    # fuzz_target.hpp, and the shared helpers of the tests (gfx/region_invariants.hpp)
     target_include_directories(${name} PRIVATE "${PROJECT_SOURCE_DIR}/fuzz"
         "${PROJECT_SOURCE_DIR}/tests")
     foreach(library IN ITEMS text svg skia)
@@ -1189,13 +1189,13 @@ endfunction()
 file(GLOB_RECURSE libngui_fuzz_sources RELATIVE "${PROJECT_SOURCE_DIR}" CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/libngui/*.fuzz.cpp")
 if(NOT LIBNGUI_WITH_TEXT)
-    list(FILTER libngui_fuzz_sources EXCLUDE REGEX "/(Text|TextLayout|FontMeasure|FontLoad)\\.fuzz\\.cpp$")
+    list(FILTER libngui_fuzz_sources EXCLUDE REGEX "/(text|text_layout|font_measure|font_load)\\.fuzz\\.cpp$")
 endif()
 if(NOT LIBNGUI_WITH_SVG)
-    list(FILTER libngui_fuzz_sources EXCLUDE REGEX "/(VectorIcon|MediaQueries|SvgCursor)\\.fuzz\\.cpp$")
+    list(FILTER libngui_fuzz_sources EXCLUDE REGEX "/(vector_icon|media_queries|svg_cursor)\\.fuzz\\.cpp$")
 endif()
 if(NOT LIBNGUI_WITH_SKIA)
-    list(FILTER libngui_fuzz_sources EXCLUDE REGEX "/(PdfExport|PartialFrame)\\.fuzz\\.cpp$")
+    list(FILTER libngui_fuzz_sources EXCLUDE REGEX "/(pdf_export|partial_frame)\\.fuzz\\.cpp$")
 endif()
 foreach(source IN LISTS libngui_fuzz_sources)
     libngui_add_fuzz_target(${source})

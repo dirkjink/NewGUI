@@ -12,7 +12,7 @@
 // inset and the column titles by the look (interface version 14); and the
 // defaults, which draw as Haiku.
 
-#include <libngui/ListView.hpp>
+#include <libngui/widgets/list_view.hpp>
 
 #include <algorithm>
 #include <format>
@@ -22,20 +22,20 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/ColumnListView.hpp>
-#include <libngui/ColumnTypes.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/OutlineListView.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/window.hpp>
 
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

@@ -19,21 +19,21 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/window.hpp>
 
-#include "look/StubDecorator.hpp"
-#include "support/FixedTextSystem.hpp"
-#include "support/PixelBackend.hpp"
-#include "support/ScopedLook.hpp"
+#include "look/stub_decorator.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/scoped_look.hpp"
 
 namespace {
 

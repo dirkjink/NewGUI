@@ -9,8 +9,8 @@
 #include <string>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/export.hpp>
+#include <libngui/messenger.hpp>
 
 namespace ngui {
 class BHandler;
@@ -20,7 +20,7 @@ class BWindow;
 namespace ngui::detail {
 
 // Posts a message with \a what to every window of the process (in
-// Window.cpp, which keeps the list).
+// window.cpp, which keeps the list).
 void PostToWindows(std::uint32_t what);
 
 // A window of the process and its title, kept with the list, so that other

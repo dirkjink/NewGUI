@@ -8,7 +8,7 @@
 // anew on NSSystemColorsDidChangeNotification, which AppKit posts when the
 // user picks another one. Made and told on the main thread.
 
-#include <libngui/private/platform/sdl3/SystemAccent.hpp>
+#include <libngui/platform/sdl3/private/system_accent.hpp>
 
 #include <cmath>
 #include <cstdint>

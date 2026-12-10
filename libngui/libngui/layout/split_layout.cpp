@@ -23,17 +23,17 @@
  *   removed.
  */
 
-#include <libngui/private/SplitLayout.hpp>
+#include <libngui/layout/private/split_layout.hpp>
 
 #include <algorithm>
 #include <cstdint>
 
-#include <libngui/LayoutItem.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/View.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/view.hpp>
 
-#include <libngui/private/layout/OneElementLayouter.hpp>
-#include <libngui/private/layout/SimpleLayouter.hpp>
+#include <libngui/layout/private/one_element_layouter.hpp>
+#include <libngui/layout/private/simple_layouter.hpp>
 
 namespace ngui {
 

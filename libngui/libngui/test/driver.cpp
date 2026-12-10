@@ -9,27 +9,27 @@
 // queries on the windows' threads (RunOnLooper()), the idle state from
 // the loopers' ports (LooperPort::States() and Activity()).
 
-#include <libngui/test/Driver.hpp>
+#include <libngui/test/driver.hpp>
 
 #include <algorithm>
 #include <sstream>
 #include <string>
 #include <utility>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Control.hpp>
-#include <libngui/LocaleRoster.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/locale/locale_roster.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/widgets/control.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/LooperPort.hpp>
-#include <libngui/private/PlatformEvent.hpp>
-#include <libngui/private/WindowList.hpp>
+#include <libngui/private/looper_port.hpp>
+#include <libngui/private/platform_event.hpp>
+#include <libngui/private/window_list.hpp>
 
 namespace ngui::test {
 

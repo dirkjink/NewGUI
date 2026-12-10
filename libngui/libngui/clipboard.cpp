@@ -13,16 +13,16 @@
  *      Gabe Yoder (gyoder@stny.rr.com)
  */
 
-#include <libngui/Clipboard.hpp>
+#include <libngui/clipboard.hpp>
 
 #include <map>
 #include <mutex>
 #include <utility>
 #include <vector>
 
-#include <libngui/platform/Platform.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
-#include <libngui/private/ApplicationPrivate.hpp>
+#include <libngui/private/application_private.hpp>
 
 namespace ngui {
 

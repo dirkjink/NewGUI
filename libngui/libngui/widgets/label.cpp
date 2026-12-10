@@ -17,17 +17,17 @@
  *      Ingo Weinhold <ingo_weinhold@gmx.de>
  */
 
-#include <libngui/StringView.hpp>
+#include <libngui/widgets/label.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <vector>
 
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Paint.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
-#include <libngui/private/ViewText.hpp>
+#include <libngui/private/view_text.hpp>
 
 namespace ngui {
 

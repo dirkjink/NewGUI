@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/font_text_system.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -24,10 +24,10 @@
 #include <linebreak.h>
 #include <wordbreak.h>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/LookRegistry.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/look_registry.hpp>
 
-#include <libngui/private/TruncateString.hpp>
+#include <libngui/text/private/truncate_string.hpp>
 
 namespace ngui::embedded {
 

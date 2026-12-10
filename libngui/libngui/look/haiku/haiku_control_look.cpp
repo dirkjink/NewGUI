@@ -28,16 +28,16 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/private/looks/haiku/HaikuControlLook.hpp>
+#include <libngui/look/haiku/private/haiku_control_look.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/private/compat/LayoutUtils.hpp>
-#include <libngui/private/compat/Region.hpp>
-#include <libngui/private/compat/Shape.hpp>
-#include <libngui/private/compat/String.hpp>
-#include <libngui/private/compat/TabView.hpp>
+#include <libngui/compat/private/layout_utils.hpp>
+#include <libngui/compat/private/region.hpp>
+#include <libngui/compat/private/shape.hpp>
+#include <libngui/compat/private/string.hpp>
+#include <libngui/compat/private/tab_view.hpp>
 
 namespace ngui::compat {
 

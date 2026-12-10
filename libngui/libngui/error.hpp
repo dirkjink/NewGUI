@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-#include <libngui/Export.hpp>
+#include <libngui/export.hpp>
 
 namespace ngui {
 

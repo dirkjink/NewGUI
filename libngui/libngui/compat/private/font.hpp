@@ -13,8 +13,8 @@
 #include <optional>
 #include <string>
 
-#include <libngui/SupportDefs.hpp>
-#include <libngui/TextSystem.hpp>
+#include <libngui/support_defs.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui::compat {
 

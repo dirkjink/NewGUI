@@ -10,9 +10,9 @@
 #include <memory>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/LayoutItem.hpp>
-#include <libngui/SupportDefs.hpp>
+#include <libngui/export.hpp>
+#include <libngui/layout/layout_item.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui {
 

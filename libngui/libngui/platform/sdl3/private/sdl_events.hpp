@@ -17,8 +17,8 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_keycode.h>
 
-#include <libngui/Clock.hpp>
-#include <libngui/Message.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/message.hpp>
 
 namespace ngui::platform::sdl3 {
 

@@ -12,12 +12,12 @@
 #include <thread>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Handler.hpp>
-#include <libngui/Locker.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/locker.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 namespace ngui {
 

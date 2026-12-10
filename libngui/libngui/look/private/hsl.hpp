@@ -10,7 +10,7 @@
 // a color as hue, saturation and lightness, from and to 8-bit RGB as Haiku
 // converts it (the components truncated to whole bytes).
 
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
 
 namespace ngui::detail {
 

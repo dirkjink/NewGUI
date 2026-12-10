@@ -13,10 +13,10 @@
 #include <string>
 #include <vector>
 
-#include <libngui/Application.hpp>
-#include <libngui/ExportTestkit.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/application.hpp>
+#include <libngui/export_testkit.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/text/text_system.hpp>
 
 namespace ngui::test {
 

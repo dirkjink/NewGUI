@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Control.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <array>
 #include <cstddef>
@@ -13,14 +13,14 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/radio_button.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

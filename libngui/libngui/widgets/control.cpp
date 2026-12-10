@@ -14,19 +14,19 @@
  *      Ingo Weinhold, ingo_weinhold@gmx.de
  */
 
-#include <libngui/Control.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <optional>
 #include <vector>
 
-#include <libngui/Clock.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PropertyInfo.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/property_info.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ControlIcon.hpp>
-#include <libngui/private/ScriptingSupport.hpp>
+#include <libngui/private/scripting_support.hpp>
+#include <libngui/widgets/private/control_icon.hpp>
 
 namespace ngui {
 

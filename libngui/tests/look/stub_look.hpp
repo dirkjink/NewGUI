@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#include <libngui/ControlLook.hpp>
+#include <libngui/look/control_look.hpp>
 
 namespace ngui::test {
 

@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/backend_registry.hpp>
 
 #include <algorithm>
 #include <string>
 #include <utility>
 
-#include <libngui/gfx/DumpBackend.hpp>
+#include <libngui/gfx/dump_backend.hpp>
 
-#include <libngui/private/Environment.hpp>
+#include <libngui/private/environment.hpp>
 
 namespace ngui::gfx {
 

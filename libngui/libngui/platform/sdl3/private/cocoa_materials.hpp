@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <vector>
 
-#include <libngui/platform/Platform.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::platform::sdl3 {
 

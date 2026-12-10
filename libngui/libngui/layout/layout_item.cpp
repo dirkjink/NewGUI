@@ -10,14 +10,14 @@
  * owns its items).
  */
 
-#include <libngui/LayoutItem.hpp>
+#include <libngui/layout/layout_item.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/Layout.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/View.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

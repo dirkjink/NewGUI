@@ -10,13 +10,13 @@
 // Haiku's src/data/mime_db as a table (MimeTable.cpp). See MimeType.h for
 // the differences.
 
-#include <libngui/MimeType.hpp>
+#include <libngui/mime_type.hpp>
 
 #include <cstddef>
 
-#include <libngui/IconUtils.hpp>
+#include <libngui/gfx/icon_utils.hpp>
 
-#include <libngui/private/MimeTable.hpp>
+#include <libngui/private/mime_table.hpp>
 
 namespace ngui {
 

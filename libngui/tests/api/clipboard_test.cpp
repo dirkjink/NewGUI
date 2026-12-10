@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Clipboard.hpp>
+#include <libngui/clipboard.hpp>
 
 #include <atomic>
 #include <span>

@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Error.hpp>
+#include <libngui/error.hpp>
 
 namespace ngui::locale {
 

@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
 namespace ngui::platform {
 class Platform;

@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/ControlLook.hpp>
+#include <libngui/look/control_look.hpp>
 
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include "StubLook.hpp"
+#include "stub_look.hpp"
 
 namespace {
 

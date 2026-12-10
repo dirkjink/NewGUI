@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/DumpBackend.hpp>
+#include <libngui/gfx/dump_backend.hpp>
 
 #include <algorithm>
 #include <span>
@@ -13,10 +13,10 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/canvas.hpp>
 
-#include "support/ScopedEnvironment.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

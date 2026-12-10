@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Application.hpp>
+#include <libngui/application.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -17,12 +17,12 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/window.hpp>
 
-#include "support/RecordingLooper.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include "support/recording_looper.hpp"
+#include "support/scoped_environment.hpp"
 
 namespace {
 

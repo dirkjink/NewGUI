@@ -9,10 +9,10 @@
  * own data when the owner is removed; Haiku kept a proxy to no view.
  */
 
-#include <libngui/AbstractLayout.hpp>
+#include <libngui/layout/abstract_layout.hpp>
 
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/View.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

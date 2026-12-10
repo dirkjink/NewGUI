@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <span>
 #include <vector>
 
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
 NGUI_FUZZ_TARGET(Message) {
   // What is tested: BMessage::FromFlattened() of arbitrary bytes, and for

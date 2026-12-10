@@ -15,7 +15,7 @@
 
 #include <memory>
 
-#include <libngui/SupportDefs.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui::layout {
 

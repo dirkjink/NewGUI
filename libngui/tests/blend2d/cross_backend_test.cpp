@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Blend2DBackend.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/gfx/blend2d_backend.hpp>
+#include <libngui/gfx/skia_backend.hpp>
 
 #include <algorithm>
 #include <array>
@@ -23,17 +23,17 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/BeLook.hpp>
-#include <libngui/FlatLook.hpp>
-#include <libngui/HaikuLook.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/test/Image.hpp>
-#include <libngui/test/ImageCompare.hpp>
-#include <libngui/test/LookCalls.hpp>
-#include <libngui/test/Render.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/be_look.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
+#include <libngui/test/image.hpp>
+#include <libngui/test/image_compare.hpp>
+#include <libngui/test/look_calls.hpp>
+#include <libngui/test/render.hpp>
+#include <libngui/text/font_text_system.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

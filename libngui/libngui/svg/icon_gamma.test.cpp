@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/svg/IconGamma.hpp>
+#include <libngui/svg/private/icon_gamma.hpp>
 
 #include <cstdint>
 #include <span>
@@ -12,8 +12,8 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Bitmap.hpp>
-#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
 
 namespace {
 

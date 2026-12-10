@@ -8,8 +8,8 @@
 #include <cstdint>
 #include <string>
 
-#include <libngui/ExportTestkit.hpp>
-#include <libngui/test/Image.hpp>
+#include <libngui/export_testkit.hpp>
+#include <libngui/test/image.hpp>
 
 namespace ngui::test {
 

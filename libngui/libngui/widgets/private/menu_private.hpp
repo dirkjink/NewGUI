@@ -11,8 +11,8 @@
 #include <cstdint>
 #include <string_view>
 
-#include <libngui/Message.hpp>
-#include <libngui/View.hpp>
+#include <libngui/message.hpp>
+#include <libngui/view.hpp>
 
 namespace ngui {
 

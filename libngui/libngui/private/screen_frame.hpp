@@ -7,12 +7,12 @@
 
 #include <vector>
 
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
-#include <libngui/private/ApplicationPrivate.hpp>
-#include <libngui/private/compat/Rect.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/private/application_private.hpp>
 
 namespace ngui {
 

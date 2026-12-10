@@ -10,7 +10,7 @@
 // MapTo() (Haiku mapped its corners, which flipped it for a mirroring
 // destination).
 
-#include <libngui/Polygon.hpp>
+#include <libngui/gfx/polygon.hpp>
 
 #include <algorithm>
 

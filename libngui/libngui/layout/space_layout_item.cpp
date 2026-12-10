@@ -11,9 +11,9 @@
  * for, not in the constructor, so that they follow the look and the font.
  */
 
-#include <libngui/SpaceLayoutItem.hpp>
+#include <libngui/layout/space_layout_item.hpp>
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui {
 

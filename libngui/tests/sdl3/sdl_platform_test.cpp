@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 
 #include <array>
 #include <atomic>
@@ -27,16 +27,16 @@
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
-#include <libngui/Alert.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Autolock.hpp>
-#include <libngui/Clipboard.hpp>
-#include <libngui/Locker.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/autolock.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/locker.hpp>
+#include <libngui/widgets/alert.hpp>
+#include <libngui/window.hpp>
 
-#include "RunningApp.hpp"
-#include "support/RecordingLooper.hpp"
+#include "running_app.hpp"
+#include "support/recording_looper.hpp"
 
 namespace {
 

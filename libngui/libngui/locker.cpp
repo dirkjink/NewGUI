@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Locker.hpp>
+#include <libngui/locker.hpp>
 
 #include <cassert>
 
-#include <libngui/private/LooperPort.hpp>
+#include <libngui/private/looper_port.hpp>
 
 namespace ngui {
 

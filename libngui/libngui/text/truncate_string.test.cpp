@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/TruncateString.hpp>
+#include <libngui/text/private/truncate_string.hpp>
 
 #include <string>
 #include <vector>

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -16,9 +16,9 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Font.hpp>
-#include <libngui/Shape.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/gfx/shape.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/font_text_system.hpp>
 
 namespace {
 

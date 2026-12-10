@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Recording.hpp>
+#include <libngui/remote/recording.hpp>
 
 #include <algorithm>
 #include <array>
@@ -24,24 +24,24 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/record/Recorder.hpp>
-#include "support/FixedTextSystem.hpp"
-#include "support/ScopedEnvironment.hpp"
+#include <libngui/remote/private/recorder.hpp>
+#include "support/fixed_text_system.hpp"
+#include "support/scoped_environment.hpp"
 
 #ifdef _WIN32
 #include <process.h>

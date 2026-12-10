@@ -10,9 +10,9 @@
 #include <span>
 #include <vector>
 
-#include <libngui/gfx/DisplayList.hpp>
-#include <libngui/gfx/Path.hpp>
-#include <libngui/gfx/Region.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/region.hpp>
 
 namespace ngui::gfx {
 

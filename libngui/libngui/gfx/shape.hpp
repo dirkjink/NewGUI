@@ -10,10 +10,10 @@
 #include <span>
 #include <vector>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Path.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 
 namespace ngui {
 

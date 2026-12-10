@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 #include <cctype>
 #include <cstddef>
@@ -13,11 +13,11 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/GroupLayout.hpp>
-#include <libngui/GroupView.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/SpaceLayoutItem.hpp>
-#include <libngui/View.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/group_view.hpp>
+#include <libngui/layout/space_layout_item.hpp>
+#include <libngui/view.hpp>
 
 namespace {
 

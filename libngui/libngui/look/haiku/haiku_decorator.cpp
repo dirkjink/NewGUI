@@ -17,12 +17,12 @@
  *      Jacob Secunda, secundja@gmail.com
  */
 
-#include <libngui/private/looks/haiku/HaikuDecorator.hpp>
+#include <libngui/look/haiku/private/haiku_decorator.hpp>
 
 #include <cmath>
 #include <cstdint>
 
-#include <libngui/private/decor/DrawingEngine.hpp>
+#include <libngui/look/private/drawing_engine.hpp>
 
 namespace ngui::detail {
 

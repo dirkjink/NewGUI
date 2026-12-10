@@ -15,9 +15,9 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Control.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/widgets/control.hpp>
 
 namespace ngui {
 

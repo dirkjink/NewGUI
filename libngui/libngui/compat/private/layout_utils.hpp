@@ -18,11 +18,11 @@
 
 #include <cmath>
 
-#include <libngui/InterfaceDefs.hpp>
+#include <libngui/interface_defs.hpp>
 
-#include <libngui/private/compat/InterfaceDefs.hpp>
-#include <libngui/private/compat/Rect.hpp>
-#include <libngui/private/compat/Size.hpp>
+#include <libngui/compat/private/interface_defs.hpp>
+#include <libngui/compat/private/rect.hpp>
+#include <libngui/compat/private/size.hpp>
 
 namespace ngui::compat {
 

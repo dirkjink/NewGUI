@@ -9,7 +9,7 @@
 // a stepper (HasStepper(), DrawStepperButton()), the sides of check boxes and
 // radio buttons (ControlHeight()) and the slider's thumb (SliderThumbSize()).
 
-#include <libngui/Switch.hpp>
+#include <libngui/widgets/switch.hpp>
 
 #include <memory>
 #include <optional>
@@ -18,19 +18,19 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/Slider.hpp>
-#include <libngui/Spinner.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/spinner.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

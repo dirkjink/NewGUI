@@ -8,8 +8,8 @@
 #include <expected>
 #include <string>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/ExportBackend.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/export_backend.hpp>
 
 namespace ngui {
 class TextSystem;

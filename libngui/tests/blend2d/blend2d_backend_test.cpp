@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/gfx/Blend2DBackend.hpp>
+#include <libngui/gfx/blend2d_backend.hpp>
 
 #include <algorithm>
 #include <array>
@@ -22,14 +22,14 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Polygon.hpp>
-#include <libngui/Shape.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/polygon.hpp>
+#include <libngui/gfx/shape.hpp>
 
-#include <libngui/test/Image.hpp>
+#include <libngui/test/image.hpp>
 
-#include "support/RenderedWith.hpp"
+#include "support/rendered_with.hpp"
 
 namespace {
 

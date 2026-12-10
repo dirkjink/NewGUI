@@ -1,4 +1,4 @@
-# Test data of libngui.locale.Catalog.test: a copy of the German translation
+# Test data of libngui.locale.catalog.test: a copy of the German translation
 # of the demo (ngui_demo/po/de.po), so that the test does not depend on the
 # demo; it keeps the texts and the count the test checks.
 # Copyright 2026, The NewGUI Authors. All rights reserved.

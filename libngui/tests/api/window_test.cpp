@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Window.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 #include <mutex>
@@ -15,19 +15,19 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 
-#include "support/FakePlatform.hpp"
-#include "support/FixedTextSystem.hpp"
-#include "support/PixelBackend.hpp"
-#include "support/RecordingLooper.hpp"
-#include "support/StackLayout.hpp"
+#include "support/fake_platform.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/recording_looper.hpp"
+#include "support/stack_layout.hpp"
 
 namespace {
 

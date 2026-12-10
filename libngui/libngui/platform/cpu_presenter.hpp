@@ -9,9 +9,9 @@
 #include <cstdint>
 #include <span>
 
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Backend.hpp>
-#include <libngui/gfx/IntRect.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/int_rect.hpp>
 
 namespace ngui::platform {
 

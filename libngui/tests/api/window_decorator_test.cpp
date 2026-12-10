@@ -7,20 +7,20 @@
 // WindowDecorator, the window frame a look supplies (specification 18.9):
 // the state it keeps for the window, and which looks supply one.
 
-#include <libngui/WindowDecorator.hpp>
+#include <libngui/look/window_decorator.hpp>
 
 #include <memory>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <libngui/BeLook.hpp>
-#include <libngui/FlatLook.hpp>
-#include <libngui/HaikuLook.hpp>
+#include <libngui/look/be_look.hpp>
+#include <libngui/look/flat_look.hpp>
+#include <libngui/look/haiku_look.hpp>
 
-#include "look/StubDecorator.hpp"
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "look/stub_decorator.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

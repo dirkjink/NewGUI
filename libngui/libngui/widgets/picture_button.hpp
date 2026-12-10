@@ -11,9 +11,9 @@
 #include <optional>
 #include <string_view>
 
-#include <libngui/Control.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Picture.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/picture.hpp>
+#include <libngui/widgets/control.hpp>
 
 namespace ngui {
 

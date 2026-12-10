@@ -33,7 +33,8 @@ in its layout, build, tests and infrastructure. Much of its code was ported
 from Haiku's Interface Kit in Haiku's coding style (the port phase, ADR-010).
 [ADR-134](docs/adr/134-names-of-the-template.md) ends that phase: the code is
 converted to this document in stages, one pull request each, in this order:
-formatting (done), file names and header directories, names per area, then
+formatting (done), file names and header directories (done), names per
+area, then
 the full clang-tidy check list. Until its stage is done, a row marked
 *(until converted)* below describes the code as it is, and section N3 its
 names. The table of the new names is
@@ -53,11 +54,11 @@ template's.
 | Warnings (section 2) *(until converted)* | without `-Wconversion` | the conversions of the ported code are fixed with the clang-tidy stages |
 | Releases | [docs/RELEASE.md](docs/RELEASE.md), the template's procedure without submodules | NewGUI has none |
 | Names (section 5) *(until converted)* | Haiku's style, section N3 | the names change with ADR-134, one area at a time |
-| Files (section 3) *(until converted)* | named after the main class in `UpperCamelCase` (`Window.hpp`), headers flat in `libngui/libngui/` except `gfx/`, `platform/`, `svg/`, `test/`, `text/` | ADR-134, step 3 |
+| Directories (section 5, rule 3) | the sources of a platform or an implementation keep a directory of their own below their area (`platform/sdl3/`, `gfx/skia/`, `gfx/blend2d/`, `look/be/`, `look/flat/`, `look/haiku/`), with their internal headers in its `private/` | these directories sort files and open no namespace, as the template's `posix/` |
 | Macros (section 5) *(until converted)* | `NGUI_*` and Haiku's `B_TRANSLATE*` | they become `LIBNGUI_*` with the names |
 | Documentation comments (section 8) *(until converted)* | Doxygen `/*! */`, and `/*!< */` after a member (for methods on the line below) | Haiku's form; they become `///` |
 | clang-tidy (section 10, Appendix B) *(until converted)* | `bugprone-*` and `performance-*` only, with the exclusions and the Haiku naming options in `.clang-tidy` | the other check groups follow with the names, as in Beezer |
-| The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, `libngui/libngui/private/compat/`) and the 1:1 ports of Haiku's looks keep Haiku's names; the naming check leaves them out, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
+| The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's looks keep Haiku's names; the naming check leaves them out, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Haiku's `SendMessage`, `PostMessage`, `DispatchMessage` and `DrawText` are exempt until the switch; the API reference page "NewGUI and the platform's headers" says how to deal with them on Windows |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::Main()` | section 5, rule 5 |
 
@@ -72,7 +73,7 @@ later. They apply to all code, ported code included.
    Ported code is converted where they occur, and every calculation with
    inclusive bounds (`right - left + 1`, `right--` …) is checked.
    **Exception: the compatibility layer** (`libngui/libngui/compat/`, its
-   headers in `libngui/libngui/private/compat/`, specification 17, K2 and K3).
+   headers in `compat/private/`, specification 17, K2 and K3).
    For the 1:1 ports of the ControlLooks it holds `BPoint`, `BSize` and
    `BRect` with Haiku's semantics (inclusive), `rgb_color` and Haiku's `B_`
    constants, all in the namespace `ngui::compat`. The `CompatView` converts
@@ -128,7 +129,7 @@ The code that is not converted yet follows Haiku's coding guidelines
 | Members, statics, globals, constants | prefixes `f`, `s`, `g`, `k` |
 | Output parameters | prefix `_` (`_width`) |
 | Locals and parameters | `lowerCamelCase`, words written out |
-| Integer types in ported code | the aliases of `libngui/SupportDefs.hpp` (`int32` …); new code uses `<cstdint>` |
+| Integer types in ported code | the aliases of `libngui/support_defs.hpp` (`int32` …); new code uses `<cstdint>` |
 
 ADR-134 says what each becomes; new code written before its area is
 converted follows the surrounding code, so that the area converts in one
@@ -165,8 +166,8 @@ the header names the source and the starting commit:
 ```
 
 **Code Haiku itself took over** (so far only `RegionSupport` from X11,
-`libngui/libngui/gfx/RegionSupport.cpp` and
-`libngui/libngui/private/gfx/RegionSupport.hpp`): the original notices are
+`libngui/libngui/gfx/region_support.cpp` and
+`libngui/libngui/gfx/private/region_support.hpp`): the original notices are
 kept verbatim, after a short NewGUI header with the source and the SPDX line
 of these notices, not `MIT`:
 
@@ -192,11 +193,11 @@ own. A summary is in [docs/project-structure.md](docs/project-structure.md).
 | Directory | Contents |
 | --- | --- |
 | `libngui/` | the library package with all libraries (core, `text`, `svg`, `skia`, `blend2d`, `sdl3`, `testkit`) |
-| `libngui/libngui/` | headers and sources side by side, one subdirectory per module (`libngui/libngui/gfx/` …), included as `<libngui/…>` |
-| `libngui/libngui/private/` | internal headers with the same substructure; not installed, and no public header includes them |
-| `libngui/libngui/details/` | public headers that only the workspace's tools need (`details/Hey.hpp`) |
-| `libngui/libngui/**/<Name>.test.cpp` | unit tests next to the code, one program per file (`libngui.<path>.<Name>.test`); they may include internal headers |
-| `libngui/libngui/**/<Name>.fuzz.cpp` | fuzz targets next to the code (N6) |
+| `libngui/libngui/` | headers and sources side by side: the core in the directory itself, each namespace in the subdirectory of its name (`widgets/`, `gfx/`, `layout/` …), its `extension` in `<area>/extension/`; included as `<libngui/widgets/button.hpp>` |
+| `libngui/libngui/**/private/` | internal headers of the directory above, in its namespace's `details`; not installed, and no public header includes them |
+| `libngui/libngui/remote/details/` | public headers that only the workspace's tools need (`remote/details/hey.hpp`) |
+| `libngui/libngui/**/<name>.test.cpp` | unit tests next to the code, one program per file (`libngui.<path>.<name>.test`); they may include internal headers |
+| `libngui/libngui/**/<name>.fuzz.cpp` | fuzz targets next to the code (N6) |
 | `libngui/tests/<group>/` | functional tests through the public API, one program per group (`libngui-tests.<group>`), with `snapshots/`, `data/` and shared helpers; they also build against an installation |
 | `libngui/fuzz/` | the scaffolding of the fuzz targets and their corpora (`fuzz/corpus/<target>/`) |
 | `libngui/cmake/` | CMake modules (`Ngui*.cmake`), the package configuration and the API reference (`libngui-api-docs.cmake`) |
@@ -205,8 +206,8 @@ own. A summary is in [docs/project-structure.md](docs/project-structure.md).
 | `vcpkg-ports/` | vcpkg overlay ports (`vcpkg-ports/README.md`) |
 | `docs/` | the project documents and the sources of the docs site; only `README.md`, `LICENSE`, `CONVENTION.md` and `SECURITY.md` stay in the root |
 
-Generated headers (`libngui/Version.hpp` from
-`libngui/libngui/Version.hpp.in`) are created in the build directory and not
+Generated headers (`libngui/version.hpp` from
+`libngui/libngui/version.hpp.in`) are created in the build directory and not
 checked in.
 
 #### N5.2 Build
@@ -228,8 +229,8 @@ checked in.
 - **Programs** also call `ngui_strip_in_release()`: in Release they link
   without symbol table and debug information (ADR-121).
 - **SDL only in the platform layer** (ADR-072): only
-  `libngui/libngui/platform/sdl3/`, the internal headers in
-  `libngui/libngui/private/platform/sdl3/` and `libngui/tests/sdl3/` include
+  `libngui/libngui/platform/sdl3/` with its internal headers in `private/`
+  and `libngui/tests/sdl3/` include
   SDL headers, never a public header. Only `libngui_sdl3_exposed` links SDL,
   and `PRIVATE`. On Linux `ngui::sdl3` also makes SDL's symbols local
   (`libngui/cmake/NguiHideSdl.cmake`, ADR-120). The job `sdl-boundary` checks
@@ -272,7 +273,7 @@ checked in.
 
 - **Rationale blocks** as in section 9.
 - **Snapshots** (specification 20.5) with `ngui::testkit` and the macros of
-  `<libngui/test/GTest.hpp>`: `EXPECT_LIST_SNAPSHOT` compares the dump of a
+  `<libngui/test/gtest.hpp>`: `EXPECT_LIST_SNAPSHOT` compares the dump of a
   DisplayList, `EXPECT_IMAGE_SNAPSHOT` a rendered image with the tolerances
   of 21.2 (`Tolerance::Exact()`, `AntiAliased()`, `Gradient()`, `Text()`).
   The references are in `libngui/tests/snapshots/` as
@@ -288,9 +289,9 @@ checked in.
 - **Fuzzing:** code that reads data from outside or computes bounds (region,
   images, fonts, serialized DisplayLists …) gets a fuzz target
   `<Name>.fuzz.cpp` next to the code, with `NGUI_FUZZ_TARGET(Name) { … }`
-  from `libngui/fuzz/FuzzTarget.hpp`; the body checks invariants with
+  from `libngui/fuzz/fuzz_target.hpp`; the body checks invariants with
   `NGUI_FUZZ_CHECK` and has a rationale block. The target is named after the
-  file and its path (`libngui.gfx.Region.fuzz`) and runs
+  file and its path (`libngui.gfx.region.fuzz`) and runs
   - in every test run as the test `libngui.<path>.<Name>.fuzz`, linked with
     `libngui/fuzz/regression_main.cpp`, which replays the empty input and
     every file in `libngui/fuzz/corpus/<target>/`;

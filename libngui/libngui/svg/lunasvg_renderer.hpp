@@ -11,9 +11,9 @@
 #include <span>
 #include <string_view>
 
-#include <libngui/Error.hpp>
-#include <libngui/ExportSvg.hpp>
-#include <libngui/IconUtils.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export_svg.hpp>
+#include <libngui/gfx/icon_utils.hpp>
 
 namespace ngui::svg {
 

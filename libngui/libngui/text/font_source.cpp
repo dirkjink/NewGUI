@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/text/FontSource.hpp>
+#include <libngui/text/font_source.hpp>
 
 #include <utility>
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/TextView.hpp>
+#include <libngui/widgets/text_view.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -17,21 +17,21 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Accessibility.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Clipboard.hpp>
-#include <libngui/Clock.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/clipboard.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/window.hpp>
 
-#include "look/StubLook.hpp"
-#include "support/FixedTextSystem.hpp"
+#include "look/stub_look.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

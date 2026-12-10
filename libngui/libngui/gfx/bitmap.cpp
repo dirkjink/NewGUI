@@ -12,17 +12,17 @@
 // width rounded up of the half-open bounds; ImportBits() with a size takes
 // pixel counts (Haiku: BSize, one less).
 
-#include <libngui/Bitmap.hpp>
+#include <libngui/gfx/bitmap.hpp>
 
 #include <climits>
 #include <cmath>
 #include <utility>
 #include <vector>
 
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/ImageRegistry.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/image_registry.hpp>
 
-#include <libngui/private/ColorConversion.hpp>
+#include <libngui/gfx/private/color_conversion.hpp>
 
 namespace ngui {
 

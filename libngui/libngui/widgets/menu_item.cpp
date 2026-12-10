@@ -22,7 +22,7 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/MenuItem.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <algorithm>
 #include <array>
@@ -30,20 +30,20 @@
 #include <cctype>
 #include <cmath>
 
-#include <libngui/Clock.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/SeparatorItem.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Paint.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/separator_item.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/MenuSymbols.hpp>
-#include <libngui/private/ViewText.hpp>
-#include <libngui/private/compat/CompatView.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/private/view_text.hpp>
+#include <libngui/widgets/private/menu_symbols.hpp>
 
 namespace ngui {
 

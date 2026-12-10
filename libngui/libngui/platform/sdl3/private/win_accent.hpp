@@ -13,7 +13,7 @@
 #include <memory>
 #include <string>
 
-#include <libngui/private/platform/sdl3/SystemAccent.hpp>
+#include <libngui/platform/sdl3/private/system_accent.hpp>
 
 namespace ngui::platform::sdl3 {
 

@@ -58,7 +58,7 @@ SOFTWARE.
 #ifndef __REGION_SUPPORT_H
 #define __REGION_SUPPORT_H
 
-#include <libngui/gfx/Region.hpp>
+#include <libngui/gfx/region.hpp>
 
 namespace ngui::gfx {
 

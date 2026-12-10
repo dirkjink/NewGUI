@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/WindowDecorator.hpp>
+#include <libngui/look/window_decorator.hpp>
 
 #include <algorithm>
 

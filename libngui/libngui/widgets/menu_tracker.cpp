@@ -48,25 +48,25 @@
  *      Marc Flerackers, mflerackers@androme.be
  */
 
-#include <libngui/private/MenuTracker.hpp>
+#include <libngui/widgets/private/menu_tracker.hpp>
 
-#include <libngui/private/MenuFieldBar.hpp>
+#include <libngui/widgets/private/menu_field_bar.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/platform/Platform.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/window.hpp>
 
-#include <libngui/private/ToolTipPopup.hpp>
+#include <libngui/widgets/private/tool_tip_popup.hpp>
 
 namespace ngui {
 

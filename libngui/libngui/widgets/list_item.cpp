@@ -13,15 +13,15 @@
  *      Rene Gollent
  */
 
-#include <libngui/ListItem.hpp>
+#include <libngui/widgets/list_item.hpp>
 
 #include <atomic>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/View.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 
-#include <libngui/private/ViewText.hpp>
+#include <libngui/private/view_text.hpp>
 
 namespace ngui {
 

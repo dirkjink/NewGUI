@@ -13,10 +13,10 @@
 #include <expected>
 #include <filesystem>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Error.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Recording.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
+#include <libngui/message.hpp>
+#include <libngui/remote/recording.hpp>
 
 namespace ngui {
 class BHandler;

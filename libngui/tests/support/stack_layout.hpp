@@ -9,8 +9,8 @@
 #include <string>
 #include <vector>
 
-#include <libngui/AbstractLayout.hpp>
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/abstract_layout.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui::test {
 

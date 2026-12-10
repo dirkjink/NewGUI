@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/SdlEvents.hpp>
+#include <libngui/platform/sdl3/private/sdl_events.hpp>
 
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 
 namespace {
 

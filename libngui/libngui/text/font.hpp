@@ -15,11 +15,11 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Flags.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/UnicodeBlock.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/text/unicode_block.hpp>
 
 namespace ngui {
 

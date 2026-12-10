@@ -11,13 +11,13 @@
  *      Stefano Ceccherini, burton666@libero.it
  */
 
-#include <libngui/gfx/Region.hpp>
+#include <libngui/gfx/region.hpp>
 
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include <libngui/private/gfx/RegionSupport.hpp>
+#include <libngui/gfx/private/region_support.hpp>
 
 namespace ngui::gfx {
 

@@ -19,8 +19,8 @@
 
 #include <SDL3/SDL.h>
 
-#include <libngui/Accessibility.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/accessibility/accessibility.hpp>
+#include <libngui/messenger.hpp>
 
 // AccessKit's types, declared only: its header brings windows.h, whose
 // macros (CreateWindow, SendMessage) would break the platform's code.

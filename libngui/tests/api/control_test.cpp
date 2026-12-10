@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/Control.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <chrono>
 #include <condition_variable>
@@ -16,21 +16,21 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/LookRegistry.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/Slider.hpp>
-#include <libngui/StatusBar.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/look/look_registry.hpp>
+#include <libngui/message.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/window.hpp>
 
-#include "support/FixedTextSystem.hpp"
-#include "support/RecordingLooper.hpp"
+#include "support/fixed_text_system.hpp"
+#include "support/recording_looper.hpp"
 
 namespace {
 

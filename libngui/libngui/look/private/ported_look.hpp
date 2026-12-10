@@ -19,12 +19,12 @@
 #include <optional>
 #include <string>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Palette.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 
-#include <libngui/private/compat/CompatView.hpp>
-#include <libngui/private/compat/ControlLook.hpp>
-#include <libngui/private/decor/Decorator.hpp>
+#include <libngui/compat/private/compat_view.hpp>
+#include <libngui/compat/private/control_look.hpp>
+#include <libngui/look/private/decorator.hpp>
 
 namespace ngui::detail {
 

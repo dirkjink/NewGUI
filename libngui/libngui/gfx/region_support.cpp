@@ -81,14 +81,14 @@ SOFTWARE.
  * the y-x-banding that's so nice to have...
  */
 
-#include <libngui/private/gfx/RegionSupport.hpp>
+#include <libngui/gfx/private/region_support.hpp>
 
 #include <stdlib.h>
 #include <new>
 
 using std::nothrow;
 
-#include <libngui/SupportDefs.hpp>
+#include <libngui/support_defs.hpp>
 
 namespace ngui::gfx {
 

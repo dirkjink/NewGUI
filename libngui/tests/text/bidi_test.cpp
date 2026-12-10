@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/text/font_text_system.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -20,19 +20,19 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/TextLayout.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Dump.hpp>
-#include <libngui/gfx/Region.hpp>
-#include <libngui/text/FontSource.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/region.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/text_layout.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
-#include "support/ScopedLook.hpp"
+#include "support/scoped_look.hpp"
 
 namespace {
 

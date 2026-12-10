@@ -10,9 +10,9 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Menu.hpp>
+#include <libngui/export.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/widgets/menu.hpp>
 
 namespace ngui {
 

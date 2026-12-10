@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/DragData.hpp>
+#include <libngui/private/drag_data.hpp>
 
 namespace ngui {
 

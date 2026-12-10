@@ -13,30 +13,30 @@
 
 #include <gtest/gtest.h>
 
-#include <libngui/Box.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/ColumnListView.hpp>
-#include <libngui/ColumnTypes.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/ListView.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/SeparatorView.hpp>
-#include <libngui/Slider.hpp>
-#include <libngui/Spinner.hpp>
-#include <libngui/StatusBar.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Dump.hpp>
+#include <libngui/gfx/dump.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/separator.hpp>
+#include <libngui/widgets/slider.hpp>
+#include <libngui/widgets/spinner.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
 
-#include "support/FixedTextSystem.hpp"
+#include "support/fixed_text_system.hpp"
 
 namespace {
 

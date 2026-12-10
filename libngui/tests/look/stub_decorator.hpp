@@ -16,11 +16,11 @@
 #include <memory>
 #include <vector>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/WindowDecorator.hpp>
-#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/window_decorator.hpp>
 
-#include "StubLook.hpp"
+#include "stub_look.hpp"
 
 namespace ngui::test {
 

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/platform/sdl3/DbusNotifications.hpp>
+#include <libngui/platform/sdl3/private/dbus_notifications.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -19,7 +19,7 @@
 #include <thread>
 #include <utility>
 
-#include <libngui/private/platform/sdl3/Dbus.hpp>
+#include <libngui/platform/sdl3/private/dbus.hpp>
 
 namespace ngui::platform::sdl3 {
 

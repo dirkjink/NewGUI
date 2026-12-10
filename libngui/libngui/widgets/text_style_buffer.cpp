@@ -12,7 +12,7 @@
  *      Stefano Ceccherini, burton666@libero.it
  */
 
-#include <libngui/private/TextStyleBuffer.hpp>
+#include <libngui/widgets/private/text_style_buffer.hpp>
 
 #include <algorithm>
 #include <string>

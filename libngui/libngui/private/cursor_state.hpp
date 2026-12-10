@@ -8,7 +8,7 @@
 #include <mutex>
 #include <optional>
 
-#include <libngui/platform/Platform.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 namespace ngui::detail {
 

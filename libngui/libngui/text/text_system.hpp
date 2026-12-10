@@ -16,12 +16,12 @@
 #include <string_view>
 #include <vector>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/Flags.hpp>
-#include <libngui/gfx/GlyphRun.hpp>
-#include <libngui/gfx/Path.hpp>
-#include <libngui/gfx/Point.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/flags.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/path.hpp>
+#include <libngui/gfx/point.hpp>
 
 namespace ngui::gfx {
 class Canvas;

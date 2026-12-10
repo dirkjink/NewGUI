@@ -16,11 +16,11 @@
  *      Nahuel Tello <nhtello@unarix.com.ar>
  */
 
-#include <libngui/private/looks/flat/FlatDecorator.hpp>
+#include <libngui/look/flat/private/flat_decorator.hpp>
 
 #include <cmath>
 
-#include <libngui/private/decor/DrawingEngine.hpp>
+#include <libngui/look/private/drawing_engine.hpp>
 
 namespace ngui::detail {
 

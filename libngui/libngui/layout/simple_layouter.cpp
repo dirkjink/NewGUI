@@ -11,12 +11,12 @@
  * BList became std::vector.
  */
 
-#include <libngui/private/layout/SimpleLayouter.hpp>
+#include <libngui/layout/private/simple_layouter.hpp>
 
 #include <algorithm>
 #include <cmath>
 
-#include <libngui/LayoutUtils.hpp>
+#include <libngui/layout/layout_utils.hpp>
 
 namespace ngui::layout {
 

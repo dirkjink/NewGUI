@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/MessageRunner.hpp>
+#include <libngui/message_runner.hpp>
 
 #include <cstdint>
 #include <mutex>

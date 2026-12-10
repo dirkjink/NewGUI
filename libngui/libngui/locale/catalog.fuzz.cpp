@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "FuzzTarget.hpp"
+#include "fuzz_target.hpp"
 
 #include <cstdint>
 #include <cstring>
 #include <span>
 
-#include <libngui/Catalog.hpp>
+#include <libngui/locale/catalog.hpp>
 
 NGUI_FUZZ_TARGET(Catalog) {
   // What is tested: BCatalog::FromData() of arbitrary bytes, then

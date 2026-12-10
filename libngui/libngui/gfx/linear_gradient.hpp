@@ -10,10 +10,10 @@
 #include <expected>
 #include <span>
 
-#include <libngui/Error.hpp>
-#include <libngui/Export.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Point.hpp>
+#include <libngui/error.hpp>
+#include <libngui/export.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
 
 namespace ngui::gfx {
 

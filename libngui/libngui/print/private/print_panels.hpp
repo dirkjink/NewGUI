@@ -13,8 +13,8 @@
 #include <optional>
 #include <vector>
 
-#include <libngui/PrintJob.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/print/print_job.hpp>
+#include <libngui/window.hpp>
 
 namespace ngui {
 

@@ -9,7 +9,7 @@
  */
 #pragma once
 
-#include <libngui/LayoutItem.hpp>
+#include <libngui/layout/layout_item.hpp>
 
 namespace ngui {
 
