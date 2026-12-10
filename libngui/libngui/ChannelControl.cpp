@@ -269,9 +269,10 @@ int32 BChannelControl::GetValue(std::span<int32> values,
     if (fromChannel < 0 || fromChannel + i >= CountChannels()) {
       break;
     }
-    // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
+    // NOLINTBEGIN(bugprone-misplaced-widening-cast): a valid index in int
     values[static_cast<std::size_t>(i)] =
         fChannelValues[static_cast<std::size_t>(fromChannel + i)];
+    // NOLINTEND(bugprone-misplaced-widening-cast)
   }
   return i;
 }

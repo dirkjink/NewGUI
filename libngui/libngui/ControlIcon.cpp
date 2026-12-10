@@ -180,17 +180,19 @@ std::expected<void, Error> ControlIcon::_MakeBitmaps(const BBitmap& bitmap,
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
   std::unique_ptr<BBitmap> clicked;
+  // NOLINTBEGIN(bugprone-assignment-in-if-condition): as above
   if (flags.HasAny(BIconFlag::CreateActive |
                    BIconFlag::CreatePartiallyActive) &&
-      (clicked = make()) ==
-          nullptr) {  // NOLINT(bugprone-assignment-in-if-condition): as above
+      (clicked = make()) == nullptr) {
+    // NOLINTEND(bugprone-assignment-in-if-condition)
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
   std::unique_ptr<BBitmap> disabledClicked;
   // Make only the bitmaps asked for.
-  // NOLINTNEXTLINE(bugprone-assignment-in-if-condition)
+  // NOLINTBEGIN(bugprone-assignment-in-if-condition)
   if (disabled != nullptr && clicked != nullptr &&
       (disabledClicked = make()) == nullptr) {
+    // NOLINTEND(bugprone-assignment-in-if-condition)
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
 
@@ -236,9 +238,10 @@ std::expected<void, Error> ControlIcon::_MakeBitmaps(const BBitmap& bitmap,
         std::uint8_t* d =
             dBits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;
         // A whole gray value, as in Haiku.
-        // NOLINTNEXTLINE(bugprone-integer-division)
+        // NOLINTBEGIN(bugprone-integer-division)
         const float gray =
             static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30) / 100);
+        // NOLINTEND(bugprone-integer-division)
         d[0] = byte(gray + (static_cast<float>(n[0]) - gray) * 0.3f);
         d[1] = byte(gray + (static_cast<float>(n[1]) - gray) * 0.3f);
         d[2] = byte(gray + (static_cast<float>(n[2]) - gray) * 0.3f);

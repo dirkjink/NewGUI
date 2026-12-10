@@ -18,9 +18,10 @@ namespace {
 // AGG's uround()
 std::uint8_t Round(double value) {
   // AGG's rounding, kept bit-identical.
-  // NOLINTNEXTLINE(bugprone-incorrect-roundings)
+  // NOLINTBEGIN(bugprone-incorrect-roundings)
   return static_cast<std::uint8_t>(
       std::clamp(static_cast<int>(value + 0.5), 0, 255));
+  // NOLINTEND(bugprone-incorrect-roundings)
 }
 
 char Lower(char c) {

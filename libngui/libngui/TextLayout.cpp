@@ -1032,9 +1032,9 @@ void TextLayout::_PlaceCarets(const LineData& data, std::size_t from,
   for (std::size_t offset = from; offset <= to; offset++) {
     const std::size_t next = starting[offset - from];
     const std::size_t previous = ending[offset - from];
+    // The order of the tests is the priority.
+    // NOLINTNEXTLINE(bugprone-branch-clone)
     if (next != kNone && data.clusters[next].rightToLeft == data.rightToLeft) {
-      // The order of the tests is the priority.
-      // NOLINTNEXTLINE(bugprone-branch-clone)
       (*carets)[offset - from] = leading(data.clusters[next]);
     } else if (previous != kNone &&
                data.clusters[previous].rightToLeft == data.rightToLeft) {

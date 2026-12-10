@@ -717,9 +717,10 @@ bool platform::PlatformWindow::HasSystemMenuBar() const { return false; }
 
 void
 // The virtual's signature in Platform.hpp.
-// NOLINTNEXTLINE(performance-unnecessary-value-param)
+// NOLINTBEGIN(performance-unnecessary-value-param)
 platform::PlatformWindow::SetSystemMenuBar(
     std::vector<SystemMenuItem> /* menus*/) {}
+// NOLINTEND(performance-unnecessary-value-param)
 
 void platform::PlatformWindow::SetFrameLayout(
     const WindowFrameLayout& /* layout*/) {}

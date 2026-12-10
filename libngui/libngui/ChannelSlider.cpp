@@ -240,8 +240,8 @@ void BChannelSlider::MouseMoved(gfx::Point where, BMouseTransit transit,
 void BChannelSlider::KeyDown(std::string_view bytes) {
   // NewGUI: past BControl::KeyDown(), whose Space and Enter would set the
   // current channel to 0 or 1
-  BView::KeyDown(
-      bytes);  // NOLINT(bugprone-parent-virtual-call): past BControl, see above
+  // NOLINTNEXTLINE(bugprone-parent-virtual-call): past BControl, see above
+  BView::KeyDown(bytes);
 }
 
 void BChannelSlider::FrameResized(float width, float height) {

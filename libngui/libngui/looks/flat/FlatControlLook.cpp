@@ -1745,6 +1745,8 @@ void FlatControlLook::_DrawPopUpMarker(BView* view, const BRect& rect,
   view->SetFlags(viewFlags | B_SUBPIXEL_PRECISE);
 
   rgb_color markColor;
+  // As in Haiku.
+  // NOLINTNEXTLINE(bugprone-branch-clone)
   if ((flags & B_DISABLED) != 0) {
     markColor = tint_color(base, 1.0f);
   } else {

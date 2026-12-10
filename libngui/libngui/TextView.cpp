@@ -3089,10 +3089,11 @@ void BTextView::_SetStyleRuns(int32 startOffset, int32 endOffset,
     const int32 fromOffset = theRun.offset + startOffset;
     int32 toOffset = endOffset;
     if (index + 1 < numStyles) {
-      // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
+      // NOLINTBEGIN(bugprone-misplaced-widening-cast): a valid index in int
       toOffset = std::min(
           runs[static_cast<std::size_t>(index + 1)].offset + startOffset,
           endOffset);
+      // NOLINTEND(bugprone-misplaced-widening-cast)
     }
     if (fromOffset >= toOffset) {
       continue;

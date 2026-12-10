@@ -1248,9 +1248,10 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   // When
   const OverflowState narrow = ask();
   ASSERT_TRUE(narrow.overflow.has_value());
-  // NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): asserted above
   const gfx::Point overflowMiddle = {
       (narrow.overflow->x0 + narrow.overflow->x1) / 2, 8};
+  // NOLINTEND(bugprone-unchecked-optional-access)
   mouse(kMouseDown, overflowMiddle, 1);
   mouse(kMouseUp, overflowMiddle, 0);
   const OverflowState clicked = ask();

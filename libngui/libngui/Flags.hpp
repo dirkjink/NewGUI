@@ -178,11 +178,10 @@ constexpr Flags<E>& Flags<E>::operator^=(Flags other) {
     using ControlStateFlags = ngui::Flags<ControlState>;
     \endcode
 */
-#define NGUI_FLAG_ENUM(E)                                               \
-  [[maybe_unused]] constexpr bool NguiIsFlagEnum(E) { return true; }    \
-  constexpr ::ngui::Flags<E> operator|(                                 \
-      E first,                                                          \
-      E second) /* NOLINT(bugprone-macro-parentheses): a declaration */ \
-  {                                                                     \
-    return ::ngui::Flags<E>(first) | ::ngui::Flags<E>(second);          \
+// NOLINTBEGIN(bugprone-macro-parentheses): E is a type in a declaration
+#define NGUI_FLAG_ENUM(E)                                            \
+  [[maybe_unused]] constexpr bool NguiIsFlagEnum(E) { return true; } \
+  constexpr ::ngui::Flags<E> operator|(E first, E second) {          \
+    return ::ngui::Flags<E>(first) | ::ngui::Flags<E>(second);       \
   }
+// NOLINTEND(bugprone-macro-parentheses)

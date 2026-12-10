@@ -185,9 +185,10 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
   const auto row = [&](int32 y) {
     const std::span<const std::uint8_t> bits = target.Bits();
     // Offsets fit in int32.
-    // NOLINTNEXTLINE(bugprone-implicit-widening-of-multiplication-result)
+    // NOLINTBEGIN(bugprone-implicit-widening-of-multiplication-result)
     return std::vector<std::uint8_t>(bits.begin() + y * 4,
                                      bits.begin() + y * 4 + 4);
+    // NOLINTEND(bugprone-implicit-widening-of-multiplication-result)
   };
   using Bytes = std::vector<std::uint8_t>;
 

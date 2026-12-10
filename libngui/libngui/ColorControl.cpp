@@ -444,9 +444,10 @@ void BColorControl::_DrawColorArea(DrawContext& context) {
     for (int col = 0; col < fColumns; col++) {
       for (int row = 0; row < fRows; row++) {
         // A valid index in int.
-        // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+        // NOLINTBEGIN(bugprone-misplaced-widening-cast)
         const std::size_t colorIndex =
             static_cast<std::size_t>(row * fColumns + col);
+        // NOLINTEND(bugprone-misplaced-widening-cast)
         const float x = fPaletteFrame.x0 + static_cast<float>(col) * fCellSize;
         const float y = fPaletteFrame.y0 + static_cast<float>(row) * fCellSize;
         canvas.FillRect(
@@ -711,8 +712,8 @@ void BColorControl::KeyDown(std::string_view bytes) {
 
   // NewGUI: past BControl::KeyDown(), whose Space and Enter would make the
   // value 0 or 1
-  BView::KeyDown(
-      bytes);  // NOLINT(bugprone-parent-virtual-call): past BControl, see above
+  // NOLINTNEXTLINE(bugprone-parent-virtual-call): past BControl, see above
+  BView::KeyDown(bytes);
 }
 
 void BColorControl::MouseUp(gfx::Point /* where*/) {
