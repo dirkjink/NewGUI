@@ -18,8 +18,8 @@
 namespace {
 
 using namespace ngui;
-using ngui::svg::detail::IconGamma;
-using ngui::svg::detail::LinearizeColors;
+using ngui::svg::details::IconGamma;
+using ngui::svg::details::linearize_colors;
 
 TEST(IconGammaTest, TheTableIsAggs) {
   // What is tested: Haiku's gamma table of 2.2 (agg::gamma_lut<int8u,
@@ -30,7 +30,7 @@ TEST(IconGammaTest, TheTableIsAggs) {
   // table, rounding included.
   //
   // Given
-  const IconGamma& gamma = IconGamma::Haiku();
+  const svg::details::IconGamma& gamma = svg::details::IconGamma::haiku();
 
   // Then
   EXPECT_EQ(gamma.dir[0], 0);
@@ -42,7 +42,7 @@ TEST(IconGammaTest, TheTableIsAggs) {
 }
 
 TEST(IconGammaTest, ColorsGoIntoLinearLight) {
-  // What is tested: LinearizeColors() on the color properties as
+  // What is tested: linearize_colors() on the color properties as
   // attributes (" and ') and CSS declarations, in the forms #rgb, #rgba,
   // #rrggbb, #rrggbbaa, rgb() with numbers and percentages, rgba(), with
   // !important; and on what it must leave: fill-opacity, color-
@@ -53,18 +53,21 @@ TEST(IconGammaTest, ColorsGoIntoLinearLight) {
   // light; the icons' SVGs give them in these forms.
   //
   // Then
-  EXPECT_EQ(LinearizeColors(R"x(<rect fill="#808080" stroke='#88f'/>)x"),
+  EXPECT_EQ(svg::details::linearize_colors(
+                R"x(<rect fill="#808080" stroke='#88f'/>)x"),
             R"x(<rect fill="#383838" stroke='#4040ff'/>)x");
   EXPECT_EQ(
-      LinearizeColors(
+      svg::details::linearize_colors(
           R"x(<stop stop-color="#80808080"/><stop stop-color="#8888"/>)x"),
       R"x(<stop stop-color="#38383880"/><stop stop-color="#40404088"/>)x");
-  EXPECT_EQ(LinearizeColors(
+  EXPECT_EQ(svg::details::linearize_colors(
                 "<style>.a{fill:#808080;stroke: rgb(128, 50%, 0)}</style>"),
             "<style>.a{fill:#383838;stroke:rgb(56,56,0)}</style>");
-  EXPECT_EQ(LinearizeColors(R"x(<g style="color:rgba(128,128,128,0.5)">)x"),
+  EXPECT_EQ(svg::details::linearize_colors(
+                R"x(<g style="color:rgba(128,128,128,0.5)">)x"),
             R"x(<g style="color:rgba(56,56,56,0.5)">)x");
-  EXPECT_EQ(LinearizeColors("<style>*{fill:#808080 !important}</style>"),
+  EXPECT_EQ(svg::details::linearize_colors(
+                "<style>*{fill:#808080 !important}</style>"),
             "<style>*{fill:#383838 !important}</style>");
   for (const std::string_view unchanged :
        {R"x(<rect fill-opacity="0.5" color-interpolation="linearRGB"/>)x",
@@ -72,7 +75,7 @@ TEST(IconGammaTest, ColorsGoIntoLinearLight) {
         R"x(<rect fill="none" stroke="#12345" color="rgb(1,2)"/>)x",
         "<title>fill and stroke</title>", "fill=", "fill:", ""}) {
     SCOPED_TRACE(unchanged);
-    EXPECT_EQ(LinearizeColors(unchanged), unchanged);
+    EXPECT_EQ(svg::details::linearize_colors(unchanged), unchanged);
   }
 }
 
@@ -89,11 +92,11 @@ TEST(IconGammaTest, IconsBlendInLinearLight) {
   //
   // Given
   const svg::LunaSvgRenderer renderer;
-  constexpr std::string_view kHalfBlack =
+  constexpr std::string_view half_black_svg =
       R"x(<svg xmlns="http://www.w3.org/2000/svg" width="8" height="1">)x"
       R"x(<rect width="8" height="1" fill="#ffffff"/>)x"
       R"x(<rect width="8" height="1" fill="#000000" fill-opacity="0.5"/></svg>)x";
-  constexpr std::string_view kGradient =
+  constexpr std::string_view gradient_svg =
       R"x(<svg xmlns="http://www.w3.org/2000/svg" width="8" height="1"><defs>)x"
       R"x(<linearGradient id="g"><stop offset="0" stop-color="#000000"/>)x"
       R"x(<stop offset="1" stop-color="#ffffff"/></linearGradient></defs>)x"
@@ -106,17 +109,17 @@ TEST(IconGammaTest, IconsBlendInLinearLight) {
   BBitmap gradient({0, 0, 8, 1}, BColorSpace::RGBA32);
 
   // When
-  ASSERT_TRUE(renderer.Render(bytes(kHalfBlack), half).has_value());
-  ASSERT_TRUE(renderer.Render(bytes(kGradient), gradient).has_value());
+  ASSERT_TRUE(renderer.Render(bytes(half_black_svg), half).has_value());
+  ASSERT_TRUE(renderer.Render(bytes(gradient_svg), gradient).has_value());
 
   // Then
-  const std::span<const std::uint8_t> halfBits = std::as_const(half).Bits();
-  const std::span<const std::uint8_t> gradientBits =
+  const std::span<const std::uint8_t> half_bits = std::as_const(half).Bits();
+  const std::span<const std::uint8_t> gradient_bits =
       std::as_const(gradient).Bits();
-  EXPECT_NEAR(halfBits[0], 186, 1);
-  EXPECT_EQ(halfBits[3], 255);
-  EXPECT_GT(gradientBits[static_cast<std::size_t>(4 * 4)], 150);
-  EXPECT_EQ(gradientBits[7 * 4 + 3], 255);
+  EXPECT_NEAR(half_bits[0], 186, 1);
+  EXPECT_EQ(half_bits[3], 255);
+  EXPECT_GT(gradient_bits[static_cast<std::size_t>(4 * 4)], 150);
+  EXPECT_EQ(gradient_bits[7 * 4 + 3], 255);
 }
 
 }  // namespace

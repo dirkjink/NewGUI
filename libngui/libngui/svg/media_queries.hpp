@@ -26,6 +26,6 @@ namespace ngui::svg {
     of the text, as CSS reads it.
 */
 NGUI_SVG_EXPORT
-std::string ResolveMediaQueries(std::string_view svg, float width);
+std::string resolve_media_queries(std::string_view svg, float width);
 
 }  // namespace ngui::svg

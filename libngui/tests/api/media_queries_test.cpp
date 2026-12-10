@@ -12,7 +12,7 @@
 
 namespace {
 
-using ngui::svg::ResolveMediaQueries;
+using ngui::svg::resolve_media_queries;
 
 TEST(MediaQueriesTest, TheWidthDrawnChoosesTheRules) {
   // What is tested: The levels of detail as Haiku's icons say them
@@ -34,9 +34,9 @@ TEST(MediaQueriesTest, TheWidthDrawnChoosesTheRules) {
       "</style>";
 
   // When
-  const std::string small = ResolveMediaQueries(style, 16);
-  const std::string middle = ResolveMediaQueries(style, 32);
-  const std::string large = ResolveMediaQueries(style, 64);
+  const std::string small = resolve_media_queries(style, 16);
+  const std::string middle = resolve_media_queries(style, 32);
+  const std::string large = resolve_media_queries(style, 64);
 
   // Then
   EXPECT_EQ(small,
@@ -61,7 +61,7 @@ TEST(MediaQueriesTest, OnlyWhatItKnowsHolds) {
   //
   // Given
   const auto kept = [](const std::string& condition) {
-    return ResolveMediaQueries("@media " + condition + "{x}", 16) == "x";
+    return resolve_media_queries("@media " + condition + "{x}", 16) == "x";
   };
 
   // Then
@@ -82,7 +82,7 @@ TEST(MediaQueriesTest, OnlyWhatItKnowsHolds) {
   EXPECT_FALSE(kept("(max-width:15.99px)"));
   EXPECT_FALSE(kept("(max-width:20px) (min-width:1px)"));
   EXPECT_FALSE(kept(""));
-  EXPECT_EQ(ResolveMediaQueries("@MEDIA (max-width:20px){x}", 16), "x");
+  EXPECT_EQ(resolve_media_queries("@MEDIA (max-width:20px){x}", 16), "x");
 }
 
 TEST(MediaQueriesTest, BrokenRulesEndTheText) {
@@ -97,14 +97,15 @@ TEST(MediaQueriesTest, BrokenRulesEndTheText) {
   // and such input must neither crash nor show something it should not.
   //
   // Then
-  EXPECT_EQ(ResolveMediaQueries("@media all{a@media (max-width:8px){b}c}d", 16),
-            "acd");
-  EXPECT_EQ(ResolveMediaQueries("a@media all", 16), "a");
-  EXPECT_EQ(ResolveMediaQueries("a@media all{b{c}", 16), "ab{c}");
-  EXPECT_EQ(ResolveMediaQueries("a@media print{b{c}", 16), "a");
-  EXPECT_EQ(ResolveMediaQueries("a}b{c}", 16), "a}b{c}");
-  EXPECT_EQ(ResolveMediaQueries("<svg/>", 16), "<svg/>");
-  EXPECT_EQ(ResolveMediaQueries("", 16), "");
+  EXPECT_EQ(
+      resolve_media_queries("@media all{a@media (max-width:8px){b}c}d", 16),
+      "acd");
+  EXPECT_EQ(resolve_media_queries("a@media all", 16), "a");
+  EXPECT_EQ(resolve_media_queries("a@media all{b{c}", 16), "ab{c}");
+  EXPECT_EQ(resolve_media_queries("a@media print{b{c}", 16), "a");
+  EXPECT_EQ(resolve_media_queries("a}b{c}", 16), "a}b{c}");
+  EXPECT_EQ(resolve_media_queries("<svg/>", 16), "<svg/>");
+  EXPECT_EQ(resolve_media_queries("", 16), "");
 }
 
 }  // namespace
