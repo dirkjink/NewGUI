@@ -39,9 +39,9 @@ std::vector<PrinterInfo> system_printers(const SkiaPrintOptions& options) {
     return {};
   }
 #if defined(_WIN32)
-  return print::details::gdi_printers();
+  return details::gdi_printers();
 #else
-  return print::details::cups_printers(options.cups_library);
+  return details::cups_printers(options.cups_library);
 #endif
 }
 
@@ -124,7 +124,7 @@ std::expected<void, Error> SkiaPrintService::print(
     // GDI: each page rastered by Skia
     const auto raster =
         [this](const PrintPage& page,
-               float dpi) -> std::expected<print::details::RasterPage, Error> {
+               float dpi) -> std::expected<details::RasterPage, Error> {
       const std::expected<BBitmap, Error> bitmap =
           render_page_locked(page, dpi);
       if (!bitmap.has_value()) {
@@ -132,18 +132,18 @@ std::expected<void, Error> SkiaPrintService::print(
       }
       const auto width = static_cast<std::size_t>(bitmap->Bounds().Width());
       const auto height = static_cast<std::size_t>(bitmap->Bounds().Height());
-      print::details::RasterPage pixels{
-          static_cast<int32>(width), static_cast<int32>(height),
-          std::vector<std::uint8_t>(width * height * 4)};
-      const auto bytesPerRow = static_cast<std::size_t>(bitmap->BytesPerRow());
+      details::RasterPage pixels{static_cast<int32>(width),
+                                 static_cast<int32>(height),
+                                 std::vector<std::uint8_t>(width * height * 4)};
+      const auto bytes_per_row =
+          static_cast<std::size_t>(bitmap->BytesPerRow());
       for (std::size_t y = 0; y < height; y++) {
-        std::copy_n(bitmap->Bits().data() + y * bytesPerRow, width * 4,
+        std::copy_n(bitmap->Bits().data() + y * bytes_per_row, width * 4,
                     pixels.bgra.data() + y * width * 4);
       }
       return pixels;
     };
-    return print::details::gdi_print(printer->name, jobName, pages, settings,
-                                     raster);
+    return details::gdi_print(printer->name, job_name, pages, settings, raster);
   }
 #endif
 
@@ -192,15 +192,15 @@ std::expected<void, Error> SkiaPrintService::print(
     return {};
   }
   const std::string bytes = std::move(memory).str();
-  return print::details::cups_print(data_->options.cups_library, printer->name,
-                                    job_name, std::as_bytes(std::span(bytes)),
-                                    settings.copies);
+  return details::cups_print(data_->options.cups_library, printer->name,
+                             job_name, std::as_bytes(std::span(bytes)),
+                             settings.copies);
 }
 
 int32 SkiaPrintService::resolution(std::string_view printer) const {
 #if defined(_WIN32)
   if (printer != pdf_file_printer) {
-    return print::details::gdi_resolution(printer);
+    return details::gdi_resolution(printer);
   }
 #else
   (void)printer;

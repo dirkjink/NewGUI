@@ -631,6 +631,8 @@ def qualify(t, off, length, old, new, ns, target, here, is_decl):
             lead = '::' if qual.startswith('::') else ''
             if names[0] == 'ngui':
                 return start, end, f'{lead}{target}::{new}'
+            if here is not None and target.startswith(here + '::'):
+                return start, end, f'{target[len(here) + 2:]}::{new}'
             return start, end, f'{relative(target)}::{new}'
         return off, end, new
     if is_decl:
