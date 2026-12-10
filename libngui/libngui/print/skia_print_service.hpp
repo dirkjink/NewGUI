@@ -19,18 +19,20 @@
 #include <libngui/print/print_job.hpp>
 
 namespace ngui {
-
 class TextSystem;
+}  // namespace ngui
+
+namespace ngui::print {
 
 /*! The name of the printer of SkiaPrintService that writes PDF files. */
-inline constexpr std::string_view kPdfFilePrinter = "PDF";
+inline constexpr std::string_view pdf_file_printer = "PDF";
 
 /*! How a SkiaPrintService finds its printers. */
 struct SkiaPrintOptions {
-  bool systemPrinters = true;
+  bool system_printers = true;
   /*!< Whether it offers the printers of the system
        (CUPS, Windows) besides the PDF printer. */
-  std::string cupsLibrary{};
+  std::string cups_library{};
   /*!< The CUPS library to load; empty for the system's
        (libcups.so.2, on macOS libcups.2.dylib). */
   gfx::PdfOptions pdf{}; /*!< For the PDF it makes; the title is the job's
@@ -40,19 +42,19 @@ struct SkiaPrintOptions {
 /*! The print service of ngui_skia (specification 19.4): pages become a PDF
     through gfx::PdfDocument, which goes
 
-    - to a file for the printer kPdfFilePrinter (BPrintSettings::file);
+    - to a file for the printer pdf_file_printer (PrintSettings::file);
     - on Linux, BSD and macOS to CUPS, loaded with dlopen() when it is
       needed: printers are CUPS's destinations, a job is the PDF with the
       option copies;
     - on Windows to GDI: the pages are rastered by Skia at the printer's
       resolution (at most 300 dpi) and printed with StretchDIBits(); a file
-      in BPrintSettings::file goes to DOCINFO::lpszOutput, so "Microsoft
+      in PrintSettings::file goes to DOCINFO::lpszOutput, so "Microsoft
       Print to PDF" writes it without asking.
 
     Without CUPS or printers only the PDF printer is there, and it is then
     the default one. Thread-safe.
 */
-class NGUI_SKIA_EXPORT SkiaPrintService final : public BPrintService {
+class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
  public:
   explicit SkiaPrintService(const TextSystem* text = nullptr,
                             SkiaPrintOptions options = {});
@@ -60,36 +62,37 @@ class NGUI_SKIA_EXPORT SkiaPrintService final : public BPrintService {
        (TextSystem::Default() if nullptr). */
   ~SkiaPrintService() override;
 
-  std::vector<BPrinterInfo> Printers() const override;
+  std::vector<PrinterInfo> printers() const override;
   /*!< The system's printers, then the PDF printer. */
-  std::expected<void, Error> Print(std::string_view jobName,
-                                   std::span<const BPrintPage> pages,
-                                   const BPrintSettings& settings) override;
+  std::expected<void, Error> print(std::string_view job_name,
+                                   std::span<const PrintPage> pages,
+                                   const PrintSettings& settings) override;
   /*!< InvalidArgument for the PDF printer without a file
        or for a page without a size; NotFound for an
        unknown printer; IoError if CUPS, GDI or the file
        fail. Copies count for the system's printers. */
-  int32 Resolution(std::string_view printer) const override;
+  int32 resolution(std::string_view printer) const override;
   /*!< 576 for PDF and CUPS (the grid of the PDF), the
        printer's for GDI. */
 
-  std::expected<BBitmap, Error> RenderPage(const BPrintPage& page, float dpi);
+  std::expected<BBitmap, Error> render_page(const PrintPage& page, float dpi);
   /*!< \a page rastered at \a dpi pixels per inch on
        white (B_RGBA32), as GDI prints it; also for a
        preview. InvalidArgument for a page without a size
        or a resolution that is not positive, OutOfRange if
        the bitmap would be too large. */
 
-  static bool Install(const TextSystem* text = nullptr);
+  static bool install(const TextSystem* text = nullptr);
   /*!< Makes a service of the process (with \a text) the
        default one, unless there is one; false then. */
 
  private:
   struct Data;
 
-  std::expected<BBitmap, Error> _RenderPage(const BPrintPage& page, float dpi);
+  std::expected<BBitmap, Error> render_page_locked(const PrintPage& page,
+                                                   float dpi);
 
-  std::unique_ptr<Data> fData;
+  std::unique_ptr<Data> data_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::print

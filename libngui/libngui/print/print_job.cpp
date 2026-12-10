@@ -18,77 +18,75 @@
 
 #include <libngui/print/private/print_panels.hpp>
 
-namespace ngui {
+namespace ngui::print {
 
 namespace {
 
-std::atomic<BPrintService*> sDefaultService = nullptr;
+std::atomic<PrintService*> default_service = nullptr;
 
 // Millimeters in points.
-constexpr float Millimeters(float millimeters) {
+constexpr float millimeters(float millimeters) {
   return millimeters * 72 / 25.4f;
 }
 
 }  // namespace
 
-BPaper BPaper::A4() { return {"A4", {Millimeters(210), Millimeters(297)}}; }
+Paper Paper::a4() { return {"A4", {millimeters(210), millimeters(297)}}; }
 
-BPaper BPaper::A5() { return {"A5", {Millimeters(148), Millimeters(210)}}; }
+Paper Paper::a5() { return {"A5", {millimeters(148), millimeters(210)}}; }
 
-BPaper BPaper::Letter() { return {"Letter", {612, 792}}; }
+Paper Paper::letter() { return {"Letter", {612, 792}}; }
 
-BPaper BPaper::Legal() { return {"Legal", {612, 1008}}; }
+Paper Paper::legal() { return {"Legal", {612, 1008}}; }
 
-std::vector<BPaper> BPaper::Standard() {
-  return {A4(), A5(), Letter(), Legal()};
-}
+std::vector<Paper> Paper::standard() { return {a4(), a5(), letter(), legal()}; }
 
-int32 BPrintService::Resolution(std::string_view /* printer*/) const {
+int32 PrintService::resolution(std::string_view /* printer*/) const {
   return 300;
 }
 
-BPrintService* BPrintService::Default() { return sDefaultService.load(); }
+PrintService* PrintService::get_default() { return default_service.load(); }
 
-void BPrintService::SetDefault(BPrintService* service) {
-  sDefaultService.store(service);
+void PrintService::set_default(PrintService* service) {
+  default_service.store(service);
 }
 
-struct BPrintJob::Data {
+struct PrintJob::Data {
   std::string name;
   // the settings, shared with the panels, which change them on
   // their threads
   std::shared_ptr<std::mutex> lock = std::make_shared<std::mutex>();
-  std::shared_ptr<BPrintSettings> settings = std::make_shared<BPrintSettings>();
-  std::vector<BPrintPage> pages;
+  std::shared_ptr<PrintSettings> settings = std::make_shared<PrintSettings>();
+  std::vector<PrintPage> pages;
   bool begun = false;
-  bool pageOpen = false;
+  bool page_open = false;
 
   // The current page, begun if none is open.
-  BPrintPage& CurrentPage(gfx::Size size);
+  PrintPage& current_page(gfx::Size size);
 };
 
-BPrintPage& BPrintJob::Data::CurrentPage(gfx::Size size) {
-  if (!pageOpen) {
+PrintPage& PrintJob::Data::current_page(gfx::Size size) {
+  if (!page_open) {
     pages.push_back({size, {}});
-    pageOpen = true;
+    page_open = true;
   }
   return pages.back();
 }
 
-BPrintJob::BPrintJob(std::string name) : fData(std::make_unique<Data>()) {
-  fData->name = std::move(name);
+PrintJob::PrintJob(std::string name) : data_(std::make_unique<Data>()) {
+  data_->name = std::move(name);
 }
 
-BPrintJob::~BPrintJob() = default;
+PrintJob::~PrintJob() = default;
 
 namespace {
 
 // What a panel does with its result: the job's settings and \a done.
-PrintPanelDone Apply(std::shared_ptr<std::mutex> lock,
-                     std::shared_ptr<BPrintSettings> settings,
-                     std::function<void(bool accepted)> done) {
+details::PrintPanelDone apply(std::shared_ptr<std::mutex> lock,
+                              std::shared_ptr<PrintSettings> settings,
+                              std::function<void(bool accepted)> done) {
   return [lock = std::move(lock), settings = std::move(settings),
-          done = std::move(done)](std::optional<BPrintSettings> chosen) {
+          done = std::move(done)](std::optional<PrintSettings> chosen) {
     if (chosen.has_value()) {
       const std::scoped_lock guard(*lock);
       *settings = std::move(*chosen);
@@ -102,7 +100,7 @@ PrintPanelDone Apply(std::shared_ptr<std::mutex> lock,
 }  // namespace
 
 // Shows \a panel in front of the window whose thread calls, if any.
-std::expected<BMessenger, Error> BPrintJob::_ShowPanel(
+std::expected<BMessenger, Error> PrintJob::show_panel(
     std::unique_ptr<BWindow> panel) {
   panel->ResizeToPreferred();
   if (const BWindow* parent = BWindow::_DispatchingWindow()) {
@@ -115,48 +113,48 @@ std::expected<BMessenger, Error> BPrintJob::_ShowPanel(
   return BLooper::Run(std::move(panel));
 }
 
-std::expected<BMessenger, Error> BPrintJob::ConfigPage(
+std::expected<BMessenger, Error> PrintJob::config_page(
     std::function<void(bool accepted)> done) {
-  return _ShowPanel(MakePageSetupPanel(
-      Settings(), Apply(fData->lock, fData->settings, std::move(done))));
+  return show_panel(details::make_page_setup_panel(
+      settings(), apply(data_->lock, data_->settings, std::move(done))));
 }
 
-std::expected<BMessenger, Error> BPrintJob::ConfigJob(
+std::expected<BMessenger, Error> PrintJob::config_job(
     std::function<void(bool accepted)> done) {
-  BPrintService* service = BPrintService::Default();
+  PrintService* service = PrintService::get_default();
   if (service == nullptr) {
     return Failure(ErrorCode::NotSupported, "no print service is installed");
   }
-  return _ShowPanel(
-      MakePrintPanel(Settings(), service->Printers(),
-                     Apply(fData->lock, fData->settings, std::move(done))));
+  return show_panel(details::make_print_panel(
+      settings(), service->printers(),
+      apply(data_->lock, data_->settings, std::move(done))));
 }
 
-std::expected<void, Error> BPrintJob::BeginJob() {
-  BPrintService* service = BPrintService::Default();
+std::expected<void, Error> PrintJob::begin_job() {
+  PrintService* service = PrintService::get_default();
   if (service == nullptr) {
     return Failure(ErrorCode::NotSupported, "no print service is installed");
   }
-  const BPrintSettings settings = Settings();
-  if (!settings.printer.empty()) {
-    const std::vector<BPrinterInfo> printers = service->Printers();
+  const PrintSettings current = settings();
+  if (!current.printer.empty()) {
+    const std::vector<PrinterInfo> printers = service->printers();
     const bool known =
-        std::ranges::any_of(printers, [&](const BPrinterInfo& printer) {
-          return printer.name == settings.printer;
+        std::ranges::any_of(printers, [&](const PrinterInfo& printer) {
+          return printer.name == current.printer;
         });
     if (!known) {
-      return Failure(ErrorCode::NotFound, "no printer " + settings.printer);
+      return Failure(ErrorCode::NotFound, "no printer " + current.printer);
     }
   }
-  fData->pages.clear();
-  fData->pageOpen = false;
-  fData->begun = true;
+  data_->pages.clear();
+  data_->page_open = false;
+  data_->begun = true;
   return {};
 }
 
-std::expected<void, Error> BPrintJob::DrawView(BView* view, gfx::Rect rect,
+std::expected<void, Error> PrintJob::draw_view(BView* view, gfx::Rect rect,
                                                gfx::Point where) {
-  if (!fData->begun) {
+  if (!data_->begun) {
     return Failure(ErrorCode::InvalidArgument, "the job is not begun");
   }
   if (view == nullptr) {
@@ -173,13 +171,13 @@ std::expected<void, Error> BPrintJob::DrawView(BView* view, gfx::Rect rect,
   if (!recorded.has_value()) {
     return std::unexpected(recorded.error());
   }
-  return DrawList(std::move(*recorded), rect, where);
+  return draw_list(std::move(*recorded), rect, where);
 }
 
-std::expected<void, Error> BPrintJob::DrawList(gfx::DisplayListRef list,
+std::expected<void, Error> PrintJob::draw_list(gfx::DisplayListRef list,
                                                gfx::Rect area,
                                                gfx::Point where) {
-  if (!fData->begun) {
+  if (!data_->begun) {
     return Failure(ErrorCode::InvalidArgument, "the job is not begun");
   }
   if (list == nullptr || !area.IsFinite() || !(area.Width() > 0) ||
@@ -189,80 +187,80 @@ std::expected<void, Error> BPrintJob::DrawList(gfx::DisplayListRef list,
   if (!where.IsFinite()) {
     return Failure(ErrorCode::InvalidArgument, "no place on the page");
   }
-  const gfx::Rect paper = PaperRect();
-  const gfx::Rect printable = PrintableRect();
-  BPrintPage& page = fData->CurrentPage({paper.Width(), paper.Height()});
+  const gfx::Rect paper = paper_rect();
+  const gfx::Rect printable = printable_rect();
+  PrintPage& page = data_->current_page({paper.Width(), paper.Height()});
   page.placements.push_back({std::move(list),
                              area,
                              {printable.x0 + where.x, printable.y0 + where.y},
-                             0.75f * Settings().scale / 100});
+                             0.75f * settings().scale / 100});
   return {};
 }
 
-void BPrintJob::SpoolPage() {
-  if (!fData->begun) {
+void PrintJob::spool_page() {
+  if (!data_->begun) {
     return;
   }
   // a page without drawing is a blank page
-  if (!fData->pageOpen) {
-    const gfx::Rect paper = PaperRect();
-    (void)fData->CurrentPage({paper.Width(), paper.Height()});
+  if (!data_->page_open) {
+    const gfx::Rect paper = paper_rect();
+    (void)data_->current_page({paper.Width(), paper.Height()});
   }
-  fData->pageOpen = false;
+  data_->page_open = false;
 }
 
-std::expected<void, Error> BPrintJob::CommitJob() {
-  if (!fData->begun) {
+std::expected<void, Error> PrintJob::commit_job() {
+  if (!data_->begun) {
     return Failure(ErrorCode::InvalidArgument, "the job is not begun");
   }
-  fData->pageOpen = false;
-  fData->begun = false;
-  std::vector<BPrintPage> pages = std::move(fData->pages);
-  fData->pages.clear();
+  data_->page_open = false;
+  data_->begun = false;
+  std::vector<PrintPage> pages = std::move(data_->pages);
+  data_->pages.clear();
   if (pages.empty()) {
     return Failure(ErrorCode::InvalidArgument, "the job has no pages");
   }
-  BPrintService* service = BPrintService::Default();
+  PrintService* service = PrintService::get_default();
   if (service == nullptr) {
     return Failure(ErrorCode::NotSupported, "no print service is installed");
   }
-  return service->Print(fData->name, pages, Settings());
+  return service->print(data_->name, pages, settings());
 }
 
-void BPrintJob::CancelJob() {
-  fData->pages.clear();
-  fData->pageOpen = false;
-  fData->begun = false;
+void PrintJob::cancel_job() {
+  data_->pages.clear();
+  data_->page_open = false;
+  data_->begun = false;
 }
 
-bool BPrintJob::CanContinue() const { return fData->begun; }
+bool PrintJob::can_continue() const { return data_->begun; }
 
-BPrintSettings BPrintJob::Settings() const {
-  const std::scoped_lock guard(*fData->lock);
-  return *fData->settings;
+PrintSettings PrintJob::settings() const {
+  const std::scoped_lock guard(*data_->lock);
+  return *data_->settings;
 }
 
-void BPrintJob::SetSettings(const BPrintSettings& settings) {
-  const std::scoped_lock guard(*fData->lock);
-  *fData->settings = settings;
-  fData->settings->copies = std::max(settings.copies, 1);
+void PrintJob::set_settings(const PrintSettings& settings) {
+  const std::scoped_lock guard(*data_->lock);
+  *data_->settings = settings;
+  data_->settings->copies = std::max(settings.copies, 1);
   if (!std::isfinite(settings.scale) || settings.scale <= 0) {
-    fData->settings->scale = 100;
+    data_->settings->scale = 100;
   }
 }
 
-gfx::Rect BPrintJob::PaperRect() const {
-  const BPrintSettings settings = Settings();
-  const gfx::Size size = settings.paper.size;
-  if (settings.orientation == BPrintOrientation::Landscape) {
+gfx::Rect PrintJob::paper_rect() const {
+  const PrintSettings current = settings();
+  const gfx::Size size = current.paper.size;
+  if (current.orientation == PrintOrientation::landscape) {
     return {0, 0, size.h, size.w};
   }
   return {0, 0, size.w, size.h};
 }
 
-gfx::Rect BPrintJob::PrintableRect() const {
-  const gfx::Rect paper = PaperRect();
-  const BPrintMargins margins = Settings().margins;
+gfx::Rect PrintJob::printable_rect() const {
+  const gfx::Rect paper = paper_rect();
+  const PrintMargins margins = settings().margins;
   gfx::Rect printable{paper.x0 + margins.left, paper.y0 + margins.top,
                       paper.x1 - margins.right, paper.y1 - margins.bottom};
   if (printable.x1 < printable.x0) {
@@ -274,26 +272,28 @@ gfx::Rect BPrintJob::PrintableRect() const {
   return printable;
 }
 
-void BPrintJob::GetResolution(int32* xDPI, int32* yDPI) const {
-  const BPrintService* service = BPrintService::Default();
+void PrintJob::get_resolution(int32* x_dpi, int32* y_dpi) const {
+  const PrintService* service = PrintService::get_default();
   const int32 dpi =
-      service != nullptr ? service->Resolution(Settings().printer) : 300;
-  if (xDPI != nullptr) {
-    *xDPI = dpi;
+      service != nullptr ? service->resolution(settings().printer) : 300;
+  if (x_dpi != nullptr) {
+    *x_dpi = dpi;
   }
-  if (yDPI != nullptr) {
-    *yDPI = dpi;
+  if (y_dpi != nullptr) {
+    *y_dpi = dpi;
   }
 }
 
-int32 BPrintJob::FirstPage() const { return std::max(Settings().firstPage, 1); }
-
-int32 BPrintJob::LastPage() const {
-  return std::max(Settings().lastPage, FirstPage());
+int32 PrintJob::first_page() const {
+  return std::max(settings().first_page, 1);
 }
 
-int32 BPrintJob::SpooledPages() const {
-  return static_cast<int32>(fData->pages.size());
+int32 PrintJob::last_page() const {
+  return std::max(settings().last_page, first_page());
 }
 
-}  // namespace ngui
+int32 PrintJob::spooled_pages() const {
+  return static_cast<int32>(data_->pages.size());
+}
+
+}  // namespace ngui::print

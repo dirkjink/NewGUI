@@ -1,0 +1,32 @@
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+#
+# The report of .github/scripts/rename-area.py (ADR-134, step 4): the
+# naming options of the template, with the types in a style none of them
+# has.
+Checks: '-*,readability-identifier-naming'
+HeaderFilterRegex: '.*/(libngui|ngui_[a-z]+)/.*'
+CheckOptions:
+  readability-identifier-naming.AggressiveDependentMemberLookup: true
+  # Types are reported in a style none of them has, so that every type
+  # shows up with its uses; the tool keeps those whose name changes.
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.ClassCase: UPPER_CASE
+  readability-identifier-naming.StructCase: UPPER_CASE
+  readability-identifier-naming.UnionCase: UPPER_CASE
+  readability-identifier-naming.EnumCase: UPPER_CASE
+  readability-identifier-naming.TypeAliasCase: UPPER_CASE
+  readability-identifier-naming.TypedefCase: UPPER_CASE
+  readability-identifier-naming.ConceptCase: lower_case
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.PublicMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: _
+  readability-identifier-naming.ProtectedMemberCase: lower_case
+  readability-identifier-naming.ProtectedMemberSuffix: _
+  readability-identifier-naming.EnumConstantCase: lower_case
+  readability-identifier-naming.ConstexprVariableCase: lower_case

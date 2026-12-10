@@ -59,29 +59,29 @@ gfx::DisplayListRef Square() {
 // Installs \a service as the default one while it lives.
 class ScopedService {
  public:
-  explicit ScopedService(BPrintService* service) {
-    BPrintService::SetDefault(service);
+  explicit ScopedService(print::PrintService* service) {
+    print::PrintService::set_default(service);
   }
 
-  ~ScopedService() { BPrintService::SetDefault(nullptr); }
+  ~ScopedService() { print::PrintService::set_default(nullptr); }
 };
 
 // A job "Squares" on US Letter: the square at the printable rectangle's
 // corner on page 1, at (100, 0) at 200 % on page 2.
-std::expected<void, Error> PrintSquares(const BPrintSettings& base) {
-  BPrintJob job("Squares");
-  BPrintSettings settings = base;
-  settings.paper = BPaper::Letter();
-  job.SetSettings(settings);
-  if (auto begun = job.BeginJob(); !begun.has_value()) {
+std::expected<void, Error> PrintSquares(const print::PrintSettings& base) {
+  print::PrintJob job("Squares");
+  print::PrintSettings settings = base;
+  settings.paper = print::Paper::letter();
+  job.set_settings(settings);
+  if (auto begun = job.begin_job(); !begun.has_value()) {
     return begun;
   }
-  (void)job.DrawList(Square(), {0, 0, 100, 100}, {0, 0});
-  job.SpoolPage();
+  (void)job.draw_list(Square(), {0, 0, 100, 100}, {0, 0});
+  job.spool_page();
   settings.scale = 200;
-  job.SetSettings(settings);
-  (void)job.DrawList(Square(), {0, 0, 100, 100}, {100, 0});
-  return job.CommitJob();
+  job.set_settings(settings);
+  (void)job.draw_list(Square(), {0, 0, 100, 100}, {100, 0});
+  return job.commit_job();
 }
 
 TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
@@ -99,26 +99,26 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
   // a printer, and is what a print preview and an archive need.
   //
   // Given
-  SkiaPrintService service(nullptr, {.systemPrinters = false});
+  print::SkiaPrintService service(nullptr, {.system_printers = false});
   const ScopedService installed(&service);
   const std::filesystem::path file =
       std::filesystem::path(testing::TempDir()) / "squares.pdf";
   std::filesystem::remove(file);
-  BPrintSettings settings;
-  settings.printer = std::string(kPdfFilePrinter);
+  print::PrintSettings settings;
+  settings.printer = std::string(print::pdf_file_printer);
   settings.file = file.string();
 
   // When
-  const std::vector<BPrinterInfo> printers = service.Printers();
+  const std::vector<print::PrinterInfo> printers = service.printers();
   const auto printed = PrintSquares(settings);
   const std::string pdf = ReadFile(file);
 
   // Then
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
   ASSERT_EQ(printers.size(), 1u);
-  EXPECT_EQ(printers[0].name, kPdfFilePrinter);
-  EXPECT_TRUE(printers[0].isDefault);
-  EXPECT_TRUE(printers[0].writesFile);
+  EXPECT_EQ(printers[0].name, print::pdf_file_printer);
+  EXPECT_TRUE(printers[0].is_default);
+  EXPECT_TRUE(printers[0].writes_file);
   EXPECT_TRUE(pdf.starts_with("%PDF-"));
   EXPECT_NE(pdf.find("Squares"), std::string::npos);
   if (!CanRaster()) {
@@ -144,7 +144,7 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
 TEST(SkiaPrintTest, ThePdfFileNameIsUtf8) {
   // What is tested: The job "Squares" printed on the PDF printer into a
   // file whose name has letters beyond ASCII ("Übersicht-ñ.pdf"), given
-  // in UTF-8 as BPrintSettings::file is.
+  // in UTF-8 as PrintSettings::file is.
   // Success criteria: The job succeeds and the file of that name (made
   // from the UTF-8 bytes) is a PDF.
   // Why it matters: Paths are UTF-8 throughout the API; under MSVC a
@@ -152,15 +152,15 @@ TEST(SkiaPrintTest, ThePdfFileNameIsUtf8) {
   // gives another name or fails while the job reports success.
   //
   // Given
-  SkiaPrintService service(nullptr, {.systemPrinters = false});
+  print::SkiaPrintService service(nullptr, {.system_printers = false});
   const ScopedService installed(&service);
   const std::u8string name = u8"Übersicht-ñ.pdf";
   const std::filesystem::path file =
       std::filesystem::path(testing::TempDir()) / name;
   std::filesystem::remove(file);
   const std::u8string utf8 = file.u8string();
-  BPrintSettings settings;
-  settings.printer = std::string(kPdfFilePrinter);
+  print::PrintSettings settings;
+  settings.printer = std::string(print::pdf_file_printer);
   settings.file = std::string(utf8.begin(), utf8.end());
 
   // When
@@ -194,19 +194,20 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   std::filesystem::remove(directory / "job.pdf");
   const std::string directoryName = directory.string();
   const ScopedEnvironment fakeDirectory("FAKE_CUPS_DIR", directoryName.c_str());
-  SkiaPrintService service(nullptr, {.cupsLibrary = NGUI_TEST_FAKE_CUPS});
+  print::SkiaPrintService service(nullptr,
+                                  {.cups_library = NGUI_TEST_FAKE_CUPS});
   const ScopedService installed(&service);
-  BPrintSettings settings;
+  print::PrintSettings settings;
   settings.printer = "Lab/duplex";
   settings.copies = 3;
-  BPrintSettings toFile;
-  toFile.printer = std::string(kPdfFilePrinter);
+  print::PrintSettings toFile;
+  toFile.printer = std::string(print::pdf_file_printer);
   toFile.file = (directory / "file.pdf").string();
-  BPrintSettings broken;
+  print::PrintSettings broken;
   broken.printer = "Broken";
 
   // When
-  const std::vector<BPrinterInfo> printers = service.Printers();
+  const std::vector<print::PrinterInfo> printers = service.printers();
   const auto printed = PrintSquares(settings);
   const auto filed = PrintSquares(toFile);
   const auto refused = PrintSquares(broken);
@@ -215,10 +216,10 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   ASSERT_EQ(printers.size(), 5u);
   EXPECT_EQ(printers[0].name, "Office");
   EXPECT_EQ(printers[0].description, "Office printer");
-  EXPECT_TRUE(printers[0].isDefault);
+  EXPECT_TRUE(printers[0].is_default);
   EXPECT_EQ(printers[2].name, "Lab/duplex");
-  EXPECT_EQ(printers[4].name, kPdfFilePrinter);
-  EXPECT_FALSE(printers[4].isDefault);
+  EXPECT_EQ(printers[4].name, print::pdf_file_printer);
+  EXPECT_FALSE(printers[4].is_default);
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
   ASSERT_TRUE(filed.has_value()) << filed.error().message;
   EXPECT_EQ(ReadFile(directory / "job.txt"),
@@ -238,32 +239,32 @@ TEST(SkiaPrintTest, WithoutCupsThereIsOnlyThePdfPrinter) {
   // the system's printers on Windows); a job for a printer "Office" and
   // one on the PDF printer without a file.
   // Success criteria: Only the PDF printer, as default; "Office" is
-  // NotFound at BeginJob(), the PDF printer without a file
+  // NotFound at begin_job(), the PDF printer without a file
   // InvalidArgument.
   // Why it matters: A machine without CUPS still prints to PDF, and a
   // program learns why its printer is not there.
   //
   // Given
 #if defined(_WIN32)
-  SkiaPrintService service(nullptr, {.systemPrinters = false});
+  print::SkiaPrintService service(nullptr, {.system_printers = false});
 #else
-  SkiaPrintService service(nullptr,
-                           {.cupsLibrary = "/nonexistent/libcups.so.2"});
+  print::SkiaPrintService service(
+      nullptr, {.cups_library = "/nonexistent/libcups.so.2"});
 #endif
   const ScopedService installed(&service);
-  BPrintSettings office;
+  print::PrintSettings office;
   office.printer = "Office";
-  BPrintSettings noFile;
-  noFile.printer = std::string(kPdfFilePrinter);
+  print::PrintSettings noFile;
+  noFile.printer = std::string(print::pdf_file_printer);
 
   // When
-  const std::vector<BPrinterInfo> printers = service.Printers();
+  const std::vector<print::PrinterInfo> printers = service.printers();
   const auto unknown = PrintSquares(office);
   const auto withoutFile = PrintSquares(noFile);
 
   // Then
   ASSERT_EQ(printers.size(), 1u);
-  EXPECT_TRUE(printers[0].isDefault);
+  EXPECT_TRUE(printers[0].is_default);
   ASSERT_FALSE(unknown.has_value());
   EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
   ASSERT_FALSE(withoutFile.has_value());
@@ -273,7 +274,7 @@ TEST(SkiaPrintTest, WithoutCupsThereIsOnlyThePdfPrinter) {
 TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   // What is tested: A page of 300 × 200 points with the gallery of the
   // Haiku look and a line of text at the corner and the square at (200,
-  // 20) at 0.5 points per pixel, rastered for GDI (RenderPage()) at 72 and
+  // 20) at 0.5 points per pixel, rastered for GDI (render_page()) at 72 and
   // at 96 dpi, and printed as PDF and rastered by pdftoppm at 96 dpi;
   // pages without a size or resolution.
   // Success criteria: 300 × 200 pixels at 72 dpi with the square's red at
@@ -286,28 +287,29 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   // Given
   const auto text = text::FontTextSystem::CreateBundled(12);
   ASSERT_TRUE(text.has_value());
-  SkiaPrintService service(text->get(), {.systemPrinters = false});
+  print::SkiaPrintService service(text->get(), {.system_printers = false});
   gfx::Canvas canvas({0, 0, 240, 160});
   canvas.FillRect({0, 0, 240, 160}, {.color = {0.9f, 0.9f, 0.9f, 1}});
   canvas.DrawList(LookGallery(*CreateHaikuLook()), {0, 0});
   (*text)
       ->Shape("Printed", FontRole::Plain)
       .Draw(canvas, {8, 150}, {.color = {0, 0, 0, 1}});
-  const BPrintPage page{{300, 200},
-                        {{canvas.Finish(), {0, 0, 240, 160}, {0, 0}, 0.75f},
-                         {Square(), {0, 0, 100, 100}, {200, 20}, 0.5f}}};
+  const print::PrintPage page{
+      {300, 200},
+      {{canvas.Finish(), {0, 0, 240, 160}, {0, 0}, 0.75f},
+       {Square(), {0, 0, 100, 100}, {200, 20}, 0.5f}}};
   const std::filesystem::path file =
       std::filesystem::path(testing::TempDir()) / "page.pdf";
-  BPrintSettings settings;
-  settings.printer = std::string(kPdfFilePrinter);
+  print::PrintSettings settings;
+  settings.printer = std::string(print::pdf_file_printer);
   settings.file = file.string();
 
   // When
-  const auto small = service.RenderPage(page, 72);
-  const auto screen = service.RenderPage(page, 96);
-  const auto printed = service.Print("Page", std::span(&page, 1), settings);
-  const auto noSize = service.RenderPage({{0, 200}, {}}, 72);
-  const auto noDpi = service.RenderPage(page, 0);
+  const auto small = service.render_page(page, 72);
+  const auto screen = service.render_page(page, 96);
+  const auto printed = service.print("Page", std::span(&page, 1), settings);
+  const auto noSize = service.render_page({{0, 200}, {}}, 72);
+  const auto noDpi = service.render_page(page, 0);
 
   // Then
   ASSERT_TRUE(small.has_value()) << small.error().message;
@@ -344,10 +346,10 @@ TEST(SkiaPrintTest, WindowsPrintsThroughGdi) {
   // machine without paper has, and it writes what GDI got.
   //
   // Given
-  SkiaPrintService service;
-  const std::vector<BPrinterInfo> printers = service.Printers();
+  print::SkiaPrintService service;
+  const std::vector<print::PrinterInfo> printers = service.printers();
   const bool hasPrinter =
-      std::ranges::any_of(printers, [](const BPrinterInfo& printer) {
+      std::ranges::any_of(printers, [](const print::PrinterInfo& printer) {
         return printer.name == "Microsoft Print to PDF";
       });
   if (!hasPrinter) {
@@ -357,7 +359,7 @@ TEST(SkiaPrintTest, WindowsPrintsThroughGdi) {
   const std::filesystem::path file =
       std::filesystem::path(testing::TempDir()) / "gdi.pdf";
   std::filesystem::remove(file);
-  BPrintSettings settings;
+  print::PrintSettings settings;
   settings.printer = "Microsoft Print to PDF";
   settings.file = file.string();
 

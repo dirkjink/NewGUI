@@ -29,23 +29,23 @@
 #include <libngui/print/private/system_printers.hpp>
 #include <libngui/private/utf8_path.hpp>
 
-namespace ngui {
+namespace ngui::print {
 
 namespace {
 
 // The printers of the platform's print system.
-std::vector<BPrinterInfo> SystemPrinters(const SkiaPrintOptions& options) {
-  if (!options.systemPrinters) {
+std::vector<PrinterInfo> system_printers(const SkiaPrintOptions& options) {
+  if (!options.system_printers) {
     return {};
   }
 #if defined(_WIN32)
-  return print::GdiPrinters();
+  return details::gdi_printers();
 #else
-  return print::CupsPrinters(options.cupsLibrary);
+  return details::cups_printers(options.cups_library);
 #endif
 }
 
-bool ValidPage(const BPrintPage& page) {
+bool valid_page(const PrintPage& page) {
   return std::isfinite(page.size.w) && std::isfinite(page.size.h) &&
          page.size.w > 0 && page.size.h > 0 &&
          page.size.w <= gfx::kPdfMaxPageSize &&
@@ -63,10 +63,10 @@ struct SkiaPrintService::Data {
   std::set<gfx::FontId> fonts;
 
   // The fonts the text system has loaded by now; under lock.
-  void AddFonts();
+  void add_fonts();
 };
 
-void SkiaPrintService::Data::AddFonts() {
+void SkiaPrintService::Data::add_fonts() {
   const TextSystem& system = text != nullptr ? *text : TextSystem::Default();
   for (const FontFile& font : system.Fonts()) {
     if (fonts.insert(font.id).second) {
@@ -77,82 +77,84 @@ void SkiaPrintService::Data::AddFonts() {
 
 SkiaPrintService::SkiaPrintService(const TextSystem* text,
                                    SkiaPrintOptions options)
-    : fData(std::make_unique<Data>()) {
-  fData->text = text;
-  fData->options = std::move(options);
+    : data_(std::make_unique<Data>()) {
+  data_->text = text;
+  data_->options = std::move(options);
 }
 
 SkiaPrintService::~SkiaPrintService() = default;
 
-std::vector<BPrinterInfo> SkiaPrintService::Printers() const {
-  std::vector<BPrinterInfo> printers = SystemPrinters(fData->options);
-  const bool hasDefault = std::ranges::any_of(
-      printers, [](const BPrinterInfo& printer) { return printer.isDefault; });
+std::vector<PrinterInfo> SkiaPrintService::printers() const {
+  std::vector<PrinterInfo> printers = system_printers(data_->options);
+  const bool has_default = std::ranges::any_of(
+      printers, [](const PrinterInfo& printer) { return printer.is_default; });
   printers.push_back(
-      {std::string(kPdfFilePrinter), "PDF file", !hasDefault, true});
+      {std::string(pdf_file_printer), "PDF file", !has_default, true});
   return printers;
 }
 
-std::expected<void, Error> SkiaPrintService::Print(
-    std::string_view jobName, std::span<const BPrintPage> pages,
-    const BPrintSettings& settings) {
+std::expected<void, Error> SkiaPrintService::print(
+    std::string_view job_name, std::span<const PrintPage> pages,
+    const PrintSettings& settings) {
   if (pages.empty()) {
     return Failure(ErrorCode::InvalidArgument, "no pages");
   }
-  if (!std::ranges::all_of(pages, ValidPage)) {
+  if (!std::ranges::all_of(pages, valid_page)) {
     return Failure(ErrorCode::InvalidArgument,
                    "a page without a size PDF can hold");
   }
-  const std::vector<BPrinterInfo> printers = Printers();
+  const std::vector<PrinterInfo> known = printers();
   const auto printer =
-      std::ranges::find_if(printers, [&](const BPrinterInfo& info) {
-        return settings.printer.empty() ? info.isDefault
+      std::ranges::find_if(known, [&](const PrinterInfo& info) {
+        return settings.printer.empty() ? info.is_default
                                         : info.name == settings.printer;
       });
-  if (printer == printers.end()) {
+  if (printer == known.end()) {
     return Failure(ErrorCode::NotFound, "no printer " + settings.printer);
   }
-  if (printer->writesFile && settings.file.empty()) {
+  if (printer->writes_file && settings.file.empty()) {
     return Failure(ErrorCode::InvalidArgument, "the PDF printer needs a file");
   }
 
-  const std::scoped_lock lock(fData->lock);
-  fData->AddFonts();
+  const std::scoped_lock lock(data_->lock);
+  data_->add_fonts();
 
 #if defined(_WIN32)
-  if (!printer->writesFile) {
+  if (!printer->writes_file) {
     // GDI: each page rastered by Skia
     const auto raster =
-        [this](const BPrintPage& page,
-               float dpi) -> std::expected<print::RasterPage, Error> {
-      const std::expected<BBitmap, Error> bitmap = _RenderPage(page, dpi);
+        [this](const PrintPage& page,
+               float dpi) -> std::expected<details::RasterPage, Error> {
+      const std::expected<BBitmap, Error> bitmap =
+          render_page_locked(page, dpi);
       if (!bitmap.has_value()) {
         return std::unexpected(bitmap.error());
       }
       const auto width = static_cast<std::size_t>(bitmap->Bounds().Width());
       const auto height = static_cast<std::size_t>(bitmap->Bounds().Height());
-      print::RasterPage pixels{static_cast<int32>(width),
-                               static_cast<int32>(height),
-                               std::vector<std::uint8_t>(width * height * 4)};
-      const auto bytesPerRow = static_cast<std::size_t>(bitmap->BytesPerRow());
+      details::RasterPage pixels{static_cast<int32>(width),
+                                 static_cast<int32>(height),
+                                 std::vector<std::uint8_t>(width * height * 4)};
+      const auto bytes_per_row =
+          static_cast<std::size_t>(bitmap->BytesPerRow());
       for (std::size_t y = 0; y < height; y++) {
-        std::copy_n(bitmap->Bits().data() + y * bytesPerRow, width * 4,
+        std::copy_n(bitmap->Bits().data() + y * bytes_per_row, width * 4,
                     pixels.bgra.data() + y * width * 4);
       }
       return pixels;
     };
-    return print::GdiPrint(printer->name, jobName, pages, settings, raster);
+    return details::gdi_print(printer->name, job_name, pages, settings, raster);
   }
 #endif
 
-  gfx::PdfOptions pdf = fData->options.pdf;
+  gfx::PdfOptions pdf = data_->options.pdf;
   if (pdf.title.empty()) {
-    pdf.title = std::string(jobName);
+    pdf.title = std::string(job_name);
   }
   std::ostringstream memory(std::ios::binary);
   std::ofstream file;
   std::ostream* out = &memory;
-  if (printer->writesFile) {
+  if (printer->writes_file) {
     // UTF-8, not the narrow string MSVC takes in the system's code page
     const std::optional<std::filesystem::path> path =
         detail::PathFromUtf8(settings.file);
@@ -166,17 +168,17 @@ std::expected<void, Error> SkiaPrintService::Print(
     out = &file;
   }
   {
-    gfx::PdfDocument document(fData->backend, *out, pdf);
-    for (const BPrintPage& page : pages) {
+    gfx::PdfDocument document(data_->backend, *out, pdf);
+    for (const PrintPage& page : pages) {
       if (auto begun = document.BeginPage(page.size); !begun.has_value()) {
         return begun;
       }
-      for (const BPrintPage::Placement& placement : page.placements) {
+      for (const PrintPage::Placement& placement : page.placements) {
         if (placement.list == nullptr) {
           continue;
         }
         auto drawn = document.Draw(*placement.list, placement.area,
-                                   placement.at, placement.pointsPerPixel);
+                                   placement.at, placement.points_per_pixel);
         if (!drawn.has_value()) {
           return drawn;
         }
@@ -186,37 +188,38 @@ std::expected<void, Error> SkiaPrintService::Print(
       return closed;
     }
   }
-  if (printer->writesFile) {
+  if (printer->writes_file) {
     return {};
   }
   const std::string bytes = std::move(memory).str();
-  return print::CupsPrint(fData->options.cupsLibrary, printer->name, jobName,
-                          std::as_bytes(std::span(bytes)), settings.copies);
+  return details::cups_print(data_->options.cups_library, printer->name,
+                             job_name, std::as_bytes(std::span(bytes)),
+                             settings.copies);
 }
 
-int32 SkiaPrintService::Resolution(std::string_view printer) const {
+int32 SkiaPrintService::resolution(std::string_view printer) const {
 #if defined(_WIN32)
-  if (printer != kPdfFilePrinter) {
-    return print::GdiResolution(printer);
+  if (printer != pdf_file_printer) {
+    return details::gdi_resolution(printer);
   }
 #else
   (void)printer;
 #endif
   return static_cast<int32>(std::lround(
-      fData->options.pdf.resolution > 0 ? fData->options.pdf.resolution : 576));
+      data_->options.pdf.resolution > 0 ? data_->options.pdf.resolution : 576));
 }
 
-std::expected<BBitmap, Error> SkiaPrintService::RenderPage(
-    const BPrintPage& page, float dpi) {
-  const std::scoped_lock lock(fData->lock);
-  fData->AddFonts();
-  return _RenderPage(page, dpi);
+std::expected<BBitmap, Error> SkiaPrintService::render_page(
+    const PrintPage& page, float dpi) {
+  const std::scoped_lock lock(data_->lock);
+  data_->add_fonts();
+  return render_page_locked(page, dpi);
 }
 
-// RenderPage() under the lock.
-std::expected<BBitmap, Error> SkiaPrintService::_RenderPage(
-    const BPrintPage& page, float dpi) {
-  if (!ValidPage(page) || !std::isfinite(dpi) || dpi <= 0) {
+// render_page() under the lock.
+std::expected<BBitmap, Error> SkiaPrintService::render_page_locked(
+    const PrintPage& page, float dpi) {
+  if (!valid_page(page) || !std::isfinite(dpi) || dpi <= 0) {
     return Failure(ErrorCode::InvalidArgument, "no page or resolution");
   }
   const float width = std::round(page.size.w / 72 * dpi);
@@ -242,37 +245,37 @@ std::expected<BBitmap, Error> SkiaPrintService::_RenderPage(
   }
   SkCanvas* canvas = surface->getCanvas();
   canvas->clear(SK_ColorWHITE);
-  const float dotsPerPoint = dpi / 72;
-  for (const BPrintPage::Placement& placement : page.placements) {
-    if (placement.list == nullptr || !(placement.pointsPerPixel > 0)) {
+  const float dots_per_point = dpi / 72;
+  for (const PrintPage::Placement& placement : page.placements) {
+    if (placement.list == nullptr || !(placement.points_per_pixel > 0)) {
       continue;
     }
     // device = (at + (logical - area origin) * ppp) * dots per point
-    const float scale = placement.pointsPerPixel * dotsPerPoint;
+    const float scale = placement.points_per_pixel * dots_per_point;
     const gfx::Point offset{
-        placement.at.x / placement.pointsPerPixel - placement.area.x0,
-        placement.at.y / placement.pointsPerPixel - placement.area.y0};
+        placement.at.x / placement.points_per_pixel - placement.area.x0,
+        placement.at.y / placement.points_per_pixel - placement.area.y0};
     canvas->save();
     canvas->clipRect(
-        SkRect::MakeXYWH(std::floor(placement.at.x * dotsPerPoint + 0.5f),
-                         std::floor(placement.at.y * dotsPerPoint + 0.5f),
+        SkRect::MakeXYWH(std::floor(placement.at.x * dots_per_point + 0.5f),
+                         std::floor(placement.at.y * dots_per_point + 0.5f),
                          std::floor(placement.area.Width() * scale + 0.5f),
                          std::floor(placement.area.Height() * scale + 0.5f)),
         false);
-    fData->backend._RenderOnCanvas(canvas, *placement.list, offset, scale,
+    data_->backend._RenderOnCanvas(canvas, *placement.list, offset, scale,
                                    false);
     canvas->restore();
   }
   return bitmap;
 }
 
-bool SkiaPrintService::Install(const TextSystem* text) {
-  if (BPrintService::Default() != nullptr) {
+bool SkiaPrintService::install(const TextSystem* text) {
+  if (PrintService::get_default() != nullptr) {
     return false;
   }
   static SkiaPrintService service(text);
-  BPrintService::SetDefault(&service);
+  PrintService::set_default(&service);
   return true;
 }
 
-}  // namespace ngui
+}  // namespace ngui::print

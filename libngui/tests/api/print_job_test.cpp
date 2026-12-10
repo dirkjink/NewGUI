@@ -43,17 +43,17 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // A print service that keeps what it is given.
-class RecordingService : public BPrintService {
+class RecordingService : public print::PrintService {
  public:
-  std::vector<BPrinterInfo> Printers() const override {
+  std::vector<print::PrinterInfo> printers() const override {
     return {{"Office", "Office printer", true, false},
             {"Lab", "", false, false},
             {"PDF", "PDF file", false, true}};
   }
 
-  std::expected<void, Error> Print(std::string_view jobName,
-                                   std::span<const BPrintPage> pages,
-                                   const BPrintSettings& settings) override {
+  std::expected<void, Error> print(
+      std::string_view jobName, std::span<const print::PrintPage> pages,
+      const print::PrintSettings& settings) override {
     if (settings.printer == "Lab") {
       return Failure(ErrorCode::IoError, "the lab printer is jammed");
     }
@@ -63,23 +63,23 @@ class RecordingService : public BPrintService {
     return {};
   }
 
-  int32 Resolution(std::string_view printer) const override {
+  int32 resolution(std::string_view printer) const override {
     return printer == "Lab" ? 600 : 1200;
   }
 
   std::string name;
-  std::vector<BPrintPage> printed;
-  BPrintSettings lastSettings;
+  std::vector<print::PrintPage> printed;
+  print::PrintSettings lastSettings;
 };
 
 // Installs \a service as the default one while it lives.
 class ScopedService {
  public:
-  explicit ScopedService(BPrintService* service) {
-    BPrintService::SetDefault(service);
+  explicit ScopedService(print::PrintService* service) {
+    print::PrintService::set_default(service);
   }
 
-  ~ScopedService() { BPrintService::SetDefault(nullptr); }
+  ~ScopedService() { print::PrintService::set_default(nullptr); }
 };
 
 gfx::DisplayListRef Square() {
@@ -92,50 +92,50 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
   // What is tested: A job "Report" on US Letter with margins of half an
   // inch: a list of 100 × 50 drawn at (10, 20) of the printable rectangle,
   // a page spooled, one spooled without drawing, a third drawn at 200 %
-  // in landscape after SetSettings(); copies 0 and a scale of 0 in the
+  // in landscape after set_settings(); copies 0 and a scale of 0 in the
   // settings; the resolution of the default printer.
   // Success criteria: The service gets "Report" with three pages: 612 ×
   // 792 points with the list at (46, 56), 0.75 points per pixel; an empty
   // one of the same size; 792 × 612 with the list at 1.5 points per pixel.
   // The paper and printable rectangles follow the orientation, copies
   // become 1, a scale of 0 becomes 100; the resolution is the service's;
-  // the job cannot continue after CommitJob().
+  // the job cannot continue after commit_job().
   // Why it matters: Programs print by placing views on pages in points
   // (Haiku's BPrintJob); the pages must reach the printer as placed.
   //
   // Given
   RecordingService service;
   const ScopedService installed(&service);
-  BPrintJob job("Report");
-  BPrintSettings settings;
-  settings.paper = BPaper::Letter();
+  print::PrintJob job("Report");
+  print::PrintSettings settings;
+  settings.paper = print::Paper::letter();
   settings.copies = 0;
   settings.scale = 0;
-  job.SetSettings(settings);
+  job.set_settings(settings);
   const gfx::DisplayListRef square = Square();
 
   // When
-  ASSERT_TRUE(job.BeginJob().has_value());
-  const bool begun = job.CanContinue();
-  const gfx::Rect paper = job.PaperRect();
-  const gfx::Rect printable = job.PrintableRect();
-  ASSERT_TRUE(job.DrawList(square, {0, 0, 100, 50}, {10, 20}).has_value());
-  job.SpoolPage();
-  job.SpoolPage();
-  settings.orientation = BPrintOrientation::Landscape;
+  ASSERT_TRUE(job.begin_job().has_value());
+  const bool begun = job.can_continue();
+  const gfx::Rect paper = job.paper_rect();
+  const gfx::Rect printable = job.printable_rect();
+  ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {10, 20}).has_value());
+  job.spool_page();
+  job.spool_page();
+  settings.orientation = print::PrintOrientation::landscape;
   settings.scale = 200;
-  job.SetSettings(settings);
-  const gfx::Rect landscape = job.PaperRect();
-  ASSERT_TRUE(job.DrawList(square, {0, 0, 100, 50}, {0, 0}).has_value());
-  const int32 spooled = job.SpooledPages();
+  job.set_settings(settings);
+  const gfx::Rect landscape = job.paper_rect();
+  ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {0, 0}).has_value());
+  const int32 spooled = job.spooled_pages();
   int32 dpi = 0;
-  job.GetResolution(&dpi, nullptr);
-  const auto committed = job.CommitJob();
+  job.get_resolution(&dpi, nullptr);
+  const auto committed = job.commit_job();
 
   // Then
   ASSERT_TRUE(committed.has_value()) << committed.error().message;
   EXPECT_TRUE(begun);
-  EXPECT_FALSE(job.CanContinue());
+  EXPECT_FALSE(job.can_continue());
   EXPECT_EQ(paper, (gfx::Rect{0, 0, 612, 792}));
   EXPECT_EQ(printable, (gfx::Rect{36, 36, 576, 756}));
   EXPECT_EQ(landscape, (gfx::Rect{0, 0, 792, 612}));
@@ -144,20 +144,20 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
   EXPECT_EQ(service.name, "Report");
   EXPECT_EQ(service.lastSettings.copies, 1);
   ASSERT_EQ(service.printed.size(), 3u);
-  const BPrintPage& first = service.printed[0];
+  const print::PrintPage& first = service.printed[0];
   EXPECT_EQ(first.size, (gfx::Size{612, 792}));
   ASSERT_EQ(first.placements.size(), 1u);
   EXPECT_EQ(first.placements[0].list, square);
   EXPECT_EQ(first.placements[0].area, (gfx::Rect{0, 0, 100, 50}));
   EXPECT_EQ(first.placements[0].at, (gfx::Point{46, 56}));
-  EXPECT_FLOAT_EQ(first.placements[0].pointsPerPixel, 0.75f);
+  EXPECT_FLOAT_EQ(first.placements[0].points_per_pixel, 0.75f);
   EXPECT_EQ(service.printed[1].size, (gfx::Size{612, 792}));
   EXPECT_TRUE(service.printed[1].placements.empty());
-  const BPrintPage& third = service.printed[2];
+  const print::PrintPage& third = service.printed[2];
   EXPECT_EQ(third.size, (gfx::Size{792, 612}));
   ASSERT_EQ(third.placements.size(), 1u);
   EXPECT_EQ(third.placements[0].at, (gfx::Point{36, 36}));
-  EXPECT_FLOAT_EQ(third.placements[0].pointsPerPixel, 1.5f);
+  EXPECT_FLOAT_EQ(third.placements[0].points_per_pixel, 1.5f);
 }
 
 // A view that notes IsPrinting() whenever it draws, into \a log ("P" or
@@ -194,7 +194,7 @@ BMessenger OpenWindow() {
 }
 
 TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
-  // What is tested: DrawView() of a view with a child, both noting
+  // What is tested: draw_view() of a view with a child, both noting
   // IsPrinting() when they draw; IsPrinting() asked before and after; the
   // window is left to draw again afterwards.
   // Success criteria: Both draw for the job with IsPrinting() true; it is
@@ -222,10 +222,10 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   ASSERT_TRUE(driver.WaitForIdle().has_value());
   RecordingService service;
   const ScopedService installed(&service);
-  BPrintJob job("Spy");
+  print::PrintJob job("Spy");
 
   // When
-  ASSERT_TRUE(job.BeginJob().has_value());
+  ASSERT_TRUE(job.begin_job().has_value());
   bool before = true;
   bool after = true;
   std::vector<std::string> printed;
@@ -235,7 +235,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
       const std::scoped_lock lock(PrintSpy::sLogLock);
       log->clear();
     }
-    (void)job.DrawView(&view, view.Bounds(), {0, 0});
+    (void)job.draw_view(&view, view.Bounds(), {0, 0});
     {
       const std::scoped_lock lock(PrintSpy::sLogLock);
       printed = *log;
@@ -249,7 +249,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
     const std::scoped_lock lock(PrintSpy::sLogLock);
     redrawn = *log;
   }
-  (void)job.CommitJob();
+  (void)job.commit_job();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   TextSystem::SetDefault(nullptr);
@@ -262,7 +262,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
 }
 
 TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
-  // What is tested: DrawView() of a view of 50 × 30 in a window, a part
+  // What is tested: draw_view() of a view of 50 × 30 in a window, a part
   // of 40 × 20 of it, on the window's thread; the placement rendered by
   // the pixel backend against the view's snapshot of the same part.
   // Success criteria: One page with the part placed at the printable
@@ -281,21 +281,21 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   ASSERT_TRUE(driver.WaitForIdle().has_value());
   RecordingService service;
   const ScopedService installed(&service);
-  BPrintJob job("View");
+  print::PrintJob job("View");
   PixelBackend pixels;
 
   // When
-  ASSERT_TRUE(job.BeginJob().has_value());
+  ASSERT_TRUE(job.begin_job().has_value());
   std::expected<void, Error> drawn = Failure(ErrorCode::NotFound);
   std::expected<BBitmap, Error> shot = Failure(ErrorCode::NotFound);
   (void)driver.Window("Print").Find("inner").Run([&](BView& view) {
-    drawn = job.DrawView(&view, {5, 5, 45, 25}, {0, 0});
+    drawn = job.draw_view(&view, {5, 5, 45, 25}, {0, 0});
     BSnapshotOptions part;
     part.area = gfx::Rect{5, 5, 45, 25};
     part.scale = 1;
     shot = view.Snapshot(part);
   });
-  const auto committed = job.CommitJob();
+  const auto committed = job.commit_job();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   TextSystem::SetDefault(nullptr);
@@ -306,7 +306,8 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   ASSERT_TRUE(shot.has_value());
   ASSERT_EQ(service.printed.size(), 1u);
   ASSERT_EQ(service.printed[0].placements.size(), 1u);
-  const BPrintPage::Placement& placement = service.printed[0].placements[0];
+  const print::PrintPage::Placement& placement =
+      service.printed[0].placements[0];
   EXPECT_EQ(placement.area, (gfx::Rect{5, 5, 45, 25}));
   EXPECT_EQ(placement.at, (gfx::Point{36, 36}));
   EXPECT_EQ(placement.list->Bounds(), placement.area);
@@ -319,70 +320,70 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
 
 TEST(PrintJobTest, ItSaysWhatIsWrong) {
   // What is tested: A job without a print service; with one: a printer it
-  // does not have, drawing before BeginJob(), a view without a window, an
+  // does not have, drawing before begin_job(), a view without a window, an
   // empty area, committing without pages, a canceled job, a printer that
   // fails; the default papers.
-  // Success criteria: Without a service BeginJob() is NotSupported; the
+  // Success criteria: Without a service begin_job() is NotSupported; the
   // unknown printer NotFound; drawing before the job, without a window or
-  // an area, and committing without pages or after CancelJob()
-  // InvalidArgument; the service's IoError comes back from CommitJob().
+  // an area, and committing without pages or after cancel_job()
+  // InvalidArgument; the service's IoError comes back from commit_job().
   // A4 is 595.3 × 841.9 points and the first of the standard papers.
   // Why it matters: A program must learn why nothing was printed instead
   // of waiting for paper.
   //
   // Given
-  BPrintJob job("Errors");
+  print::PrintJob job("Errors");
   const gfx::DisplayListRef square = Square();
   BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
 
   // When / Then
-  const auto withoutService = job.BeginJob();
+  const auto withoutService = job.begin_job();
   ASSERT_FALSE(withoutService.has_value());
   EXPECT_EQ(withoutService.error().code, ErrorCode::NotSupported);
 
   RecordingService service;
   const ScopedService installed(&service);
-  BPrintSettings settings;
+  print::PrintSettings settings;
   settings.printer = "Basement";
-  job.SetSettings(settings);
-  const auto unknown = job.BeginJob();
+  job.set_settings(settings);
+  const auto unknown = job.begin_job();
   ASSERT_FALSE(unknown.has_value());
   EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
 
   settings.printer = "Lab";
-  job.SetSettings(settings);
-  const auto early = job.DrawList(square, {0, 0, 100, 50}, {0, 0});
+  job.set_settings(settings);
+  const auto early = job.draw_list(square, {0, 0, 100, 50}, {0, 0});
   ASSERT_FALSE(early.has_value());
   EXPECT_EQ(early.error().code, ErrorCode::InvalidArgument);
-  ASSERT_TRUE(job.BeginJob().has_value());
-  const auto noWindow = job.DrawView(&loose, {0, 0, 10, 10}, {0, 0});
-  const auto noArea = job.DrawList(square, {0, 0, 0, 50}, {0, 0});
-  const auto noPages = job.CommitJob();
+  ASSERT_TRUE(job.begin_job().has_value());
+  const auto noWindow = job.draw_view(&loose, {0, 0, 10, 10}, {0, 0});
+  const auto noArea = job.draw_list(square, {0, 0, 0, 50}, {0, 0});
+  const auto noPages = job.commit_job();
   for (const auto* wrong : {&early, &noWindow, &noArea, &noPages}) {
     ASSERT_FALSE(wrong->has_value());
     EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
   }
 
-  ASSERT_TRUE(job.BeginJob().has_value());
-  ASSERT_TRUE(job.DrawList(square, {0, 0, 100, 50}, {0, 0}).has_value());
-  job.CancelJob();
-  EXPECT_FALSE(job.CanContinue());
-  const auto canceled = job.CommitJob();
+  ASSERT_TRUE(job.begin_job().has_value());
+  ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {0, 0}).has_value());
+  job.cancel_job();
+  EXPECT_FALSE(job.can_continue());
+  const auto canceled = job.commit_job();
   ASSERT_FALSE(canceled.has_value());
   EXPECT_EQ(canceled.error().code, ErrorCode::InvalidArgument);
 
-  ASSERT_TRUE(job.BeginJob().has_value());
-  ASSERT_TRUE(job.DrawList(square, {0, 0, 100, 50}, {0, 0}).has_value());
-  const auto jammed = job.CommitJob();
+  ASSERT_TRUE(job.begin_job().has_value());
+  ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {0, 0}).has_value());
+  const auto jammed = job.commit_job();
   ASSERT_FALSE(jammed.has_value());
   EXPECT_EQ(jammed.error().code, ErrorCode::IoError);
 
-  const BPaper a4 = BPaper::A4();
+  const print::Paper a4 = print::Paper::a4();
   EXPECT_NEAR(a4.size.w, 595.28f, 0.01f);
   EXPECT_NEAR(a4.size.h, 841.89f, 0.01f);
-  EXPECT_EQ(BPaper::Standard().front(), a4);
-  EXPECT_EQ(job.FirstPage(), 1);
-  EXPECT_GE(job.LastPage(), job.FirstPage());
+  EXPECT_EQ(print::Paper::standard().front(), a4);
+  EXPECT_EQ(job.first_page(), 1);
+  EXPECT_GE(job.last_page(), job.first_page());
 }
 
 // The marked item of the menu field \a field marked anew at \a index, and
@@ -401,17 +402,17 @@ void SetText(const ViewRef& control, const char* text) {
 }
 
 TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
-  // What is tested: ConfigPage() of a job on A4 upright at 100 %: the panel
+  // What is tested: config_page() of a job on A4 upright at 100 %: the panel
   // "Page setup" shown, US Letter chosen, "Landscape" clicked, 150 typed
   // as the scale, OK clicked; then the panel again, set to A5 and
   // canceled; then again and closed.
-  // Success criteria: ConfigPage() returns at once with the panel's
+  // Success criteria: config_page() returns at once with the panel's
   // messenger; the panel shows the paper, both orientations and the
   // scale. After OK the job's settings are Letter, landscape, 150 % and
   // the callback gets true; after Cancel and after closing it they stay,
   // the callback gets false, and the panel is gone.
   // Why it matters: Haiku's programs let the user choose the paper before
-  // printing (ConfigPage()); the choice must reach the job, a canceled
+  // printing (config_page()); the choice must reach the job, a canceled
   // one must not.
   //
   // Given
@@ -420,13 +421,13 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   TextSystem::SetDefault(&text);
   BApplication app("application/x-vnd.ngui-page-setup-test");
   Driver driver(app);
-  BPrintJob job("Setup");
+  print::PrintJob job("Setup");
   std::atomic<int> accepted = 0;
   std::atomic<int> declined = 0;
   const auto count = [&](bool ok) { (ok ? accepted : declined)++; };
 
   // When
-  const auto shown = job.ConfigPage(count);
+  const auto shown = job.config_page(count);
   ASSERT_TRUE(driver.WaitForIdle().has_value());
   WindowRef panel = driver.Window("Page setup");
   const bool complete =
@@ -438,18 +439,18 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   SetText(panel.Find("scale"), "150");
   ASSERT_TRUE(driver.Click(panel.Find("ok")).has_value());
   ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const BPrintSettings afterOk = job.Settings();
+  const print::PrintSettings afterOk = job.settings();
   const int acceptedAfterOk = accepted;
 
-  (void)job.ConfigPage(count);
+  (void)job.config_page(count);
   ASSERT_TRUE(driver.WaitForIdle().has_value());
   panel = driver.Window("Page setup");
   Choose(panel.Find("paper"), 1);
   ASSERT_TRUE(driver.Click(panel.Find("cancel")).has_value());
   ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const BPaper afterCancel = job.Settings().paper;
+  const print::Paper afterCancel = job.settings().paper;
 
-  const auto closing = job.ConfigPage(count);
+  const auto closing = job.config_page(count);
   ASSERT_TRUE(driver.WaitForIdle().has_value());
   ASSERT_TRUE(closing.has_value());
   (void)closing->SendMessage(kQuitRequested);
@@ -462,27 +463,27 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
   EXPECT_TRUE(complete);
   EXPECT_EQ(portrait, kControlOn);
-  EXPECT_EQ(afterOk.paper, BPaper::Letter());
-  EXPECT_EQ(afterOk.orientation, BPrintOrientation::Landscape);
+  EXPECT_EQ(afterOk.paper, print::Paper::letter());
+  EXPECT_EQ(afterOk.orientation, print::PrintOrientation::landscape);
   EXPECT_FLOAT_EQ(afterOk.scale, 150);
   EXPECT_EQ(acceptedAfterOk, 1);
-  EXPECT_EQ(afterCancel, BPaper::Letter());
+  EXPECT_EQ(afterCancel, print::Paper::letter());
   EXPECT_EQ(accepted, 1);
   EXPECT_EQ(declined, 2);
   EXPECT_TRUE(gone);
 }
 
 TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
-  // What is tested: ConfigJob() with a print service of three printers
+  // What is tested: config_job() with a print service of three printers
   // (Office the default, Lab, a PDF printer that writes files): the panel
   // "Print" shown; the PDF printer chosen, a file and 3 copies typed,
-  // "Pages" clicked with 2 to 4, Print clicked. ConfigJob() without a
+  // "Pages" clicked with 2 to 4, Print clicked. config_job() without a
   // print service.
   // Success criteria: The panel starts on Office with the file field
   // disabled and all pages (from and to disabled); choosing the PDF
   // printer enables the file, "Pages" the range. After Print the job's
   // settings are the PDF printer, the file, 3 copies, pages 2 to 4, and
-  // the callback gets true. Without a service ConfigJob() is
+  // the callback gets true. Without a service config_job() is
   // NotSupported.
   // Why it matters: The print panel is where a user picks the printer and
   // what to print (Haiku's ConfigJob()); the program prints what it
@@ -494,14 +495,14 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   TextSystem::SetDefault(&text);
   BApplication app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
-  BPrintJob job("Panel");
-  const auto withoutService = job.ConfigJob();
+  print::PrintJob job("Panel");
+  const auto withoutService = job.config_job();
   RecordingService service;
   const ScopedService installed(&service);
   std::atomic<int> accepted = 0;
 
   // When
-  const auto shown = job.ConfigJob([&](bool ok) { accepted += ok ? 1 : 0; });
+  const auto shown = job.config_job([&](bool ok) { accepted += ok ? 1 : 0; });
   ASSERT_TRUE(driver.WaitForIdle().has_value());
   WindowRef panel = driver.Window("Print");
   std::string firstPrinter;
@@ -527,7 +528,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   SetText(panel.Find("to"), "4");
   ASSERT_TRUE(driver.Click(panel.Find("print")).has_value());
   ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const BPrintSettings settings = job.Settings();
+  const print::PrintSettings settings = job.settings();
   TextSystem::SetDefault(nullptr);
 
   // Then
@@ -542,15 +543,15 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   EXPECT_EQ(settings.printer, "PDF");
   EXPECT_EQ(settings.file, "/tmp/out.pdf");
   EXPECT_EQ(settings.copies, 3);
-  EXPECT_EQ(settings.firstPage, 2);
-  EXPECT_EQ(settings.lastPage, 4);
-  EXPECT_EQ(job.FirstPage(), 2);
-  EXPECT_EQ(job.LastPage(), 4);
+  EXPECT_EQ(settings.first_page, 2);
+  EXPECT_EQ(settings.last_page, 4);
+  EXPECT_EQ(job.first_page(), 2);
+  EXPECT_EQ(job.last_page(), 4);
   EXPECT_EQ(accepted, 1);
 }
 
 TEST(PrintJobTest, APaperPrinterGetsNoFile) {
-  // What is tested: ConfigJob() with the three printers: the PDF printer
+  // What is tested: config_job() with the three printers: the PDF printer
   // chosen and a file typed, then Office (a paper printer) chosen again,
   // Print clicked.
   // Success criteria: The job's settings are for Office and have no
@@ -569,11 +570,11 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   Driver driver(app);
   RecordingService service;
   const ScopedService installed(&service);
-  BPrintJob job("Panel");
+  print::PrintJob job("Panel");
   std::atomic<int> accepted = 0;
 
   // When
-  const auto shown = job.ConfigJob([&](bool ok) { accepted += ok ? 1 : 0; });
+  const auto shown = job.config_job([&](bool ok) { accepted += ok ? 1 : 0; });
   ASSERT_TRUE(driver.WaitForIdle().has_value());
   WindowRef panel = driver.Window("Print");
   Choose(panel.Find("printer"), 2);
@@ -584,7 +585,7 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   const bool fileEnabled = panel.Find("file").IsEnabled();
   ASSERT_TRUE(driver.Click(panel.Find("print")).has_value());
   ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const BPrintSettings settings = job.Settings();
+  const print::PrintSettings settings = job.settings();
   TextSystem::SetDefault(nullptr);
 
   // Then

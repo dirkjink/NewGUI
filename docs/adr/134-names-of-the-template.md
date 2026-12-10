@@ -110,9 +110,10 @@ One pull request per step, in this order; nothing else is merged in between:
    its own so that history follows the files.
 4. Names, one pull request per area: clang-tidy's `readability-identifier-naming` renames declarations and uses
    on the syntax tree (`--export-fixes`, with the prefixes stripped before `clang-apply-replacements`); the names
-   of the table that the rules cannot give are renamed by hand. Code in branches the Linux build does not see
-   (`_WIN32`, `__APPLE__`, `.mm`) follows the table and is checked by the Windows and macOS jobs. Evidence as
-   ADR-010 asks: layout, DisplayList and SVG snapshots stay unchanged apart from names.
+   of the table that the rules cannot give are renamed by hand. `.github/scripts/rename-area.py` does this for
+   one area; `rename-overrides.json` names what the rules would make clash. Code in branches the Linux build
+   does not see (`_WIN32`, `__APPLE__`, `.mm`) follows the table and is checked by the Windows and macOS jobs.
+   Evidence as ADR-010 asks: layout, DisplayList and SVG snapshots stay unchanged apart from names.
 5. The remaining checks of the template's `.clang-tidy`, in stages as in Beezer.
 
 ### Programs that use NewGUI

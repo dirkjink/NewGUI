@@ -29,6 +29,10 @@
 
 namespace ngui {
 
+namespace print {
+class PrintJob;
+}  // namespace print
+
 class BButton;
 struct WindowAccess;
 class BMenuBar;
@@ -635,7 +639,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   friend class BPopUpMenu;
   friend class BTextView;
   friend class BFilePanel;
-  friend class BPrintJob;
+  friend class print::PrintJob;
   friend class BToolTipManager;
   friend class ToolTipPopup;
   friend struct WindowAccess;
@@ -840,7 +844,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   bool fInViewTransaction = false;
   BWindowAlignmentInfo fAlignment;
   bool fPrinting = false;
-  // views are drawn for BPrintJob (BView::IsPrinting())
+  // views are drawn for PrintJob (BView::IsPrinting())
   // the mouse moved and has not rested yet
   bool fMainUpdateWanted = true;
   // The content area needs a frame (not only popups).

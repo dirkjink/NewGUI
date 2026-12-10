@@ -34,28 +34,28 @@ struct cups_dest_t {
 };
 
 struct http_t;
-constexpr int kHttpStatusContinue = 100;  // HTTP_STATUS_CONTINUE
-constexpr int kIppStatusOkLast = 0x00ff;  // the successful IPP statuses
+constexpr int http_status_continue = 100;   // HTTP_STATUS_CONTINUE
+constexpr int ipp_status_ok_last = 0x00ff;  // the successful IPP statuses
 
 // The functions of CUPS, from the library it was loaded from.
 struct Cups {
   void* library = nullptr;
-  int (*GetDests)(cups_dest_t**) = nullptr;
-  void (*FreeDests)(int, cups_dest_t*) = nullptr;
-  const char* (*GetOption)(const char*, int, cups_option_t*) = nullptr;
-  int (*AddOption)(const char*, const char*, int, cups_option_t**) = nullptr;
-  void (*FreeOptions)(int, cups_option_t*) = nullptr;
-  int (*CreateJob)(http_t*, const char*, const char*, int,
-                   cups_option_t*) = nullptr;
-  int (*StartDocument)(http_t*, const char*, int, const char*, const char*,
-                       int) = nullptr;
-  int (*WriteRequestData)(http_t*, const char*, size_t) = nullptr;
-  int (*FinishDocument)(http_t*, const char*) = nullptr;
-  int (*CancelJob)(const char*, int) = nullptr;
-  const char* (*LastErrorString)() = nullptr;
+  int (*get_dests)(cups_dest_t**) = nullptr;
+  void (*free_dests)(int, cups_dest_t*) = nullptr;
+  const char* (*get_option)(const char*, int, cups_option_t*) = nullptr;
+  int (*add_option)(const char*, const char*, int, cups_option_t**) = nullptr;
+  void (*free_options)(int, cups_option_t*) = nullptr;
+  int (*create_job)(http_t*, const char*, const char*, int,
+                    cups_option_t*) = nullptr;
+  int (*start_document)(http_t*, const char*, int, const char*, const char*,
+                        int) = nullptr;
+  int (*write_request_data)(http_t*, const char*, size_t) = nullptr;
+  int (*finish_document)(http_t*, const char*) = nullptr;
+  int (*cancel_job)(const char*, int) = nullptr;
+  const char* (*last_error_string)() = nullptr;
 
   // Loads \a path and the functions; false if it or one is missing.
-  bool Load(const std::string& path) {
+  bool load(const std::string& path) {
     library = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (library == nullptr) {
       return false;
@@ -68,24 +68,24 @@ struct Cups {
       function =
           reinterpret_cast<std::remove_reference_t<decltype(function)>>(symbol);
     };
-    bind(GetDests, "cupsGetDests");
-    bind(FreeDests, "cupsFreeDests");
-    bind(GetOption, "cupsGetOption");
-    bind(AddOption, "cupsAddOption");
-    bind(FreeOptions, "cupsFreeOptions");
-    bind(CreateJob, "cupsCreateJob");
-    bind(StartDocument, "cupsStartDocument");
-    bind(WriteRequestData, "cupsWriteRequestData");
-    bind(FinishDocument, "cupsFinishDocument");
-    bind(CancelJob, "cupsCancelJob");
-    bind(LastErrorString, "cupsLastErrorString");
+    bind(get_dests, "cupsGetDests");
+    bind(free_dests, "cupsFreeDests");
+    bind(get_option, "cupsGetOption");
+    bind(add_option, "cupsAddOption");
+    bind(free_options, "cupsFreeOptions");
+    bind(create_job, "cupsCreateJob");
+    bind(start_document, "cupsStartDocument");
+    bind(write_request_data, "cupsWriteRequestData");
+    bind(finish_document, "cupsFinishDocument");
+    bind(cancel_job, "cupsCancelJob");
+    bind(last_error_string, "cupsLastErrorString");
     return complete;
   }
 };
 
 // CUPS loaded from \a library (the system's if empty), or nullptr; each
 // library is loaded once and stays.
-const Cups* Library(const std::string& library) {
+const Cups* load_cups(const std::string& library) {
 #if defined(__APPLE__)
   const std::string path = library.empty() ? "libcups.2.dylib" : library;
 #else
@@ -97,7 +97,7 @@ const Cups* Library(const std::string& library) {
   auto found = loaded.find(path);
   if (found == loaded.end()) {
     auto cups = std::make_unique<Cups>();
-    if (!cups->Load(path)) {
+    if (!cups->load(path)) {
       cups.reset();
     }
     found = loaded.emplace(path, std::move(cups)).first;
@@ -105,22 +105,22 @@ const Cups* Library(const std::string& library) {
   return found->second.get();
 }
 
-std::string LastError(const Cups& cups) {
-  const char* message = cups.LastErrorString();
+std::string last_error(const Cups& cups) {
+  const char* message = cups.last_error_string();
   return std::string("CUPS: ") +
          (message != nullptr ? message : "unknown error");
 }
 
 }  // namespace
 
-std::vector<BPrinterInfo> CupsPrinters(const std::string& library) {
-  const Cups* cups = Library(library);
+std::vector<PrinterInfo> details::cups_printers(const std::string& library) {
+  const Cups* cups = load_cups(library);
   if (cups == nullptr) {
     return {};
   }
   cups_dest_t* dests = nullptr;
-  const int count = cups->GetDests(&dests);
-  std::vector<BPrinterInfo> printers;
+  const int count = cups->get_dests(&dests);
+  std::vector<PrinterInfo> printers;
   for (int i = 0; i < count; i++) {
     const cups_dest_t& dest = dests[i];
     if (dest.name == nullptr) {
@@ -132,70 +132,70 @@ std::vector<BPrinterInfo> CupsPrinters(const std::string& library) {
       name += std::string("/") + dest.instance;
     }
     const char* info =
-        cups->GetOption("printer-info", dest.num_options, dest.options);
+        cups->get_option("printer-info", dest.num_options, dest.options);
     printers.push_back(
         {name, info != nullptr ? info : "", dest.is_default != 0, false});
   }
   if (dests != nullptr) {
-    cups->FreeDests(count, dests);
+    cups->free_dests(count, dests);
   }
   return printers;
 }
 
-std::expected<void, Error> CupsPrint(const std::string& library,
-                                     std::string_view printer,
-                                     std::string_view title,
-                                     std::span<const std::byte> pdf,
-                                     int32 copies) {
-  const Cups* cups = Library(library);
+std::expected<void, Error> details::cups_print(const std::string& library,
+                                               std::string_view printer,
+                                               std::string_view title,
+                                               std::span<const std::byte> pdf,
+                                               int32 copies) {
+  const Cups* cups = load_cups(library);
   if (cups == nullptr) {
     return Failure(ErrorCode::NotSupported, "CUPS is not installed");
   }
   const std::string name(printer.substr(0, printer.find('/')));
-  const std::string jobTitle(title);
+  const std::string job_title(title);
   cups_option_t* options = nullptr;
-  int optionCount = 0;
+  int option_count = 0;
   if (copies > 1) {
-    optionCount = cups->AddOption("copies", std::to_string(copies).c_str(),
-                                  optionCount, &options);
+    option_count = cups->add_option("copies", std::to_string(copies).c_str(),
+                                    option_count, &options);
   }
-  const int job = cups->CreateJob(nullptr, name.c_str(), jobTitle.c_str(),
-                                  optionCount, options);
-  cups->FreeOptions(optionCount, options);
+  const int job = cups->create_job(nullptr, name.c_str(), job_title.c_str(),
+                                   option_count, options);
+  cups->free_options(option_count, options);
   if (job <= 0) {
-    return Failure(ErrorCode::IoError, LastError(*cups));
+    return Failure(ErrorCode::IoError, last_error(*cups));
   }
 
-  bool sent = cups->StartDocument(nullptr, name.c_str(), job, jobTitle.c_str(),
-                                  "application/pdf", 1) == kHttpStatusContinue;
+  bool sent =
+      cups->start_document(nullptr, name.c_str(), job, job_title.c_str(),
+                           "application/pdf", 1) == http_status_continue;
   // in pieces, so that a large document does not need one large request
-  constexpr std::size_t kPiece = 64 * 1024;
-  for (std::size_t at = 0; sent && at < pdf.size(); at += kPiece) {
+  constexpr std::size_t piece_size = 64 * 1024;
+  for (std::size_t at = 0; sent && at < pdf.size(); at += piece_size) {
     const std::span<const std::byte> piece =
-        pdf.subspan(at, std::min(kPiece, pdf.size() - at));
-    sent = cups->WriteRequestData(nullptr,
-                                  reinterpret_cast<const char*>(piece.data()),
-                                  piece.size()) == kHttpStatusContinue;
+        pdf.subspan(at, std::min(piece_size, pdf.size() - at));
+    sent = cups->write_request_data(nullptr,
+                                    reinterpret_cast<const char*>(piece.data()),
+                                    piece.size()) == http_status_continue;
   }
-  const int status = cups->FinishDocument(nullptr, name.c_str());
-  if (!sent || status > kIppStatusOkLast) {
-    const std::string error = LastError(*cups);
-    (void)cups->CancelJob(name.c_str(), job);
+  const int status = cups->finish_document(nullptr, name.c_str());
+  if (!sent || status > ipp_status_ok_last) {
+    const std::string error = last_error(*cups);
+    (void)cups->cancel_job(name.c_str(), job);
     return Failure(ErrorCode::IoError, error);
   }
   return {};
 }
 
-std::vector<BPrinterInfo> GdiPrinters() { return {}; }
+std::vector<PrinterInfo> details::gdi_printers() { return {}; }
 
-std::expected<void, Error> GdiPrint(std::string_view /* printer*/,
-                                    std::string_view /* title*/,
-                                    std::span<const BPrintPage> /* pages*/,
-                                    const BPrintSettings& /* settings*/,
-                                    const PageRasterizer& /* raster*/) {
+std::expected<void, Error> details::gdi_print(
+    std::string_view /* printer*/, std::string_view /* title*/,
+    std::span<const PrintPage> /* pages*/, const PrintSettings& /* settings*/,
+    const details::PageRasterizer& /* raster*/) {
   return Failure(ErrorCode::NotSupported, "GDI is Windows only");
 }
 
-int32 GdiResolution(std::string_view /* printer*/) { return 300; }
+int32 details::gdi_resolution(std::string_view /* printer*/) { return 300; }
 
 }  // namespace ngui::print

@@ -1,0 +1,4 @@
+{
+  "ngui::SkiaPrintService::_RenderPage": "render_page_locked",
+  "ngui::print::Library": "load_cups"
+}
