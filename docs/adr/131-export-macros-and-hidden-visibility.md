@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-07  
+**Last updated:** 2026-12-09  
 **Deciders:** Maintainer  
 **Related:** ADR-097 (the required check the new Windows build belongs to), ADR-120 (the SDL3 platform, which stays
 static), ADR-129 (the header check that compiles every public header), ADR-052 (look plugins, which need the same
@@ -101,6 +102,7 @@ static as ADR-120 decides. Every library is compiled with `CXX_VISIBILITY_PRESET
 **Neutral:**
 
 - Static builds do not change: the macros are empty.
-- The rename of ADR-130 leaves the macros as they are. A renamed class keeps its mark.
+- The rename of ADR-134 gives the macros the package prefix (`NGUI_EXPORT` → `LIBNGUI_EXPORT`). A renamed class
+  keeps its mark.
 - A test that uses Skia directly links Skia itself when `ngui::skia` is shared, since the shared library keeps
   Skia's symbols to itself.

@@ -1,6 +1,6 @@
 # ADR-010: Haiku names during the port phase, renamed before release
 
-**Status:** Accepted  
+**Status:** Superseded by ADR-134 (2026-12-09)  
 **Date:** 2026-11-22  
 **Deciders:** Maintainer  
 **Related:** ADR-009 (no compatibility promise behind the names), ADR-011 (the compatibility layer that keeps
