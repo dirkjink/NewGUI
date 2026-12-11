@@ -68,7 +68,7 @@ class EventView : public BView {
       : BView(frame, name, mode, BViewFlag::WillDraw | BViewFlag::FrameEvents),
         fRecord(std::move(record)) {}
 
-  void Draw(DrawContext&) override { draws++; }
+  void Draw(look::DrawContext&) override { draws++; }
 
   void AttachedToWindow() override { fRecord->Add(Name() + " attached"); }
 

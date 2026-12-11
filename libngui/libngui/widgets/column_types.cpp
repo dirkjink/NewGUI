@@ -56,7 +56,7 @@ BTitledColumn::BTitledColumn(std::string_view title, float width,
                              BHorizontalAlignment alignment)
     : BColumn(width, minWidth, maxWidth, alignment), fTitle(title) {}
 
-void BTitledColumn::DrawTitle(BView* owner, DrawContext& context,
+void BTitledColumn::DrawTitle(BView* owner, look::DrawContext& context,
                               gfx::Rect rect, const gfx::Color& textColor) {
   DrawString(fTitle, owner, context, rect, textColor);
 }
@@ -75,7 +75,7 @@ float BTitledColumn::GetPreferredWidth(BField* field, BView* parent) const {
 }
 
 void BTitledColumn::DrawString(std::string_view string, BView* /* owner*/,
-                               DrawContext& context, gfx::Rect rect,
+                               look::DrawContext& context, gfx::Rect rect,
                                const gfx::Color& color) {
   const text::TextSystem& text = context.text;
   const float available = rect.Width() - 2 * kTextMargin;
@@ -134,8 +134,9 @@ BStringColumn::BStringColumn(std::string_view title, float width,
     : BTitledColumn(title, width, minWidth, maxWidth, alignment),
       fTruncate(truncate) {}
 
-void BStringColumn::DrawField(BField* field, BView* owner, DrawContext& context,
-                              gfx::Rect rect, const gfx::Color& textColor) {
+void BStringColumn::DrawField(BField* field, BView* owner,
+                              look::DrawContext& context, gfx::Rect rect,
+                              const gfx::Color& textColor) {
   const std::string& string = static_cast<BStringField*>(field)->String();
   const float available = rect.Width() - 2 * kTextMargin;
   if (available <= 0) {
@@ -199,8 +200,9 @@ BDateColumn::BDateColumn(std::string_view title, float width, float minWidth,
                          float maxWidth, BHorizontalAlignment alignment)
     : BTitledColumn(title, width, minWidth, maxWidth, alignment) {}
 
-void BDateColumn::DrawField(BField* field, BView* owner, DrawContext& context,
-                            gfx::Rect rect, const gfx::Color& textColor) {
+void BDateColumn::DrawField(BField* field, BView* owner,
+                            look::DrawContext& context, gfx::Rect rect,
+                            const gfx::Color& textColor) {
   const std::time_t time = static_cast<BDateField*>(field)->UnixTime();
   const float available = rect.Width() - 2 * kTextMargin;
   for (int form = 0; form < kDateForms - 1; form++) {
@@ -268,8 +270,9 @@ BSizeColumn::BSizeColumn(std::string_view title, float width, float minWidth,
                          float maxWidth, BHorizontalAlignment alignment)
     : BTitledColumn(title, width, minWidth, maxWidth, alignment) {}
 
-void BSizeColumn::DrawField(BField* field, BView* owner, DrawContext& context,
-                            gfx::Rect rect, const gfx::Color& textColor) {
+void BSizeColumn::DrawField(BField* field, BView* owner,
+                            look::DrawContext& context, gfx::Rect rect,
+                            const gfx::Color& textColor) {
   DrawString(FormatSize(static_cast<BSizeField*>(field)->Size()), owner,
              context, rect, textColor);
 }
@@ -329,7 +332,7 @@ BIntegerColumn::BIntegerColumn(std::string_view title, float width,
     : BTitledColumn(title, width, minWidth, maxWidth, alignment) {}
 
 void BIntegerColumn::DrawField(BField* field, BView* owner,
-                               DrawContext& context, gfx::Rect rect,
+                               look::DrawContext& context, gfx::Rect rect,
                                const gfx::Color& textColor) {
   DrawString(fNumberFormat.format(
                  std::int64_t{static_cast<BIntegerField*>(field)->Value()}),
@@ -367,8 +370,9 @@ GraphColumn::GraphColumn(std::string_view title, float width, float minWidth,
                          float maxWidth, BHorizontalAlignment alignment)
     : BIntegerColumn(title, width, minWidth, maxWidth, alignment) {}
 
-void GraphColumn::DrawField(BField* field, BView* owner, DrawContext& context,
-                            gfx::Rect rect, const gfx::Color& textColor) {
+void GraphColumn::DrawField(BField* field, BView* owner,
+                            look::DrawContext& context, gfx::Rect rect,
+                            const gfx::Color& textColor) {
   const int32 value =
       std::clamp(static_cast<BIntegerField*>(field)->Value(), 0, 100);
 
@@ -383,7 +387,8 @@ void GraphColumn::DrawField(BField* field, BView* owner, DrawContext& context,
       std::floor((frame.Width() - 2) * static_cast<float>(value) / 100);
   context.canvas.FillRect(
       {frame.x0 + 1, frame.y0 + 1, frame.x0 + 1 + filled, frame.y1 - 1},
-      gfx::Paint{.color = context.palette.Get(BColorWhich::ControlHighlight)});
+      gfx::Paint{.color =
+                     context.palette.get(look::ColorRole::control_highlight)});
   const gfx::Paint line{.color = textColor};
   context.canvas.FillRect({frame.x0, frame.y0, frame.x1, frame.y0 + 1}, line);
   context.canvas.FillRect({frame.x0, frame.y1 - 1, frame.x1, frame.y1}, line);
@@ -420,7 +425,7 @@ BBitmapColumn::BBitmapColumn(std::string_view title, float width,
     : BTitledColumn(title, width, minWidth, maxWidth, alignment) {}
 
 void BBitmapColumn::DrawField(BField* field, BView* /* owner*/,
-                              DrawContext& context, gfx::Rect rect,
+                              look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& /* textColor*/) {
   const BBitmap* bitmap = static_cast<BBitmapField*>(field)->Bitmap();
   if (bitmap == nullptr) {

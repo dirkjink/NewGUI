@@ -152,7 +152,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
   BApplication::SetWindowFrames(BWindowFrames::Look);
 
   for (const char* look : {"haiku", "flat"}) {
-    (void)LookRegistry::Default().SetCurrent(look);
+    (void)look::LookRegistry::get_default().set_current(look);
     BApplication app("application/x-vnd.ngui-window-frame-skia-test");
     auto driver = std::make_unique<Driver>(app);
     auto owned = std::make_unique<FramedWindow>();
@@ -186,7 +186,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     driver.reset();
   }
 
-  (void)LookRegistry::Default().SetCurrent("be");
+  (void)look::LookRegistry::get_default().set_current("be");
   BApplication::SetWindowFrames(BWindowFrames::System);
   text::TextSystem::set_default(nullptr);
 }
@@ -212,7 +212,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   BApplication::SetWindowFrames(BWindowFrames::Look);
 
   for (const char* look : {"be", "haiku", "flat"}) {
-    (void)LookRegistry::Default().SetCurrent(look);
+    (void)look::LookRegistry::get_default().set_current(look);
     for (const auto& [windowLook, name] :
          {std::pair{BWindowLook::Floating, "Floating"},
           std::pair{BWindowLook::Modal, "Modal"},
@@ -238,7 +238,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
     }
   }
 
-  (void)LookRegistry::Default().SetCurrent("be");
+  (void)look::LookRegistry::get_default().set_current("be");
   BApplication::SetWindowFrames(BWindowFrames::System);
   text::TextSystem::set_default(nullptr);
 }

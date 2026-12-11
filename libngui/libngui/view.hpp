@@ -159,7 +159,7 @@ struct BSnapshotOptions {
     frame (specification 18.3, L1). */
 struct DrawEnvironment {
   const gfx::Caps& caps;        /*!< Capabilities of the active backend. */
-  const Palette& palette;       /*!< System colors. */
+  const look::Palette& palette; /*!< System colors. */
   const text::TextSystem& text; /*!< Metrics and shaping. */
   float scale;                  /*!< Device pixels per logical pixel. */
   bool materials = false;
@@ -330,15 +330,15 @@ class NGUI_EXPORT BView : public BHandler {
 
   // Drawing
 
-  const ControlLook& Look() const;
+  const look::ControlLook& Look() const;
   /*!< The look to draw and measure with: its window's look
        of this cycle (BWindow::Look()), or
-       LookRegistry::DefaultLook() outside a window. */
+       LookRegistry::default_look() outside a window. */
 
-  virtual void Draw(DrawContext& context);
+  virtual void Draw(look::DrawContext& context);
   /*!< Draws the view in its own coordinates (Bounds()) on
        context.canvas; nothing by default. */
-  virtual void DrawAfterChildren(DrawContext& context);
+  virtual void DrawAfterChildren(look::DrawContext& context);
   /*!< With DrawOnChildren: draws over the children. */
   void Invalidate();
   /*!< Drops its DisplayList; the next frame records it
@@ -369,12 +369,12 @@ class NGUI_EXPORT BView : public BHandler {
   /*!< The background, std::nullopt if transparent; a UI
        color in the colors of the frame being drawn (or
        the application's). */
-  void SetViewUIColor(BColorWhich which, float tint = kNoTint);
+  void SetViewUIColor(look::ColorRole which, float tint = look::no_tint);
   /*!< Haiku's SetViewUIColor(): the background is the
-       palette's color \a which, tinted (TintColor()), and
+       palette's color \a which, tinted (tint_color()), and
        follows the application's colors when they change
        (kColorsUpdated). */
-  std::optional<BColorWhich> ViewUIColor(float* tint = nullptr) const;
+  std::optional<look::ColorRole> ViewUIColor(float* tint = nullptr) const;
   /*!< The UI color of the background and its tint,
        std::nullopt if it is none (SetViewColor()). */
   void AdoptViewColors(const BView* view);
@@ -791,12 +791,12 @@ class NGUI_EXPORT BView : public BHandler {
   void _Damage(const gfx::Rect& rect);
   gfx::DisplayListRef _RecordOwn(const DrawEnvironment& environment);
   gfx::DisplayListRef _RecordChildrenOver(const DrawEnvironment& environment);
-  virtual std::optional<gfx::Color> _ChildSurface(const BView& child,
-                                                  const Palette& palette) const;
+  virtual std::optional<gfx::Color> _ChildSurface(
+      const BView& child, const look::Palette& palette) const;
   // the surface \a child lies on, in this view's
   // \a palette: a group's (BBox, BTabView), its panel
   // background; none by default
-  Palette _Palette() const;
+  look::Palette _Palette() const;
   // the colors this view is drawn in: the frame's, with
   // the surfaces of the groups around it
 
@@ -811,8 +811,8 @@ class NGUI_EXPORT BView : public BHandler {
   // SetFont(); none: the look's plain font
   BViewFlags fFlags;
   std::optional<gfx::Color> fViewColor;
-  std::optional<BColorWhich> fViewUIColor;
-  float fViewUITint = kNoTint;
+  std::optional<look::ColorRole> fViewUIColor;
+  float fViewUITint = look::no_tint;
   bool fColorsSet = false;
   // SetViewColor() or SetViewUIColor() was called
   std::shared_ptr<const BBitmap> fViewBitmap;

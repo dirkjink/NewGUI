@@ -8,124 +8,124 @@
 
 #include <algorithm>
 
-namespace ngui {
+namespace ngui::look {
 
-WindowDecorator::WindowDecorator(const text::TextSystem& text) : fText(text) {}
+WindowDecorator::WindowDecorator(const text::TextSystem& text) : text_(text) {}
 
 WindowDecorator::~WindowDecorator() = default;
 
-void WindowDecorator::SetWindowLook(BWindowLook look) {
-  if (fWindowLook == look) {
+void WindowDecorator::set_window_look(BWindowLook look) {
+  if (window_look_ == look) {
     return;
   }
-  fWindowLook = look;
-  StateChanged(Change::WindowLook);
+  window_look_ = look;
+  state_changed(Change::window_look);
 }
 
-BWindowLook WindowDecorator::WindowLook() const { return fWindowLook; }
+BWindowLook WindowDecorator::window_look() const { return window_look_; }
 
-void WindowDecorator::SetFlags(BWindowFlags flags) {
-  if (fFlags == flags) {
+void WindowDecorator::set_flags(BWindowFlags flags) {
+  if (flags_ == flags) {
     return;
   }
-  fFlags = flags;
-  StateChanged(Change::Flags);
+  flags_ = flags;
+  state_changed(Change::flags);
 }
 
-BWindowFlags WindowDecorator::WindowFlags() const { return fFlags; }
+BWindowFlags WindowDecorator::window_flags() const { return flags_; }
 
-bool WindowDecorator::IsClosable() const {
-  return !fFlags.Has(BWindowFlag::NotClosable);
+bool WindowDecorator::is_closable() const {
+  return !flags_.Has(BWindowFlag::NotClosable);
 }
 
-bool WindowDecorator::IsZoomable() const {
-  return !fFlags.Has(BWindowFlag::NotZoomable);
+bool WindowDecorator::is_zoomable() const {
+  return !flags_.Has(BWindowFlag::NotZoomable);
 }
 
-bool WindowDecorator::IsMinimizable() const {
-  return !fFlags.Has(BWindowFlag::NotMinimizable);
+bool WindowDecorator::is_minimizable() const {
+  return !flags_.Has(BWindowFlag::NotMinimizable);
 }
 
-bool WindowDecorator::IsResizable() const {
-  return !fFlags.Has(BWindowFlag::NotResizable);
+bool WindowDecorator::is_resizable() const {
+  return !flags_.Has(BWindowFlag::NotResizable);
 }
 
-void WindowDecorator::SetTitle(std::string_view title) {
-  if (fTitle == title) {
+void WindowDecorator::set_title(std::string_view title) {
+  if (title_ == title) {
     return;
   }
-  fTitle = title;
-  StateChanged(Change::Title);
+  title_ = title;
+  state_changed(Change::title);
 }
 
-const std::string& WindowDecorator::Title() const { return fTitle; }
+const std::string& WindowDecorator::title() const { return title_; }
 
-void WindowDecorator::SetFocus(bool focused) {
-  if (fFocus == focused) {
+void WindowDecorator::set_focus(bool focused) {
+  if (focus_ == focused) {
     return;
   }
-  fFocus = focused;
-  StateChanged(Change::Focus);
+  focus_ = focused;
+  state_changed(Change::focus);
 }
 
-bool WindowDecorator::IsFocus() const { return fFocus; }
+bool WindowDecorator::is_focus() const { return focus_; }
 
-void WindowDecorator::SetContentSize(gfx::Size size) {
+void WindowDecorator::set_content_size(gfx::Size size) {
   const gfx::Size limited{std::max(size.w, 0.0f), std::max(size.h, 0.0f)};
-  if (limited == fContentSize) {
+  if (limited == content_size_) {
     return;
   }
-  fContentSize = limited;
-  StateChanged(Change::ContentSize);
+  content_size_ = limited;
+  state_changed(Change::content_size);
 }
 
-gfx::Size WindowDecorator::ContentSize() const { return fContentSize; }
+gfx::Size WindowDecorator::content_size() const { return content_size_; }
 
-void WindowDecorator::SetPressed(Region button, bool pressed) {
+void WindowDecorator::set_pressed(Region button, bool pressed) {
   // one button at a time, as one mouse holds it
-  Region next = fPressed;
+  Region next = pressed_;
   if (pressed) {
     next = button;
-  } else if (fPressed == button) {
-    next = Region::None;
+  } else if (pressed_ == button) {
+    next = Region::none;
   }
-  if (next == fPressed) {
+  if (next == pressed_) {
     return;
   }
-  fPressed = next;
-  StateChanged(Change::Pressed);
+  pressed_ = next;
+  state_changed(Change::pressed);
 }
 
-bool WindowDecorator::IsPressed(Region button) const {
-  return button != Region::None && fPressed == button;
+bool WindowDecorator::is_pressed(Region button) const {
+  return button != Region::none && pressed_ == button;
 }
 
-void WindowDecorator::SetHover(Region region) {
-  if (fHover == region) {
+void WindowDecorator::set_hover(Region region) {
+  if (hover_ == region) {
     return;
   }
-  fHover = region;
-  StateChanged(Change::Hover);
+  hover_ = region;
+  state_changed(Change::hover);
 }
 
-WindowDecorator::Region WindowDecorator::Hover() const { return fHover; }
+WindowDecorator::Region WindowDecorator::hover() const { return hover_; }
 
-gfx::Rect WindowDecorator::ContentCutout() const { return {0, 0, 0, 0}; }
+gfx::Rect WindowDecorator::content_cutout() const { return {0, 0, 0, 0}; }
 
-gfx::Rect WindowDecorator::ResizeRect() const { return {0, 0, 0, 0}; }
+gfx::Rect WindowDecorator::resize_rect() const { return {0, 0, 0, 0}; }
 
-std::vector<WindowDecorator::ResizeArea> WindowDecorator::ResizeAreas() const {
+std::vector<WindowDecorator::ResizeArea> WindowDecorator::resize_areas() const {
   return {};
 }
 
-gfx::RRect WindowDecorator::ContentShape() const {
+gfx::RRect WindowDecorator::content_shape() const {
   return {{0, 0, 0, 0}, gfx::Radii::Uniform(0)};
 }
 
-bool WindowDecorator::SetTabLocation(float /* offset*/) { return false; }
+bool WindowDecorator::set_tab_location(float /* offset*/) { return false; }
 
-float WindowDecorator::TabOffset() const { return 0; }
+float WindowDecorator::tab_offset() const { return 0; }
 
-const text::TextSystem& WindowDecorator::Text() const { return fText; }
+const text::TextSystem& WindowDecorator::text() const { return text_; }
 
-}  // namespace ngui
+}  // namespace ngui::look

@@ -8,7 +8,7 @@
 // A window frame for the tests of WindowDecorator and of BWindow's frames: a
 // title bar of 24 over the whole width, without borders, with the close,
 // minimize and zoom buttons at its left (16 × 16 at x = 4, 24 and 44, as a
-// macOS window has them). It records every StateChanged() and draws the
+// macOS window has them). It records every state_changed() and draws the
 // title bar gray, the button under the mouse red; the hover it drew last is
 // kept for the tests of windows (LastDrawnHover()).
 
@@ -24,65 +24,65 @@
 
 namespace ngui::test {
 
-class StubDecorator : public WindowDecorator {
+class StubDecorator : public look::WindowDecorator {
  public:
   explicit StubDecorator(const text::TextSystem& text)
-      : WindowDecorator(text) {}
+      : look::WindowDecorator(text) {}
 
   static constexpr float kTitleBarHeight = 24;
 
-  // Every change StateChanged() was told of, in order
+  // Every change state_changed() was told of, in order
   const std::vector<Change>& Changes() const { return fChanges; }
 
   // The hover of the last frame any StubDecorator drew (on a window's
   // thread; read it once the window is idle)
   static std::atomic<Region>& LastDrawnHover() {
-    static std::atomic<Region> hover = Region::None;
+    static std::atomic<Region> hover = Region::none;
     return hover;
   }
 
-  gfx::Rect Bounds() const override {
-    const gfx::Size size = ContentSize();
+  gfx::Rect bounds() const override {
+    const gfx::Size size = content_size();
     return {0, _HasTitleBar() ? -kTitleBarHeight : 0, size.w, size.h};
   }
 
-  std::vector<gfx::Rect> Footprint() const override {
+  std::vector<gfx::Rect> footprint() const override {
     if (!_HasTitleBar()) {
       return {};
     }
-    return {TitleBarRect()};
+    return {title_bar_rect()};
   }
 
-  Region RegionAt(gfx::Point where) const override {
+  Region region_at(gfx::Point where) const override {
     for (const Region button :
-         {Region::CloseButton, Region::MinimizeButton, Region::ZoomButton}) {
-      if (ButtonRect(button).Contains(where)) {
+         {Region::close_button, Region::minimize_button, Region::zoom_button}) {
+      if (button_rect(button).Contains(where)) {
         return button;
       }
     }
-    if (TitleBarRect().Contains(where)) {
-      return Region::TitleBar;
+    if (title_bar_rect().Contains(where)) {
+      return Region::title_bar;
     }
-    return Region::None;
+    return Region::none;
   }
 
-  gfx::Rect ButtonRect(Region button) const override {
+  gfx::Rect button_rect(Region button) const override {
     if (!_HasTitleBar()) {
       return {0, 0, 0, 0};
     }
     float x = 0;
     switch (button) {
-      case Region::CloseButton:
+      case Region::close_button:
         x = 4;
         break;
-      case Region::MinimizeButton:
-        if (!IsMinimizable()) {
+      case Region::minimize_button:
+        if (!is_minimizable()) {
           return {0, 0, 0, 0};
         }
         x = 24;
         break;
-      case Region::ZoomButton:
-        if (!IsZoomable()) {
+      case Region::zoom_button:
+        if (!is_zoomable()) {
           return {0, 0, 0, 0};
         }
         x = 44;
@@ -93,32 +93,32 @@ class StubDecorator : public WindowDecorator {
     return {x, -20, x + 16, -4};
   }
 
-  gfx::Rect TitleBarRect() const override {
+  gfx::Rect title_bar_rect() const override {
     if (!_HasTitleBar()) {
       return {0, 0, 0, 0};
     }
-    return {0, -kTitleBarHeight, ContentSize().w, 0};
+    return {0, -kTitleBarHeight, content_size().w, 0};
   }
 
-  void Draw(DrawContext& context) override {
-    LastDrawnHover() = Hover();
+  void draw(look::DrawContext& context) override {
+    LastDrawnHover() = hover();
     if (!_HasTitleBar()) {
       return;
     }
-    context.canvas.FillRect(TitleBarRect(), {.color = {0.5f, 0.5f, 0.5f, 1}});
-    if (const gfx::Rect button = ButtonRect(Hover()); button.x1 > button.x0) {
+    context.canvas.FillRect(title_bar_rect(), {.color = {0.5f, 0.5f, 0.5f, 1}});
+    if (const gfx::Rect button = button_rect(hover()); button.x1 > button.x0) {
       context.canvas.FillRect(button, {.color = {1, 0, 0, 1}});
     }
   }
 
  protected:
-  void StateChanged(Change change) override { fChanges.push_back(change); }
+  void state_changed(Change change) override { fChanges.push_back(change); }
 
  private:
   bool _HasTitleBar() const {
-    return WindowLook() != BWindowLook::NoBorder &&
-           WindowLook() != BWindowLook::Bordered &&
-           WindowLook() != BWindowLook::Modal;
+    return window_look() != BWindowLook::NoBorder &&
+           window_look() != BWindowLook::Bordered &&
+           window_look() != BWindowLook::Modal;
   }
 
   std::vector<Change> fChanges;
@@ -127,11 +127,11 @@ class StubDecorator : public WindowDecorator {
 // The StubLook with the id "stub-frame" and the StubDecorator as its frame.
 class StubFrameLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"stub-frame", "Stub with frame", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"stub-frame", "Stub with frame", 1, look::ConformanceLevel::c1, {}};
   }
 
-  std::unique_ptr<WindowDecorator> CreateWindowDecorator(
+  std::unique_ptr<look::WindowDecorator> create_window_decorator(
       const text::TextSystem& text) const override {
     return std::make_unique<StubDecorator>(text);
   }

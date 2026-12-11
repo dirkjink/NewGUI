@@ -7,7 +7,7 @@
  * Ported from Haiku: src/add-ons/control_look/BeControlLook/BeControlLook.cpp
  * (commit b1d497bb69), BControlLook resembling BeOS R5, line by line over the
  * internal compatibility layer (specification 17, 23.2: M13-Be). The adapter
- * BeLook makes an ngui::ControlLook of it.
+ * BeLook makes an ngui::look::ControlLook of it.
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - The halo of labels on Haiku's desktop (glow, outline) comes with
@@ -50,7 +50,7 @@ static const rgb_color kBlack = {0, 0, 0, 255};
 static const rgb_color kWhite = {255, 255, 255, 255};
 
 BeControlLook::BeControlLook(const text::TextSystem& text,
-                             const Palette& palette)
+                             const look::Palette& palette)
     : fText(text), fPalette(palette) {}
 
 BeControlLook::~BeControlLook() {}
@@ -955,7 +955,7 @@ void BeControlLook::DrawStatusBar(BView* view, BRect& rect,
 
 rgb_color BeControlLook::SliderBarColor(const rgb_color& /* base*/) {
   // NewGUI: ui_color() without a view reads the palette of the caller.
-  return tint_color(ToRgbColor(fPalette.Get(B_PANEL_BACKGROUND_COLOR)),
+  return tint_color(ToRgbColor(fPalette.get(B_PANEL_BACKGROUND_COLOR)),
                     B_DARKEN_1_TINT);
 }
 

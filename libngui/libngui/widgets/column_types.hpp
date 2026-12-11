@@ -31,7 +31,7 @@ class NGUI_EXPORT BTitledColumn : public BColumn {
                 BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawTitle(BView* owner, DrawContext& context, gfx::Rect rect,
+  void DrawTitle(BView* owner, look::DrawContext& context, gfx::Rect rect,
                  const gfx::Color& textColor) override;
   /*!< The title, shortened to fit. */
   void GetColumnName(std::string* into) const override;
@@ -40,8 +40,9 @@ class NGUI_EXPORT BTitledColumn : public BColumn {
   /*!< For the title (\a field nullptr): its width and
        the margins; otherwise the column's width. */
 
-  void DrawString(std::string_view string, BView* owner, DrawContext& context,
-                  gfx::Rect rect, const gfx::Color& color);
+  void DrawString(std::string_view string, BView* owner,
+                  look::DrawContext& context, gfx::Rect rect,
+                  const gfx::Color& color);
   /*!< Draws \a string in \a rect as described above. */
   void SetTitle(std::string_view title);
   /*!< Sets the title. */
@@ -86,7 +87,7 @@ class NGUI_EXPORT BStringColumn : public BTitledColumn {
   /*!< A column titled \a title, shortening strings with
        \a truncate. */
 
-  void DrawField(BField* field, BView* owner, DrawContext& context,
+  void DrawField(BField* field, BView* owner, look::DrawContext& context,
                  gfx::Rect rect, const gfx::Color& textColor) override;
   /*!< The string, shortened to fit. */
   int CompareFields(BField* field1, BField* field2) override;
@@ -130,7 +131,7 @@ class NGUI_EXPORT BDateColumn : public BTitledColumn {
               BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, DrawContext& context,
+  void DrawField(BField* field, BView* owner, look::DrawContext& context,
                  gfx::Rect rect, const gfx::Color& textColor) override;
   /*!< The longest form that fits. */
   int CompareFields(BField* field1, BField* field2) override;
@@ -174,7 +175,7 @@ class NGUI_EXPORT BSizeColumn : public BTitledColumn {
               BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, DrawContext& context,
+  void DrawField(BField* field, BView* owner, look::DrawContext& context,
                  gfx::Rect rect, const gfx::Color& textColor) override;
   /*!< The size, shortened to fit. */
   int CompareFields(BField* field1, BField* field2) override;
@@ -214,7 +215,7 @@ class NGUI_EXPORT BIntegerColumn : public BTitledColumn {
                  BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, DrawContext& context,
+  void DrawField(BField* field, BView* owner, look::DrawContext& context,
                  gfx::Rect rect, const gfx::Color& textColor) override;
   /*!< The number, shortened to fit. */
   int CompareFields(BField* field1, BField* field2) override;
@@ -240,7 +241,7 @@ class NGUI_EXPORT GraphColumn : public BIntegerColumn {
               BHorizontalAlignment alignment = BHorizontalAlignment::Center);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, DrawContext& context,
+  void DrawField(BField* field, BView* owner, look::DrawContext& context,
                  gfx::Rect rect, const gfx::Color& textColor) override;
   /*!< The bar with the value; values outside 0 to 100
        are drawn as the nearest. */
@@ -277,7 +278,7 @@ class NGUI_EXPORT BBitmapColumn : public BTitledColumn {
                 BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title. */
 
-  void DrawField(BField* field, BView* owner, DrawContext& context,
+  void DrawField(BField* field, BView* owner, look::DrawContext& context,
                  gfx::Rect rect, const gfx::Color& textColor) override;
   /*!< The bitmap. */
   int CompareFields(BField* field1, BField* field2) override;

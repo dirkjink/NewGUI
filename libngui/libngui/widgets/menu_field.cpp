@@ -112,7 +112,7 @@ class BMenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
 
     // NewGUI: a pixel count
     return {fParent->fLayoutData.labelWidth +
-                fParent->Look().DefaultLabelSpacing(
+                fParent->Look().default_label_spacing(
                     text::TextSystem::get_default()) +
                 1,
             fParent->fLayoutData.labelHeight};
@@ -266,7 +266,7 @@ BMenuField::~BMenuField() {
   }
 }
 
-void BMenuField::Draw(DrawContext& context) {
+void BMenuField::Draw(look::DrawContext& context) {
   _DrawLabel(context);
   _DrawMenuBar(context);
 }
@@ -279,7 +279,7 @@ void BMenuField::AttachedToWindow() {
   if (Parent() != nullptr && Parent()->ViewColor().has_value()) {
     AdoptParentColors();
   } else {
-    SetViewUIColor(BColorWhich::PanelBackground);
+    SetViewUIColor(look::ColorRole::panel_background);
   }
 }
 
@@ -587,7 +587,7 @@ void BMenuField::DoLayout() {
                        fLayoutData.labelLayoutItem->frame().x0);
   } else if (fLayoutData.labelWidth > 0) {
     divider = fLayoutData.labelWidth +
-              Look().DefaultLabelSpacing(text::TextSystem::get_default());
+              Look().default_label_spacing(text::TextSystem::get_default());
   }
 
   // menu bar
@@ -623,7 +623,7 @@ void BMenuField::_InitObject2() {
   }
 }
 
-void BMenuField::_DrawLabel(DrawContext& context) {
+void BMenuField::_DrawLabel(look::DrawContext& context) {
   _ValidateLayoutData();
 
   if (fLabel.empty()) {
@@ -642,32 +642,32 @@ void BMenuField::_DrawLabel(DrawContext& context) {
     return;
   }
 
-  const ControlLook& look = Look();
-  ControlStateFlags flags;
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
 
-  gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
+  gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
   gfx::Color textColor;
-  if (fMenuBar->IsTracking() && look.HighlightsMenuFieldLabel()) {
+  if (fMenuBar->IsTracking() && look.highlights_menu_field_label()) {
     // highlight the background of the label gray (like BeOS R5);
     // NewGUI: unless the look leaves it (18.18)
-    base = context.palette.Get(BColorWhich::MenuSelectedBackground);
+    base = context.palette.get(look::ColorRole::menu_selected_background);
     const gfx::Rect fillRect = {rect.x0, rect.y0 + kVMargin, rect.x1,
                                 rect.y1 - kVMargin};
     context.canvas.FillRect(fillRect, gfx::Paint{.color = base});
-    textColor = context.palette.Get(BColorWhich::MenuSelectedItemText);
+    textColor = context.palette.get(look::ColorRole::menu_selected_item_text);
   } else {
-    textColor = context.palette.Get(BColorWhich::PanelText);
+    textColor = context.palette.get(look::ColorRole::panel_text);
   }
 
-  look.DrawLabel(context, fLabel, rect, base, flags,
-                 BAlignment{fAlign, BVerticalAlignment::Middle}, &textColor);
+  look.draw_label(context, fLabel, rect, base, flags,
+                  BAlignment{fAlign, BVerticalAlignment::Middle}, &textColor);
 }
 
-void BMenuField::_DrawMenuBar(DrawContext& context) {
+void BMenuField::_DrawMenuBar(look::DrawContext& context) {
   const gfx::Rect frame = fMenuBar->Frame();
   gfx::Rect rect = {frame.x0 - kVMargin, frame.y0 - kVMargin,
                     frame.x1 + kVMargin, frame.y1 + kVMargin};
@@ -675,18 +675,19 @@ void BMenuField::_DrawMenuBar(DrawContext& context) {
     return;
   }
 
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
 
   if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
 
-  Look().DrawMenuFieldFrame(
-      context, rect, context.palette.Get(BColorWhich::ControlBackground),
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground)),
+  Look().draw_menu_field_frame(
+      context, rect, context.palette.get(look::ColorRole::control_background),
+      ViewColor().value_or(
+          context.palette.get(look::ColorRole::panel_background)),
       flags);
 }
 
@@ -775,7 +776,7 @@ void BMenuField::_ValidateLayoutData() {
   // compute the minimal divider
   float divider = 0;
   if (fLayoutData.labelWidth > 0) {
-    divider = fLayoutData.labelWidth + Look().DefaultLabelSpacing(text);
+    divider = fLayoutData.labelWidth + Look().default_label_spacing(text);
   }
 
   // If we shan't do real layout, we let the current divider take influence.

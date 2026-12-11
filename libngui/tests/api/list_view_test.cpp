@@ -113,7 +113,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   // Then
   EXPECT_EQ(second, (gfx::Rect{0, 17, 100, 34}));
   EXPECT_EQ(list.IsEmpty(), true);
-  EXPECT_EQ(width, 7 * 5 + list.Look().DefaultLabelSpacing(fixed));
+  EXPECT_EQ(width, 7 * 5 + list.Look().default_label_spacing(fixed));
   EXPECT_EQ(height, 4 * 17);
   EXPECT_EQ(selected, (std::vector<int32>{1, 3}));
   ASSERT_NE(removed, nullptr);

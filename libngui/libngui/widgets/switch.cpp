@@ -3,7 +3,7 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
- * BSwitch has no Haiku original; it follows BCheckBox (CheckBox.cpp) in its
+ * BSwitch has no Haiku original; it follows BCheckBox (check_box.cpp) in its
  * handling of the mouse and the keyboard.
  */
 
@@ -33,28 +33,28 @@ BSwitch::BSwitch(std::string_view name, std::string_view label,
 
 BSwitch::~BSwitch() = default;
 
-void BSwitch::Draw(DrawContext& context) {
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
+void BSwitch::Draw(look::DrawContext& context) {
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
 
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
   if (fPressed) {
-    flags |= ControlState::Clicked;
+    flags |= look::ControlState::clicked;
   }
 
   const gfx::Rect switchFrame = _SwitchFrame();
   gfx::Rect rect = switchFrame;
-  look.DrawSwitch(context, rect, base, flags);
+  look.draw_switch(context, rect, base, flags);
 
   if (Label().empty()) {
     return;
   }
   gfx::Rect labelRect = Bounds();
-  labelRect.x0 = switchFrame.x1 + look.DefaultLabelSpacing(context.text);
+  labelRect.x0 = switchFrame.x1 + look.default_label_spacing(context.text);
   const BAlignment alignment{BHorizontalAlignment::Left,
                              BVerticalAlignment::Middle};
-  look.DrawLabel(context, Label(), labelRect, base, flags, alignment);
+  look.draw_label(context, Label(), labelRect, base, flags, alignment);
 }
 
 void BSwitch::KeyDown(std::string_view bytes) {
@@ -169,7 +169,7 @@ void BSwitch::LayoutInvalidated(bool /* descendants*/) {
 // The switch's own part: the look's size at the left, vertically in the
 // middle.
 gfx::Rect BSwitch::_SwitchFrame() const {
-  const gfx::Size size = Look().SwitchSize(text::TextSystem::get_default());
+  const gfx::Size size = Look().switch_size(text::TextSystem::get_default());
   const gfx::Rect bounds = Bounds();
   const float top = std::floor((bounds.y0 + bounds.y1 - size.h) / 2);
   return {bounds.x0, top, bounds.x0 + size.w, top + size.h};
@@ -178,13 +178,13 @@ gfx::Rect BSwitch::_SwitchFrame() const {
 gfx::Size BSwitch::_ValidatePreferredSize() {
   if (!layout::LayoutUtils::is_set(fPreferredSize.w)) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    const gfx::Size size = Look().SwitchSize(text);
+    const gfx::Size size = Look().switch_size(text);
     float width = size.w;
     float height = size.h;
     if (!Label().empty()) {
       const text::FontHeight fontHeight =
           detail::ViewText::Height(_OwnFont(), text);
-      width += Look().DefaultLabelSpacing(text) +
+      width += Look().default_label_spacing(text) +
                std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
       height =
           std::max(height, std::ceil(fontHeight.ascent + fontHeight.descent));

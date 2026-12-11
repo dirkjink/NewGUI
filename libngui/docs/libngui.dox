@@ -57,12 +57,12 @@
 
 	\section platform_headers_x11 X11: names still in the way
 
-	Until the names of NewGUI are switched over, four of them are X11 macros:
+	Until the names of NewGUI are switched over, three of them are X11 macros:
 	the value \c None of several enumerations (BBorderStyle::None ...),
-	BTypeCode::Bool, BColorWhich::Success and platform::CursorShape. A file that
-	includes \<X11/Xlib.h\> includes it after NewGUI and does not use these four
-	names after it, or \c \#undef \c None, \c Bool, \c Success and
-	\c CursorShape before including NewGUI.
+	BTypeCode::Bool and platform::CursorShape. A file that includes
+	\<X11/Xlib.h\> includes it after NewGUI and does not use these three names
+	after it, or \c \#undef \c None, \c Bool and \c CursorShape before
+	including NewGUI.
 */
 
 

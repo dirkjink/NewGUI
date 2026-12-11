@@ -106,19 +106,19 @@ class NGUI_EXPORT BSlider : public BControl {
   virtual void SetLimits(int32 minimum, int32 maximum);
   /*!< Sets the limits (ignored if minimum > maximum). */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< DrawSlider(). */
-  virtual void DrawSlider(DrawContext& context);
+  virtual void DrawSlider(look::DrawContext& context);
   /*!< Bar, hash marks, thumb, focus mark and text. */
-  virtual void DrawBar(DrawContext& context);
+  virtual void DrawBar(look::DrawContext& context);
   /*!< The bar, filled up to the value. */
-  virtual void DrawHashMarks(DrawContext& context);
+  virtual void DrawHashMarks(look::DrawContext& context);
   /*!< The hash marks. */
-  virtual void DrawThumb(DrawContext& context);
+  virtual void DrawThumb(look::DrawContext& context);
   /*!< The thumb in its style. */
-  virtual void DrawFocusMark(DrawContext& context);
+  virtual void DrawFocusMark(look::DrawContext& context);
   /*!< The focus mark on the thumb. */
-  virtual void DrawText(DrawContext& context);
+  virtual void DrawText(look::DrawContext& context);
   /*!< The label, the update text and the limit labels. */
 
   virtual std::string UpdateText() const;
@@ -214,8 +214,8 @@ class NGUI_EXPORT BSlider : public BControl {
   /*!< Drops the cached minimum size. */
 
  private:
-  void _DrawBlockThumb(DrawContext& context);
-  void _DrawTriangleThumb(DrawContext& context);
+  void _DrawBlockThumb(look::DrawContext& context);
+  void _DrawTriangleThumb(look::DrawContext& context);
 
   gfx::Point _Location() const;
   void _SetLocationForValue(int32 value);

@@ -10,7 +10,7 @@
 #include <libngui/export.hpp>
 #include <libngui/look/control_look.hpp>
 
-namespace ngui {
+namespace ngui::look {
 
 /*! The BeOS look, id "be" (specification 18, 23.2: M13-Be): Haiku's
     BeControlLook, ported 1:1. Conformance level C1, so it runs on every
@@ -22,6 +22,6 @@ namespace ngui {
     - No labels on the Tracker desktop (L4).
 */
 NGUI_EXPORT
-std::shared_ptr<const ControlLook> CreateBeLook();
+std::shared_ptr<const ControlLook> create_be_look();
 
-}  // namespace ngui
+}  // namespace ngui::look

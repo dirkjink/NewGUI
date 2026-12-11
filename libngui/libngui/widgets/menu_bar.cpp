@@ -108,15 +108,16 @@ void BMenuBar::DetachedFromWindow() {
   BMenu::DetachedFromWindow();
 }
 
-void BMenuBar::Draw(DrawContext& context) {
+void BMenuBar::Draw(look::DrawContext& context) {
   (void)_RelayoutIfNeeded();
 
   gfx::Rect rect = Bounds();
-  const gfx::Color base = context.palette.Get(BColorWhich::MenuBackground);
-  const ControlLook& look = Look();
+  const gfx::Color base = context.palette.get(look::ColorRole::menu_background);
+  const look::ControlLook& look = Look();
 
-  look.DrawBorder(context, rect, base, BBorderStyle::Plain, {}, Border::Bottom);
-  look.DrawMenuBarBackground(context, rect, base, {}, fBorders);
+  look.draw_border(context, rect, base, BBorderStyle::Plain, {},
+                   look::Border::bottom);
+  look.draw_menu_bar_background(context, rect, base, {}, fBorders);
 
   DrawItems(context);
 }
@@ -165,12 +166,12 @@ void BMenuBar::SetBorder(BMenuBarBorder border) { fBorder = border; }
 
 BMenuBarBorder BMenuBar::Border() const { return fBorder; }
 
-void BMenuBar::SetBorders(BorderFlags borders) {
+void BMenuBar::SetBorders(look::BorderFlags borders) {
   fBorders = borders;
   Invalidate();
 }
 
-BorderFlags BMenuBar::Borders() const { return fBorders; }
+look::BorderFlags BMenuBar::Borders() const { return fBorders; }
 
 bool BMenuBar::IsTracking() const { return fTracker->IsTracking(); }
 
@@ -332,7 +333,7 @@ void BMenuBar::_InitData() {
   float lr = fontSize * 2.0f / 3.0f, tb = fontSize / 6.0f;
   SetItemMargins(lr, tb, lr, tb);
 
-  fBorders = kAllBorders;
+  fBorders = look::all_borders;
   fTracker = std::make_unique<MenuTracker>(this);
 }
 

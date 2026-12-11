@@ -26,48 +26,48 @@
 #include <libngui/compat/private/control_look.hpp>
 #include <libngui/look/private/decorator.hpp>
 
-namespace ngui::detail {
+namespace ngui::look::details {
 
 using compat::BRect;
 using compat::CompatView;
 using compat::rgb_color;
 
 // Everything is drawn: a View records its whole DisplayList (18.3).
-inline const BRect kUpdateAll(std::numeric_limits<float>::lowest(),
+inline const BRect update_all(std::numeric_limits<float>::lowest(),
                               std::numeric_limits<float>::lowest(),
                               std::numeric_limits<float>::max(),
                               std::numeric_limits<float>::max());
 
-inline BRect ToBRect(const gfx::Rect& rect) {
+inline BRect to_brect(const gfx::Rect& rect) {
   return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
 }
 
-inline rgb_color ToRgb(const gfx::Color& color) {
+inline rgb_color to_rgb(const gfx::Color& color) {
   return compat::ToRgbColor(color);
 }
 
-inline uint32 ToHaiku(ControlStateFlags flags) {
+inline uint32 to_haiku(ControlStateFlags flags) {
   struct Bit {
     ControlState state;
     uint32 haiku;
   };
-  static constexpr Bit kBits[] = {
-      {ControlState::Focused, compat::BControlLook::B_FOCUSED},
-      {ControlState::Clicked, compat::BControlLook::B_CLICKED},
-      {ControlState::Activated, compat::BControlLook::B_ACTIVATED},
-      {ControlState::Hover, compat::BControlLook::B_HOVER},
-      {ControlState::Disabled, compat::BControlLook::B_DISABLED},
-      {ControlState::DefaultButton, compat::BControlLook::B_DEFAULT_BUTTON},
-      {ControlState::IgnoreOutline, compat::BControlLook::B_IGNORE_OUTLINE},
-      {ControlState::PartiallyActivated,
+  static constexpr Bit bits[] = {
+      {ControlState::focused, compat::BControlLook::B_FOCUSED},
+      {ControlState::clicked, compat::BControlLook::B_CLICKED},
+      {ControlState::activated, compat::BControlLook::B_ACTIVATED},
+      {ControlState::hover, compat::BControlLook::B_HOVER},
+      {ControlState::disabled, compat::BControlLook::B_DISABLED},
+      {ControlState::default_button, compat::BControlLook::B_DEFAULT_BUTTON},
+      {ControlState::ignore_outline, compat::BControlLook::B_IGNORE_OUTLINE},
+      {ControlState::partially_activated,
        compat::BControlLook::B_PARTIALLY_ACTIVATED},
-      {ControlState::Flat, compat::BControlLook::B_FLAT},
-      {ControlState::Invalid, compat::BControlLook::B_INVALID},
-      {ControlState::IsControl, compat::BControlLook::B_IS_CONTROL},
-      {ControlState::LabelHalo, compat::BControlLook::B_LABEL_HALO},
-      {ControlState::BlendFrame, compat::BControlLook::B_BLEND_FRAME}};
+      {ControlState::flat, compat::BControlLook::B_FLAT},
+      {ControlState::invalid, compat::BControlLook::B_INVALID},
+      {ControlState::is_control, compat::BControlLook::B_IS_CONTROL},
+      {ControlState::label_halo, compat::BControlLook::B_LABEL_HALO},
+      {ControlState::blend_frame, compat::BControlLook::B_BLEND_FRAME}};
   uint32 haiku = 0;
-  for (const Bit& bit : kBits) {
+  for (const Bit& bit : bits) {
     if (flags.Has(bit.state)) {
       haiku |= bit.haiku;
     }
@@ -75,61 +75,61 @@ inline uint32 ToHaiku(ControlStateFlags flags) {
   return haiku;
 }
 
-inline uint32 ToHaiku(BorderFlags borders) {
+inline uint32 to_haiku(BorderFlags borders) {
   uint32 haiku = 0;
-  if (borders.Has(Border::Left)) {
+  if (borders.Has(Border::left)) {
     haiku |= compat::BControlLook::B_LEFT_BORDER;
   }
-  if (borders.Has(Border::Right)) {
+  if (borders.Has(Border::right)) {
     haiku |= compat::BControlLook::B_RIGHT_BORDER;
   }
-  if (borders.Has(Border::Top)) {
+  if (borders.Has(Border::top)) {
     haiku |= compat::BControlLook::B_TOP_BORDER;
   }
-  if (borders.Has(Border::Bottom)) {
+  if (borders.Has(Border::bottom)) {
     haiku |= compat::BControlLook::B_BOTTOM_BORDER;
   }
   return haiku;
 }
 
 // A tab side is one border (BTabView::tab_side has the same bits).
-inline uint32 ToHaiku(Border side) { return ToHaiku(BorderFlags(side)); }
+inline uint32 to_haiku(Border side) { return to_haiku(BorderFlags(side)); }
 
-inline uint32 ToHaiku(ArrowDirection direction) {
+inline uint32 to_haiku(ArrowDirection direction) {
   switch (direction) {
-    case ArrowDirection::Left:
+    case ArrowDirection::left:
       return compat::BControlLook::B_LEFT_ARROW;
-    case ArrowDirection::Right:
+    case ArrowDirection::right:
       return compat::BControlLook::B_RIGHT_ARROW;
-    case ArrowDirection::Up:
+    case ArrowDirection::up:
       return compat::BControlLook::B_UP_ARROW;
-    case ArrowDirection::Down:
+    case ArrowDirection::down:
       return compat::BControlLook::B_DOWN_ARROW;
-    case ArrowDirection::LeftUp:
+    case ArrowDirection::left_up:
       return compat::BControlLook::B_LEFT_UP_ARROW;
-    case ArrowDirection::RightUp:
+    case ArrowDirection::right_up:
       return compat::BControlLook::B_RIGHT_UP_ARROW;
-    case ArrowDirection::RightDown:
+    case ArrowDirection::right_down:
       return compat::BControlLook::B_RIGHT_DOWN_ARROW;
-    case ArrowDirection::LeftDown:
+    case ArrowDirection::left_down:
       return compat::BControlLook::B_LEFT_DOWN_ARROW;
   }
   return compat::BControlLook::B_LEFT_ARROW;
 }
 
-inline uint32 ToHaiku(KnobStyle knobStyle) {
-  switch (knobStyle) {
-    case KnobStyle::None:
+inline uint32 to_haiku(KnobStyle knob_style) {
+  switch (knob_style) {
+    case KnobStyle::none:
       return compat::BControlLook::B_KNOB_NONE;
-    case KnobStyle::Dots:
+    case KnobStyle::dots:
       return compat::BControlLook::B_KNOB_DOTS;
-    case KnobStyle::Lines:
+    case KnobStyle::lines:
       return compat::BControlLook::B_KNOB_LINES;
   }
   return compat::BControlLook::B_KNOB_NONE;
 }
 
-inline compat::hash_mark_location ToHaiku(BHashMarkLocation location) {
+inline compat::hash_mark_location to_haiku(BHashMarkLocation location) {
   switch (location) {
     case BHashMarkLocation::None:
       return compat::B_HASH_MARKS_NONE;
@@ -143,40 +143,40 @@ inline compat::hash_mark_location ToHaiku(BHashMarkLocation location) {
   return compat::B_HASH_MARKS_NONE;
 }
 
-inline compat::BControlLook::frame_type ToHaiku(FrameType frameType) {
-  switch (frameType) {
-    case FrameType::Button:
+inline compat::BControlLook::frame_type to_haiku(FrameType frame_type) {
+  switch (frame_type) {
+    case FrameType::button:
       return compat::BControlLook::B_BUTTON_FRAME;
-    case FrameType::Group:
+    case FrameType::group:
       return compat::BControlLook::B_GROUP_FRAME;
-    case FrameType::MenuField:
+    case FrameType::menu_field:
       return compat::BControlLook::B_MENU_FIELD_FRAME;
-    case FrameType::ScrollView:
+    case FrameType::scroll_view:
       return compat::BControlLook::B_SCROLL_VIEW_FRAME;
-    case FrameType::TextControl:
+    case FrameType::text_control:
       return compat::BControlLook::B_TEXT_CONTROL_FRAME;
   }
   return compat::BControlLook::B_BUTTON_FRAME;
 }
 
-inline compat::BControlLook::background_type ToHaiku(
-    BackgroundType backgroundType) {
-  switch (backgroundType) {
-    case BackgroundType::Button:
+inline compat::BControlLook::background_type to_haiku(
+    BackgroundType background_type) {
+  switch (background_type) {
+    case BackgroundType::button:
       return compat::BControlLook::B_BUTTON_BACKGROUND;
-    case BackgroundType::ButtonWithPopUp:
+    case BackgroundType::button_with_pop_up:
       return compat::BControlLook::B_BUTTON_WITH_POP_UP_BACKGROUND;
-    case BackgroundType::Menu:
+    case BackgroundType::menu:
       return compat::BControlLook::B_MENU_BACKGROUND;
-    case BackgroundType::MenuBar:
+    case BackgroundType::menu_bar:
       return compat::BControlLook::B_MENU_BAR_BACKGROUND;
-    case BackgroundType::MenuField:
+    case BackgroundType::menu_field:
       return compat::BControlLook::B_MENU_FIELD_BACKGROUND;
-    case BackgroundType::MenuItem:
+    case BackgroundType::menu_item:
       return compat::BControlLook::B_MENU_ITEM_BACKGROUND;
-    case BackgroundType::HorizontalScrollBar:
+    case BackgroundType::horizontal_scroll_bar:
       return compat::BControlLook::B_HORIZONTAL_SCROLL_BAR_BACKGROUND;
-    case BackgroundType::VerticalScrollBar:
+    case BackgroundType::vertical_scroll_bar:
       return compat::BControlLook::B_VERTICAL_SCROLL_BAR_BACKGROUND;
   }
   return compat::BControlLook::B_BUTTON_BACKGROUND;
@@ -184,13 +184,13 @@ inline compat::BControlLook::background_type ToHaiku(
 
 // For the methods of the ported look that use no font: a text system
 // without metrics. They use no palette either; they get the default one.
-inline const text::TextSystem& NoText() { return compat::BFont().Text(); }
+inline const text::TextSystem& no_text() { return compat::BFont().Text(); }
 
 // A label as Haiku's look expects it: NULL for none.
 struct Label {
   explicit Label(std::string_view label) : text(label) {}
 
-  const char* Get() const { return text.empty() ? NULL : text.c_str(); }
+  const char* get() const { return text.empty() ? NULL : text.c_str(); }
 
   std::string text;
 };
@@ -198,11 +198,11 @@ struct Label {
 struct TextColor {
   explicit TextColor(const gfx::Color* color) {
     if (color != nullptr) {
-      value = ToRgb(*color);
+      value = to_rgb(*color);
     }
   }
 
-  const rgb_color* Get() const { return value.has_value() ? &*value : NULL; }
+  const rgb_color* get() const { return value.has_value() ? &*value : NULL; }
 
   std::optional<rgb_color> value;
 };
@@ -220,569 +220,589 @@ struct Port {
 // Calls \a draw with the ported look, its view and \a rect as BRect, and
 // writes the rectangle back half-open (L6).
 template <typename Look, typename Draw>
-void WithRect(DrawContext& context, gfx::Rect& rect, Draw draw) {
-  BRect haikuRect = ToBRect(rect);
+void with_rect(DrawContext& context, gfx::Rect& rect, Draw draw) {
+  BRect haiku_rect = to_brect(rect);
   {
     Port<Look> port(context);
-    draw(port.look, &port.view, haikuRect);
+    draw(port.look, &port.view, haiku_rect);
   }
-  rect = compat::FromBRect(haikuRect);
+  rect = compat::FromBRect(haiku_rect);
 }
 
 template <typename Look>
 class PortedLook final : public ControlLook {
  public:
-  explicit PortedLook(LookInfo info) : fInfo(info) {}
+  explicit PortedLook(LookInfo info) : info_(info) {}
 
-  LookInfo Info() const override { return fInfo; }
+  LookInfo info() const override { return info_; }
 
-  BAlignment DefaultLabelAlignment() const override {
-    return Look(NoText(), Palette::Default()).DefaultLabelAlignment();
+  BAlignment default_label_alignment() const override {
+    return Look(no_text(), Palette::get_default()).DefaultLabelAlignment();
   }
 
-  float DefaultLabelSpacing(const text::TextSystem& text) const override {
-    return Look(text, Palette::Default()).DefaultLabelSpacing();
+  float default_label_spacing(const text::TextSystem& text) const override {
+    return Look(text, Palette::get_default()).DefaultLabelSpacing();
   }
 
-  float DefaultItemSpacing(const text::TextSystem& text) const override {
-    return Look(text, Palette::Default()).DefaultItemSpacing();
+  float default_item_spacing(const text::TextSystem& text) const override {
+    return Look(text, Palette::get_default()).DefaultItemSpacing();
   }
 
-  void DrawButtonFrame(DrawContext& context, gfx::Rect& rect,
-                       const gfx::Color& base, const gfx::Color& background,
-                       ControlStateFlags flags,
-                       BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawButtonFrame(view, r, kUpdateAll, ToRgb(base), ToRgb(background),
-                           ToHaiku(flags), ToHaiku(borders));
+  void draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                         const gfx::Color& base, const gfx::Color& background,
+                         ControlStateFlags flags,
+                         BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawButtonFrame(view, r, update_all, to_rgb(base),
+                           to_rgb(background), to_haiku(flags),
+                           to_haiku(borders));
     });
   }
 
-  void DrawButtonFrame(DrawContext& context, gfx::Rect& rect, float radius,
-                       const gfx::Color& base, const gfx::Color& background,
-                       ControlStateFlags flags,
-                       BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawButtonFrame(view, r, kUpdateAll, radius, ToRgb(base),
-                           ToRgb(background), ToHaiku(flags), ToHaiku(borders));
+  void draw_button_frame(DrawContext& context, gfx::Rect& rect, float radius,
+                         const gfx::Color& base, const gfx::Color& background,
+                         ControlStateFlags flags,
+                         BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawButtonFrame(view, r, update_all, radius, to_rgb(base),
+                           to_rgb(background), to_haiku(flags),
+                           to_haiku(borders));
     });
   }
 
-  void DrawButtonFrame(DrawContext& context, gfx::Rect& rect,
-                       float leftTopRadius, float rightTopRadius,
-                       float leftBottomRadius, float rightBottomRadius,
-                       const gfx::Color& base, const gfx::Color& background,
-                       ControlStateFlags flags,
-                       BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawButtonFrame(view, r, kUpdateAll, leftTopRadius, rightTopRadius,
-                           leftBottomRadius, rightBottomRadius, ToRgb(base),
-                           ToRgb(background), ToHaiku(flags), ToHaiku(borders));
+  void draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                         float left_top_radius, float right_top_radius,
+                         float left_bottom_radius, float right_bottom_radius,
+                         const gfx::Color& base, const gfx::Color& background,
+                         ControlStateFlags flags,
+                         BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawButtonFrame(
+          view, r, update_all, left_top_radius, right_top_radius,
+          left_bottom_radius, right_bottom_radius, to_rgb(base),
+          to_rgb(background), to_haiku(flags), to_haiku(borders));
     });
   }
 
-  void DrawButtonBackground(DrawContext& context, gfx::Rect& rect,
-                            const gfx::Color& base, ControlStateFlags flags,
-                            BorderFlags borders,
-                            BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawButtonBackground(view, r, kUpdateAll, ToRgb(base),
-                                ToHaiku(flags), ToHaiku(borders), orientation);
-    });
-  }
-
-  void DrawButtonBackground(DrawContext& context, gfx::Rect& rect, float radius,
-                            const gfx::Color& base, ControlStateFlags flags,
-                            BorderFlags borders,
-                            BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawButtonBackground(view, r, kUpdateAll, radius, ToRgb(base),
-                                ToHaiku(flags), ToHaiku(borders), orientation);
-    });
-  }
-
-  void DrawButtonBackground(DrawContext& context, gfx::Rect& rect,
-                            float leftTopRadius, float rightTopRadius,
-                            float leftBottomRadius, float rightBottomRadius,
-                            const gfx::Color& base, ControlStateFlags flags,
-                            BorderFlags borders,
-                            BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawButtonBackground(view, r, kUpdateAll, leftTopRadius,
-                                rightTopRadius, leftBottomRadius,
-                                rightBottomRadius, ToRgb(base), ToHaiku(flags),
-                                ToHaiku(borders), orientation);
-    });
-  }
-
-  void DrawMenuBarBackground(DrawContext& context, gfx::Rect& rect,
-                             const gfx::Color& base, ControlStateFlags flags,
-                             BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuBarBackground(view, r, kUpdateAll, ToRgb(base),
-                                 ToHaiku(flags), ToHaiku(borders));
-    });
-  }
-
-  void DrawMenuFieldFrame(DrawContext& context, gfx::Rect& rect,
-                          const gfx::Color& base, const gfx::Color& background,
-                          ControlStateFlags flags,
-                          BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuFieldFrame(view, r, kUpdateAll, ToRgb(base),
-                              ToRgb(background), ToHaiku(flags),
-                              ToHaiku(borders));
-    });
-  }
-
-  void DrawMenuFieldFrame(DrawContext& context, gfx::Rect& rect, float radius,
-                          const gfx::Color& base, const gfx::Color& background,
-                          ControlStateFlags flags,
-                          BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuFieldFrame(view, r, kUpdateAll, radius, ToRgb(base),
-                              ToRgb(background), ToHaiku(flags),
-                              ToHaiku(borders));
-    });
-  }
-
-  void DrawMenuFieldFrame(DrawContext& context, gfx::Rect& rect,
-                          float leftTopRadius, float rightTopRadius,
-                          float leftBottomRadius, float rightBottomRadius,
-                          const gfx::Color& base, const gfx::Color& background,
-                          ControlStateFlags flags,
-                          BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuFieldFrame(view, r, kUpdateAll, leftTopRadius,
-                              rightTopRadius, leftBottomRadius,
-                              rightBottomRadius, ToRgb(base), ToRgb(background),
-                              ToHaiku(flags), ToHaiku(borders));
-    });
-  }
-
-  void DrawMenuFieldBackground(DrawContext& context, gfx::Rect& rect,
-                               const gfx::Color& base, bool popupIndicator,
-                               ControlStateFlags flags) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuFieldBackground(view, r, kUpdateAll, ToRgb(base),
-                                   popupIndicator, ToHaiku(flags));
-    });
-  }
-
-  void DrawMenuFieldBackground(DrawContext& context, gfx::Rect& rect,
-                               float radius, const gfx::Color& base,
-                               bool popupIndicator,
-                               ControlStateFlags flags) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuFieldBackground(view, r, kUpdateAll, radius, ToRgb(base),
-                                   popupIndicator, ToHaiku(flags));
-    });
-  }
-
-  void DrawMenuFieldBackground(DrawContext& context, gfx::Rect& rect,
-                               float leftTopRadius, float rightTopRadius,
-                               float leftBottomRadius, float rightBottomRadius,
-                               const gfx::Color& base, bool popupIndicator,
-                               ControlStateFlags flags) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuFieldBackground(
-          view, r, kUpdateAll, leftTopRadius, rightTopRadius, leftBottomRadius,
-          rightBottomRadius, ToRgb(base), popupIndicator, ToHaiku(flags));
-    });
-  }
-
-  void DrawMenuFieldBackground(DrawContext& context, gfx::Rect& rect,
-                               const gfx::Color& base, ControlStateFlags flags,
-                               BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuFieldBackground(view, r, kUpdateAll, ToRgb(base),
-                                   ToHaiku(flags), ToHaiku(borders));
-    });
-  }
-
-  void DrawMenuBackground(DrawContext& context, gfx::Rect& rect,
-                          const gfx::Color& base, ControlStateFlags flags,
-                          BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuBackground(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags),
-                              ToHaiku(borders));
-    });
-  }
-
-  void DrawMenuItemBackground(DrawContext& context, gfx::Rect& rect,
+  void draw_button_background(DrawContext& context, gfx::Rect& rect,
                               const gfx::Color& base, ControlStateFlags flags,
-                              BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawMenuItemBackground(view, r, kUpdateAll, ToRgb(base),
-                                  ToHaiku(flags), ToHaiku(borders));
+                              BorderFlags borders,
+                              BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawButtonBackground(view, r, update_all, to_rgb(base),
+                                to_haiku(flags), to_haiku(borders),
+                                orientation);
     });
   }
 
-  void DrawStatusBar(DrawContext& context, gfx::Rect& rect,
-                     const gfx::Color& base, const gfx::Color& barColor,
-                     float progressPosition) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawStatusBar(view, r, kUpdateAll, ToRgb(base), ToRgb(barColor),
-                         progressPosition);
+  void draw_button_background(DrawContext& context, gfx::Rect& rect,
+                              float radius, const gfx::Color& base,
+                              ControlStateFlags flags, BorderFlags borders,
+                              BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawButtonBackground(view, r, update_all, radius, to_rgb(base),
+                                to_haiku(flags), to_haiku(borders),
+                                orientation);
     });
   }
 
-  void DrawCheckBox(DrawContext& context, gfx::Rect& rect,
-                    const gfx::Color& base,
-                    ControlStateFlags flags) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawCheckBox(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags));
+  void draw_button_background(DrawContext& context, gfx::Rect& rect,
+                              float left_top_radius, float right_top_radius,
+                              float left_bottom_radius,
+                              float right_bottom_radius, const gfx::Color& base,
+                              ControlStateFlags flags, BorderFlags borders,
+                              BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawButtonBackground(
+          view, r, update_all, left_top_radius, right_top_radius,
+          left_bottom_radius, right_bottom_radius, to_rgb(base),
+          to_haiku(flags), to_haiku(borders), orientation);
     });
   }
 
-  void DrawRadioButton(DrawContext& context, gfx::Rect& rect,
-                       const gfx::Color& base,
-                       ControlStateFlags flags) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawRadioButton(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags));
+  void draw_menu_bar_background(DrawContext& context, gfx::Rect& rect,
+                                const gfx::Color& base, ControlStateFlags flags,
+                                BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuBarBackground(view, r, update_all, to_rgb(base),
+                                 to_haiku(flags), to_haiku(borders));
     });
   }
 
-  void DrawScrollBarBackground(DrawContext& context, gfx::Rect& rect1,
-                               gfx::Rect& rect2, const gfx::Color& base,
-                               ControlStateFlags flags,
-                               BOrientation orientation) const override {
-    BRect haikuRect1 = ToBRect(rect1);
-    BRect haikuRect2 = ToBRect(rect2);
+  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                             const gfx::Color& base,
+                             const gfx::Color& background,
+                             ControlStateFlags flags,
+                             BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuFieldFrame(view, r, update_all, to_rgb(base),
+                              to_rgb(background), to_haiku(flags),
+                              to_haiku(borders));
+    });
+  }
+
+  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                             float radius, const gfx::Color& base,
+                             const gfx::Color& background,
+                             ControlStateFlags flags,
+                             BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuFieldFrame(view, r, update_all, radius, to_rgb(base),
+                              to_rgb(background), to_haiku(flags),
+                              to_haiku(borders));
+    });
+  }
+
+  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                             float left_top_radius, float right_top_radius,
+                             float left_bottom_radius,
+                             float right_bottom_radius, const gfx::Color& base,
+                             const gfx::Color& background,
+                             ControlStateFlags flags,
+                             BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuFieldFrame(
+          view, r, update_all, left_top_radius, right_top_radius,
+          left_bottom_radius, right_bottom_radius, to_rgb(base),
+          to_rgb(background), to_haiku(flags), to_haiku(borders));
+    });
+  }
+
+  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                  const gfx::Color& base, bool popup_indicator,
+                                  ControlStateFlags flags) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuFieldBackground(view, r, update_all, to_rgb(base),
+                                   popup_indicator, to_haiku(flags));
+    });
+  }
+
+  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                  float radius, const gfx::Color& base,
+                                  bool popup_indicator,
+                                  ControlStateFlags flags) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuFieldBackground(view, r, update_all, radius, to_rgb(base),
+                                   popup_indicator, to_haiku(flags));
+    });
+  }
+
+  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                  float left_top_radius, float right_top_radius,
+                                  float left_bottom_radius,
+                                  float right_bottom_radius,
+                                  const gfx::Color& base, bool popup_indicator,
+                                  ControlStateFlags flags) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuFieldBackground(view, r, update_all, left_top_radius,
+                                   right_top_radius, left_bottom_radius,
+                                   right_bottom_radius, to_rgb(base),
+                                   popup_indicator, to_haiku(flags));
+    });
+  }
+
+  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                  const gfx::Color& base,
+                                  ControlStateFlags flags,
+                                  BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuFieldBackground(view, r, update_all, to_rgb(base),
+                                   to_haiku(flags), to_haiku(borders));
+    });
+  }
+
+  void draw_menu_background(DrawContext& context, gfx::Rect& rect,
+                            const gfx::Color& base, ControlStateFlags flags,
+                            BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuBackground(view, r, update_all, to_rgb(base),
+                              to_haiku(flags), to_haiku(borders));
+    });
+  }
+
+  void draw_menu_item_background(DrawContext& context, gfx::Rect& rect,
+                                 const gfx::Color& base,
+                                 ControlStateFlags flags,
+                                 BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawMenuItemBackground(view, r, update_all, to_rgb(base),
+                                  to_haiku(flags), to_haiku(borders));
+    });
+  }
+
+  void draw_status_bar(DrawContext& context, gfx::Rect& rect,
+                       const gfx::Color& base, const gfx::Color& bar_color,
+                       float progress_position) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawStatusBar(view, r, update_all, to_rgb(base), to_rgb(bar_color),
+                         progress_position);
+    });
+  }
+
+  void draw_check_box(DrawContext& context, gfx::Rect& rect,
+                      const gfx::Color& base,
+                      ControlStateFlags flags) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawCheckBox(view, r, update_all, to_rgb(base), to_haiku(flags));
+    });
+  }
+
+  void draw_radio_button(DrawContext& context, gfx::Rect& rect,
+                         const gfx::Color& base,
+                         ControlStateFlags flags) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawRadioButton(view, r, update_all, to_rgb(base), to_haiku(flags));
+    });
+  }
+
+  void draw_scroll_bar_background(DrawContext& context, gfx::Rect& rect1,
+                                  gfx::Rect& rect2, const gfx::Color& base,
+                                  ControlStateFlags flags,
+                                  BOrientation orientation) const override {
+    BRect haiku_rect1 = to_brect(rect1);
+    BRect haiku_rect2 = to_brect(rect2);
     {
       Port<Look> port(context);
-      port.look.DrawScrollBarBackground(&port.view, haikuRect1, haikuRect2,
-                                        kUpdateAll, ToRgb(base), ToHaiku(flags),
-                                        orientation);
+      port.look.DrawScrollBarBackground(&port.view, haiku_rect1, haiku_rect2,
+                                        update_all, to_rgb(base),
+                                        to_haiku(flags), orientation);
     }
-    rect1 = compat::FromBRect(haikuRect1);
-    rect2 = compat::FromBRect(haikuRect2);
+    rect1 = compat::FromBRect(haiku_rect1);
+    rect2 = compat::FromBRect(haiku_rect2);
   }
 
-  void DrawScrollBarBackground(DrawContext& context, gfx::Rect& rect,
-                               const gfx::Color& base, ControlStateFlags flags,
-                               BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawScrollBarBackground(view, r, kUpdateAll, ToRgb(base),
-                                   ToHaiku(flags), orientation);
+  void draw_scroll_bar_background(DrawContext& context, gfx::Rect& rect,
+                                  const gfx::Color& base,
+                                  ControlStateFlags flags,
+                                  BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawScrollBarBackground(view, r, update_all, to_rgb(base),
+                                   to_haiku(flags), orientation);
     });
   }
 
-  void DrawScrollViewFrame(DrawContext& context, gfx::Rect& rect,
-                           gfx::Rect verticalScrollBarFrame,
-                           gfx::Rect horizontalScrollBarFrame,
-                           const gfx::Color& base, BBorderStyle borderStyle,
-                           ControlStateFlags flags,
-                           BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawScrollViewFrame(view, r, kUpdateAll,
-                               ToBRect(verticalScrollBarFrame),
-                               ToBRect(horizontalScrollBarFrame), ToRgb(base),
-                               borderStyle, ToHaiku(flags), ToHaiku(borders));
+  void draw_scroll_view_frame(DrawContext& context, gfx::Rect& rect,
+                              gfx::Rect vertical_scroll_bar_frame,
+                              gfx::Rect horizontal_scroll_bar_frame,
+                              const gfx::Color& base, BBorderStyle border_style,
+                              ControlStateFlags flags,
+                              BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawScrollViewFrame(
+          view, r, update_all, to_brect(vertical_scroll_bar_frame),
+          to_brect(horizontal_scroll_bar_frame), to_rgb(base), border_style,
+          to_haiku(flags), to_haiku(borders));
     });
   }
 
-  void DrawArrowShape(DrawContext& context, gfx::Rect& rect,
-                      const gfx::Color& base, ArrowDirection direction,
-                      ControlStateFlags flags, float tint) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawArrowShape(view, r, kUpdateAll, ToRgb(base), ToHaiku(direction),
-                          ToHaiku(flags), tint);
+  void draw_arrow_shape(DrawContext& context, gfx::Rect& rect,
+                        const gfx::Color& base, ArrowDirection direction,
+                        ControlStateFlags flags, float tint) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawArrowShape(view, r, update_all, to_rgb(base),
+                          to_haiku(direction), to_haiku(flags), tint);
     });
   }
 
-  gfx::Color SliderBarColor(const Palette& palette,
-                            const gfx::Color& base) const override {
-    return compat::ToColor(Look(NoText(), palette).SliderBarColor(ToRgb(base)));
+  gfx::Color slider_bar_color(const Palette& palette,
+                              const gfx::Color& base) const override {
+    return compat::ToColor(
+        Look(no_text(), palette).SliderBarColor(to_rgb(base)));
   }
 
-  void DrawSliderBar(DrawContext& context, gfx::Rect rect,
-                     const gfx::Color& base, gfx::Color leftFillColor,
-                     gfx::Color rightFillColor, float sliderScale,
-                     ControlStateFlags flags,
-                     BOrientation orientation) const override {
-    Port<Look> port(context);
-    port.look.DrawSliderBar(&port.view, ToBRect(rect), kUpdateAll, ToRgb(base),
-                            ToRgb(leftFillColor), ToRgb(rightFillColor),
-                            sliderScale, ToHaiku(flags), orientation);
-  }
-
-  void DrawSliderBar(DrawContext& context, gfx::Rect rect,
-                     const gfx::Color& base, gfx::Color fillColor,
-                     ControlStateFlags flags,
-                     BOrientation orientation) const override {
-    Port<Look> port(context);
-    port.look.DrawSliderBar(&port.view, ToBRect(rect), kUpdateAll, ToRgb(base),
-                            ToRgb(fillColor), ToHaiku(flags), orientation);
-  }
-
-  void DrawSliderThumb(DrawContext& context, gfx::Rect& rect,
-                       const gfx::Color& base, ControlStateFlags flags,
+  void draw_slider_bar(DrawContext& context, gfx::Rect rect,
+                       const gfx::Color& base, gfx::Color left_fill_color,
+                       gfx::Color right_fill_color, float slider_scale,
+                       ControlStateFlags flags,
                        BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawSliderThumb(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags),
+    Port<Look> port(context);
+    port.look.DrawSliderBar(&port.view, to_brect(rect), update_all,
+                            to_rgb(base), to_rgb(left_fill_color),
+                            to_rgb(right_fill_color), slider_scale,
+                            to_haiku(flags), orientation);
+  }
+
+  void draw_slider_bar(DrawContext& context, gfx::Rect rect,
+                       const gfx::Color& base, gfx::Color fill_color,
+                       ControlStateFlags flags,
+                       BOrientation orientation) const override {
+    Port<Look> port(context);
+    port.look.DrawSliderBar(&port.view, to_brect(rect), update_all,
+                            to_rgb(base), to_rgb(fill_color), to_haiku(flags),
+                            orientation);
+  }
+
+  void draw_slider_thumb(DrawContext& context, gfx::Rect& rect,
+                         const gfx::Color& base, ControlStateFlags flags,
+                         BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawSliderThumb(view, r, update_all, to_rgb(base), to_haiku(flags),
                            orientation);
     });
   }
 
-  void DrawSliderTriangle(DrawContext& context, gfx::Rect& rect,
-                          const gfx::Color& base, ControlStateFlags flags,
-                          BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawSliderTriangle(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags),
-                              orientation);
+  void draw_slider_triangle(DrawContext& context, gfx::Rect& rect,
+                            const gfx::Color& base, ControlStateFlags flags,
+                            BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawSliderTriangle(view, r, update_all, to_rgb(base),
+                              to_haiku(flags), orientation);
     });
   }
 
-  void DrawSliderTriangle(DrawContext& context, gfx::Rect& rect,
-                          const gfx::Color& base, const gfx::Color& fill,
-                          ControlStateFlags flags,
-                          BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawSliderTriangle(view, r, kUpdateAll, ToRgb(base), ToRgb(fill),
-                              ToHaiku(flags), orientation);
+  void draw_slider_triangle(DrawContext& context, gfx::Rect& rect,
+                            const gfx::Color& base, const gfx::Color& fill,
+                            ControlStateFlags flags,
+                            BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawSliderTriangle(view, r, update_all, to_rgb(base), to_rgb(fill),
+                              to_haiku(flags), orientation);
     });
   }
 
-  void DrawSliderHashMarks(DrawContext& context, gfx::Rect& rect,
-                           const gfx::Color& base, std::int32_t count,
-                           BHashMarkLocation location, ControlStateFlags flags,
-                           BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawSliderHashMarks(view, r, kUpdateAll, ToRgb(base), count,
-                               ToHaiku(location), ToHaiku(flags), orientation);
+  void draw_slider_hash_marks(DrawContext& context, gfx::Rect& rect,
+                              const gfx::Color& base, std::int32_t count,
+                              BHashMarkLocation location,
+                              ControlStateFlags flags,
+                              BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawSliderHashMarks(view, r, update_all, to_rgb(base), count,
+                               to_haiku(location), to_haiku(flags),
+                               orientation);
     });
   }
 
-  void DrawActiveTab(DrawContext& context, gfx::Rect& rect,
-                     const gfx::Color& base, ControlStateFlags flags,
-                     BorderFlags borders, Border side, std::int32_t index,
-                     std::int32_t selected, std::int32_t first,
-                     std::int32_t last) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawActiveTab(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags),
-                         ToHaiku(borders), ToHaiku(side), index, selected,
-                         first, last);
-    });
-  }
-
-  void DrawInactiveTab(DrawContext& context, gfx::Rect& rect,
+  void draw_active_tab(DrawContext& context, gfx::Rect& rect,
                        const gfx::Color& base, ControlStateFlags flags,
                        BorderFlags borders, Border side, std::int32_t index,
                        std::int32_t selected, std::int32_t first,
                        std::int32_t last) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawInactiveTab(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags),
-                           ToHaiku(borders), ToHaiku(side), index, selected,
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawActiveTab(view, r, update_all, to_rgb(base), to_haiku(flags),
+                         to_haiku(borders), to_haiku(side), index, selected,
+                         first, last);
+    });
+  }
+
+  void draw_inactive_tab(DrawContext& context, gfx::Rect& rect,
+                         const gfx::Color& base, ControlStateFlags flags,
+                         BorderFlags borders, Border side, std::int32_t index,
+                         std::int32_t selected, std::int32_t first,
+                         std::int32_t last) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawInactiveTab(view, r, update_all, to_rgb(base), to_haiku(flags),
+                           to_haiku(borders), to_haiku(side), index, selected,
                            first, last);
     });
   }
 
-  void DrawSplitter(DrawContext& context, gfx::Rect& rect,
-                    const gfx::Color& base, BOrientation orientation,
-                    ControlStateFlags flags,
-                    BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawSplitter(view, r, kUpdateAll, ToRgb(base), orientation,
-                        ToHaiku(flags), ToHaiku(borders));
+  void draw_splitter(DrawContext& context, gfx::Rect& rect,
+                     const gfx::Color& base, BOrientation orientation,
+                     ControlStateFlags flags,
+                     BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawSplitter(view, r, update_all, to_rgb(base), orientation,
+                        to_haiku(flags), to_haiku(borders));
     });
   }
 
-  void DrawBorder(DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-                  BBorderStyle borderStyle, ControlStateFlags flags,
-                  BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawBorder(view, r, kUpdateAll, ToRgb(base), borderStyle,
-                      ToHaiku(flags), ToHaiku(borders));
+  void draw_border(DrawContext& context, gfx::Rect& rect,
+                   const gfx::Color& base, BBorderStyle border_style,
+                   ControlStateFlags flags,
+                   BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawBorder(view, r, update_all, to_rgb(base), border_style,
+                      to_haiku(flags), to_haiku(borders));
     });
   }
 
-  void DrawRaisedBorder(DrawContext& context, gfx::Rect& rect,
-                        const gfx::Color& base, ControlStateFlags flags,
+  void draw_raised_border(DrawContext& context, gfx::Rect& rect,
+                          const gfx::Color& base, ControlStateFlags flags,
+                          BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawRaisedBorder(view, r, update_all, to_rgb(base), to_haiku(flags),
+                            to_haiku(borders));
+    });
+  }
+
+  void draw_group_frame(DrawContext& context, gfx::Rect& rect,
+                        const gfx::Color& base,
                         BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawRaisedBorder(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags),
-                            ToHaiku(borders));
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawGroupFrame(view, r, update_all, to_rgb(base), to_haiku(borders));
     });
   }
 
-  void DrawGroupFrame(DrawContext& context, gfx::Rect& rect,
-                      const gfx::Color& base,
-                      BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawGroupFrame(view, r, kUpdateAll, ToRgb(base), ToHaiku(borders));
+  void draw_text_control_border(DrawContext& context, gfx::Rect& rect,
+                                const gfx::Color& base, ControlStateFlags flags,
+                                BorderFlags borders) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawTextControlBorder(view, r, update_all, to_rgb(base),
+                                 to_haiku(flags), to_haiku(borders));
     });
   }
 
-  void DrawTextControlBorder(DrawContext& context, gfx::Rect& rect,
-                             const gfx::Color& base, ControlStateFlags flags,
-                             BorderFlags borders) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawTextControlBorder(view, r, kUpdateAll, ToRgb(base),
-                                 ToHaiku(flags), ToHaiku(borders));
-    });
+  void draw_label(DrawContext& context, std::string_view label, gfx::Rect rect,
+                  const gfx::Color& base, ControlStateFlags flags,
+                  const gfx::Color* text_color) const override {
+    draw_label(context, label, rect, base, flags, default_label_alignment(),
+               text_color);
   }
 
-  void DrawLabel(DrawContext& context, std::string_view label, gfx::Rect rect,
-                 const gfx::Color& base, ControlStateFlags flags,
-                 const gfx::Color* textColor) const override {
-    DrawLabel(context, label, rect, base, flags, DefaultLabelAlignment(),
-              textColor);
-  }
-
-  void DrawLabel(DrawContext& context, std::string_view label, gfx::Rect rect,
-                 const gfx::Color& base, ControlStateFlags flags,
-                 const BAlignment& alignment,
-                 const gfx::Color* textColor) const override {
+  void draw_label(DrawContext& context, std::string_view label, gfx::Rect rect,
+                  const gfx::Color& base, ControlStateFlags flags,
+                  const BAlignment& alignment,
+                  const gfx::Color* text_color) const override {
     const Label text(label);
-    const TextColor color(textColor);
+    const TextColor color(text_color);
     Port<Look> port(context);
-    port.look.DrawLabel(&port.view, text.Get(), ToBRect(rect), kUpdateAll,
-                        ToRgb(base), ToHaiku(flags), alignment, color.Get());
+    port.look.DrawLabel(&port.view, text.get(), to_brect(rect), update_all,
+                        to_rgb(base), to_haiku(flags), alignment, color.get());
   }
 
-  void DrawLabel(DrawContext& context, std::string_view label,
-                 const gfx::Color& base, ControlStateFlags flags,
-                 const gfx::Point& where,
-                 const gfx::Color* textColor) const override {
+  void draw_label(DrawContext& context, std::string_view label,
+                  const gfx::Color& base, ControlStateFlags flags,
+                  const gfx::Point& where,
+                  const gfx::Color* text_color) const override {
     const Label text(label);
-    const TextColor color(textColor);
+    const TextColor color(text_color);
     Port<Look> port(context);
-    port.look.DrawLabel(&port.view, text.Get(), ToRgb(base), ToHaiku(flags),
-                        compat::BPoint(where.x, where.y), color.Get());
+    port.look.DrawLabel(&port.view, text.get(), to_rgb(base), to_haiku(flags),
+                        compat::BPoint(where.x, where.y), color.get());
   }
 
-  using ControlLook::DrawLabel;
+  using ControlLook::draw_label;
 
-  void DrawLabel(DrawContext& context, std::string_view label,
-                 gfx::ImageHandle icon, gfx::Rect rect, const gfx::Color& base,
-                 ControlStateFlags flags, const BAlignment& alignment,
-                 const gfx::Color* textColor) const override {
+  void draw_label(DrawContext& context, std::string_view label,
+                  gfx::ImageHandle icon, gfx::Rect rect, const gfx::Color& base,
+                  ControlStateFlags flags, const BAlignment& alignment,
+                  const gfx::Color* text_color) const override {
     const Label text(label);
-    const TextColor color(textColor);
+    const TextColor color(text_color);
     const compat::BBitmap bitmap(icon);
     Port<Look> port(context);
-    port.look.DrawLabel(&port.view, text.Get(), icon != 0 ? &bitmap : NULL,
-                        ToBRect(rect), kUpdateAll, ToRgb(base), ToHaiku(flags),
-                        alignment, color.Get());
+    port.look.DrawLabel(&port.view, text.get(), icon != 0 ? &bitmap : NULL,
+                        to_brect(rect), update_all, to_rgb(base),
+                        to_haiku(flags), alignment, color.get());
   }
 
-  Insets FrameInsets(const text::TextSystem& text, FrameType frameType,
-                     ControlStateFlags flags) const override {
+  Insets frame_insets(const text::TextSystem& text, FrameType frame_type,
+                      ControlStateFlags flags) const override {
     Insets insets{};
-    Look(text, Palette::Default())
-        .GetFrameInsets(ToHaiku(frameType), ToHaiku(flags), insets.left,
+    Look(text, Palette::get_default())
+        .GetFrameInsets(to_haiku(frame_type), to_haiku(flags), insets.left,
                         insets.top, insets.right, insets.bottom);
     return insets;
   }
 
-  Insets BackgroundInsets(const text::TextSystem& text,
-                          BackgroundType backgroundType,
-                          ControlStateFlags flags) const override {
+  Insets background_insets(const text::TextSystem& text,
+                           BackgroundType background_type,
+                           ControlStateFlags flags) const override {
     Insets insets{};
-    Look(text, Palette::Default())
-        .GetBackgroundInsets(ToHaiku(backgroundType), ToHaiku(flags),
+    Look(text, Palette::get_default())
+        .GetBackgroundInsets(to_haiku(background_type), to_haiku(flags),
                              insets.left, insets.top, insets.right,
                              insets.bottom);
     return insets;
   }
 
-  void DrawButtonWithPopUpBackground(DrawContext& context, gfx::Rect& rect,
-                                     const gfx::Color& base,
-                                     ControlStateFlags flags,
-                                     BorderFlags borders,
-                                     BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawButtonWithPopUpBackground(view, r, kUpdateAll, ToRgb(base),
-                                         ToHaiku(flags), ToHaiku(borders),
+  void draw_button_with_pop_up_background(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      ControlStateFlags flags, BorderFlags borders,
+      BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawButtonWithPopUpBackground(view, r, update_all, to_rgb(base),
+                                         to_haiku(flags), to_haiku(borders),
                                          orientation);
     });
   }
 
-  void DrawButtonWithPopUpBackground(DrawContext& context, gfx::Rect& rect,
-                                     float radius, const gfx::Color& base,
-                                     ControlStateFlags flags,
-                                     BorderFlags borders,
-                                     BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawButtonWithPopUpBackground(view, r, kUpdateAll, radius,
-                                         ToRgb(base), ToHaiku(flags),
-                                         ToHaiku(borders), orientation);
-    });
-  }
-
-  void DrawButtonWithPopUpBackground(
-      DrawContext& context, gfx::Rect& rect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
+  void draw_button_with_pop_up_background(
+      DrawContext& context, gfx::Rect& rect, float radius,
       const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
       BOrientation orientation) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawButtonWithPopUpBackground(view, r, update_all, radius,
+                                         to_rgb(base), to_haiku(flags),
+                                         to_haiku(borders), orientation);
+    });
+  }
+
+  void draw_button_with_pop_up_background(
+      DrawContext& context, gfx::Rect& rect, float left_top_radius,
+      float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const gfx::Color& base,
+      ControlStateFlags flags, BorderFlags borders,
+      BOrientation orientation) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
       look.DrawButtonWithPopUpBackground(
-          view, r, kUpdateAll, leftTopRadius, rightTopRadius, leftBottomRadius,
-          rightBottomRadius, ToRgb(base), ToHaiku(flags), ToHaiku(borders),
-          orientation);
+          view, r, update_all, left_top_radius, right_top_radius,
+          left_bottom_radius, right_bottom_radius, to_rgb(base),
+          to_haiku(flags), to_haiku(borders), orientation);
     });
   }
 
-  void DrawTabFrame(DrawContext& context, gfx::Rect& rect,
-                    const gfx::Color& base, ControlStateFlags flags,
-                    BorderFlags borders, BBorderStyle borderStyle,
-                    Border side) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawTabFrame(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags),
-                        ToHaiku(borders), borderStyle, ToHaiku(side));
+  void draw_tab_frame(DrawContext& context, gfx::Rect& rect,
+                      const gfx::Color& base, ControlStateFlags flags,
+                      BorderFlags borders, BBorderStyle border_style,
+                      Border side) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawTabFrame(view, r, update_all, to_rgb(base), to_haiku(flags),
+                        to_haiku(borders), border_style, to_haiku(side));
     });
   }
 
-  void DrawScrollBarButton(DrawContext& context, gfx::Rect rect,
-                           const gfx::Color& base, const gfx::Color& text,
-                           ControlStateFlags flags, ArrowDirection direction,
-                           BOrientation orientation, bool down) const override {
+  void draw_scroll_bar_button(DrawContext& context, gfx::Rect rect,
+                              const gfx::Color& base, const gfx::Color& text,
+                              ControlStateFlags flags, ArrowDirection direction,
+                              BOrientation orientation,
+                              bool down) const override {
     Port<Look> port(context);
-    port.look.DrawScrollBarButton(&port.view, ToBRect(rect), kUpdateAll,
-                                  ToRgb(base), ToRgb(text), ToHaiku(flags),
-                                  static_cast<int32>(ToHaiku(direction)),
+    port.look.DrawScrollBarButton(&port.view, to_brect(rect), update_all,
+                                  to_rgb(base), to_rgb(text), to_haiku(flags),
+                                  static_cast<int32>(to_haiku(direction)),
                                   orientation, down);
   }
 
-  void DrawScrollBarThumb(DrawContext& context, gfx::Rect& rect,
-                          const gfx::Color& base, ControlStateFlags flags,
-                          BOrientation orientation,
-                          KnobStyle knobStyle) const override {
-    WithRect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
-      look.DrawScrollBarThumb(view, r, kUpdateAll, ToRgb(base), ToHaiku(flags),
-                              orientation, ToHaiku(knobStyle));
+  void draw_scroll_bar_thumb(DrawContext& context, gfx::Rect& rect,
+                             const gfx::Color& base, ControlStateFlags flags,
+                             BOrientation orientation,
+                             KnobStyle knob_style) const override {
+    with_rect<Look>(context, rect, [&](Look& look, CompatView* view, BRect& r) {
+      look.DrawScrollBarThumb(view, r, update_all, to_rgb(base),
+                              to_haiku(flags), orientation,
+                              to_haiku(knob_style));
     });
   }
 
-  void DrawScrollBarBorder(DrawContext& context, gfx::Rect rect,
-                           const gfx::Color& base, ControlStateFlags flags,
-                           BOrientation orientation) const override {
+  void draw_scroll_bar_border(DrawContext& context, gfx::Rect rect,
+                              const gfx::Color& base, ControlStateFlags flags,
+                              BOrientation orientation) const override {
     Port<Look> port(context);
-    port.look.DrawScrollBarBorder(&port.view, ToBRect(rect), kUpdateAll,
-                                  ToRgb(base), ToHaiku(flags), orientation);
+    port.look.DrawScrollBarBorder(&port.view, to_brect(rect), update_all,
+                                  to_rgb(base), to_haiku(flags), orientation);
   }
 
-  float ScrollBarWidth(const text::TextSystem& text,
-                       BOrientation) const override {
+  float scroll_bar_width(const text::TextSystem& text,
+                         BOrientation) const override {
     // Haiku's BControlLook::GetScrollBarWidth():
     // max(ComposeSpacing(B_USE_CORNER_SPACING), 14) with
-    // ComposeSpacing(B_USE_CORNER_SPACING) = ceilf(DefaultItemSpacing()
+    // ComposeSpacing(B_USE_CORNER_SPACING) = ceilf(default_item_spacing()
     // * 1.272f).
-    const float itemSpacing =
-        Look(text, Palette::Default()).DefaultItemSpacing();
-    return std::max(std::ceil(itemSpacing * 1.272f), 14.0f);
+    const float item_spacing =
+        Look(text, Palette::get_default()).DefaultItemSpacing();
+    return std::max(std::ceil(item_spacing * 1.272f), 14.0f);
   }
 
   // Haiku's decorator of this look (BeDecorator, DefaultDecorator,
   // FlatDecorator), ported with it (ADR-053)
-  std::unique_ptr<WindowDecorator> CreateWindowDecorator(
+  std::unique_ptr<WindowDecorator> create_window_decorator(
       const text::TextSystem& text) const override {
-    return MakeDecorator(fInfo.id, text);
+    return make_decorator(info_.id, text);
   }
 
  private:
-  LookInfo fInfo;
+  LookInfo info_;
 };
 
-}  // namespace ngui::detail
+}  // namespace ngui::look::details

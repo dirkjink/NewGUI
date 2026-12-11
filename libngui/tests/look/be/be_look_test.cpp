@@ -31,9 +31,9 @@ class Drawing {
  public:
   Drawing()
       : fCanvas({0, 0, 100, 40}),
-        fContext{fCanvas, fCaps, Palette::Default(), fText, 1} {}
+        fContext{fCanvas, caps_, look::Palette::get_default(), fText, 1} {}
 
-  DrawContext& Context() { return fContext; }
+  look::DrawContext& Context() { return fContext; }
 
   gfx::DisplayListRef Finish() { return fCanvas.Finish(); }
 
@@ -41,15 +41,16 @@ class Drawing {
 
  private:
   gfx::Canvas fCanvas;
-  const gfx::Caps fCaps;
+  const gfx::Caps caps_;
   const FixedTextSystem fText;
-  DrawContext fContext;
+  look::DrawContext fContext;
 };
 
-const gfx::Color kPanel = Palette::Default().Get(BColorWhich::PanelBackground);
+const gfx::Color kPanel =
+    look::Palette::get_default().get(look::ColorRole::panel_background);
 
 TEST(BeLookTest, InfoAndMetricsAreHaikus) {
-  // What is tested: Info(), the label alignment and spacings, the scroll
+  // What is tested: info(), the label alignment and spacings, the scroll
   // bar width, and the frame and background insets of every type.
   // Success criteria: id "be" at level C1; left and vertically centered
   // labels; with font size 12 a label spacing of ceil(12 / 2) = 6 and an
@@ -61,51 +62,53 @@ TEST(BeLookTest, InfoAndMetricsAreHaikus) {
   // show here as a swapped value.
   //
   // Given
-  const auto look = CreateBeLook();
+  const auto look = look::create_be_look();
   const FixedTextSystem text;
 
   // When / Then
-  EXPECT_EQ(look->Info().id, "be");
-  EXPECT_EQ(look->Info().required, ConformanceLevel::C1);
+  EXPECT_EQ(look->info().id, "be");
+  EXPECT_EQ(look->info().required, look::ConformanceLevel::c1);
   EXPECT_EQ(
-      look->DefaultLabelAlignment(),
+      look->default_label_alignment(),
       (BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle}));
-  EXPECT_EQ(look->DefaultLabelSpacing(text), 6);
-  EXPECT_EQ(look->DefaultItemSpacing(text), 11);
-  EXPECT_EQ(look->ScrollBarWidth(text, BOrientation::Vertical), 14);
+  EXPECT_EQ(look->default_label_spacing(text), 6);
+  EXPECT_EQ(look->default_item_spacing(text), 11);
+  EXPECT_EQ(look->scroll_bar_width(text, BOrientation::Vertical), 14);
 
-  EXPECT_EQ(look->FrameInsets(text, FrameType::Button, {}),
-            (Insets{2, 2, 2, 2}));
-  EXPECT_EQ(
-      look->FrameInsets(text, FrameType::Button, ControlState::DefaultButton),
-      (Insets{5, 5, 5, 5}));
-  EXPECT_EQ(look->FrameInsets(text, FrameType::Group, {}),
-            (Insets{3, 3, 3, 3}));
-  EXPECT_EQ(look->FrameInsets(text, FrameType::MenuField, {}),
-            (Insets{3, 3, 3, 3}));
-  EXPECT_EQ(look->FrameInsets(text, FrameType::ScrollView, {}),
-            (Insets{2, 2, 2, 2}));
-  EXPECT_EQ(look->FrameInsets(text, FrameType::TextControl, {}),
-            (Insets{2, 2, 2, 2}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::button, {}),
+            (look::Insets{2, 2, 2, 2}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::button,
+                               look::ControlState::default_button),
+            (look::Insets{5, 5, 5, 5}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::group, {}),
+            (look::Insets{3, 3, 3, 3}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::menu_field, {}),
+            (look::Insets{3, 3, 3, 3}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::scroll_view, {}),
+            (look::Insets{2, 2, 2, 2}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::text_control, {}),
+            (look::Insets{2, 2, 2, 2}));
 
-  EXPECT_EQ(look->BackgroundInsets(text, BackgroundType::Button, {}),
-            (Insets{1, 1, 1, 1}));
-  EXPECT_EQ(look->BackgroundInsets(text, BackgroundType::ButtonWithPopUp, {}),
-            (Insets{1, 1, 12, 1}));
-  EXPECT_EQ(look->BackgroundInsets(text, BackgroundType::MenuItem, {}),
-            (Insets{1, 1, 1, 1}));
-  EXPECT_EQ(
-      look->BackgroundInsets(text, BackgroundType::HorizontalScrollBar, {}),
-      (Insets{2, 0, 1, 0}));
-  EXPECT_EQ(look->BackgroundInsets(text, BackgroundType::VerticalScrollBar, {}),
-            (Insets{0, 2, 0, 1}));
-  EXPECT_EQ(look->FrameAndBackgroundInsets(text, FrameType::Button,
-                                           BackgroundType::Button, {}),
-            (Insets{3, 3, 3, 3}));
+  EXPECT_EQ(look->background_insets(text, look::BackgroundType::button, {}),
+            (look::Insets{1, 1, 1, 1}));
+  EXPECT_EQ(look->background_insets(
+                text, look::BackgroundType::button_with_pop_up, {}),
+            (look::Insets{1, 1, 12, 1}));
+  EXPECT_EQ(look->background_insets(text, look::BackgroundType::menu_item, {}),
+            (look::Insets{1, 1, 1, 1}));
+  EXPECT_EQ(look->background_insets(
+                text, look::BackgroundType::horizontal_scroll_bar, {}),
+            (look::Insets{2, 0, 1, 0}));
+  EXPECT_EQ(look->background_insets(
+                text, look::BackgroundType::vertical_scroll_bar, {}),
+            (look::Insets{0, 2, 0, 1}));
+  EXPECT_EQ(look->frame_and_background_insets(text, look::FrameType::button,
+                                              look::BackgroundType::button, {}),
+            (look::Insets{3, 3, 3, 3}));
 }
 
 TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
-  // What is tested: DrawButtonFrame() of an enabled button in the panel
+  // What is tested: draw_button_frame() of an enabled button in the panel
   // color 216 on [0, 100) × [0, 24), recorded as a DisplayList.
   // Success criteria: The dump equals the snapshot
   // BeLookTest_ButtonFrame.be.dump.1x.txt: a ring in the
@@ -120,12 +123,12 @@ TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
   // comments darken2 as 158, a value of an older tint; the formula gives 152.
   //
   // Given
-  const auto look = CreateBeLook();
+  const auto look = look::create_be_look();
   Drawing drawing;
   gfx::Rect rect{0, 0, 100, 24};
 
   // When
-  look->DrawButtonFrame(drawing.Context(), rect, kPanel, kPanel);
+  look->draw_button_frame(drawing.Context(), rect, kPanel, kPanel);
 
   // Then
   EXPECT_EQ(rect, (gfx::Rect{5, 4, 95, 20}));
@@ -133,7 +136,7 @@ TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
 }
 
 TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {
-  // What is tested: DrawButtonBackground() of a released and of a pressed
+  // What is tested: draw_button_background() of a released and of a pressed
   // (activated) button.
   // Success criteria: Both fill the rectangle with
   // tint_color(216, B_LIGHTEN_1_TINT) = 231; the pressed one adds a
@@ -144,16 +147,16 @@ TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {
   // reference of its own (21).
   //
   // Given
-  const auto look = CreateBeLook();
+  const auto look = look::create_be_look();
   Drawing released;
   Drawing pressed;
   gfx::Rect releasedRect{5, 4, 95, 20};
   gfx::Rect pressedRect = releasedRect;
 
   // When
-  look->DrawButtonBackground(released.Context(), releasedRect, kPanel);
-  look->DrawButtonBackground(pressed.Context(), pressedRect, kPanel,
-                             ControlState::Activated);
+  look->draw_button_background(released.Context(), releasedRect, kPanel);
+  look->draw_button_background(pressed.Context(), pressedRect, kPanel,
+                               look::ControlState::activated);
 
   // Then
   const std::string fill =
@@ -168,7 +171,7 @@ TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {
 }
 
 TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
-  // What is tested: DrawLabel() in a rectangle, enabled, disabled and
+  // What is tested: draw_label() in a rectangle, enabled, disabled and
   // focused, with the default alignment.
   // Success criteria: In [5, 95) × [4, 20) the text block of height
   // ceil(9) + ceil(3) = 12 is centered with Haiku's integer truncation, so
@@ -180,17 +183,18 @@ TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
   // is visible on every button.
   //
   // Given
-  const auto look = CreateBeLook();
+  const auto look = look::create_be_look();
   Drawing enabled;
   Drawing disabled;
   Drawing focused;
   const gfx::Rect rect{5, 4, 95, 20};
 
   // When
-  look->DrawLabel(enabled.Context(), "OK", rect, kPanel, {});
-  look->DrawLabel(disabled.Context(), "OK", rect, kPanel,
-                  ControlState::Disabled);
-  look->DrawLabel(focused.Context(), "OK", rect, kPanel, ControlState::Focused);
+  look->draw_label(enabled.Context(), "OK", rect, kPanel, {});
+  look->draw_label(disabled.Context(), "OK", rect, kPanel,
+                   look::ControlState::disabled);
+  look->draw_label(focused.Context(), "OK", rect, kPanel,
+                   look::ControlState::focused);
 
   // Then
   const std::string enabledDump = enabled.Dump();
@@ -203,7 +207,7 @@ TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
             std::string::npos)
       << disabledDump;
   const gfx::Color navigation =
-      Palette::Default().Get(BColorWhich::KeyboardNavigation);
+      look::Palette::get_default().get(look::ColorRole::keyboard_navigation);
   bool underlined = false;
   const gfx::DisplayListRef list = focused.Finish();
   for (const gfx::Op op : list->Ops()) {
@@ -229,12 +233,12 @@ TEST(BeLookTest, EveryMethodDraws) {
   // at least once.
   //
   // Given
-  const auto look = CreateBeLook();
+  const auto look = look::create_be_look();
   const std::vector<test::LookCall> calls = test::every_look_call(*look);
-  const std::vector<ControlStateFlags> states = test::look_states();
+  const std::vector<look::ControlStateFlags> states = test::look_states();
 
   for (const test::LookCall& call : calls) {
-    for (ControlStateFlags state : states) {
+    for (look::ControlStateFlags state : states) {
       // When
       Drawing drawing;
       gfx::Rect rect{0, 0, 100, 40};
@@ -251,7 +255,7 @@ TEST(BeLookTest, EveryMethodDraws) {
 }
 
 TEST(BeLookTest, SliderBarColorDarkensThePanel) {
-  // What is tested: SliderBarColor() with the default palette and with a
+  // What is tested: slider_bar_color() with the default palette and with a
   // palette whose panel color is 200, each for two base colors.
   // Success criteria: tint_color(panel, B_DARKEN_1_TINT): 184 for 216 and
   // 170 for 200; the base color makes no difference.
@@ -260,22 +264,24 @@ TEST(BeLookTest, SliderBarColorDarkensThePanel) {
   // caller passes, so a changed palette changes the slider bar (L3).
   //
   // Given
-  const auto look = CreateBeLook();
-  Palette darker = Palette::Default();
-  darker.Set(BColorWhich::PanelBackground,
+  const auto look = look::create_be_look();
+  look::Palette darker = look::Palette::get_default();
+  darker.set(look::ColorRole::panel_background,
              gfx::Color::FromRgba8(200, 200, 200, 255));
 
   // When / Then
   const gfx::Color expected = gfx::Color::FromRgba8(184, 184, 184, 255);
-  EXPECT_EQ(look->SliderBarColor(Palette::Default(), kPanel), expected);
-  EXPECT_EQ(look->SliderBarColor(Palette::Default(), {1, 0, 0, 1}), expected);
+  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
+            expected);
+  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), {1, 0, 0, 1}),
+            expected);
   const gfx::Color expectedDarker = gfx::Color::FromRgba8(170, 170, 170, 255);
-  EXPECT_EQ(look->SliderBarColor(darker, kPanel), expectedDarker);
-  EXPECT_EQ(look->SliderBarColor(darker, {1, 0, 0, 1}), expectedDarker);
+  EXPECT_EQ(look->slider_bar_color(darker, kPanel), expectedDarker);
+  EXPECT_EQ(look->slider_bar_color(darker, {1, 0, 0, 1}), expectedDarker);
 }
 
 TEST(BeLookTest, ScrollBarsGrowWithTheFont) {
-  // What is tested: ScrollBarWidth() with the plain font at 12, 13 and 24.
+  // What is tested: scroll_bar_width() with the plain font at 12, 13 and 24.
   // Success criteria: Haiku's formula max(ceil(ceil(size * 0.85) * 1.272),
   // 14): 14 for 12 (11 * 1.272 = 13.99), 16 for 13 (12 * 1.272 = 15.26),
   // 27 for 24 (21 * 1.272 = 26.71).
@@ -292,12 +298,13 @@ TEST(BeLookTest, ScrollBarsGrowWithTheFont) {
    private:
     float fSize;
   };
-  const auto look = CreateBeLook();
+  const auto look = look::create_be_look();
 
   // When / Then
-  EXPECT_EQ(look->ScrollBarWidth(SizedText(12), BOrientation::Vertical), 14);
-  EXPECT_EQ(look->ScrollBarWidth(SizedText(13), BOrientation::Vertical), 16);
-  EXPECT_EQ(look->ScrollBarWidth(SizedText(24), BOrientation::Horizontal), 27);
+  EXPECT_EQ(look->scroll_bar_width(SizedText(12), BOrientation::Vertical), 14);
+  EXPECT_EQ(look->scroll_bar_width(SizedText(13), BOrientation::Vertical), 16);
+  EXPECT_EQ(look->scroll_bar_width(SizedText(24), BOrientation::Horizontal),
+            27);
 }
 
 }  // namespace

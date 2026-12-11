@@ -26,7 +26,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 
-DisplayListRef Gallery() { return LookGallery(*CreateHaikuLook()); }
+DisplayListRef Gallery() { return LookGallery(*look::create_haiku_look()); }
 
 Rgba Gray(int value) { return {value, value, value, 255}; }
 

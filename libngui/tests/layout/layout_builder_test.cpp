@@ -111,8 +111,8 @@ TEST(LayoutBuilderTest, GridsHoldNestedGroupsAndGlue) {
   EXPECT_EQ(groupView, nullptr);
   EXPECT_EQ(inGroup->Parent(), &view);
   EXPECT_EQ(grid->column_weight(1), 2);
-  EXPECT_EQ(view.ViewColor(),
-            Palette::Default().Get(BColorWhich::PanelBackground));
+  EXPECT_EQ(view.ViewColor(), look::Palette::get_default().get(
+                                  look::ColorRole::panel_background));
 }
 
 TEST(LayoutBuilderTest, CardsShowOnePage) {

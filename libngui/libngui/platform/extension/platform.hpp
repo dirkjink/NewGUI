@@ -172,12 +172,12 @@ struct WindowFrameArea {
     (NewGUI, 18.20): a rectangle in window coordinates, rounded by
     #radius. */
 struct MaterialArea {
-  gfx::Rect rect;                     /*!< In window coordinates. */
-  float radius = 0;                   /*!< Its corners' radius. */
-  Material material = Material::Menu; /*!< What is drawn there. */
-  bool dark = false;                  /*!< In the dark variant: the
-                                           window draws in dark colors,
-                                           whatever the system's are. */
+  gfx::Rect rect;                                 /*!< In window coordinates. */
+  float radius = 0;                               /*!< Its corners' radius. */
+  look::Material material = look::Material::menu; /*!< What is drawn there. */
+  bool dark = false;                              /*!< In the dark variant: the
+                                                       window draws in dark colors,
+                                                       whatever the system's are. */
 
   bool operator==(const MaterialArea& other) const = default;
   /*!< Same area, same material. */

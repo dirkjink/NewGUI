@@ -206,7 +206,7 @@ bool BControl::IsTracking() const { return fTracking; }
 void BControl::SetTracking(bool state) { fTracking = state; }
 
 void BControl::_InitData() {
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
 
   fLabel.clear();
   fValue = kControlOff;

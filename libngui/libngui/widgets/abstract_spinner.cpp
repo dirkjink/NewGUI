@@ -57,10 +57,10 @@ namespace {
 constexpr float kFrameMargin = 2.0f;
 
 // NewGUI: how far the text view lies inside the frame the look draws
-// around it, as in a text control (ControlLook::TextControlInsets(), 18.13;
+// around it, as in a text control (ControlLook::text_control_insets(), 18.13;
 // Haiku's kFrameMargin by default).
-Insets MarginOf(const ControlLook& look) {
-  return look.TextControlInsets(text::TextSystem::get_default());
+look::Insets MarginOf(const look::ControlLook& look) {
+  return look.text_control_insets(text::TextSystem::get_default());
 }
 
 // Where a layout item has not been placed yet.
@@ -123,52 +123,52 @@ class BAbstractSpinner::Button : public BView {
     BView::DetachedFromWindow();
   }
 
-  void Draw(DrawContext& context) override {
+  void Draw(look::DrawContext& context) override {
     gfx::Rect rect(Bounds());
     if (rect.IsEmpty()) {
       return;
     }
 
     // NewGUI: a look's stepper, up above down (18.14)
-    const ControlLook& stepperLook = Look();
-    if (stepperLook.HasStepper()) {
-      ControlStateFlags flags = ControlState::IsControl;
+    const look::ControlLook& stepperLook = Look();
+    if (stepperLook.has_stepper()) {
+      look::ControlStateFlags flags = look::ControlState::is_control;
       if (fIsMouseDown) {
-        flags |= ControlState::Activated;
+        flags |= look::ControlState::activated;
       }
       if (!fIsEnabled) {
-        flags |= ControlState::Disabled;
+        flags |= look::ControlState::disabled;
       }
       const gfx::Color base = ViewColor().value_or(
-          context.palette.Get(BColorWhich::ControlBackground));
-      stepperLook.DrawStepperButton(
+          context.palette.get(look::ColorRole::control_background));
+      stepperLook.draw_stepper_button(
           context, rect, base, flags,
           fSpinnerDirection == SpinnerDirection::Increment
-              ? ArrowDirection::Up
-              : ArrowDirection::Down);
+              ? look::ArrowDirection::up
+              : look::ArrowDirection::down);
       return;
     }
 
-    float frameTint = fIsEnabled ? kDarken1Tint : kNoTint;
+    float frameTint = fIsEnabled ? look::darken1_tint : look::no_tint;
 
     float fgTint;
     if (!fIsEnabled) {
-      fgTint = kDarken1Tint;
+      fgTint = look::darken1_tint;
     } else if (fIsMouseDown) {
-      fgTint = kDarkenMaxTint;
+      fgTint = look::darken_max_tint;
     } else {
       fgTint = 1.777f;  // 216 --> 48.2 (48)
     }
 
     float bgTint;
     if (fIsEnabled && fIsMouseOver) {
-      bgTint = kDarken1Tint;
+      bgTint = look::darken1_tint;
     } else {
-      bgTint = kNoTint;
+      bgTint = look::no_tint;
     }
 
     const gfx::Color bgColor = ViewColor().value_or(
-        context.palette.Get(BColorWhich::ControlBackground));
+        context.palette.get(look::ColorRole::control_background));
     if (bgColor.r + bgColor.g + bgColor.b <= 128.0f / 255 * 3) {
       // if dark background make the tint lighter
       frameTint = 2.0f - frameTint;
@@ -176,54 +176,56 @@ class BAbstractSpinner::Button : public BView {
       bgTint = 2.0f - bgTint;
     }
 
-    BorderFlags borders = Border::Top | Border::Bottom;
+    look::BorderFlags borders = look::Border::top | look::Border::bottom;
     if (fSpinnerDirection == SpinnerDirection::Increment) {
-      borders |= Border::Right;
+      borders |= look::Border::right;
     } else {
-      borders |= Border::Left;
+      borders |= look::Border::left;
     }
 
-    ControlStateFlags flags;
+    look::ControlStateFlags flags;
     if (fIsMouseDown) {
-      flags |= ControlState::Activated;
+      flags |= look::ControlState::activated;
     }
     if (!fIsEnabled) {
-      flags |= ControlState::Disabled;
+      flags |= look::ControlState::disabled;
     }
 
     // set buttons flags for control look
-    flags |= ControlState::IsControl;
+    flags |= look::ControlState::is_control;
 
     // draw the button
-    const ControlLook& look = Look();
-    look.DrawButtonFrame(context, rect, TintColor(bgColor, frameTint), bgColor,
-                         flags, borders);
-    look.DrawButtonBackground(context, rect, TintColor(bgColor, bgTint), flags,
-                              borders);
+    const look::ControlLook& look = Look();
+    look.draw_button_frame(context, rect, look::tint_color(bgColor, frameTint),
+                           bgColor, flags, borders);
+    look.draw_button_background(
+        context, rect, look::tint_color(bgColor, bgTint), flags, borders);
 
     const BSpinnerButtonStyle style = fParent != nullptr
                                           ? fParent->ButtonStyle()
                                           : BSpinnerButtonStyle::PlusMinus;
     switch (style) {
       case BSpinnerButtonStyle::HorizontalArrows: {
-        const ArrowDirection arrowDirection =
+        const look::ArrowDirection arrowDirection =
             fSpinnerDirection == SpinnerDirection::Increment
-                ? ArrowDirection::Right
-                : ArrowDirection::Left;
+                ? look::ArrowDirection::right
+                : look::ArrowDirection::left;
 
         rect.InsetBy(0.0f, 1.0f);
-        look.DrawArrowShape(context, rect, bgColor, arrowDirection, {}, fgTint);
+        look.draw_arrow_shape(context, rect, bgColor, arrowDirection, {},
+                              fgTint);
         break;
       }
 
       case BSpinnerButtonStyle::VerticalArrows: {
-        const ArrowDirection arrowDirection =
+        const look::ArrowDirection arrowDirection =
             fSpinnerDirection == SpinnerDirection::Increment
-                ? ArrowDirection::Up
-                : ArrowDirection::Down;
+                ? look::ArrowDirection::up
+                : look::ArrowDirection::down;
 
         rect.InsetBy(0.0f, 1.0f);
-        look.DrawArrowShape(context, rect, bgColor, arrowDirection, {}, fgTint);
+        look.draw_arrow_shape(context, rect, bgColor, arrowDirection, {},
+                              fgTint);
         break;
       }
 
@@ -243,7 +245,7 @@ class BAbstractSpinner::Button : public BView {
 
         // draw the +/-
         const gfx::Paint paint{
-            .color = context.palette.Get(BColorWhich::ControlText)};
+            .color = context.palette.get(look::ColorRole::control_text)};
         const float halfHeight = std::floor((rect.Height() - 1) / 2);
         context.canvas.FillRect(
             {rect.x0, rect.y0 + halfHeight, rect.x1, rect.y0 + halfHeight + 1},
@@ -258,7 +260,9 @@ class BAbstractSpinner::Button : public BView {
     }
   }
 
-  void AdoptSystemColors() { SetViewUIColor(BColorWhich::ControlBackground); }
+  void AdoptSystemColors() {
+    SetViewUIColor(look::ColorRole::control_background);
+  }
 
   void MouseDown(gfx::Point where) override {
     if (fIsEnabled && fParent != nullptr) {
@@ -515,7 +519,7 @@ class BAbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
 
     // NewGUI: a pixel count
     return {fParent->fLayoutData.labelWidth +
-                fParent->Look().DefaultLabelSpacing(
+                fParent->Look().default_label_spacing(
                     text::TextSystem::get_default()) +
                 1,
             fParent->fLayoutData.labelHeight};
@@ -678,7 +682,7 @@ void BAbstractSpinner::AttachedToWindow() {
   _LayoutTextView();
 }
 
-void BAbstractSpinner::Draw(DrawContext& context) {
+void BAbstractSpinner::Draw(look::DrawContext& context) {
   _DrawLabel(context);
   _DrawTextView(context);
   // NewGUI: the buttons draw themselves
@@ -752,7 +756,7 @@ void BAbstractSpinner::ResizeToPreferred() {
   if (!Label().empty()) {
     const text::TextSystem& text = text::TextSystem::get_default();
     fDivider = std::ceil(detail::ViewText::Width(_OwnFont(), text, Label())) +
-               Look().DefaultLabelSpacing(text);
+               Look().default_label_spacing(text);
   } else {
     fDivider = 0.0f;
   }
@@ -1000,7 +1004,7 @@ void BAbstractSpinner::DoLayout() {
               fLayoutData.labelLayoutItem->frame().x0;
   } else if (fLayoutData.labelWidth > 0) {
     divider = fLayoutData.labelWidth +
-              Look().DefaultLabelSpacing(text::TextSystem::get_default());
+              Look().default_label_spacing(text::TextSystem::get_default());
   }
   fDivider = divider;
 
@@ -1014,7 +1018,7 @@ void BAbstractSpinner::LayoutInvalidated(bool /* descendants*/) {
   fLayoutData.valid = false;
 }
 
-void BAbstractSpinner::_DrawLabel(DrawContext& context) {
+void BAbstractSpinner::_DrawLabel(look::DrawContext& context) {
   if (Label().empty()) {
     return;
   }
@@ -1047,37 +1051,37 @@ void BAbstractSpinner::_DrawLabel(DrawContext& context) {
                  2.0f) +
       fontHeight.ascent;
 
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  const gfx::Color highColor = context.palette.Get(BColorWhich::PanelText);
-  Look().DrawLabel(context, Label(), base, flags, {x, y}, &highColor);
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  const gfx::Color highColor = context.palette.get(look::ColorRole::panel_text);
+  Look().draw_label(context, Label(), base, flags, {x, y}, &highColor);
 }
 
-void BAbstractSpinner::_DrawTextView(DrawContext& context) {
+void BAbstractSpinner::_DrawTextView(look::DrawContext& context) {
   const gfx::Rect frame = fTextView->Frame();
-  const Insets margin = MarginOf(Look());
+  const look::Insets margin = MarginOf(Look());
   gfx::Rect rect = {frame.x0 - margin.left, frame.y0 - margin.top,
                     frame.x1 + margin.right, frame.y1 + margin.bottom};
   if (rect.IsEmpty()) {
     return;
   }
 
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  ControlStateFlags flags;
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
 
   if (fTextView->IsFocus() && Window() != nullptr && Window()->IsActive()) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
 
-  Look().DrawTextControlBorder(context, rect, base, flags);
+  Look().draw_text_control_border(context, rect, base, flags);
 }
 
 void BAbstractSpinner::_InitObject() {
@@ -1087,7 +1091,7 @@ void BAbstractSpinner::_InitObject() {
   if (!Label().empty()) {
     const text::TextSystem& text = text::TextSystem::get_default();
     fDivider = detail::ViewText::Width(_OwnFont(), text, Label()) +
-               Look().DefaultLabelSpacing(text);
+               Look().default_label_spacing(text);
   } else {
     fDivider = 0.0f;
   }
@@ -1158,13 +1162,13 @@ void BAbstractSpinner::_Geometry(const gfx::Rect& rect, gfx::Rect& textFrame,
                                  gfx::Rect& incrementFrame) const {
   const float width = std::max(rect.Height() - 2 * kFrameMargin, 0.0f);
   const float right = rect.x1 - kFrameMargin;
-  const float buttons = Look().HasStepper() ? 1.0f : 2.0f;
+  const float buttons = Look().has_stepper() ? 1.0f : 2.0f;
   const float fieldRight = std::max(rect.x0, right - buttons * width - 1);
-  const Insets margin = MarginOf(Look());
+  const look::Insets margin = MarginOf(Look());
   textFrame = {rect.x0 + margin.left, rect.y0 + margin.top,
                std::max(rect.x0 + margin.left, fieldRight - margin.right),
                std::max(rect.y0 + margin.top, rect.y1 - margin.bottom)};
-  if (Look().HasStepper()) {
+  if (Look().has_stepper()) {
     const float middle = std::floor((rect.y0 + rect.y1) / 2);
     incrementFrame = {right - width, rect.y0, right, middle};
     decrementFrame = {right - width, middle, right, rect.y1};
@@ -1209,13 +1213,13 @@ void BAbstractSpinner::_UpdateFrame() {
 
 void BAbstractSpinner::_UpdateTextViewColors(bool enable) {
   // Mimic BTextControl's appearance.
-  const Palette palette = Palette::Current();
-  gfx::Color textColor = palette.Get(BColorWhich::DocumentText);
-  gfx::Color viewColor = palette.Get(BColorWhich::DocumentBackground);
+  const look::Palette palette = look::Palette::current();
+  gfx::Color textColor = palette.get(look::ColorRole::document_text);
+  gfx::Color viewColor = palette.get(look::ColorRole::document_background);
 
   if (!enable) {
     const gfx::Color panel =
-        ViewColor().value_or(palette.Get(BColorWhich::PanelBackground));
+        ViewColor().value_or(palette.get(look::ColorRole::panel_background));
     viewColor = compat::ToColor(compat::disable_color(
         compat::ToRgbColor(panel), compat::ToRgbColor(viewColor)));
     textColor = compat::ToColor(compat::disable_color(
@@ -1248,7 +1252,7 @@ void BAbstractSpinner::_ValidateLayoutData() {
   float divider = 0;
   if (fLayoutData.labelWidth > 0) {
     divider =
-        std::ceil(fLayoutData.labelWidth + Look().DefaultLabelSpacing(text));
+        std::ceil(fLayoutData.labelWidth + Look().default_label_spacing(text));
   }
 
   if (!Flags().Has(BViewFlag::SupportsLayout)) {
@@ -1259,15 +1263,15 @@ void BAbstractSpinner::_ValidateLayoutData() {
 
   // NewGUI: pixel counts, one more than Haiku's; the field's frame as a
   // text control's, with the look's margin and height (18.13)
-  const Insets margin = MarginOf(Look());
+  const look::Insets margin = MarginOf(Look());
   float textViewHeight =
       std::ceil(fTextView->LineHeight(0)) + margin.top + margin.bottom + 1;
   if (const std::optional<float> height =
-          Look().ControlHeight(ControlKind::TextControl, text)) {
+          Look().control_height(look::ControlKind::text_control, text)) {
     textViewHeight = *height;
   }
   // NewGUI: a look's stepper takes one button's width (18.14)
-  const float buttons = Look().HasStepper() ? 1.0f : 2.0f;
+  const float buttons = Look().has_stepper() ? 1.0f : 2.0f;
   const float textViewWidth = minTextWidth + margin.left + margin.right -
                               2 * kFrameMargin + textViewHeight * buttons + 1;
 

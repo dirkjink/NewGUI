@@ -33,17 +33,17 @@ class Drawing {
  public:
   Drawing()
       : fCanvas({0, 0, 100, 40}),
-        fContext{fCanvas, fCaps, Palette::Default(), fText, 1} {}
+        fContext{fCanvas, caps_, look::Palette::get_default(), fText, 1} {}
 
-  DrawContext& Context() { return fContext; }
+  look::DrawContext& Context() { return fContext; }
 
   gfx::DisplayListRef Finish() { return fCanvas.Finish(); }
 
  private:
   gfx::Canvas fCanvas;
-  const gfx::Caps fCaps;
+  const gfx::Caps caps_;
   const FixedTextSystem fText;
-  DrawContext fContext;
+  look::DrawContext fContext;
 };
 
 // The fixed metrics at another font size.
@@ -57,7 +57,8 @@ class SizedText : public FixedTextSystem {
   float fSize;
 };
 
-const gfx::Color kPanel = Palette::Default().Get(BColorWhich::PanelBackground);
+const gfx::Color kPanel =
+    look::Palette::get_default().get(look::ColorRole::panel_background);
 
 // How many recorded operations fill with a gradient.
 std::size_t GradientFills(const gfx::DisplayList& list) {
@@ -71,7 +72,7 @@ std::size_t GradientFills(const gfx::DisplayList& list) {
 }
 
 TEST(HaikuLookTest, InfoAndMetricsAreHaikus) {
-  // What is tested: Info(), the label alignment and spacings, the scroll
+  // What is tested: info(), the label alignment and spacings, the scroll
   // bar width, the frame and background insets of every type at font size
   // 12, and the frame insets at size 16; the default registry.
   // Success criteria: id "haiku" at level C2, registered by default; left
@@ -85,58 +86,60 @@ TEST(HaikuLookTest, InfoAndMetricsAreHaikus) {
   // unlike the BeOS look, Haiku's frames grow with the font.
   //
   // Given
-  const auto look = CreateHaikuLook();
+  const auto look = look::create_haiku_look();
   const FixedTextSystem text;
   const SizedText larger(16);
 
   // When / Then
-  EXPECT_EQ(look->Info().id, "haiku");
-  EXPECT_EQ(look->Info().required, ConformanceLevel::C2);
-  const auto ids = LookRegistry::Default().Ids();
+  EXPECT_EQ(look->info().id, "haiku");
+  EXPECT_EQ(look->info().required, look::ConformanceLevel::c2);
+  const auto ids = look::LookRegistry::get_default().ids();
   EXPECT_NE(std::find(ids.begin(), ids.end(), "haiku"), ids.end());
   EXPECT_EQ(
-      look->DefaultLabelAlignment(),
+      look->default_label_alignment(),
       (BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle}));
-  EXPECT_EQ(look->DefaultLabelSpacing(text), 6);
-  EXPECT_EQ(look->DefaultItemSpacing(text), 11);
-  EXPECT_EQ(look->ScrollBarWidth(text, BOrientation::Vertical), 14);
+  EXPECT_EQ(look->default_label_spacing(text), 6);
+  EXPECT_EQ(look->default_item_spacing(text), 11);
+  EXPECT_EQ(look->scroll_bar_width(text, BOrientation::Vertical), 14);
 
-  EXPECT_EQ(look->FrameInsets(text, FrameType::Button, {}),
-            (Insets{2, 2, 2, 2}));
-  EXPECT_EQ(
-      look->FrameInsets(text, FrameType::Button, ControlState::DefaultButton),
-      (Insets{5, 5, 5, 5}));
-  EXPECT_EQ(look->FrameInsets(text, FrameType::Group, {}),
-            (Insets{3, 3, 3, 3}));
-  EXPECT_EQ(look->FrameInsets(text, FrameType::MenuField, {}),
-            (Insets{3, 3, 3, 3}));
-  EXPECT_EQ(look->FrameInsets(text, FrameType::ScrollView, {}),
-            (Insets{2, 2, 2, 2}));
-  EXPECT_EQ(look->FrameInsets(text, FrameType::TextControl, {}),
-            (Insets{2, 2, 2, 2}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::button, {}),
+            (look::Insets{2, 2, 2, 2}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::button,
+                               look::ControlState::default_button),
+            (look::Insets{5, 5, 5, 5}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::group, {}),
+            (look::Insets{3, 3, 3, 3}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::menu_field, {}),
+            (look::Insets{3, 3, 3, 3}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::scroll_view, {}),
+            (look::Insets{2, 2, 2, 2}));
+  EXPECT_EQ(look->frame_insets(text, look::FrameType::text_control, {}),
+            (look::Insets{2, 2, 2, 2}));
 
-  EXPECT_EQ(look->BackgroundInsets(text, BackgroundType::Button, {}),
-            (Insets{1, 1, 1, 1}));
-  EXPECT_EQ(look->BackgroundInsets(text, BackgroundType::ButtonWithPopUp, {}),
-            (Insets{1, 1, 12, 1}));
-  EXPECT_EQ(look->BackgroundInsets(text, BackgroundType::MenuItem, {}),
-            (Insets{1, 1, 1, 1}));
-  EXPECT_EQ(
-      look->BackgroundInsets(text, BackgroundType::HorizontalScrollBar, {}),
-      (Insets{2, 0, 1, 0}));
-  EXPECT_EQ(look->BackgroundInsets(text, BackgroundType::VerticalScrollBar, {}),
-            (Insets{0, 2, 0, 1}));
-  EXPECT_EQ(look->FrameInsets(larger, FrameType::Button, {}),
-            (Insets{3, 3, 3, 3}));
-  EXPECT_EQ(
-      look->FrameInsets(larger, FrameType::Button, ControlState::DefaultButton),
-      (Insets{7, 7, 7, 7}));
-  EXPECT_EQ(look->FrameInsets(larger, FrameType::Group, {}),
-            (Insets{4, 4, 4, 4}));
+  EXPECT_EQ(look->background_insets(text, look::BackgroundType::button, {}),
+            (look::Insets{1, 1, 1, 1}));
+  EXPECT_EQ(look->background_insets(
+                text, look::BackgroundType::button_with_pop_up, {}),
+            (look::Insets{1, 1, 12, 1}));
+  EXPECT_EQ(look->background_insets(text, look::BackgroundType::menu_item, {}),
+            (look::Insets{1, 1, 1, 1}));
+  EXPECT_EQ(look->background_insets(
+                text, look::BackgroundType::horizontal_scroll_bar, {}),
+            (look::Insets{2, 0, 1, 0}));
+  EXPECT_EQ(look->background_insets(
+                text, look::BackgroundType::vertical_scroll_bar, {}),
+            (look::Insets{0, 2, 0, 1}));
+  EXPECT_EQ(look->frame_insets(larger, look::FrameType::button, {}),
+            (look::Insets{3, 3, 3, 3}));
+  EXPECT_EQ(look->frame_insets(larger, look::FrameType::button,
+                               look::ControlState::default_button),
+            (look::Insets{7, 7, 7, 7}));
+  EXPECT_EQ(look->frame_insets(larger, look::FrameType::group, {}),
+            (look::Insets{4, 4, 4, 4}));
 }
 
 TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
-  // What is tested: DrawButtonFrame() and DrawButtonBackground() of an
+  // What is tested: draw_button_frame() and draw_button_background() of an
   // enabled button in the panel color 216 on [0, 100) × [0, 24), recorded
   // as a DisplayList.
   // Success criteria: The dump equals the snapshot
@@ -148,14 +151,14 @@ TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
   // corners and gradients; the reference pins every operation.
   //
   // Given
-  const auto look = CreateHaikuLook();
+  const auto look = look::create_haiku_look();
   Drawing drawing;
   gfx::Rect rect{0, 0, 100, 24};
 
   // When
-  look->DrawButtonFrame(drawing.Context(), rect, kPanel, kPanel);
+  look->draw_button_frame(drawing.Context(), rect, kPanel, kPanel);
   const gfx::Rect frame = rect;
-  look->DrawButtonBackground(drawing.Context(), rect, kPanel);
+  look->draw_button_background(drawing.Context(), rect, kPanel);
   const gfx::DisplayListRef list = drawing.Finish();
 
   // Then
@@ -176,12 +179,12 @@ TEST(HaikuLookTest, EveryMethodDraws) {
   // at least once.
   //
   // Given
-  const auto look = CreateHaikuLook();
+  const auto look = look::create_haiku_look();
   const std::vector<test::LookCall> calls = test::every_look_call(*look);
-  const std::vector<ControlStateFlags> states = test::look_states();
+  const std::vector<look::ControlStateFlags> states = test::look_states();
 
   for (const test::LookCall& call : calls) {
-    for (ControlStateFlags state : states) {
+    for (look::ControlStateFlags state : states) {
       // When
       Drawing drawing;
       gfx::Rect rect{0, 0, 100, 40};
@@ -198,7 +201,7 @@ TEST(HaikuLookTest, EveryMethodDraws) {
 }
 
 TEST(HaikuLookTest, SliderBarColorDarkensThePanel) {
-  // What is tested: SliderBarColor() with the default palette and with a
+  // What is tested: slider_bar_color() with the default palette and with a
   // palette whose panel color is 200.
   // Success criteria: tint_color(panel, B_DARKEN_1_TINT): 184 for 216 and
   // 170 for 200, whatever the base color.
@@ -206,15 +209,15 @@ TEST(HaikuLookTest, SliderBarColorDarkensThePanel) {
   // here that is the palette the caller passes (L3).
   //
   // Given
-  const auto look = CreateHaikuLook();
-  Palette darker = Palette::Default();
-  darker.Set(BColorWhich::PanelBackground,
+  const auto look = look::create_haiku_look();
+  look::Palette darker = look::Palette::get_default();
+  darker.set(look::ColorRole::panel_background,
              gfx::Color::FromRgba8(200, 200, 200, 255));
 
   // When / Then
-  EXPECT_EQ(look->SliderBarColor(Palette::Default(), kPanel),
+  EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
             gfx::Color::FromRgba8(184, 184, 184, 255));
-  EXPECT_EQ(look->SliderBarColor(darker, {1, 0, 0, 1}),
+  EXPECT_EQ(look->slider_bar_color(darker, {1, 0, 0, 1}),
             gfx::Color::FromRgba8(170, 170, 170, 255));
 }
 
@@ -228,7 +231,7 @@ TEST(HaikuLookTest, TheSettingChoosesTheLookAtStart) {
   // variable lets a user start any program in the Haiku look.
   //
   // Given
-  LookRegistry& registry = LookRegistry::Default();
+  look::LookRegistry& registry = look::LookRegistry::get_default();
   std::string chosen;
   std::string unknown;
   std::string kept;
@@ -237,19 +240,19 @@ TEST(HaikuLookTest, TheSettingChoosesTheLookAtStart) {
   {
     const test::ScopedEnvironment variable("NGUI_CONTROL_LOOK", "haiku");
     const BApplication app("application/x-vnd.ngui-haiku-look-test");
-    chosen = std::string(registry.Current()->Info().id);
+    chosen = std::string(registry.current()->info().id);
   }
   {
     const test::ScopedEnvironment variable("NGUI_CONTROL_LOOK", "nonexistent");
     const BApplication app("application/x-vnd.ngui-haiku-look-test");
-    unknown = std::string(registry.Current()->Info().id);
+    unknown = std::string(registry.current()->info().id);
   }
-  ASSERT_TRUE(registry.SetCurrent("haiku").has_value());
+  ASSERT_TRUE(registry.set_current("haiku").has_value());
   {
     const BApplication app("application/x-vnd.ngui-haiku-look-test");
-    kept = std::string(registry.Current()->Info().id);
+    kept = std::string(registry.current()->info().id);
   }
-  ASSERT_TRUE(registry.SetCurrent("be").has_value());
+  ASSERT_TRUE(registry.set_current("be").has_value());
 
   // Then
   EXPECT_EQ(chosen, "haiku");

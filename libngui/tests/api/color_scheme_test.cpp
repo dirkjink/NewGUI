@@ -49,8 +49,8 @@ gfx::Color Rgb(int red, int green, int blue) {
 }
 
 TEST(ColorSchemeTest, TheDarkColorsAreHaikus) {
-  // What is tested: Palette::Dark() against Haiku's _kDefaultColorsDark,
-  // some colors of it; IsDark() of the light and the dark palette.
+  // What is tested: Palette::dark() against Haiku's _kDefaultColorsDark,
+  // some colors of it; is_dark() of the light and the dark palette.
   // Success criteria: The panel background is 43, 43, 43, the tab
   // 227, 73, 17, the document background black, its text 234, 234, 234,
   // the failure color 255, 40, 54; the dark palette is dark, the light one
@@ -59,16 +59,16 @@ TEST(ColorSchemeTest, TheDarkColorsAreHaikus) {
   // Appearance preferences do (as decided for this block).
   //
   // Given
-  const Palette& dark = Palette::Dark();
+  const look::Palette& dark = look::Palette::dark();
 
   // When / Then
-  EXPECT_EQ(dark.Get(BColorWhich::PanelBackground), Rgb(43, 43, 43));
-  EXPECT_EQ(dark.Get(BColorWhich::WindowTab), Rgb(227, 73, 17));
-  EXPECT_EQ(dark.Get(BColorWhich::DocumentBackground), Rgb(0, 0, 0));
-  EXPECT_EQ(dark.Get(BColorWhich::DocumentText), Rgb(234, 234, 234));
-  EXPECT_EQ(dark.Get(BColorWhich::Failure), Rgb(255, 40, 54));
-  EXPECT_TRUE(dark.IsDark());
-  EXPECT_FALSE(Palette::Default().IsDark());
+  EXPECT_EQ(dark.get(look::ColorRole::panel_background), Rgb(43, 43, 43));
+  EXPECT_EQ(dark.get(look::ColorRole::window_tab), Rgb(227, 73, 17));
+  EXPECT_EQ(dark.get(look::ColorRole::document_background), Rgb(0, 0, 0));
+  EXPECT_EQ(dark.get(look::ColorRole::document_text), Rgb(234, 234, 234));
+  EXPECT_EQ(dark.get(look::ColorRole::failure), Rgb(255, 40, 54));
+  EXPECT_TRUE(dark.is_dark());
+  EXPECT_FALSE(look::Palette::get_default().is_dark());
 }
 
 // A view that counts the kColorsUpdated it hears.
@@ -107,7 +107,7 @@ class ColorApp {
                                             "Colors", BWindowLook::Titled);
     (void)window->UseBackend(std::make_unique<PixelBackend>());
     auto view = std::make_unique<ColorView>(gfx::Rect{0, 0, 200, 50}, fUpdates);
-    view->SetViewUIColor(BColorWhich::PanelBackground, kDarken1Tint);
+    view->SetViewUIColor(look::ColorRole::panel_background, look::darken1_tint);
     auto child = std::make_unique<BView>(gfx::Rect{0, 0, 20, 20}, "child",
                                          kFollowLeftTop, BViewFlags());
     BView* childView = child.get();
@@ -157,10 +157,10 @@ class ColorApp {
 
 TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
   // What is tested: A window with a view whose background is the UI color
-  // panel background darkened once (kDarken1Tint), a child that adopted
+  // panel background darkened once (darken1_tint), a child that adopted
   // its parent's colors (AdoptParentColors()) and a text view with the
   // system's colors; the application's colors are set to Haiku's dark
-  // ones (Palette::SetCurrent()), then light again.
+  // ones (Palette::set_current()), then light again.
   // Success criteria: The view hears kColorsUpdated each time; its
   // background, the child's and the text view's follow: the panel color
   // darkened of the dark palette, then of the light one; the text view's
@@ -171,16 +171,16 @@ TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
   //
   // Given
   ColorApp app(SystemColorScheme::Light);
-  const Palette& dark = Palette::Dark();
-  const Palette& light = Palette::Default();
+  const look::Palette& dark = look::Palette::dark();
+  const look::Palette& light = look::Palette::get_default();
 
   // When
-  Palette::SetCurrent(dark);
+  look::Palette::set_current(dark);
   const std::optional<gfx::Color> viewDark = app.ViewColorOf("color view");
   const std::optional<gfx::Color> childDark = app.ViewColorOf("child");
   const std::optional<gfx::Color> textDark = app.ViewColorOf("text");
   const int afterDark = app.Updates();
-  Palette::SetCurrent(light);
+  look::Palette::set_current(light);
   const std::optional<gfx::Color> viewLight = app.ViewColorOf("color view");
   const std::optional<gfx::Color> textLight = app.ViewColorOf("text");
   const int afterLight = app.Updates();
@@ -189,18 +189,20 @@ TEST(ColorSchemeTest, UIColorsFollowTheApplicationsColors) {
   EXPECT_EQ(afterDark, 1);
   EXPECT_EQ(afterLight, 2);
   EXPECT_EQ(viewDark,
-            TintColor(dark.Get(BColorWhich::PanelBackground), kDarken1Tint));
+            look::tint_color(dark.get(look::ColorRole::panel_background),
+                             look::darken1_tint));
   EXPECT_EQ(childDark, viewDark);
-  EXPECT_EQ(textDark, dark.Get(BColorWhich::DocumentBackground));
+  EXPECT_EQ(textDark, dark.get(look::ColorRole::document_background));
   EXPECT_EQ(viewLight,
-            TintColor(light.Get(BColorWhich::PanelBackground), kDarken1Tint));
-  EXPECT_EQ(textLight, light.Get(BColorWhich::DocumentBackground));
+            look::tint_color(light.get(look::ColorRole::panel_background),
+                             look::darken1_tint));
+  EXPECT_EQ(textLight, light.get(look::ColorRole::document_background));
 }
 
 TEST(ColorSchemeTest, ALabelFollowsItsParentsColors) {
   // What is tested: A label (BStringView) in a view whose background is
   // the UI color panel background darkened once; the application's colors
-  // are set to Haiku's dark ones (Palette::SetCurrent()), then light again.
+  // are set to Haiku's dark ones (Palette::set_current()), then light again.
   // Success criteria: The label's background is its parent's each time:
   // the panel color darkened of the dark palette, then of the light one.
   // Why it matters: A label took its parent's color as a fixed color when
@@ -210,20 +212,22 @@ TEST(ColorSchemeTest, ALabelFollowsItsParentsColors) {
   //
   // Given
   ColorApp app(SystemColorScheme::Light);
-  const Palette& dark = Palette::Dark();
-  const Palette& light = Palette::Default();
+  const look::Palette& dark = look::Palette::dark();
+  const look::Palette& light = look::Palette::get_default();
 
   // When
-  Palette::SetCurrent(dark);
+  look::Palette::set_current(dark);
   const std::optional<gfx::Color> labelDark = app.ViewColorOf("label");
-  Palette::SetCurrent(light);
+  look::Palette::set_current(light);
   const std::optional<gfx::Color> labelLight = app.ViewColorOf("label");
 
   // Then
   EXPECT_EQ(labelDark,
-            TintColor(dark.Get(BColorWhich::PanelBackground), kDarken1Tint));
+            look::tint_color(dark.get(look::ColorRole::panel_background),
+                             look::darken1_tint));
   EXPECT_EQ(labelLight,
-            TintColor(light.Get(BColorWhich::PanelBackground), kDarken1Tint));
+            look::tint_color(light.get(look::ColorRole::panel_background),
+                             look::darken1_tint));
 }
 
 TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
@@ -244,31 +248,31 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
   ColorApp app(SystemColorScheme::Dark);
   BApplication::SetColorScheme(BColorScheme::System);
   (void)app.Drive().wait_for_idle();
-  const Palette atStart = Palette::Current();
+  const look::Palette atStart = look::Palette::current();
 
   // When
   app.Platform().SetColorScheme(SystemColorScheme::Light);
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (Palette::Current() != Palette::Default() &&
+  while (look::Palette::current() != look::Palette::get_default() &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(5ms);
   }
   (void)app.Drive().wait_for_idle();
-  const Palette switched = Palette::Current();
+  const look::Palette switched = look::Palette::current();
   const int updates = app.Updates();
   BApplication::SetColorScheme(BColorScheme::Dark);
-  const Palette chosen = Palette::Current();
+  const look::Palette chosen = look::Palette::current();
 
   // Then
-  EXPECT_EQ(atStart, Palette::Dark());
-  EXPECT_EQ(switched, Palette::Default());
+  EXPECT_EQ(atStart, look::Palette::dark());
+  EXPECT_EQ(switched, look::Palette::get_default());
   EXPECT_GE(updates, 1);
-  EXPECT_EQ(chosen, Palette::Dark());
+  EXPECT_EQ(chosen, look::Palette::dark());
 }
 
 TEST(ColorSchemeTest, TheAccentColorDerivesTheFocusColors) {
   // What is tested: Haiku's light colors with GNOME's blue accent, 53, 132,
-  // 228 (Palette::WithAccent()).
+  // 228 (Palette::with_accent()).
   // Success criteria: As Haiku's Appearance preferences derive them: the
   // status bar is the accent; the control highlight 96, 136, 184 (half
   // the saturation); the control mark 37, 73, 116 (less saturated, darker);
@@ -279,20 +283,21 @@ TEST(ColorSchemeTest, TheAccentColorDerivesTheFocusColors) {
   // for this block).
   //
   // Given
-  const Palette& light = Palette::Default();
+  const look::Palette& light = look::Palette::get_default();
 
   // When
-  const Palette accented = light.WithAccent(Rgb(53, 132, 228));
+  const look::Palette accented = light.with_accent(Rgb(53, 132, 228));
 
   // Then
-  EXPECT_EQ(accented.Get(BColorWhich::StatusBar), Rgb(53, 132, 228));
-  EXPECT_EQ(accented.Get(BColorWhich::ControlHighlight), Rgb(96, 136, 184));
-  EXPECT_EQ(accented.Get(BColorWhich::ControlMark), Rgb(37, 73, 116));
-  EXPECT_EQ(accented.Get(BColorWhich::KeyboardNavigation), Rgb(0, 0, 185));
-  EXPECT_EQ(accented.Get(BColorWhich::WindowTab),
-            light.Get(BColorWhich::WindowTab));
-  EXPECT_EQ(accented.Get(BColorWhich::PanelBackground),
-            light.Get(BColorWhich::PanelBackground));
+  EXPECT_EQ(accented.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
+  EXPECT_EQ(accented.get(look::ColorRole::control_highlight),
+            Rgb(96, 136, 184));
+  EXPECT_EQ(accented.get(look::ColorRole::control_mark), Rgb(37, 73, 116));
+  EXPECT_EQ(accented.get(look::ColorRole::keyboard_navigation), Rgb(0, 0, 185));
+  EXPECT_EQ(accented.get(look::ColorRole::window_tab),
+            light.get(look::ColorRole::window_tab));
+  EXPECT_EQ(accented.get(look::ColorRole::panel_background),
+            light.get(look::ColorRole::panel_background));
 }
 
 TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
@@ -312,50 +317,52 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
   app.Platform().SetAccentColor(Rgb(53, 132, 228));
   BApplication::SetColorScheme(BColorScheme::System);
   (void)app.Drive().wait_for_idle();
-  const Palette blue = Palette::Current();
-  const auto waitFor = [&app](const Palette& expected) {
+  const look::Palette blue = look::Palette::current();
+  const auto waitFor = [&app](const look::Palette& expected) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (Palette::Current() != expected &&
+    while (look::Palette::current() != expected &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(5ms);
     }
     (void)app.Drive().wait_for_idle();
-    return Palette::Current();
+    return look::Palette::current();
   };
 
   // When
   app.Platform().SetAccentColor(Rgb(46, 194, 126));
-  const Palette green = waitFor(Palette::Dark().WithAccent(Rgb(46, 194, 126)));
+  const look::Palette green =
+      waitFor(look::Palette::dark().with_accent(Rgb(46, 194, 126)));
   app.Platform().SetAccentColor(std::nullopt);
-  const Palette none = waitFor(Palette::Dark());
+  const look::Palette none = waitFor(look::Palette::dark());
   app.Platform().SetAccentColor(Rgb(53, 132, 228));
-  (void)waitFor(Palette::Dark().WithAccent(Rgb(53, 132, 228)));
+  (void)waitFor(look::Palette::dark().with_accent(Rgb(53, 132, 228)));
   BApplication::SetColorScheme(BColorScheme::Dark);
-  const Palette chosen = Palette::Current();
+  const look::Palette chosen = look::Palette::current();
 
   // Then
-  EXPECT_EQ(blue, Palette::Dark().WithAccent(Rgb(53, 132, 228)));
-  EXPECT_EQ(green, Palette::Dark().WithAccent(Rgb(46, 194, 126)));
-  EXPECT_EQ(none, Palette::Dark());
-  EXPECT_EQ(chosen, Palette::Dark());
+  EXPECT_EQ(blue, look::Palette::dark().with_accent(Rgb(53, 132, 228)));
+  EXPECT_EQ(green, look::Palette::dark().with_accent(Rgb(46, 194, 126)));
+  EXPECT_EQ(none, look::Palette::dark());
+  EXPECT_EQ(chosen, look::Palette::dark());
 }
 
-// A look with colors of its own (ControlLook::Colors()): Haiku's, with the
+// A look with colors of its own (ControlLook::colors()): Haiku's, with the
 // panel background 250, 240, 230 in light and 10, 20, 30 in dark, and the
 // accent as the status bar's color.
 class ColoredLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"colored", "Colored", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"colored", "Colored", 1, look::ConformanceLevel::c1, {}};
   }
 
-  std::optional<Palette> Colors(
+  std::optional<look::Palette> colors(
       bool dark, const std::optional<gfx::Color>& accent) const override {
-    Palette colors = dark ? Palette::Dark() : Palette::Default();
-    colors.Set(BColorWhich::PanelBackground,
+    look::Palette colors =
+        dark ? look::Palette::dark() : look::Palette::get_default();
+    colors.set(look::ColorRole::panel_background,
                dark ? Rgb(10, 20, 30) : Rgb(250, 240, 230));
     if (accent.has_value()) {
-      colors.Set(BColorWhich::StatusBar, *accent);
+      colors.set(look::ColorRole::status_bar, *accent);
     }
     return colors;
   }
@@ -370,13 +377,13 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   // colors, which got the system's accent (the status bar blue), and the
   // window heard kColorsUpdated; after the switch the look's light ones;
   // with "be" again Haiku's light colors with the accent
-  // (Palette::WithAccent()).
+  // (Palette::with_accent()).
   // Why it matters: A look such as the macOS one brings its colors as it
   // brings its fonts (specification 18.10); they must still follow the
   // system's light or dark choice and accent, and leave with the look.
   //
   // Given
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "colored", [] { return std::make_shared<const ColoredLook>(); });
   (void)registered;
   ColorApp app(SystemColorScheme::Dark);
@@ -386,34 +393,35 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   const int updatesBefore = app.Updates();
   const auto waitFor = [&app](const auto& expected) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (!expected(Palette::Current()) &&
+    while (!expected(look::Palette::current()) &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(5ms);
     }
     (void)app.Drive().wait_for_idle();
-    return Palette::Current();
+    return look::Palette::current();
   };
 
   // When
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("colored").has_value());
+  ASSERT_TRUE(
+      look::LookRegistry::get_default().set_current("colored").has_value());
   (void)app.Drive().wait_for_idle();
-  const Palette dark = Palette::Current();
+  const look::Palette dark = look::Palette::current();
   const int updates = app.Updates();
   app.Platform().SetColorScheme(SystemColorScheme::Light);
-  const Palette light = waitFor([](const Palette& palette) {
-    return palette.Get(BColorWhich::PanelBackground) == Rgb(250, 240, 230);
+  const look::Palette light = waitFor([](const look::Palette& palette) {
+    return palette.get(look::ColorRole::panel_background) == Rgb(250, 240, 230);
   });
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
-  const Palette haiku = Palette::Current();
+  ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
+  const look::Palette haiku = look::Palette::current();
 
   // Then
-  EXPECT_EQ(dark.Get(BColorWhich::PanelBackground), Rgb(10, 20, 30));
-  EXPECT_EQ(dark.Get(BColorWhich::StatusBar), Rgb(53, 132, 228));
-  EXPECT_TRUE(dark.IsDark());
+  EXPECT_EQ(dark.get(look::ColorRole::panel_background), Rgb(10, 20, 30));
+  EXPECT_EQ(dark.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
+  EXPECT_TRUE(dark.is_dark());
   EXPECT_GT(updates, updatesBefore);
-  EXPECT_EQ(light.Get(BColorWhich::PanelBackground), Rgb(250, 240, 230));
-  EXPECT_EQ(light.Get(BColorWhich::StatusBar), Rgb(53, 132, 228));
-  EXPECT_EQ(haiku, Palette::Default().WithAccent(Rgb(53, 132, 228)));
+  EXPECT_EQ(light.get(look::ColorRole::panel_background), Rgb(250, 240, 230));
+  EXPECT_EQ(light.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
+  EXPECT_EQ(haiku, look::Palette::get_default().with_accent(Rgb(53, 132, 228)));
 }
 
 TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
@@ -431,7 +439,7 @@ TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
   // every platform, and change its mind while it runs.
   //
   // Given
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "colored", [] { return std::make_shared<const ColoredLook>(); });
   (void)registered;
   ColorApp app(SystemColorScheme::Dark);
@@ -442,20 +450,21 @@ TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
   // When
   BApplication::SetAccentColor(BAccentColor::Look);
   const BAccentColor chosen = BApplication::AccentColor();
-  const Palette haiku = Palette::Current();
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("colored").has_value());
-  const Palette own = Palette::Current();
+  const look::Palette haiku = look::Palette::current();
+  ASSERT_TRUE(
+      look::LookRegistry::get_default().set_current("colored").has_value());
+  const look::Palette own = look::Palette::current();
   BApplication::SetAccentColor(BAccentColor::System);
-  const Palette accented = Palette::Current();
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
+  const look::Palette accented = look::Palette::current();
+  ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
 
   // Then
   EXPECT_EQ(chosen, BAccentColor::Look);
-  EXPECT_EQ(haiku, Palette::Dark());
-  EXPECT_EQ(own.Get(BColorWhich::PanelBackground), Rgb(10, 20, 30));
-  EXPECT_EQ(own.Get(BColorWhich::StatusBar),
-            Palette::Dark().Get(BColorWhich::StatusBar));
-  EXPECT_EQ(accented.Get(BColorWhich::StatusBar), Rgb(53, 132, 228));
+  EXPECT_EQ(haiku, look::Palette::dark());
+  EXPECT_EQ(own.get(look::ColorRole::panel_background), Rgb(10, 20, 30));
+  EXPECT_EQ(own.get(look::ColorRole::status_bar),
+            look::Palette::dark().get(look::ColorRole::status_bar));
+  EXPECT_EQ(accented.get(look::ColorRole::status_bar), Rgb(53, 132, 228));
   EXPECT_EQ(BApplication::AccentColor(), BAccentColor::System);
 }
 
@@ -478,12 +487,12 @@ TEST(ColorSchemeTest, TheEnvironmentChoosesWhoseAccent) {
   BApplication::SetColorScheme(BColorScheme::System);
   (void)app.Drive().wait_for_idle();
   const BAccentColor started = BApplication::AccentColor();
-  const Palette shown = Palette::Current();
+  const look::Palette shown = look::Palette::current();
   BApplication::SetAccentColor(BAccentColor::System);
 
   // Then
   EXPECT_EQ(started, BAccentColor::Look);
-  EXPECT_EQ(shown, Palette::Dark());
+  EXPECT_EQ(shown, look::Palette::dark());
 }
 
 TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
@@ -504,7 +513,7 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   //   replaced it.
   //
   // Given
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "colored", [] { return std::make_shared<const ColoredLook>(); });
   (void)registered;
   ColorApp app(SystemColorScheme::Dark);
@@ -517,28 +526,29 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   BApplication::SetAccentColor(orange);
   const BAccentColor whose = BApplication::AccentColor();
   const gfx::Color custom = BApplication::CustomAccentColor();
-  const Palette own = Palette::Current();
+  const look::Palette own = look::Palette::current();
   app.Platform().SetAccentColor(Rgb(46, 194, 126));
   (void)app.Drive().wait_for_idle();
-  const Palette afterSystem = Palette::Current();
+  const look::Palette afterSystem = look::Palette::current();
   BApplication::SetColorScheme(BColorScheme::Light);
-  const Palette light = Palette::Current();
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("colored").has_value());
-  const Palette looks = Palette::Current();
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
+  const look::Palette light = look::Palette::current();
+  ASSERT_TRUE(
+      look::LookRegistry::get_default().set_current("colored").has_value());
+  const look::Palette looks = look::Palette::current();
+  ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
   BApplication::SetAccentColor(BAccentColor::System);
-  const Palette system = Palette::Current();
+  const look::Palette system = look::Palette::current();
   BApplication::SetColorScheme(BColorScheme::System);
 
   // Then
   EXPECT_EQ(whose, BAccentColor::Custom);
   EXPECT_EQ(custom, orange);
-  EXPECT_EQ(own, Palette::Dark().WithAccent(orange));
-  EXPECT_EQ(afterSystem, Palette::Dark().WithAccent(orange));
-  EXPECT_EQ(light, Palette::Default().WithAccent(orange));
-  EXPECT_EQ(looks.Get(BColorWhich::StatusBar), orange);
-  EXPECT_EQ(looks.Get(BColorWhich::PanelBackground), Rgb(250, 240, 230));
-  EXPECT_EQ(system, Palette::Default());
+  EXPECT_EQ(own, look::Palette::dark().with_accent(orange));
+  EXPECT_EQ(afterSystem, look::Palette::dark().with_accent(orange));
+  EXPECT_EQ(light, look::Palette::get_default().with_accent(orange));
+  EXPECT_EQ(looks.get(look::ColorRole::status_bar), orange);
+  EXPECT_EQ(looks.get(look::ColorRole::panel_background), Rgb(250, 240, 230));
+  EXPECT_EQ(system, look::Palette::get_default());
 }
 
 TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
@@ -555,7 +565,7 @@ TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
   // Given / When
   BAccentColor fromColor;
   gfx::Color color;
-  Palette shown;
+  look::Palette shown;
   {
     const ScopedEnvironment variable("NGUI_ACCENT_COLOR", "#ff8000");
     ColorApp app(SystemColorScheme::Dark);
@@ -564,7 +574,7 @@ TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
     (void)app.Drive().wait_for_idle();
     fromColor = BApplication::AccentColor();
     color = BApplication::CustomAccentColor();
-    shown = Palette::Current();
+    shown = look::Palette::current();
     BApplication::SetAccentColor(BAccentColor::System);
   }
   std::vector<BAccentColor> refused;
@@ -580,7 +590,7 @@ TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
   // Then
   EXPECT_EQ(fromColor, BAccentColor::Custom);
   EXPECT_EQ(color, Rgb(255, 128, 0));
-  EXPECT_EQ(shown, Palette::Dark().WithAccent(Rgb(255, 128, 0)));
+  EXPECT_EQ(shown, look::Palette::dark().with_accent(Rgb(255, 128, 0)));
   EXPECT_EQ(refused, (std::vector<BAccentColor>{BAccentColor::Look,
                                                 BAccentColor::Look}));
 }

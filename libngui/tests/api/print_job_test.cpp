@@ -169,7 +169,7 @@ class PrintSpy : public BView {
       : BView(frame, name, kFollowLeftTop, BViewFlag::WillDraw),
         fLog(std::move(log)) {}
 
-  void Draw(DrawContext&) override {
+  void Draw(look::DrawContext&) override {
     const std::scoped_lock lock(sLogLock);
     fLog->push_back((IsPrinting() ? "P" : "S") + std::string(Name()));
   }

@@ -17,16 +17,16 @@
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/window_list.hpp>
 
-namespace ngui {
+namespace ngui::look {
 
-bool IsCompatible(const LookInfo& info, const gfx::Caps& caps) {
+bool is_compatible(const LookInfo& info, const gfx::Caps& caps) {
   if (!caps.core) {
     return false;
   }
-  if (info.required != ConformanceLevel::Extended) {
+  if (info.required != ConformanceLevel::extended) {
     return true;
   }
-  const gfx::Caps& need = info.extendedCaps;
+  const gfx::Caps& need = info.extended_caps;
   const auto covered = [](bool needed, bool offered) {
     return !needed || offered;
   };
@@ -43,157 +43,157 @@ bool IsCompatible(const LookInfo& info, const gfx::Caps& caps) {
          covered(need.linearBlending, caps.linearBlending);
 }
 
-LookRegistry& LookRegistry::Default() {
+LookRegistry& LookRegistry::get_default() {
   static LookRegistry registry;
   static const bool initialized = [] {
     // The built-in looks (18.6).
-    registry.Register(std::string(kFallbackId), CreateBeLook);
-    registry.Register("haiku", CreateHaikuLook);
-    registry.Register("flat", CreateFlatLook);
-    const bool selected = registry.SetCurrent(kFallbackId).has_value();
+    registry.add(std::string(fallback_id), create_be_look);
+    registry.add("haiku", create_haiku_look);
+    registry.add("flat", create_flat_look);
+    const bool selected = registry.set_current(fallback_id).has_value();
     // from now on, changes reach the windows
-    registry.fTellsWindows = true;
+    registry.tells_windows_ = true;
     return selected;
   }();
   (void)initialized;
   return registry;
 }
 
-bool LookRegistry::Register(std::string id, Factory factory) {
+bool LookRegistry::add(std::string id, Factory factory) {
   if (id.empty() || !factory) {
     return false;
   }
-  std::lock_guard lock(fLock);
+  std::lock_guard lock(lock_);
   const bool taken =
-      std::any_of(fEntries.begin(), fEntries.end(),
+      std::any_of(entries_.begin(), entries_.end(),
                   [&](const Entry& entry) { return entry.id == id; });
   if (taken) {
     return false;
   }
-  fEntries.push_back({std::move(id), std::move(factory), nullptr});
+  entries_.push_back({std::move(id), std::move(factory), nullptr});
   return true;
 }
 
-std::vector<std::string> LookRegistry::Ids() const {
-  std::lock_guard lock(fLock);
+std::vector<std::string> LookRegistry::ids() const {
+  std::lock_guard lock(lock_);
   std::vector<std::string> ids;
-  ids.reserve(fEntries.size());
-  for (const Entry& entry : fEntries) {
+  ids.reserve(entries_.size());
+  for (const Entry& entry : entries_) {
     ids.push_back(entry.id);
   }
   return ids;
 }
 
-void LookRegistry::SetBackendCaps(const gfx::Caps& caps) {
-  std::lock_guard lock(fLock);
-  fCaps = caps;
+void LookRegistry::set_backend_caps(const gfx::Caps& caps) {
+  std::lock_guard lock(lock_);
+  caps_ = caps;
 }
 
-gfx::Caps LookRegistry::BackendCaps() const {
-  std::lock_guard lock(fLock);
-  return fCaps;
+gfx::Caps LookRegistry::backend_caps() const {
+  std::lock_guard lock(lock_);
+  return caps_;
 }
 
-std::shared_ptr<const ControlLook> LookRegistry::_Look(Entry& entry) const {
-  // Called with fLock held. A look whose Info().id is not its registered
-  // id is refused, so that Available() and Current() agree.
+std::shared_ptr<const ControlLook> LookRegistry::look(Entry& entry) const {
+  // Called with lock_ held. A look whose info().id is not its registered
+  // id is refused, so that available() and current() agree.
   if (entry.look == nullptr) {
-    std::shared_ptr<const ControlLook> look = entry.factory();
-    if (look == nullptr || look->Info().id != entry.id) {
+    std::shared_ptr<const ControlLook> made = entry.factory();
+    if (made == nullptr || made->info().id != entry.id) {
       return nullptr;
     }
-    entry.look = std::move(look);
+    entry.look = std::move(made);
   }
   return entry.look;
 }
 
-std::vector<LookInfo> LookRegistry::Available() const {
-  return Available(BackendCaps());
+std::vector<LookInfo> LookRegistry::available() const {
+  return available(backend_caps());
 }
 
-std::vector<LookInfo> LookRegistry::Available(const gfx::Caps& caps) const {
-  std::lock_guard lock(fLock);
-  std::vector<LookInfo> available;
-  for (Entry& entry : fEntries) {
-    const std::shared_ptr<const ControlLook> look = _Look(entry);
-    if (look != nullptr && IsCompatible(look->Info(), caps)) {
-      available.push_back(look->Info());
+std::vector<LookInfo> LookRegistry::available(const gfx::Caps& caps) const {
+  std::lock_guard lock(lock_);
+  std::vector<LookInfo> found;
+  for (Entry& entry : entries_) {
+    const std::shared_ptr<const ControlLook> made = look(entry);
+    if (made != nullptr && is_compatible(made->info(), caps)) {
+      found.push_back(made->info());
     }
   }
-  return available;
+  return found;
 }
 
-std::shared_ptr<const ControlLook> LookRegistry::Current() const {
-  const std::scoped_lock lock(fCurrentLock);
-  return fCurrent;
+std::shared_ptr<const ControlLook> LookRegistry::current() const {
+  const std::scoped_lock lock(current_lock_);
+  return current_;
 }
 
-std::shared_ptr<const ControlLook> LookRegistry::DefaultLook() {
-  static const std::shared_ptr<const ControlLook> kFallback = CreateBeLook();
-  std::shared_ptr<const ControlLook> current = Default().Current();
-  return current ? current : kFallback;
+std::shared_ptr<const ControlLook> LookRegistry::default_look() {
+  static const std::shared_ptr<const ControlLook> fallback = create_be_look();
+  std::shared_ptr<const ControlLook> chosen = get_default().current();
+  return chosen ? chosen : fallback;
 }
 
-std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::Find(
+std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::find(
     std::string_view id, const gfx::Caps& caps) const {
-  std::lock_guard lock(fLock);
+  std::lock_guard lock(lock_);
   const auto entry =
-      std::find_if(fEntries.begin(), fEntries.end(),
+      std::find_if(entries_.begin(), entries_.end(),
                    [&](const Entry& candidate) { return candidate.id == id; });
-  if (entry == fEntries.end()) {
+  if (entry == entries_.end()) {
     return Failure(ErrorCode::NotFound, "no look \"" + std::string(id) + "\"");
   }
-  std::shared_ptr<const ControlLook> look = _Look(*entry);
-  if (look == nullptr) {
+  std::shared_ptr<const ControlLook> made = look(*entry);
+  if (made == nullptr) {
     return Failure(ErrorCode::NotSupported,
-                   "the look \"" + std::string(id) + "\" cannot be made");
+                   "the made \"" + std::string(id) + "\" cannot be made");
   }
-  if (!IsCompatible(look->Info(), caps)) {
+  if (!is_compatible(made->info(), caps)) {
     return Failure(ErrorCode::NotSupported,
-                   "the look \"" + std::string(id) +
+                   "the made \"" + std::string(id) +
                        "\" needs capabilities the backend does not have");
   }
-  return look;
+  return made;
 }
 
-std::expected<void, Error> LookRegistry::SetCurrent(std::string_view id) {
-  auto look = Find(id, BackendCaps());
+std::expected<void, Error> LookRegistry::set_current(std::string_view id) {
+  auto look = find(id, backend_caps());
   if (!look.has_value()) {
     return std::unexpected(look.error());
   }
   std::shared_ptr<const ControlLook> previous;
   bool changed = false;
   {
-    const std::scoped_lock lock(fCurrentLock);
-    previous = std::exchange(fCurrent, std::move(*look));
-    changed = previous != fCurrent;
+    const std::scoped_lock lock(current_lock_);
+    previous = std::exchange(current_, std::move(*look));
+    changed = previous != current_;
   }
   // 18.5, step 3: the windows lay out and draw anew (L11); the
   // application's colors follow the look's (18.10)
-  if (fTellsWindows && changed) {
+  if (tells_windows_ && changed) {
     detail::ApplyColorScheme();
     detail::PostToWindows(kLookChanged);
   }
   return {};
 }
 
-std::expected<LookSelection, Error> LookRegistry::SelectAtStart(
+std::expected<LookSelection, Error> LookRegistry::select_at_start(
     std::string_view setting) {
-  const std::string_view wanted = setting.empty() ? kFallbackId : setting;
-  const std::expected<void, Error> selected = SetCurrent(wanted);
+  const std::string_view wanted = setting.empty() ? fallback_id : setting;
+  const std::expected<void, Error> selected = set_current(wanted);
   if (selected.has_value()) {
     return LookSelection{std::string(wanted), {}};
   }
 
-  const std::expected<void, Error> fallback = SetCurrent(kFallbackId);
+  const std::expected<void, Error> fallback = set_current(fallback_id);
   if (!fallback.has_value()) {
     return std::unexpected(fallback.error());
   }
-  return LookSelection{std::string(kFallbackId),
-                       std::string(kSettingName) + " = \"" +
+  return LookSelection{std::string(fallback_id),
+                       std::string(setting_name) + " = \"" +
                            std::string(wanted) +
                            "\": " + selected.error().message + "; using \"" +
-                           std::string(kFallbackId) + "\""};
+                           std::string(fallback_id) + "\""};
 }
 
-}  // namespace ngui
+}  // namespace ngui::look

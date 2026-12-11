@@ -180,10 +180,10 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
 class CurrentLook {
  public:
   explicit CurrentLook(std::string_view id) {
-    (void)LookRegistry::Default().SetCurrent(id);
+    (void)look::LookRegistry::get_default().set_current(id);
   }
 
-  ~CurrentLook() { (void)LookRegistry::Default().SetCurrent("be"); }
+  ~CurrentLook() { (void)look::LookRegistry::get_default().set_current("be"); }
 
   CurrentLook(const CurrentLook&) = delete;
   CurrentLook& operator=(const CurrentLook&) = delete;
@@ -348,7 +348,8 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   const auto before = window.snapshot();
 
   // When
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("haiku").has_value());
+  ASSERT_TRUE(
+      look::LookRegistry::get_default().set_current("haiku").has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
 
   // Then
@@ -357,7 +358,7 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
       {.look = "haiku", .backend = "skia", .tolerance = Tolerance::text()});
 
   // When
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
+  ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   const auto after = window.snapshot();
 

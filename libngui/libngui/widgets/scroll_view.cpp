@@ -76,22 +76,22 @@ float BorderSize(BBorderStyle border) {
   return 0;
 }
 
-void InsetBorders(BRect& frame, BBorderStyle border, BorderFlags borders,
+void InsetBorders(BRect& frame, BBorderStyle border, look::BorderFlags borders,
                   bool expand = false) {
   float borderSize = BorderSize(border);
   if (expand) {
     borderSize = -borderSize;
   }
-  if (borders.Has(Border::Left)) {
+  if (borders.Has(look::Border::left)) {
     frame.left += borderSize;
   }
-  if (borders.Has(Border::Top)) {
+  if (borders.Has(look::Border::top)) {
     frame.top += borderSize;
   }
-  if (borders.Has(Border::Right)) {
+  if (borders.Has(look::Border::right)) {
     frame.right -= borderSize;
   }
-  if (borders.Has(Border::Bottom)) {
+  if (borders.Has(look::Border::bottom)) {
     frame.bottom -= borderSize;
   }
 }
@@ -102,7 +102,7 @@ void InsetBorders(BRect& frame, BBorderStyle border, BorderFlags borders,
     It is used in the constructor and at other places.
 */
 BRect ComputeFrame(BRect frame, BScrollBar* horizontal, BScrollBar* vertical,
-                   BBorderStyle border, BorderFlags borders) {
+                   BBorderStyle border, look::BorderFlags borders) {
   if (vertical != nullptr) {
     frame.right += HaikuPreferredWidth(vertical);
   }
@@ -183,14 +183,15 @@ BScrollView::~BScrollView() {}
 
 // #pragma mark - Hook methods
 
-void BScrollView::Draw(DrawContext& context) {
-  ControlStateFlags flags;
+void BScrollView::Draw(look::DrawContext& context) {
+  look::ControlStateFlags flags;
   if (fHighlighted && Window() != nullptr && Window()->IsActive()) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
 
   gfx::Rect rect(Bounds());
-  const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::panel_background);
 
   gfx::Rect verticalScrollBarFrame{0, 0, 0, 0};
   if (fVerticalScrollBar) {
@@ -202,9 +203,9 @@ void BScrollView::Draw(DrawContext& context) {
     horizontalScrollBarFrame = fHorizontalScrollBar->Frame();
   }
 
-  Look().DrawScrollViewFrame(context, rect, verticalScrollBarFrame,
-                             horizontalScrollBarFrame, base, fBorder, flags,
-                             fBorders);
+  Look().draw_scroll_view_frame(context, rect, verticalScrollBarFrame,
+                                horizontalScrollBarFrame, base, fBorder, flags,
+                                fBorders);
 }
 
 void BScrollView::FrameResized(float newWidth, float newHeight) {
@@ -284,7 +285,7 @@ namespace {
 // \a targetSize; both are Haiku's sizes.
 gfx::Size ComputeSize(gfx::Size targetSize, BScrollBar* horizontal,
                       BScrollBar* vertical, BBorderStyle border,
-                      BorderFlags borders) {
+                      look::BorderFlags borders) {
   BRect frame = ComputeFrame(BRect(0, 0, targetSize.w, targetSize.h),
                              horizontal, vertical, border, borders);
 
@@ -405,7 +406,7 @@ void BScrollView::SetBorder(BBorderStyle border) {
 
 BBorderStyle BScrollView::Border() const { return fBorder; }
 
-void BScrollView::SetBorders(BorderFlags borders) {
+void BScrollView::SetBorders(look::BorderFlags borders) {
   if (fBorders == borders || !Flags().Has(BViewFlag::SupportsLayout)) {
     return;
   }
@@ -415,7 +416,7 @@ void BScrollView::SetBorders(BorderFlags borders) {
   Invalidate();
 }
 
-BorderFlags BScrollView::Borders() const { return fBorders; }
+look::BorderFlags BScrollView::Borders() const { return fBorders; }
 
 std::expected<void, Error> BScrollView::SetBorderHighlighted(bool highlight) {
   if (fHighlighted == highlight) {
@@ -466,8 +467,8 @@ std::unique_ptr<BView> BScrollView::SetTarget(std::unique_ptr<BView> target) {
 
   if (target != nullptr) {
     float borderSize = BorderSize(fBorder);
-    fTarget->MoveTo({fBorders.Has(Border::Left) ? borderSize : 0,
-                     fBorders.Has(Border::Top) ? borderSize : 0});
+    fTarget->MoveTo({fBorders.Has(look::Border::left) ? borderSize : 0,
+                     fBorders.Has(look::Border::top) ? borderSize : 0});
 
     // Haiku's _InnerFrame()
     BRect innerFrame = ToBRect(Bounds());
@@ -639,9 +640,9 @@ void BScrollView::_Init(std::unique_ptr<BView> target, bool horizontal,
   fHorizontalScrollBar = nullptr;
   fVerticalScrollBar = nullptr;
   fHighlighted = false;
-  fBorders = kAllBorders;
+  fBorders = look::all_borders;
 
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
 
   if (horizontal) {
     fHorizontalScrollBar = static_cast<BScrollBar*>(AddChild(
@@ -658,7 +659,7 @@ void BScrollView::_Init(std::unique_ptr<BView> target, bool horizontal,
   if (!Flags().Has(BViewFlag::SupportsLayout)) {
     BRect frame = ComputeFrame(
         fTarget != nullptr ? ToBRect(fTarget->Frame()) : BRect(0, 0, 16, 16),
-        fHorizontalScrollBar, fVerticalScrollBar, fBorder, kAllBorders);
+        fHorizontalScrollBar, fVerticalScrollBar, fBorder, look::all_borders);
     PlaceView(this, frame);
   }
 

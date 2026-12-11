@@ -217,6 +217,8 @@ def moved_namespace(ns, area, private=False):
     if not parts or parts[0] != 'ngui':
         return ns
     rest = parts[1:]
+    if rest[:1] == ['compat'] and area != 'compat':
+        return ns           # the ported looks keep Haiku's names (ADR-134)
     if area != 'core' and rest[:1] == [area]:
         rest = rest[1:]
     if area == 'layout' and rest[:1] == ['BLayoutBuilder']:
@@ -331,6 +333,8 @@ def rename_in_text(out):
         if not os.path.exists(path) or '/compat/' in path:
             continue
         t = open(path, encoding='utf-8').read()
+        if '\nnamespace ngui::compat {' in t:
+            continue        # a ported look: its comments name Haiku's functions
         if path.endswith('.md'):
             n = sub(t)
         else:
@@ -399,7 +403,7 @@ def main():
     # included); a name of a source file is one per place.
     msg = re.compile(r"invalid case style for (.+?) '([^']+)'")
     entities = {}
-    ported = {}     # name in compat/ (kept as Haiku's) -> whether it is a type
+    ported = {}     # name in ngui::compat (kept as Haiku's) -> whether it is a type
     for d in fixes:
         m = d['DiagnosticMessage']
         path = m['FilePath']
@@ -415,10 +419,11 @@ def main():
             continue        # GoogleTest finds the printer of a type by this name
         is_type = kind.split()[-1] in ('class', 'struct', 'union', 'enum', 'typedef') \
             or kind.endswith('type alias')
-        if path[len(top + ROOT):].startswith('compat/'):
+        sc = scopes(path, m['FileOffset'])
+        if path[len(top + ROOT):].startswith('compat/') \
+                or namespace_of(sc).startswith('ngui::compat'):
             ported[old] = ported.get(old, False) or is_type
             continue
-        sc = scopes(path, m['FileOffset'])
         qual = qualified(sc, old)
         if qual and (is_type or path.endswith('.hpp')):
             key = ('entity', kind, qual)
@@ -560,6 +565,12 @@ def main():
                         for w in re.finditer(r'[A-Za-z_]\w*', m.group('pp')):
                             words.setdefault(w.group(0), []).append(
                                 (f, m.start() + w.start(), near))
+
+    def private_to(decl, f):
+        """Whether a name is declared in a source file other than f (a test's
+        fDriver is not the fDriver of the next test)."""
+        return all(p.endswith(('.cpp', '.mm')) and p != f for p, _ in decl)
+
     added = collections.Counter()
     for i, (decl, kind, old, new, ns, target, reps, ns_scope) in enumerate(renames):
         qual = quals[i]
@@ -572,7 +583,8 @@ def main():
             t = text(f)
             if ns == 'ngui::BLayoutBuilder' and is_type:
                 continue        # Group, Menu ...: only with their qualifier
-            if owners[old] == 1 and near:
+            if owners[old] == 1 and near and not private_to(decl, f) \
+                    and not (kind == 'enum constant' and '_' not in old):
                 pass
             elif is_type and type_owners[old] == 1 and not re.search(
                     r'(?:\.|->)\s*$', t[max(0, off - 20):off]) and not re.match(

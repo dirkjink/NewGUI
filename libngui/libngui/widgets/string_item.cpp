@@ -37,22 +37,24 @@ BStringItem::BStringItem(std::string_view text, uint32 level, bool expanded)
 
 BStringItem::~BStringItem() {}
 
-void BStringItem::DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
-                           const gfx::Color& textColor, bool complete) {
+void BStringItem::DrawItem(BView* owner, look::DrawContext& context,
+                           gfx::Rect frame, const gfx::Color& textColor,
+                           bool complete) {
   if (fText.empty()) {
     return;
   }
 
   // NewGUI (18.17): a look that draws the list's rows has drawn the
   // selection already
-  const bool selectionByLook = IsSelected() && owner->Look().ListRowsByLook();
+  const bool selectionByLook =
+      IsSelected() && owner->Look().list_rows_by_look();
   if ((IsSelected() || complete) && !selectionByLook) {
     gfx::Color color;
     if (IsSelected()) {
-      color = context.palette.Get(BColorWhich::ListSelectedBackground);
+      color = context.palette.get(look::ColorRole::list_selected_background);
     } else {
       color = owner->ViewColor().value_or(
-          context.palette.Get(BColorWhich::ListBackground));
+          context.palette.get(look::ColorRole::list_background));
     }
 
     context.canvas.FillRect(frame, gfx::Paint{.color = color});
@@ -72,7 +74,7 @@ const std::string& BStringItem::Text() const { return fText; }
 
 void BStringItem::Update(BView* owner, const text::TextSystem& text,
                          const text::Font* font) {
-  const ControlLook& look = owner->Look();
+  const look::ControlLook& look = owner->Look();
   if (!fText.empty()) {
     SetWidth(detail::ViewText::Width(font, text, fText) +
              _TextInset(owner, text));
@@ -84,7 +86,7 @@ void BStringItem::Update(BView* owner, const text::TextSystem& text,
   // the middle
   const float height = std::ceil(fheight.ascent) + std::ceil(fheight.descent) +
                        std::ceil(fheight.leading) + 4;
-  const float rowHeight = look.ListRowHeight(height);
+  const float rowHeight = look.list_row_height(height);
   fBaselineOffset = 2 + std::ceil(fheight.ascent + fheight.leading / 2) +
                     std::floor(std::max(rowHeight - height, 0.0f) / 2);
 
@@ -95,8 +97,9 @@ float BStringItem::_TextInset(const BView* owner,
                               const text::TextSystem& text) {
   // NewGUI (18.17): by the kind of list
   const auto* list = dynamic_cast<const BListView*>(owner);
-  const ListKind kind = list != nullptr ? list->LookKind() : ListKind::List;
-  return owner->Look().ListRowTextInset(text, kind);
+  const look::ListKind kind =
+      list != nullptr ? list->LookKind() : look::ListKind::list;
+  return owner->Look().list_row_text_inset(text, kind);
 }
 
 float BStringItem::BaselineOffset() const { return fBaselineOffset; }

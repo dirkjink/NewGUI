@@ -1249,12 +1249,16 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
 // A look that fills a text view's selection with red.
 class SelectionLook : public test::StubLook {
  public:
-  LookInfo Info() const override {
-    return {"selection-color", "Selection color", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"selection-color",
+            "Selection color",
+            1,
+            look::ConformanceLevel::c1,
+            {}};
   }
 
-  std::optional<gfx::Color> TextSelectionBackground(
-      const Palette&, ControlStateFlags) const override {
+  std::optional<gfx::Color> text_selection_background(
+      const look::Palette&, look::ControlStateFlags) const override {
     return gfx::Color{1, 0, 0, 1};
   }
 };
@@ -1262,7 +1266,7 @@ class SelectionLook : public test::StubLook {
 TEST(TextViewTest, ALookMayFillTheSelection) {
   // What is tested: A text view with "Hello" selected, focused in an
   //   active window, recorded with the default look and with one whose
-  //   TextSelectionBackground() is red, on a white document.
+  //   text_selection_background() is red, on a white document.
   // Success criteria: The default inverts the selection (Haiku's
   //   B_OP_INVERT): it fills it ({3, 1, 38, 15}) black and draws the text
   //   over it inverted. The other look fills it red and draws the text over
@@ -1274,7 +1278,7 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
   // Given
   test::FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "selection-color",
       [] { return std::make_shared<const SelectionLook>(); });
   (void)registered;
@@ -1295,7 +1299,7 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
     view->Select(0, 5);
     const gfx::Caps caps;
     return gfx::DumpText(
-        *view->RecordTree({caps, Palette::Default(), text, 1}));
+        *view->RecordTree({caps, look::Palette::get_default(), text, 1}));
   };
 
   // When

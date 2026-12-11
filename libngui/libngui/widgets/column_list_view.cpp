@@ -169,12 +169,12 @@ float BColumn::MinWidth() const { return fMinWidth; }
 
 float BColumn::MaxWidth() const { return fMaxWidth; }
 
-void BColumn::DrawTitle(BView* /* owner*/, DrawContext& /* context*/,
+void BColumn::DrawTitle(BView* /* owner*/, look::DrawContext& /* context*/,
                         gfx::Rect /* rect*/, const gfx::Color& /* textColor*/) {
 }
 
 void BColumn::DrawField(BField* /* field*/, BView* /* owner*/,
-                        DrawContext& /* context*/, gfx::Rect /* rect*/,
+                        look::DrawContext& /* context*/, gfx::Rect /* rect*/,
                         const gfx::Color& /* textColor*/) {}
 
 int BColumn::CompareFields(BField* /* field1*/, BField* /* field2*/) {
@@ -948,7 +948,7 @@ void BColumnListView::ResetColors() {
 }
 
 gfx::Color BColumnListView::Color(BColumnListViewColor which) const {
-  return _Color(which, Palette::Current());
+  return _Color(which, look::Palette::current());
 }
 
 gfx::Point BColumnListView::SuggestTextPosition(const BRow* row,
@@ -983,7 +983,7 @@ void BColumnListView::SetLatchWidth(float width) {
 
 float BColumnListView::LatchWidth() const { return fLatchWidth; }
 
-void BColumnListView::DrawLatch(BView* view, DrawContext& context,
+void BColumnListView::DrawLatch(BView* view, look::DrawContext& context,
                                 gfx::Rect frame, BLatchType type,
                                 BRow* /* row*/) {
   if (type == BLatchType::None) {
@@ -1000,31 +1000,34 @@ void BColumnListView::DrawLatch(BView* view, DrawContext& context,
   gfx::Rect latch = {left, top, left + size, top + size};
 
   // NewGUI (18.17): the look's latch, by default Haiku's arrow
-  const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
-  view->Look().DrawListLatch(context, latch, base, type != BLatchType::Closed,
-                             type == BLatchType::Pressed
-                                 ? ControlStateFlags(ControlState::Clicked)
-                                 : ControlStateFlags{},
-                             ListKind::Columns);
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::panel_background);
+  view->Look().draw_list_latch(
+      context, latch, base, type != BLatchType::Closed,
+      type == BLatchType::Pressed
+          ? look::ControlStateFlags(look::ControlState::clicked)
+          : look::ControlStateFlags{},
+      look::ListKind::columns);
 }
 
-void BColumnListView::DrawRowBackground(BView* view, DrawContext& context,
+void BColumnListView::DrawRowBackground(BView* view, look::DrawContext& context,
                                         gfx::Rect frame, BRow* /* row*/,
                                         int32 /* shownIndex*/,
-                                        ControlStateFlags state) {
-  const ControlLook& look = view->Look();
-  if (look.ListRowsByLook()) {
-    look.DrawListRow(context, frame,
-                     _Color(BColumnListViewColor::Background, context.palette),
-                     state, ListKind::Columns);
+                                        look::ControlStateFlags state) {
+  const look::ControlLook& look = view->Look();
+  if (look.list_rows_by_look()) {
+    look.draw_list_row(
+        context, frame,
+        _Color(BColumnListViewColor::Background, context.palette), state,
+        look::ListKind::columns);
     return;
   }
-  if (!state.Has(ControlState::Activated)) {
+  if (!state.Has(look::ControlState::activated)) {
     return;
   }
 
   const BColumnListViewColor which =
-      state.Has(ControlState::Focused)
+      state.Has(look::ControlState::focused)
           ? BColumnListViewColor::Selection
           : BColumnListViewColor::NonFocusSelection;
   context.canvas.FillRect(frame,
@@ -1125,14 +1128,14 @@ void BColumnListView::MakeFocus(bool focus) {
   fRowView->Invalidate();
 }
 
-void BColumnListView::Draw(DrawContext& context) {
+void BColumnListView::Draw(look::DrawContext& context) {
   if (fBorderStyle == BBorderStyle::None) {
     return;
   }
 
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
   if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
 
   gfx::Rect rect = Bounds();
@@ -1140,9 +1143,10 @@ void BColumnListView::Draw(DrawContext& context) {
   const gfx::Rect horizontal = fHorizontalScrollBar != nullptr
                                    ? fHorizontalScrollBar->Frame()
                                    : gfx::Rect{0, 0, 0, 0};
-  Look().DrawScrollViewFrame(context, rect, vertical, horizontal,
-                             context.palette.Get(BColorWhich::PanelBackground),
-                             fBorderStyle, flags);
+  Look().draw_scroll_view_frame(
+      context, rect, vertical, horizontal,
+      context.palette.get(look::ColorRole::panel_background), fBorderStyle,
+      flags);
 }
 
 void BColumnListView::AttachedToWindow() {
@@ -1281,7 +1285,7 @@ gfx::Size BColumnListView::MinSize() {
   const text::TextSystem& text = text::TextSystem::get_default();
   const float scrollBar =
       _BarsOverlay() ? 0.0f
-                     : Look().ScrollBarWidth(text, BOrientation::Vertical);
+                     : Look().scroll_bar_width(text, BOrientation::Vertical);
   const float horizontal = _BottomRowHeight();
   const float status =
       fStatusView != nullptr ? fStatusView->Frame().Width() : 0.0f;
@@ -1296,7 +1300,7 @@ gfx::Size BColumnListView::PreferredSize() {
   const text::TextSystem& text = text::TextSystem::get_default();
   const float scrollBar =
       _BarsOverlay() ? 0.0f
-                     : Look().ScrollBarWidth(text, BOrientation::Vertical);
+                     : Look().scroll_bar_width(text, BOrientation::Vertical);
   const float horizontal = _BottomRowHeight();
   return layout::LayoutUtils::compose_size(
       ExplicitPreferredSize(),
@@ -1475,7 +1479,7 @@ std::expected<void, Error> BColumnListView::PerformAccessibleItemAction(
 
 void BColumnListView::_Init(BBorderStyle border, bool showHorizontalScrollBar) {
   fBorderStyle = border;
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
 
   fRowView = static_cast<ColumnRowView*>(
       AddChild(std::make_unique<ColumnRowView>(this)));
@@ -1500,10 +1504,10 @@ void BColumnListView::_LayoutChildren() {
   const gfx::Rect bounds = Bounds();
   const float border = BorderSize(fBorderStyle);
   const text::TextSystem& text = text::TextSystem::get_default();
-  const float scrollBar = Look().ScrollBarWidth(text, BOrientation::Vertical);
+  const float scrollBar = Look().scroll_bar_width(text, BOrientation::Vertical);
   const float horizontal =
       fHorizontalScrollBar != nullptr
-          ? Look().ScrollBarWidth(text, BOrientation::Horizontal)
+          ? Look().scroll_bar_width(text, BOrientation::Horizontal)
           : 0.0f;
   const float titleHeight = _TitleHeight();
   const float left = border;
@@ -1555,8 +1559,8 @@ float BColumnListView::_BottomRowHeight() const {
       (_BarsOverlay() && fStatusView == nullptr)) {
     return 0;
   }
-  return Look().ScrollBarWidth(text::TextSystem::get_default(),
-                               BOrientation::Horizontal);
+  return Look().scroll_bar_width(text::TextSystem::get_default(),
+                                 BOrientation::Horizontal);
 }
 
 void BColumnListView::_RowsChanged() {
@@ -1616,7 +1620,7 @@ const std::vector<BColumnListView::VisibleRow>& BColumnListView::_VisibleRows()
 
     BRow* row = (*level.rows)[level.next++].get();
     // NewGUI (18.17): as high as the look makes the row
-    const float height = Look().ListRowHeight(row->fHeight);
+    const float height = Look().list_row_height(row->fHeight);
     fVisibleRows.push_back(
         {row, top, static_cast<int32>(stack.size()) - 1, height});
     top += height;
@@ -1730,17 +1734,17 @@ float BColumnListView::_TitleHeight() const {
     height = text::TextSystem::get_default().height(text::FontRole::plain);
   }
   // NewGUI (18.17): as high as the look makes it
-  return Look().ColumnTitleHeight(std::ceil(height.ascent) +
-                                  std::ceil(height.descent) +
-                                  std::ceil(height.leading) + kTitleExtra);
+  return Look().column_title_height(std::ceil(height.ascent) +
+                                    std::ceil(height.descent) +
+                                    std::ceil(height.leading) + kTitleExtra);
 }
 
 float BColumnListView::_DefaultRowHeight() const {
-  return Look().ListRowHeight(DefaultRowHeight());
+  return Look().list_row_height(DefaultRowHeight());
 }
 
 gfx::Color BColumnListView::_Color(BColumnListViewColor which,
-                                   const Palette& palette) const {
+                                   const look::Palette& palette) const {
   const std::optional<gfx::Color>& set =
       fColors[static_cast<std::size_t>(which)];
   if (set.has_value()) {
@@ -1749,34 +1753,36 @@ gfx::Color BColumnListView::_Color(BColumnListViewColor which,
 
   switch (which) {
     case BColumnListViewColor::Background:
-      return palette.Get(BColorWhich::ListBackground);
+      return palette.get(look::ColorRole::list_background);
     case BColumnListViewColor::Text:
-      return palette.Get(BColorWhich::ListItemText);
+      return palette.get(look::ColorRole::list_item_text);
     case BColumnListViewColor::RowDivider:
-      return TintColor(palette.Get(BColorWhich::ListBackground),
-                       kRowDividerTint);
+      return look::tint_color(palette.get(look::ColorRole::list_background),
+                              kRowDividerTint);
     case BColumnListViewColor::Selection:
-      return palette.Get(BColorWhich::ListSelectedBackground);
+      return palette.get(look::ColorRole::list_selected_background);
     case BColumnListViewColor::SelectionText:
-      return palette.Get(BColorWhich::ListSelectedItemText);
+      return palette.get(look::ColorRole::list_selected_item_text);
     case BColumnListViewColor::NonFocusSelection:
-      return TintColor(palette.Get(BColorWhich::ListSelectedBackground),
-                       kLighten1Tint);
+      return look::tint_color(
+          palette.get(look::ColorRole::list_selected_background),
+          look::lighten1_tint);
     case BColumnListViewColor::EditBackground:
-      return palette.Get(BColorWhich::DocumentBackground);
+      return palette.get(look::ColorRole::document_background);
     case BColumnListViewColor::EditText:
-      return palette.Get(BColorWhich::DocumentText);
+      return palette.get(look::ColorRole::document_text);
     case BColumnListViewColor::HeaderBackground:
-      return palette.Get(BColorWhich::PanelBackground);
+      return palette.get(look::ColorRole::panel_background);
     case BColumnListViewColor::HeaderText:
-      return palette.Get(BColorWhich::PanelText);
+      return palette.get(look::ColorRole::panel_text);
     case BColumnListViewColor::SeparatorLine:
-      return TintColor(palette.Get(BColorWhich::PanelBackground), kDarken2Tint);
+      return look::tint_color(palette.get(look::ColorRole::panel_background),
+                              look::darken2_tint);
     case BColumnListViewColor::SeparatorBorder:
-      return TintColor(palette.Get(BColorWhich::PanelBackground),
-                       kLighten2Tint);
+      return look::tint_color(palette.get(look::ColorRole::panel_background),
+                              look::lighten2_tint);
   }
-  return palette.Get(BColorWhich::ListBackground);
+  return palette.get(look::ColorRole::list_background);
 }
 
 std::vector<std::unique_ptr<BRow>>* BColumnListView::_Siblings(BRow* parent) {

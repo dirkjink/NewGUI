@@ -5,9 +5,10 @@
  */
 
 // The switch, the stepper and sizes a look decides (specification 18.14):
-// BSwitch and ControlLook::DrawSwitch()/SwitchSize(), a spinner's buttons as
-// a stepper (HasStepper(), DrawStepperButton()), the sides of check boxes and
-// radio buttons (ControlHeight()) and the slider's thumb (SliderThumbSize()).
+// BSwitch and ControlLook::draw_switch()/switch_size(), a spinner's buttons as
+// a stepper (has_stepper(), draw_stepper_button()), the sides of check boxes
+// and radio buttons (control_height()) and the slider's thumb
+// (slider_thumb_size()).
 
 #include <libngui/widgets/switch.hpp>
 
@@ -41,8 +42,8 @@ using namespace ngui::test;
 // frames of the stepper's halves, the boxes of check boxes and radio
 // buttons, the frames of text fields.
 struct Seen {
-  std::vector<ControlStateFlags> switches;
-  std::vector<std::pair<ArrowDirection, gfx::Rect>> stepper;
+  std::vector<look::ControlStateFlags> switches;
+  std::vector<std::pair<look::ArrowDirection, gfx::Rect>> stepper;
   std::vector<gfx::Rect> boxes;
   std::vector<gfx::Rect> textFields;
 };
@@ -53,55 +54,57 @@ Seen gSeen;
 // 6 in from the sides and 5 from top and bottom; it records into gSeen.
 class SizingLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"sizing", "Sizing", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"sizing", "Sizing", 1, look::ConformanceLevel::c1, {}};
   }
 
-  std::optional<float> ControlHeight(ControlKind kind,
-                                     const text::TextSystem&) const override {
-    if (kind == ControlKind::CheckBox || kind == ControlKind::RadioButton) {
+  std::optional<float> control_height(look::ControlKind kind,
+                                      const text::TextSystem&) const override {
+    if (kind == look::ControlKind::check_box ||
+        kind == look::ControlKind::radio_button) {
       return 14.0f;
     }
     return std::nullopt;
   }
 
-  gfx::Size SwitchSize(const text::TextSystem&) const override {
+  gfx::Size switch_size(const text::TextSystem&) const override {
     return {40, 20};
   }
 
-  void DrawSwitch(DrawContext&, gfx::Rect&, const gfx::Color&,
-                  ControlStateFlags flags) const override {
+  void draw_switch(look::DrawContext&, gfx::Rect&, const gfx::Color&,
+                   look::ControlStateFlags flags) const override {
     gSeen.switches.push_back(flags);
   }
 
-  bool HasStepper() const override { return true; }
+  bool has_stepper() const override { return true; }
 
-  Insets TextControlInsets(const text::TextSystem&) const override {
+  look::Insets text_control_insets(const text::TextSystem&) const override {
     return {6, 5, 6, 5};
   }
 
-  void DrawTextControlBorder(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                             ControlStateFlags, BorderFlags) const override {
+  void draw_text_control_border(look::DrawContext&, gfx::Rect& rect,
+                                const gfx::Color&, look::ControlStateFlags,
+                                look::BorderFlags) const override {
     gSeen.textFields.push_back(rect);
   }
 
-  void DrawStepperButton(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                         ControlStateFlags,
-                         ArrowDirection direction) const override {
+  void draw_stepper_button(look::DrawContext&, gfx::Rect& rect,
+                           const gfx::Color&, look::ControlStateFlags,
+                           look::ArrowDirection direction) const override {
     gSeen.stepper.emplace_back(direction, rect);
   }
 
-  void DrawCheckBox(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                    ControlStateFlags) const override {
+  void draw_check_box(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                      look::ControlStateFlags) const override {
     gSeen.boxes.push_back(rect);
   }
 
-  void DrawRadioButton(DrawContext&, gfx::Rect& rect, const gfx::Color&,
-                       ControlStateFlags) const override {
+  void draw_radio_button(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
+                         look::ControlStateFlags) const override {
     gSeen.boxes.push_back(rect);
   }
 
-  std::optional<gfx::Size> SliderThumbSize(
+  std::optional<gfx::Size> slider_thumb_size(
       const text::TextSystem&, BOrientation orientation) const override {
     return orientation == BOrientation::Horizontal ? gfx::Size{20, 16}
                                                    : gfx::Size{16, 20};
@@ -110,7 +113,7 @@ class SizingLook : public StubLook {
 
 // \a window in the look "sizing".
 void UseSizingLook(BWindow& window) {
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "sizing", [] { return std::make_shared<const SizingLook>(); });
   (void)registered;
   ASSERT_TRUE(window.SetControlLook("sizing").has_value());
@@ -120,7 +123,7 @@ void UseSizingLook(BWindow& window) {
 void Record(BView& view) {
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   (void)view.RecordTree({caps, palette, text, 1});
 }
 
@@ -132,7 +135,7 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   // Success criteria: It is as high as the switch and as wide as the
   //   switch, the label spacing and the label; space and Enter and the
   //   click inside switch it, the click released outside not; 7 is on. The
-  //   look draws it with ControlState::Activated only when on. Its role is
+  //   look draws it with ControlState::activated only when on. Its role is
   //   toggle_switch, checked while on.
   // Why it matters: macOS has on/off switches (NSSwitch) where Haiku has
   //   only check boxes; BSwitch is the control for them, drawn and sized by
@@ -177,8 +180,8 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   EXPECT_EQ(afterOutside, kControlOn);
   EXPECT_EQ(toggle->Value(), kControlOn);
   ASSERT_EQ(gSeen.switches.size(), 2u);
-  EXPECT_FALSE(gSeen.switches[0].Has(ControlState::Activated));
-  EXPECT_TRUE(gSeen.switches[1].Has(ControlState::Activated));
+  EXPECT_FALSE(gSeen.switches[0].Has(look::ControlState::activated));
+  EXPECT_TRUE(gSeen.switches[1].Has(look::ControlState::activated));
   EXPECT_EQ(info.role, accessibility::AccessibleRole::toggle_switch);
   EXPECT_TRUE(info.states.Has(accessibility::AccessibleState::checked));
   EXPECT_EQ(accessibility::accessible_role_name(
@@ -187,7 +190,7 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
 }
 
 TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {
-  // What is tested: ControlLook::DrawSwitch() and SwitchSize() as a look
+  // What is tested: ControlLook::draw_switch() and switch_size() as a look
   //   without a switch of its own has them (the stub's), on.
   // Success criteria: The switch is a slider's bar and its thumb; it is
   //   twice as wide as high, as high as the plain font's line plus 2.
@@ -199,13 +202,13 @@ TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {
   const FixedTextSystem text;
   gfx::Canvas canvas({0, 0, 100, 40});
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
-  DrawContext context{canvas, caps, palette, text, 1};
+  const look::Palette palette = look::Palette::current();
+  look::DrawContext context{canvas, caps, palette, text, 1};
   gfx::Rect rect{0, 0, 40, 20};
 
   // When
-  look.DrawSwitch(context, rect, {}, ControlState::Activated);
-  const gfx::Size size = look.SwitchSize(text);
+  look.draw_switch(context, rect, {}, look::ControlState::activated);
+  const gfx::Size size = look.switch_size(text);
 
   // Then
   EXPECT_EQ(look.Calls(),
@@ -221,7 +224,7 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
   // Success criteria: The increment button lies above the decrement,
   //   both one button wide at the right, together as high as the spinner
   //   is; the text field ends before them. The look draws the halves with
-  //   DrawStepperButton(), up and down.
+  //   draw_stepper_button(), up and down.
   // Why it matters: macOS steps a value with a stepper (NSStepper) beside
   //   the field, its two halves stacked; Haiku puts two buttons side by
   //   side.
@@ -251,16 +254,16 @@ TEST(SwitchStepperTest, ASpinnersButtonsAreAStepper) {
   EXPECT_EQ(down.y1, 24);
   EXPECT_EQ(up.x1, 198);
   ASSERT_EQ(gSeen.stepper.size(), 2u);
-  EXPECT_TRUE((gSeen.stepper[0].first == ArrowDirection::Up &&
-               gSeen.stepper[1].first == ArrowDirection::Down) ||
-              (gSeen.stepper[0].first == ArrowDirection::Down &&
-               gSeen.stepper[1].first == ArrowDirection::Up));
+  EXPECT_TRUE((gSeen.stepper[0].first == look::ArrowDirection::up &&
+               gSeen.stepper[1].first == look::ArrowDirection::down) ||
+              (gSeen.stepper[0].first == look::ArrowDirection::down &&
+               gSeen.stepper[1].first == look::ArrowDirection::up));
 }
 
 TEST(SwitchStepperTest, ASpinnersFieldHasTheMarginOfATextControl) {
   // What is tested: A spinner of 200 x 24 at a frame in a window whose
   //   look lays a text control's text 6 in from the sides and 5 from top
-  //   and bottom (TextControlInsets()) and has a stepper; recorded.
+  //   and bottom (text_control_insets()) and has a stepper; recorded.
   // Success criteria: The look draws the field's frame at {0, 0, 177,
   //   24}, a pixel before the stepper (20 wide, 2 from the right); the
   //   text view lies inside it by the look's margin, {6, 5, 171, 19}.

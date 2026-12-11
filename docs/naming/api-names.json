@@ -2695,7 +2695,7 @@
   {"access": "public", "flags": [], "header": "libngui/Palette.hpp", "kind": "CXXMethodDecl", "new": "ngui::look::Palette::with_accent", "note": null, "old": "ngui::Palette::WithAccent", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/Palette.hpp", "kind": "CXXMethodDecl", "new": "ngui::look::Palette::operator==", "note": null, "old": "ngui::Palette::operator==", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/Palette.hpp", "kind": "FunctionDecl", "new": "ngui::look::tint_color", "note": null, "old": "ngui::TintColor", "virtual": false},
-  {"access": "public", "flags": [], "header": "libngui/Palette.hpp", "kind": "VarDecl", "new": "ngui::look::color_which_count", "note": null, "old": "ngui::kColorWhichCount", "virtual": false},
+  {"access": "public", "flags": [], "header": "libngui/Palette.hpp", "kind": "VarDecl", "new": "ngui::look::color_role_count", "note": null, "old": "ngui::kColorWhichCount", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/Palette.hpp", "kind": "VarDecl", "new": "ngui::look::darken1_tint", "note": null, "old": "ngui::kDarken1Tint", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/Palette.hpp", "kind": "VarDecl", "new": "ngui::look::darken2_tint", "note": null, "old": "ngui::kDarken2Tint", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/Palette.hpp", "kind": "VarDecl", "new": "ngui::look::darken3_tint", "note": null, "old": "ngui::kDarken3Tint", "virtual": false},

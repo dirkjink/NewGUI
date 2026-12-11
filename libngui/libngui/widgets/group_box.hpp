@@ -70,7 +70,7 @@ class NGUI_EXPORT BBox : public BView {
   BView* LabelView() const;
   /*!< The label view, or nullptr. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The border, interrupted by the label. */
   void AttachedToWindow() override;
   /*!< Takes its parent's view color. */
@@ -127,14 +127,14 @@ class NGUI_EXPORT BBox : public BView {
   };
 
   void _InitObject();
-  void _DrawPlain(DrawContext& context, gfx::Rect labelBox);
-  void _DrawFancy(DrawContext& context, gfx::Rect labelBox);
+  void _DrawPlain(look::DrawContext& context, gfx::Rect labelBox);
+  void _DrawFancy(look::DrawContext& context, gfx::Rect labelBox);
   void _ClearLabel();
 
   BView* _Child() const;
   void _ValidateLayoutData();
   std::optional<gfx::Color> _ChildSurface(
-      const BView& child, const Palette& palette) const override;
+      const BView& child, const look::Palette& palette) const override;
 
   std::string fLabel;
   BView* fLabelView = nullptr;

@@ -126,7 +126,7 @@ class NGUI_EXPORT BTextView : public BView {
 
   void AttachedToWindow() override;
   void DetachedFromWindow() override;
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The text, the selection (inverted, while active)
        and the caret. */
   void MouseDown(gfx::Point where) override;
@@ -247,7 +247,7 @@ class NGUI_EXPORT BTextView : public BView {
        SetFontAndColor() gave it a color. */
   std::optional<gfx::Color> TextColor() const;
   /*!< The color set by SetTextColor(). */
-  void SetTextUIColor(BColorWhich which);
+  void SetTextUIColor(look::ColorRole which);
   /*!< NewGUI, as Haiku's SetHighUIColor(): the text
        without a color of its own is the palette's color
        \a which and follows the application's colors
@@ -631,7 +631,7 @@ class NGUI_EXPORT BTextView : public BView {
   std::unique_ptr<BMessageRunner> fCaretRunner;
   std::unique_ptr<UndoBuffer> fUndo;
   std::optional<gfx::Color> fTextColor;
-  BColorWhich fTextUIColor = BColorWhich::DocumentText;
+  look::ColorRole fTextUIColor = look::ColorRole::document_text;
   std::unique_ptr<TextStyleBuffer> fStyles;
   // the role fonts when it was made or the look last changed
   // (be_plain_font, be_bold_font, be_fixed_font)

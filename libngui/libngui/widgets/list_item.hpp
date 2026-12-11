@@ -22,7 +22,9 @@ class TextSystem;
 namespace text {
 class Font;
 }
+namespace look {
 struct DrawContext;
+}
 
 /*! An item of a BListView (Haiku's BListItem): its height and width,
     whether it is selected and enabled, and for BOutlineListView its level
@@ -64,8 +66,9 @@ class NGUI_EXPORT BListItem {
   void SetWidth(float width);
   /*!< Its width. */
 
-  virtual void DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
-                        const gfx::Color& textColor, bool complete = false) = 0;
+  virtual void DrawItem(BView* owner, look::DrawContext& context,
+                        gfx::Rect frame, const gfx::Color& textColor,
+                        bool complete = false) = 0;
   /*!< Draws it into \a frame of \a owner; \a complete
        asks for the background too. */
   virtual void Update(BView* owner, const text::TextSystem& text,
@@ -74,7 +77,7 @@ class NGUI_EXPORT BListItem {
        the height of a line of \a font, the list's
        (BView::SetFont()); nullptr for the plain one. As
        high as the look makes such a row
-       (ControlLook::ListRowHeight(), 18.17). */
+       (ControlLook::list_row_height(), 18.17). */
 
   bool IsExpanded() const;
   /*!< Whether its subitems show (BOutlineListView). */

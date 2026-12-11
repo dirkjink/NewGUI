@@ -40,8 +40,8 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
   //   here (the static_assert in the header).
   const test::FixedTextSystem text;
   const gfx::Caps caps;
-  for (const auto& look :
-       {CreateBeLook(), CreateHaikuLook(), CreateFlatLook()}) {
+  for (const auto& look : {look::create_be_look(), look::create_haiku_look(),
+                           look::create_flat_look()}) {
     std::set<std::string> names;
     for (const test::LookCall& call : test::every_look_call(*look)) {
       EXPECT_TRUE(names.insert(call.name).second) << call.name;
@@ -51,16 +51,17 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
     EXPECT_EQ(added.size(), 25u);
     for (const test::LookCall& call : added) {
       EXPECT_TRUE(names.insert(call.name).second) << call.name;
-      for (const ControlStateFlags state : test::look_states()) {
+      for (const look::ControlStateFlags state : test::look_states()) {
         gfx::Canvas canvas({0, 0, 100, 40});
-        DrawContext context{canvas, caps, Palette::Default(), text, 1};
+        look::DrawContext context{canvas, caps, look::Palette::get_default(),
+                                  text, 1};
         gfx::Rect rect{0, 0, 100, 40};
         call.draw(context, rect, state);
         EXPECT_NE(canvas.Finish(), nullptr)
-            << look->Info().id << " " << call.name;
+            << look->info().id << " " << call.name;
       }
     }
-    EXPECT_EQ(names.size(), 53u) << look->Info().id;
+    EXPECT_EQ(names.size(), 53u) << look->info().id;
   }
 }
 

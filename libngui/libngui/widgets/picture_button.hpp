@@ -61,7 +61,7 @@ class NGUI_EXPORT BPictureButton : public BControl {
   /*!< NewGUI: a button for a layout. */
   ~BPictureButton() override;
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The picture of its state, and the focus frame. */
   void KeyDown(std::string_view bytes) override;
   /*!< Enter and space press it (a one-state button goes

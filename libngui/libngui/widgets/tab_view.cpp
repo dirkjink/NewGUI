@@ -19,13 +19,13 @@
  * - BTab::SetView() of a tab in a tab view with a layout puts the new view
  *   into the card layout (Haiku left it out, so the page stayed empty).
  * - The views of the tabs lie on the surface the look fills a fancy border
- *   with (ControlLook::GroupBackground(), specification 18.11).
- * - The look may set the height of the tabs (ControlLook::ControlHeight(),
+ *   with (ControlLook::group_background(), specification 18.11).
+ * - The look may set the height of the tabs (ControlLook::control_height(),
  *   specification 18.13) unless SetTabHeight() set one; the pages are placed
  *   anew when the window or its look changes. A fancy box is the look's
- *   DrawTabContentFrame().
+ *   draw_tab_content_frame().
  * - A look may center the tabs and run the box through their middle
- *   (ControlLook::TabBar(), specification 18.12); the label of the selected
+ *   (ControlLook::tab_bar(), specification 18.12); the label of the selected
  *   tab is drawn activated.
  *
  * Authors (Haiku):
@@ -68,18 +68,18 @@ BRect ToBRect(const gfx::Rect& rect) {
 }
 
 // The tab side as the look's side.
-Border SideBorder(BTabSide side) {
+look::Border SideBorder(BTabSide side) {
   switch (side) {
     case BTabSide::Left:
-      return Border::Left;
+      return look::Border::left;
     case BTabSide::Right:
-      return Border::Right;
+      return look::Border::right;
     case BTabSide::Top:
-      return Border::Top;
+      return look::Border::top;
     case BTabSide::Bottom:
-      return Border::Bottom;
+      return look::Border::bottom;
   }
-  return Border::Top;
+  return look::Border::top;
 }
 
 // B_MOUSE_BUTTON(4) and B_MOUSE_BUTTON(5): back and forward.
@@ -217,7 +217,7 @@ void BTab::SetView(std::unique_ptr<BView> view) {
 
 BView* BTab::View() const { return fView; }
 
-void BTab::DrawFocusMark(DrawContext& context, gfx::Rect halfOpen) {
+void BTab::DrawFocusMark(look::DrawContext& context, gfx::Rect halfOpen) {
   if (fTabView == nullptr) {
     return;
   }
@@ -257,7 +257,7 @@ void BTab::DrawFocusMark(DrawContext& context, gfx::Rect halfOpen) {
   }
 }
 
-void BTab::DrawLabel(DrawContext& context, gfx::Rect frame) {
+void BTab::DrawLabel(look::DrawContext& context, gfx::Rect frame) {
   if (fTabView == nullptr) {
     return;
   }
@@ -283,48 +283,50 @@ void BTab::DrawLabel(DrawContext& context, gfx::Rect frame) {
              center.y + halfWidth};
     canvas.SetTextTurn(turn, center);
   }
-  const gfx::Color highColor = context.palette.Get(BColorWhich::PanelText);
-  ControlStateFlags flags;
+  const gfx::Color highColor = context.palette.get(look::ColorRole::panel_text);
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
   // NewGUI: the label of the selected tab is activated (18.12), without
-  // ControlState::IsControl, which only controls have
+  // ControlState::is_control, which only controls have
   if (IsSelected()) {
-    flags |= ControlState::Activated;
+    flags |= look::ControlState::activated;
   }
-  fTabView->Look().DrawLabel(
+  fTabView->Look().draw_label(
       context, Label(), frame,
-      context.palette.Get(BColorWhich::PanelBackground), flags,
+      context.palette.get(look::ColorRole::panel_background), flags,
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle},
       &highColor);
   canvas.Restore();
 }
 
-void BTab::DrawTab(DrawContext& context, gfx::Rect frame, BTabPosition, bool) {
+void BTab::DrawTab(look::DrawContext& context, gfx::Rect frame, BTabPosition,
+                   bool) {
   if (fTabView == nullptr) {
     return;
   }
 
-  const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
-  ControlStateFlags flags;
-  BorderFlags borders = _Borders(fTabView, frame);
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::panel_background);
+  look::ControlStateFlags flags;
+  look::BorderFlags borders = _Borders(fTabView, frame);
 
   int32 index = fTabView->IndexOf(this);
   int32 selected = fTabView->Selection();
   int32 first = 0;
   int32 last = fTabView->CountTabs() - 1;
 
-  const ControlLook& look = fTabView->Look();
+  const look::ControlLook& look = fTabView->Look();
   gfx::Rect rect = frame;
   if (index == selected) {
-    look.DrawActiveTab(context, rect, base, flags, borders,
-                       SideBorder(fTabView->TabSide()), index, selected, first,
-                       last);
-  } else {
-    look.DrawInactiveTab(context, rect, base, flags, borders,
+    look.draw_active_tab(context, rect, base, flags, borders,
                          SideBorder(fTabView->TabSide()), index, selected,
                          first, last);
+  } else {
+    look.draw_inactive_tab(context, rect, base, flags, borders,
+                           SideBorder(fTabView->TabSide()), index, selected,
+                           first, last);
   }
 
   DrawLabel(context, frame);
@@ -332,8 +334,8 @@ void BTab::DrawTab(DrawContext& context, gfx::Rect frame, BTabPosition, bool) {
 
 //	#pragma mark - BTab private methods
 
-BorderFlags BTab::_Borders(BView* owner, gfx::Rect frame) const {
-  BorderFlags borders;
+look::BorderFlags BTab::_Borders(BView* owner, gfx::Rect frame) const {
+  look::BorderFlags borders;
   if (owner == nullptr || fTabView == nullptr) {
     return borders;
   }
@@ -342,20 +344,20 @@ BorderFlags BTab::_Borders(BView* owner, gfx::Rect frame) const {
   const gfx::Rect bounds = owner->Bounds();
   if (fTabView->TabSide() == BTabSide::Top ||
       fTabView->TabSide() == BTabSide::Bottom) {
-    borders = Border::Top | Border::Bottom;
+    borders = look::Border::top | look::Border::bottom;
     if (frame.x0 == bounds.x0) {
-      borders |= Border::Left;
+      borders |= look::Border::left;
     }
     if (frame.x1 == bounds.x1) {
-      borders |= Border::Right;
+      borders |= look::Border::right;
     }
   } else {
-    borders = Border::Left | Border::Right;
+    borders = look::Border::left | look::Border::right;
     if (frame.y0 == bounds.y0) {
-      borders |= Border::Top;
+      borders |= look::Border::top;
     }
     if (frame.y1 == bounds.y1) {
-      borders |= Border::Bottom;
+      borders |= look::Border::bottom;
     }
   }
 
@@ -564,9 +566,9 @@ void BTabView::SetFocusTab(int32 tab, bool focus) {
 
 int32 BTabView::FocusTab() const { return fFocus; }
 
-void BTabView::Draw(DrawContext& context) {
+void BTabView::Draw(look::DrawContext& context) {
   // NewGUI: a box the look runs through the tabs lies under them (18.12)
-  if (Look().TabBar().overContent) {
+  if (Look().tab_bar().over_content) {
     DrawBox(context, TabFrame(fSelection));
     DrawTabs(context);
   } else {
@@ -579,10 +581,11 @@ void BTabView::Draw(DrawContext& context) {
   }
 }
 
-gfx::Rect BTabView::DrawTabs(DrawContext& context) {
+gfx::Rect BTabView::DrawTabs(look::DrawContext& context) {
   BRect bounds(ToBRect(Bounds()));
   BRect tabFrame(bounds);
-  const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::panel_background);
 
   // set tabFrame to area around tabs
   if (fTabSide == BTabSide::Top || fTabSide == BTabSide::Bottom) {
@@ -601,8 +604,8 @@ gfx::Rect BTabView::DrawTabs(DrawContext& context) {
 
   // draw frame behind tabs
   gfx::Rect frame = FromBRect(tabFrame);
-  Look().DrawTabFrame(context, frame, base, {}, BorderFlags{}, fBorderStyle,
-                      SideBorder(fTabSide));
+  Look().draw_tab_frame(context, frame, base, {}, look::BorderFlags{},
+                        fBorderStyle, SideBorder(fTabSide));
 
   // draw the tabs on top of the tab frame
   int32 tabCount = CountTabs();
@@ -617,48 +620,51 @@ gfx::Rect BTabView::DrawTabs(DrawContext& context) {
   return fSelection < CountTabs() ? TabFrame(fSelection) : gfx::Rect{};
 }
 
-void BTabView::DrawBox(DrawContext& context, gfx::Rect /* selectedTabRect*/) {
+void BTabView::DrawBox(look::DrawContext& context,
+                       gfx::Rect /* selectedTabRect*/) {
   BRect rect(ToBRect(Bounds()));
-  BorderFlags bordersToDraw = kAllBorders;
+  look::BorderFlags bordersToDraw = look::all_borders;
   // NewGUI: a look may run the box through the middle of the tabs, then it
   // is closed on every side (18.12)
-  const bool overContent = Look().TabBar().overContent;
+  const bool overContent = Look().tab_bar().over_content;
   const float tabs = overContent ? std::floor(TabHeight() / 2) : TabHeight();
   switch (fTabSide) {
     case BTabSide::Top:
       if (!overContent) {
-        bordersToDraw = bordersToDraw & ~BorderFlags(Border::Top);
+        bordersToDraw = bordersToDraw & ~look::BorderFlags(look::Border::top);
       }
       rect.top = tabs;
       break;
     case BTabSide::Bottom:
       if (!overContent) {
-        bordersToDraw = bordersToDraw & ~BorderFlags(Border::Bottom);
+        bordersToDraw =
+            bordersToDraw & ~look::BorderFlags(look::Border::bottom);
       }
       rect.bottom -= tabs;
       break;
     case BTabSide::Left:
       if (!overContent) {
-        bordersToDraw = bordersToDraw & ~BorderFlags(Border::Left);
+        bordersToDraw = bordersToDraw & ~look::BorderFlags(look::Border::left);
       }
       rect.left = tabs;
       break;
     case BTabSide::Right:
       if (!overContent) {
-        bordersToDraw = bordersToDraw & ~BorderFlags(Border::Right);
+        bordersToDraw = bordersToDraw & ~look::BorderFlags(look::Border::right);
       }
       rect.right -= tabs;
       break;
   }
 
-  const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::panel_background);
   gfx::Rect frame = FromBRect(rect);
   // NewGUI: the look may draw it unlike a box (18.13)
   if (fBorderStyle == BBorderStyle::Fancy) {
-    Look().DrawTabContentFrame(context, frame, base, bordersToDraw);
+    Look().draw_tab_content_frame(context, frame, base, bordersToDraw);
   } else if (fBorderStyle == BBorderStyle::Plain) {
-    Look().DrawBorder(context, frame, base, BBorderStyle::Plain, {},
-                      bordersToDraw);
+    Look().draw_border(context, frame, base, BBorderStyle::Plain, {},
+                       bordersToDraw);
   }
   // B_NO_BORDER draws no box
 }
@@ -669,7 +675,7 @@ gfx::Rect BTabView::TabFrame(int32 index) const {
   }
 
   const text::TextSystem& text = text::TextSystem::get_default();
-  const float padding = std::ceil(Look().DefaultLabelSpacing(text) * 3.3f);
+  const float padding = std::ceil(Look().default_label_spacing(text) * 3.3f);
   const float height = TabHeight();
   const BRect bounds(ToBRect(Bounds()));
 
@@ -876,8 +882,8 @@ void BTabView::SetTabHeight(float height) {
 float BTabView::TabHeight() const {
   // NewGUI: the look's height, a pixel count (18.13)
   if (!fTabHeightSet) {
-    if (const std::optional<float> height = Look().ControlHeight(
-            ControlKind::TabBar, text::TextSystem::get_default())) {
+    if (const std::optional<float> height = Look().control_height(
+            look::ControlKind::tab_bar, text::TextSystem::get_default())) {
       return *height - 1;
     }
   }
@@ -949,12 +955,12 @@ void BTabView::_InitObject(bool layouted, BButtonWidth width) {
   fBorderStyle = BBorderStyle::Fancy;
   fTabSide = BTabSide::Top;
 
-  SetViewUIColor(BColorWhich::PanelBackground);
+  SetViewUIColor(look::ColorRole::panel_background);
 
   const text::TextSystem& text = text::TextSystem::get_default();
   const text::FontHeight fh = detail::ViewText::Height(_OwnFont(), text);
   fTabHeight = std::ceil(fh.ascent + fh.descent + fh.leading +
-                         (Look().DefaultLabelSpacing(text) * 1.3f));
+                         (Look().default_label_spacing(text) * 1.3f));
 
   fContainerView = nullptr;
   _InitContainerView(layouted);
@@ -992,7 +998,7 @@ void BTabView::_InitContainerView(bool layouted) {
   }
 
   if (createdContainer) {
-    fContainerView->SetViewUIColor(BColorWhich::PanelBackground);
+    fContainerView->SetViewUIColor(look::ColorRole::panel_background);
     AddChild(std::move(container));
   }
 }
@@ -1015,20 +1021,20 @@ gfx::Size BTabView::_TabsMinSize() const {
 }
 
 std::optional<gfx::Color> BTabView::_ChildSurface(
-    const BView& child, const Palette& palette) const {
+    const BView& child, const look::Palette& palette) const {
   // NewGUI: the views of the tabs lie on the surface of the box the look
   // fills (18.11)
   if (fBorderStyle != BBorderStyle::Fancy || &child != fContainerView) {
     return std::nullopt;
   }
-  return Look().GroupBackground(palette);
+  return Look().group_background(palette);
 }
 
 // Where the first tab begins along the tab side: after the window spacing,
 // as in Haiku, or, if the look centers the tabs (18.12), so that tabs
 // \a length long lie in the middle of the side.
 float BTabView::_TabsOffset(float length) const {
-  if (!Look().TabBar().centered) {
+  if (!Look().tab_bar().centered) {
     return layout::LayoutUtils::compose_spacing(layout::use_window_spacing);
   }
   const gfx::Rect bounds = Bounds();

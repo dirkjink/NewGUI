@@ -28,7 +28,7 @@
 #include <libngui/look/flat/private/flat_decorator.hpp>
 #include <libngui/look/haiku/private/haiku_decorator.hpp>
 
-namespace ngui::detail {
+namespace ngui::look::details {
 
 using compat::BPoint;
 using compat::BRect;
@@ -36,10 +36,10 @@ using compat::rgb_color;
 
 namespace {
 
-constexpr float kBorderResizeLength = 22.0f;
-constexpr float kResizeKnobSize = 18.0f;
+constexpr float border_resize_length = 22.0f;
+constexpr float resize_knob_size = 18.0f;
 
-gfx::Rect HalfOpen(const BRect& rect) {
+gfx::Rect half_open(const BRect& rect) {
   if (!rect.IsValid()) {
     return {0, 0, 0, 0};
   }
@@ -47,99 +47,99 @@ gfx::Rect HalfOpen(const BRect& rect) {
 }
 
 // The window's look as Haiku's window_look
-Decorator::Look DecoratorLook(BWindowLook look) {
+Decorator::Look decorator_look(BWindowLook look) {
   switch (look) {
     case BWindowLook::Titled:
-      return Decorator::Look::Titled;
+      return Decorator::Look::titled;
     case BWindowLook::Bordered:
-      return Decorator::Look::Bordered;
+      return Decorator::Look::bordered;
     case BWindowLook::NoBorder:
-      return Decorator::Look::NoBorder;
+      return Decorator::Look::no_border;
     case BWindowLook::Document:
-      return Decorator::Look::Document;
+      return Decorator::Look::document;
     case BWindowLook::Modal:
-      return Decorator::Look::Modal;
+      return Decorator::Look::modal;
     case BWindowLook::Floating:
-      return Decorator::Look::Floating;
+      return Decorator::Look::floating;
   }
-  return Decorator::Look::Titled;
+  return Decorator::Look::titled;
 }
 
 }  // namespace
 
 Decorator::Decorator(const text::TextSystem& text)
     : WindowDecorator(text),
-      fText(text),
-      fFont(text, text::FontRole::bold),
-      fFrame(0, 0, -1, -1) {
-  _DoLayout();
+      text_(text),
+      font_(text, text::FontRole::bold),
+      frame_(0, 0, -1, -1) {
+  do_layout();
 }
 
 Decorator::~Decorator() = default;
 
-bool Decorator::HasTab(Look look) {
-  return look == Look::Titled || look == Look::Document ||
-         look == Look::Floating;
+bool Decorator::has_tab(Look look) {
+  return look == Look::titled || look == Look::document ||
+         look == Look::floating;
 }
 
-bool Decorator::HasTitledBorder(Look look) {
-  return look == Look::Titled || look == Look::Document || look == Look::Modal;
+bool Decorator::has_titled_border(Look look) {
+  return look == Look::titled || look == Look::document || look == Look::modal;
 }
 
-void Decorator::StateChanged(Change change) {
+void Decorator::state_changed(Change change) {
   switch (change) {
-    case Change::WindowLook:
-      fTab.look = DecoratorLook(WindowLook());
+    case Change::window_look:
+      tab_.look = decorator_look(window_look());
       // TabDecorator::_UpdateFont(): a floating window's tab in the
       // plain font, the others in the bold one
-      fFont = compat::BFont(fText, fTab.look == Look::Floating
+      font_ = compat::BFont(text_, tab_.look == Look::floating
                                        ? text::FontRole::plain
                                        : text::FontRole::bold);
-      _DoLayout();
+      do_layout();
       break;
-    case Change::Flags:
-      fTab.closable = IsClosable();
-      fTab.zoomable = IsZoomable();
-      fResizable = IsResizable();
-      _DoLayout();
+    case Change::flags:
+      tab_.closable = is_closable();
+      tab_.zoomable = is_zoomable();
+      resizable_ = is_resizable();
+      do_layout();
       break;
-    case Change::Title:
-      fTab.title = Title();
+    case Change::title:
+      tab_.title = title();
       // TabDecorator::_SetTitle(): the tab's width depends on the title
-      _DoLayout();
+      do_layout();
       break;
-    case Change::Focus:
-      fTab.isFocused = IsFocus();
+    case Change::focus:
+      tab_.is_focused = is_focus();
       // TabDecorator::_SetFocus()
-      fTab.buttonFocus = IsFocus();
+      tab_.button_focus = is_focus();
       break;
-    case Change::ContentSize: {
-      const gfx::Size size = ContentSize();
-      fFrame = BRect(0, 0, size.w - 1, size.h - 1);
-      _DoLayout();
+    case Change::content_size: {
+      const gfx::Size size = content_size();
+      frame_ = BRect(0, 0, size.w - 1, size.h - 1);
+      do_layout();
       break;
     }
-    case Change::Pressed:
-      fTab.closePressed = IsPressed(Region::CloseButton);
-      fTab.zoomPressed = IsPressed(Region::ZoomButton);
+    case Change::pressed:
+      tab_.close_pressed = is_pressed(Region::close_button);
+      tab_.zoom_pressed = is_pressed(Region::zoom_button);
       break;
-    case Change::Hover:
+    case Change::hover:
       // Haiku's frames do not change under the mouse
       break;
   }
 }
 
-Decorator::Look Decorator::GetLook() const { return fTab.look; }
+Decorator::Look Decorator::get_look() const { return tab_.look; }
 
-const std::string& Decorator::TruncatedTitle() const {
-  return fTab.truncatedTitle;
+const std::string& Decorator::truncated_title() const {
+  return tab_.truncated_title;
 }
 
-bool Decorator::SetTabLocation(float location) {
+bool Decorator::set_tab_location(float location) {
   // TabDecorator::_SetTabLocation() for one tab
-  Tab* tab = &fTab;
-  BRect& tabRect = tab->tabRect;
-  if (!tabRect.IsValid()) {
+  Tab* tab = &tab_;
+  BRect& tab_rect = tab->tab_rect;
+  if (!tab_rect.IsValid()) {
     return false;
   }
 
@@ -155,446 +155,449 @@ bool Decorator::SetTabLocation(float location) {
 
   // NewGUI: no room below 0 when the tab is wider than the window; the
   // offset is unsigned
-  const float maxLocation =
-      std::max(0.0f, fRightBorder.right - fLeftBorder.left - tabRect.Width());
-  if (location > maxLocation) {
-    location = maxLocation;
+  const float max_location = std::max(
+      0.0f, right_border_.right - left_border_.left - tab_rect.Width());
+  if (location > max_location) {
+    location = max_location;
   }
 
-  const float delta = std::floor(location - static_cast<float>(tab->tabOffset));
+  const float delta =
+      std::floor(location - static_cast<float>(tab->tab_offset));
   if (delta == 0.0f) {
     return false;
   }
 
-  tabRect.OffsetBy(delta, 0);
-  tab->tabOffset = static_cast<std::uint32_t>(location);
-  _LayoutTabItems(tab, tabRect);
-  tab->tabLocation = maxLocation > 0.0f
-                         ? static_cast<float>(tab->tabOffset) / maxLocation
-                         : 0.0f;
-  fTitleBarRect = tabRect;
+  tab_rect.OffsetBy(delta, 0);
+  tab->tab_offset = static_cast<std::uint32_t>(location);
+  layout_tab_items(tab, tab_rect);
+  tab->tab_location = max_location > 0.0f
+                          ? static_cast<float>(tab->tab_offset) / max_location
+                          : 0.0f;
+  title_bar_rect_ = tab_rect;
   return true;
 }
 
-float Decorator::TabOffset() const {
-  return static_cast<float>(fTab.tabOffset);
+float Decorator::tab_offset() const {
+  return static_cast<float>(tab_.tab_offset);
 }
 
-float Decorator::TabLocation() const { return fTab.tabLocation; }
+float Decorator::tab_location() const { return tab_.tab_location; }
 
-gfx::Rect Decorator::Bounds() const {
-  BRect bounds = fFrame;
-  if (fBorderWidth > 0) {
-    bounds = bounds | fBorderRect;
+gfx::Rect Decorator::bounds() const {
+  BRect bounds = frame_;
+  if (border_width_ > 0) {
+    bounds = bounds | border_rect_;
   }
-  if (fTitleBarRect.IsValid()) {
-    bounds = bounds | fTitleBarRect;
+  if (title_bar_rect_.IsValid()) {
+    bounds = bounds | title_bar_rect_;
   }
   return compat::FromBRect(bounds);
 }
 
-std::vector<gfx::Rect> Decorator::Footprint() const {
+std::vector<gfx::Rect> Decorator::footprint() const {
   // TabDecorator::_GetFootprint()
   std::vector<gfx::Rect> footprint;
-  if (fTopTab->look == Look::NoBorder) {
+  if (top_tab_->look == Look::no_border) {
     return footprint;
   }
   for (const BRect& border :
-       {fTopBorder, fLeftBorder, fRightBorder, fBottomBorder}) {
+       {top_border_, left_border_, right_border_, bottom_border_}) {
     if (border.IsValid()) {
-      footprint.push_back(HalfOpen(border));
+      footprint.push_back(half_open(border));
     }
   }
-  if (fTopTab->look == Look::Bordered) {
+  if (top_tab_->look == Look::bordered) {
     return footprint;
   }
-  if (fTitleBarRect.IsValid()) {
-    footprint.push_back(HalfOpen(fTitleBarRect));
+  if (title_bar_rect_.IsValid()) {
+    footprint.push_back(half_open(title_bar_rect_));
   }
   // include the rectangular resize knob on the bottom right
-  if (const gfx::Rect knob = ContentCutout(); knob.x1 > knob.x0) {
+  if (const gfx::Rect knob = content_cutout(); knob.x1 > knob.x0) {
     footprint.push_back(knob);
   }
   return footprint;
 }
 
-gfx::Rect Decorator::ContentCutout() const {
+gfx::Rect Decorator::content_cutout() const {
   // TabDecorator::_GetFootprint()'s knob of B_DOCUMENT_WINDOW_LOOK; NewGUI:
   // only when it is drawn (resizable)
-  if (fTopTab->look != Look::Document || !fResizable || fBorderWidth <= 0) {
+  if (top_tab_->look != Look::document || !resizable_ || border_width_ <= 0) {
     return {0, 0, 0, 0};
   }
-  const float knobSize = fResizeKnobSize - static_cast<float>(fBorderWidth);
-  return HalfOpen(BRect(fFrame.right - knobSize, fFrame.bottom - knobSize,
-                        fFrame.right, fFrame.bottom));
+  const float knob_size = resize_knob_size_ - static_cast<float>(border_width_);
+  return half_open(BRect(frame_.right - knob_size, frame_.bottom - knob_size,
+                         frame_.right, frame_.bottom));
 }
 
-gfx::Rect Decorator::TabRect() const { return HalfOpen(fTab.tabRect); }
+gfx::Rect Decorator::tab_rect() const { return half_open(tab_.tab_rect); }
 
-gfx::Rect Decorator::CloseRect() const { return HalfOpen(fTab.closeRect); }
+gfx::Rect Decorator::close_rect() const { return half_open(tab_.close_rect); }
 
-gfx::Rect Decorator::ZoomRect() const { return HalfOpen(fTab.zoomRect); }
+gfx::Rect Decorator::zoom_rect() const { return half_open(tab_.zoom_rect); }
 
-gfx::Rect Decorator::ButtonRect(Region button) const {
-  if (button == Region::CloseButton) {
-    return CloseRect();
+gfx::Rect Decorator::button_rect(Region button) const {
+  if (button == Region::close_button) {
+    return close_rect();
   }
-  if (button == Region::ZoomButton) {
-    return ZoomRect();
+  if (button == Region::zoom_button) {
+    return zoom_rect();
   }
   return {0, 0, 0, 0};
 }
 
-gfx::Rect Decorator::TitleBarRect() const { return TabRect(); }
+gfx::Rect Decorator::title_bar_rect() const { return tab_rect(); }
 
-gfx::Rect Decorator::ResizeRect() const {
+gfx::Rect Decorator::resize_rect() const {
   // TabDecorator::RegionAt()'s resize area of the bottom and right borders;
   // a document window's knob covers the content's corner
-  if (!fResizable || fBorderWidth <= 0) {
+  if (!resizable_ || border_width_ <= 0) {
     return {0, 0, 0, 0};
   }
-  if (fTopTab->look == Look::Document) {
-    return HalfOpen(fResizeRect);
+  if (top_tab_->look == Look::document) {
+    return half_open(resize_rect_);
   }
-  if (fTopTab->look != Look::Titled && fTopTab->look != Look::Floating &&
-      fTopTab->look != Look::Modal) {
+  if (top_tab_->look != Look::titled && top_tab_->look != Look::floating &&
+      top_tab_->look != Look::modal) {
     return {0, 0, 0, 0};
   }
-  return HalfOpen(BRect(BPoint(fBottomBorder.right - fBorderResizeLength,
-                               fBottomBorder.bottom - fBorderResizeLength),
-                        fBottomBorder.RightBottom()));
+  return half_open(BRect(BPoint(bottom_border_.right - border_resize_length_,
+                                bottom_border_.bottom - border_resize_length_),
+                         bottom_border_.RightBottom()));
 }
 
-float Decorator::BorderWidth() const {
-  return static_cast<float>(fBorderWidth);
+float Decorator::border_width() const {
+  return static_cast<float>(border_width_);
 }
 
-float Decorator::TabHeight() const {
+float Decorator::tab_height() const {
   // the rows above the border (the tab's last one lies on it), as Haiku's
   // BWindow::_GetDecoratorSize()
-  return fTitleBarRect.IsValid() ? fTitleBarRect.Height() : 0.0f;
+  return title_bar_rect_.IsValid() ? title_bar_rect_.Height() : 0.0f;
 }
 
-Decorator::Region Decorator::RegionAt(gfx::Point where) const {
+Decorator::Region Decorator::region_at(gfx::Point where) const {
   // the pixel the point lies in, as Haiku's integer coordinates
   const BPoint point(std::floor(where.x), std::floor(where.y));
 
   // Decorator::RegionAt(): the buttons and the tab
-  if (HasTab(fTopTab->look)) {
-    if (fTab.closeRect.Contains(point)) {
-      return Region::CloseButton;
+  if (has_tab(top_tab_->look)) {
+    if (tab_.close_rect.Contains(point)) {
+      return Region::close_button;
     }
-    if (fTab.zoomRect.Contains(point)) {
-      return Region::ZoomButton;
+    if (tab_.zoom_rect.Contains(point)) {
+      return Region::zoom_button;
     }
-    if (fTab.tabRect.Contains(point)) {
-      return Region::TitleBar;
+    if (tab_.tab_rect.Contains(point)) {
+      return Region::title_bar;
     }
   }
-  if (fBorderWidth <= 0) {
-    return Region::None;
+  if (border_width_ <= 0) {
+    return Region::none;
   }
 
   // TabDecorator::RegionAt(): the resize corner of a document window,
   // then the borders
-  if (fTopTab->look == Look::Document && fResizable &&
-      fResizeRect.Contains(point)) {
-    return Region::RightBottomCorner;
+  if (top_tab_->look == Look::document && resizable_ &&
+      resize_rect_.Contains(point)) {
+    return Region::right_bottom_corner;
   }
-  if (fLeftBorder.Contains(point)) {
-    return Region::LeftBorder;
+  if (left_border_.Contains(point)) {
+    return Region::left_border;
   }
-  if (fTopBorder.Contains(point)) {
-    return Region::TopBorder;
+  if (top_border_.Contains(point)) {
+    return Region::top_border;
   }
 
   // Part of the bottom and right borders may be a resize-region, so we have
   // to check explicitly, if it has been it.
   Region region;
-  if (fRightBorder.Contains(point)) {
-    region = Region::RightBorder;
-  } else if (fBottomBorder.Contains(point)) {
-    region = Region::BottomBorder;
+  if (right_border_.Contains(point)) {
+    region = Region::right_border;
+  } else if (bottom_border_.Contains(point)) {
+    region = Region::bottom_border;
   } else {
-    return Region::None;
+    return Region::none;
   }
 
   // check resize area
-  if (fResizable &&
-      (fTopTab->look == Look::Titled || fTopTab->look == Look::Floating ||
-       fTopTab->look == Look::Modal)) {
-    const BRect resizeRect(BPoint(fBottomBorder.right - fBorderResizeLength,
-                                  fBottomBorder.bottom - fBorderResizeLength),
-                           fBottomBorder.RightBottom());
-    if (resizeRect.Contains(point)) {
-      return Region::RightBottomCorner;
+  if (resizable_ &&
+      (top_tab_->look == Look::titled || top_tab_->look == Look::floating ||
+       top_tab_->look == Look::modal)) {
+    const BRect resize_rect(
+        BPoint(bottom_border_.right - border_resize_length_,
+               bottom_border_.bottom - border_resize_length_),
+        bottom_border_.RightBottom());
+    if (resize_rect.Contains(point)) {
+      return Region::right_bottom_corner;
     }
   }
 
   return region;
 }
 
-void Decorator::Draw(DrawContext& context) {
-  _UpdateColors(context.palette);
+void Decorator::draw(DrawContext& context) {
+  update_colors(context.palette);
   compat::CompatView view(context);
-  view.SetFont(&fFont);
+  view.SetFont(&font_);
   // TabDecorator::Draw(): the frame, then the tab
-  _DrawFrame(view, fBorderRect);
-  if (fTitleBarRect.IsValid()) {
-    _DrawTab(view, &fTab, fTitleBarRect);
+  draw_frame(view, border_rect_);
+  if (title_bar_rect_.IsValid()) {
+    draw_tab(view, &tab_, title_bar_rect_);
   }
 }
 
-void Decorator::_GetButtonSizeAndOffset(const BRect& tabRect, float* _offset,
-                                        float* _size, float* _inset) const {
+void Decorator::get_button_size_and_offset(const BRect& tab_rect, float* offset,
+                                           float* size, float* inset) const {
   // TabDecorator::_GetButtonSizeAndOffset()
-  const float tabSize = tabRect.Height();
-  const bool smallTab = fTopTab->look == Look::Floating;
-  *_offset = smallTab ? std::floor(fFont.Size() / 2.6f)
-                      : std::floor(fFont.Size() / 2.3f);
-  *_inset = smallTab ? std::floor(fFont.Size() / 5.0f)
-                     : std::floor(fFont.Size() / 6.0f);
+  const float tab_size = tab_rect.Height();
+  const bool small_tab = top_tab_->look == Look::floating;
+  *offset = small_tab ? std::floor(font_.Size() / 2.6f)
+                      : std::floor(font_.Size() / 2.3f);
+  *inset = small_tab ? std::floor(font_.Size() / 5.0f)
+                     : std::floor(font_.Size() / 6.0f);
   // "+ 2" so that the rects are centered within the solid area
   // (without the 2 pixels for the top border)
-  *_size = tabSize - 2 * *_offset + *_inset;
+  *size = tab_size - 2 * *offset + *inset;
 }
 
-void Decorator::_DrawButtons(compat::CompatView& view, Tab* tab,
+void Decorator::draw_buttons(compat::CompatView& view, Tab* tab,
                              const BRect& invalid) {
   // TabDecorator::_DrawButtons()
-  if (tab->closable && invalid.Intersects(tab->closeRect)) {
-    _DrawClose(view, tab, tab->closeRect);
+  if (tab->closable && invalid.Intersects(tab->close_rect)) {
+    draw_close(view, tab, tab->close_rect);
   }
-  if (tab->zoomable && invalid.Intersects(tab->zoomRect)) {
-    _DrawZoom(view, tab, tab->zoomRect);
+  if (tab->zoomable && invalid.Intersects(tab->zoom_rect)) {
+    draw_zoom(view, tab, tab->zoom_rect);
   }
 }
 
-void Decorator::_UpdateColors(const Palette& palette) {
+void Decorator::update_colors(const Palette& palette) {
   // TabDecorator::UpdateColors()
-  const auto color = [&palette](BColorWhich which) {
-    return compat::ToRgbColor(palette.Get(which));
+  const auto color = [&palette](ColorRole which) {
+    return compat::ToRgbColor(palette.get(which));
   };
-  fFocusFrameColor = color(BColorWhich::WindowBorder);
-  fFocusTabColor = color(BColorWhich::WindowTab);
-  fFocusTabColorLight = compat::tint_color(
-      fFocusTabColor,
+  focus_frame_color_ = color(ColorRole::window_border);
+  focus_tab_color_ = color(ColorRole::window_tab);
+  focus_tab_color_light_ = compat::tint_color(
+      focus_tab_color_,
       (compat::B_LIGHTEN_MAX_TINT + compat::B_LIGHTEN_2_TINT) / 2);
-  fFocusTabColorBevel =
-      compat::tint_color(fFocusTabColor, compat::B_LIGHTEN_2_TINT);
-  fFocusTabColorShadow = compat::tint_color(
-      fFocusTabColor, (compat::B_DARKEN_1_TINT + compat::B_NO_TINT) / 2);
-  fFocusTextColor = color(BColorWhich::WindowText);
+  focus_tab_color_bevel_ =
+      compat::tint_color(focus_tab_color_, compat::B_LIGHTEN_2_TINT);
+  focus_tab_color_shadow_ = compat::tint_color(
+      focus_tab_color_, (compat::B_DARKEN_1_TINT + compat::B_NO_TINT) / 2);
+  focus_text_color_ = color(ColorRole::window_text);
 
-  fNonFocusFrameColor = color(BColorWhich::WindowInactiveBorder);
-  fNonFocusTabColor = color(BColorWhich::WindowInactiveTab);
-  fNonFocusTabColorLight = compat::tint_color(
-      fNonFocusTabColor,
+  non_focus_frame_color_ = color(ColorRole::window_inactive_border);
+  non_focus_tab_color_ = color(ColorRole::window_inactive_tab);
+  non_focus_tab_color_light_ = compat::tint_color(
+      non_focus_tab_color_,
       (compat::B_LIGHTEN_MAX_TINT + compat::B_LIGHTEN_2_TINT) / 2);
-  fNonFocusTabColorBevel =
-      compat::tint_color(fNonFocusTabColor, compat::B_LIGHTEN_2_TINT);
-  fNonFocusTabColorShadow = compat::tint_color(
-      fNonFocusTabColor, (compat::B_DARKEN_1_TINT + compat::B_NO_TINT) / 2);
-  fNonFocusTextColor = color(BColorWhich::WindowInactiveText);
+  non_focus_tab_color_bevel_ =
+      compat::tint_color(non_focus_tab_color_, compat::B_LIGHTEN_2_TINT);
+  non_focus_tab_color_shadow_ = compat::tint_color(
+      non_focus_tab_color_, (compat::B_DARKEN_1_TINT + compat::B_NO_TINT) / 2);
+  non_focus_text_color_ = color(ColorRole::window_inactive_text);
 }
 
-bool Decorator::_IsFocus(const Tab* tab) const { return tab->isFocused; }
+bool Decorator::has_focus(const Tab* tab) const { return tab->is_focused; }
 
-void Decorator::_DoLayout() {
+void Decorator::do_layout() {
   // TabDecorator::_DoLayout(): every rectangle from the content's
-  bool hasTab = false;
+  bool has_tab = false;
 
-  const float scaleFactor = std::max(fFont.Size() / 12.0f, 1.0f);
+  const float scale_factor = std::max(font_.Size() / 12.0f, 1.0f);
 
-  switch (fTopTab->look) {
-    case Look::Modal:
-      fBorderWidth = 5;
+  switch (top_tab_->look) {
+    case Look::modal:
+      border_width_ = 5;
       break;
-    case Look::Titled:
-    case Look::Document:
-      hasTab = true;
-      fBorderWidth = 5;
+    case Look::titled:
+    case Look::document:
+      has_tab = true;
+      border_width_ = 5;
       break;
-    case Look::Floating:
-      hasTab = true;
-      fBorderWidth = 3;
+    case Look::floating:
+      has_tab = true;
+      border_width_ = 3;
       break;
-    case Look::Bordered:
-      fBorderWidth = 1;
+    case Look::bordered:
+      border_width_ = 1;
       break;
-    case Look::NoBorder:
-      fBorderWidth = 0;
+    case Look::no_border:
+      border_width_ = 0;
       break;
   }
 
-  fBorderWidth =
-      static_cast<std::int32_t>(static_cast<float>(fBorderWidth) * scaleFactor);
-  fResizeKnobSize = kResizeKnobSize * scaleFactor;
-  fBorderResizeLength = kBorderResizeLength * scaleFactor;
-  const auto border = static_cast<float>(fBorderWidth);
+  border_width_ = static_cast<std::int32_t>(static_cast<float>(border_width_) *
+                                            scale_factor);
+  resize_knob_size_ = resize_knob_size * scale_factor;
+  border_resize_length_ = border_resize_length * scale_factor;
+  const auto border = static_cast<float>(border_width_);
 
   // calculate left/top/right/bottom borders
-  if (fBorderWidth > 0) {
+  if (border_width_ > 0) {
     // NOTE: no overlapping, the left and right border rects
     // don't include the corners!
-    fLeftBorder.Set(fFrame.left - border, fFrame.top, fFrame.left - 1,
-                    fFrame.bottom);
-    fRightBorder.Set(fFrame.right + 1, fFrame.top, fFrame.right + border,
-                     fFrame.bottom);
-    fTopBorder.Set(fFrame.left - border, fFrame.top - border,
-                   fFrame.right + border, fFrame.top - 1);
-    fBottomBorder.Set(fFrame.left - border, fFrame.bottom + 1,
-                      fFrame.right + border, fFrame.bottom + border);
+    left_border_.Set(frame_.left - border, frame_.top, frame_.left - 1,
+                     frame_.bottom);
+    right_border_.Set(frame_.right + 1, frame_.top, frame_.right + border,
+                      frame_.bottom);
+    top_border_.Set(frame_.left - border, frame_.top - border,
+                    frame_.right + border, frame_.top - 1);
+    bottom_border_.Set(frame_.left - border, frame_.bottom + 1,
+                       frame_.right + border, frame_.bottom + border);
   } else {
     // no border
-    fLeftBorder.Set(0.0f, 0.0f, -1.0f, -1.0f);
-    fRightBorder.Set(0.0f, 0.0f, -1.0f, -1.0f);
-    fTopBorder.Set(0.0f, 0.0f, -1.0f, -1.0f);
-    fBottomBorder.Set(0.0f, 0.0f, -1.0f, -1.0f);
+    left_border_.Set(0.0f, 0.0f, -1.0f, -1.0f);
+    right_border_.Set(0.0f, 0.0f, -1.0f, -1.0f);
+    top_border_.Set(0.0f, 0.0f, -1.0f, -1.0f);
+    bottom_border_.Set(0.0f, 0.0f, -1.0f, -1.0f);
   }
 
-  fBorderRect = BRect(fTopBorder.LeftTop(), fBottomBorder.RightBottom());
+  border_rect_ = BRect(top_border_.LeftTop(), bottom_border_.RightBottom());
 
   // calculate resize rect
-  if (fBorderWidth > 1) {
-    fResizeRect.Set(fBottomBorder.right - fResizeKnobSize,
-                    fBottomBorder.bottom - fResizeKnobSize, fBottomBorder.right,
-                    fBottomBorder.bottom);
+  if (border_width_ > 1) {
+    resize_rect_.Set(bottom_border_.right - resize_knob_size_,
+                     bottom_border_.bottom - resize_knob_size_,
+                     bottom_border_.right, bottom_border_.bottom);
   } else {
     // no border or one pixel border (menus and such)
-    fResizeRect.Set(0, 0, -1, -1);
+    resize_rect_.Set(0, 0, -1, -1);
   }
 
-  if (hasTab) {
-    _DoTabLayout();
+  if (has_tab) {
+    do_tab_layout();
     return;
   }
   // no tab
-  fTab.tabRect.Set(0.0f, 0.0f, -1.0f, -1.0f);
-  fTab.closeRect.Set(0.0f, 0.0f, -1.0f, -1.0f);
-  fTab.zoomRect.Set(0.0f, 0.0f, -1.0f, -1.0f);
-  fTitleBarRect.Set(0.0f, 0.0f, -1.0f, -1.0f);
+  tab_.tab_rect.Set(0.0f, 0.0f, -1.0f, -1.0f);
+  tab_.close_rect.Set(0.0f, 0.0f, -1.0f, -1.0f);
+  tab_.zoom_rect.Set(0.0f, 0.0f, -1.0f, -1.0f);
+  title_bar_rect_.Set(0.0f, 0.0f, -1.0f, -1.0f);
 }
 
-void Decorator::_DoTabLayout() {
+void Decorator::do_tab_layout() {
   // TabDecorator::_DoTabLayout() for one tab
-  float tabSize = 0;
-  float tabOffset = _SingleTabOffsetAndSize(tabSize);
-  const auto border = static_cast<float>(fBorderWidth);
+  float tab_size = 0;
+  float tab_offset = single_tab_offset_and_size(tab_size);
+  const auto border = static_cast<float>(border_width_);
 
-  Tab* tab = &fTab;
-  BRect& tabRect = tab->tabRect;
+  Tab* tab = &tab_;
+  BRect& tab_rect = tab->tab_rect;
   // distance from one item of the tab bar to another.
   // In this case the text and close/zoom rects
-  tab->textOffset = _DefaultTextOffset();
+  tab->text_offset = default_text_offset();
 
-  compat::font_height fontHeight;
-  fFont.GetHeight(&fontHeight);
+  compat::font_height font_height;
+  font_.GetHeight(&font_height);
 
   const float spacing = border * 1.4f;
-  tabRect.Set(fFrame.left - border,
-              fFrame.top - border -
-                  std::ceil(fontHeight.ascent + fontHeight.descent + spacing),
-              ((fFrame.right - fFrame.left) < (spacing * 5)
-                   ? fFrame.left + (spacing * 5)
-                   : fFrame.right) +
-                  border,
-              fFrame.top - border);
+  tab_rect.Set(
+      frame_.left - border,
+      frame_.top - border -
+          std::ceil(font_height.ascent + font_height.descent + spacing),
+      ((frame_.right - frame_.left) < (spacing * 5)
+           ? frame_.left + (spacing * 5)
+           : frame_.right) +
+          border,
+      frame_.top - border);
 
   // format tab rect for a floating window - make the rect smaller
-  if (tab->look == Look::Floating) {
-    tabRect.InsetBy(0, 2);
-    tabRect.OffsetBy(0, 2);
+  if (tab->look == Look::floating) {
+    tab_rect.InsetBy(0, 2);
+    tab_rect.OffsetBy(0, 2);
   }
 
   float offset;
   float size;
   float inset;
-  _GetButtonSizeAndOffset(tabRect, &offset, &size, &inset);
+  get_button_size_and_offset(tab_rect, &offset, &size, &inset);
 
-  // tab->minTabSize contains just the room for the buttons
-  tab->minTabSize = inset * 2 + tab->textOffset;
+  // tab->min_tab_size contains just the room for the buttons
+  tab->min_tab_size = inset * 2 + tab->text_offset;
   if (tab->closable) {
-    tab->minTabSize += offset + size;
+    tab->min_tab_size += offset + size;
   }
   if (tab->zoomable) {
-    tab->minTabSize += offset + size;
+    tab->min_tab_size += offset + size;
   }
 
-  // tab->maxTabSize contains tab->minTabSize + the width required for the
+  // tab->max_tab_size contains tab->min_tab_size + the width required for the
   // title
-  tab->maxTabSize = _TitleWidth(tab->title);
-  if (tab->maxTabSize > 0.0f) {
-    tab->maxTabSize += tab->textOffset;
+  tab->max_tab_size = title_width(tab->title);
+  if (tab->max_tab_size > 0.0f) {
+    tab->max_tab_size += tab->text_offset;
   }
-  tab->maxTabSize += tab->minTabSize;
+  tab->max_tab_size += tab->min_tab_size;
 
-  tabSize = fFrame.Width() + border * 2;
-  if (tabSize < tab->minTabSize) {
-    tabSize = tab->minTabSize;
+  tab_size = frame_.Width() + border * 2;
+  if (tab_size < tab->min_tab_size) {
+    tab_size = tab->min_tab_size;
   }
-  if (tabSize > tab->maxTabSize) {
-    tabSize = tab->maxTabSize;
+  if (tab_size > tab->max_tab_size) {
+    tab_size = tab->max_tab_size;
   }
 
   // layout buttons and truncate text
-  tabRect.right = tabRect.left + tabSize;
+  tab_rect.right = tab_rect.left + tab_size;
 
-  // make sure fTabOffset is within limits and apply it to
-  // the tabRect
-  tab->tabOffset = static_cast<std::uint32_t>(tabOffset);
-  if (tab->tabLocation != 0.0f &&
-      static_cast<float>(tab->tabOffset) >
-          (fRightBorder.right - fLeftBorder.left - tabRect.Width())) {
-    tab->tabOffset = static_cast<std::uint32_t>(std::max(
-        0.0f, fRightBorder.right - fLeftBorder.left - tabRect.Width()));
+  // make sure the tab offset is within limits and apply it to
+  // the tab_rect
+  tab->tab_offset = static_cast<std::uint32_t>(tab_offset);
+  if (tab->tab_location != 0.0f &&
+      static_cast<float>(tab->tab_offset) >
+          (right_border_.right - left_border_.left - tab_rect.Width())) {
+    tab->tab_offset = static_cast<std::uint32_t>(std::max(
+        0.0f, right_border_.right - left_border_.left - tab_rect.Width()));
   }
-  tabRect.OffsetBy(static_cast<float>(tab->tabOffset), 0);
-  tabOffset += tabRect.Width();
+  tab_rect.OffsetBy(static_cast<float>(tab->tab_offset), 0);
+  tab_offset += tab_rect.Width();
 
   // finally, layout the buttons and text within the tab rect
-  fTitleBarRect = tab->tabRect;
-  _LayoutTabItems(tab, tab->tabRect);
+  title_bar_rect_ = tab->tab_rect;
+  layout_tab_items(tab, tab->tab_rect);
 }
 
-void Decorator::_LayoutTabItems(Tab* tab, const BRect& tabRect) {
+void Decorator::layout_tab_items(Tab* tab, const BRect& tab_rect) {
   // TabDecorator::_LayoutTabItems() for one tab
   float offset;
   float size;
   float inset;
-  _GetButtonSizeAndOffset(tabRect, &offset, &size, &inset);
+  get_button_size_and_offset(tab_rect, &offset, &size, &inset);
 
-  // default textOffset
-  tab->textOffset = _DefaultTextOffset();
+  // default text_offset
+  tab->text_offset = default_text_offset();
 
-  BRect& closeRect = tab->closeRect;
-  BRect& zoomRect = tab->zoomRect;
+  BRect& close_rect = tab->close_rect;
+  BRect& zoom_rect = tab->zoom_rect;
 
   // calculate close rect based on the tab rectangle
-  closeRect.Set(tabRect.left + offset, tabRect.top + offset,
-                tabRect.left + offset + size, tabRect.top + offset + size);
+  close_rect.Set(tab_rect.left + offset, tab_rect.top + offset,
+                 tab_rect.left + offset + size, tab_rect.top + offset + size);
 
-  zoomRect.Set(tabRect.right - offset - size, tabRect.top + offset,
-               tabRect.right - offset, tabRect.top + offset + size);
+  zoom_rect.Set(tab_rect.right - offset - size, tab_rect.top + offset,
+                tab_rect.right - offset, tab_rect.top + offset + size);
 
   // hidden buttons have no width
   if (!tab->closable) {
-    closeRect.right = closeRect.left - offset;
+    close_rect.right = close_rect.left - offset;
   }
   if (!tab->zoomable) {
-    zoomRect.left = zoomRect.right + offset;
+    zoom_rect.left = zoom_rect.right + offset;
   }
 
   // calculate room for title
   // TODO: the +2 is there because the title often appeared
   //	truncated for no apparent reason - OTOH the title does
   //	also not appear perfectly in the middle
-  size = (zoomRect.left - closeRect.right) - tab->textOffset * 2 + inset;
+  size = (zoom_rect.left - close_rect.right) - tab->text_offset * 2 + inset;
 
   // NewGUI: a tab without room for text (a window without a size yet)
   // truncates to nothing, as Haiku's TruncateString() does
-  tab->truncatedTitle = tab->title;
-  fFont.TruncateString(&tab->truncatedTitle, compat::B_TRUNCATE_MIDDLE,
+  tab->truncated_title = tab->title;
+  font_.TruncateString(&tab->truncated_title, compat::B_TRUNCATE_MIDDLE,
                        std::max(size, 0.0f));
 }
 
@@ -602,50 +605,50 @@ void Decorator::_LayoutTabItems(Tab* tab, const BRect& tabRect) {
 // the title and truncates it by the same advances; the text system shapes
 // the width (kerning) but truncates by the single characters' advances, so
 // the smallest whole width that keeps the title whole.
-float Decorator::_TitleWidth(const std::string& title) const {
-  const float shaped = std::ceil(fFont.StringWidth(title.c_str()));
+float Decorator::title_width(const std::string& title) const {
+  const float shaped = std::ceil(font_.StringWidth(title.c_str()));
   if (title.empty()) {
     return shaped;
   }
-  const float scale = fFont.Scale();
+  const float scale = font_.Scale();
   for (float width = shaped; width < shaped * 2 + 16; width += 1) {
-    if (fText.truncate(title, width / scale, text::TruncationMode::middle,
-                       fFont.Role()) == title) {
+    if (text_.truncate(title, width / scale, text::TruncationMode::middle,
+                       font_.Role()) == title) {
       return width;
     }
   }
   return shaped;
 }
 
-float Decorator::_DefaultTextOffset() const {
+float Decorator::default_text_offset() const {
   // TabDecorator::_DefaultTextOffset() of a titled window
   return static_cast<float>(
-      static_cast<std::int32_t>(static_cast<float>(fBorderWidth) * 3.6f));
+      static_cast<std::int32_t>(static_cast<float>(border_width_) * 3.6f));
 }
 
-float Decorator::_SingleTabOffsetAndSize(float& tabSize) {
-  tabSize = fRightBorder.right - fLeftBorder.left;
-  float maxLocation = tabSize - fTab.maxTabSize;
-  if (maxLocation < 0) {
-    maxLocation = 0;
+float Decorator::single_tab_offset_and_size(float& tab_size) {
+  tab_size = right_border_.right - left_border_.left;
+  float max_location = tab_size - tab_.max_tab_size;
+  if (max_location < 0) {
+    max_location = 0;
   }
 
-  return std::floor(fTab.tabLocation * maxLocation);
+  return std::floor(tab_.tab_location * max_location);
 }
 
-std::unique_ptr<Decorator> MakeDecorator(std::string_view lookId,
-                                         const text::TextSystem& text) {
+std::unique_ptr<Decorator> make_decorator(std::string_view look_id,
+                                          const text::TextSystem& text) {
   // the looks ported from Haiku, each with Haiku's decorator for it
-  if (lookId == "be") {
+  if (look_id == "be") {
     return std::make_unique<BeDecorator>(text);
   }
-  if (lookId == "haiku") {
+  if (look_id == "haiku") {
     return std::make_unique<HaikuDecorator>(text);
   }
-  if (lookId == "flat") {
+  if (look_id == "flat") {
     return std::make_unique<FlatDecorator>(text);
   }
   return nullptr;
 }
 
-}  // namespace ngui::detail
+}  // namespace ngui::look::details

@@ -16,8 +16,8 @@ namespace ngui {
 /*! A switch that is on or off, with a label beside it (NewGUI; Haiku has
     none). A click, Enter or space switches it and invokes its message, as
     BCheckBox does; its value is kControlOn or kControlOff. The look draws it
-    (ControlLook::DrawSwitch(), specification 18.14) at the look's size
-    (ControlLook::SwitchSize()), the label after it.
+    (ControlLook::draw_switch(), specification 18.14) at the look's size
+    (ControlLook::switch_size()), the label after it.
 */
 class NGUI_EXPORT BSwitch : public BControl {
  public:
@@ -33,7 +33,7 @@ class NGUI_EXPORT BSwitch : public BControl {
   ~BSwitch() override;
   /*!< Destroys the switch. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The switch and the label by the look. */
   void KeyDown(std::string_view bytes) override;
   /*!< Enter and space switch it. */

@@ -34,7 +34,7 @@ class BackToBe {
  public:
   BackToBe() = default;
 
-  ~BackToBe() { (void)LookRegistry::Default().SetCurrent("be"); }
+  ~BackToBe() { (void)look::LookRegistry::get_default().set_current("be"); }
 
   BackToBe(const BackToBe&) = delete;
   BackToBe& operator=(const BackToBe&) = delete;
@@ -61,7 +61,7 @@ BMessenger OpenWindow(std::string_view title,
 std::string LookOf(const WindowRef& window) {
   std::string id;
   (void)window.find("ok").run(
-      [&](BView& view) { id = std::string(view.Window()->Look().Info().id); });
+      [&](BView& view) { id = std::string(view.Window()->Look().info().id); });
   return id;
 }
 
@@ -108,15 +108,17 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   const int beRenders = backendB->renders;
 
   // When
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("haiku").has_value());
+  ASSERT_TRUE(
+      look::LookRegistry::get_default().set_current("haiku").has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string bothA = LookOf(a);
   const std::string bothB = LookOf(b);
   const int haikuRenders = backendB->renders;
 
   const auto own = SetOwnLook(a, "be");
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("haiku").has_value());
+  ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
+  ASSERT_TRUE(
+      look::LookRegistry::get_default().set_current("haiku").has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string ownA = LookOf(a);
   const std::string followingB = LookOf(b);
@@ -157,13 +159,14 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   // Given
   class RadialLook : public StubLook {
    public:
-    LookInfo Info() const override {
+    look::LookInfo info() const override {
       gfx::Caps needs;
       needs.radialGradient = true;
-      return {"test-radial", "Radial", 1, ConformanceLevel::Extended, needs};
+      return {"test-radial", "Radial", 1, look::ConformanceLevel::extended,
+              needs};
     }
   };
-  (void)LookRegistry::Default().Register(
+  (void)look::LookRegistry::get_default().add(
       "test-radial", [] { return std::make_shared<const RadialLook>(); });
   TestEnvironment environment;
   FixedTextSystem text;
@@ -176,7 +179,8 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   WindowRef fit = driver.window("Fit");
 
   // When
-  const auto current = LookRegistry::Default().SetCurrent("test-radial");
+  const auto current =
+      look::LookRegistry::get_default().set_current("test-radial");
   const auto own = SetOwnLook(fit, "test-radial");
   const std::string look = LookOf(fit);
   Close(window);
@@ -215,9 +219,10 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
 
   // When
   for (int i = 0; i < 200; i++) {
-    (void)LookRegistry::Default().SetCurrent(i % 2 == 0 ? "haiku" : "be");
+    (void)look::LookRegistry::get_default().set_current(i % 2 == 0 ? "haiku"
+                                                                   : "be");
   }
-  ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
+  ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::vector<std::string> looks;
   for (const char* title : {"One", "Two", "Three"}) {

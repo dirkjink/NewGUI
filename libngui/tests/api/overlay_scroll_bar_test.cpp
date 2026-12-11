@@ -5,9 +5,9 @@
  */
 
 // Scroll bars over their content (specification 18.15): the look's style
-// (ControlLook::ScrollBarsOverlay()) or the application's
+// (ControlLook::scroll_bars_overlay()) or the application's
 // (BScrollBarInfo::style); shown while they scroll or the mouse is on them,
-// then fading out (DrawOverlayScrollBar()); a scroll view lays them over
+// then fading out (draw_overlay_scroll_bar()); a scroll view lays them over
 // its target.
 
 #include <libngui/widgets/scroll_bar.hpp>
@@ -38,7 +38,7 @@ using namespace std::chrono_literals;
 // An overlay scroll bar the look drew: its opacity and flags.
 struct Drawn {
   float opacity;
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
 };
 std::vector<Drawn> gDrawn;
 
@@ -46,22 +46,22 @@ std::vector<Drawn> gDrawn;
 // gDrawn.
 class OverlayLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"overlay", "Overlay", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"overlay", "Overlay", 1, look::ConformanceLevel::c1, {}};
   }
 
-  bool ScrollBarsOverlay() const override { return true; }
+  bool scroll_bars_overlay() const override { return true; }
 
-  void DrawOverlayScrollBar(DrawContext&, gfx::Rect, gfx::Rect,
-                            const gfx::Color&, ControlStateFlags flags,
-                            BOrientation, float opacity) const override {
+  void draw_overlay_scroll_bar(look::DrawContext&, gfx::Rect, gfx::Rect,
+                               const gfx::Color&, look::ControlStateFlags flags,
+                               BOrientation, float opacity) const override {
     gDrawn.push_back({opacity, flags});
   }
 };
 
 // \a window in the look "overlay".
 void UseOverlayLook(BWindow& window) {
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "overlay", [] { return std::make_shared<const OverlayLook>(); });
   (void)registered;
   ASSERT_TRUE(window.SetControlLook("overlay").has_value());
@@ -71,7 +71,7 @@ void UseOverlayLook(BWindow& window) {
 void Record(BScrollBar& bar) {
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   bar.Invalidate();
   (void)bar.RecordTree({caps, palette, text, 1});
 }
@@ -136,7 +136,7 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   //   1.3 s later.
   // Success criteria: At first nothing is drawn; after scrolling it is
   //   drawn fully; 1.1 s after, at 60 % (100 of 250 ms faded); 1.3 s after,
-  //   not at all. With the mouse on it, fully and with ControlState::Hover,
+  //   not at all. With the mouse on it, fully and with ControlState::hover,
   //   however long; 1.3 s after the mouse left, not at all.
   // Why it matters: macOS shows overlay scroll bars only while the content
   //   scrolls or the mouse is near, so that they do not cover it, and fades
@@ -176,7 +176,7 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   Record(*bar);
   ASSERT_EQ(gDrawn.size(), 3u);
   EXPECT_EQ(gDrawn.back().opacity, 1);
-  EXPECT_TRUE(gDrawn.back().flags.Has(ControlState::Hover));
+  EXPECT_TRUE(gDrawn.back().flags.Has(look::ControlState::hover));
 
   bar->MouseMoved({50, 50}, BMouseTransit::Exited, nullptr);
   clock.Advance(1300ms);
@@ -290,7 +290,7 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   EXPECT_LT(over.vertical->Frame().x0, over.rows->Frame().x1);
   EXPECT_LT(over.horizontal->Frame().y0, over.rows->Frame().y1);
   EXPECT_EQ(overlay->ChildAt(0), over.rows);
-  const float barWidth = overlay->Look().ScrollBarWidth(
+  const float barWidth = overlay->Look().scroll_bar_width(
       text::TextSystem::get_default(), BOrientation::Vertical);
   EXPECT_EQ(overlay->MinSize().w, legacy->MinSize().w - barWidth);
 

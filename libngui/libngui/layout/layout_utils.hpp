@@ -16,7 +16,9 @@
 
 namespace ngui {
 class BView;
+namespace look {
 class ControlLook;
+}
 }  // namespace ngui
 
 namespace ngui::text {
@@ -136,7 +138,7 @@ class NGUI_EXPORT LayoutUtils {
        the current look (LookRegistry, the BeOS look if
        none is selected) and TextSystem::get_default(), until
        windows have looks of their own (module M17b). */
-  static float compose_spacing(float spacing, const ControlLook& look,
+  static float compose_spacing(float spacing, const look::ControlLook& look,
                                const text::TextSystem& text);
   /*!< \a spacing with the spacing constants resolved by
        \a look for \a text, as Haiku's

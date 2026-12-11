@@ -31,7 +31,7 @@ inline constexpr std::uint32_t kAppActiveChanged = FourCharCode("_ACH");
 
 /*! Makes the colors of BApplication::ColorScheme() the current palette: with
     System, the light or dark colors of the platform's choice; the current
-    look's (ControlLook::Colors()) if it has its own, Haiku's otherwise. From
+    look's (ControlLook::colors()) if it has its own, Haiku's otherwise. From
     any thread. */
 void ApplyColorScheme();
 

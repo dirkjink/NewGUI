@@ -23,7 +23,7 @@ class ColumnTitleView : public BView {
  public:
   ColumnTitleView(BColumnListView* master);
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   void MouseDown(gfx::Point where) override;
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
@@ -58,7 +58,7 @@ class ColumnRowView : public BView {
  public:
   ColumnRowView(BColumnListView* master);
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   void MouseDown(gfx::Point where) override;
   void MouseUp(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,

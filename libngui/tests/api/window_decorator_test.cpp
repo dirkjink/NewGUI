@@ -26,8 +26,8 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using Change = WindowDecorator::Change;
-using Region = WindowDecorator::Region;
+using Change = look::WindowDecorator::Change;
+using Region = look::WindowDecorator::Region;
 
 TEST(WindowDecoratorTest, ItKeepsTheWindowsStateAndReportsEachChangeOnce) {
   // What is tested: A new WindowDecorator; then every setter once, with
@@ -35,63 +35,64 @@ TEST(WindowDecoratorTest, ItKeepsTheWindowsStateAndReportsEachChangeOnce) {
   // Success criteria: At first the frame is for a titled window, closable,
   //   zoomable, minimizable and resizable, without title, focus, size,
   //   pressed button or hover. Each setter keeps its value and calls
-  //   StateChanged() once with its Change, the same value again not at
+  //   state_changed() once with its Change, the same value again not at
   //   all; the flags take the buttons away one by one; a negative size
   //   counts as 0.
   // Why it matters: The window sets its whole state whenever it makes or
-  //   swaps a frame; a decorator lays itself out in StateChanged(), and
+  //   swaps a frame; a decorator lays itself out in state_changed(), and
   //   laying out on every unchanged value would redraw the frame for
   //   nothing on each activation and mouse move.
   //
   // Given
   const FixedTextSystem text;
   StubDecorator decorator(text);
-  const bool initial = decorator.WindowLook() == BWindowLook::Titled &&
-                       decorator.IsClosable() && decorator.IsZoomable() &&
-                       decorator.IsMinimizable() && decorator.IsResizable() &&
-                       decorator.Title().empty() && !decorator.IsFocus() &&
-                       decorator.ContentSize() == gfx::Size{0, 0} &&
-                       !decorator.IsPressed(Region::CloseButton) &&
-                       decorator.Hover() == Region::None;
+  const bool initial = decorator.window_look() == BWindowLook::Titled &&
+                       decorator.is_closable() && decorator.is_zoomable() &&
+                       decorator.is_minimizable() && decorator.is_resizable() &&
+                       decorator.title().empty() && !decorator.is_focus() &&
+                       decorator.content_size() == gfx::Size{0, 0} &&
+                       !decorator.is_pressed(Region::close_button) &&
+                       decorator.hover() == Region::none;
 
   // When
   for (int twice = 0; twice < 2; twice++) {
-    decorator.SetWindowLook(BWindowLook::Floating);
-    decorator.SetFlags(BWindowFlag::NotMinimizable | BWindowFlag::NotResizable);
-    decorator.SetTitle("Frame");
-    decorator.SetFocus(true);
-    decorator.SetContentSize({200, 100});
-    decorator.SetPressed(Region::ZoomButton, true);
-    decorator.SetHover(Region::ZoomButton);
+    decorator.set_window_look(BWindowLook::Floating);
+    decorator.set_flags(BWindowFlag::NotMinimizable |
+                        BWindowFlag::NotResizable);
+    decorator.set_title("Frame");
+    decorator.set_focus(true);
+    decorator.set_content_size({200, 100});
+    decorator.set_pressed(Region::zoom_button, true);
+    decorator.set_hover(Region::zoom_button);
   }
   const std::vector<Change> changes = decorator.Changes();
-  decorator.SetContentSize({-5, 30});
+  decorator.set_content_size({-5, 30});
 
   // Then
   EXPECT_TRUE(initial);
-  EXPECT_EQ(changes,
-            (std::vector<Change>{
-                Change::WindowLook, Change::Flags, Change::Title, Change::Focus,
-                Change::ContentSize, Change::Pressed, Change::Hover}));
-  EXPECT_EQ(decorator.WindowLook(), BWindowLook::Floating);
-  EXPECT_TRUE(decorator.IsClosable());
-  EXPECT_TRUE(decorator.IsZoomable());
-  EXPECT_FALSE(decorator.IsMinimizable());
-  EXPECT_FALSE(decorator.IsResizable());
-  EXPECT_EQ(decorator.Title(), "Frame");
-  EXPECT_TRUE(decorator.IsFocus());
-  EXPECT_TRUE(decorator.IsPressed(Region::ZoomButton));
-  EXPECT_EQ(decorator.Hover(), Region::ZoomButton);
-  EXPECT_EQ(decorator.ContentSize(), (gfx::Size{0, 30}));
+  EXPECT_EQ(changes, (std::vector<Change>{Change::window_look, Change::flags,
+                                          Change::title, Change::focus,
+                                          Change::content_size, Change::pressed,
+                                          Change::hover}));
+  EXPECT_EQ(decorator.window_look(), BWindowLook::Floating);
+  EXPECT_TRUE(decorator.is_closable());
+  EXPECT_TRUE(decorator.is_zoomable());
+  EXPECT_FALSE(decorator.is_minimizable());
+  EXPECT_FALSE(decorator.is_resizable());
+  EXPECT_EQ(decorator.title(), "Frame");
+  EXPECT_TRUE(decorator.is_focus());
+  EXPECT_TRUE(decorator.is_pressed(Region::zoom_button));
+  EXPECT_EQ(decorator.hover(), Region::zoom_button);
+  EXPECT_EQ(decorator.content_size(), (gfx::Size{0, 30}));
 }
 
 TEST(WindowDecoratorTest, OneButtonIsHeldAtATime) {
-  // What is tested: SetPressed(): the close button pressed, then the zoom
+  // What is tested: set_pressed(): the close button pressed, then the zoom
   //   button, then the close button released, then the zoom button
-  //   released; IsPressed(Region::None).
+  //   released; is_pressed(Region::none).
   // Success criteria: Pressing the zoom button releases the close button;
   //   releasing the close button then changes nothing; releasing the zoom
-  //   button leaves none pressed. Region::None is never pressed.
+  //   button leaves none pressed. Region::none is never pressed.
   // Why it matters: One mouse holds one button; a frame that drew two
   //   pressed buttons, or released the wrong one, would show a click that
   //   the window does not carry out.
@@ -101,25 +102,25 @@ TEST(WindowDecoratorTest, OneButtonIsHeldAtATime) {
   StubDecorator decorator(text);
 
   // When
-  decorator.SetPressed(Region::CloseButton, true);
-  decorator.SetPressed(Region::ZoomButton, true);
-  const bool closeAfterZoom = decorator.IsPressed(Region::CloseButton);
+  decorator.set_pressed(Region::close_button, true);
+  decorator.set_pressed(Region::zoom_button, true);
+  const bool closeAfterZoom = decorator.is_pressed(Region::close_button);
   const std::size_t changes = decorator.Changes().size();
-  decorator.SetPressed(Region::CloseButton, false);
-  const bool zoomKept = decorator.IsPressed(Region::ZoomButton);
+  decorator.set_pressed(Region::close_button, false);
+  const bool zoomKept = decorator.is_pressed(Region::zoom_button);
   const std::size_t unchanged = decorator.Changes().size();
-  decorator.SetPressed(Region::ZoomButton, false);
+  decorator.set_pressed(Region::zoom_button, false);
 
   // Then
   EXPECT_FALSE(closeAfterZoom);
   EXPECT_TRUE(zoomKept);
   EXPECT_EQ(unchanged, changes);
-  EXPECT_FALSE(decorator.IsPressed(Region::ZoomButton));
-  EXPECT_FALSE(decorator.IsPressed(Region::None));
+  EXPECT_FALSE(decorator.is_pressed(Region::zoom_button));
+  EXPECT_FALSE(decorator.is_pressed(Region::none));
 }
 
 TEST(WindowDecoratorTest, TheHaikuLooksSupplyHaikusFramesAndOtherLooksNone) {
-  // What is tested: CreateWindowDecorator() of the looks "be", "haiku" and
+  // What is tested: create_window_decorator() of the looks "be", "haiku" and
   //   "flat", and of a look that does not override it (StubLook); the
   //   minimize button and the title bar of a Haiku frame.
   // Success criteria: The three Haiku looks supply a frame each, which has
@@ -133,22 +134,22 @@ TEST(WindowDecoratorTest, TheHaikuLooksSupplyHaikusFramesAndOtherLooksNone) {
   // Given
   const FixedTextSystem text;
 
-  for (const auto& look :
-       {CreateBeLook(), CreateHaikuLook(), CreateFlatLook()}) {
+  for (const auto& look : {look::create_be_look(), look::create_haiku_look(),
+                           look::create_flat_look()}) {
     // When
-    std::unique_ptr<WindowDecorator> decorator =
-        look->CreateWindowDecorator(text);
+    std::unique_ptr<look::WindowDecorator> decorator =
+        look->create_window_decorator(text);
 
     // Then
-    ASSERT_NE(decorator, nullptr) << look->Info().id;
-    decorator->SetTitle("Frames");
-    decorator->SetContentSize({200, 100});
-    const gfx::Rect minimize = decorator->ButtonRect(Region::MinimizeButton);
-    const gfx::Rect tab = decorator->TitleBarRect();
-    EXPECT_FALSE(minimize.x1 > minimize.x0) << look->Info().id;
-    EXPECT_TRUE(tab.x1 > tab.x0 && tab.y1 > tab.y0) << look->Info().id;
+    ASSERT_NE(decorator, nullptr) << look->info().id;
+    decorator->set_title("Frames");
+    decorator->set_content_size({200, 100});
+    const gfx::Rect minimize = decorator->button_rect(Region::minimize_button);
+    const gfx::Rect tab = decorator->title_bar_rect();
+    EXPECT_FALSE(minimize.x1 > minimize.x0) << look->info().id;
+    EXPECT_TRUE(tab.x1 > tab.x0 && tab.y1 > tab.y0) << look->info().id;
   }
-  EXPECT_EQ(StubLook().CreateWindowDecorator(text), nullptr);
+  EXPECT_EQ(StubLook().create_window_decorator(text), nullptr);
 }
 
 }  // namespace

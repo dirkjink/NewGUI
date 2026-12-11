@@ -22,20 +22,20 @@ class BColorControl;
     invokes its message; a click outside the picker, on the well again,
     Escape, the window's deactivation or disabling the well closes it. Its
     value is the color as BColorControl's (red, green and blue in the upper
-    three bytes). The look draws it (ControlLook::DrawColorWell(),
-    specification 18.19) at the look's size (ControlLook::ColorWellSize()) in
+    three bytes). The look draws it (ControlLook::draw_color_well(),
+    specification 18.19) at the look's size (ControlLook::color_well_size()) in
     one of three styles.
 */
 class NGUI_EXPORT BColorWell : public BControl {
  public:
   BColorWell(gfx::Rect frame, std::string_view name,
              std::unique_ptr<BMessage> message,
-             ColorWellStyle style = ColorWellStyle::Default,
+             look::ColorWellStyle style = look::ColorWellStyle::standard,
              BResizingMode resizingMode = kFollowLeftTop,
              BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A well at \a frame. */
   BColorWell(std::string_view name, std::unique_ptr<BMessage> message,
-             ColorWellStyle style = ColorWellStyle::Default,
+             look::ColorWellStyle style = look::ColorWellStyle::standard,
              BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A well for a layout. */
   ~BColorWell() override;
@@ -48,9 +48,9 @@ class NGUI_EXPORT BColorWell : public BControl {
   /*!< The color shown, opaque. */
   void SetValue(int32 value) override;
   /*!< The color as BColorControl's value. */
-  void SetStyle(ColorWellStyle style);
+  void SetStyle(look::ColorWellStyle style);
   /*!< Draws it in \a style and measures it anew. */
-  ColorWellStyle Style() const;
+  look::ColorWellStyle Style() const;
   /*!< The style it is drawn in. */
 
   void OpenPicker();
@@ -63,7 +63,7 @@ class NGUI_EXPORT BColorWell : public BControl {
   BColorControl* Picker() const;
   /*!< The open picker's color control, or nullptr. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The well by the look; Activated while the
        picker is open, Clicked while pressed. */
   void KeyDown(std::string_view bytes) override;
@@ -123,7 +123,7 @@ class NGUI_EXPORT BColorWell : public BControl {
   void _PickerGone();
 
   gfx::Size fPreferredSize = layout::unset_size;
-  ColorWellStyle fStyle;
+  look::ColorWellStyle fStyle;
   PickerView* fPicker = nullptr;
   bool fPressed = false;
 };

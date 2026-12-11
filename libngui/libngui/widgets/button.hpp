@@ -52,7 +52,7 @@ class NGUI_EXPORT BButton : public BControl {
   ~BButton() override;
   /*!< Destroys the button. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< Frame, background and label by the look. */
   void MouseDown(gfx::Point where) override;
   /*!< Presses it and follows the mouse. */

@@ -122,7 +122,7 @@ void BChannelSlider::MessageReceived(BMessage* message) {
   BChannelControl::MessageReceived(message);
 }
 
-void BChannelSlider::Draw(DrawContext& context) {
+void BChannelSlider::Draw(look::DrawContext& context) {
   _UpdateFontDimens();
 
   // the channels (Haiku: _DrawThumbs(), into a backing bitmap)
@@ -132,7 +132,8 @@ void BChannelSlider::Draw(DrawContext& context) {
     DrawChannel(context, channel, ThumbFrameFor(channel), pressed);
   }
 
-  const gfx::Paint paint{.color = context.palette.Get(BColorWhich::PanelText)};
+  const gfx::Paint paint{.color =
+                             context.palette.get(look::ColorRole::panel_text)};
   const auto draw = [&context, &paint](std::string_view text,
                                        gfx::Point where) {
     detail::ViewText::Shape(context.font, context.text, text)
@@ -333,7 +334,7 @@ int32 BChannelSlider::MaxChannelCount() const {
 
 bool BChannelSlider::SupportsIndividualLimits() const { return false; }
 
-void BChannelSlider::DrawChannel(DrawContext& context, int32 channel,
+void BChannelSlider::DrawChannel(look::DrawContext& context, int32 channel,
                                  gfx::Rect area, bool pressed) {
   // NewGUI: the groove from the thumb's middle at its start
   const float hCenter = area.Width() / 2;
@@ -359,7 +360,7 @@ void BChannelSlider::DrawChannel(DrawContext& context, int32 channel,
   DrawThumb(context, channel, thumbLocation, pressed);
 }
 
-void BChannelSlider::DrawGroove(DrawContext& context, int32 /* channel*/,
+void BChannelSlider::DrawGroove(look::DrawContext& context, int32 /* channel*/,
                                 gfx::Point leftTop, gfx::Point bottomRight) {
   // NewGUI: Haiku's inclusive right and bottom edges, plus one
   const gfx::Rect rect{std::floor(leftTop.x - 2.5f),
@@ -367,17 +368,18 @@ void BChannelSlider::DrawGroove(DrawContext& context, int32 /* channel*/,
                        std::floor(bottomRight.x + 2.5f) + 1,
                        std::floor(bottomRight.y + 2.5f) + 1};
 
-  const gfx::Color base = context.palette.Get(BColorWhich::PanelBackground);
-  const ControlLook& look = Look();
-  const gfx::Color barColor = look.SliderBarColor(context.palette, base);
-  ControlStateFlags flags;
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::panel_background);
+  const look::ControlLook& look = Look();
+  const gfx::Color barColor = look.slider_bar_color(context.palette, base);
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
-  look.DrawSliderBar(context, rect, base, barColor, flags, Orientation());
+  look.draw_slider_bar(context, rect, base, barColor, flags, Orientation());
 }
 
-void BChannelSlider::DrawThumb(DrawContext& context, int32 /* channel*/,
+void BChannelSlider::DrawThumb(look::DrawContext& context, int32 /* channel*/,
                                gfx::Point where, bool /* pressed*/) {
   // Haiku: the knob bitmap's frame around where, inset by 1
   const gfx::Size thumb = _ThumbSize();
@@ -385,12 +387,13 @@ void BChannelSlider::DrawThumb(DrawContext& context, int32 /* channel*/,
   const float top = std::floor(where.y - (thumb.h - 1) / 2.0f);
   gfx::Rect rect{left + 1, top + 1, left + thumb.w, top + thumb.h};
 
-  const gfx::Color base = context.palette.Get(BColorWhich::ControlBackground);
-  ControlStateFlags flags;
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::control_background);
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
-  Look().DrawSliderThumb(context, rect, base, flags, Orientation());
+  Look().draw_slider_thumb(context, rect, base, flags, Orientation());
 }
 
 gfx::Rect BChannelSlider::ThumbFrameFor(int32 channel) {

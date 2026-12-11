@@ -93,7 +93,7 @@ class HearingView : public BView {
 
   void KeyUp(std::string_view) override {}
 
-  void Draw(DrawContext&) override { draws++; }
+  void Draw(look::DrawContext&) override { draws++; }
 
   void MessageReceived(BMessage*) override {
     // deliberately nothing: DelayedInvalidate() must work all the same

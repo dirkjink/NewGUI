@@ -118,15 +118,16 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
 // Every drawing method of \a look in every state, recorded on 100 × 40 and
 // rendered by both backends: pixel for pixel the same, except the methods
 // in \a antialiased, which must look alike.
-void ExpectLookAlike(const ControlLook& look,
+void ExpectLookAlike(const look::ControlLook& look,
                      const std::set<std::string>& antialiased) {
   const FixedTextSystem text;
   const gfx::Caps caps;
   for (const LookCall& call : every_look_call(look)) {
-    for (const ControlStateFlags state : look_states()) {
+    for (const look::ControlStateFlags state : look_states()) {
       Canvas canvas({0, 0, 100, 40});
       canvas.FillRect({0, 0, 100, 40}, {.color = {1, 1, 1, 1}});
-      DrawContext context{canvas, caps, Palette::Default(), text, 1};
+      look::DrawContext context{canvas, caps, look::Palette::get_default(),
+                                text, 1};
       gfx::Rect rect{0, 0, 100, 40};
       call.draw(context, rect, state);
       const DisplayListRef list = canvas.Finish();
@@ -157,7 +158,7 @@ TEST(CrossBackendTest, TheBeOSLookLooksTheSame) {
   // antialiased edges are where two rasterizers may differ.
   //
   // When / Then
-  ExpectLookAlike(*CreateBeLook(),
+  ExpectLookAlike(*look::create_be_look(),
                   {"DrawArrowShape", "DrawCheckBox", "DrawRadioButton",
                    "DrawSliderTriangle", "DrawScrollBarButton"});
 }
@@ -174,7 +175,7 @@ TEST(CrossBackendTest, TheHaikuLookLooksTheSame) {
   //
   // When / Then
   ExpectLookAlike(
-      *CreateHaikuLook(),
+      *look::create_haiku_look(),
       {"DrawArrowShape", "DrawButtonBackground", "DrawButtonFrame",
        "DrawButtonWithPopUpBackground", "DrawCheckBox", "DrawMenuBarBackground",
        "DrawMenuFieldBackground", "DrawMenuFieldFrame",
@@ -196,7 +197,7 @@ TEST(CrossBackendTest, TheFlatLookLooksTheSame) {
   //
   // When / Then
   ExpectLookAlike(
-      *CreateFlatLook(),
+      *look::create_flat_look(),
       {"DrawArrowShape", "DrawButtonBackground", "DrawButtonFrame",
        "DrawButtonWithPopUpBackground", "DrawCheckBox", "DrawMenuBarBackground",
        "DrawMenuFieldBackground", "DrawMenuFieldFrame",

@@ -1346,14 +1346,15 @@ class StripedList : public BColumnListView {
       : BColumnListView(gfx::Rect{0, 0, 300, 200}, "list", kFollowLeftTop,
                         BViewFlag::Navigable) {}
 
-  void DrawRowBackground(BView* view, DrawContext& context, gfx::Rect frame,
-                         BRow* row, int32 shownIndex,
-                         ControlStateFlags state) override {
-    calls.push_back(std::format(
-        "{} {} {} {} {} {}", NameOf(row), shownIndex, frame.y0, frame.y1,
-        state.Has(ControlState::Activated), state.Has(ControlState::Focused)));
+  void DrawRowBackground(BView* view, look::DrawContext& context,
+                         gfx::Rect frame, BRow* row, int32 shownIndex,
+                         look::ControlStateFlags state) override {
+    calls.push_back(std::format("{} {} {} {} {} {}", NameOf(row), shownIndex,
+                                frame.y0, frame.y1,
+                                state.Has(look::ControlState::activated),
+                                state.Has(look::ControlState::focused)));
     frames.push_back(frame);
-    if (shownIndex % 2 == 1 && !state.Has(ControlState::Activated)) {
+    if (shownIndex % 2 == 1 && !state.Has(look::ControlState::activated)) {
       context.canvas.FillRect(frame, gfx::Paint{.color = kStripe});
       return;
     }
@@ -1369,7 +1370,7 @@ class StripedList : public BColumnListView {
 std::string RecordedRows(BColumnListView& list) {
   const test::FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   list.ScrollView()->Invalidate();
   return gfx::DumpText(
       *list.ScrollView()->RecordTree({caps, palette, text, 1}));
@@ -1396,7 +1397,7 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   // Success criteria: DrawRowBackground() is called once for each shown
   //   row, from the top, with the shown index 0 to 3 (the subrow counted),
   //   the row's frame across the whole width of the rows, and
-  //   ControlState::Activated only for "b", Focused for all. The rows with
+  //   ControlState::activated only for "b", Focused for all. The rows with
   //   an odd index, "a1" and "c", are filled with the stripe; "b" (also
   //   odd, but selected) with the selection color, red, through the default.
   // Why it matters: An application colors rows by their data or lets them

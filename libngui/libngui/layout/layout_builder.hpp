@@ -34,7 +34,7 @@ namespace ngui::layout::details {
 // Haiku's AdoptSystemColors() for a view with the default (white) color.
 inline void adopt_panel_color(BView* view) {
   if (view->ViewColor() == gfx::Color{1, 1, 1, 1}) {
-    view->SetViewUIColor(BColorWhich::PanelBackground);
+    view->SetViewUIColor(look::ColorRole::panel_background);
   }
 }
 

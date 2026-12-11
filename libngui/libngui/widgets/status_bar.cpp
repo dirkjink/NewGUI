@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/StatusBar.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI (see StatusBar.h):
+ * without archiving and scripting. NewGUI (see status_bar.hpp):
  * - The geometry is Haiku's, computed with inclusive rectangles
  *   (compat::BRect); sizes are pixel counts, Haiku's plus 1.
  * - The bar color follows the palette until SetBarColor(); the background
@@ -131,7 +131,7 @@ gfx::Size BStatusBar::PreferredSize() {
                                            gfx::Size{width, height});
 }
 
-void BStatusBar::Draw(DrawContext& context) {
+void BStatusBar::Draw(look::DrawContext& context) {
   const gfx::Color backgroundColor = _Background(context);
 
   const text::TextSystem& textSystem = context.text;
@@ -173,9 +173,10 @@ void BStatusBar::Draw(DrawContext& context) {
       text::TextSystem::report_truncation(original, leftText);
     }
 
-    gfx::Color textColor = context.palette.Get(BColorWhich::PanelText);
+    gfx::Color textColor = context.palette.get(look::ColorRole::panel_text);
 
-    if (backgroundColor != context.palette.Get(BColorWhich::PanelBackground)) {
+    if (backgroundColor !=
+        context.palette.get(look::ColorRole::panel_background)) {
       if (compat::ToRgbColor(backgroundColor).IsLight()) {
         textColor = gfx::Color::FromRgba8(0, 0, 0, 255);
       } else {
@@ -201,9 +202,9 @@ void BStatusBar::Draw(DrawContext& context) {
 
   gfx::Rect frame = FromBRect(outerFrame);
   const gfx::Color barColor =
-      fBarColor.value_or(context.palette.Get(BColorWhich::StatusBar));
-  Look().DrawStatusBar(context, frame, backgroundColor, barColor,
-                       _BarPosition(_BarFrame()));
+      fBarColor.value_or(context.palette.get(look::ColorRole::status_bar));
+  Look().draw_status_bar(context, frame, backgroundColor, barColor,
+                         _BarPosition(_BarFrame()));
 }
 
 void BStatusBar::MessageReceived(BMessage* message) {
@@ -335,7 +336,8 @@ float BStatusBar::CurrentValue() const { return fCurrent; }
 float BStatusBar::MaxValue() const { return fMax; }
 
 gfx::Color BStatusBar::BarColor() const {
-  return fBarColor.value_or(Palette::Current().Get(BColorWhich::StatusBar));
+  return fBarColor.value_or(
+      look::Palette::current().get(look::ColorRole::status_bar));
 }
 
 float BStatusBar::BarHeight() const {
@@ -411,14 +413,14 @@ bool BStatusBar::_HasText() const {
          !fText.empty();
 }
 
-gfx::Color BStatusBar::_Background(const DrawContext& context) const {
+gfx::Color BStatusBar::_Background(const look::DrawContext& context) const {
   // NewGUI: AdoptParentColors() and the low color
   if (Parent() != nullptr && Parent()->ViewColor().has_value()) {
     // NOLINTNEXTLINE(bugprone-unchecked-optional-access): checked above
     return *Parent()->ViewColor();
   }
 
-  return context.palette.Get(BColorWhich::PanelBackground);
+  return context.palette.get(look::ColorRole::panel_background);
 }
 
 // #pragma mark - accessibility

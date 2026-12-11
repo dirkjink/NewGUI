@@ -96,11 +96,13 @@ class BColorWell::PickerView : public BView {
     BView::DetachedFromWindow();
   }
 
-  void Draw(DrawContext& context) override {
+  void Draw(look::DrawContext& context) override {
     const gfx::Rect bounds = Bounds();
     context.canvas.FillRect(
-        bounds, {.color = context.palette.Get(BColorWhich::PanelBackground)});
-    const gfx::Color edge = context.palette.Get(BColorWhich::ControlBorder);
+        bounds,
+        {.color = context.palette.get(look::ColorRole::panel_background)});
+    const gfx::Color edge =
+        context.palette.get(look::ColorRole::control_border);
     // StrokeRect() strokes inside the bounds
     context.canvas.StrokeRect(bounds,
                               {.color = edge, .strokeWidth = kPickerBorder});
@@ -117,13 +119,14 @@ class BColorWell::PickerView : public BView {
 };
 
 BColorWell::BColorWell(gfx::Rect frame, std::string_view name,
-                       std::unique_ptr<BMessage> message, ColorWellStyle style,
-                       BResizingMode resizingMode, BViewFlags flags)
+                       std::unique_ptr<BMessage> message,
+                       look::ColorWellStyle style, BResizingMode resizingMode,
+                       BViewFlags flags)
     : BControl(frame, name, "", std::move(message), resizingMode, flags),
       fStyle(style) {}
 
 BColorWell::BColorWell(std::string_view name, std::unique_ptr<BMessage> message,
-                       ColorWellStyle style, BViewFlags flags)
+                       look::ColorWellStyle style, BViewFlags flags)
     : BControl(name, "", std::move(message),
                flags | BViewFlag::WillDraw | BViewFlag::Navigable),
       fStyle(style) {}
@@ -150,7 +153,7 @@ void BColorWell::SetValue(int32 value) {
   Invalidate();
 }
 
-void BColorWell::SetStyle(ColorWellStyle style) {
+void BColorWell::SetStyle(look::ColorWellStyle style) {
   if (style == fStyle) {
     return;
   }
@@ -159,7 +162,7 @@ void BColorWell::SetStyle(ColorWellStyle style) {
   Invalidate();
 }
 
-ColorWellStyle BColorWell::Style() const { return fStyle; }
+look::ColorWellStyle BColorWell::Style() const { return fStyle; }
 
 void BColorWell::OpenPicker() {
   BWindow* window = Window();
@@ -211,18 +214,18 @@ BColorControl* BColorWell::Picker() const {
   return fPicker != nullptr ? fPicker->Control() : nullptr;
 }
 
-void BColorWell::Draw(DrawContext& context) {
-  const gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+void BColorWell::Draw(look::DrawContext& context) {
+  const gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
   if (fPressed) {
-    flags |= ControlState::Clicked;
+    flags |= look::ControlState::clicked;
   }
   if (fPicker != nullptr) {
-    flags |= ControlState::Activated;
+    flags |= look::ControlState::activated;
   }
-  look.DrawColorWell(context, _WellFrame(), base, Color(), fStyle, flags);
+  look.draw_color_well(context, _WellFrame(), base, Color(), fStyle, flags);
 }
 
 void BColorWell::KeyDown(std::string_view bytes) {
@@ -426,7 +429,7 @@ void BColorWell::LayoutInvalidated(bool /* descendants*/) {
 // middle.
 gfx::Rect BColorWell::_WellFrame() const {
   const gfx::Size size =
-      Look().ColorWellSize(text::TextSystem::get_default(), fStyle);
+      Look().color_well_size(text::TextSystem::get_default(), fStyle);
   const gfx::Rect bounds = Bounds();
   const float top = std::floor((bounds.y0 + bounds.y1 - size.h) / 2);
   return {bounds.x0, top, bounds.x0 + size.w, top + size.h};
@@ -435,7 +438,7 @@ gfx::Rect BColorWell::_WellFrame() const {
 gfx::Size BColorWell::_ValidatePreferredSize() {
   if (!layout::LayoutUtils::is_set(fPreferredSize.w)) {
     fPreferredSize =
-        Look().ColorWellSize(text::TextSystem::get_default(), fStyle);
+        Look().color_well_size(text::TextSystem::get_default(), fStyle);
     ResetLayoutInvalidation();
   }
   return fPreferredSize;

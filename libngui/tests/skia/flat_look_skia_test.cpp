@@ -25,7 +25,7 @@ using namespace ngui::gfx;
 using namespace ngui::test;
 
 TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
-  // What is tested: DrawSliderBar() of the flat look with the left fill
+  // What is tested: draw_slider_bar() of the flat look with the left fill
   // color red and the right one green at the value 0.5, horizontal on
   // [10, 110) × [10, 16) and vertical on [130, 136) × [10, 110), rendered
   // by Skia.
@@ -37,21 +37,23 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
   // does (a documented deviation).
   //
   // Given
-  const auto look = CreateFlatLook();
+  const auto look = look::create_flat_look();
   const FixedTextSystem text;
   const gfx::Caps caps;
   gfx::Canvas canvas({0, 0, 140, 120});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
-  const gfx::Color panel = Palette::Default().Get(BColorWhich::PanelBackground);
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
+  const gfx::Color panel =
+      look::Palette::get_default().get(look::ColorRole::panel_background);
   canvas.FillRect({0, 0, 140, 120}, {.color = panel});
   const gfx::Color red = gfx::Color::FromRgba8(255, 0, 0, 255);
   const gfx::Color green = gfx::Color::FromRgba8(0, 255, 0, 255);
 
   // When
-  look->DrawSliderBar(context, {10, 10, 110, 16}, panel, red, green, 0.5f, {},
-                      BOrientation::Horizontal);
-  look->DrawSliderBar(context, {130, 10, 136, 110}, panel, red, green, 0.5f, {},
-                      BOrientation::Vertical);
+  look->draw_slider_bar(context, {10, 10, 110, 16}, panel, red, green, 0.5f, {},
+                        BOrientation::Horizontal);
+  look->draw_slider_bar(context, {130, 10, 136, 110}, panel, red, green, 0.5f,
+                        {}, BOrientation::Vertical);
   const Rendered rendered(canvas.Finish(), {140, 120});
 
   // Then
@@ -81,7 +83,7 @@ TEST(FlatLookSkiaTest, GalleryMatchesItsSnapshot) {
   // layer or the backend.
   //
   // Given
-  const gfx::DisplayListRef list = LookGallery(*CreateFlatLook());
+  const gfx::DisplayListRef list = LookGallery(*look::create_flat_look());
 
   for (const float scale : {1.0f, 2.0f}) {
     // When

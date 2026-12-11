@@ -158,9 +158,9 @@ TEST(ViewBitmapTest, ViewsTellAndAdoptTheirColors) {
   const gfx::Color red = {1, 0, 0, 1};
 
   // When
-  panel.SetViewUIColor(BColorWhich::PanelBackground);
+  panel.SetViewUIColor(look::ColorRole::panel_background);
   const bool systemWithoutTint = panel.HasSystemColors();
-  panel.SetViewUIColor(BColorWhich::PanelBackground, kDarken1Tint);
+  panel.SetViewUIColor(look::ColorRole::panel_background, look::darken1_tint);
   const bool systemWithTint = panel.HasSystemColors();
   plain.SetViewColor(red);
   adopting.AdoptViewColors(&panel);
@@ -175,8 +175,8 @@ TEST(ViewBitmapTest, ViewsTellAndAdoptTheirColors) {
   EXPECT_FALSE(panel.HasDefaultColors());
   EXPECT_TRUE(systemWithoutTint);
   EXPECT_FALSE(systemWithTint);
-  EXPECT_EQ(adoptedWhich, BColorWhich::PanelBackground);
-  EXPECT_EQ(tint, kDarken1Tint);
+  EXPECT_EQ(adoptedWhich, look::ColorRole::panel_background);
+  EXPECT_EQ(tint, look::darken1_tint);
   EXPECT_EQ(adopting.ViewColor(), red);
   EXPECT_FALSE(adopting.HasSystemColors());
   EXPECT_EQ(fresh.LeftTop(), (gfx::Point{5, 7}));

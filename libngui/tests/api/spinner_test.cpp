@@ -367,7 +367,7 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   BSpinner labeled({0, 0, 200, 24}, "count", "Count:", nullptr);
   BSpinner bare({0, 0, 200, 24}, "bare", "", nullptr);
   const float spacing =
-      LookRegistry::Default().Current()->DefaultLabelSpacing(text);
+      look::LookRegistry::get_default().current()->default_label_spacing(text);
 
   // When
   const gfx::Rect field = labeled.TextView()->Frame();

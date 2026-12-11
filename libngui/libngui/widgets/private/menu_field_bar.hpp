@@ -24,7 +24,7 @@ class MenuFieldBar : public BMenuBar {
   explicit MenuFieldBar(BMenuField* menuField);
 
   void AttachedToWindow() override;
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   void MouseDown(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
                   const BMessage* dragMessage) override;
@@ -41,7 +41,7 @@ class MenuFieldBar : public BMenuBar {
   gfx::Size MinSize() override;
   gfx::Size MaxSize() override;
   // the menu bar's, or the look's height of the menu field without
-  // its margin (ControlLook::ControlHeight(), 18.13)
+  // its margin (ControlLook::control_height(), 18.13)
   void GetPreferredSize(float* width, float* height) override;
 
  private:

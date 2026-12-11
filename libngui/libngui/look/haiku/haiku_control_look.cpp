@@ -8,7 +8,7 @@
  * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
  * b1d497bb69), Haiku's default BControlLook, line by line over the internal
  * compatibility layer (specification 17, 23.2: M13-Haiku). The adapter
- * PortedLook makes an ngui::ControlLook of it.
+ * PortedLook makes an ngui::look::ControlLook of it.
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - The halo of labels on Haiku's desktop (glow, outline) comes with
@@ -53,7 +53,7 @@ static const rgb_color kBlack = {0, 0, 0, 255};
 static const rgb_color kWhite = {255, 255, 255, 255};
 
 HaikuControlLook::HaikuControlLook(const text::TextSystem& text,
-                                   const Palette& palette)
+                                   const look::Palette& palette)
     : fText(text), fPalette(palette) {}
 
 HaikuControlLook::~HaikuControlLook() {}
@@ -75,7 +75,7 @@ float HaikuControlLook::DefaultItemSpacing() const {
 // NewGUI: ui_color() reads the palette given to the constructor, the one
 // of the DrawContext.
 rgb_color HaikuControlLook::_UiColor(color_which which) const {
-  return ToRgbColor(fPalette.Get(which));
+  return ToRgbColor(fPalette.get(which));
 }
 
 // NewGUI: ComposeSpacing() of this look, not of be_control_look; the look

@@ -465,8 +465,8 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
 struct DrawnWell {
   gfx::Rect rect;
   gfx::Color color;
-  ColorWellStyle style;
-  ControlStateFlags flags;
+  look::ColorWellStyle style;
+  look::ControlStateFlags flags;
 };
 std::vector<DrawnWell> gWells;
 
@@ -474,18 +474,18 @@ std::vector<DrawnWell> gWells;
 // records what it draws into gWells.
 class WellLook : public StubLook {
  public:
-  LookInfo Info() const override {
-    return {"wells", "Wells", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"wells", "Wells", 1, look::ConformanceLevel::c1, {}};
   }
 
-  gfx::Size ColorWellSize(const text::TextSystem&,
-                          ColorWellStyle style) const override {
-    return {style == ColorWellStyle::Expanded ? 70.0f : 50.0f, 20};
+  gfx::Size color_well_size(const text::TextSystem&,
+                            look::ColorWellStyle style) const override {
+    return {style == look::ColorWellStyle::expanded ? 70.0f : 50.0f, 20};
   }
 
-  void DrawColorWell(DrawContext&, gfx::Rect rect, const gfx::Color&,
-                     const gfx::Color& color, ColorWellStyle style,
-                     ControlStateFlags flags) const override {
+  void draw_color_well(look::DrawContext&, gfx::Rect rect, const gfx::Color&,
+                       const gfx::Color& color, look::ColorWellStyle style,
+                       look::ControlStateFlags flags) const override {
     gWells.push_back({rect, color, style, flags});
   }
 };
@@ -505,7 +505,7 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  (void)LookRegistry::Default().Register(
+  (void)look::LookRegistry::get_default().add(
       "wells", [] { return std::make_shared<const WellLook>(); });
   BWindow window({0, 0, 300, 200}, "wells");
   ASSERT_TRUE(window.SetControlLook("wells").has_value());
@@ -513,11 +513,11 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
       window.AddChild(std::make_unique<BColorWell>("plain", nullptr)));
   auto* expanded =
       static_cast<BColorWell*>(window.AddChild(std::make_unique<BColorWell>(
-          "expanded", nullptr, ColorWellStyle::Expanded)));
+          "expanded", nullptr, look::ColorWellStyle::expanded)));
   plain->SetColor({1, 0, 0, 1});
   plain->ResizeTo(80, 40);
   const gfx::Caps caps;
-  const Palette palette = Palette::Current();
+  const look::Palette palette = look::Palette::current();
   const auto record = [&](BView& view) {
     view.Invalidate();
     gWells.clear();
@@ -533,9 +533,9 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   const bool opened = plain->IsPickerOpen();
   const std::vector<DrawnWell> open = record(*plain);
   plain->ClosePicker();
-  plain->SetStyle(ColorWellStyle::Minimal);
+  plain->SetStyle(look::ColorWellStyle::minimal);
   const gfx::Size minimalSize = plain->PreferredSize();
-  const ColorWellStyle style = plain->Style();
+  const look::ColorWellStyle style = plain->Style();
   const std::vector<DrawnWell> minimal = record(*plain);
 
   // Then
@@ -544,36 +544,37 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   ASSERT_EQ(drawn.size(), 1u);
   EXPECT_EQ(drawn[0].rect, (gfx::Rect{0, 10, 50, 30}));
   EXPECT_EQ(drawn[0].color, (gfx::Color{1, 0, 0, 1}));
-  EXPECT_EQ(drawn[0].style, ColorWellStyle::Default);
-  EXPECT_FALSE(drawn[0].flags.Has(ControlState::Activated));
+  EXPECT_EQ(drawn[0].style, look::ColorWellStyle::standard);
+  EXPECT_FALSE(drawn[0].flags.Has(look::ControlState::activated));
   EXPECT_TRUE(opened);
   ASSERT_EQ(open.size(), 1u);
-  EXPECT_TRUE(open[0].flags.Has(ControlState::Activated));
-  EXPECT_EQ(style, ColorWellStyle::Minimal);
+  EXPECT_TRUE(open[0].flags.Has(look::ControlState::activated));
+  EXPECT_EQ(style, look::ColorWellStyle::minimal);
   EXPECT_EQ(minimalSize, (gfx::Size{50, 20}));
   ASSERT_EQ(minimal.size(), 1u);
-  EXPECT_EQ(minimal[0].style, ColorWellStyle::Minimal);
+  EXPECT_EQ(minimal[0].style, look::ColorWellStyle::minimal);
 
   text::TextSystem::set_default(nullptr);
 }
 
 // A stub look that records whether each button frame it is asked for is
-// pressed (ControlState::Clicked) into gPressed.
+// pressed (ControlState::clicked) into gPressed.
 std::vector<bool> gPressed;
 class PressLook : public StubLook {
  public:
-  void DrawButtonFrame(DrawContext& context, gfx::Rect& rect,
-                       const gfx::Color& base, const gfx::Color& background,
-                       ControlStateFlags flags,
-                       BorderFlags borders) const override {
-    gPressed.push_back(flags.Has(ControlState::Clicked));
-    StubLook::DrawButtonFrame(context, rect, base, background, flags, borders);
+  void draw_button_frame(look::DrawContext& context, gfx::Rect& rect,
+                         const gfx::Color& base, const gfx::Color& background,
+                         look::ControlStateFlags flags,
+                         look::BorderFlags borders) const override {
+    gPressed.push_back(flags.Has(look::ControlState::clicked));
+    StubLook::draw_button_frame(context, rect, base, background, flags,
+                                borders);
   }
 };
 
 TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
-  // What is tested: The base ControlLook's ColorWellSize() for each style
-  //   with fixed metrics (ascent 9, descent 3), and DrawColorWell() of a
+  // What is tested: The base ControlLook's color_well_size() for each style
+  //   with fixed metrics (ascent 9, descent 3), and draw_color_well() of a
   //   red well of 54 x 18 in each style, released, pressed (Clicked) and
   //   with its picker open (Activated).
   // Success criteria: Default and Minimal are 36 x 18 (the line and 6,
@@ -588,14 +589,15 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
   const PressLook look;
   const FixedTextSystem text;
   const gfx::Caps caps;
-  const Palette palette = Palette::Default();
-  const auto draw = [&](ColorWellStyle style, ControlStateFlags flags) {
+  const look::Palette palette = look::Palette::get_default();
+  const auto draw = [&](look::ColorWellStyle style,
+                        look::ControlStateFlags flags) {
     gfx::Canvas canvas({0, 0, 100, 40});
-    DrawContext context{canvas, caps, palette, text, 1};
+    look::DrawContext context{canvas, caps, palette, text, 1};
     const std::size_t before = look.Calls().size();
     gPressed.clear();
-    look.DrawColorWell(context, {0, 0, 54, 18}, {0.85f, 0.85f, 0.85f, 1},
-                       {1, 0, 0, 1}, style, flags);
+    look.draw_color_well(context, {0, 0, 54, 18}, {0.85f, 0.85f, 0.85f, 1},
+                         {1, 0, 0, 1}, style, flags);
     const std::vector<std::string> calls = look.Calls();
     std::string names;
     for (std::size_t i = before; i < calls.size(); i++) {
@@ -605,16 +607,19 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
   };
 
   // When
-  const gfx::Size plain = look.ColorWellSize(text, ColorWellStyle::Default);
-  const gfx::Size minimal = look.ColorWellSize(text, ColorWellStyle::Minimal);
-  const gfx::Size expanded = look.ColorWellSize(text, ColorWellStyle::Expanded);
-  const auto drawnDefault = draw(ColorWellStyle::Default, {});
+  const gfx::Size plain =
+      look.color_well_size(text, look::ColorWellStyle::standard);
+  const gfx::Size minimal =
+      look.color_well_size(text, look::ColorWellStyle::minimal);
+  const gfx::Size expanded =
+      look.color_well_size(text, look::ColorWellStyle::expanded);
+  const auto drawnDefault = draw(look::ColorWellStyle::standard, {});
   const std::vector<bool> released = gPressed;
-  const auto drawnMinimal = draw(ColorWellStyle::Minimal, {});
-  const auto drawnExpanded = draw(ColorWellStyle::Expanded, {});
-  (void)draw(ColorWellStyle::Default, ControlState::Clicked);
+  const auto drawnMinimal = draw(look::ColorWellStyle::minimal, {});
+  const auto drawnExpanded = draw(look::ColorWellStyle::expanded, {});
+  (void)draw(look::ColorWellStyle::standard, look::ControlState::clicked);
   const std::vector<bool> pressed = gPressed;
-  (void)draw(ColorWellStyle::Expanded, ControlState::Activated);
+  (void)draw(look::ColorWellStyle::expanded, look::ControlState::activated);
   const std::vector<bool> active = gPressed;
 
   // Then

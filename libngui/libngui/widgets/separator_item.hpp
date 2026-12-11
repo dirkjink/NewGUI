@@ -27,7 +27,7 @@ class NGUI_EXPORT BSeparatorItem : public BMenuItem {
   void GetContentSize(float* width, float* height) override;
   /*!< 2 wide; in a column 0.8 times the font size high
        (even, at least 4); in a row 2. */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< An etched line across the middle. */
 };
 

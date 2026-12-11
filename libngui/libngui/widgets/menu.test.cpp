@@ -1801,7 +1801,7 @@ TEST(MenuFieldTest, TheBarShowsTheMarkedItemBesideTheLabel) {
   const float divider =
       std::ceil(text::TextSystem::get_default().string_width(
           "Size:", text::FontRole::plain)) +
-      field->Look().DefaultLabelSpacing(text::TextSystem::get_default());
+      field->Look().default_label_spacing(text::TextSystem::get_default());
   field->SetEnabled(false);
 
   // Then
@@ -1892,13 +1892,14 @@ class FieldWindow : public BWindow {
     (void)reply.AddRect("bar",
                         {barOrigin.x, barOrigin.y, barOrigin.x + bar.Width(),
                          barOrigin.y + bar.Height()});
-    // whether the field fills its label in MenuSelectedBackground: in
+    // whether the field fills its label in menu_selected_background: in
     // its own list, the first one drawn, before its bar's
     const gfx::Caps caps;
-    const Palette palette = Palette::Current();
+    const look::Palette palette = look::Palette::current();
     gfx::Canvas probe({0, 0, 1, 1});
-    probe.FillRect({0, 0, 1, 1},
-                   {.color = palette.Get(BColorWhich::MenuSelectedBackground)});
+    probe.FillRect(
+        {0, 0, 1, 1},
+        {.color = palette.get(look::ColorRole::menu_selected_background)});
     const std::string probeDump = gfx::DumpText(*probe.Finish());
     const std::size_t colorAt = probeDump.find("color=");
     const std::string color =
@@ -2118,7 +2119,7 @@ TEST(MenuFieldTest, AClickAnywhereOnTheBarOpensTheMenu) {
 // The marks MarginLook drew: their margin and flags.
 struct DrawnMark {
   gfx::Rect margin;
-  ControlStateFlags flags;
+  look::ControlStateFlags flags;
 };
 std::vector<DrawnMark> gMarks;
 
@@ -2126,24 +2127,24 @@ std::vector<DrawnMark> gMarks;
 // that records the marks it draws into gMarks.
 class MarginLook : public test::StubLook {
  public:
-  LookInfo Info() const override {
-    return {"menu-margins", "Menu margins", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"menu-margins", "Menu margins", 1, look::ConformanceLevel::c1, {}};
   }
 
-  Insets MenuItemMargins(const text::TextSystem&) const override {
+  look::Insets menu_item_margins(const text::TextSystem&) const override {
     return {30, 3, 20, 1};
   }
 
-  void DrawMenuItemMark(DrawContext&, const gfx::Rect& margin,
-                        const gfx::Color&,
-                        ControlStateFlags flags) const override {
+  void draw_menu_item_mark(look::DrawContext&, const gfx::Rect& margin,
+                           const gfx::Color&,
+                           look::ControlStateFlags flags) const override {
     gMarks.push_back({margin, flags});
   }
 };
 
 // The look "menu-margins" registered once.
 void RegisterMarginLook() {
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "menu-margins", [] { return std::make_shared<const MarginLook>(); });
   (void)registered;
 }
@@ -2156,8 +2157,8 @@ class PlacedItem : public BMenuItem {
 };
 
 TEST(MenuItemLookTest, TheMarginsAndTheMarkAreHaikusByDefault) {
-  // What is tested: ControlLook's MenuItemMargins() with a label spacing
-  // of 5, and its DrawMenuItemMark() in a margin {0, 0, 14, 20}, recorded.
+  // What is tested: ControlLook's menu_item_margins() with a label spacing
+  // of 5, and its draw_menu_item_mark() in a margin {0, 0, 14, 20}, recorded.
   // Success criteria: Haiku's margins {12, 2, 17, 0} (2.3, a third and ten
   // thirds of the spacing, rounded up); one polyline of width 2, Haiku's
   // check mark, in the margin.
@@ -2169,16 +2170,17 @@ TEST(MenuItemLookTest, TheMarginsAndTheMarkAreHaikusByDefault) {
   const FixedTextSystem text;
   gfx::Canvas canvas({0, 0, 14, 20});
   const gfx::Caps caps;
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
 
   // When
-  const Insets margins = look.MenuItemMargins(text);
-  look.DrawMenuItemMark(context, {0, 0, 14, 20}, gfx::Color{0, 0, 0, 1}, {});
+  const look::Insets margins = look.menu_item_margins(text);
+  look.draw_menu_item_mark(context, {0, 0, 14, 20}, gfx::Color{0, 0, 0, 1}, {});
   const std::string dump = gfx::DumpText(*canvas.Finish());
 
   // Then
-  EXPECT_EQ(look.DefaultLabelSpacing(text), 5);
-  EXPECT_EQ(margins, (Insets{12, 2, 17, 0}));
+  EXPECT_EQ(look.default_label_spacing(text), 5);
+  EXPECT_EQ(margins, (look::Insets{12, 2, 17, 0}));
   EXPECT_NE(dump.find("StrokePolyline"), std::string::npos) << dump;
   EXPECT_NE(dump.find("width=2"), std::string::npos) << dump;
 }
@@ -2208,7 +2210,7 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
 
   // When
   menu.ResizeToPreferred();
-  (void)menu.RecordTree({caps, Palette::Default(), text, 1});
+  (void)menu.RecordTree({caps, look::Palette::get_default(), text, 1});
   float left = 0;
   float top = 0;
   float right = 0;
@@ -2216,13 +2218,14 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
   menu.GetItemMargins(&left, &top, &right, &bottom);
 
   // Then
-  EXPECT_EQ((Insets{left, top, right, bottom}), (Insets{30, 3, 20, 1}));
+  EXPECT_EQ((look::Insets{left, top, right, bottom}),
+            (look::Insets{30, 3, 20, 1}));
   const gfx::Rect frame = two->Frame();
   EXPECT_EQ(two->ContentLocation().x, frame.x0 + 30);
   ASSERT_EQ(gMarks.size(), 1u);
   EXPECT_EQ(gMarks[0].margin,
             (gfx::Rect{frame.x0, frame.y0, frame.x0 + 30, frame.y1}));
-  EXPECT_FALSE(gMarks[0].flags.Has(ControlState::Disabled));
+  EXPECT_FALSE(gMarks[0].flags.Has(look::ControlState::disabled));
 }
 
 TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
@@ -2243,7 +2246,8 @@ TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
   const FieldState before = field.Ask();
   const MarginLook margins;
   const float haiku =
-      margins.ControlLook::MenuItemMargins(text::TextSystem::get_default())
+      margins
+          .look::ControlLook::menu_item_margins(text::TextSystem::get_default())
           .left;
 
   // When
@@ -2259,26 +2263,26 @@ TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
 // open.
 class PlainLabelLook : public test::StubLook {
  public:
-  LookInfo Info() const override {
-    return {"plain-label", "Plain label", 1, ConformanceLevel::C1, {}};
+  look::LookInfo info() const override {
+    return {"plain-label", "Plain label", 1, look::ConformanceLevel::c1, {}};
   }
 
-  bool HighlightsMenuFieldLabel() const override { return false; }
+  bool highlights_menu_field_label() const override { return false; }
 };
 
 TEST(MenuFieldTest, ALookMayLeaveTheLabelUnhighlighted) {
   // What is tested: A click on the bar of a menu field opening its menu,
-  //   with the default look and with one whose HighlightsMenuFieldLabel()
+  //   with the default look and with one whose highlights_menu_field_label()
   //   is false; the field recorded while the menu is open.
   // Success criteria: With the default the label is filled with
-  //   MenuSelectedBackground (BeOS R5, Haiku); with the other look it is
+  //   menu_selected_background (BeOS R5, Haiku); with the other look it is
   //   not, and the menu is open all the same.
   // Why it matters: macOS does not highlight a popup button's label; the
   //   macOS look's menu field showed it blue while its menu was open (its
   //   desktop test, 2026-12-04).
   //
   // Given
-  static const bool registered = LookRegistry::Default().Register(
+  static const bool registered = look::LookRegistry::get_default().add(
       "plain-label", [] { return std::make_shared<const PlainLabelLook>(); });
   (void)registered;
   const auto opened = [] {

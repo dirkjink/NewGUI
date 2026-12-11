@@ -58,7 +58,7 @@ template's.
 | Macros (section 5) *(until converted)* | `NGUI_*` and Haiku's `B_TRANSLATE*` | they become `LIBNGUI_*` with the names |
 | Documentation comments (section 8) *(until converted)* | Doxygen `/*! */`, and `/*!< */` after a member (for methods on the line below) | Haiku's form; they become `///` |
 | clang-tidy (section 10, Appendix B) *(until converted)* | `bugprone-*` and `performance-*` only, with the exclusions and the Haiku naming options in `.clang-tidy` | the other check groups follow with the names, as in Beezer |
-| The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's looks keep Haiku's names; the naming check leaves them out, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
+| The compatibility layer | `ngui::compat` (`libngui/libngui/compat/`, its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks, which are in that namespace too, keep Haiku's names; the naming check leaves them out, the format applies to them | they stand for Haiku's semantics and stay comparable with Haiku's text (ADR-011, ADR-134). A diff against Haiku formats Haiku's file with the same `.clang-format` first |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Haiku's `SendMessage`, `PostMessage`, `DispatchMessage` and `DrawText` are exempt until the switch; the API reference page "NewGUI and the platform's headers" says how to deal with them on Windows |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::Main()` | section 5, rule 5 |
 
@@ -124,7 +124,7 @@ The code that is not converted yet follows Haiku's coding guidelines
 | Element | Name |
 | --- | --- |
 | Ported class with Haiku's meaning | Haiku's name with `B`, in `ngui` (`ngui::BWindow`, `ngui::BButton`) |
-| New class, or one whose meaning changed | without `B` (`ngui::gfx::Canvas`, `ngui::ControlLook`) |
+| New class, or one whose meaning changed | without `B` (`ngui::gfx::Canvas`, `ngui::look::ControlLook`) |
 | Functions and methods | `UpperCamelCase` (`AddChild()`); private methods `_PrivateMethod()` |
 | Members, statics, globals, constants | prefixes `f`, `s`, `g`, `k` |
 | Output parameters | prefix `_` (`_width`) |

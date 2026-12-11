@@ -12,7 +12,7 @@
 // outline resizing). A look's decorator (BeDecorator ...) draws it through
 // the compatibility layer, line by line as Haiku does (K3). It is the
 // WindowDecorator the ported looks supply (18.9): the window's state comes
-// from there (StateChanged()) into Haiku's fields.
+// from there (state_changed()) into Haiku's fields.
 //
 // Coordinates are the window's content coordinates: the content is
 // {0, 0, width, height}, the frame lies around it at negative coordinates
@@ -35,194 +35,190 @@
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/rect.hpp>
 
-namespace ngui {
-
-class Palette;
-namespace text {
+namespace ngui::text {
 class TextSystem;
-}
+}  // namespace ngui::text
 
-namespace detail {
+namespace ngui::look::details {
 
 class Decorator : public WindowDecorator {
  public:
   /*! Haiku's window_look as far as NewGUI's windows have it. */
   enum class Look : std::uint8_t {
-    Titled,   /*!< B_TITLED_WINDOW_LOOK */
-    Bordered, /*!< B_BORDERED_WINDOW_LOOK */
-    NoBorder, /*!< B_NO_BORDER_WINDOW_LOOK */
-    Document, /*!< B_DOCUMENT_WINDOW_LOOK: titled, the resize knob in the
-                   content's corner */
-    Modal,    /*!< B_MODAL_WINDOW_LOOK: the titled border without a tab */
-    Floating  /*!< B_FLOATING_WINDOW_LOOK: a thinner border, a smaller tab
-                   in the plain font */
+    titled,    /*!< B_TITLED_WINDOW_LOOK */
+    bordered,  /*!< B_BORDERED_WINDOW_LOOK */
+    no_border, /*!< B_NO_BORDER_WINDOW_LOOK */
+    document,  /*!< B_DOCUMENT_WINDOW_LOOK: titled, the resize knob in the
+                    content's corner */
+    modal,     /*!< B_MODAL_WINDOW_LOOK: the titled border without a tab */
+    floating   /*!< B_FLOATING_WINDOW_LOOK: a thinner border, a smaller tab
+                    in the plain font */
   };
 
   explicit Decorator(const text::TextSystem& text);
   virtual ~Decorator();
 
   /*! Whether \a look has a tab (Titled, Document, Floating). */
-  static bool HasTab(Look look);
+  static bool has_tab(Look look);
   /*! Whether \a look's border is the full one of titled windows, with
       its resize corner (Titled, Document, Modal). */
-  static bool HasTitledBorder(Look look);
+  static bool has_titled_border(Look look);
 
-  Look GetLook() const;
-  const std::string& TruncatedTitle() const;
-  float TabLocation() const;
+  Look get_look() const;
+  const std::string& truncated_title() const;
+  float tab_location() const;
   // Haiku's tabLocation: 0 at the left, 1 at the
   // right.
 
   // WindowDecorator
-  bool SetTabLocation(float location) override;
+  bool set_tab_location(float location) override;
   // Pixels from the left of the frame, limited as
   // Haiku's _SetTabLocation(); true if it moved.
-  float TabOffset() const override;
+  float tab_offset() const override;
 
-  gfx::Rect Bounds() const override;
+  gfx::Rect bounds() const override;
   // The frame and the content, half-open.
-  std::vector<gfx::Rect> Footprint() const override;
+  std::vector<gfx::Rect> footprint() const override;
   // The areas the frame covers (borders, tab).
-  gfx::Rect ContentCutout() const override;
+  gfx::Rect content_cutout() const override;
   // the part of the content the frame covers: a
   // resizable document window's knob; empty else
-  gfx::Rect ButtonRect(Region button) const override;
+  gfx::Rect button_rect(Region button) const override;
   // The close or zoom button; Haiku's frames have
   // no minimize button.
-  gfx::Rect TitleBarRect() const override;
+  gfx::Rect title_bar_rect() const override;
   // The tab.
-  gfx::Rect ResizeRect() const override;
+  gfx::Rect resize_rect() const override;
   // Where the frame resizes at the bottom right
   // corner; empty if it does not.
-  Region RegionAt(gfx::Point where) const override;
+  Region region_at(gfx::Point where) const override;
 
-  void Draw(DrawContext& context) override;
+  void draw(DrawContext& context) override;
   // The whole frame, in content coordinates.
 
-  gfx::Rect TabRect() const;
-  gfx::Rect CloseRect() const;
-  gfx::Rect ZoomRect() const;
-  float BorderWidth() const;
-  float TabHeight() const;
+  gfx::Rect tab_rect() const;
+  gfx::Rect close_rect() const;
+  gfx::Rect zoom_rect() const;
+  float border_width() const;
+  float tab_height() const;
   // The tab's rows above the border.
 
  protected:
   // WindowDecorator: the window's state into Haiku's fields, as Haiku's
   // setters (SetLook(), SetFlags(), SetTitle() ...) take it
-  void StateChanged(Change change) override;
+  void state_changed(Change change) override;
 
   // TabDecorator's colors of a component, by these indices.
   enum {
-    COLOR_TAB_FRAME_LIGHT = 0,
-    COLOR_TAB_FRAME_DARK = 1,
-    COLOR_TAB = 2,
-    COLOR_TAB_LIGHT = 3,
-    COLOR_TAB_BEVEL = 4,
-    COLOR_TAB_SHADOW = 5,
-    COLOR_TAB_TEXT = 6
+    color_tab_frame_light = 0,
+    color_tab_frame_dark = 1,
+    color_tab = 2,
+    color_tab_light = 3,
+    color_tab_bevel = 4,
+    color_tab_shadow = 5,
+    color_tab_text = 6
   };
 
-  enum { COLOR_BUTTON = 0, COLOR_BUTTON_LIGHT = 1 };
+  enum { color_button = 0, color_button_light = 1 };
 
   enum Component {
-    COMPONENT_TAB,
-    COMPONENT_CLOSE_BUTTON,
-    COMPONENT_ZOOM_BUTTON,
-    COMPONENT_LEFT_BORDER,
-    COMPONENT_RIGHT_BORDER,
-    COMPONENT_TOP_BORDER,
-    COMPONENT_BOTTOM_BORDER,
-    COMPONENT_RESIZE_CORNER
+    component_tab,
+    component_close_button,
+    component_zoom_button,
+    component_left_border,
+    component_right_border,
+    component_top_border,
+    component_bottom_border,
+    component_resize_corner
   };
 
   using ComponentColors = compat::rgb_color[7];
 
   // Haiku's Decorator::Tab, the one tab.
   struct Tab {
-    compat::BRect tabRect;
-    compat::BRect zoomRect;
-    compat::BRect closeRect;
-    bool closePressed = false;
-    bool zoomPressed = false;
-    Look look = Look::Titled;
+    compat::BRect tab_rect;
+    compat::BRect zoom_rect;
+    compat::BRect close_rect;
+    bool close_pressed = false;
+    bool zoom_pressed = false;
+    Look look = Look::titled;
     bool closable = true;
     bool zoomable = true;
-    bool isFocused = false;
+    bool is_focused = false;
     std::string title;
-    std::uint32_t tabOffset = 0;
-    float tabLocation = 0.0f;
-    float textOffset = 10.0f;
-    std::string truncatedTitle;
-    bool buttonFocus = false;
-    float minTabSize = 0.0f;
-    float maxTabSize = 0.0f;
+    std::uint32_t tab_offset = 0;
+    float tab_location = 0.0f;
+    float text_offset = 10.0f;
+    std::string truncated_title;
+    bool button_focus = false;
+    float min_tab_size = 0.0f;
+    float max_tab_size = 0.0f;
   };
 
-  virtual void _DrawFrame(compat::CompatView& view, compat::BRect rect) = 0;
-  virtual void _DrawTab(compat::CompatView& view, Tab* tab,
+  virtual void draw_frame(compat::CompatView& view, compat::BRect rect) = 0;
+  virtual void draw_tab(compat::CompatView& view, Tab* tab,
                         compat::BRect rect) = 0;
-  virtual void _DrawTitle(compat::CompatView& view, Tab* tab,
+  virtual void draw_title(compat::CompatView& view, Tab* tab,
                           compat::BRect rect) = 0;
-  virtual void _DrawClose(compat::CompatView& view, Tab* tab,
+  virtual void draw_close(compat::CompatView& view, Tab* tab,
                           compat::BRect rect) = 0;
-  virtual void _DrawZoom(compat::CompatView& view, Tab* tab,
+  virtual void draw_zoom(compat::CompatView& view, Tab* tab,
                          compat::BRect rect) = 0;
-  virtual void _GetButtonSizeAndOffset(const compat::BRect& tabRect,
-                                       float* offset, float* size,
-                                       float* inset) const;
+  virtual void get_button_size_and_offset(const compat::BRect& tab_rect,
+                                          float* offset, float* size,
+                                          float* inset) const;
 
-  void _DrawButtons(compat::CompatView& view, Tab* tab,
+  void draw_buttons(compat::CompatView& view, Tab* tab,
                     const compat::BRect& invalid);
-  void _UpdateColors(const Palette& palette);
+  void update_colors(const Palette& palette);
 
-  bool _IsFocus(const Tab* tab) const;
+  bool has_focus(const Tab* tab) const;
 
   // TabDecorator's layout
-  void _DoLayout();
-  void _DoTabLayout();
-  void _LayoutTabItems(Tab* tab, const compat::BRect& tabRect);
-  float _DefaultTextOffset() const;
-  float _TitleWidth(const std::string& title) const;
-  float _SingleTabOffsetAndSize(float& tabSize);
+  void do_layout();
+  void do_tab_layout();
+  void layout_tab_items(Tab* tab, const compat::BRect& tab_rect);
+  float default_text_offset() const;
+  float title_width(const std::string& title) const;
+  float single_tab_offset_and_size(float& tab_size);
 
-  const text::TextSystem& fText;
-  compat::BFont fFont;
+  const text::TextSystem& text_;
+  compat::BFont font_;
 
-  Tab fTab;
-  Tab* fTopTab = &fTab;
+  Tab tab_;
+  Tab* top_tab_ = &tab_;
 
-  compat::BRect fTitleBarRect;
-  compat::BRect fFrame;
-  compat::BRect fResizeRect;
-  compat::BRect fBorderRect;
-  compat::BRect fLeftBorder;
-  compat::BRect fTopBorder;
-  compat::BRect fBottomBorder;
-  compat::BRect fRightBorder;
-  std::int32_t fBorderWidth = 0;
-  float fResizeKnobSize = 0;
-  float fBorderResizeLength = 0;
-  bool fResizable = true;
+  compat::BRect title_bar_rect_;
+  compat::BRect frame_;
+  compat::BRect resize_rect_;
+  compat::BRect border_rect_;
+  compat::BRect left_border_;
+  compat::BRect top_border_;
+  compat::BRect bottom_border_;
+  compat::BRect right_border_;
+  std::int32_t border_width_ = 0;
+  float resize_knob_size_ = 0;
+  float border_resize_length_ = 0;
+  bool resizable_ = true;
 
   // TabDecorator's colors, from the palette
-  compat::rgb_color fFocusFrameColor;
-  compat::rgb_color fFocusTabColor;
-  compat::rgb_color fFocusTabColorLight;
-  compat::rgb_color fFocusTabColorBevel;
-  compat::rgb_color fFocusTabColorShadow;
-  compat::rgb_color fFocusTextColor;
-  compat::rgb_color fNonFocusFrameColor;
-  compat::rgb_color fNonFocusTabColor;
-  compat::rgb_color fNonFocusTabColorLight;
-  compat::rgb_color fNonFocusTabColorBevel;
-  compat::rgb_color fNonFocusTabColorShadow;
-  compat::rgb_color fNonFocusTextColor;
+  compat::rgb_color focus_frame_color_;
+  compat::rgb_color focus_tab_color_;
+  compat::rgb_color focus_tab_color_light_;
+  compat::rgb_color focus_tab_color_bevel_;
+  compat::rgb_color focus_tab_color_shadow_;
+  compat::rgb_color focus_text_color_;
+  compat::rgb_color non_focus_frame_color_;
+  compat::rgb_color non_focus_tab_color_;
+  compat::rgb_color non_focus_tab_color_light_;
+  compat::rgb_color non_focus_tab_color_bevel_;
+  compat::rgb_color non_focus_tab_color_shadow_;
+  compat::rgb_color non_focus_text_color_;
 };
 
-/*! The decorator of the look \a lookId ("be" ...), nullptr for a look
+/*! The decorator of the look \a look_id ("be" ...), nullptr for a look
     without one (the window system's frame stays). */
-std::unique_ptr<Decorator> MakeDecorator(std::string_view lookId,
-                                         const text::TextSystem& text);
+std::unique_ptr<Decorator> make_decorator(std::string_view look_id,
+                                          const text::TextSystem& text);
 
-}  // namespace detail
-}  // namespace ngui
+}  // namespace ngui::look::details

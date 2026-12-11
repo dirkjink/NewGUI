@@ -40,7 +40,9 @@ class BMenuItem;
 class BMessageRunner;
 class MenuTracking;
 class ToolTipPopup;
+namespace look {
 class WindowDecorator;
+}
 
 /*! How a window looks (Haiku's window_look, as far as the platform can
     show it). */
@@ -225,17 +227,17 @@ class NGUI_EXPORT BWindow : public BLooper {
 
   // Look and default button (module W2)
 
-  const ControlLook& Look() const;
+  const look::ControlLook& Look() const;
   /*!< The look of this cycle: taken at the start of each
        layout and drawing cycle (rule L10), the window's own
-       (SetControlLook()) or LookRegistry::DefaultLook(), and
+       (SetControlLook()) or LookRegistry::default_look(), and
        kept until the next one. */
   std::expected<void, Error> SetControlLook(std::string_view id);
   /*!< Gives the window a look of its own that overrides the
        current one (18.5), e.g. for a live preview; an empty
        \a id goes back to the current one. Lays out and draws
        anew. NotFound or NotSupported as
-       LookRegistry::Find() for the window's backend; the
+       LookRegistry::find() for the window's backend; the
        look is unchanged then. Call with the window locked. */
   BButton* DefaultButton() const;
   /*!< The button Enter invokes, or nullptr; while the
@@ -720,7 +722,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   void _Resized(float width, float height, float scale);
   void _LayoutInvalidated();
   void _TakeLook();
-  std::shared_ptr<const ControlLook> _FrameLook() const;
+  std::shared_ptr<const look::ControlLook> _FrameLook() const;
   std::optional<gfx::Rect> _ScreenArea() const;
   void _NeedPulse();
   void _ApplyFeel();
@@ -735,7 +737,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   void _ToListeners(const std::vector<BView*>& listeners, const BView* skip,
                     const std::function<void(BView&)>& send);
   bool _Pulse(BView* view);
-  const Palette& _FramePalette() const;
+  const look::Palette& _FramePalette() const;
   void _LookChanged();
 
   std::string fTitle;
@@ -797,10 +799,10 @@ class NGUI_EXPORT BWindow : public BLooper {
   bool fUpdateDeferred = false;
   Clock::Time fPulseRate = std::chrono::milliseconds(500);
   std::unique_ptr<BMessageRunner> fPulseRunner;
-  std::shared_ptr<const ControlLook> fLook;
-  Palette fPalette;
+  std::shared_ptr<const look::ControlLook> fLook;
+  look::Palette fPalette;
   // the application's colors for this frame
-  std::shared_ptr<const ControlLook> fOwnLook;
+  std::shared_ptr<const look::ControlLook> fOwnLook;
   // SetControlLook(), or nullptr for the current one.
   BButton* fDefaultButton = nullptr;
   gfx::Size fMinSize = {0, 0};
@@ -850,11 +852,11 @@ class NGUI_EXPORT BWindow : public BLooper {
   // the mouse moved and has not rested yet
   bool fMainUpdateWanted = true;
   // The content area needs a frame (not only popups).
-  std::shared_ptr<const ControlLook> fDecoratorLook;
+  std::shared_ptr<const look::ControlLook> fDecoratorLook;
   // the look that made fDecorator, kept while it lives:
   // its code may be a plugin's (declared before it, so
   // that it goes after it)
-  std::unique_ptr<WindowDecorator> fDecorator;
+  std::unique_ptr<look::WindowDecorator> fDecorator;
   // the frame NewGUI draws (BWindowFrames::Look),
   // nullptr for the window system's
   struct FrameTracking;

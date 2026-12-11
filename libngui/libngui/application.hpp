@@ -34,16 +34,16 @@ class RemoteServer;
 /*! Which colors the application shows (Haiku's light or dark ui colors). */
 enum class BColorScheme : std::uint8_t {
   System, /*!< As the user chose for the system (light without a choice). */
-  Light,  /*!< Haiku's light colors (Palette::Default()). */
-  Dark    /*!< Haiku's dark colors (Palette::Dark()). */
+  Light,  /*!< Haiku's light colors (Palette::get_default()). */
+  Dark    /*!< Haiku's dark colors (Palette::dark()). */
 };
 
 /*! NewGUI: whose accent color the application shows. */
 enum class BAccentColor : std::uint8_t {
   System, /*!< The system's, as the user chose it, while the application
                follows the system's colors (BColorScheme::System;
-               Palette::WithAccent(), or the look's colors with it,
-               ControlLook::Colors()). */
+               Palette::with_accent(), or the look's colors with it,
+               ControlLook::colors()). */
   Look,   /*!< The look's own: no system accent reaches the colors, so a look
                with colors of its own shows its accent roles as it brings them
                (the macOS look its measured blues) and any other Haiku's. */
@@ -226,7 +226,7 @@ class NGUI_EXPORT BApplication : public BLooper {
   static void SetWindowFrames(BWindowFrames frames, std::string_view frameLook);
   /*!< NewGUI: as SetWindowFrames(frames), but with Look
        the frames of the look \a frameLook (its id in
-       LookRegistry::Default()), whatever look the windows
+       LookRegistry::get_default()), whatever look the windows
        draw their controls in, as Haiku chooses its
        decorator apart from its control look; also
        NGUI_WINDOW_FRAMES=look:haiku for "haiku". An empty
@@ -241,11 +241,11 @@ class NGUI_EXPORT BApplication : public BLooper {
        with Look; empty for each window's own look. */
   static void SetColorScheme(BColorScheme scheme);
   /*!< NewGUI: which colors the application shows
-       (Palette::Current()); System by default, or as the
+       (Palette::current()); System by default, or as the
        environment variable NGUI_COLOR_SCHEME=light, dark
        or system says. With System the colors follow the
        user's choice while the application runs, with the
-       system's accent color (Palette::WithAccent()).
+       system's accent color (Palette::with_accent()).
        From any thread, at any time; without a running
        application System shows the light colors. */
   static BColorScheme ColorScheme();

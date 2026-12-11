@@ -220,7 +220,7 @@ void BMenu::DetachedFromWindow() {
   }
 }
 
-void BMenu::Draw(DrawContext& context) {
+void BMenu::Draw(look::DrawContext& context) {
   // NewGUI: lay out and draw in the same pass.
   (void)_RelayoutIfNeeded();
 
@@ -618,40 +618,40 @@ void BMenu::GetItemMargins(float* _left, float* _top, float* _right,
 
 BMenuLayout BMenu::Layout() const { return fLayout; }
 
-void BMenu::DrawBackground(DrawContext& context) {
-  const gfx::Color base = context.palette.Get(BColorWhich::MenuBackground);
-  ControlStateFlags flags;
+void BMenu::DrawBackground(look::DrawContext& context) {
+  const gfx::Color base = context.palette.get(look::ColorRole::menu_background);
+  look::ControlStateFlags flags;
   if (!IsEnabled()) {
-    flags |= ControlState::Disabled;
+    flags |= look::ControlState::disabled;
   }
 
   if (IsFocus()) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
 
   gfx::Rect rect = Bounds();
-  BorderFlags borders = Border::Left | Border::Right;
+  look::BorderFlags borders = look::Border::left | look::Border::right;
   // The popup case kept apart from Haiku's else.
   // NOLINTNEXTLINE(bugprone-branch-clone)
   if (dynamic_cast<MenuFrame*>(Parent()) != nullptr) {
     // NewGUI: in its popup, which it fills (Haiku: in its menu window)
-    borders |= Border::Top | Border::Bottom;
+    borders |= look::Border::top | look::Border::bottom;
   } else if (Window() != nullptr && Parent() != nullptr) {
     if (Parent()->Frame().y0 == Window()->Bounds().y0) {
-      borders |= Border::Top;
+      borders |= look::Border::top;
     }
 
     if (Parent()->Frame().y1 == Window()->Bounds().y1) {
-      borders |= Border::Bottom;
+      borders |= look::Border::bottom;
     }
   } else {
-    borders |= Border::Top | Border::Bottom;
+    borders |= look::Border::top | look::Border::bottom;
   }
 
-  Look().DrawMenuBackground(context, rect, base, flags, borders);
+  Look().draw_menu_background(context, rect, base, flags, borders);
 }
 
-void BMenu::DrawItems(DrawContext& context) {
+void BMenu::DrawItems(look::DrawContext& context) {
   // NewGUI: a menu bar draws the items that fit, then "»" for the others
   const auto* bar = dynamic_cast<const BMenuBar*>(this);
   int32 itemCount = bar != nullptr ? bar->_VisibleCount() : CountItems();
@@ -722,8 +722,8 @@ void BMenu::LayoutInvalidated(bool /* descendants*/) {
 
 void BMenu::_InitData() {
   // NewGUI: the look's margins (18.16; Haiku's by default)
-  const Insets margins =
-      Look().MenuItemMargins(text::TextSystem::get_default());
+  const look::Insets margins =
+      Look().menu_item_margins(text::TextSystem::get_default());
   fPad = {margins.left, margins.top, margins.right, margins.bottom};
 
   fLastResizingMode = ResizingMode();
@@ -1185,7 +1185,7 @@ gfx::Rect BMenu::_CalcFrame(gfx::Point where, bool* scrollOn) {
   if (inMenuField) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const float wider =
-        fPad.x0 - Look().ControlLook::MenuItemMargins(text).left;
+        fPad.x0 - Look().look::ControlLook::menu_item_margins(text).left;
     frame.OffsetBy(-8.0f - wider, 0.0f);
   }
 
@@ -1307,7 +1307,7 @@ bool BMenu::_Show(bool selectFirstItem, BWindow* window) {
   // Haiku's border of B_BORDERED_WINDOW_LOOK around the menu, 1 pixel.
   // NewGUI (18.16): none where the look rounds menus; it draws their edge
   // itself (DrawMenuBackground()), and the border would lie around it.
-  const float border = window->Look().MenuCornerRadius() > 0 ? 0.0f : 1.0f;
+  const float border = window->Look().menu_corner_radius() > 0 ? 0.0f : 1.0f;
   auto popup = std::make_unique<MenuFrame>(
       gfx::Rect{frame.x0 - border, frame.y0 - border, frame.x1 + border,
                 frame.y1 + border},
@@ -1451,26 +1451,27 @@ MenuFrame::MenuFrame(gfx::Rect frame, BMenu* menu, float border)
   SetViewColor(std::nullopt);
 }
 
-void MenuFrame::Draw(DrawContext& context) {
+void MenuFrame::Draw(look::DrawContext& context) {
   const gfx::Rect bounds = Bounds();
   // Haiku's view color, the menu background; with a material behind the
   // menu (18.20) only the look's tint, once, where the menu draws it
   if (!context.materials) {
-    context.canvas.FillRect(
-        bounds,
-        gfx::Paint{.color = context.palette.Get(BColorWhich::MenuBackground)});
+    context.canvas.FillRect(bounds,
+                            gfx::Paint{.color = context.palette.get(
+                                           look::ColorRole::menu_background)});
   }
   if (fMenu != nullptr && fMenu->CountItems() == 0) {
     // Haiku's BMenuFrame: an empty menu shows "<empty>", disabled
     gfx::Rect rect = bounds;
-    Look().DrawMenuBackground(context, rect,
-                              context.palette.Get(BColorWhich::MenuBackground));
+    Look().draw_menu_background(
+        context, rect, context.palette.get(look::ColorRole::menu_background));
     float left, top;
     fMenu->GetItemMargins(&left, &top, nullptr, nullptr);
     const text::FontHeight height =
         detail::ViewText::Height(fMenu->_OwnFont(), context.text);
     const compat::rgb_color disabled = compat::tint_color(
-        compat::ToRgbColor(context.palette.Get(BColorWhich::MenuBackground)),
+        compat::ToRgbColor(
+            context.palette.get(look::ColorRole::menu_background)),
         compat::B_DISABLED_LABEL_TINT);
     const text::ShapedText shaped =
         detail::ViewText::Shape(fMenu->_OwnFont(), context.text, "<empty>");
@@ -1486,7 +1487,7 @@ void MenuFrame::Draw(DrawContext& context) {
   }
   compat::CompatView view(context);
   view.SetHighColor(compat::tint_color(
-      compat::ToRgbColor(context.palette.Get(BColorWhich::WindowBorder)),
+      compat::ToRgbColor(context.palette.get(look::ColorRole::window_border)),
       compat::B_DARKEN_3_TINT));
   view.StrokeRect(
       compat::BRect(bounds.x0, bounds.y0, bounds.x1 - 1, bounds.y1 - 1));
@@ -1673,12 +1674,12 @@ void MenuScroller::SetEnabled(bool enabled) {
   Invalidate();
 }
 
-void MenuScroller::Draw(DrawContext& context) {
+void MenuScroller::Draw(look::DrawContext& context) {
   // Haiku's UpperScroller::Draw() and LowerScroller::Draw()
   using compat::BPoint;
   compat::CompatView view(context);
   const compat::rgb_color background =
-      compat::ToRgbColor(context.palette.Get(BColorWhich::MenuBackground));
+      compat::ToRgbColor(context.palette.get(look::ColorRole::menu_background));
   view.SetLowColor(compat::tint_color(background, compat::B_DARKEN_1_TINT));
 
   const gfx::Rect bounds = Bounds();
@@ -1696,7 +1697,7 @@ void MenuScroller::Draw(DrawContext& context) {
   if (!context.materials) {
     view.FillRect(frame, compat::B_SOLID_LOW);
   } else if (const std::optional<gfx::Color> tint =
-                 Look().MaterialTint(Material::Menu, context.palette)) {
+                 Look().material_tint(look::Material::menu, context.palette)) {
     context.canvas.FillRect(bounds, gfx::Paint{.color = *tint});
   }
 

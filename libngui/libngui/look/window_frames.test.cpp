@@ -50,7 +50,7 @@ using namespace ngui;
 using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
-using Region = ngui::WindowDecorator::Region;
+using Region = ngui::look::WindowDecorator::Region;
 
 // The frames of the look for the windows of a test.
 class LookFrames {
@@ -68,16 +68,16 @@ class LookFrames {
 // registry on first use.
 class StubFrame {
  public:
-  StubFrame() : fLook((_Register(), "stub-frame")) {}
+  StubFrame() : look_((register_look(), "stub-frame")) {}
 
  private:
-  static bool _Register() {
-    static const bool registered = LookRegistry::Default().Register(
+  static bool register_look() {
+    static const bool registered = look::LookRegistry::get_default().add(
         "stub-frame", [] { return std::make_shared<const StubFrameLook>(); });
     return registered;
   }
 
-  ScopedLook fLook;
+  ScopedLook look_;
 };
 
 // A window "Frames" of 200 × 100 at (100, 100) with \a flags, drawing into
@@ -94,10 +94,10 @@ class FramedWindow : public BWindow {
                                      kFollowLeftTop, BViewFlags()));
   }
 
-  // kChangeLook: SetLook() with the int32 "look", or SetType() with the
+  // change_look: SetLook() with the int32 "look", or SetType() with the
   // int32 "type"; the reply tells WindowLook(), Feel() and Type().
   void MessageReceived(BMessage* message) override {
-    if (message->what != kChangeLook) {
+    if (message->what != change_look) {
       BWindow::MessageReceived(message);
       return;
     }
@@ -107,14 +107,14 @@ class FramedWindow : public BWindow {
     if (message->HasInt32("type")) {
       SetType(static_cast<BWindowType>(message->GetInt32("type", 0)));
     }
-    BMessage reply(kChangeLook);
+    BMessage reply(change_look);
     (void)reply.AddInt32("look", static_cast<std::int32_t>(WindowLook()));
     (void)reply.AddInt32("feel", static_cast<std::int32_t>(Feel()));
     (void)reply.AddInt32("type", static_cast<std::int32_t>(Type()));
     (void)message->SendReply(reply);
   }
 
-  static constexpr std::uint32_t kChangeLook = FourCharCode("CHLK");
+  static constexpr std::uint32_t change_look = FourCharCode("CHLK");
 };
 
 // The application on the headless platform with a framed window.
@@ -123,43 +123,43 @@ class FramedApp {
   explicit FramedApp(BWindowFlags flags = {},
                      BWindowLook look = BWindowLook::Titled,
                      const HeadlessPlatform::Options& options = {})
-      : fApp("application/x-vnd.ngui-window-frames-test") {
-    text::TextSystem::set_default(&fText);
+      : app_("application/x-vnd.ngui-window-frames-test") {
+    text::TextSystem::set_default(&text_);
     auto owned = std::make_unique<HeadlessPlatform>(options);
-    fPlatform = owned.get();
-    (void)fApp.UsePlatform(std::move(owned));
-    fDriver = std::make_unique<Driver>(fApp);
+    platform_ = owned.get();
+    (void)app_.UsePlatform(std::move(owned));
+    driver_ = std::make_unique<Driver>(app_);
     auto window = std::make_unique<FramedWindow>(flags, look);
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver->wait_for_idle();
+    window_ = *BLooper::Run(std::move(window));
+    (void)driver_->wait_for_idle();
   }
 
   ~FramedApp() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
-    fDriver.reset();
+    (void)window_.SendMessage(kQuitRequested);
+    (void)window_.WaitForLooperQuit(5s);
+    driver_.reset();
     text::TextSystem::set_default(nullptr);
   }
 
-  Driver& Drive() { return *fDriver; }
+  Driver& drive() { return *driver_; }
 
-  WindowRef Window() { return fDriver->window("Frames"); }
+  WindowRef window() { return driver_->window("Frames"); }
 
-  HeadlessPlatform& Host() { return *fPlatform; }
+  HeadlessPlatform& host() { return *platform_; }
 
-  HeadlessWindow* Platform() { return Window().platform_window(); }
+  HeadlessWindow* platform() { return window().platform_window(); }
 
-  gfx::Rect Frame() {
-    (void)fDriver->wait_for_idle();
-    return Window().frame();
+  gfx::Rect frame() {
+    (void)driver_->wait_for_idle();
+    return window().frame();
   }
 
   // A mouse event in the content's coordinates, with \a buttons and
   // \a modifiers, as the window system sends it (in the window).
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
              std::uint32_t modifiers = 0) {
-    HeadlessWindow* window = Platform();
+    HeadlessWindow* window = platform();
     const gfx::Point offset = window->FrameLayout().contentOffset;
     BMessage message(what);
     (void)message.AddPoint("where", {where.x + offset.x, where.y + offset.y});
@@ -169,41 +169,41 @@ class FramedApp {
       (void)message.AddInt32("clicks", 1);
     }
     (void)window->Send(message);
-    (void)fDriver->wait_for_idle();
+    (void)driver_->wait_for_idle();
   }
 
-  BMessenger Messenger() const { return fWindow; }
+  BMessenger messenger() const { return window_; }
 
-  // SetLook(\a look) on the window's thread; the reply of kChangeLook.
-  BMessage ChangeLook(BWindowLook look) {
-    BMessage request(FramedWindow::kChangeLook);
+  // SetLook(\a look) on the window's thread; the reply of change_look.
+  BMessage change_look(BWindowLook look) {
+    BMessage request(FramedWindow::change_look);
     (void)request.AddInt32("look", static_cast<std::int32_t>(look));
-    return _Change(request);
+    return change(request);
   }
 
-  // SetType(\a type) on the window's thread; the reply of kChangeLook.
-  BMessage ChangeType(BWindowType type) {
-    BMessage request(FramedWindow::kChangeLook);
+  // SetType(\a type) on the window's thread; the reply of change_look.
+  BMessage change_type(BWindowType type) {
+    BMessage request(FramedWindow::change_look);
     (void)request.AddInt32("type", static_cast<std::int32_t>(type));
-    return _Change(request);
+    return change(request);
   }
 
  private:
-  BMessage _Change(const BMessage& request) {
+  BMessage change(const BMessage& request) {
     BMessage reply;
-    (void)fWindow.SendMessage(request, &reply, 5s);
-    (void)fDriver->wait_for_idle();
+    (void)window_.SendMessage(request, &reply, 5s);
+    (void)driver_->wait_for_idle();
     return reply;
   }
 
  public:
  private:
-  TestEnvironment fEnvironment;
-  FixedTextSystem fText;
-  BApplication fApp;
-  HeadlessPlatform* fPlatform = nullptr;
-  std::unique_ptr<Driver> fDriver;
-  BMessenger fWindow;
+  TestEnvironment environment_;
+  FixedTextSystem text_;
+  BApplication app_;
+  HeadlessPlatform* platform_ = nullptr;
+  std::unique_ptr<Driver> driver_;
+  BMessenger window_;
 };
 
 TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry) {
@@ -223,48 +223,48 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry) {
   //
   // Given
   FixedTextSystem text;
-  std::unique_ptr<detail::Decorator> decorator =
-      detail::MakeDecorator("be", text);
+  std::unique_ptr<look::details::Decorator> decorator =
+      look::details::make_decorator("be", text);
   ASSERT_NE(decorator, nullptr);
 
   // When
-  decorator->SetTitle("Frames");
-  decorator->SetContentSize({200, 100});
-  const gfx::Rect bounds = decorator->Bounds();
-  const gfx::Rect tab = decorator->TabRect();
-  const gfx::Rect close = decorator->CloseRect();
-  const gfx::Rect zoom = decorator->ZoomRect();
+  decorator->set_title("Frames");
+  decorator->set_content_size({200, 100});
+  const gfx::Rect bounds = decorator->bounds();
+  const gfx::Rect tab = decorator->tab_rect();
+  const gfx::Rect close = decorator->close_rect();
+  const gfx::Rect zoom = decorator->zoom_rect();
   const std::vector<Region> regions = {
-      decorator->RegionAt({50, -15}),  decorator->RegionAt({5, -12}),
-      decorator->RegionAt({95, -12}),  decorator->RegionAt({-3, 50}),
-      decorator->RegionAt({202, 50}),  decorator->RegionAt({100, -2}),
-      decorator->RegionAt({100, 102}), decorator->RegionAt({203, 103}),
-      decorator->RegionAt({150, -15}), decorator->RegionAt({100, 50})};
-  decorator->SetFlags(BWindowFlag::NotClosable | BWindowFlag::NotZoomable);
-  const gfx::Rect plainTab = decorator->TabRect();
-  const Region formerClose = decorator->RegionAt({5, -12});
-  std::unique_ptr<detail::Decorator> bordered =
-      detail::MakeDecorator("be", text);
-  bordered->SetWindowLook(BWindowLook::Bordered);
-  bordered->SetContentSize({200, 100});
+      decorator->region_at({50, -15}),  decorator->region_at({5, -12}),
+      decorator->region_at({95, -12}),  decorator->region_at({-3, 50}),
+      decorator->region_at({202, 50}),  decorator->region_at({100, -2}),
+      decorator->region_at({100, 102}), decorator->region_at({203, 103}),
+      decorator->region_at({150, -15}), decorator->region_at({100, 50})};
+  decorator->set_flags(BWindowFlag::NotClosable | BWindowFlag::NotZoomable);
+  const gfx::Rect plain_tab = decorator->tab_rect();
+  const Region former_close = decorator->region_at({5, -12});
+  std::unique_ptr<look::details::Decorator> bordered =
+      look::details::make_decorator("be", text);
+  bordered->set_window_look(BWindowLook::Bordered);
+  bordered->set_content_size({200, 100});
 
   // Then
-  EXPECT_EQ(decorator->BorderWidth(), 5);
+  EXPECT_EQ(decorator->border_width(), 5);
   EXPECT_EQ(tab, (gfx::Rect{-5, -24, 108, -4}));
   EXPECT_EQ(bounds, (gfx::Rect{-5, -24, 205, 105}));
   EXPECT_EQ(close, (gfx::Rect{0, -19, 13, -6}));
   EXPECT_EQ(zoom, (gfx::Rect{90, -19, 103, -6}));
   EXPECT_EQ(regions,
             (std::vector<Region>{
-                Region::TitleBar, Region::CloseButton, Region::ZoomButton,
-                Region::LeftBorder, Region::RightBorder, Region::TopBorder,
-                Region::BottomBorder, Region::RightBottomCorner, Region::None,
-                Region::None}));
-  EXPECT_EQ(plainTab, (gfx::Rect{-5, -24, 74, -4}));
-  EXPECT_EQ(formerClose, Region::TitleBar);
-  EXPECT_EQ(bordered->BorderWidth(), 1);
-  EXPECT_EQ(bordered->Bounds(), (gfx::Rect{-1, -1, 201, 101}));
-  EXPECT_EQ(bordered->TabRect(), (gfx::Rect{0, 0, 0, 0}));
+                Region::title_bar, Region::close_button, Region::zoom_button,
+                Region::left_border, Region::right_border, Region::top_border,
+                Region::bottom_border, Region::right_bottom_corner,
+                Region::none, Region::none}));
+  EXPECT_EQ(plain_tab, (gfx::Rect{-5, -24, 74, -4}));
+  EXPECT_EQ(former_close, Region::title_bar);
+  EXPECT_EQ(bordered->border_width(), 1);
+  EXPECT_EQ(bordered->bounds(), (gfx::Rect{-1, -1, 201, 101}));
+  EXPECT_EQ(bordered->tab_rect(), (gfx::Rect{0, 0, 0, 0}));
 }
 
 TEST(WindowFramesTest, AWindowGetsTheFrameOfItsLook) {
@@ -291,13 +291,13 @@ TEST(WindowFramesTest, AWindowGetsTheFrameOfItsLook) {
     FramedApp app;
 
     // When
-    outer = app.Platform()->Frame();
-    layout = app.Platform()->FrameLayout();
-    content = app.Frame();
+    outer = app.platform()->Frame();
+    layout = app.platform()->FrameLayout();
+    content = app.frame();
   }
   FramedApp plain;
-  const gfx::Rect plainOuter = plain.Platform()->Frame();
-  const WindowFrameLayout plainLayout = plain.Platform()->FrameLayout();
+  const gfx::Rect plain_outer = plain.platform()->Frame();
+  const WindowFrameLayout plain_layout = plain.platform()->FrameLayout();
 
   // Then
   ASSERT_TRUE(outer.has_value());
@@ -305,9 +305,9 @@ TEST(WindowFramesTest, AWindowGetsTheFrameOfItsLook) {
   EXPECT_EQ(layout.contentOffset, (gfx::Point{5, 24}));
   EXPECT_EQ(layout.shape.size(), 5u);
   EXPECT_EQ(content, (gfx::Rect{100, 100, 300, 200}));
-  EXPECT_EQ(plainOuter, (gfx::Rect{100, 100, 300, 200}));
-  EXPECT_EQ(plainLayout.contentOffset, (gfx::Point{0, 0}));
-  EXPECT_TRUE(plainLayout.shape.empty());
+  EXPECT_EQ(plain_outer, (gfx::Rect{100, 100, 300, 200}));
+  EXPECT_EQ(plain_layout.contentOffset, (gfx::Point{0, 0}));
+  EXPECT_TRUE(plain_layout.shape.empty());
 }
 
 TEST(WindowFramesTest, TheTabMovesTheWindow) {
@@ -323,25 +323,25 @@ TEST(WindowFramesTest, TheTabMovesTheWindow) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // When
-  ASSERT_TRUE(app.Drive().drag(window, {50, -15}, {90, 15}, 1).has_value());
-  const gfx::Rect moved = app.Frame();
-  const float tabBefore = app.Platform()->FrameLayout().shape.back().x0;
-  app.Mouse(kMouseDown, {50, -15}, 1,
+  ASSERT_TRUE(app.drive().drag(window, {50, -15}, {90, 15}, 1).has_value());
+  const gfx::Rect moved = app.frame();
+  const float tab_before = app.platform()->FrameLayout().shape.back().x0;
+  app.mouse(kMouseDown, {50, -15}, 1,
             static_cast<std::uint32_t>(BModifier::Shift));
-  app.Mouse(kMouseMoved, {110, -15}, 1,
+  app.mouse(kMouseMoved, {110, -15}, 1,
             static_cast<std::uint32_t>(BModifier::Shift));
-  app.Mouse(kMouseUp, {110, -15}, 0,
+  app.mouse(kMouseUp, {110, -15}, 0,
             static_cast<std::uint32_t>(BModifier::Shift));
-  const gfx::Rect slid = app.Frame();
-  const float tabAfter = app.Platform()->FrameLayout().shape.back().x0;
+  const gfx::Rect slid = app.frame();
+  const float tab_after = app.platform()->FrameLayout().shape.back().x0;
 
   // Then
   EXPECT_EQ(moved, (gfx::Rect{140, 130, 340, 230}));
   EXPECT_EQ(slid, moved);
-  EXPECT_FLOAT_EQ(tabAfter - tabBefore, 60);
+  EXPECT_FLOAT_EQ(tab_after - tab_before, 60);
 }
 
 TEST(WindowFramesTest, TheBordersResizeTheWindow) {
@@ -357,16 +357,16 @@ TEST(WindowFramesTest, TheBordersResizeTheWindow) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // When
-  ASSERT_TRUE(app.Drive().drag(window, {203, 103}, {253, 123}).has_value());
-  const gfx::Rect cornered = app.Frame();
-  app.Mouse(kMouseDown, {-3, 50}, 2);
-  app.Mouse(kMouseMoved, {-33, 50}, 2);
-  app.Mouse(kMouseUp, {-33, 50}, 0);
-  const gfx::Rect bordered = app.Frame();
-  const gfx::Rect outer = app.Platform()->Frame();
+  ASSERT_TRUE(app.drive().drag(window, {203, 103}, {253, 123}).has_value());
+  const gfx::Rect cornered = app.frame();
+  app.mouse(kMouseDown, {-3, 50}, 2);
+  app.mouse(kMouseMoved, {-33, 50}, 2);
+  app.mouse(kMouseUp, {-33, 50}, 0);
+  const gfx::Rect bordered = app.frame();
+  const gfx::Rect outer = app.platform()->Frame();
 
   // Then
   EXPECT_EQ(cornered, (gfx::Rect{100, 100, 350, 220}));
@@ -389,19 +389,19 @@ TEST(WindowFramesTest, TheButtonsCloseAndZoom) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // When
-  ASSERT_TRUE(app.Drive().click_at(window, {95, -12}).has_value());
-  const gfx::Rect zoomed = app.Frame();
-  ASSERT_TRUE(app.Drive().click_at(window, {95, -12}).has_value());
-  const gfx::Rect back = app.Frame();
-  app.Mouse(kMouseDown, {5, -12}, 1);
-  app.Mouse(kMouseMoved, {50, 50}, 1);
-  app.Mouse(kMouseUp, {50, 50}, 0);
-  const bool kept = app.Messenger().IsValid();
-  ASSERT_TRUE(app.Drive().click_at(window, {5, -12}).has_value());
-  const bool closed = app.Messenger().WaitForLooperQuit(5s).has_value();
+  ASSERT_TRUE(app.drive().click_at(window, {95, -12}).has_value());
+  const gfx::Rect zoomed = app.frame();
+  ASSERT_TRUE(app.drive().click_at(window, {95, -12}).has_value());
+  const gfx::Rect back = app.frame();
+  app.mouse(kMouseDown, {5, -12}, 1);
+  app.mouse(kMouseMoved, {50, 50}, 1);
+  app.mouse(kMouseUp, {50, 50}, 0);
+  const bool kept = app.messenger().IsValid();
+  ASSERT_TRUE(app.drive().click_at(window, {5, -12}).has_value());
+  const bool closed = app.messenger().WaitForLooperQuit(5s).has_value();
 
   // Then
   EXPECT_EQ(zoomed, (gfx::Rect{5, 24, 1915, 1075}));
@@ -423,24 +423,24 @@ TEST(WindowFramesTest, TheFlagsShapeTheFrame) {
   const LookFrames frames;
   FramedApp app(BWindowFlag::NotClosable | BWindowFlag::NotZoomable |
                 BWindowFlag::NotResizable);
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // When
-  ASSERT_TRUE(app.Drive().click_at(window, {5, -12}).has_value());
-  ASSERT_TRUE(app.Drive().click_at(window, {60, -12}).has_value());
-  ASSERT_TRUE(app.Drive().drag(window, {203, 103}, {253, 123}, 1).has_value());
-  const gfx::Rect afterCorner = app.Frame();
-  app.Mouse(kMouseDown, {-3, 50}, 2);
-  app.Mouse(kMouseMoved, {-33, 50}, 2);
-  app.Mouse(kMouseUp, {-33, 50}, 0);
-  const gfx::Rect afterBorder = app.Frame();
-  const bool open = app.Messenger().IsValid();
+  ASSERT_TRUE(app.drive().click_at(window, {5, -12}).has_value());
+  ASSERT_TRUE(app.drive().click_at(window, {60, -12}).has_value());
+  ASSERT_TRUE(app.drive().drag(window, {203, 103}, {253, 123}, 1).has_value());
+  const gfx::Rect after_corner = app.frame();
+  app.mouse(kMouseDown, {-3, 50}, 2);
+  app.mouse(kMouseMoved, {-33, 50}, 2);
+  app.mouse(kMouseUp, {-33, 50}, 0);
+  const gfx::Rect after_border = app.frame();
+  const bool open = app.messenger().IsValid();
 
   // Then
   EXPECT_TRUE(open);
   // the corner is a border without resizing: dragging it moves the window
-  EXPECT_EQ(afterCorner, (gfx::Rect{150, 120, 350, 220}));
-  EXPECT_EQ(afterBorder, afterCorner);
+  EXPECT_EQ(after_corner, (gfx::Rect{150, 120, 350, 220}));
+  EXPECT_EQ(after_border, after_corner);
 }
 
 TEST(WindowFramesTest, TheHaikuAndFlatDecoratorsHaveTabDecoratorsButtons) {
@@ -460,19 +460,19 @@ TEST(WindowFramesTest, TheHaikuAndFlatDecoratorsHaveTabDecoratorsButtons) {
 
   for (const char* look : {"haiku", "flat"}) {
     // When
-    std::unique_ptr<detail::Decorator> decorator =
-        detail::MakeDecorator(look, text);
+    std::unique_ptr<look::details::Decorator> decorator =
+        look::details::make_decorator(look, text);
     ASSERT_NE(decorator, nullptr) << look;
-    decorator->SetTitle("Frames");
-    decorator->SetContentSize({200, 100});
+    decorator->set_title("Frames");
+    decorator->set_content_size({200, 100});
 
     // Then
-    EXPECT_EQ(decorator->BorderWidth(), 5) << look;
-    EXPECT_EQ(decorator->TabRect(), (gfx::Rect{-5, -24, 110, -4})) << look;
-    EXPECT_EQ(decorator->CloseRect(), (gfx::Rect{0, -19, 12, -7})) << look;
-    EXPECT_EQ(decorator->ZoomRect(), (gfx::Rect{93, -19, 105, -7})) << look;
+    EXPECT_EQ(decorator->border_width(), 5) << look;
+    EXPECT_EQ(decorator->tab_rect(), (gfx::Rect{-5, -24, 110, -4})) << look;
+    EXPECT_EQ(decorator->close_rect(), (gfx::Rect{0, -19, 12, -7})) << look;
+    EXPECT_EQ(decorator->zoom_rect(), (gfx::Rect{93, -19, 105, -7})) << look;
   }
-  EXPECT_EQ(detail::MakeDecorator("plugin", text), nullptr);
+  EXPECT_EQ(look::details::make_decorator("plugin", text), nullptr);
 }
 
 TEST(WindowFramesTest, TheFrameFollowsTheLook) {
@@ -487,19 +487,19 @@ TEST(WindowFramesTest, TheFrameFollowsTheLook) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  const auto tabWidth = [&app]() {
-    const gfx::Rect tab = app.Platform()->FrameLayout().shape.back();
+  const auto tab_width = [&app]() {
+    const gfx::Rect tab = app.platform()->FrameLayout().shape.back();
     return tab.x1 - tab.x0;
   };
-  const float be = tabWidth();
+  const float be = tab_width();
 
   // When
-  (void)LookRegistry::Default().SetCurrent("haiku");
-  const gfx::Rect content = app.Frame();
-  const float haiku = tabWidth();
-  (void)LookRegistry::Default().SetCurrent("be");
-  (void)app.Drive().wait_for_idle();
-  const float back = tabWidth();
+  (void)look::LookRegistry::get_default().set_current("haiku");
+  const gfx::Rect content = app.frame();
+  const float haiku = tab_width();
+  (void)look::LookRegistry::get_default().set_current("be");
+  (void)app.drive().wait_for_idle();
+  const float back = tab_width();
 
   // Then
   EXPECT_FLOAT_EQ(be, 113);
@@ -527,37 +527,37 @@ TEST(WindowFramesTest, TheFrameCanBeAnotherLooksThanTheControls) {
   BApplication::SetWindowFrames(BWindowFrames::Look, "haiku");
   const std::string chosen = BApplication::WindowFramesLook();
   float tab = 0;
-  float afterHaiku = 0;
-  float afterBe = 0;
+  float after_haiku = 0;
+  float after_be = 0;
   {
     FramedApp app;
-    const auto tabWidth = [&app]() {
-      const gfx::Rect bar = app.Platform()->FrameLayout().shape.back();
+    const auto tab_width = [&app]() {
+      const gfx::Rect bar = app.platform()->FrameLayout().shape.back();
       return bar.x1 - bar.x0;
     };
 
     // When
-    tab = tabWidth();
-    (void)LookRegistry::Default().SetCurrent("haiku");
-    (void)app.Drive().wait_for_idle();
-    afterHaiku = tabWidth();
-    (void)LookRegistry::Default().SetCurrent("be");
-    (void)app.Drive().wait_for_idle();
-    afterBe = tabWidth();
+    tab = tab_width();
+    (void)look::LookRegistry::get_default().set_current("haiku");
+    (void)app.drive().wait_for_idle();
+    after_haiku = tab_width();
+    (void)look::LookRegistry::get_default().set_current("be");
+    (void)app.drive().wait_for_idle();
+    after_be = tab_width();
   }
   BApplication::SetWindowFrames(BWindowFrames::Look, "no-such-look");
   float fallback = 0;
   {
     FramedApp app;
-    const gfx::Rect bar = app.Platform()->FrameLayout().shape.back();
+    const gfx::Rect bar = app.platform()->FrameLayout().shape.back();
     fallback = bar.x1 - bar.x0;
   }
 
   // Then
   EXPECT_EQ(chosen, "haiku");
   EXPECT_FLOAT_EQ(tab, 115);
-  EXPECT_FLOAT_EQ(afterHaiku, 115);
-  EXPECT_FLOAT_EQ(afterBe, 115);
+  EXPECT_FLOAT_EQ(after_haiku, 115);
+  EXPECT_FLOAT_EQ(after_be, 115);
   EXPECT_FLOAT_EQ(fallback, 113);
 }
 
@@ -580,7 +580,7 @@ TEST(WindowFramesTest, TheEnvironmentChoosesTheFramesLook) {
     FramedApp app;
     whose = BApplication::WindowFrames();
     chosen = BApplication::WindowFramesLook();
-    const gfx::Rect bar = app.Platform()->FrameLayout().shape.back();
+    const gfx::Rect bar = app.platform()->FrameLayout().shape.back();
     tab = bar.x1 - bar.x0;
   }
   BApplication::SetWindowFrames(BWindowFrames::System);
@@ -607,11 +607,11 @@ TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree) {
   HeadlessPlatform::Options options;
   options.usable = {0, 32, 1920, 1080};
   FramedApp app({}, BWindowLook::Titled, options);
-  WindowRef window = app.Window();
+  WindowRef window = app.window();
 
   // When
-  ASSERT_TRUE(app.Drive().click_at(window, {95, -12}).has_value());
-  const gfx::Rect zoomed = app.Frame();
+  ASSERT_TRUE(app.drive().click_at(window, {95, -12}).has_value());
+  const gfx::Rect zoomed = app.frame();
 
   // Then
   EXPECT_EQ(zoomed, (gfx::Rect{5, 56, 1915, 1075}));
@@ -641,16 +641,16 @@ TEST(WindowFramesTest, TheLookChangesWhileTheWindowIsThere) {
     std::int32_t look;
   };
   const auto step = [&app](const BMessage& reply) {
-    return Step{app.Platform()->Frame(),
-                app.Platform()->FrameLayout().shape.size(), app.Frame(),
+    return Step{app.platform()->Frame(),
+                app.platform()->FrameLayout().shape.size(), app.frame(),
                 reply.GetInt32("look", -1)};
   };
 
   // When
-  const Step bordered = step(app.ChangeLook(BWindowLook::Bordered));
-  const Step none = step(app.ChangeLook(BWindowLook::NoBorder));
-  const WindowFrameLayout noneLayout = app.Platform()->FrameLayout();
-  const Step titled = step(app.ChangeLook(BWindowLook::Titled));
+  const Step bordered = step(app.change_look(BWindowLook::Bordered));
+  const Step none = step(app.change_look(BWindowLook::NoBorder));
+  const WindowFrameLayout none_layout = app.platform()->FrameLayout();
+  const Step titled = step(app.change_look(BWindowLook::Titled));
 
   // Then
   EXPECT_EQ(bordered.outer, (gfx::Rect{99, 99, 301, 201}));
@@ -659,7 +659,7 @@ TEST(WindowFramesTest, TheLookChangesWhileTheWindowIsThere) {
   EXPECT_EQ(bordered.look, static_cast<std::int32_t>(BWindowLook::Bordered));
   EXPECT_EQ(none.outer, (gfx::Rect{100, 100, 300, 200}));
   EXPECT_EQ(none.shapes, 0u);
-  EXPECT_EQ(noneLayout.contentSize, (gfx::Size{0, 0}));
+  EXPECT_EQ(none_layout.contentSize, (gfx::Size{0, 0}));
   EXPECT_EQ(none.content, (gfx::Rect{100, 100, 300, 200}));
   EXPECT_EQ(none.look, static_cast<std::int32_t>(BWindowLook::NoBorder));
   EXPECT_EQ(titled.outer, (gfx::Rect{95, 76, 305, 205}));
@@ -680,36 +680,36 @@ TEST(WindowFramesTest, TheSystemsFrameFollowsTheLook) {
   // cannot become transparent after it was made.
   //
   // Given
-  bool decoratedAtStart = false;
-  bool withoutBorder = true;
-  bool borderedAgain = false;
-  gfx::Rect outerWithout;
+  bool decorated_at_start = false;
+  bool without_border = true;
+  bool bordered_again = false;
+  gfx::Rect outer_without;
   {
     FramedApp app;
-    decoratedAtStart = app.Platform()->IsDecorated();
+    decorated_at_start = app.platform()->IsDecorated();
 
     // When
-    (void)app.ChangeLook(BWindowLook::NoBorder);
-    withoutBorder = app.Platform()->IsDecorated();
-    outerWithout = app.Platform()->Frame();
-    (void)app.ChangeLook(BWindowLook::Bordered);
-    borderedAgain = app.Platform()->IsDecorated();
+    (void)app.change_look(BWindowLook::NoBorder);
+    without_border = app.platform()->IsDecorated();
+    outer_without = app.platform()->Frame();
+    (void)app.change_look(BWindowLook::Bordered);
+    bordered_again = app.platform()->IsDecorated();
   }
   const LookFrames frames;
   FramedApp borderless({}, BWindowLook::NoBorder);
-  const bool borderlessAtStart = borderless.Platform()->IsDecorated();
-  (void)borderless.ChangeLook(BWindowLook::Titled);
-  const bool titled = borderless.Platform()->IsDecorated();
-  const WindowFrameLayout titledLayout = borderless.Platform()->FrameLayout();
+  const bool borderless_at_start = borderless.platform()->IsDecorated();
+  (void)borderless.change_look(BWindowLook::Titled);
+  const bool titled = borderless.platform()->IsDecorated();
+  const WindowFrameLayout titled_layout = borderless.platform()->FrameLayout();
 
   // Then
-  EXPECT_TRUE(decoratedAtStart);
-  EXPECT_FALSE(withoutBorder);
-  EXPECT_EQ(outerWithout, (gfx::Rect{100, 100, 300, 200}));
-  EXPECT_TRUE(borderedAgain);
-  EXPECT_FALSE(borderlessAtStart);
+  EXPECT_TRUE(decorated_at_start);
+  EXPECT_FALSE(without_border);
+  EXPECT_EQ(outer_without, (gfx::Rect{100, 100, 300, 200}));
+  EXPECT_TRUE(bordered_again);
+  EXPECT_FALSE(borderless_at_start);
   EXPECT_TRUE(titled);
-  EXPECT_TRUE(titledLayout.shape.empty());
+  EXPECT_TRUE(titled_layout.shape.empty());
 }
 
 TEST(WindowFramesTest, TypesAreLooksAndFeels) {
@@ -734,11 +734,11 @@ TEST(WindowFramesTest, TypesAreLooksAndFeels) {
   };
 
   // When
-  const BMessage modal = app.ChangeType(BWindowType::Modal);
-  const BMessage document = app.ChangeType(BWindowType::Document);
-  const BMessage bordered = app.ChangeType(BWindowType::Bordered);
-  const BMessage untyped = app.ChangeType(BWindowType::Untyped);
-  const BMessage borderless = app.ChangeLook(BWindowLook::NoBorder);
+  const BMessage modal = app.change_type(BWindowType::Modal);
+  const BMessage document = app.change_type(BWindowType::Document);
+  const BMessage bordered = app.change_type(BWindowType::Bordered);
+  const BMessage untyped = app.change_type(BWindowType::Untyped);
+  const BMessage borderless = app.change_look(BWindowLook::NoBorder);
 
   // Then
   EXPECT_EQ(look(modal), BWindowLook::Modal);
@@ -773,44 +773,44 @@ TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
   const LookFrames frames;
   gfx::Rect floating;
   gfx::Rect modal;
-  std::size_t modalShapes = 0;
-  std::size_t documentShapes = 0;
+  std::size_t modal_shapes = 0;
+  std::size_t document_shapes = 0;
   gfx::Rect knob;
-  std::vector<WindowFrameArea> documentAreas;
+  std::vector<WindowFrameArea> document_areas;
 
   // When
   {
     FramedApp app({}, BWindowLook::Floating);
-    floating = app.Platform()->Frame();
+    floating = app.platform()->Frame();
   }
   {
     FramedApp app({}, BWindowLook::Modal);
-    modal = app.Platform()->Frame();
-    modalShapes = app.Platform()->FrameLayout().shape.size();
+    modal = app.platform()->Frame();
+    modal_shapes = app.platform()->FrameLayout().shape.size();
   }
   {
     FramedApp app({}, BWindowLook::Document);
-    const WindowFrameLayout layout = app.Platform()->FrameLayout();
-    documentShapes = layout.shape.size();
+    const WindowFrameLayout layout = app.platform()->FrameLayout();
+    document_shapes = layout.shape.size();
     knob = layout.shape.back();
-    documentAreas = layout.areas;
+    document_areas = layout.areas;
   }
 
   // Then
   EXPECT_EQ(floating, (gfx::Rect{97, 84, 303, 203}));
   EXPECT_EQ(modal, (gfx::Rect{95, 95, 305, 205}));
-  EXPECT_EQ(modalShapes, 4u);
-  EXPECT_EQ(documentShapes, 6u);
+  EXPECT_EQ(modal_shapes, 4u);
+  EXPECT_EQ(document_shapes, 6u);
   // the knob lies in the content's corner (content at {5, 24} in the window)
   EXPECT_GT(knob.x0, 5 + 200 - 20);
   EXPECT_EQ(knob.x1, 5 + 200);
   EXPECT_EQ(knob.y1, 24 + 100);
-  const bool knobResizes =
-      std::ranges::any_of(documentAreas, [&knob](const WindowFrameArea& area) {
+  const bool knob_resizes =
+      std::ranges::any_of(document_areas, [&knob](const WindowFrameArea& area) {
         return area.hit == WindowFrameHit::ResizeBottomRight &&
                area.rect.x0 <= knob.x0 && area.rect.y0 <= knob.y0;
       });
-  EXPECT_TRUE(knobResizes);
+  EXPECT_TRUE(knob_resizes);
 }
 
 TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
@@ -835,7 +835,7 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
   std::expected<void, Error> set = Failure(ErrorCode::NotFound);
 
   // When
-  (void)app.Window().find("probe").run([&](BView& view) {
+  (void)app.window().find("probe").run([&](BView& view) {
     BWindow& window = *view.Window();
     frame = window.DecoratorFrame();
     (void)window.GetDecoratorSettings(&before);
@@ -844,7 +844,7 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
     set = window.SetDecoratorSettings(settings);
     (void)window.GetDecoratorSettings(&after);
   });
-  const gfx::Rect outer = app.Platform()->Frame();
+  const gfx::Rect outer = app.platform()->Frame();
 
   // Then
   EXPECT_EQ(frame, (gfx::Rect{95, 76, 305, 205}));
@@ -876,7 +876,7 @@ TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
   std::vector<BMessage> after(3);
 
   // When
-  (void)app.Window().find("probe").run([&](BView& view) {
+  (void)app.window().find("probe").run([&](BView& view) {
     BWindow& window = *view.Window();
     const float locations[] = {30.0f, std::numeric_limits<float>::quiet_NaN(),
                                std::numeric_limits<float>::infinity()};
@@ -913,7 +913,7 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  const ViewRef probe = app.Window().find("probe");
+  const ViewRef probe = app.window().find("probe");
   ASSERT_TRUE(
       probe
           .run([](BView& view) {
@@ -924,14 +924,14 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
 
   for (const gfx::Size outer : {gfx::Size{2, 2}, gfx::Size{0, 0}}) {
     // When
-    HeadlessWindow* window = app.Platform();
+    HeadlessWindow* window = app.platform();
     ASSERT_NE(window, nullptr);
     window->ResizeTo(outer);
     BMessage resized(kWindowResized);
     (void)resized.AddFloat("width", outer.w);
     (void)resized.AddFloat("height", outer.h);
     ASSERT_TRUE(window->Send(resized).has_value());
-    (void)app.Drive().wait_for_idle();
+    (void)app.drive().wait_for_idle();
     gfx::Rect bounds = {-1, -1, -1, -1};
     gfx::Rect root = {-1, -1, -1, -1};
     ASSERT_TRUE(probe
@@ -942,14 +942,14 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
                       }
                     })
                     .has_value());
-    const std::optional<gfx::Rect> laidOut = probe.frame();
+    const std::optional<gfx::Rect> laid_out = probe.frame();
     const gfx::Size content = window->FrameLayout().contentSize;
-    const std::expected<BBitmap, Error> shown = app.Window().capture_frame();
+    const std::expected<BBitmap, Error> shown = app.window().capture_frame();
 
     // Then
     EXPECT_EQ(bounds, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
     EXPECT_EQ(root, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
-    EXPECT_EQ(laidOut, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
+    EXPECT_EQ(laid_out, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
     EXPECT_EQ(content.w, 0) << outer.w << " x " << outer.h;
     EXPECT_EQ(content.h, 0) << outer.w << " x " << outer.h;
     ASSERT_TRUE(shown.has_value()) << outer.w << " x " << outer.h;
@@ -974,15 +974,15 @@ TEST(WindowFramesTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent) {
   HeadlessPlatform::Options options;
   options.usable = {0, 0, 4, 4};
   FramedApp app({}, BWindowLook::Titled, options);
-  const ViewRef probe = app.Window().find("probe");
+  const ViewRef probe = app.window().find("probe");
 
   // When
   ASSERT_TRUE(
       probe.run([](BView& view) { view.Window()->Zoom(); }).has_value());
-  const gfx::Rect zoomed = app.Frame();
+  const gfx::Rect zoomed = app.frame();
   ASSERT_TRUE(
       probe.run([](BView& view) { view.Window()->Zoom(); }).has_value());
-  const gfx::Rect back = app.Frame();
+  const gfx::Rect back = app.frame();
 
   // Then
   EXPECT_EQ(zoomed.Width(), 0);
@@ -1004,7 +1004,7 @@ TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  const ViewRef probe = app.Window().find("probe");
+  const ViewRef probe = app.window().find("probe");
   BMessage before;
   BMessage after;
   std::expected<void, Error> set = Failure(ErrorCode::NotFound);
@@ -1047,11 +1047,11 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  const ViewRef probe = app.Window().find("probe");
-  float minWidth = -1;
-  float maxWidth = -1;
-  float minHeight = -1;
-  float maxHeight = -1;
+  const ViewRef probe = app.window().find("probe");
+  float min_width = -1;
+  float max_width = -1;
+  float min_height = -1;
+  float max_height = -1;
   gfx::Rect limited = {-1, -1, -1, -1};
   gfx::Rect resized = {-1, -1, -1, -1};
 
@@ -1060,21 +1060,21 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
                   .run([&](BView& view) {
                     BWindow& window = *view.Window();
                     window.SetSizeLimits(-50, -10, -50, -10);
-                    window.GetSizeLimits(&minWidth, &maxWidth, &minHeight,
-                                         &maxHeight);
+                    window.GetSizeLimits(&min_width, &max_width, &min_height,
+                                         &max_height);
                     limited = window.Bounds();
                     window.ResizeTo(-20, -20);
                     resized = window.Bounds();
                   })
                   .has_value());
-  (void)app.Drive().wait_for_idle();
-  const gfx::Size content = app.Platform()->FrameLayout().contentSize;
+  (void)app.drive().wait_for_idle();
+  const gfx::Size content = app.platform()->FrameLayout().contentSize;
 
   // Then
-  EXPECT_EQ(minWidth, 0);
-  EXPECT_EQ(maxWidth, 0);
-  EXPECT_EQ(minHeight, 0);
-  EXPECT_EQ(maxHeight, 0);
+  EXPECT_EQ(min_width, 0);
+  EXPECT_EQ(max_width, 0);
+  EXPECT_EQ(min_height, 0);
+  EXPECT_EQ(max_height, 0);
   EXPECT_EQ(limited, (gfx::Rect{0, 0, 0, 0}));
   EXPECT_EQ(resized, (gfx::Rect{0, 0, 0, 0}));
   EXPECT_EQ(content.w, 0);
@@ -1091,7 +1091,7 @@ TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame) {
   //   ({4, 4, 20, 20}, {24, 4, 40, 20}, {44, 4, 60, 20}); without the
   //   minimize button when the window is not minimizable.
   // Why it matters: A look outside NewGUI (the macOS look, a plugin) draws
-  //   its own frame through CreateWindowDecorator(); under Wayland the
+  //   its own frame through create_window_decorator(); under Wayland the
   //   window system moves the window by itself and passes on clicks only
   //   in the areas it was told of, so a button missing there could not be
   //   clicked.
@@ -1115,13 +1115,13 @@ TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame) {
   gfx::Rect content;
   {
     FramedApp app;
-    content = app.Frame();
-    offset = app.Platform()->FrameLayout().contentOffset;
-    all = buttons(app.Platform()->FrameLayout());
+    content = app.frame();
+    offset = app.platform()->FrameLayout().contentOffset;
+    all = buttons(app.platform()->FrameLayout());
   }
-  FramedApp notMinimizable(BWindowFlag::NotMinimizable);
+  FramedApp not_minimizable(BWindowFlag::NotMinimizable);
   const std::vector<gfx::Rect> two =
-      buttons(notMinimizable.Platform()->FrameLayout());
+      buttons(not_minimizable.platform()->FrameLayout());
 
   // Then
   EXPECT_EQ(content, (gfx::Rect{100, 100, 300, 200}));
@@ -1132,31 +1132,31 @@ TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame) {
 }
 
 // The StubDecorator with strips of 4 left and right of the content where
-// the primary button resizes the window (ResizeAreas()).
+// the primary button resizes the window (resize_areas()).
 class EdgeDecorator : public StubDecorator {
  public:
   using StubDecorator::StubDecorator;
 
-  gfx::Rect Bounds() const override {
-    const gfx::Rect bounds = StubDecorator::Bounds();
+  gfx::Rect bounds() const override {
+    const gfx::Rect bounds = StubDecorator::bounds();
     return {bounds.x0 - 4, bounds.y0, bounds.x1 + 4, bounds.y1};
   }
 
-  std::vector<gfx::Rect> Footprint() const override {
-    std::vector<gfx::Rect> footprint = StubDecorator::Footprint();
-    for (const ResizeArea& area : _Strips()) {
+  std::vector<gfx::Rect> footprint() const override {
+    std::vector<gfx::Rect> footprint = StubDecorator::footprint();
+    for (const ResizeArea& area : strips()) {
       footprint.push_back(area.rect);
     }
     return footprint;
   }
 
-  std::vector<ResizeArea> ResizeAreas() const override { return _Strips(); }
+  std::vector<ResizeArea> resize_areas() const override { return strips(); }
 
  private:
-  std::vector<ResizeArea> _Strips() const {
-    const gfx::Size size = ContentSize();
-    return {{{-4, 0, 0, size.h}, Region::LeftBorder},
-            {{size.w, 0, size.w + 4, size.h}, Region::RightBorder}};
+  std::vector<ResizeArea> strips() const {
+    const gfx::Size size = content_size();
+    return {{{-4, 0, 0, size.h}, Region::left_border},
+            {{size.w, 0, size.w + 4, size.h}, Region::right_border}};
   }
 };
 
@@ -1164,34 +1164,35 @@ class EdgeDecorator : public StubDecorator {
 // duration of a test.
 class EdgeFrame {
  public:
-  EdgeFrame() : fLook((_Register(), "edge-frame")) {}
+  EdgeFrame() : look_((register_look(), "edge-frame")) {}
 
  private:
   class Look : public StubLook {
    public:
-    LookInfo Info() const override {
-      return {"edge-frame", "Stub with edges", 1, ConformanceLevel::C1, {}};
+    look::LookInfo info() const override {
+      return {
+          "edge-frame", "Stub with edges", 1, look::ConformanceLevel::c1, {}};
     }
 
-    std::unique_ptr<WindowDecorator> CreateWindowDecorator(
+    std::unique_ptr<look::WindowDecorator> create_window_decorator(
         const text::TextSystem& text) const override {
       return std::make_unique<EdgeDecorator>(text);
     }
   };
 
-  static bool _Register() {
-    static const bool registered = LookRegistry::Default().Register(
+  static bool register_look() {
+    static const bool registered = look::LookRegistry::get_default().add(
         "edge-frame", [] { return std::make_shared<const Look>(); });
     return registered;
   }
 
-  ScopedLook fLook;
+  ScopedLook look_;
 };
 
 TEST(WindowFramesTest, AFrameMayResizeAtItsEdges) {
   // What is tested: A framed window of 200 x 100 at (100, 100) whose frame
   //   has strips of 4 left and right of the content where the primary
-  //   button resizes it (ResizeAreas()); the right strip dragged 30 to the
+  //   button resizes it (resize_areas()); the right strip dragged 30 to the
   //   right, then the left strip 20 to the left; the same window not
   //   resizable.
   // Success criteria: The window system is told the strips as areas that
@@ -1223,16 +1224,16 @@ TEST(WindowFramesTest, AFrameMayResizeAtItsEdges) {
   gfx::Rect leftward;
   {
     FramedApp app;
-    areas = resizing(app.Platform()->FrameLayout());
-    (void)app.Drive().drag(app.Window(), {202, 50}, {232, 50});
-    wider = app.Frame();
+    areas = resizing(app.platform()->FrameLayout());
+    (void)app.drive().drag(app.window(), {202, 50}, {232, 50});
+    wider = app.frame();
     // one step: the driver gives its points relative to the window, which
     // moves left as it grows
-    (void)app.Drive().drag(app.Window(), {-2, 50}, {-22, 50}, 1);
-    leftward = app.Frame();
+    (void)app.drive().drag(app.window(), {-2, 50}, {-22, 50}, 1);
+    leftward = app.frame();
   }
   FramedApp fixed(BWindowFlag::NotResizable);
-  const auto none = resizing(fixed.Platform()->FrameLayout());
+  const auto none = resizing(fixed.platform()->FrameLayout());
 
   // Then
   const std::vector<std::pair<gfx::Rect, WindowFrameHit>> expected = {
@@ -1261,35 +1262,35 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
   const LookFrames frames;
   const EdgeFrame look;
   const auto cursor = [](FramedApp& app) {
-    return static_cast<BCursorID>(app.Host().Cursor().system);
+    return static_cast<BCursorID>(app.host().Cursor().system);
   };
 
   // When
   std::vector<BCursorID> shown;
   {
     FramedApp app;
-    app.Mouse(kMouseMoved, {202, 50}, 0);
+    app.mouse(kMouseMoved, {202, 50}, 0);
     shown.push_back(cursor(app));
-    app.Mouse(kMouseMoved, {100, 50}, 0);
+    app.mouse(kMouseMoved, {100, 50}, 0);
     shown.push_back(cursor(app));
-    app.Mouse(kMouseMoved, {-2, 50}, 0);
+    app.mouse(kMouseMoved, {-2, 50}, 0);
     shown.push_back(cursor(app));
     BMessage left(kMouseMoved);
     (void)left.AddPoint("where", {1, 50});
     (void)left.AddBool("be:exited", true);
-    (void)app.Platform()->Send(left);
-    (void)app.Drive().wait_for_idle();
+    (void)app.platform()->Send(left);
+    (void)app.drive().wait_for_idle();
     shown.push_back(cursor(app));
   }
   FramedApp fixed(BWindowFlag::NotResizable);
-  fixed.Mouse(kMouseMoved, {202, 50}, 0);
-  const BCursorID notResizable = cursor(fixed);
+  fixed.mouse(kMouseMoved, {202, 50}, 0);
+  const BCursorID not_resizable = cursor(fixed);
 
   // Then
   EXPECT_EQ(shown, (std::vector<BCursorID>{
                        BCursorID::ResizeEastWest, BCursorID::SystemDefault,
                        BCursorID::ResizeEastWest, BCursorID::SystemDefault}));
-  EXPECT_EQ(notResizable, BCursorID::SystemDefault);
+  EXPECT_EQ(not_resizable, BCursorID::SystemDefault);
 }
 
 TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
@@ -1311,34 +1312,34 @@ TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
   const LookFrames frames;
   const EdgeFrame look;
   const auto cursor = [](FramedApp& app) {
-    return static_cast<BCursorID>(app.Host().Cursor().system);
+    return static_cast<BCursorID>(app.host().Cursor().system);
   };
 
   // When
-  BCursorID onStrip = BCursorID::SystemDefault;
-  BCursorID withoutBorder = BCursorID::SystemDefault;
+  BCursorID on_strip = BCursorID::SystemDefault;
+  BCursorID without_border = BCursorID::SystemDefault;
   {
     FramedApp app;
-    app.Mouse(kMouseMoved, {202, 50}, 0);
-    onStrip = cursor(app);
-    (void)app.ChangeLook(BWindowLook::NoBorder);
-    withoutBorder = cursor(app);
+    app.mouse(kMouseMoved, {202, 50}, 0);
+    on_strip = cursor(app);
+    (void)app.change_look(BWindowLook::NoBorder);
+    without_border = cursor(app);
   }
   gfx::Rect after;
   {
     FramedApp app;
-    app.Mouse(kMouseMoved, {202, 50}, 0);
-    app.Mouse(kMouseDown, {202, 50}, 1);
-    (void)app.ChangeLook(BWindowLook::NoBorder);
-    (void)app.ChangeLook(BWindowLook::Titled);
-    app.Mouse(kMouseMoved, {232, 50}, 1);
-    app.Mouse(kMouseUp, {232, 50}, 0);
-    after = app.Frame();
+    app.mouse(kMouseMoved, {202, 50}, 0);
+    app.mouse(kMouseDown, {202, 50}, 1);
+    (void)app.change_look(BWindowLook::NoBorder);
+    (void)app.change_look(BWindowLook::Titled);
+    app.mouse(kMouseMoved, {232, 50}, 1);
+    app.mouse(kMouseUp, {232, 50}, 0);
+    after = app.frame();
   }
 
   // Then
-  EXPECT_EQ(onStrip, BCursorID::ResizeEastWest);
-  EXPECT_EQ(withoutBorder, BCursorID::SystemDefault);
+  EXPECT_EQ(on_strip, BCursorID::ResizeEastWest);
+  EXPECT_EQ(without_border, BCursorID::SystemDefault);
   EXPECT_EQ(after, (gfx::Rect{100, 100, 300, 200}));
 }
 
@@ -1359,28 +1360,28 @@ TEST(WindowFramesTest, TheMinimizeButtonMinimizes) {
   const StubFrame look;
 
   // When
-  bool keptShown = false;
+  bool kept_shown = false;
   bool minimized = false;
   {
     FramedApp app;
-    app.Mouse(kMouseDown, {32, -12}, 1);
-    app.Mouse(kMouseMoved, {100, 50}, 1);
-    app.Mouse(kMouseUp, {100, 50}, 0);
-    keptShown = !app.Platform()->IsMinimized();
-    ASSERT_TRUE(app.Drive().click_at(app.Window(), {32, -12}).has_value());
-    (void)app.Drive().wait_for_idle();
-    minimized = app.Platform()->IsMinimized();
+    app.mouse(kMouseDown, {32, -12}, 1);
+    app.mouse(kMouseMoved, {100, 50}, 1);
+    app.mouse(kMouseUp, {100, 50}, 0);
+    kept_shown = !app.platform()->IsMinimized();
+    ASSERT_TRUE(app.drive().click_at(app.window(), {32, -12}).has_value());
+    (void)app.drive().wait_for_idle();
+    minimized = app.platform()->IsMinimized();
   }
-  FramedApp notMinimizable(BWindowFlag::NotMinimizable);
-  ASSERT_TRUE(notMinimizable.Drive()
-                  .click_at(notMinimizable.Window(), {32, -12})
+  FramedApp not_minimizable(BWindowFlag::NotMinimizable);
+  ASSERT_TRUE(not_minimizable.drive()
+                  .click_at(not_minimizable.window(), {32, -12})
                   .has_value());
-  (void)notMinimizable.Drive().wait_for_idle();
+  (void)not_minimizable.drive().wait_for_idle();
 
   // Then
-  EXPECT_TRUE(keptShown);
+  EXPECT_TRUE(kept_shown);
   EXPECT_TRUE(minimized);
-  EXPECT_FALSE(notMinimizable.Platform()->IsMinimized());
+  EXPECT_FALSE(not_minimizable.platform()->IsMinimized());
 }
 
 TEST(WindowFramesTest, TheFrameShowsWhatTheMouseIsOver) {
@@ -1401,26 +1402,26 @@ TEST(WindowFramesTest, TheFrameShowsWhatTheMouseIsOver) {
   const auto drawn = []() { return StubDecorator::LastDrawnHover().load(); };
 
   // When
-  app.Mouse(kMouseMoved, {12, -12}, 0);
-  const Region onClose = drawn();
-  app.Mouse(kMouseMoved, {32, -12}, 0);
-  const Region onMinimize = drawn();
-  app.Mouse(kMouseMoved, {100, 50}, 0);
-  const Region inContent = drawn();
-  app.Mouse(kMouseMoved, {12, -12}, 0);
+  app.mouse(kMouseMoved, {12, -12}, 0);
+  const Region on_close = drawn();
+  app.mouse(kMouseMoved, {32, -12}, 0);
+  const Region on_minimize = drawn();
+  app.mouse(kMouseMoved, {100, 50}, 0);
+  const Region in_content = drawn();
+  app.mouse(kMouseMoved, {12, -12}, 0);
   BMessage left(kMouseMoved);
   (void)left.AddPoint("where", {12, 12});
   (void)left.AddInt32("buttons", 0);
   (void)left.AddBool("be:exited", true);
-  ASSERT_TRUE(app.Platform()->Send(left).has_value());
-  (void)app.Drive().wait_for_idle();
+  ASSERT_TRUE(app.platform()->Send(left).has_value());
+  (void)app.drive().wait_for_idle();
   const Region outside = drawn();
 
   // Then
-  EXPECT_EQ(onClose, Region::CloseButton);
-  EXPECT_EQ(onMinimize, Region::MinimizeButton);
-  EXPECT_EQ(inContent, Region::None);
-  EXPECT_EQ(outside, Region::None);
+  EXPECT_EQ(on_close, Region::close_button);
+  EXPECT_EQ(on_minimize, Region::minimize_button);
+  EXPECT_EQ(in_content, Region::none);
+  EXPECT_EQ(outside, Region::none);
 }
 
 }  // namespace

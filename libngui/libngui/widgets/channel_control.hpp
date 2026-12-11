@@ -55,7 +55,7 @@ class NGUI_EXPORT BChannelControl : public BControl {
   /*!< A control for a layout. */
   ~BChannelControl() override;
 
-  void Draw(DrawContext& context) override = 0;
+  void Draw(look::DrawContext& context) override = 0;
   void MouseDown(gfx::Point where) override = 0;
   void KeyDown(std::string_view bytes) override = 0;
   void GetPreferredSize(float* width, float* height) override = 0;

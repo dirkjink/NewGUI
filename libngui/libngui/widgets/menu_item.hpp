@@ -95,9 +95,9 @@ class NGUI_EXPORT BMenuItem : public BInvoker {
   /*!< The size of the label (Haiku's measure). */
   virtual std::string TruncateLabel(float maxWidth);
   /*!< The label shortened in the middle to \a maxWidth. */
-  virtual void DrawContent(DrawContext& context);
+  virtual void DrawContent(look::DrawContext& context);
   /*!< The label at ContentLocation(), and its trigger. */
-  virtual void Draw(DrawContext& context);
+  virtual void Draw(look::DrawContext& context);
   /*!< Background when selected, content, mark, shortcut
        and submenu arrow. */
   virtual void Highlight(bool highlight);
@@ -108,9 +108,9 @@ class NGUI_EXPORT BMenuItem : public BInvoker {
   /*!< Where the content starts: the frame's left top
        corner plus the menu's item margins. */
 
-  gfx::Color LowColor(const DrawContext& context) const;
+  gfx::Color LowColor(const look::DrawContext& context) const;
   /*!< The background color: selected or not. */
-  gfx::Color HighColor(const DrawContext& context) const;
+  gfx::Color HighColor(const look::DrawContext& context) const;
   /*!< The text color: selected, enabled or disabled. */
 
  private:
@@ -127,9 +127,9 @@ class NGUI_EXPORT BMenuItem : public BInvoker {
   static uint64 _NextSerial();
   void _InitMenuData(std::unique_ptr<BMenu> menu);
   bool _IsActivated() const;
-  void _DrawMarkSymbol(DrawContext& context);
-  void _DrawShortcutSymbol(DrawContext& context, bool submenus);
-  void _DrawSubmenuSymbol(DrawContext& context);
+  void _DrawMarkSymbol(look::DrawContext& context);
+  void _DrawShortcutSymbol(look::DrawContext& context, bool submenus);
+  void _DrawSubmenuSymbol(look::DrawContext& context);
 
   std::string fLabel;
   BMenu* fSubmenu = nullptr;

@@ -20,74 +20,79 @@ namespace ngui::test {
 // row of buttons (normal, default, pressed, disabled), check boxes and
 // radio buttons (off, on, partially on), a slider and a scroll bar, a menu
 // field, a text control and a group frame.
-inline gfx::DisplayListRef LookGallery(const ControlLook& look) {
+inline gfx::DisplayListRef LookGallery(const look::ControlLook& look) {
   const gfx::Color kPanel =
-      Palette::Default().Get(BColorWhich::PanelBackground);
+      look::Palette::get_default().get(look::ColorRole::panel_background);
   const FixedTextSystem text;
   const gfx::Caps caps;
   gfx::Canvas canvas({0, 0, 240, 136});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   canvas.FillRect({0, 0, 240, 136}, {.color = kPanel});
 
-  const auto button = [&](gfx::Rect rect, ControlStateFlags flags) {
-    look.DrawButtonFrame(context, rect, kPanel, kPanel, flags);
-    look.DrawButtonBackground(context, rect, kPanel, flags);
+  const auto button = [&](gfx::Rect rect, look::ControlStateFlags flags) {
+    look.draw_button_frame(context, rect, kPanel, kPanel, flags);
+    look.draw_button_background(context, rect, kPanel, flags);
   };
   button({8, 8, 58, 32}, {});
-  button({64, 5, 120, 35}, ControlState::DefaultButton);
-  button({126, 8, 176, 32}, ControlState::Activated);
-  button({182, 8, 232, 32}, ControlState::Disabled);
+  button({64, 5, 120, 35}, look::ControlState::default_button);
+  button({126, 8, 176, 32}, look::ControlState::activated);
+  button({182, 8, 232, 32}, look::ControlState::disabled);
 
-  const ControlStateFlags marks[] = {
-      {}, ControlState::Activated, ControlState::PartiallyActivated};
+  const look::ControlStateFlags marks[] = {
+      {},
+      look::ControlState::activated,
+      look::ControlState::partially_activated};
   float x = 8;
-  for (const ControlStateFlags flags : marks) {
+  for (const look::ControlStateFlags flags : marks) {
     gfx::Rect box{x, 42, x + 14, 56};
-    look.DrawCheckBox(context, box, kPanel, flags);
+    look.draw_check_box(context, box, kPanel, flags);
     gfx::Rect radio{x + 20, 42, x + 34, 56};
-    look.DrawRadioButton(context, radio, kPanel, flags);
+    look.draw_radio_button(context, radio, kPanel, flags);
     x += 44;
   }
   gfx::Rect focused{140, 42, 154, 56};
-  look.DrawCheckBox(context, focused, kPanel,
-                    ControlState::Activated | ControlState::Focused);
+  look.draw_check_box(
+      context, focused, kPanel,
+      look::ControlState::activated | look::ControlState::focused);
 
   gfx::Rect bar{8, 70, 120, 76};
-  look.DrawSliderBar(context, bar, kPanel,
-                     Palette::Default().Get(BColorWhich::ControlHighlight),
-                     look.SliderBarColor(Palette::Default(), kPanel), 0.4f, {},
-                     BOrientation::Horizontal);
+  look.draw_slider_bar(
+      context, bar, kPanel,
+      look::Palette::get_default().get(look::ColorRole::control_highlight),
+      look.slider_bar_color(look::Palette::get_default(), kPanel), 0.4f, {},
+      BOrientation::Horizontal);
   gfx::Rect thumb{48, 64, 64, 82};
-  look.DrawSliderThumb(context, thumb, kPanel, {}, BOrientation::Horizontal);
+  look.draw_slider_thumb(context, thumb, kPanel, {}, BOrientation::Horizontal);
 
   gfx::Rect scroll{130, 66, 232, 80};
   gfx::Rect scrollBorder = scroll;
-  look.DrawScrollBarBorder(context, scrollBorder, kPanel, {},
-                           BOrientation::Horizontal);
+  look.draw_scroll_bar_border(context, scrollBorder, kPanel, {},
+                              BOrientation::Horizontal);
   gfx::Rect track{144, 67, 218, 79};
-  look.DrawScrollBarBackground(context, track, kPanel, {},
-                               BOrientation::Horizontal);
+  look.draw_scroll_bar_background(context, track, kPanel, {},
+                                  BOrientation::Horizontal);
   gfx::Rect knob{160, 67, 190, 79};
-  look.DrawScrollBarThumb(context, knob, kPanel, {}, BOrientation::Horizontal,
-                          KnobStyle::Lines);
-  look.DrawScrollBarButton(context, {131, 67, 144, 79}, kPanel,
-                           Palette::Default().Get(BColorWhich::ControlText), {},
-                           ArrowDirection::Left, BOrientation::Horizontal,
-                           false);
-  look.DrawScrollBarButton(context, {218, 67, 231, 79}, kPanel,
-                           Palette::Default().Get(BColorWhich::ControlText), {},
-                           ArrowDirection::Right, BOrientation::Horizontal,
-                           false);
+  look.draw_scroll_bar_thumb(context, knob, kPanel, {},
+                             BOrientation::Horizontal, look::KnobStyle::lines);
+  look.draw_scroll_bar_button(
+      context, {131, 67, 144, 79}, kPanel,
+      look::Palette::get_default().get(look::ColorRole::control_text), {},
+      look::ArrowDirection::left, BOrientation::Horizontal, false);
+  look.draw_scroll_bar_button(
+      context, {218, 67, 231, 79}, kPanel,
+      look::Palette::get_default().get(look::ColorRole::control_text), {},
+      look::ArrowDirection::right, BOrientation::Horizontal, false);
 
   gfx::Rect menuField{8, 92, 110, 114};
-  look.DrawMenuFieldFrame(context, menuField, kPanel, kPanel);
-  look.DrawMenuFieldBackground(context, menuField, kPanel, true);
+  look.draw_menu_field_frame(context, menuField, kPanel, kPanel);
+  look.draw_menu_field_background(context, menuField, kPanel, true);
 
   gfx::Rect textControl{118, 92, 232, 114};
-  look.DrawTextControlBorder(context, textControl, kPanel);
+  look.draw_text_control_border(context, textControl, kPanel);
 
   gfx::Rect group{4, 120, 236, 132};
-  look.DrawGroupFrame(context, group, kPanel);
+  look.draw_group_frame(context, group, kPanel);
   return canvas.Finish();
 }
 

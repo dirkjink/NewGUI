@@ -69,7 +69,7 @@ class NGUI_EXPORT BStringView : public BView {
   BAlignment LayoutAlignment() override;
   /*!< Its alignment, vertically centered. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< Draws the lines in the panel text color. */
 
   // Accessibility

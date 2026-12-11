@@ -41,15 +41,15 @@ BPictureButton::BPictureButton(std::string_view name, const BPicture& off,
 
 BPictureButton::~BPictureButton() = default;
 
-void BPictureButton::Draw(DrawContext& context) {
+void BPictureButton::Draw(look::DrawContext& context) {
   if (const BPicture* picture = _PictureNow(); picture != nullptr) {
     picture->Draw(context.canvas);
   }
 
   if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
-    context.canvas.StrokeRect(Bounds(),
-                              gfx::Paint{.color = context.palette.Get(
-                                             BColorWhich::KeyboardNavigation)});
+    context.canvas.StrokeRect(
+        Bounds(), gfx::Paint{.color = context.palette.get(
+                                 look::ColorRole::keyboard_navigation)});
   }
 }
 

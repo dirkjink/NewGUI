@@ -88,43 +88,44 @@ BButton::BButton(std::string_view label, std::unique_ptr<BMessage> message)
 
 BButton::~BButton() {}
 
-void BButton::Draw(DrawContext& context) {
+void BButton::Draw(look::DrawContext& context) {
   gfx::Rect rect = Bounds();
-  const gfx::Color background =
-      ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
+  const gfx::Color background = ViewColor().value_or(
+      context.palette.get(look::ColorRole::panel_background));
 
   // Behave like BeOS: the colors of the button do not depend on the current
   // view colors. This is relied upon by some code that overrides Draw, changes
   // the colors before calling the superclass draw, and don't expect that to
   // have any effect. For example, this is seen in LibLayout used in
   // Wonderbrush.
-  const gfx::Color text = context.palette.Get(BColorWhich::ControlText);
-  const gfx::Color base = context.palette.Get(BColorWhich::ControlBackground);
+  const gfx::Color text = context.palette.get(look::ColorRole::control_text);
+  const gfx::Color base =
+      context.palette.get(look::ColorRole::control_background);
 
-  const ControlLook& look = Look();
-  ControlStateFlags flags = look.Flags(*this);
+  const look::ControlLook& look = Look();
+  look::ControlStateFlags flags = look.flags(*this);
   if (_Flag(FLAG_DEFAULT)) {
-    flags |= ControlState::DefaultButton;
+    flags |= look::ControlState::default_button;
   }
   if (_Flag(FLAG_FLAT) && !IsTracking()) {
-    flags |= ControlState::Flat;
+    flags |= look::ControlState::flat;
   }
   if (_Flag(FLAG_INSIDE)) {
-    flags |= ControlState::Hover;
+    flags |= look::ControlState::hover;
   }
 
-  look.DrawButtonFrame(context, rect, base, background, flags);
+  look.draw_button_frame(context, rect, base, background, flags);
 
   if (fBehavior == BBehavior::PopUp) {
-    look.DrawButtonWithPopUpBackground(context, rect, base, flags);
+    look.draw_button_with_pop_up_background(context, rect, base, flags);
   } else {
-    look.DrawButtonBackground(context, rect, base, flags);
+    look.draw_button_background(context, rect, base, flags);
   }
 
   const BBitmap* icon = IconBitmap(
       Value() == kControlOff ? BIconState::Inactive : BIconState::Active,
       !IsEnabled());
-  look.DrawLabel(
+  look.draw_label(
       context, Label(), icon != nullptr ? icon->Image() : 0, rect, base, flags,
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle},
       &text);
@@ -355,18 +356,19 @@ void BButton::LayoutInvalidated(bool /* descendants*/) {
 
 gfx::Size BButton::_ValidatePreferredSize() {
   if (fPreferredSize.w < 0) {
-    const ControlLook& look = Look();
+    const look::ControlLook& look = Look();
     const text::TextSystem& text = text::TextSystem::get_default();
-    const BackgroundType backgroundType = fBehavior == BBehavior::PopUp
-                                              ? BackgroundType::ButtonWithPopUp
-                                              : BackgroundType::Button;
-    const Insets insets = look.FrameAndBackgroundInsets(
-        text, FrameType::Button, backgroundType,
-        IsDefault() ? ControlStateFlags(ControlState::DefaultButton)
-                    : ControlStateFlags());
+    const look::BackgroundType backgroundType =
+        fBehavior == BBehavior::PopUp ? look::BackgroundType::button_with_pop_up
+                                      : look::BackgroundType::button;
+    const look::Insets insets = look.frame_and_background_insets(
+        text, look::FrameType::button, backgroundType,
+        IsDefault()
+            ? look::ControlStateFlags(look::ControlState::default_button)
+            : look::ControlStateFlags());
 
     // width
-    const float labelSpacing = look.DefaultLabelSpacing(text);
+    const float labelSpacing = look.default_label_spacing(text);
     float width = insets.left + insets.right + labelSpacing - 1;
 
     const bool hasLabel = !Label().empty();
@@ -411,7 +413,7 @@ gfx::Size BButton::_ValidatePreferredSize() {
 
     // NewGUI: the look may set the height (18.13), a pixel count
     if (const std::optional<float> lookHeight =
-            look.ControlHeight(ControlKind::Button, text)) {
+            look.control_height(look::ControlKind::button, text)) {
       height = *lookHeight - 1;
     }
 
@@ -429,11 +431,11 @@ gfx::Rect BButton::_PopUpRect() const {
     return {0, 0, 0, 0};
   }
 
-  const Insets insets = Look().FrameAndBackgroundInsets(
-      text::TextSystem::get_default(), FrameType::Button,
-      BackgroundType::ButtonWithPopUp,
-      IsDefault() ? ControlStateFlags(ControlState::DefaultButton)
-                  : ControlStateFlags());
+  const look::Insets insets = Look().frame_and_background_insets(
+      text::TextSystem::get_default(), look::FrameType::button,
+      look::BackgroundType::button_with_pop_up,
+      IsDefault() ? look::ControlStateFlags(look::ControlState::default_button)
+                  : look::ControlStateFlags());
 
   // Haiku: rect.left = rect.right - right + 1 with inclusive rectangles,
   // the same pixels as x1 - right on half-open ones.

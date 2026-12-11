@@ -61,7 +61,7 @@ class NGUI_EXPORT BChannelSlider : public BChannelControl {
   void MessageReceived(BMessage* message) override;
   /*!< Scripting of "Orientation"; otherwise as
        BChannelControl's. */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< Labels and channels. */
   void MouseDown(gfx::Point where) override;
   /*!< Starts dragging the channel under it. */
@@ -94,15 +94,15 @@ class NGUI_EXPORT BChannelSlider : public BChannelControl {
   bool SupportsIndividualLimits() const override;
   /*!< false. */
 
-  virtual void DrawChannel(DrawContext& context, int32 channel, gfx::Rect area,
-                           bool pressed);
+  virtual void DrawChannel(look::DrawContext& context, int32 channel,
+                           gfx::Rect area, bool pressed);
   /*!< \a channel's groove and thumb in \a area (its
        thumb frame at the start of the groove). */
-  virtual void DrawGroove(DrawContext& context, int32 channel,
+  virtual void DrawGroove(look::DrawContext& context, int32 channel,
                           gfx::Point leftTop, gfx::Point rightBottom);
   /*!< The look's slider bar along the line. */
-  virtual void DrawThumb(DrawContext& context, int32 channel, gfx::Point where,
-                         bool pressed);
+  virtual void DrawThumb(look::DrawContext& context, int32 channel,
+                         gfx::Point where, bool pressed);
   /*!< The look's slider thumb centered at \a where. */
   virtual gfx::Rect ThumbFrameFor(int32 channel);
   /*!< Where \a channel's thumb is at the start of its

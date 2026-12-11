@@ -154,7 +154,7 @@ TEST(GroupLayoutTest, SpacingConstantsFollowTheLookAndFont) {
   // after a change of font or look (resolved when used, rule L11).
   //
   // Given
-  const auto look = CreateBeLook();
+  const auto look = look::create_be_look();
   const text::TextSystem& text = text::TextSystem::get_default();
   BView owner({0, 0, 200, 50}, "owner");
   auto* group = static_cast<layout::GroupLayout*>(owner.SetLayout(
@@ -521,8 +521,8 @@ TEST(GroupLayoutTest, GroupAndGridViewsKeepTheirKindOfLayout) {
   ASSERT_NE(gridView.grid_layout(), nullptr);
   EXPECT_EQ(gridView.grid_layout()->horizontal_spacing(), 4);
   EXPECT_EQ(gridView.grid_layout()->vertical_spacing(), 5);
-  EXPECT_EQ(groupView.ViewColor(),
-            Palette::Default().Get(BColorWhich::PanelBackground));
+  EXPECT_EQ(groupView.ViewColor(), look::Palette::get_default().get(
+                                       look::ColorRole::panel_background));
 }
 
 TEST(GroupLayoutTest, AFrameHookThatRemovesAnItemLaysOutAnew) {

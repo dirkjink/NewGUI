@@ -81,7 +81,7 @@ class NGUI_EXPORT BMenuBar : public BMenu {
        The window's MenusEnded() then comes with the next
        message (it may remove the bar, which is being
        detached). */
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< Border, background and items. */
   void MouseDown(gfx::Point where) override;
   /*!< Starts tracking the menus. */
@@ -98,9 +98,9 @@ class NGUI_EXPORT BMenuBar : public BMenu {
   /*!< Kept for ported code. */
   BMenuBarBorder Border() const;
   /*!< Kept for ported code. */
-  void SetBorders(BorderFlags borders);
+  void SetBorders(look::BorderFlags borders);
   /*!< The sides of the bar's background frame. */
-  BorderFlags Borders() const;
+  look::BorderFlags Borders() const;
   /*!< The sides of the bar's background frame. */
 
   bool IsTracking() const;
@@ -147,7 +147,7 @@ class NGUI_EXPORT BMenuBar : public BMenu {
                     gfx::Rect* specialRect = nullptr);
 
   BMenuBarBorder fBorder = BMenuBarBorder::Frame;
-  BorderFlags fBorders = kAllBorders;
+  look::BorderFlags fBorders = look::all_borders;
   std::unique_ptr<MenuTracker> fTracker;
   bool fUsesSystemMenuBar = true;
   bool fHiddenForSystemMenuBar = false;

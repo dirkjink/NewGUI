@@ -9,11 +9,11 @@
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
 #include <libngui/look/private/ported_look.hpp>
 
-namespace ngui {
+namespace ngui::look {
 
-std::shared_ptr<const ControlLook> CreateHaikuLook() {
-  return std::make_shared<const detail::PortedLook<compat::HaikuControlLook>>(
-      LookInfo{"haiku", "Haiku", 1, ConformanceLevel::C2, {}});
+std::shared_ptr<const ControlLook> create_haiku_look() {
+  return std::make_shared<const details::PortedLook<compat::HaikuControlLook>>(
+      LookInfo{"haiku", "Haiku", 1, ConformanceLevel::c2, {}});
 }
 
-}  // namespace ngui
+}  // namespace ngui::look

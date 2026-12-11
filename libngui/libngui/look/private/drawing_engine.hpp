@@ -11,35 +11,35 @@
 #include <libngui/compat/private/compat_view.hpp>
 #include <libngui/compat/private/gradient.hpp>
 
-namespace ngui::detail::decor {
+namespace ngui::look::details::decor {
 
-inline void StrokeLine(compat::CompatView& view, compat::BPoint start,
-                       compat::BPoint end, compat::rgb_color color) {
+inline void stroke_line(compat::CompatView& view, compat::BPoint start,
+                        compat::BPoint end, compat::rgb_color color) {
   view.SetHighColor(color);
   view.StrokeLine(start, end);
 }
 
-inline void StrokeRect(compat::CompatView& view, compat::BRect rect,
-                       compat::rgb_color color) {
+inline void stroke_rect(compat::CompatView& view, compat::BRect rect,
+                        compat::rgb_color color) {
   view.SetHighColor(color);
   view.StrokeRect(rect);
 }
 
-inline void FillRect(compat::CompatView& view, compat::BRect rect,
-                     compat::rgb_color color) {
+inline void fill_rect(compat::CompatView& view, compat::BRect rect,
+                      compat::rgb_color color) {
   view.SetHighColor(color);
   view.FillRect(rect);
 }
 
-inline void FillRect(compat::CompatView& view, compat::BRect rect,
-                     const compat::BGradientLinear& gradient) {
+inline void fill_rect(compat::CompatView& view, compat::BRect rect,
+                      const compat::BGradientLinear& gradient) {
   view.FillRect(rect, gradient);
 }
 
-inline void StrokePoint(compat::CompatView& view, compat::BPoint point,
-                        compat::rgb_color color) {
+inline void stroke_point(compat::CompatView& view, compat::BPoint point,
+                         compat::rgb_color color) {
   view.SetHighColor(color);
   view.FillRect(compat::BRect(point, point));
 }
 
-}  // namespace ngui::detail::decor
+}  // namespace ngui::look::details::decor

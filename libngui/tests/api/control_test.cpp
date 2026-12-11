@@ -114,9 +114,9 @@ TEST(ControlTest, StateAndTheLooksFlags) {
   // What is tested: A control's label, value and enabled state, and the
   // flags the look derives from them: off, on, partially on, disabled,
   // and inside a parent that draws on its children.
-  // Success criteria: The flags are IsControl, plus Activated for on,
-  // PartiallyActivated for partially on, Disabled when disabled, and
-  // BlendFrame in such a parent. Disabling takes Navigable away and
+  // Success criteria: The flags are is_control, plus Activated for on,
+  // partially_activated for partially on, Disabled when disabled, and
+  // blend_frame in such a parent. Disabling takes Navigable away and
   // enabling gives it back; an empty label is no label.
   // Why it matters: The look draws every control by these flags (Haiku's
   // BControlLook::Flags()); a disabled control must not get the focus.
@@ -130,33 +130,33 @@ TEST(ControlTest, StateAndTheLooksFlags) {
           kFollowLeftTop, BViewFlag::WillDraw | BViewFlag::Navigable)));
   BControl lone({0, 0, 50, 20}, "lone", "", nullptr, kFollowLeftTop,
                 BViewFlag::Navigable);
-  const ControlLook& look = *LookRegistry::DefaultLook();
+  const look::ControlLook& look = *look::LookRegistry::default_look();
 
   // When
-  const ControlStateFlags off = look.Flags(lone);
+  const look::ControlStateFlags off = look.flags(lone);
   lone.SetValue(kControlOn);
-  const ControlStateFlags on = look.Flags(lone);
+  const look::ControlStateFlags on = look.flags(lone);
   lone.SetValue(kControlPartiallyOn);
-  const ControlStateFlags partially = look.Flags(lone);
+  const look::ControlStateFlags partially = look.flags(lone);
   lone.SetEnabled(false);
-  const ControlStateFlags disabled = look.Flags(lone);
+  const look::ControlStateFlags disabled = look.flags(lone);
   const bool navigableWhileDisabled = lone.Flags().Has(BViewFlag::Navigable);
   lone.SetEnabled(true);
 
   // Then
   EXPECT_EQ(control->Label(), "Label");
   EXPECT_TRUE(lone.Label().empty());
-  EXPECT_EQ(off, ControlStateFlags(ControlState::IsControl));
-  EXPECT_EQ(on, ControlState::IsControl | ControlState::Activated);
-  EXPECT_EQ(partially,
-            ControlState::IsControl | ControlState::PartiallyActivated);
-  EXPECT_EQ(disabled, ControlState::IsControl |
-                          ControlState::PartiallyActivated |
-                          ControlState::Disabled);
+  EXPECT_EQ(off, look::ControlStateFlags(look::ControlState::is_control));
+  EXPECT_EQ(on, look::ControlState::is_control | look::ControlState::activated);
+  EXPECT_EQ(partially, look::ControlState::is_control |
+                           look::ControlState::partially_activated);
+  EXPECT_EQ(disabled, look::ControlState::is_control |
+                          look::ControlState::partially_activated |
+                          look::ControlState::disabled);
   EXPECT_FALSE(navigableWhileDisabled);
   EXPECT_TRUE(lone.Flags().Has(BViewFlag::Navigable));
-  EXPECT_EQ(look.Flags(*control),
-            ControlState::IsControl | ControlState::BlendFrame);
+  EXPECT_EQ(look.flags(*control),
+            look::ControlState::is_control | look::ControlState::blend_frame);
 }
 
 TEST(ControlTest, InvokeSendsTheValue) {
@@ -317,7 +317,8 @@ TEST(ButtonTest, EnterGoesToTheDefaultButton) {
   b->SetTarget(bTarget.Messenger());
   a->MakeDefault(true);
   b->MakeFocus(true);
-  const bool focusedInactive = a->Look().Flags(*b).Has(ControlState::Focused);
+  const bool focusedInactive =
+      a->Look().flags(*b).Has(look::ControlState::focused);
 
   // When
   BMessage enter = Key("\n");
@@ -340,7 +341,7 @@ TEST(ButtonTest, EnterGoesToTheDefaultButton) {
   EXPECT_FALSE(a->IsDefault());
   EXPECT_TRUE(b->IsDefault());
   EXPECT_FALSE(focusedInactive);
-  EXPECT_TRUE(window.Look().Flags(*b).Has(ControlState::Focused));
+  EXPECT_TRUE(window.Look().flags(*b).Has(look::ControlState::focused));
 }
 
 TEST(StringViewTest, SizesAndAlignment) {
@@ -398,11 +399,13 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
 
   // When
   gfx::Canvas canvas({0, 0, 100, 30});
-  DrawContext context{canvas, caps, Palette::Default(), text, 1};
+  look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
+                            1};
   lines.Draw(context);
   const std::string linesDump = gfx::DumpText(*canvas.Finish());
   gfx::Canvas narrowCanvas({0, 0, 30, 20});
-  DrawContext narrowContext{narrowCanvas, caps, Palette::Default(), text, 1};
+  look::DrawContext narrowContext{narrowCanvas, caps,
+                                  look::Palette::get_default(), text, 1};
   narrow.Draw(narrowContext);
   const std::string narrowDump = gfx::DumpText(*narrowCanvas.Finish());
 
@@ -815,7 +818,8 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
   // Given
   FixedTextSystem text;
   const gfx::Caps caps;
-  const DrawEnvironment environment{caps, Palette::Default(), text, 1};
+  const DrawEnvironment environment{caps, look::Palette::get_default(), text,
+                                    1};
   BStatusBar named("named", "Progress: ", " %");
   BStatusBar framed({0, 0, 200, 20}, "framed", "Progress: ", " %");
   framed.SetTo(27, {}, "27");
@@ -845,7 +849,8 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   BStatusBar bar("bar", "Label", "Trailing");
 
   // When / Then
-  EXPECT_EQ(bar.BarColor(), Palette::Default().Get(BColorWhich::StatusBar));
+  EXPECT_EQ(bar.BarColor(),
+            look::Palette::get_default().get(look::ColorRole::status_bar));
   bar.SetTo(150, "text", "trailing");
   EXPECT_FLOAT_EQ(bar.CurrentValue(), 100);
   bar.SetTo(-5, "text", "trailing");

@@ -38,12 +38,12 @@ class Probe : public BView {
     }
   }
 
-  void Draw(DrawContext& context) override {
+  void Draw(look::DrawContext& context) override {
     draws++;
     context.canvas.FillRect({1, 1, 3, 3}, gfx::Paint{.color = {1, 0, 0, 1}});
   }
 
-  void DrawAfterChildren(DrawContext& context) override {
+  void DrawAfterChildren(look::DrawContext& context) override {
     context.canvas.StrokeRect(Bounds(), gfx::Paint{.color = {0, 0, 1, 1}});
   }
 
@@ -65,7 +65,8 @@ class Probe : public BView {
 struct Environment {
   const gfx::Caps caps;
   const FixedTextSystem text;
-  const DrawEnvironment environment{caps, Palette::Default(), text, 1};
+  const DrawEnvironment environment{caps, look::Palette::get_default(), text,
+                                    1};
 };
 
 TEST(ViewTest, ChildrenAreOwnedByTheirParent) {

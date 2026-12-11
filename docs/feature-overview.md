@@ -459,7 +459,7 @@ If the mouse rests briefly over a view, a **tooltip** can appear: a small window
 
 Every view has a **font**. Unless specified otherwise, it takes the font that the current appearance provides (chapter 11). With `SetFont()` it gets its own. All controls, list and menu items, tables and text fields measure and draw in the font of their view.
 
-Colors are best set not as a fixed value but as a **role**: `SetViewUIColor(BColorWhich::PanelBackground)` means "the background color for panels". If the user switches to the dark appearance, the view automatically takes the dark variant (chapter 12). Background images, tiled as well, are set by `SetViewBitmap()`.
+Colors are best set not as a fixed value but as a **role**: `SetViewUIColor(ColorRole::panel_background)` means "the background color for panels". If the user switches to the dark appearance, the view automatically takes the dark variant (chapter 12). Background images, tiled as well, are set by `SetViewBitmap()`.
 
 <sub>Created in PRs #35, #37, #48, #76, #81, #179, #199, #204, #206, #210–#213, #216.</sub>
 
@@ -552,9 +552,9 @@ Controls (also called widgets) are the ready-made building blocks with which the
 - **`BScrollView`** with **`BScrollBar`**: scroll bars for content that is larger than the visible region. There is a proportional thumb, arrows at both ends and, on request, double arrows, plus the mouse wheel. A look can lay the scroll bars over the content like macOS, where they appear only while scrolling or under the mouse and then fade out; the application can also choose the style itself.
 - **`SplitView`**: two or more regions with a draggable splitter between them, for instance a folder list on the left and a file list on the right.
 
-A look can draw boxes and the content of tab views as a **filled area**, like macOS (`ControlLook::GroupBackground()`). The controls inside then lie on this area, and the heading of a box stands above it instead of on the frame. Haiku's looks draw only the frame, as usual.
+A look can draw boxes and the content of tab views as a **filled area**, like macOS (`ControlLook::group_background()`). The controls inside then lie on this area, and the heading of a box stands above it instead of on the frame. Haiku's looks draw only the frame, as usual.
 
-A look can also center the **tabs of a tab view** and let the frame of the content run through their middle, like the segmented control above the tab view of macOS (`ControlLook::TabBar()`). It is told that the label of the selected tab is activated.
+A look can also center the **tabs of a tab view** and let the frame of the content run through their middle, like the segmented control above the tab view of macOS (`ControlLook::tab_bar()`). It is told that the label of the selected tab is activated.
 
 A look can also have **rounded corners**: on open menus and, with its window frame, on the content of the window, plus a shadow around the frame and around open menus through which clicks go to the window below (where the windowing system can do that). It can draw the selected rows of lists itself, across the whole row and depending on whether the list has the focus, and draw the disclosure chevrons of outlines, make rows taller and indent their text, and draw the column headers of tables. A list that the application marks as a sidebar (`BListView::SetSidebar()`) it can draw differently, like the source list of macOS. In menus, it determines the margins of the items and draws the check mark of a marked item. Its window frame can let the window be resized at all edges, as on macOS. It can highlight the selection in text fields with a color instead of inverting it, and leave the label of a menu field unchanged while the menu is open. Where the windowing system can do it (macOS), it lets open menus be made of a material through which what lies behind shows blurred, like the glass of macOS menus; it then draws its shadow only next to the menu.
 
@@ -662,12 +662,12 @@ Haiku's default is `bitmap`. NewGUI stays with `string` so that existing texts a
 
 **False bold.** Some fonts have no bold face, and sometimes text should only appear a little heavier than normal. For this there is **false bold** ("fake bold"): `Font::set_false_bold_width(0.5)` thickens each glyph on each side by half a pixel. Technically, the backend draws the glyph filled and additionally with a stroke of double the width. Skia, Blend2D and the SVG export (as `stroke`) implement this the same way. The spacing between the characters stays as it is. A text therefore does not become wider and the layout does not shift. That distinguishes false bold from a real bold face, whose characters are wider.
 
-**Halo around labels.** A label on a busy background, for instance on a photo or a desktop background image, is hard to read. Haiku solves this for the icon labels on its desktop with a **halo**, a glow around the text. NewGUI takes this over as the state `ControlState::LabelHalo`, which a program sets through the look when drawing a label. The color of the background is passed along with it. Depending on the background, the look draws:
+**Halo around labels.** A label on a busy background, for instance on a photo or a desktop background image, is hard to read. Haiku solves this for the icon labels on its desktop with a **halo**, a glow around the text. NewGUI takes this over as the state `ControlState::label_halo`, which a program sets through the look when drawing a label. The color of the background is passed along with it. Depending on the background, the look draws:
 
 - on a **light** background, black text over a white glow. The glow consists of two semi-transparent copies of the text, thickened with false bold;
 - on a **dark** background, white text with a thin black outline and a black shadow that is offset by one pixel to the lower right.
 
-The numeric values (widths and opacity) come from Haiku's `DrawLabel()`. The BeOS, the Haiku and the Flat look draw the halo the same way. With `ControlState::IgnoreOutline` it can be turned off. NewGUI's controls never set `LabelHalo`, because they sit on calm surfaces. The state is intended for custom views that lay text over images.
+The numeric values (widths and opacity) come from Haiku's `DrawLabel()`. The BeOS, the Haiku and the Flat look draw the halo the same way. With `ControlState::ignore_outline` it can be turned off. NewGUI's controls never set `label_halo`, because they sit on calm surfaces. The state is intended for custom views that lay text over images.
 
 **Rotated text.** Glyph runs can be rotated in quarter turns, that is by 90°, 180° or 270° (`Canvas::SetTextTurn()`). `BTabView` uses this for tabs on the left and right edge: on the left, the label reads from bottom to top, on the right from top to bottom, as in Haiku. Arbitrary angles do not exist (chapter 25).
 
@@ -714,7 +714,7 @@ All three are **ported line by line from Haiku**. To make this possible, NewGUI 
 ### 11.3 Switching looks
 
 - **At startup:** `NGUI_CONTROL_LOOK=haiku` starts an application in the Haiku look.
-- **At run time:** `LookRegistry::Default().SetCurrent("flat")` switches the look of all windows immediately. Haiku cannot do this, because other threads there might still be using the old look object. In NewGUI, every window takes the look anew at the start of every drawing pass, so the switch is safe.
+- **At run time:** `LookRegistry::get_default().set_current("flat")` switches the look of all windows immediately. Haiku cannot do this, because other threads there might still be using the old look object. In NewGUI, every window takes the look anew at the start of every drawing pass, so the switch is safe.
 - **Per window:** `BWindow::SetControlLook()` gives a single window its own look, for example for a preview in a settings dialog.
 
 ### 11.4 Custom looks as plugins
@@ -725,7 +725,7 @@ More looks can be added as **plugins** without rebuilding NewGUI. A plugin is a 
 
 Normally the operating system draws the window frames, that is, the title bar and the buttons for closing and maximizing. On request, NewGUI does this itself, in the style of the look (`BApplication::SetWindowFrames(BWindowFrames::Look)` or `NGUI_WINDOW_FRAMES=look`). In the BeOS look you then see the famous **yellow tab**, which is only as wide as the window title. For each look, the matching frame is ported from Haiku. As on Haiku, the frame can also be chosen separately from the look of the controls, for example Haiku's controls in a window with a macOS title bar: `BApplication::SetWindowFrames(BWindowFrames::Look, "mac-liquid-glass")` or `NGUI_WINDOW_FRAMES=look:mac-liquid-glass`.
 
-The look provides the frame (`ControlLook::CreateWindowDecorator()`), including a look outside NewGUI or from a plugin. It implements the public interface `WindowDecorator`: title bar, borders and buttons for closing, zooming and minimizing, which it can show only when the mouse is over them, as on macOS. A look without its own frame keeps the operating system's frame.
+The look provides the frame (`ControlLook::create_window_decorator()`), including a look outside NewGUI or from a plugin. It implements the public interface `WindowDecorator`: title bar, borders and buttons for closing, zooming and minimizing, which it can show only when the mouse is over them, as on macOS. A look without its own frame keeps the operating system's frame.
 
 The tab and the borders move the window, the bottom-right corner resizes it; the window system does this itself. Haiku's sliding of the tab with Shift and resizing at any border with the right mouse button exist only headless, where the window receives the clicks itself. For the area next to the narrow tab to be transparent, the window system needs transparent windows. This works on Wayland, Windows and macOS, and on X11 when a compositor is running there. Where it does not work, the operating system's frame stays.
 
@@ -743,7 +743,7 @@ Instead of fixed colors, NewGUI, like Haiku, uses **UI colors**: named roles suc
 
 NewGUI ships Haiku's light and dark palettes and by default follows the operating system's setting. When the user switches the system to dark mode, the application switches along immediately. A program can also fix the scheme (`BApplication::SetColorScheme()`, `NGUI_COLOR_SCHEME=light|dark|system`).
 
-Instead of Haiku's palettes, a look can bring **its own colors** (`ControlLook::Colors()`), light and dark, just as it names its fonts. If it is the application's look, its colors apply; if the application switches the look, the colors switch along. Light and dark and the system's accent color still follow the operating system; the look factors in the accent color by its own rules. If the application should keep the look's accent color instead of the system's, for example so that the macOS look shows its blue on Linux and Windows too, it turns this off (`BApplication::SetAccentColor(BAccentColor::Look)`, `NGUI_ACCENT_COLOR=look`). It sets its own accent color, which applies in every color scheme and survives every change in the system, with `BApplication::SetAccentColor(color)` or `NGUI_ACCENT_COLOR=#rrggbb`.
+Instead of Haiku's palettes, a look can bring **its own colors** (`ControlLook::colors()`), light and dark, just as it names its fonts. If it is the application's look, its colors apply; if the application switches the look, the colors switch along. Light and dark and the system's accent color still follow the operating system; the look factors in the accent color by its own rules. If the application should keep the look's accent color instead of the system's, for example so that the macOS look shows its blue on Linux and Windows too, it turns this off (`BApplication::SetAccentColor(BAccentColor::Look)`, `NGUI_ACCENT_COLOR=look`). It sets its own accent color, which applies in every color scheme and survives every change in the system, with `BApplication::SetAccentColor(color)` or `NGUI_ACCENT_COLOR=#rrggbb`.
 
 ### 12.3 Accent color
 

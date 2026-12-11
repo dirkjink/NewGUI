@@ -4,7 +4,7 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
- * Ported from Haiku: src/kits/interface/list_item.cpp (commit b1d497bb69),
+ * Ported from Haiku: src/kits/interface/ListItem.cpp (commit b1d497bb69),
  * without archiving (see list_item.h).
  *
  * Authors (Haiku):
@@ -58,7 +58,7 @@ void BListItem::Update(BView* owner, const text::TextSystem& text,
   const text::FontHeight fh = detail::ViewText::Height(font, text);
   SetWidth(owner->Bounds().Width());
   // NewGUI (18.17): as high as the look makes the row
-  SetHeight(owner->Look().ListRowHeight(
+  SetHeight(owner->Look().list_row_height(
       std::ceil(fh.ascent + fh.descent + fh.leading)));
 }
 

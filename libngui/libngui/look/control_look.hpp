@@ -24,11 +24,15 @@
 #include <libngui/text/text_system.hpp>
 
 namespace ngui {
-
 class BControl;
-namespace text {
+}  // namespace ngui
+
+namespace ngui::text {
 class Font;
-}
+}  // namespace ngui::text
+
+namespace ngui::look {
+
 class WindowDecorator;
 
 // The vocabulary shared by all looks (specification 18.3, L5): the meaning
@@ -36,37 +40,37 @@ class WindowDecorator;
 
 /*! The state of a control, as a look sees it (Haiku's B_FOCUSED …). */
 enum class ControlState : std::uint32_t {
-  Focused = 1u << 0,            /*!< Has the keyboard focus. */
-  Clicked = 1u << 1,            /*!< Pressed, before the mouse is released. */
-  Activated = 1u << 2,          /*!< On (checked, selected). */
-  Hover = 1u << 3,              /*!< Under the mouse. */
-  Disabled = 1u << 4,           /*!< Not enabled. */
-  DefaultButton = 1u << 5,      /*!< The default button of its window. */
-  IgnoreOutline = 1u << 6,      /*!< Draw without the outer outline. */
-  PartiallyActivated = 1u << 7, /*!< The third state of a tri-state control. */
-  Flat = 1u << 8,               /*!< Flat appearance (e.g. a toolbar button). */
-  Invalid = 1u << 9,        /*!< Invalid value; drawn with the failure color. */
-  IsControl = 1u << 10,     /*!< Use the control colors. */
-  LabelHalo = 1u << 11,     /*!< NewGUI: a label that must stay readable on a
-                                 busy background (wallpaper, image), the base color
-                                 the background's: drawn in black or white against
-                                 it with a halo (a soft glow, or an outline and a
-                                 shadow on dark backgrounds), unless
-                                 IgnoreOutline. Haiku did this for labels in its
-                                 desktop window. The controls never set it. */
-  SelectedBelow = 1u << 12, /*!< NewGUI: a selected list row whose next row is
-                                   selected as well (DrawListRow(), 18.17), so
+  focused = 1u << 0,             /*!< Has the keyboard focus. */
+  clicked = 1u << 1,             /*!< Pressed, before the mouse is released. */
+  activated = 1u << 2,           /*!< On (checked, selected). */
+  hover = 1u << 3,               /*!< Under the mouse. */
+  disabled = 1u << 4,            /*!< Not enabled. */
+  default_button = 1u << 5,      /*!< The default button of its window. */
+  ignore_outline = 1u << 6,      /*!< Draw without the outer outline. */
+  partially_activated = 1u << 7, /*!< The third state of a tri-state control. */
+  flat = 1u << 8,        /*!< Flat appearance (e.g. a toolbar button). */
+  invalid = 1u << 9,     /*!< Invalid value; drawn with the failure color. */
+  is_control = 1u << 10, /*!< Use the control colors. */
+  label_halo = 1u << 11, /*!< NewGUI: a label that must stay readable on a
+                             busy background (wallpaper, image), the base color
+                             the background's: drawn in black or white against
+                             it with a halo (a soft glow, or an outline and a
+                             shadow on dark backgrounds), unless
+                             ignore_outline. Haiku did this for labels in its
+                             desktop window. The controls never set it. */
+  selected_below = 1u << 12, /*!< NewGUI: a selected list row whose next row is
+                                   selected as well (draw_list_row(), 18.17), so
                                  that the look can join them. */
-  BlendFrame = 1u << 16     /*!< Blend the frame with the background. */
+  blend_frame = 1u << 16     /*!< Blend the frame with the background. */
 };
 NGUI_FLAG_ENUM(ControlState)
 
 /*! The sides of a rectangle (Haiku's B_LEFT_BORDER …). */
 enum class Border : std::uint8_t {
-  Left = 1u << 0,  /*!< Left side. */
-  Right = 1u << 1, /*!< Right side. */
-  Top = 1u << 2,   /*!< Top side. */
-  Bottom = 1u << 3 /*!< Bottom side. */
+  left = 1u << 0,  /*!< Left side. */
+  right = 1u << 1, /*!< Right side. */
+  top = 1u << 2,   /*!< Top side. */
+  bottom = 1u << 3 /*!< Bottom side. */
 };
 NGUI_FLAG_ENUM(Border)
 
@@ -77,47 +81,47 @@ using ControlStateFlags = Flags<ControlState>;
 using BorderFlags = Flags<Border>;
 
 /*! All four sides (Haiku's B_ALL_BORDERS). */
-inline constexpr BorderFlags kAllBorders =
-    Border::Left | Border::Right | Border::Top | Border::Bottom;
+inline constexpr BorderFlags all_borders =
+    Border::left | Border::right | Border::top | Border::bottom;
 
 /*! The frames a look draws (Haiku's frame_type). */
 enum class FrameType : std::uint8_t {
-  Button,     /*!< B_BUTTON_FRAME */
-  Group,      /*!< B_GROUP_FRAME */
-  MenuField,  /*!< B_MENU_FIELD_FRAME */
-  ScrollView, /*!< B_SCROLL_VIEW_FRAME */
-  TextControl /*!< B_TEXT_CONTROL_FRAME */
+  button,      /*!< B_BUTTON_FRAME */
+  group,       /*!< B_GROUP_FRAME */
+  menu_field,  /*!< B_MENU_FIELD_FRAME */
+  scroll_view, /*!< B_SCROLL_VIEW_FRAME */
+  text_control /*!< B_TEXT_CONTROL_FRAME */
 };
 
 /*! The backgrounds a look draws (Haiku's background_type). */
 enum class BackgroundType : std::uint8_t {
-  Button,              /*!< B_BUTTON_BACKGROUND */
-  ButtonWithPopUp,     /*!< B_BUTTON_WITH_POP_UP_BACKGROUND */
-  Menu,                /*!< B_MENU_BACKGROUND */
-  MenuBar,             /*!< B_MENU_BAR_BACKGROUND */
-  MenuField,           /*!< B_MENU_FIELD_BACKGROUND */
-  MenuItem,            /*!< B_MENU_ITEM_BACKGROUND */
-  HorizontalScrollBar, /*!< B_HORIZONTAL_SCROLL_BAR_BACKGROUND */
-  VerticalScrollBar    /*!< B_VERTICAL_SCROLL_BAR_BACKGROUND */
+  button,                /*!< B_BUTTON_BACKGROUND */
+  button_with_pop_up,    /*!< B_BUTTON_WITH_POP_UP_BACKGROUND */
+  menu,                  /*!< B_MENU_BACKGROUND */
+  menu_bar,              /*!< B_MENU_BAR_BACKGROUND */
+  menu_field,            /*!< B_MENU_FIELD_BACKGROUND */
+  menu_item,             /*!< B_MENU_ITEM_BACKGROUND */
+  horizontal_scroll_bar, /*!< B_HORIZONTAL_SCROLL_BAR_BACKGROUND */
+  vertical_scroll_bar    /*!< B_VERTICAL_SCROLL_BAR_BACKGROUND */
 };
 
 /*! The direction of an arrow (Haiku's B_LEFT_ARROW …). */
 enum class ArrowDirection : std::uint8_t {
-  Left,      /*!< B_LEFT_ARROW */
-  Right,     /*!< B_RIGHT_ARROW */
-  Up,        /*!< B_UP_ARROW */
-  Down,      /*!< B_DOWN_ARROW */
-  LeftUp,    /*!< B_LEFT_UP_ARROW */
-  RightUp,   /*!< B_RIGHT_UP_ARROW */
-  RightDown, /*!< B_RIGHT_DOWN_ARROW */
-  LeftDown   /*!< B_LEFT_DOWN_ARROW */
+  left,       /*!< B_LEFT_ARROW */
+  right,      /*!< B_RIGHT_ARROW */
+  up,         /*!< B_UP_ARROW */
+  down,       /*!< B_DOWN_ARROW */
+  left_up,    /*!< B_LEFT_UP_ARROW */
+  right_up,   /*!< B_RIGHT_UP_ARROW */
+  right_down, /*!< B_RIGHT_DOWN_ARROW */
+  left_down   /*!< B_LEFT_DOWN_ARROW */
 };
 
 /*! The grip on a scroll bar thumb (Haiku's B_KNOB_*). */
 enum class KnobStyle : std::uint8_t {
-  None, /*!< B_KNOB_NONE */
-  Dots, /*!< B_KNOB_DOTS */
-  Lines /*!< B_KNOB_LINES */
+  none, /*!< B_KNOB_NONE */
+  dots, /*!< B_KNOB_DOTS */
+  lines /*!< B_KNOB_LINES */
 };
 
 /*! Distances from the four sides of a rectangle, in logical pixels. */
@@ -135,9 +139,9 @@ struct Insets {
 
 /*! The conformance a look needs from the backend (specification 21.4). */
 enum class ConformanceLevel : std::uint8_t {
-  C1,      /*!< Core profile without gradients. */
-  C2,      /*!< Full core profile, linear gradients included. */
-  Extended /*!< Needs extended capabilities, see LookInfo::extendedCaps. */
+  c1,      /*!< Core profile without gradients. */
+  c2,      /*!< Full core profile, linear gradients included. */
+  extended /*!< Needs extended capabilities, see LookInfo::extended_caps. */
 };
 
 /*! A font of a look's role (NewGUI): family and style by name, as
@@ -158,55 +162,55 @@ struct LookFonts {
   LookFont fixed; /*!< FontRole::fixed. */
 };
 
-/*! The controls whose height a look may set (ControlLook::ControlHeight(),
+/*! The controls whose height a look may set (ControlLook::control_height(),
     specification 18.13). */
 enum class ControlKind : std::uint8_t {
-  Button,      /*!< BButton. */
-  MenuField,   /*!< BMenuField: its menu bar with the frame around it. */
-  TextControl, /*!< BTextControl: its text view with the frame around it. */
-  TabBar,      /*!< BTabView: its tabs. */
-  CheckBox,    /*!< BCheckBox: the side of its box (interface version 8). */
-  RadioButton  /*!< BRadioButton: the side of its knob (interface version 8). */
+  button,       /*!< BButton. */
+  menu_field,   /*!< BMenuField: its menu bar with the frame around it. */
+  text_control, /*!< BTextControl: its text view with the frame around it. */
+  tab_bar,      /*!< BTabView: its tabs. */
+  check_box,    /*!< BCheckBox: the side of its box (interface version 8). */
+  radio_button /*!< BRadioButton: the side of its knob (interface version 8). */
 };
 
-/*! The kinds of lists whose rows a look may draw (ControlLook::DrawListRow(),
+/*! The kinds of lists whose rows a look may draw (ControlLook::draw_list_row(),
     specification 18.17; interface version 13). */
 enum class ListKind : std::uint8_t {
-  List,        /*!< BListView: a list of items. */
-  Outline,     /*!< BOutlineListView: items with levels and latches. */
-  Columns,     /*!< BColumnListView: rows of fields in columns, with titles. */
-  SidebarList, /*!< A BListView marked as a sidebar (BListView::SetSidebar(),
+  list,         /*!< BListView: a list of items. */
+  outline,      /*!< BOutlineListView: items with levels and latches. */
+  columns,      /*!< BColumnListView: rows of fields in columns, with titles. */
+  sidebar_list, /*!< A BListView marked as a sidebar (BListView::SetSidebar(),
                     interface version 19). */
-  SidebarOutline /*!< A BOutlineListView marked as a sidebar (interface
+  sidebar_outline /*!< A BOutlineListView marked as a sidebar (interface
                       version 19). */
 };
 
 /*! How a color well (BColorWell) shows its color (specification 18.19); the
     look draws each. */
 enum class ColorWellStyle : std::uint8_t {
-  Default, /*!< The color in a frame. */
-  Minimal, /*!< Only the color. */
-  Expanded /*!< The color and a button beside it. */
+  standard, /*!< The color in a frame. */
+  minimal,  /*!< Only the color. */
+  expanded  /*!< The color and a button beside it. */
 };
 
 /*! Where an outline list places a row's latch and the item's own drawing
-    (ControlLook::OutlineRow(), specification 18.17). */
+    (ControlLook::outline_row(), specification 18.17). */
 struct OutlineRowLayout {
   gfx::Rect latch; /*!< The latch's rectangle, where it is
                         drawn and a click expands or
                         collapses the item. */
-  float contentLeft = 0;
+  float content_left = 0;
   /*!< Where the item's frame begins, as
        BListItem::DrawItem() gets it. */
 };
 
-/*! How a tab view places its tabs (ControlLook::TabBar(), specification
+/*! How a tab view places its tabs (ControlLook::tab_bar(), specification
     18.12). The default is Haiku's. */
 struct TabBarLayout {
   bool centered = false;
   /*!< The tabs in the middle of their side; Haiku puts
        them at its start, after the window spacing. */
-  bool overContent = false;
+  bool over_content = false;
   /*!< The border of the content runs through the middle
        of the tabs, which are drawn over it; in Haiku it
        begins after them. */
@@ -217,14 +221,14 @@ struct TabBarLayout {
 
 /*! Who a look is and what it needs (specification 18.3). */
 struct NGUI_EXPORT LookInfo {
-  std::string_view id;          /*!< Stable key: "be", "haiku", "flat". */
-  std::string_view displayName; /*!< Name for the settings. */
-  std::uint32_t version;        /*!< Version of the look. */
-  ConformanceLevel required;    /*!< Needed level; `requires` in the
-                                     specification, a C++20 keyword. */
-  gfx::Caps extendedCaps;       /*!< With Extended: the capabilities needed. */
-  LookFonts fonts = {};         /*!< The fonts of its roles; empty: those of
-                                     the text system (Noto Sans). */
+  std::string_view id;           /*!< Stable key: "be", "haiku", "flat". */
+  std::string_view display_name; /*!< Name for the settings. */
+  std::uint32_t version;         /*!< Version of the look. */
+  ConformanceLevel required;     /*!< Needed level; `requires` in the
+                                      specification, a C++20 keyword. */
+  gfx::Caps extended_caps;       /*!< With extended: the capabilities needed. */
+  LookFonts fonts = {};          /*!< The fonts of its roles; empty: those of
+                                      the text system (Noto Sans). */
 };
 
 /*! Everything a look draws with (specification 18.3, L1): the Canvas, the
@@ -241,7 +245,7 @@ struct DrawContext {
        looks draw labels in it. */
   bool materials = false;
   /*!< NewGUI (18.20): the window system draws the
-       look's materials (ControlLook::MaterialTint())
+       look's materials (ControlLook::material_tint())
        behind this surface; the look draws those
        backgrounds in the tint instead of opaquely. */
 };
@@ -255,9 +259,9 @@ struct DrawContext {
     - Drawing goes through a DrawContext, never to a backend (L1).
     - All methods are const; a look has no mutable state after construction
       (L4), because several window threads draw with it at once.
-    - Rectangles are half-open (specification 4.1). The Draw…Frame() methods
+    - Rectangles are half-open (specification 4.1). The draw_…_frame() methods
       shrink the rectangle by the border they drew, so that the following
-      Draw…Background() draws into the rest (L6).
+      draw_…_background() draws into the rest (L6).
     - No update rectangle: a View records its whole DisplayList.
     - No global font or palette: the methods that measure or derive colors
       get the TextSystem or the Palette as a parameter.
@@ -266,436 +270,438 @@ struct DrawContext {
     - Flags(const BControl&) came with the controls (module W2), as a
       method with a default implementation (L8, interface version 2).
     - The window frame: a look may supply one with
-      CreateWindowDecorator() (18.9, interface version 3); Haiku's
+      create_window_decorator() (18.9, interface version 3); Haiku's
       decorators are not part of BControlLook.
-    - The system colors: a look may supply its own palettes with Colors()
+    - The system colors: a look may supply its own palettes with colors()
       (18.10, interface version 4), as it names its fonts (LookInfo::fonts).
     - The surface of groups: a look may fill boxes and tab views with
-      GroupBackground() (18.11, interface version 5); Haiku's draw only
+      group_background() (18.11, interface version 5); Haiku's draw only
       their frame.
     - The tab bar: a look may center the tabs and run the content's border
-      through them with TabBar() (18.12, interface version 6).
+      through them with tab_bar() (18.12, interface version 6).
     - Sizes and parts: a look may set the height of some controls
-      (ControlHeight()), the margin of a text control
-      (TextControlInsets()), leave out the arrows of scroll bars
-      (HasScrollBarArrows()) and draw the frame of a tab view's pages
-      unlike a box (DrawTabContentFrame()); 18.13, interface version 7.
-    - Switch, stepper and sizes: a look draws BSwitch (DrawSwitch()), may
-      make a spinner's buttons a stepper (HasStepper(),
-      DrawStepperButton()) and set the size of switches (SwitchSize()),
-      check boxes, radio buttons (ControlHeight()) and slider thumbs
-      (SliderThumbSize());
+      (control_height()), the margin of a text control
+      (text_control_insets()), leave out the arrows of scroll bars
+      (has_scroll_bar_arrows()) and draw the frame of a tab view's pages
+      unlike a box (draw_tab_content_frame()); 18.13, interface version 7.
+    - Switch, stepper and sizes: a look draws BSwitch (draw_switch()), may
+      make a spinner's buttons a stepper (has_stepper(),
+      draw_stepper_button()) and set the size of switches (switch_size()),
+      check boxes, radio buttons (control_height()) and slider thumbs
+      (slider_thumb_size());
       18.14, interface version 8.
     - Overlay scroll bars: a look may have scroll bars over the content,
-      shown while it scrolls (ScrollBarsOverlay(), DrawOverlayScrollBar());
+      shown while it scrolls (scroll_bars_overlay(), draw_overlay_scroll_bar());
       18.15, interface version 9.
     - Rounded menus: a look may round an open menu's corners
-      (MenuCornerRadius()); its window frame may cut the content to round
-      corners (WindowDecorator::ContentShape()); 18.16, interface version 10.
+      (menu_corner_radius()); its window frame may cut the content to round
+      corners (WindowDecorator::content_shape()); 18.16, interface version 10.
     - Menu shadows: a look may draw a shadow around an open menu
-      (MenuShadowInsets(), DrawMenuShadow()); 18.16, interface version 11.
+      (menu_shadow_insets(), draw_menu_shadow()); 18.16, interface version 11.
     - List rows: a look may draw the selected rows of lists itself, across
-      the whole row and depending on the list's focus (ListRowsByLook(),
-      DrawListRowBackground(), ListRowTextColor()), and the latches of
-      outline lists (DrawDisclosure()); 18.17, interface version 12; by the
-      kind of list (DrawListRow()), interface version 13.
+      the whole row and depending on the list's focus (list_rows_by_look(),
+      draw_list_row_background(), list_row_text_color()), and the latches of
+      outline lists (draw_disclosure()); 18.17, interface version 12; by the
+      kind of list (draw_list_row()), interface version 13.
     - List metrics and column titles: a look may raise the rows' height and
-      move their text (ListRowHeight(), ListRowTextInset()), and draw the
-      titles of a column list (ColumnTitleHeight(),
-      DrawColumnTitleBackground(), DrawColumnTitleSeparator(),
-      SortIndicatorFrame(), DrawSortIndicator(), BoldSortedColumnTitle());
-      18.17, interface version 14.
+      move their text (list_row_height(), list_row_text_inset()), and draw the
+      titles of a column list (column_title_height(),
+      draw_column_title_background(), draw_column_title_separator(),
+      sort_indicator_frame(), draw_sort_indicator(),
+      bold_sorted_column_title()); 18.17, interface version 14.
     - Menu items: a look may set the margins of a menu's items
-      (MenuItemMargins()) and draw the mark of a marked item
-      (DrawMenuItemMark()); 18.16, interface version 15.
+      (menu_item_margins()) and draw the mark of a marked item
+      (draw_menu_item_mark()); 18.16, interface version 15.
     - Resizing at the edges: a look's window frame may name where the
-      primary button resizes the window (WindowDecorator::ResizeAreas());
+      primary button resizes the window (WindowDecorator::resize_areas());
       18.9, interface version 16.
     - Row dividers: a look may leave out the lines between the rows of a
-      column list (ColumnRowDividers()); 18.17, interface version 17.
+      column list (column_row_dividers()); 18.17, interface version 17.
     - Text selection and menu field labels: a look may fill a text view's
-      selection with a color of its own (TextSelectionBackground()) and
+      selection with a color of its own (text_selection_background()) and
       leave a menu field's label unhighlighted while its menu is open
-      (HighlightsMenuFieldLabel()); 18.18, interface version 18.
+      (highlights_menu_field_label()); 18.18, interface version 18.
     - Sidebars: a list marked as a sidebar (BListView::SetSidebar()) is of
-      the kinds ListKind::SidebarList and SidebarOutline; a look may give it
-      a background (ListBackground()), and its rows' text and latches may
-      differ by the kind of list (ListItemTextColor(), DrawListLatch());
+      the kinds ListKind::sidebar_list and sidebar_outline; a look may give it
+      a background (list_background()), and its rows' text and latches may
+      differ by the kind of list (list_item_text_color(), draw_list_latch());
       18.17, interface version 19.
     - Outline rows: a look may place the latch and the item of an outline
-      list's row, by its level (OutlineRow()); 18.17, interface version 20.
-    - Color wells: a look draws BColorWell (DrawColorWell()) at its size
-      (ColorWellSize()); 18.19, interface version 21.
+      list's row, by its level (outline_row()); 18.17, interface version 20.
+    - Color wells: a look draws BColorWell (draw_color_well()) at its size
+      (color_well_size()); 18.19, interface version 21.
     - Materials: a look may have the window system draw a material behind a
-      menu, which it tints (MaterialTint()); 18.20, interface version 22.
+      menu, which it tints (material_tint()); 18.20, interface version 22.
     - Focus room and joined rows: a look may keep room around the box of a
-      check box or radio button for its focus ring (MarkFocusInsets(),
+      check box or radio button for its focus ring (mark_focus_insets(),
       18.14), and learns which selected list rows the next one continues
-      (ControlState::SelectedBelow, 18.17); interface version 23.
+      (ControlState::selected_below, 18.17); interface version 23.
 
     Methods added later go to the end of the class with a default
-    implementation, and kInterfaceVersion grows (L8, 18.6).
+    implementation, and interface_version grows (L8, 18.6).
 */
 class NGUI_EXPORT ControlLook {
  public:
   /*! Version of this interface, checked by look plugins (L12). */
-  static constexpr std::uint32_t kInterfaceVersion = 23;
+  static constexpr std::uint32_t interface_version = 23;
 
   virtual ~ControlLook() = default;
 
-  virtual LookInfo Info() const = 0;
+  virtual LookInfo info() const = 0;
   /*!< Who this look is. */
 
   // Metrics: they affect the layout.
 
-  virtual BAlignment DefaultLabelAlignment() const = 0;
+  virtual BAlignment default_label_alignment() const = 0;
   /*!< Where labels go by default. */
-  virtual float DefaultLabelSpacing(const text::TextSystem& text) const = 0;
+  virtual float default_label_spacing(const text::TextSystem& text) const = 0;
   /*!< Space between a label and its control. */
-  virtual float DefaultItemSpacing(const text::TextSystem& text) const = 0;
+  virtual float default_item_spacing(const text::TextSystem& text) const = 0;
   /*!< Space between items, e.g. in a layout. */
 
   // Drawing: it affects only the DisplayList.
 
-  virtual void DrawButtonFrame(DrawContext& context, gfx::Rect& rect,
-                               const gfx::Color& base,
-                               const gfx::Color& background,
-                               ControlStateFlags flags = {},
-                               BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                                 const gfx::Color& base,
+                                 const gfx::Color& background,
+                                 ControlStateFlags flags = {},
+                                 BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a button, with the look's radius. */
-  virtual void DrawButtonFrame(DrawContext& context, gfx::Rect& rect,
-                               float radius, const gfx::Color& base,
-                               const gfx::Color& background,
-                               ControlStateFlags flags = {},
-                               BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                                 float radius, const gfx::Color& base,
+                                 const gfx::Color& background,
+                                 ControlStateFlags flags = {},
+                                 BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a button with corner \a radius. */
-  virtual void DrawButtonFrame(DrawContext& context, gfx::Rect& rect,
-                               float leftTopRadius, float rightTopRadius,
-                               float leftBottomRadius, float rightBottomRadius,
-                               const gfx::Color& base,
-                               const gfx::Color& background,
-                               ControlStateFlags flags = {},
-                               BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                                 float left_top_radius, float right_top_radius,
+                                 float left_bottom_radius,
+                                 float right_bottom_radius,
+                                 const gfx::Color& base,
+                                 const gfx::Color& background,
+                                 ControlStateFlags flags = {},
+                                 BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a button with a radius per corner. */
 
-  virtual void DrawButtonBackground(
+  virtual void draw_button_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-      ControlStateFlags flags = {}, BorderFlags borders = kAllBorders,
+      ControlStateFlags flags = {}, BorderFlags borders = all_borders,
       BOrientation orientation = BOrientation::Horizontal) const = 0;
   /*!< The background of a button. */
-  virtual void DrawButtonBackground(
+  virtual void draw_button_background(
       DrawContext& context, gfx::Rect& rect, float radius,
       const gfx::Color& base, ControlStateFlags flags = {},
-      BorderFlags borders = kAllBorders,
+      BorderFlags borders = all_borders,
       BOrientation orientation = BOrientation::Horizontal) const = 0;
   /*!< The background of a button with corner \a radius. */
-  virtual void DrawButtonBackground(
-      DrawContext& context, gfx::Rect& rect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
-      const gfx::Color& base, ControlStateFlags flags = {},
-      BorderFlags borders = kAllBorders,
+  virtual void draw_button_background(
+      DrawContext& context, gfx::Rect& rect, float left_top_radius,
+      float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const gfx::Color& base,
+      ControlStateFlags flags = {}, BorderFlags borders = all_borders,
       BOrientation orientation = BOrientation::Horizontal) const = 0;
   /*!< The background of a button with a radius per corner. */
 
-  virtual void DrawMenuBarBackground(
+  virtual void draw_menu_bar_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {},
-      BorderFlags borders = kAllBorders) const = 0;
+      BorderFlags borders = all_borders) const = 0;
   /*!< The background of a menu bar. */
 
-  virtual void DrawMenuFieldFrame(DrawContext& context, gfx::Rect& rect,
-                                  const gfx::Color& base,
-                                  const gfx::Color& background,
-                                  ControlStateFlags flags = {},
-                                  BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_menu_field_frame(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      const gfx::Color& background, ControlStateFlags flags = {},
+      BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a menu field. */
-  virtual void DrawMenuFieldFrame(DrawContext& context, gfx::Rect& rect,
-                                  float radius, const gfx::Color& base,
-                                  const gfx::Color& background,
-                                  ControlStateFlags flags = {},
-                                  BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_menu_field_frame(
+      DrawContext& context, gfx::Rect& rect, float radius,
+      const gfx::Color& base, const gfx::Color& background,
+      ControlStateFlags flags = {},
+      BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a menu field with corner \a radius. */
-  virtual void DrawMenuFieldFrame(DrawContext& context, gfx::Rect& rect,
-                                  float leftTopRadius, float rightTopRadius,
-                                  float leftBottomRadius,
-                                  float rightBottomRadius,
-                                  const gfx::Color& base,
-                                  const gfx::Color& background,
-                                  ControlStateFlags flags = {},
-                                  BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_menu_field_frame(
+      DrawContext& context, gfx::Rect& rect, float left_top_radius,
+      float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const gfx::Color& base,
+      const gfx::Color& background, ControlStateFlags flags = {},
+      BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a menu field with a radius per corner. */
 
-  virtual void DrawMenuFieldBackground(DrawContext& context, gfx::Rect& rect,
-                                       const gfx::Color& base,
-                                       bool popupIndicator,
-                                       ControlStateFlags flags = {}) const = 0;
+  virtual void draw_menu_field_background(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      bool popup_indicator, ControlStateFlags flags = {}) const = 0;
   /*!< The background of a menu field, with a pop-up
-       indicator if \a popupIndicator. */
-  virtual void DrawMenuFieldBackground(DrawContext& context, gfx::Rect& rect,
-                                       float radius, const gfx::Color& base,
-                                       bool popupIndicator,
-                                       ControlStateFlags flags = {}) const = 0;
+       indicator if \a popup_indicator. */
+  virtual void draw_menu_field_background(
+      DrawContext& context, gfx::Rect& rect, float radius,
+      const gfx::Color& base, bool popup_indicator,
+      ControlStateFlags flags = {}) const = 0;
   /*!< As above, with corner \a radius. */
-  virtual void DrawMenuFieldBackground(
-      DrawContext& context, gfx::Rect& rect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
-      const gfx::Color& base, bool popupIndicator,
+  virtual void draw_menu_field_background(
+      DrawContext& context, gfx::Rect& rect, float left_top_radius,
+      float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const gfx::Color& base, bool popup_indicator,
       ControlStateFlags flags = {}) const = 0;
   /*!< As above, with a radius per corner. */
-  virtual void DrawMenuFieldBackground(
+  virtual void draw_menu_field_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {},
-      BorderFlags borders = kAllBorders) const = 0;
+      BorderFlags borders = all_borders) const = 0;
   /*!< The background of a menu field without indicator. */
 
-  virtual void DrawMenuBackground(DrawContext& context, gfx::Rect& rect,
-                                  const gfx::Color& base,
-                                  ControlStateFlags flags = {},
-                                  BorderFlags borders = kAllBorders) const = 0;
-  /*!< The background of a menu. */
-
-  virtual void DrawMenuItemBackground(
+  virtual void draw_menu_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {},
-      BorderFlags borders = kAllBorders) const = 0;
+      BorderFlags borders = all_borders) const = 0;
+  /*!< The background of a menu. */
+
+  virtual void draw_menu_item_background(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      ControlStateFlags flags = {},
+      BorderFlags borders = all_borders) const = 0;
   /*!< The background of a menu item. */
 
-  virtual void DrawStatusBar(DrawContext& context, gfx::Rect& rect,
-                             const gfx::Color& base, const gfx::Color& barColor,
-                             float progressPosition) const = 0;
-  /*!< A progress bar filled up to \a progressPosition. */
+  virtual void draw_status_bar(DrawContext& context, gfx::Rect& rect,
+                               const gfx::Color& base,
+                               const gfx::Color& bar_color,
+                               float progress_position) const = 0;
+  /*!< A progress bar filled up to \a progress_position. */
 
-  virtual void DrawCheckBox(DrawContext& context, gfx::Rect& rect,
-                            const gfx::Color& base,
-                            ControlStateFlags flags = {}) const = 0;
+  virtual void draw_check_box(DrawContext& context, gfx::Rect& rect,
+                              const gfx::Color& base,
+                              ControlStateFlags flags = {}) const = 0;
   /*!< The box of a check box. */
 
-  virtual void DrawRadioButton(DrawContext& context, gfx::Rect& rect,
-                               const gfx::Color& base,
-                               ControlStateFlags flags = {}) const = 0;
+  virtual void draw_radio_button(DrawContext& context, gfx::Rect& rect,
+                                 const gfx::Color& base,
+                                 ControlStateFlags flags = {}) const = 0;
   /*!< The circle of a radio button. */
 
-  virtual void DrawScrollBarBackground(DrawContext& context, gfx::Rect& rect1,
-                                       gfx::Rect& rect2, const gfx::Color& base,
-                                       ControlStateFlags flags,
-                                       BOrientation orientation) const = 0;
+  virtual void draw_scroll_bar_background(DrawContext& context,
+                                          gfx::Rect& rect1, gfx::Rect& rect2,
+                                          const gfx::Color& base,
+                                          ControlStateFlags flags,
+                                          BOrientation orientation) const = 0;
   /*!< The background of a scroll bar on both sides of the
        thumb. */
-  virtual void DrawScrollBarBackground(DrawContext& context, gfx::Rect& rect,
-                                       const gfx::Color& base,
-                                       ControlStateFlags flags,
-                                       BOrientation orientation) const = 0;
+  virtual void draw_scroll_bar_background(DrawContext& context, gfx::Rect& rect,
+                                          const gfx::Color& base,
+                                          ControlStateFlags flags,
+                                          BOrientation orientation) const = 0;
   /*!< The background of a scroll bar in one piece. */
 
-  virtual void DrawScrollViewFrame(DrawContext& context, gfx::Rect& rect,
-                                   gfx::Rect verticalScrollBarFrame,
-                                   gfx::Rect horizontalScrollBarFrame,
-                                   const gfx::Color& base,
-                                   BBorderStyle borderStyle,
-                                   ControlStateFlags flags = {},
-                                   BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_scroll_view_frame(
+      DrawContext& context, gfx::Rect& rect,
+      gfx::Rect vertical_scroll_bar_frame,
+      gfx::Rect horizontal_scroll_bar_frame, const gfx::Color& base,
+      BBorderStyle border_style, ControlStateFlags flags = {},
+      BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a scroll view around its scroll bars. */
 
-  virtual void DrawArrowShape(DrawContext& context, gfx::Rect& rect,
-                              const gfx::Color& base, ArrowDirection direction,
-                              ControlStateFlags flags = {},
-                              float tint = kDarkenMaxTint) const = 0;
+  virtual void draw_arrow_shape(DrawContext& context, gfx::Rect& rect,
+                                const gfx::Color& base,
+                                ArrowDirection direction,
+                                ControlStateFlags flags = {},
+                                float tint = darken_max_tint) const = 0;
   /*!< An arrow pointing in \a direction. */
 
-  virtual gfx::Color SliderBarColor(const Palette& palette,
-                                    const gfx::Color& base) const = 0;
+  virtual gfx::Color slider_bar_color(const Palette& palette,
+                                      const gfx::Color& base) const = 0;
   /*!< The color of a slider bar for \a base; looks may
        derive it from \a palette, as Haiku's from
        ui_color(). */
 
-  virtual void DrawSliderBar(DrawContext& context, gfx::Rect rect,
-                             const gfx::Color& base, gfx::Color leftFillColor,
-                             gfx::Color rightFillColor, float sliderScale,
-                             ControlStateFlags flags,
-                             BOrientation orientation) const = 0;
-  /*!< A slider bar filled in two colors at \a sliderScale. */
-  virtual void DrawSliderBar(DrawContext& context, gfx::Rect rect,
-                             const gfx::Color& base, gfx::Color fillColor,
-                             ControlStateFlags flags,
-                             BOrientation orientation) const = 0;
+  virtual void draw_slider_bar(DrawContext& context, gfx::Rect rect,
+                               const gfx::Color& base,
+                               gfx::Color left_fill_color,
+                               gfx::Color right_fill_color, float slider_scale,
+                               ControlStateFlags flags,
+                               BOrientation orientation) const = 0;
+  /*!< A slider bar filled in two colors at \a slider_scale. */
+  virtual void draw_slider_bar(DrawContext& context, gfx::Rect rect,
+                               const gfx::Color& base, gfx::Color fill_color,
+                               ControlStateFlags flags,
+                               BOrientation orientation) const = 0;
   /*!< A slider bar in one fill color. */
 
-  virtual void DrawSliderThumb(DrawContext& context, gfx::Rect& rect,
-                               const gfx::Color& base, ControlStateFlags flags,
-                               BOrientation orientation) const = 0;
+  virtual void draw_slider_thumb(DrawContext& context, gfx::Rect& rect,
+                                 const gfx::Color& base,
+                                 ControlStateFlags flags,
+                                 BOrientation orientation) const = 0;
   /*!< A block thumb. */
 
-  virtual void DrawSliderTriangle(DrawContext& context, gfx::Rect& rect,
-                                  const gfx::Color& base,
-                                  ControlStateFlags flags,
-                                  BOrientation orientation) const = 0;
+  virtual void draw_slider_triangle(DrawContext& context, gfx::Rect& rect,
+                                    const gfx::Color& base,
+                                    ControlStateFlags flags,
+                                    BOrientation orientation) const = 0;
   /*!< A triangle thumb. */
-  virtual void DrawSliderTriangle(DrawContext& context, gfx::Rect& rect,
-                                  const gfx::Color& base,
-                                  const gfx::Color& fill,
-                                  ControlStateFlags flags,
-                                  BOrientation orientation) const = 0;
+  virtual void draw_slider_triangle(DrawContext& context, gfx::Rect& rect,
+                                    const gfx::Color& base,
+                                    const gfx::Color& fill,
+                                    ControlStateFlags flags,
+                                    BOrientation orientation) const = 0;
   /*!< A triangle thumb filled with \a fill. */
 
-  virtual void DrawSliderHashMarks(DrawContext& context, gfx::Rect& rect,
-                                   const gfx::Color& base, std::int32_t count,
-                                   BHashMarkLocation location,
-                                   ControlStateFlags flags,
-                                   BOrientation orientation) const = 0;
+  virtual void draw_slider_hash_marks(DrawContext& context, gfx::Rect& rect,
+                                      const gfx::Color& base,
+                                      std::int32_t count,
+                                      BHashMarkLocation location,
+                                      ControlStateFlags flags,
+                                      BOrientation orientation) const = 0;
   /*!< \a count hash marks at \a location. */
 
-  virtual void DrawActiveTab(DrawContext& context, gfx::Rect& rect,
-                             const gfx::Color& base,
-                             ControlStateFlags flags = {},
-                             BorderFlags borders = kAllBorders,
-                             Border side = Border::Top, std::int32_t index = 0,
-                             std::int32_t selected = -1, std::int32_t first = 0,
-                             std::int32_t last = 0) const = 0;
-  /*!< The selected tab of a tab view. */
-  virtual void DrawInactiveTab(
+  virtual void draw_active_tab(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-      ControlStateFlags flags = {}, BorderFlags borders = kAllBorders,
-      Border side = Border::Top, std::int32_t index = 0,
+      ControlStateFlags flags = {}, BorderFlags borders = all_borders,
+      Border side = Border::top, std::int32_t index = 0,
+      std::int32_t selected = -1, std::int32_t first = 0,
+      std::int32_t last = 0) const = 0;
+  /*!< The selected tab of a tab view. */
+  virtual void draw_inactive_tab(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      ControlStateFlags flags = {}, BorderFlags borders = all_borders,
+      Border side = Border::top, std::int32_t index = 0,
       std::int32_t selected = -1, std::int32_t first = 0,
       std::int32_t last = 0) const = 0;
   /*!< A tab that is not selected. */
 
-  virtual void DrawSplitter(DrawContext& context, gfx::Rect& rect,
-                            const gfx::Color& base, BOrientation orientation,
-                            ControlStateFlags flags = {},
-                            BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_splitter(DrawContext& context, gfx::Rect& rect,
+                             const gfx::Color& base, BOrientation orientation,
+                             ControlStateFlags flags = {},
+                             BorderFlags borders = all_borders) const = 0;
   /*!< The splitter between two panes. */
 
   // Various borders.
 
-  virtual void DrawBorder(DrawContext& context, gfx::Rect& rect,
-                          const gfx::Color& base, BBorderStyle borderStyle,
-                          ControlStateFlags flags = {},
-                          BorderFlags borders = kAllBorders) const = 0;
-  /*!< A border in \a borderStyle. */
+  virtual void draw_border(DrawContext& context, gfx::Rect& rect,
+                           const gfx::Color& base, BBorderStyle border_style,
+                           ControlStateFlags flags = {},
+                           BorderFlags borders = all_borders) const = 0;
+  /*!< A border in \a border_style. */
 
-  virtual void DrawRaisedBorder(DrawContext& context, gfx::Rect& rect,
-                                const gfx::Color& base,
-                                ControlStateFlags flags = {},
-                                BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_raised_border(DrawContext& context, gfx::Rect& rect,
+                                  const gfx::Color& base,
+                                  ControlStateFlags flags = {},
+                                  BorderFlags borders = all_borders) const = 0;
   /*!< A raised border. */
 
-  virtual void DrawGroupFrame(DrawContext& context, gfx::Rect& rect,
-                              const gfx::Color& base,
-                              BorderFlags borders = kAllBorders) const = 0;
+  virtual void draw_group_frame(DrawContext& context, gfx::Rect& rect,
+                                const gfx::Color& base,
+                                BorderFlags borders = all_borders) const = 0;
   /*!< The frame of a group (a box). */
 
-  virtual void DrawTextControlBorder(
+  virtual void draw_text_control_border(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {},
-      BorderFlags borders = kAllBorders) const = 0;
+      BorderFlags borders = all_borders) const = 0;
   /*!< The border of a text control. */
 
   // Aligned labels.
 
-  virtual void DrawLabel(DrawContext& context, std::string_view label,
-                         gfx::Rect rect, const gfx::Color& base,
-                         ControlStateFlags flags,
-                         const gfx::Color* textColor = nullptr) const = 0;
+  virtual void draw_label(DrawContext& context, std::string_view label,
+                          gfx::Rect rect, const gfx::Color& base,
+                          ControlStateFlags flags,
+                          const gfx::Color* text_color = nullptr) const = 0;
   /*!< \a label in \a rect with the default alignment. */
-  virtual void DrawLabel(DrawContext& context, std::string_view label,
-                         gfx::Rect rect, const gfx::Color& base,
-                         ControlStateFlags flags, const BAlignment& alignment,
-                         const gfx::Color* textColor = nullptr) const = 0;
+  virtual void draw_label(DrawContext& context, std::string_view label,
+                          gfx::Rect rect, const gfx::Color& base,
+                          ControlStateFlags flags, const BAlignment& alignment,
+                          const gfx::Color* text_color = nullptr) const = 0;
   /*!< \a label in \a rect with \a alignment. */
-  virtual void DrawLabel(DrawContext& context, std::string_view label,
-                         const gfx::Color& base, ControlStateFlags flags,
-                         const gfx::Point& where,
-                         const gfx::Color* textColor = nullptr) const = 0;
+  virtual void draw_label(DrawContext& context, std::string_view label,
+                          const gfx::Color& base, ControlStateFlags flags,
+                          const gfx::Point& where,
+                          const gfx::Color* text_color = nullptr) const = 0;
   /*!< \a label with its baseline starting at \a where. */
-  void DrawLabel(DrawContext& context, std::string_view label,
-                 gfx::ImageHandle icon, gfx::Rect rect, const gfx::Color& base,
-                 ControlStateFlags flags,
-                 const gfx::Color* textColor = nullptr) const;
+  void draw_label(DrawContext& context, std::string_view label,
+                  gfx::ImageHandle icon, gfx::Rect rect, const gfx::Color& base,
+                  ControlStateFlags flags,
+                  const gfx::Color* text_color = nullptr) const;
   /*!< \a label and \a icon (0 for none) with the default
        alignment. */
-  virtual void DrawLabel(DrawContext& context, std::string_view label,
-                         gfx::ImageHandle icon, gfx::Rect rect,
-                         const gfx::Color& base, ControlStateFlags flags,
-                         const BAlignment& alignment,
-                         const gfx::Color* textColor = nullptr) const = 0;
+  virtual void draw_label(DrawContext& context, std::string_view label,
+                          gfx::ImageHandle icon, gfx::Rect rect,
+                          const gfx::Color& base, ControlStateFlags flags,
+                          const BAlignment& alignment,
+                          const gfx::Color* text_color = nullptr) const = 0;
   /*!< \a label and \a icon with \a alignment. */
 
-  virtual Insets FrameInsets(const text::TextSystem& text, FrameType frameType,
-                             ControlStateFlags flags) const = 0;
-  /*!< The border a Draw…Frame() method consumes; a look
+  virtual Insets frame_insets(const text::TextSystem& text,
+                              FrameType frame_type,
+                              ControlStateFlags flags) const = 0;
+  /*!< The border a draw_…_frame() method consumes; a look
        may scale it with the plain font of \a text (Haiku's
        look does, with be_plain_font). */
-  virtual Insets BackgroundInsets(const text::TextSystem& text,
-                                  BackgroundType backgroundType,
-                                  ControlStateFlags flags) const = 0;
-  /*!< The border a Draw…Background() method consumes;
+  virtual Insets background_insets(const text::TextSystem& text,
+                                   BackgroundType background_type,
+                                   ControlStateFlags flags) const = 0;
+  /*!< The border a draw_…_background() method consumes;
        may depend on the plain font of \a text. */
-  Insets FrameAndBackgroundInsets(const text::TextSystem& text,
-                                  FrameType frameType,
-                                  BackgroundType backgroundType,
-                                  ControlStateFlags flags) const;
+  Insets frame_and_background_insets(const text::TextSystem& text,
+                                     FrameType frame_type,
+                                     BackgroundType background_type,
+                                     ControlStateFlags flags) const;
   /*!< Both together, as Haiku's GetInsets(). */
 
-  virtual void DrawButtonWithPopUpBackground(
+  virtual void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-      ControlStateFlags flags = {}, BorderFlags borders = kAllBorders,
+      ControlStateFlags flags = {}, BorderFlags borders = all_borders,
       BOrientation orientation = BOrientation::Horizontal) const = 0;
   /*!< The background of a button with a pop-up marker. */
-  virtual void DrawButtonWithPopUpBackground(
+  virtual void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, float radius,
       const gfx::Color& base, ControlStateFlags flags = {},
-      BorderFlags borders = kAllBorders,
+      BorderFlags borders = all_borders,
       BOrientation orientation = BOrientation::Horizontal) const = 0;
   /*!< As above, with corner \a radius. */
-  virtual void DrawButtonWithPopUpBackground(
-      DrawContext& context, gfx::Rect& rect, float leftTopRadius,
-      float rightTopRadius, float leftBottomRadius, float rightBottomRadius,
-      const gfx::Color& base, ControlStateFlags flags = {},
-      BorderFlags borders = kAllBorders,
+  virtual void draw_button_with_pop_up_background(
+      DrawContext& context, gfx::Rect& rect, float left_top_radius,
+      float right_top_radius, float left_bottom_radius,
+      float right_bottom_radius, const gfx::Color& base,
+      ControlStateFlags flags = {}, BorderFlags borders = all_borders,
       BOrientation orientation = BOrientation::Horizontal) const = 0;
   /*!< As above, with a radius per corner. */
 
-  virtual void DrawTabFrame(DrawContext& context, gfx::Rect& rect,
-                            const gfx::Color& base,
-                            ControlStateFlags flags = {},
-                            BorderFlags borders = kAllBorders,
-                            BBorderStyle borderStyle = BBorderStyle::Fancy,
-                            Border side = Border::Top) const = 0;
+  virtual void draw_tab_frame(DrawContext& context, gfx::Rect& rect,
+                              const gfx::Color& base,
+                              ControlStateFlags flags = {},
+                              BorderFlags borders = all_borders,
+                              BBorderStyle border_style = BBorderStyle::Fancy,
+                              Border side = Border::top) const = 0;
   /*!< The frame around the tabs of a tab view. */
 
-  virtual void DrawScrollBarButton(
+  virtual void draw_scroll_bar_button(
       DrawContext& context, gfx::Rect rect, const gfx::Color& base,
       const gfx::Color& text, ControlStateFlags flags, ArrowDirection direction,
       BOrientation orientation, bool down = false) const = 0;
   /*!< An arrow button of a scroll bar. */
-  virtual void DrawScrollBarThumb(
+  virtual void draw_scroll_bar_thumb(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags, BOrientation orientation,
-      KnobStyle knobStyle = KnobStyle::None) const = 0;
+      KnobStyle knob_style = KnobStyle::none) const = 0;
   /*!< The thumb of a scroll bar. */
-  virtual void DrawScrollBarBorder(DrawContext& context, gfx::Rect rect,
-                                   const gfx::Color& base,
-                                   ControlStateFlags flags,
-                                   BOrientation orientation) const = 0;
+  virtual void draw_scroll_bar_border(DrawContext& context, gfx::Rect rect,
+                                      const gfx::Color& base,
+                                      ControlStateFlags flags,
+                                      BOrientation orientation) const = 0;
   /*!< The border of a scroll bar. */
-  virtual float ScrollBarWidth(const text::TextSystem& text,
-                               BOrientation orientation) const = 0;
+  virtual float scroll_bar_width(const text::TextSystem& text,
+                                 BOrientation orientation) const = 0;
   /*!< Width of a vertical or height of a horizontal scroll
        bar; it grows with the font, as Haiku's. */
 
   // Added in interface version 2 (L8)
 
-  virtual ControlStateFlags Flags(const BControl& control) const;
-  /*!< The state flags \a control is drawn with: IsControl;
+  virtual ControlStateFlags flags(const BControl& control) const;
+  /*!< The state flags \a control is drawn with: is_control;
        Disabled; Focused if it has the focus of an active
-       window; Activated or PartiallyActivated by its
-       value; BlendFrame if its parent draws on its
+       window; Activated or partially_activated by its
+       value; blend_frame if its parent draws on its
        children. As Haiku's BeControlLook::Flags(). */
 
   // Added in interface version 3 (L8)
 
-  virtual std::unique_ptr<WindowDecorator> CreateWindowDecorator(
+  virtual std::unique_ptr<WindowDecorator> create_window_decorator(
       const text::TextSystem& text) const;
   /*!< A new frame for a window in this look, which
        measures with \a text (18.9); nullptr for a look
@@ -705,19 +711,19 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 4 (L8)
 
-  virtual std::optional<Palette> Colors(
+  virtual std::optional<Palette> colors(
       bool dark, const std::optional<gfx::Color>& accent) const;
   /*!< The system colors of this look (18.10): light or
        \a dark, with the system's \a accent color if it
        has one. While it is the application's current
        look, they are the application's palette
-       (Palette::Current()). std::nullopt by default:
-       Haiku's colors (Palette::Default() or Dark(),
-       Palette::WithAccent()). */
+       (Palette::current()). std::nullopt by default:
+       Haiku's colors (Palette::get_default() or dark(),
+       Palette::with_accent()). */
 
   // Added in interface version 5 (L8)
 
-  virtual std::optional<gfx::Color> GroupBackground(
+  virtual std::optional<gfx::Color> group_background(
       const Palette& palette) const;
   /*!< The surface of a group (18.11): the color a box
        (BBox) and the content of a tab view (BTabView)
@@ -729,85 +735,85 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 6 (L8)
 
-  virtual TabBarLayout TabBar() const;
+  virtual TabBarLayout tab_bar() const;
   /*!< How a tab view places its tabs (18.12). Haiku's by
        default: at the start of their side, the border of
        the content after them. */
 
   // Added in interface version 7 (L8)
 
-  virtual std::optional<float> ControlHeight(
+  virtual std::optional<float> control_height(
       ControlKind kind, const text::TextSystem& text) const;
   /*!< The height of a control of \a kind, a pixel count
        (18.13). std::nullopt by default: the control
        computes it from the font, as in Haiku. */
-  virtual Insets TextControlInsets(const text::TextSystem& text) const;
+  virtual Insets text_control_insets(const text::TextSystem& text) const;
   /*!< How far a text control's text view lies inside
        the border it draws (18.13). 2 on every side by
        default, Haiku's. */
-  virtual bool HasScrollBarArrows() const;
+  virtual bool has_scroll_bar_arrows() const;
   /*!< Whether scroll bars have arrow buttons (18.13);
        without, the thumb moves along the whole bar. True
        by default, as in Haiku. */
-  virtual void DrawTabContentFrame(DrawContext& context, gfx::Rect& rect,
-                                   const gfx::Color& base,
-                                   BorderFlags borders = kAllBorders) const;
+  virtual void draw_tab_content_frame(DrawContext& context, gfx::Rect& rect,
+                                      const gfx::Color& base,
+                                      BorderFlags borders = all_borders) const;
   /*!< The frame around the pages of a tab view (18.13).
-       DrawGroupFrame() by default, as in Haiku. */
+       draw_group_frame() by default, as in Haiku. */
 
   // Added in interface version 8 (L8)
 
-  virtual std::optional<gfx::Size> SliderThumbSize(
+  virtual std::optional<gfx::Size> slider_thumb_size(
       const text::TextSystem& text, BOrientation orientation) const;
   /*!< The size of a slider's block thumb, pixel counts
        (18.14). std::nullopt by default: Haiku's, 18 along
        the bar and 8 more than the bar across it. */
-  virtual gfx::Size SwitchSize(const text::TextSystem& text) const;
+  virtual gfx::Size switch_size(const text::TextSystem& text) const;
   /*!< The size of a switch without its label, pixel
        counts (18.14). By default as high as the plain
        font's line and twice as wide. */
-  virtual void DrawSwitch(DrawContext& context, gfx::Rect& rect,
-                          const gfx::Color& base,
-                          ControlStateFlags flags) const;
+  virtual void draw_switch(DrawContext& context, gfx::Rect& rect,
+                           const gfx::Color& base,
+                           ControlStateFlags flags) const;
   /*!< A switch (BSwitch, 18.14), on with
-       ControlState::Activated. By default a slider's bar
-       (DrawSliderBar(), filled when on) with its thumb
-       (DrawSliderThumb()) at the end. */
-  virtual bool HasStepper() const;
+       ControlState::activated. By default a slider's bar
+       (draw_slider_bar(), filled when on) with its thumb
+       (draw_slider_thumb()) at the end. */
+  virtual bool has_stepper() const;
   /*!< Whether a spinner's two buttons are one stepper, up
        above down, instead of side by side (18.14). False
        by default, as in Haiku. */
-  virtual void DrawStepperButton(DrawContext& context, gfx::Rect& rect,
-                                 const gfx::Color& base,
-                                 ControlStateFlags flags,
-                                 ArrowDirection direction) const;
+  virtual void draw_stepper_button(DrawContext& context, gfx::Rect& rect,
+                                   const gfx::Color& base,
+                                   ControlStateFlags flags,
+                                   ArrowDirection direction) const;
   /*!< One half of a stepper, \a direction Up or Down
        (18.14). By default a button's background
-       (DrawButtonBackground()) with an arrow
-       (DrawArrowShape()). */
+       (draw_button_background()) with an arrow
+       (draw_arrow_shape()). */
 
   // Added in interface version 9 (L8)
 
-  virtual bool ScrollBarsOverlay() const;
+  virtual bool scroll_bars_overlay() const;
   /*!< Whether scroll bars lie over the content they
        scroll, shown only while it scrolls or the mouse is
        on them (18.15), unless the application chose a
        style (BScrollBarInfo::style). False by default:
        beside it, always shown, as in Haiku. */
-  virtual void DrawOverlayScrollBar(DrawContext& context, gfx::Rect bar,
-                                    gfx::Rect thumb, const gfx::Color& base,
-                                    ControlStateFlags flags,
-                                    BOrientation orientation,
-                                    float opacity) const;
+  virtual void draw_overlay_scroll_bar(DrawContext& context, gfx::Rect bar,
+                                       gfx::Rect thumb, const gfx::Color& base,
+                                       ControlStateFlags flags,
+                                       BOrientation orientation,
+                                       float opacity) const;
   /*!< A scroll bar over its content while it is shown
        (18.15): its \a bar, its \a thumb, at \a opacity
        (1 shown, less while it fades out); with
-       ControlState::Hover while the mouse is on it. By
-       default the thumb (DrawScrollBarThumb()). */
+       ControlState::hover while the mouse is on it. By
+       default the thumb (draw_scroll_bar_thumb()). */
 
   // Added in interface version 10 (L8)
 
-  virtual float MenuCornerRadius() const;
+  virtual float menu_corner_radius() const;
   /*!< The radius of an open menu's corners (18.16): its
        window is transparent there and the menu cut to
        them, where the platform has transparent windows.
@@ -815,99 +821,100 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 11 (L8)
 
-  virtual Insets MenuShadowInsets() const;
+  virtual Insets menu_shadow_insets() const;
   /*!< How far an open menu's shadow reaches beyond the
        menu on each side (18.16): its window is that much
        larger, transparent, and takes the mouse only on
        the menu, where the platform has transparent
        windows. None by default: no shadow, as in
        Haiku. */
-  virtual void DrawMenuShadow(DrawContext& context, gfx::Rect menu) const;
+  virtual void draw_menu_shadow(DrawContext& context, gfx::Rect menu) const;
   /*!< The shadow around an open menu at \a menu, within
-       MenuShadowInsets() of it, drawn before the menu.
+       menu_shadow_insets() of it, drawn before the menu.
        With DrawContext::materials the menu is a material
        (18.20) and the shadow must stay beside it: under
        it, it would show through. Nothing by default. */
 
   // Added in interface version 12 (L8)
 
-  virtual bool ListRowsByLook() const;
+  virtual bool list_rows_by_look() const;
   /*!< Whether the lists (BListView, BOutlineListView,
        BColumnListView) draw a selected row's background
-       through the look (DrawListRow(), by default
-       DrawListRowBackground()), across the whole row,
+       through the look (draw_list_row(), by default
+       draw_list_row_background()), across the whole row,
        and BStringItem no longer fills its own (18.17).
        False by default: the items and the column list
        fill their selection, as in Haiku. */
-  virtual void DrawListRowBackground(DrawContext& context, gfx::Rect row,
-                                     const gfx::Color& base,
-                                     ControlStateFlags flags) const;
+  virtual void draw_list_row_background(DrawContext& context, gfx::Rect row,
+                                        const gfx::Color& base,
+                                        ControlStateFlags flags) const;
   /*!< The background of a list's \a row on \a base (the
-       list's color) when ListRowsByLook(): with
-       ControlState::Activated when it is selected,
-       ControlState::Focused while the list has the
+       list's color) when list_rows_by_look(): with
+       ControlState::activated when it is selected,
+       ControlState::focused while the list has the
        focus in the active window; for every kind of
-       list, unless the look overrides DrawListRow(). By
+       list, unless the look overrides draw_list_row(). By
        default the selected row filled with
-       BColorWhich::ListSelectedBackground. */
-  virtual gfx::Color ListRowTextColor(const Palette& palette,
-                                      ControlStateFlags flags) const;
+       ColorRole::list_selected_background. */
+  virtual gfx::Color list_row_text_color(const Palette& palette,
+                                         ControlStateFlags flags) const;
   /*!< The text color of a list's row in the state
-       \a flags (as for DrawListRowBackground(); the
+       \a flags (as for draw_list_row_background(); the
        lists dim a disabled item's themselves). By
-       default ListSelectedItemText when selected, else
-       ListItemText, whatever the focus. */
-  virtual void DrawDisclosure(DrawContext& context, gfx::Rect rect,
-                              const gfx::Color& base, bool expanded,
-                              ControlStateFlags flags) const;
+       default list_selected_item_text when selected, else
+       list_item_text, whatever the focus. */
+  virtual void draw_disclosure(DrawContext& context, gfx::Rect rect,
+                               const gfx::Color& base, bool expanded,
+                               ControlStateFlags flags) const;
   /*!< The latch of a row with children in \a rect, of an
        outline list or a column list (18.17): \a expanded
-       or not, ControlState::Clicked while pressed. By
-       default Haiku's arrow (DrawArrowShape()), right or
-       down, darkened by kDarken4Tint on a light \a base
-       (lightened by kLighten2Tint on a dark one), at the
+       or not, ControlState::clicked while pressed. By
+       default Haiku's arrow (draw_arrow_shape()), right or
+       down, darkened by darken4_tint on a light \a base
+       (lightened by lighten2_tint on a dark one), at the
        darkest (lightest) while pressed. */
 
   // Added in interface version 13 (L8)
 
-  virtual void DrawListRow(DrawContext& context, gfx::Rect row,
-                           const gfx::Color& base, ControlStateFlags flags,
-                           ListKind kind) const;
+  virtual void draw_list_row(DrawContext& context, gfx::Rect row,
+                             const gfx::Color& base, ControlStateFlags flags,
+                             ListKind kind) const;
   /*!< The background of a row of a list of \a kind,
-       as DrawListRowBackground() (18.17): the lists call
+       as draw_list_row_background() (18.17): the lists call
        this one, so that a look may draw the rows of each
        kind differently. By default
-       DrawListRowBackground(). */
+       draw_list_row_background(). */
 
   // Added in interface version 14 (L8)
 
-  virtual float ListRowHeight(float height) const;
+  virtual float list_row_height(float height) const;
   /*!< The height of a list's row whose content needs
        \a height (18.17): BStringItem, BListItem's
        Update() and BColumnListView's rows take it, and
        BStringItem centers its text in the extra space.
        By default \a height, as in Haiku. */
-  virtual float ListRowTextInset(const text::TextSystem& text,
-                                 ListKind kind) const;
+  virtual float list_row_text_inset(const text::TextSystem& text,
+                                    ListKind kind) const;
   /*!< How far BStringItem's text begins from the left
        of its row in a list of \a kind (18.17). By
-       default DefaultLabelSpacing(), as in Haiku. */
-  virtual float ColumnTitleHeight(float height) const;
+       default default_label_spacing(), as in Haiku. */
+  virtual float column_title_height(float height) const;
   /*!< The height of a column list's titles, whose
        text needs \a height with Haiku's space around
        it (18.17). By default \a height. */
-  virtual void DrawColumnTitleBackground(DrawContext& context, gfx::Rect rect,
-                                         const gfx::Color& base,
-                                         ControlStateFlags flags) const;
+  virtual void draw_column_title_background(DrawContext& context,
+                                            gfx::Rect rect,
+                                            const gfx::Color& base,
+                                            ControlStateFlags flags) const;
   /*!< The background of a column list's titles on
        \a base (its HeaderBackground): first of all of
        them in \a rect, then of a pressed title's in its
-       own with ControlState::Clicked (18.17). By default
-       DrawButtonBackground(), as in Haiku. */
-  virtual void DrawColumnTitleSeparator(DrawContext& context, gfx::Rect rect,
-                                        const gfx::Color& line,
-                                        const gfx::Color& light,
-                                        BOrientation orientation) const;
+       own with ControlState::clicked (18.17). By default
+       draw_button_background(), as in Haiku. */
+  virtual void draw_column_title_separator(DrawContext& context, gfx::Rect rect,
+                                           const gfx::Color& line,
+                                           const gfx::Color& light,
+                                           BOrientation orientation) const;
   /*!< A line of a column list's titles, in the list's
        colors \a line (SeparatorLine) and \a light
        (SeparatorBorder), 18.17: BOrientation::Vertical
@@ -916,35 +923,36 @@ class NGUI_EXPORT ControlLook {
        after a title a \a line and a \a light pixel wide
        line down to the last pixel row, below all titles a
        pixel high \a line. */
-  virtual gfx::Rect SortIndicatorFrame(gfx::Rect title) const;
+  virtual gfx::Rect sort_indicator_frame(gfx::Rect title) const;
   /*!< Where in the column title \a rect the indicator
        of a sort column goes; the title's text ends left
        of it. Empty where the title has no room for it.
        By default 7 pixels square, 4 from the right,
        centered vertically, in titles wider than 15
        pixels, as in Haiku (18.17). */
-  virtual void DrawSortIndicator(DrawContext& context, gfx::Rect rect,
-                                 const gfx::Color& base, bool ascending,
-                                 bool primary) const;
+  virtual void draw_sort_indicator(DrawContext& context, gfx::Rect rect,
+                                   const gfx::Color& base, bool ascending,
+                                   bool primary) const;
   /*!< The indicator of a sort column in \a rect, on
        \a base: \a ascending or not, \a primary for the
        column sorted by first (18.17). By default Haiku's
-       arrow up or down (DrawArrowShape()), darkened by
-       kDarken4Tint for the primary column, else by
-       kDarken2Tint. */
-  virtual bool BoldSortedColumnTitle() const;
+       arrow up or down (draw_arrow_shape()), darkened by
+       darken4_tint for the primary column, else by
+       darken2_tint. */
+  virtual bool bold_sorted_column_title() const;
   /*!< Whether the title of the column sorted by first
        is drawn in the bold face of the titles' font
        (18.17). False by default. */
-  virtual Insets MenuItemMargins(const text::TextSystem& text) const;
+  virtual Insets menu_item_margins(const text::TextSystem& text) const;
   /*!< The margins around the label of an item in a
        menu (BMenu::SetItemMargins(), 18.16); the left
        one holds the item's mark. Haiku's by default:
-       DefaultLabelSpacing() times 2.3 left, a third of
+       default_label_spacing() times 2.3 left, a third of
        it on top, ten thirds right, rounded up. */
-  virtual void DrawMenuItemMark(DrawContext& context, const gfx::Rect& margin,
-                                const gfx::Color& color,
-                                ControlStateFlags flags) const;
+  virtual void draw_menu_item_mark(DrawContext& context,
+                                   const gfx::Rect& margin,
+                                   const gfx::Color& color,
+                                   ControlStateFlags flags) const;
   /*!< The mark of a marked menu item in \a margin, the
        item's left margin over its height, in \a color
        (the label's, tinted); \a flags has Disabled for
@@ -952,11 +960,11 @@ class NGUI_EXPORT ControlLook {
        (18.16). Haiku's check mark by default: a
        polyline of 2 in a square of the margin's middle
        part. */
-  virtual bool ColumnRowDividers() const;
+  virtual bool column_row_dividers() const;
   /*!< Whether a column list draws a line below each
        row (BColumnListViewColor::RowDivider, 18.17).
        True by default, as Haiku. */
-  virtual std::optional<gfx::Color> TextSelectionBackground(
+  virtual std::optional<gfx::Color> text_selection_background(
       const Palette& palette, ControlStateFlags flags) const;
   /*!< The color a text view fills its selection with,
        the text keeping its colors, in \a palette;
@@ -964,66 +972,66 @@ class NGUI_EXPORT ControlLook {
        focus in the active window. std::nullopt by
        default: Haiku's inversion of the background
        and the text (18.18). */
-  virtual bool HighlightsMenuFieldLabel() const;
+  virtual bool highlights_menu_field_label() const;
   /*!< Whether a menu field fills its label with
-       MenuSelectedBackground while its menu is open,
+       menu_selected_background while its menu is open,
        as BeOS R5 and Haiku do (18.18). True by
        default. */
 
   // Added in interface version 19 (L8)
 
-  virtual std::optional<gfx::Color> ListBackground(const Palette& palette,
-                                                   ListKind kind) const;
+  virtual std::optional<gfx::Color> list_background(const Palette& palette,
+                                                    ListKind kind) const;
   /*!< The color a list of \a kind fills its whole
        area with before its rows, and on which the
        look draws them (18.17); std::nullopt by
        default: the list's view color, as in
        Haiku. */
-  virtual gfx::Color ListItemTextColor(const Palette& palette,
-                                       ControlStateFlags flags,
-                                       ListKind kind) const;
+  virtual gfx::Color list_item_text_color(const Palette& palette,
+                                          ControlStateFlags flags,
+                                          ListKind kind) const;
   /*!< The text color of a row of a list of \a kind
-       in the state \a flags, as ListRowTextColor()
+       in the state \a flags, as list_row_text_color()
        (18.17): the lists call this one, so that a
        look may color the text of each kind
        differently. By default
-       ListRowTextColor(). */
-  virtual void DrawListLatch(DrawContext& context, gfx::Rect rect,
-                             const gfx::Color& base, bool expanded,
-                             ControlStateFlags flags, ListKind kind) const;
+       list_row_text_color(). */
+  virtual void draw_list_latch(DrawContext& context, gfx::Rect rect,
+                               const gfx::Color& base, bool expanded,
+                               ControlStateFlags flags, ListKind kind) const;
   /*!< The latch of a row with children of a list of
-       \a kind, as DrawDisclosure() (18.17): the
+       \a kind, as draw_disclosure() (18.17): the
        outline lists call this one. By default
-       DrawDisclosure(). */
+       draw_disclosure(). */
 
   // Added in interface version 20 (L8)
 
-  virtual OutlineRowLayout OutlineRow(const text::TextSystem& text,
-                                      gfx::Rect row, std::int32_t level,
-                                      ListKind kind) const;
+  virtual OutlineRowLayout outline_row(const text::TextSystem& text,
+                                       gfx::Rect row, std::int32_t level,
+                                       ListKind kind) const;
   /*!< Where an outline list of \a kind
-       (ListKind::Outline, SidebarOutline) places the
+       (ListKind::outline, sidebar_outline) places the
        latch and the item of a \a row at \a level
        (18.17), with or without children. By default
        Haiku's: the latch square, as wide as the
        plain font's size and one more, \a level times
-       DefaultItemSpacing() in, in the row's middle;
+       default_item_spacing() in, in the row's middle;
        the item from its right edge (inclusive). */
 
   // Added in interface version 21 (L8)
 
-  virtual gfx::Size ColorWellSize(const text::TextSystem& text,
-                                  ColorWellStyle style) const;
+  virtual gfx::Size color_well_size(const text::TextSystem& text,
+                                    ColorWellStyle style) const;
   /*!< The size of a color well (BColorWell, 18.19) in
        \a style. By default a button's height
        (the plain font's line and 6), twice as wide; the
        expanded style a square button more. */
-  virtual void DrawColorWell(DrawContext& context, gfx::Rect rect,
-                             const gfx::Color& base, const gfx::Color& color,
-                             ColorWellStyle style,
-                             ControlStateFlags flags) const;
+  virtual void draw_color_well(DrawContext& context, gfx::Rect rect,
+                               const gfx::Color& base, const gfx::Color& color,
+                               ColorWellStyle style,
+                               ControlStateFlags flags) const;
   /*!< A color well showing \a color in \a rect on
-       \a base (18.19): ControlState::Activated while
+       \a base (18.19): ControlState::activated while
        its picker is open, Clicked while pressed,
        Focused, Disabled. By default as Haiku's
        buttons: Default a button with the color inside
@@ -1034,8 +1042,8 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 22 (L8)
 
-  virtual std::optional<gfx::Color> MaterialTint(Material material,
-                                                 const Palette& palette) const;
+  virtual std::optional<gfx::Color> material_tint(Material material,
+                                                  const Palette& palette) const;
   /*!< Whether the look wants \a material behind what it
        draws on it (18.20), and the color it draws over
        it then: where the platform has materials, a menu
@@ -1045,7 +1053,7 @@ class NGUI_EXPORT ControlLook {
 
   // Added in interface version 23 (L8)
 
-  virtual Insets MarkFocusInsets(const text::TextSystem& text) const;
+  virtual Insets mark_focus_insets(const text::TextSystem& text) const;
   /*!< The room a check box or radio button keeps
        around its box for the focus ring (18.14): the
        box lies that far in from the control's left and
@@ -1059,4 +1067,4 @@ constexpr Insets Insets::operator+(const Insets& other) const {
           bottom + other.bottom};
 }
 
-}  // namespace ngui
+}  // namespace ngui::look

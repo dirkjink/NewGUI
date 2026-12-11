@@ -80,7 +80,7 @@ class NGUI_EXPORT BTextControl : public BControl {
   float Divider() const;
   /*!< Where the field begins. */
 
-  void Draw(DrawContext& context) override;
+  void Draw(look::DrawContext& context) override;
   /*!< The label and the field's frame. */
   void MouseDown(gfx::Point where) override;
   /*!< Focuses the field. */
@@ -161,14 +161,14 @@ class NGUI_EXPORT BTextControl : public BControl {
   void _LayoutTextView();
   void _UpdateFrame();
   void _ValidateLayoutData();
-  Insets _Margin() const;
+  look::Insets _Margin() const;
 
   TextInput* fText = nullptr;
   std::unique_ptr<BMessage> fModificationMessage;
   BHorizontalAlignment fLabelAlign = BHorizontalAlignment::Left;
   float fDivider = 0;
   LayoutData fLayoutData;
-  ControlStateFlags fLook;
+  look::ControlStateFlags fLook;
 };
 
 }  // namespace ngui

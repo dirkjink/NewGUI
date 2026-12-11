@@ -84,16 +84,16 @@ BListView::~BListView() {}
 
 // #pragma mark -
 
-void BListView::Draw(DrawContext& context) {
+void BListView::Draw(look::DrawContext& context) {
   const gfx::Rect bounds = Bounds();
-  const ControlLook& look = Look();
-  const ListKind kind = LookKind();
+  const look::ControlLook& look = Look();
+  const look::ListKind kind = LookKind();
   // NewGUI (18.17): the look's background of the kind of list, over the
   // whole list
-  gfx::Color base =
-      ViewColor().value_or(context.palette.Get(BColorWhich::ListBackground));
+  gfx::Color base = ViewColor().value_or(
+      context.palette.get(look::ColorRole::list_background));
   if (const std::optional<gfx::Color> background =
-          look.ListBackground(context.palette, kind)) {
+          look.list_background(context.palette, kind)) {
     base = *background;
     context.canvas.FillRect(bounds, {.color = base});
   }
@@ -105,7 +105,7 @@ void BListView::Draw(DrawContext& context) {
 
   // NewGUI (18.17): the look may draw the selected rows, across the whole
   // row, before the items
-  const bool rowsByLook = look.ListRowsByLook();
+  const bool rowsByLook = look.list_rows_by_look();
   for (int32 i = 0; i < count; i++) {
     BListItem* item = ItemAt(i);
     const gfx::Rect itemFrame = {bounds.x0, item->Top(), bounds.x1,
@@ -113,12 +113,12 @@ void BListView::Draw(DrawContext& context) {
     if (itemFrame.y1 > bounds.y0 && itemFrame.y0 < bounds.y1) {
       if (rowsByLook) {
         // and whether the next row continues the selection
-        ControlStateFlags flags = _RowFlags(item);
+        look::ControlStateFlags flags = _RowFlags(item);
         if (item->IsSelected() && i + 1 < count &&
             ItemAt(i + 1)->IsSelected()) {
-          flags |= ControlState::SelectedBelow;
+          flags |= look::ControlState::selected_below;
         }
-        look.DrawListRow(context, itemFrame, base, flags, kind);
+        look.draw_list_row(context, itemFrame, base, flags, kind);
       }
       DrawItem(item, context, itemFrame);
     }
@@ -499,7 +499,7 @@ void BListView::MakeFocus(bool focused) {
     (void)fScrollView->SetBorderHighlighted(focused);
   }
   // NewGUI (18.17): the selected rows may show the focus
-  if (Look().ListRowsByLook()) {
+  if (Look().list_rows_by_look()) {
     Invalidate();
   }
 }
@@ -507,7 +507,7 @@ void BListView::MakeFocus(bool focused) {
 void BListView::WindowActivated(bool active) {
   BView::WindowActivated(active);
   // NewGUI (18.17): the selected rows may show the focus
-  if (IsFocus() && Look().ListRowsByLook()) {
+  if (IsFocus() && Look().list_rows_by_look()) {
     Invalidate();
   }
 }
@@ -1034,12 +1034,12 @@ bool BListView::DoMiscellaneous(MiscCode code, MiscData* data) {
   return false;
 }
 
-void BListView::DrawItem(BListItem* item, DrawContext& context,
+void BListView::DrawItem(BListItem* item, look::DrawContext& context,
                          gfx::Rect itemRect, bool complete) {
   gfx::Color textColor;
   if (!item->IsEnabled()) {
-    const compat::rgb_color text =
-        compat::ToRgbColor(context.palette.Get(BColorWhich::ListItemText));
+    const compat::rgb_color text = compat::ToRgbColor(
+        context.palette.get(look::ColorRole::list_item_text));
     compat::rgb_color disabledColor;
     if (text.red + text.green + text.blue > 128 * 3) {
       disabledColor = compat::tint_color(text, compat::B_DARKEN_2_TINT);
@@ -1049,8 +1049,8 @@ void BListView::DrawItem(BListItem* item, DrawContext& context,
     textColor = compat::ToColor(disabledColor);
   } else {
     // NewGUI (18.17): as the look has it, selected or not, focused or not
-    textColor =
-        Look().ListItemTextColor(context.palette, _RowFlags(item), LookKind());
+    textColor = Look().list_item_text_color(context.palette, _RowFlags(item),
+                                            LookKind());
   }
 
   item->DrawItem(this, context, itemRect, textColor, complete);
@@ -1070,23 +1070,24 @@ void BListView::SetSidebar(bool sidebar) {
 
 bool BListView::IsSidebar() const { return fSidebar; }
 
-ListKind BListView::LookKind() const {
+look::ListKind BListView::LookKind() const {
   const bool outline = dynamic_cast<const BOutlineListView*>(this) != nullptr;
   if (fSidebar) {
-    return outline ? ListKind::SidebarOutline : ListKind::SidebarList;
+    return outline ? look::ListKind::sidebar_outline
+                   : look::ListKind::sidebar_list;
   }
-  return outline ? ListKind::Outline : ListKind::List;
+  return outline ? look::ListKind::outline : look::ListKind::list;
 }
 
 // NewGUI (18.17): \a item's state for the look: Activated when it is
 // selected, focused while the list has the focus in the active window.
-ControlStateFlags BListView::_RowFlags(const BListItem* item) const {
-  ControlStateFlags flags;
+look::ControlStateFlags BListView::_RowFlags(const BListItem* item) const {
+  look::ControlStateFlags flags;
   if (item->IsSelected()) {
-    flags |= ControlState::Activated;
+    flags |= look::ControlState::activated;
   }
   if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
-    flags |= ControlState::Focused;
+    flags |= look::ControlState::focused;
   }
   return flags;
 }
@@ -1102,7 +1103,7 @@ void BListView::_InitObject(BListViewType type) {
 
   fTrack = TrackData{{0, 0}, -1, 0, false, false, std::nullopt, false, false};
 
-  SetViewUIColor(BColorWhich::ListBackground);
+  SetViewUIColor(look::ColorRole::list_background);
 }
 
 void BListView::_FixupScrollBar() {

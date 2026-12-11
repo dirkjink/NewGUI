@@ -53,7 +53,7 @@ inline gfx::Point PixelCenter(BPoint point) {
 
 class CompatView {
  public:
-  CompatView(DrawContext& context);
+  CompatView(look::DrawContext& context);
   ~CompatView();
 
   CompatView(const CompatView&) = delete;
@@ -142,7 +142,7 @@ class CompatView {
   BPoint _Align(BPoint point) const;
   BRect _Align(BRect rect) const;
 
-  DrawContext& fContext;
+  look::DrawContext& fContext;
   State fState;
   std::vector<State> fStack;
   std::vector<gfx::Line> fLineArray;

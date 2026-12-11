@@ -39,7 +39,8 @@ std::string Name(const text::Font& font) {
 // The runs of \a view as "offset family/style size" plus "*" for a color
 // other than the text color.
 std::vector<std::string> Runs(const BTextView& view, int32 start, int32 end) {
-  const gfx::Color text = Palette::Default().Get(BColorWhich::DocumentText);
+  const gfx::Color text =
+      look::Palette::get_default().get(look::ColorRole::document_text);
   std::vector<std::string> runs;
   for (const BTextRun& run : view.RunArray(start, end)) {
     runs.push_back(std::to_string(run.offset) + " " + Name(run.font) + " " +

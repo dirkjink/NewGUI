@@ -7,7 +7,7 @@
  * Ported from Haiku: src/add-ons/control_look/FlatControlLook/FlatControlLook.h
  * (commit b1d497bb69), the flat control look, line by line over the internal
  * compatibility layer (specification 17, 23.2: M13-Flat). The adapter
- * PortedLook makes an ngui::ControlLook of it.
+ * PortedLook makes an ngui::look::ControlLook of it.
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - It is built into the toolkit, not an add-on: no instantiate_control_look().
@@ -29,7 +29,7 @@ namespace ngui::compat {
 
 class FlatControlLook : public HaikuControlLook {
  public:
-  FlatControlLook(const text::TextSystem& text, const Palette& palette);
+  FlatControlLook(const text::TextSystem& text, const look::Palette& palette);
   virtual ~FlatControlLook();
 
   virtual void DrawButtonFrame(BView* view, BRect& rect,
