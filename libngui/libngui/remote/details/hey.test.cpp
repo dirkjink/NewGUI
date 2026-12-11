@@ -39,12 +39,12 @@
 namespace {
 
 using namespace ngui;
-using namespace ngui::remote::detail;
+using namespace ngui::remote::details;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
 // The words of \a command, split at spaces (no quoting of spaces).
-std::vector<std::string> Split(const std::string& command) {
+std::vector<std::string> split(const std::string& command) {
   std::vector<std::string> words;
   std::istringstream stream(command);
   for (std::string word; stream >> word;) {
@@ -53,17 +53,17 @@ std::vector<std::string> Split(const std::string& command) {
   return words;
 }
 
-std::expected<BMessage, Error> Parse(const std::string& command) {
-  return ParseHeyCommand(Split(command));
+std::expected<BMessage, Error> parse(const std::string& command) {
+  return parse_hey_command(split(command));
 }
 
 // The specifier \a index of \a message.
-BMessage SpecifierAt(const BMessage& message, std::int32_t index) {
+BMessage specifier_at(const BMessage& message, std::int32_t index) {
   return message.FindMessage("specifiers", index).value_or(BMessage());
 }
 
 TEST(HeyTest, CommandsBecomeScriptingMessages) {
-  // What is tested: ParseHeyCommand() with hey's forms: a direct and an
+  // What is tested: parse_hey_command() with hey's forms: a direct and an
   // index specifier; a quoted name of digits and a bare name; "the" and
   // a bare reverse index with BRect; a range in brackets; a string, a
   // bool, an integer and a float as values; create with "with … and …";
@@ -77,46 +77,46 @@ TEST(HeyTest, CommandsBecomeScriptingMessages) {
   // (specification 20.7); scripts written for hey must mean the same.
   //
   // When
-  const auto title = Parse("get Title of Window 0");
-  const auto quoted = Parse("get Value of View \"42\" of Window Settings");
+  const auto title = parse("get Title of Window 0");
+  const auto quoted = parse("get Value of View \"42\" of Window Settings");
   const auto frame =
-      Parse("set Frame of the Window -1 to BRect(10,20,110,220)");
-  const auto range = Parse("do Selection [1 to 3] of View list");
-  const auto label = Parse("set Label of View check to \"Save\"");
-  const auto flag = Parse("set Enabled of View check to false");
-  const auto number = Parse("set Value of View slider to 42");
-  const auto real = Parse("set Scale of View zoom to 1.5");
+      parse("set Frame of the Window -1 to BRect(10,20,110,220)");
+  const auto range = parse("do Selection [1 to 3] of View list");
+  const auto label = parse("set Label of View check to \"Save\"");
+  const auto flag = parse("set Enabled of View check to false");
+  const auto number = parse("set Value of View slider to 42");
+  const auto real = parse("set Scale of View zoom to 1.5");
   const auto created =
-      Parse("create Item with name=\"Five\" and index=int32(4)");
-  const auto count = Parse("count Window");
-  const auto suites = Parse("getsuites");
-  const auto color = Parse("set Color of View box to rgb_color(255,0,0,255)");
+      parse("create Item with name=\"Five\" and index=int32(4)");
+  const auto count = parse("count Window");
+  const auto suites = parse("getsuites");
+  const auto color = parse("set Color of View box to rgb_color(255,0,0,255)");
 
   // Then
   ASSERT_TRUE(title.has_value()) << title.error().message;
   EXPECT_EQ(title->what, kGetProperty);
   EXPECT_EQ(title->CurrentSpecifierIndex(), 1);
-  EXPECT_EQ(SpecifierAt(*title, 0).what, kDirectSpecifier);
-  EXPECT_EQ(SpecifierAt(*title, 0).GetString("property", ""), "Title");
-  EXPECT_EQ(SpecifierAt(*title, 1).what, kIndexSpecifier);
-  EXPECT_EQ(SpecifierAt(*title, 1).GetInt32("index", -1), 0);
+  EXPECT_EQ(specifier_at(*title, 0).what, kDirectSpecifier);
+  EXPECT_EQ(specifier_at(*title, 0).GetString("property", ""), "Title");
+  EXPECT_EQ(specifier_at(*title, 1).what, kIndexSpecifier);
+  EXPECT_EQ(specifier_at(*title, 1).GetInt32("index", -1), 0);
 
   ASSERT_TRUE(quoted.has_value());
-  EXPECT_EQ(SpecifierAt(*quoted, 1).what, kNameSpecifier);
-  EXPECT_EQ(SpecifierAt(*quoted, 1).GetString("name", ""), "42");
-  EXPECT_EQ(SpecifierAt(*quoted, 2).GetString("name", ""), "Settings");
+  EXPECT_EQ(specifier_at(*quoted, 1).what, kNameSpecifier);
+  EXPECT_EQ(specifier_at(*quoted, 1).GetString("name", ""), "42");
+  EXPECT_EQ(specifier_at(*quoted, 2).GetString("name", ""), "Settings");
 
   ASSERT_TRUE(frame.has_value()) << frame.error().message;
   EXPECT_EQ(frame->what, kSetProperty);
-  EXPECT_EQ(SpecifierAt(*frame, 1).what, kReverseIndexSpecifier);
-  EXPECT_EQ(SpecifierAt(*frame, 1).GetInt32("index", 0), 1);
+  EXPECT_EQ(specifier_at(*frame, 1).what, kReverseIndexSpecifier);
+  EXPECT_EQ(specifier_at(*frame, 1).GetInt32("index", 0), 1);
   EXPECT_EQ(frame->GetRect("data", {}), (gfx::Rect{10, 20, 110, 220}));
 
   ASSERT_TRUE(range.has_value()) << range.error().message;
   EXPECT_EQ(range->what, kExecuteProperty);
-  EXPECT_EQ(SpecifierAt(*range, 0).what, kRangeSpecifier);
-  EXPECT_EQ(SpecifierAt(*range, 0).GetInt32("index", 0), 1);
-  EXPECT_EQ(SpecifierAt(*range, 0).GetInt32("range", 0), 2);
+  EXPECT_EQ(specifier_at(*range, 0).what, kRangeSpecifier);
+  EXPECT_EQ(specifier_at(*range, 0).GetInt32("index", 0), 1);
+  EXPECT_EQ(specifier_at(*range, 0).GetInt32("range", 0), 2);
 
   EXPECT_EQ(label->GetString("data", ""), "Save");
   EXPECT_FALSE(flag->GetBool("data", true));
@@ -125,12 +125,12 @@ TEST(HeyTest, CommandsBecomeScriptingMessages) {
 
   ASSERT_TRUE(created.has_value()) << created.error().message;
   EXPECT_EQ(created->what, kCreateProperty);
-  EXPECT_EQ(SpecifierAt(*created, 0).GetString("property", ""), "Item");
+  EXPECT_EQ(specifier_at(*created, 0).GetString("property", ""), "Item");
   EXPECT_EQ(created->GetString("name", ""), "Five");
   EXPECT_EQ(created->GetInt32("index", 0), 4);
 
   EXPECT_EQ(count->what, kCountProperties);
-  EXPECT_EQ(SpecifierAt(*count, 0).GetString("property", ""), "Window");
+  EXPECT_EQ(specifier_at(*count, 0).GetString("property", ""), "Window");
   EXPECT_EQ(suites->what, kGetSupportedSuites);
   EXPECT_FALSE(suites->HasSpecifiers());
   EXPECT_EQ(color->GetColor("data", {}), (gfx::Color{1, 0, 0, 1}));
@@ -155,7 +155,7 @@ TEST(HeyTest, BadCommandsSayWhy) {
       "",
       "create Item with x=int32(1) and x=\"a\""};
   for (const std::string& command : bad) {
-    const auto parsed = Parse(command);
+    const auto parsed = parse(command);
     ASSERT_FALSE(parsed.has_value()) << command;
     EXPECT_EQ(parsed.error().code, ErrorCode::BadScriptSyntax) << command;
     EXPECT_FALSE(parsed.error().message.empty()) << command;
@@ -181,29 +181,29 @@ TEST(HeyTest, RangesOfExtremeBoundsAreClamped) {
                                               "to", "-2147483648"};
 
   // When
-  const auto wide = ParseHeyCommand(widest);
-  const auto back = ParseHeyCommand(backwards);
+  const auto wide = parse_hey_command(widest);
+  const auto back = parse_hey_command(backwards);
 
   // Then
   ASSERT_TRUE(wide.has_value()) << wide.error().message;
-  EXPECT_EQ(SpecifierAt(*wide, 0).what, kRangeSpecifier);
-  EXPECT_EQ(SpecifierAt(*wide, 0).GetInt32("index", 0),
+  EXPECT_EQ(specifier_at(*wide, 0).what, kRangeSpecifier);
+  EXPECT_EQ(specifier_at(*wide, 0).GetInt32("index", 0),
             std::numeric_limits<int32>::min());
-  EXPECT_EQ(SpecifierAt(*wide, 0).GetInt32("range", 0),
+  EXPECT_EQ(specifier_at(*wide, 0).GetInt32("range", 0),
             std::numeric_limits<int32>::max());
   ASSERT_TRUE(back.has_value()) << back.error().message;
-  EXPECT_EQ(SpecifierAt(*back, 0).GetInt32("index", 0),
+  EXPECT_EQ(specifier_at(*back, 0).GetInt32("index", 0),
             std::numeric_limits<int32>::max());
-  EXPECT_EQ(SpecifierAt(*back, 0).GetInt32("range", 0), 1);
+  EXPECT_EQ(specifier_at(*back, 0).GetInt32("range", 0), 1);
 }
 
 TEST(HeyTest, RepliesArePrintedAsHeyDoes) {
-  // What is tested: DescribeReply() and ResultText() of a reply with a
+  // What is tested: describe_reply() and result_text() of a reply with a
   // string, an int32 error, a rectangle and a property table, and of one
   // with two int32 results.
   // Success criteria: "Reply BMessage(B_REPLY):", a line per item with
   // hey's type names (the int32 also in hex), the table with its
-  // property, commands, forms and usage; ResultText() is the bare values,
+  // property, commands, forms and usage; result_text() is the bare values,
   // one per line.
   // Why it matters: People and scripts read the output; -o gives values a
   // shell can use.
@@ -225,9 +225,9 @@ TEST(HeyTest, RepliesArePrintedAsHeyDoes) {
   (void)selection.AddInt32("result", 3);
 
   // When
-  const std::string text = DescribeReply(reply);
-  const std::string result = ResultText(reply);
-  const std::string indices = ResultText(selection);
+  const std::string text = describe_reply(reply);
+  const std::string result = result_text(reply);
+  const std::string indices = result_text(selection);
 
   // Then
   EXPECT_NE(text.find("Reply BMessage(B_REPLY):"), std::string::npos) << text;
@@ -252,7 +252,7 @@ struct HeyRun {
   int status;
 };
 
-HeyRun RunHey(const std::string& arguments) {
+HeyRun run_hey(const std::string& arguments) {
   const std::string command =
       std::string("\"") + NGUI_TEST_HEY + "\" " + arguments;
 #ifdef _WIN32
@@ -317,22 +317,22 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   window->AddChild(std::make_unique<BCheckBox>(gfx::Rect{10, 10, 190, 30},
                                                "check", "Save", nullptr));
   window->Show();
-  const BMessenger windowMessenger = *BLooper::Run(std::move(window));
+  const BMessenger window_messenger = *BLooper::Run(std::move(window));
   (void)driver.WaitForIdle();
   ASSERT_TRUE(app.EnableRemoteControl().has_value());
 
   // When
-  const HeyRun list = RunHey("-l");
-  const HeyRun title = RunHey("-o nh-test get Title of Window 0");
+  const HeyRun list = run_hey("-l");
+  const HeyRun title = run_hey("-o nh-test get Title of Window 0");
   const HeyRun set =
-      RunHey("nh-test set Value of View check of Window Settings to 1");
+      run_hey("nh-test set Value of View check of Window Settings to 1");
   const HeyRun value =
-      RunHey("-o nh-test get Value of View check of Window Settings");
-  const HeyRun missing = RunHey("-s no-such-app get Title of Window 0");
-  const HeyRun bad = RunHey("-s nh-test jump Title");
+      run_hey("-o nh-test get Value of View check of Window Settings");
+  const HeyRun missing = run_hey("-s no-such-app get Title of Window 0");
+  const HeyRun bad = run_hey("-s nh-test jump Title");
   app.DisableRemoteControl();
-  (void)windowMessenger.SendMessage(kQuitRequested);
-  (void)windowMessenger.WaitForLooperQuit(5s);
+  (void)window_messenger.SendMessage(kQuitRequested);
+  (void)window_messenger.WaitForLooperQuit(5s);
   TextSystem::SetDefault(nullptr);
   std::filesystem::remove_all(runtime, ignored);
 

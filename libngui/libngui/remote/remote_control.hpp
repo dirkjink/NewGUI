@@ -26,17 +26,17 @@
     BApplication::EnableRemoteControl() or the environment variable
     NGUI_REMOTE_CONTROL=1. The socket is a Unix domain socket (AF_UNIX, on
     Windows since Windows 10 1803) in a directory of the user's own
-    (DefaultDirectory()): never reachable over the network, and only by the
+    (default_directory()): never reachable over the network, and only by the
     user the application runs as (directory 0700, socket 0600, and on Linux
     and macOS the peer's user id is checked). Each connection also proves
     itself with a token (specification 24.14): a random one per start of
-    listening, in a file only the user may read (TokenPath()).
+    listening, in a file only the user may read (token_path()).
 
     The protocol: a request is a frame, a little-endian uint32 length and a
     flattened BMessage; the application answers each with a frame of the
-    reply. The first request is kRemoteHello with the token, answered
-    kRemoteWelcome; a connection that begins otherwise, or with another
-    token, is closed without an answer. Client::Connect() does that. Then
+    reply. The first request is remote_hello with the token, answered
+    remote_welcome; a connection that begins otherwise, or with another
+    token, is closed without an answer. Client::connect() does that. Then
     only scripting messages are taken (kGetProperty, kSetProperty,
     kCreateProperty, kDeleteProperty, kCountProperties, kExecuteProperty,
     kGetSupportedSuites); anything else is answered kMessageNotUnderstood.
@@ -48,14 +48,14 @@ namespace ngui::remote {
     %LOCALAPPDATA%\\ngui\\remote. Made with mode 0700 if missing; refused
     (InvalidArgument) if it exists but is not the user's own and private. */
 NGUI_EXPORT
-std::expected<std::filesystem::path, Error> DefaultDirectory();
+std::expected<std::filesystem::path, Error> default_directory();
 
 /*! The first request on a connection: its string "token" is the
-    application's, read from TokenPath(). */
-inline constexpr std::uint32_t kRemoteHello = FourCharCode("_RHL");
+    application's, read from token_path(). */
+inline constexpr std::uint32_t remote_hello = FourCharCode("_RHL");
 
-/*! The answer to a kRemoteHello with the right token. */
-inline constexpr std::uint32_t kRemoteWelcome = FourCharCode("_RWL");
+/*! The answer to a remote_hello with the right token. */
+inline constexpr std::uint32_t remote_welcome = FourCharCode("_RWL");
 
 /*! The token file of the socket \a socket: its name with ".token" for
     ".sock". It holds 64 hexadecimal digits, made anew each time the
@@ -63,7 +63,7 @@ inline constexpr std::uint32_t kRemoteWelcome = FourCharCode("_RWL");
     on Windows an access list with only the user, not inherited). It goes
     with the socket. */
 NGUI_EXPORT
-std::filesystem::path TokenPath(const std::filesystem::path& socket);
+std::filesystem::path token_path(const std::filesystem::path& socket);
 
 /*! A running application that has remote control enabled. */
 struct NGUI_EXPORT Endpoint {
@@ -75,14 +75,14 @@ struct NGUI_EXPORT Endpoint {
 /*! The socket of the application \a signature in process \a process in
     \a directory: "ngui-\<signature, / as _\>-\<process\>.sock". */
 NGUI_EXPORT
-std::filesystem::path EndpointPath(const std::filesystem::path& directory,
-                                   std::string_view signature,
-                                   std::int64_t process);
+std::filesystem::path endpoint_path(const std::filesystem::path& directory,
+                                    std::string_view signature,
+                                    std::int64_t process);
 
-/*! The applications with remote control in \a directory (DefaultDirectory()
+/*! The applications with remote control in \a directory (default_directory()
     if empty) whose processes still run, in order of their paths. */
 NGUI_EXPORT
-std::vector<Endpoint> ListApplications(
+std::vector<Endpoint> list_applications(
     const std::filesystem::path& directory = {});
 
 /*! A connection to an application's remote control. */
@@ -94,16 +94,16 @@ class NGUI_EXPORT Client {
   Client& operator=(Client&& other) noexcept;
   /*!< Takes the connection. */
 
-  static std::expected<Client, Error> Connect(
+  static std::expected<Client, Error> connect(
       const std::filesystem::path& path,
       std::chrono::milliseconds timeout = std::chrono::seconds(10));
   /*!< Connects to the socket \a path and sends the token
-       of its TokenPath(); NotFound if no application listens
+       of its token_path(); NotFound if no application listens
        there or the token file is missing, InvalidArgument if
        the application refuses the token, TimedOut if it takes
        no connection or does not answer within \a timeout
        (all of it within that; a negative one is none). */
-  std::expected<BMessage, Error> Send(
+  std::expected<BMessage, Error> send(
       const BMessage& message,
       std::chrono::milliseconds timeout = std::chrono::seconds(10));
   /*!< Sends \a message and waits for the reply; TimedOut
@@ -111,13 +111,13 @@ class NGUI_EXPORT Client {
        the application went away. After any error the
        connection is closed, since a late reply could
        otherwise be taken for the next one's: each later
-       Send() is NotFound, Connect() again. */
+       send() is NotFound, connect() again. */
 
  private:
   Client();
 
   struct Data;
-  std::unique_ptr<Data> fData;
+  std::unique_ptr<Data> data_;
 };
 
 }  // namespace ngui::remote

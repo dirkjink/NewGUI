@@ -39,7 +39,7 @@ enum class TimeFormatStyle : std::uint8_t {
     a BCP 47 tag; one the system lacks, and "C", write as C does
     ("11/25/26", "Wed Nov 25 2026"). The time is the local one, or UTC.
 
-    Differences to Haiku: Format() returns the text; only the short and
+    Differences to Haiku: format() returns the text; only the short and
     long styles (Windows has no others); no parsing, no time zones but the
     local one and UTC. Immutable and thread-safe.
 */

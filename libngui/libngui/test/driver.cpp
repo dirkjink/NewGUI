@@ -481,7 +481,7 @@ std::expected<void, Error> Driver::PerformAccessibleAction(
   return ScriptingResult(reply);
 }
 
-std::expected<void, Error> Driver::Replay(const Recording& recording) {
+std::expected<void, Error> Driver::Replay(const remote::Recording& recording) {
   if (dynamic_cast<ManualClock*>(&Clock::Default()) == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "the clock is no ManualClock");
   }
@@ -513,7 +513,7 @@ std::expected<void, Error> Driver::Replay(const Recording& recording) {
 
   Clock::Time elapsed{};
   for (std::size_t i = 0; i < recording.events.size(); i++) {
-    const RecordedEvent& event = recording.events[i];
+    const remote::RecordedEvent& event = recording.events[i];
     if (event.time > elapsed) {
       if (auto advanced = Advance(event.time - elapsed);
           !advanced.has_value()) {
@@ -712,7 +712,8 @@ platform::HeadlessWindow* Driver::_PlatformWindow(
 // Sends \a event of a recording to where it went: its window, its popup or
 // the application.
 std::expected<void, Error> Driver::_ReplayEvent(
-    const RecordedEvent& event, const std::vector<std::uint64_t>& startSerials,
+    const remote::RecordedEvent& event,
+    const std::vector<std::uint64_t>& startSerials,
     std::uint64_t firstNewSerial) {
   if (event.window < 0) {
     BMessage message(event.message);

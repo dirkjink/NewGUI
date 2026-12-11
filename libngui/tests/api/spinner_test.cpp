@@ -617,7 +617,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
 }
 
 TEST(NumberFormatTest, ParseReadsTheLocalesNumbers) {
-  // What is tested: Parse() in "C": "1234.5", " -3 ", "+2", "0.001",
+  // What is tested: parse() in "C": "1234.5", " -3 ", "+2", "0.001",
   // "12345678901234567890", 3 after 310 zeros of fraction, "", "1.2.3",
   // "1,234", "x"; in de_DE (where the system has it): "1.234,5" and "1,5".
   // Success criteria: 1234.5, -3, 2, 0.001, 1.2345678901234567e19,

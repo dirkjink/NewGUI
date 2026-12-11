@@ -18,7 +18,7 @@
 #include <libngui/export.hpp>
 #include <libngui/message.hpp>
 
-namespace ngui {
+namespace ngui::remote {
 
 /*! A window of the application when the recording began. */
 struct RecordedWindow {
@@ -74,18 +74,18 @@ struct NGUI_EXPORT Recording {
   std::vector<RecordedEvent> events;
   /*!< The events, in the order they were dispatched. */
 
-  static std::expected<Recording, Error> Read(std::span<const std::byte> bytes);
+  static std::expected<Recording, Error> read(std::span<const std::byte> bytes);
   /*!< The recording in \a bytes: BadData if it does not
        begin with a start frame or a whole frame is no
        part of a recording. */
-  static std::expected<Recording, Error> Load(
+  static std::expected<Recording, Error> load(
       const std::filesystem::path& path);
-  /*!< Read() of the file \a path; IoError if it cannot be
+  /*!< read() of the file \a path; IoError if it cannot be
        read. */
-  std::expected<std::vector<std::byte>, Error> Write() const;
-  /*!< Its frames, as Read() takes them. */
-  std::expected<void, Error> Save(const std::filesystem::path& path) const;
-  /*!< Write() into the file \a path: into
+  std::expected<std::vector<std::byte>, Error> write() const;
+  /*!< Its frames, as read() takes them. */
+  std::expected<void, Error> save(const std::filesystem::path& path) const;
+  /*!< write() into the file \a path: into
        "\a path.part" first, which then replaces \a path, so
        that a save that fails (IoError) leaves an old file as
        it was. Only the user may read the file, as the one
@@ -93,4 +93,4 @@ struct NGUI_EXPORT Recording {
        is in it. */
 };
 
-}  // namespace ngui
+}  // namespace ngui::remote

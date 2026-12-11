@@ -28,8 +28,8 @@ namespace ngui::locale {
     writes numbers as "C" does. "C" and "POSIX" are the same everywhere: a
     "." and no grouping.
 
-    Differences to Haiku: Format() returns the text (Haiku: into a BString
-    with a status), Parse() returns the number; no currency and percent
+    Differences to Haiku: format() returns the text (Haiku: into a BString
+    with a status), parse() returns the number; no currency and percent
     formats.
     Immutable and thread-safe.
 */
@@ -52,7 +52,7 @@ class NGUI_EXPORT NumberFormat {
        digits with the grouping separator between them, an
        optional decimal separator and fraction; spaces
        around it. BadData for anything else (Haiku's
-       Parse(): B_BAD_DATA). */
+       parse(): B_BAD_DATA). */
 
   const std::string& decimal_separator() const;
   /*!< E.g. "," in German. */

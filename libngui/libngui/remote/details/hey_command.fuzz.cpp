@@ -15,8 +15,8 @@
 #include <libngui/remote/details/hey.hpp>
 
 NGUI_FUZZ_TARGET(HeyCommand) {
-  // What is tested: ParseHeyCommand() of arbitrary words (the bytes split
-  // at spaces), and DescribeReply() and ResultText() of what it makes.
+  // What is tested: parse_hey_command() of arbitrary words (the bytes split
+  // at spaces), and describe_reply() and result_text() of what it makes.
   // Success criteria: Nothing crashes (checked by the sanitizers); a
   // parsed command is a scripting message that flattens; a failure is
   // BadScriptSyntax with a message.
@@ -41,7 +41,7 @@ NGUI_FUZZ_TARGET(HeyCommand) {
   }
 
   // When
-  const auto message = ngui::remote::detail::ParseHeyCommand(words);
+  const auto message = ngui::remote::details::parse_hey_command(words);
 
   // Then
   if (!message.has_value()) {
@@ -50,6 +50,6 @@ NGUI_FUZZ_TARGET(HeyCommand) {
     return;
   }
   NGUI_FUZZ_CHECK(message->Flatten().has_value());
-  NGUI_FUZZ_CHECK(!ngui::remote::detail::DescribeReply(*message).empty());
-  (void)ngui::remote::detail::ResultText(*message);
+  NGUI_FUZZ_CHECK(!ngui::remote::details::describe_reply(*message).empty());
+  (void)ngui::remote::details::result_text(*message);
 }

@@ -14,7 +14,7 @@
 #include <libngui/remote/private/local_socket.hpp>
 
 NGUI_FUZZ_TARGET(RemoteFrame) {
-  // What is tested: DecodeFrame() of arbitrary bytes, as a remote control
+  // What is tested: decode_frame() of arbitrary bytes, as a remote control
   // client may send them, and for a frame that decodes, the message
   // encoded and decoded again.
   // Success criteria: Nothing crashes (checked by the sanitizers); a
@@ -28,14 +28,14 @@ NGUI_FUZZ_TARGET(RemoteFrame) {
   const auto bytes = std::as_bytes(data);
 
   // When
-  const auto message = ngui::remote::detail::DecodeFrame(bytes);
+  const auto message = ngui::remote::details::decode_frame(bytes);
   if (!message.has_value()) {
     return;
   }
-  const auto frame = ngui::remote::detail::EncodeFrame(*message);
+  const auto frame = ngui::remote::details::encode_frame(*message);
 
   // Then
   NGUI_FUZZ_CHECK(frame.has_value());
-  const auto again = ngui::remote::detail::DecodeFrame(*frame);
+  const auto again = ngui::remote::details::decode_frame(*frame);
   NGUI_FUZZ_CHECK(again.has_value() && *again == *message);
 }

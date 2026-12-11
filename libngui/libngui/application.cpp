@@ -961,7 +961,7 @@ std::expected<std::filesystem::path, Error> BApplication::EnableRemoteControl(
     const std::filesystem::path& directory) {
   std::filesystem::path where = directory;
   if (where.empty()) {
-    auto found = remote::DefaultDirectory();
+    auto found = remote::default_directory();
     if (!found.has_value()) {
       return std::unexpected(found.error());
     }
@@ -969,24 +969,24 @@ std::expected<std::filesystem::path, Error> BApplication::EnableRemoteControl(
   }
   fRemote.reset();
   const std::int64_t process = detail::ProcessId();
-  auto server = remote::detail::RemoteServer::Start(
-      remote::EndpointPath(where, fSignature, process), BMessenger(this));
+  auto server = remote::details::RemoteServer::start(
+      remote::endpoint_path(where, fSignature, process), BMessenger(this));
   if (!server.has_value()) {
     return std::unexpected(server.error());
   }
   fRemote = std::move(*server);
-  return fRemote->Path();
+  return fRemote->path();
 }
 
 void BApplication::DisableRemoteControl() { fRemote.reset(); }
 
 std::filesystem::path BApplication::RemoteControlPath() const {
-  return fRemote != nullptr ? fRemote->Path() : std::filesystem::path();
+  return fRemote != nullptr ? fRemote->path() : std::filesystem::path();
 }
 
 std::expected<void, Error> BApplication::StartRecording(
     const std::filesystem::path& file) {
-  RecordingStart start;
+  remote::RecordingStart start;
   start.signature = fSignature;
   if (const auto look = LookRegistry::DefaultLook()) {
     start.look = std::string(look->Info().id);
@@ -995,7 +995,8 @@ std::expected<void, Error> BApplication::StartRecording(
   for (const detail::WindowEntry& window : detail::WindowEntries()) {
     start.windows.push_back({window.title});
   }
-  if (auto started = detail::StartRecorder(file, start); !started.has_value()) {
+  if (auto started = remote::details::start_recorder(file, start);
+      !started.has_value()) {
     return started;
   }
   fRecording = true;
@@ -1007,7 +1008,7 @@ std::expected<void, Error> BApplication::StopRecording() {
     return {};
   }
   fRecording = false;
-  return detail::StopRecorder();
+  return remote::details::stop_recorder();
 }
 
 bool BApplication::IsRecording() const { return fRecording; }

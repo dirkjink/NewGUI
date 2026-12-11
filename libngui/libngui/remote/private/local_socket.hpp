@@ -23,7 +23,7 @@
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 
-namespace ngui::remote::detail {
+namespace ngui::remote::details {
 
 #ifdef _WIN32
 using NativeSocket = std::uintptr_t;
@@ -33,21 +33,21 @@ using NativeSocket = int;
 
 // The largest frame read: a scripting message is small, and a client must
 // not make the application allocate what it likes.
-inline constexpr std::uint32_t kMaxFrameSize = 16u * 1024 * 1024;
+inline constexpr std::uint32_t max_frame_size = 16u * 1024 * 1024;
 
-// The largest first frame of a connection (kRemoteHello with the token):
+// The largest first frame of a connection (remote_hello with the token):
 // before it proves itself, a peer must not make the application allocate
 // more than a hello needs.
-inline constexpr std::uint32_t kMaxHelloSize = 64u * 1024;
+inline constexpr std::uint32_t max_hello_size = 64u * 1024;
 
 // The time \a timeout from now: now for a negative one, never (the
 // clock's last time) for one beyond the clock's range.
-std::chrono::steady_clock::time_point DeadlineAfter(
+std::chrono::steady_clock::time_point deadline_after(
     std::chrono::milliseconds timeout);
 
 // What is left until \a deadline, rounded up to whole milliseconds; zero
 // once it has passed.
-std::chrono::milliseconds Left(std::chrono::steady_clock::time_point deadline);
+std::chrono::milliseconds left(std::chrono::steady_clock::time_point deadline);
 
 class Socket {
  public:
@@ -66,58 +66,58 @@ class Socket {
   // A listening socket at \a path, which must not be longer than the
   // platform allows (about 100 bytes); an old file there is removed.
   // Only the user may connect: on POSIX the file gets mode 0600.
-  static std::expected<Socket, Error> Listen(const std::filesystem::path& path);
+  static std::expected<Socket, Error> listen(const std::filesystem::path& path);
   // A connection to the socket at \a path; NotFound if no one listens
   // there, TimedOut if it takes no connection within \a timeout (a
   // negative one is none).
-  static std::expected<Socket, Error> Connect(
+  static std::expected<Socket, Error> connect(
       const std::filesystem::path& path, std::chrono::milliseconds timeout);
 
-  bool IsValid() const;
-  void Close();
+  bool is_valid() const;
+  void close();
 
   // A connection, or nullopt if none came within \a timeout.
-  std::expected<std::optional<Socket>, Error> Accept(
+  std::expected<std::optional<Socket>, Error> accept(
       std::chrono::milliseconds timeout);
   // Whether the other end runs as the same user (SO_PEERCRED,
   // getpeereid()); true where the platform cannot tell (Windows: the
   // socket's directory in the user's profile keeps others out).
-  bool PeerIsSameUser() const;
+  bool peer_is_same_user() const;
 
   // Writes all of \a bytes; TimedOut unless the other end took all of
   // them within \a timeout (in all, not for each piece), or as soon as
   // \a stop becomes true.
-  std::expected<void, Error> WriteAll(std::span<const std::byte> bytes,
-                                      std::chrono::milliseconds timeout,
-                                      const std::atomic<bool>* stop = nullptr);
+  std::expected<void, Error> write_all(std::span<const std::byte> bytes,
+                                       std::chrono::milliseconds timeout,
+                                       const std::atomic<bool>* stop = nullptr);
   // Reads exactly \a bytes.size() bytes; TimedOut unless all of them came
   // within \a timeout (in all, not for each piece), NotFound if the other
   // end closed, TimedOut as well if \a stop becomes true.
-  std::expected<void, Error> ReadExact(std::span<std::byte> bytes,
-                                       std::chrono::milliseconds timeout,
-                                       const std::atomic<bool>* stop = nullptr);
+  std::expected<void, Error> read_exact(
+      std::span<std::byte> bytes, std::chrono::milliseconds timeout,
+      const std::atomic<bool>* stop = nullptr);
 
  private:
-  NativeSocket fNative;
+  NativeSocket native_;
 };
 
 // \a message as a frame.
-std::expected<std::vector<std::byte>, Error> EncodeFrame(
+std::expected<std::vector<std::byte>, Error> encode_frame(
     const BMessage& message);
 
 // The message of the frame \a frame (length and payload): BadData if the
 // length does not match or is too large, or the payload is no message.
-std::expected<BMessage, Error> DecodeFrame(std::span<const std::byte> frame);
+std::expected<BMessage, Error> decode_frame(std::span<const std::byte> frame);
 
-std::expected<void, Error> WriteFrame(Socket& socket, const BMessage& message,
-                                      std::chrono::milliseconds timeout,
-                                      const std::atomic<bool>* stop = nullptr);
+std::expected<void, Error> write_frame(Socket& socket, const BMessage& message,
+                                       std::chrono::milliseconds timeout,
+                                       const std::atomic<bool>* stop = nullptr);
 // The next frame's message, all of it within \a timeout: BadData if its
 // length is larger than \a limit (nothing more is read then) or the
 // payload is no message.
-std::expected<BMessage, Error> ReadFrame(
+std::expected<BMessage, Error> read_frame(
     Socket& socket, std::chrono::milliseconds timeout,
     const std::atomic<bool>* stop = nullptr,
-    std::uint32_t limit = kMaxFrameSize);
+    std::uint32_t limit = max_frame_size);
 
-}  // namespace ngui::remote::detail
+}  // namespace ngui::remote::details
