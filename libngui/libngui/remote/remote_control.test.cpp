@@ -290,7 +290,7 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
   const TemporaryDirectory runtime;
 #ifdef _WIN32
   const ScopedEnvironment place("LOCALAPPDATA",
-                                runtime.Path().string().c_str());
+                                runtime.path().string().c_str());
 #else
   const ScopedEnvironment place("XDG_RUNTIME_DIR",
                                 runtime.path().string().c_str());
