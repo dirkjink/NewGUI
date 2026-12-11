@@ -200,7 +200,7 @@ class Scene {
                   static_cast<float>(size.height) / scale});
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   ~Scene() {
@@ -213,7 +213,7 @@ class Scene {
   Scene& operator=(const Scene&) = delete;
 
   platform::HeadlessWindow* PlatformWindow() const {
-    for (platform::HeadlessWindow* window : fDriver->Platform().Windows()) {
+    for (platform::HeadlessWindow* window : fDriver->platform().Windows()) {
       if (!window->IsPopup()) {
         return window;
       }

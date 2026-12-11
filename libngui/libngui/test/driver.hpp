@@ -36,7 +36,7 @@ class WindowRef;
 
 /*! What a test fixes so that runs repeat (specification 20.3): a
     ManualClock as Clock::Default() (rule T1: time moves only by
-    Driver::Advance()), English without a catalog. The text system stays
+    Driver::advance()), English without a catalog. The text system stays
     the application's (FontTextSystem::CreateBundled() gives the same
     metrics everywhere). Restores the defaults when it goes; one at a time.
 */
@@ -52,11 +52,11 @@ class NGUI_TESTKIT_EXPORT TestEnvironment {
   TestEnvironment(const TestEnvironment&) = delete;
   TestEnvironment& operator=(const TestEnvironment&) = delete;
 
-  ManualClock& Clock();
+  ManualClock& clock();
   /*!< The clock of the test. */
 
  private:
-  ManualClock fClock;
+  ManualClock clock_;
 };
 
 /*! A view found by a query (specification 20.4). The view lives on its
@@ -68,34 +68,34 @@ class NGUI_TESTKIT_EXPORT ViewRef {
   ViewRef() = default;
   /*!< Refers to nothing. */
 
-  bool IsValid() const;
+  bool is_valid() const;
   /*!< Whether the query found a view. */
-  bool Exists() const;
+  bool exists() const;
   /*!< Whether the view is still in its window. */
-  std::string Name() const;
+  std::string name() const;
   /*!< Its name. */
-  std::optional<gfx::Rect> Frame() const;
+  std::optional<gfx::Rect> frame() const;
   /*!< Its bounds in window coordinates. */
-  bool IsVisible() const;
+  bool is_visible() const;
   /*!< Neither it nor a parent is hidden. */
-  bool IsEnabled() const;
+  bool is_enabled() const;
   /*!< A BControl's IsEnabled(), true for other views. */
-  bool HasFocus() const;
+  bool has_focus() const;
   /*!< Whether it is the focus of its window. */
-  std::optional<std::int32_t> Value() const;
+  std::optional<std::int32_t> value() const;
   /*!< A BControl's value. */
-  std::string Text() const;
+  std::string text() const;
   /*!< The text of a BTextView, BTextControl or
        BStringView, else a BControl's label. */
-  std::string Label() const;
+  std::string label() const;
   /*!< A BControl's label. */
 
-  std::expected<void, Error> Run(const std::function<void(BView&)>& work) const;
+  std::expected<void, Error> run(const std::function<void(BView&)>& work) const;
   /*!< Runs \a work with the view on its window's thread;
        NotFound if it is gone. */
 
   template <typename T, typename Work>
-  auto With(Work work) const
+  auto with(Work work) const
       -> std::optional<decltype(work(std::declval<T&>()))>;
   /*!< \a work's result for the view as a \a T, on its
        window's thread; nullopt if it is gone or no \a T. */
@@ -106,8 +106,8 @@ class NGUI_TESTKIT_EXPORT ViewRef {
 
   ViewRef(BMessenger window, BView* view);
 
-  BMessenger fWindow;
-  BView* fView = nullptr;
+  BMessenger window_;
+  BView* view_ = nullptr;
 };
 
 /*! A window of the application under test, on the headless platform.
@@ -118,41 +118,41 @@ class NGUI_TESTKIT_EXPORT WindowRef {
   WindowRef() = default;
   /*!< Refers to nothing. */
 
-  bool IsValid() const;
+  bool is_valid() const;
   /*!< Whether it refers to a window that is still
        there. */
-  std::string Title() const;
+  std::string title() const;
   /*!< Its title. */
-  gfx::Rect Frame() const;
+  gfx::Rect frame() const;
   /*!< Its content area on the virtual screen. */
-  platform::HeadlessWindow* PlatformWindow() const;
+  platform::HeadlessWindow* platform_window() const;
   /*!< Its window of the headless platform, nullptr if
        it closed. */
-  std::expected<BBitmap, Error> Snapshot(
+  std::expected<BBitmap, Error> snapshot(
       const BSnapshotOptions& options = {}) const;
   /*!< BWindow::Snapshot() of the window (its popups'
        BWindow for a popup), waited for. */
-  std::expected<BBitmap, Error> CaptureFrame() const;
+  std::expected<BBitmap, Error> capture_frame() const;
   /*!< BWindow::CaptureFrame(), waited for. */
 
-  ViewRef FindIf(const std::function<bool(BView&)>& matches) const;
+  ViewRef find_if(const std::function<bool(BView&)>& matches) const;
   /*!< The first view, depth first, that \a matches. */
-  std::vector<ViewRef> FindAllIf(
+  std::vector<ViewRef> find_all_if(
       const std::function<bool(BView&)>& matches) const;
   /*!< All views that \a matches, depth first. */
   template <typename T = BView>
-  ViewRef Find(std::string_view name) const;
+  ViewRef find(std::string_view name) const;
   /*!< The first \a T named \a name. */
   template <typename T = BView>
-  std::vector<ViewRef> FindAll() const;
+  std::vector<ViewRef> find_all() const;
   /*!< All \a Ts. */
-  ViewRef FindByLabel(std::string_view label) const;
+  ViewRef find_by_label(std::string_view label) const;
   /*!< The first view whose label (or a string view's
        text) is \a label. */
-  ViewRef FindByPath(std::string_view path) const;
+  ViewRef find_by_path(std::string_view path) const;
   /*!< The view at \a path of names from the window's
        top views down, separated by "/" ("box/ok"). */
-  ngui::accessibility::AccessibleTree AccessibleTree() const;
+  ngui::accessibility::AccessibleTree accessible_tree() const;
   /*!< BWindow::GetAccessibleTree() of the window, from
        its thread; empty if it is gone. */
 
@@ -161,8 +161,8 @@ class NGUI_TESTKIT_EXPORT WindowRef {
 
   WindowRef(Driver* driver, BMessenger target);
 
-  Driver* fDriver = nullptr;
-  BMessenger fTarget;
+  Driver* driver_ = nullptr;
+  BMessenger target_;
 };
 
 /*! Drives an application in a test (specification 20.4): runs it on the
@@ -175,84 +175,84 @@ class NGUI_TESTKIT_EXPORT WindowRef {
     TestEnvironment environment;
     MyApplication app;
     Driver driver(app);
-    WindowRef window = driver.Window("Settings");
-    ASSERT_TRUE(driver.Click(window.Find<BButton>("ok")));
-    ASSERT_TRUE(driver.WaitForIdle());
+    WindowRef window = driver.window("Settings");
+    ASSERT_TRUE(driver.click(window.find<BButton>("ok")));
+    ASSERT_TRUE(driver.wait_for_idle());
     \endcode
 
-    The input methods return at once; WaitForIdle() waits for what they
+    The input methods return at once; wait_for_idle() waits for what they
     cause. Use from one thread.
 */
 class NGUI_TESTKIT_EXPORT Driver {
  public:
-  /*! The longest WaitForIdle() waits by default. */
-  static constexpr std::chrono::milliseconds kDefaultTimeout{5000};
+  /*! The longest wait_for_idle() waits by default. */
+  static constexpr std::chrono::milliseconds default_timeout{5000};
 
   explicit Driver(BApplication& app);
   /*!< Runs \a app on the headless platform (choosing it
        if \a app has no platform yet) on a thread of its
-       own. InitCheck() tells whether that worked. */
+       own. init_check() tells whether that worked. */
   ~Driver();
   /*!< Quits the application and waits for its thread. */
 
   Driver(const Driver&) = delete;
   Driver& operator=(const Driver&) = delete;
 
-  std::expected<void, Error> InitCheck() const;
+  std::expected<void, Error> init_check() const;
   /*!< InvalidArgument if the application has another
        platform. */
-  platform::HeadlessPlatform& Platform() const;
+  platform::HeadlessPlatform& platform() const;
   /*!< The headless platform. */
 
-  std::expected<void, Error> WaitForIdle(
-      std::chrono::milliseconds timeout = kDefaultTimeout);
+  std::expected<void, Error> wait_for_idle(
+      std::chrono::milliseconds timeout = default_timeout);
   /*!< Waits until the application is idle: no looper
        has a message queued or in hand, the platform has
        no work, and no timer of Clock::Default() is due
        (layout and drawing go as messages). TimedOut with
        a report of what is busy otherwise. */
-  std::expected<void, Error> Advance(Clock::Time duration);
+  std::expected<void, Error> advance(Clock::Time duration);
   /*!< Moves the TestEnvironment's clock forward (its
        timers run) and waits until idle; InvalidArgument
        without a ManualClock. */
 
-  WindowRef Window(std::string_view title);
+  WindowRef window(std::string_view title);
   /*!< The first window with \a title, after waiting
        until idle; invalid if there is none. */
-  std::vector<WindowRef> Windows();
+  std::vector<WindowRef> windows();
   /*!< The windows (popups too), after waiting until
        idle. */
 
-  std::expected<void, Error> Click(const ViewRef& view,
+  std::expected<void, Error> click(const ViewRef& view,
                                    std::int32_t buttons = 1,
                                    std::int32_t clicks = 1);
   /*!< Moves the mouse to the middle of \a view, presses
        and releases \a buttons, as a click of the user;
        its window is activated first, as a window system
        does. NotFound if the view is gone. */
-  std::expected<void, Error> ClickAt(const WindowRef& window, gfx::Point where,
-                                     std::int32_t buttons = 1,
-                                     std::int32_t clicks = 1);
+  std::expected<void, Error> click_at(const WindowRef& window, gfx::Point where,
+                                      std::int32_t buttons = 1,
+                                      std::int32_t clicks = 1);
   /*!< A click at \a where in \a window (a popup's own
        coordinates for a popup). */
-  std::expected<void, Error> Drag(const WindowRef& window, gfx::Point from,
+  std::expected<void, Error> drag(const WindowRef& window, gfx::Point from,
                                   gfx::Point to, std::int32_t steps = 4);
   /*!< Presses at \a from, moves in \a steps to \a to,
        releases. */
-  std::expected<void, Error> Scroll(const ViewRef& view, float dx, float dy);
+  std::expected<void, Error> scroll(const ViewRef& view, float dx, float dy);
   /*!< Turns the mouse wheel over \a view (positive \a dy
        scrolls down, as Haiku counts). */
-  std::expected<void, Error> Type(const ViewRef& view, std::string_view text);
+  std::expected<void, Error> type(const ViewRef& view, std::string_view text);
   /*!< Clicks into \a view, then types \a text. */
-  std::expected<void, Error> Type(std::string_view text);
+  std::expected<void, Error> type(std::string_view text);
   /*!< Types \a text into the active window, one key per
        character (UTF-8). */
-  std::expected<void, Error> Key(char key, BModifierFlags modifiers = {});
+  std::expected<void, Error> key(char key, BModifierFlags modifiers = {});
   /*!< Presses and releases a key of InterfaceDefs.h's
        keys (keys::kTab, keys::kEnter, an arrow, ...) or a
        character, with \a modifiers, in the active
        window. */
-  std::expected<void, Error> PerformAccessibleAction(
+  std::expected<void, Error> perform_accessible_action(
       const WindowRef& window, std::uint64_t node,
       accessibility::AccessibleAction action,
       const BMessage& data = BMessage());
@@ -261,7 +261,7 @@ class NGUI_TESTKIT_EXPORT Driver {
        technology does (accessible_action with the items
        of \a data), and waits until idle: the view's
        answer, NotFound if there is no such node. */
-  std::expected<void, Error> Replay(const remote::Recording& recording);
+  std::expected<void, Error> replay(const remote::Recording& recording);
   /*!< Plays \a recording back (specification 20.8): makes
        its look current, then sends each event to its
        window, popup or the application as the platform
@@ -279,34 +279,34 @@ class NGUI_TESTKIT_EXPORT Driver {
  private:
   friend class WindowRef;
 
-  platform::HeadlessWindow* _PlatformWindow(const BMessenger& target) const;
-  platform::HeadlessWindow* _KeyWindow() const;
-  std::expected<void, Error> _SendKey(platform::HeadlessWindow* window,
+  platform::HeadlessWindow* platform_window(const BMessenger& target) const;
+  platform::HeadlessWindow* key_window() const;
+  std::expected<void, Error> send_key(platform::HeadlessWindow* window,
                                       std::string_view bytes,
                                       BModifierFlags modifiers);
-  std::expected<void, Error> _ReplayEvent(
+  std::expected<void, Error> replay_event(
       const remote::RecordedEvent& event,
-      const std::vector<std::uint64_t>& startSerials,
-      std::uint64_t firstNewSerial);
-  std::expected<void, Error> _Mouse(platform::HeadlessWindow* window,
-                                    std::uint32_t what, gfx::Point where,
-                                    std::int32_t buttons, std::int32_t clicks);
-  std::string _Report() const;
+      const std::vector<std::uint64_t>& start_serials,
+      std::uint64_t first_new_serial);
+  std::expected<void, Error> mouse(platform::HeadlessWindow* window,
+                                   std::uint32_t what, gfx::Point where,
+                                   std::int32_t buttons, std::int32_t clicks);
+  std::string report() const;
 
-  BApplication& fApp;
-  platform::HeadlessPlatform* fPlatform = nullptr;
-  std::thread fRunner;
-  std::optional<Error> fError;
+  BApplication& app_;
+  platform::HeadlessPlatform* platform_ = nullptr;
+  std::thread runner_;
+  std::optional<Error> error_;
 };
 
 // #pragma mark - templates
 
 template <typename T, typename Work>
-auto ViewRef::With(Work work) const
+auto ViewRef::with(Work work) const
     -> std::optional<decltype(work(std::declval<T&>()))> {
   using Result = decltype(work(std::declval<T&>()));
   std::optional<Result> result;
-  (void)Run([&](BView& view) {
+  (void)run([&](BView& view) {
     if (T* typed = dynamic_cast<T*>(&view)) {
       result = work(*typed);
     }
@@ -315,9 +315,9 @@ auto ViewRef::With(Work work) const
 }
 
 template <typename T>
-ViewRef WindowRef::Find(std::string_view name) const {
+ViewRef WindowRef::find(std::string_view name) const {
   const std::string wanted(name);
-  return FindIf([&](BView& view) {
+  return find_if([&](BView& view) {
     if constexpr (std::is_same_v<T, BView>) {
       return view.Name() == wanted;
     } else {
@@ -327,8 +327,8 @@ ViewRef WindowRef::Find(std::string_view name) const {
 }
 
 template <typename T>
-std::vector<ViewRef> WindowRef::FindAll() const {
-  return FindAllIf([](BView& view) {
+std::vector<ViewRef> WindowRef::find_all() const {
+  return find_all_if([](BView& view) {
     if constexpr (std::is_same_v<T, BView>) {
       return true;
     } else {

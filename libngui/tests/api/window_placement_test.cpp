@@ -72,7 +72,7 @@ class PlaceApp {
                                                  fStillPulses));
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   ~PlaceApp() {
@@ -86,9 +86,9 @@ class PlaceApp {
   // Runs \a work with the window on its thread and waits until idle.
   template <typename Work>
   void OnWindow(Work work) {
-    (void)fDriver->Window("Place").Find("pulsing").Run(
+    (void)fDriver->window("Place").find("pulsing").run(
         [&work](BView& view) { work(*view.Window()); });
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   int Pulses() const { return fPulses; }
@@ -149,7 +149,7 @@ TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
     rectToScreen = window.ConvertToScreen(gfx::Rect{1, 2, 3, 4});
     rectFromScreen = window.ConvertFromScreen(rectToScreen);
   });
-  const gfx::Rect platformFrame = app.Drive().Window("Place").Frame();
+  const gfx::Rect platformFrame = app.Drive().window("Place").frame();
 
   // Then
   EXPECT_EQ(moved, (gfx::Rect{110, 120, 310, 220}));
@@ -432,12 +432,12 @@ TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {
   app.OnWindow([&](BWindow& window) { defaultRate = window.PulseRate(); });
 
   // When
-  (void)app.Drive().Advance(500ms);
-  (void)app.Drive().Advance(500ms);
+  (void)app.Drive().advance(500ms);
+  (void)app.Drive().advance(500ms);
   const int atDefault = app.Pulses();
   app.OnWindow([](BWindow& window) { window.SetPulseRate(100ms); });
   for (int i = 0; i < 3; i++) {
-    (void)app.Drive().Advance(100ms);
+    (void)app.Drive().advance(100ms);
   }
   const int atTenth = app.Pulses() - atDefault;
   app.OnWindow([](BWindow& window) {
@@ -445,19 +445,19 @@ TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {
     view->SetFlags(view->Flags() & ~BViewFlags(BViewFlag::PulseNeeded));
   });
   for (int i = 0; i < 3; i++) {
-    (void)app.Drive().Advance(100ms);
+    (void)app.Drive().advance(100ms);
   }
   const int withoutFlag = app.Pulses() - atDefault - atTenth;
   app.OnWindow([](BWindow& window) {
     BView* view = window.FindView("pulsing");
     view->SetFlags(view->Flags() | BViewFlag::PulseNeeded);
   });
-  (void)app.Drive().Advance(100ms);
+  (void)app.Drive().advance(100ms);
   const int flagAgain = app.Pulses() - atDefault - atTenth - withoutFlag;
   app.OnWindow(
       [](BWindow& window) { window.SetPulseRate(Clock::Time::zero()); });
   const int beforeStopped = app.Pulses();
-  (void)app.Drive().Advance(1s);
+  (void)app.Drive().advance(1s);
   const int stopped = app.Pulses() - beforeStopped;
 
   // Then
@@ -506,21 +506,21 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   window->AddChild(std::make_unique<PulseTextView>(pulses));
   window->Show();
   const BMessenger messenger = *BLooper::Run(std::move(window));
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   BViewFlags flags;
 
   // When
-  (void)driver.Window("Text").Find("text").Run(
+  (void)driver.window("Text").find("text").run(
       [&flags](BView& view) { flags = view.Flags(); });
-  (void)driver.Advance(1s);
-  (void)driver.Advance(1s);
+  (void)driver.advance(1s);
+  (void)driver.advance(1s);
   const int withoutFlag = pulses;
-  (void)driver.Window("Text").Find("text").Run([](BView& view) {
+  (void)driver.window("Text").find("text").run([](BView& view) {
     view.SetFlags(view.Flags() | BViewFlag::PulseNeeded);
   });
-  (void)driver.WaitForIdle();
-  (void)driver.Advance(500ms);
-  (void)driver.Advance(500ms);
+  (void)driver.wait_for_idle();
+  (void)driver.advance(500ms);
+  (void)driver.advance(500ms);
   const int withFlag = pulses - withoutFlag;
   (void)messenger.SendMessage(kQuitRequested);
   (void)messenger.WaitForLooperQuit(5s);
@@ -553,15 +553,15 @@ TEST(WindowPlacementTest, TheWindowKnowsTheViewTheMouseWasLastOver) {
 
   // When
   ASSERT_TRUE(
-      app.Drive().ClickAt(app.Drive().Window("Place"), {50, 50}).has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+      app.Drive().click_at(app.Drive().window("Place"), {50, 50}).has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   app.OnWindow([&](BWindow& window) {
     const BView* view = window.LastMouseMovedView();
     afterFirst = view != nullptr ? view->Name() : "none";
   });
   ASSERT_TRUE(
-      app.Drive().ClickAt(app.Drive().Window("Place"), {150, 50}).has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+      app.Drive().click_at(app.Drive().window("Place"), {150, 50}).has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   app.OnWindow([&](BWindow& window) {
     const BView* view = window.LastMouseMovedView();
     afterSecond = view != nullptr ? view->Name() : "none";

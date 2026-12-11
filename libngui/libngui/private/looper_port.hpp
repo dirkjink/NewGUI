@@ -47,7 +47,7 @@ inline constexpr std::uint32_t kRunOnLooper = FourCharCode("_RUN");
 // ones are destroyed, which answers waiting senders with kNoReply.
 class LooperPort {
  public:
-  // What a looper is doing, for the test kit's WaitForIdle().
+  // What a looper is doing, for the test kit's wait_for_idle().
   struct State {
     std::string name;
     std::size_t queued = 0;

@@ -318,7 +318,7 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
                                                "check", "Save", nullptr));
   window->Show();
   const BMessenger window_messenger = *BLooper::Run(std::move(window));
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   ASSERT_TRUE(app.EnableRemoteControl().has_value());
 
   // When

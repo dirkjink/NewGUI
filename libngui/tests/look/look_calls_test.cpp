@@ -27,11 +27,11 @@ namespace {
 using namespace ngui;
 
 TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
-  // What is tested: test::EveryAddedLookCall() of the BeOS, Haiku and flat
-  //   look, every call in every state of test::LookStates(), recorded on a
+  // What is tested: test::every_added_look_call() of the BeOS, Haiku and flat
+  //   look, every call in every state of test::look_states(), recorded on a
   //   canvas of 100 x 40; the names of both lists.
   // Success criteria: Every call returns and the canvas finishes; the 25
-  //   added calls and the 28 of test::EveryLookCall() have names of their
+  //   added calls and the 28 of test::every_look_call() have names of their
   //   own.
   // Why it matters: Looks outside NewGUI (the macOS look) check, fuzz and
   //   compare every drawing method through these lists; the methods NewGUI
@@ -43,14 +43,15 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
   for (const auto& look :
        {CreateBeLook(), CreateHaikuLook(), CreateFlatLook()}) {
     std::set<std::string> names;
-    for (const test::LookCall& call : test::EveryLookCall(*look)) {
+    for (const test::LookCall& call : test::every_look_call(*look)) {
       EXPECT_TRUE(names.insert(call.name).second) << call.name;
     }
-    const std::vector<test::LookCall> added = test::EveryAddedLookCall(*look);
+    const std::vector<test::LookCall> added =
+        test::every_added_look_call(*look);
     EXPECT_EQ(added.size(), 25u);
     for (const test::LookCall& call : added) {
       EXPECT_TRUE(names.insert(call.name).second) << call.name;
-      for (const ControlStateFlags state : test::LookStates()) {
+      for (const ControlStateFlags state : test::look_states()) {
         gfx::Canvas canvas({0, 0, 100, 40});
         DrawContext context{canvas, caps, Palette::Default(), text, 1};
         gfx::Rect rect{0, 0, 100, 40};

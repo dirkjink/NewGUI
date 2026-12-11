@@ -643,13 +643,13 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   auto* textView = static_cast<BTextView*>(boxView->AddChild(std::move(view)));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  test::WindowRef ref = driver.Window("fit");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  test::WindowRef ref = driver.window("fit");
   const auto set = [&](std::string_view content,
                        std::optional<BHorizontalAlignment> alignment =
                            std::nullopt) {
     gfx::Rect frame;
-    (void)ref.Find("box").Run([&](BView& container) {
+    (void)ref.find("box").run([&](BView& container) {
       if (alignment.has_value()) {
         textView->SetAlignment(*alignment);
       }
@@ -661,7 +661,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
 
   // When
   bool wraps = true;
-  (void)ref.Find("box").Run([&](BView& container) {
+  (void)ref.find("box").run([&](BView& container) {
     textView->MakeResizable(true, &container);
     wraps = textView->DoesWordWrap();
   });
@@ -669,7 +669,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   const gfx::Rect six = set("abcdef");
   const gfx::Rect centered = set("abcdefgh", BHorizontalAlignment::Center);
   const gfx::Rect right = set("abcdefghij", BHorizontalAlignment::Right);
-  (void)ref.Find("box").Run([&](BView&) { textView->MakeResizable(false); });
+  (void)ref.find("box").run([&](BView&) { textView->MakeResizable(false); });
   const gfx::Rect fixed = set("abcdefghijkl");
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());

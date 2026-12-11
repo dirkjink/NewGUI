@@ -136,30 +136,30 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   options.exclude = {"ignored"};
 
   // When
-  const LintReport report = Lint(driver.Window("Broken"), options);
+  const LintReport report = lint(driver.window("Broken"), options);
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
   TextSystem::SetDefault(nullptr);
 
   // Then
-  EXPECT_EQ(Findings(report, LintCheck::Overlap),
+  EXPECT_EQ(Findings(report, LintCheck::overlap),
             (std::vector<std::string>{"left"}))
-      << report.Text();
-  EXPECT_EQ(Findings(report, LintCheck::Truncated),
+      << report.text();
+  EXPECT_EQ(Findings(report, LintCheck::truncated),
             (std::vector<std::string>{"cut"}));
-  EXPECT_EQ(Findings(report, LintCheck::Outside),
+  EXPECT_EQ(Findings(report, LintCheck::outside),
             (std::vector<std::string>{"beyond"}));
-  EXPECT_EQ(Findings(report, LintCheck::BelowMinimum),
+  EXPECT_EQ(Findings(report, LintCheck::below_minimum),
             (std::vector<std::string>{"small"}));
-  EXPECT_EQ(Findings(report, LintCheck::FocusOrder),
+  EXPECT_EQ(Findings(report, LintCheck::focus_order),
             (std::vector<std::string>{"upper"}));
-  EXPECT_EQ(report.Count(LintSeverity::Error), 4u);
-  EXPECT_EQ(report.Count(LintSeverity::Warning), 1u);
-  EXPECT_TRUE(report.HasErrors());
+  EXPECT_EQ(report.count(LintSeverity::error), 4u);
+  EXPECT_EQ(report.count(LintSeverity::warning), 1u);
+  EXPECT_TRUE(report.has_errors());
   EXPECT_NE(
-      report.Text().find("Broken: cut (truncated): it cuts \"Truncated text\""),
+      report.text().find("Broken: cut (truncated): it cuts \"Truncated text\""),
       std::string::npos)
-      << report.Text();
+      << report.text();
 }
 
 TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
@@ -178,15 +178,15 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   BApplication app("application/x-vnd.ngui-lint-clean-test");
   Driver driver(app);
   const BMessenger window = Open<CleanWindow>();
-  WindowRef clean = driver.Window("Clean");
+  WindowRef clean = driver.window("Clean");
 
   // When
-  const LintReport report = Lint(clean);
-  const std::string layout = LayoutText(clean);
+  const LintReport report = lint(clean);
+  const std::string layout = layout_text(clean);
 
   // Then
   EXPECT_LINT_CLEAN(report);
-  EXPECT_TRUE(report.findings.empty()) << report.Text();
+  EXPECT_TRUE(report.findings.empty()) << report.text();
   EXPECT_EQ(layout,
             "BWindow \"Clean\" (0, 0, 200, 100)\n"
             "  BBox \"box\" (10, 10, 190, 90)\n"
@@ -199,7 +199,7 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
 }
 
 TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
-  // What is tested: LintMatrix() over the default matrix (1x, 1.5x, 2x,
+  // What is tested: lint_matrix() over the default matrix (1x, 1.5x, 2x,
   // pseudo-localized) for an application with the clean window, whose
   // label is narrower than the pseudo-localized "Save"; afterwards the
   // default text system and catalog.
@@ -213,7 +213,7 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   TestEnvironment environment;
   FixedTextSystem text;
   TextSystem::SetDefault(&text);
-  const std::vector<LintConfiguration> matrix = DefaultLintMatrix();
+  const std::vector<LintConfiguration> matrix = default_lint_matrix();
   const auto makeApplication = [] {
     return std::make_unique<BApplication>(
         "application/x-vnd.ngui-lint-matrix-test");
@@ -221,15 +221,15 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   const auto openWindows = [](Driver&) { (void)Open<CleanWindow>(); };
 
   // When
-  const LintReport report = LintMatrix(matrix, makeApplication, openWindows);
+  const LintReport report = lint_matrix(matrix, makeApplication, openWindows);
   const TextSystem* after = &TextSystem::Default();
   const bool catalogBack =
       locale::LocaleRoster::get_default()->catalog() == nullptr;
   TextSystem::SetDefault(nullptr);
 
   // Then
-  ASSERT_EQ(report.findings.size(), 1u) << report.Text();
-  EXPECT_EQ(report.findings[0].check, LintCheck::Truncated);
+  ASSERT_EQ(report.findings.size(), 1u) << report.text();
+  EXPECT_EQ(report.findings[0].check, LintCheck::truncated);
   EXPECT_EQ(report.findings[0].configuration, "pseudo");
   EXPECT_EQ(report.findings[0].path, "box/label");
   EXPECT_EQ(after, &text);

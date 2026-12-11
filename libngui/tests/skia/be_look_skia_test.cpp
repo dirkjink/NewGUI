@@ -88,7 +88,7 @@ TEST(BeLookSkiaTest, PressedButtonIsDarkened) {
 
 TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
   // What is tested: The pressed BeOS button rendered by Skia at scale 1 and
-  // 2, through RenderToImage(), against the image snapshots
+  // 2, through render_to_image(), against the image snapshots
   // BeLookSkiaTest_PressedButton.be.skia.{1,2}x.png.
   // Success criteria: Pixel-identical to the references: the button is
   // made of axis-parallel rectangles and lines only (A1/A3), so no
@@ -104,11 +104,11 @@ TEST(BeLookSkiaTest, PressedButtonMatchesItsSnapshot) {
   for (const float scale : {1.0f, 2.0f}) {
     // When
     SkiaBackend backend;
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
-    EXPECT_EQ(image->Width(), static_cast<int>(100 * scale));
+    EXPECT_EQ(image->width(), static_cast<int>(100 * scale));
     EXPECT_IMAGE_SNAPSHOT(*image, "PressedButton",
                           {.look = "be", .backend = "skia", .scale = scale});
   }

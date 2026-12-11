@@ -94,7 +94,7 @@ TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
   // pdftotext reads from the page.
   // Success criteria: The page has the list's size in pixels (its bounds
   // times 0.75 points); it looks like the CPU rendering as two
-  // rasterizers' images do (CompareRasterizers()); both lines are text in
+  // rasterizers' images do (compare_rasterizers()); both lines are text in
   // the file, not just shapes. Skipped without pdftoppm and pdftotext.
   // Why it matters: A window exported or printed must show what the
   // screen shows: the same controls, text and pictures at the same places
@@ -117,16 +117,16 @@ TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
   const auto pdf = ExportPdf(*list, list->Bounds(), {}, text->get());
   const Image page = pdf.has_value() ? Raster(*pdf, 96) : Image{};
   const std::string words = pdf.has_value() ? TextOf(*pdf) : std::string();
-  const auto reference = RenderToImage(cpu, *list);
+  const auto reference = render_to_image(cpu, *list);
   ImageRegistry::Default().Release(picture);
 
   // Then
   ASSERT_TRUE(pdf.has_value()) << pdf.error().message;
   ASSERT_TRUE(reference.has_value());
-  EXPECT_EQ(page.Width(), reference->Width());
-  EXPECT_EQ(page.Height(), reference->Height());
-  const RasterizerComparison alike = CompareRasterizers(*reference, page);
-  EXPECT_TRUE(alike.passed) << alike.Describe();
+  EXPECT_EQ(page.width(), reference->width());
+  EXPECT_EQ(page.height(), reference->height());
+  const RasterizerComparison alike = compare_rasterizers(*reference, page);
+  EXPECT_TRUE(alike.passed) << alike.describe();
   EXPECT_NE(words.find("Printed by NewGUI"), std::string::npos) << words;
   EXPECT_NE(words.find("Bold and blue"), std::string::npos) << words;
 }
@@ -181,28 +181,28 @@ TEST(PdfDocumentTest, PagesHaveTheirSizesAndPlaces) {
   const Image letter = Raster(pdf, 72, 1);
   const Image wide = Raster(pdf, 72, 2);
   const Image small = Raster(pdf, 72, 3);
-  EXPECT_EQ(letter.Width(), 612);
-  EXPECT_EQ(letter.Height(), 792);
-  EXPECT_EQ(wide.Width(), 300);
-  EXPECT_EQ(wide.Height(), 200);
-  EXPECT_EQ(small.Width(), 100);
-  EXPECT_EQ(small.Height(), 50);
+  EXPECT_EQ(letter.width(), 612);
+  EXPECT_EQ(letter.height(), 792);
+  EXPECT_EQ(wide.width(), 300);
+  EXPECT_EQ(wide.height(), 200);
+  EXPECT_EQ(small.width(), 100);
+  EXPECT_EQ(small.height(), 50);
   const Rgba8 red{255, 0, 0, 255};
   const Rgba8 blue{0, 0, 255, 255};
   const Rgba8 white{255, 255, 255, 255};
-  EXPECT_EQ(letter.At(73, 73), red);
-  EXPECT_EQ(letter.At(108, 145), red);
-  EXPECT_EQ(letter.At(111, 73), blue);
-  EXPECT_EQ(letter.At(145, 145), blue);
-  EXPECT_EQ(letter.At(70, 100), white);
-  EXPECT_EQ(letter.At(148, 100), white);
-  EXPECT_EQ(wide.At(11, 1), red);
-  EXPECT_EQ(wide.At(108, 198), red);
-  EXPECT_EQ(wide.At(112, 1), blue);
-  EXPECT_EQ(wide.At(208, 198), blue);
-  EXPECT_EQ(wide.At(8, 100), white);
-  EXPECT_EQ(wide.At(212, 100), white);
-  EXPECT_EQ(small.At(50, 25), white);
+  EXPECT_EQ(letter.at(73, 73), red);
+  EXPECT_EQ(letter.at(108, 145), red);
+  EXPECT_EQ(letter.at(111, 73), blue);
+  EXPECT_EQ(letter.at(145, 145), blue);
+  EXPECT_EQ(letter.at(70, 100), white);
+  EXPECT_EQ(letter.at(148, 100), white);
+  EXPECT_EQ(wide.at(11, 1), red);
+  EXPECT_EQ(wide.at(108, 198), red);
+  EXPECT_EQ(wide.at(112, 1), blue);
+  EXPECT_EQ(wide.at(208, 198), blue);
+  EXPECT_EQ(wide.at(8, 100), white);
+  EXPECT_EQ(wide.at(212, 100), white);
+  EXPECT_EQ(small.at(50, 25), white);
 }
 
 // A stream buffer that fails every write.

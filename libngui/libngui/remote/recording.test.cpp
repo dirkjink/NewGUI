@@ -105,14 +105,14 @@ struct Form {
 };
 
 Form read(Driver& driver) {
-  WindowRef window = driver.Window("Login");
+  WindowRef window = driver.window("Login");
   Form form;
-  form.name = window.Find("name").Text();
-  form.password = window.Find("password").Text();
-  form.card = window.Find("card").Text();
-  form.remember = window.Find("remember").Value().value_or(-1);
-  form.size = window.Find("size")
-                  .With<BMenuField>([](BMenuField& field) {
+  form.name = window.find("name").text();
+  form.password = window.find("password").text();
+  form.card = window.find("card").text();
+  form.remember = window.find("remember").value().value_or(-1);
+  form.size = window.find("size")
+                  .with<BMenuField>([](BMenuField& field) {
                     const BMenuItem* marked = field.Menu()->FindMarked();
                     return marked != nullptr ? marked->Label() : std::string();
                   })
@@ -123,34 +123,34 @@ Form read(Driver& driver) {
 // Fills in the form with the mouse and the keyboard, choosing "Large" in the
 // size menu, a second between each step.
 void fill_in(Driver& driver) {
-  WindowRef window = driver.Window("Login");
-  ASSERT_TRUE(driver.Type(window.Find("name"), "Ada").has_value());
-  ASSERT_TRUE(driver.Advance(1s).has_value());
+  WindowRef window = driver.window("Login");
+  ASSERT_TRUE(driver.type(window.find("name"), "Ada").has_value());
+  ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(
-      driver.Type(window.Find("password"), "s3cr\xC3\xABt").has_value());
-  ASSERT_TRUE(driver.Key(keys::kBackspace).has_value());
-  ASSERT_TRUE(driver.Advance(1s).has_value());
-  ASSERT_TRUE(driver.Type(window.Find("card"), "4242").has_value());
-  ASSERT_TRUE(driver.Click(window.Find("remember")).has_value());
-  const std::vector<ViewRef> bars = window.FindAll<BMenuBar>();
+      driver.type(window.find("password"), "s3cr\xC3\xABt").has_value());
+  ASSERT_TRUE(driver.key(keys::kBackspace).has_value());
+  ASSERT_TRUE(driver.advance(1s).has_value());
+  ASSERT_TRUE(driver.type(window.find("card"), "4242").has_value());
+  ASSERT_TRUE(driver.click(window.find("remember")).has_value());
+  const std::vector<ViewRef> bars = window.find_all<BMenuBar>();
   ASSERT_EQ(bars.size(), 1u);
-  ASSERT_TRUE(driver.Click(bars.front()).has_value());
+  ASSERT_TRUE(driver.click(bars.front()).has_value());
   WindowRef popup;
-  for (WindowRef& candidate : driver.Windows()) {
-    if (candidate.PlatformWindow() != nullptr &&
-        candidate.PlatformWindow()->IsPopup()) {
+  for (WindowRef& candidate : driver.windows()) {
+    if (candidate.platform_window() != nullptr &&
+        candidate.platform_window()->IsPopup()) {
       popup = candidate;
     }
   }
-  ASSERT_TRUE(popup.IsValid());
-  const gfx::Rect large = window.Find("size")
-                              .With<BMenuField>([](BMenuField& field) {
+  ASSERT_TRUE(popup.is_valid());
+  const gfx::Rect large = window.find("size")
+                              .with<BMenuField>([](BMenuField& field) {
                                 return field.Menu()->ItemAt(2)->Frame();
                               })
                               .value_or(gfx::Rect{});
-  ASSERT_TRUE(driver.ClickAt(popup, {large.x0 + 5, (large.y0 + large.y1) / 2})
+  ASSERT_TRUE(driver.click_at(popup, {large.x0 + 5, (large.y0 + large.y1) / 2})
                   .has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 }
 
 std::vector<std::byte> read_bytes(const std::filesystem::path& path) {
@@ -234,10 +234,10 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   TextSystem::SetDefault(&text);
   BApplication app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
-  ASSERT_TRUE(driver.InitCheck().has_value());
+  ASSERT_TRUE(driver.init_check().has_value());
   const std::filesystem::path file = temporary_file("ngui-recording");
   BMessenger login = open_login();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   ASSERT_TRUE(app.StartRecording(file).has_value());
@@ -255,11 +255,11 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   std::filesystem::remove(file, ignored);
   close(login);
   login = open_login();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const Clock::Time before = environment.Clock().Now();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const Clock::Time before = environment.clock().Now();
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
-  const auto replayed = driver.Replay(*loaded);
-  const Clock::Time took = environment.Clock().Now() - before;
+  const auto replayed = driver.replay(*loaded);
+  const Clock::Time took = environment.clock().Now() - before;
   const Form form = read(driver);
   close(login);
   TextSystem::SetDefault(nullptr);
@@ -324,7 +324,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   TextSystem::SetDefault(&text);
   BApplication app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
-  ASSERT_TRUE(driver.InitCheck().has_value());
+  ASSERT_TRUE(driver.init_check().has_value());
   const std::filesystem::path file = temporary_file("ngui-recording-full");
   const std::filesystem::path saved = temporary_file("ngui-recording-saved");
   std::filesystem::path partial = saved;
@@ -334,9 +334,9 @@ TEST(RecordingTest, WriteErrorsAreReported) {
     old << "an old file";
   }
   BMessenger login = open_login();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(app.StartRecording(file).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   {
@@ -344,8 +344,8 @@ TEST(RecordingTest, WriteErrorsAreReported) {
         static_cast<rlim_t>(std::filesystem::file_size(file)));
     ASSERT_TRUE(full.is_set());
     ASSERT_TRUE(
-        driver.Type(driver.Window("Login").Find("name"), "Ada").has_value());
-    ASSERT_TRUE(driver.WaitForIdle().has_value());
+        driver.type(driver.window("Login").find("name"), "Ada").has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
   }
   const auto stopped = app.StopRecording();
   const auto loaded = remote::Recording::load(file);
@@ -399,13 +399,13 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   {
     BApplication app("application/x-vnd.ngui-replay-test");
     Driver driver(app);
-    without_clock = driver.Replay(remote::Recording{});
+    without_clock = driver.replay(remote::Recording{});
   }
   TestEnvironment environment;
   BApplication app("application/x-vnd.ngui-replay-test");
   Driver driver(app);
   const BMessenger login = open_login();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   remote::Recording two;
   two.start.windows = {{"Login"}, {"Other"}};
   remote::Recording later;
@@ -416,9 +416,9 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   popup.events.push_back({0s, 0, 0, false, BMessage(kMouseMoved)});
 
   // When
-  const auto start_missing = driver.Replay(two);
-  const auto window_missing = driver.Replay(later);
-  const auto popup_missing = driver.Replay(popup);
+  const auto start_missing = driver.replay(two);
+  const auto window_missing = driver.replay(later);
+  const auto popup_missing = driver.replay(popup);
   close(login);
   TextSystem::SetDefault(nullptr);
 

@@ -173,7 +173,7 @@ Image ReadFramebuffer(int width, int height) {
                 stride,
                 topDown.begin() + static_cast<std::ptrdiff_t>(stride) * y);
   }
-  return Image::FromCpuPixels(
+  return Image::from_cpu_pixels(
       {width, height, stride, PixelFormat::Rgba8Premul, topDown});
 }
 
@@ -187,7 +187,7 @@ Image RenderOnGpu(SkiaBackend& backend, Surface& surface,
   backend.EndFrame(surface);
   if (readBack != nullptr) {
     const std::optional<CpuPixels> pixels = surface.Pixels();
-    *readBack = pixels.has_value() ? Image::FromCpuPixels(*pixels) : Image();
+    *readBack = pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
   }
   const Size device = surface.DeviceSize();
   return ReadFramebuffer(static_cast<int>(device.w),
@@ -205,7 +205,7 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
   // device pixels. The framebuffer (as a window shows it, the right way
   // up) equals what the surface reads back (Pixels()); each image looks
   // like its CPU reference as two rasterizers' images do
-  // (CompareRasterizers(), conformance level G, 21.2 and 21.4). Skipped
+  // (compare_rasterizers(), conformance level G, 21.2 and 21.4). Skipped
   // without EGL and OpenGL, or if Skia is built without OpenGL.
   // Why it matters: The GPU must draw what the reference images show;
   // differences are allowed only where rasterizers differ (edges,
@@ -236,15 +236,15 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
       const DisplayListRef list = LookGallery(*look);
       Image readBack;
       const Image gpu = RenderOnGpu(backend, *surface, *list, &readBack);
-      const auto reference = RenderToImage(cpu, *list, scale);
+      const auto reference = render_to_image(cpu, *list, scale);
 
       // Then
       ASSERT_TRUE(reference.has_value()) << reference.error().message;
-      EXPECT_TRUE(CompareImages(gpu, readBack, Tolerance::Exact()).passed)
+      EXPECT_TRUE(compare_images(gpu, readBack, Tolerance::exact()).passed)
           << look->Info().id << " at scale " << scale;
-      const RasterizerComparison alike = CompareRasterizers(*reference, gpu);
+      const RasterizerComparison alike = compare_rasterizers(*reference, gpu);
       EXPECT_TRUE(alike.passed) << look->Info().id << " at scale " << scale
-                                << ": " << alike.Describe();
+                                << ": " << alike.describe();
     }
     EXPECT_TRUE(backend.Capabilities().gpuSurfaces);
     EXPECT_EQ(surface->Kind(), SurfaceKind::Gpu);
@@ -261,7 +261,7 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
   // on a GPU surface at scale 1 and 2 (its framebuffer read with
   // glReadPixels()) and on a CPU raster surface.
   // Success criteria: Each GPU image looks like its CPU reference as two
-  // rasterizers' images do (CompareRasterizers()). Skipped without EGL
+  // rasterizers' images do (compare_rasterizers()). Skipped without EGL
   // and OpenGL, or if Skia is built without OpenGL.
   // Why it matters: On the GPU, glyphs come from Skia's glyph atlas and
   // images from textures, paths of their own that the galleries do not
@@ -314,13 +314,13 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
 
     // When
     const Image gpu = RenderOnGpu(backend, *surface, *list);
-    const auto reference = RenderToImage(cpu, *list, scale);
+    const auto reference = render_to_image(cpu, *list, scale);
 
     // Then
     ASSERT_TRUE(reference.has_value()) << reference.error().message;
-    const RasterizerComparison alike = CompareRasterizers(*reference, gpu);
+    const RasterizerComparison alike = compare_rasterizers(*reference, gpu);
     EXPECT_TRUE(alike.passed)
-        << "at scale " << scale << ": " << alike.Describe();
+        << "at scale " << scale << ": " << alike.describe();
   }
 }
 
@@ -360,10 +360,10 @@ TEST(SkiaGpuTest, TheGpuBlendsInLinearLightToo) {
   const Image encoded = RenderOnGpu(backend, *surface, *list, &encodedBack);
 
   // Then
-  EXPECT_NEAR(linear.At(4, 4).r, 188, 2);
-  EXPECT_NEAR(linearBack.At(4, 4).r, 188, 2);
-  EXPECT_NEAR(encoded.At(4, 4).r, 128, 2);
-  EXPECT_NEAR(encodedBack.At(4, 4).r, 128, 2);
+  EXPECT_NEAR(linear.at(4, 4).r, 188, 2);
+  EXPECT_NEAR(linearBack.at(4, 4).r, 188, 2);
+  EXPECT_NEAR(encoded.at(4, 4).r, 128, 2);
+  EXPECT_NEAR(encodedBack.at(4, 4).r, 128, 2);
   EXPECT_EQ(surface->Kind(), SurfaceKind::Gpu);
 }
 

@@ -549,7 +549,7 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
     EXPECT_IMAGE_SNAPSHOT(row, "HaikuIcons" + std::to_string(size),
                           {.look = "none",
                            .backend = "lunasvg",
-                           .tolerance = test::Tolerance::AntiAliased()});
+                           .tolerance = test::Tolerance::anti_aliased()});
   }
 }
 

@@ -19,16 +19,16 @@ namespace ngui::test {
 
 /*! Where snapshots are kept and what happens to them (specification 20.5). */
 struct NGUI_TESTKIT_EXPORT SnapshotSettings {
-  std::filesystem::path referenceDirectory = "snapshots";
+  std::filesystem::path reference_directory = "snapshots";
   /*!< The checked-in references. */
-  std::filesystem::path reportDirectory = "snapshot-report";
+  std::filesystem::path report_directory = "snapshot-report";
   /*!< Where a failed comparison leaves its HTML report,
        with reference, result and difference. */
   bool update = false;
   /*!< Take the results as new references instead of
        failing (`--update-snapshots`). */
 
-  static SnapshotSettings FromEnvironment(
+  static SnapshotSettings from_environment(
       const std::function<std::optional<std::string>(const char*)>& lookup =
           nullptr);
   /*!< The defaults, changed by NGUI_SNAPSHOT_DIR,
@@ -39,15 +39,15 @@ struct NGUI_TESTKIT_EXPORT SnapshotSettings {
 
 /*! The process-wide settings, from the environment at first use; the main
     of the GoogleTest adapter applies the command line with
-    ConsumeSnapshotFlags(). */
+    consume_snapshot_flags(). */
 NGUI_TESTKIT_EXPORT
-SnapshotSettings& Snapshots();
+SnapshotSettings& snapshots();
 
 /*! Applies and removes the snapshot arguments of a command line:
     `--update-snapshots`, `--snapshot-dir=<path>` and
     `--snapshot-report-dir=<path>`. They override the environment. */
 NGUI_TESTKIT_EXPORT
-void ConsumeSnapshotFlags(int& argc, char** argv, SnapshotSettings& settings);
+void consume_snapshot_flags(int& argc, char** argv, SnapshotSettings& settings);
 
 /*! What a snapshot is of: its file is
     `<name>.<look>.<backend>.<scale>x.<extension>` (specification 20.5),
@@ -58,27 +58,27 @@ struct NGUI_TESTKIT_EXPORT SnapshotKey {
   std::string backend = "none"; /*!< Backend id, e.g. "skia", "dump". */
   float scale = 1;              /*!< Scale of the rendering. */
 
-  std::string FileName(std::string_view extension) const;
+  std::string file_name(std::string_view extension) const;
   /*!< The file name with \a extension (without dot). */
 };
 
 /*! How a snapshot check ended. */
 enum class SnapshotOutcome {
-  Matched, /*!< The result matches the reference. */
-  Updated, /*!< Update mode: the reference was written. */
-  Failed   /*!< No reference, or the result differs; see the report. */
+  matched, /*!< The result matches the reference. */
+  updated, /*!< Update mode: the reference was written. */
+  failed   /*!< No reference, or the result differs; see the report. */
 };
 
 /*! The result of a snapshot check. */
 struct NGUI_TESTKIT_EXPORT SnapshotResult {
-  SnapshotOutcome outcome = SnapshotOutcome::Failed;
+  SnapshotOutcome outcome = SnapshotOutcome::failed;
   /*!< How it ended. */
   std::string message;
   /*!< What happened, with the report's path on failure. */
   std::filesystem::path report;
   /*!< The HTML report of a failure, else empty. */
 
-  bool Passed() const;
+  bool passed() const;
   /*!< Not Failed. */
 };
 
@@ -87,17 +87,17 @@ struct NGUI_TESTKIT_EXPORT SnapshotResult {
     update mode. A reference within the tolerance is never rewritten, so
     updates change only what really changed. */
 NGUI_TESTKIT_EXPORT
-SnapshotResult CheckImageSnapshot(
+SnapshotResult check_image_snapshot(
     const SnapshotSettings& settings, const SnapshotKey& key,
-    const Image& actual, const Tolerance& tolerance = Tolerance::Exact());
+    const Image& actual, const Tolerance& tolerance = Tolerance::exact());
 
 /*! Compares \a actual with the text reference of \a key (file extension
     \a extension), exactly, after converting CR LF to LF in the reference.
     Failures report a line diff. */
 NGUI_TESTKIT_EXPORT
-SnapshotResult CheckTextSnapshot(const SnapshotSettings& settings,
-                                 const SnapshotKey& key,
-                                 std::string_view extension,
-                                 std::string_view actual);
+SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
+                                   const SnapshotKey& key,
+                                   std::string_view extension,
+                                   std::string_view actual);
 
 }  // namespace ngui::test

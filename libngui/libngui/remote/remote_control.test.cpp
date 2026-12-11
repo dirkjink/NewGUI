@@ -216,7 +216,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   BApplication app(signature);
   Driver driver(app);
   const BMessenger window = open_settings();
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto path = app.EnableRemoteControl(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
@@ -356,7 +356,7 @@ TEST(RemoteControlTest, ConnectionsNeedTheToken) {
   const TemporaryDirectory directory;
   BApplication app(signature);
   Driver driver(app);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto path = app.EnableRemoteControl(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   const std::filesystem::path token_file = remote::token_path(*path);
@@ -475,7 +475,7 @@ TEST(RemoteControlTest, AHelloLargerThanAHelloNeedsIsRefused) {
   const TemporaryDirectory directory;
   BApplication app(signature);
   Driver driver(app);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto path = app.EnableRemoteControl(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   const std::uint32_t announced = 1024 * 1024;
@@ -591,7 +591,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   const TemporaryDirectory directory;
   SourceApp app;
   Driver driver(app);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto path = app.EnableRemoteControl(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
@@ -700,7 +700,7 @@ TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   const TemporaryDirectory directory;
   DisablingApp app;
   Driver driver(app);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto path = app.EnableRemoteControl(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
@@ -757,7 +757,7 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   const TemporaryDirectory directory;
   SlowApp app;
   Driver driver(app);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto path = app.EnableRemoteControl(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
@@ -860,7 +860,7 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
   std::filesystem::create_directories(named);
   BApplication app(signature);
   Driver driver(app);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   BMessage count(kCountProperties);
   (void)count.AddSpecifier("Window");
 
@@ -1084,7 +1084,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
       BMessageDelivery::Programmed, BMessageSource::Local, kCountProperties,
       counter(local_seen)));
   Driver driver(app);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto path = app.EnableRemoteControl(directory.path());
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);

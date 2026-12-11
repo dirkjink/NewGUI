@@ -4102,7 +4102,7 @@ void BWindow::_AddFonts(const TextSystem& text) {
 namespace {
 
 // \a pixels of a CPU surface as a B_RGBA32 bitmap (B, G, R, A, not
-// premultiplied), rounded as the test kit's Image::FromCpuPixels().
+// premultiplied), rounded as the test kit's Image::from_cpu_pixels().
 std::expected<BBitmap, Error> BitmapOf(const gfx::CpuPixels& pixels) {
   BBitmap bitmap({0, 0, static_cast<float>(pixels.width),
                   static_cast<float>(pixels.height)},

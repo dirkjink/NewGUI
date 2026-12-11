@@ -47,7 +47,7 @@ std::string Recorded(const test::LookCall& call, ControlStateFlags state,
 const gfx::Color kPanel = Palette::Default().Get(BColorWhich::PanelBackground);
 
 // The drawing methods FlatControlLook overrides (FlatControlLook.h), by the
-// names of test::EveryLookCall() (DrawTabs draws the active tab).
+// names of test::every_look_call() (DrawTabs draws the active tab).
 const std::set<std::string> kOverridden = {"DrawButtonFrame",
                                            "DrawButtonBackground",
                                            "DrawMenuBarBackground",
@@ -139,7 +139,7 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
 
 TEST(FlatLookTest, OnlyTheOverriddenMethodsDrawDifferently) {
   // What is tested: Every drawing method of the flat and the Haiku look in
-  // all states of test::LookStates(), the recorded operations compared.
+  // all states of test::look_states(), the recorded operations compared.
   // Success criteria: The 21 methods FlatControlLook overrides draw
   // differently from the Haiku look in some state; the 7 it inherits (the
   // status bar, check box, radio button, arrow, slider triangle, hash
@@ -151,8 +151,8 @@ TEST(FlatLookTest, OnlyTheOverriddenMethodsDrawDifferently) {
   // Given
   const auto flat = CreateFlatLook();
   const auto haiku = CreateHaikuLook();
-  const std::vector<test::LookCall> flatCalls = test::EveryLookCall(*flat);
-  const std::vector<test::LookCall> haikuCalls = test::EveryLookCall(*haiku);
+  const std::vector<test::LookCall> flatCalls = test::every_look_call(*flat);
+  const std::vector<test::LookCall> haikuCalls = test::every_look_call(*haiku);
   ASSERT_EQ(flatCalls.size(), haikuCalls.size());
 
   // When
@@ -160,7 +160,7 @@ TEST(FlatLookTest, OnlyTheOverriddenMethodsDrawDifferently) {
   std::set<std::string> same;
   for (std::size_t i = 0; i < flatCalls.size(); i++) {
     bool differs = false;
-    for (const ControlStateFlags state : test::LookStates()) {
+    for (const ControlStateFlags state : test::look_states()) {
       differs = differs ||
                 Recorded(flatCalls[i], state) != Recorded(haikuCalls[i], state);
     }
@@ -177,7 +177,7 @@ TEST(FlatLookTest, OnlyTheOverriddenMethodsDrawDifferently) {
 
 TEST(FlatLookTest, EveryMethodDraws) {
   // What is tested: Every drawing method of the flat look, each in every
-  // state of test::LookStates().
+  // state of test::look_states().
   // Success criteria: Each call records at least one operation and leaves
   // a rectangle with finite edges; nothing crashes.
   // Why it matters: The port has 2,200 lines of Haiku code behind the
@@ -186,8 +186,8 @@ TEST(FlatLookTest, EveryMethodDraws) {
   // Given
   const auto look = CreateFlatLook();
 
-  for (const test::LookCall& call : test::EveryLookCall(*look)) {
-    for (const ControlStateFlags state : test::LookStates()) {
+  for (const test::LookCall& call : test::every_look_call(*look)) {
+    for (const ControlStateFlags state : test::look_states()) {
       // When
       gfx::Rect rect;
       const std::string recorded = Recorded(call, state, &rect);

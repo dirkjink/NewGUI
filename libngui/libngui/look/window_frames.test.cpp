@@ -132,7 +132,7 @@ class FramedApp {
     auto window = std::make_unique<FramedWindow>(flags, look);
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   ~FramedApp() {
@@ -144,15 +144,15 @@ class FramedApp {
 
   Driver& Drive() { return *fDriver; }
 
-  WindowRef Window() { return fDriver->Window("Frames"); }
+  WindowRef Window() { return fDriver->window("Frames"); }
 
   HeadlessPlatform& Host() { return *fPlatform; }
 
-  HeadlessWindow* Platform() { return Window().PlatformWindow(); }
+  HeadlessWindow* Platform() { return Window().platform_window(); }
 
   gfx::Rect Frame() {
-    (void)fDriver->WaitForIdle();
-    return Window().Frame();
+    (void)fDriver->wait_for_idle();
+    return Window().frame();
   }
 
   // A mouse event in the content's coordinates, with \a buttons and
@@ -169,7 +169,7 @@ class FramedApp {
       (void)message.AddInt32("clicks", 1);
     }
     (void)window->Send(message);
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   BMessenger Messenger() const { return fWindow; }
@@ -192,7 +192,7 @@ class FramedApp {
   BMessage _Change(const BMessage& request) {
     BMessage reply;
     (void)fWindow.SendMessage(request, &reply, 5s);
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
     return reply;
   }
 
@@ -326,7 +326,7 @@ TEST(WindowFramesTest, TheTabMovesTheWindow) {
   WindowRef window = app.Window();
 
   // When
-  ASSERT_TRUE(app.Drive().Drag(window, {50, -15}, {90, 15}, 1).has_value());
+  ASSERT_TRUE(app.Drive().drag(window, {50, -15}, {90, 15}, 1).has_value());
   const gfx::Rect moved = app.Frame();
   const float tabBefore = app.Platform()->FrameLayout().shape.back().x0;
   app.Mouse(kMouseDown, {50, -15}, 1,
@@ -360,7 +360,7 @@ TEST(WindowFramesTest, TheBordersResizeTheWindow) {
   WindowRef window = app.Window();
 
   // When
-  ASSERT_TRUE(app.Drive().Drag(window, {203, 103}, {253, 123}).has_value());
+  ASSERT_TRUE(app.Drive().drag(window, {203, 103}, {253, 123}).has_value());
   const gfx::Rect cornered = app.Frame();
   app.Mouse(kMouseDown, {-3, 50}, 2);
   app.Mouse(kMouseMoved, {-33, 50}, 2);
@@ -392,15 +392,15 @@ TEST(WindowFramesTest, TheButtonsCloseAndZoom) {
   WindowRef window = app.Window();
 
   // When
-  ASSERT_TRUE(app.Drive().ClickAt(window, {95, -12}).has_value());
+  ASSERT_TRUE(app.Drive().click_at(window, {95, -12}).has_value());
   const gfx::Rect zoomed = app.Frame();
-  ASSERT_TRUE(app.Drive().ClickAt(window, {95, -12}).has_value());
+  ASSERT_TRUE(app.Drive().click_at(window, {95, -12}).has_value());
   const gfx::Rect back = app.Frame();
   app.Mouse(kMouseDown, {5, -12}, 1);
   app.Mouse(kMouseMoved, {50, 50}, 1);
   app.Mouse(kMouseUp, {50, 50}, 0);
   const bool kept = app.Messenger().IsValid();
-  ASSERT_TRUE(app.Drive().ClickAt(window, {5, -12}).has_value());
+  ASSERT_TRUE(app.Drive().click_at(window, {5, -12}).has_value());
   const bool closed = app.Messenger().WaitForLooperQuit(5s).has_value();
 
   // Then
@@ -426,9 +426,9 @@ TEST(WindowFramesTest, TheFlagsShapeTheFrame) {
   WindowRef window = app.Window();
 
   // When
-  ASSERT_TRUE(app.Drive().ClickAt(window, {5, -12}).has_value());
-  ASSERT_TRUE(app.Drive().ClickAt(window, {60, -12}).has_value());
-  ASSERT_TRUE(app.Drive().Drag(window, {203, 103}, {253, 123}, 1).has_value());
+  ASSERT_TRUE(app.Drive().click_at(window, {5, -12}).has_value());
+  ASSERT_TRUE(app.Drive().click_at(window, {60, -12}).has_value());
+  ASSERT_TRUE(app.Drive().drag(window, {203, 103}, {253, 123}, 1).has_value());
   const gfx::Rect afterCorner = app.Frame();
   app.Mouse(kMouseDown, {-3, 50}, 2);
   app.Mouse(kMouseMoved, {-33, 50}, 2);
@@ -498,7 +498,7 @@ TEST(WindowFramesTest, TheFrameFollowsTheLook) {
   const gfx::Rect content = app.Frame();
   const float haiku = tabWidth();
   (void)LookRegistry::Default().SetCurrent("be");
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const float back = tabWidth();
 
   // Then
@@ -539,10 +539,10 @@ TEST(WindowFramesTest, TheFrameCanBeAnotherLooksThanTheControls) {
     // When
     tab = tabWidth();
     (void)LookRegistry::Default().SetCurrent("haiku");
-    (void)app.Drive().WaitForIdle();
+    (void)app.Drive().wait_for_idle();
     afterHaiku = tabWidth();
     (void)LookRegistry::Default().SetCurrent("be");
-    (void)app.Drive().WaitForIdle();
+    (void)app.Drive().wait_for_idle();
     afterBe = tabWidth();
   }
   BApplication::SetWindowFrames(BWindowFrames::Look, "no-such-look");
@@ -610,7 +610,7 @@ TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree) {
   WindowRef window = app.Window();
 
   // When
-  ASSERT_TRUE(app.Drive().ClickAt(window, {95, -12}).has_value());
+  ASSERT_TRUE(app.Drive().click_at(window, {95, -12}).has_value());
   const gfx::Rect zoomed = app.Frame();
 
   // Then
@@ -835,7 +835,7 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
   std::expected<void, Error> set = Failure(ErrorCode::NotFound);
 
   // When
-  (void)app.Window().Find("probe").Run([&](BView& view) {
+  (void)app.Window().find("probe").run([&](BView& view) {
     BWindow& window = *view.Window();
     frame = window.DecoratorFrame();
     (void)window.GetDecoratorSettings(&before);
@@ -876,7 +876,7 @@ TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
   std::vector<BMessage> after(3);
 
   // When
-  (void)app.Window().Find("probe").Run([&](BView& view) {
+  (void)app.Window().find("probe").run([&](BView& view) {
     BWindow& window = *view.Window();
     const float locations[] = {30.0f, std::numeric_limits<float>::quiet_NaN(),
                                std::numeric_limits<float>::infinity()};
@@ -913,9 +913,9 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  const ViewRef probe = app.Window().Find("probe");
+  const ViewRef probe = app.Window().find("probe");
   ASSERT_TRUE(probe
-                  .Run([](BView& view) {
+                  .run([](BView& view) {
                     (void)view.Window()->SetLayout(
                         std::make_unique<BGroupLayout>(BOrientation::Vertical));
                   })
@@ -930,20 +930,20 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
     (void)resized.AddFloat("width", outer.w);
     (void)resized.AddFloat("height", outer.h);
     ASSERT_TRUE(window->Send(resized).has_value());
-    (void)app.Drive().WaitForIdle();
+    (void)app.Drive().wait_for_idle();
     gfx::Rect bounds = {-1, -1, -1, -1};
     gfx::Rect root = {-1, -1, -1, -1};
     ASSERT_TRUE(probe
-                    .Run([&](BView& view) {
+                    .run([&](BView& view) {
                       bounds = view.Window()->Bounds();
                       if (const BView* parent = view.Parent()) {
                         root = parent->Bounds();
                       }
                     })
                     .has_value());
-    const std::optional<gfx::Rect> laidOut = probe.Frame();
+    const std::optional<gfx::Rect> laidOut = probe.frame();
     const gfx::Size content = window->FrameLayout().contentSize;
-    const std::expected<BBitmap, Error> shown = app.Window().CaptureFrame();
+    const std::expected<BBitmap, Error> shown = app.Window().capture_frame();
 
     // Then
     EXPECT_EQ(bounds, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
@@ -973,14 +973,14 @@ TEST(WindowFramesTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent) {
   HeadlessPlatform::Options options;
   options.usable = {0, 0, 4, 4};
   FramedApp app({}, BWindowLook::Titled, options);
-  const ViewRef probe = app.Window().Find("probe");
+  const ViewRef probe = app.Window().find("probe");
 
   // When
   ASSERT_TRUE(
-      probe.Run([](BView& view) { view.Window()->Zoom(); }).has_value());
+      probe.run([](BView& view) { view.Window()->Zoom(); }).has_value());
   const gfx::Rect zoomed = app.Frame();
   ASSERT_TRUE(
-      probe.Run([](BView& view) { view.Window()->Zoom(); }).has_value());
+      probe.run([](BView& view) { view.Window()->Zoom(); }).has_value());
   const gfx::Rect back = app.Frame();
 
   // Then
@@ -1003,12 +1003,12 @@ TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  const ViewRef probe = app.Window().Find("probe");
+  const ViewRef probe = app.Window().find("probe");
   BMessage before;
   BMessage after;
   std::expected<void, Error> set = Failure(ErrorCode::NotFound);
   ASSERT_TRUE(probe
-                  .Run([&](BView& view) {
+                  .run([&](BView& view) {
                     BWindow& window = *view.Window();
                     window.ResizeTo(4, 4);
                     (void)window.GetDecoratorSettings(&before);
@@ -1017,7 +1017,7 @@ TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
 
   // When
   ASSERT_TRUE(probe
-                  .Run([&](BView& view) {
+                  .run([&](BView& view) {
                     BWindow& window = *view.Window();
                     BMessage settings;
                     (void)settings.AddFloat("tab location", 30);
@@ -1046,7 +1046,7 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  const ViewRef probe = app.Window().Find("probe");
+  const ViewRef probe = app.Window().find("probe");
   float minWidth = -1;
   float maxWidth = -1;
   float minHeight = -1;
@@ -1056,7 +1056,7 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
 
   // When
   ASSERT_TRUE(probe
-                  .Run([&](BView& view) {
+                  .run([&](BView& view) {
                     BWindow& window = *view.Window();
                     window.SetSizeLimits(-50, -10, -50, -10);
                     window.GetSizeLimits(&minWidth, &maxWidth, &minHeight,
@@ -1066,7 +1066,7 @@ TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
                     resized = window.Bounds();
                   })
                   .has_value());
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const gfx::Size content = app.Platform()->FrameLayout().contentSize;
 
   // Then
@@ -1223,11 +1223,11 @@ TEST(WindowFramesTest, AFrameMayResizeAtItsEdges) {
   {
     FramedApp app;
     areas = resizing(app.Platform()->FrameLayout());
-    (void)app.Drive().Drag(app.Window(), {202, 50}, {232, 50});
+    (void)app.Drive().drag(app.Window(), {202, 50}, {232, 50});
     wider = app.Frame();
     // one step: the driver gives its points relative to the window, which
     // moves left as it grows
-    (void)app.Drive().Drag(app.Window(), {-2, 50}, {-22, 50}, 1);
+    (void)app.Drive().drag(app.Window(), {-2, 50}, {-22, 50}, 1);
     leftward = app.Frame();
   }
   FramedApp fixed(BWindowFlag::NotResizable);
@@ -1277,7 +1277,7 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
     (void)left.AddPoint("where", {1, 50});
     (void)left.AddBool("be:exited", true);
     (void)app.Platform()->Send(left);
-    (void)app.Drive().WaitForIdle();
+    (void)app.Drive().wait_for_idle();
     shown.push_back(cursor(app));
   }
   FramedApp fixed(BWindowFlag::NotResizable);
@@ -1366,15 +1366,15 @@ TEST(WindowFramesTest, TheMinimizeButtonMinimizes) {
     app.Mouse(kMouseMoved, {100, 50}, 1);
     app.Mouse(kMouseUp, {100, 50}, 0);
     keptShown = !app.Platform()->IsMinimized();
-    ASSERT_TRUE(app.Drive().ClickAt(app.Window(), {32, -12}).has_value());
-    (void)app.Drive().WaitForIdle();
+    ASSERT_TRUE(app.Drive().click_at(app.Window(), {32, -12}).has_value());
+    (void)app.Drive().wait_for_idle();
     minimized = app.Platform()->IsMinimized();
   }
   FramedApp notMinimizable(BWindowFlag::NotMinimizable);
   ASSERT_TRUE(notMinimizable.Drive()
-                  .ClickAt(notMinimizable.Window(), {32, -12})
+                  .click_at(notMinimizable.Window(), {32, -12})
                   .has_value());
-  (void)notMinimizable.Drive().WaitForIdle();
+  (void)notMinimizable.Drive().wait_for_idle();
 
   // Then
   EXPECT_TRUE(keptShown);
@@ -1412,7 +1412,7 @@ TEST(WindowFramesTest, TheFrameShowsWhatTheMouseIsOver) {
   (void)left.AddInt32("buttons", 0);
   (void)left.AddBool("be:exited", true);
   ASSERT_TRUE(app.Platform()->Send(left).has_value());
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const Region outside = drawn();
 
   // Then

@@ -387,14 +387,14 @@ TEST(SvgExportTest, EmbeddedImagesArePngs) {
   // When
   const std::vector<std::uint8_t> png =
       detail::EncodeStoredPng(300, 300, pixels);
-  const auto decoded = test::DecodePng(std::as_bytes(std::span(png)));
+  const auto decoded = test::decode_png(std::as_bytes(std::span(png)));
   const std::array<std::uint8_t, 3> man = {'M', 'a', 'n'};
 
   // Then
   ASSERT_TRUE(decoded.has_value()) << decoded.error().message;
-  ASSERT_EQ(decoded->Width(), 300);
-  ASSERT_EQ(decoded->Height(), 300);
-  EXPECT_TRUE(std::ranges::equal(decoded->Bytes(), pixels));
+  ASSERT_EQ(decoded->width(), 300);
+  ASSERT_EQ(decoded->height(), 300);
+  EXPECT_TRUE(std::ranges::equal(decoded->bytes(), pixels));
   EXPECT_EQ(detail::Base64(std::span(man).first(1)), "TQ==");
   EXPECT_EQ(detail::Base64(std::span(man).first(2)), "TWE=");
   EXPECT_EQ(detail::Base64(man), "TWFu");

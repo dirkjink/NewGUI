@@ -31,10 +31,10 @@ struct Rgba8 {
 };
 
 /*! The largest width or height an Image may have, in pixels. */
-inline constexpr std::int32_t kMaxImageDimension = 16384;
+inline constexpr std::int32_t max_image_dimension = 16384;
 
 /*! The largest number of pixels an Image may have (16 M, 64 MB). */
-inline constexpr std::int64_t kMaxImagePixels = std::int64_t{1} << 24;
+inline constexpr std::int64_t max_image_pixels = std::int64_t{1} << 24;
 
 /*! A picture for the test kit (specification 20.5, 21): RGBA8, not
     premultiplied, rows from top to bottom without padding, as a PNG holds
@@ -49,29 +49,29 @@ class NGUI_TESTKIT_EXPORT Image {
        a dimension is not positive or the size exceeds
        the limits. */
 
-  static Image FromCpuPixels(const gfx::CpuPixels& pixels);
+  static Image from_cpu_pixels(const gfx::CpuPixels& pixels);
   /*!< A copy of the pixels of a CPU surface, converted to
        RGBA and unpremultiplied. */
-  static Image FromBitmap(const BBitmap& bitmap);
+  static Image from_bitmap(const BBitmap& bitmap);
   /*!< A copy of \a bitmap's pixels in RGBA, e.g. of a
        BWindow::Snapshot(); empty for an invalid bitmap. */
 
-  std::int32_t Width() const;
+  std::int32_t width() const;
   /*!< Width in pixels. */
-  std::int32_t Height() const;
+  std::int32_t height() const;
   /*!< Height in pixels. */
-  bool IsEmpty() const;
+  bool is_empty() const;
   /*!< No pixels. */
 
-  Rgba8 At(std::int32_t x, std::int32_t y) const;
+  Rgba8 at(std::int32_t x, std::int32_t y) const;
   /*!< The pixel at (\a x, \a y); transparent black
        outside. */
-  void Set(std::int32_t x, std::int32_t y, Rgba8 pixel);
+  void set(std::int32_t x, std::int32_t y, Rgba8 pixel);
   /*!< Sets the pixel at (\a x, \a y); ignored outside. */
 
-  std::span<const std::uint8_t> Bytes() const;
+  std::span<const std::uint8_t> bytes() const;
   /*!< Width × height × 4 bytes. */
-  gfx::PixelData Pixels() const;
+  gfx::PixelData pixels() const;
   /*!< The bytes as PixelData, e.g. for
        ImageRegistry::Register(). */
 
@@ -79,29 +79,29 @@ class NGUI_TESTKIT_EXPORT Image {
   /*!< Same size and same bytes. */
 
  private:
-  std::int32_t fWidth = 0;
-  std::int32_t fHeight = 0;
-  std::vector<std::uint8_t> fBytes;
+  std::int32_t width_ = 0;
+  std::int32_t height_ = 0;
+  std::vector<std::uint8_t> bytes_;
 };
 
 /*! Decodes a PNG of any color type and depth to RGBA8. Fails with BadData if
     \a data is no PNG, and with OutOfRange if the image exceeds
-    kMaxImageDimension or kMaxImagePixels. */
+    max_image_dimension or max_image_pixels. */
 NGUI_TESTKIT_EXPORT
-std::expected<Image, Error> DecodePng(std::span<const std::byte> data);
+std::expected<Image, Error> decode_png(std::span<const std::byte> data);
 
 /*! Reads and decodes the PNG file at \a path; IoError if it cannot be read. */
 NGUI_TESTKIT_EXPORT
-std::expected<Image, Error> ReadPng(const std::filesystem::path& path);
+std::expected<Image, Error> read_png(const std::filesystem::path& path);
 
 /*! Encodes \a image as an 8-bit RGBA PNG. The same image gives the same
     bytes with the same libpng and zlib. */
 NGUI_TESTKIT_EXPORT
-std::expected<std::vector<std::byte>, Error> EncodePng(const Image& image);
+std::expected<std::vector<std::byte>, Error> encode_png(const Image& image);
 
 /*! Encodes \a image and writes it to \a path, replacing the file. */
 NGUI_TESTKIT_EXPORT
-std::expected<void, Error> WritePng(const Image& image,
-                                    const std::filesystem::path& path);
+std::expected<void, Error> write_png(const Image& image,
+                                     const std::filesystem::path& path);
 
 }  // namespace ngui::test

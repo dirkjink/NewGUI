@@ -91,9 +91,9 @@ class StateWindow : public BWindow {
 // Runs \a work with the window \a title on its thread and waits until idle.
 template <typename Work>
 void OnWindow(Driver& driver, const char* title, Work work) {
-  (void)driver.Window(title).Find("content").Run(
+  (void)driver.window(title).find("content").run(
       [&work](BView& view) { work(*view.Window()); });
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
 }
 
 // A shown window \a title of \a record, running.
@@ -131,8 +131,8 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
   const BMessenger window = ShowWindow("Doc", record);
-  (void)driver.WaitForIdle();
-  HeadlessWindow* platformWindow = driver.Window("Doc").PlatformWindow();
+  (void)driver.wait_for_idle();
+  HeadlessWindow* platformWindow = driver.window("Doc").platform_window();
   ASSERT_NE(platformWindow, nullptr);
   bool minimized = false;
   bool platformMinimized = false;
@@ -157,7 +157,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   BMessage user(kMinimize);
   (void)user.AddBool("minimize", true);
   ASSERT_TRUE(platformWindow->Send(user).has_value());
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   OnWindow(driver, "Doc", [&](BWindow& doc) {
     afterUser = doc.IsMinimized();
     doc.Activate();
@@ -166,7 +166,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   BMessage notMinimized(kMinimize);
   (void)notMinimized.AddBool("minimize", false);
   ASSERT_TRUE(platformWindow->Send(notMinimized).has_value());
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   std::vector<bool> hooks;
   {
     std::scoped_lock lock(record->lock);
@@ -174,7 +174,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   }
   Quit(window);
   const BMessenger modal = ShowWindow("Modal", record, BWindowFeel::ModalApp);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   bool modalMinimized = true;
   OnWindow(driver, "Modal", [&](BWindow& dialog) {
     dialog.Minimize(true);
@@ -213,7 +213,7 @@ TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {
   auto record = std::make_shared<StateRecord>();
   const BMessenger first = ShowWindow("First", record);
   const BMessenger second = ShowWindow("Second", record);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto front = [&driver](const char* title) {
     bool isFront = false;
     OnWindow(driver, title,
@@ -266,17 +266,17 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
   const BMessenger window = ShowWindow("Doc", record);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
 
   // When
-  driver.Platform().SetScreen({1280, 720}, 2);
-  (void)driver.WaitForIdle();
+  driver.platform().SetScreen({1280, 720}, 2);
+  (void)driver.wait_for_idle();
   std::vector<std::pair<gfx::Rect, float>> screens;
   {
     std::scoped_lock lock(record->lock);
     screens = record->screens;
   }
-  const std::vector<DisplayInfo> displays = driver.Platform().Displays();
+  const std::vector<DisplayInfo> displays = driver.platform().Displays();
   Quit(window);
 
   // Then
@@ -305,16 +305,16 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
   const BMessenger one = ShowWindow("One", record);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const BMessenger two = ShowWindow("Two", record);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const BMessenger three = ShowWindow("Three", record);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   auto looper = std::make_unique<BLooper>("not a window");
   const BMessenger notWindow = *BLooper::Run(std::move(looper));
   const auto order = [&driver] {
     std::string titles;
-    for (const HeadlessWindow* window : driver.Platform().StackingOrder()) {
+    for (const HeadlessWindow* window : driver.platform().StackingOrder()) {
       titles += (titles.empty() ? "" : " ") + window->Title();
     }
     return titles;
@@ -393,13 +393,13 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   const BMessenger doc = ShowWindow("Doc", record);
   const BMessenger palette =
       ShowWindow("Palette", record, BWindowFeel::FloatingApp);
-  (void)driver.WaitForIdle();
-  HeadlessWindow* docWindow = driver.Window("Doc").PlatformWindow();
-  HeadlessWindow* paletteWindow = driver.Window("Palette").PlatformWindow();
+  (void)driver.wait_for_idle();
+  HeadlessWindow* docWindow = driver.window("Doc").platform_window();
+  HeadlessWindow* paletteWindow = driver.window("Palette").platform_window();
   ASSERT_NE(docWindow, nullptr);
   ASSERT_NE(paletteWindow, nullptr);
   docWindow->Activate();
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const auto hidden = [&driver](const char* title) {
     bool isHidden = true;
     OnWindow(driver, title,
@@ -413,28 +413,28 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   // When
   const bool onTop = paletteWindow->IsAlwaysOnTop();
   const bool shownActive = paletteWindow->IsShown();
-  driver.Platform().DeactivateAll();
-  (void)driver.WaitForIdle();
+  driver.platform().DeactivateAll();
+  (void)driver.wait_for_idle();
   const bool shownInactive = paletteWindow->IsShown();
   const bool hiddenInactive = hidden("Palette");
   docWindow->Activate();
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const bool shownAgain = paletteWindow->IsShown();
-  driver.Platform().DeactivateAll();
-  (void)driver.WaitForIdle();
+  driver.platform().DeactivateAll();
+  (void)driver.wait_for_idle();
   OnWindow(driver, "Palette", [](BWindow& window) { window.Hide(); });
   docWindow->Activate();
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const bool hiddenByProgram = paletteWindow->IsShown();
-  driver.Platform().DeactivateAll();
-  (void)driver.WaitForIdle();
+  driver.platform().DeactivateAll();
+  (void)driver.wait_for_idle();
   OnWindow(driver, "Palette", [](BWindow& window) { window.Show(); });
   const bool shownWhileInactive = paletteWindow->IsShown();
   const BMessenger all = ShowWindow("All", record, BWindowFeel::FloatingAll);
-  (void)driver.WaitForIdle();
-  const bool allShown = driver.Window("All").PlatformWindow()->IsShown();
+  (void)driver.wait_for_idle();
+  const bool allShown = driver.window("All").platform_window()->IsShown();
   docWindow->Activate();
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const bool shownWhenActive = paletteWindow->IsShown();
   OnWindow(driver, "Palette",
            [](BWindow& window) { window.SetFeel(BWindowFeel::Normal); });
@@ -459,7 +459,7 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
 
 // A click at (50, 50) into the window \a title, as the platform sends it.
 void ClickInto(Driver& driver, const char* title) {
-  HeadlessWindow* window = driver.Window(title).PlatformWindow();
+  HeadlessWindow* window = driver.window(title).platform_window();
   for (const std::uint32_t what : {kMouseDown, kMouseUp}) {
     BMessage message(what);
     (void)message.AddPoint("where", {50, 50});
@@ -469,7 +469,7 @@ void ClickInto(Driver& driver, const char* title) {
     }
     (void)window->Send(message);
   }
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
 }
 
 TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
@@ -496,7 +496,7 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
       ShowWindow("Palette", record, BWindowFeel::FloatingApp);
   const BMessenger dialog =
       ShowWindow("Dialog", record, BWindowFeel::ModalSubset);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   std::expected<void, Error> added;
   std::expected<void, Error> normalSubset;
   std::expected<void, Error> itself;
@@ -520,11 +520,11 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
     clicks = record->clicks;
   }
   const BMessenger all = ShowWindow("All", record, BWindowFeel::ModalAll);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   bool allModal = false;
   OnWindow(driver, "All",
            [&allModal](BWindow& window) { allModal = window.IsModal(); });
-  const bool allOnTop = driver.Window("All").PlatformWindow()->IsAlwaysOnTop();
+  const bool allOnTop = driver.window("All").platform_window()->IsAlwaysOnTop();
   Quit(all);
   Quit(dialog);
   Quit(palette);
@@ -561,13 +561,13 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
   const BMessenger b = ShowWindow("B", record);
   const BMessenger tools =
       ShowWindow("Tools", record, BWindowFeel::FloatingSubset);
-  (void)driver.WaitForIdle();
-  HeadlessWindow* toolsWindow = driver.Window("Tools").PlatformWindow();
+  (void)driver.wait_for_idle();
+  HeadlessWindow* toolsWindow = driver.window("Tools").platform_window();
   OnWindow(driver, "Tools",
            [&a](BWindow& window) { (void)window.AddToSubset(a); });
   const auto activate = [&driver](const char* title) {
-    driver.Window(title).PlatformWindow()->Activate();
-    (void)driver.WaitForIdle();
+    driver.window(title).platform_window()->Activate();
+    (void)driver.wait_for_idle();
   };
 
   // When
@@ -616,14 +616,14 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   Driver driver(app);
   auto record = std::make_shared<StateRecord>();
   const BMessenger a = ShowWindow("A", record);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   OnWindow(driver, "A", [&record](BWindow& window) {
     (void)window.OpenPopup(
         std::make_unique<ClickView>(gfx::Rect{120, 120, 200, 180}, record));
   });
-  HeadlessWindow* main = driver.Window("A").PlatformWindow();
+  HeadlessWindow* main = driver.window("A").platform_window();
   HeadlessWindow* popup = nullptr;
-  for (HeadlessWindow* candidate : driver.Platform().Windows()) {
+  for (HeadlessWindow* candidate : driver.platform().Windows()) {
     if (candidate->IsPopup() && candidate->Parent() == main) {
       popup = candidate;
     }
@@ -639,13 +639,13 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
       }
       (void)popup->Send(message);
     }
-    (void)driver.WaitForIdle();
+    (void)driver.wait_for_idle();
   };
 
   // When
   clickPopup();
   const BMessenger dialog = ShowWindow("Dialog", record, BWindowFeel::ModalApp);
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   clickPopup();
   std::vector<std::string> clicks;
   {

@@ -22,25 +22,25 @@ namespace ngui::test {
 
 /*! What the layout lint checks (specification 20.6). */
 enum class LintCheck : std::uint8_t {
-  Overlap,      /*!< Two visible siblings overlap. */
-  Truncated,    /*!< A view cut a text to fit (the text system's report). */
-  BelowMinimum, /*!< A view is smaller than its minimum size. */
-  Outside,      /*!< A view reaches beyond its parent or the window. */
-  FocusOrder,   /*!< Tab goes against the reading order. */
-  Unnamed       /*!< A control has no name for assistive technology (its
-                     label is empty and BView::SetAccessibleName() not set). */
+  overlap,       /*!< Two visible siblings overlap. */
+  truncated,     /*!< A view cut a text to fit (the text system's report). */
+  below_minimum, /*!< A view is smaller than its minimum size. */
+  outside,       /*!< A view reaches beyond its parent or the window. */
+  focus_order,   /*!< Tab goes against the reading order. */
+  unnamed        /*!< A control has no name for assistive technology (its
+                      label is empty and BView::SetAccessibleName() not set). */
 };
 
 /*! How bad a finding is. */
 enum class LintSeverity : std::uint8_t {
-  Warning, /*!< Worth a look (the focus order). */
-  Error    /*!< A broken layout. */
+  warning, /*!< Worth a look (the focus order). */
+  error    /*!< A broken layout. */
 };
 
 /*! A finding of the layout lint. */
 struct NGUI_TESTKIT_EXPORT LintFinding {
-  LintCheck check = LintCheck::Overlap;        /*!< What failed. */
-  LintSeverity severity = LintSeverity::Error; /*!< How bad. */
+  LintCheck check = LintCheck::overlap;        /*!< What failed. */
+  LintSeverity severity = LintSeverity::error; /*!< How bad. */
   std::string configuration; /*!< The matrix configuration, or empty. */
   std::string window;        /*!< The window's title. */
   std::string path;          /*!< The view, as names from the window's
@@ -53,9 +53,9 @@ struct LintOptions {
   std::vector<std::string> exclude;
   /*!< Views by name or path: they and their children
        are not checked. */
-  bool focusOrder = true;
+  bool focus_order = true;
   /*!< Whether to warn about the focus order. */
-  bool accessibleNames = true;
+  bool accessible_names = true;
   /*!< Whether to warn about controls without a name
        for assistive technology. */
 };
@@ -64,11 +64,11 @@ struct LintOptions {
 struct NGUI_TESTKIT_EXPORT LintReport {
   std::vector<LintFinding> findings; /*!< All of them, in order. */
 
-  bool HasErrors() const;
+  bool has_errors() const;
   /*!< Whether a finding is an error. */
-  std::size_t Count(LintSeverity severity) const;
+  std::size_t count(LintSeverity severity) const;
   /*!< How many findings of \a severity. */
-  std::string Text() const;
+  std::string text() const;
   /*!< One line per finding, for test output. */
 };
 
@@ -76,7 +76,7 @@ struct NGUI_TESTKIT_EXPORT LintReport {
 struct NGUI_TESTKIT_EXPORT LintConfiguration {
   std::string name; /*!< Names the findings, e.g. "2x". */
   float scale = 1;  /*!< The virtual screen's scale. */
-  bool pseudoLocalized = false;
+  bool pseudo_localized = false;
   /*!< Texts through Catalog::pseudo(): a third longer
        (the application's texts must use B_TRANSLATE). */
   const TextSystem* text = nullptr;
@@ -96,19 +96,19 @@ struct NGUI_TESTKIT_EXPORT LintConfiguration {
     each view anew; a view that cuts a text is not reported below its
     minimum as well (the same cause). */
 NGUI_TESTKIT_EXPORT
-LintReport Lint(const WindowRef& window, const LintOptions& options = {});
+LintReport lint(const WindowRef& window, const LintOptions& options = {});
 
 /*! The layout snapshot of \a window (specification 20.5): a line per view,
     indented by depth, with its class, name, frame in its parent and
     whether it is hidden. Stable across compilers. */
 NGUI_TESTKIT_EXPORT
-std::string LayoutText(const WindowRef& window);
+std::string layout_text(const WindowRef& window);
 
 /*! The default matrix: scales 1, 1.5 and 2, and pseudo-localized at 1. A
     larger font needs a text system of the application's, given as a
     configuration's text. */
 NGUI_TESTKIT_EXPORT
-std::vector<LintConfiguration> DefaultLintMatrix();
+std::vector<LintConfiguration> default_lint_matrix();
 
 /*! Lints an application in each configuration: \a makeApplication makes a
     new one (on the headless platform at the configuration's scale),
@@ -116,10 +116,10 @@ std::vector<LintConfiguration> DefaultLintMatrix();
     that is no popup is linted. Restores the default text system, look and
     catalog afterwards. */
 NGUI_TESTKIT_EXPORT
-LintReport LintMatrix(
+LintReport lint_matrix(
     std::span<const LintConfiguration> configurations,
-    const std::function<std::unique_ptr<BApplication>()>& makeApplication,
-    const std::function<void(Driver&)>& openWindows,
+    const std::function<std::unique_ptr<BApplication>()>& make_application,
+    const std::function<void(Driver&)>& open_windows,
     const LintOptions& options = {});
 
 }  // namespace ngui::test

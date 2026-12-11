@@ -58,7 +58,7 @@ Image Draw(SkiaBackend& backend, Surface& surface, const DisplayList& list,
   backend.Render(list, {0, 0});
   backend.EndFrame(surface);
   const std::optional<CpuPixels> pixels = surface.Pixels();
-  return pixels.has_value() ? Image::FromCpuPixels(*pixels) : Image();
+  return pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
 }
 
 bool Near(const Rgba8& pixel, int r, int g, int b, int a, int tolerance = 2) {
@@ -99,12 +99,12 @@ TEST(SkiaBlendingTest, LinearLightAddsUpAsLightDoes) {
 
   // Then
   EXPECT_TRUE(backend.Capabilities().linearBlending);
-  EXPECT_TRUE(Near(encoded.At(5, 5), 128, 128, 128, 255));
-  EXPECT_TRUE(Near(encoded.At(15, 5), 128, 128, 128, 255));
-  EXPECT_TRUE(Near(linear.At(5, 5), 188, 188, 188, 255));
-  EXPECT_TRUE(Near(linear.At(15, 5), 188, 188, 188, 255));
-  EXPECT_TRUE(Near(linearColors.At(0, 0), 128, 128, 128, 255, 1));
-  EXPECT_EQ(linearColors.At(1, 0), (Rgba8{255, 0, 0, 255}));
+  EXPECT_TRUE(Near(encoded.at(5, 5), 128, 128, 128, 255));
+  EXPECT_TRUE(Near(encoded.at(15, 5), 128, 128, 128, 255));
+  EXPECT_TRUE(Near(linear.at(5, 5), 188, 188, 188, 255));
+  EXPECT_TRUE(Near(linear.at(15, 5), 188, 188, 188, 255));
+  EXPECT_TRUE(Near(linearColors.at(0, 0), 128, 128, 128, 255, 1));
+  EXPECT_EQ(linearColors.at(1, 0), (Rgba8{255, 0, 0, 255}));
 }
 
 TEST(SkiaBlendingTest, ThePresenterGetsItsFormat) {
@@ -164,8 +164,8 @@ TEST(SkiaBlendingTest, ASurfaceFollowsTheBlending) {
   const Image encoded = Draw(backend, *surface, *list, {1, 1, 1, 1});
 
   // Then
-  EXPECT_TRUE(Near(linear.At(5, 5), 188, 188, 188, 255));
-  EXPECT_TRUE(Near(encoded.At(5, 5), 128, 128, 128, 255));
+  EXPECT_TRUE(Near(linear.at(5, 5), 188, 188, 188, 255));
+  EXPECT_TRUE(Near(encoded.at(5, 5), 128, 128, 128, 255));
   EXPECT_EQ(surface->DeviceSize(), (Size{20, 11}));
 }
 
@@ -193,15 +193,15 @@ class HalfBlackWindow : public BWindow {
 // The red of the window's last frame at (10, 10), as the headless platform
 // has it.
 std::optional<int> ShownRed(Driver& driver) {
-  for (platform::HeadlessWindow* window : driver.Platform().Windows()) {
+  for (platform::HeadlessWindow* window : driver.platform().Windows()) {
     const auto frame = window->LastFrame();
     if (window->IsPopup() || frame == nullptr) {
       continue;
     }
     const Image image =
-        Image::FromCpuPixels({frame->width, frame->height, frame->stride,
-                              frame->format, frame->bytes});
-    return image.At(10, 10).r;
+        Image::from_cpu_pixels({frame->width, frame->height, frame->stride,
+                                frame->format, frame->bytes});
+    return image.at(10, 10).r;
   }
   return std::nullopt;
 }
@@ -225,13 +225,13 @@ TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
   auto window = std::make_unique<HalfBlackWindow>();
   window->Show();
   const BMessenger shown = *BLooper::Run(std::move(window));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   const gfx::Blending started = BApplication::Blending();
   const std::optional<int> linear = ShownRed(driver);
   BApplication::SetBlending(gfx::Blending::Encoded);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::optional<int> encoded = ShownRed(driver);
 
   // Then

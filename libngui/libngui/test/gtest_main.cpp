@@ -14,6 +14,6 @@
 
 int main(int argc, char** argv) {
   ::testing::InitGoogleTest(&argc, argv);
-  ngui::test::ConsumeSnapshotFlags(argc, argv, ngui::test::Snapshots());
+  ngui::test::consume_snapshot_flags(argc, argv, ngui::test::snapshots());
   return RUN_ALL_TESTS();
 }

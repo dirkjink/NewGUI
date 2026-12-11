@@ -79,7 +79,7 @@ class FormApp {
     auto window = std::make_unique<FormWindow>();
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   ~FormApp() {
@@ -91,7 +91,7 @@ class FormApp {
 
   Driver& Drive() { return *fDriver; }
 
-  WindowRef Window() { return fDriver->Window("Form"); }
+  WindowRef Window() { return fDriver->window("Form"); }
 
  private:
   TestEnvironment fEnvironment;
@@ -104,12 +104,12 @@ class FormApp {
 // Whether \a part is \a whole's pixels from (\a left, \a top) on.
 bool IsPartOf(const Image& part, const Image& whole, std::int32_t left,
               std::int32_t top) {
-  if (part.IsEmpty()) {
+  if (part.is_empty()) {
     return false;
   }
-  for (std::int32_t y = 0; y < part.Height(); y++) {
-    for (std::int32_t x = 0; x < part.Width(); x++) {
-      if (!(part.At(x, y) == whole.At(left + x, top + y))) {
+  for (std::int32_t y = 0; y < part.height(); y++) {
+    for (std::int32_t x = 0; x < part.width(); x++) {
+      if (!(part.at(x, y) == whole.at(left + x, top + y))) {
         return false;
       }
     }
@@ -136,44 +136,44 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   WindowRef window = app.Window();
 
   // When
-  const auto shown = window.CaptureFrame();
-  const auto snapshot = window.Snapshot();
-  const std::optional<gfx::Rect> ok = window.Find("ok").Frame();
-  const std::optional<gfx::Rect> boxFrame = window.Find("box").Frame();
+  const auto shown = window.capture_frame();
+  const auto snapshot = window.snapshot();
+  const std::optional<gfx::Rect> ok = window.find("ok").frame();
+  const std::optional<gfx::Rect> boxFrame = window.find("box").frame();
   BSnapshotOptions button;
   button.area = ok;
-  const auto buttonShot = window.Snapshot(button);
+  const auto buttonShot = window.snapshot(button);
   std::optional<std::expected<BBitmap, Error>> boxShot;
-  (void)window.Find("box").Run([&](BView& box) { boxShot = box.Snapshot(); });
+  (void)window.find("box").run([&](BView& box) { boxShot = box.Snapshot(); });
   BSnapshotOptions twice;
   twice.scale = 2;
-  const auto doubled = window.Snapshot(twice);
+  const auto doubled = window.snapshot(twice);
   ASSERT_TRUE(snapshot.has_value()) << snapshot.error().message;
   const auto png = EncodePng(*snapshot, "skia");
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
-  const Image image = Image::FromBitmap(*snapshot);
-  EXPECT_EQ(Image::FromBitmap(*shown), image);
+  const Image image = Image::from_bitmap(*snapshot);
+  EXPECT_EQ(Image::from_bitmap(*shown), image);
   ASSERT_TRUE(ok.has_value());
   ASSERT_TRUE(buttonShot.has_value());
-  EXPECT_TRUE(IsPartOf(Image::FromBitmap(*buttonShot), image,
+  EXPECT_TRUE(IsPartOf(Image::from_bitmap(*buttonShot), image,
                        static_cast<std::int32_t>(ok->x0),
                        static_cast<std::int32_t>(ok->y0)));
   ASSERT_TRUE(boxFrame.has_value());
   ASSERT_TRUE(boxShot.has_value() && boxShot->has_value());
-  EXPECT_TRUE(IsPartOf(Image::FromBitmap(**boxShot), image,
+  EXPECT_TRUE(IsPartOf(Image::from_bitmap(**boxShot), image,
                        static_cast<std::int32_t>(boxFrame->x0),
                        static_cast<std::int32_t>(boxFrame->y0)));
   ASSERT_TRUE(doubled.has_value());
   EXPECT_EQ(doubled->Bounds().Width(), 2 * snapshot->Bounds().Width());
   ASSERT_TRUE(png.has_value()) << png.error().message;
-  const auto decoded = DecodePng(*png);
+  const auto decoded = decode_png(*png);
   ASSERT_TRUE(decoded.has_value());
   EXPECT_EQ(*decoded, image);
   EXPECT_IMAGE_SNAPSHOT(
       window, "Form",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 }
 
 // Makes a look current for the life of the object, then "be" again.
@@ -209,7 +209,7 @@ TEST(SnapshotSkiaTest, TheFormInTheHaikuLook) {
   // Then
   EXPECT_IMAGE_SNAPSHOT(
       window, "Form",
-      {.look = "haiku", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "haiku", .backend = "skia", .tolerance = Tolerance::text()});
 }
 
 TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
@@ -228,13 +228,13 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
 
   // When
   BApplication::SetColorScheme(BColorScheme::Dark);
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   WindowRef window = app.Window();
 
   // Then
   EXPECT_IMAGE_SNAPSHOT(
       window, "DarkForm",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
   BApplication::SetColorScheme(BColorScheme::Light);
 }
 
@@ -253,13 +253,13 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
 
   // When
   BApplication::SetBlending(gfx::Blending::Linear);
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   WindowRef window = app.Window();
 
   // Then
   EXPECT_IMAGE_SNAPSHOT(
       window, "LinearForm",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
   BApplication::SetBlending(gfx::Blending::Encoded);
 }
 
@@ -278,30 +278,31 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
   WindowRef window = app.Window();
   const auto shown = [&app]() -> Image {
     for (platform::HeadlessWindow* platformWindow :
-         app.Drive().Platform().Windows()) {
+         app.Drive().platform().Windows()) {
       const auto frame = platformWindow->LastFrame();
       if (!platformWindow->IsPopup() && frame != nullptr) {
-        return Image::FromCpuPixels({frame->width, frame->height, frame->stride,
-                                     frame->format, frame->bytes});
+        return Image::from_cpu_pixels({frame->width, frame->height,
+                                       frame->stride, frame->format,
+                                       frame->bytes});
       }
     }
     return Image();
   };
   const auto whole = [&window]() {
-    const auto snapshot = window.Snapshot();
-    return snapshot.has_value() ? Image::FromBitmap(*snapshot) : Image();
+    const auto snapshot = window.snapshot();
+    return snapshot.has_value() ? Image::from_bitmap(*snapshot) : Image();
   };
 
   // When / Then
-  ASSERT_TRUE(app.Drive().Click(window.Find<BCheckBox>("check")).has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  ASSERT_TRUE(app.Drive().click(window.find<BCheckBox>("check")).has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
   ASSERT_TRUE(
-      app.Drive().Type(window.Find<BTextControl>("name"), "s").has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+      app.Drive().type(window.find<BTextControl>("name"), "s").has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
-  ASSERT_TRUE(app.Drive().Click(window.Find<BCheckBox>("check")).has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  ASSERT_TRUE(app.Drive().click(window.find<BCheckBox>("check")).has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   EXPECT_EQ(shown(), whole());
 }
 
@@ -326,7 +327,7 @@ TEST(SnapshotSkiaTest, TheFormInTheFlatLook) {
   // Then
   EXPECT_IMAGE_SNAPSHOT(
       window, "Form",
-      {.look = "flat", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "flat", .backend = "skia", .tolerance = Tolerance::text()});
 }
 
 TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
@@ -344,25 +345,25 @@ TEST(SnapshotSkiaTest, SwitchingTheLookIsLikeStartingInIt) {
   const CurrentLook be("be");
   FormApp app;
   WindowRef window = app.Window();
-  const auto before = window.Snapshot();
+  const auto before = window.snapshot();
 
   // When
   ASSERT_TRUE(LookRegistry::Default().SetCurrent("haiku").has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
 
   // Then
   EXPECT_IMAGE_SNAPSHOT(
       window, "Form",
-      {.look = "haiku", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "haiku", .backend = "skia", .tolerance = Tolerance::text()});
 
   // When
   ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
-  const auto after = window.Snapshot();
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
+  const auto after = window.snapshot();
 
   // Then
   ASSERT_TRUE(before.has_value() && after.has_value());
-  EXPECT_EQ(Image::FromBitmap(*after), Image::FromBitmap(*before));
+  EXPECT_EQ(Image::from_bitmap(*after), Image::from_bitmap(*before));
 }
 
 TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
@@ -377,38 +378,38 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
   // Given
   FormApp app;
   WindowRef window = app.Window();
-  ASSERT_TRUE(app.Drive().Click(window.Find("size")).has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  ASSERT_TRUE(app.Drive().click(window.find("size")).has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   gfx::Rect menu{0, 0, 0, 0};
-  for (WindowRef& other : app.Drive().Windows()) {
-    platform::HeadlessWindow* platformWindow = other.PlatformWindow();
+  for (WindowRef& other : app.Drive().windows()) {
+    platform::HeadlessWindow* platformWindow = other.platform_window();
     if (platformWindow != nullptr && platformWindow->IsPopup()) {
       menu = platformWindow->Frame();
     }
   }
 
   // When
-  const auto without = window.Snapshot();
+  const auto without = window.snapshot();
   BSnapshotOptions popups;
   popups.includePopups = true;
-  const auto with = window.Snapshot(popups);
+  const auto with = window.snapshot(popups);
 
   // Then
   ASSERT_GT(menu.Width(), 0);
   ASSERT_TRUE(without.has_value());
   ASSERT_TRUE(with.has_value());
-  const Image plain = Image::FromBitmap(*without);
-  const Image laid = Image::FromBitmap(*with);
-  ASSERT_EQ(plain.Width(), laid.Width());
-  ASSERT_EQ(plain.Height(), laid.Height());
-  const gfx::Rect frame = window.Frame();
+  const Image plain = Image::from_bitmap(*without);
+  const Image laid = Image::from_bitmap(*with);
+  ASSERT_EQ(plain.width(), laid.width());
+  ASSERT_EQ(plain.height(), laid.height());
+  const gfx::Rect frame = window.frame();
   const gfx::Rect inside{menu.x0 - frame.x0, menu.y0 - frame.y0,
                          menu.x1 - frame.x0, menu.y1 - frame.y0};
   int differentInside = 0;
   int differentOutside = 0;
-  for (std::int32_t y = 0; y < plain.Height(); y++) {
-    for (std::int32_t x = 0; x < plain.Width(); x++) {
-      if (plain.At(x, y) == laid.At(x, y)) {
+  for (std::int32_t y = 0; y < plain.height(); y++) {
+    for (std::int32_t x = 0; x < plain.width(); x++) {
+      if (plain.at(x, y) == laid.at(x, y)) {
         continue;
       }
       const bool in = static_cast<float>(x) >= inside.x0 &&

@@ -59,7 +59,7 @@ struct RecordedEvent {
 /*! A recording of an application's input (specification 20.8): the state
     at its start and the events of the platform since, with the times of
     Clock::Default(). BApplication::StartRecording() writes one;
-    test::Driver::Replay() plays it back headless with the virtual clock, so
+    test::Driver::replay() plays it back headless with the virtual clock, so
     that a bug found in use becomes a regression test.
 
     The file is a sequence of frames, each a little-endian uint32 length and

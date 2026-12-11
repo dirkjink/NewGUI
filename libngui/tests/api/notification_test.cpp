@@ -215,7 +215,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   const std::vector<NotificationSpec> shown = platform->Notifications();
   const auto clicked = platform->ClickNotification(0);
   const auto refused = platform->ClickNotification(1);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // Then
   ASSERT_EQ(shown.size(), 2u);

@@ -245,7 +245,7 @@ void MyWindow::MessageReceived(BMessage* message)
 - If the button has the focus, **Enter** and the **space bar** fire it (section 5.3).
 - **Enter** in the window fires the default button (section 7.1).
 - A **screen reader** fires it through the action "click" (chapter 17).
-- In a **test**, `Driver::Click()` sends real mouse messages and goes through the whole path from station 2 on (chapter 21).
+- In a **test**, `Driver::click()` sends real mouse messages and goes through the whole path from station 2 on (chapter 21).
 
 **What this model offers.**
 
@@ -1028,7 +1028,7 @@ This lets programs be controlled from shell scripts, for example for automated w
 
 A bug that occurs only for the user is hard to reproduce. NewGUI can therefore **record** all of a user's input: every mouse movement, every click, every key press, with exact timestamps. This happens only when the user has consented (`BApplication::StartRecording()`) or the program was explicitly started with `NGUI_RECORD=file`. Input into password fields and into views that the program marks as private appears in the file only in unrecognizable form.
 
-The developer later replays the recording in an automated test (`Driver::Replay()`, chapter 21), without a screen and with a virtual clock. The bug report thus becomes a test that proves the bug is fixed and does not come back. `ngui-replay --dump` shows the content of a recording in readable form.
+The developer later replays the recording in an automated test (`Driver::replay()`, chapter 21), without a screen and with a virtual clock. The bug report thus becomes a test that proves the bug is fixed and does not come back. `ngui-replay --dump` shows the content of a recording in readable form.
 
 <sub>Created in PRs #102–#107, #164, #216.</sub>
 
@@ -1049,16 +1049,16 @@ TestEnvironment environment;            // stopped clock, English, light colors
 MyApplication app;
 Driver driver(app);                     // the application runs in its own thread
 
-WindowRef window = driver.Window("Sign in");
-ASSERT_TRUE(driver.Type(window.Find<BTextControl>("name"), "Anna"));
-ASSERT_TRUE(driver.Click(window.Find<BButton>("ok")));
-ASSERT_TRUE(driver.WaitForIdle());
-EXPECT_EQ(window.Find("status").Text(), "Welcome, Anna");
+WindowRef window = driver.window("Sign in");
+ASSERT_TRUE(driver.type(window.find<BTextControl>("name"), "Anna"));
+ASSERT_TRUE(driver.click(window.find<BButton>("ok")));
+ASSERT_TRUE(driver.wait_for_idle());
+EXPECT_EQ(window.find("status").text(), "Welcome, Anna");
 ```
 
 - **Finding:** windows by title, views by name, label or path in the view tree.
 - **Operating:** clicking, typing, pressing keys, dragging and scrolling. This input takes the same path as real input; the application notices no difference.
-- **Waiting without guessing:** `WaitForIdle()` waits exactly until the application has finished everything: no message in transit, no window busy, no timer due. Fixed pauses are not needed. If something hangs, the error report says which window is working on what.
+- **Waiting without guessing:** `wait_for_idle()` waits exactly until the application has finished everything: no message in transit, no window busy, no timer due. Fixed pauses are not needed. If something hangs, the error report says which window is working on what.
 - **Stopped clock:** because time stands still in the test, tooltips, blinking and repetitions behave the same every time. The test advances the clock deliberately.
 
 ### 21.3 Comparisons with references (snapshots)
@@ -1082,7 +1082,7 @@ The **layout lint** searches a window for typical errors:
 - a tab order that does not follow the reading order;
 - controls without names for screen readers.
 
-`LintMatrix()` automatically repeats this check under harder conditions: at several pixel densities, with pseudo-localization, with a larger font and in all looks. A layout that only fits in English is thus caught already in the test.
+`lint_matrix()` automatically repeats this check under harder conditions: at several pixel densities, with pseudo-localization, with a larger font and in all looks. A layout that only fits in English is thus caught already in the test.
 
 <sub>Created in PRs #25, #92–#95, #97.</sub>
 
@@ -1249,7 +1249,7 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | freetype | skia | Rasterizes in Skia the glyphs of the typefaces that are created from the font files of the text subsystem. The direct entry only turns off the default features (brotli, bzip2); NewGUI does not call FreeType itself. | 2.15.0 | 2026-10-11 | FTL OR GPL-2.0-or-later | <https://www.freetype.org/> |
 | gtest | tests | Test framework of the roughly 740 tests and basis of the test kit's macros (`EXPECT_IMAGE_SNAPSHOT`, `EXPECT_LAYOUT_SNAPSHOT`, `EXPECT_SVG_SNAPSHOT`, `EXPECT_ACCESSIBILITY_SNAPSHOT`). | 1.18.0 | 2026-08-10 | BSD-3-Clause | <https://github.com/google/googletest> |
 | harfbuzz | text | Shapes text into glyph runs, with kerning and ligatures, and provides the font metrics: height, bounding box, Unicode coverage for `BFont::Blocks()`, spacing, false bold. Basis of `BFont`, `TextLayout`, `BTextView` and all labels; without FreeType or ICU. | 15.1.0 (port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
-| libpng | tests, bench | Reads and writes PNG in the test kit (`DecodePng`/`EncodePng`): reference images of the snapshots, difference images, HTML report. Limits on side length and pixel count protect against manipulated headers. | 1.6.59 (port #1) | 2026-09-28 ¹ | libpng-2.0 | <https://github.com/pnggroup/libpng> |
+| libpng | tests, bench | Reads and writes PNG in the test kit (`decode_png`/`encode_png`): reference images of the snapshots, difference images, HTML report. Limits on side length and pixel count protect against manipulated headers. | 1.6.59 (port #1) | 2026-09-28 ¹ | libpng-2.0 | <https://github.com/pnggroup/libpng> |
 | libunibreak | text | Provides the Unicode boundaries: UAX #14 for lines, UAX #29 for graphemes and words. Line breaking, cursor movement per grapheme, word selection, fallback fonts per cluster and the word boundaries for screen readers are based on it. | 7.0 (port #1, overlay) | 2026-04-10 | zlib-acknowledgement | <https://github.com/adah1972/libunibreak> |
 | lunasvg | svg | Renders SVG icons into a `BBitmap` (`ngui_svg`): Haiku's 708 icons, the type symbols of `BAlert`, the icons of notifications, `BIconUtils`. The level of detail comes as CSS media queries; rendering is independent of the backend. | 3.5.0 (port #1, overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
 | sdl3 [x11, wayland, dbus] | sdl3 | The platform layer for real windows on Linux (X11, Wayland), Windows and macOS (`ngui_sdl3`). SDL provides events, IME, high DPI, displays, cursors, clipboard, the OpenGL context for the GPU, transparent windows with hit test, light/dark, file dialogs and drops. NewGUI additionally hooks into SDL's native windows: OLE, NSPasteboard and XDND for drag & drop, the macOS menu bar, `SendBehind()`. | 3.4.20 | 2026-11-03 | Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib | <https://www.libsdl.org> |

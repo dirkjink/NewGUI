@@ -11,10 +11,10 @@
 
 namespace ngui::test {
 
-std::expected<Image, Error> RenderToImage(gfx::Backend& backend,
-                                          const gfx::DisplayList& list,
-                                          float scale,
-                                          const gfx::Color& clear) {
+std::expected<Image, Error> render_to_image(gfx::Backend& backend,
+                                            const gfx::DisplayList& list,
+                                            float scale,
+                                            const gfx::Color& clear) {
   const gfx::Rect bounds = list.Bounds();
   if (!(scale > 0) || bounds.Width() <= 0 || bounds.Height() <= 0) {
     return Failure(ErrorCode::InvalidArgument, "empty bounds or scale");
@@ -32,8 +32,8 @@ std::expected<Image, Error> RenderToImage(gfx::Backend& backend,
   if (!pixels.has_value()) {
     return Failure(ErrorCode::NotSupported, "the surface has no CPU pixels");
   }
-  Image image = Image::FromCpuPixels(*pixels);
-  if (image.IsEmpty()) {
+  Image image = Image::from_cpu_pixels(*pixels);
+  if (image.is_empty()) {
     return Failure(ErrorCode::OutOfRange, "surface too large");
   }
   return image;

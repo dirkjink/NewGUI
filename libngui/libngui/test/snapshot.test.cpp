@@ -32,32 +32,32 @@ using namespace ngui::test;
 class TemporarySnapshots {
  public:
   explicit TemporarySnapshots(const std::string& name)
-      : fRoot(std::filesystem::temp_directory_path() /
+      : root_(std::filesystem::temp_directory_path() /
               ("ngui-snapshot-test-" + name)) {
-    std::filesystem::remove_all(fRoot);
-    settings.referenceDirectory = fRoot / "references";
-    settings.reportDirectory = fRoot / "report";
+    std::filesystem::remove_all(root_);
+    settings.reference_directory = root_ / "references";
+    settings.report_directory = root_ / "report";
   }
 
   ~TemporarySnapshots() {
     std::error_code error;
-    std::filesystem::remove_all(fRoot, error);
+    std::filesystem::remove_all(root_, error);
   }
 
   SnapshotSettings settings;
 
  private:
-  std::filesystem::path fRoot;
+  std::filesystem::path root_;
 };
 
-std::string Contents(const std::filesystem::path& path) {
+std::string contents(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   return std::string((std::istreambuf_iterator<char>(file)),
                      std::istreambuf_iterator<char>());
 }
 
 TEST(SnapshotTest, FileNamesFollowTheSpecification) {
-  // What is tested: SnapshotKey::FileName() for full keys, fractional
+  // What is tested: SnapshotKey::file_name() for full keys, fractional
   // scales and the defaults.
   // Success criteria: `<name>.<look>.<backend>.<scale>x.<extension>`:
   // "Button.be.skia.2x.png", "1.5x" for 1.5, "none" for an unset look or
@@ -66,15 +66,15 @@ TEST(SnapshotTest, FileNamesFollowTheSpecification) {
   // per combination of look, backend and scale (the matrix of 18.7).
   //
   // When / Then
-  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 2}).FileName("png"),
+  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 2}).file_name("png"),
             "Button.be.skia.2x.png");
-  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 1.5f}).FileName("png"),
+  EXPECT_EQ((SnapshotKey{"Button", "be", "skia", 1.5f}).file_name("png"),
             "Button.be.skia.1.5x.png");
-  EXPECT_EQ((SnapshotKey{"List"}).FileName("txt"), "List.none.none.1x.txt");
+  EXPECT_EQ((SnapshotKey{"List"}).file_name("txt"), "List.none.none.1x.txt");
 }
 
 TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
-  // What is tested: CheckImageSnapshot() through the life of a reference:
+  // What is tested: check_image_snapshot() through the life of a reference:
   // missing, written in update mode, matched, changed, and changed within
   // the tolerance in update mode.
   // Success criteria: Missing fails with a report that shows the result;
@@ -91,58 +91,58 @@ TEST(SnapshotTest, ImageSnapshotsFailUpdateAndMatch) {
   const SnapshotKey key{"Box", "be", "skia", 1};
   const Image image(4, 4, {255, 255, 255, 255});
   Image changed = image;
-  changed.Set(1, 1, {0, 0, 0, 255});
+  changed.set(1, 1, {0, 0, 0, 255});
   Image nearly = image;
-  nearly.Set(1, 1, {250, 255, 255, 255});
+  nearly.set(1, 1, {250, 255, 255, 255});
   const std::filesystem::path reference =
-      snapshots.settings.referenceDirectory / "Box.be.skia.1x.png";
+      snapshots.settings.reference_directory / "Box.be.skia.1x.png";
   const std::filesystem::path report =
-      snapshots.settings.reportDirectory / "Box.be.skia.1x.html";
+      snapshots.settings.report_directory / "Box.be.skia.1x.html";
 
   // When / Then: no reference yet.
   const SnapshotResult missing =
-      CheckImageSnapshot(snapshots.settings, key, image);
-  EXPECT_EQ(missing.outcome, SnapshotOutcome::Failed);
+      check_image_snapshot(snapshots.settings, key, image);
+  EXPECT_EQ(missing.outcome, SnapshotOutcome::failed);
   EXPECT_EQ(missing.report, report);
-  EXPECT_TRUE(std::filesystem::exists(snapshots.settings.reportDirectory /
+  EXPECT_TRUE(std::filesystem::exists(snapshots.settings.report_directory /
                                       "Box.be.skia.1x.actual.png"));
   EXPECT_FALSE(std::filesystem::exists(reference));
 
   // When / Then: update mode writes it, and afterwards it matches.
   SnapshotSettings update = snapshots.settings;
   update.update = true;
-  EXPECT_EQ(CheckImageSnapshot(update, key, image).outcome,
-            SnapshotOutcome::Updated);
-  EXPECT_EQ(*ReadPng(reference), image);
-  EXPECT_EQ(CheckImageSnapshot(snapshots.settings, key, image).outcome,
-            SnapshotOutcome::Matched);
+  EXPECT_EQ(check_image_snapshot(update, key, image).outcome,
+            SnapshotOutcome::updated);
+  EXPECT_EQ(*read_png(reference), image);
+  EXPECT_EQ(check_image_snapshot(snapshots.settings, key, image).outcome,
+            SnapshotOutcome::matched);
 
   // When / Then: a changed pixel fails with the full report.
   const SnapshotResult different =
-      CheckImageSnapshot(snapshots.settings, key, changed);
-  EXPECT_EQ(different.outcome, SnapshotOutcome::Failed);
+      check_image_snapshot(snapshots.settings, key, changed);
+  EXPECT_EQ(different.outcome, SnapshotOutcome::failed);
   EXPECT_NE(different.message.find("1 of 16 pixels differ"), std::string::npos);
   EXPECT_NE(different.message.find("--update-snapshots"), std::string::npos);
   EXPECT_NE(different.message.find(report.string()), std::string::npos);
-  const std::string page = Contents(report);
+  const std::string page = contents(report);
   for (const char* file :
        {"Box.be.skia.1x.reference.png", "Box.be.skia.1x.actual.png",
         "Box.be.skia.1x.difference.png"}) {
     EXPECT_NE(page.find(file), std::string::npos) << file;
     EXPECT_TRUE(
-        std::filesystem::exists(snapshots.settings.reportDirectory / file))
+        std::filesystem::exists(snapshots.settings.report_directory / file))
         << file;
   }
 
   // When / Then: within the tolerance, the reference stays as it is.
-  const std::string before = Contents(reference);
-  EXPECT_EQ(CheckImageSnapshot(update, key, nearly, {0.1, 5}).outcome,
-            SnapshotOutcome::Matched);
-  EXPECT_EQ(Contents(reference), before);
+  const std::string before = contents(reference);
+  EXPECT_EQ(check_image_snapshot(update, key, nearly, {0.1, 5}).outcome,
+            SnapshotOutcome::matched);
+  EXPECT_EQ(contents(reference), before);
 }
 
 TEST(SnapshotTest, TextSnapshotsShowALineDiff) {
-  // What is tested: CheckTextSnapshot() with a missing reference, update,
+  // What is tested: check_text_snapshot() with a missing reference, update,
   // a reference with CR LF line ends, and a changed text with characters
   // that HTML escapes.
   // Success criteria: Missing fails; update writes the text; a CR LF copy
@@ -159,25 +159,25 @@ TEST(SnapshotTest, TextSnapshotsShowALineDiff) {
   const SnapshotKey key{"List", "be", "dump", 1};
   const std::string text = "first\nsecond\nthird\n";
   const std::filesystem::path reference =
-      snapshots.settings.referenceDirectory / "List.be.dump.1x.txt";
+      snapshots.settings.reference_directory / "List.be.dump.1x.txt";
 
   // When / Then
-  EXPECT_EQ(CheckTextSnapshot(snapshots.settings, key, "txt", text).outcome,
-            SnapshotOutcome::Failed);
-  EXPECT_EQ(CheckTextSnapshot(update, key, "txt", text).outcome,
-            SnapshotOutcome::Updated);
-  EXPECT_EQ(Contents(reference), text);
+  EXPECT_EQ(check_text_snapshot(snapshots.settings, key, "txt", text).outcome,
+            SnapshotOutcome::failed);
+  EXPECT_EQ(check_text_snapshot(update, key, "txt", text).outcome,
+            SnapshotOutcome::updated);
+  EXPECT_EQ(contents(reference), text);
   {
     std::ofstream file(reference, std::ios::binary | std::ios::trunc);
     file << "first\r\nsecond\r\nthird\r\n";
   }
-  EXPECT_EQ(CheckTextSnapshot(snapshots.settings, key, "txt", text).outcome,
-            SnapshotOutcome::Matched);
+  EXPECT_EQ(check_text_snapshot(snapshots.settings, key, "txt", text).outcome,
+            SnapshotOutcome::matched);
 
-  const SnapshotResult changed = CheckTextSnapshot(
+  const SnapshotResult changed = check_text_snapshot(
       snapshots.settings, key, "txt", "first\n<second>\nthird\n");
-  EXPECT_EQ(changed.outcome, SnapshotOutcome::Failed);
-  const std::string page = Contents(changed.report);
+  EXPECT_EQ(changed.outcome, SnapshotOutcome::failed);
+  const std::string page = contents(changed.report);
   EXPECT_NE(page.find("<span class=\"del\">- second</span>"), std::string::npos)
       << page;
   EXPECT_NE(page.find("<span class=\"ins\">+ &lt;second&gt;</span>"),
@@ -187,7 +187,7 @@ TEST(SnapshotTest, TextSnapshotsShowALineDiff) {
 }
 
 TEST(SnapshotTest, LineDiffIsMinimal) {
-  // What is tested: DiffLines() for an insertion, a removal and a
+  // What is tested: diff_lines() for an insertion, a removal and a
   // replacement in the middle of a text.
   // Success criteria: Common lines stay unmarked; only the changed lines
   // are "-" or "+", the removed line before the added one.
@@ -195,20 +195,20 @@ TEST(SnapshotTest, LineDiffIsMinimal) {
   // a DisplayList that changed.
   //
   // When
-  const std::vector<DiffLine> diff =
-      DiffLines("a\nb\nc\nd\n", "a\nx\nc\nd\ne\n");
+  const std::vector<details::DiffLine> diff =
+      details::diff_lines("a\nb\nc\nd\n", "a\nx\nc\nd\ne\n");
 
   // Then
   std::string marks;
-  for (const DiffLine& line : diff) {
+  for (const details::DiffLine& line : diff) {
     marks += std::string(1, line.kind) + line.text + "|";
   }
   EXPECT_EQ(marks, " a|-b|+x| c| d|+e|");
 }
 
 TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag) {
-  // What is tested: SnapshotSettings::FromEnvironment() with and without
-  // the variables, and ConsumeSnapshotFlags() on a command line.
+  // What is tested: SnapshotSettings::from_environment() with and without
+  // the variables, and consume_snapshot_flags() on a command line.
   // Success criteria: Defaults "snapshots" and "snapshot-report" without
   // update; the variables set both directories, and update only for "1";
   // the three arguments set update and both directories over the
@@ -249,23 +249,23 @@ TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag) {
   int argc = 6;
 
   // When
-  const SnapshotSettings defaults = SnapshotSettings::FromEnvironment(none);
-  const SnapshotSettings set = SnapshotSettings::FromEnvironment(all);
-  SnapshotSettings fromFlags = SnapshotSettings::FromEnvironment(all);
-  fromFlags.update = false;
-  ConsumeSnapshotFlags(argc, argv.data(), fromFlags);
+  const SnapshotSettings defaults = SnapshotSettings::from_environment(none);
+  const SnapshotSettings set = SnapshotSettings::from_environment(all);
+  SnapshotSettings from_flags = SnapshotSettings::from_environment(all);
+  from_flags.update = false;
+  consume_snapshot_flags(argc, argv.data(), from_flags);
 
   // Then
-  EXPECT_EQ(defaults.referenceDirectory, "snapshots");
-  EXPECT_EQ(defaults.reportDirectory, "snapshot-report");
+  EXPECT_EQ(defaults.reference_directory, "snapshots");
+  EXPECT_EQ(defaults.report_directory, "snapshot-report");
   EXPECT_FALSE(defaults.update);
-  EXPECT_EQ(set.referenceDirectory, "/refs");
-  EXPECT_EQ(set.reportDirectory, "/report");
+  EXPECT_EQ(set.reference_directory, "/refs");
+  EXPECT_EQ(set.report_directory, "/report");
   EXPECT_TRUE(set.update);
-  EXPECT_FALSE(SnapshotSettings::FromEnvironment(zero).update);
-  EXPECT_TRUE(fromFlags.update);
-  EXPECT_EQ(fromFlags.referenceDirectory, "/flag/refs");
-  EXPECT_EQ(fromFlags.reportDirectory, "/flag/report");
+  EXPECT_FALSE(SnapshotSettings::from_environment(zero).update);
+  EXPECT_TRUE(from_flags.update);
+  EXPECT_EQ(from_flags.reference_directory, "/flag/refs");
+  EXPECT_EQ(from_flags.report_directory, "/flag/report");
   ASSERT_EQ(argc, 3);
   EXPECT_STREQ(argv[1], "--gtest_filter=X");
   EXPECT_STREQ(argv[2], "extra");
@@ -274,7 +274,7 @@ TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag) {
 
 #ifndef _WIN32
 TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
-  // What is tested: CheckImageSnapshot() with a reference directory that
+  // What is tested: check_image_snapshot() with a reference directory that
   // may not be entered (mode 0). Skipped for root, who may enter it.
   // Success criteria: No exception: the check fails as without a
   // reference, with a report.
@@ -286,7 +286,7 @@ TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
     GTEST_SKIP() << "root may enter any directory";
   }
   TemporarySnapshots snapshots("locked");
-  const std::filesystem::path& locked = snapshots.settings.referenceDirectory;
+  const std::filesystem::path& locked = snapshots.settings.reference_directory;
   std::filesystem::create_directories(locked);
   std::filesystem::permissions(locked, std::filesystem::perms::none);
   const Image image(4, 4, {255, 255, 255, 255});
@@ -294,8 +294,8 @@ TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
   // When
   std::optional<SnapshotResult> result;
   try {
-    result =
-        CheckImageSnapshot(snapshots.settings, {"Box", "be", "skia", 1}, image);
+    result = check_image_snapshot(snapshots.settings, {"Box", "be", "skia", 1},
+                                  image);
   } catch (const std::exception& exception) {
     ADD_FAILURE() << "exception: " << exception.what();
   }
@@ -303,7 +303,7 @@ TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
 
   // Then
   ASSERT_TRUE(result.has_value());
-  EXPECT_EQ(result->outcome, SnapshotOutcome::Failed);
+  EXPECT_EQ(result->outcome, SnapshotOutcome::failed);
   EXPECT_FALSE(result->report.empty());
 }
 #endif

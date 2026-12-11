@@ -50,8 +50,8 @@ std::pair<Image, Image> RenderBoth(const DisplayList& list, float scale,
     (void)skia.AddFont(font.id, font.data, font.faceIndex);
     (void)blend2d.AddFont(font.id, font.data, font.faceIndex);
   }
-  auto reference = RenderToImage(skia, list, scale);
-  auto actual = RenderToImage(blend2d, list, scale);
+  auto reference = render_to_image(skia, list, scale);
+  auto actual = render_to_image(blend2d, list, scale);
   if (!reference.has_value() || !actual.has_value()) {
     return {};
   }
@@ -61,7 +61,7 @@ std::pair<Image, Image> RenderBoth(const DisplayList& list, float scale,
 ImageComparison Compare(const DisplayList& list, float scale,
                         const Tolerance& tolerance) {
   const auto [reference, actual] = RenderBoth(list, scale);
-  return CompareImages(reference, actual, tolerance);
+  return compare_images(reference, actual, tolerance);
 }
 
 TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
@@ -106,11 +106,11 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
   for (const float scale : {1.0f, 1.5f, 2.0f}) {
     // When
     const ImageComparison comparison =
-        Compare(*list, scale, Tolerance::Exact());
+        Compare(*list, scale, Tolerance::exact());
 
     // Then
     EXPECT_TRUE(comparison.passed)
-        << "scale " << scale << ": " << comparison.Describe();
+        << "scale " << scale << ": " << comparison.describe();
   }
 }
 
@@ -121,8 +121,8 @@ void ExpectLookAlike(const ControlLook& look,
                      const std::set<std::string>& antialiased) {
   const FixedTextSystem text;
   const gfx::Caps caps;
-  for (const LookCall& call : EveryLookCall(look)) {
-    for (const ControlStateFlags state : LookStates()) {
+  for (const LookCall& call : every_look_call(look)) {
+    for (const ControlStateFlags state : look_states()) {
       Canvas canvas({0, 0, 100, 40});
       canvas.FillRect({0, 0, 100, 40}, {.color = {1, 1, 1, 1}});
       DrawContext context{canvas, caps, Palette::Default(), text, 1};
@@ -132,14 +132,14 @@ void ExpectLookAlike(const ControlLook& look,
       const auto [reference, actual] = RenderBoth(*list, 1);
       if (!antialiased.contains(call.name)) {
         const ImageComparison comparison =
-            CompareImages(reference, actual, Tolerance::Exact());
+            compare_images(reference, actual, Tolerance::exact());
         EXPECT_TRUE(comparison.passed) << call.name << " flags " << state.Raw()
-                                       << ": " << comparison.Describe();
+                                       << ": " << comparison.describe();
         continue;
       }
-      const RasterizerComparison alike = CompareRasterizers(reference, actual);
+      const RasterizerComparison alike = compare_rasterizers(reference, actual);
       EXPECT_TRUE(alike.passed)
-          << call.name << " flags " << state.Raw() << ": " << alike.Describe();
+          << call.name << " flags " << state.Raw() << ": " << alike.describe();
     }
   }
 }
@@ -233,8 +233,8 @@ TEST(CrossBackendTest, TextLooksTheSame) {
   const auto [reference, actual] = RenderBoth(*list, 1, (*text)->Fonts());
 
   // Then
-  const RasterizerComparison alike = CompareRasterizers(reference, actual);
-  EXPECT_TRUE(alike.passed) << alike.Describe();
+  const RasterizerComparison alike = compare_rasterizers(reference, actual);
+  EXPECT_TRUE(alike.passed) << alike.describe();
 }
 
 TEST(CrossBackendTest, TurnedTextLooksTheSame) {
@@ -267,13 +267,13 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame) {
   const DisplayListRef clockwise = turned({QuarterTurn::Clockwise});
   // the size of the ink (not white) of \a image
   const auto ink = [](const Image& image) {
-    std::int32_t x0 = image.Width();
-    std::int32_t y0 = image.Height();
+    std::int32_t x0 = image.width();
+    std::int32_t y0 = image.height();
     std::int32_t x1 = -1;
     std::int32_t y1 = -1;
-    for (std::int32_t y = 0; y < image.Height(); y++) {
-      for (std::int32_t x = 0; x < image.Width(); x++) {
-        if (image.At(x, y).r < 200) {
+    for (std::int32_t y = 0; y < image.height(); y++) {
+      for (std::int32_t x = 0; x < image.width(); x++) {
+        if (image.at(x, y).r < 200) {
           x0 = std::min(x0, x);
           y0 = std::min(y0, y);
           x1 = std::max(x1, x);
@@ -290,8 +290,8 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame) {
       RenderBoth(*clockwise, 1, (*text)->Fonts());
 
   // Then
-  const RasterizerComparison alike = CompareRasterizers(reference, actual);
-  EXPECT_TRUE(alike.passed) << alike.Describe();
+  const RasterizerComparison alike = compare_rasterizers(reference, actual);
+  EXPECT_TRUE(alike.passed) << alike.describe();
   for (const Image* image : {&skiaTurned, &blend2dTurned}) {
     const auto [width, height] = ink(*image);
     EXPECT_GT(height, 2 * width) << width << " x " << height;
@@ -326,9 +326,9 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
   };
   const auto ink = [](const Image& image) {
     std::int32_t count = 0;
-    for (std::int32_t y = 0; y < image.Height(); y++) {
-      for (std::int32_t x = 0; x < image.Width(); x++) {
-        count += image.At(x, y).r < 128 ? 1 : 0;
+    for (std::int32_t y = 0; y < image.height(); y++) {
+      for (std::int32_t x = 0; x < image.width(); x++) {
+        count += image.at(x, y).r < 128 ? 1 : 0;
       }
     }
     return count;
@@ -342,13 +342,13 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
 
   // Then
   const RasterizerComparison plain =
-      CompareRasterizers(skiaPlain, blend2dPlain);
-  const RasterizerComparison bold = CompareRasterizers(skiaBold, blend2dBold);
-  EXPECT_TRUE(plain.passed) << plain.Describe();
-  EXPECT_LE(bold.meanDifference, plain.meanDifference * 1.25)
-      << bold.Describe();
-  EXPECT_LE(bold.strongPixels, skiaBold.Width() * skiaBold.Height() / 100)
-      << bold.Describe();
+      compare_rasterizers(skiaPlain, blend2dPlain);
+  const RasterizerComparison bold = compare_rasterizers(skiaBold, blend2dBold);
+  EXPECT_TRUE(plain.passed) << plain.describe();
+  EXPECT_LE(bold.mean_difference, plain.mean_difference * 1.25)
+      << bold.describe();
+  EXPECT_LE(bold.strong_pixels, skiaBold.width() * skiaBold.height() / 100)
+      << bold.describe();
   EXPECT_GT(ink(skiaBold), ink(skiaPlain) * 5 / 4)
       << ink(skiaBold) << " " << ink(skiaPlain);
   EXPECT_GT(ink(blend2dBold), ink(blend2dPlain) * 5 / 4)
@@ -377,7 +377,7 @@ Image PartialFrame(float scale, std::span<const Rect> damage,
   backend.Render(*blue.Finish(), {0, 0});
   backend.EndFrame(*surface);
   const std::optional<CpuPixels> pixels = surface->Pixels();
-  return pixels.has_value() ? Image::FromCpuPixels(*pixels) : Image();
+  return pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
 }
 
 TEST(CrossBackendTest, PartialFramesKeepTheRest) {
@@ -411,20 +411,20 @@ TEST(CrossBackendTest, PartialFramesKeepTheRest) {
 
   // Then
   for (const Image* image : {&skia, &blend2d}) {
-    EXPECT_EQ(image->At(2, 2), kBlue);
-    EXPECT_EQ(image->At(4, 3), kBlue);
-    EXPECT_EQ(image->At(5, 3), kRedPixel);
-    EXPECT_EQ(image->At(2, 4), kRedPixel);
-    EXPECT_EQ(image->At(1, 1), kRedPixel);
+    EXPECT_EQ(image->at(2, 2), kBlue);
+    EXPECT_EQ(image->at(4, 3), kBlue);
+    EXPECT_EQ(image->at(5, 3), kRedPixel);
+    EXPECT_EQ(image->at(2, 4), kRedPixel);
+    EXPECT_EQ(image->at(1, 1), kRedPixel);
   }
   for (const Image* image : {&skiaScaled, &blend2dScaled}) {
-    EXPECT_EQ(image->At(2, 2), kBlue);
-    EXPECT_EQ(image->At(4, 4), kBlue);
-    EXPECT_EQ(image->At(5, 5), kRedPixel);
-    EXPECT_EQ(image->At(1, 1), kRedPixel);
+    EXPECT_EQ(image->at(2, 2), kBlue);
+    EXPECT_EQ(image->at(4, 4), kBlue);
+    EXPECT_EQ(image->at(5, 5), kRedPixel);
+    EXPECT_EQ(image->at(1, 1), kRedPixel);
   }
-  EXPECT_EQ(adapted.At(8, 8), kBlue);
-  EXPECT_EQ(all.At(8, 8), kBlue);
+  EXPECT_EQ(adapted.at(8, 8), kBlue);
+  EXPECT_EQ(all.at(8, 8), kBlue);
 }
 
 }  // namespace

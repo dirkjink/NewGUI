@@ -123,9 +123,9 @@ class EventApp {
                                                    "right", fHeard));
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver.WaitForIdle();
-    fDriver.Window("Events").PlatformWindow()->Activate();
-    (void)fDriver.WaitForIdle();
+    (void)fDriver.wait_for_idle();
+    fDriver.window("Events").platform_window()->Activate();
+    (void)fDriver.wait_for_idle();
     (void)fHeard.Take();
   }
 
@@ -141,9 +141,9 @@ class EventApp {
   // Runs \a work with the view \a name on the window's thread.
   template <typename Work>
   void OnView(const char* name, Work work) {
-    (void)fDriver.Window("Events").Find(name).Run(
+    (void)fDriver.window("Events").find(name).run(
         [&work](BView& view) { work(view); });
-    (void)fDriver.WaitForIdle();
+    (void)fDriver.wait_for_idle();
   }
 
   // A mouse event at \a where in the window, as the platform sends it.
@@ -154,8 +154,8 @@ class EventApp {
     if (what == kMouseDown) {
       (void)message.AddInt32("clicks", 1);
     }
-    (void)fDriver.Window("Events").PlatformWindow()->Send(message);
-    (void)fDriver.WaitForIdle();
+    (void)fDriver.window("Events").platform_window()->Send(message);
+    (void)fDriver.wait_for_idle();
   }
 
   // The window's last frame as text.
@@ -232,15 +232,15 @@ TEST(EventMaskTest, ListenersHearTheKeysBesidesTheFocus) {
              [](BView& view) { view.SetEventMask(BEventMask::Keyboard); });
 
   // When
-  (void)app.Drive().Key('a');
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().key('a');
+  (void)app.Drive().wait_for_idle();
   const std::vector<std::string> first = app.Events().Take();
   app.Mouse(kMouseDown, {150, 50}, 1);
-  (void)app.Drive().Key('b');
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().key('b');
+  (void)app.Drive().wait_for_idle();
   app.Mouse(kMouseUp, {150, 50}, 0);
-  (void)app.Drive().Key('c');
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().key('c');
+  (void)app.Drive().wait_for_idle();
   const std::vector<std::string> pressed = app.Events().Take();
 
   // Then
@@ -283,9 +283,9 @@ TEST(EventMaskTest, TheMouseStateAndALaterInvalidation) {
   app.Mouse(kMouseUp, {250, 50}, 0);
   drawsBefore = draws();
   app.OnView("left", [](BView& view) { view.DelayedInvalidate(100ms); });
-  (void)app.Drive().Advance(50ms);
+  (void)app.Drive().advance(50ms);
   drawsAt50 = draws();
-  (void)app.Drive().Advance(60ms);
+  (void)app.Drive().advance(60ms);
   drawsAt110 = draws();
 
   // Then

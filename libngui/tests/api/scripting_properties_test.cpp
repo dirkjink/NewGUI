@@ -100,7 +100,7 @@ class Session {
     auto window = std::make_unique<SettingsWindow>();
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver.WaitForIdle();
+    (void)fDriver.wait_for_idle();
   }
 
   ~Session() {

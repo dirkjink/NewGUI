@@ -438,7 +438,7 @@ The Skia backend is the **target backend** and is implemented first, initially w
 
 - **CPU raster (phase 1):** The surface is a raster surface in N32 format with premultiplied alpha (`SkSurfaces::Raster(SkImageInfo::MakeN32Premul(w, h))`, in older milestones `SkSurface::MakeRaster…`). After `EndFrame`, the **CPU presenter** of the backend infrastructure (M11) takes over the pixels and copies the changed areas into the window, e.g. through an SDL texture or a platform blit.
 - **Color space:** The surface gets no `SkColorSpace`. Mixing thus takes place in the encoded space, as 4.3 requires.
-- **GPU (phase G):** Ganesh (GL, Vulkan, Metal) or Graphite, requested through `SurfaceKind::Gpu`. The player and the mapping of the operations stay the same; only creating the surface, the swapchain and the flush differ. **Implemented (2026-11-26):** Ganesh with OpenGL through framebuffer 0 of a GL context that is current on the calling thread (`NativeWindow::glProcAddress` loads its functions); `EndFrame` submits the commands to the GPU, and the platform swaps the buffers. Since SDL3 allows OpenGL only on the main thread, the SDL platform draws GPU windows there: the window hands over its DisplayList (`PlatformWindow::PresentList()`), the main thread renders only the newest one and swaps the buffers; `ReadShownFrame()` reads what is shown for `BWindow::CaptureFrame()` (19.1, level b). For now this is switched on by request (`NGUI_RENDERER=gpu`, `SdlPlatform::SetGpuRendering()`); without OpenGL, without a backend with GPU surfaces or without a context, the window draws on the CPU. Tested against the CPU reference under Mesa's llvmpipe (EGL pbuffer, `CompareRasterizers()`).
+- **GPU (phase G):** Ganesh (GL, Vulkan, Metal) or Graphite, requested through `SurfaceKind::Gpu`. The player and the mapping of the operations stay the same; only creating the surface, the swapchain and the flush differ. **Implemented (2026-11-26):** Ganesh with OpenGL through framebuffer 0 of a GL context that is current on the calling thread (`NativeWindow::glProcAddress` loads its functions); `EndFrame` submits the commands to the GPU, and the platform swaps the buffers. Since SDL3 allows OpenGL only on the main thread, the SDL platform draws GPU windows there: the window hands over its DisplayList (`PlatformWindow::PresentList()`), the main thread renders only the newest one and swaps the buffers; `ReadShownFrame()` reads what is shown for `BWindow::CaptureFrame()` (19.1, level b). For now this is switched on by request (`NGUI_RENDERER=gpu`, `SdlPlatform::SetGpuRendering()`); without OpenGL, without a backend with GPU surfaces or without a context, the window draws on the CPU. Tested against the CPU reference under Mesa's llvmpipe (EGL pbuffer, `compare_rasterizers()`).
 - **Offscreen surfaces** for tests are always CPU raster surfaces and thus deterministic.
 
 ### 13.4 Text
@@ -1038,29 +1038,29 @@ The test kit makes applications built with the toolkit testable in an automated 
 
 `TestEnvironment` fixes: backend `skia` with CPU raster, bundled test fonts, hinting off, fixed scaling, fixed look, fixed palette, fixed language.
 
-- **T1: Time source.** Everything in the toolkit that depends on time (cursor blinking, tooltip delay, key repeat rate, double-click detection, animations, looper timers) MUST use the `Clock` interface and MUST NOT query the system clock directly. In test mode the test controls the clock (`env.Clock().Advance(500ms)`).
+- **T1: Time source.** Everything in the toolkit that depends on time (cursor blinking, tooltip delay, key repeat rate, double-click detection, animations, looper timers) MUST use the `Clock` interface and MUST NOT query the system clock directly. In test mode the test controls the clock (`driver.advance(500ms)`).
 
 ### 20.4 Test driver
 
 ```cpp
 ngui::test::Driver d(app);
-auto& w = d.Window("Settings");
-d.Click(w.Find<BButton>("ok"));
-d.Type(w.Find<BTextControl>("name"), "Example");
-d.Key(Key::Tab);
-d.WaitForIdle();
-EXPECT_EQ(w.Find<BCheckBox>("autosave").Value(), BControlValue::On);
+auto& w = d.window("Settings");
+d.click(w.find<BButton>("ok"));
+d.type(w.find<BTextControl>("name"), "Example");
+d.key(Key::Tab);
+d.wait_for_idle();
+EXPECT_EQ(w.find<BCheckBox>("autosave").value(), BControlValue::On);
 EXPECT_IMAGE_SNAPSHOT(w, "settings_after_input");
 ```
 
 - **T2: Real input path.** Synthetic input (mouse, keyboard, mouse wheel, drag & drop) is injected **below** the distribution of events, that is, the same way the platform layer injects real events. Target determination, focus, event masks and mouse tracking are thereby tested as well.
-- **T3: Idle state.** `WaitForIdle()` returns as soon as *all* of the following conditions are met:
+- **T3: Idle state.** `wait_for_idle()` returns as soon as *all* of the following conditions are met:
   1. No looper has a message in its queue or in progress.
   2. The platform has no pending work.
   3. No timer is due at the current time of the `Clock`.
 
   Layout and drawing run as messages and are thus covered by condition 1. On a timeout the test fails and a diagnostic report is printed: which loopers are busy, which messages are pending, whether the platform has work and when a timer is due.
-- **Queries:** `Find<T>(name)`, `FindByLabel`, `FindByPath("Window/Group/ok")`, `FindAll<T>()`. The results offer `Frame()`, `IsVisible()`, `IsEnabled()`, `HasFocus()` and type-dependent values (`Value()`, `Text()`, `Selection()`).
+- **Queries:** `find<T>(name)`, `find_by_label`, `find_by_path("Window/Group/ok")`, `find_all<T>()`. The results offer `frame()`, `is_visible()`, `is_enabled()`, `has_focus()` and type-dependent values (`value()`, `text()`, `with()` for the others).
 
 ### 20.5 Snapshots
 
@@ -1110,7 +1110,7 @@ Modeled on Haiku's scripting protocol (`B_GET_PROPERTY`, `B_SET_PROPERTY`, `Reso
 
 - Adapter for GoogleTest (macros from 20.5 in `<ngui/test/GTest.h>`, fixtures with `TestEnvironment`); there is no adapter for Catch2
 - Labels for CTest, reports and difference images as CI artifacts
-- For the tests of looks, including those outside NewGUI: `<ngui/test/LookCalls.h>` with every drawing method of `ControlLook` (`EveryLookCall()`: Haiku's methods, `EveryAddedLookCall()`: NewGUI's additions) and the states that change the drawing (`LookStates()`). A `static_assert` on the interface version requires that a new version adds its methods there (L8).
+- For the tests of looks, including those outside NewGUI: `<libngui/test/look_calls.hpp>` with every drawing method of `ControlLook` (`every_look_call()`: Haiku's methods, `every_added_look_call()`: NewGUI's additions) and the states that change the drawing (`look_states()`). A `static_assert` on the interface version requires that a new version adds its methods there (L8).
 
 ### 20.10 Limits
 
@@ -1136,7 +1136,7 @@ Modeled on Haiku's scripting protocol (`B_GET_PROPERTY`, `B_SET_PROPERTY`, `Reso
 | AA geometry (ellipses, rounded corners, arcs, diagonals) | ≤ 1 % deviating pixels, maximum channel difference ≤ 32/255 |
 | gradients | maximum channel difference ≤ 3/255 |
 | text | ≤ 3 % deviating pixels in the bounding-box area, baseline positions identical |
-| AA geometry of two rasterizers (backend against backend, CPU against GPU), including many elements in one image | mean channel difference ≤ 3/255, at most 0.5 % of the pixels more than 64/255 apart (`CompareRasterizers()`; calibrated with Skia against Blend2D and Skia on Mesa's llvmpipe against Skia's CPU raster) |
+| AA geometry of two rasterizers (backend against backend, CPU against GPU), including many elements in one image | mean channel difference ≤ 3/255, at most 0.5 % of the pixels more than 64/255 apart (`compare_rasterizers()`; calibrated with Skia against Blend2D and Skia on Mesa's llvmpipe against Skia's CPU raster) |
 
 ### 21.3 Test corpus
 
@@ -1236,7 +1236,7 @@ Further findings:
 | M20 | **SVG export backend** | `ExportBackend`, mapping according to 19.3, deterministic output, text as paths or as text | — | 600 – 1,000 |
 | M21 | **Extension of GlyphRun** | `text`, `clusters`, recording in the DisplayList, `GlyphOutline` in the text subsystem | — | 50 – 100 |
 | M22 | **Headless platform** | virtual windows and screen, virtual clipboard, `Clock` controlled by the test | — | 300 – 600 |
-| M23 | **Test driver** | input injection, `WaitForIdle` with diagnostics, queries, snapshot macros, adapters for test frameworks | uses M14 | 800 – 1,500 |
+| M23 | **Test driver** | input injection, `wait_for_idle` with diagnostics, queries, snapshot macros, adapters for test frameworks | uses M14 | 800 – 1,500 |
 | M24 | **Layout snapshot and layout lint** | text output of the view tree, checks according to 20.6, matrix runs | — | 300 – 600 |
 | M25 | **Scripting protocol** | messages, specifiers, property tables, standard properties of the toolkit classes | Haiku `PropertyInfo.cpp` 564 + `ResolveSpecifier` in 29 files | 1,000 – 2,000 |
 | M26 | **Remote control** | local transport, enabling according to T4, command-line tool | Haiku `hey.cpp` | 300 – 600 |
@@ -1284,7 +1284,7 @@ Roughly speaking, the replaceable canvas layer without ControlLook, text and bac
 - There is **no throwaway code** anymore. Every backend module is kept or is explicitly marked as a touchstone (M18).
 - Replaceability itself (M3, M4, M10, M11 and the discipline of R1–R3) costs about **2,200 – 3,500 lines**, around 19–21 % of phase 1 (including the basic equipment of the test kit). Replaceability of the looks (M16, M17a–c) adds 900 – 1,500 lines, of which 550 – 850 are in phase 1.
 - **Phase 2 is the actual proof of the architecture.** If the BeOS look is pixel-identical on Skia and Blend2D for all axis-parallel primitives (C1×), replaceability works. Without Blend2D this proof is missing. Then only rules R1–R3 and the snapshot tests with the dump backend remain.
-- **The test kit deliberately belongs in phase 1.** The toolkit itself already needs headless mode, `WaitForIdle`, screenshots and layout snapshots for its own tests. Every later phase benefits from it.
+- **The test kit deliberately belongs in phase 1.** The toolkit itself already needs headless mode, `wait_for_idle`, screenshots and layout snapshots for its own tests. Every later phase benefits from it.
 - The largest one-time effort, which appears in no line count, is the **integration of Skia** (package, milestone, compiler settings, binary size, see 13.5). With a prebuilt package this is, by estimate, a matter of days.
 - Lines of code say only so much about the effort. The port of the region code (M2) is simple per line. The path construction in the Blend2D backend and the pixel semantics (A1/A3), which must be exactly right in all backends, take more effort.
 

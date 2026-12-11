@@ -57,9 +57,9 @@ Image Shown(PlatformWindow& window) {
   if (!shown.has_value()) {
     return {};
   }
-  return Image::FromCpuPixels({shown->width, shown->height,
-                               static_cast<std::size_t>(shown->width) * 4,
-                               gfx::PixelFormat::Rgba8Premul, shown->rgba});
+  return Image::from_cpu_pixels({shown->width, shown->height,
+                                 static_cast<std::size_t>(shown->width) * 4,
+                                 gfx::PixelFormat::Rgba8Premul, shown->rgba});
 }
 
 TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
@@ -69,7 +69,7 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   // shows, read from its framebuffer (ReadShownFrame()).
   // Success criteria: The window draws lists (DrawsLists()); it shows
   // each gallery at its size in device pixels, looking like the same
-  // rendered on the CPU (CompareRasterizers()), the second replacing the
+  // rendered on the CPU (compare_rasterizers()), the second replacing the
   // first. Skipped where there is no OpenGL.
   // Why it matters: This is the path of every frame of a GPU window
   // (phase G): the window thread records, the main thread renders and
@@ -97,14 +97,14 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
     const gfx::DisplayListRef gallery = LookGallery(*look);
     ASSERT_TRUE(window->PresentList(gallery, {1, 1, 1, 1}).has_value());
     const Image shown = Shown(*window);
-    const auto reference = RenderToImage(cpu, *gallery, window->Scale());
+    const auto reference = render_to_image(cpu, *gallery, window->Scale());
 
     // Then
     ASSERT_TRUE(reference.has_value()) << reference.error().message;
-    EXPECT_EQ(shown.Width(), reference->Width());
-    EXPECT_EQ(shown.Height(), reference->Height());
-    const RasterizerComparison alike = CompareRasterizers(*reference, shown);
-    EXPECT_TRUE(alike.passed) << look->Info().id << ": " << alike.Describe();
+    EXPECT_EQ(shown.width(), reference->width());
+    EXPECT_EQ(shown.height(), reference->height());
+    const RasterizerComparison alike = compare_rasterizers(*reference, shown);
+    EXPECT_TRUE(alike.passed) << look->Info().id << ": " << alike.describe();
   }
   window.reset();
 }
@@ -174,7 +174,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   // (CaptureFrame(): read from the framebuffer) against what it draws
   // (Snapshot(): rendered anew on the CPU).
   // Success criteria: Both have the window's size in device pixels and
-  // look alike as two rasterizers' images (CompareRasterizers()).
+  // look alike as two rasterizers' images (compare_rasterizers()).
   // Skipped where there is no OpenGL.
   // Why it matters: The window hands its frames to the main thread instead
   // of rendering them; what reaches the screen must be what the window
@@ -212,12 +212,12 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
   ASSERT_TRUE(drawn.has_value()) << drawn.error().message;
-  const Image onScreen = Image::FromBitmap(*shown);
-  const Image rendered = Image::FromBitmap(*drawn);
-  EXPECT_EQ(onScreen.Width(), rendered.Width());
-  EXPECT_EQ(onScreen.Height(), rendered.Height());
-  const RasterizerComparison alike = CompareRasterizers(rendered, onScreen);
-  EXPECT_TRUE(alike.passed) << alike.Describe();
+  const Image onScreen = Image::from_bitmap(*shown);
+  const Image rendered = Image::from_bitmap(*drawn);
+  EXPECT_EQ(onScreen.width(), rendered.width());
+  EXPECT_EQ(onScreen.height(), rendered.height());
+  const RasterizerComparison alike = compare_rasterizers(rendered, onScreen);
+  EXPECT_TRUE(alike.passed) << alike.describe();
 }
 
 // Ends the test program as failed: two threads wait for each other, and

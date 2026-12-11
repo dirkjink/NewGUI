@@ -427,9 +427,9 @@ TEST(Blend2DBackendTest, SurfacesAndRegistration) {
   EXPECT_FALSE(Blend2DBackend::Register(registry));
   EXPECT_EQ(registry.Names().front(), "blend2d");
   ASSERT_TRUE(png.has_value()) << png.error().message;
-  const auto decoded = DecodePng(*png);
+  const auto decoded = decode_png(*png);
   ASSERT_TRUE(decoded.has_value());
-  EXPECT_TRUE(std::ranges::equal(decoded->Bytes(), pixels));
+  EXPECT_TRUE(std::ranges::equal(decoded->bytes(), pixels));
   EXPECT_EQ(backend.Capabilities(),
             (Caps{.bezierPaths = true, .concavePolygons = true}));
 }

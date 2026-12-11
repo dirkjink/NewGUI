@@ -20,12 +20,12 @@ namespace ngui::test {
 
 namespace {
 
-bool FitsLimits(std::int64_t width, std::int64_t height) {
-  return width > 0 && height > 0 && width <= kMaxImageDimension &&
-         height <= kMaxImageDimension && width * height <= kMaxImagePixels;
+bool fits_limits(std::int64_t width, std::int64_t height) {
+  return width > 0 && height > 0 && width <= max_image_dimension &&
+         height <= max_image_dimension && width * height <= max_image_pixels;
 }
 
-std::size_t Offset(std::int32_t width, std::int32_t x, std::int32_t y) {
+std::size_t offset(std::int32_t width, std::int32_t x, std::int32_t y) {
   return (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
           static_cast<std::size_t>(x)) *
          4;
@@ -35,46 +35,46 @@ std::size_t Offset(std::int32_t width, std::int32_t x, std::int32_t y) {
 class PngImage {
  public:
   PngImage() {
-    std::memset(&fImage, 0, sizeof(fImage));
-    fImage.version = PNG_IMAGE_VERSION;
+    std::memset(&image_, 0, sizeof(image_));
+    image_.version = PNG_IMAGE_VERSION;
   }
 
-  ~PngImage() { png_image_free(&fImage); }
+  ~PngImage() { png_image_free(&image_); }
 
   PngImage(const PngImage&) = delete;
   PngImage& operator=(const PngImage&) = delete;
 
-  png_image* operator->() { return &fImage; }
+  png_image* operator->() { return &image_; }
 
-  png_image* Get() { return &fImage; }
+  png_image* get() { return &image_; }
 
-  std::string Message() const { return fImage.message; }
+  std::string message() const { return image_.message; }
 
  private:
-  png_image fImage;
+  png_image image_;
 };
 
 }  // namespace
 
 Image::Image(std::int32_t width, std::int32_t height, Rgba8 fill) {
-  if (!FitsLimits(width, height)) {
+  if (!fits_limits(width, height)) {
     return;
   }
-  fWidth = width;
-  fHeight = height;
-  fBytes.resize(static_cast<std::size_t>(width) *
+  width_ = width;
+  height_ = height;
+  bytes_.resize(static_cast<std::size_t>(width) *
                 static_cast<std::size_t>(height) * 4);
-  for (std::size_t i = 0; i < fBytes.size(); i += 4) {
-    fBytes[i] = fill.r;
-    fBytes[i + 1] = fill.g;
-    fBytes[i + 2] = fill.b;
-    fBytes[i + 3] = fill.a;
+  for (std::size_t i = 0; i < bytes_.size(); i += 4) {
+    bytes_[i] = fill.r;
+    bytes_[i + 1] = fill.g;
+    bytes_[i + 2] = fill.b;
+    bytes_[i + 3] = fill.a;
   }
 }
 
-Image Image::FromCpuPixels(const gfx::CpuPixels& pixels) {
+Image Image::from_cpu_pixels(const gfx::CpuPixels& pixels) {
   Image image(pixels.width, pixels.height);
-  if (image.IsEmpty() ||
+  if (image.is_empty() ||
       pixels.stride < static_cast<std::size_t>(pixels.width) * 4 ||
       pixels.bytes.size() <
           pixels.stride * static_cast<std::size_t>(pixels.height - 1) +
@@ -100,7 +100,7 @@ Image Image::FromCpuPixels(const gfx::CpuPixels& pixels) {
       };
       const int red = bgra ? c2 : c0;
       const int blue = bgra ? c0 : c2;
-      image.Set(x, y,
+      image.set(x, y,
                 {unpremultiply(red), unpremultiply(c1), unpremultiply(blue),
                  static_cast<std::uint8_t>(alpha)});
     }
@@ -108,96 +108,96 @@ Image Image::FromCpuPixels(const gfx::CpuPixels& pixels) {
   return image;
 }
 
-Image Image::FromBitmap(const BBitmap& bitmap) {
+Image Image::from_bitmap(const BBitmap& bitmap) {
   if (!bitmap.IsValid()) {
     return Image();
   }
   // the pixel counts: Bounds().Width() can lose a pixel away from 0, 0
   Image image(bitmap.PixelWidth(), bitmap.PixelHeight());
-  if (image.IsEmpty()) {
+  if (image.is_empty()) {
     return image;
   }
   // B_RGBA32 lies in memory as B, G, R, A
-  const std::size_t stride = static_cast<std::size_t>(image.Width()) * 4;
+  const std::size_t stride = static_cast<std::size_t>(image.width()) * 4;
   std::vector<std::uint8_t> bgra(stride *
-                                 static_cast<std::size_t>(image.Height()));
+                                 static_cast<std::size_t>(image.height()));
   if (!detail::ConvertBits(bitmap.Bits(), bgra, bitmap.BytesPerRow(),
                            static_cast<std::int32_t>(stride),
                            bitmap.ColorSpace(), BColorSpace::RGBA32, 0, 0, 0, 0,
-                           image.Width(), image.Height())
+                           image.width(), image.height())
            .has_value()) {
     return Image();
   }
-  for (std::int32_t y = 0; y < image.Height(); y++) {
-    for (std::int32_t x = 0; x < image.Width(); x++) {
+  for (std::int32_t y = 0; y < image.height(); y++) {
+    for (std::int32_t x = 0; x < image.width(); x++) {
       const std::uint8_t* p = bgra.data() +
                               static_cast<std::size_t>(y) * stride +
                               static_cast<std::size_t>(x) * 4;
-      image.Set(x, y, {p[2], p[1], p[0], p[3]});
+      image.set(x, y, {p[2], p[1], p[0], p[3]});
     }
   }
   return image;
 }
 
-std::int32_t Image::Width() const { return fWidth; }
+std::int32_t Image::width() const { return width_; }
 
-std::int32_t Image::Height() const { return fHeight; }
+std::int32_t Image::height() const { return height_; }
 
-bool Image::IsEmpty() const { return fBytes.empty(); }
+bool Image::is_empty() const { return bytes_.empty(); }
 
-Rgba8 Image::At(std::int32_t x, std::int32_t y) const {
-  if (x < 0 || y < 0 || x >= fWidth || y >= fHeight) {
+Rgba8 Image::at(std::int32_t x, std::int32_t y) const {
+  if (x < 0 || y < 0 || x >= width_ || y >= height_) {
     return {};
   }
-  const std::uint8_t* p = fBytes.data() + Offset(fWidth, x, y);
+  const std::uint8_t* p = bytes_.data() + offset(width_, x, y);
   return {p[0], p[1], p[2], p[3]};
 }
 
-void Image::Set(std::int32_t x, std::int32_t y, Rgba8 pixel) {
-  if (x < 0 || y < 0 || x >= fWidth || y >= fHeight) {
+void Image::set(std::int32_t x, std::int32_t y, Rgba8 pixel) {
+  if (x < 0 || y < 0 || x >= width_ || y >= height_) {
     return;
   }
-  std::uint8_t* p = fBytes.data() + Offset(fWidth, x, y);
+  std::uint8_t* p = bytes_.data() + offset(width_, x, y);
   p[0] = pixel.r;
   p[1] = pixel.g;
   p[2] = pixel.b;
   p[3] = pixel.a;
 }
 
-std::span<const std::uint8_t> Image::Bytes() const { return fBytes; }
+std::span<const std::uint8_t> Image::bytes() const { return bytes_; }
 
-gfx::PixelData Image::Pixels() const {
-  return {fWidth, fHeight, static_cast<std::size_t>(fWidth) * 4, fBytes};
+gfx::PixelData Image::pixels() const {
+  return {width_, height_, static_cast<std::size_t>(width_) * 4, bytes_};
 }
 
-std::expected<Image, Error> DecodePng(std::span<const std::byte> data) {
+std::expected<Image, Error> decode_png(std::span<const std::byte> data) {
   PngImage png;
-  if (data.empty() || png_image_begin_read_from_memory(png.Get(), data.data(),
+  if (data.empty() || png_image_begin_read_from_memory(png.get(), data.data(),
                                                        data.size()) == 0) {
-    return Failure(ErrorCode::BadData, "no PNG: " + png.Message());
+    return Failure(ErrorCode::BadData, "no PNG: " + png.message());
   }
-  if (!FitsLimits(png->width, png->height)) {
+  if (!fits_limits(png->width, png->height)) {
     return Failure(ErrorCode::OutOfRange, "PNG too large");
   }
 
   png->format = PNG_FORMAT_RGBA;
   Image image(static_cast<std::int32_t>(png->width),
               static_cast<std::int32_t>(png->height));
-  std::vector<std::uint8_t> buffer(PNG_IMAGE_SIZE(*png.Get()));
-  if (png_image_finish_read(png.Get(), nullptr, buffer.data(), 0, nullptr) ==
+  std::vector<std::uint8_t> buffer(PNG_IMAGE_SIZE(*png.get()));
+  if (png_image_finish_read(png.get(), nullptr, buffer.data(), 0, nullptr) ==
       0) {
-    return Failure(ErrorCode::BadData, "broken PNG: " + png.Message());
+    return Failure(ErrorCode::BadData, "broken PNG: " + png.message());
   }
-  for (std::int32_t y = 0; y < image.Height(); y++) {
-    for (std::int32_t x = 0; x < image.Width(); x++) {
-      const std::uint8_t* p = buffer.data() + Offset(image.Width(), x, y);
-      image.Set(x, y, {p[0], p[1], p[2], p[3]});
+  for (std::int32_t y = 0; y < image.height(); y++) {
+    for (std::int32_t x = 0; x < image.width(); x++) {
+      const std::uint8_t* p = buffer.data() + offset(image.width(), x, y);
+      image.set(x, y, {p[0], p[1], p[2], p[3]});
     }
   }
   return image;
 }
 
-std::expected<Image, Error> ReadPng(const std::filesystem::path& path) {
+std::expected<Image, Error> read_png(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   if (!file) {
     return Failure(ErrorCode::IoError, "cannot open " + path.string());
@@ -207,36 +207,36 @@ std::expected<Image, Error> ReadPng(const std::filesystem::path& path) {
   if (file.bad()) {
     return Failure(ErrorCode::IoError, "cannot read " + path.string());
   }
-  return DecodePng(std::as_bytes(std::span(chars)));
+  return decode_png(std::as_bytes(std::span(chars)));
 }
 
-std::expected<std::vector<std::byte>, Error> EncodePng(const Image& image) {
-  if (image.IsEmpty()) {
+std::expected<std::vector<std::byte>, Error> encode_png(const Image& image) {
+  if (image.is_empty()) {
     return Failure(ErrorCode::InvalidArgument, "empty image");
   }
   PngImage png;
-  png->width = static_cast<png_uint_32>(image.Width());
-  png->height = static_cast<png_uint_32>(image.Height());
+  png->width = static_cast<png_uint_32>(image.width());
+  png->height = static_cast<png_uint_32>(image.height());
   png->format = PNG_FORMAT_RGBA;
   png_alloc_size_t size = 0;
-  if (png_image_write_to_memory(png.Get(), nullptr, &size, 0,
-                                image.Bytes().data(), 0, nullptr) == 0) {
+  if (png_image_write_to_memory(png.get(), nullptr, &size, 0,
+                                image.bytes().data(), 0, nullptr) == 0) {
     return Failure(ErrorCode::InvalidArgument,
-                   "cannot encode: " + png.Message());
+                   "cannot encode: " + png.message());
   }
   std::vector<std::byte> bytes(size);
-  if (png_image_write_to_memory(png.Get(), bytes.data(), &size, 0,
-                                image.Bytes().data(), 0, nullptr) == 0) {
+  if (png_image_write_to_memory(png.get(), bytes.data(), &size, 0,
+                                image.bytes().data(), 0, nullptr) == 0) {
     return Failure(ErrorCode::InvalidArgument,
-                   "cannot encode: " + png.Message());
+                   "cannot encode: " + png.message());
   }
   bytes.resize(size);
   return bytes;
 }
 
-std::expected<void, Error> WritePng(const Image& image,
-                                    const std::filesystem::path& path) {
-  const std::expected<std::vector<std::byte>, Error> bytes = EncodePng(image);
+std::expected<void, Error> write_png(const Image& image,
+                                     const std::filesystem::path& path) {
+  const std::expected<std::vector<std::byte>, Error> bytes = encode_png(image);
   if (!bytes.has_value()) {
     return std::unexpected(bytes.error());
   }

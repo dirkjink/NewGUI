@@ -17,18 +17,18 @@ Image WithChanges(int count, int delta) {
   Image image(10, 10, {255, 255, 255, 255});
   for (int x = 0; x < count; x++) {
     const auto value = static_cast<std::uint8_t>(255 - delta);
-    image.Set(x, 0, {value, 255, 255, 255});
+    image.set(x, 0, {value, 255, 255, 255});
   }
   return image;
 }
 
 TEST(ImageCompareTest, TolerancesAreThoseOfTheSpecification) {
-  // What is tested: CompareImages() of a 10 × 10 reference against copies
+  // What is tested: compare_images() of a 10 × 10 reference against copies
   // with 1 or 2 changed pixels (1 % and 2 %) by 3, 4, 32 or 33, under the
   // four tolerances.
-  // Success criteria: Exact passes only the identical image; AntiAliased
-  // passes 1 % up to 32 and fails 2 % or 33; Gradient passes any number up
-  // to 3 and fails 4; Text passes 1 % with any difference and fails above
+  // Success criteria: exact passes only the identical image; anti_aliased
+  // passes 1 % up to 32 and fails 2 % or 33; gradient passes any number up
+  // to 3 and fails 4; text passes 1 % with any difference and fails above
   // 3 %. Counts and the largest difference are reported.
   // Why it matters: These are the conformance criteria of specification
   // 21.2; an off-by-one in a limit would let a wrong rendering pass.
@@ -37,39 +37,39 @@ TEST(ImageCompareTest, TolerancesAreThoseOfTheSpecification) {
   const Image reference = WithChanges(0, 0);
 
   // When / Then
-  EXPECT_TRUE(CompareImages(reference, reference, Tolerance::Exact()).passed);
+  EXPECT_TRUE(compare_images(reference, reference, Tolerance::exact()).passed);
   EXPECT_FALSE(
-      CompareImages(reference, WithChanges(1, 1), Tolerance::Exact()).passed);
+      compare_images(reference, WithChanges(1, 1), Tolerance::exact()).passed);
 
   EXPECT_TRUE(
-      CompareImages(reference, WithChanges(1, 32), Tolerance::AntiAliased())
+      compare_images(reference, WithChanges(1, 32), Tolerance::anti_aliased())
           .passed);
   EXPECT_FALSE(
-      CompareImages(reference, WithChanges(1, 33), Tolerance::AntiAliased())
+      compare_images(reference, WithChanges(1, 33), Tolerance::anti_aliased())
           .passed);
   EXPECT_FALSE(
-      CompareImages(reference, WithChanges(2, 1), Tolerance::AntiAliased())
-          .passed);
-
-  EXPECT_TRUE(
-      CompareImages(reference, WithChanges(10, 3), Tolerance::Gradient())
-          .passed);
-  EXPECT_FALSE(
-      CompareImages(reference, WithChanges(1, 4), Tolerance::Gradient())
+      compare_images(reference, WithChanges(2, 1), Tolerance::anti_aliased())
           .passed);
 
   EXPECT_TRUE(
-      CompareImages(reference, WithChanges(3, 255), Tolerance::Text()).passed);
+      compare_images(reference, WithChanges(10, 3), Tolerance::gradient())
+          .passed);
   EXPECT_FALSE(
-      CompareImages(reference, WithChanges(4, 1), Tolerance::Text()).passed);
+      compare_images(reference, WithChanges(1, 4), Tolerance::gradient())
+          .passed);
+
+  EXPECT_TRUE(
+      compare_images(reference, WithChanges(3, 255), Tolerance::text()).passed);
+  EXPECT_FALSE(
+      compare_images(reference, WithChanges(4, 1), Tolerance::text()).passed);
 
   const ImageComparison comparison =
-      CompareImages(reference, WithChanges(2, 33), Tolerance::AntiAliased());
-  EXPECT_EQ(comparison.pixelCount, 100);
-  EXPECT_EQ(comparison.differingPixels, 2);
-  EXPECT_EQ(comparison.maxChannelDifference, 33);
+      compare_images(reference, WithChanges(2, 33), Tolerance::anti_aliased());
+  EXPECT_EQ(comparison.pixel_count, 100);
+  EXPECT_EQ(comparison.differing_pixels, 2);
+  EXPECT_EQ(comparison.max_channel_difference, 33);
   EXPECT_EQ(
-      comparison.Describe(),
+      comparison.describe(),
       "2 of 100 pixels differ (2.000 %), largest component difference 33");
 }
 
@@ -85,25 +85,25 @@ TEST(ImageCompareTest, DifferenceImageMarksThePixels) {
   //
   // Given
   Image reference(3, 1, {255, 255, 255, 255});
-  reference.Set(2, 0, {0, 0, 0, 255});
+  reference.set(2, 0, {0, 0, 0, 255});
   Image actual = reference;
-  actual.Set(0, 0, {250, 255, 255, 255});
-  actual.Set(1, 0, {0, 255, 255, 255});
+  actual.set(0, 0, {250, 255, 255, 255});
+  actual.set(1, 0, {0, 255, 255, 255});
 
   // When
-  const ImageComparison comparison = CompareImages(reference, actual, {1, 10});
+  const ImageComparison comparison = compare_images(reference, actual, {1, 10});
   const ImageComparison sizes =
-      CompareImages(reference, Image(2, 1), Tolerance::Exact());
+      compare_images(reference, Image(2, 1), Tolerance::exact());
 
   // Then
   EXPECT_FALSE(comparison.passed);
-  EXPECT_EQ(comparison.difference.At(0, 0), (Rgba8{255, 160, 0, 255}));
-  EXPECT_EQ(comparison.difference.At(1, 0), (Rgba8{255, 0, 0, 255}));
-  EXPECT_EQ(comparison.difference.At(2, 0), (Rgba8{192, 192, 192, 255}));
+  EXPECT_EQ(comparison.difference.at(0, 0), (Rgba8{255, 160, 0, 255}));
+  EXPECT_EQ(comparison.difference.at(1, 0), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(comparison.difference.at(2, 0), (Rgba8{192, 192, 192, 255}));
   EXPECT_FALSE(sizes.passed);
-  EXPECT_FALSE(sizes.sizesMatch);
-  EXPECT_TRUE(sizes.difference.IsEmpty());
-  EXPECT_EQ(sizes.Describe(), "the sizes differ");
+  EXPECT_FALSE(sizes.sizes_match);
+  EXPECT_TRUE(sizes.difference.is_empty());
+  EXPECT_EQ(sizes.describe(), "the sizes differ");
 }
 
 }  // namespace

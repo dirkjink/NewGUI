@@ -126,19 +126,19 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
   }
   const Image first = Raster(Bytes(pdf), 72, 1);
   const Image second = Raster(Bytes(pdf), 72, 2);
-  EXPECT_EQ(first.Width(), 612);
-  EXPECT_EQ(first.Height(), 792);
-  EXPECT_EQ(second.Width(), 612);
+  EXPECT_EQ(first.width(), 612);
+  EXPECT_EQ(first.height(), 792);
+  EXPECT_EQ(second.width(), 612);
   const Rgba8 red{255, 0, 0, 255};
   const Rgba8 blue{0, 0, 255, 255};
   const Rgba8 white{255, 255, 255, 255};
-  EXPECT_EQ(first.At(37, 37), red);
-  EXPECT_EQ(first.At(110, 110), blue);
-  EXPECT_EQ(first.At(34, 37), white);
-  EXPECT_EQ(first.At(112, 37), white);
-  EXPECT_EQ(second.At(137, 37), red);
-  EXPECT_EQ(second.At(284, 184), blue);
-  EXPECT_EQ(second.At(288, 100), white);
+  EXPECT_EQ(first.at(37, 37), red);
+  EXPECT_EQ(first.at(110, 110), blue);
+  EXPECT_EQ(first.at(34, 37), white);
+  EXPECT_EQ(first.at(112, 37), white);
+  EXPECT_EQ(second.at(137, 37), red);
+  EXPECT_EQ(second.at(284, 184), blue);
+  EXPECT_EQ(second.at(288, 100), white);
 }
 
 TEST(SkiaPrintTest, ThePdfFileNameIsUtf8) {
@@ -279,7 +279,7 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   // pages without a size or resolution.
   // Success criteria: 300 × 200 pixels at 72 dpi with the square's red at
   // (201, 21) and blue at (248, 68), white around; 400 × 267 at 96 dpi,
-  // looking like the PDF (CompareRasterizers()); InvalidArgument for the
+  // looking like the PDF (compare_rasterizers()); InvalidArgument for the
   // wrong pages. The PDF comparison is skipped without pdftoppm.
   // Why it matters: On Windows pages reach the printer as these rasters;
   // they must show what the PDF shows.
@@ -315,15 +315,15 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   ASSERT_TRUE(small.has_value()) << small.error().message;
   ASSERT_TRUE(screen.has_value());
   ASSERT_TRUE(printed.has_value());
-  const Image at72 = Image::FromBitmap(*small);
-  const Image at96 = Image::FromBitmap(*screen);
-  EXPECT_EQ(at72.Width(), 300);
-  EXPECT_EQ(at72.Height(), 200);
-  EXPECT_EQ(at72.At(201, 21), (Rgba8{255, 0, 0, 255}));
-  EXPECT_EQ(at72.At(248, 68), (Rgba8{0, 0, 255, 255}));
-  EXPECT_EQ(at72.At(251, 21), (Rgba8{255, 255, 255, 255}));
-  EXPECT_EQ(at96.Width(), 400);
-  EXPECT_EQ(at96.Height(), 267);
+  const Image at72 = Image::from_bitmap(*small);
+  const Image at96 = Image::from_bitmap(*screen);
+  EXPECT_EQ(at72.width(), 300);
+  EXPECT_EQ(at72.height(), 200);
+  EXPECT_EQ(at72.at(201, 21), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(at72.at(248, 68), (Rgba8{0, 0, 255, 255}));
+  EXPECT_EQ(at72.at(251, 21), (Rgba8{255, 255, 255, 255}));
+  EXPECT_EQ(at96.width(), 400);
+  EXPECT_EQ(at96.height(), 267);
   for (const auto* wrong : {&noSize, &noDpi}) {
     ASSERT_FALSE(wrong->has_value());
     EXPECT_EQ(wrong->error().code, ErrorCode::InvalidArgument);
@@ -332,8 +332,8 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
     GTEST_SKIP() << "no pdftoppm";
   }
   const Image pdf = Raster(Bytes(ReadFile(file)), 96);
-  const RasterizerComparison alike = CompareRasterizers(pdf, at96);
-  EXPECT_TRUE(alike.passed) << alike.Describe();
+  const RasterizerComparison alike = compare_rasterizers(pdf, at96);
+  EXPECT_TRUE(alike.passed) << alike.describe();
 }
 
 TEST(SkiaPrintTest, WindowsPrintsThroughGdi) {
