@@ -63,7 +63,7 @@ void BRadioButton::Draw(DrawContext& context) {
       ViewColor().value_or(context.palette.Get(BColorWhich::PanelBackground));
 
   // its size depends on the text height
-  const FontHeight fontHeight =
+  const text::FontHeight fontHeight =
       detail::ViewText::Height(_OwnFont(), context.text);
 
   const ControlLook& look = Look();
@@ -148,8 +148,9 @@ void BRadioButton::SetValue(int32 value) {
 }
 
 void BRadioButton::GetPreferredSize(float* _width, float* _height) {
-  const TextSystem& text = TextSystem::Default();
-  const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
+  const text::TextSystem& text = text::TextSystem::get_default();
+  const text::FontHeight fontHeight =
+      detail::ViewText::Height(_OwnFont(), text);
 
   // Haiku: rect.right + rect.left and rect.bottom + rect.top of its
   // inclusive knob frame
@@ -234,19 +235,19 @@ BAlignment BRadioButton::LayoutAlignment() {
 
 gfx::Rect BRadioButton::_KnobFrame() const {
   return _KnobFrame(
-      detail::ViewText::Height(_OwnFont(), TextSystem::Default()));
+      detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default()));
 }
 
-gfx::Rect BRadioButton::_KnobFrame(const FontHeight& fontHeight) const {
+gfx::Rect BRadioButton::_KnobFrame(const text::FontHeight& fontHeight) const {
   // NewGUI: the look may set the side of the box and keep room around it
   // for the focus ring (18.14); Haiku's size mirrors the room (left and
   // top) to the right and bottom
-  const Insets room = Look().MarkFocusInsets(TextSystem::Default());
+  const Insets room = Look().MarkFocusInsets(text::TextSystem::get_default());
   const float left =
       std::isfinite(room.left) ? std::max(0.0f, room.left) : 0.0f;
   const float top = std::isfinite(room.top) ? std::max(2.0f, room.top) : 2.0f;
   if (const std::optional<float> side = Look().ControlHeight(
-          ControlKind::RadioButton, TextSystem::Default())) {
+          ControlKind::RadioButton, text::TextSystem::get_default())) {
     return {left, top, left + *side, top + *side};
   }
   // Same as BCheckBox: Haiku's BRect(0, 2, ceilf(3 + ascent),

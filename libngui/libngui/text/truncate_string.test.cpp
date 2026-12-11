@@ -16,17 +16,17 @@ namespace {
 using namespace ngui;
 
 // Every character 1 em, at size 10; the ellipsis 10 wide.
-std::string Truncated(std::string_view text, TruncationMode mode, float width,
-                      std::size_t chars) {
+std::string truncated(std::string_view text, text::TruncationMode mode,
+                      float width, std::size_t chars) {
   const std::vector<float> escapements(chars, 1.0f);
-  return TruncateString(text, mode, width, escapements, 10, 10);
+  return text::details::truncate_string(text, mode, width, escapements, 10, 10);
 }
 
 TEST(TruncateStringTest, HaikusAlgorithmForEachMode) {
   // What is tested: Haiku's truncate_string() as ported, for "abcdefgh"
   // with equal characters of 10 px and an ellipsis of 10 px, at 50 px,
   // at 80 px and at 5 px.
-  // Success criteria: End keeps "abcd…", Beginning "…efgh", Middle takes
+  // Success criteria: end keeps "abcd…", beginning "…efgh", middle takes
   // from both sides as Haiku alternates and gives "ab…gh"; at 80 px the
   // text fits and stays; at 5 px not even the ellipsis fits and the text
   // is empty.
@@ -34,12 +34,15 @@ TEST(TruncateStringTest, HaikusAlgorithmForEachMode) {
   // way in Haiku (module X5); the ported looks lay out with these results.
   //
   // When / Then
-  EXPECT_EQ(Truncated("abcdefgh", TruncationMode::End, 50, 8), "abcd…");
-  EXPECT_EQ(Truncated("abcdefgh", TruncationMode::Beginning, 50, 8), "…efgh");
-  EXPECT_EQ(Truncated("abcdefgh", TruncationMode::Middle, 50, 8), "ab…gh");
-  EXPECT_EQ(Truncated("abcdefgh", TruncationMode::End, 80, 8), "abcdefgh");
-  EXPECT_EQ(Truncated("abcdefgh", TruncationMode::End, 5, 8), "");
-  EXPECT_EQ(Truncated("abcdefgh", TruncationMode::Middle, 5, 8), "");
+  EXPECT_EQ(truncated("abcdefgh", text::TruncationMode::end, 50, 8), "abcd…");
+  EXPECT_EQ(truncated("abcdefgh", text::TruncationMode::beginning, 50, 8),
+            "…efgh");
+  EXPECT_EQ(truncated("abcdefgh", text::TruncationMode::middle, 50, 8),
+            "ab…gh");
+  EXPECT_EQ(truncated("abcdefgh", text::TruncationMode::end, 80, 8),
+            "abcdefgh");
+  EXPECT_EQ(truncated("abcdefgh", text::TruncationMode::end, 5, 8), "");
+  EXPECT_EQ(truncated("abcdefgh", text::TruncationMode::middle, 5, 8), "");
 }
 
 TEST(TruncateStringTest, CharactersAreCodePoints) {
@@ -51,9 +54,10 @@ TEST(TruncateStringTest, CharactersAreCodePoints) {
   // inside a character would make invalid UTF-8.
   //
   // When / Then
-  EXPECT_EQ(Truncated("äöüßéè", TruncationMode::End, 40, 6), "äöü…");
-  EXPECT_EQ(Truncated("äöüßéè", TruncationMode::Beginning, 40, 6), "…ßéè");
-  EXPECT_EQ(Truncated("äöüßéè", TruncationMode::End, 40, 3), "äöüßéè");
+  EXPECT_EQ(truncated("äöüßéè", text::TruncationMode::end, 40, 6), "äöü…");
+  EXPECT_EQ(truncated("äöüßéè", text::TruncationMode::beginning, 40, 6),
+            "…ßéè");
+  EXPECT_EQ(truncated("äöüßéè", text::TruncationMode::end, 40, 3), "äöüßéè");
 }
 
 }  // namespace

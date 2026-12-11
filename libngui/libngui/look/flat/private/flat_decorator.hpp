@@ -16,7 +16,7 @@ namespace ngui::detail {
 
 class FlatDecorator : public Decorator {
  public:
-  explicit FlatDecorator(const TextSystem& text);
+  explicit FlatDecorator(const text::TextSystem& text);
 
  protected:
   void _DrawFrame(compat::CompatView& view, compat::BRect rect) override;

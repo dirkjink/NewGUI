@@ -154,7 +154,7 @@ TEST(GroupLayoutTest, SpacingConstantsFollowTheLookAndFont) {
   //
   // Given
   const auto look = CreateBeLook();
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   BView owner({0, 0, 200, 50}, "owner");
   auto* group = static_cast<BGroupLayout*>(owner.SetLayout(
       std::make_unique<BGroupLayout>(BOrientation::Horizontal)));
@@ -168,7 +168,7 @@ TEST(GroupLayoutTest, SpacingConstantsFollowTheLookAndFont) {
   group->GetInsets(&left, nullptr, nullptr, &bottom);
 
   // Then
-  ASSERT_EQ(text.FontSize(FontRole::Plain), 12);
+  ASSERT_EQ(text.font_size(text::FontRole::plain), 12);
   EXPECT_EQ(BLayoutUtils::ComposeSpacing(kUseDefaultSpacing, *look, text), 11);
   EXPECT_EQ(BLayoutUtils::ComposeSpacing(kUseItemSpacing, *look, text), 11);
   EXPECT_EQ(BLayoutUtils::ComposeSpacing(kUseHalfItemSpacing, *look, text), 6);

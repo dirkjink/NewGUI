@@ -21,11 +21,11 @@
 #include <libngui/support_defs.hpp>
 #include <libngui/text/text_system.hpp>
 
-namespace ngui {
-
-namespace gfx {
+namespace ngui::gfx {
 class Canvas;
-}
+}  // namespace ngui::gfx
+
+namespace ngui::text {
 
 /*! A part of a TextLayout's text in one font and color: from \a start to
     the next run's start. */
@@ -33,7 +33,7 @@ struct TextStyleRun {
   std::size_t start; /*!< Byte offset where the run begins. */
   FontSpec font;     /*!< Its font at its size. */
   std::optional<gfx::Color> color = std::nullopt;
-  /*!< Its color; none: the color Draw() is given. */
+  /*!< Its color; none: the color draw() is given. */
 };
 
 /*! How a TextLayout lays its text out. */
@@ -45,11 +45,11 @@ struct TextLayoutOptions {
   bool wrap = true;
   /*!< Whether lines wrap at #width (Haiku's
        SetWordWrap()); otherwise only after line breaks. */
-  float tabWidth = 28;
+  float tab_width = 28;
   /*!< The distance of tab stops (Haiku's SetTabWidth()). */
   BHorizontalAlignment alignment = BHorizontalAlignment::Left;
   /*!< Left, Center or Right (Haiku's SetAlignment()). */
-  bool hideText = false;
+  bool hide_text = false;
   /*!< Whether each character (code point) is measured
        and drawn as a bullet "•" (Haiku's password mode,
        BTextView::HideTyping()). Offsets stay those of
@@ -57,12 +57,12 @@ struct TextLayoutOptions {
        no other boundary (words, line breaks, right to
        left) tells what they are: a word is the whole
        text, and lines only wrap where they must. */
-  std::function<bool(std::size_t offset, bool proposed)> lineBreaks = nullptr;
+  std::function<bool(std::size_t offset, bool proposed)> line_breaks = nullptr;
   /*!< With a function: asked at each caret position
        inside the text (not at mandatory breaks) whether a
        line may begin there, with UAX #14's answer as
        \a proposed; its answer counts instead
-       (BTextView::CanEndLine()). Not with #hideText. */
+       (BTextView::CanEndLine()). Not with #hide_text. */
 };
 
 /*! Text laid out in lines (module X6): where the lines break, where a
@@ -71,7 +71,7 @@ struct TextLayoutOptions {
     the text rectangle; offsets are byte offsets into the UTF-8 text.
 
     The lines follow Haiku's BTextView (_FindLineBreak()): a line ends at a
-    line break opportunity of TextSystem::Boundaries() whose text reaches
+    line break opportunity of TextSystem::boundaries() whose text reaches
     the width, white space at the end hangs over, a word wider than a line
     is broken between graphemes, and a line break ends a line. The next
     line begins at ceil(top + ascent + descent) + 1, the descent with the
@@ -92,9 +92,9 @@ struct TextLayoutOptions {
     edge (the right one right to left); where two directions meet, at the
     edge of the character in the paragraph's direction (the "strong"
     caret), and after the line's text at its end in that direction.
-    CaretLeft() and CaretRight() move over the grapheme left or right on
-    the screen, OffsetAt() hits the nearer edge of a grapheme, and
-    SelectionRects() gives a rectangle per piece of the range on the
+    caret_left() and caret_right() move over the grapheme left or right on
+    the screen, offset_at() hits the nearer edge of a grapheme, and
+    selection_rects() gives a rectangle per piece of the range on the
     screen. Lines without right-to-left runs behave as Haiku's.
 */
 class NGUI_EXPORT TextLayout {
@@ -125,80 +125,81 @@ class NGUI_EXPORT TextLayout {
        that begins inside a code point begins at its
        start. */
 
-  std::string_view Text() const;
+  std::string_view text() const;
   /*!< The text laid out. */
-  const TextLayoutOptions& Options() const;
+  const TextLayoutOptions& options() const;
   /*!< How it was laid out. */
 
-  int32 CountLines() const;
+  int32 count_lines() const;
   /*!< The number of lines, at least one. */
-  const Line& LineAt(int32 index) const;
+  const Line& line_at(int32 index) const;
   /*!< Line \a index (clamped). */
-  int32 LineAtOffset(std::size_t offset) const;
+  int32 line_at_offset(std::size_t offset) const;
   /*!< The line of \a offset; an offset where a wrapped
        line ends belongs to the next one (Haiku's
        LineAt()). */
-  int32 LineAtY(float y) const;
+  int32 line_at_y(float y) const;
   /*!< The line at \a y (clamped). */
-  float LineHeight(int32 index) const;
+  float line_height(int32 index) const;
   /*!< From the top of line \a index to the next. */
-  float Baseline(int32 index) const;
+  float baseline(int32 index) const;
   /*!< Where line \a index is drawn: top + ascent + 1, as
        Haiku's _DrawLine(). */
-  float Height() const;
+  float height() const;
   /*!< All lines, as Haiku's TextHeight(). */
-  float MaxWidth() const;
+  float max_width() const;
   /*!< The widest line. */
-  float AlignmentOffset(int32 index) const;
+  float alignment_offset(int32 index) const;
   /*!< How far line \a index is moved right by the
        alignment. */
 
-  gfx::Point PointAt(std::size_t offset, float* height = nullptr) const;
+  gfx::Point point_at(std::size_t offset, float* height = nullptr) const;
   /*!< The top of the caret at \a offset, rounded, and the
        line's height (Haiku's PointAt()). */
-  std::size_t OffsetAt(gfx::Point point) const;
+  std::size_t offset_at(gfx::Point point) const;
   /*!< The caret offset nearest to \a point (Haiku's
        OffsetAt(): never after a line break, nor after
        the space where a line wraps). */
-  std::size_t OffsetAt(int32 line, float x) const;
+  std::size_t offset_at(int32 line, float x) const;
   /*!< The caret offset of \a line nearest to \a x. */
 
-  std::size_t CaretRight(std::size_t offset) const;
+  std::size_t caret_right(std::size_t offset) const;
   /*!< The caret position right of \a offset on the
        screen: over the grapheme right of the caret. In a
        line with right-to-left runs this is not the next
-       grapheme boundary in the text (NextBoundary()), and
+       grapheme boundary in the text (next_boundary()), and
        at the start of a right-to-left first line it
        stays. */
-  std::size_t CaretLeft(std::size_t offset) const;
+  std::size_t caret_left(std::size_t offset) const;
   /*!< The caret position left of \a offset on the
-       screen, the counterpart of CaretRight(); for the
-       previous grapheme in the text, PreviousBoundary(). */
-  std::size_t NextBoundary(std::size_t offset, TextBoundary kind) const;
+       screen, the counterpart of caret_right(); for the
+       previous grapheme in the text, previous_boundary(). */
+  std::size_t next_boundary(std::size_t offset, TextBoundary kind) const;
   /*!< The first boundary of \a kind after \a offset, or
        the end. */
-  std::size_t PreviousBoundary(std::size_t offset, TextBoundary kind) const;
+  std::size_t previous_boundary(std::size_t offset, TextBoundary kind) const;
   /*!< The last boundary of \a kind before \a offset, or
        0. */
-  bool IsBoundary(std::size_t offset, TextBoundary kind) const;
+  bool is_boundary(std::size_t offset, TextBoundary kind) const;
   /*!< Whether \a offset is a boundary of \a kind. */
 
-  std::vector<gfx::Rect> SelectionRects(std::size_t from, std::size_t to) const;
+  std::vector<gfx::Rect> selection_rects(std::size_t from,
+                                         std::size_t to) const;
   /*!< The parts of the lines between \a from and \a to,
        one rectangle per line (from its top to the next
        line's); in a line with right-to-left runs, one per
        piece of the range on the screen. */
-  bool HasRightToLeft() const;
+  bool has_right_to_left() const;
   /*!< Whether a line has right-to-left runs: then carets
        move, hit and select visually (module X3). */
 
   /*! Maps the color of a run as it is drawn, e.g. inverted. */
   using ColorMap = gfx::Color (*)(const gfx::Color& color);
 
-  void Draw(gfx::Canvas& canvas, gfx::Point origin, const gfx::Color& color,
-            int32 firstLine = 0, int32 lastLine = -1,
+  void draw(gfx::Canvas& canvas, gfx::Point origin, const gfx::Color& color,
+            int32 first_line = 0, int32 last_line = -1,
             ColorMap map = nullptr) const;
-  /*!< Draws lines \a firstLine to \a lastLine (-1: the
+  /*!< Draws lines \a first_line to \a last_line (-1: the
        last) with the text rectangle at \a origin, the
        runs without a color in \a color; \a map, if
        given, changes each color. */
@@ -218,7 +219,7 @@ class NGUI_EXPORT TextLayout {
     std::size_t end = 0;
     float left = 0;
     float right = 0;
-    bool rightToLeft = false;
+    bool right_to_left = false;
   };
 
   struct LineData {
@@ -229,7 +230,7 @@ class NGUI_EXPORT TextLayout {
     std::vector<Cluster> clusters;
     // left to right; only in lines with right-to-left
     // runs (module X3), the others are left to right
-    bool rightToLeft = false;
+    bool right_to_left = false;
     // its paragraph's direction
   };
 
@@ -239,49 +240,50 @@ class NGUI_EXPORT TextLayout {
   struct Paragraph {
     std::size_t start;
     std::size_t end;
-    std::optional<bool> leftToRight;
+    std::optional<bool> left_to_right;
     std::optional<TextDirection> direction;
   };
 
-  void _Layout(const TextSystem& system);
-  std::size_t _FindLineBreak(const TextSystem& system, std::size_t from,
-                             float* ascent, float* descent, float* width) const;
-  float _Measure(const TextSystem& system, std::size_t from, std::size_t to,
-                 float x, std::vector<float>* carets,
-                 std::vector<Segment>* segments, LineData* visual = nullptr,
-                 Paragraph* paragraph = nullptr) const;
-  float _MeasureUpTo(const TextSystem& system, std::size_t from, std::size_t to,
-                     float x, float maxWidth) const;
-  std::size_t _SeparatorAt(std::size_t offset) const;
-  std::size_t _SeparatorBefore(std::size_t offset) const;
-  std::size_t _ParagraphEnd(std::size_t from) const;
-  std::size_t _TextEnd(std::size_t from, std::size_t to) const;
-  float _MeasureHidden(const TextSystem& system, std::size_t from,
+  void layout(const TextSystem& system);
+  std::size_t find_line_break(const TextSystem& system, std::size_t from,
+                              float* line_ascent, float* line_descent,
+                              float* width) const;
+  float measure(const TextSystem& system, std::size_t from, std::size_t to,
+                float x, std::vector<float>* carets,
+                std::vector<Segment>* segments, LineData* visual = nullptr,
+                Paragraph* paragraph = nullptr) const;
+  float measure_up_to(const TextSystem& system, std::size_t from,
+                      std::size_t to, float x, float limit) const;
+  std::size_t separator_at(std::size_t offset) const;
+  std::size_t separator_before(std::size_t offset) const;
+  std::size_t paragraph_end(std::size_t from) const;
+  std::size_t text_end(std::size_t from, std::size_t to) const;
+  float measure_hidden(const TextSystem& system, std::size_t from,
                        std::size_t to, float x, std::vector<float>* carets,
                        std::vector<Segment>* segments) const;
-  bool _IsChar(std::size_t offset, char c) const;
-  void _PlaceCarets(const LineData& data, std::size_t from, std::size_t to,
+  bool is_char(std::size_t offset, char c) const;
+  void place_carets(const LineData& data, std::size_t from, std::size_t to,
                     std::vector<float>* carets) const;
-  std::size_t _ClusterRightOf(const LineData& data, float x) const;
-  std::size_t _ClusterLeftOf(const LineData& data, float x) const;
-  std::size_t _EdgeOffset(int32 lineNum, std::size_t index,
-                          bool rightEdge) const;
-  std::size_t _OnBoundary(std::size_t offset) const;
-  void _Metrics(const TextSystem& system, std::size_t from, std::size_t to,
-                float* ascent, float* descent) const;
-  const TextStyleRun& _RunAt(std::size_t offset) const;
-  std::size_t _RunEnd(std::size_t offset) const;
-  std::size_t _ContentEnd(const Line& line) const;
-  float _X(int32 line, std::size_t offset) const;
-  bool _IsOnEmptyLastLine(std::size_t offset) const;
+  std::size_t cluster_right_of(const LineData& data, float x) const;
+  std::size_t cluster_left_of(const LineData& data, float x) const;
+  std::size_t edge_offset(int32 line_num, std::size_t index,
+                          bool right_edge) const;
+  std::size_t on_boundary(std::size_t offset) const;
+  void metrics(const TextSystem& system, std::size_t from, std::size_t to,
+               float* ascent, float* descent) const;
+  const TextStyleRun& run_at(std::size_t offset) const;
+  std::size_t run_end(std::size_t offset) const;
+  std::size_t content_end(const Line& line) const;
+  float x(int32 line, std::size_t offset) const;
+  bool is_on_empty_last_line(std::size_t offset) const;
 
-  std::string fText;
-  std::vector<TextStyleRun> fRuns;
-  TextLayoutOptions fOptions;
-  std::vector<TextBoundaryFlags> fBoundaries;
-  std::vector<LineData> fLines;
-  float fBottom = 0;
-  float fNullStyleHeight = 0;
+  std::string text_;
+  std::vector<TextStyleRun> runs_;
+  TextLayoutOptions options_;
+  std::vector<TextBoundaryFlags> boundaries_;
+  std::vector<LineData> lines_;
+  float bottom_ = 0;
+  float null_style_height_ = 0;
 };
 
-}  // namespace ngui
+}  // namespace ngui::text

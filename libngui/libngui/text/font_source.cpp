@@ -10,17 +10,17 @@
 
 namespace ngui::text {
 
-std::vector<SourceFont> FontSource::List() const { return {}; }
+std::vector<SourceFont> FontSource::list() const { return {}; }
 
-std::unique_ptr<FontSource> SystemFontSource() {
+std::unique_ptr<FontSource> system_font_source() {
   // each is NotSupported on the systems it is not for
-  if (auto directWrite = CreateDirectWriteSource()) {
-    return std::move(*directWrite);
+  if (auto direct_write = create_directwrite_source()) {
+    return std::move(*direct_write);
   }
-  if (auto coreText = CreateCoreTextSource()) {
-    return std::move(*coreText);
+  if (auto core_text = create_core_text_source()) {
+    return std::move(*core_text);
   }
-  if (auto fontconfig = CreateFontconfigSource()) {
+  if (auto fontconfig = create_fontconfig_source()) {
     return std::move(*fontconfig);
   }
   return nullptr;

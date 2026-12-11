@@ -206,7 +206,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-print-test");
   Driver driver(app);
   const auto log = std::make_shared<std::vector<std::string>>();
@@ -252,7 +252,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   (void)job.commit_job();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(before);
@@ -274,7 +274,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-print-test");
   Driver driver(app);
   const BMessenger window = OpenWindow();
@@ -298,7 +298,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   const auto committed = job.commit_job();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(drawn.has_value()) << drawn.error().message;
@@ -418,7 +418,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-page-setup-test");
   Driver driver(app);
   print::PrintJob job("Setup");
@@ -457,7 +457,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   ASSERT_TRUE(closing->WaitForLooperQuit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool gone = !driver.window("Page setup").is_valid();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
@@ -492,7 +492,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
   print::PrintJob job("Panel");
@@ -529,7 +529,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   ASSERT_TRUE(driver.click(panel.find("print")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings settings = job.settings();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(withoutService.has_value());
@@ -565,7 +565,7 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
   RecordingService service;
@@ -586,7 +586,7 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   ASSERT_TRUE(driver.click(panel.find("print")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings settings = job.settings();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;

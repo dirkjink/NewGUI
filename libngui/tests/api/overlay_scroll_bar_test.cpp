@@ -290,8 +290,8 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   EXPECT_LT(over.vertical->Frame().x0, over.rows->Frame().x1);
   EXPECT_LT(over.horizontal->Frame().y0, over.rows->Frame().y1);
   EXPECT_EQ(overlay->ChildAt(0), over.rows);
-  const float barWidth = overlay->Look().ScrollBarWidth(TextSystem::Default(),
-                                                        BOrientation::Vertical);
+  const float barWidth = overlay->Look().ScrollBarWidth(
+      text::TextSystem::get_default(), BOrientation::Vertical);
   EXPECT_EQ(overlay->MinSize().w, legacy->MinSize().w - barWidth);
 
   const auto status = parts(withStatus);

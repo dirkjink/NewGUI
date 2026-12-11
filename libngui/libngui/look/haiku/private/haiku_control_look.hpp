@@ -32,7 +32,7 @@ namespace ngui::compat {
 
 class HaikuControlLook : public BControlLook {
  public:
-  HaikuControlLook(const TextSystem& text, const Palette& palette);
+  HaikuControlLook(const text::TextSystem& text, const Palette& palette);
   virtual ~HaikuControlLook();
 
   virtual BAlignment DefaultLabelAlignment() const;
@@ -466,7 +466,7 @@ class HaikuControlLook : public BControlLook {
                                         uint32 flags) const;
 
  private:
-  const TextSystem& fText;
+  const text::TextSystem& fText;
   // NewGUI: for be_plain_font.
   const Palette& fPalette;
   // NewGUI: for ui_color() without a view.

@@ -30,7 +30,7 @@ class PluginLook : public ngui::test::StubLook {
 
   // a window frame of the plugin's own (18.9)
   std::unique_ptr<ngui::WindowDecorator> CreateWindowDecorator(
-      const ngui::TextSystem& text) const override {
+      const ngui::text::TextSystem& text) const override {
     return std::make_unique<ngui::test::StubDecorator>(text);
   }
 };

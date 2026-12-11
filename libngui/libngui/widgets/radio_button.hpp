@@ -78,7 +78,7 @@ class NGUI_EXPORT BRadioButton : public BControl {
   /*!< Role radio_button, checked when on. */
 
  private:
-  gfx::Rect _KnobFrame(const FontHeight& fontHeight) const;
+  gfx::Rect _KnobFrame(const text::FontHeight& fontHeight) const;
   gfx::Rect _KnobFrame() const;
 
   bool fOutlined = false;

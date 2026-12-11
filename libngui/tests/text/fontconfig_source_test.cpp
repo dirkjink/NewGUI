@@ -28,7 +28,7 @@ using namespace ngui::text;
 
 const std::string kCollection =
     std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
-const std::string kMono =
+const std::string spacing_mono =
     std::string(NGUI_BUNDLED_FONTS_DIR) + "/NotoSansMono-Regular.ttf";
 
 // A fontconfig configuration that knows only the test collection and the
@@ -77,13 +77,13 @@ const SourceFont* Find(const std::vector<SourceFont>& fonts,
 
 TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   // What is tested: A fontconfig source over a configuration with the test
-  // collection and the bundled fonts: List(); Fallback() for 日, 한, a Thai
+  // collection and the bundled fonts: list(); fallback() for 日, 한, a Thai
   // letter, and "A" like Noto Sans Mono; a configuration file that does
   // not exist. Skipped where fontconfig is not there (Windows, a Linux
   // without libfontconfig.so.1).
   // Success criteria: The list has both faces of the collection (JP face
   // 0, KR face 1), "Noto Sans" "Bold" with the Bold face, and "Noto Sans
-  // Mono" Regular. Fallback() finds 日 in face 0 and 한 in face 1, no font
+  // Mono" Regular. fallback() finds 日 in face 0 and 한 in face 1, no font
   // for Thai, and for "A" like Noto Sans Mono that file (fontconfig sorts
   // by the family first). The missing file is an IoError.
   // Why it matters: The system's fonts come through fontconfig under
@@ -91,23 +91,23 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   //
   // Given
   const TestConfig config;
-  auto source = CreateFontconfigSource(config.File());
+  auto source = create_fontconfig_source(config.File());
   if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
-  const FontFamilyStyle sans{"Noto Sans", "Regular", 1, BFontFace::Regular,
-                             false};
-  const FontFamilyStyle mono{"Noto Sans Mono", "Regular", 3, BFontFace::Regular,
-                             true};
+  const text::FontFamilyStyle sans{"Noto Sans", "Regular", 1,
+                                   text::FontFace::regular, false};
+  const text::FontFamilyStyle mono{"Noto Sans Mono", "Regular", 3,
+                                   text::FontFace::regular, true};
 
   // When
-  const std::vector<SourceFont> fonts = (*source)->List();
-  const auto han = (*source)->Fallback(U'日', sans);
-  const auto hangul = (*source)->Fallback(U'한', sans);
-  const auto thai = (*source)->Fallback(U'ก', sans);
-  const auto latin = (*source)->Fallback(U'A', mono);
-  const auto missing = CreateFontconfigSource(config.File() + ".missing");
+  const std::vector<SourceFont> fonts = (*source)->list();
+  const auto han = (*source)->fallback(U'日', sans);
+  const auto hangul = (*source)->fallback(U'한', sans);
+  const auto thai = (*source)->fallback(U'ก', sans);
+  const auto latin = (*source)->fallback(U'A', mono);
+  const auto missing = create_fontconfig_source(config.File() + ".missing");
 
   // Then
   const SourceFont* jp = Find(fonts, "Noto Sans CJK JP", "Regular");
@@ -120,8 +120,8 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   ASSERT_NE(fixed, nullptr);
   EXPECT_EQ(jp->location, (FontLocation{kCollection, 0}));
   EXPECT_EQ(kr->location, (FontLocation{kCollection, 1}));
-  EXPECT_TRUE(bold->face.Has(BFontFace::Bold));
-  EXPECT_TRUE(fixed->face.Has(BFontFace::Regular));
+  EXPECT_TRUE(bold->face.Has(text::FontFace::bold));
+  EXPECT_TRUE(fixed->face.Has(text::FontFace::regular));
   ASSERT_TRUE(han.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
@@ -130,22 +130,22 @@ TEST(FontconfigSourceTest, ItListsAndFindsTheFontsOfItsConfiguration) {
   EXPECT_EQ(*hangul, (FontLocation{kCollection, 1}));
   EXPECT_FALSE(thai.has_value());
   ASSERT_TRUE(latin.has_value());
-  EXPECT_EQ(latin->path, kMono);
+  EXPECT_EQ(latin->path, spacing_mono);
   // NOLINTEND(bugprone-unchecked-optional-access)
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::IoError);
 }
 
 TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
-  // What is tested: A FontTextSystem over that source: Styles(), Style()
+  // What is tested: A FontTextSystem over that source: styles(), style()
   // of the KR face, its text shaped, "a日" in the plain role, and a BFont
   // set to the KR face with the text system as default. Skipped without
   // fontconfig.
-  // Success criteria: Styles() begins with the six bundled styles and
+  // Success criteria: styles() begins with the six bundled styles and
   // lists the CJK faces after them, the bundled "Noto Sans" "Regular" only
   // once. The KR face has a FontId of its own, loaded only when used: then
   // its text is one run in it (the Hangul glyph is no missing glyph) and
-  // Fonts() has it with face index 1. 日 falls back to the listed JP face,
+  // fonts() has it with face index 1. 日 falls back to the listed JP face,
   // the same FontId. The BFont measures 한 with the KR face: its 920
   // units, 11.04 px, as the shaped text.
   // Why it matters: Applications choose the system's fonts by family and
@@ -155,37 +155,37 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
   const TestConfig config;
-  auto source = CreateFontconfigSource(config.File());
+  auto source = create_fontconfig_source(config.File());
   if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
-  const auto text = std::move(*FontTextSystem::Create(std::move(*source)));
+  const auto text = std::move(*FontTextSystem::create(std::move(*source)));
 
   // When
-  const std::vector<FontFamilyStyle> styles = text->Styles();
-  const std::optional<FontFamilyStyle> kr =
-      text->Style("Noto Sans CJK KR", "Regular");
-  const std::optional<FontFamilyStyle> jp =
-      text->Style("Noto Sans CJK JP", "Regular");
-  const std::size_t fontsBefore = text->Fonts().size();
-  const ShapedText hangul =
-      text->Shape("한", FontSpec{kr.value_or(styles[0]).font, 12});
-  const ShapedText mixed = text->Shape("a日", FontRole::Plain);
-  const std::vector<FontFile> fonts = text->Fonts();
-  TextSystem::SetDefault(text.get());
-  BFont font;
+  const std::vector<text::FontFamilyStyle> styles = text->styles();
+  const std::optional<text::FontFamilyStyle> kr =
+      text->style("Noto Sans CJK KR", "Regular");
+  const std::optional<text::FontFamilyStyle> jp =
+      text->style("Noto Sans CJK JP", "Regular");
+  const std::size_t fontsBefore = text->fonts().size();
+  const text::ShapedText hangul =
+      text->shape("한", text::FontSpec{kr.value_or(styles[0]).font, 12});
+  const text::ShapedText mixed = text->shape("a日", text::FontRole::plain);
+  const std::vector<text::FontFile> fonts = text->fonts();
+  text::TextSystem::set_default(text.get());
+  text::Font font;
   const bool chosen =
-      font.SetFamilyAndStyle("Noto Sans CJK KR", "Regular").has_value();
-  const float width = font.StringWidth("한");
-  TextSystem::SetDefault(nullptr);
+      font.set_family_and_style("Noto Sans CJK KR", "Regular").has_value();
+  const float width = font.string_width("한");
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_GE(styles.size(), 8u);
   EXPECT_EQ(styles[0].family, "Noto Sans");
   EXPECT_EQ(styles[2].family, "Noto Sans Mono");
   int sansRegular = 0;
-  for (const FontFamilyStyle& style : styles) {
+  for (const text::FontFamilyStyle& style : styles) {
     if (style.family == "Noto Sans" && style.style == "Regular") {
       sansRegular++;
     }
@@ -199,15 +199,15 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
   EXPECT_NE(kr->font, jp->font);
   EXPECT_EQ(fontsBefore, 6u);
   EXPECT_EQ(hangul.font, kr->font);
-  EXPECT_TRUE(hangul.fontRuns.empty());
+  EXPECT_TRUE(hangul.font_runs.empty());
   ASSERT_EQ(hangul.glyphs.size(), 1u);
   EXPECT_NE(hangul.glyphs[0], 0u);
-  ASSERT_EQ(mixed.fontRuns.size(), 2u);
-  EXPECT_EQ(mixed.fontRuns[1].font, jp->font);
+  ASSERT_EQ(mixed.font_runs.size(), 2u);
+  EXPECT_EQ(mixed.font_runs[1].font, jp->font);
   ASSERT_EQ(fonts.size(), 8u);
   EXPECT_EQ(fonts[6].id, kr->font);
   // NOLINTEND(bugprone-unchecked-optional-access)
-  EXPECT_EQ(fonts[6].faceIndex, 1u);
+  EXPECT_EQ(fonts[6].face_index, 1u);
   EXPECT_TRUE(chosen);
   EXPECT_NEAR(width, 11.04f, 1e-3f);
   EXPECT_NEAR(width, hangul.advance, 1e-3f);

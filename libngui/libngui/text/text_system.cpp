@@ -18,14 +18,14 @@
 
 #include <libngui/text/private/truncate_string.hpp>
 
-namespace ngui {
+namespace ngui::text {
 
-std::vector<gfx::GlyphRun> ShapedText::Runs() const {
+std::vector<gfx::GlyphRun> ShapedText::runs() const {
   std::vector<gfx::GlyphRun> runs;
-  const std::span<const std::uint32_t> allGlyphs(glyphs);
-  const std::span<const gfx::Point> allPositions(positions);
-  const std::span<const std::uint32_t> allClusters(clusters);
-  const auto add = [&](gfx::FontId runFont, std::size_t begin,
+  const std::span<const std::uint32_t> all_glyphs(glyphs);
+  const std::span<const gfx::Point> all_positions(positions);
+  const std::span<const std::uint32_t> all_clusters(clusters);
+  const auto add = [&](gfx::FontId run_font, std::size_t begin,
                        std::size_t end) {
     // positions and clusters as many as the glyphs, or broken text
     end = std::min({end, glyphs.size(), positions.size()});
@@ -33,34 +33,34 @@ std::vector<gfx::GlyphRun> ShapedText::Runs() const {
       return;
     }
     const std::size_t count = end - begin;
-    runs.push_back({runFont, sizePx, allGlyphs.subspan(begin, count),
-                    allPositions.subspan(begin, count), text,
+    runs.push_back({run_font, size_px, all_glyphs.subspan(begin, count),
+                    all_positions.subspan(begin, count), text,
                     clusters.size() == glyphs.size()
-                        ? allClusters.subspan(begin, count)
+                        ? all_clusters.subspan(begin, count)
                         : std::span<const std::uint32_t>(),
-                    falseBoldWidth});
+                    false_bold_width});
   };
-  if (fontRuns.empty()) {
+  if (font_runs.empty()) {
     add(font, 0, glyphs.size());
     return runs;
   }
   std::size_t begin = 0;
-  for (const ShapedFontRun& run : fontRuns) {
+  for (const ShapedFontRun& run : font_runs) {
     add(run.font, begin, run.end);
     begin = std::max(begin, run.end);
   }
   return runs;
 }
 
-void ShapedText::Draw(gfx::Canvas& canvas, gfx::Point origin,
+void ShapedText::draw(gfx::Canvas& canvas, gfx::Point origin,
                       const gfx::Paint& paint) const {
-  for (const gfx::GlyphRun& run : Runs()) {
+  for (const gfx::GlyphRun& run : runs()) {
     canvas.DrawGlyphRun(run, origin, paint);
   }
 }
 
-gfx::FontId ShapedText::FontOf(std::size_t glyph) const {
-  for (const ShapedFontRun& run : fontRuns) {
+gfx::FontId ShapedText::font_of(std::size_t glyph) const {
+  for (const ShapedFontRun& run : font_runs) {
     if (glyph < run.end) {
       return run.font;
     }
@@ -72,7 +72,7 @@ namespace {
 
 // The start of each code point of \a text (bytes that are not UTF-8
 // continuation bytes).
-std::vector<std::size_t> CodePointStarts(std::string_view text) {
+std::vector<std::size_t> code_point_starts(std::string_view text) {
   std::vector<std::size_t> starts;
   for (std::size_t i = 0; i < text.size(); i++) {
     if ((static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
@@ -85,111 +85,114 @@ std::vector<std::size_t> CodePointStarts(std::string_view text) {
 // Metrics without fonts, until the text subsystem exists.
 class PlaceholderTextSystem final : public TextSystem {
  public:
-  static constexpr float kSize = 12;
-  static constexpr float kAdvance = 0.6f * kSize;
+  static constexpr float size = 12;
+  static constexpr float advance = 0.6f * size;
 
-  float FontSize(FontRole) const override { return kSize; }
+  float font_size(FontRole) const override { return size; }
 
-  FontHeight Height(FontRole) const override {
-    return {0.75f * kSize, 0.25f * kSize, 0};
+  FontHeight height(FontRole) const override {
+    return {0.75f * size, 0.25f * size, 0};
   }
 
-  float StringWidth(std::string_view text, FontRole) const override {
-    return kAdvance * static_cast<float>(CodePointStarts(text).size());
+  float string_width(std::string_view text, FontRole) const override {
+    return advance * static_cast<float>(code_point_starts(text).size());
   }
 
-  std::string Truncate(std::string_view text, float width, TruncationMode mode,
+  std::string truncate(std::string_view text, float width, TruncationMode mode,
                        FontRole) const override {
     // Haiku's algorithm with the same advance for every character.
-    const std::vector<float> escapements(CodePointStarts(text).size(), 0.6f);
-    return TruncateString(text, mode, width, escapements, kSize, kAdvance);
+    const std::vector<float> escapements(code_point_starts(text).size(), 0.6f);
+    return details::truncate_string(text, mode, width, escapements, size,
+                                    advance);
   }
 
-  ShapedText Shape(std::string_view, FontRole) const override { return {}; }
+  ShapedText shape(std::string_view, FontRole) const override { return {}; }
 };
 
-std::atomic<const TextSystem*> sDefault = nullptr;
+std::atomic<const TextSystem*> default_text_system = nullptr;
 
 }  // namespace
 
-const TextSystem& TextSystem::Default() {
-  static const PlaceholderTextSystem kPlaceholder;
-  const TextSystem* text = sDefault.load();
-  return text != nullptr ? *text : kPlaceholder;
+const TextSystem& TextSystem::get_default() {
+  static const PlaceholderTextSystem placeholder;
+  const TextSystem* text = default_text_system.load();
+  return text != nullptr ? *text : placeholder;
 }
 
-void TextSystem::SetDefault(const TextSystem* text) { sDefault.store(text); }
+void TextSystem::set_default(const TextSystem* text) {
+  default_text_system.store(text);
+}
 
-std::vector<TextBoundaryFlags> TextSystem::Boundaries(
+std::vector<TextBoundaryFlags> TextSystem::boundaries(
     std::string_view text) const {
   const std::size_t size = text.size();
   std::vector<TextBoundaryFlags> flags(size + 1);
-  const auto isContinuation = [&](std::size_t i) {
+  const auto is_continuation = [&](std::size_t i) {
     return (static_cast<unsigned char>(text[i]) & 0xc0) == 0x80;
   };
-  const auto isSpace = [&](std::size_t i) {
+  const auto is_space = [&](std::size_t i) {
     return text[i] == ' ' || text[i] == '\t';
   };
-  const auto isWord = [&](std::size_t i) {
+  const auto is_word = [&](std::size_t i) {
     const auto c = static_cast<unsigned char>(text[i]);
     return c >= 0x80 || c == '_' || (c >= '0' && c <= '9') ||
            (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
   };
 
-  flags[0] = TextBoundary::Grapheme | TextBoundary::Word;
-  flags[size] = TextBoundary::Grapheme | TextBoundary::Word;
+  flags[0] = TextBoundary::grapheme | TextBoundary::word;
+  flags[size] = TextBoundary::grapheme | TextBoundary::word;
   for (std::size_t i = 1; i < size; i++) {
-    if (isContinuation(i)) {
+    if (is_continuation(i)) {
       continue;
     }
-    flags[i] |= TextBoundary::Grapheme;
+    flags[i] |= TextBoundary::grapheme;
     if (text[i - 1] == '\n') {
-      flags[i] |= TextBoundary::Line | TextBoundary::MandatoryLine;
-    } else if (isSpace(i - 1) && !isSpace(i)) {
-      flags[i] |= TextBoundary::Line;
+      flags[i] |= TextBoundary::line | TextBoundary::mandatory_line;
+    } else if (is_space(i - 1) && !is_space(i)) {
+      flags[i] |= TextBoundary::line;
     }
-    if (isWord(i - 1) != isWord(i) || (!isWord(i) && !isContinuation(i))) {
-      flags[i] |= TextBoundary::Word;
+    if (is_word(i - 1) != is_word(i) || (!is_word(i) && !is_continuation(i))) {
+      flags[i] |= TextBoundary::word;
     }
   }
   if (size > 0 && text[size - 1] == '\n') {
-    flags[size] |= TextBoundary::Line | TextBoundary::MandatoryLine;
+    flags[size] |= TextBoundary::line | TextBoundary::mandatory_line;
   }
   return flags;
 }
 
-std::vector<float> TextSystem::CaretPositions(std::string_view text,
-                                              FontRole role) const {
-  return CaretPositions(text, RoleFont(role));
+std::vector<float> TextSystem::caret_positions(std::string_view text,
+                                               FontRole role) const {
+  return caret_positions(text, role_font(role));
 }
 
-std::vector<float> TextSystem::CaretPositions(std::string_view text,
-                                              const FontSpec& font) const {
-  return CaretsOf(text, Shape(text, font), false, font);
+std::vector<float> TextSystem::caret_positions(std::string_view text,
+                                               const FontSpec& font) const {
+  return carets_of(text, shape(text, font), false, font);
 }
 
-std::vector<float> TextSystem::CaretPositions(std::string_view text,
-                                              const FontSpec& font,
-                                              TextDirection direction) const {
-  return CaretsOf(text, ShapeRun(text, font, direction),
-                  direction == TextDirection::RightToLeft, font);
+std::vector<float> TextSystem::caret_positions(std::string_view text,
+                                               const FontSpec& font,
+                                               TextDirection direction) const {
+  return carets_of(text, shape_run(text, font, direction),
+                   direction == TextDirection::right_to_left, font);
 }
 
 // The x of the caret before each byte of \a text and after it, from its
 // glyphs \a shaped: a caret stands at the leading edge of its character,
-// the left one left to right, the right one right to left (\a rightToLeft,
+// the left one left to right, the right one right to left (\a right_to_left,
 // then the clusters decrease from left to right).
-std::vector<float> TextSystem::CaretsOf(std::string_view text,
-                                        const ShapedText& shaped,
-                                        bool rightToLeft,
-                                        const FontSpec& font) const {
+std::vector<float> TextSystem::carets_of(std::string_view text,
+                                         const ShapedText& shaped,
+                                         bool right_to_left,
+                                         const FontSpec& font) const {
   const std::size_t size = text.size();
   std::vector<float> carets(size + 1, 0.0f);
   if (size == 0) {
     return carets;
   }
 
-  const std::vector<std::size_t> starts = CodePointStarts(text);
+  const std::vector<std::size_t> starts = code_point_starts(text);
   if (shaped.clusters.size() == shaped.glyphs.size() &&
       !shaped.clusters.empty()) {
     // The clusters in visual order, from their leftmost glyph to the
@@ -230,31 +233,31 @@ std::vector<float> TextSystem::CaretsOf(std::string_view text,
       for (std::size_t k = first; k < point; k++) {
         const float share =
             static_cast<float>(k - first) / static_cast<float>(count);
-        carets[starts[k]] = rightToLeft ? spans[c].right - width * share
-                                        : spans[c].left + width * share;
+        carets[starts[k]] = right_to_left ? spans[c].right - width * share
+                                          : spans[c].left + width * share;
       }
     }
-    carets[size] = rightToLeft ? spans.back().left : shaped.advance;
+    carets[size] = right_to_left ? spans.back().left : shaped.advance;
   } else if (dynamic_cast<const PlaceholderTextSystem*>(this) != nullptr) {
     // The placeholder's code points all have the same advance: the
     // widths of the beginnings without measuring each anew, which took
     // time growing with the square of the text's length (finding 6 of
     // the defect analysis of 2026-12-06).
-    const float width = StringWidth(text, font);
+    const float width = string_width(text, font);
     const float advance =
         starts.empty() ? 0.0f : width / static_cast<float>(starts.size());
     for (std::size_t k = 0; k < starts.size(); k++) {
       const float before = advance * static_cast<float>(k);
-      carets[starts[k]] = rightToLeft ? width - before : before;
+      carets[starts[k]] = right_to_left ? width - before : before;
     }
-    carets[size] = rightToLeft ? 0.0f : width;
+    carets[size] = right_to_left ? 0.0f : width;
   } else {
-    const float width = StringWidth(text, font);
+    const float width = string_width(text, font);
     for (const std::size_t start : starts) {
-      const float before = StringWidth(text.substr(0, start), font);
-      carets[start] = rightToLeft ? width - before : before;
+      const float before = string_width(text.substr(0, start), font);
+      carets[start] = right_to_left ? width - before : before;
     }
-    carets[size] = rightToLeft ? 0.0f : width;
+    carets[size] = right_to_left ? 0.0f : width;
   }
 
   // bytes inside a code point: the value of its start
@@ -266,37 +269,37 @@ std::vector<float> TextSystem::CaretsOf(std::string_view text,
   return carets;
 }
 
-ShapedText TextSystem::ShapeRun(std::string_view text, const FontSpec& font,
-                                TextDirection direction) const {
-  ShapedText shaped = DoShapeRun(text, font, direction);
-  shaped.falseBoldWidth = font.falseBoldWidth;
+ShapedText TextSystem::shape_run(std::string_view text, const FontSpec& font,
+                                 TextDirection direction) const {
+  ShapedText shaped = do_shape_run(text, font, direction);
+  shaped.false_bold_width = font.false_bold_width;
   return shaped;
 }
 
-ShapedText TextSystem::DoShapeRun(std::string_view text, const FontSpec& font,
-                                  TextDirection) const {
-  return DoShape(text, font);
+ShapedText TextSystem::do_shape_run(std::string_view text, const FontSpec& font,
+                                    TextDirection) const {
+  return do_shape(text, font);
 }
 
-std::vector<DirectionRun> TextSystem::VisualRuns(std::string_view,
-                                                 std::size_t lineStart,
-                                                 std::size_t lineEnd) const {
-  return {{lineStart, lineEnd, TextDirection::LeftToRight}};
+std::vector<DirectionRun> TextSystem::visual_runs(std::string_view,
+                                                  std::size_t line_start,
+                                                  std::size_t line_end) const {
+  return {{line_start, line_end, TextDirection::left_to_right}};
 }
 
-TextDirection TextSystem::ParagraphDirection(std::string_view) const {
-  return TextDirection::LeftToRight;
+TextDirection TextSystem::paragraph_direction(std::string_view) const {
+  return TextDirection::left_to_right;
 }
 
-std::vector<FontFamilyStyle> TextSystem::Styles() const {
-  return {{"Default", "Regular", 1, BFontFace::Regular, false},
-          {"Default", "Bold", 2, BFontFace::Bold, false},
-          {"Default Mono", "Regular", 3, BFontFace::Regular, true}};
+std::vector<FontFamilyStyle> TextSystem::styles() const {
+  return {{"Default", "Regular", 1, FontFace::regular, false},
+          {"Default", "Bold", 2, FontFace::bold, false},
+          {"Default Mono", "Regular", 3, FontFace::regular, true}};
 }
 
-std::optional<FontFamilyStyle> TextSystem::Style(std::string_view family,
+std::optional<FontFamilyStyle> TextSystem::style(std::string_view family,
                                                  std::string_view style) const {
-  for (FontFamilyStyle& entry : Styles()) {
+  for (FontFamilyStyle& entry : styles()) {
     if (entry.family == family && entry.style == style) {
       return std::move(entry);
     }
@@ -304,97 +307,97 @@ std::optional<FontFamilyStyle> TextSystem::Style(std::string_view family,
   return std::nullopt;
 }
 
-FontRole TextSystem::RoleOf(gfx::FontId font) {
+FontRole TextSystem::role_of(gfx::FontId font) {
   switch (font) {
     case 2:
-      return FontRole::Bold;
+      return FontRole::bold;
     case 3:
-      return FontRole::Fixed;
+      return FontRole::fixed;
     default:
-      return FontRole::Plain;
+      return FontRole::plain;
   }
 }
 
-FontSpec TextSystem::RoleFont(FontRole role) const {
+FontSpec TextSystem::role_font(FontRole role) const {
   gfx::FontId font = 1;
-  if (role == FontRole::Bold) {
+  if (role == FontRole::bold) {
     font = 2;
-  } else if (role == FontRole::Fixed) {
+  } else if (role == FontRole::fixed) {
     font = 3;
   }
-  return {font, FontSize(role)};
+  return {font, font_size(role)};
 }
 
 namespace {
 
 // From the size of \a role to \a size; metrics scale linearly without
 // hinting (specification 13.4).
-float ScaleFrom(const TextSystem& text, FontRole role, float size) {
-  const float roleSize = text.FontSize(role);
-  return roleSize > 0 ? size / roleSize : 1.0f;
+float scale_from(const TextSystem& text, FontRole role, float size) {
+  const float role_size = text.font_size(role);
+  return role_size > 0 ? size / role_size : 1.0f;
 }
 
 }  // namespace
 
-FontHeight TextSystem::Height(const FontSpec& font) const {
-  return DoHeight(font);
+FontHeight TextSystem::height(const FontSpec& font) const {
+  return do_height(font);
 }
 
-gfx::Rect TextSystem::FontBounds(const FontSpec& font) const {
-  return DoFontBounds(font);
+gfx::Rect TextSystem::font_bounds(const FontSpec& font) const {
+  return do_font_bounds(font);
 }
 
-gfx::Rect TextSystem::DoFontBounds(const FontSpec& font) const {
-  const FontHeight height = DoHeight(font);
+gfx::Rect TextSystem::do_font_bounds(const FontSpec& font) const {
+  const FontHeight height = do_height(font);
   return {0, -height.ascent, font.size, height.descent};
 }
 
-float TextSystem::StringWidth(std::string_view text,
-                              const FontSpec& font) const {
-  return DoStringWidth(text, font);
+float TextSystem::string_width(std::string_view text,
+                               const FontSpec& font) const {
+  return do_string_width(text, font);
 }
 
-std::string TextSystem::Truncate(std::string_view text, float width,
+std::string TextSystem::truncate(std::string_view text, float width,
                                  TruncationMode mode,
                                  const FontSpec& font) const {
-  return DoTruncate(text, width, mode, font);
+  return do_truncate(text, width, mode, font);
 }
 
-ShapedText TextSystem::Shape(std::string_view text,
+ShapedText TextSystem::shape(std::string_view text,
                              const FontSpec& font) const {
-  ShapedText shaped = DoShape(text, font);
-  shaped.falseBoldWidth = font.falseBoldWidth;
+  ShapedText shaped = do_shape(text, font);
+  shaped.false_bold_width = font.false_bold_width;
   return shaped;
 }
 
-FontHeight TextSystem::DoHeight(const FontSpec& font) const {
-  const FontRole role = RoleOf(font.font);
-  const float scale = ScaleFrom(*this, role, font.size);
-  const FontHeight height = Height(role);
-  return {height.ascent * scale, height.descent * scale,
-          height.leading * scale};
+FontHeight TextSystem::do_height(const FontSpec& font) const {
+  const FontRole role = role_of(font.font);
+  const float scale = scale_from(*this, role, font.size);
+  const FontHeight metrics = height(role);
+  return {metrics.ascent * scale, metrics.descent * scale,
+          metrics.leading * scale};
 }
 
-float TextSystem::DoStringWidth(std::string_view text,
+float TextSystem::do_string_width(std::string_view text,
+                                  const FontSpec& font) const {
+  const FontRole role = role_of(font.font);
+  return string_width(text, role) * scale_from(*this, role, font.size);
+}
+
+std::string TextSystem::do_truncate(std::string_view text, float width,
+                                    TruncationMode mode,
+                                    const FontSpec& font) const {
+  const FontRole role = role_of(font.font);
+  const float scale = scale_from(*this, role, font.size);
+  return truncate(text, scale > 0 ? width / scale : width, mode, role);
+}
+
+ShapedText TextSystem::do_shape(std::string_view text,
                                 const FontSpec& font) const {
-  const FontRole role = RoleOf(font.font);
-  return StringWidth(text, role) * ScaleFrom(*this, role, font.size);
-}
-
-std::string TextSystem::DoTruncate(std::string_view text, float width,
-                                   TruncationMode mode,
-                                   const FontSpec& font) const {
-  const FontRole role = RoleOf(font.font);
-  const float scale = ScaleFrom(*this, role, font.size);
-  return Truncate(text, scale > 0 ? width / scale : width, mode, role);
-}
-
-ShapedText TextSystem::DoShape(std::string_view text,
-                               const FontSpec& font) const {
-  const FontRole role = RoleOf(font.font);
-  const float scale = ScaleFrom(*this, role, font.size);
-  ShapedText shaped = Shape(text, role);
-  shaped.sizePx *= scale;
+  const FontRole role = role_of(font.font);
+  const float scale = scale_from(*this, role, font.size);
+  ShapedText shaped = shape(text, role);
+  shaped.size_px *= scale;
   for (gfx::Point& position : shaped.positions) {
     position = {position.x * scale, position.y * scale};
   }
@@ -402,30 +405,30 @@ ShapedText TextSystem::DoShape(std::string_view text,
   return shaped;
 }
 
-std::optional<gfx::Path> TextSystem::GlyphOutline(gfx::FontId, std::uint32_t,
-                                                  float) const {
+std::optional<gfx::Path> TextSystem::glyph_outline(gfx::FontId, std::uint32_t,
+                                                   float) const {
   return std::nullopt;
 }
 
-std::vector<FontFile> TextSystem::Fonts() const { return {}; }
+std::vector<FontFile> TextSystem::fonts() const { return {}; }
 
-std::optional<std::vector<CodePointRange>> TextSystem::CodePoints(
+std::optional<std::vector<CodePointRange>> TextSystem::code_points(
     gfx::FontId /* font*/) const {
   return std::nullopt;
 }
 
-std::expected<FontFamilyStyle, Error> TextSystem::AddFont(
+std::expected<FontFamilyStyle, Error> TextSystem::add_font(
     const std::filesystem::path& /* file*/,
-    std::uint32_t /* faceIndex*/) const {
+    std::uint32_t /* face_index*/) const {
   return Failure(ErrorCode::NotSupported, "this text system cannot add fonts");
 }
 
-std::expected<FontFamilyStyle, Error> TextSystem::AddFont(
-    std::span<const std::byte> /* data*/, std::uint32_t /* faceIndex*/) const {
+std::expected<FontFamilyStyle, Error> TextSystem::add_font(
+    std::span<const std::byte> /* data*/, std::uint32_t /* face_index*/) const {
   return Failure(ErrorCode::NotSupported, "this text system cannot add fonts");
 }
 
-std::expected<void, Error> TextSystem::RemoveFont(
+std::expected<void, Error> TextSystem::remove_font(
     std::string_view /* family*/, std::string_view /* style*/) const {
   return Failure(ErrorCode::NotSupported,
                  "this text system cannot remove fonts");
@@ -433,19 +436,19 @@ std::expected<void, Error> TextSystem::RemoveFont(
 
 namespace {
 
-thread_local TextSystem::TruncationObserver sTruncationObserver;
+thread_local TextSystem::TruncationObserver truncation_observer;
 
 }  // namespace
 
-void TextSystem::SetTruncationObserver(TruncationObserver observer) {
-  sTruncationObserver = std::move(observer);
+void TextSystem::set_truncation_observer(TruncationObserver observer) {
+  truncation_observer = std::move(observer);
 }
 
-void TextSystem::ReportTruncation(std::string_view text,
-                                  std::string_view shown) {
-  if (sTruncationObserver && shown != text) {
-    sTruncationObserver(text, shown);
+void TextSystem::report_truncation(std::string_view text,
+                                   std::string_view shown) {
+  if (truncation_observer && shown != text) {
+    truncation_observer(text, shown);
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::text

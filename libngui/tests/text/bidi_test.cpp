@@ -45,8 +45,8 @@ constexpr float kTolerance = 1e-3f;
 // Hebrew and Arabic come from the test fonts (tests/data/fonts/README.md).
 class RightToLeftSource : public FontSource {
  public:
-  std::optional<FontLocation> Fallback(char32_t codePoint,
-                                       const FontFamilyStyle&) const override {
+  std::optional<FontLocation> fallback(
+      char32_t codePoint, const text::FontFamilyStyle&) const override {
     const std::string directory(NGUI_TEST_FONTS_DIR);
     if (codePoint >= 0x0590 && codePoint <= 0x05ff) {
       return FontLocation{directory + "/NotoSansHebrew-Subset.ttf", 0};
@@ -60,7 +60,7 @@ class RightToLeftSource : public FontSource {
 
 std::unique_ptr<FontTextSystem> WithRightToLeft() {
   return std::move(
-      *FontTextSystem::Create(std::make_unique<RightToLeftSource>()));
+      *FontTextSystem::create(std::make_unique<RightToLeftSource>()));
 }
 
 // "שלום" (shalom): four Hebrew letters of two bytes each.
@@ -69,7 +69,7 @@ constexpr const char* kShalom = "שלום";
 constexpr const char* kMarhaban = "مرحبا";
 
 TEST(BidiTest, ParagraphsAndLinesFollowTheBidirectionalAlgorithm) {
-  // What is tested: ParagraphDirection() and VisualRuns() of the text
+  // What is tested: paragraph_direction() and visual_runs() of the text
   // subsystem for Latin and Hebrew in both orders, digits before Hebrew,
   // text without strong characters, and an empty line.
   // Success criteria: A paragraph takes the direction of its first strong
@@ -88,34 +88,39 @@ TEST(BidiTest, ParagraphsAndLinesFollowTheBidirectionalAlgorithm) {
   const std::string rtl = std::string(kShalom) + " abc";
 
   // When / Then
-  EXPECT_EQ(text->ParagraphDirection(rtl), TextDirection::RightToLeft);
-  EXPECT_EQ(text->ParagraphDirection(ltr), TextDirection::LeftToRight);
-  EXPECT_EQ(text->ParagraphDirection(std::string("123 ") + kShalom),
-            TextDirection::RightToLeft);
-  EXPECT_EQ(text->ParagraphDirection("(!)"), TextDirection::LeftToRight);
-  EXPECT_EQ(text->VisualRuns(ltr, 0, ltr.size()),
-            (std::vector<DirectionRun>{{0, 4, TextDirection::LeftToRight},
-                                       {4, 12, TextDirection::RightToLeft},
-                                       {12, 16, TextDirection::LeftToRight}}));
-  EXPECT_EQ(text->VisualRuns(rtl, 0, rtl.size()),
-            (std::vector<DirectionRun>{{9, 12, TextDirection::LeftToRight},
-                                       {0, 9, TextDirection::RightToLeft}}));
-  EXPECT_EQ(text->VisualRuns("plain", 0, 5),
-            (std::vector<DirectionRun>{{0, 5, TextDirection::LeftToRight}}));
-  EXPECT_EQ(text->VisualRuns(rtl, 4, 4),
-            (std::vector<DirectionRun>{{4, 4, TextDirection::LeftToRight}}));
+  EXPECT_EQ(text->paragraph_direction(rtl), text::TextDirection::right_to_left);
+  EXPECT_EQ(text->paragraph_direction(ltr), text::TextDirection::left_to_right);
+  EXPECT_EQ(text->paragraph_direction(std::string("123 ") + kShalom),
+            text::TextDirection::right_to_left);
+  EXPECT_EQ(text->paragraph_direction("(!)"),
+            text::TextDirection::left_to_right);
+  EXPECT_EQ(text->visual_runs(ltr, 0, ltr.size()),
+            (std::vector<text::DirectionRun>{
+                {0, 4, text::TextDirection::left_to_right},
+                {4, 12, text::TextDirection::right_to_left},
+                {12, 16, text::TextDirection::left_to_right}}));
+  EXPECT_EQ(text->visual_runs(rtl, 0, rtl.size()),
+            (std::vector<text::DirectionRun>{
+                {9, 12, text::TextDirection::left_to_right},
+                {0, 9, text::TextDirection::right_to_left}}));
+  EXPECT_EQ(text->visual_runs("plain", 0, 5),
+            (std::vector<text::DirectionRun>{
+                {0, 5, text::TextDirection::left_to_right}}));
+  EXPECT_EQ(text->visual_runs(rtl, 4, 4),
+            (std::vector<text::DirectionRun>{
+                {4, 4, text::TextDirection::left_to_right}}));
 }
 
 TEST(BidiTest, ShapingOrdersMirrorsAndJoins) {
-  // What is tested: Shape() of "ab שלום", of "ש(א)" (a right-to-left
-  // paragraph with brackets), of "مرحبا", and ShapeRun() of "ab" right to
+  // What is tested: shape() of "ab שלום", of "ש(א)" (a right-to-left
+  // paragraph with brackets), of "مرحبا", and shape_run() of "ab" right to
   // left.
   // Success criteria: "ab שלום" has its glyphs in visual order: a, b, the
   // space, then the Hebrew letters last first (clusters 0 1 2 9 7 5 3),
   // the Hebrew in the fallback font with real glyphs. In "ש(א)" the
   // brackets are mirrored: the logical ")" is drawn as "(" at the left.
   // In "مرحبا" the first letter, drawn rightmost, joins: its glyph is not
-  // the isolated م. ShapeRun() of "ab" right to left puts b before a, as
+  // the isolated م. shape_run() of "ab" right to left puts b before a, as
   // wide as left to right.
   // Why it matters: Right-to-left text must read right to left, with its
   // brackets turned and its letters joined (module X3).
@@ -126,23 +131,25 @@ TEST(BidiTest, ShapingOrdersMirrorsAndJoins) {
   const auto text = WithRightToLeft();
 
   // When
-  const ShapedText mixed =
-      text->Shape(std::string("ab ") + kShalom, FontRole::Plain);
-  const ShapedText brackets = text->Shape("ש(א)", FontRole::Plain);
-  const ShapedText open = text->Shape("(", FontRole::Plain);
-  const ShapedText close = text->Shape(")", FontRole::Plain);
-  const ShapedText word = text->Shape(kMarhaban, FontRole::Plain);
-  const ShapedText isolated = text->Shape("م", FontRole::Plain);
-  const ShapedText reversed = text->ShapeRun(
-      "ab", text->RoleFont(FontRole::Plain), TextDirection::RightToLeft);
-  const ShapedText forward = text->ShapeRun(
-      "ab", text->RoleFont(FontRole::Plain), TextDirection::LeftToRight);
+  const text::ShapedText mixed =
+      text->shape(std::string("ab ") + kShalom, text::FontRole::plain);
+  const text::ShapedText brackets = text->shape("ש(א)", text::FontRole::plain);
+  const text::ShapedText open = text->shape("(", text::FontRole::plain);
+  const text::ShapedText close = text->shape(")", text::FontRole::plain);
+  const text::ShapedText word = text->shape(kMarhaban, text::FontRole::plain);
+  const text::ShapedText isolated = text->shape("م", text::FontRole::plain);
+  const text::ShapedText reversed =
+      text->shape_run("ab", text->role_font(text::FontRole::plain),
+                      text::TextDirection::right_to_left);
+  const text::ShapedText forward =
+      text->shape_run("ab", text->role_font(text::FontRole::plain),
+                      text::TextDirection::left_to_right);
 
   // Then
   EXPECT_EQ(mixed.clusters, (std::vector<std::uint32_t>{0, 1, 2, 9, 7, 5, 3}));
-  ASSERT_EQ(mixed.fontRuns.size(), 2u);
-  EXPECT_EQ(mixed.fontRuns[0].end, 3u);
-  EXPECT_GE(mixed.fontRuns[1].font, 4u);
+  ASSERT_EQ(mixed.font_runs.size(), 2u);
+  EXPECT_EQ(mixed.font_runs[0].end, 3u);
+  EXPECT_GE(mixed.font_runs[1].font, 4u);
   for (std::size_t g = 3; g < mixed.glyphs.size(); g++) {
     EXPECT_NE(mixed.glyphs[g], 0u);
   }
@@ -168,25 +175,27 @@ TEST(BidiTest, LayoutPutsCaretsWhereTheCharactersAre) {
   // right end, where typing goes on. The right-to-left paragraph stays
   // left aligned (alignment is absolute, as in Haiku): the caret before
   // its first letter is at its right end, after its last at 0 (in whole
-  // pixels, as PointAt() gives them).
+  // pixels, as point_at() gives them).
   // Why it matters: The caret follows the characters on the screen, not
   // their order in memory (module X3).
   //
   // Given
   const auto text = WithRightToLeft();
   const std::string mixedText = std::string("abc ") + kShalom;
-  const TextLayout mixed(*text, mixedText, FontRole::Plain, {.width = 500});
-  const TextLayout hebrew(*text, kShalom, FontRole::Plain, {.width = 500});
+  const text::TextLayout mixed(*text, mixedText, text::FontRole::plain,
+                               {.width = 500});
+  const text::TextLayout hebrew(*text, kShalom, text::FontRole::plain,
+                                {.width = 500});
 
   // When
-  const float lineWidth = mixed.LineAt(0).width;
-  const float afterAbc = mixed.PointAt(3).x;
-  const float beforeShin = mixed.PointAt(4).x;
-  const float beforeLamed = mixed.PointAt(6).x;
-  const float beforeVav = mixed.PointAt(8).x;
-  const float beforeMem = mixed.PointAt(10).x;
-  const float atEnd = mixed.PointAt(12).x;
-  const float word = text->StringWidth(kShalom, FontRole::Plain);
+  const float lineWidth = mixed.line_at(0).width;
+  const float afterAbc = mixed.point_at(3).x;
+  const float beforeShin = mixed.point_at(4).x;
+  const float beforeLamed = mixed.point_at(6).x;
+  const float beforeVav = mixed.point_at(8).x;
+  const float beforeMem = mixed.point_at(10).x;
+  const float atEnd = mixed.point_at(12).x;
+  const float word = text->string_width(kShalom, text::FontRole::plain);
 
   // Then
   EXPECT_GT(beforeShin, afterAbc);
@@ -195,9 +204,9 @@ TEST(BidiTest, LayoutPutsCaretsWhereTheCharactersAre) {
   EXPECT_GT(beforeVav, beforeMem);
   EXPECT_GT(beforeMem, beforeShin);
   EXPECT_NEAR(atEnd, lineWidth, 0.5f);
-  EXPECT_NEAR(hebrew.LineAt(0).width, word, kTolerance);
-  EXPECT_NEAR(hebrew.PointAt(0).x, word, 0.5f);
-  EXPECT_NEAR(hebrew.PointAt(8).x, 0, 0.5f);
+  EXPECT_NEAR(hebrew.line_at(0).width, word, kTolerance);
+  EXPECT_NEAR(hebrew.point_at(0).x, word, 0.5f);
+  EXPECT_NEAR(hebrew.point_at(8).x, 0, 0.5f);
 }
 
 // The offsets the caret goes through from \a from, moving with \a move
@@ -218,9 +227,9 @@ std::vector<std::size_t> Walk(std::size_t from, Move move) {
 
 TEST(BidiTest, CaretsMoveHitAndSelectVisually) {
   // What is tested: In the TextLayout of "abc שלום def" (left to right):
-  // CaretRight() from 0 and CaretLeft() from the end until they stay;
-  // OffsetAt() in the left half of ש and just left of the word's right
-  // edge; SelectionRects() of "c ש" (offsets 2 to 6).
+  // caret_right() from 0 and caret_left() from the end until they stay;
+  // offset_at() in the left half of ש and just left of the word's right
+  // edge; selection_rects() of "c ש" (offsets 2 to 6).
   // Success criteria: The caret moves over one grapheme on the screen at
   // a time: right through "abc ", then into the Hebrew word at its left
   // edge (offset 4) and over ם, ו, ל (10, 8, 6), out at its right edge
@@ -234,21 +243,23 @@ TEST(BidiTest, CaretsMoveHitAndSelectVisually) {
   // Given
   const auto text = WithRightToLeft();
   const std::string content = std::string("abc ") + kShalom + " def";
-  const TextLayout layout(*text, content, FontRole::Plain, {.width = 500});
+  const text::TextLayout layout(*text, content, text::FontRole::plain,
+                                {.width = 500});
 
   // When
   const std::vector<std::size_t> right =
-      Walk(0, [&](std::size_t offset) { return layout.CaretRight(offset); });
+      Walk(0, [&](std::size_t offset) { return layout.caret_right(offset); });
   const std::vector<std::size_t> left =
       Walk(content.size(),
-           [&](std::size_t offset) { return layout.CaretLeft(offset); });
-  const float y = layout.PointAt(0).y + 1;
-  const std::size_t inShin = layout.OffsetAt({layout.PointAt(6).x + 1, y});
-  const std::size_t atWordEnd = layout.OffsetAt({layout.PointAt(12).x - 1, y});
-  const std::vector<gfx::Rect> rects = layout.SelectionRects(2, 6);
+           [&](std::size_t offset) { return layout.caret_left(offset); });
+  const float y = layout.point_at(0).y + 1;
+  const std::size_t inShin = layout.offset_at({layout.point_at(6).x + 1, y});
+  const std::size_t atWordEnd =
+      layout.offset_at({layout.point_at(12).x - 1, y});
+  const std::vector<gfx::Rect> rects = layout.selection_rects(2, 6);
 
   // Then
-  EXPECT_TRUE(layout.HasRightToLeft());
+  EXPECT_TRUE(layout.has_right_to_left());
   EXPECT_EQ(right, (std::vector<std::size_t>{1, 2, 3, 4, 10, 8, 6, 12, 13, 14,
                                              15, 16}));
   EXPECT_EQ(left, (std::vector<std::size_t>{15, 14, 13, 12, 6, 8, 10, 4, 3, 2,
@@ -256,9 +267,9 @@ TEST(BidiTest, CaretsMoveHitAndSelectVisually) {
   EXPECT_EQ(inShin, 6u);
   EXPECT_EQ(atWordEnd, 12u);
   ASSERT_EQ(rects.size(), 2u);
-  EXPECT_NEAR(rects[0].x0, layout.PointAt(2).x, 0.5f);
-  EXPECT_NEAR(rects[0].x1, layout.PointAt(4).x, 0.5f);
-  EXPECT_NEAR(rects[1].x1, layout.PointAt(12).x, 0.5f);
+  EXPECT_NEAR(rects[0].x0, layout.point_at(2).x, 0.5f);
+  EXPECT_NEAR(rects[0].x1, layout.point_at(4).x, 0.5f);
+  EXPECT_NEAR(rects[1].x1, layout.point_at(12).x, 0.5f);
   EXPECT_GT(rects[1].x0, rects[0].x1);
 }
 
@@ -275,7 +286,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   //
   // Given
   const auto text = WithRightToLeft();
-  TextSystem::SetDefault(text.get());
+  text::TextSystem::set_default(text.get());
   BTextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
   view.SetText((std::string("abc ") + kShalom).c_str());
   view.Select(3, 3);
@@ -297,7 +308,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   }
   gfx::Region region;
   view.GetTextRegion(2, 6, &region);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(carets, (std::vector<int32>{4, 10, 8, 10, 4}));
@@ -317,21 +328,22 @@ TEST(BidiTest, ParagraphsEndAtEverySeparator) {
   //
   // Given
   const auto text = WithRightToLeft();
-  const float word = text->StringWidth(kShalom, FontRole::Plain);
+  const float word = text->string_width(kShalom, text::FontRole::plain);
 
   for (const std::string_view separator : {"\r", "\xc2\x85", "\xe2\x80\xa9"}) {
     // When
     const std::string content = "abc" + std::string(separator) + kShalom;
-    const TextLayout layout(*text, content, FontRole::Plain, {.width = 500});
+    const text::TextLayout layout(*text, content, text::FontRole::plain,
+                                  {.width = 500});
     const std::size_t start = 3 + separator.size();
 
     // Then
-    ASSERT_EQ(layout.CountLines(), 2)
+    ASSERT_EQ(layout.count_lines(), 2)
         << "separator of " << separator.size() << " bytes";
-    EXPECT_EQ(layout.LineAt(1).start, start);
-    EXPECT_TRUE(layout.HasRightToLeft());
-    EXPECT_NEAR(layout.PointAt(start).x, word, 0.5f);
-    EXPECT_NEAR(layout.PointAt(content.size()).x, 0, 0.5f);
+    EXPECT_EQ(layout.line_at(1).start, start);
+    EXPECT_TRUE(layout.has_right_to_left());
+    EXPECT_NEAR(layout.point_at(start).x, word, 0.5f);
+    EXPECT_NEAR(layout.point_at(content.size()).x, 0, 0.5f);
   }
 }
 
@@ -353,28 +365,29 @@ TEST(BidiTest, TheCaretBeforeALineEndingStaysAfterTheText) {
   //
   // Given
   const auto text = WithRightToLeft();
-  const float abcDef = text->StringWidth("abc def", FontRole::Plain);
-  const float def = text->StringWidth("def", FontRole::Plain);
+  const float abcDef = text->string_width("abc def", text::FontRole::plain);
+  const float def = text->string_width("def", text::FontRole::plain);
 
   for (const std::string_view ending :
        {"\r\n", "\r", "\xc2\x85", "\xe2\x80\xa9"}) {
     // When
     const std::string content = "abc def" + std::string(ending) + "xyz";
-    const TextLayout layout(*text, content, FontRole::Plain, {.width = 500});
-    const std::vector<gfx::Rect> selection = layout.SelectionRects(4, 7);
+    const text::TextLayout layout(*text, content, text::FontRole::plain,
+                                  {.width = 500});
+    const std::vector<gfx::Rect> selection = layout.selection_rects(4, 7);
 
     // Then
     SCOPED_TRACE(testing::Message()
                  << "line ending of " << ending.size() << " bytes");
-    ASSERT_EQ(layout.CountLines(), 2);
-    EXPECT_EQ(layout.LineAt(1).start, 7 + ending.size());
+    ASSERT_EQ(layout.count_lines(), 2);
+    EXPECT_EQ(layout.line_at(1).start, 7 + ending.size());
     for (std::size_t offset = 7; offset < 7 + ending.size(); offset++) {
-      EXPECT_NEAR(layout.PointAt(offset).x, abcDef, 0.5f)
+      EXPECT_NEAR(layout.point_at(offset).x, abcDef, 0.5f)
           << "offset " << offset;
     }
     ASSERT_EQ(selection.size(), 1u);
     EXPECT_NEAR(selection[0].x1 - selection[0].x0, def, 0.5f);
-    EXPECT_EQ(layout.OffsetAt({400, 5}), 7u);
+    EXPECT_EQ(layout.offset_at({400, 5}), 7u);
   }
 }
 
@@ -392,19 +405,19 @@ TEST(BidiTest, ControlsOfClassBInsideALineDoNotEndIt) {
   //
   // Given
   const auto text = WithRightToLeft();
-  const float abcd = text->StringWidth("abcd", FontRole::Plain);
+  const float abcd = text->string_width("abcd", text::FontRole::plain);
 
   // When
-  const TextLayout layout(*text,
-                          "ab\x1d"
-                          "cd",
-                          FontRole::Plain, {.width = 500});
+  const text::TextLayout layout(*text,
+                                "ab\x1d"
+                                "cd",
+                                text::FontRole::plain, {.width = 500});
 
   // Then
-  ASSERT_EQ(layout.CountLines(), 1);
-  EXPECT_GE(layout.PointAt(5).x, abcd - 0.5f);
-  EXPECT_GT(layout.PointAt(5).x, layout.PointAt(3).x);
-  EXPECT_GE(layout.LineAt(0).width, abcd - kTolerance);
+  ASSERT_EQ(layout.count_lines(), 1);
+  EXPECT_GE(layout.point_at(5).x, abcd - 0.5f);
+  EXPECT_GT(layout.point_at(5).x, layout.point_at(3).x);
+  EXPECT_GE(layout.line_at(0).width, abcd - kTolerance);
 }
 
 TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
@@ -422,7 +435,7 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   //
   // Given
   const auto text = WithRightToLeft();
-  TextSystem::SetDefault(text.get());
+  text::TextSystem::set_default(text.get());
   std::string content;
   for (int i = 0; i < 60; i++) {
     content += std::string("abc ") + kShalom +
@@ -456,7 +469,7 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   const std::size_t selected = glyphRuns();
   gfx::Region region;
   view->GetTextRegion(0, view->TextLength(), &region);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_GE(region.CountRects(), 30);
@@ -478,7 +491,7 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
   //
   // Given
   const auto text = WithRightToLeft();
-  TextSystem::SetDefault(text.get());
+  text::TextSystem::set_default(text.get());
   const std::string content = std::string("abc ") + kShalom + " def";
   const auto press = [&](int32 caret, char key, bool undo = false) {
     BTextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
@@ -505,7 +518,7 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
   const auto at8 = press(8, keys::kBackspace);
   const auto deleted = press(4, keys::kDelete);
   const auto undone = press(12, keys::kBackspace, true);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(at12, (std::tuple{without(10), 10, 10}));
@@ -543,7 +556,7 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
   //
   // Given
   auto text = WithRightToLeft();
-  TextSystem::SetDefault(text.get());
+  text::TextSystem::set_default(text.get());
   auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 300, 50}, "view",
                                           gfx::Rect{0, 0, 300, 50});
   view->SetText(std::string(kShalom) + " abc");
@@ -563,7 +576,7 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
     (void)view.release();
     (void)text.release();
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(returned) << "FindWord() loops for ever";
@@ -621,7 +634,7 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
   //
   // Given
   auto text = WithRightToLeft();
-  TextSystem::SetDefault(text.get());
+  text::TextSystem::set_default(text.get());
   const std::string content = std::string(kShalom) + " abc";
   const BMessenger window =
       *BLooper::Run(std::make_unique<TextWindow>(content));
@@ -663,7 +676,7 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
     // the window's thread still uses it
     (void)text.release();
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(answered) << "the window does not answer after key "

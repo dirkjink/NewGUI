@@ -44,24 +44,24 @@ struct FcFontSet {
   int sfont;
   FcPattern** fonts;
 };
-enum FcResult { FcResultMatch = 0 };
-enum FcMatchKind { FcMatchPattern = 0 };
+enum FcResult { fc_result_match = 0 };
+enum FcMatchKind { fc_match_pattern = 0 };
 
-constexpr const char* kFamily = "family";
-constexpr const char* kStyle = "style";
-constexpr const char* kFile = "file";
-constexpr const char* kIndex = "index";
-constexpr const char* kWeight = "weight";
-constexpr const char* kSlant = "slant";
-constexpr const char* kSpacing = "spacing";
-constexpr const char* kCharSet = "charset";
-constexpr const char* kFontFormat = "fontformat";
-constexpr int kWeightLight = 50;
-constexpr int kWeightRegular = 80;
-constexpr int kWeightBold = 200;
-constexpr int kWeightHeavy = 210;
-constexpr int kSlantItalic = 100;
-constexpr int kMono = 100;
+constexpr const char* family_object = "family";
+constexpr const char* style_object = "style";
+constexpr const char* file_object = "file";
+constexpr const char* index_object = "index";
+constexpr const char* weight_object = "weight";
+constexpr const char* slant_object = "slant";
+constexpr const char* spacing_object = "spacing";
+constexpr const char* char_set_object = "charset";
+constexpr const char* font_format_object = "fontformat";
+constexpr int weight_light = 50;
+constexpr int weight_regular = 80;
+constexpr int weight_bold = 200;
+constexpr int weight_heavy = 210;
+constexpr int slant_italic = 100;
+constexpr int spacing_mono = 100;
 
 // The functions of the library, loaded once per process and never
 // unloaded: fontconfig keeps global state (interned strings, the default
@@ -69,39 +69,40 @@ constexpr int kMono = 100;
 // other code of the process may use fontconfig.
 struct Fontconfig {
   void* library = nullptr;
-  FcConfig* (*InitLoadConfigAndFonts)() = nullptr;
-  FcConfig* (*ConfigCreate)() = nullptr;
-  FcBool (*ConfigParseAndLoad)(FcConfig*, const FcChar8*, FcBool) = nullptr;
-  FcBool (*ConfigBuildFonts)(FcConfig*) = nullptr;
-  void (*ConfigDestroy)(FcConfig*) = nullptr;
-  FcPattern* (*PatternCreate)() = nullptr;
-  void (*PatternDestroy)(FcPattern*) = nullptr;
-  FcBool (*PatternAddString)(FcPattern*, const char*, const FcChar8*) = nullptr;
-  FcBool (*PatternAddInteger)(FcPattern*, const char*, int) = nullptr;
-  FcBool (*PatternAddCharSet)(FcPattern*, const char*,
-                              const FcCharSet*) = nullptr;
-  FcResult (*PatternGetString)(const FcPattern*, const char*, int,
-                               FcChar8**) = nullptr;
-  FcResult (*PatternGetInteger)(const FcPattern*, const char*, int,
-                                int*) = nullptr;
-  FcResult (*PatternGetCharSet)(const FcPattern*, const char*, int,
-                                FcCharSet**) = nullptr;
-  FcCharSet* (*CharSetCreate)() = nullptr;
-  FcBool (*CharSetAddChar)(FcCharSet*, FcChar32) = nullptr;
-  FcBool (*CharSetHasChar)(const FcCharSet*, FcChar32) = nullptr;
-  void (*CharSetDestroy)(FcCharSet*) = nullptr;
-  FcBool (*ConfigSubstitute)(FcConfig*, FcPattern*, FcMatchKind) = nullptr;
-  void (*DefaultSubstitute)(FcPattern*) = nullptr;
-  FcFontSet* (*FontSort)(FcConfig*, FcPattern*, FcBool, FcCharSet**,
-                         FcResult*) = nullptr;
-  FcFontSet* (*FontList)(FcConfig*, FcPattern*, FcObjectSet*) = nullptr;
-  void (*FontSetDestroy)(FcFontSet*) = nullptr;
-  FcObjectSet* (*ObjectSetCreate)() = nullptr;
-  FcBool (*ObjectSetAdd)(FcObjectSet*, const char*) = nullptr;
-  void (*ObjectSetDestroy)(FcObjectSet*) = nullptr;
+  FcConfig* (*init_load_config_and_fonts)() = nullptr;
+  FcConfig* (*config_create)() = nullptr;
+  FcBool (*config_parse_and_load)(FcConfig*, const FcChar8*, FcBool) = nullptr;
+  FcBool (*config_build_fonts)(FcConfig*) = nullptr;
+  void (*config_destroy)(FcConfig*) = nullptr;
+  FcPattern* (*pattern_create)() = nullptr;
+  void (*pattern_destroy)(FcPattern*) = nullptr;
+  FcBool (*pattern_add_string)(FcPattern*, const char*,
+                               const FcChar8*) = nullptr;
+  FcBool (*pattern_add_integer)(FcPattern*, const char*, int) = nullptr;
+  FcBool (*pattern_add_char_set)(FcPattern*, const char*,
+                                 const FcCharSet*) = nullptr;
+  FcResult (*pattern_get_string)(const FcPattern*, const char*, int,
+                                 FcChar8**) = nullptr;
+  FcResult (*pattern_get_integer)(const FcPattern*, const char*, int,
+                                  int*) = nullptr;
+  FcResult (*pattern_get_char_set)(const FcPattern*, const char*, int,
+                                   FcCharSet**) = nullptr;
+  FcCharSet* (*char_set_create)() = nullptr;
+  FcBool (*char_set_add_char)(FcCharSet*, FcChar32) = nullptr;
+  FcBool (*char_set_has_char)(const FcCharSet*, FcChar32) = nullptr;
+  void (*char_set_destroy)(FcCharSet*) = nullptr;
+  FcBool (*config_substitute)(FcConfig*, FcPattern*, FcMatchKind) = nullptr;
+  void (*default_substitute)(FcPattern*) = nullptr;
+  FcFontSet* (*font_sort)(FcConfig*, FcPattern*, FcBool, FcCharSet**,
+                          FcResult*) = nullptr;
+  FcFontSet* (*font_list)(FcConfig*, FcPattern*, FcObjectSet*) = nullptr;
+  void (*font_set_destroy)(FcFontSet*) = nullptr;
+  FcObjectSet* (*object_set_create)() = nullptr;
+  FcBool (*object_set_add)(FcObjectSet*, const char*) = nullptr;
+  void (*object_set_destroy)(FcObjectSet*) = nullptr;
 
   // Loads the library and its functions; false if it or one is missing.
-  bool Load() {
+  bool load() {
     library = dlopen("libfontconfig.so.1", RTLD_NOW | RTLD_LOCAL);
     if (library == nullptr) {
       return false;
@@ -114,40 +115,40 @@ struct Fontconfig {
       function =
           reinterpret_cast<std::remove_reference_t<decltype(function)>>(symbol);
     };
-    bind(InitLoadConfigAndFonts, "FcInitLoadConfigAndFonts");
-    bind(ConfigCreate, "FcConfigCreate");
-    bind(ConfigParseAndLoad, "FcConfigParseAndLoad");
-    bind(ConfigBuildFonts, "FcConfigBuildFonts");
-    bind(ConfigDestroy, "FcConfigDestroy");
-    bind(PatternCreate, "FcPatternCreate");
-    bind(PatternDestroy, "FcPatternDestroy");
-    bind(PatternAddString, "FcPatternAddString");
-    bind(PatternAddInteger, "FcPatternAddInteger");
-    bind(PatternAddCharSet, "FcPatternAddCharSet");
-    bind(PatternGetString, "FcPatternGetString");
-    bind(PatternGetInteger, "FcPatternGetInteger");
-    bind(PatternGetCharSet, "FcPatternGetCharSet");
-    bind(CharSetCreate, "FcCharSetCreate");
-    bind(CharSetAddChar, "FcCharSetAddChar");
-    bind(CharSetHasChar, "FcCharSetHasChar");
-    bind(CharSetDestroy, "FcCharSetDestroy");
-    bind(ConfigSubstitute, "FcConfigSubstitute");
-    bind(DefaultSubstitute, "FcDefaultSubstitute");
-    bind(FontSort, "FcFontSort");
-    bind(FontList, "FcFontList");
-    bind(FontSetDestroy, "FcFontSetDestroy");
-    bind(ObjectSetCreate, "FcObjectSetCreate");
-    bind(ObjectSetAdd, "FcObjectSetAdd");
-    bind(ObjectSetDestroy, "FcObjectSetDestroy");
+    bind(init_load_config_and_fonts, "FcInitLoadConfigAndFonts");
+    bind(config_create, "FcConfigCreate");
+    bind(config_parse_and_load, "FcConfigParseAndLoad");
+    bind(config_build_fonts, "FcConfigBuildFonts");
+    bind(config_destroy, "FcConfigDestroy");
+    bind(pattern_create, "FcPatternCreate");
+    bind(pattern_destroy, "FcPatternDestroy");
+    bind(pattern_add_string, "FcPatternAddString");
+    bind(pattern_add_integer, "FcPatternAddInteger");
+    bind(pattern_add_char_set, "FcPatternAddCharSet");
+    bind(pattern_get_string, "FcPatternGetString");
+    bind(pattern_get_integer, "FcPatternGetInteger");
+    bind(pattern_get_char_set, "FcPatternGetCharSet");
+    bind(char_set_create, "FcCharSetCreate");
+    bind(char_set_add_char, "FcCharSetAddChar");
+    bind(char_set_has_char, "FcCharSetHasChar");
+    bind(char_set_destroy, "FcCharSetDestroy");
+    bind(config_substitute, "FcConfigSubstitute");
+    bind(default_substitute, "FcDefaultSubstitute");
+    bind(font_sort, "FcFontSort");
+    bind(font_list, "FcFontList");
+    bind(font_set_destroy, "FcFontSetDestroy");
+    bind(object_set_create, "FcObjectSetCreate");
+    bind(object_set_add, "FcObjectSetAdd");
+    bind(object_set_destroy, "FcObjectSetDestroy");
     return complete;
   }
 };
 
 // The library, or nullptr if it or a function is missing.
-const Fontconfig* Library() {
+const Fontconfig* library() {
   static const Fontconfig* const library = []() -> const Fontconfig* {
     static Fontconfig functions;
-    return functions.Load() ? &functions : nullptr;
+    return functions.load() ? &functions : nullptr;
   }();
   return library;
 }
@@ -155,108 +156,109 @@ const Fontconfig* Library() {
 class FontconfigSource final : public FontSource {
  public:
   FontconfigSource(const Fontconfig* functions, FcConfig* config)
-      : fFc(functions), fConfig(config) {}
+      : fc_(functions), config_(config) {}
 
-  ~FontconfigSource() override { fFc->ConfigDestroy(fConfig); }
+  ~FontconfigSource() override { fc_->config_destroy(config_); }
 
-  std::optional<FontLocation> Fallback(
-      char32_t codePoint, const FontFamilyStyle& like) const override {
+  std::optional<FontLocation> fallback(
+      char32_t code_point, const FontFamilyStyle& like) const override {
     // fontconfig's configuration is shared; one query at a time
-    std::scoped_lock lock(fLock);
-    FcPattern* pattern = fFc->PatternCreate();
+    std::scoped_lock lock(lock_);
+    FcPattern* pattern = fc_->pattern_create();
     if (!like.family.empty()) {
-      (void)fFc->PatternAddString(
-          pattern, kFamily,
+      (void)fc_->pattern_add_string(
+          pattern, family_object,
           reinterpret_cast<const FcChar8*>(like.family.c_str()));
     }
-    int weight = kWeightRegular;
-    if (like.face.Has(BFontFace::Bold)) {
-      weight = kWeightBold;
-    } else if (like.face.Has(BFontFace::Heavy)) {
-      weight = kWeightHeavy;
-    } else if (like.face.Has(BFontFace::Light)) {
-      weight = kWeightLight;
+    int weight = weight_regular;
+    if (like.face.Has(FontFace::bold)) {
+      weight = weight_bold;
+    } else if (like.face.Has(FontFace::heavy)) {
+      weight = weight_heavy;
+    } else if (like.face.Has(FontFace::light)) {
+      weight = weight_light;
     }
-    (void)fFc->PatternAddInteger(pattern, kWeight, weight);
-    if (like.face.Has(BFontFace::Italic)) {
-      (void)fFc->PatternAddInteger(pattern, kSlant, kSlantItalic);
+    (void)fc_->pattern_add_integer(pattern, weight_object, weight);
+    if (like.face.Has(FontFace::italic)) {
+      (void)fc_->pattern_add_integer(pattern, slant_object, slant_italic);
     }
-    FcCharSet* wanted = fFc->CharSetCreate();
-    (void)fFc->CharSetAddChar(wanted, codePoint);
-    (void)fFc->PatternAddCharSet(pattern, kCharSet, wanted);
-    fFc->CharSetDestroy(wanted);
-    (void)fFc->ConfigSubstitute(fConfig, pattern, FcMatchPattern);
-    fFc->DefaultSubstitute(pattern);
+    FcCharSet* wanted = fc_->char_set_create();
+    (void)fc_->char_set_add_char(wanted, code_point);
+    (void)fc_->pattern_add_char_set(pattern, char_set_object, wanted);
+    fc_->char_set_destroy(wanted);
+    (void)fc_->config_substitute(config_, pattern, fc_match_pattern);
+    fc_->default_substitute(pattern);
 
-    FcResult result = FcResultMatch;
-    FcFontSet* sorted = fFc->FontSort(fConfig, pattern, 0, nullptr, &result);
-    fFc->PatternDestroy(pattern);
+    FcResult result = fc_result_match;
+    FcFontSet* sorted = fc_->font_sort(config_, pattern, 0, nullptr, &result);
+    fc_->pattern_destroy(pattern);
     std::optional<FontLocation> found;
     for (int i = 0;
          sorted != nullptr && i < sorted->nfont && !found.has_value(); i++) {
       const FcPattern* font = sorted->fonts[i];
-      FcCharSet* charSet = nullptr;
-      if (fFc->PatternGetCharSet(font, kCharSet, 0, &charSet) !=
-              FcResultMatch ||
-          !fFc->CharSetHasChar(charSet, codePoint)) {
+      FcCharSet* char_set = nullptr;
+      if (fc_->pattern_get_char_set(font, char_set_object, 0, &char_set) !=
+              fc_result_match ||
+          !fc_->char_set_has_char(char_set, code_point)) {
         continue;
       }
-      found = _Location(font);
+      found = location(font);
     }
     if (sorted != nullptr) {
-      fFc->FontSetDestroy(sorted);
+      fc_->font_set_destroy(sorted);
     }
     return found;
   }
 
-  std::vector<SourceFont> List() const override {
-    std::scoped_lock lock(fLock);
-    FcPattern* pattern = fFc->PatternCreate();
-    FcObjectSet* objects = fFc->ObjectSetCreate();
-    for (const char* object : {kFamily, kStyle, kFile, kIndex, kWeight, kSlant,
-                               kSpacing, kFontFormat}) {
-      (void)fFc->ObjectSetAdd(objects, object);
+  std::vector<SourceFont> list() const override {
+    std::scoped_lock lock(lock_);
+    FcPattern* pattern = fc_->pattern_create();
+    FcObjectSet* objects = fc_->object_set_create();
+    for (const char* object :
+         {family_object, style_object, file_object, index_object, weight_object,
+          slant_object, spacing_object, font_format_object}) {
+      (void)fc_->object_set_add(objects, object);
     }
-    FcFontSet* fonts = fFc->FontList(fConfig, pattern, objects);
-    fFc->ObjectSetDestroy(objects);
-    fFc->PatternDestroy(pattern);
+    FcFontSet* fonts = fc_->font_list(config_, pattern, objects);
+    fc_->object_set_destroy(objects);
+    fc_->pattern_destroy(pattern);
 
     std::vector<SourceFont> list;
     std::set<std::pair<std::string, std::string>> seen;
     for (int i = 0; fonts != nullptr && i < fonts->nfont; i++) {
       const FcPattern* font = fonts->fonts[i];
-      std::optional<FontLocation> location = _Location(font);
-      const std::string family = _String(font, kFamily);
-      const std::string style = _String(font, kStyle);
-      if (!location.has_value() || family.empty() || style.empty() ||
+      std::optional<FontLocation> found = location(font);
+      const std::string family = string(font, family_object);
+      const std::string style = string(font, style_object);
+      if (!found.has_value() || family.empty() || style.empty() ||
           !seen.emplace(family, style).second) {
         continue;
       }
-      int weight = kWeightRegular;
+      int weight = weight_regular;
       int slant = 0;
       int spacing = 0;
-      (void)fFc->PatternGetInteger(font, kWeight, 0, &weight);
-      (void)fFc->PatternGetInteger(font, kSlant, 0, &slant);
-      (void)fFc->PatternGetInteger(font, kSpacing, 0, &spacing);
-      BFontFaceFlags face;
-      if (weight >= kWeightHeavy) {
-        face |= BFontFace::Heavy;
-      } else if (weight >= kWeightBold) {
-        face |= BFontFace::Bold;
-      } else if (weight <= kWeightLight) {
-        face |= BFontFace::Light;
+      (void)fc_->pattern_get_integer(font, weight_object, 0, &weight);
+      (void)fc_->pattern_get_integer(font, slant_object, 0, &slant);
+      (void)fc_->pattern_get_integer(font, spacing_object, 0, &spacing);
+      FontFaceFlags face;
+      if (weight >= weight_heavy) {
+        face |= FontFace::heavy;
+      } else if (weight >= weight_bold) {
+        face |= FontFace::bold;
+      } else if (weight <= weight_light) {
+        face |= FontFace::light;
       }
-      if (slant >= kSlantItalic) {
-        face |= BFontFace::Italic;
+      if (slant >= slant_italic) {
+        face |= FontFace::italic;
       }
       if (face.IsEmpty()) {
-        face = BFontFace::Regular;
+        face = FontFace::regular;
       }
       list.push_back(
-          {std::move(*location), family, style, face, spacing >= kMono});
+          {std::move(*found), family, style, face, spacing >= spacing_mono});
     }
     if (fonts != nullptr) {
-      fFc->FontSetDestroy(fonts);
+      fc_->font_set_destroy(fonts);
     }
     std::ranges::sort(list, [](const SourceFont& a, const SourceFont& b) {
       return std::tie(a.family, a.style) < std::tie(b.family, b.style);
@@ -265,9 +267,9 @@ class FontconfigSource final : public FontSource {
   }
 
  private:
-  std::string _String(const FcPattern* font, const char* object) const {
+  std::string string(const FcPattern* font, const char* object) const {
     FcChar8* value = nullptr;
-    if (fFc->PatternGetString(font, object, 0, &value) != FcResultMatch ||
+    if (fc_->pattern_get_string(font, object, 0, &value) != fc_result_match ||
         value == nullptr) {
       return {};
     }
@@ -276,43 +278,43 @@ class FontconfigSource final : public FontSource {
 
   // The file and face of \a font, if the text subsystem can read it: an
   // OpenType font with TrueType or CFF outlines (not Type 1 or bitmaps).
-  std::optional<FontLocation> _Location(const FcPattern* font) const {
-    const std::string format = _String(font, kFontFormat);
-    const std::string file = _String(font, kFile);
+  std::optional<FontLocation> location(const FcPattern* font) const {
+    const std::string format = string(font, font_format_object);
+    const std::string file = string(font, file_object);
     if ((format != "TrueType" && format != "CFF") || file.empty()) {
       return std::nullopt;
     }
     int index = 0;
-    (void)fFc->PatternGetInteger(font, kIndex, 0, &index);
+    (void)fc_->pattern_get_integer(font, index_object, 0, &index);
     // the upper 16 bits name an instance of a variable font
     return FontLocation{file, static_cast<std::uint32_t>(index) & 0xffffu};
   }
 
-  mutable std::mutex fLock;
-  const Fontconfig* fFc;
-  FcConfig* fConfig;
+  mutable std::mutex lock_;
+  const Fontconfig* fc_;
+  FcConfig* config_;
 };
 
 }  // namespace
 
-std::expected<std::unique_ptr<FontSource>, Error> CreateFontconfigSource(
-    std::string_view configFile) {
-  const Fontconfig* functions = Library();
+std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
+    std::string_view config_file) {
+  const Fontconfig* functions = library();
   if (functions == nullptr) {
     return Failure(ErrorCode::NotSupported,
                    "libfontconfig.so.1 cannot be loaded");
   }
   FcConfig* config = nullptr;
-  if (configFile.empty()) {
-    config = functions->InitLoadConfigAndFonts();
+  if (config_file.empty()) {
+    config = functions->init_load_config_and_fonts();
   } else {
-    config = functions->ConfigCreate();
-    const std::string file(configFile);
+    config = functions->config_create();
+    const std::string file(config_file);
     if (config != nullptr &&
-        (!functions->ConfigParseAndLoad(
+        (!functions->config_parse_and_load(
              config, reinterpret_cast<const FcChar8*>(file.c_str()), 1) ||
-         !functions->ConfigBuildFonts(config))) {
-      functions->ConfigDestroy(config);
+         !functions->config_build_fonts(config))) {
+      functions->config_destroy(config);
       config = nullptr;
     }
   }
@@ -325,7 +327,7 @@ std::expected<std::unique_ptr<FontSource>, Error> CreateFontconfigSource(
 
 #else
 
-std::expected<std::unique_ptr<FontSource>, Error> CreateFontconfigSource(
+std::expected<std::unique_ptr<FontSource>, Error> create_fontconfig_source(
     std::string_view) {
   return Failure(ErrorCode::NotSupported, "no fontconfig on this system");
 }

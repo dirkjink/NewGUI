@@ -44,7 +44,8 @@ static const float kRadius = 3.0f;
 
 static const float kButtonPopUpIndicatorWidth = 11;
 
-FlatControlLook::FlatControlLook(const TextSystem& text, const Palette& palette)
+FlatControlLook::FlatControlLook(const text::TextSystem& text,
+                                 const Palette& palette)
     : HaikuControlLook(text, palette) {}
 
 FlatControlLook::~FlatControlLook() {}

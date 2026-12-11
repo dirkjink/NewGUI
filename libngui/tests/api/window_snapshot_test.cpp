@@ -65,7 +65,7 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-snapshot-test");
   Driver driver(app);
   const BMessenger window = OpenWindow();
@@ -96,7 +96,7 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   const auto gone = BWindow::Snapshot(window).get();
   const auto goneFrame = BWindow::CaptureFrame(window).get();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(whole.has_value()) << whole.error().message;
@@ -163,7 +163,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const BMessenger window = *BLooper::Run(std::make_unique<SelfShotWindow>());
 
   // When
@@ -172,7 +172,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(reply.GetSize("snapshot", {0, 0}), (gfx::Size{120, 80}));
@@ -194,7 +194,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   auto owned = std::make_unique<BWindow>(gfx::Rect{50, 50, 170, 130}, "Filter",
                                          BWindowLook::Titled);
   (void)owned->UseBackend(std::make_unique<PixelBackend>());
@@ -222,7 +222,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(reply.GetSize("snapshot", {0, 0}), (gfx::Size{120, 80}));
@@ -249,7 +249,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-record-test");
   Driver driver(app);
   const BMessenger window = OpenWindow();
@@ -281,7 +281,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   const auto gone = BWindow::Record(window).get();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(whole.has_value()) << whole.error().message;

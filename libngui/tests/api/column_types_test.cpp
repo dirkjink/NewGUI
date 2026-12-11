@@ -66,7 +66,7 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 400, 300}, "columns");
   auto& list = static_cast<BColumnListView&>(
       *window.AddChild(std::make_unique<BColumnListView>(
@@ -161,7 +161,7 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   EXPECT_TRUE(bitmapColumn->AcceptsField(&bitmapField));
   EXPECT_FALSE(bitmapColumn->AcceptsField(&stringField));
   EXPECT_EQ(bitmapColumn->CompareFields(&bitmapField, &bitmapField), 0);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

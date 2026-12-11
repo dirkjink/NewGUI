@@ -12,7 +12,7 @@
  *   SetLayout() keeps it out; DoLayout() therefore does not take it out and
  *   put it back.
  * - Draw() clips the label out with Canvas::ClipOutRect(); the label is
- *   bold (Haiku sets be_bold_font), measured with TextSystem::Default().
+ *   bold (Haiku sets be_bold_font), measured with TextSystem::get_default().
  * - The view color is the panel background, or the parent's when attached
  *   (AdoptParentColors()).
  * - A look that fills groups (ControlLook::GroupBackground(), specification
@@ -187,7 +187,7 @@ void BBox::Draw(DrawContext& context) {
   canvas.Restore();
 
   if (!fLabel.empty()) {
-    const FontHeight fontHeight =
+    const text::FontHeight fontHeight =
         detail::ViewText::Height(context.font, context.text, _FontRole());
 
     // offset label up by 1/6 the font height
@@ -196,9 +196,9 @@ void BBox::Draw(DrawContext& context) {
 
     const gfx::Paint paint{.color =
                                context.palette.Get(BColorWhich::PanelText)};
-    const ShapedText shaped = detail::ViewText::Shape(
+    const text::ShapedText shaped = detail::ViewText::Shape(
         context.font, context.text, fLabel, _FontRole());
-    shaped.Draw(canvas, {10.0f, fontHeight.ascent - yOffset}, paint);
+    shaped.draw(canvas, {10.0f, fontHeight.ascent - yOffset}, paint);
   }
 }
 
@@ -354,7 +354,7 @@ void BBox::_InitObject() {
   fLayoutData = LayoutData();
 
   // Haiku's be_bold_font, as long as the program sets no font
-  _SetFontRole(FontRole::Bold);
+  _SetFontRole(text::FontRole::bold);
 
   // AdoptSystemColors()
   SetViewUIColor(BColorWhich::PanelBackground);
@@ -456,8 +456,8 @@ void BBox::_ValidateLayoutData() {
   if (!fLabel.empty()) {
     // leave 6 pixels of the frame, and have a gap of 4 pixels between
     // the frame and the text on either side
-    const TextSystem& text = TextSystem::Default();
-    const FontHeight fontHeight =
+    const text::TextSystem& text = text::TextSystem::get_default();
+    const text::FontHeight fontHeight =
         detail::ViewText::Height(_OwnFont(), text, _FontRole());
     fLayoutData.labelBox = FromBRect(BRect(
         6.0f, 0,
@@ -479,8 +479,8 @@ void BBox::_ValidateLayoutData() {
   fLayoutData.surface = fStyle == BBorderStyle::Fancy &&
                         Look().GroupBackground(_Palette()).has_value();
   if (fLayoutData.surface) {
-    const Insets insets =
-        Look().FrameInsets(TextSystem::Default(), FrameType::Group, {});
+    const Insets insets = Look().FrameInsets(text::TextSystem::get_default(),
+                                             FrameType::Group, {});
     fLayoutData.insetLeft = insets.left;
     fLayoutData.insetTop = labelHeight + insets.top;
     fLayoutData.insetRight = insets.right;

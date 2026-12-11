@@ -85,7 +85,7 @@ inline std::string LookPluginBuildKey() {
     A plugin links libngui statically and so has its own copy of the code
     it uses. It must draw only through the DrawContext it is given (its
     Canvas, Palette and TextSystem), as rule L3 asks of every look: the
-    toolkit's global objects (TextSystem::Default(), Palette::Default(),
+    toolkit's global objects (TextSystem::get_default(), Palette::Default(),
     images of BBitmap) are other ones in the plugin.
 */
 #define NGUI_LOOK_PLUGIN(create)                                         \

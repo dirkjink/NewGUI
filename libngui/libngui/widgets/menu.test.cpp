@@ -1799,8 +1799,9 @@ TEST(MenuFieldTest, TheBarShowsTheMarkedItemBesideTheLabel) {
   const gfx::Rect bar = field->MenuBar()->Frame();
   const gfx::Size barMin = field->MenuBar()->MinSize();
   const float divider =
-      std::ceil(TextSystem::Default().StringWidth("Size:", FontRole::Plain)) +
-      field->Look().DefaultLabelSpacing(TextSystem::Default());
+      std::ceil(text::TextSystem::get_default().string_width(
+          "Size:", text::FontRole::plain)) +
+      field->Look().DefaultLabelSpacing(text::TextSystem::get_default());
   field->SetEnabled(false);
 
   // Then
@@ -1902,8 +1903,8 @@ class FieldWindow : public BWindow {
     const std::size_t colorAt = probeDump.find("color=");
     const std::string color =
         probeDump.substr(colorAt, probeDump.find(')', colorAt) - colorAt + 1);
-    const std::string tree = gfx::DumpText(
-        *fField->RecordTree({caps, palette, TextSystem::Default(), 1}));
+    const std::string tree = gfx::DumpText(*fField->RecordTree(
+        {caps, palette, text::TextSystem::get_default(), 1}));
     const std::size_t own = tree.find("DrawList offset=");
     const std::string field =
         tree.substr(own, tree.find("DrawList offset=", own + 1) - own);
@@ -2129,7 +2130,7 @@ class MarginLook : public test::StubLook {
     return {"menu-margins", "Menu margins", 1, ConformanceLevel::C1, {}};
   }
 
-  Insets MenuItemMargins(const TextSystem&) const override {
+  Insets MenuItemMargins(const text::TextSystem&) const override {
     return {30, 3, 20, 1};
   }
 
@@ -2242,7 +2243,8 @@ TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
   const FieldState before = field.Ask();
   const MarginLook margins;
   const float haiku =
-      margins.ControlLook::MenuItemMargins(TextSystem::Default()).left;
+      margins.ControlLook::MenuItemMargins(text::TextSystem::get_default())
+          .left;
 
   // When
   field.Click(Center(before.item));

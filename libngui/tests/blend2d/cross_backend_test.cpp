@@ -42,13 +42,14 @@ using namespace ngui::gfx;
 using namespace ngui::test;
 
 // \a list rendered by Skia (first) and by Blend2D (second) at \a scale.
-std::pair<Image, Image> RenderBoth(const DisplayList& list, float scale,
-                                   const std::vector<FontFile>& fonts = {}) {
+std::pair<Image, Image> RenderBoth(
+    const DisplayList& list, float scale,
+    const std::vector<text::FontFile>& fonts = {}) {
   SkiaBackend skia;
   Blend2DBackend blend2d;
-  for (const FontFile& font : fonts) {
-    (void)skia.AddFont(font.id, font.data, font.faceIndex);
-    (void)blend2d.AddFont(font.id, font.data, font.faceIndex);
+  for (const text::FontFile& font : fonts) {
+    (void)skia.AddFont(font.id, font.data, font.face_index);
+    (void)blend2d.AddFont(font.id, font.data, font.face_index);
   }
   auto reference = render_to_image(skia, list, scale);
   auto actual = render_to_image(blend2d, list, scale);
@@ -217,20 +218,20 @@ TEST(CrossBackendTest, TextLooksTheSame) {
   // with the backend.
   //
   // Given
-  const auto text = text::FontTextSystem::CreateBundled(12);
+  const auto text = text::FontTextSystem::create_bundled(12);
   ASSERT_TRUE(text.has_value());
   Canvas canvas({0, 0, 220, 50});
   canvas.FillRect({0, 0, 220, 50}, {.color = {1, 1, 1, 1}});
   (*text)
-      ->Shape("Haiku's Interface Kit", FontRole::Plain)
-      .Draw(canvas, {4, 16}, {.color = {0, 0, 0, 1}});
+      ->shape("Haiku's Interface Kit", text::FontRole::plain)
+      .draw(canvas, {4, 16}, {.color = {0, 0, 0, 1}});
   (*text)
-      ->Shape("Quick brown fox", FontRole::Bold)
-      .Draw(canvas, {4, 40}, {.color = {0.2f, 0.2f, 0.6f, 1}});
+      ->shape("Quick brown fox", text::FontRole::bold)
+      .draw(canvas, {4, 40}, {.color = {0.2f, 0.2f, 0.6f, 1}});
   const DisplayListRef list = canvas.Finish();
 
   // When
-  const auto [reference, actual] = RenderBoth(*list, 1, (*text)->Fonts());
+  const auto [reference, actual] = RenderBoth(*list, 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison alike = compare_rasterizers(reference, actual);
@@ -249,15 +250,15 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame) {
   // (specification 16); every backend must turn them, the same way.
   //
   // Given
-  const auto text = text::FontTextSystem::CreateBundled(12);
+  const auto text = text::FontTextSystem::create_bundled(12);
   ASSERT_TRUE(text.has_value());
-  const auto word = (*text)->Shape("Tabs", FontRole::Plain);
+  const auto word = (*text)->shape("Tabs", text::FontRole::plain);
   const auto turned = [&](std::initializer_list<QuarterTurn> turns) {
     Canvas canvas({0, 0, 120, 120});
     canvas.FillRect({0, 0, 120, 120}, {.color = {1, 1, 1, 1}});
     for (const QuarterTurn turn : turns) {
       canvas.SetTextTurn(turn, {60, 60});
-      word.Draw(canvas, {45, 30}, {.color = {0, 0, 0, 1}});
+      word.draw(canvas, {45, 30}, {.color = {0, 0, 0, 1}});
     }
     return canvas.Finish();
   };
@@ -285,9 +286,9 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame) {
   };
 
   // When
-  const auto [reference, actual] = RenderBoth(*all, 1, (*text)->Fonts());
+  const auto [reference, actual] = RenderBoth(*all, 1, (*text)->fonts());
   const auto [skiaTurned, blend2dTurned] =
-      RenderBoth(*clockwise, 1, (*text)->Fonts());
+      RenderBoth(*clockwise, 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison alike = compare_rasterizers(reference, actual);
@@ -314,14 +315,14 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
   // specification 16) thickens the glyphs on every backend, the same way.
   //
   // Given
-  const auto text = text::FontTextSystem::CreateBundled(16);
+  const auto text = text::FontTextSystem::create_bundled(16);
   ASSERT_TRUE(text.has_value());
   const auto drawn = [&](float bold) {
     Canvas canvas({0, 0, 80, 30});
     canvas.FillRect({0, 0, 80, 30}, {.color = {1, 1, 1, 1}});
-    ShapedText shaped = (*text)->Shape("Haiku", FontRole::Plain);
-    shaped.falseBoldWidth = bold;
-    shaped.Draw(canvas, {4, 22}, {.color = {0, 0, 0, 1}});
+    text::ShapedText shaped = (*text)->shape("Haiku", text::FontRole::plain);
+    shaped.false_bold_width = bold;
+    shaped.draw(canvas, {4, 22}, {.color = {0, 0, 0, 1}});
     return canvas.Finish();
   };
   const auto ink = [](const Image& image) {
@@ -336,9 +337,9 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
 
   // When
   const auto [skiaPlain, blend2dPlain] =
-      RenderBoth(*drawn(0), 1, (*text)->Fonts());
+      RenderBoth(*drawn(0), 1, (*text)->fonts());
   const auto [skiaBold, blend2dBold] =
-      RenderBoth(*drawn(0.75f), 1, (*text)->Fonts());
+      RenderBoth(*drawn(0.75f), 1, (*text)->fonts());
 
   // Then
   const RasterizerComparison plain =

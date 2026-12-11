@@ -123,8 +123,9 @@ void BStringView::Draw(DrawContext& context) {
     return;
   }
 
-  const TextSystem& text = context.text;
-  const FontHeight fontHeight = detail::ViewText::Height(_OwnFont(), text);
+  const text::TextSystem& text = context.text;
+  const text::FontHeight fontHeight =
+      detail::ViewText::Height(_OwnFont(), text);
 
   const gfx::Rect bounds = Bounds();
   // Haiku's inclusive bounds: the last column and row of pixels.
@@ -142,7 +143,7 @@ void BStringView::Draw(DrawContext& context) {
       const std::string original = line;
       line = detail::ViewText::Truncate(_OwnFont(), text, line, boundsWidth,
                                         *fTruncation);
-      TextSystem::ReportTruncation(original, line);
+      text::TextSystem::report_truncation(original, line);
       width = detail::ViewText::Width(_OwnFont(), text, line);
     }
 
@@ -165,8 +166,9 @@ void BStringView::Draw(DrawContext& context) {
         break;
     }
 
-    const ShapedText shaped = detail::ViewText::Shape(_OwnFont(), text, line);
-    shaped.Draw(context.canvas, {x, y}, paint);
+    const text::ShapedText shaped =
+        detail::ViewText::Shape(_OwnFont(), text, line);
+    shaped.draw(context.canvas, {x, y}, paint);
   }
 }
 
@@ -195,18 +197,19 @@ void BStringView::SetAlignment(BHorizontalAlignment alignment) {
 
 BHorizontalAlignment BStringView::Alignment() const { return fAlign; }
 
-void BStringView::SetTruncation(std::optional<TruncationMode> truncation) {
+void BStringView::SetTruncation(
+    std::optional<text::TruncationMode> truncation) {
   if (fTruncation != truncation) {
     fTruncation = truncation;
     Invalidate();
   }
 }
 
-std::optional<TruncationMode> BStringView::Truncation() const {
+std::optional<text::TruncationMode> BStringView::Truncation() const {
   return fTruncation;
 }
 
-void BStringView::SetFont(const BFont& font, BFontModeFlags mode) {
+void BStringView::SetFont(const text::Font& font, text::FontModeFlags mode) {
   BView::SetFont(font, mode);
 
   // NewGUI: a pixel count, as SetText()
@@ -224,8 +227,8 @@ void BStringView::LayoutInvalidated(bool /* descendants*/) {
 gfx::Size BStringView::_ValidatePreferredSize() {
   if (fPreferredSize.h < 0) {
     // height
-    const FontHeight fontHeight =
-        detail::ViewText::Height(_OwnFont(), TextSystem::Default());
+    const text::FontHeight fontHeight =
+        detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
 
     const float lines = static_cast<float>(Lines(fText).size());
     fPreferredSize.h =
@@ -247,8 +250,8 @@ float BStringView::_StringWidth(std::string_view text) {
 
   float maxWidth = 0.0f;
   for (std::string_view line : Lines(text)) {
-    float width =
-        detail::ViewText::Width(_OwnFont(), TextSystem::Default(), line);
+    float width = detail::ViewText::Width(
+        _OwnFont(), text::TextSystem::get_default(), line);
     if (maxWidth < width) {
       maxWidth = width;
     }

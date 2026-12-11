@@ -147,7 +147,7 @@ template <typename Window>
 class RunningCursors {
  public:
   RunningCursors() : fApp("application/x-vnd.ngui-cursor-test") {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fApp.SetPulseRate(Clock::Time::zero());
     auto fake = std::make_unique<FakePlatform>();
     fPlatform = fake.get();
@@ -170,7 +170,7 @@ class RunningCursors {
     (void)fWindow.WaitForLooperQuit(5s);
     (void)AppMessenger().SendMessage(kQuitRequested);
     fRunner.join();
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   // The mouse moved to \a where in the window; handled when this returns.

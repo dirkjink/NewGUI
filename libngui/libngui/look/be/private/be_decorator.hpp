@@ -16,7 +16,7 @@ namespace ngui::detail {
 
 class BeDecorator : public Decorator {
  public:
-  explicit BeDecorator(const TextSystem& text);
+  explicit BeDecorator(const text::TextSystem& text);
 
  protected:
   void _DrawFrame(compat::CompatView& view, compat::BRect rect) override;

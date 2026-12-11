@@ -127,7 +127,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-menu-popup-events-test");
   Driver driver(app);
   std::atomic<std::uint32_t> chosen = 0;
@@ -194,7 +194,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   const std::size_t afterClick = PopupsOf(driver, main).size();
   ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(afterLeave, 2u);

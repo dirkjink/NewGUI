@@ -215,7 +215,7 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const std::unique_ptr<BBitmap> icon = Sample();
   BButton button({0, 0, 80, 30}, "button", "Process everything", nullptr);
   BCheckBox check({0, 0, 80, 30}, "check", "OK", nullptr);
@@ -235,7 +235,7 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   for (std::size_t i = 0; i < 3; i++) {
     controls[i]->GetPreferredSize(&after[i].w, &after[i].h);
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   for (std::size_t i = 0; i < 3; i++) {

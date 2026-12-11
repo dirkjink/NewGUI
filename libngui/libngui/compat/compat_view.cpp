@@ -30,7 +30,7 @@ CompatView::CompatView(DrawContext& context)
              B_OP_COPY,
              BPoint(0, 0),
              // the view's font (BView::SetFont()), else the plain one
-             context.font != nullptr ? BFont(context.text, context.font->Spec())
+             context.font != nullptr ? BFont(context.text, context.font->spec())
                                      : BFont(context.text)} {}
 
 CompatView::~CompatView() {
@@ -396,10 +396,10 @@ void CompatView::DrawString(const char* string, BPoint where) {
   }
   // Shaped by the text subsystem, scaled to the size of the current font,
   // drawn at the baseline point \a where (specification 17.2).
-  ShapedText shaped = fState.font.Shape(string);
+  text::ShapedText shaped = fState.font.Shape(string);
   // Haiku's false bold, in pixels of the view (extended profile)
-  shaped.falseBoldWidth = fState.font.FalseBoldWidth();
-  shaped.Draw(fContext.canvas, {where.x, where.y}, _Paint(B_SOLID_HIGH));
+  shaped.false_bold_width = fState.font.FalseBoldWidth();
+  shaped.draw(fContext.canvas, {where.x, where.y}, _Paint(B_SOLID_HIGH));
   fState.pen = BPoint(where.x + shaped.advance, where.y);
 }
 

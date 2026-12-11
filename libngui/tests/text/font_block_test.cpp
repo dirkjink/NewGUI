@@ -25,64 +25,65 @@ const std::string kHebrew =
     std::string(NGUI_TEST_FONTS_DIR) + "/NotoSansHebrew-Subset.ttf";
 
 TEST(FontBlockTest, TheBundledFontHasTheLatinGreekAndCyrillicBlocks) {
-  // What is tested: Blocks() and IncludesBlock() of the plain font of the
+  // What is tested: blocks() and includes_block() of the plain font of the
   // bundled text system (Noto Sans).
   // Success criteria: Its blocks include Basic Latin, Latin-1 Supplement,
   // Basic Greek and Cyrillic, not CJK Unified Ideographs or Hiragana;
-  // IncludesBlock() is true for A to Z and false for the emoticons
+  // includes_block() is true for A to Z and false for the emoticons
   // (U+1F600 to U+1F64F, beyond Haiku's list).
   // Why it matters: Programs choose a font for a script by its blocks
   // (Haiku's BFont::Blocks()).
   //
   // Given
-  const auto text = std::move(*FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
-  const BFont font;
+  const auto text = std::move(*FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
+  const text::Font font;
 
   // When
-  const BUnicodeBlock blocks = font.Blocks();
-  const bool latin = font.IncludesBlock(0x41, 0x5a);
-  const bool emoticons = font.IncludesBlock(0x1f600, 0x1f64f);
-  TextSystem::SetDefault(nullptr);
+  const text::UnicodeBlock blocks = font.blocks();
+  const bool latin = font.includes_block(0x41, 0x5a);
+  const bool emoticons = font.includes_block(0x1f600, 0x1f64f);
+  text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_TRUE(blocks.Includes(kBasicLatinBlock | kLatin1SupplementBlock |
-                              kBasicGreekBlock | kCyrillicBlock));
-  EXPECT_FALSE(blocks.Includes(kCJKUnifiedIdeographsBlock));
-  EXPECT_FALSE(blocks.Includes(kHiraganaBlock));
+  EXPECT_TRUE(blocks.includes(text::basic_latin_block |
+                              text::latin1_supplement_block |
+                              text::basic_greek_block | text::cyrillic_block));
+  EXPECT_FALSE(blocks.includes(text::cjk_unified_ideographs_block));
+  EXPECT_FALSE(blocks.includes(text::hiragana_block));
   EXPECT_TRUE(latin);
   EXPECT_FALSE(emoticons);
 }
 
 TEST(FontBlockTest, ALoadedFontHasOnlyItsOwnCodePoints) {
-  // What is tested: Blocks() and IncludesBlock() of the Hebrew test font,
+  // What is tested: blocks() and includes_block() of the Hebrew test font,
   // which has eight letters only.
   // Success criteria: Its blocks are Hebrew Extended (U+05D0-05FF) and no
-  // Latin or Arabic block; IncludesBlock() is true for alef alone and for
+  // Latin or Arabic block; includes_block() is true for alef alone and for
   // a range around ש, false for dalet and he (U+05D3-05D4, not in it) and
   // for the Arabic block.
-  // Why it matters: IncludesBlock() asks for the code points themselves,
+  // Why it matters: includes_block() asks for the code points themselves,
   // not just for the block of the first one.
   //
   // Given
-  const auto text = std::move(*FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
-  BFont font;
-  ASSERT_TRUE(font.LoadFont(kHebrew).has_value());
+  const auto text = std::move(*FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
+  text::Font font;
+  ASSERT_TRUE(font.load_font(kHebrew).has_value());
 
   // When
-  const BUnicodeBlock blocks = font.Blocks();
-  const bool alef = font.IncludesBlock(0x05d0, 0x05d0);
-  const bool aroundShin = font.IncludesBlock(0x05e3, 0x05ef);
-  const bool daletAndHe = font.IncludesBlock(0x05d3, 0x05d4);
-  const bool arabic = font.IncludesBlock(0x0600, 0x06ff);
-  TextSystem::SetDefault(nullptr);
+  const text::UnicodeBlock blocks = font.blocks();
+  const bool alef = font.includes_block(0x05d0, 0x05d0);
+  const bool aroundShin = font.includes_block(0x05e3, 0x05ef);
+  const bool daletAndHe = font.includes_block(0x05d3, 0x05d4);
+  const bool arabic = font.includes_block(0x0600, 0x06ff);
+  text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_TRUE(blocks.Includes(kHebrewExtendedBlock));
-  EXPECT_FALSE(blocks.Includes(kBasicLatinBlock));
-  EXPECT_FALSE(blocks.Includes(kBasicArabicBlock));
-  EXPECT_FALSE(blocks.Includes(kArabicExtendedBlock));
+  EXPECT_TRUE(blocks.includes(text::hebrew_extended_block));
+  EXPECT_FALSE(blocks.includes(text::basic_latin_block));
+  EXPECT_FALSE(blocks.includes(text::basic_arabic_block));
+  EXPECT_FALSE(blocks.includes(text::arabic_extended_block));
   EXPECT_TRUE(alef);
   EXPECT_TRUE(aroundShin);
   EXPECT_FALSE(daletAndHe);

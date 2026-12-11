@@ -95,7 +95,7 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const BackToBe backToBe;
   BApplication app("application/x-vnd.ngui-look-switch-test");
   Driver driver(app);
@@ -128,7 +128,7 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
 
   Close(windowA);
   Close(windowB);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(bothA, "haiku");
@@ -167,7 +167,7 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
       "test-radial", [] { return std::make_shared<const RadialLook>(); });
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const BackToBe backToBe;
   BApplication app("application/x-vnd.ngui-look-fit-test");
   Driver driver(app);
@@ -180,7 +180,7 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   const auto own = SetOwnLook(fit, "test-radial");
   const std::string look = LookOf(fit);
   Close(window);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(current.has_value());
@@ -203,7 +203,7 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const BackToBe backToBe;
   BApplication app("application/x-vnd.ngui-look-stress-test");
   Driver driver(app);
@@ -226,7 +226,7 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   for (const BMessenger& window : windows) {
     Close(window);
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(looks, (std::vector<std::string>{"be", "be", "be"}));

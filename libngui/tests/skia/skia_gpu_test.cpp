@@ -267,7 +267,7 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
   // images from textures, paths of their own that the galleries do not
   // take.
   //
-  const auto text = std::move(*ngui::text::FontTextSystem::CreateBundled());
+  const auto text = std::move(*ngui::text::FontTextSystem::create_bundled());
   std::vector<std::uint8_t> ramp(32 * 32 * 4);
   for (std::size_t i = 0; i < 32 * 32; i++) {
     ramp[i * 4] = static_cast<std::uint8_t>(i % 32 * 8);
@@ -279,10 +279,10 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
   const ImageHandle image = *registry.Register({32, 32, 32 * 4, ramp});
   Canvas canvas({0, 0, 240, 100});
   canvas.FillRect({0, 0, 240, 100}, {.color = {1, 1, 1, 1}});
-  text->Shape("Haiku's Interface Kit on the GPU", FontRole::Plain)
-      .Draw(canvas, {4, 16}, {.color = {0, 0, 0, 1}});
-  text->Shape("Quick brown fox", FontRole::Bold)
-      .Draw(canvas, {4, 36}, {.color = {0.2f, 0.2f, 0.6f, 1}});
+  text->shape("Haiku's Interface Kit on the GPU", text::FontRole::plain)
+      .draw(canvas, {4, 16}, {.color = {0, 0, 0, 1}});
+  text->shape("Quick brown fox", text::FontRole::bold)
+      .draw(canvas, {4, 36}, {.color = {0.2f, 0.2f, 0.6f, 1}});
   canvas.DrawImage(image, {0, 0, 32, 32}, {4, 48, 36, 80});
   canvas.DrawImage(image, {0, 0, 32, 32}, {44, 46, 108, 94});
   canvas.DrawImage(image, {0, 0, 32, 32}, {116, 48, 148, 80}, 0.5f);
@@ -302,7 +302,7 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
       GTEST_SKIP() << "Skia is built without OpenGL";
     }
     SkiaBackend cpu;
-    for (const FontFile& font : text->Fonts()) {
+    for (const text::FontFile& font : text->fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
       ASSERT_TRUE(cpu.AddFont(font.id, font.data));
     }

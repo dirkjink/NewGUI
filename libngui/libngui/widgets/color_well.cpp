@@ -423,7 +423,8 @@ void BColorWell::LayoutInvalidated(bool /* descendants*/) {
 // The well's own part: the look's size at the left, vertically in the
 // middle.
 gfx::Rect BColorWell::_WellFrame() const {
-  const gfx::Size size = Look().ColorWellSize(TextSystem::Default(), fStyle);
+  const gfx::Size size =
+      Look().ColorWellSize(text::TextSystem::get_default(), fStyle);
   const gfx::Rect bounds = Bounds();
   const float top = std::floor((bounds.y0 + bounds.y1 - size.h) / 2);
   return {bounds.x0, top, bounds.x0 + size.w, top + size.h};
@@ -431,7 +432,8 @@ gfx::Rect BColorWell::_WellFrame() const {
 
 gfx::Size BColorWell::_ValidatePreferredSize() {
   if (!BLayoutUtils::IsSet(fPreferredSize.w)) {
-    fPreferredSize = Look().ColorWellSize(TextSystem::Default(), fStyle);
+    fPreferredSize =
+        Look().ColorWellSize(text::TextSystem::get_default(), fStyle);
     ResetLayoutInvalidation();
   }
   return fPreferredSize;

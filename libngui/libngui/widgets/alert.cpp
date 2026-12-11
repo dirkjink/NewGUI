@@ -60,8 +60,9 @@ constexpr float kWindowOffsetMinWidth = 335.0f;
 // Haiku's BControlLook::ComposeIconSize(B_LARGE_ICON): 32 pixels, scaled
 // with the plain font (12 pixels: 32).
 float LargeIconSize() {
-  return std::ceil(32.0f * TextSystem::Default().FontSize(FontRole::Plain) /
-                   12.0f);
+  return std::ceil(
+      32.0f * text::TextSystem::get_default().font_size(text::FontRole::plain) /
+      12.0f);
 }
 
 // The screen the point is on (the primary one, without a platform 640 ×
@@ -133,7 +134,8 @@ class AlertIconView : public BView {
   BBitmap* Bitmap() const { return fIcon.get(); }
 
   void GetPreferredSize(float* width, float* height) override {
-    const float spacing = Look().DefaultLabelSpacing(TextSystem::Default());
+    const float spacing =
+        Look().DefaultLabelSpacing(text::TextSystem::get_default());
     const gfx::Rect icon =
         fIcon != nullptr ? fIcon->Bounds()
                          : gfx::Rect{0, 0, LargeIconSize(), LargeIconSize()};
@@ -464,7 +466,7 @@ BButton* BAlert::_CreateButton(int32 which, std::string_view label) {
 void BAlert::_Prepare(const gfx::Rect* parentFrame) {
   // Tweaks the layout according to the configuration.
   const float fontFactor =
-      TextSystem::Default().FontSize(FontRole::Plain) / 11.0f;
+      text::TextSystem::get_default().font_size(text::FontRole::plain) / 11.0f;
 
   auto* iconView = static_cast<AlertIconView*>(fIconView);
   if (iconView->Bitmap() == nullptr) {

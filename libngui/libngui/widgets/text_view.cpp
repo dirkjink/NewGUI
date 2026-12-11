@@ -10,15 +10,15 @@
  * textview_support/UndoBuffer.cpp); without archiving, scripting, styles,
  * input methods, drag and drop and the offscreen bitmap.
  * NewGUI (see TextView.h):
- * - TextLayout breaks the lines and answers PointAt() and OffsetAt();
+ * - TextLayout breaks the lines and answers point_at() and offset_at();
  *   _Refresh() lays out all of the text again.
  * - The caret moves by graphemes (_NextInitialByte() and
  *   _PreviousInitialByte() step over them in the text's order, Haiku: over
  *   code points). In text with right-to-left runs (module X3) the left and
  *   right arrows without Command or Option move visually
- *   (TextLayout::CaretLeft() and CaretRight()), a selection
+ *   (TextLayout::caret_left() and caret_right()), a selection
  *   grows from its anchor, and GetTextRegion() gives the pieces of the
- *   range on the screen (TextLayout::SelectionRects()).
+ *   range on the screen (TextLayout::selection_rects()).
  * - Highlight(), the caret and the selection invalidate; Draw() fills the
  *   selection with the inverted colors and draws its text inverted
  *   (Haiku: B_OP_INVERT), while the view is active.
@@ -451,8 +451,9 @@ BTextView::BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
 }
 
 BTextView::BTextView(gfx::Rect frame, std::string_view name, gfx::Rect textRect,
-                     const BFont* initialFont, const gfx::Color* initialColor,
-                     BResizingMode resizingMode, BViewFlags flags)
+                     const text::Font* initialFont,
+                     const gfx::Color* initialColor, BResizingMode resizingMode,
+                     BViewFlags flags)
     : BView(frame, name, resizingMode, flags) {
   _InitObject(textRect, initialFont, initialColor);
 }
@@ -462,7 +463,7 @@ BTextView::BTextView(std::string_view name, BViewFlags flags)
   _InitObject(Bounds());
 }
 
-BTextView::BTextView(std::string_view name, const BFont* initialFont,
+BTextView::BTextView(std::string_view name, const text::Font* initialFont,
                      const gfx::Color* initialColor, BViewFlags flags)
     : BView(name, flags) {
   _InitObject(Bounds(), initialFont, initialColor);
@@ -497,7 +498,7 @@ void BTextView::Draw(DrawContext& context) {
       context.palette.Get(BColorWhich::DocumentBackground));
   const gfx::Point origin{fTextRect.x0, fTextRect.y0};
 
-  fLayout.Draw(context.canvas, origin, text);
+  fLayout.draw(context.canvas, origin, text);
 
   if (fInline != nullptr && fInline->active) {
     // the composed text on blue, its selected part on red (Haiku's
@@ -511,7 +512,7 @@ void BTextView::Draw(DrawContext& context) {
         context.canvas.Save();
         context.canvas.ClipRect(rect);
         context.canvas.FillRect(rect, gfx::Paint{.color = color});
-        fLayout.Draw(context.canvas, origin, text, firstLine, lastLine);
+        fLayout.draw(context.canvas, origin, text, firstLine, lastLine);
         context.canvas.Restore();
       }
     };
@@ -554,11 +555,11 @@ void BTextView::Draw(DrawContext& context) {
       context.canvas.ClipRect(rect);
       if (fill.has_value()) {
         context.canvas.FillRect(rect, gfx::Paint{.color = *fill});
-        fLayout.Draw(context.canvas, origin, text, firstLine, lastLine);
+        fLayout.draw(context.canvas, origin, text, firstLine, lastLine);
       } else {
         context.canvas.FillRect(rect,
                                 gfx::Paint{.color = Inverted(background)});
-        fLayout.Draw(context.canvas, origin, text, firstLine, lastLine,
+        fLayout.draw(context.canvas, origin, text, firstLine, lastLine,
                      Inverted);
       }
       context.canvas.Restore();
@@ -871,8 +872,8 @@ void BTextView::MessageReceived(BMessage* message) {
       // NewGUI: the role fonts follow the application's look
       // (LookInfo::fonts); text in the old ones takes the new ones,
       // fonts the application chose stay
-      const std::array<BFont, 3> roles = {BFont::Plain(), BFont::Bold(),
-                                          BFont::Fixed()};
+      const std::array<text::Font, 3> roles = {
+          text::Font::plain(), text::Font::bold(), text::Font::fixed()};
       for (std::size_t i = 0; i < roles.size(); i++) {
         fStyles->ReplaceFont(fRoleFonts[i], roles[i]);
       }
@@ -1083,7 +1084,7 @@ uint8 BTextView::ByteAt(int32 offset) const {
   return static_cast<uint8>(fText[static_cast<std::size_t>(offset)]);
 }
 
-int32 BTextView::CountLines() const { return fLayout.CountLines(); }
+int32 BTextView::CountLines() const { return fLayout.count_lines(); }
 
 int32 BTextView::CurrentLine() const { return LineAt(fSelStart); }
 
@@ -1437,13 +1438,15 @@ void BTextView::SetTextUIColor(BColorWhich which) {
 
 std::optional<gfx::Color> BTextView::TextColor() const { return fTextColor; }
 
-void BTextView::SetFontAndColor(const BFont* font, BFontModeFlags mode,
+void BTextView::SetFontAndColor(const text::Font* font,
+                                text::FontModeFlags mode,
                                 const gfx::Color* color) {
   SetFontAndColor(fSelStart, fSelEnd, font, mode, color);
 }
 
 void BTextView::SetFontAndColor(int32 startOffset, int32 endOffset,
-                                const BFont* font, BFontModeFlags mode,
+                                const text::Font* font,
+                                text::FontModeFlags mode,
                                 const gfx::Color* color) {
   _HideCaret();
 
@@ -1475,7 +1478,7 @@ void BTextView::SetFontAndColor(int32 startOffset, int32 endOffset,
   _ShowCaret();
 }
 
-void BTextView::GetFontAndColor(int32 offset, BFont* font,
+void BTextView::GetFontAndColor(int32 offset, text::Font* font,
                                 gfx::Color* color) const {
   const TextStyle style = fStyles->GetStyle(offset);
   if (font != nullptr) {
@@ -1486,7 +1489,7 @@ void BTextView::GetFontAndColor(int32 offset, BFont* font,
   }
 }
 
-void BTextView::GetFontAndColor(BFont* font, BFontModeFlags* mode,
+void BTextView::GetFontAndColor(text::Font* font, text::FontModeFlags* mode,
                                 gfx::Color* color, bool* sameColor) const {
   std::optional<gfx::Color> styleColor;
   fStyles->ContinuousGetStyle(font, mode, &styleColor, sameColor, fSelStart,
@@ -1607,13 +1610,13 @@ std::vector<std::byte> BTextView::FlattenRunArray(const BTextRunArray& runs) {
     PutUint32(out, static_cast<std::uint32_t>(run.offset));
     std::string family;
     std::string style;
-    run.font.GetFamilyAndStyle(&family, &style);
+    run.font.get_family_and_style(&family, &style);
     PutName(out, family);
     PutName(out, style);
-    PutFloat(out, run.font.Size());
+    PutFloat(out, run.font.size());
     // NewGUI: no shear; Haiku's upright 90 degrees
     PutFloat(out, 90.0f);
-    PutUint16(out, static_cast<std::uint16_t>(run.font.Face().Raw()));
+    PutUint16(out, static_cast<std::uint16_t>(run.font.face().Raw()));
     const compat::rgb_color color = compat::ToRgbColor(run.color);
     out.push_back(static_cast<std::byte>(color.red));
     out.push_back(static_cast<std::byte>(color.green));
@@ -1647,18 +1650,18 @@ std::expected<BTextRunArray, Error> BTextView::UnflattenRunArray(
 
     // Set family and style independently from each other, so that
     // even if the family doesn't exist, we try to preserve the style
-    (void)run.font.SetFamilyAndStyle(GetName(data, at + 4), "");
-    (void)run.font.SetFamilyAndStyle("",
-                                     GetName(data, at + 4 + kFontNameLength));
+    (void)run.font.set_family_and_style(GetName(data, at + 4), "");
+    (void)run.font.set_family_and_style(
+        "", GetName(data, at + 4 + kFontNameLength));
 
     std::size_t field = at + 4 + 2 * kFontNameLength;
-    run.font.SetSize(std::bit_cast<float>(GetUint32(data, field)));
+    run.font.set_size(std::bit_cast<float>(GetUint32(data, field)));
     field += 8;  // size and shear (NewGUI: no shear)
 
-    const auto face = BFontFaceFlags::FromRaw(GetUint16(data, field));
-    if (face != BFontFaceFlags(BFontFace::Regular)) {
+    const auto face = text::FontFaceFlags::FromRaw(GetUint16(data, field));
+    if (face != text::FontFaceFlags(text::FontFace::regular)) {
       // Be's version doesn't seem to set this correctly
-      run.font.SetFace(face);
+      run.font.set_face(face);
     }
     field += 2;
 
@@ -1676,16 +1679,16 @@ std::expected<BTextRunArray, Error> BTextView::UnflattenRunArray(
 // #pragma mark - geometry
 
 int32 BTextView::LineAt(int32 offset) const {
-  return fLayout.LineAtOffset(
+  return fLayout.line_at_offset(
       static_cast<std::size_t>(std::clamp(offset, 0, TextLength())));
 }
 
 int32 BTextView::LineAt(gfx::Point point) const {
-  return fLayout.LineAtY(point.y - fTextRect.y0);
+  return fLayout.line_at_y(point.y - fTextRect.y0);
 }
 
 gfx::Point BTextView::PointAt(int32 offset, float* height) const {
-  const gfx::Point point = fLayout.PointAt(
+  const gfx::Point point = fLayout.point_at(
       static_cast<std::size_t>(std::clamp(offset, 0, TextLength())), height);
   return {std::round(point.x + fTextRect.x0),
           std::round(point.y + fTextRect.y0)};
@@ -1693,7 +1696,7 @@ gfx::Point BTextView::PointAt(int32 offset, float* height) const {
 
 int32 BTextView::OffsetAt(gfx::Point point) const {
   return static_cast<int32>(
-      fLayout.OffsetAt({point.x - fTextRect.x0, point.y - fTextRect.y0}));
+      fLayout.offset_at({point.x - fTextRect.x0, point.y - fTextRect.y0}));
 }
 
 int32 BTextView::OffsetAt(int32 line) const {
@@ -1705,7 +1708,7 @@ int32 BTextView::OffsetAt(int32 line) const {
     return TextLength();
   }
 
-  return static_cast<int32>(fLayout.LineAt(line).start);
+  return static_cast<int32>(fLayout.line_at(line).start);
 }
 
 void BTextView::FindWord(int32 offset, int32* fromOffset, int32* toOffset) {
@@ -1743,7 +1746,7 @@ float BTextView::LineWidth(int32 lineNumber) const {
     return 0;
   }
 
-  return fLayout.LineAt(lineNumber).width;
+  return fLayout.line_at(lineNumber).width;
 }
 
 float BTextView::LineHeight(int32 lineNumber) const {
@@ -1751,8 +1754,8 @@ float BTextView::LineHeight(int32 lineNumber) const {
   if (lineHeight == 0.0f) {
     // We probably don't have text content yet. Take the null style's
     // height (Haiku's _NullStyleHeight()).
-    FontHeight fontHeight{};
-    fStyles->NullStyle().font.GetHeight(&fontHeight);
+    text::FontHeight fontHeight{};
+    fStyles->NullStyle().font.get_height(&fontHeight);
     lineHeight = std::ceil(fontHeight.ascent + fontHeight.descent + 1);
   }
   return lineHeight;
@@ -1764,9 +1767,9 @@ float BTextView::TextHeight(int32 startLine, int32 endLine) const {
   endLine = std::clamp(endLine, 0, numLines - 1);
 
   // NewGUI: the empty line after a final line break is a line of its own
-  const float bottom = endLine + 1 < numLines ? fLayout.LineAt(endLine + 1).top
-                                              : fLayout.Height();
-  return std::ceil(bottom - fLayout.LineAt(startLine).top);
+  const float bottom = endLine + 1 < numLines ? fLayout.line_at(endLine + 1).top
+                                              : fLayout.height();
+  return std::ceil(bottom - fLayout.line_at(startLine).top);
 }
 
 void BTextView::GetTextRegion(int32 startOffset, int32 endOffset,
@@ -1793,12 +1796,12 @@ void BTextView::GetTextRegion(int32 startOffset, int32 endOffset,
   startLineHeight = std::ceil(startLineHeight);
   endLineHeight = std::ceil(endLineHeight);
 
-  if (fLayout.HasRightToLeft()) {
+  if (fLayout.has_right_to_left()) {
     // NewGUI: right-to-left runs; the range in pieces as it is on the
-    // screen (TextLayout::SelectionRects())
+    // screen (TextLayout::selection_rects())
     for (const gfx::Rect& rect :
-         fLayout.SelectionRects(static_cast<std::size_t>(startOffset),
-                                static_cast<std::size_t>(endOffset))) {
+         fLayout.selection_rects(static_cast<std::size_t>(startOffset),
+                                 static_cast<std::size_t>(endOffset))) {
       const gfx::Rect placed{rect.x0 + fTextRect.x0, rect.y0 + fTextRect.y0,
                              rect.x1 + fTextRect.x0, rect.y1 + fTextRect.y0};
       if (placed.x1 > placed.x0 && placed.y1 > placed.y0) {
@@ -2176,14 +2179,15 @@ void BTextView::GetHeightForWidth(float width, float* min, float* max,
   if (fLayoutData.overridden) {
     textWidth -= fLayoutData.leftInset + fLayoutData.rightInset;
   }
-  const TextLayout layout(TextSystem::Default(), fText, _LayoutRuns(),
-                          {.width = textWidth,
-                           .wrap = fWrap,
-                           .tabWidth = fTabWidth,
-                           .alignment = fAlignment,
-                           .lineBreaks = _LineBreaks()});
+  const text::TextLayout layout(text::TextSystem::get_default(), fText,
+                                _LayoutRuns(),
+                                {.width = textWidth,
+                                 .wrap = fWrap,
+                                 .tab_width = fTabWidth,
+                                 .alignment = fAlignment,
+                                 .line_breaks = _LineBreaks()});
   fProposedLineBreak.reset();
-  float height = layout.Height();
+  float height = layout.height();
   if (fLayoutData.overridden) {
     height += fLayoutData.topInset + fLayoutData.bottomInset;
   }
@@ -2295,12 +2299,12 @@ void BTextView::DeleteText(int32 fromOffset, int32 toOffset) {
 
 // #pragma mark - private
 
-void BTextView::_InitObject(gfx::Rect textRect, const BFont* initialFont,
+void BTextView::_InitObject(gfx::Rect textRect, const text::Font* initialFont,
                             const gfx::Color* initialColor) {
   fTextRect = textRect;
   // the view's font unless given, as Haiku's (a role font of it follows
   // the look, see fRoleFonts)
-  BFont font;
+  text::Font font;
   if (initialFont != nullptr) {
     font = *initialFont;
   } else {
@@ -2310,7 +2314,7 @@ void BTextView::_InitObject(gfx::Rect textRect, const BFont* initialFont,
       initialColor != nullptr ? std::optional<gfx::Color>(*initialColor)
                               : std::nullopt;
   fStyles = std::make_unique<TextStyleBuffer>(font, color);
-  fRoleFonts = {BFont::Plain(), BFont::Bold(), BFont::Fixed()};
+  fRoleFonts = {text::Font::plain(), text::Font::bold(), text::Font::fixed()};
   _UpdateInsets(textRect);
   AdoptSystemColors();
   SetDoesUndo(true);
@@ -2337,7 +2341,7 @@ void BTextView::_ValidateLayoutData() {
     fLayoutData.preferred.w = min.w + 5 * lineHeight;
   } else {
     float maxWidth =
-        fLayout.MaxWidth() + fLayoutData.leftInset + fLayoutData.rightInset;
+        fLayout.max_width() + fLayoutData.leftInset + fLayoutData.rightInset;
     if (maxWidth < min.w) {
       maxWidth = min.w;
     }
@@ -2378,8 +2382,8 @@ bool BTextView::CanEndLine(int32 offset) {
   if (fProposedLineBreak.has_value()) {
     return *fProposedLineBreak;
   }
-  return fLayout.IsBoundary(static_cast<std::size_t>(offset),
-                            TextBoundary::Line);
+  return fLayout.is_boundary(static_cast<std::size_t>(offset),
+                             text::TextBoundary::line);
 }
 
 // NewGUI: the first and last line under \a rect (view coordinates), with
@@ -2387,8 +2391,8 @@ bool BTextView::CanEndLine(int32 offset) {
 // Draw() draws again over each rectangle of the selection (it drew all
 // lines over each, finding 25 of the defect analysis of 2026-12-06).
 std::pair<int32, int32> BTextView::_LinesUnder(const gfx::Rect& rect) const {
-  const int32 first = fLayout.LineAtY(rect.y0 - fTextRect.y0);
-  const int32 last = fLayout.LineAtY(rect.y1 - fTextRect.y0);
+  const int32 first = fLayout.line_at_y(rect.y0 - fTextRect.y0);
+  const int32 last = fLayout.line_at_y(rect.y1 - fTextRect.y0);
   return {std::max(first - 1, 0), last + 1};
 }
 
@@ -2397,8 +2401,8 @@ void BTextView::_Relayout() {
   // keeps its left, top and (when wrapping) right edges; its height is
   // the text's. Without wrapping it is as wide as the widest line, placed
   // by the alignment.
-  const TextSystem& system = TextSystem::Default();
-  const std::vector<TextStyleRun> runs = _LayoutRuns();
+  const text::TextSystem& system = text::TextSystem::get_default();
+  const std::vector<text::TextStyleRun> runs = _LayoutRuns();
   const gfx::Rect bounds = Bounds();
   const float left = fLayoutData.leftInset;
   const float right = bounds.Width() - fLayoutData.rightInset;
@@ -2407,22 +2411,22 @@ void BTextView::_Relayout() {
   fTextRect.x0 = left;
   fTextRect.x1 = right;
   fTextRect.y0 = fLayoutData.topInset;
-  TextLayoutOptions options{.width = std::max(fTextRect.Width(), 0.0f),
-                            .wrap = fWrap,
-                            .tabWidth = fTabWidth,
-                            .alignment = fAlignment,
-                            .hideText = fHideTyping};
-  options.lineBreaks = _LineBreaks();
+  text::TextLayoutOptions options{.width = std::max(fTextRect.Width(), 0.0f),
+                                  .wrap = fWrap,
+                                  .tab_width = fTabWidth,
+                                  .alignment = fAlignment,
+                                  .hide_text = fHideTyping};
+  options.line_breaks = _LineBreaks();
 
   if (!fWrap) {
-    const TextLayout measured(system, fText, runs,
-                              {.width = 0,
-                               .wrap = false,
-                               .tabWidth = fTabWidth,
-                               .hideText = fHideTyping,
-                               .lineBreaks = nullptr});
+    const text::TextLayout measured(system, fText, runs,
+                                    {.width = 0,
+                                     .wrap = false,
+                                     .tab_width = fTabWidth,
+                                     .hide_text = fHideTyping,
+                                     .line_breaks = nullptr});
     const float minTextRectWidth =
-        std::max(std::round(measured.MaxWidth()), 1.0f);
+        std::max(std::round(measured.max_width()), 1.0f);
     switch (fAlignment) {
       default:
       case BHorizontalAlignment::Left:
@@ -2448,12 +2452,12 @@ void BTextView::_Relayout() {
     options.width = fTextRect.Width();
   }
 
-  fLayout = TextLayout(system, fText, runs, options);
+  fLayout = text::TextLayout(system, fText, runs, options);
   fProposedLineBreak.reset();
 
   // always set text rect bottom (Haiku's _ValidateTextRect(): at least
   // one pixel)
-  fTextRect.y1 = fTextRect.y0 + std::max(fLayout.Height(), 1.0f);
+  fTextRect.y1 = fTextRect.y0 + std::max(fLayout.height(), 1.0f);
   if (fTextRect.x1 <= fTextRect.x0) {
     fTextRect.x1 = fTextRect.x0 + 1;
   }
@@ -2558,11 +2562,11 @@ void BTextView::_HandleArrowKey(uint8 arrowKey, int32 modifiers) {
         _ScrollBy(-kHorizontalScrollBarStep, 0);
       } else if (fSelStart != fSelEnd && !shiftKeyDown) {
         fCaretOffset = fSelStart;
-      } else if (fLayout.HasRightToLeft() && !commandKeyDown &&
+      } else if (fLayout.has_right_to_left() && !commandKeyDown &&
                  !optionKeyDown) {
         // NewGUI: visually over the grapheme left of the caret
         fCaretOffset = static_cast<int32>(
-            fLayout.CaretLeft(static_cast<std::size_t>(fCaretOffset)));
+            fLayout.caret_left(static_cast<std::size_t>(fCaretOffset)));
         if (shiftKeyDown) {
           _SelectFromAnchor(lastClickOffset, &selStart, &selEnd);
         }
@@ -2594,11 +2598,11 @@ void BTextView::_HandleArrowKey(uint8 arrowKey, int32 modifiers) {
         _ScrollBy(kHorizontalScrollBarStep, 0);
       } else if (fSelStart != fSelEnd && !shiftKeyDown) {
         fCaretOffset = fSelEnd;
-      } else if (fLayout.HasRightToLeft() && !commandKeyDown &&
+      } else if (fLayout.has_right_to_left() && !commandKeyDown &&
                  !optionKeyDown) {
         // NewGUI: visually over the grapheme right of the caret
         fCaretOffset = static_cast<int32>(
-            fLayout.CaretRight(static_cast<std::size_t>(fCaretOffset)));
+            fLayout.caret_right(static_cast<std::size_t>(fCaretOffset)));
         if (shiftKeyDown) {
           _SelectFromAnchor(lastClickOffset, &selStart, &selEnd);
         }
@@ -3017,7 +3021,8 @@ bool BTextView::_ExceedsMaxBytes(int32 removedBytes,
 }
 
 void BTextView::_ApplyStyleRange(int32 fromOffset, int32 toOffset,
-                                 BFontModeFlags mode, const BFont* font,
+                                 text::FontModeFlags mode,
+                                 const text::Font* font,
                                  const std::optional<gfx::Color>* color,
                                  bool syncNullStyle) {
   // NewGUI: no _NormalizeFont() (no encodings and spacing)
@@ -3067,8 +3072,8 @@ void BTextView::_SetRunArray(int32 startOffset, int32 endOffset,
           theRun.color == _ResolvedColor(std::nullopt)
               ? std::nullopt
               : std::optional<gfx::Color>(theRun.color);
-      _ApplyStyleRange(fromOffset, toOffset, kFontAll, &theRun.font, &color,
-                       false);
+      _ApplyStyleRange(fromOffset, toOffset, text::font_all, &theRun.font,
+                       &color, false);
     }
     fStyles->InvalidateNullStyle();
   }
@@ -3098,7 +3103,7 @@ void BTextView::_SetStyleRuns(int32 startOffset, int32 endOffset,
     if (fromOffset >= toOffset) {
       continue;
     }
-    _ApplyStyleRange(fromOffset, toOffset, kFontAll, &theRun.style.font,
+    _ApplyStyleRange(fromOffset, toOffset, text::font_all, &theRun.style.font,
                      &theRun.style.color, false);
   }
   if (numStyles > 0) {
@@ -3128,11 +3133,11 @@ void BTextView::_InsertStyled(int32 offset, std::string_view text,
   _Refresh();
 }
 
-std::vector<TextStyleRun> BTextView::_LayoutRuns() const {
-  std::vector<TextStyleRun> runs;
+std::vector<text::TextStyleRun> BTextView::_LayoutRuns() const {
+  std::vector<text::TextStyleRun> runs;
   if (fStyles->NumRuns() == 0) {
     const TextStyle& style = fStyles->NullStyle();
-    runs.push_back({0, style.font.Spec(), style.color});
+    runs.push_back({0, style.font.spec(), style.color});
     return runs;
   }
 
@@ -3140,7 +3145,7 @@ std::vector<TextStyleRun> BTextView::_LayoutRuns() const {
     const TextStyleRunEntry& run = fStyles->RunAt(i);
     // the first run from the start
     const int32 start = i == 0 ? 0 : std::max(run.offset, 0);
-    runs.push_back({static_cast<std::size_t>(start), run.style.font.Spec(),
+    runs.push_back({static_cast<std::size_t>(start), run.style.font.spec(),
                     run.style.color});
   }
   return runs;
@@ -3826,8 +3831,8 @@ int32 BTextView::_NextInitialByte(int32 offset) const {
     return offset;
   }
   offset = std::max(offset, 0);
-  const auto next = static_cast<int32>(fLayout.NextBoundary(
-      static_cast<std::size_t>(offset), TextBoundary::Grapheme));
+  const auto next = static_cast<int32>(fLayout.next_boundary(
+      static_cast<std::size_t>(offset), text::TextBoundary::grapheme));
   return std::clamp(next, offset + 1, TextLength());
 }
 
@@ -3837,8 +3842,8 @@ int32 BTextView::_PreviousInitialByte(int32 offset) const {
   if (offset <= 0) {
     return 0;
   }
-  const auto previous = static_cast<int32>(fLayout.PreviousBoundary(
-      static_cast<std::size_t>(offset), TextBoundary::Grapheme));
+  const auto previous = static_cast<int32>(fLayout.previous_boundary(
+      static_cast<std::size_t>(offset), text::TextBoundary::grapheme));
   return std::clamp(previous, 0, offset - 1);
 }
 
@@ -3974,7 +3979,8 @@ void BTextView::_UpdateInsets(const gfx::Rect& rect) {
 
   // only add default insets if text rect is set to bounds
   if (rect == bounds && (fEditable || fSelectable)) {
-    const float hPadding = Look().DefaultLabelSpacing(TextSystem::Default());
+    const float hPadding =
+        Look().DefaultLabelSpacing(text::TextSystem::get_default());
     const float hInset = std::floor(hPadding / 2.0f);
     const float vInset = 1;
     fLayoutData.leftInset += hInset;
@@ -4022,11 +4028,11 @@ bool IsSpace(char c) { return c == ' ' || c == '\t' || c == '\n'; }
 
 // The runs of the text: a piece per line, or per 255 characters of one; an
 // empty piece for an empty text or an empty last line.
-static std::vector<TextRunPiece> RunPieces(const TextLayout& layout,
+static std::vector<TextRunPiece> RunPieces(const text::TextLayout& layout,
                                            std::size_t length) {
   std::vector<TextRunPiece> pieces;
-  for (int32 i = 0; i < layout.CountLines(); i++) {
-    const TextLayout::Line& line = layout.LineAt(i);
+  for (int32 i = 0; i < layout.count_lines(); i++) {
+    const text::TextLayout::Line& line = layout.line_at(i);
     TextRunPiece piece;
     piece.start = line.start;
     for (std::size_t offset = line.start; offset < line.end;) {
@@ -4037,8 +4043,8 @@ static std::vector<TextRunPiece> RunPieces(const TextLayout& layout,
         piece.start = offset;
       }
       piece.characters.push_back(offset);
-      offset = std::min(layout.NextBoundary(offset, TextBoundary::Grapheme),
-                        line.end);
+      offset = std::min(
+          layout.next_boundary(offset, text::TextBoundary::grapheme), line.end);
     }
     piece.end = line.end;
     if (!piece.characters.empty() || pieces.empty() || line.start == length) {
@@ -4125,7 +4131,7 @@ void BTextView::GetAccessibleText(
           // a word begins after white space, and where the layout
           // sees one begin that is no white space
           if (!IsSpace(fText[offset]) &&
-              fLayout.IsBoundary(offset, TextBoundary::Word)) {
+              fLayout.is_boundary(offset, text::TextBoundary::word)) {
             run.info.word_starts.push_back(static_cast<std::uint8_t>(k));
           }
         }

@@ -141,7 +141,7 @@ void BListView::FrameResized(float /* newWidth*/, float /* newHeight*/) {
   _UpdateItems();
 }
 
-void BListView::SetFont(const BFont& font, BFontModeFlags mode) {
+void BListView::SetFont(const text::Font& font, text::FontModeFlags mode) {
   BView::SetFont(font, mode);
   _UpdateItems();
   _FixupScrollBar();
@@ -537,7 +537,7 @@ bool BListView::AddItem(std::unique_ptr<BListItem> item, int32 index) {
   if (Window() != nullptr) {
     added->SetTop((index > 0) ? ItemAt(index - 1)->Bottom() + 1.0f : 0.0f);
 
-    added->Update(this, TextSystem::Default(), _OwnFont());
+    added->Update(this, text::TextSystem::get_default(), _OwnFont());
     _RecalcItemTops(index + 1);
 
     _FixupScrollBar();
@@ -582,7 +582,7 @@ bool BListView::AddList(std::vector<std::unique_ptr<BListItem>> items,
   if (Window() != nullptr) {
     for (int32 i = index; i <= (index + count - 1); i++) {
       ItemAt(i)->SetTop((i > 0) ? ItemAt(i - 1)->Bottom() + 1.0f : 0.0f);
-      ItemAt(i)->Update(this, TextSystem::Default(), _OwnFont());
+      ItemAt(i)->Update(this, text::TextSystem::get_default(), _OwnFont());
     }
 
     _RecalcItemTops(index + count - 1);
@@ -1154,7 +1154,7 @@ void BListView::_InvalidateFrom(int32 /* index*/) {
 }
 
 void BListView::_UpdateItems() {
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   for (int32 i = 0; i < CountItems(); i++) {
     ItemAt(i)->SetTop((i > 0) ? ItemAt(i - 1)->Bottom() + 1.0f : 0.0f);
     ItemAt(i)->Update(this, text, _OwnFont());
@@ -1465,7 +1465,7 @@ std::unique_ptr<BListItem> BListView::_ReplaceItem(
       std::move(fList[static_cast<std::size_t>(index)]);
   fList[static_cast<std::size_t>(index)] = std::move(item);
   if (Window() != nullptr) {
-    ItemAt(index)->Update(this, TextSystem::Default(), _OwnFont());
+    ItemAt(index)->Update(this, text::TextSystem::get_default(), _OwnFont());
   }
 
   // tack selection

@@ -45,17 +45,17 @@ NGUI_FUZZ_TARGET(TextStyle) {
   view.SetMaxBytes(2048);
 
   const auto font = [](std::uint8_t byte) {
-    ngui::BFont result = (byte & 1) != 0   ? ngui::BFont::Bold()
-                         : (byte & 2) != 0 ? ngui::BFont::Fixed()
-                                           : ngui::BFont::Plain();
-    result.SetSize(8.0f + static_cast<float>((byte >> 2) % 4) * 6.0f);
+    ngui::text::Font result = (byte & 1) != 0   ? ngui::text::Font::bold()
+                              : (byte & 2) != 0 ? ngui::text::Font::fixed()
+                                                : ngui::text::Font::plain();
+    result.set_size(8.0f + static_cast<float>((byte >> 2) % 4) * 6.0f);
     return result;
   };
   const ngui::gfx::Color colors[] = {ngui::gfx::Color::FromRgba8(255, 0, 0),
                                      ngui::gfx::Color::FromRgba8(0, 0, 255)};
-  const ngui::BFontModeFlags modes[] = {ngui::kFontAll, ngui::BFontMode::Size,
-                                        ngui::BFontMode::FamilyAndStyle,
-                                        ngui::BFontModeFlags{}};
+  const ngui::text::FontModeFlags modes[] = {
+      ngui::text::font_all, ngui::text::FontMode::size,
+      ngui::text::FontMode::family_and_style, ngui::text::FontModeFlags{}};
 
   for (std::size_t i = 0; i + 2 < data.size(); i += 3) {
     const std::uint8_t op = data[i];
@@ -77,7 +77,7 @@ NGUI_FUZZ_TARGET(TextStyle) {
         view.Delete(low, high);
         break;
       case 2: {
-        const ngui::BFont theFont = font(a);
+        const ngui::text::Font theFont = font(a);
         const ngui::gfx::Color* color =
             (op & 0x10) != 0 ? &colors[b & 1] : nullptr;
         view.SetFontAndColor(low, high, &theFont, modes[(op >> 5) % 4], color);
@@ -86,7 +86,7 @@ NGUI_FUZZ_TARGET(TextStyle) {
       case 3: {
         // the caret's style, for what is typed next
         view.Select(from, from);
-        const ngui::BFont theFont = font(b);
+        const ngui::text::Font theFont = font(b);
         view.SetFontAndColor(&theFont, modes[(op >> 5) % 4], &colors[a & 1]);
         break;
       }

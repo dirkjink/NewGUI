@@ -131,8 +131,8 @@ int main(int argc, char** argv)
 {
     // One-time setup: backend, fonts, platform
     gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
-    auto fonts = text::FontTextSystem::Create(text::SystemFontSource());
-    TextSystem::SetDefault(fonts->get());
+    auto fonts = text::FontTextSystem::create(text::system_font_source());
+    text::TextSystem::set_default(fonts->get());
     (void)platform::SdlPlatform::Register(platform::PlatformRegistry::Default());
 
     CounterApp app(argc, argv);
@@ -638,29 +638,29 @@ Getting text onto the screen sounds simple, but it is not. A toolkit must solve 
 
 NewGUI brings its most important fonts along itself, so that an application looks the same on every system: **Noto Sans** (regular and bold), **Noto Sans Mono** as well as **Liberation Sans** and **Liberation Mono**, all under the free SIL Open Font License. Liberation resembles the fonts of the old BeOS and is therefore used in the BeOS appearance (chapter 11).
 
-The class **`BFont`** describes a font with family, face (regular, bold, italic) and size. It measures texts (width, height, outlines of individual characters) and shortens texts that are too long with "…" at the desired place. Further capabilities:
+The class **`Font`** describes a font with family, face (regular, bold, italic) and size. It measures texts (width, height, outlines of individual characters) and shortens texts that are too long with "…" at the desired place. Further capabilities:
 
 - **Spacing** and **false bold:** how densely the text is set and how heavily it is drawn (section 10.3).
-- **Custom font files:** With `LoadFont()` a program loads fonts from a file or from memory; with `UnloadFont()` it releases them again.
-- **Coverage:** `Blocks()` and `IncludesBlock()` tell which Unicode ranges a font covers, for instance "contains Cyrillic".
+- **Custom font files:** With `load_font()` a program loads fonts from a file or from memory; with `unload_font()` it releases them again.
+- **Coverage:** `blocks()` and `includes_block()` tell which Unicode ranges a font covers, for instance "contains Cyrillic".
 
 ### 10.3 Special ways of displaying text
 
 Besides font, size and color, NewGUI knows some ways of displaying text that Haiku's controls and looks need. They take effect everywhere text is drawn: on the screen, in screenshots and in the SVG and PDF export.
 
-**Truncating with an ellipsis.** If a text does not fit into the available space, `BFont::TruncateString()` shortens it with "…". Where it is shortened is determined by the caller: at the end ("Long te…"), at the beginning ("…ng text") or in the middle ("Long…text"). The middle suits file paths, where the beginning and the file name are important. Menu items, status bars and the text columns of `BColumnListView` truncate this way by themselves, `BStringView` on request (`SetTruncation()`). The layout lint reports truncated texts so that a layout that is too tight does not go unnoticed (chapter 21).
+**Truncating with an ellipsis.** If a text does not fit into the available space, `Font::truncate_string()` shortens it with "…". Where it is shortened is determined by the caller: at the end ("Long te…"), at the beginning ("…ng text") or in the middle ("Long…text"). The middle suits file paths, where the beginning and the file name are important. Menu items, status bars and the text columns of `BColumnListView` truncate this way by themselves, `BStringView` on request (`SetTruncation()`). The layout lint reports truncated texts so that a layout that is too tight does not go unnoticed (chapter 21).
 
-**Spacing.** `BFont::SetSpacing()` determines how densely the characters are set:
+**Spacing.** `Font::set_spacing()` determines how densely the characters are set:
 
 | Spacing | Effect |
 |---|---|
-| `String` (default) | normal typesetting with kerning and ligatures: "AV" moves together, "fi" becomes one glyph |
-| `Char` | each character with its own width, without kerning and ligatures |
-| `Bitmap`, `Fixed` | like `Char`, but each width rounded to whole pixels; good for columns that are meant to line up exactly |
+| `string` (default) | normal typesetting with kerning and ligatures: "AV" moves together, "fi" becomes one glyph |
+| `character` | each character with its own width, without kerning and ligatures |
+| `bitmap`, `fixed` | like `character`, but each width rounded to whole pixels; good for columns that are meant to line up exactly |
 
-Haiku's default is `Bitmap`. NewGUI stays with `String` so that existing texts and reference images stay the same.
+Haiku's default is `bitmap`. NewGUI stays with `string` so that existing texts and reference images stay the same.
 
-**False bold.** Some fonts have no bold face, and sometimes text should only appear a little heavier than normal. For this there is **false bold** ("fake bold"): `BFont::SetFalseBoldWidth(0.5)` thickens each glyph on each side by half a pixel. Technically, the backend draws the glyph filled and additionally with a stroke of double the width. Skia, Blend2D and the SVG export (as `stroke`) implement this the same way. The spacing between the characters stays as it is. A text therefore does not become wider and the layout does not shift. That distinguishes false bold from a real bold face, whose characters are wider.
+**False bold.** Some fonts have no bold face, and sometimes text should only appear a little heavier than normal. For this there is **false bold** ("fake bold"): `Font::set_false_bold_width(0.5)` thickens each glyph on each side by half a pixel. Technically, the backend draws the glyph filled and additionally with a stroke of double the width. Skia, Blend2D and the SVG export (as `stroke`) implement this the same way. The spacing between the characters stays as it is. A text therefore does not become wider and the layout does not shift. That distinguishes false bold from a real bold face, whose characters are wider.
 
 **Halo around labels.** A label on a busy background, for instance on a photo or a desktop background image, is hard to read. Haiku solves this for the icon labels on its desktop with a **halo**, a glow around the text. NewGUI takes this over as the state `ControlState::LabelHalo`, which a program sets through the look when drawing a label. The color of the background is passed along with it. Depending on the background, the look draws:
 
@@ -1248,7 +1248,7 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | dbus | sdl3 (Linux only) | Only the headers; libdbus is loaded at run time via `dlopen`. SDL needs it for the portal (file dialogs, color scheme), NewGUI for notifications (`org.freedesktop.Notifications`) and the accent color. The direct entry turns off systemd. | 1.16.4 | 2026-11-12 | AFL-2.1 OR GPL-2.0-or-later | <https://gitlab.freedesktop.org/dbus/dbus> |
 | freetype | skia | Rasterizes in Skia the glyphs of the typefaces that are created from the font files of the text subsystem. The direct entry only turns off the default features (brotli, bzip2); NewGUI does not call FreeType itself. | 2.15.0 | 2026-10-11 | FTL OR GPL-2.0-or-later | <https://www.freetype.org/> |
 | gtest | tests | Test framework of the roughly 740 tests and basis of the test kit's macros (`EXPECT_IMAGE_SNAPSHOT`, `EXPECT_LAYOUT_SNAPSHOT`, `EXPECT_SVG_SNAPSHOT`, `EXPECT_ACCESSIBILITY_SNAPSHOT`). | 1.18.0 | 2026-08-10 | BSD-3-Clause | <https://github.com/google/googletest> |
-| harfbuzz | text | Shapes text into glyph runs, with kerning and ligatures, and provides the font metrics: height, bounding box, Unicode coverage for `BFont::Blocks()`, spacing, false bold. Basis of `BFont`, `TextLayout`, `BTextView` and all labels; without FreeType or ICU. | 15.1.0 (port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
+| harfbuzz | text | Shapes text into glyph runs, with kerning and ligatures, and provides the font metrics: height, bounding box, Unicode coverage for `Font::blocks()`, spacing, false bold. Basis of `Font`, `TextLayout`, `BTextView` and all labels; without FreeType or ICU. | 15.1.0 (port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
 | libpng | tests, bench | Reads and writes PNG in the test kit (`decode_png`/`encode_png`): reference images of the snapshots, difference images, HTML report. Limits on side length and pixel count protect against manipulated headers. | 1.6.59 (port #1) | 2026-09-28 ¹ | libpng-2.0 | <https://github.com/pnggroup/libpng> |
 | libunibreak | text | Provides the Unicode boundaries: UAX #14 for lines, UAX #29 for graphemes and words. Line breaking, cursor movement per grapheme, word selection, fallback fonts per cluster and the word boundaries for screen readers are based on it. | 7.0 (port #1, overlay) | 2026-04-10 | zlib-acknowledgement | <https://github.com/adah1972/libunibreak> |
 | lunasvg | svg | Renders SVG icons into a `BBitmap` (`ngui_svg`): Haiku's 708 icons, the type symbols of `BAlert`, the icons of notifications, `BIconUtils`. The level of detail comes as CSS media queries; rendering is independent of the backend. | 3.5.0 (port #1, overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
@@ -1386,7 +1386,7 @@ Not everything from Haiku has been taken over, and NewGUI does some things diffe
 | **File system API** | Haiku's Storage Kit is missing. Files appear as paths (UTF-8) instead of as Haiku's file references. |
 | **Haiku's applications** | The file manager (Tracker), the taskbar (Deskbar) and Haiku's own file dialog are not ported. The file dialog comes from the operating system; the print dialogs are windows of our own. |
 | **Waiting for dialogs** | `Go()` of `BAlert` and pop-up menus does not block, but reports the result later (section 4.5). This prevents deadlocks between window threads. |
-| **Global objects** | Haiku's global pointers such as `be_app` or `be_plain_font` do not exist. Instead there are `AppMessenger()`, `BFont::Plain()` and so on. |
+| **Global objects** | Haiku's global pointers such as `be_app` or `be_plain_font` do not exist. Instead there are `AppMessenger()`, `Font::plain()` and so on. |
 | **Tables** | `BColumnListView` is rewritten instead of ported, so that everything stays under the MIT license. |
 | **Rotating and mirroring** | Drawing is done without arbitrary rotation or skew; text can only be rotated in quarter turns. Haiku's controls need no more. |
 | **Inverting** | In some places, Haiku inverts colors to highlight something. NewGUI instead darkens the pressed button of the BeOS look semi-transparently; it shows the selection in `BTextView` in inverted colors, as Haiku does, and `BColumnListView` highlights with system colors, as on Haiku. |
@@ -1408,8 +1408,8 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 | `BMenuBar::SetBorder()` / `Border()`, `BMenuBarBorder` | stored, changes nothing (not on Haiku either) |
 | `BViewFlag::FullUpdateOnResize` | without effect, a view is always recorded in full (section 3.6) |
 | `BSlider::SetSnoozeAmount()` | stored; NewGUI follows the mouse through events instead of a wait loop |
-| `BFontMetricMode` (screen or print) | both return the same, as on Haiku |
-| `BFontMode` flags other than family, style, size, spacing and false bold | accepted and ignored |
+| `FontMetricMode` (screen or print) | both return the same, as on Haiku |
+| `FontMode` flags other than family, style, size, spacing and false bold | accepted and ignored |
 | `BWindow::Flush()`, `Sync()` | do nothing, because there is no app_server |
 | `BWindow::IsOffscreenWindow()` | always `false` |
 | `BWindow::Activate(false)` | does nothing |
@@ -1426,13 +1426,13 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 |---|---|---|
 | **Cursor data in BeOS R5 format** (`BCursor` from 68 bytes, 16 × 16 pixels with 1 bit, section 13.5) | old BeOS and Haiku code | small, part of `cursor.cpp` (277 lines) |
 | **Pixel formats with 15 and 16 bits, big-endian variants, `Gray1`, `RGBA15`** in `BBitmap` including Haiku's color conversions | image data from Haiku programs; today's code uses 32-bit RGBA | `gfx/color_conversion.cpp`, 517 lines |
-| **`BUnicodeBlock`** with Haiku's 71 constants, which end at U+FFFF | Haiku code; `IncludesBlock()` with arbitrary character ranges is today's form | small |
-| **`BFontSpacing::Bitmap` and `Fixed`** | date from the era of bitmap fonts | small |
+| **`UnicodeBlock`** with Haiku's 71 constants, which end at U+FFFF | Haiku code; `includes_block()` with arbitrary character ranges is today's form | small |
+| **`FontSpacing::bitmap` and `fixed`** | date from the era of bitmap fonts | small |
 | **Grid of the Haiku system palette** in `BColorControl` (`ColorForIndex()`, `IndexForColor()`, Haiku's table with 256 colors) | a Haiku heirloom, as a NewGUI option | small |
 
 **Haiku's API breadth alongside more modern ways.** Some functions are fully functional, but not the best choice for new code:
 
-- The **per-character measuring functions of `BFont`** (`GetEscapements()` with `BEscapementDelta`, `GetEdges()`, `GetBoundingBoxesAs…()`, `GetGlyphShapes()`, `GetTruncatedStrings()`) measure every character individually, like Haiku's app_server, without kerning. New code is better off measuring with `StringWidth()` or `TextLayout`, which shape the text correctly (section 10.1).
+- The **per-character measuring functions of `Font`** (`get_escapements()` with `EscapementDelta`, `get_edges()`, `get_bounding_boxes_as_…()`, `get_glyph_shapes()`, `get_truncated_strings()`) measure every character individually, like Haiku's app_server, without kerning. New code is better off measuring with `string_width()` or `TextLayout`, which shape the text correctly (section 10.1).
 - **`BWindowType` with `SetType()`** combines pairs of window look and feel. New code sets both directly with `SetLook()` and `SetFeel()` (section 4.2).
 
 **What is not dispensable despite its Haiku origin.**

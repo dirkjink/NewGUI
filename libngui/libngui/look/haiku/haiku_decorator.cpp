@@ -49,7 +49,8 @@ int ColorsIndex(int i, std::int32_t borderWidth, int nominalLimit) {
 
 }  // namespace
 
-HaikuDecorator::HaikuDecorator(const TextSystem& text) : Decorator(text) {}
+HaikuDecorator::HaikuDecorator(const text::TextSystem& text)
+    : Decorator(text) {}
 
 void HaikuDecorator::_GetComponentColors(Component component,
                                          ComponentColors _colors,

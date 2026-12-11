@@ -71,8 +71,8 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   //
   // Given
   TestEnvironment environment;
-  auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
   BApplication::SetWindowFrames(BWindowFrames::Look);
   BApplication app("application/x-vnd.ngui-window-frame-skia-test");
@@ -129,7 +129,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   (void)framed.WaitForLooperQuit(5s);
   driver.reset();
   BApplication::SetWindowFrames(BWindowFrames::System);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
@@ -146,8 +146,8 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
   //
   // Given
   TestEnvironment environment;
-  auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
   BApplication::SetWindowFrames(BWindowFrames::Look);
 
@@ -188,7 +188,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
 
   (void)LookRegistry::Default().SetCurrent("be");
   BApplication::SetWindowFrames(BWindowFrames::System);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
@@ -206,8 +206,8 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   //
   // Given
   TestEnvironment environment;
-  auto text = std::move(*text::FontTextSystem::CreateBundled());
-  TextSystem::SetDefault(text.get());
+  auto text = std::move(*text::FontTextSystem::create_bundled());
+  text::TextSystem::set_default(text.get());
   (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
   BApplication::SetWindowFrames(BWindowFrames::Look);
 
@@ -240,7 +240,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
 
   (void)LookRegistry::Default().SetCurrent("be");
   BApplication::SetWindowFrames(BWindowFrames::System);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

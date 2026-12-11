@@ -54,7 +54,7 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
 
   // When
@@ -83,7 +83,7 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   int32 firstMin = -1;
   int32 firstMax = -1;
   (void)slider.GetLimits(&firstMin, &firstMax);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(minimum, 0);
@@ -126,7 +126,7 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BChannelSlider wide({0, 0, 200, 70}, "wide", "Mix", nullptr, 3);
   BChannelSlider tall({0, 0, 70, 200}, "tall", "Mix", nullptr, 3);
   wide.SetLimitLabels("min", "max");
@@ -142,7 +142,7 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   const gfx::Rect first = wide.ThumbFrameFor(0);
   const gfx::Rect second = wide.ThumbFrameFor(1);
   const float range = wide.ThumbRangeFor(0);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(wide.Orientation(), BOrientation::Horizontal);
@@ -217,7 +217,7 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   auto owned = std::make_unique<MixWindow>();
   MixWindow* mix = owned.get();
   const BMessenger window = *BLooper::Run(std::move(owned));
@@ -260,7 +260,7 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   const std::vector<BMessage> messages = mix->Messages();
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(together, (std::vector<int32>{50, 50, 50}));
@@ -296,7 +296,7 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   const float laneTwo = 20 + 22 + 6;
 
@@ -307,7 +307,7 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   slider.MouseMoved({10.5f, laneTwo}, BMouseTransit::Inside, nullptr);
   const int32 moved = slider.ValueFor(0);
   slider.MouseUp({10.5f, laneTwo});
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(pressed, 50);
@@ -334,7 +334,7 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   constexpr int32 kMin = std::numeric_limits<int32>::min();
   constexpr int32 kMax = std::numeric_limits<int32>::max();
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   const float laneZero = 20 + 6;
 
@@ -349,7 +349,7 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   (void)slider.SetValueFor(1, kMax);
   const auto stepped = slider.PerformAccessibleItemAction(
       1, accessibility::AccessibleAction::increment, BMessage());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(limited.has_value());
@@ -376,7 +376,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-channel-test");
   Driver driver(app);
   auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 400, 250}, "Mixer",
@@ -430,7 +430,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   loose.GetAccessibleItems(&disabledItems);
   const auto refused = loose.PerformAccessibleItemAction(
       0, accessibility::AccessibleAction::increment, BMessage());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(horizontal.GetInt32("result", -1), 0);

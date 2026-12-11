@@ -143,7 +143,7 @@ void MenuFieldBar::GetPreferredSize(float* width, float* height) {
   // NewGUI: the look may set the menu field's height (18.13)
   if (height != nullptr) {
     if (const std::optional<float> lookHeight = Look().ControlHeight(
-            ControlKind::MenuField, TextSystem::Default())) {
+            ControlKind::MenuField, text::TextSystem::get_default())) {
       *height = std::max(0.0f, *lookHeight - 2 * kMenuFieldMargin);
     }
   }
@@ -182,7 +182,7 @@ void MenuFieldBar::_Init() {
   top++;
   bottom--;
 
-  left = right = Look().DefaultLabelSpacing(TextSystem::Default());
+  left = right = Look().DefaultLabelSpacing(text::TextSystem::get_default());
   SetItemMargins(left, top,
                  right + (fShowPopUpMarker ? kPopUpIndicatorWidth : 0), bottom);
 }

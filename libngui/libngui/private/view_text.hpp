@@ -20,30 +20,34 @@
 namespace ngui::detail {
 
 struct ViewText {
-  static FontHeight Height(const BFont* font, const TextSystem& text,
-                           FontRole role = FontRole::Plain) {
-    return font != nullptr ? text.Height(font->Spec()) : text.Height(role);
+  static text::FontHeight Height(const text::Font* font,
+                                 const text::TextSystem& text,
+                                 text::FontRole role = text::FontRole::plain) {
+    return font != nullptr ? text.height(font->spec()) : text.height(role);
   }
 
-  static float Width(const BFont* font, const TextSystem& text,
-                     std::string_view string, FontRole role = FontRole::Plain) {
-    return font != nullptr ? text.StringWidth(string, font->Spec())
-                           : text.StringWidth(string, role);
+  static float Width(const text::Font* font, const text::TextSystem& text,
+                     std::string_view string,
+                     text::FontRole role = text::FontRole::plain) {
+    return font != nullptr ? text.string_width(string, font->spec())
+                           : text.string_width(string, role);
   }
 
-  static std::string Truncate(const BFont* font, const TextSystem& text,
+  static std::string Truncate(const text::Font* font,
+                              const text::TextSystem& text,
                               std::string_view string, float width,
-                              TruncationMode mode,
-                              FontRole role = FontRole::Plain) {
-    return font != nullptr ? text.Truncate(string, width, mode, font->Spec())
-                           : text.Truncate(string, width, mode, role);
+                              text::TruncationMode mode,
+                              text::FontRole role = text::FontRole::plain) {
+    return font != nullptr ? text.truncate(string, width, mode, font->spec())
+                           : text.truncate(string, width, mode, role);
   }
 
-  static ShapedText Shape(const BFont* font, const TextSystem& text,
-                          std::string_view string,
-                          FontRole role = FontRole::Plain) {
-    return font != nullptr ? text.Shape(string, font->Spec())
-                           : text.Shape(string, role);
+  static text::ShapedText Shape(const text::Font* font,
+                                const text::TextSystem& text,
+                                std::string_view string,
+                                text::FontRole role = text::FontRole::plain) {
+    return font != nullptr ? text.shape(string, font->spec())
+                           : text.shape(string, role);
   }
 };
 

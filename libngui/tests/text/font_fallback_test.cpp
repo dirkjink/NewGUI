@@ -48,8 +48,8 @@ class TestSource : public FontSource {
   explicit TestSource(std::shared_ptr<std::vector<Request>> requests)
       : fRequests(std::move(requests)) {}
 
-  std::optional<FontLocation> Fallback(
-      char32_t codePoint, const FontFamilyStyle& like) const override {
+  std::optional<FontLocation> fallback(
+      char32_t codePoint, const text::FontFamilyStyle& like) const override {
     {
       std::scoped_lock lock(fLock);
       fRequests->push_back({codePoint, like.family, like.style});
@@ -82,10 +82,10 @@ TEST(FontFallbackTest, CharactersComeFromTheOtherBundledFonts) {
   // Noto Sans has no arrows, Noto Sans Mono has; "一" that no bundled font
   // has; "→" truncated.
   // Success criteria: Three runs: "a" in font 1, "→" in font 3 (a real
-  // glyph, not the missing one), "b" in font 1; Runs() views them with
+  // glyph, not the missing one), "b" in font 1; runs() views them with
   // their clusters, offsets in the whole text (0, 1, 4). The arrow is
   // Noto Sans Mono's 7.2 px wide (600 units at 12 px), so "b" starts
-  // 7.2 px after the arrow; StringWidth() is the advance of all. "一"
+  // 7.2 px after the arrow; string_width() is the advance of all. "一"
   // stays in font 1 as its missing glyph, in one run. Truncation uses the
   // arrow's 7.2 px: "→…" fits 20 px.
   // Why it matters: Text must not show boxes for characters the default
@@ -94,25 +94,25 @@ TEST(FontFallbackTest, CharactersComeFromTheOtherBundledFonts) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  const auto text = std::move(*FontTextSystem::CreateBundled());
+  const auto text = std::move(*FontTextSystem::create_bundled());
 
   // When
-  const ShapedText shaped = text->Shape("a→b", FontRole::Plain);
-  const std::vector<gfx::GlyphRun> runs = shaped.Runs();
-  const ShapedText none = text->Shape("一", FontRole::Plain);
+  const text::ShapedText shaped = text->shape("a→b", text::FontRole::plain);
+  const std::vector<gfx::GlyphRun> runs = shaped.runs();
+  const text::ShapedText none = text->shape("一", text::FontRole::plain);
 
   // Then
   ASSERT_EQ(shaped.glyphs.size(), 3u);
-  ASSERT_EQ(shaped.fontRuns.size(), 3u);
-  EXPECT_EQ(shaped.fontRuns[0].font, 1u);
-  EXPECT_EQ(shaped.fontRuns[1].font, 3u);
-  EXPECT_EQ(shaped.fontRuns[1].end, 2u);
-  EXPECT_EQ(shaped.fontRuns[2].font, 1u);
-  EXPECT_EQ(shaped.FontOf(1), 3u);
+  ASSERT_EQ(shaped.font_runs.size(), 3u);
+  EXPECT_EQ(shaped.font_runs[0].font, 1u);
+  EXPECT_EQ(shaped.font_runs[1].font, 3u);
+  EXPECT_EQ(shaped.font_runs[1].end, 2u);
+  EXPECT_EQ(shaped.font_runs[2].font, 1u);
+  EXPECT_EQ(shaped.font_of(1), 3u);
   EXPECT_NE(shaped.glyphs[1], 0u);
   EXPECT_EQ(shaped.clusters, (std::vector<std::uint32_t>{0, 1, 4}));
   EXPECT_NEAR(shaped.positions[2].x - shaped.positions[1].x, 7.2f, kTolerance);
-  EXPECT_NEAR(text->StringWidth("a→b", FontRole::Plain), shaped.advance,
+  EXPECT_NEAR(text->string_width("a→b", text::FontRole::plain), shaped.advance,
               kTolerance);
   ASSERT_EQ(runs.size(), 3u);
   EXPECT_EQ(runs[1].font, 3u);
@@ -123,11 +123,12 @@ TEST(FontFallbackTest, CharactersComeFromTheOtherBundledFonts) {
   EXPECT_EQ(runs[1].text.size(), 5u);
   ASSERT_EQ(none.glyphs.size(), 1u);
   EXPECT_EQ(none.glyphs[0], 0u);
-  EXPECT_TRUE(none.fontRuns.empty());
-  EXPECT_EQ(none.Runs().size(), 1u);
-  EXPECT_EQ(text->Truncate("→→→→", 20, TruncationMode::End, FontRole::Plain),
+  EXPECT_TRUE(none.font_runs.empty());
+  EXPECT_EQ(none.runs().size(), 1u);
+  EXPECT_EQ(text->truncate("→→→→", 20, text::TruncationMode::end,
+                           text::FontRole::plain),
             "→…");
-  EXPECT_EQ(text->Fonts().size(), 6u);
+  EXPECT_EQ(text->fonts().size(), 6u);
 }
 
 TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
@@ -138,7 +139,7 @@ TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
   // Success criteria: Runs "a" in font 1, "日本" in font 7 (face 0; the
   // six bundled fonts have 1 to 6), "한" in font 8 (face 1), "X😀" in
   // font 1 (the source's font lacks the emoji, which stays a missing
-  // glyph). Fonts() lists 7 and 8 with their face indices and the mapped
+  // glyph). fonts() lists 7 and 8 with their face indices and the mapped
   // file. The source is asked once per font and character, like the font
   // asked for ("Noto Sans" "Regular", then "Bold"), not again for the
   // second shaping; the bold "日" reuses font 7. Truncation uses 一's
@@ -152,26 +153,27 @@ TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
   const test::ScopedLook noto("haiku");
   auto requests = std::make_shared<std::vector<TestSource::Request>>();
   const auto text = std::move(
-      *FontTextSystem::Create(std::make_unique<TestSource>(requests)));
+      *FontTextSystem::create(std::make_unique<TestSource>(requests)));
 
   // When
-  const ShapedText shaped = text->Shape("a日本한X\U0001f600", FontRole::Plain);
+  const text::ShapedText shaped =
+      text->shape("a日本한X\U0001f600", text::FontRole::plain);
   const std::size_t asked = requests->size();
-  (void)text->Shape("a日本한X\U0001f600", FontRole::Plain);
+  (void)text->shape("a日本한X\U0001f600", text::FontRole::plain);
   const std::size_t askedAgain = requests->size();
-  const ShapedText bold = text->Shape("日", FontRole::Bold);
-  const std::string truncated =
-      text->Truncate("一一一", 25, TruncationMode::End, FontRole::Plain);
-  const ShapedText thai = text->Shape("กข", FontRole::Plain);
-  const std::vector<FontFile> fonts = text->Fonts();
+  const text::ShapedText bold = text->shape("日", text::FontRole::bold);
+  const std::string truncated = text->truncate(
+      "一一一", 25, text::TruncationMode::end, text::FontRole::plain);
+  const text::ShapedText thai = text->shape("กข", text::FontRole::plain);
+  const std::vector<text::FontFile> fonts = text->fonts();
 
   // Then
-  ASSERT_EQ(shaped.fontRuns.size(), 4u);
-  EXPECT_EQ(shaped.fontRuns[0].font, 1u);
-  EXPECT_EQ(shaped.fontRuns[1].font, 7u);
-  EXPECT_EQ(shaped.fontRuns[1].end, 3u);
-  EXPECT_EQ(shaped.fontRuns[2].font, 8u);
-  EXPECT_EQ(shaped.fontRuns[3].font, 1u);
+  ASSERT_EQ(shaped.font_runs.size(), 4u);
+  EXPECT_EQ(shaped.font_runs[0].font, 1u);
+  EXPECT_EQ(shaped.font_runs[1].font, 7u);
+  EXPECT_EQ(shaped.font_runs[1].end, 3u);
+  EXPECT_EQ(shaped.font_runs[2].font, 8u);
+  EXPECT_EQ(shaped.font_runs[3].font, 1u);
   EXPECT_NE(shaped.glyphs[1], 0u);
   EXPECT_NE(shaped.glyphs[3], 0u);
   EXPECT_EQ(shaped.glyphs.back(), 0u);
@@ -181,15 +183,15 @@ TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
   EXPECT_EQ((*requests)[0].family, "Noto Sans");
   EXPECT_EQ((*requests)[0].style, "Regular");
   EXPECT_EQ((*requests)[4].style, "Bold");
-  ASSERT_EQ(bold.fontRuns.size(), 1u);
-  EXPECT_EQ(bold.fontRuns[0].font, 7u);
+  ASSERT_EQ(bold.font_runs.size(), 1u);
+  EXPECT_EQ(bold.font_runs[0].font, 7u);
   EXPECT_EQ(truncated, "一…");
-  EXPECT_TRUE(thai.fontRuns.empty());
+  EXPECT_TRUE(thai.font_runs.empty());
   ASSERT_EQ(fonts.size(), 8u);
   EXPECT_EQ(fonts[6].id, 7u);
-  EXPECT_EQ(fonts[6].faceIndex, 0u);
+  EXPECT_EQ(fonts[6].face_index, 0u);
   EXPECT_EQ(fonts[7].id, 8u);
-  EXPECT_EQ(fonts[7].faceIndex, 1u);
+  EXPECT_EQ(fonts[7].face_index, 1u);
   EXPECT_GT(fonts[7].data.size(), 1000u);
 }
 
@@ -199,7 +201,7 @@ TEST(FontFallbackTest, ClustersStayTogetherAndThreadsShareTheFonts) {
   // "日한" shaped from eight threads at once on a new text system.
   // Success criteria: The cluster stays in one run, font 7 (after the six
   // bundled fonts), both glyphs with cluster 0. From the threads every
-  // shaping has the same runs, and each font is loaded once: Fonts() has
+  // shaping has the same runs, and each font is loaded once: fonts() has
   // eight.
   // Why it matters: Splitting a cluster between fonts would draw an
   // accent away from its letter; window threads shape at once (the text
@@ -210,22 +212,23 @@ TEST(FontFallbackTest, ClustersStayTogetherAndThreadsShareTheFonts) {
   const test::ScopedLook noto("haiku");
   auto requests = std::make_shared<std::vector<TestSource::Request>>();
   const auto text = std::move(
-      *FontTextSystem::Create(std::make_unique<TestSource>(requests)));
+      *FontTextSystem::create(std::make_unique<TestSource>(requests)));
   const auto shared =
-      std::move(*FontTextSystem::Create(std::make_unique<TestSource>(
+      std::move(*FontTextSystem::create(std::make_unique<TestSource>(
           std::make_shared<std::vector<TestSource::Request>>())));
 
   // When
-  const ShapedText accented = text->Shape("日́", FontRole::Plain);
+  const text::ShapedText accented = text->shape("日́", text::FontRole::plain);
   std::atomic<int> wrong = 0;
   std::vector<std::thread> threads;
   threads.reserve(8);
   for (int i = 0; i < 8; i++) {
     threads.emplace_back([&] {
       for (int k = 0; k < 20; k++) {
-        const ShapedText shaped = shared->Shape("日한", FontRole::Plain);
-        if (shaped.fontRuns.size() != 2 || shaped.fontRuns[0].font == 1 ||
-            shaped.fontRuns[1].font == 1) {
+        const text::ShapedText shaped =
+            shared->shape("日한", text::FontRole::plain);
+        if (shaped.font_runs.size() != 2 || shaped.font_runs[0].font == 1 ||
+            shaped.font_runs[1].font == 1) {
           wrong++;
         }
       }
@@ -237,11 +240,11 @@ TEST(FontFallbackTest, ClustersStayTogetherAndThreadsShareTheFonts) {
 
   // Then
   ASSERT_EQ(accented.glyphs.size(), 2u);
-  ASSERT_EQ(accented.fontRuns.size(), 1u);
-  EXPECT_EQ(accented.fontRuns[0].font, 7u);
+  ASSERT_EQ(accented.font_runs.size(), 1u);
+  EXPECT_EQ(accented.font_runs[0].font, 7u);
   EXPECT_EQ(accented.clusters, (std::vector<std::uint32_t>{0, 0}));
   EXPECT_EQ(wrong, 0);
-  EXPECT_EQ(shared->Fonts().size(), 8u);
+  EXPECT_EQ(shared->fonts().size(), 8u);
 }
 
 }  // namespace

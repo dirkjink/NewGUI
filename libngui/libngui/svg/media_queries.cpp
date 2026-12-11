@@ -178,7 +178,7 @@ bool starts_media(std::string_view text, std::size_t at) {
 }  // namespace
 
 std::string resolve_media_queries(std::string_view svg, float width) {
-  // the closing brace of each opening one, in one pass (kNone for one
+  // the closing brace of each opening one, in one pass (none for one
   // left open)
   std::vector<std::size_t> closing(svg.size(), none);
   {

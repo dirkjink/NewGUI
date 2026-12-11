@@ -124,7 +124,7 @@ class FramedApp {
                      BWindowLook look = BWindowLook::Titled,
                      const HeadlessPlatform::Options& options = {})
       : fApp("application/x-vnd.ngui-window-frames-test") {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     auto owned = std::make_unique<HeadlessPlatform>(options);
     fPlatform = owned.get();
     (void)fApp.UsePlatform(std::move(owned));
@@ -139,7 +139,7 @@ class FramedApp {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
     fDriver.reset();
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
   }
 
   Driver& Drive() { return *fDriver; }
@@ -1173,7 +1173,7 @@ class EdgeFrame {
     }
 
     std::unique_ptr<WindowDecorator> CreateWindowDecorator(
-        const TextSystem& text) const override {
+        const text::TextSystem& text) const override {
       return std::make_unique<EdgeDecorator>(text);
     }
   };

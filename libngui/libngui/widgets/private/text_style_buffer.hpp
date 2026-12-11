@@ -22,7 +22,7 @@ namespace ngui {
 // A font and a color; no color is the text view's text color (NewGUI:
 // Haiku keeps a color in every style).
 struct TextStyle {
-  BFont font;
+  text::Font font;
   std::optional<gfx::Color> color;
 
   bool operator==(const TextStyle& other) const = default;
@@ -40,14 +40,14 @@ struct TextStyleRunEntry {
 // records); no ascent and descent per record (the TextLayout measures).
 class TextStyleBuffer {
  public:
-  TextStyleBuffer(const BFont& font, std::optional<gfx::Color> color);
+  TextStyleBuffer(const text::Font& font, std::optional<gfx::Color> color);
 
   void InvalidateNullStyle();
   bool IsValidNullStyle() const;
   // The null style becomes the style at \a offset, if it is not
   // valid.
   void SyncNullStyle(int32 offset);
-  void SetNullStyle(BFontModeFlags mode, const BFont* font,
+  void SetNullStyle(text::FontModeFlags mode, const text::Font* font,
                     const std::optional<gfx::Color>* color, int32 offset);
   const TextStyle& NullStyle() const;
 
@@ -55,7 +55,7 @@ class TextStyleBuffer {
   // \a to of a text of \a textLength; an empty range sets the null
   // style.
   void SetStyleRange(int32 from, int32 to, int32 textLength,
-                     BFontModeFlags mode, const BFont* font,
+                     text::FontModeFlags mode, const text::Font* font,
                      const std::optional<gfx::Color>* color);
   TextStyle GetStyle(int32 offset) const;
   // The runs from \a start to \a end (inclusive, as Haiku's), their
@@ -64,13 +64,13 @@ class TextStyleBuffer {
   void RemoveStyleRange(int32 from, int32 to);
   // The font common to \a from to \a to: \a mode keeps what all
   // runs share; \a sameColor whether they have one color.
-  void ContinuousGetStyle(BFont* font, BFontModeFlags* mode,
+  void ContinuousGetStyle(text::Font* font, text::FontModeFlags* mode,
                           std::optional<gfx::Color>* color, bool* sameColor,
                           int32 from, int32 to) const;
 
   // NewGUI: every style in \a from's family and style (the null
   // style too) in \a to's, keeping its size and the rest.
-  void ReplaceFont(const BFont& from, const BFont& to);
+  void ReplaceFont(const text::Font& from, const text::Font& to);
   int32 OffsetToRun(int32 offset) const;
   void BumpOffset(int32 delta, int32 index);
   int32 NumRuns() const;

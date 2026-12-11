@@ -51,7 +51,7 @@ class SizedText : public FixedTextSystem {
  public:
   explicit SizedText(float size) : fSize(size) {}
 
-  float FontSize(FontRole) const override { return fSize; }
+  float font_size(text::FontRole) const override { return fSize; }
 
  private:
   float fSize;

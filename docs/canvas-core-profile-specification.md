@@ -309,7 +309,7 @@ struct GlyphRun {
 };
 ```
 
-- The glyph run is passed **fully shaped**. Shaping, BiDi, kerning, line breaking and truncation (`TruncateString`) are handled by the text subsystem.
+- The glyph run is passed **fully shaped**. Shaping, BiDi, kerning, line breaking and truncation (`TextSystem::truncate()`) are handled by the text subsystem.
 - All backends MUST use the same font files that the text subsystem provides through `FontId`. A backend MUST NOT compute its own metrics.
 - In the core profile, text is drawn only in a **solid color**. A gradient in the paint is ignored by `DrawGlyphRun`.
 - When copying into the DisplayList, the spans are copied. The caller therefore does not need to keep them alive any longer.
@@ -511,7 +511,7 @@ Reported are the core profile plus `bezierPaths` and `concavePolygons` (Blend2D 
 | Capability | Need in the Haiku code | Recommended substitute while it is missing |
 |---|---|---|
 | Invert (`B_OP_INVERT`, `InvertRect`) | BeControlLook (once, pressed state, `BeControlLook.cpp:2737`), ColumnListView (4), TextView (1) | Highlighting with the highlight color and alpha. In the BeControlLook port, the inverted rectangle is replaced by `FillRect` with `tint_color(base, B_DARKEN_2_TINT)` at alpha 0.5. This is a deliberate and documented visual deviation. |
-| Constant alpha overlay, false bold, glow | HaikuControlLook, glow or outline of labels | Draw the glyph run several times, offset, with reduced alpha. Later `blurFilter`. **Implemented (2026-11-29):** false bold for glyph runs (`GlyphRun::falseBoldWidth`, `BFont::SetFalseBoldWidth()`): the width in the `flags` of `DrawGlyphRun`, drawn as a fill plus a contour of double the width (like Haiku's contour) in Skia, Blend2D and SVG export, in the dump as `bold=`. |
+| Constant alpha overlay, false bold, glow | HaikuControlLook, glow or outline of labels | Draw the glyph run several times, offset, with reduced alpha. Later `blurFilter`. **Implemented (2026-11-29):** false bold for glyph runs (`GlyphRun::falseBoldWidth`, `Font::set_false_bold_width()`): the width in the `flags` of `DrawGlyphRun`, drawn as a fill plus a contour of double the width (like Haiku's contour) in Skia, Blend2D and SVG export, in the dump as `bold=`. |
 | Affine transformation | TabView (`RotateBy`, vertical tabs) | Rotation by 90° as a special case through a turned glyph run. **Implemented (2026-11-29):** quarter turns of glyph runs (`Canvas::SetTextTurn()`, the `flags` of `DrawGlyphRun`) in Skia, Blend2D, dump and SVG export; the labels of side tabs are turned. There is still no general rotation. |
 | Clipping by paths or rounded rectangles | none of the ControlLooks | — **Rounded rectangles implemented (2026-12-02):** `Canvas::ClipRRect()` (7.1), for the round corners of a window frame; paths still not. |
 | Bézier paths, concave polygons | none of the ControlLooks | — |
@@ -985,7 +985,7 @@ public:
 | linear gradient | `<linearGradient gradientUnits="userSpaceOnUse">` in `<defs>` |
 | clip region | `<clipPath>` of rectangles in `<defs>`, deduplicated according to the DisplayList's clip table |
 | `DrawImage` | `<image>` with `data:image/png;base64,…`; images used several times go once into `<defs>` and then via `<use>` |
-| `DrawGlyphRun`, mode `Paths` | glyph outlines as `<path>`. The text subsystem supplies the outlines (`TextSystem::GlyphOutline(FontId, glyph)`). |
+| `DrawGlyphRun`, mode `Paths` | glyph outlines as `<path>`. The text subsystem supplies the outlines (`TextSystem::glyph_outline(FontId, glyph)`). |
 | `DrawGlyphRun`, mode `Text` | `<text>` with `font-family`, `font-size` and x/y lists per character. Only possible if `GlyphRun::text` is present and the clusters map 1:1, otherwise fallback to `Paths`. |
 | `DrawList` | `<g transform="translate(…)">` |
 
@@ -1234,7 +1234,7 @@ Further findings:
 | M17c | **Plugin loader** (optional) | `dlopen`/`LoadLibrary`, version check, deleter bound to the library | — | 150 – 300 |
 | M19 | **Screenshot API** | `BWindow::Snapshot`, `BView::Snapshot`, `CaptureFrame`, overlaying popups, PNG encoding | Haiku: server-side (`AS_READ_BITMAP`) | 200 – 400 |
 | M20 | **SVG export backend** | `ExportBackend`, mapping according to 19.3, deterministic output, text as paths or as text | — | 600 – 1,000 |
-| M21 | **Extension of GlyphRun** | `text`, `clusters`, recording in the DisplayList, `GlyphOutline` in the text subsystem | — | 50 – 100 |
+| M21 | **Extension of GlyphRun** | `text`, `clusters`, recording in the DisplayList, `glyph_outline` in the text subsystem | — | 50 – 100 |
 | M22 | **Headless platform** | virtual windows and screen, virtual clipboard, `Clock` controlled by the test | — | 300 – 600 |
 | M23 | **Test driver** | input injection, `wait_for_idle` with diagnostics, queries, snapshot macros, adapters for test frameworks | uses M14 | 800 – 1,500 |
 | M24 | **Layout snapshot and layout lint** | text output of the view tree, checks according to 20.6, matrix runs | — | 300 – 600 |

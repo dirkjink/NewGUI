@@ -17,7 +17,7 @@
  *   belong to the window, MenuFrame instead of BMenuWindow); while shown,
  *   the popup's frame owns it, afterwards its superitem again. No
  *   scrolling menus yet.
- * - The menu font is the plain font of TextSystem::Default(); triggers
+ * - The menu font is the plain font of TextSystem::get_default(); triggers
  *   are hidden by default, as with Haiku's default menu_info.
  * - Automatic triggers: Unicode case folding and spaces only for ASCII
  *   and the common Unicode spaces (Haiku: BUnicodeChar).
@@ -258,7 +258,7 @@ gfx::Size BMenu::PreferredSize() {
   return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), size);
 }
 
-void BMenu::SetFont(const BFont& font, BFontModeFlags mode) {
+void BMenu::SetFont(const text::Font& font, text::FontModeFlags mode) {
   BView::SetFont(font, mode);
   // the items' sizes follow the font (Haiku: InvalidateLayout())
   fUseCachedMenuLayout = false;
@@ -722,7 +722,8 @@ void BMenu::LayoutInvalidated(bool /* descendants*/) {
 
 void BMenu::_InitData() {
   // NewGUI: the look's margins (18.16; Haiku's by default)
-  const Insets margins = Look().MenuItemMargins(TextSystem::Default());
+  const Insets margins =
+      Look().MenuItemMargins(text::TextSystem::get_default());
   fPad = {margins.left, margins.top, margins.right, margins.bottom};
 
   fLastResizingMode = ResizingMode();
@@ -943,9 +944,10 @@ void BMenu::_ComputeColumnLayout(int32 index, bool /* bestFit*/, bool moveItems,
     frame = {0, 0, 0, -1};
   }
 
-  const float fontSize = _OwnFont() != nullptr
-                             ? _OwnFont()->Size()
-                             : TextSystem::Default().FontSize(FontRole::Plain);
+  const float fontSize =
+      _OwnFont() != nullptr
+          ? _OwnFont()->size()
+          : text::TextSystem::get_default().font_size(text::FontRole::plain);
 
   // Loop over all items to set their top, bottom and left coordinates,
   // all while computing the width of the menu
@@ -1031,8 +1033,8 @@ void BMenu::_ComputeColumnLayout(int32 index, bool /* bestFit*/, bool moveItems,
 
 void BMenu::_ComputeRowLayout(int32 /* index*/, bool bestFit, bool moveItems,
                               gfx::Rect& frame) {
-  const FontHeight fh =
-      detail::ViewText::Height(_OwnFont(), TextSystem::Default());
+  const text::FontHeight fh =
+      detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
   frame = {0.0f, 0.0f, 0.0f,
            std::ceil(fh.ascent + fh.descent + fPad.y0 + fPad.y1)};
 
@@ -1077,8 +1079,8 @@ void BMenu::_ComputeMatrixLayout(gfx::Rect& frame) {
 }
 
 void BMenu::_CacheFontInfo() {
-  const FontHeight fh =
-      detail::ViewText::Height(_OwnFont(), TextSystem::Default());
+  const text::FontHeight fh =
+      detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
   fAscent = fh.ascent;
   fDescent = fh.descent;
   fFontHeight = std::ceil(fh.ascent + fh.descent + fh.leading);
@@ -1180,7 +1182,7 @@ gfx::Rect BMenu::_CalcFrame(gfx::Point where, bool* scrollOn) {
   // the menu is open. NewGUI: and by what the look's left margin is wider
   // than Haiku's (18.16).
   if (inMenuField) {
-    const TextSystem& text = TextSystem::Default();
+    const text::TextSystem& text = text::TextSystem::get_default();
     const float wider =
         fPad.x0 - Look().ControlLook::MenuItemMargins(text).left;
     frame.OffsetBy(-8.0f - wider, 0.0f);
@@ -1285,8 +1287,8 @@ bool BMenu::_Show(bool selectFirstItem, BWindow* window) {
   _RelayoutIfNeeded();
   if (CountItems() == 0) {
     // room for "<empty>"
-    const float width =
-        detail::ViewText::Width(_OwnFont(), TextSystem::Default(), "<empty>");
+    const float width = detail::ViewText::Width(
+        _OwnFont(), text::TextSystem::get_default(), "<empty>");
     ResizeTo(std::ceil(width + fPad.x0 + fPad.x1) + 1,
              fFontHeight + fPad.y0 + fPad.y1 + 1);
   }
@@ -1464,14 +1466,14 @@ void MenuFrame::Draw(DrawContext& context) {
                               context.palette.Get(BColorWhich::MenuBackground));
     float left, top;
     fMenu->GetItemMargins(&left, &top, nullptr, nullptr);
-    const FontHeight height =
+    const text::FontHeight height =
         detail::ViewText::Height(fMenu->_OwnFont(), context.text);
     const compat::rgb_color disabled = compat::tint_color(
         compat::ToRgbColor(context.palette.Get(BColorWhich::MenuBackground)),
         compat::B_DISABLED_LABEL_TINT);
-    const ShapedText shaped =
+    const text::ShapedText shaped =
         detail::ViewText::Shape(fMenu->_OwnFont(), context.text, "<empty>");
-    shaped.Draw(context.canvas, {fBorder + left, fBorder + top + height.ascent},
+    shaped.draw(context.canvas, {fBorder + left, fBorder + top + height.ascent},
                 gfx::Paint{.color = compat::ToColor(disabled)});
   }
 

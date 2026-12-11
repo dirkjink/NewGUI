@@ -293,7 +293,7 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
 #ifdef _WIN32
   const std::int64_t process = _getpid();
 #else
@@ -333,7 +333,7 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   app.DisableRemoteControl();
   (void)window_messenger.SendMessage(kQuitRequested);
   (void)window_messenger.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
   std::filesystem::remove_all(runtime, ignored);
 
   // Then

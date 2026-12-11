@@ -184,7 +184,7 @@ inline compat::BControlLook::background_type ToHaiku(
 
 // For the methods of the ported look that use no font: a text system
 // without metrics. They use no palette either; they get the default one.
-inline const TextSystem& NoText() { return compat::BFont().Text(); }
+inline const text::TextSystem& NoText() { return compat::BFont().Text(); }
 
 // A label as Haiku's look expects it: NULL for none.
 struct Label {
@@ -240,11 +240,11 @@ class PortedLook final : public ControlLook {
     return Look(NoText(), Palette::Default()).DefaultLabelAlignment();
   }
 
-  float DefaultLabelSpacing(const TextSystem& text) const override {
+  float DefaultLabelSpacing(const text::TextSystem& text) const override {
     return Look(text, Palette::Default()).DefaultLabelSpacing();
   }
 
-  float DefaultItemSpacing(const TextSystem& text) const override {
+  float DefaultItemSpacing(const text::TextSystem& text) const override {
     return Look(text, Palette::Default()).DefaultItemSpacing();
   }
 
@@ -667,7 +667,7 @@ class PortedLook final : public ControlLook {
                         alignment, color.Get());
   }
 
-  Insets FrameInsets(const TextSystem& text, FrameType frameType,
+  Insets FrameInsets(const text::TextSystem& text, FrameType frameType,
                      ControlStateFlags flags) const override {
     Insets insets{};
     Look(text, Palette::Default())
@@ -676,7 +676,8 @@ class PortedLook final : public ControlLook {
     return insets;
   }
 
-  Insets BackgroundInsets(const TextSystem& text, BackgroundType backgroundType,
+  Insets BackgroundInsets(const text::TextSystem& text,
+                          BackgroundType backgroundType,
                           ControlStateFlags flags) const override {
     Insets insets{};
     Look(text, Palette::Default())
@@ -762,7 +763,8 @@ class PortedLook final : public ControlLook {
                                   ToRgb(base), ToHaiku(flags), orientation);
   }
 
-  float ScrollBarWidth(const TextSystem& text, BOrientation) const override {
+  float ScrollBarWidth(const text::TextSystem& text,
+                       BOrientation) const override {
     // Haiku's BControlLook::GetScrollBarWidth():
     // max(ComposeSpacing(B_USE_CORNER_SPACING), 14) with
     // ComposeSpacing(B_USE_CORNER_SPACING) = ceilf(DefaultItemSpacing()
@@ -775,7 +777,7 @@ class PortedLook final : public ControlLook {
   // Haiku's decorator of this look (BeDecorator, DefaultDecorator,
   // FlatDecorator), ported with it (ADR-053)
   std::unique_ptr<WindowDecorator> CreateWindowDecorator(
-      const TextSystem& text) const override {
+      const text::TextSystem& text) const override {
     return MakeDecorator(fInfo.id, text);
   }
 

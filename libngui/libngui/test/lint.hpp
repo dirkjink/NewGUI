@@ -79,9 +79,9 @@ struct NGUI_TESTKIT_EXPORT LintConfiguration {
   bool pseudo_localized = false;
   /*!< Texts through Catalog::pseudo(): a third longer
        (the application's texts must use B_TRANSLATE). */
-  const TextSystem* text = nullptr;
+  const text::TextSystem* text = nullptr;
   /*!< A text system to use, e.g. a larger font
-       (FontTextSystem::CreateBundled(18)); nullptr for
+       (FontTextSystem::create_bundled(18)); nullptr for
        the default. */
   std::string look; /*!< A look by id; empty for the current. */
 };
@@ -110,9 +110,9 @@ std::string layout_text(const WindowRef& window);
 NGUI_TESTKIT_EXPORT
 std::vector<LintConfiguration> default_lint_matrix();
 
-/*! Lints an application in each configuration: \a makeApplication makes a
+/*! Lints an application in each configuration: \a make_application makes a
     new one (on the headless platform at the configuration's scale),
-    \a openWindows opens its windows through the driver; then every window
+    \a open_windows opens its windows through the driver; then every window
     that is no popup is linted. Restores the default text system, look and
     catalog afterwards. */
 NGUI_TESTKIT_EXPORT

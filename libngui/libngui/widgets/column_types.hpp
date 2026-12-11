@@ -81,7 +81,7 @@ class NGUI_EXPORT BStringColumn : public BTitledColumn {
  public:
   BStringColumn(std::string_view title, float width, float minWidth,
                 float maxWidth,
-                TruncationMode truncate = TruncationMode::Middle,
+                text::TruncationMode truncate = text::TruncationMode::middle,
                 BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column titled \a title, shortening strings with
        \a truncate. */
@@ -100,7 +100,7 @@ class NGUI_EXPORT BStringColumn : public BTitledColumn {
        title for nullptr). */
 
  private:
-  TruncationMode fTruncate;
+  text::TruncationMode fTruncate;
 };
 
 /*! A field with a point in time (Haiku's BDateField). */

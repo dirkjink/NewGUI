@@ -52,9 +52,9 @@ gfx::DisplayListRef ClippedControls(int count) {
   const std::array<gfx::GradientStop, 2> stops = {
       gfx::GradientStop{0, {0.95f, 0.95f, 0.95f, 1}},
       gfx::GradientStop{1, {0.75f, 0.75f, 0.75f, 1}}};
-  const ShapedText label =
-      TextSystem::Default().Shape("Button", FontRole::Plain);
-  const std::vector<gfx::GlyphRun> runs = label.Runs();
+  const text::ShapedText label =
+      text::TextSystem::get_default().shape("Button", text::FontRole::plain);
+  const std::vector<gfx::GlyphRun> runs = label.runs();
   for (float y = 0; y < kSide; y += kCell) {
     for (float x = 0; x < kSide; x += kCell) {
       const gfx::Rect cell{x + 4, y + 4, x + kCell - 4, y + kCell - 4};
@@ -87,8 +87,8 @@ template <typename Backend>
 void ClipBenchmark(benchmark::State& state, int count) {
   const gfx::DisplayListRef list = ClippedControls(count);
   Backend backend;
-  for (const FontFile& font : TextSystem::Default().Fonts()) {
-    (void)backend.AddFont(font.id, font.data, font.faceIndex);
+  for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
+    (void)backend.AddFont(font.id, font.data, font.face_index);
   }
   const gfx::SurfaceRef surface =
       backend.CreateOffscreenSurface({kSide, kSide}, 1);

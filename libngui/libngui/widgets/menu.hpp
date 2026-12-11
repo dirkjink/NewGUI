@@ -72,7 +72,8 @@ class NGUI_EXPORT BMenu : public BView {
   gfx::Size PreferredSize() override;
   /*!< The size of its items. */
   void GetPreferredSize(float* width, float* height) override;
-  void SetFont(const BFont& font, BFontModeFlags mode = kFontAll) override;
+  void SetFont(const text::Font& font,
+               text::FontModeFlags mode = text::font_all) override;
   /*!< As BView's; the items are laid out anew in it, as
        Haiku's. */
   /*!< The size of its items. */

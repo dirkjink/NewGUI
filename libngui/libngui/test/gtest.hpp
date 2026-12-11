@@ -113,11 +113,11 @@ inline ::testing::AssertionResult matches_list_snapshot(
     failing comparison shows readable lines) against its reference, for
     EXPECT_SVG_SNAPSHOT; the backend in the file name is "svg", the
     extension ".svg". Glyph outlines and font names come from \a text
-    (TextSystem::Default() if nullptr). */
+    (TextSystem::get_default() if nullptr). */
 inline ::testing::AssertionResult matches_svg_snapshot(
     const gfx::DisplayList& list, std::string_view name,
     SnapshotOptions options = {}, gfx::ExportOptions export_options = {},
-    const TextSystem* text = nullptr) {
+    const text::TextSystem* text = nullptr) {
   if (options.backend == "none") {
     options.backend = "svg";
   }

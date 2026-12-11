@@ -231,7 +231,7 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -262,7 +262,7 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   const Clock::Time took = environment.clock().Now() - before;
   const Form form = read(driver);
   close(login);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(recording);
@@ -321,7 +321,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -362,7 +362,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   std::filesystem::remove(saved, ignored);
   std::filesystem::remove(partial, ignored);
   close(login);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(stopped.has_value());
@@ -394,7 +394,7 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   std::expected<void, Error> without_clock;
   {
     BApplication app("application/x-vnd.ngui-replay-test");
@@ -420,7 +420,7 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   const auto window_missing = driver.replay(later);
   const auto popup_missing = driver.replay(popup);
   close(login);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(without_clock.error().code, ErrorCode::InvalidArgument);
@@ -560,7 +560,7 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   TestEnvironment environment;
   const std::filesystem::path file = temporary_file("ngui-environment");
   bool recording = false;
@@ -579,7 +579,7 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
     BApplication app("application/x-vnd.ngui-environment-test");
     without = app.IsRecording();
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(recording);
@@ -602,7 +602,7 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   TestEnvironment environment;
   const std::filesystem::path file = temporary_file("ngui-recording-large");
   BApplication app("application/x-vnd.ngui-recording-large");
@@ -618,7 +618,7 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(stopped.has_value())
@@ -642,7 +642,7 @@ TEST(RecordingTest, ARecordingMayHaveAnyName) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   TestEnvironment environment;
   const std::filesystem::path directory = temporary_file("ngui-names");
   std::error_code ignored;
@@ -667,7 +667,7 @@ TEST(RecordingTest, ARecordingMayHaveAnyName) {
   const auto reloaded = remote::Recording::load(copy);
   const auto refused = app.StartRecording(missing);
   std::filesystem::remove_all(directory, ignored);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(started.has_value()) << started.error().message;

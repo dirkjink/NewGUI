@@ -966,19 +966,19 @@ class CounterWindow : public BWindow {
   // large or red.
   void _Style(std::uint32_t what) {
     if (what == kStylePlain) {
-      const BFont plain = BFont::Plain();
+      const text::Font plain = text::Font::plain();
       const gfx::Color text = Palette::Default().Get(BColorWhich::DocumentText);
-      fNotes->SetFontAndColor(&plain, kFontAll, &text);
+      fNotes->SetFontAndColor(&plain, text::font_all, &text);
     } else if (what == kStyleBold) {
-      BFont font = BFont::Bold();
-      fNotes->SetFontAndColor(&font, BFontMode::FamilyAndStyle);
+      text::Font font = text::Font::bold();
+      fNotes->SetFontAndColor(&font, text::FontMode::family_and_style);
     } else if (what == kStyleLarge) {
-      BFont font;
-      font.SetSize(20);
-      fNotes->SetFontAndColor(&font, BFontMode::Size);
+      text::Font font;
+      font.set_size(20);
+      fNotes->SetFontAndColor(&font, text::FontMode::size);
     } else {
       const gfx::Color red = gfx::Color::FromRgba8(200, 0, 0);
-      fNotes->SetFontAndColor(nullptr, BFontModeFlags{}, &red);
+      fNotes->SetFontAndColor(nullptr, text::FontModeFlags{}, &red);
     }
   }
   BTextControl* fName = nullptr;
@@ -1006,12 +1006,12 @@ int Main(int argc, char** argv) {
   // The text system of all windows; it lives until the end of main(). The
   // bundled fonts, with the system's (fontconfig, DirectWrite) for what
   // they lack.
-  auto fonts = text::FontTextSystem::Create(text::SystemFontSource());
+  auto fonts = text::FontTextSystem::create(text::system_font_source());
   if (!fonts.has_value()) {
     std::fprintf(stderr, "%s\n", fonts.error().message.c_str());
     return 1;
   }
-  TextSystem::SetDefault(fonts->get());
+  text::TextSystem::set_default(fonts->get());
   // The texts in the user's language: locale/<language>/LC_MESSAGES/
   // ngui-demo.mo beside the executable (German comes with it);
   // NGUI_LANGUAGE=x-pseudo shows them pseudo-localized.
@@ -1038,7 +1038,7 @@ int Main(int argc, char** argv) {
   }
   const int result = app.Run();
   VectorIconRenderer::SetDefault(nullptr);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
   return result;
 }
 

@@ -29,10 +29,10 @@ constexpr gfx::Color kRed = gfx::Color::FromRgba8(255, 0, 0);
 constexpr gfx::Color kBlue = gfx::Color::FromRgba8(0, 0, 255);
 
 // Family and style of \a font, as "family/style".
-std::string Name(const BFont& font) {
+std::string Name(const text::Font& font) {
   std::string family;
   std::string style;
-  font.GetFamilyAndStyle(&family, &style);
+  font.get_family_and_style(&family, &style);
   return family + "/" + style;
 }
 
@@ -43,7 +43,7 @@ std::vector<std::string> Runs(const BTextView& view, int32 start, int32 end) {
   std::vector<std::string> runs;
   for (const BTextRun& run : view.RunArray(start, end)) {
     runs.push_back(std::to_string(run.offset) + " " + Name(run.font) + " " +
-                   std::to_string(static_cast<int>(run.font.Size())) +
+                   std::to_string(static_cast<int>(run.font.size())) +
                    (run.color == text ? "" : "*"));
   }
   return runs;
@@ -63,24 +63,24 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
-  TextStyleBuffer buffer(BFont::Plain(), std::nullopt);
-  buffer.SetStyleRange(0, 10, 10, kFontAll, nullptr, nullptr);
-  const BFont bold = BFont::Bold();
+  text::TextSystem::set_default(&fixed);
+  TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
+  buffer.SetStyleRange(0, 10, 10, text::font_all, nullptr, nullptr);
+  const text::Font bold = text::Font::bold();
   const std::optional<gfx::Color> red = kRed;
-  BFont big = BFont::Plain();
-  big.SetSize(20);
+  text::Font big = text::Font::plain();
+  big.set_size(20);
 
   // When
-  buffer.SetStyleRange(3, 6, 10, kFontAll, &bold, &red);
+  buffer.SetStyleRange(3, 6, 10, text::font_all, &bold, &red);
   const int32 split = buffer.NumRuns();
-  buffer.SetStyleRange(6, 8, 10, kFontAll, &bold, &red);
+  buffer.SetStyleRange(6, 8, 10, text::font_all, &bold, &red);
   const int32 merged = buffer.NumRuns();
   const int32 boldEnd = buffer.RunAt(2).offset;
-  buffer.SetStyleRange(3, 8, 10, BFontMode::Size, &big, nullptr);
+  buffer.SetStyleRange(3, 8, 10, text::FontMode::size, &big, nullptr);
   const TextStyle sized = buffer.GetStyle(5);
-  BFont common;
-  BFontModeFlags mode;
+  text::Font common;
+  text::FontModeFlags mode;
   std::optional<gfx::Color> color;
   bool sameColor = true;
   buffer.ContinuousGetStyle(&common, &mode, &color, &sameColor, 0, 10);
@@ -91,15 +91,15 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   EXPECT_EQ(merged, 3);
   EXPECT_EQ(boldEnd, 8);
   EXPECT_EQ(Name(sized.font), "Default/Bold");
-  EXPECT_EQ(sized.font.Size(), 20);
+  EXPECT_EQ(sized.font.size(), 20);
   EXPECT_EQ(sized.color, red);
-  EXPECT_FALSE(mode.Has(BFontMode::FamilyAndStyle));
-  EXPECT_FALSE(mode.Has(BFontMode::Size));
-  EXPECT_TRUE(mode.Has(BFontMode::Face));
+  EXPECT_FALSE(mode.Has(text::FontMode::family_and_style));
+  EXPECT_FALSE(mode.Has(text::FontMode::size));
+  EXPECT_TRUE(mode.Has(text::FontMode::face));
   EXPECT_FALSE(sameColor);
   EXPECT_EQ(buffer.NumRuns(), 1);
-  EXPECT_EQ(buffer.RunAt(0).style.font, BFont::Plain());
-  TextSystem::SetDefault(nullptr);
+  EXPECT_EQ(buffer.RunAt(0).style.font, text::Font::plain());
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
@@ -119,31 +119,31 @@ TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
   view.SetStylable(true);
   view.SetText("Hello World");
   BTextView plain({0, 0, 300, 100}, "plain", {0, 0, 300, 100});
   plain.SetText("abc");
-  const BFont bold = BFont::Bold();
-  BFont big = BFont::Plain();
-  big.SetSize(24);
+  const text::Font bold = text::Font::bold();
+  text::Font big = text::Font::plain();
+  big.set_size(24);
 
   // When
-  view.SetFontAndColor(6, 11, &bold, kFontAll, &kRed);
+  view.SetFontAndColor(6, 11, &bold, text::font_all, &kRed);
   const std::vector<std::string> styled = Runs(view, 0, 11);
   const std::vector<std::string> part = Runs(view, 3, 8);
-  BFont at7;
+  text::Font at7;
   gfx::Color color7{};
   view.GetFontAndColor(7, &at7, &color7);
   view.Select(0, 11);
-  BFont common;
-  BFontModeFlags mode;
+  text::Font common;
+  text::FontModeFlags mode;
   bool sameColor = true;
   view.GetFontAndColor(&common, &mode, nullptr, &sameColor);
-  view.SetFontAndColor(0, 5, &big, BFontMode::Size);
+  view.SetFontAndColor(0, 5, &big, text::FontMode::size);
   const std::vector<std::string> sized = Runs(view, 0, 11);
-  plain.SetFontAndColor(1, 2, &bold, kFontAll, &kRed);
+  plain.SetFontAndColor(1, 2, &bold, text::font_all, &kRed);
 
   // Then
   EXPECT_EQ(styled, (std::vector<std::string>{"0 Default/Regular 12",
@@ -152,8 +152,8 @@ TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
                                             "3 Default/Bold 12*"}));
   EXPECT_EQ(Name(at7), "Default/Bold");
   EXPECT_EQ(color7, kRed);
-  EXPECT_FALSE(mode.Has(BFontMode::FamilyAndStyle));
-  EXPECT_TRUE(mode.Has(BFontMode::Size));
+  EXPECT_FALSE(mode.Has(text::FontMode::family_and_style));
+  EXPECT_TRUE(mode.Has(text::FontMode::size));
   EXPECT_FALSE(sameColor);
   EXPECT_EQ(sized, (std::vector<std::string>{"0 Default/Regular 24",
                                              "5 Default/Regular 12",
@@ -161,7 +161,7 @@ TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
   EXPECT_EQ(view.LineHeight(0), 27);
   EXPECT_EQ(Runs(plain, 0, 3),
             (std::vector<std::string>{"0 Default/Bold 12*"}));
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
@@ -177,15 +177,15 @@ TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
   view.SetStylable(true);
   view.SetText("ab");
-  const BFont bold = BFont::Bold();
+  const text::Font bold = text::Font::bold();
 
   // When
   view.Select(2, 2);
-  view.SetFontAndColor(&bold, kFontAll, &kBlue);
+  view.SetFontAndColor(&bold, text::font_all, &kBlue);
   const std::vector<std::string> before = Runs(view, 0, 2);
   view.Insert("c");
   view.Insert("d");
@@ -206,7 +206,7 @@ TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
   EXPECT_EQ(view.Text(), "axd");
   EXPECT_EQ(Runs(view, 0, 3), (std::vector<std::string>{"0 Default/Regular 12",
                                                         "2 Default/Bold 12*"}));
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
@@ -223,21 +223,21 @@ TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
   view.SetStylable(true);
   view.SetText("Hello");
-  BFont big = BFont::Plain();
-  big.SetSize(24);
+  text::Font big = text::Font::plain();
+  big.set_size(24);
   const BTextRunArray runs = {
-      {-5, BFont::Bold(), kRed},
+      {-5, text::Font::bold(), kRed},
       {1, big, kBlue},
-      {std::numeric_limits<int32>::max(), BFont::Bold(), kRed}};
+      {std::numeric_limits<int32>::max(), text::Font::bold(), kRed}};
 
   // When
   view.Insert(5, "XY", &runs);
   const std::vector<std::string> styled = Runs(view, 0, 7);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(view.Text(), "HelloXY");
@@ -263,13 +263,13 @@ TEST(TextStyleTest, TheClipboardAndUndoKeepTheRuns) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BClipboard clipboard("styles");
-  const BFont bold = BFont::Bold();
+  const text::Font bold = text::Font::bold();
   BTextView source({0, 0, 300, 100}, "source", {0, 0, 300, 100});
   source.SetStylable(true);
   source.SetText("Hello World");
-  source.SetFontAndColor(6, 11, &bold, kFontAll, &kRed);
+  source.SetFontAndColor(6, 11, &bold, text::font_all, &kRed);
   const std::vector<std::string> original = Runs(source, 0, 11);
   BTextView styled({0, 0, 300, 100}, "styled", {0, 0, 300, 100});
   styled.SetStylable(true);
@@ -323,7 +323,7 @@ TEST(TextStyleTest, TheClipboardAndUndoKeepTheRuns) {
   EXPECT_EQ(cut, "");
   EXPECT_EQ(source.Text(), "Hello World");
   EXPECT_EQ(Runs(source, 0, 11), original);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
@@ -339,10 +339,10 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
-  BFont bold = BFont::Bold();
-  bold.SetSize(18);
-  const BTextRunArray runs = {{0, BFont::Plain(), kRed},
+  text::TextSystem::set_default(&fixed);
+  text::Font bold = text::Font::bold();
+  bold.set_size(18);
+  const BTextRunArray runs = {{0, text::Font::plain(), kRed},
                               {5, bold, gfx::Color::FromRgba8(10, 20, 30)}};
 
   // When
@@ -380,7 +380,7 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
             ErrorCode::BadData);
   EXPECT_EQ(BTextView::UnflattenRunArray(cutShort).error().code,
             ErrorCode::BadData);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

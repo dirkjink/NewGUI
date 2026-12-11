@@ -70,7 +70,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 100}, "lists");
   auto owned = std::make_unique<BListView>(gfx::Rect{0, 0, 100, 50}, "list",
                                            BListViewType::MultipleSelection);
@@ -131,7 +131,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   EXPECT_TRUE(afterSort.empty());
   EXPECT_TRUE(removedSome);
   EXPECT_EQ(left, 1);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
@@ -145,7 +145,7 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 100}, "lists");
   BListView& list = static_cast<BListView&>(*window.AddChild(
       std::make_unique<BListView>(gfx::Rect{0, 0, 100, 50}, "list")));
@@ -164,7 +164,7 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
   EXPECT_EQ(list.IndexOf(&stranger), -1);
   EXPECT_EQ(list.ItemFrame(3).Height(), 0);
   EXPECT_EQ(list.ItemAt(3), nullptr);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A window with a list of 100 × 50 (100 × 102 if item 2 is disabled, with
@@ -225,7 +225,7 @@ class RunningList {
  public:
   RunningList(BListViewType type, bool disableItem2 = false) {
     Clock::SetDefault(&fClock);
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fWindow = *BLooper::Run(std::make_unique<ListWindow>(type, disableItem2));
     BMessage activated(kWindowActivated);
     (void)activated.AddBool("active", true);
@@ -235,7 +235,7 @@ class RunningList {
   ~RunningList() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
     Clock::SetDefault(nullptr);
   }
 
@@ -803,7 +803,7 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 200, 100}, "lists");
   auto owned = std::make_unique<BListView>(gfx::Rect{0, 0, 100, 50}, "list");
   BListView& list = *owned;
@@ -833,7 +833,7 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   EXPECT_EQ(smallStep, 17);
   EXPECT_EQ(largeStep, 50);
   EXPECT_TRUE(scroll.IsBorderHighlighted());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

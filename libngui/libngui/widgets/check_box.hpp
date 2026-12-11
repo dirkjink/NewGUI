@@ -92,7 +92,7 @@ class NGUI_EXPORT BCheckBox : public BControl {
   /*!< Drops the cached preferred size. */
 
  private:
-  gfx::Rect _CheckBoxFrame(const FontHeight& fontHeight) const;
+  gfx::Rect _CheckBoxFrame(const text::FontHeight& fontHeight) const;
   gfx::Rect _CheckBoxFrame() const;
   gfx::Size _ValidatePreferredSize();
   int32 _NextState() const;

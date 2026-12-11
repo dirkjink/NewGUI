@@ -727,38 +727,38 @@ bool BView::_IsSurfaceRoot() const {
 bool BView::IsValid() const { return fList != nullptr; }
 
 // The font of \a role (be_plain_font, be_bold_font, be_fixed_font).
-static BFont RoleFont(FontRole role) {
+static text::Font RoleFont(text::FontRole role) {
   switch (role) {
-    case FontRole::Bold:
-      return BFont::Bold();
-    case FontRole::Fixed:
-      return BFont::Fixed();
+    case text::FontRole::bold:
+      return text::Font::bold();
+    case text::FontRole::fixed:
+      return text::Font::fixed();
     default:
-      return BFont::Plain();
+      return text::Font::plain();
   }
 }
 
-void BView::SetFont(const BFont& font, BFontModeFlags mode) {
+void BView::SetFont(const text::Font& font, text::FontModeFlags mode) {
   // Haiku's SetFont(): the parts \a mode names; NewGUI's fonts have the
   // family and style, the face, the size, the spacing and false bold
-  BFont changed = fFont.value_or(RoleFont(fFontRole));
-  if (mode.Has(BFontMode::FamilyAndStyle)) {
+  text::Font changed = fFont.value_or(RoleFont(fFontRole));
+  if (mode.Has(text::FontMode::family_and_style)) {
     std::string family;
     std::string style;
-    font.GetFamilyAndStyle(&family, &style);
-    (void)changed.SetFamilyAndStyle(family, style);
+    font.get_family_and_style(&family, &style);
+    (void)changed.set_family_and_style(family, style);
   }
-  if (mode.Has(BFontMode::Face)) {
-    changed.SetFace(font.Face());
+  if (mode.Has(text::FontMode::face)) {
+    changed.set_face(font.face());
   }
-  if (mode.Has(BFontMode::Size)) {
-    changed.SetSize(font.Size());
+  if (mode.Has(text::FontMode::size)) {
+    changed.set_size(font.size());
   }
-  if (mode.Has(BFontMode::Spacing)) {
-    changed.SetSpacing(font.Spacing());
+  if (mode.Has(text::FontMode::spacing)) {
+    changed.set_spacing(font.spacing());
   }
-  if (mode.Has(BFontMode::FalseBoldWidth)) {
-    changed.SetFalseBoldWidth(font.FalseBoldWidth());
+  if (mode.Has(text::FontMode::false_bold_width)) {
+    changed.set_false_bold_width(font.false_bold_width());
   }
   if (fFont.has_value() && *fFont == changed) {
     return;
@@ -775,40 +775,40 @@ void BView::SetFont(const BFont& font, BFontModeFlags mode) {
   Invalidate();
 }
 
-const BFont* BView::_OwnFont() const {
+const text::Font* BView::_OwnFont() const {
   return fFont.has_value() ? &*fFont : nullptr;
 }
 
-void BView::_SetFontRole(FontRole role) { fFontRole = role; }
+void BView::_SetFontRole(text::FontRole role) { fFontRole = role; }
 
-FontRole BView::_FontRole() const { return fFontRole; }
+text::FontRole BView::_FontRole() const { return fFontRole; }
 
-void BView::GetFont(BFont* font) const {
+void BView::GetFont(text::Font* font) const {
   if (font != nullptr) {
     *font = fFont.value_or(RoleFont(fFontRole));
   }
 }
 
 void BView::SetFontSize(float size) {
-  BFont font;
-  font.SetSize(size);
-  SetFont(font, BFontMode::Size);
+  text::Font font;
+  font.set_size(size);
+  SetFont(font, text::FontMode::size);
 }
 
-void BView::GetFontHeight(FontHeight* height) const {
+void BView::GetFontHeight(text::FontHeight* height) const {
   if (height == nullptr) {
     return;
   }
   // without a font of its own the plain role, as the look measures
-  const TextSystem& text = TextSystem::Default();
+  const text::TextSystem& text = text::TextSystem::get_default();
   *height =
-      fFont.has_value() ? text.Height(fFont->Spec()) : text.Height(fFontRole);
+      fFont.has_value() ? text.height(fFont->spec()) : text.height(fFontRole);
 }
 
 float BView::StringWidth(std::string_view string) const {
-  const TextSystem& text = TextSystem::Default();
-  return fFont.has_value() ? text.StringWidth(string, fFont->Spec())
-                           : text.StringWidth(string, fFontRole);
+  const text::TextSystem& text = text::TextSystem::get_default();
+  return fFont.has_value() ? text.string_width(string, fFont->spec())
+                           : text.string_width(string, fFontRole);
 }
 
 void BView::SetViewColor(std::optional<gfx::Color> color) {

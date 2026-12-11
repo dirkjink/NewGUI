@@ -376,13 +376,13 @@ void BOutlineListView::GetPreferredSize(float* width, float* height) {
   const int32 count = CountItems();
 
   if (count > 0) {
-    const TextSystem& text = TextSystem::Default();
+    const text::TextSystem& text = text::TextSystem::get_default();
     float maxWidth = 0.0f;
     for (int32 i = 0; i < count; i++) {
       // The item itself does not take his OutlineLevel into account, so
       // we must make up for that. Also add space for the latch.
       const float itemWidth =
-          ItemAt(i)->Width() + text.FontSize(FontRole::Plain) +
+          ItemAt(i)->Width() + text.font_size(text::FontRole::plain) +
           static_cast<float>(ItemAt(i)->OutlineLevel() + 1) *
               Look().DefaultItemSpacing(text);
       if (itemWidth > maxWidth) {
@@ -584,7 +584,7 @@ void BOutlineListView::ExpandOrCollapse(BListItem* item, bool expand) {
   if (expand) {
     const int32 startIndex = IndexOf(item) + 1;
     int32 index = startIndex;
-    const TextSystem& text = TextSystem::Default();
+    const text::TextSystem& text = text::TextSystem::get_default();
 
     int32 i = fullListIndex + 1;
     while (i < end) {
@@ -658,7 +658,7 @@ void BOutlineListView::ExpandOrCollapse(BListItem* item, bool expand) {
 gfx::Rect BOutlineListView::LatchRect(gfx::Rect itemRect, int32 level) const {
   // NewGUI (18.17): where the look places it, by default Haiku's
   return Look()
-      .OutlineRow(TextSystem::Default(), itemRect, level, LookKind())
+      .OutlineRow(text::TextSystem::get_default(), itemRect, level, LookKind())
       .latch;
 }
 
@@ -686,10 +686,10 @@ void BOutlineListView::DrawItem(BListItem* item, DrawContext& context,
 
   // NewGUI (18.17): where the look begins the item; Haiku's moved the left
   // edge to the latch's inclusive right edge
-  itemRect.x0 =
-      Look()
-          .OutlineRow(TextSystem::Default(), itemRect, level, LookKind())
-          .contentLeft;
+  itemRect.x0 = Look()
+                    .OutlineRow(text::TextSystem::get_default(), itemRect,
+                                level, LookKind())
+                    .contentLeft;
   BListView::DrawItem(item, context, itemRect, complete);
 }
 
@@ -883,7 +883,7 @@ void BOutlineListView::_Restructure() {
 
   _OrderVisibleItems();
   if (Window() != nullptr) {
-    const TextSystem& text = TextSystem::Default();
+    const text::TextSystem& text = text::TextSystem::get_default();
     for (BListItem* item : shown) {
       item->Update(this, text, _OwnFont());
     }

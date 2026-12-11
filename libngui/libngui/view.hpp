@@ -152,10 +152,10 @@ struct BSnapshotOptions {
 /*! What views draw with besides their Canvas, given by the window for one
     frame (specification 18.3, L1). */
 struct DrawEnvironment {
-  const gfx::Caps& caps;  /*!< Capabilities of the active backend. */
-  const Palette& palette; /*!< System colors. */
-  const TextSystem& text; /*!< Metrics and shaping. */
-  float scale;            /*!< Device pixels per logical pixel. */
+  const gfx::Caps& caps;        /*!< Capabilities of the active backend. */
+  const Palette& palette;       /*!< System colors. */
+  const text::TextSystem& text; /*!< Metrics and shaping. */
+  float scale;                  /*!< Device pixels per logical pixel. */
   bool materials = false;
   /*!< NewGUI (18.20): the window system draws the
        look's materials behind this surface
@@ -339,18 +339,19 @@ class NGUI_EXPORT BView : public BHandler {
        again. */
   bool IsValid() const;
   /*!< It has a recorded DisplayList. */
-  virtual void SetFont(const BFont& font, BFontModeFlags mode = kFontAll);
+  virtual void SetFont(const text::Font& font,
+                       text::FontModeFlags mode = text::font_all);
   /*!< Haiku's SetFont(): the parts of \a font that \a mode
        names (family and style, size, face, spacing, false
        bold) become the view's font, in which it and the
        look measure and draw its text. Until then the view
        has the look's plain font and follows it when the
        look or the system's fonts change. */
-  void GetFont(BFont* font) const;
+  void GetFont(text::Font* font) const;
   /*!< Its font: as SetFont() set it, else the plain one. */
   void SetFontSize(float size);
   /*!< SetFont() of only the size. */
-  void GetFontHeight(FontHeight* height) const;
+  void GetFontHeight(text::FontHeight* height) const;
   /*!< The ascent, descent and leading of its font. */
   float StringWidth(std::string_view string) const;
   /*!< The width of \a string in its font. */
@@ -731,16 +732,16 @@ class NGUI_EXPORT BView : public BHandler {
   /*!< "suite/vnd.Be-view" and BHandler's. */
 
  protected:
-  const BFont* _OwnFont() const;
+  const text::Font* _OwnFont() const;
   /*!< The font SetFont() gave it, nullptr without one
        (it then has its role's, _FontRole()): for the
        toolkit's controls, which measure as the look then
        does. */
-  void _SetFontRole(FontRole role);
+  void _SetFontRole(text::FontRole role);
   /*!< The role of its font while it has none of its own:
        Plain by default, Bold for a box's and a separator's
        label (Haiku sets be_bold_font). */
-  FontRole _FontRole() const;
+  text::FontRole _FontRole() const;
   /*!< The role of _SetFontRole(). */
   bool ScrollWithMouseWheelDelta(BScrollBar* scrollBar, float delta);
   /*!< Moves \a scrollBar by \a delta wheel steps: three
@@ -799,8 +800,8 @@ class NGUI_EXPORT BView : public BHandler {
   BScrollBar* fHorScroller = nullptr;
   BResizingMode fResizingMode;
   BEventMaskFlags fEventMask;
-  std::optional<BFont> fFont;
-  FontRole fFontRole = FontRole::Plain;
+  std::optional<text::Font> fFont;
+  text::FontRole fFontRole = text::FontRole::plain;
   // SetFont(); none: the look's plain font
   BViewFlags fFlags;
   std::optional<gfx::Color> fViewColor;

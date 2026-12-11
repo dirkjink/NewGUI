@@ -50,7 +50,7 @@ const SourceFont* Find(const std::vector<SourceFont>& fonts,
 
 TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   // What is tested: The DirectWrite source over the fonts Windows brings:
-  // List(); Fallback() for "A" like Arial and for 日 like Noto Sans, which
+  // list(); fallback() for "A" like Arial and for 日 like Noto Sans, which
   // Windows does not have. Skipped on other systems.
   // Success criteria: The list has Arial Regular (arial.ttf) and Bold
   // (with the Bold face), Courier New as monospaced, each family and
@@ -60,19 +60,20 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   // DirectWrite, with Windows' own fallback (module X1).
   //
   // Given
-  auto source = CreateDirectWriteSource();
+  auto source = create_directwrite_source();
   if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
-  const FontFamilyStyle arial{"Arial", "Regular", 1, BFontFace::Regular, false};
-  const FontFamilyStyle sans{"Noto Sans", "Regular", 1, BFontFace::Regular,
-                             false};
+  const text::FontFamilyStyle arial{"Arial", "Regular", 1,
+                                    text::FontFace::regular, false};
+  const text::FontFamilyStyle sans{"Noto Sans", "Regular", 1,
+                                   text::FontFace::regular, false};
 
   // When
-  const std::vector<SourceFont> fonts = (*source)->List();
-  const std::optional<FontLocation> latin = (*source)->Fallback(U'A', arial);
-  const std::optional<FontLocation> han = (*source)->Fallback(U'日', sans);
+  const std::vector<SourceFont> fonts = (*source)->list();
+  const std::optional<FontLocation> latin = (*source)->fallback(U'A', arial);
+  const std::optional<FontLocation> han = (*source)->fallback(U'日', sans);
 
   // Then
   const SourceFont* regular = Find(fonts, "Arial", "Regular");
@@ -83,8 +84,8 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   ASSERT_NE(courier, nullptr);
   EXPECT_TRUE(EndsWith(regular->location.path, "arial.ttf"))
       << regular->location.path;
-  EXPECT_EQ(regular->location.faceIndex, 0u);
-  EXPECT_TRUE(bold->face.Has(BFontFace::Bold));
+  EXPECT_EQ(regular->location.face_index, 0u);
+  EXPECT_TRUE(bold->face.Has(text::FontFace::bold));
   EXPECT_TRUE(courier->fixed);
   EXPECT_FALSE(regular->fixed);
   std::set<std::pair<std::string, std::string>> seen;
@@ -114,28 +115,28 @@ TEST(DirectWriteSourceTest, ATextSystemUsesTheSystemsFonts) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  auto source = CreateDirectWriteSource();
+  auto source = create_directwrite_source();
   if (!source.has_value() && source.error().code == ErrorCode::NotSupported) {
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
-  const auto text = std::move(*FontTextSystem::Create(std::move(*source)));
+  const auto text = std::move(*FontTextSystem::create(std::move(*source)));
 
   // When
-  const ShapedText shaped = text->Shape("a日", FontRole::Plain);
-  TextSystem::SetDefault(text.get());
-  BFont font;
-  const bool chosen = font.SetFamilyAndStyle("Arial", "Bold").has_value();
-  const float width = font.StringWidth("A");
-  TextSystem::SetDefault(nullptr);
+  const text::ShapedText shaped = text->shape("a日", text::FontRole::plain);
+  text::TextSystem::set_default(text.get());
+  text::Font font;
+  const bool chosen = font.set_family_and_style("Arial", "Bold").has_value();
+  const float width = font.string_width("A");
+  text::TextSystem::set_default(nullptr);
 
   // Then
-  ASSERT_EQ(shaped.fontRuns.size(), 2u);
-  EXPECT_EQ(shaped.fontRuns[0].font, 1u);
-  EXPECT_GE(shaped.fontRuns[1].font, 7u);
+  ASSERT_EQ(shaped.font_runs.size(), 2u);
+  EXPECT_EQ(shaped.font_runs[0].font, 1u);
+  EXPECT_GE(shaped.font_runs[1].font, 7u);
   ASSERT_EQ(shaped.glyphs.size(), 2u);
   EXPECT_NE(shaped.glyphs[1], 0u);
-  EXPECT_TRUE(text->Style("Arial", "Bold").has_value());
+  EXPECT_TRUE(text->style("Arial", "Bold").has_value());
   EXPECT_TRUE(chosen);
   EXPECT_NEAR(width, 1479.0f * 12 / 2048, 0.01f);
 }

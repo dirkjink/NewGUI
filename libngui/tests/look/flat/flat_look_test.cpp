@@ -88,7 +88,7 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
   const FixedTextSystem text;
   class Larger : public FixedTextSystem {
    public:
-    float FontSize(FontRole) const override { return 16; }
+    float font_size(text::FontRole) const override { return 16; }
   } larger;
 
   // When / Then
@@ -102,8 +102,9 @@ TEST(FlatLookTest, InfoAndMetricsAreTheHaikuLooks) {
       std::any_of(available.begin(), available.end(),
                   [](const LookInfo& info) { return info.id == "flat"; }));
   EXPECT_EQ(flat->DefaultLabelAlignment(), haiku->DefaultLabelAlignment());
-  for (const TextSystem* metrics : {static_cast<const TextSystem*>(&text),
-                                    static_cast<const TextSystem*>(&larger)}) {
+  for (const text::TextSystem* metrics :
+       {static_cast<const text::TextSystem*>(&text),
+        static_cast<const text::TextSystem*>(&larger)}) {
     EXPECT_EQ(flat->DefaultLabelSpacing(*metrics),
               haiku->DefaultLabelSpacing(*metrics));
     EXPECT_EQ(flat->DefaultItemSpacing(*metrics),

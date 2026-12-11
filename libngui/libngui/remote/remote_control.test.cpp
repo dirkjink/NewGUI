@@ -211,7 +211,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const TemporaryDirectory directory;
   BApplication app(signature);
   Driver driver(app);
@@ -255,7 +255,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   app.DisableRemoteControl();
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(title_reply.has_value()) << title_reply.error().message;
@@ -587,7 +587,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const TemporaryDirectory directory;
   SourceApp app;
   Driver driver(app);
@@ -605,7 +605,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   const auto local = AppMessenger().SendMessage(count, &local_reply, 5s);
   client = std::unexpected(Error{ErrorCode::NotFound, ""});
   app.DisableRemoteControl();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(remote_reply.has_value()) << remote_reply.error().message;
@@ -1066,7 +1066,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const TemporaryDirectory directory;
   SourceApp app;
   std::atomic<int> remote_seen = 0;
@@ -1100,7 +1100,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   const auto local = AppMessenger().SendMessage(count, &local_reply, 5s);
   client = std::unexpected(Error{ErrorCode::NotFound, ""});
   app.DisableRemoteControl();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(remote_reply.has_value()) << remote_reply.error().message;

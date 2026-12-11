@@ -148,7 +148,7 @@ class LayoutLook : public RowsLook {
     return {"layout", "Layout", 1, ConformanceLevel::C1, {}};
   }
 
-  OutlineRowLayout OutlineRow(const TextSystem&, gfx::Rect row,
+  OutlineRowLayout OutlineRow(const text::TextSystem&, gfx::Rect row,
                               std::int32_t level,
                               ListKind kind) const override {
     gLayoutKinds.push_back(kind);
@@ -213,7 +213,8 @@ class MetricsLook : public StubLook {
     return std::max(height, 30.0f);
   }
 
-  float ListRowTextInset(const TextSystem&, ListKind kind) const override {
+  float ListRowTextInset(const text::TextSystem&,
+                         ListKind kind) const override {
     gInsetKinds.push_back(kind);
     return kind == ListKind::Outline ? 7.0f : 20.0f;
   }
@@ -253,7 +254,8 @@ class FaceColumn : public BStringColumn {
 
   void DrawTitle(BView* owner, DrawContext& context, gfx::Rect rect,
                  const gfx::Color& textColor) override {
-    bold = context.font != nullptr && context.font->Face().Has(BFontFace::Bold);
+    bold = context.font != nullptr &&
+           context.font->face().Has(text::FontFace::bold);
     BStringColumn::DrawTitle(owner, context, rect, textColor);
   }
 
@@ -311,7 +313,7 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 300, 200}, "list");
   UseRowsLook(window);
   auto* list = static_cast<BListView*>(window.AddChild(
@@ -349,7 +351,7 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   EXPECT_NE(focused.find("color=(1 0 0 1)"), std::string::npos) << focused;
   EXPECT_EQ(unfocused.find("color=(1 0 0 1)"), std::string::npos) << unfocused;
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
@@ -371,7 +373,7 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 300, 300}, "sidebar");
   UseLook<SidebarLook>(window, "sidebar");
   auto* list = static_cast<BListView*>(window.AddChild(
@@ -429,7 +431,7 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   EXPECT_EQ(gRows.size(), 2u);
   EXPECT_EQ(gRows[1].kind, ListKind::List);
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook) {
@@ -493,7 +495,7 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 300, 200}, "layout");
   UseLook<LayoutLook>(window, "layout");
   auto* list = static_cast<Outline*>(window.AddChild(
@@ -534,7 +536,7 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   ASSERT_FALSE(gLayoutKinds.empty());
   EXPECT_EQ(gLayoutKinds.front(), ListKind::SidebarOutline);
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, AnOutlineRowIsLaidOutAsHaikusByDefault) {
@@ -580,7 +582,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 300, 200}, "outline");
   UseRowsLook(window);
   auto* list = static_cast<Outline*>(window.AddChild(
@@ -610,7 +612,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   EXPECT_EQ(gRows[1].rect.x0, 0);
   EXPECT_EQ(gRows[1].rect.x1, 200);
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
@@ -627,7 +629,7 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "columns");
   UseRowsLook(window);
   auto* list = static_cast<BColumnListView*>(window.AddChild(
@@ -671,7 +673,7 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   ASSERT_EQ(gRows.size(), 2u);
   EXPECT_TRUE(gRows[1].flags.Has(ControlState::Focused));
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
@@ -687,7 +689,7 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "joined");
   UseRowsLook(window);
   auto* list = static_cast<BListView*>(window.AddChild(
@@ -732,7 +734,7 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   EXPECT_FALSE(columnRows[2].flags.Has(ControlState::SelectedBelow));
   EXPECT_TRUE(columnRows[2].flags.Has(ControlState::Activated));
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
@@ -835,7 +837,7 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "metrics");
   UseLook<MetricsLook>(window, "metrics");
   auto* list = static_cast<BListView*>(window.AddChild(
@@ -861,7 +863,7 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   EXPECT_EQ(kinds.front(), ListKind::List);
   EXPECT_EQ(kinds.back(), ListKind::Outline);
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A look that leaves out the lines between the rows of column lists.
@@ -885,7 +887,7 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   const auto dividers = [](bool leaveOut) {
     BWindow window({0, 0, 400, 300}, "rows");
     if (leaveOut) {
@@ -915,7 +917,7 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
   // When
   const int drawn = dividers(false);
   const int leftOut = dividers(true);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(drawn, 2);
@@ -939,7 +941,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   //
   // Given
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "titles");
   UseLook<MetricsLook>(window, "metrics");
   auto* list = static_cast<BColumnListView*>(window.AddChild(
@@ -993,7 +995,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   EXPECT_TRUE(name->bold);
   EXPECT_FALSE(size->bold);
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {

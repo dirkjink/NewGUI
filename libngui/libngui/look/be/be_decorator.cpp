@@ -92,7 +92,7 @@ void DrawBits(CompatView& view, const unsigned char* outer,
 
 }  // namespace
 
-BeDecorator::BeDecorator(const TextSystem& text) : Decorator(text) {}
+BeDecorator::BeDecorator(const text::TextSystem& text) : Decorator(text) {}
 
 void BeDecorator::_GetComponentColors(Component component,
                                       ComponentColors _colors,

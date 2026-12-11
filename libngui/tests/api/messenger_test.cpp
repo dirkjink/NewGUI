@@ -118,8 +118,9 @@ TEST(MessengerTest, RepliesCanGoToAnotherLooper) {
   ASSERT_TRUE(b.SendMessage(BMessage(kAsk), a).has_value());
   auto future = replied.get_future();
   ASSERT_EQ(future.wait_for(5s), std::future_status::ready);
-  QuitAndWait(a);
+  // b first: its second answer must find a still running (else NotFound)
   QuitAndWait(b);
+  QuitAndWait(a);
 
   // Then
   EXPECT_TRUE(future.get());

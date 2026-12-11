@@ -137,7 +137,7 @@ struct NativeWindow;
     Fonts: AddFont() gives the backend the font file behind a FontId, the
     same file the text subsystem shapes with (13.4); a glyph run in a font
     the backend does not know is skipped. BWindow adds the fonts of
-    TextSystem::Default() before its first frame, and those the text system
+    TextSystem::get_default() before its first frame, and those the text system
     loads later (a fallback) before the frame that uses them.
 
     Threads: CreateImage(), ReleaseImage() and AddFont() are thread-safe;

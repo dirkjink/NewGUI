@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: MIT
 
 # Writes a C++ source that holds a file as a byte array (script mode):
-#   cmake -DINPUT=<file> -DOUTPUT=<source> -DSYMBOL=<name> -P NguiEmbedFile.cmake
-# The source defines ngui::embedded::<name> and <name>Size. It names the file
+#   cmake -DINPUT=<file> -DOUTPUT=<source> -DNAMESPACE=<namespace>
+#         -DSYMBOL=<name> -P NguiEmbedFile.cmake
+# The source defines <namespace>::<name> and <name>_size. It names the file
 # only by its name and holds no time stamp, so builds stay reproducible.
 
 file(READ "${INPUT}" content HEX)
@@ -22,9 +23,9 @@ string(REGEX REPLACE "\n(0x[0-9a-fx,]+)$" "\n\t\\1\n" lines "${lines}")
 get_filename_component(name "${INPUT}" NAME)
 file(WRITE "${OUTPUT}" "// Generated from ${name} by cmake/NguiEmbedFile.cmake; do not edit.\n\n"
     "#include <cstddef>\n\n"
-    "namespace ngui::embedded {\n\n"
+    "namespace ${NAMESPACE} {\n\n"
     "extern const unsigned char ${SYMBOL}[];\n"
-    "extern const std::size_t ${SYMBOL}Size;\n\n"
+    "extern const std::size_t ${SYMBOL}_size;\n\n"
     "const unsigned char ${SYMBOL}[] = {\n${lines}};\n\n"
-    "const std::size_t ${SYMBOL}Size = ${size};\n\n"
-    "} // namespace ngui::embedded\n")
+    "const std::size_t ${SYMBOL}_size = ${size};\n\n"
+    "} // namespace ${NAMESPACE}\n")

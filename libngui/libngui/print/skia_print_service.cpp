@@ -55,7 +55,7 @@ bool valid_page(const PrintPage& page) {
 }  // namespace
 
 struct SkiaPrintService::Data {
-  const TextSystem* text;
+  const text::TextSystem* text;
   SkiaPrintOptions options;
 
   std::mutex lock;
@@ -67,15 +67,16 @@ struct SkiaPrintService::Data {
 };
 
 void SkiaPrintService::Data::add_fonts() {
-  const TextSystem& system = text != nullptr ? *text : TextSystem::Default();
-  for (const FontFile& font : system.Fonts()) {
+  const text::TextSystem& system =
+      text != nullptr ? *text : text::TextSystem::get_default();
+  for (const text::FontFile& font : system.fonts()) {
     if (fonts.insert(font.id).second) {
-      (void)backend.AddFont(font.id, font.data, font.faceIndex);
+      (void)backend.AddFont(font.id, font.data, font.face_index);
     }
   }
 }
 
-SkiaPrintService::SkiaPrintService(const TextSystem* text,
+SkiaPrintService::SkiaPrintService(const text::TextSystem* text,
                                    SkiaPrintOptions options)
     : data_(std::make_unique<Data>()) {
   data_->text = text;
@@ -269,7 +270,7 @@ std::expected<BBitmap, Error> SkiaPrintService::render_page_locked(
   return bitmap;
 }
 
-bool SkiaPrintService::install(const TextSystem* text) {
+bool SkiaPrintService::install(const text::TextSystem* text) {
   if (PrintService::get_default() != nullptr) {
     return false;
   }

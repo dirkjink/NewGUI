@@ -20,15 +20,15 @@
 #include <libngui/text/unicode_block.hpp>
 
 NGUI_FUZZ_TARGET(FontLoad) {
-  // What is tested: BFont::LoadFont() with arbitrary bytes as a font file
+  // What is tested: Font::load_font() with arbitrary bytes as a font file
   // (the first byte chooses the face, 0 to 3), with a new bundled text
   // system each time; if it loads, the font measures and shapes a text of
   // Latin, Hebrew, Hangul and an emoji, tells its Unicode blocks and is
   // unloaded twice.
   // Success criteria: No crash or sanitizer report. A failed load leaves
-  // the plain font. A loaded font has a family and style that Styles()
+  // the plain font. A loaded font has a family and style that styles()
   // lists; its height, widths, bounds and glyph shapes are finite, one per
-  // character; IncludesBlock() of each block's range agrees with Blocks();
+  // character; includes_block() of each block's range agrees with blocks();
   // the first unload succeeds and gives the plain font, the second gives
   // NotFound.
   // Why it matters: Programs load fonts from files and memory they do not
@@ -39,40 +39,42 @@ NGUI_FUZZ_TARGET(FontLoad) {
   if (data.empty()) {
     return;
   }
-  const auto text = std::move(*ngui::text::FontTextSystem::CreateBundled());
-  ngui::TextSystem::SetDefault(text.get());
+  const auto text = std::move(*ngui::text::FontTextSystem::create_bundled());
+  ngui::text::TextSystem::set_default(text.get());
   const auto bytes = std::as_bytes(data.subspan(1));
-  ngui::BFont font;
+  ngui::text::Font font;
   const std::string_view sample = "Aא한\U0001f600 ";
 
   // When
-  const auto loaded = font.LoadFont(bytes, data[0] % 4);
+  const auto loaded = font.load_font(bytes, data[0] % 4);
   if (!loaded) {
-    const bool plain = font == ngui::BFont::Plain();
-    ngui::TextSystem::SetDefault(nullptr);
+    const bool plain = font == ngui::text::Font::plain();
+    ngui::text::TextSystem::set_default(nullptr);
     NGUI_FUZZ_CHECK(plain);
     return;
   }
   std::string family;
   std::string style;
-  font.GetFamilyAndStyle(&family, &style);
-  const bool listed = text->Style(family, style).has_value();
-  ngui::FontHeight height;
-  font.GetHeight(&height);
-  const float width = font.StringWidth(sample);
-  const std::vector<float> escapements = font.GetEscapements(sample);
-  const ngui::gfx::Rect bounds = font.BoundingBox();
-  const auto shapes = font.GetGlyphShapes(sample);
-  const ngui::BUnicodeBlock blocks = font.Blocks();
-  bool blocksAgree = true;
-  for (const ngui::BUnicodeBlockRange& range : ngui::kUnicodeBlockRanges) {
-    blocksAgree = blocksAgree && font.IncludesBlock(range.start, range.end) ==
-                                     blocks.Includes(range.block);
+  font.get_family_and_style(&family, &style);
+  const bool listed = text->style(family, style).has_value();
+  ngui::text::FontHeight height;
+  font.get_height(&height);
+  const float width = font.string_width(sample);
+  const std::vector<float> escapements = font.get_escapements(sample);
+  const ngui::gfx::Rect bounds = font.bounding_box();
+  const auto shapes = font.get_glyph_shapes(sample);
+  const ngui::text::UnicodeBlock blocks = font.blocks();
+  bool blocks_agree = true;
+  for (const ngui::text::UnicodeBlockRange& range :
+       ngui::text::unicode_block_ranges) {
+    blocks_agree =
+        blocks_agree && font.includes_block(range.start, range.end) ==
+                            blocks.includes(range.block);
   }
-  const auto unloaded = font.UnloadFont();
-  const bool plain = font == ngui::BFont::Plain();
-  const auto again = font.UnloadFont();
-  ngui::TextSystem::SetDefault(nullptr);
+  const auto unloaded = font.unload_font();
+  const bool plain = font == ngui::text::Font::plain();
+  const auto again = font.unload_font();
+  ngui::text::TextSystem::set_default(nullptr);
 
   // Then
   NGUI_FUZZ_CHECK(!family.empty() && !style.empty() && listed);
@@ -86,7 +88,7 @@ NGUI_FUZZ_TARGET(FontLoad) {
   }
   NGUI_FUZZ_CHECK(std::isfinite(bounds.x0) && std::isfinite(bounds.y0) &&
                   std::isfinite(bounds.x1) && std::isfinite(bounds.y1));
-  NGUI_FUZZ_CHECK(blocksAgree);
+  NGUI_FUZZ_CHECK(blocks_agree);
   NGUI_FUZZ_CHECK(unloaded.has_value() && plain);
   NGUI_FUZZ_CHECK(!again.has_value() &&
                   again.error().code == ngui::ErrorCode::NotFound);

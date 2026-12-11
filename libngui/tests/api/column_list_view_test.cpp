@@ -90,7 +90,7 @@ std::string SelectedNames(const BColumnListView& list) {
 class ListFixture {
  public:
   ListFixture() : fWindow({0, 0, 400, 300}, "columns") {
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     auto list =
         std::make_unique<BColumnListView>(gfx::Rect{0, 0, 300, 200}, "list",
                                           kFollowLeftTop, BViewFlag::Navigable);
@@ -103,7 +103,7 @@ class ListFixture {
     fList->AddColumn(std::move(size), 1);
   }
 
-  ~ListFixture() { TextSystem::SetDefault(nullptr); }
+  ~ListFixture() { text::TextSystem::set_default(nullptr); }
 
   BColumnListView& List() { return *fList; }
 
@@ -318,7 +318,7 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 400, 300}, "columns");
   auto& list = static_cast<CountingList&>(
       *window.AddChild(std::make_unique<CountingList>()));
@@ -371,7 +371,7 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   EXPECT_EQ(list.Changes(), 9);
   EXPECT_EQ(list.CurrentSelection(), nullptr);
   EXPECT_EQ(list.FocusRow(), nullptr);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A list that records each change of the selection and each invocation
@@ -487,7 +487,7 @@ class RunningList {
  public:
   explicit RunningList(float height = 200) {
     Clock::SetDefault(&fClock);
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fWindow = *BLooper::Run(std::make_unique<ListWindow>(height));
     BMessage activated(kWindowActivated);
     (void)activated.AddBool("active", true);
@@ -497,7 +497,7 @@ class RunningList {
   ~RunningList() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
     Clock::SetDefault(nullptr);
   }
 
@@ -772,7 +772,7 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BWindow window({0, 0, 400, 300}, "columns");
   auto& list = static_cast<BColumnListView&>(
       *window.AddChild(std::make_unique<BColumnListView>(
@@ -812,7 +812,7 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   EXPECT_EQ(removed.size(), 9u);
   EXPECT_EQ(verticalAfter, 0);
   EXPECT_EQ(rows->Bounds().y0, 0);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A column that records the mouse hooks it gets.
@@ -901,7 +901,7 @@ TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BMessenger window = *BLooper::Run(std::make_unique<EventWindow>());
   // a point of the rows in window coordinates
   auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
@@ -934,7 +934,7 @@ TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
             (std::vector<std::string>{"down b 115.000000 1", "moved b 160 1",
                                       "up b", "moved a 171 0"}));
   EXPECT_EQ(reply.GetString("selected", ""), "a");
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A column whose MouseDown() removes the row pressed on (a "delete"
@@ -999,7 +999,7 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BMessenger window = *BLooper::Run(std::make_unique<RemovingWindow>());
   auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     BMessage message(what);
@@ -1033,7 +1033,7 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   EXPECT_EQ(afterClick.GetInt32("changes", -1), 0);
   EXPECT_EQ(afterClick.GetString("selected", ""), "-");
   EXPECT_EQ(afterKey.GetString("selected", ""), "a");
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 // A running window with a list at 0, 0 of 300 × 200 (no border, no
@@ -1096,14 +1096,14 @@ class RunningTitles {
  public:
   RunningTitles() {
     Clock::SetDefault(&fClock);
-    TextSystem::SetDefault(&fText);
+    text::TextSystem::set_default(&fText);
     fWindow = *BLooper::Run(std::make_unique<TitleWindow>());
   }
 
   ~RunningTitles() {
     (void)fWindow.SendMessage(kQuitRequested);
     (void)fWindow.WaitForLooperQuit(5s);
-    TextSystem::SetDefault(nullptr);
+    text::TextSystem::set_default(nullptr);
     Clock::SetDefault(nullptr);
   }
 
@@ -1405,7 +1405,7 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   //
   // Given
   test::FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "striped");
   auto* list = static_cast<StripedList*>(
       window.AddChild(std::make_unique<StripedList>()));
@@ -1444,7 +1444,7 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   EXPECT_EQ(Fills(dump, list->frames[0], StripedList::kStripe), 0) << dump;
   EXPECT_EQ(Fills(dump, list->frames[2], StripedList::kStripe), 0) << dump;
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
@@ -1460,7 +1460,7 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   //
   // Given
   test::FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BWindow window({0, 0, 400, 300}, "plain");
   auto* list = static_cast<BColumnListView*>(window.AddChild(
       std::make_unique<BColumnListView>(gfx::Rect{0, 0, 300, 200}, "list",
@@ -1497,7 +1497,7 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   EXPECT_EQ(Fills(focused, aRect, red) + Fills(focused, aRect, blue), 0)
       << focused;
 
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

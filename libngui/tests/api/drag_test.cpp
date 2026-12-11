@@ -173,7 +173,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-drag-test");
   Driver driver(app);
   Seen seen;
@@ -195,7 +195,7 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
       [&](BView& view) { popupsAfter = view.Window()->CountPopups(); });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(seen.popupsWhileDragging, 1);
@@ -226,7 +226,7 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-drag-filter-test");
   Driver driver(app);
   Seen seen;
@@ -254,7 +254,7 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(filtered, 1);
@@ -278,7 +278,7 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-drag-image-release-test");
   Driver driver(app);
   Seen seen;
@@ -323,7 +323,7 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
       [&](BView& view) { popupsAfter = view.Window()->CountPopups(); });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(seen.droppedOn, "target");
@@ -379,7 +379,7 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-drag-quit-test");
   Driver driver(app);
   const auto mouse = [](std::uint32_t what, gfx::Point where,
@@ -426,7 +426,7 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
     ended.push_back(window.WaitForLooperQuit(5s).has_value());
     quits.push_back(quitCount);
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(quits, (std::vector<int>{1, 1}));
@@ -450,7 +450,7 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-drag-windows-test");
   Driver driver(app);
   Seen seen;
@@ -488,7 +488,7 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
     ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
     ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   }
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(droppedOn, "far");
@@ -543,7 +543,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-drag-out-test");
   ASSERT_TRUE(
       app.UsePlatform(std::make_unique<HeadlessPlatform>(
@@ -574,7 +574,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   const std::size_t drags = ref.platform_window()->SystemDrags().size();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(first.size(), 1u);
@@ -622,7 +622,7 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-drop-data-test");
   Driver driver(app);
   BMessage withFiles;
@@ -668,7 +668,7 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
       [&](BView&) { imageOnly = dropped; });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(withFiles.what, kSimpleData);
@@ -721,7 +721,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-text-drag-test");
   Driver driver(app);
   auto owned = MakeTextWindow();
@@ -773,7 +773,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   const auto clicked = state("a");
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(moved, (std::tuple{std::string("one  threetwo"), 10, 13}));
@@ -797,7 +797,7 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-text-drag-filter-test");
   Driver driver(app);
   auto owned = MakeTextWindow();
@@ -830,7 +830,7 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   const std::string undone = content();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(moved, "one  threeto four");
@@ -849,7 +849,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-text-drag-out-test");
   ASSERT_TRUE(
       app.UsePlatform(std::make_unique<HeadlessPlatform>(
@@ -876,7 +876,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
       [&](BView& view) { content = static_cast<BTextView&>(view).Text(); });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(drags.size(), 1u);
@@ -975,7 +975,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  TextSystem::SetDefault(&text);
+  text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-list-drag-test");
   Driver driver(app);
   auto owned = MakeWindow({100, 100, 400, 250}, "Lists");
@@ -1012,7 +1012,7 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
   const ListState near = StateOf(ref, "drags");
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(dragged.labels, "ACDB");

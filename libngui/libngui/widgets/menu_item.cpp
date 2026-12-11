@@ -277,12 +277,12 @@ gfx::Rect BMenuItem::Frame() const { return FromBRect(Inclusive(fBounds)); }
 void BMenuItem::GetContentSize(float* _width, float* _height) {
   // TODO: Get rid of this. BMenu should handle this
   // automatically. Maybe it's not even needed, since our
-  // BFont::Height() caches the value locally
+  // Haiku's BFont::Height() caches the value locally
   fSuper->_CacheFontInfo();
 
   // in the menu's font (BView::SetFont())
-  fCachedWidth = detail::ViewText::Width(fSuper->_OwnFont(),
-                                         TextSystem::Default(), fLabel);
+  fCachedWidth = detail::ViewText::Width(
+      fSuper->_OwnFont(), text::TextSystem::get_default(), fLabel);
 
   if (_width) {
     *_width = std::ceil(fCachedWidth);
@@ -293,10 +293,10 @@ void BMenuItem::GetContentSize(float* _width, float* _height) {
 }
 
 std::string BMenuItem::TruncateLabel(float maxWidth) {
-  std::string shown =
-      detail::ViewText::Truncate(fSuper->_OwnFont(), TextSystem::Default(),
-                                 fLabel, maxWidth, TruncationMode::Middle);
-  TextSystem::ReportTruncation(fLabel, shown);
+  std::string shown = detail::ViewText::Truncate(
+      fSuper->_OwnFont(), text::TextSystem::get_default(), fLabel, maxWidth,
+      text::TruncationMode::middle);
+  text::TextSystem::report_truncation(fLabel, shown);
   return shown;
 }
 
@@ -318,12 +318,13 @@ void BMenuItem::DrawContent(DrawContext& context) {
                                                padding.x0 - padding.x1;
 
   const gfx::Color high = HighColor(context);
-  const TextSystem& text = context.text;
+  const text::TextSystem& text = context.text;
   const std::string label = std::round(frameWidth) >= std::round(labelWidth)
                                 ? fLabel
                                 : TruncateLabel(frameWidth);
-  const ShapedText shaped = detail::ViewText::Shape(context.font, text, label);
-  shaped.Draw(context.canvas, {lineStart.x, lineStart.y},
+  const text::ShapedText shaped =
+      detail::ViewText::Shape(context.font, text, label);
+  shaped.draw(context.canvas, {lineStart.x, lineStart.y},
               gfx::Paint{.color = high});
 
   if (fSuper->AreTriggersEnabled() && fTriggerIndex != -1 &&
@@ -546,11 +547,11 @@ void BMenuItem::_DrawMarkSymbol(DrawContext& context) {
 }
 
 void BMenuItem::_DrawShortcutSymbol(DrawContext& context, bool submenus) {
-  const TextSystem& text = context.text;
+  const text::TextSystem& text = context.text;
   // the menu's font size (Haiku: the menu's GetFont())
   const float fontSize = context.font != nullptr
-                             ? context.font->Size()
-                             : text.FontSize(FontRole::Plain);
+                             ? context.font->size()
+                             : text.font_size(text::FontRole::plain);
   const BRect bounds(Inclusive(fBounds));
 
   const gfx::Point content = ContentLocation();
@@ -581,8 +582,9 @@ void BMenuItem::_DrawShortcutSymbol(DrawContext& context, bool submenus) {
     symbol = ToUTF8(fShortcut);
   }
 
-  const ShapedText shaped = detail::ViewText::Shape(context.font, text, symbol);
-  shaped.Draw(context.canvas, {where.x, where.y + ascent},
+  const text::ShapedText shaped =
+      detail::ViewText::Shape(context.font, text, symbol);
+  shaped.draw(context.canvas, {where.x, where.y + ascent},
               gfx::Paint{.color = HighColor(context)});
 
   where.y += (bounds.Height() - 11) / 2 - 1;
@@ -656,11 +658,11 @@ void BSeparatorItem::GetContentSize(float* _width, float* _height) {
     }
     if (_height != nullptr) {
       // the menu's font size, as Haiku's
-      BFont font = BFont::Plain();
+      text::Font font = text::Font::plain();
       if (Menu() != nullptr) {
         Menu()->GetFont(&font);
       }
-      const float height = std::floor((font.Size() * 0.8f) / 2) * 2;
+      const float height = std::floor((font.size() * 0.8f) / 2) * 2;
       *_height = std::max(4.0f, height);
     }
   }

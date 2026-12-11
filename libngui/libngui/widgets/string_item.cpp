@@ -58,9 +58,9 @@ void BStringItem::DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
     context.canvas.FillRect(frame, gfx::Paint{.color = color});
   }
 
-  const ShapedText shaped =
+  const text::ShapedText shaped =
       detail::ViewText::Shape(context.font, context.text, fText);
-  shaped.Draw(
+  shaped.draw(
       context.canvas,
       {frame.x0 + _TextInset(owner, context.text), frame.y0 + fBaselineOffset},
       gfx::Paint{.color = textColor});
@@ -70,15 +70,15 @@ void BStringItem::SetText(std::string_view text) { fText = text; }
 
 const std::string& BStringItem::Text() const { return fText; }
 
-void BStringItem::Update(BView* owner, const TextSystem& text,
-                         const BFont* font) {
+void BStringItem::Update(BView* owner, const text::TextSystem& text,
+                         const text::Font* font) {
   const ControlLook& look = owner->Look();
   if (!fText.empty()) {
     SetWidth(detail::ViewText::Width(font, text, fText) +
              _TextInset(owner, text));
   }
 
-  const FontHeight fheight = detail::ViewText::Height(font, text);
+  const text::FontHeight fheight = detail::ViewText::Height(font, text);
 
   // NewGUI (18.17): the look may make the row higher; the text stays in
   // the middle
@@ -91,7 +91,8 @@ void BStringItem::Update(BView* owner, const TextSystem& text,
   SetHeight(rowHeight);
 }
 
-float BStringItem::_TextInset(const BView* owner, const TextSystem& text) {
+float BStringItem::_TextInset(const BView* owner,
+                              const text::TextSystem& text) {
   // NewGUI (18.17): by the kind of list
   const auto* list = dynamic_cast<const BListView*>(owner);
   const ListKind kind = list != nullptr ? list->LookKind() : ListKind::List;

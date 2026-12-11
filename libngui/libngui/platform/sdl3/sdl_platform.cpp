@@ -578,9 +578,9 @@ class sdl3::PlatformState {
   // Hands the fonts of the text system to the GPU backend, those it does
   // not have yet; on the main thread.
   void AddGpuFonts() {
-    for (const FontFile& font : TextSystem::Default().Fonts()) {
+    for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
       if (gpuFonts.insert(font.id).second) {
-        (void)gpuBackend->AddFont(font.id, font.data, font.faceIndex);
+        (void)gpuBackend->AddFont(font.id, font.data, font.face_index);
       }
     }
   }

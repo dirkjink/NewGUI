@@ -19,7 +19,9 @@
 #include <libngui/print/print_job.hpp>
 
 namespace ngui {
+namespace text {
 class TextSystem;
+}
 }  // namespace ngui
 
 namespace ngui::print {
@@ -56,10 +58,10 @@ struct SkiaPrintOptions {
 */
 class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
  public:
-  explicit SkiaPrintService(const TextSystem* text = nullptr,
+  explicit SkiaPrintService(const text::TextSystem* text = nullptr,
                             SkiaPrintOptions options = {});
   /*!< A service drawing glyph runs in the fonts of \a text
-       (TextSystem::Default() if nullptr). */
+       (TextSystem::get_default() if nullptr). */
   ~SkiaPrintService() override;
 
   std::vector<PrinterInfo> printers() const override;
@@ -82,7 +84,7 @@ class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
        or a resolution that is not positive, OutOfRange if
        the bitmap would be too large. */
 
-  static bool install(const TextSystem* text = nullptr);
+  static bool install(const text::TextSystem* text = nullptr);
   /*!< Makes a service of the process (with \a text) the
        default one, unless there is one; false then. */
 

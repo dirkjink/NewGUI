@@ -33,7 +33,8 @@ class NGUI_EXPORT BStringItem : public BListItem {
   /*!< The text it shows. */
   const std::string& Text() const;
   /*!< The text. */
-  void Update(BView* owner, const TextSystem& text, const BFont* font) override;
+  void Update(BView* owner, const text::TextSystem& text,
+              const text::Font* font) override;
   /*!< As wide as the text plus the look's
        ListRowTextInset(), a line and 4 pixels high, or
        higher by the look's ListRowHeight() with the text
@@ -44,7 +45,7 @@ class NGUI_EXPORT BStringItem : public BListItem {
   /*!< From its top to the text's baseline. */
 
  private:
-  static float _TextInset(const BView* owner, const TextSystem& text);
+  static float _TextInset(const BView* owner, const text::TextSystem& text);
 
   std::string fText;
   float fBaselineOffset = 0;

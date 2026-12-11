@@ -273,7 +273,7 @@ gfx::Rect BLayoutUtils::MoveIntoFrame(gfx::Rect rect, gfx::Size frameSize) {
 // Haiku's BControlLook::ComposeSpacing() (src/kits/interface/ControlLook.cpp),
 // with the look and the font given instead of be_control_look.
 float BLayoutUtils::ComposeSpacing(float spacing, const ControlLook& look,
-                                   const TextSystem& text) {
+                                   const text::TextSystem& text) {
   // NewGUI: only the constants are converted to int; NaN and huge values
   // stay as they are (the conversion is undefined for them)
   if (!(spacing >= kUseBorderSpacing && spacing <= kUseDefaultSpacing)) {
@@ -313,7 +313,7 @@ float BLayoutUtils::ComposeSpacing(float spacing) {
   }
 
   return ComposeSpacing(spacing, *LookRegistry::DefaultLook(),
-                        TextSystem::Default());
+                        text::TextSystem::get_default());
 }
 
 // #pragma mark - debugging

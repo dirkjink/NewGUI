@@ -268,8 +268,8 @@ void RasterBenchmark(benchmark::State& state, DeviceSize size, float scale,
   }
   Backend backend;
   backend.SetBlending(blending);
-  for (const FontFile& font : TextSystem::Default().Fonts()) {
-    (void)backend.AddFont(font.id, font.data, font.faceIndex);
+  for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
+    (void)backend.AddFont(font.id, font.data, font.face_index);
   }
   const gfx::SurfaceRef surface = backend.CreateOffscreenSurface(
       {static_cast<float>(size.width), static_cast<float>(size.height)}, scale);
@@ -355,12 +355,12 @@ void RegisterAll() {
 
 int Main(int argc, char** argv) {
   gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
-  auto text = text::FontTextSystem::CreateBundled();
+  auto text = text::FontTextSystem::create_bundled();
   if (!text.has_value()) {
     std::fprintf(stderr, "%s\n", text.error().message.c_str());
     return 1;
   }
-  TextSystem::SetDefault(text->get());
+  text::TextSystem::set_default(text->get());
   RegisterAll();
   RegisterClipBenchmarks();
   benchmark::Initialize(&argc, argv);
@@ -369,7 +369,7 @@ int Main(int argc, char** argv) {
   }
   benchmark::RunSpecifiedBenchmarks();
   benchmark::Shutdown();
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
   return 0;
 }
 

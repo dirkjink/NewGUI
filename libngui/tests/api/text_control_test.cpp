@@ -48,7 +48,7 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextControl control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
   BTextControl lines({0, 0, 200, 30}, "lines", "", "a\nb", nullptr);
   BWindow window({0, 0, 300, 100}, "form");
@@ -78,7 +78,7 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   EXPECT_EQ(fieldLeft(first), fieldLeft(second));
   EXPECT_EQ(fieldLeft(second), second->Frame().x0 + second->Divider() + 2);
   EXPECT_EQ(second->Divider(), 7 * 8 + 6 + 1 + 5);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
@@ -93,7 +93,7 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BTextControl control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
   control.TextView()->SetMaxBytes(4);
   control.TextView()->DisallowChar('x');
@@ -103,7 +103,7 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   // When
   const auto result = control.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, data);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(result.has_value());
@@ -168,7 +168,7 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   //
   // Given
   test::FixedTextSystem fixed;
-  TextSystem::SetDefault(&fixed);
+  text::TextSystem::set_default(&fixed);
   BMessenger window = *BLooper::Run(std::make_unique<FormWindow>());
   BMessage activated(kWindowActivated);
   (void)activated.AddBool("active", true);
@@ -220,7 +220,7 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
 
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
-  TextSystem::SetDefault(nullptr);
+  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace
