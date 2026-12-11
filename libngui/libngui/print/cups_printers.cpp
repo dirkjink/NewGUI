@@ -146,7 +146,7 @@ std::expected<void, Error> details::cups_print(const std::string& library,
                                                std::string_view printer,
                                                std::string_view title,
                                                std::span<const std::byte> pdf,
-                                               int32 copies) {
+                                               std::int32_t copies) {
   const Cups* cups = load_cups(library);
   if (cups == nullptr) {
     return Failure(ErrorCode::NotSupported, "CUPS is not installed");
@@ -196,6 +196,8 @@ std::expected<void, Error> details::gdi_print(
   return Failure(ErrorCode::NotSupported, "GDI is Windows only");
 }
 
-int32 details::gdi_resolution(std::string_view /* printer*/) { return 300; }
+std::int32_t details::gdi_resolution(std::string_view /* printer*/) {
+  return 300;
+}
 
 }  // namespace ngui::print

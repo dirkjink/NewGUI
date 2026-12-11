@@ -1054,11 +1054,11 @@ std::expected<void, Error> BWindow::GetDecoratorSettings(
 }
 
 std::expected<void, Error> BWindow::SetWindowAlignment(
-    BWindowAlignment mode, int32 h, int32 hOffset, int32 width,
-    int32 widthOffset, int32 v, int32 vOffset, int32 height,
-    int32 heightOffset) {
+    BWindowAlignment mode, std::int32_t h, std::int32_t hOffset,
+    std::int32_t width, std::int32_t widthOffset, std::int32_t v,
+    std::int32_t vOffset, std::int32_t height, std::int32_t heightOffset) {
   // each step 0 (none) or more, each offset from 0 to below its step
-  const auto valid = [](int32 step, int32 offset) {
+  const auto valid = [](std::int32_t step, std::int32_t offset) {
     return step >= 0 && offset >= 0 &&
            (step == 0 ? offset == 0 : offset < step);
   };
@@ -3409,8 +3409,8 @@ void BWindow::_AccessibleAction(BMessage* message) {
   if (view == nullptr) {
     result = Failure(ErrorCode::NotFound, "no view is that node");
   } else if (item >= 0) {
-    result = view->PerformAccessibleItemAction(static_cast<int32>(item), action,
-                                               *message);
+    result = view->PerformAccessibleItemAction(static_cast<std::int32_t>(item),
+                                               action, *message);
   } else {
     result = view->PerformAccessibleAction(action, *message);
   }
@@ -4453,7 +4453,7 @@ void BWindow::_DisposeLater(std::unique_ptr<BView> view) {
   fDisposals.push_back(std::move(view));
 }
 
-void BWindow::_SetTextInputArea(gfx::Rect rect, int32 cursor) {
+void BWindow::_SetTextInputArea(gfx::Rect rect, std::int32_t cursor) {
   if (fPlatformWindow != nullptr) {
     // in the window, with NewGUI's frame around the content
     const gfx::Point offset = _ContentOffset();
@@ -4526,7 +4526,7 @@ namespace {
 std::vector<platform::extension::SystemMenuItem> SystemItemsOf(
     const widgets::Menu& menu) {
   std::vector<platform::extension::SystemMenuItem> items;
-  for (int32 index = 0; index < menu.count_items(); index++) {
+  for (std::int32_t index = 0; index < menu.count_items(); index++) {
     const widgets::MenuItem* item = menu.item_at(index);
     platform::extension::SystemMenuItem entry;
     entry.id = reinterpret_cast<std::uintptr_t>(item);
@@ -4549,7 +4549,7 @@ std::vector<platform::extension::SystemMenuItem> SystemItemsOf(
 
 // The item of \a menu or its submenus with the address \a id.
 widgets::MenuItem* FindSystemItem(const widgets::Menu& menu, std::uint64_t id) {
-  for (int32 index = 0; index < menu.count_items(); index++) {
+  for (std::int32_t index = 0; index < menu.count_items(); index++) {
     widgets::MenuItem* item = menu.item_at(index);
     if (reinterpret_cast<std::uintptr_t>(item) == id) {
       return item;

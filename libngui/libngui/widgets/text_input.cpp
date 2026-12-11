@@ -112,7 +112,7 @@ void TextInput::paste(BClipboard* clipboard) {
   Invalidate();
 }
 
-void TextInput::insert_text(std::string_view text, int32 offset,
+void TextInput::insert_text(std::string_view text, std::int32_t offset,
                             const widgets::TextRunArray* runs) {
   // Filter all line breaks
   std::string filtered(text);
@@ -129,7 +129,7 @@ void TextInput::insert_text(std::string_view text, int32 offset,
   }
 }
 
-void TextInput::delete_text(int32 from_offset, int32 to_offset) {
+void TextInput::delete_text(std::int32_t from_offset, std::int32_t to_offset) {
   widgets::TextView::delete_text(from_offset, to_offset);
 
   if (widgets::TextField* control = text_control();

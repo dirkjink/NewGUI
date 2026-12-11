@@ -106,7 +106,7 @@ void Control::set_label(std::string_view label) {
 
 const std::string& Control::label() const { return label_; }
 
-void Control::set_value(int32 value) {
+void Control::set_value(std::int32_t value) {
   if (value == value_) {
     return;
   }
@@ -115,9 +115,9 @@ void Control::set_value(int32 value) {
   Invalidate();
 }
 
-void Control::set_value_no_update(int32 value) { value_ = value; }
+void Control::set_value_no_update(std::int32_t value) { value_ = value; }
 
-int32 Control::value() const { return value_; }
+std::int32_t Control::value() const { return value_; }
 
 void Control::set_enabled(bool enabled) {
   if (enabled_ == enabled) {

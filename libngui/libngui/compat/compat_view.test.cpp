@@ -254,9 +254,9 @@ TEST(CompatViewTest, GradientsAreSampledLikeHaikus) {
   //
   // Given
   BGradientLinear gradient;
-  const int32 second = gradient.AddColor(make_color(0, 0, 255), 255);
-  const int32 first = gradient.AddColor(make_color(255, 0, 0), 0);
-  const int32 refused = gradient.AddColor(make_color(0, 255, 0), 256);
+  const std::int32_t second = gradient.AddColor(make_color(0, 0, 255), 255);
+  const std::int32_t first = gradient.AddColor(make_color(255, 0, 0), 0);
+  const std::int32_t refused = gradient.AddColor(make_color(0, 255, 0), 256);
   const bool recolored = gradient.SetColor(1, make_color(0, 255, 0));
   gradient.SetStart(BPoint(2, 2));
   gradient.SetEnd(BPoint(2, 11));

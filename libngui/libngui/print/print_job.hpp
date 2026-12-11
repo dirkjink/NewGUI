@@ -72,10 +72,10 @@ struct PrintSettings {
   /*!< Percent of the natural size: at 100, a logical
        pixel is 0.75 points (96 per inch), as on a screen
        of 96 dpi. */
-  int32 copies = 1; /*!< Copies of the document, at least 1. */
-  int32 first_page = 1;
+  std::int32_t copies = 1; /*!< Copies of the document, at least 1. */
+  std::int32_t first_page = 1;
   /*!< The first page to print, from 1 (first_page()). */
-  int32 last_page = 0x7fffffff;
+  std::int32_t last_page = 0x7fffffff;
   /*!< The last page to print (last_page()); the largest
        int32 for all. */
   std::string file{};
@@ -131,7 +131,7 @@ class NGUI_EXPORT PrintService {
        NotFound for an unknown printer, NotSupported where
        it cannot print, IoError if the printer or file
        fails. */
-  virtual int32 resolution(std::string_view printer) const;
+  virtual std::int32_t resolution(std::string_view printer) const;
   /*!< Dots per inch of \a printer, for
        PrintJob::GetResolution(); 300 by default. */
 
@@ -229,13 +229,13 @@ class NGUI_EXPORT PrintJob {
        width and height, swapped in landscape. */
   gfx::Rect printable_rect() const;
   /*!< The paper inside the margins, in points. */
-  void get_resolution(int32* x_dpi, int32* y_dpi) const;
+  void get_resolution(std::int32_t* x_dpi, std::int32_t* y_dpi) const;
   /*!< The printer's dots per inch. */
-  int32 first_page() const;
+  std::int32_t first_page() const;
   /*!< The first page the user wants, from 1. */
-  int32 last_page() const;
+  std::int32_t last_page() const;
   /*!< The last page the user wants. */
-  int32 spooled_pages() const;
+  std::int32_t spooled_pages() const;
   /*!< The pages so far, the current one included. */
 
  private:

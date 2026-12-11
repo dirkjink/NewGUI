@@ -129,7 +129,7 @@ The code that is not converted yet follows Haiku's coding guidelines
 | Members, statics, globals, constants | prefixes `f`, `s`, `g`, `k` |
 | Output parameters | prefix `_` (`_width`) |
 | Locals and parameters | `lowerCamelCase`, words written out |
-| Integer types in ported code | the aliases of `libngui/support_defs.hpp` (`int32` …); new code uses `<cstdint>` |
+| Integer types in ported code | in `ngui::compat` the aliases of `libngui/compat/private/support_defs.hpp` (`int32` …); all other code uses `<cstdint>` |
 
 ADR-134 says what each becomes; new code written before its area is
 converted follows the surrounding code, so that the area converts in one

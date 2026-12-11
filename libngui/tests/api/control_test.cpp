@@ -264,19 +264,19 @@ TEST(ButtonTest, AClickInsideInvokesOnce) {
 
   // When
   push->MouseDown({5, 5});
-  const int32 pressed = push->value();
+  const std::int32_t pressed = push->value();
   push->MouseMoved({200, 5}, BMouseTransit::Exited, nullptr);
-  const int32 outside = push->value();
+  const std::int32_t outside = push->value();
   push->MouseMoved({6, 6}, BMouseTransit::Entered, nullptr);
-  const int32 back = push->value();
+  const std::int32_t back = push->value();
   push->MouseUp({6, 6});
-  const int32 released = push->value();
+  const std::int32_t released = push->value();
   push->MouseDown({5, 5});
   push->MouseMoved({200, 5}, BMouseTransit::Exited, nullptr);
   push->MouseUp({200, 5});
   toggle->MouseDown({5, 5});
   toggle->MouseUp({5, 5});
-  const int32 toggledOn = toggle->value();
+  const std::int32_t toggledOn = toggle->value();
   toggle->MouseDown({5, 5});
   toggle->MouseUp({5, 5});
   disabled->MouseDown({5, 5});
@@ -473,18 +473,18 @@ TEST(CheckBoxTest, ClicksAndKeysCycleTheStates) {
   check->MouseDown({5, 5});
   check->MouseMoved({150, 5}, BMouseTransit::Exited, nullptr);
   check->MouseUp({150, 5});
-  const int32 afterCancel = check->value();
+  const std::int32_t afterCancel = check->value();
   check->KeyDown(" ");
   check->KeyDown("\n");
   check->set_value(widgets::control_partially_on);
   check->MouseDown({5, 5});
   check->MouseUp({5, 5});
-  const int32 partialToOn = check->value();
+  const std::int32_t partialToOn = check->value();
   check->set_value(widgets::control_partially_on);
   check->set_partial_state_to_off(true);
   check->MouseDown({5, 5});
   check->MouseUp({5, 5});
-  const int32 partialToOff = check->value();
+  const std::int32_t partialToOff = check->value();
   check->set_value(5);
 
   // Then
@@ -646,8 +646,8 @@ TEST(SliderTest, TheWidestLimitsDoNotOverflow) {
   // into the minimum.
   //
   // Given
-  constexpr int32 kMin = std::numeric_limits<int32>::min();
-  constexpr int32 kMax = std::numeric_limits<int32>::max();
+  constexpr std::int32_t kMin = std::numeric_limits<std::int32_t>::min();
+  constexpr std::int32_t kMax = std::numeric_limits<std::int32_t>::max();
   widgets::Slider wide({0, 0, 200, 35}, "wide", "Volume", nullptr, kMin, kMax);
   widgets::Slider reference({0, 0, 200, 35}, "reference", "Volume", nullptr, 0,
                             100);
@@ -660,9 +660,9 @@ TEST(SliderTest, TheWidestLimitsDoNotOverflow) {
   wide.set_value(kMax);
   const float full = wide.position();
   wide.KeyDown(std::string(1, keys::kRightArrow));
-  const int32 stepped = wide.value();
-  const int32 left = wide.value_for_point({9, 0});
-  const int32 right = wide.value_for_point({190, 0});
+  const std::int32_t stepped = wide.value();
+  const std::int32_t left = wide.value_for_point({9, 0});
+  const std::int32_t right = wide.value_for_point({190, 0});
   wide.set_position(0.75f);
 
   // Then
@@ -763,9 +763,9 @@ TEST(SliderTest, ArrowKeysStepWithinTheLimits) {
   slider.set_bar_thickness(6.6f);
   const float rounded = slider.bar_thickness();
   slider.set_snooze_amount(5);
-  const int32 shortest = slider.snooze_amount();
+  const std::int32_t shortest = slider.snooze_amount();
   slider.set_snooze_amount(2'000'000);
-  const int32 longest = slider.snooze_amount();
+  const std::int32_t longest = slider.snooze_amount();
 
   // Then
   EXPECT_EQ(slider.key_increment_value(), 30);

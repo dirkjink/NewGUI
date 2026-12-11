@@ -47,10 +47,10 @@ namespace ngui::widgets {
 /*! A run of styled text (Haiku's text_run): from \a offset on, in \a font
     and \a color. */
 struct TextRun {
-  int32 offset = 0; /*!< Where it begins, relative to the start
+  std::int32_t offset = 0; /*!< Where it begins, relative to the start
                          of the text it styles. */
-  text::Font font;  /*!< Its font. */
-  gfx::Color color; /*!< Its color. */
+  text::Font font;         /*!< Its font. */
+  gfx::Color color;        /*!< Its color. */
 };
 
 /*! The runs of a text (Haiku's text_run_array), sorted by offset. */
@@ -176,30 +176,30 @@ class NGUI_EXPORT TextView : public BView {
        the caret goes to 0. */
   void insert(std::string_view text, const TextRunArray* runs = nullptr);
   /*!< Inserts \a text at the selection's start. */
-  void insert(int32 offset, std::string_view text,
+  void insert(std::int32_t offset, std::string_view text,
               const TextRunArray* runs = nullptr);
   /*!< Inserts \a text at \a offset. */
   void erase();
   /*!< Deletes the selection. */
-  void erase(int32 start_offset, int32 end_offset);
+  void erase(std::int32_t start_offset, std::int32_t end_offset);
   /*!< Deletes the text from \a start_offset to
        \a end_offset; nothing if \a start_offset is after
        \a end_offset. */
 
   std::string_view text() const;
   /*!< The text. */
-  int32 text_length() const;
+  std::int32_t text_length() const;
   /*!< Its length in bytes. */
-  std::string get_text(int32 offset, int32 length) const;
+  std::string get_text(std::int32_t offset, std::int32_t length) const;
   /*!< \a length bytes from \a offset. */
-  uint8 byte_at(int32 offset) const;
+  std::uint8_t byte_at(std::int32_t offset) const;
   /*!< The byte at \a offset, 0 outside the text. */
 
-  int32 count_lines() const;
+  std::int32_t count_lines() const;
   /*!< The number of lines. */
-  int32 current_line() const;
+  std::int32_t current_line() const;
   /*!< The line of the selection's start. */
-  void go_to_line(int32 line_number);
+  void go_to_line(std::int32_t line_number);
   /*!< Puts the caret at the start of a line. */
 
   virtual void cut(BClipboard* clipboard);
@@ -237,12 +237,12 @@ class NGUI_EXPORT TextView : public BView {
        it; text() still has it. */
   bool is_typing_hidden() const;
   /*!< Whether the text is shown as bullets. */
-  virtual void select(int32 start_offset, int32 end_offset);
+  virtual void select(std::int32_t start_offset, std::int32_t end_offset);
   /*!< Selects the text between the offsets; equal
        offsets place the caret. */
   void select_all();
   /*!< Selects all of the text. */
-  void get_selection(int32* start, int32* end) const;
+  void get_selection(std::int32_t* start, std::int32_t* end) const;
   /*!< The selection; 0, 0 if not selectable. */
 
   void adopt_system_colors();
@@ -268,12 +268,12 @@ class NGUI_EXPORT TextView : public BView {
        typed next); \a mode says which properties of
        \a font count, the color counts with all or none.
        Not stylable: all of the text. */
-  void set_font_and_color(int32 start_offset, int32 end_offset,
+  void set_font_and_color(std::int32_t start_offset, std::int32_t end_offset,
                           const text::Font* font,
                           text::FontModeFlags mode = text::font_all,
                           const gfx::Color* color = nullptr);
   /*!< Styles the text between the offsets. */
-  void get_font_and_color(int32 offset, text::Font* font,
+  void get_font_and_color(std::int32_t offset, text::Font* font,
                           gfx::Color* color = nullptr) const;
   /*!< The style at \a offset. */
   void get_font_and_color(text::Font* font, text::FontModeFlags* mode,
@@ -282,12 +282,13 @@ class NGUI_EXPORT TextView : public BView {
   /*!< The style of the selection: \a mode keeps what
        all of it shares, \a same_color whether it has one
        color. */
-  void set_run_array(int32 start_offset, int32 end_offset,
+  void set_run_array(std::int32_t start_offset, std::int32_t end_offset,
                      const TextRunArray& runs);
   /*!< Styles the text between the offsets by \a runs
        (offsets relative to \a start_offset). Not
        stylable: all of the text by the first run. */
-  TextRunArray run_array(int32 start_offset, int32 end_offset) const;
+  TextRunArray run_array(std::int32_t start_offset,
+                         std::int32_t end_offset) const;
   /*!< The runs between the offsets, relative to
        \a start_offset. */
   void set_stylable(bool stylable);
@@ -304,37 +305,38 @@ class NGUI_EXPORT TextView : public BView {
   /*!< The runs of flattened \a data; BadData if it is
        not in that format. */
 
-  int32 line_at(int32 offset) const;
+  std::int32_t line_at(std::int32_t offset) const;
   /*!< The line of \a offset. */
-  int32 line_at(gfx::Point point) const;
+  std::int32_t line_at(gfx::Point point) const;
   /*!< The line at \a point. */
-  gfx::Point point_at(int32 offset, float* height = nullptr) const;
+  gfx::Point point_at(std::int32_t offset, float* height = nullptr) const;
   /*!< The top of the caret at \a offset, and the line's
        height. */
-  int32 offset_at(gfx::Point point) const;
+  std::int32_t offset_at(gfx::Point point) const;
   /*!< The offset nearest to \a point. */
-  int32 offset_at(int32 line) const;
+  std::int32_t offset_at(std::int32_t line) const;
   /*!< The first offset of \a line. */
-  virtual void find_word(int32 offset, int32* from_offset, int32* to_offset);
+  virtual void find_word(std::int32_t offset, std::int32_t* from_offset,
+                         std::int32_t* to_offset);
   /*!< The word around \a offset, as a double click
        selects it. */
 
-  float line_width(int32 line_number = 0) const;
+  float line_width(std::int32_t line_number = 0) const;
   /*!< The width of a line without its line break. */
-  float line_height(int32 line_number = 0) const;
+  float line_height(std::int32_t line_number = 0) const;
   /*!< The height of a line. */
-  float text_height(int32 start_line, int32 end_line) const;
+  float text_height(std::int32_t start_line, std::int32_t end_line) const;
   /*!< The height of lines \a start_line to \a end_line. */
-  void get_text_region(int32 start_offset, int32 end_offset,
+  void get_text_region(std::int32_t start_offset, std::int32_t end_offset,
                        gfx::Region* out_region) const;
   /*!< The area the text between the offsets takes, as
        the selection is drawn. */
 
-  virtual void scroll_to_offset(int32 offset);
+  virtual void scroll_to_offset(std::int32_t offset);
   /*!< Scrolls so that \a offset is visible. */
   void scroll_to_selection();
   /*!< Scrolls to the selection's start. */
-  void highlight(int32 start_offset, int32 end_offset);
+  void highlight(std::int32_t start_offset, std::int32_t end_offset);
   /*!< Redraws the text between the offsets (Haiku
        inverted it). */
 
@@ -363,7 +365,7 @@ class NGUI_EXPORT TextView : public BView {
   /*!< Whether lines wrap at the text rectangle. */
   bool does_word_wrap() const;
   /*!< Whether lines wrap. */
-  virtual bool can_end_line(int32 offset);
+  virtual bool can_end_line(std::int32_t offset);
   /*!< Whether a line may begin at the byte \a offset when
        the text wraps: by default as UAX #14 says. Asked at
        each caret position inside the text, not at line
@@ -380,7 +382,7 @@ class NGUI_EXPORT TextView : public BView {
        size. \a resize_view must outlive the setting. */
   bool is_resizable() const;
   /*!< Whether make_resizable() is on. */
-  void set_max_bytes(int32 max);
+  void set_max_bytes(std::int32_t max);
   /*!< The most bytes the text may have; longer text is
        cut. A typed character, a paste or a drop that
        would make it longer changes nothing (Haiku
@@ -388,13 +390,13 @@ class NGUI_EXPORT TextView : public BView {
        assistive technology sets is cut to fit, at the
        start of a character. set_text() is not limited by
        it. */
-  int32 max_bytes() const;
+  std::int32_t max_bytes() const;
   /*!< The most bytes the text may have. */
-  void disallow_char(uint32 character);
+  void disallow_char(std::uint32_t character);
   /*!< \a character cannot be typed: it is dropped from
        typing, a paste, a drop and text that assistive
        technology sets, not from set_text() or insert(). */
-  void allow_char(uint32 character);
+  void allow_char(std::uint32_t character);
   /*!< \a character can be typed again. */
   void set_alignment(BHorizontalAlignment alignment);
   /*!< Left, Center or Right. */
@@ -461,18 +463,18 @@ class NGUI_EXPORT TextView : public BView {
        in its own coordinates. \a selection, if not
        nullptr, is its selection in them, the focus
        where the caret is. */
-  int32 accessible_text_offset(
+  std::int32_t accessible_text_offset(
       accessibility::AccessibleTextPosition position) const;
   /*!< The byte offset of \a position in its text runs,
        -1 if there is no such place. */
 
  protected:
-  virtual void insert_text(std::string_view text, int32 offset,
+  virtual void insert_text(std::string_view text, std::int32_t offset,
                            const TextRunArray* runs);
   /*!< Hook: puts \a text into the text at \a offset,
        styled by \a runs (or the null style); the
        selection follows. */
-  virtual void delete_text(int32 from_offset, int32 to_offset);
+  virtual void delete_text(std::int32_t from_offset, std::int32_t to_offset);
   /*!< Hook: takes the bytes out of the text; the
        selection follows. */
 
@@ -494,12 +496,12 @@ class NGUI_EXPORT TextView : public BView {
   // The text an input method composes (Haiku's InlineInput). No default
   // member initializers, see TrackState.
   struct InlineInput {
-    int32 offset;
-    int32 length;
-    int32 selection_offset;
-    int32 selection_length;
+    std::int32_t offset;
+    std::int32_t length;
+    std::int32_t selection_offset;
+    std::int32_t selection_length;
     bool active;
-    std::vector<std::pair<int32, int32>> clauses;
+    std::vector<std::pair<std::int32_t, std::int32_t>> clauses;
   };
 
   class UndoBuffer;
@@ -516,11 +518,11 @@ class NGUI_EXPORT TextView : public BView {
   // default constructible for std::optional while TextView is incomplete
   // (Clang with libstdc++); it is made with all its members.
   struct TrackState {
-    int32 click_offset;
+    std::int32_t click_offset;
     bool shift_down;
-    int32 anchor;
-    int32 sel_start;
-    int32 sel_end;
+    std::int32_t anchor;
+    std::int32_t sel_start;
+    std::int32_t sel_end;
     gfx::Point where;  // the mouse, on the screen
     std::unique_ptr<BMessageRunner> runner;
     // scrolls while the mouse stands outside
@@ -536,31 +538,33 @@ class NGUI_EXPORT TextView : public BView {
   void validate_layout_data();
   void reset_text_rect();
   void refresh_layout();
-  std::pair<int32, int32> lines_under(const gfx::Rect& rect) const;
+  std::pair<std::int32_t, std::int32_t> lines_under(
+      const gfx::Rect& rect) const;
   std::function<bool(std::size_t, bool)> line_breaks();
-  void refresh(std::optional<int32> scroll_to = std::nullopt);
-  void handle_backspace(int32 modifiers = -1);
-  void handle_arrow_key(uint8 arrow_key, int32 modifiers = -1);
-  void select_from_anchor(int32 previous_caret, int32* sel_start,
-                          int32* sel_end) const;
-  void handle_delete(int32 modifiers = -1);
-  void handle_page_key(uint8 page_key, int32 modifiers = -1);
+  void refresh(std::optional<std::int32_t> scroll_to = std::nullopt);
+  void handle_backspace(std::int32_t modifiers = -1);
+  void handle_arrow_key(std::uint8_t arrow_key, std::int32_t modifiers = -1);
+  void select_from_anchor(std::int32_t previous_caret, std::int32_t* sel_start,
+                          std::int32_t* sel_end) const;
+  void handle_delete(std::int32_t modifiers = -1);
+  void handle_page_key(std::uint8_t page_key, std::int32_t modifiers = -1);
   void handle_alpha_key(std::string_view bytes);
-  void do_insert_text(std::string_view text, int32 offset,
+  void do_insert_text(std::string_view text, std::int32_t offset,
                       const TextRunArray* runs = nullptr, bool refresh = true);
-  bool exceeds_max_bytes(int32 removed_bytes, std::size_t inserted_bytes) const;
-  void apply_style_range(int32 from_offset, int32 to_offset,
+  bool exceeds_max_bytes(std::int32_t removed_bytes,
+                         std::size_t inserted_bytes) const;
+  void apply_style_range(std::int32_t from_offset, std::int32_t to_offset,
                          text::FontModeFlags mode = text::font_all,
                          const text::Font* font = nullptr,
                          const std::optional<gfx::Color>* color = nullptr,
                          bool sync_null_style = true);
-  void apply_run_array(int32 start_offset, int32 end_offset,
+  void apply_run_array(std::int32_t start_offset, std::int32_t end_offset,
                        const TextRunArray& runs);
-  std::vector<details::TextStyleRunEntry> style_runs(int32 start_offset,
-                                                     int32 end_offset) const;
-  void set_style_runs(int32 start_offset, int32 end_offset,
+  std::vector<details::TextStyleRunEntry> style_runs(
+      std::int32_t start_offset, std::int32_t end_offset) const;
+  void set_style_runs(std::int32_t start_offset, std::int32_t end_offset,
                       const std::vector<details::TextStyleRunEntry>& runs);
-  void insert_styled(int32 offset, std::string_view text,
+  void insert_styled(std::int32_t offset, std::string_view text,
                      const std::vector<details::TextStyleRunEntry>& runs);
   std::vector<text::TextStyleRun> layout_runs() const;
   gfx::Color resolved_color(const std::optional<gfx::Color>& color) const;
@@ -585,7 +589,7 @@ class NGUI_EXPORT TextView : public BView {
   void show_context_menu(gfx::Point where);
   void track_mouse(gfx::Point where, const BMessage* message);
   void track_drag(gfx::Point where);
-  void drag_caret(int32 offset);
+  void drag_caret(std::int32_t offset);
   void initiate_drag();
   void auto_resize(bool redraw);
   void update_scrollbars();
@@ -593,17 +597,17 @@ class NGUI_EXPORT TextView : public BView {
   void scroll_text_to(float x, float y);
   void activate();
   void deactivate();
-  int32 current_modifiers() const;
-  uint32 char_classification(int32 offset) const;
-  int32 next_initial_byte(int32 offset) const;
-  int32 previous_initial_byte(int32 offset) const;
-  int32 previous_line_start(int32 offset);
-  int32 next_line_end(int32 offset);
-  int32 previous_word_boundary(int32 offset);
-  int32 next_word_boundary(int32 offset);
-  int32 previous_word_start(int32 offset);
-  int32 next_word_end(int32 offset);
-  bool is_on_empty_last_line(int32 offset) const;
+  std::int32_t current_modifiers() const;
+  std::uint32_t char_classification(std::int32_t offset) const;
+  std::int32_t next_initial_byte(std::int32_t offset) const;
+  std::int32_t previous_initial_byte(std::int32_t offset) const;
+  std::int32_t previous_line_start(std::int32_t offset);
+  std::int32_t next_line_end(std::int32_t offset);
+  std::int32_t previous_word_boundary(std::int32_t offset);
+  std::int32_t next_word_boundary(std::int32_t offset);
+  std::int32_t previous_word_start(std::int32_t offset);
+  std::int32_t next_word_end(std::int32_t offset);
+  bool is_on_empty_last_line(std::int32_t offset) const;
   void update_insets(const gfx::Rect& rect);
   float text_width() const;
   float full_text_height() const;
@@ -612,12 +616,12 @@ class NGUI_EXPORT TextView : public BView {
   std::string text_;
   text::TextLayout layout_;
   gfx::Rect text_rect_ = {0, 0, 0, 0};
-  int32 sel_start_ = 0;
-  int32 sel_end_ = 0;
+  std::int32_t sel_start_ = 0;
+  std::int32_t sel_end_ = 0;
   bool caret_visible_ = false;
-  int32 drag_offset_ = -1;  // where a drop would go, or -1
-  int32 caret_offset_ = 0;
-  int32 click_count_ = 0;
+  std::int32_t drag_offset_ = -1;  // where a drop would go, or -1
+  std::int32_t caret_offset_ = 0;
+  std::int32_t click_count_ = 0;
   std::optional<std::int64_t> click_time_;
   bool active_ = false;
   float tab_width_ = 28;
@@ -630,14 +634,14 @@ class NGUI_EXPORT TextView : public BView {
   std::optional<bool> proposed_line_break_;
   // UAX #14's answer, while the layout asks
   // can_end_line()
-  int32 max_bytes_ = INT32_MAX;
-  std::vector<uint32> disallowed_chars_;
+  std::int32_t max_bytes_ = INT32_MAX;
+  std::vector<std::uint32_t> disallowed_chars_;
   BHorizontalAlignment alignment_ = BHorizontalAlignment::Left;
   bool autoindent_ = false;
   gfx::ColorSpace color_space_ = gfx::ColorSpace::rgb32;
   std::optional<TrackState> tracking_mouse_;
   LayoutData layout_data_;
-  int32 last_click_offset_ = -1;
+  std::int32_t last_click_offset_ = -1;
   std::unique_ptr<BMessageRunner> caret_runner_;
   std::unique_ptr<UndoBuffer> undo_;
   std::optional<gfx::Color> text_color_;
@@ -648,7 +652,7 @@ class NGUI_EXPORT TextView : public BView {
   std::array<text::Font, 3> role_fonts_;
   bool stylable_ = false;
   std::unique_ptr<InlineInput> inline_;
-  std::vector<std::pair<uint32, BModifierFlags>> installed_shortcuts_;
+  std::vector<std::pair<std::uint32_t, BModifierFlags>> installed_shortcuts_;
 };
 
 }  // namespace ngui::widgets

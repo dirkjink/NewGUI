@@ -540,7 +540,7 @@ class NGUI_EXPORT BView : public BHandler {
        menu items), as nodes below it, before its child
        views; none by default. */
   virtual std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, accessibility::AccessibleAction action,
+      std::int32_t index, accessibility::AccessibleAction action,
       const BMessage& data);
   /*!< Does \a action for its item \a index, on the
        window's thread; NotSupported by default. */

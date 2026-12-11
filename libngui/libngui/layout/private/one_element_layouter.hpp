@@ -20,9 +20,9 @@ class OneElementLayouter : public Layouter {
   OneElementLayouter();
   virtual ~OneElementLayouter();
 
-  virtual void add_constraints(int32 element, int32 length, float min,
-                               float max, float preferred);
-  virtual void set_weight(int32 element, float weight);
+  virtual void add_constraints(std::int32_t element, std::int32_t length,
+                               float min, float max, float preferred);
+  virtual void set_weight(std::int32_t element, float weight);
 
   virtual float min_size();
   virtual float max_size();

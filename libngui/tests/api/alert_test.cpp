@@ -48,7 +48,7 @@ class AskableAlert : public widgets::Alert {
     }
     BMessage reply(kAsk);
     (void)reply.AddRect("frame", Frame());
-    for (int32 i = 0; i < count_buttons(); i++) {
+    for (std::int32_t i = 0; i < count_buttons(); i++) {
       widgets::Button* button = button_at(i);
       const gfx::Point origin = button->ConvertToWindow(gfx::Point{0, 0});
       (void)reply.AddRect(
@@ -68,7 +68,7 @@ class AskableAlert : public widgets::Alert {
 struct AlertState {
   gfx::Rect frame;
   std::vector<gfx::Rect> buttons;
-  int32 defaultButton = -1;
+  std::int32_t defaultButton = -1;
   bool editable = true;
   std::string text;
 };
@@ -116,7 +116,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
     auto alert = std::make_unique<AskableAlert>(
         "Title", "Something happened.", "Cancel", "OK", "", width, spacing,
         widgets::AlertType::warning);
-    return *widgets::Alert::go(std::move(alert), [](int32) {});
+    return *widgets::Alert::go(std::move(alert), [](std::int32_t) {});
   };
 
   // When
@@ -129,8 +129,8 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   const BMessenger offset =
       go(BButtonWidth::FromLabel, widgets::ButtonSpacing::offset);
   const AlertState offsetState = Ask(offset);
-  const auto empty =
-      widgets::Alert::go(std::make_unique<widgets::Alert>(), [](int32) {});
+  const auto empty = widgets::Alert::go(std::make_unique<widgets::Alert>(),
+                                        [](std::int32_t) {});
 
   // Then
   ASSERT_EQ(usualState.buttons.size(), 2u);
@@ -164,7 +164,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
 // A looper that keeps the "which" of the kAnswered messages it gets.
 class AnswerLooper : public BLooper {
  public:
-  explicit AnswerLooper(std::shared_ptr<std::vector<int32>> answers)
+  explicit AnswerLooper(std::shared_ptr<std::vector<std::int32_t>> answers)
       : BLooper("answers"), fAnswers(std::move(answers)) {}
 
   void MessageReceived(BMessage* message) override {
@@ -174,7 +174,7 @@ class AnswerLooper : public BLooper {
     }
     if (message->what == kAsk) {
       BMessage reply(kAsk);
-      for (int32 answer : *fAnswers) {
+      for (std::int32_t answer : *fAnswers) {
         (void)reply.AddInt32("which", answer);
       }
       (void)message->SendReply(reply);
@@ -184,7 +184,7 @@ class AnswerLooper : public BLooper {
   }
 
  private:
-  std::shared_ptr<std::vector<int32>> fAnswers;
+  std::shared_ptr<std::vector<std::int32_t>> fAnswers;
 };
 
 TEST(AlertTest, AButtonAnswersAndCloses) {
@@ -202,7 +202,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  auto answers = std::make_shared<std::vector<int32>>();
+  auto answers = std::make_shared<std::vector<std::int32_t>>();
   const BMessenger looper =
       *BLooper::Run(std::make_unique<AnswerLooper>(answers));
   const auto alert = [] {
@@ -212,7 +212,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
     return made;
   };
   std::mutex lock;
-  std::vector<int32> called;
+  std::vector<std::int32_t> called;
 
   // When
   const BMessenger first = *widgets::Alert::go(
@@ -225,10 +225,11 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
                                           looper));
   Key(second, "\n");
   const bool secondQuit = second.WaitForLooperQuit(5s).has_value();
-  const BMessenger third = *widgets::Alert::go(alert(), [&](int32 which) {
-    std::scoped_lock guard(lock);
-    called.push_back(which);
-  });
+  const BMessenger third =
+      *widgets::Alert::go(alert(), [&](std::int32_t which) {
+        std::scoped_lock guard(lock);
+        called.push_back(which);
+      });
   Key(third, "\n");
   Key(third, "\n");
   const bool thirdQuit = third.WaitForLooperQuit(5s).has_value();
@@ -245,7 +246,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   EXPECT_EQ(*secondWhich, 1);
   {
     std::scoped_lock guard(lock);
-    EXPECT_EQ(called, (std::vector<int32>{1}));
+    EXPECT_EQ(called, (std::vector<std::int32_t>{1}));
   }
 
   (void)looper.SendMessage(kQuitRequested);

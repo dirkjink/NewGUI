@@ -24,12 +24,12 @@ namespace ngui::layout::details {
  */
 class CollapsingLayouter : public Layouter {
  public:
-  CollapsingLayouter(int32 element_count, float spacing);
+  CollapsingLayouter(std::int32_t element_count, float spacing);
   virtual ~CollapsingLayouter();
 
-  virtual void add_constraints(int32 element, int32 length, float min,
-                               float max, float preferred);
-  virtual void set_weight(int32 element, float weight);
+  virtual void add_constraints(std::int32_t element, std::int32_t length,
+                               float min, float max, float preferred);
+  virtual void set_weight(std::int32_t element, float weight);
 
   virtual float min_size();
   virtual float max_size();
@@ -50,12 +50,12 @@ class CollapsingLayouter : public Layouter {
   Layouter* create_layouter();
   void do_collapse();
   void pass_on_constraints();
-  void pass_on_constraints(int32 position, const Constraint* c);
+  void pass_on_constraints(std::int32_t position, const Constraint* c);
   void set_weights();
 
-  int32 element_count_;
+  std::int32_t element_count_;
   std::vector<ElementInfo> elements_;
-  int32 valid_element_count_;
+  std::int32_t valid_element_count_;
   bool have_multi_element_constraints_;
   float spacing_;
   std::unique_ptr<Layouter> layouter_;

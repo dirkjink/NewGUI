@@ -94,7 +94,7 @@ class NGUI_EXPORT Button : public Control {
   void MouseUp(gfx::Point where) override;
   /*!< Invokes if released inside. */
 
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< Sets the value. */
   void GetPreferredSize(float* width, float* height) override;
   /*!< Room for the label and the look's frame. */

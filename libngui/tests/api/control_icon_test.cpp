@@ -32,8 +32,8 @@ using namespace ngui::test;
 std::unique_ptr<gfx::Bitmap> Sample() {
   auto bitmap = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, 8, 8},
                                               gfx::ColorSpace::rgba32);
-  for (int32 y = 1; y <= 4; y++) {
-    for (int32 x = 2; x <= 5; x++) {
+  for (std::int32_t y = 1; y <= 4; y++) {
+    for (std::int32_t x = 2; x <= 5; x++) {
       std::uint8_t* pixel =
           bitmap->bits().data() +
           static_cast<std::ptrdiff_t>(y * bitmap->bytes_per_row()) +
@@ -48,8 +48,8 @@ std::unique_ptr<gfx::Bitmap> Sample() {
 }
 
 // The bytes of pixel (\a x, \a y) of \a bitmap.
-std::array<std::uint8_t, 4> PixelOf(const gfx::Bitmap& bitmap, int32 x,
-                                    int32 y) {
+std::array<std::uint8_t, 4> PixelOf(const gfx::Bitmap& bitmap, std::int32_t x,
+                                    std::int32_t y) {
   const std::uint8_t* pixel =
       bitmap.bits().data() +
       static_cast<std::ptrdiff_t>(y * bitmap.bytes_per_row()) +
@@ -172,7 +172,7 @@ TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn) {
   PlainControl control;
   gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 10}, gfx::ColorSpace::rgba32);
   ASSERT_EQ(bitmap.pixel_width(), 172);
-  for (int32 y = 0; y < 10; y++) {
+  for (std::int32_t y = 0; y < 10; y++) {
     std::uint8_t* pixel =
         bitmap.bits().data() +
         static_cast<std::ptrdiff_t>(y * bitmap.bytes_per_row()) +

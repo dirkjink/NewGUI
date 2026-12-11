@@ -68,12 +68,12 @@ namespace {
 // respect to double arrow mode. arrow1 and arrow4 refer to the outer pair of
 // arrows and arrow2 and arrow3 refer to the inner ones. arrow1 points left/up
 // and arrow4 points right/down.
-constexpr int32 arrow1 = 0;
-constexpr int32 arrow2 = 1;
-constexpr int32 arrow3 = 2;
-constexpr int32 arrow4 = 3;
-constexpr int32 thumb_button = 4;
-constexpr int32 noarrow = -1;
+constexpr std::int32_t arrow1 = 0;
+constexpr std::int32_t arrow2 = 1;
+constexpr std::int32_t arrow3 = 2;
+constexpr std::int32_t arrow4 = 3;
+constexpr std::int32_t thumb_button = 4;
+constexpr std::int32_t noarrow = -1;
 
 // B_V_SCROLL_BAR_WIDTH, B_H_SCROLL_BAR_HEIGHT (Haiku's sizes)
 constexpr float v_scroll_bar_width = 14.0f;
@@ -148,10 +148,10 @@ class ScrollBar::Private {
         border_highlighted(false),
         button_down(noarrow) {
     scroll_bar_info.min_knob_size =
-        (int32)((float)scroll_bar_info.min_knob_size *
-                (text::TextSystem::get_default().font_size(
-                     text::FontRole::plain) /
-                 12.0f));
+        (std::int32_t)((float)scroll_bar_info.min_knob_size *
+                       (text::TextSystem::get_default().font_size(
+                            text::FontRole::plain) /
+                        12.0f));
   }
 
   widgets::ScrollBar* scroll_bar;
@@ -174,7 +174,7 @@ class ScrollBar::Private {
 
   bool border_highlighted;
 
-  int8 button_down;
+  std::int8_t button_down;
 
   // NewGUI: an overlay scroll bar (18.15) is shown until then (never yet
   // without), and while the mouse is on it
@@ -277,7 +277,7 @@ void ScrollBar::Draw(look::DrawContext& context) {
   bool double_arrows = this->double_arrows();
   const bool arrows = this->arrows();
 
-  const auto button_flags = [&](int32 button) {
+  const auto button_flags = [&](std::int32_t button) {
     return private_data_->button_down == button
                ? flags | look::ControlState::activated
                : flags;
@@ -442,7 +442,7 @@ void ScrollBar::MouseDown(gfx::Point point) {
 
   const BMessage* current =
       Window() != nullptr ? Window()->CurrentMessage() : nullptr;
-  const int32 buttons =
+  const std::int32_t buttons =
       current != nullptr ? current->GetInt32("buttons", 1) : 1;
 
   const BPoint where = to_bpoint(point);
@@ -477,7 +477,7 @@ void ScrollBar::MouseDown(gfx::Point point) {
                                ? large_step_
                                : small_step_;
 
-  private_data_->button_down = static_cast<int8>(button_for(point));
+  private_data_->button_down = static_cast<std::int8_t>(button_for(point));
   switch (private_data_->button_down) {
     case arrow1:
       scroll_value = -button_step_size;
@@ -1057,7 +1057,7 @@ float ScrollBar::value_for(gfx::Point where) const {
                     (offset / (max_size - thumb_size) * (max_ - min_ + 1.0f)));
 }
 
-int32 ScrollBar::button_for(gfx::Point point) const {
+std::int32_t ScrollBar::button_for(gfx::Point point) const {
   // NewGUI: a look without arrows (18.13)
   if (!arrows()) {
     return noarrow;
@@ -1119,7 +1119,7 @@ int32 ScrollBar::button_for(gfx::Point point) const {
   return noarrow;
 }
 
-gfx::Rect ScrollBar::button_rect_for(int32 button) const {
+gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {
   BRect bounds = to_brect(Bounds());
   bounds.InsetBy(1.0f, 1.0f);
 

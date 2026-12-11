@@ -21,12 +21,12 @@ namespace ngui::layout::details {
 
 class SimpleLayouter : public Layouter {
  public:
-  SimpleLayouter(int32 element_count, float spacing);
+  SimpleLayouter(std::int32_t element_count, float spacing);
   virtual ~SimpleLayouter();
 
-  virtual void add_constraints(int32 element, int32 length, float min,
-                               float max, float preferred);
-  virtual void set_weight(int32 element, float weight);
+  virtual void add_constraints(std::int32_t element, std::int32_t length,
+                               float min, float max, float preferred);
+  virtual void set_weight(std::int32_t element, float weight);
 
   virtual float min_size();
   virtual float max_size();
@@ -38,27 +38,28 @@ class SimpleLayouter : public Layouter {
 
   virtual std::unique_ptr<Layouter> clone_layouter();
 
-  static void distribute_size(int32 size, const float weights[], int32 sizes[],
-                              int32 count);
+  static void distribute_size(std::int32_t size, const float weights[],
+                              std::int32_t sizes[], std::int32_t count);
 
  private:
   class ElementLayoutInfo;
   class ElementInfo;
   class MyLayoutInfo;
 
-  static int64 calculate_sum_weight(std::vector<ElementInfo*>& element_infos);
+  static std::int64_t calculate_sum_weight(
+      std::vector<ElementInfo*>& element_infos);
 
   void validate_min_max();
   void layout_max();
   void layout_standard();
 
  private:
-  int32 element_count_;
-  int32 spacing_;
+  std::int32_t element_count_;
+  std::int32_t spacing_;
   std::vector<ElementInfo> elements_;
-  int32 min_;
-  int32 max_;
-  int32 preferred_;
+  std::int32_t min_;
+  std::int32_t max_;
+  std::int32_t preferred_;
   bool min_max_valid_;
   MyLayoutInfo* layout_info_;
 };

@@ -83,11 +83,11 @@ NGUI_FUZZ_TARGET(OutlineListView) {
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {
     const std::uint8_t op = data[i];
     const std::uint8_t arg = data[i + 1];
-    const ngui::int32 full = list.full_list_count_items();
-    const ngui::int32 full_index = full > 0 ? arg % full : 0;
-    const ngui::int32 count = list.count_items();
-    const ngui::int32 index = count > 0 ? arg % count : 0;
-    const ngui::int32 other = count > 0 ? (arg / 16) % count : 0;
+    const std::int32_t full = list.full_list_count_items();
+    const std::int32_t full_index = full > 0 ? arg % full : 0;
+    const std::int32_t count = list.count_items();
+    const std::int32_t index = count > 0 ? arg % count : 0;
+    const std::int32_t other = count > 0 ? (arg / 16) % count : 0;
 
     // When
     switch (op % 16) {
@@ -170,8 +170,8 @@ NGUI_FUZZ_TARGET(OutlineListView) {
 
     // Then
     std::vector<const ngui::widgets::ListItem*> expected;
-    std::vector<std::pair<ngui::uint32, bool>> ancestors;
-    for (ngui::int32 j = 0; j < list.full_list_count_items(); j++) {
+    std::vector<std::pair<std::uint32_t, bool>> ancestors;
+    for (std::int32_t j = 0; j < list.full_list_count_items(); j++) {
       const ngui::widgets::ListItem* item = list.full_list_item_at(j);
       while (!ancestors.empty() &&
              ancestors.back().first >= item->outline_level()) {
@@ -187,8 +187,8 @@ NGUI_FUZZ_TARGET(OutlineListView) {
       }
     }
     std::vector<const ngui::widgets::ListItem*> shown;
-    std::vector<ngui::int32> selected;
-    for (ngui::int32 j = 0; j < list.count_items(); j++) {
+    std::vector<std::int32_t> selected;
+    for (std::int32_t j = 0; j < list.count_items(); j++) {
       shown.push_back(list.item_at(j));
       if (list.item_at(j)->is_selected()) {
         selected.push_back(j);
@@ -196,15 +196,15 @@ NGUI_FUZZ_TARGET(OutlineListView) {
     }
     NGUI_FUZZ_CHECK(shown == expected);
 
-    std::vector<ngui::int32> reported;
-    for (ngui::int32 j = 0;
+    std::vector<std::int32_t> reported;
+    for (std::int32_t j = 0;
          list.current_selection(j) >= 0 && j <= list.count_items(); j++) {
       reported.push_back(list.current_selection(j));
     }
     NGUI_FUZZ_CHECK(reported == selected);
 
     float top = 0;
-    for (ngui::int32 j = 0; j < list.count_items(); j++) {
+    for (std::int32_t j = 0; j < list.count_items(); j++) {
       const ngui::gfx::Rect frame = list.item_frame(j);
       NGUI_FUZZ_CHECK(frame.y0 == top);
       top += std::ceil(list.item_at(j)->height());

@@ -25,9 +25,10 @@ class ControlIcon;
 
 namespace ngui::widgets {
 
-inline constexpr int32 control_off = 0;          /*!< B_CONTROL_OFF */
-inline constexpr int32 control_on = 1;           /*!< B_CONTROL_ON */
-inline constexpr int32 control_partially_on = 2; /*!< B_CONTROL_PARTIALLY_ON */
+inline constexpr std::int32_t control_off = 0; /*!< B_CONTROL_OFF */
+inline constexpr std::int32_t control_on = 1;  /*!< B_CONTROL_ON */
+inline constexpr std::int32_t control_partially_on =
+    2; /*!< B_CONTROL_PARTIALLY_ON */
 
 /*! The base of the controls (module W2), as Haiku's BControl: a view with a
     label, a value and an enabled state that sends its message when the
@@ -66,9 +67,9 @@ class NGUI_EXPORT Control : public BView, public BInvoker {
   const std::string& label() const;
   /*!< The label; empty if there is none. */
 
-  virtual void set_value(int32 value);
+  virtual void set_value(std::int32_t value);
   /*!< Sets the value (control_off, control_on ...). */
-  int32 value() const;
+  std::int32_t value() const;
   /*!< The value. */
 
   virtual void set_enabled(bool enabled);
@@ -120,7 +121,7 @@ class NGUI_EXPORT Control : public BView, public BInvoker {
   /*!< Whether it follows the mouse. */
   void set_tracking(bool state);
   /*!< Sets whether it follows the mouse. */
-  void set_value_no_update(int32 value);
+  void set_value_no_update(std::int32_t value);
   /*!< Sets the value without drawing. */
 
  private:
@@ -128,7 +129,7 @@ class NGUI_EXPORT Control : public BView, public BInvoker {
 
   std::unique_ptr<details::ControlIcon> icon_;
   std::string label_;
-  int32 value_ = control_off;
+  std::int32_t value_ = control_off;
   bool enabled_ = true;
   bool focus_changing_ = false;
   bool tracking_ = false;

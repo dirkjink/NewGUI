@@ -693,7 +693,7 @@ std::expected<void, Error> platform::extension::PlatformWindow::send_behind(
 }
 
 void platform::extension::PlatformWindow::set_text_input_area(
-    gfx::Rect /* rect*/, int32 /* cursor*/) {}
+    gfx::Rect /* rect*/, std::int32_t /* cursor*/) {}
 
 void platform::extension::PlatformWindow::clear_composition() {}
 

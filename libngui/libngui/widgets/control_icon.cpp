@@ -49,17 +49,17 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> to_rgba32(
 std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
     const gfx::Bitmap& bitmap, bool keep_aspect) {
   const std::uint8_t* bits = bitmap.bits().data();
-  const int32 bpr = bitmap.bytes_per_row();
+  const std::int32_t bpr = bitmap.bytes_per_row();
   // NewGUI: the pixel counts instead of Bounds().width(), which can lose a
   // pixel away from 0, 0
-  const int32 width = bitmap.pixel_width();
-  const int32 height = bitmap.pixel_height();
-  int32 left = std::numeric_limits<int32>::max();
-  int32 top = std::numeric_limits<int32>::max();
-  int32 right = -1;
-  int32 bottom = -1;
-  for (int32 y = 0; y < height; y++) {
-    for (int32 x = 0; x < width; x++) {
+  const std::int32_t width = bitmap.pixel_width();
+  const std::int32_t height = bitmap.pixel_height();
+  std::int32_t left = std::numeric_limits<std::int32_t>::max();
+  std::int32_t top = std::numeric_limits<std::int32_t>::max();
+  std::int32_t right = -1;
+  std::int32_t bottom = -1;
+  for (std::int32_t y = 0; y < height; y++) {
+    for (std::int32_t x = 0; x < width; x++) {
       if (bits[y * bpr + x * 4 + 3] != 0) {
         left = std::min(left, x);
         right = std::max(right, x);
@@ -74,7 +74,7 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
   }
 
   if (keep_aspect) {
-    const int32 inset =
+    const std::int32_t inset =
         std::min({left, top, width - 1 - right, height - 1 - bottom});
     left = top = inset;
     right = width - 1 - inset;
@@ -90,8 +90,8 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
   std::uint8_t* dst = trimmed->bits().data();
-  const int32 dst_bpr = trimmed->bytes_per_row();
-  for (int32 y = top; y <= bottom; y++) {
+  const std::int32_t dst_bpr = trimmed->bytes_per_row();
+  for (std::int32_t y = top; y <= bottom; y++) {
     std::memcpy(dst + static_cast<std::ptrdiff_t>((y - top) * dst_bpr),
                 bits + static_cast<std::ptrdiff_t>(y * bpr) +
                     static_cast<std::ptrdiff_t>(left * 4),
@@ -205,19 +205,21 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
   std::uint8_t* c_bits = clicked != nullptr ? clicked->bits().data() : nullptr;
   std::uint8_t* dc_bits =
       disabled_clicked != nullptr ? disabled_clicked->bits().data() : nullptr;
-  const int32 nbpr = normal->bytes_per_row();
-  const int32 fbpr = bitmap.bytes_per_row();
+  const std::int32_t nbpr = normal->bytes_per_row();
+  const std::int32_t fbpr = bitmap.bytes_per_row();
   // NewGUI: the pixel counts instead of Bounds().width(), which can lose a
   // pixel away from 0, 0; no more than the bitmaps made from the bounds hold
-  const int32 pixels = std::min(bitmap.pixel_width(), normal->pixel_width());
-  const int32 lines = std::min(bitmap.pixel_height(), normal->pixel_height());
+  const std::int32_t pixels =
+      std::min(bitmap.pixel_width(), normal->pixel_width());
+  const std::int32_t lines =
+      std::min(bitmap.pixel_height(), normal->pixel_height());
   const auto byte = [](float value) {
     return static_cast<std::uint8_t>(std::clamp(value, 0.0f, 255.0f));
   };
   // transparent version (B_RGBA32: blue, green, red, alpha)
-  for (int32 y = 0; y < lines; y++) {
-    for (int32 x = 0; x < pixels; x++) {
-      const int32 offset = 4 * x;
+  for (std::int32_t y = 0; y < lines; y++) {
+    for (std::int32_t x = 0; x < pixels; x++) {
+      const std::int32_t offset = 4 * x;
       const std::uint8_t* f =
           bits + static_cast<std::ptrdiff_t>(y * fbpr) + offset;
       std::uint8_t* n = n_bits + static_cast<std::ptrdiff_t>(y * nbpr) + offset;

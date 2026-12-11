@@ -292,11 +292,11 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   view.select(3, 3);
 
   // When
-  std::vector<int32> carets;
+  std::vector<std::int32_t> carets;
   const auto press = [&](char key) {
     view.KeyDown(std::string(1, key));
-    int32 start = 0;
-    int32 end = 0;
+    std::int32_t start = 0;
+    std::int32_t end = 0;
     view.get_selection(&start, &end);
     carets.push_back(start == end ? start : -1);
   };
@@ -311,7 +311,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(carets, (std::vector<int32>{4, 10, 8, 10, 4}));
+  EXPECT_EQ(carets, (std::vector<std::int32_t>{4, 10, 8, 10, 4}));
   EXPECT_EQ(region.count_rects(), 2);
 }
 
@@ -493,7 +493,7 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
   const auto text = WithRightToLeft();
   text::TextSystem::set_default(text.get());
   const std::string content = std::string("abc ") + kShalom + " def";
-  const auto press = [&](int32 caret, char key, bool undo = false) {
+  const auto press = [&](std::int32_t caret, char key, bool undo = false) {
     widgets::TextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
     view.set_text(content);
     view.select(caret, caret);
@@ -501,8 +501,8 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
     if (undo) {
       view.undo(nullptr);
     }
-    int32 start = 0;
-    int32 end = 0;
+    std::int32_t start = 0;
+    std::int32_t end = 0;
     view.get_selection(&start, &end);
     return std::tuple{std::string(view.text()), start, end};
   };
@@ -560,13 +560,14 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
   auto view = std::make_unique<widgets::TextView>(
       gfx::Rect{0, 0, 300, 50}, "view", gfx::Rect{0, 0, 300, 50});
   view->set_text(std::string(kShalom) + " abc");
-  auto words = std::make_shared<std::vector<std::pair<int32, int32>>>();
+  auto words =
+      std::make_shared<std::vector<std::pair<std::int32_t, std::int32_t>>>();
 
   // When
   const bool returned = ReturnsInTime([words, raw = view.get()] {
-    for (const int32 offset : {0, 4, 10}) {
-      int32 from = -1;
-      int32 to = -1;
+    for (const std::int32_t offset : {0, 4, 10}) {
+      std::int32_t from = -1;
+      std::int32_t to = -1;
       raw->find_word(offset, &from, &to);
       words->emplace_back(from, to);
     }
@@ -580,8 +581,8 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
 
   // Then
   ASSERT_TRUE(returned) << "FindWord() loops for ever";
-  EXPECT_EQ(*words,
-            (std::vector<std::pair<int32, int32>>{{0, 8}, {0, 8}, {9, 12}}));
+  EXPECT_EQ(*words, (std::vector<std::pair<std::int32_t, std::int32_t>>{
+                        {0, 8}, {0, 8}, {9, 12}}));
 }
 
 constexpr std::uint32_t kAskText = FourCharCode("ASKT");
@@ -604,8 +605,8 @@ class TextWindow : public BWindow {
       BWindow::MessageReceived(message);
       return;
     }
-    int32 start = 0;
-    int32 end = 0;
+    std::int32_t start = 0;
+    std::int32_t end = 0;
     fView->get_selection(&start, &end);
     BMessage reply(kAskText);
     (void)reply.AddString("text", fView->text());
@@ -641,7 +642,7 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
   BMessage activated(kWindowActivated);
   (void)activated.AddBool("active", true);
   EXPECT_TRUE(window.SendMessage(activated).has_value());
-  using State = std::tuple<std::string, int32, int32>;
+  using State = std::tuple<std::string, std::int32_t, std::int32_t>;
   const auto press = [&window](char key) -> std::optional<State> {
     BMessage message(kKeyDown);
     (void)message.AddString("bytes", std::string(1, key));

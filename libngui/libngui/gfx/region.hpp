@@ -20,10 +20,10 @@ namespace ngui::gfx {
     API; it keeps the ported banding code (region_support.cpp) unchanged.
 */
 typedef struct {
-  int32 left;   /*!< Left edge, inclusive. */
-  int32 top;    /*!< Top edge, inclusive. */
-  int32 right;  /*!< Right edge, exclusive. */
-  int32 bottom; /*!< Bottom edge, exclusive. */
+  std::int32_t left;   /*!< Left edge, inclusive. */
+  std::int32_t top;    /*!< Top edge, inclusive. */
+  std::int32_t right;  /*!< Right edge, exclusive. */
+  std::int32_t bottom; /*!< Bottom edge, exclusive. */
 } ClippingRect;
 
 /*! An area made of axis-parallel rectangles in whole pixels: the clip region
@@ -72,10 +72,10 @@ class NGUI_EXPORT Region {
 
   IntRect frame() const;
   /*!< The bounding rectangle; `{0, 0, 0, 0}` if empty. */
-  IntRect rect_at(int32 index) const;
+  IntRect rect_at(std::int32_t index) const;
   /*!< The rectangle at \a index in banded order; an empty
        rectangle if \a index is out of range. */
-  int32 count_rects() const;
+  std::int32_t count_rects() const;
   /*!< The number of rectangles. */
   bool is_empty() const;
   /*!< The region covers no pixel. */
@@ -85,10 +85,10 @@ class NGUI_EXPORT Region {
   bool contains(Point point) const;
   /*!< The pixel containing \a point, `(floor(x), floor(y))`,
        is in the region. */
-  bool contains(int32 x, int32 y) const;
+  bool contains(std::int32_t x, std::int32_t y) const;
   /*!< The pixel `(x, y)` is in the region. */
 
-  void offset_by(int32 x, int32 y);
+  void offset_by(std::int32_t x, std::int32_t y);
   /*!< Moves the region; the coordinates must not overflow. */
 
   void make_empty();
@@ -118,14 +118,14 @@ class NGUI_EXPORT Region {
   Region(const ClippingRect& clipping);
 
   void adopt_region_data(Region& region);
-  bool set_size(int32 new_size);
+  bool set_size(std::int32_t new_size);
 
   static ClippingRect convert_to_internal(const IntRect& rect);
   static IntRect convert_from_internal(const ClippingRect& rect);
 
  private:
-  int32 count_;
-  int32 data_size_;
+  std::int32_t count_;
+  std::int32_t data_size_;
   ClippingRect bounds_;
   ClippingRect* data_;
 };

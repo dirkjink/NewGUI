@@ -45,9 +45,9 @@ class NGUI_EXPORT BClipboard {
 
   const std::string& Name() const;
   /*!< Its name. */
-  uint32 LocalCount() const;
+  std::uint32_t LocalCount() const;
   /*!< The count of the content last fetched. */
-  uint32 SystemCount() const;
+  std::uint32_t SystemCount() const;
   /*!< The count of the content now: it grows with each
        Commit() of a clipboard of this name. */
 
@@ -85,7 +85,7 @@ class NGUI_EXPORT BClipboard {
   std::shared_ptr<Store> fStore;
   mutable BMessage fData;
   BLocker fLock;
-  uint32 fCount = 0;
+  std::uint32_t fCount = 0;
 };
 
 }  // namespace ngui

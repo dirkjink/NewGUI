@@ -127,7 +127,7 @@ class NGUI_EXPORT MenuBar : public Menu {
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
   /*!< Role menu_bar; its items as Menu's. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, accessibility::AccessibleAction action,
+      std::int32_t index, accessibility::AccessibleAction action,
       const BMessage& data) override;
   /*!< Click opens the item's menu, as the keyboard does; while
        its menus are open, as Menu's. */
@@ -139,13 +139,13 @@ class NGUI_EXPORT MenuBar : public Menu {
   friend class MenuField;
 
   void _InitData();
-  int32 visible_count() const;
+  std::int32_t visible_count() const;
   bool has_overflow() const;
   void update_overflow();
   void restore_overflow();
   bool restore_overflow_for_change();
   void sync_overflow();
-  void start_menu_bar(int32 menu_index, bool sticky = true,
+  void start_menu_bar(std::int32_t menu_index, bool sticky = true,
                       bool show_menu = false,
                       gfx::Rect* special_rect = nullptr);
 
@@ -157,7 +157,7 @@ class NGUI_EXPORT MenuBar : public Menu {
   // hidden by the window for the system's menu bar
   std::unique_ptr<MenuItem> overflow_item_;
   // "»", made the first time items do not fit
-  int32 first_hidden_ = -1;
+  std::int32_t first_hidden_ = -1;
   // the first item in the overflow menu, -1 for none
   std::vector<MenuItem*> proxied_;
   // the items in the overflow menu, in order

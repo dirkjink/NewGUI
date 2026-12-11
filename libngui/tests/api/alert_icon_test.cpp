@@ -55,7 +55,8 @@ std::optional<gfx::Rect> IconOf(widgets::AlertType type,
   if (given != nullptr) {
     alert->set_icon(std::move(given));
   }
-  const BMessenger shown = *widgets::Alert::go(std::move(alert), [](int32) {});
+  const BMessenger shown =
+      *widgets::Alert::go(std::move(alert), [](std::int32_t) {});
   BMessage reply;
   (void)shown.SendMessage(BMessage(kAsk), &reply);
   BMessage key(kKeyDown);

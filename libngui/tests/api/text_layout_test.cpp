@@ -35,7 +35,7 @@ std::vector<std::pair<std::size_t, std::size_t>> Lines(
     const text::TextLayout& layout) {
   std::vector<std::pair<std::size_t, std::size_t>> lines;
   lines.reserve(static_cast<std::size_t>(layout.count_lines()));
-  for (int32 i = 0; i < layout.count_lines(); i++) {
+  for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     lines.emplace_back(layout.line_at(i).start, layout.line_at(i).end);
   }
   return lines;

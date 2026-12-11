@@ -33,7 +33,7 @@ constexpr float double_click_threshold = 6.0f;
 constexpr Clock::Time click_speed = 500ms;
 
 // B_SECONDARY_MOUSE_BUTTON
-constexpr int32 secondary_mouse_button = 2;
+constexpr std::int32_t secondary_mouse_button = 2;
 
 // How far the mouse moves before a pressed title is dragged, and how near
 // the right edge of a title it resizes the column.
@@ -43,7 +43,7 @@ constexpr float drag_threshold = 4.0f;
 constexpr float row_drag_sensitivity = 5.0f;
 constexpr float edge_slop = 3.0f;
 
-int32 buttons_of(const BView& view) {
+std::int32_t buttons_of(const BView& view) {
   const BMessage* current =
       view.Window() != nullptr ? view.Window()->CurrentMessage() : nullptr;
   return current != nullptr ? current->GetInt32("buttons", 0) : 0;
@@ -139,7 +139,7 @@ void details::ColumnTitleView::Draw(look::DrawContext& context) {
 }
 
 void details::ColumnTitleView::MouseDown(gfx::Point where) {
-  const int32 buttons = buttons_of(*this);
+  const std::int32_t buttons = buttons_of(*this);
   if ((buttons & secondary_mouse_button) != 0) {
     if (master_->column_flags_.Has(ColumnFlag::pop_up)) {
       open_menu(where);
@@ -303,7 +303,7 @@ Column* details::ColumnTitleView::edge_at(float x) const {
 void details::ColumnTitleView::open_menu(gfx::Point where) {
   auto menu = std::make_unique<PopUpMenu>("columns", false, false);
   const bool last_shown = master_->count_visible_columns() <= 1;
-  for (int32 i = 0; i < master_->count_columns(); i++) {
+  for (std::int32_t i = 0; i < master_->count_columns(); i++) {
     const Column* column = master_->column_at(i);
     std::string name;
     column->get_column_name(&name);
@@ -409,9 +409,9 @@ void details::ColumnRowView::Draw(look::DrawContext& context) {
     // the selection; clipped, so that an override stays in its row
     canvas.save();
     canvas.clip_rect(row_rect);
-    master_->draw_row_background(this, context, row_rect, row,
-                                 static_cast<int32>(shown - rows.begin()),
-                                 row_flags);
+    master_->draw_row_background(
+        this, context, row_rect, row,
+        static_cast<std::int32_t>(shown - rows.begin()), row_flags);
     canvas.restore();
     // NewGUI: unless the look leaves them out (18.17)
     if (dividers) {
@@ -590,7 +590,7 @@ void details::ColumnRowView::MouseUp(gfx::Point where) {
 void details::ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
                                         const BMessage* drag_message) {
   if (latch_row_ != nullptr) {
-    const int32 index = master_->visible_index_of(latch_row_);
+    const std::int32_t index = master_->visible_index_of(latch_row_);
     const bool inside =
         index >= 0 &&
         master_

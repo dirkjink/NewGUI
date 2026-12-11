@@ -72,15 +72,15 @@ NGUI_FUZZ_TARGET(GridLayout) {
   while (!bytes.at_end()) {
     const int kind = bytes.next() % 4;
     if (kind == 3) {
-      const int32 column = bytes.next() % 6;
+      const std::int32_t column = bytes.next() % 6;
       grid->set_min_column_width(column, (float)(bytes.next() % 64));
       grid->set_max_column_width(column, maximum(64.0f, bytes.next()));
       continue;
     }
-    const int32 column = bytes.next() % 6;
-    const int32 row = bytes.next() % 6;
-    const int32 columns = 1 + bytes.next() % 3;
-    const int32 rows = 1 + bytes.next() % 3;
+    const std::int32_t column = bytes.next() % 6;
+    const std::int32_t row = bytes.next() % 6;
+    const std::int32_t columns = 1 + bytes.next() % 3;
+    const std::int32_t rows = 1 + bytes.next() % 3;
     layout::LayoutItem* item = grid->add_view(std::make_unique<BView>("v"),
                                               column, row, columns, rows);
     if (item == nullptr) {

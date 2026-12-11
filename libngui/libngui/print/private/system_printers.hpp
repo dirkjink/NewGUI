@@ -24,8 +24,8 @@ namespace ngui::print::details {
 
 /*! A page in pixels: rows of B, G, R, A from the top, opaque. */
 struct RasterPage {
-  int32 width = 0;
-  int32 height = 0;
+  std::int32_t width = 0;
+  std::int32_t height = 0;
   std::vector<std::uint8_t> bgra;
 };
 
@@ -44,7 +44,7 @@ std::expected<void, Error> cups_print(const std::string& library,
                                       std::string_view printer,
                                       std::string_view title,
                                       std::span<const std::byte> pdf,
-                                      int32 copies);
+                                      std::int32_t copies);
 
 /*! The printers of Windows; none elsewhere. */
 std::vector<print::PrinterInfo> gdi_printers();
@@ -59,6 +59,6 @@ std::expected<void, Error> gdi_print(std::string_view printer,
                                      const PageRasterizer& raster);
 
 /*! The dots per inch of the Windows printer \a printer; 300 if unknown. */
-int32 gdi_resolution(std::string_view printer);
+std::int32_t gdi_resolution(std::string_view printer);
 
 }  // namespace ngui::print::details

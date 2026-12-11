@@ -731,8 +731,8 @@ void MenuField::add_menu(std::unique_ptr<Menu> menu) {
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition): as in Haiku
   if (!menu->is_radio_mode() || (item = menu->find_marked()) == nullptr) {
     // find the first enabled non-seperator item
-    int32 item_count = menu->count_items();
-    for (int32 i = 0; i < item_count; i++) {
+    std::int32_t item_count = menu->count_items();
+    for (std::int32_t i = 0; i < item_count; i++) {
       item = menu->item_at(i);
       if (item == nullptr || !item->is_enabled() ||
           dynamic_cast<SeparatorItem*>(item) != nullptr) {

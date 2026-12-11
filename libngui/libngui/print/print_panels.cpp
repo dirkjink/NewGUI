@@ -43,9 +43,9 @@ std::string_view trimmed(std::string_view text) {
 }
 
 // \a text as a whole number; std::nullopt unless it is one.
-std::optional<int32> integer(std::string_view text) {
+std::optional<std::int32_t> integer(std::string_view text) {
   text = trimmed(text);
-  int32 value = 0;
+  std::int32_t value = 0;
   const auto [end, error] =
       std::from_chars(text.data(), text.data() + text.size(), value);
   if (error != std::errc() || end != text.data() + text.size()) {
@@ -206,7 +206,7 @@ class PageSetupPanel final : public PrintPanel {
  protected:
   PrintSettings accepted() override {
     PrintSettings settings = settings_;
-    const int32 index = paper_->menu()->find_marked_index();
+    const std::int32_t index = paper_->menu()->find_marked_index();
     if (index >= 0 && static_cast<std::size_t>(index) < papers_.size()) {
       settings.paper = papers_[static_cast<std::size_t>(index)];
     }
@@ -237,7 +237,7 @@ class PrintJobPanel final : public PrintPanel {
     for (std::size_t i = 0; i < printers_.size(); i++) {
       const PrinterInfo& info = printers_[i];
       auto message = std::make_unique<BMessage>(printer_chosen);
-      (void)message->AddInt32("index", static_cast<int32>(i));
+      (void)message->AddInt32("index", static_cast<std::int32_t>(i));
       auto item =
           std::make_unique<widgets::MenuItem>(info.name, std::move(message));
       item->set_marked(settings_.printer.empty()
@@ -327,7 +327,7 @@ class PrintJobPanel final : public PrintPanel {
 
  private:
   const PrinterInfo* chosen() const {
-    const int32 index = printer_->menu()->find_marked_index();
+    const std::int32_t index = printer_->menu()->find_marked_index();
     if (index < 0 || static_cast<std::size_t>(index) >= printers_.size()) {
       return nullptr;
     }

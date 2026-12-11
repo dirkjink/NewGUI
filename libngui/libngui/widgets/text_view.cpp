@@ -124,7 +124,7 @@ enum {
 // The shortcuts activate() installs, in pairs that are installed only if
 // the window has neither (Haiku's fInstalled... flags).
 struct NavigationShortcut {
-  uint8 key;
+  std::uint8_t key;
   BModifierFlags modifiers;
   std::uint32_t what;
 };
@@ -222,8 +222,8 @@ class TextView::UndoBuffer {
   virtual void redo_self(BClipboard* /* clipboard*/) {}
 
   TextView* text_view_;
-  int32 start_ = 0;
-  int32 end_ = 0;
+  std::int32_t start_ = 0;
+  std::int32_t end_ = 0;
   std::string text_data_;
   std::vector<details::TextStyleRunEntry> run_array_;
   bool redo_ = false;
@@ -268,7 +268,8 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
  protected:
   void undo_self(BClipboard* /* clipboard*/) override {
     text_view_->select(start_, start_);
-    text_view_->erase(start_, start_ + static_cast<int32>(paste_text_.size()));
+    text_view_->erase(start_,
+                      start_ + static_cast<std::int32_t>(paste_text_.size()));
     text_view_->insert_styled(start_, text_data_, run_array_);
     text_view_->select(start_, end_);
   }
@@ -279,7 +280,8 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
     text_view_->insert(paste_text_, paste_run_array_.has_value()
                                         ? &*paste_run_array_
                                         : nullptr);
-    const int32 end = start_ + static_cast<int32>(paste_text_.size());
+    const std::int32_t end =
+        start_ + static_cast<std::int32_t>(paste_text_.size());
     text_view_->select(end, end);
   }
 
@@ -291,7 +293,7 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
 class TextView::DropUndoBuffer : public TextView::UndoBuffer {
  public:
   DropUndoBuffer(TextView* text_view, std::string_view text,
-                 std::optional<TextRunArray> run_array, int32 location,
+                 std::optional<TextRunArray> run_array, std::int32_t location,
                  bool internal_drop)
       : UndoBuffer(text_view, UndoState::drop),
         drop_text_(text),
@@ -307,8 +309,9 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
  protected:
   void undo_self(BClipboard* /* clipboard*/) override {
     text_view_->select(drop_location_, drop_location_);
-    text_view_->erase(drop_location_,
-                      drop_location_ + static_cast<int32>(drop_text_.size()));
+    text_view_->erase(
+        drop_location_,
+        drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
     if (internal_drop_) {
       text_view_->select(start_, start_);
       text_view_->insert_styled(start_, text_data_, run_array_);
@@ -324,14 +327,15 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
     text_view_->select(drop_location_, drop_location_);
     text_view_->insert(
         drop_text_, drop_run_array_.has_value() ? &*drop_run_array_ : nullptr);
-    text_view_->select(drop_location_,
-                       drop_location_ + static_cast<int32>(drop_text_.size()));
+    text_view_->select(
+        drop_location_,
+        drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
   }
 
  private:
   std::string drop_text_;
   std::optional<TextRunArray> drop_run_array_;
-  int32 drop_location_;
+  std::int32_t drop_location_;
   bool internal_drop_;
 };
 
@@ -354,9 +358,9 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
         typed_start_(start_),
         typed_end_(end_) {}
 
-  void input_character(int32 length) {
-    const int32 start = text_view_->sel_start_;
-    const int32 end = text_view_->sel_end_;
+  void input_character(std::int32_t length) {
+    const std::int32_t start = text_view_->sel_start_;
+    const std::int32_t end = text_view_->sel_end_;
 
     if (start != typed_end_ || end != typed_end_) {
       reset();
@@ -366,11 +370,12 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
   void backward_erase() {
-    const int32 start = text_view_->sel_start_;
-    const int32 end = text_view_->sel_end_;
+    const std::int32_t start = text_view_->sel_start_;
+    const std::int32_t end = text_view_->sel_end_;
 
     // NewGUI: the grapheme Backspace removes
-    const int32 char_len = start - text_view_->previous_initial_byte(start);
+    const std::int32_t char_len =
+        start - text_view_->previous_initial_byte(start);
 
     if (start != typed_end_ || end != typed_end_) {
       reset();
@@ -387,11 +392,11 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
 
   void forward_erase() {
     // TODO: Cleanup
-    const int32 start = text_view_->sel_start_;
-    const int32 end = text_view_->sel_end_;
+    const std::int32_t start = text_view_->sel_start_;
+    const std::int32_t end = text_view_->sel_end_;
 
     // NewGUI: the grapheme Delete removes
-    const int32 char_len = text_view_->next_initial_byte(start) - start;
+    const std::int32_t char_len = text_view_->next_initial_byte(start) - start;
 
     if (start != typed_end_ || end != typed_end_ || undone_ > 0) {
       reset();
@@ -417,8 +422,8 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
 
   void redo_self(BClipboard* /* clipboard*/) override {
     text_view_->select(typed_start_, typed_start_);
-    text_view_->erase(typed_start_,
-                      typed_start_ + static_cast<int32>(text_data_.size()));
+    text_view_->erase(typed_start_, typed_start_ + static_cast<std::int32_t>(
+                                                       text_data_.size()));
     text_view_->insert(typed_text_);
     undone_--;
   }
@@ -438,9 +443,9 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
   std::string typed_text_;
-  int32 typed_start_;
-  int32 typed_end_;
-  int32 undone_ = 0;
+  std::int32_t typed_start_;
+  std::int32_t typed_end_;
+  std::int32_t undone_ = 0;
 };
 
 // #pragma mark - TextView
@@ -504,10 +509,11 @@ void TextView::Draw(look::DrawContext& context) {
   if (inline_ != nullptr && inline_->active) {
     // the composed text on blue, its selected part on red (Haiku's
     // _DrawLine())
-    const auto paint = [&](int32 from, int32 to, const gfx::Color& color) {
+    const auto paint = [&](std::int32_t from, std::int32_t to,
+                           const gfx::Color& color) {
       gfx::Region region;
       get_text_region(from, to, &region);
-      for (int32 i = 0; i < region.count_rects(); i++) {
+      for (std::int32_t i = 0; i < region.count_rects(); i++) {
         const gfx::Rect rect = region.rect_at(i).to_rect();
         const auto [firstLine, lastLine] = lines_under(rect);
         context.canvas.save();
@@ -519,7 +525,8 @@ void TextView::Draw(look::DrawContext& context) {
     };
     paint(inline_->offset, inline_->offset + inline_->length, blue_input_color);
     if (inline_->selection_length > 0) {
-      const int32 selection = inline_->offset + inline_->selection_offset;
+      const std::int32_t selection =
+          inline_->offset + inline_->selection_offset;
       paint(selection, selection + inline_->selection_length, red_input_color);
     }
   }
@@ -549,7 +556,7 @@ void TextView::Draw(look::DrawContext& context) {
         context.palette, look::ControlState::focused);
     gfx::Region region;
     get_text_region(sel_start_, sel_end_, &region);
-    for (int32 i = 0; i < region.count_rects(); i++) {
+    for (std::int32_t i = 0; i < region.count_rects(); i++) {
       const gfx::Rect rect = region.rect_at(i).to_rect();
       const auto [firstLine, lastLine] = lines_under(rect);
       context.canvas.save();
@@ -591,8 +598,8 @@ void TextView::MouseDown(gfx::Point where) {
 
   stop_mouse_tracking();
 
-  int32 modifiers = 0;
-  int32 buttons = 0;
+  std::int32_t modifiers = 0;
+  std::int32_t buttons = 0;
   if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
     modifiers = Window()->CurrentMessage()->GetInt32("modifiers", 0);
     buttons = Window()->CurrentMessage()->GetInt32("buttons", 0);
@@ -610,7 +617,7 @@ void TextView::MouseDown(gfx::Point where) {
         BMessenger(this), BMessage(msg_track_ping), auto_scroll_rate);
   }
   tracking_mouse_->shift_down =
-      BModifierFlags::FromRaw(static_cast<uint32>(modifiers))
+      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers))
           .Has(BModifier::Shift);
 
   const Clock::Time click_time = Clock::Default().Now();
@@ -661,7 +668,7 @@ void TextView::MouseDown(gfx::Point where) {
     return;
   }
 
-  int32 offset = sel_start_;
+  std::int32_t offset = sel_start_;
   if (tracking_mouse_->click_offset > sel_start_) {
     offset = sel_end_;
   }
@@ -723,7 +730,7 @@ void TextView::KeyDown(std::string_view bytes) {
     return;
   }
 
-  const auto key_pressed = static_cast<uint8>(bytes[0]);
+  const auto key_pressed = static_cast<std::uint8_t>(bytes[0]);
 
   if (!editable_) {
     // only arrow and page keys are allowed
@@ -797,7 +804,7 @@ void TextView::KeyDown(std::string_view bytes) {
     default:
       // bail out if the character is not allowed
       if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
-                    static_cast<uint32>(key_pressed)) !=
+                    static_cast<std::uint32_t>(key_pressed)) !=
           disallowed_chars_.end()) {
         // NewGUI: no beep()
         return;
@@ -925,18 +932,18 @@ void TextView::MessageReceived(BMessage* message) {
     }
 
     case msg_navigate_arrow:
-      handle_arrow_key(static_cast<uint8>(message->GetInt32("key", 0)),
+      handle_arrow_key(static_cast<std::uint8_t>(message->GetInt32("key", 0)),
                        message->GetInt32("modifiers", 0));
       break;
 
     case msg_navigate_page:
-      handle_page_key(static_cast<uint8>(message->GetInt32("key", 0)),
+      handle_page_key(static_cast<std::uint8_t>(message->GetInt32("key", 0)),
                       message->GetInt32("modifiers", 0));
       break;
 
     case msg_remove_word: {
-      const int32 key = message->GetInt32("key", 0);
-      const int32 modifiers = message->GetInt32("modifiers", 0);
+      const std::int32_t key = message->GetInt32("key", 0);
+      const std::int32_t modifiers = message->GetInt32("modifiers", 0);
       if (key == keys::kDelete) {
         handle_delete(modifiers);
       } else if (key == keys::kBackspace) {
@@ -1008,7 +1015,7 @@ void TextView::insert(std::string_view text, const TextRunArray* runs) {
   }
 }
 
-void TextView::insert(int32 offset, std::string_view text,
+void TextView::insert(std::int32_t offset, std::string_view text,
                       const TextRunArray* runs) {
   offset = std::clamp(offset, 0, text_length());
   if (!text.empty()) {
@@ -1018,7 +1025,7 @@ void TextView::insert(int32 offset, std::string_view text,
 
 void TextView::erase() { erase(sel_start_, sel_end_); }
 
-void TextView::erase(int32 start_offset, int32 end_offset) {
+void TextView::erase(std::int32_t start_offset, std::int32_t end_offset) {
   // anchor the offsets
   start_offset = std::clamp(start_offset, 0, text_length());
   end_offset = std::clamp(end_offset, 0, text_length());
@@ -1068,9 +1075,11 @@ void TextView::erase(int32 start_offset, int32 end_offset) {
 
 std::string_view TextView::text() const { return text_; }
 
-int32 TextView::text_length() const { return static_cast<int32>(text_.size()); }
+std::int32_t TextView::text_length() const {
+  return static_cast<std::int32_t>(text_.size());
+}
 
-std::string TextView::get_text(int32 offset, int32 length) const {
+std::string TextView::get_text(std::int32_t offset, std::int32_t length) const {
   if (offset < 0 || offset >= text_length() || length < 1) {
     return {};
   }
@@ -1078,19 +1087,19 @@ std::string TextView::get_text(int32 offset, int32 length) const {
                       static_cast<std::size_t>(length));
 }
 
-uint8 TextView::byte_at(int32 offset) const {
+std::uint8_t TextView::byte_at(std::int32_t offset) const {
   if (offset < 0 || offset >= text_length()) {
     return '\0';
   }
 
-  return static_cast<uint8>(text_[static_cast<std::size_t>(offset)]);
+  return static_cast<std::uint8_t>(text_[static_cast<std::size_t>(offset)]);
 }
 
-int32 TextView::count_lines() const { return layout_.count_lines(); }
+std::int32_t TextView::count_lines() const { return layout_.count_lines(); }
 
-int32 TextView::current_line() const { return line_at(sel_start_); }
+std::int32_t TextView::current_line() const { return line_at(sel_start_); }
 
-void TextView::go_to_line(int32 index) {
+void TextView::go_to_line(std::int32_t index) {
   hide_caret();
   sel_start_ = sel_end_ = caret_offset_ = offset_at(index);
   show_caret();
@@ -1148,7 +1157,7 @@ bool TextView::message_dropped(BMessage* message, gfx::Point where) {
     return false;
   }
 
-  int32 drop_offset = offset_at(where);
+  std::int32_t drop_offset = offset_at(where);
   if (drop_offset > text_length()) {
     drop_offset = text_length();
   }
@@ -1203,7 +1212,7 @@ bool TextView::message_dropped(BMessage* message, gfx::Point where) {
 
   insert(drop_offset, text, run_array.has_value() ? &*run_array : nullptr);
   if (IsFocus()) {
-    select(drop_offset, drop_offset + static_cast<int32>(text.size()));
+    select(drop_offset, drop_offset + static_cast<std::int32_t>(text.size()));
   }
   return true;
 }
@@ -1341,7 +1350,7 @@ void TextView::hide_typing(bool enabled) {
 
 bool TextView::is_typing_hidden() const { return hide_typing_; }
 
-void TextView::select(int32 start_offset, int32 end_offset) {
+void TextView::select(std::int32_t start_offset, std::int32_t end_offset) {
   if (!selectable_) {
     return;
   }
@@ -1392,9 +1401,9 @@ void TextView::select_all() {
   select(0, caret_offset_);
 }
 
-void TextView::get_selection(int32* start, int32* end) const {
-  int32 selection_start = 0;
-  int32 selection_end = 0;
+void TextView::get_selection(std::int32_t* start, std::int32_t* end) const {
+  std::int32_t selection_start = 0;
+  std::int32_t selection_end = 0;
 
   if (selectable_) {
     selection_start = sel_start_;
@@ -1448,13 +1457,14 @@ void TextView::set_font_and_color(const text::Font* font,
   set_font_and_color(sel_start_, sel_end_, font, mode, color);
 }
 
-void TextView::set_font_and_color(int32 start_offset, int32 end_offset,
+void TextView::set_font_and_color(std::int32_t start_offset,
+                                  std::int32_t end_offset,
                                   const text::Font* font,
                                   text::FontModeFlags mode,
                                   const gfx::Color* color) {
   hide_caret();
 
-  const int32 text_length = this->text_length();
+  const std::int32_t text_length = this->text_length();
 
   if (!stylable_) {
     // When the text view is not stylable, we always set the whole text's
@@ -1482,7 +1492,7 @@ void TextView::set_font_and_color(int32 start_offset, int32 end_offset,
   show_caret();
 }
 
-void TextView::get_font_and_color(int32 offset, text::Font* font,
+void TextView::get_font_and_color(std::int32_t offset, text::Font* font,
                                   gfx::Color* color) const {
   const details::TextStyle style = styles_->get_style(offset);
   if (font != nullptr) {
@@ -1503,7 +1513,7 @@ void TextView::get_font_and_color(text::Font* font, text::FontModeFlags* mode,
   }
 }
 
-void TextView::set_run_array(int32 start_offset, int32 end_offset,
+void TextView::set_run_array(std::int32_t start_offset, std::int32_t end_offset,
                              const TextRunArray& runs) {
   cancel_input_method();
 
@@ -1533,7 +1543,8 @@ void TextView::set_run_array(int32 start_offset, int32 end_offset,
   refresh();
 }
 
-TextRunArray TextView::run_array(int32 start_offset, int32 end_offset) const {
+TextRunArray TextView::run_array(std::int32_t start_offset,
+                                 std::int32_t end_offset) const {
   // pin offsets at reasonable values
   start_offset = std::clamp(start_offset, 0, text_length());
   end_offset = std::clamp(end_offset, 0, text_length());
@@ -1650,7 +1661,7 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
   for (std::size_t i = 0; i < count; i++) {
     const std::size_t at = flattened_header_size + i * flattened_run_size;
     TextRun run;
-    run.offset = static_cast<int32>(get_uint32(data, at));
+    run.offset = static_cast<std::int32_t>(get_uint32(data, at));
 
     // Set family and style independently from each other, so that
     // even if the family doesn't exist, we try to preserve the style
@@ -1682,28 +1693,28 @@ std::expected<TextRunArray, Error> TextView::unflatten_run_array(
 
 // #pragma mark - geometry
 
-int32 TextView::line_at(int32 offset) const {
+std::int32_t TextView::line_at(std::int32_t offset) const {
   return layout_.line_at_offset(
       static_cast<std::size_t>(std::clamp(offset, 0, text_length())));
 }
 
-int32 TextView::line_at(gfx::Point point) const {
+std::int32_t TextView::line_at(gfx::Point point) const {
   return layout_.line_at_y(point.y - text_rect_.y0);
 }
 
-gfx::Point TextView::point_at(int32 offset, float* height) const {
+gfx::Point TextView::point_at(std::int32_t offset, float* height) const {
   const gfx::Point point = layout_.point_at(
       static_cast<std::size_t>(std::clamp(offset, 0, text_length())), height);
   return {std::round(point.x + text_rect_.x0),
           std::round(point.y + text_rect_.y0)};
 }
 
-int32 TextView::offset_at(gfx::Point point) const {
-  return static_cast<int32>(
+std::int32_t TextView::offset_at(gfx::Point point) const {
+  return static_cast<std::int32_t>(
       layout_.offset_at({point.x - text_rect_.x0, point.y - text_rect_.y0}));
 }
 
-int32 TextView::offset_at(int32 line) const {
+std::int32_t TextView::offset_at(std::int32_t line) const {
   if (line < 0) {
     return 0;
   }
@@ -1712,10 +1723,11 @@ int32 TextView::offset_at(int32 line) const {
     return text_length();
   }
 
-  return static_cast<int32>(layout_.line_at(line).start);
+  return static_cast<std::int32_t>(layout_.line_at(line).start);
 }
 
-void TextView::find_word(int32 offset, int32* from_offset, int32* to_offset) {
+void TextView::find_word(std::int32_t offset, std::int32_t* from_offset,
+                         std::int32_t* to_offset) {
   if (offset < 0) {
     if (from_offset != nullptr) {
       *from_offset = 0;
@@ -1745,7 +1757,7 @@ void TextView::find_word(int32 offset, int32* from_offset, int32* to_offset) {
   }
 }
 
-float TextView::line_width(int32 line_number) const {
+float TextView::line_width(std::int32_t line_number) const {
   if (line_number < 0 || line_number >= count_lines()) {
     return 0;
   }
@@ -1753,7 +1765,7 @@ float TextView::line_width(int32 line_number) const {
   return layout_.line_at(line_number).width;
 }
 
-float TextView::line_height(int32 line_number) const {
+float TextView::line_height(std::int32_t line_number) const {
   float line_height = text_height(line_number, line_number);
   if (line_height == 0.0f) {
     // We probably don't have text content yet. Take the null style's
@@ -1765,8 +1777,9 @@ float TextView::line_height(int32 line_number) const {
   return line_height;
 }
 
-float TextView::text_height(int32 start_line, int32 end_line) const {
-  const int32 num_lines = count_lines();
+float TextView::text_height(std::int32_t start_line,
+                            std::int32_t end_line) const {
+  const std::int32_t num_lines = count_lines();
   start_line = std::clamp(start_line, 0, num_lines - 1);
   end_line = std::clamp(end_line, 0, num_lines - 1);
 
@@ -1777,7 +1790,8 @@ float TextView::text_height(int32 start_line, int32 end_line) const {
   return std::ceil(bottom - layout_.line_at(start_line).top);
 }
 
-void TextView::get_text_region(int32 start_offset, int32 end_offset,
+void TextView::get_text_region(std::int32_t start_offset,
+                               std::int32_t end_offset,
                                gfx::Region* out_region) const {
   if (out_region == nullptr) {
     return;
@@ -1844,7 +1858,7 @@ void TextView::get_text_region(int32 start_offset, int32 end_offset,
   }
 }
 
-void TextView::scroll_to_offset(int32 offset) {
+void TextView::scroll_to_offset(std::int32_t offset) {
   const gfx::Rect bounds = Bounds();
   float line_height = 0.0;
   const gfx::Point point = point_at(offset, &line_height);
@@ -1890,7 +1904,7 @@ void TextView::scroll_to_offset(int32 offset) {
 
 void TextView::scroll_to_selection() { scroll_to_offset(sel_start_); }
 
-void TextView::highlight(int32 start_offset, int32 end_offset) {
+void TextView::highlight(std::int32_t start_offset, std::int32_t end_offset) {
   // get real
   start_offset = std::clamp(start_offset, 0, text_length());
   end_offset = std::clamp(end_offset, 0, text_length());
@@ -2072,15 +2086,15 @@ bool TextView::is_resizable() const { return resizable_; }
 
 bool TextView::does_word_wrap() const { return wrap_; }
 
-void TextView::set_max_bytes(int32 max) {
-  const int32 text_length = this->text_length();
+void TextView::set_max_bytes(std::int32_t max) {
+  const std::int32_t text_length = this->text_length();
   max_bytes_ = max;
 
   if (max_bytes_ < text_length) {
-    int32 offset = max_bytes_;
+    std::int32_t offset = max_bytes_;
     // Delete the text after max_bytes_, but
     // respect multibyte characters boundaries.
-    const int32 previous_initial = previous_initial_byte(offset);
+    const std::int32_t previous_initial = previous_initial_byte(offset);
     if (next_initial_byte(previous_initial) != offset) {
       offset = previous_initial;
     }
@@ -2089,16 +2103,16 @@ void TextView::set_max_bytes(int32 max) {
   }
 }
 
-int32 TextView::max_bytes() const { return max_bytes_; }
+std::int32_t TextView::max_bytes() const { return max_bytes_; }
 
-void TextView::disallow_char(uint32 character) {
+void TextView::disallow_char(std::uint32_t character) {
   if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
                 character) == disallowed_chars_.end()) {
     disallowed_chars_.push_back(character);
   }
 }
 
-void TextView::allow_char(uint32 character) {
+void TextView::allow_char(std::uint32_t character) {
   std::erase(disallowed_chars_, character);
 }
 
@@ -2239,11 +2253,11 @@ void TextView::DoLayout() {
 
 // #pragma mark - hooks
 
-void TextView::insert_text(std::string_view text, int32 offset,
+void TextView::insert_text(std::string_view text, std::int32_t offset,
                            const TextRunArray* runs) {
   offset = std::clamp(offset, 0, text_length());
 
-  const auto length = static_cast<int32>(text.size());
+  const auto length = static_cast<std::int32_t>(text.size());
   if (length > 0) {
     // add the text to the buffer
     text_.insert(static_cast<std::size_t>(offset), text);
@@ -2266,7 +2280,7 @@ void TextView::insert_text(std::string_view text, int32 offset,
   }
 }
 
-void TextView::delete_text(int32 from_offset, int32 to_offset) {
+void TextView::delete_text(std::int32_t from_offset, std::int32_t to_offset) {
   from_offset = std::clamp(from_offset, 0, text_length());
   to_offset = std::clamp(to_offset, 0, text_length());
 
@@ -2286,7 +2300,7 @@ void TextView::delete_text(int32 from_offset, int32 to_offset) {
   styles_->remove_style_range(from_offset, to_offset);
 
   // update the selection
-  const int32 range = to_offset - from_offset;
+  const std::int32_t range = to_offset - from_offset;
   if (sel_start_ >= to_offset) {
     // selection is behind the range that was removed
     sel_start_ -= range;
@@ -2381,11 +2395,11 @@ std::function<bool(std::size_t, bool)> TextView::line_breaks() {
   }
   return [this](std::size_t offset, bool proposed) {
     proposed_line_break_ = proposed;
-    return can_end_line(static_cast<int32>(offset));
+    return can_end_line(static_cast<std::int32_t>(offset));
   };
 }
 
-bool TextView::can_end_line(int32 offset) {
+bool TextView::can_end_line(std::int32_t offset) {
   // during the layout UAX #14's answer; otherwise the laid-out lines'
   if (offset < 0 || static_cast<std::size_t>(offset) > text_.size()) {
     return false;
@@ -2401,9 +2415,10 @@ bool TextView::can_end_line(int32 offset) {
 // the line above and the one below, whose glyphs may reach into it: what
 // Draw() draws again over each rectangle of the selection (it drew all
 // lines over each, finding 25 of the defect analysis of 2026-12-06).
-std::pair<int32, int32> TextView::lines_under(const gfx::Rect& rect) const {
-  const int32 first = layout_.line_at_y(rect.y0 - text_rect_.y0);
-  const int32 last = layout_.line_at_y(rect.y1 - text_rect_.y0);
+std::pair<std::int32_t, std::int32_t> TextView::lines_under(
+    const gfx::Rect& rect) const {
+  const std::int32_t first = layout_.line_at_y(rect.y0 - text_rect_.y0);
+  const std::int32_t last = layout_.line_at_y(rect.y1 - text_rect_.y0);
   return {std::max(first - 1, 0), last + 1};
 }
 
@@ -2474,7 +2489,7 @@ void TextView::refresh_layout() {
   }
 }
 
-void TextView::refresh(std::optional<int32> scroll_to) {
+void TextView::refresh(std::optional<std::int32_t> scroll_to) {
   // recalculate line breaks and redraw everything (NewGUI: Haiku
   // recalculated and drew only the lines from from_offset to to_offset)
   refresh_layout();
@@ -2493,14 +2508,14 @@ void TextView::refresh(std::optional<int32> scroll_to) {
   }
 }
 
-int32 TextView::current_modifiers() const {
+std::int32_t TextView::current_modifiers() const {
   const BMessage* current_message =
       Window() != nullptr ? Window()->CurrentMessage() : nullptr;
   return current_message != nullptr ? current_message->GetInt32("modifiers", 0)
                                     : 0;
 }
 
-void TextView::handle_backspace(int32 modifiers) {
+void TextView::handle_backspace(std::int32_t modifiers) {
   if (!editable_) {
     return;
   }
@@ -2509,7 +2524,8 @@ void TextView::handle_backspace(int32 modifiers) {
     modifiers = current_modifiers();
   }
 
-  const auto flags = BModifierFlags::FromRaw(static_cast<uint32>(modifiers));
+  const auto flags =
+      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers));
   const bool control_key_down = flags.Has(BModifier::Control);
   const bool option_key_down = flags.Has(BModifier::Option);
   const bool command_key_down = flags.Has(BModifier::Command);
@@ -2539,33 +2555,37 @@ void TextView::handle_backspace(int32 modifiers) {
 
 // NewGUI: the selection between its anchor and the caret, after the caret
 // moved visually from \a previous_caret (the anchor is the other end).
-void TextView::select_from_anchor(int32 previous_caret, int32* sel_start,
-                                  int32* sel_end) const {
-  const int32 anchor = previous_caret == sel_start_ ? sel_end_ : sel_start_;
+void TextView::select_from_anchor(std::int32_t previous_caret,
+                                  std::int32_t* sel_start,
+                                  std::int32_t* sel_end) const {
+  const std::int32_t anchor =
+      previous_caret == sel_start_ ? sel_end_ : sel_start_;
   *sel_start = std::min(anchor, caret_offset_);
   *sel_end = std::max(anchor, caret_offset_);
 }
 
-void TextView::handle_arrow_key(uint8 arrow_key, int32 modifiers) {
+void TextView::handle_arrow_key(std::uint8_t arrow_key,
+                                std::int32_t modifiers) {
   // return if there's nothing left to do
   if (text_length() == 0) {
     return;
   }
 
-  int32 sel_start = sel_start_;
-  int32 sel_end = sel_end_;
+  std::int32_t sel_start = sel_start_;
+  std::int32_t sel_end = sel_end_;
 
   if (modifiers < 0) {
     modifiers = current_modifiers();
   }
 
-  const auto flags = BModifierFlags::FromRaw(static_cast<uint32>(modifiers));
+  const auto flags =
+      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers));
   const bool shift_key_down = flags.Has(BModifier::Shift);
   const bool control_key_down = flags.Has(BModifier::Control);
   const bool option_key_down = flags.Has(BModifier::Option);
   const bool command_key_down = flags.Has(BModifier::Command);
 
-  const int32 last_click_offset = caret_offset_;
+  const std::int32_t last_click_offset = caret_offset_;
 
   switch (arrow_key) {
     case keys::kLeftArrow:
@@ -2576,7 +2596,7 @@ void TextView::handle_arrow_key(uint8 arrow_key, int32 modifiers) {
       } else if (layout_.has_right_to_left() && !command_key_down &&
                  !option_key_down) {
         // NewGUI: visually over the grapheme left of the caret
-        caret_offset_ = static_cast<int32>(
+        caret_offset_ = static_cast<std::int32_t>(
             layout_.caret_left(static_cast<std::size_t>(caret_offset_)));
         if (shift_key_down) {
           select_from_anchor(last_click_offset, &sel_start, &sel_end);
@@ -2612,7 +2632,7 @@ void TextView::handle_arrow_key(uint8 arrow_key, int32 modifiers) {
       } else if (layout_.has_right_to_left() && !command_key_down &&
                  !option_key_down) {
         // NewGUI: visually over the grapheme right of the caret
-        caret_offset_ = static_cast<int32>(
+        caret_offset_ = static_cast<std::int32_t>(
             layout_.caret_right(static_cast<std::size_t>(caret_offset_)));
         if (shift_key_down) {
           select_from_anchor(last_click_offset, &sel_start, &sel_end);
@@ -2658,7 +2678,7 @@ void TextView::handle_arrow_key(uint8 arrow_key, int32 modifiers) {
           // line by gradually moving the point up
           for (int i = 1; static_cast<float>(i) <= height; i++) {
             point.y--;
-            const int32 offset = offset_at(point);
+            const std::int32_t offset = offset_at(point);
             if (offset < caret_offset_ || static_cast<float>(i) == height) {
               caret_offset_ = offset;
               break;
@@ -2736,7 +2756,7 @@ void TextView::handle_arrow_key(uint8 arrow_key, int32 modifiers) {
   }
 }
 
-void TextView::handle_delete(int32 modifiers) {
+void TextView::handle_delete(std::int32_t modifiers) {
   if (!editable_) {
     return;
   }
@@ -2745,7 +2765,8 @@ void TextView::handle_delete(int32 modifiers) {
     modifiers = current_modifiers();
   }
 
-  const auto flags = BModifierFlags::FromRaw(static_cast<uint32>(modifiers));
+  const auto flags =
+      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers));
   const bool control_key_down = flags.Has(BModifier::Control);
   const bool option_key_down = flags.Has(BModifier::Option);
   const bool command_key_down = flags.Has(BModifier::Command);
@@ -2774,21 +2795,22 @@ void TextView::handle_delete(int32 modifiers) {
   refresh(caret_offset_);
 }
 
-void TextView::handle_page_key(uint8 page_key, int32 modifiers) {
+void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
   if (modifiers < 0) {
     modifiers = current_modifiers();
   }
 
-  const auto flags = BModifierFlags::FromRaw(static_cast<uint32>(modifiers));
+  const auto flags =
+      BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers));
   const bool shift_key_down = flags.Has(BModifier::Shift);
   const bool control_key_down = flags.Has(BModifier::Control);
   const bool option_key_down = flags.Has(BModifier::Option);
   const bool command_key_down = flags.Has(BModifier::Command);
 
-  int32 sel_start = sel_start_;
-  int32 sel_end = sel_end_;
+  std::int32_t sel_start = sel_start_;
+  std::int32_t sel_end = sel_end_;
 
-  const int32 last_click_offset = caret_offset_;
+  const std::int32_t last_click_offset = caret_offset_;
   switch (page_key) {
     case keys::kHome:
       if (!editable_ && !selectable_) {
@@ -2836,7 +2858,7 @@ void TextView::handle_page_key(uint8 page_key, int32 modifiers) {
           // character in the buffer, otherwise get the starting
           // offset of the next line, and go to the previous
           // character
-          const int32 current_line = line_at(last_click_offset);
+          const std::int32_t current_line = line_at(last_click_offset);
           if (current_line + 1 < count_lines() &&
               !is_on_empty_last_line(offset_at(current_line + 1))) {
             caret_offset_ = previous_initial_byte(offset_at(current_line + 1));
@@ -2961,7 +2983,7 @@ void TextView::handle_alpha_key(std::string_view bytes) {
   }
 
   if (TypingUndoBuffer* undo_buffer = typing_undo()) {
-    undo_buffer->input_character(static_cast<int32>(bytes.size()));
+    undo_buffer->input_character(static_cast<std::int32_t>(bytes.size()));
   }
 
   if (sel_start_ != sel_end_) {
@@ -2973,8 +2995,8 @@ void TextView::handle_alpha_key(std::string_view bytes) {
   // NewGUI: not in hidden text, which is one line
   if (autoindent_ && !hide_typing_ && bytes.size() == 1 &&
       bytes[0] == keys::kEnter) {
-    int32 start;
-    int32 offset;
+    std::int32_t start;
+    std::int32_t offset;
     start = offset = offset_at(line_at(sel_start_));
 
     while (byte_at(offset) != '\0' &&
@@ -2996,7 +3018,7 @@ void TextView::handle_alpha_key(std::string_view bytes) {
   scroll_to_offset(caret_offset_);
 }
 
-void TextView::do_insert_text(std::string_view text, int32 offset,
+void TextView::do_insert_text(std::string_view text, std::int32_t offset,
                               const TextRunArray* runs, bool refresh) {
   cancel_input_method();
 
@@ -3024,14 +3046,15 @@ void TextView::do_insert_text(std::string_view text, int32 offset,
 // NewGUI: whether the text would be longer than max_bytes() with
 // \a removed_bytes of it replaced by \a inserted_bytes; asked before a change
 // begins, so that one that does not fit changes nothing.
-bool TextView::exceeds_max_bytes(int32 removed_bytes,
+bool TextView::exceeds_max_bytes(std::int32_t removed_bytes,
                                  std::size_t inserted_bytes) const {
   return static_cast<std::int64_t>(text_length()) - removed_bytes +
              static_cast<std::int64_t>(inserted_bytes) >
          max_bytes();
 }
 
-void TextView::apply_style_range(int32 from_offset, int32 to_offset,
+void TextView::apply_style_range(std::int32_t from_offset,
+                                 std::int32_t to_offset,
                                  text::FontModeFlags mode,
                                  const text::Font* font,
                                  const std::optional<gfx::Color>* color,
@@ -3051,18 +3074,19 @@ void TextView::apply_style_range(int32 from_offset, int32 to_offset,
                            color);
 }
 
-void TextView::apply_run_array(int32 start_offset, int32 end_offset,
+void TextView::apply_run_array(std::int32_t start_offset,
+                               std::int32_t end_offset,
                                const TextRunArray& runs) {
-  const auto num_styles = static_cast<int32>(runs.size());
+  const auto num_styles = static_cast<std::int32_t>(runs.size());
   if (num_styles > 0) {
     // NewGUI: the offsets pinned to the range, as paste() pins the
     // clipboard's (runs from a drop or a caller may hold any)
-    const int32 length = std::max(end_offset - start_offset, 0);
-    for (int32 index = 0; index < num_styles; index++) {
+    const std::int32_t length = std::max(end_offset - start_offset, 0);
+    for (std::int32_t index = 0; index < num_styles; index++) {
       const TextRun& the_run = runs[static_cast<std::size_t>(index)];
-      const int32 from_offset =
+      const std::int32_t from_offset =
           std::clamp(the_run.offset, 0, length) + start_offset;
-      int32 to_offset = end_offset;
+      std::int32_t to_offset = end_offset;
       if (index + 1 < num_styles) {
         // A valid index in int.
         // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
@@ -3092,21 +3116,21 @@ void TextView::apply_run_array(int32 start_offset, int32 end_offset,
 }
 
 std::vector<details::TextStyleRunEntry> TextView::style_runs(
-    int32 start_offset, int32 end_offset) const {
+    std::int32_t start_offset, std::int32_t end_offset) const {
   return styles_->get_style_range(start_offset, end_offset - 1);
 }
 
 void TextView::set_style_runs(
-    int32 start_offset, int32 end_offset,
+    std::int32_t start_offset, std::int32_t end_offset,
     const std::vector<details::TextStyleRunEntry>& runs) {
   // apply_run_array() with the runs as kept, colors that follow the text
   // color included
-  const auto num_styles = static_cast<int32>(runs.size());
-  for (int32 index = 0; index < num_styles; index++) {
+  const auto num_styles = static_cast<std::int32_t>(runs.size());
+  for (std::int32_t index = 0; index < num_styles; index++) {
     const details::TextStyleRunEntry& the_run =
         runs[static_cast<std::size_t>(index)];
-    const int32 from_offset = the_run.offset + start_offset;
-    int32 to_offset = end_offset;
+    const std::int32_t from_offset = the_run.offset + start_offset;
+    std::int32_t to_offset = end_offset;
     if (index + 1 < num_styles) {
       // NOLINTBEGIN(bugprone-misplaced-widening-cast): a valid index in int
       to_offset = std::min(
@@ -3126,13 +3150,13 @@ void TextView::set_style_runs(
 }
 
 void TextView::insert_styled(
-    int32 offset, std::string_view text,
+    std::int32_t offset, std::string_view text,
     const std::vector<details::TextStyleRunEntry>& runs) {
   // Haiku's undo buffers: insert() with the run array they kept; styled
   // is only what was inserted, where it was
-  const int32 at = std::clamp(offset, 0, text_length());
-  const int32 before = text_length();
-  const auto length = static_cast<int32>(text.size());
+  const std::int32_t at = std::clamp(offset, 0, text_length());
+  const std::int32_t before = text_length();
+  const auto length = static_cast<std::int32_t>(text.size());
   if (length == 0) {
     return;
   }
@@ -3156,10 +3180,10 @@ std::vector<text::TextStyleRun> TextView::layout_runs() const {
     return runs;
   }
 
-  for (int32 i = 0; i < styles_->num_runs(); i++) {
+  for (std::int32_t i = 0; i < styles_->num_runs(); i++) {
     const details::TextStyleRunEntry& run = styles_->run_at(i);
     // the first run from the start
-    const int32 start = i == 0 ? 0 : std::max(run.offset, 0);
+    const std::int32_t start = i == 0 ? 0 : std::max(run.offset, 0);
     runs.push_back({static_cast<std::size_t>(start), run.style.font.spec(),
                     run.style.color});
   }
@@ -3178,22 +3202,22 @@ std::string TextView::filter_disallowed_chars(std::string_view text,
   // the text that is left
   std::string filtered;
   filtered.reserve(text.size());
-  std::vector<int32> kept_before(text.size() + 1, 0);
+  std::vector<std::int32_t> kept_before(text.size() + 1, 0);
   for (std::size_t i = 0; i < text.size(); i++) {
-    kept_before[i] = static_cast<int32>(filtered.size());
+    kept_before[i] = static_cast<std::int32_t>(filtered.size());
     const char c = text[i];
     if (std::find(disallowed_chars_.begin(), disallowed_chars_.end(),
-                  static_cast<uint32>(static_cast<unsigned char>(c))) ==
+                  static_cast<std::uint32_t>(static_cast<unsigned char>(c))) ==
         disallowed_chars_.end()) {
       filtered.push_back(c);
     }
   }
-  kept_before[text.size()] = static_cast<int32>(filtered.size());
+  kept_before[text.size()] = static_cast<std::int32_t>(filtered.size());
 
   if (run_array != nullptr) {
     for (TextRun& run : *run_array) {
       const auto offset = static_cast<std::size_t>(
-          std::clamp(run.offset, 0, static_cast<int32>(text.size())));
+          std::clamp(run.offset, 0, static_cast<std::int32_t>(text.size())));
       run.offset = kept_before[offset];
     }
   }
@@ -3246,7 +3270,7 @@ void TextView::handle_input_method_changed(BMessage* message) {
 
   // Delete the previously inserted text (if any)
   if (inline_->active) {
-    const int32 old_offset = inline_->offset;
+    const std::int32_t old_offset = inline_->offset;
     delete_text(old_offset, old_offset + inline_->length);
     if (confirmed) {
       inline_->active = false;
@@ -3254,7 +3278,7 @@ void TextView::handle_input_method_changed(BMessage* message) {
     caret_offset_ = sel_start_ = sel_end_ = old_offset;
   }
 
-  const auto string_len = static_cast<int32>(string.size());
+  const auto string_len = static_cast<std::int32_t>(string.size());
 
   inline_->offset = sel_start_;
   inline_->length = string_len;
@@ -3265,8 +3289,8 @@ void TextView::handle_input_method_changed(BMessage* message) {
   }
 
   // Get the clauses, and pass them to the InlineInput object
-  for (int32 i = 0; auto start = message->FindInt32("be:clause_start", i);
-       i++) {
+  for (std::int32_t i = 0;
+       auto start = message->FindInt32("be:clause_start", i); i++) {
     auto end = message->FindInt32("be:clause_end", i);
     if (!end.has_value()) {
       break;
@@ -3317,7 +3341,7 @@ void TextView::remove_inline_input() {
   }
 
   hide_caret();
-  const int32 offset = inline_->offset;
+  const std::int32_t offset = inline_->offset;
   delete_text(offset, offset + inline_->length);
   inline_->active = false;
   caret_offset_ = sel_start_ = sel_end_ = offset;
@@ -3348,7 +3372,7 @@ void TextView::update_text_input_area() {
     return;
   }
 
-  const int32 offset =
+  const std::int32_t offset =
       inline_ != nullptr && inline_->active ? inline_->offset : sel_start_;
   float height;
   const gfx::Point point = point_at(offset, &height);
@@ -3400,7 +3424,7 @@ bool TextView::perform_mouse_moved(gfx::Point where) {
     return false;
   }
 
-  const int32 current_offset = offset_at(where);
+  const std::int32_t current_offset = offset_at(where);
 
   TrackState& tracking = *tracking_mouse_;
   tracking.where = ConvertToScreen(where);
@@ -3492,7 +3516,7 @@ void TextView::track_drag(gfx::Point where) {
   }
 }
 
-void TextView::drag_caret(int32 offset) {
+void TextView::drag_caret(std::int32_t offset) {
   // does the caret need to move?
   if (offset == drag_offset_) {
     return;
@@ -3618,8 +3642,8 @@ void TextView::perform_auto_scrolling() {
 
 bool TextView::ContextMenuRequested(gfx::Point where) {
   // below the caret, the selection's end, while it is in sight
-  int32 start = 0;
-  int32 finish = 0;
+  std::int32_t start = 0;
+  std::int32_t finish = 0;
   get_selection(&start, &finish);
   float height = 0;
   const gfx::Point caret = point_at(finish, &height);
@@ -3633,12 +3657,12 @@ void TextView::show_context_menu(gfx::Point where) {
   const UndoState state = undo_state(&is_redo);
   const bool is_undo = state != UndoState::unavailable && !is_redo;
 
-  int32 start = 0;
-  int32 finish = 0;
+  std::int32_t start = 0;
+  std::int32_t finish = 0;
   get_selection(&start, &finish);
 
   const bool can_edit = is_editable();
-  const int32 length = text_length();
+  const std::int32_t length = text_length();
 
   // NewGUI: the labels in English (the kit has no catalog of its own)
   auto menu = std::make_unique<PopUpMenu>("", false, false);
@@ -3755,8 +3779,8 @@ void TextView::activate() {
     for (const NavigationShortcut& shortcut : pair) {
       auto message = std::make_unique<BMessage>(shortcut.what);
       (void)message->AddInt32("key", shortcut.key);
-      (void)message->AddInt32("modifiers",
-                              static_cast<int32>(shortcut.modifiers.Raw()));
+      (void)message->AddInt32(
+          "modifiers", static_cast<std::int32_t>(shortcut.modifiers.Raw()));
       window->AddShortcut(shortcut.key, shortcut.modifiers, std::move(message),
                           this);
       installed_shortcuts_.emplace_back(shortcut.key, shortcut.modifiers);
@@ -3785,7 +3809,7 @@ void TextView::deactivate() {
   installed_shortcuts_.clear();
 }
 
-uint32 TextView::char_classification(int32 offset) const {
+std::uint32_t TextView::char_classification(std::int32_t offset) const {
   // NewGUI: hidden text is one word, without white space or line breaks
   // (as its TextLayout)
   if (hide_typing_ && byte_at(offset) != '\0') {
@@ -3846,7 +3870,7 @@ uint32 TextView::char_classification(int32 offset) const {
   }
 }
 
-int32 TextView::next_initial_byte(int32 offset) const {
+std::int32_t TextView::next_initial_byte(std::int32_t offset) const {
   // NewGUI: the next grapheme in the text's order (not on the screen:
   // only the arrow keys move visually), always ahead, so that the loops
   // stepping over the text end
@@ -3854,23 +3878,23 @@ int32 TextView::next_initial_byte(int32 offset) const {
     return offset;
   }
   offset = std::max(offset, 0);
-  const auto next = static_cast<int32>(layout_.next_boundary(
+  const auto next = static_cast<std::int32_t>(layout_.next_boundary(
       static_cast<std::size_t>(offset), text::TextBoundary::grapheme));
   return std::clamp(next, offset + 1, text_length());
 }
 
-int32 TextView::previous_initial_byte(int32 offset) const {
+std::int32_t TextView::previous_initial_byte(std::int32_t offset) const {
   // NewGUI: the previous grapheme in the text's order, always back
   offset = std::min(offset, text_length());
   if (offset <= 0) {
     return 0;
   }
-  const auto previous = static_cast<int32>(layout_.previous_boundary(
+  const auto previous = static_cast<std::int32_t>(layout_.previous_boundary(
       static_cast<std::size_t>(offset), text::TextBoundary::grapheme));
   return std::clamp(previous, 0, offset - 1);
 }
 
-int32 TextView::previous_line_start(int32 offset) {
+std::int32_t TextView::previous_line_start(std::int32_t offset) {
   if (offset <= 0) {
     return 0;
   }
@@ -3886,8 +3910,8 @@ int32 TextView::previous_line_start(int32 offset) {
   return offset;
 }
 
-int32 TextView::next_line_end(int32 offset) {
-  const int32 text_len = text_length();
+std::int32_t TextView::next_line_end(std::int32_t offset) {
+  const std::int32_t text_len = text_length();
   if (offset >= text_len) {
     return text_len;
   }
@@ -3903,9 +3927,9 @@ int32 TextView::next_line_end(int32 offset) {
   return offset;
 }
 
-int32 TextView::previous_word_boundary(int32 offset) {
-  const uint32 char_type = char_classification(offset);
-  int32 previous;
+std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
+  const std::uint32_t char_type = char_classification(offset);
+  std::int32_t previous;
   while (offset > 0) {
     previous = previous_initial_byte(offset);
     if (char_classification(previous) != char_type) {
@@ -3917,9 +3941,9 @@ int32 TextView::previous_word_boundary(int32 offset) {
   return offset;
 }
 
-int32 TextView::next_word_boundary(int32 offset) {
-  const int32 text_len = text_length();
-  const uint32 char_type = char_classification(offset);
+std::int32_t TextView::next_word_boundary(std::int32_t offset) {
+  const std::int32_t text_len = text_length();
+  const std::uint32_t char_type = char_classification(offset);
   while (offset < text_len) {
     offset = next_initial_byte(offset);
     if (char_classification(offset) != char_type) {
@@ -3930,7 +3954,7 @@ int32 TextView::next_word_boundary(int32 offset) {
   return offset;
 }
 
-int32 TextView::previous_word_start(int32 offset) {
+std::int32_t TextView::previous_word_start(std::int32_t offset) {
   if (offset <= 1) {
     return 0;
   }
@@ -3948,7 +3972,7 @@ int32 TextView::previous_word_start(int32 offset) {
   }
   while (offset > 0) {
     // skip to start of word
-    const int32 previous = previous_initial_byte(offset);
+    const std::int32_t previous = previous_initial_byte(offset);
     if (char_classification(previous) != char_class_default) {
       break;
     }
@@ -3958,8 +3982,8 @@ int32 TextView::previous_word_start(int32 offset) {
   return offset;
 }
 
-int32 TextView::next_word_end(int32 offset) {
-  const int32 text_len = text_length();
+std::int32_t TextView::next_word_end(std::int32_t offset) {
+  const std::int32_t text_len = text_length();
   if (char_classification(offset) != char_class_default) {
     // skip non-word characters
     while (offset < text_len) {
@@ -3980,7 +4004,7 @@ int32 TextView::next_word_end(int32 offset) {
   return offset;
 }
 
-bool TextView::is_on_empty_last_line(int32 offset) const {
+bool TextView::is_on_empty_last_line(std::int32_t offset) const {
   return !hide_typing_ && offset == text_length() && offset > 0 &&
          byte_at(offset - 1) == '\n';
 }
@@ -4056,7 +4080,7 @@ bool is_space(char c) { return c == ' ' || c == '\t' || c == '\n'; }
 static std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
                                             std::size_t length) {
   std::vector<TextRunPiece> pieces;
-  for (int32 i = 0; i < layout.count_lines(); i++) {
+  for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     const text::TextLayout::Line& line = layout.line_at(i);
     TextRunPiece piece;
     piece.start = line.start;
@@ -4134,7 +4158,7 @@ void TextView::get_accessible_text(
       run.info.role = accessibility::AccessibleRole::text_run;
       float height = 0;
       const gfx::Point start =
-          point_at(static_cast<int32>(piece.start), &height);
+          point_at(static_cast<std::int32_t>(piece.start), &height);
       for (std::size_t k = 0; k < piece.characters.size(); k++) {
         const std::size_t offset = piece.characters[k];
         // the layout describes the text; should it not, no character
@@ -4160,9 +4184,10 @@ void TextView::get_accessible_text(
             run.info.word_starts.push_back(static_cast<std::uint8_t>(k));
           }
         }
-        const float x = point_at(static_cast<int32>(offset)).x;
-        const float after =
-            text_[offset] == '\n' ? x : point_at(static_cast<int32>(next)).x;
+        const float x = point_at(static_cast<std::int32_t>(offset)).x;
+        const float after = text_[offset] == '\n'
+                                ? x
+                                : point_at(static_cast<std::int32_t>(next)).x;
         run.info.character_positions.push_back(x - start.x);
         run.info.character_widths.push_back(std::max(after - x, 0.0f));
       }
@@ -4178,7 +4203,7 @@ void TextView::get_accessible_text(
   }
   if (selection != nullptr) {
     // where a byte offset is in the runs
-    const auto position = [&](int32 offset) {
+    const auto position = [&](std::int32_t offset) {
       const auto at =
           static_cast<std::size_t>(std::clamp(offset, 0, text_length()));
       for (std::size_t i = 0; i < pieces.size(); i++) {
@@ -4205,7 +4230,7 @@ void TextView::get_accessible_text(
   }
 }
 
-int32 TextView::accessible_text_offset(
+std::int32_t TextView::accessible_text_offset(
     accessibility::AccessibleTextPosition position) const {
   const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_.size());
   if (position.item < 0 ||
@@ -4218,9 +4243,9 @@ int32 TextView::accessible_text_offset(
   if (character > piece.characters.size()) {
     return -1;
   }
-  return static_cast<int32>(character < piece.characters.size()
-                                ? piece.characters[character]
-                                : piece.end);
+  return static_cast<std::int32_t>(character < piece.characters.size()
+                                       ? piece.characters[character]
+                                       : piece.end);
 }
 
 std::expected<void, Error> TextView::PerformAccessibleAction(
@@ -4243,8 +4268,8 @@ std::expected<void, Error> TextView::PerformAccessibleAction(
       // replaces the whole text, replace_selected_text the selection;
       // the caret is after the new text.
       const bool whole = action == accessibility::AccessibleAction::set_value;
-      const int32 from = whole ? 0 : sel_start_;
-      const int32 to = whole ? text_length() : sel_end_;
+      const std::int32_t from = whole ? 0 : sel_start_;
+      const std::int32_t to = whole ? text_length() : sel_end_;
       std::string text = filter_disallowed_chars(*value);
       const std::int64_t room =
           std::max<std::int64_t>(static_cast<std::int64_t>(max_bytes()) -
@@ -4272,11 +4297,11 @@ std::expected<void, Error> TextView::PerformAccessibleAction(
         sel_end_ = caret_offset_ = to;
       }
       if (TypingUndoBuffer* undo_buffer = typing_undo()) {
-        undo_buffer->input_character(static_cast<int32>(text.size()));
+        undo_buffer->input_character(static_cast<std::int32_t>(text.size()));
       }
       erase();
       insert(from, text);
-      const int32 after = from + static_cast<int32>(text.size());
+      const std::int32_t after = from + static_cast<std::int32_t>(text.size());
       select(after, after);
       scroll_to_offset(after);
       return {};
@@ -4285,10 +4310,10 @@ std::expected<void, Error> TextView::PerformAccessibleAction(
       if (!selectable_) {
         return Failure(ErrorCode::NotSupported, "the text cannot be selected");
       }
-      const int32 anchor =
+      const std::int32_t anchor =
           accessible_text_offset({data.GetInt32("anchorItem", -1),
                                   data.GetInt32("anchorCharacter", -1)});
-      const int32 focus =
+      const std::int32_t focus =
           accessible_text_offset({data.GetInt32("focusItem", -1),
                                   data.GetInt32("focusCharacter", -1)});
       if (anchor < 0 || focus < 0) {

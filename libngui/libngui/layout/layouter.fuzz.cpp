@@ -58,7 +58,7 @@ NGUI_FUZZ_TARGET(Layouter) {
   // Given
   Bytes bytes(data);
   const int kind = bytes.next() % 3;
-  const int32 count = 1 + bytes.next() % 8;
+  const std::int32_t count = 1 + bytes.next() % 8;
   const float spacing = (float)(bytes.next() % 8);
   std::unique_ptr<layout::details::Layouter> layouter;
   if (kind == 0) {
@@ -73,8 +73,9 @@ NGUI_FUZZ_TARGET(Layouter) {
   }
   const float size = (float)(bytes.next() * 4);
   while (!bytes.at_end()) {
-    const int32 element = bytes.next() % count;
-    const int32 length = kind == 0 ? 1 : 1 + bytes.next() % (count - element);
+    const std::int32_t element = bytes.next() % count;
+    const std::int32_t length =
+        kind == 0 ? 1 : 1 + bytes.next() % (count - element);
     const float min = (float)bytes.next();
     const int max_byte = bytes.next();
     float max = min + (float)max_byte;
@@ -107,7 +108,7 @@ NGUI_FUZZ_TARGET(Layouter) {
   NGUI_FUZZ_CHECK(min_size <= preferred);
   NGUI_FUZZ_CHECK(preferred <= max_size);
   const float laid_out = size < min_size ? min_size : size;
-  for (int32 i = 0; i < count; i++) {
+  for (std::int32_t i = 0; i < count; i++) {
     NGUI_FUZZ_CHECK(info->element_size(i) >= 0);
     NGUI_FUZZ_CHECK(info->element_location(i) >= 0);
     NGUI_FUZZ_CHECK(info->element_location(i) + info->element_size(i) <=

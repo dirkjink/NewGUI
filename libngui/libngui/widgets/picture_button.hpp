@@ -117,9 +117,9 @@ class NGUI_EXPORT PictureButton : public Control {
   std::optional<gfx::Picture> disabled_off_;
   std::optional<gfx::Picture> disabled_on_;
   PictureButtonBehavior behavior_;
-  int32 value_before_ = control_off;
+  std::int32_t value_before_ = control_off;
   // while pressed: the value before the press
-  int32 value_pressed_ = control_on;
+  std::int32_t value_pressed_ = control_on;
   // while pressed: the value the press gives
 };
 

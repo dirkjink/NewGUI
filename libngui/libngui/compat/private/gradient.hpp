@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <vector>
 
-#include <libngui/support_defs.hpp>
+#include <libngui/compat/private/support_defs.hpp>
 
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>

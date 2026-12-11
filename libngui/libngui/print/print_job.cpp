@@ -41,7 +41,7 @@ Paper Paper::legal() { return {"Legal", {612, 1008}}; }
 
 std::vector<Paper> Paper::standard() { return {a4(), a5(), letter(), legal()}; }
 
-int32 PrintService::resolution(std::string_view /* printer*/) const {
+std::int32_t PrintService::resolution(std::string_view /* printer*/) const {
   return 300;
 }
 
@@ -272,9 +272,9 @@ gfx::Rect PrintJob::printable_rect() const {
   return printable;
 }
 
-void PrintJob::get_resolution(int32* x_dpi, int32* y_dpi) const {
+void PrintJob::get_resolution(std::int32_t* x_dpi, std::int32_t* y_dpi) const {
   const PrintService* service = PrintService::get_default();
-  const int32 dpi =
+  const std::int32_t dpi =
       service != nullptr ? service->resolution(settings().printer) : 300;
   if (x_dpi != nullptr) {
     *x_dpi = dpi;
@@ -284,16 +284,16 @@ void PrintJob::get_resolution(int32* x_dpi, int32* y_dpi) const {
   }
 }
 
-int32 PrintJob::first_page() const {
+std::int32_t PrintJob::first_page() const {
   return std::max(settings().first_page, 1);
 }
 
-int32 PrintJob::last_page() const {
+std::int32_t PrintJob::last_page() const {
   return std::max(settings().last_page, first_page());
 }
 
-int32 PrintJob::spooled_pages() const {
-  return static_cast<int32>(data_->pages.size());
+std::int32_t PrintJob::spooled_pages() const {
+  return static_cast<std::int32_t>(data_->pages.size());
 }
 
 }  // namespace ngui::print

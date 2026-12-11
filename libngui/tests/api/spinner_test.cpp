@@ -74,7 +74,7 @@ class SpinnerWindow : public BWindow {
     BMessage reply(kAsk);
     (void)reply.AddInt32("value", fSpinner->value());
     (void)reply.AddString("text", fSpinner->text_view()->text());
-    (void)reply.AddInt32("sent", static_cast<int32>(fSent.size()));
+    (void)reply.AddInt32("sent", static_cast<std::int32_t>(fSent.size()));
     (void)reply.AddBool("up", fSpinner->is_increment_enabled());
     (void)reply.AddBool("down", fSpinner->is_decrement_enabled());
     (void)message->SendReply(reply);
@@ -82,13 +82,13 @@ class SpinnerWindow : public BWindow {
 
  private:
   widgets::Spinner* fSpinner = nullptr;
-  std::vector<int32> fSent;
+  std::vector<std::int32_t> fSent;
 };
 
 struct SpinState {
-  int32 value = -1;
+  std::int32_t value = -1;
   std::string text;
-  int32 sent = -1;
+  std::int32_t sent = -1;
   bool up = false;
   bool down = false;
 };
@@ -127,7 +127,7 @@ class RunningSpinner {
 
   void Style(widgets::SpinnerButtonStyle style) {
     BMessage message(FourCharCode("STYL"));
-    (void)message.AddInt32("style", static_cast<int32>(style));
+    (void)message.AddInt32("style", static_cast<std::int32_t>(style));
     EXPECT_TRUE(fWindow.SendMessage(message).has_value());
   }
 
@@ -175,19 +175,19 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   const bool upAtMax = spinner.is_increment_enabled();
   const bool downAtMax = spinner.is_decrement_enabled();
   spinner.increment();
-  const int32 afterIncrement = spinner.value();
+  const std::int32_t afterIncrement = spinner.value();
   spinner.set_value(4);
   const bool upAtFour = spinner.is_increment_enabled();
   spinner.set_value(-2);
-  const int32 clipped = spinner.value();
+  const std::int32_t clipped = spinner.value();
   spinner.decrement();
-  const int32 afterDecrement = spinner.value();
+  const std::int32_t afterDecrement = spinner.value();
   spinner.text_view()->set_text("3");
   spinner.set_value_from_text();
-  const int32 three = spinner.value();
+  const std::int32_t three = spinner.value();
   spinner.text_view()->set_text("x");
   spinner.set_value_from_text();
-  const int32 none = spinner.value();
+  const std::int32_t none = spinner.value();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -219,8 +219,8 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
-  spinner.set_range(std::numeric_limits<int32>::min(),
-                    std::numeric_limits<int32>::max());
+  spinner.set_range(std::numeric_limits<std::int32_t>::min(),
+                    std::numeric_limits<std::int32_t>::max());
   const auto take = [&spinner](std::string_view typed) {
     spinner.set_value(1);
     spinner.text_view()->set_text(typed);
@@ -229,21 +229,21 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   };
 
   // When
-  const int32 nines = take(std::string(25, '9'));
-  const int32 minusNines = take("-" + std::string(25, '9'));
-  const int32 plus = take(" +12");
-  const int32 trailing = take("-7x");
-  const int32 twoSigns = take("+-3");
-  const int32 beyond = take("2147483648");
+  const std::int32_t nines = take(std::string(25, '9'));
+  const std::int32_t minusNines = take("-" + std::string(25, '9'));
+  const std::int32_t plus = take(" +12");
+  const std::int32_t trailing = take("-7x");
+  const std::int32_t twoSigns = take("+-3");
+  const std::int32_t beyond = take("2147483648");
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(nines, std::numeric_limits<int32>::max());
-  EXPECT_EQ(minusNines, std::numeric_limits<int32>::min());
+  EXPECT_EQ(nines, std::numeric_limits<std::int32_t>::max());
+  EXPECT_EQ(minusNines, std::numeric_limits<std::int32_t>::min());
   EXPECT_EQ(plus, 12);
   EXPECT_EQ(trailing, -7);
   EXPECT_EQ(twoSigns, 0);
-  EXPECT_EQ(beyond, std::numeric_limits<int32>::max());
+  EXPECT_EQ(beyond, std::numeric_limits<std::int32_t>::max());
 }
 
 TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {
@@ -471,12 +471,12 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
       accessibility::AccessibleAction::increment, BMessage());
   const auto down = spinner.PerformAccessibleAction(
       accessibility::AccessibleAction::decrement, BMessage());
-  const int32 afterDown = spinner.value();
+  const std::int32_t afterDown = spinner.value();
   BMessage two;
   (void)two.AddString("value", "2");
   const auto set = spinner.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, two);
-  const int32 afterSet = spinner.value();
+  const std::int32_t afterSet = spinner.value();
   const auto noValue = spinner.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, BMessage());
   spinner.set_enabled(false);
@@ -608,7 +608,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   EXPECT_EQ(precision.GetInt32("result", -1), 1);
   EXPECT_DOUBLE_EQ(decimal.GetDouble("result", -1), 2.25);
   std::vector<std::string> names;
-  for (int32 i = 0; auto suite = suites.FindString("suites", i); i++) {
+  for (std::int32_t i = 0; auto suite = suites.FindString("suites", i); i++) {
     names.emplace_back(*suite);
   }
   EXPECT_EQ(names.at(0), "suite/vnd.Haiku-decimal-spinner");

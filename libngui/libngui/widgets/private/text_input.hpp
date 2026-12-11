@@ -38,9 +38,9 @@ class TextInput : public widgets::TextView {
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
 
  protected:
-  void insert_text(std::string_view text, int32 offset,
+  void insert_text(std::string_view text, std::int32_t offset,
                    const widgets::TextRunArray* runs) override;
-  void delete_text(int32 from_offset, int32 to_offset) override;
+  void delete_text(std::int32_t from_offset, std::int32_t to_offset) override;
 
  private:
   widgets::TextField* text_control();

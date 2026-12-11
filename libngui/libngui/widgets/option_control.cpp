@@ -46,19 +46,20 @@ void OptionControl::MessageReceived(BMessage* message) {
 }
 
 std::expected<void, Error> OptionControl::add_option(std::string_view name,
-                                                     int32 value) {
-  const int32 num_options = count_options();
+                                                     std::int32_t value) {
+  const std::int32_t num_options = count_options();
   return add_option_at(name, value, num_options);
 }
 
-std::expected<void, Error> OptionControl::select_option_for(int32 value) {
+std::expected<void, Error> OptionControl::select_option_for(
+    std::int32_t value) {
   // XXX: I wonder why this method was created in the first place,
   // since you can obtain the same result simply by calling set_value().
   // The only difference I can see is that this method iterates over
   // all the options contained in the control, and then selects the right one.
-  const int32 num_options = count_options();
-  for (int32 c = 0; c < num_options; c++) {
-    int32 option_value = 0;
+  const std::int32_t num_options = count_options();
+  for (std::int32_t c = 0; c < num_options; c++) {
+    std::int32_t option_value = 0;
     if (get_option_at(c, nullptr, &option_value) && option_value == value) {
       set_value(option_value);
       return {};
@@ -70,10 +71,10 @@ std::expected<void, Error> OptionControl::select_option_for(int32 value) {
 
 std::expected<void, Error> OptionControl::select_option_for(
     std::string_view name) {
-  const int32 num_options = count_options();
-  for (int32 c = 0; c < num_options; c++) {
+  const std::int32_t num_options = count_options();
+  for (std::int32_t c = 0; c < num_options; c++) {
     std::string_view option_name;
-    int32 option_value = 0;
+    std::int32_t option_value = 0;
     if (get_option_at(c, &option_name, &option_value) && option_name == name) {
       set_value(option_value);
       return {};
@@ -83,7 +84,8 @@ std::expected<void, Error> OptionControl::select_option_for(
   return Failure(ErrorCode::NotFound, "no option with this name");
 }
 
-std::unique_ptr<BMessage> OptionControl::make_value_message(int32 value) {
+std::unique_ptr<BMessage> OptionControl::make_value_message(
+    std::int32_t value) {
   auto message = std::make_unique<BMessage>(option_control_value);
   if (!message->AddInt32("be:value", value).has_value()) {
     return nullptr;

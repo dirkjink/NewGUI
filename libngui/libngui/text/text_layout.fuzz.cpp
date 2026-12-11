@@ -63,7 +63,7 @@ NGUI_FUZZ_TARGET(TextLayout) {
   NGUI_FUZZ_CHECK(layout.count_lines() >= 1);
   std::size_t expected = 0;
   float top = -1;
-  for (ngui::int32 i = 0; i < layout.count_lines(); i++) {
+  for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     const ngui::text::TextLayout::Line& line = layout.line_at(i);
     NGUI_FUZZ_CHECK(line.start == expected);
     NGUI_FUZZ_CHECK(line.end > line.start || i == layout.count_lines() - 1);

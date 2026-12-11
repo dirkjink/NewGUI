@@ -73,7 +73,7 @@ class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
        or for a page without a size; NotFound for an
        unknown printer; IoError if CUPS, GDI or the file
        fail. Copies count for the system's printers. */
-  int32 resolution(std::string_view printer) const override;
+  std::int32_t resolution(std::string_view printer) const override;
   /*!< 576 for PDF and CUPS (the grid of the PDF), the
        printer's for GDI. */
 

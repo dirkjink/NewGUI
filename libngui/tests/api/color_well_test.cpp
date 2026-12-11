@@ -42,8 +42,8 @@ using namespace std::chrono_literals;
 
 constexpr std::uint32_t kChanged = FourCharCode("CHGD");
 constexpr std::uint32_t kDefault = FourCharCode("DFLT");
-constexpr int32 kRed = static_cast<int32>(0xFF000000u);
-constexpr int32 kWhite = static_cast<int32>(0xFFFFFF00u);
+constexpr std::int32_t kRed = static_cast<std::int32_t>(0xFF000000u);
+constexpr std::int32_t kWhite = static_cast<std::int32_t>(0xFFFFFF00u);
 
 // How often the window heard the well's message, and the default
 // button's.
@@ -178,7 +178,7 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   const std::vector<WindowRef> popups = app.Popups();
   ASSERT_EQ(popups.size(), 1u);
   const gfx::Rect pickerFrame = popups[0].frame();
-  int32 pickerValue = -1;
+  std::int32_t pickerValue = -1;
   app.with([&pickerValue](widgets::ColorWell& well) {
     if (well.picker() != nullptr) {
       pickerValue = well.picker()->value();
@@ -190,12 +190,12 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   ASSERT_TRUE(
       app.Drive().click_at(popups[0], {7 + 2 + 256, 7 + 2 + 8}).has_value());
   (void)app.Drive().wait_for_idle();
-  int32 chosen = -1;
+  std::int32_t chosen = -1;
   app.with([&chosen](widgets::ColorWell& well) { chosen = well.value(); });
   const int changedInPicker = gChanged;
   ASSERT_TRUE(app.Drive().click_at(app.Window(), {200, 150}).has_value());
   const std::size_t popupsAfter = app.Popups().size();
-  int32 after = -1;
+  std::int32_t after = -1;
   app.with([&after](widgets::ColorWell& well) { after = well.value(); });
 
   // Then
@@ -341,7 +341,7 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   const auto refused = app.Drive().perform_accessible_action(
       app.Window(), red.id, accessibility::AccessibleAction::set_value,
       shortValue);
-  int32 value = -1;
+  std::int32_t value = -1;
   app.with([&value](widgets::ColorWell& well) { value = well.value(); });
 
   // Then
@@ -352,7 +352,7 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   EXPECT_TRUE(clicked.has_value());
   EXPECT_TRUE(
       expanded.info.states.Has(accessibility::AccessibleState::expanded));
-  EXPECT_EQ(value, static_cast<int32>(0x00FF0000u));
+  EXPECT_EQ(value, static_cast<std::int32_t>(0x00FF0000u));
   EXPECT_EQ(gChanged, 1);
   EXPECT_FALSE(refused.has_value());
 }
@@ -454,11 +454,11 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   ASSERT_TRUE(app.Drive().type("128").has_value());
   ASSERT_TRUE(app.Drive().key(keys::kEnter).has_value());
   (void)app.Drive().wait_for_idle();
-  int32 value = -1;
+  std::int32_t value = -1;
   app.with([&value](widgets::ColorWell& well) { value = well.value(); });
 
   // Then
-  EXPECT_EQ(value, static_cast<int32>(0xFF800000u));
+  EXPECT_EQ(value, static_cast<std::int32_t>(0xFF800000u));
   EXPECT_GE(gChanged, 1);
   EXPECT_EQ(gDefault, 0);
   EXPECT_TRUE(app.Open());

@@ -76,8 +76,8 @@ OptionPopUp::~OptionPopUp() = default;
 
 MenuField* OptionPopUp::menu_field() { return menu_field_; }
 
-bool OptionPopUp::get_option_at(int32 index, std::string_view* out_name,
-                                int32* out_value) {
+bool OptionPopUp::get_option_at(std::int32_t index, std::string_view* out_name,
+                                std::int32_t* out_value) {
   bool result = false;
   Menu* menu = menu_field_->menu();
   if (menu != nullptr) {
@@ -100,27 +100,27 @@ bool OptionPopUp::get_option_at(int32 index, std::string_view* out_name,
   return result;
 }
 
-void OptionPopUp::remove_option_at(int32 index) {
+void OptionPopUp::remove_option_at(std::int32_t index) {
   Menu* menu = menu_field_->menu();
   if (menu != nullptr) {
     (void)menu->remove_item(index);
   }
 }
 
-int32 OptionPopUp::count_options() const {
+std::int32_t OptionPopUp::count_options() const {
   Menu* menu = menu_field_->menu();
   return (menu != nullptr) ? menu->count_items() : 0;
 }
 
 std::expected<void, Error> OptionPopUp::add_option_at(std::string_view name,
-                                                      int32 value,
-                                                      int32 index) {
+                                                      std::int32_t value,
+                                                      std::int32_t index) {
   Menu* menu = menu_field_->menu();
   if (menu == nullptr) {
     return Failure(ErrorCode::NotFound, "no menu");
   }
 
-  const int32 num_items = menu->count_items();
+  const std::int32_t num_items = menu->count_items();
   if (index < 0 || index > num_items) {
     return Failure(ErrorCode::OutOfRange, "no such index");
   }
@@ -178,18 +178,18 @@ void OptionPopUp::set_label(std::string_view text) {
   menu_field_->set_divider(new_width);
 }
 
-void OptionPopUp::set_value(int32 value) {
+void OptionPopUp::set_value(std::int32_t value) {
   Control::set_value(value);
   Menu* menu = menu_field_->menu();
   if (menu == nullptr) {
     return;
   }
 
-  const int32 num_items = menu->count_items();
-  for (int32 i = 0; i < num_items; i++) {
+  const std::int32_t num_items = menu->count_items();
+  for (std::int32_t i = 0; i < num_items; i++) {
     MenuItem* item = menu->item_at(i);
     if (item != nullptr && item->Message() != nullptr) {
-      const int32 item_value = item->Message()->GetInt32("be:value", 0);
+      const std::int32_t item_value = item->Message()->GetInt32("be:value", 0);
       if (item_value == value) {
         item->set_marked(true);
         break;
@@ -237,8 +237,8 @@ void OptionPopUp::ResizeToPreferred() {
   menu_field_->set_divider(new_width + label_space);
 }
 
-int32 OptionPopUp::selected_option(std::string_view* out_name,
-                                   int32* out_value) const {
+std::int32_t OptionPopUp::selected_option(std::string_view* out_name,
+                                          std::int32_t* out_value) const {
   Menu* menu = menu_field_->menu();
   if (menu == nullptr) {
     return -1;

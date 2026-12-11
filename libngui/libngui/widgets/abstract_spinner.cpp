@@ -286,7 +286,7 @@ class AbstractSpinner::Button : public BView {
       case BMouseTransit::Inside: {
         // NewGUI: the buttons of the message being handled (Haiku:
         // GetMouse())
-        int32 buttons = 0;
+        std::int32_t buttons = 0;
         if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
           buttons = Window()->CurrentMessage()->GetInt32("buttons", 0);
         }
@@ -383,12 +383,13 @@ class AbstractSpinner::Field : public TextView {
 
     // NewGUI: the modifiers of the message being handled (Haiku:
     // modifiers())
-    int32 modifiers = 0;
+    std::int32_t modifiers = 0;
     if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
       modifiers = Window()->CurrentMessage()->GetInt32("modifiers", 0);
     }
-    const bool control = BModifierFlags::FromRaw(static_cast<uint32>(modifiers))
-                             .Has(BModifier::Control);
+    const bool control =
+        BModifierFlags::FromRaw(static_cast<std::uint32_t>(modifiers))
+            .Has(BModifier::Control);
 
     switch (bytes[0]) {
       case keys::kEnter:
@@ -713,17 +714,19 @@ void AbstractSpinner::MessageReceived(BMessage* message) {
       std::optional<std::expected<void, Error>> result;
       if (specifier->property == "Align") {
         if (get) {
-          result = reply.AddInt32("result", static_cast<int32>(alignment_));
+          result =
+              reply.AddInt32("result", static_cast<std::int32_t>(alignment_));
         } else if (const auto align = message->FindInt32("data")) {
           set_alignment(static_cast<BHorizontalAlignment>(*align));
           result = std::expected<void, Error>();
         }
       } else if (specifier->property == "ButtonStyle") {
         if (get) {
-          result = reply.AddInt32("result", static_cast<int32>(button_style_));
+          result = reply.AddInt32("result",
+                                  static_cast<std::int32_t>(button_style_));
         } else if (const auto style = message->FindInt32("data")) {
-          if (*style < 0 ||
-              *style > static_cast<int32>(SpinnerButtonStyle::plus_minus)) {
+          if (*style < 0 || *style > static_cast<std::int32_t>(
+                                         SpinnerButtonStyle::plus_minus)) {
             result = Failure(ErrorCode::OutOfRange, "no such button style");
           } else {
             set_button_style(static_cast<SpinnerButtonStyle>(*style));

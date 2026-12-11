@@ -39,20 +39,21 @@ namespace ngui::widgets {
 class NGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                std::unique_ptr<BMessage> message, int32 channels = 1,
+                std::unique_ptr<BMessage> message, std::int32_t channels = 1,
                 BResizingMode resizing_mode = kFollowLeftTop,
                 BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders at \a area, vertical if it is higher than
        wide. */
   ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
                 std::unique_ptr<BMessage> message, BOrientation orientation,
-                int32 channels = 1,
+                std::int32_t channels = 1,
                 BResizingMode resizing_mode = kFollowLeftTop,
                 BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders at \a area in \a orientation. */
   ChannelSlider(std::string_view name, std::string_view label,
                 std::unique_ptr<BMessage> message, BOrientation orientation,
-                int32 channels = 1, BViewFlags flags = BViewFlag::WillDraw);
+                std::int32_t channels = 1,
+                BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders for a layout. */
   ~ChannelSlider() override;
 
@@ -89,30 +90,30 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
   /*!< Horizontal or vertical. */
   void set_orientation(BOrientation orientation);
   /*!< Lays the sliders out anew. */
-  int32 max_channel_count() const override;
+  std::int32_t max_channel_count() const override;
   /*!< 32. */
   bool supports_individual_limits() const override;
   /*!< false. */
 
-  virtual void draw_channel(look::DrawContext& context, int32 channel,
+  virtual void draw_channel(look::DrawContext& context, std::int32_t channel,
                             gfx::Rect area, bool pressed);
   /*!< \a channel's groove and thumb in \a area (its
        thumb frame at the start of the groove). */
-  virtual void draw_groove(look::DrawContext& context, int32 channel,
+  virtual void draw_groove(look::DrawContext& context, std::int32_t channel,
                            gfx::Point left_top, gfx::Point right_bottom);
   /*!< The look's slider bar along the line. */
-  virtual void draw_thumb(look::DrawContext& context, int32 channel,
+  virtual void draw_thumb(look::DrawContext& context, std::int32_t channel,
                           gfx::Point where, bool pressed);
   /*!< The look's slider thumb centered at \a where. */
-  virtual gfx::Rect thumb_frame_for(int32 channel);
+  virtual gfx::Rect thumb_frame_for(std::int32_t channel);
   /*!< Where \a channel's thumb is at the start of its
        groove (left, or top), in the view. */
-  virtual float thumb_delta_for(int32 channel);
+  virtual float thumb_delta_for(std::int32_t channel);
   /*!< How far \a channel's thumb is from there (a
        vertical one's maximum is at the top). */
-  virtual float thumb_range_for(int32 channel);
+  virtual float thumb_range_for(std::int32_t channel);
   /*!< How far a thumb can move. */
-  virtual void update_tool_tip(int32 current_value);
+  virtual void update_tool_tip(std::int32_t current_value);
   /*!< Sets the tooltip to \a current_value. */
 
   // Accessibility
@@ -124,7 +125,7 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
        limits and step 1; Increment, Decrement and
        SetValue ("number") while enabled. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, accessibility::AccessibleAction action,
+      std::int32_t index, accessibility::AccessibleAction action,
       const BMessage& data) override;
   /*!< Steps or sets that channel and invokes as a drag
        of it would. */
@@ -135,13 +136,13 @@ class NGUI_EXPORT ChannelSlider : public ChannelControl {
   void update_font_dimens();
   gfx::Rect channel_area() const;
   gfx::Size thumb_size() const;
-  int32 value_at(int32 channel, gfx::Point where);
+  std::int32_t value_at(std::int32_t channel, gfx::Point where);
   void mouse_moved_common(gfx::Point where);
 
   float base_line_ = 0;
   float line_feed_ = 0;
   bool is_vertical_ = false;
-  int32 drag_channel_ = -1;  // Haiku: fCurrentChannel
+  std::int32_t drag_channel_ = -1;  // Haiku: fCurrentChannel
   bool all_channels_ = false;
   bool changing_ = false;
 };

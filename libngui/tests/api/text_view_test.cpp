@@ -80,8 +80,8 @@ class TextWindow : public BWindow {
       return;
     }
     BMessage reply(kAsk);
-    int32 start = 0;
-    int32 end = 0;
+    std::int32_t start = 0;
+    std::int32_t end = 0;
     fView->get_selection(&start, &end);
     (void)reply.AddString("text", fView->text());
     (void)reply.AddInt32("start", start);
@@ -99,12 +99,12 @@ class TextWindow : public BWindow {
 
 struct TextState {
   std::string text;
-  int32 start = -1;
-  int32 end = -1;
-  int32 lines = 0;
+  std::int32_t start = -1;
+  std::int32_t end = -1;
+  std::int32_t lines = 0;
   bool hidden = false;
   float top = 0;
-  int32 popups = 0;
+  std::int32_t popups = 0;
 };
 
 // The fixed text system for the duration of a test, and a running
@@ -179,7 +179,7 @@ class RunningText {
     EXPECT_TRUE(fWindow.SendMessage(message).has_value());
   }
 
-  void DeleteRange(int32 from, int32 to) {
+  void DeleteRange(std::int32_t from, std::int32_t to) {
     BMessage message(kDeleteRange);
     (void)message.AddInt32("from", from);
     (void)message.AddInt32("to", to);
@@ -212,7 +212,7 @@ class RunningText {
 
 // The window point in the middle of the byte \a offset of line \a line
 // (7 pixels per byte, 14 per line, text at (13, 11)).
-gfx::Point At(int32 offset, int32 line = 0) {
+gfx::Point At(std::int32_t offset, std::int32_t line = 0) {
   return {13 + 7.0f * static_cast<float>(offset) + 2,
           11 + 14.0f * static_cast<float>(line) + 5};
 }
@@ -360,12 +360,12 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
 
   // When
   view.set_text("aaaa bbbb cccc dddd");
-  const int32 wrappedLines = view.count_lines();
+  const std::int32_t wrappedLines = view.count_lines();
   const gfx::Rect wrappedRect = view.text_rect();
   const gfx::Point point = view.point_at(10);
-  const int32 hit = view.offset_at({point.x + 1, point.y + 1});
+  const std::int32_t hit = view.offset_at({point.x + 1, point.y + 1});
   view.set_word_wrap(false);
-  const int32 unwrappedLines = view.count_lines();
+  const std::int32_t unwrappedLines = view.count_lines();
   const float unwrappedWidth = view.text_rect().width();
   view.set_text("abcdefgh");
   view.set_max_bytes(5);
@@ -391,14 +391,14 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
 // A text view whose lines may begin only at \a only.
 class OneBreakTextView : public widgets::TextView {
  public:
-  explicit OneBreakTextView(int32 only)
+  explicit OneBreakTextView(std::int32_t only)
       : widgets::TextView({0, 0, 120, 50}, "view", {0, 0, 120, 50}),
         fOnly(only) {}
 
-  bool can_end_line(int32 offset) override { return offset == fOnly; }
+  bool can_end_line(std::int32_t offset) override { return offset == fOnly; }
 
  private:
-  int32 fOnly;
+  std::int32_t fOnly;
 };
 
 TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
@@ -422,8 +422,8 @@ TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
   // When
   plain.set_text("aaaa bbbb cccc dddd");
   chosen.set_text("aaaa bbbb cccc dddd");
-  const int32 plainSecond = plain.offset_at(1);
-  const int32 chosenSecond = chosen.offset_at(1);
+  const std::int32_t plainSecond = plain.offset_at(1);
+  const std::int32_t chosenSecond = chosen.offset_at(1);
   const bool atFive = plain.can_end_line(5);
   const bool atTwo = plain.can_end_line(2);
 
@@ -844,7 +844,7 @@ TEST(TextViewTest, NavigationKeysMoveAndSelect) {
     const TextState state = text.Ask();
     return std::pair{state.start, state.end};
   };
-  using Range = std::pair<int32, int32>;
+  using Range = std::pair<std::int32_t, std::int32_t>;
 
   // When / Then
   text.Key("\x04", BModifier::Command);  // End
@@ -897,8 +897,8 @@ TEST(TextViewTest, PageKeysGoByTheViewsHeight) {
     lines += "line " + std::to_string(i) + "\n";
   }
   text.SetText(lines);
-  const auto lineOf = [&](int32 offset) {
-    return static_cast<int32>(
+  const auto lineOf = [&](std::int32_t offset) {
+    return static_cast<std::int32_t>(
         std::count(lines.begin(), lines.begin() + offset, '\n'));
   };
 
@@ -1048,16 +1048,16 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   over.KeyDown("\xf0\x9f\x98\x80");
   std::vector<accessibility::AccessibleItem> runs;
   over.get_accessible_text(&runs, nullptr);
-  int32 overStart = -1;
-  int32 overEnd = -1;
+  std::int32_t overStart = -1;
+  std::int32_t overEnd = -1;
   over.get_selection(&overStart, &overEnd);
   typed.KeyDown("x");
   const widgets::UndoState typedUndo = typed.undo_state(nullptr);
   typed.undo(&clipboard);
   pasted.paste(&clipboard);
   const std::string afterPaste(pasted.text());
-  int32 pastedStart = -1;
-  int32 pastedEnd = -1;
+  std::int32_t pastedStart = -1;
+  std::int32_t pastedEnd = -1;
   pasted.get_selection(&pastedStart, &pastedEnd);
   pasted.undo(&clipboard);
   text::TextSystem::set_default(nullptr);
@@ -1115,8 +1115,8 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   const auto setResult = set.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, valueOf("abcdefgh"));
   const std::string setText(set.text());
-  int32 setStart = -1;
-  int32 setEnd = -1;
+  std::int32_t setStart = -1;
+  std::int32_t setEnd = -1;
   set.get_selection(&setStart, &setEnd);
   set.undo(nullptr);
   const auto wideResult = wide.PerformAccessibleAction(
@@ -1126,8 +1126,8 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   const auto replacedResult = replaced.PerformAccessibleAction(
       accessibility::AccessibleAction::replace_selected_text, valueOf("12345"));
   const std::string replacedText(replaced.text());
-  int32 replacedStart = -1;
-  int32 replacedEnd = -1;
+  std::int32_t replacedStart = -1;
+  std::int32_t replacedEnd = -1;
   replaced.get_selection(&replacedStart, &replacedEnd);
   replaced.undo(nullptr);
   text::TextSystem::set_default(nullptr);
@@ -1164,8 +1164,8 @@ TEST(TextViewTest, AReversedRangeDeletesNothing) {
 
   // When
   view.erase(4, 1);
-  int32 start = -1;
-  int32 end = -1;
+  std::int32_t start = -1;
+  std::int32_t end = -1;
   view.get_selection(&start, &end);
   text::TextSystem::set_default(nullptr);
 

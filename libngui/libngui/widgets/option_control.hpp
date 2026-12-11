@@ -48,23 +48,24 @@ class NGUI_EXPORT OptionControl : public Control {
   /*!< option_control_value: takes its "be:value" and
        invokes; otherwise as Control's. */
 
-  std::expected<void, Error> add_option(std::string_view name, int32 value);
+  std::expected<void, Error> add_option(std::string_view name,
+                                        std::int32_t value);
   /*!< Adds an option after the last. */
-  virtual bool get_option_at(int32 index, std::string_view* name,
-                             int32* value) = 0;
+  virtual bool get_option_at(std::int32_t index, std::string_view* name,
+                             std::int32_t* value) = 0;
   /*!< The option at \a index; false if there is none. */
-  virtual void remove_option_at(int32 index) = 0;
+  virtual void remove_option_at(std::int32_t index) = 0;
   /*!< Removes the option at \a index. */
-  virtual int32 count_options() const = 0;
+  virtual std::int32_t count_options() const = 0;
   /*!< How many options there are. */
   virtual std::expected<void, Error> add_option_at(std::string_view name,
-                                                   int32 value,
-                                                   int32 index) = 0;
+                                                   std::int32_t value,
+                                                   std::int32_t index) = 0;
   /*!< Adds an option at \a index (0 to count_options()). */
-  virtual int32 selected_option(std::string_view* name = nullptr,
-                                int32* value = nullptr) const = 0;
+  virtual std::int32_t selected_option(std::string_view* name = nullptr,
+                                       std::int32_t* value = nullptr) const = 0;
   /*!< The index of the chosen option, -1 if none. */
-  virtual std::expected<void, Error> select_option_for(int32 value);
+  virtual std::expected<void, Error> select_option_for(std::int32_t value);
   /*!< Chooses the option with \a value (set_value());
        NotFound if there is none. */
   virtual std::expected<void, Error> select_option_for(std::string_view name);
@@ -72,7 +73,7 @@ class NGUI_EXPORT OptionControl : public Control {
        is none. */
 
  protected:
-  std::unique_ptr<BMessage> make_value_message(int32 value);
+  std::unique_ptr<BMessage> make_value_message(std::int32_t value);
   /*!< option_control_value with \a value as "be:value". */
 };
 

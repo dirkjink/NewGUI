@@ -185,7 +185,7 @@ bool MenuBar::has_overflow() const {
   return first_hidden_ >= 0 && overflow_item_ != nullptr;
 }
 
-int32 MenuBar::visible_count() const {
+std::int32_t MenuBar::visible_count() const {
   return has_overflow() ? first_hidden_ : count_items();
 }
 
@@ -198,7 +198,7 @@ void MenuBar::update_overflow() {
   }
   restore_overflow();
 
-  const int32 count = count_items();
+  const std::int32_t count = count_items();
   // the last pixel of the bar (the items' frames are inclusive, Haiku's)
   const float last = Bounds().width() - 1;
   if (count == 0 || item_at(count - 1)->bounds_.x1 <= last) {
@@ -206,7 +206,7 @@ void MenuBar::update_overflow() {
   }
 
   const float width = std::ceil(StringWidth("»") + pad_.x0 + pad_.x1);
-  int32 first = 0;
+  std::int32_t first = 0;
   while (first < count && item_at(first)->bounds_.x1 + width + 1 <= last) {
     first++;
   }
@@ -221,7 +221,7 @@ void MenuBar::update_overflow() {
 
   // the hidden items' stand-ins, with their submenus lent
   Menu* overflow = overflow_item_->submenu();
-  for (int32 i = first; i < count; i++) {
+  for (std::int32_t i = first; i < count; i++) {
     MenuItem* original = item_at(i);
     std::unique_ptr<MenuItem> proxy;
     if (original->owned_submenu_ != nullptr) {
@@ -248,7 +248,7 @@ void MenuBar::restore_overflow() {
   }
   Menu* overflow = overflow_item_->submenu();
   for (std::size_t i = 0; i < proxied_.size(); i++) {
-    MenuItem* proxy = overflow->item_at(static_cast<int32>(i));
+    MenuItem* proxy = overflow->item_at(static_cast<std::int32_t>(i));
     MenuItem* original = proxied_[i];
     if (proxy == nullptr || proxy->owned_submenu_ == nullptr) {
       continue;
@@ -290,7 +290,7 @@ void MenuBar::sync_overflow() {
   }
   Menu* overflow = overflow_item_->submenu();
   for (std::size_t i = 0; i < proxied_.size(); i++) {
-    MenuItem* proxy = overflow->item_at(static_cast<int32>(i));
+    MenuItem* proxy = overflow->item_at(static_cast<std::int32_t>(i));
     const MenuItem* original = proxied_[i];
     if (proxy == nullptr) {
       continue;
@@ -307,8 +307,8 @@ void MenuBar::sync_overflow() {
   }
 }
 
-void MenuBar::start_menu_bar(int32 menu_index, bool sticky, bool show_menu,
-                             gfx::Rect* special_rect) {
+void MenuBar::start_menu_bar(std::int32_t menu_index, bool sticky,
+                             bool show_menu, gfx::Rect* special_rect) {
   if (tracker_->is_tracking() || Window() == nullptr) {
     return;
   }
@@ -348,7 +348,8 @@ void MenuBar::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 std::expected<void, Error> MenuBar::PerformAccessibleItemAction(
-    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
+    std::int32_t index, accessibility::AccessibleAction action,
+    const BMessage& data) {
   if (action != accessibility::AccessibleAction::click ||
       tracker_->is_tracking()) {
     return Menu::PerformAccessibleItemAction(index, action, data);

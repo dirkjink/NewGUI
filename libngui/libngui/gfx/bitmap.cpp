@@ -26,7 +26,8 @@
 
 namespace ngui::gfx {
 
-Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space, int32 bytes_per_row) {
+Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
+               std::int32_t bytes_per_row) {
   // check params
   const float width_f = std::ceil(bounds.x1 - bounds.x0);
   const float height_f = std::ceil(bounds.y1 - bounds.y0);
@@ -41,9 +42,9 @@ Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space, int32 bytes_per_row) {
     return;
   }
 
-  const auto width = static_cast<int32>(width_f);
-  const auto height = static_cast<int32>(height_f);
-  const int32 bpr = details::bytes_per_row(color_space, width);
+  const auto width = static_cast<std::int32_t>(width_f);
+  const auto height = static_cast<std::int32_t>(height_f);
+  const std::int32_t bpr = details::bytes_per_row(color_space, width);
   if (bytes_per_row < 0) {
     bytes_per_row = bpr;
   } else if (bytes_per_row < details::raw_bytes_per_row(color_space, width)) {
@@ -108,19 +109,19 @@ std::span<const std::uint8_t> Bitmap::bits() const { return bits_; }
 
 std::size_t Bitmap::bits_length() const { return bits_.size(); }
 
-int32 Bitmap::bytes_per_row() const { return bytes_per_row_; }
+std::int32_t Bitmap::bytes_per_row() const { return bytes_per_row_; }
 
 ColorSpace Bitmap::color_space() const { return color_space_; }
 
 gfx::Rect Bitmap::bounds() const { return bounds_; }
 
-int32 Bitmap::pixel_width() const { return width_; }
+std::int32_t Bitmap::pixel_width() const { return width_; }
 
-int32 Bitmap::pixel_height() const { return height_; }
+std::int32_t Bitmap::pixel_height() const { return height_; }
 
 std::expected<void, Error> Bitmap::import_bits(
-    std::span<const std::uint8_t> data, int32 bytes_per_row, int32 offset,
-    ColorSpace color_space) {
+    std::span<const std::uint8_t> data, std::int32_t bytes_per_row,
+    std::int32_t offset, ColorSpace color_space) {
   if (!is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
   }
@@ -145,7 +146,7 @@ std::expected<void, Error> Bitmap::import_bits(
 }
 
 std::expected<void, Error> Bitmap::import_bits(
-    std::span<const std::uint8_t> data, int32 bytes_per_row,
+    std::span<const std::uint8_t> data, std::int32_t bytes_per_row,
     ColorSpace color_space, gfx::Point from, gfx::Point to, gfx::Size size) {
   if (!is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
@@ -169,13 +170,13 @@ std::expected<void, Error> Bitmap::import_bits(
     if (!(value > float(INT_MIN)) || !(value < float(INT_MAX))) {
       return value > 0 ? INT_MAX : INT_MIN;
     }
-    return static_cast<int32>(value);
+    return static_cast<std::int32_t>(value);
   };
   changed();
   return details::convert_bits(
       data, bits_, bytes_per_row, bytes_per_row_, color_space, color_space_,
       point(from.x), point(from.y), point(to.x), point(to.y),
-      static_cast<int32>(size.w), static_cast<int32>(size.h));
+      static_cast<std::int32_t>(size.w), static_cast<std::int32_t>(size.h));
 }
 
 std::expected<void, Error> Bitmap::import_bits(const Bitmap& bitmap) {

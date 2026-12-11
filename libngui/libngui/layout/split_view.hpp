@@ -66,39 +66,41 @@ class NGUI_EXPORT SplitView : public BView {
   void set_splitter_size(float size);
   /*!< Sets the thickness of the splitters. */
 
-  int32 count_items() const;
+  std::int32_t count_items() const;
   /*!< The number of items (not counting splitters). */
-  float item_weight(int32 index) const;
+  float item_weight(std::int32_t index) const;
   /*!< The weight of item \a index; 0 if there is none. */
   float item_weight(LayoutItem* item) const;
   /*!< The weight of \a item. */
-  void set_item_weight(int32 index, float weight, bool invalidate_layout);
+  void set_item_weight(std::int32_t index, float weight,
+                       bool invalidate_layout);
   /*!< Sets the weight of item \a index. */
   void set_item_weight(LayoutItem* item, float weight);
   /*!< Sets the weight of \a item. */
 
-  bool is_collapsible(int32 index) const;
+  bool is_collapsible(std::int32_t index) const;
   /*!< Whether item \a index may collapse. */
   void set_collapsible(bool collapsible);
   /*!< Whether all items may collapse (true by default). */
-  void set_collapsible(int32 index, bool collapsible);
+  void set_collapsible(std::int32_t index, bool collapsible);
   /*!< Whether item \a index may collapse. */
-  void set_collapsible(int32 first, int32 last, bool collapsible);
+  void set_collapsible(std::int32_t first, std::int32_t last, bool collapsible);
   /*!< Whether items \a first to \a last may collapse. */
 
-  bool is_item_collapsed(int32 index) const;
+  bool is_item_collapsed(std::int32_t index) const;
   /*!< Whether item \a index is collapsed. */
-  void set_item_collapsed(int32 index, bool collapsed);
+  void set_item_collapsed(std::int32_t index, bool collapsed);
   /*!< Collapses or shows item \a index. */
 
   using BView::AddChild;
   LayoutItem* AddChild(std::unique_ptr<BView> child, float weight);
   /*!< Adds \a child at the end with \a weight. */
-  LayoutItem* AddChild(int32 index, std::unique_ptr<BView> child, float weight);
+  LayoutItem* AddChild(std::int32_t index, std::unique_ptr<BView> child,
+                       float weight);
   /*!< Adds \a child at \a index with \a weight. */
   LayoutItem* AddChild(std::unique_ptr<LayoutItem> child, float weight);
   /*!< Adds \a child at the end with \a weight. */
-  LayoutItem* AddChild(int32 index, std::unique_ptr<LayoutItem> child,
+  LayoutItem* AddChild(std::int32_t index, std::unique_ptr<LayoutItem> child,
                        float weight);
   /*!< Adds \a child at \a index with \a weight. */
 

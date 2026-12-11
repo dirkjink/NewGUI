@@ -59,7 +59,7 @@ class NGUI_EXPORT TextField : public Control {
   /*!< Replaces the text; while focused, it is selected. */
   std::string_view text() const;
   /*!< The text. */
-  int32 text_length() const;
+  std::int32_t text_length() const;
   /*!< Its length in bytes. */
   void mark_as_invalid(bool invalid);
   /*!< Shows the field in the failure color. */

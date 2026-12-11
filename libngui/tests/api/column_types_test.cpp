@@ -106,9 +106,9 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
     row->set_field(std::make_unique<widgets::BitmapField>(icon), 3);
     ASSERT_TRUE(list.add_row(std::move(row)));
   }
-  auto order = [&list](int32 field) {
+  auto order = [&list](std::int32_t field) {
     std::vector<std::int64_t> values;
-    for (int32 i = 0; i < list.count_rows(); i++) {
+    for (std::int32_t i = 0; i < list.count_rows(); i++) {
       const widgets::Field* value = list.row_at(i)->get_field(field);
       if (const auto* time = dynamic_cast<const widgets::DateField*>(value)) {
         values.push_back(time->unix_time());

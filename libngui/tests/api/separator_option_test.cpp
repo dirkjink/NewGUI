@@ -141,28 +141,28 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
 
   // When
   ASSERT_TRUE(popUp.add_option("Small", 1).has_value());
-  const int32 firstValue = popUp.value();
+  const std::int32_t firstValue = popUp.value();
   std::string_view firstName;
-  const int32 firstIndex = popUp.selected_option(&firstName);
+  const std::int32_t firstIndex = popUp.selected_option(&firstName);
   ASSERT_TRUE(popUp.add_option("Medium", 2).has_value());
   ASSERT_TRUE(popUp.add_option("Large", 3).has_value());
   ASSERT_TRUE(popUp.add_option_at("Tiny", 0, 1).has_value());
   const auto outside = popUp.add_option_at("Huge", 9, 9);
   const auto byValue = popUp.select_option_for(3);
-  const int32 afterValue = popUp.value();
+  const std::int32_t afterValue = popUp.value();
   const auto byName = popUp.select_option_for("Medium");
   std::string_view chosen;
-  int32 chosenValue = -1;
-  const int32 chosenIndex = popUp.selected_option(&chosen, &chosenValue);
+  std::int32_t chosenValue = -1;
+  const std::int32_t chosenIndex = popUp.selected_option(&chosen, &chosenValue);
   const auto noValue = popUp.select_option_for(7);
   const auto noName = popUp.select_option_for("Huge");
   std::string_view atView;
-  int32 atValue = -1;
+  std::int32_t atValue = -1;
   const bool at = popUp.get_option_at(1, &atView, &atValue);
   // the name is the item's label: copied before the item goes
   const std::string atName(atView);
   popUp.remove_option_at(1);
-  const int32 count = popUp.count_options();
+  const std::int32_t count = popUp.count_options();
   popUp.set_enabled(false);
   accessibility::AccessibleInfo info;
   popUp.GetAccessibleInfo(&info);
@@ -194,7 +194,7 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
 // (10, 10), 200 × 24, sending kChosen to the window; it keeps the values.
 class OptionWindow : public BWindow {
  public:
-  explicit OptionWindow(std::shared_ptr<std::vector<int32>> values)
+  explicit OptionWindow(std::shared_ptr<std::vector<std::int32_t>> values)
       : BWindow({100, 100, 400, 200}, "Options", BWindowLook::Titled),
         fValues(std::move(values)) {
     auto popUp = std::make_unique<widgets::OptionPopUp>(
@@ -217,7 +217,7 @@ class OptionWindow : public BWindow {
 
  private:
   std::mutex fLock;
-  std::shared_ptr<std::vector<int32>> fValues;
+  std::shared_ptr<std::vector<std::int32_t>> fValues;
 };
 
 TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
@@ -240,17 +240,17 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   ASSERT_TRUE(popUp.add_option("Large", 3).has_value());
 
   // When
-  int32 atValue;
+  std::int32_t atValue;
   const bool at = popUp.get_option_at(0, nullptr, &atValue);
-  int32 selectedValue;
-  const int32 selected = popUp.selected_option(nullptr, &selectedValue);
+  std::int32_t selectedValue;
+  const std::int32_t selected = popUp.selected_option(nullptr, &selectedValue);
   popUp.menu_field()->menu()->add_item(std::make_unique<widgets::MenuItem>(
       "Other", std::make_unique<BMessage>(5)));
-  int32 otherValue = 7;
+  std::int32_t otherValue = 7;
   const bool other = popUp.get_option_at(2, nullptr, &otherValue);
   popUp.menu_field()->menu()->item_at(2)->set_marked(true);
-  int32 markedValue = 7;
-  const int32 marked = popUp.selected_option(nullptr, &markedValue);
+  std::int32_t markedValue = 7;
+  const std::int32_t marked = popUp.selected_option(nullptr, &markedValue);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -282,7 +282,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   text::TextSystem::set_default(&text);
   BApplication app("application/x-vnd.ngui-option-test");
   Driver driver(app);
-  auto values = std::make_shared<std::vector<int32>>();
+  auto values = std::make_shared<std::vector<std::int32_t>>();
   auto owned = std::make_unique<OptionWindow>(values);
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
@@ -294,7 +294,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   ASSERT_TRUE(driver.key(keys::kDownArrow).has_value());
   ASSERT_TRUE(driver.key(keys::kEnter).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  int32 value = -1;
+  std::int32_t value = -1;
   std::string fieldLabel;
   float divider = -1;
   (void)ref.find("size").run([&](BView& view) {
@@ -310,7 +310,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
 
   // Then
   EXPECT_EQ(value, 2);
-  EXPECT_EQ(*values, (std::vector<int32>{2}));
+  EXPECT_EQ(*values, (std::vector<std::int32_t>{2}));
   EXPECT_EQ(fieldLabel, "Dimension:");
   EXPECT_EQ(divider, 78);
 }

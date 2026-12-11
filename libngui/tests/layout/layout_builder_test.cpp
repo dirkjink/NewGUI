@@ -333,7 +333,8 @@ TEST(LayoutBuilderTest, MenusAreBuiltInOneExpression) {
   EXPECT_EQ(bar.submenu_at(1)->Name(), "Edit");
   ASSERT_EQ(file->count_items(), 4);
   EXPECT_EQ(file->item_at(0)->label(), "New");
-  EXPECT_EQ(file->item_at(0)->shortcut(&modifiers), static_cast<uint32>('N'));
+  EXPECT_EQ(file->item_at(0)->shortcut(&modifiers),
+            static_cast<std::uint32_t>('N'));
   EXPECT_FALSE(file->item_at(1)->is_enabled());
   EXPECT_NE(dynamic_cast<widgets::SeparatorItem*>(file->item_at(2)), nullptr);
   ASSERT_NE(file->submenu_at(3), nullptr);

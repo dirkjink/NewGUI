@@ -38,8 +38,8 @@ std::string name(const text::Font& font) {
 
 // The runs of \a view as "offset family/style size" plus "*" for a color
 // other than the text color.
-std::vector<std::string> runs_text(const widgets::TextView& view, int32 start,
-                                   int32 end) {
+std::vector<std::string> runs_text(const widgets::TextView& view,
+                                   std::int32_t start, std::int32_t end) {
   const gfx::Color text =
       look::Palette::get_default().get(look::ColorRole::document_text);
   std::vector<std::string> runs;
@@ -75,10 +75,10 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
 
   // When
   buffer.set_style_range(3, 6, 10, text::font_all, &bold, &optional_red);
-  const int32 split = buffer.num_runs();
+  const std::int32_t split = buffer.num_runs();
   buffer.set_style_range(6, 8, 10, text::font_all, &bold, &optional_red);
-  const int32 merged = buffer.num_runs();
-  const int32 bold_end = buffer.run_at(2).offset;
+  const std::int32_t merged = buffer.num_runs();
+  const std::int32_t bold_end = buffer.run_at(2).offset;
   buffer.set_style_range(3, 8, 10, text::FontMode::size, &big, nullptr);
   const widgets::details::TextStyle sized = buffer.get_style(5);
   text::Font common;
@@ -235,7 +235,7 @@ TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
   const widgets::TextRunArray runs = {
       {-5, text::Font::bold(), red},
       {1, big, blue},
-      {std::numeric_limits<int32>::max(), text::Font::bold(), red}};
+      {std::numeric_limits<std::int32_t>::max(), text::Font::bold(), red}};
 
   // When
   view.insert(5, "XY", &runs);

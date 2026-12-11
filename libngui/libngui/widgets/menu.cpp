@@ -61,13 +61,15 @@ namespace {
 
 class TriggerList {
  public:
-  bool has_trigger(uint32 c) { return list_.find(to_lower(c)) != list_.end(); }
-  bool add_trigger(uint32 c) {
+  bool has_trigger(std::uint32_t c) {
+    return list_.find(to_lower(c)) != list_.end();
+  }
+  bool add_trigger(std::uint32_t c) {
     list_.insert(to_lower(c));
     return true;
   }
 
-  static uint32 to_lower(uint32 c) {
+  static std::uint32_t to_lower(std::uint32_t c) {
     // NewGUI: ASCII only (Haiku: BUnicodeChar::ToLower())
     if (c >= 'A' && c <= 'Z') {
       return c - 'A' + 'a';
@@ -76,18 +78,18 @@ class TriggerList {
   }
 
  private:
-  std::set<uint32> list_;
+  std::set<std::uint32_t> list_;
 };
 
 // The next code point of the UTF-8 \a text at \a position, which moves on;
 // 0 at the end.
-uint32 next_code_point(std::string_view text, std::size_t& position) {
+std::uint32_t next_code_point(std::string_view text, std::size_t& position) {
   if (position >= text.size()) {
     return 0;
   }
   const auto lead = static_cast<unsigned char>(text[position]);
   std::size_t length = 1;
-  uint32 c = lead;
+  std::uint32_t c = lead;
   if ((lead & 0xe0) == 0xc0) {
     length = 2;
     c = lead & 0x1f;
@@ -109,25 +111,25 @@ uint32 next_code_point(std::string_view text, std::size_t& position) {
   return c;
 }
 
-bool is_space(uint32 c) {
+bool is_space(std::uint32_t c) {
   return c == ' ' || (c >= '\t' && c <= '\r') || c == 0x00a0 ||
          (c >= 0x2000 && c <= 0x200a) || c == 0x202f || c == 0x205f ||
          c == 0x3000;
 }
 
-bool is_al_num(uint32 c) {
+bool is_al_num(std::uint32_t c) {
   return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
          (c >= 'A' && c <= 'Z');
 }
 
-bool choose_trigger(std::string_view title, int32& index, uint32& trigger,
-                    TriggerList& triggers) {
+bool choose_trigger(std::string_view title, std::int32_t& index,
+                    std::uint32_t& trigger, TriggerList& triggers) {
   if (title.empty()) {
     return false;
   }
 
   index = 0;
-  uint32 c;
+  std::uint32_t c;
 
   // two runs: first we look out for alphanumeric ASCII characters
   std::size_t next_character = 0;
@@ -138,7 +140,7 @@ bool choose_trigger(std::string_view title, int32& index, uint32& trigger,
       continue;
     }
     trigger = TriggerList::to_lower(c);
-    index = static_cast<int32>(character);
+    index = static_cast<std::int32_t>(character);
     return triggers.add_trigger(c);
   }
 
@@ -151,7 +153,7 @@ bool choose_trigger(std::string_view title, int32& index, uint32& trigger,
       continue;
     }
     trigger = TriggerList::to_lower(c);
-    index = static_cast<int32>(character);
+    index = static_cast<std::int32_t>(character);
     return triggers.add_trigger(c);
   }
 
@@ -296,7 +298,7 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item) {
   return add_item(std::move(item), count_items());
 }
 
-bool Menu::add_item(std::unique_ptr<MenuItem> item, int32 index) {
+bool Menu::add_item(std::unique_ptr<MenuItem> item, std::int32_t index) {
   // NewGUI: refused (Haiku: debugger())
   if (layout_ == MenuLayout::in_matrix) {
     return false;
@@ -331,7 +333,7 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame) {
   // Haiku's inclusive rectangle
   item->bounds_ = {frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1};
 
-  int32 index = count_items();
+  std::int32_t index = count_items();
   if (!insert_item(std::move(item), index)) {
     return false;
   }
@@ -349,7 +351,7 @@ bool Menu::add_item(std::unique_ptr<Menu> submenu) {
                   count_items());
 }
 
-bool Menu::add_item(std::unique_ptr<Menu> submenu, int32 index) {
+bool Menu::add_item(std::unique_ptr<Menu> submenu, std::int32_t index) {
   return add_item(std::make_unique<MenuItem>(std::move(submenu)), index);
 }
 
@@ -361,7 +363,8 @@ bool Menu::add_separator_item() {
   return add_item(std::make_unique<SeparatorItem>(), count_items());
 }
 
-bool Menu::add_list(std::vector<std::unique_ptr<MenuItem>> items, int32 index) {
+bool Menu::add_list(std::vector<std::unique_ptr<MenuItem>> items,
+                    std::int32_t index) {
   for (std::unique_ptr<MenuItem>& item : items) {
     if (!add_item(std::move(item), index++)) {
       return false;
@@ -392,11 +395,11 @@ std::unique_ptr<MenuItem> Menu::remove_item(MenuItem* item) {
   return remove_item_at(index_of(item));
 }
 
-std::unique_ptr<MenuItem> Menu::remove_item(int32 index) {
+std::unique_ptr<MenuItem> Menu::remove_item(std::int32_t index) {
   return remove_item_at(index);
 }
 
-bool Menu::remove_items(int32 index, int32 count) {
+bool Menu::remove_items(std::int32_t index, std::int32_t count) {
   // NewGUI: a menu bar's menus close before its items leave (see
   // remove_item_at()), and the range is taken from the items left after
   // MenusEnded(), which may destroy the bar or change its items
@@ -409,14 +412,14 @@ bool Menu::remove_items(int32 index, int32 count) {
 
   // We iterate backwards because it's simpler
   // NewGUI: in 64 bits, so that a large count does not overflow
-  int64 i = std::min(static_cast<int64>(index) + count - 1,
-                     static_cast<int64>(count_items()) - 1);
+  std::int64_t i = std::min(static_cast<std::int64_t>(index) + count - 1,
+                            static_cast<std::int64_t>(count_items()) - 1);
   // NOTE: the range check for "index" is done after
   // calculating the last index to be removed, so
   // that the range is not "shifted" unintentionally
-  index = std::max((int32)0, index);
+  index = std::max((std::int32_t)0, index);
   for (; i >= index; i--) {
-    if (remove_item_at(static_cast<int32>(i)) != nullptr) {
+    if (remove_item_at(static_cast<std::int32_t>(i)) != nullptr) {
       success = true;
     }
   }
@@ -428,22 +431,24 @@ std::unique_ptr<MenuItem> Menu::remove_item(Menu* submenu) {
   return remove_item_at(index_of(submenu));
 }
 
-int32 Menu::count_items() const { return static_cast<int32>(items_.size()); }
+std::int32_t Menu::count_items() const {
+  return static_cast<std::int32_t>(items_.size());
+}
 
-MenuItem* Menu::item_at(int32 index) const {
+MenuItem* Menu::item_at(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }
   return items_[static_cast<std::size_t>(index)].get();
 }
 
-Menu* Menu::submenu_at(int32 index) const {
+Menu* Menu::submenu_at(std::int32_t index) const {
   MenuItem* item = item_at(index);
   return item != nullptr ? item->submenu() : nullptr;
 }
 
-int32 Menu::index_of(const MenuItem* item) const {
-  for (int32 i = 0; i < count_items(); i++) {
+std::int32_t Menu::index_of(const MenuItem* item) const {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     if (item_at(i) == item) {
       return i;
     }
@@ -451,8 +456,8 @@ int32 Menu::index_of(const MenuItem* item) const {
   return -1;
 }
 
-int32 Menu::index_of(const Menu* submenu) const {
-  for (int32 i = 0; i < count_items(); i++) {
+std::int32_t Menu::index_of(const Menu* submenu) const {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     if (item_at(i)->submenu() == submenu) {
       return i;
     }
@@ -462,7 +467,7 @@ int32 Menu::index_of(const Menu* submenu) const {
 }
 
 MenuItem* Menu::find_item(std::string_view label) const {
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
     if (item->label() == label) {
       return item;
@@ -479,8 +484,8 @@ MenuItem* Menu::find_item(std::string_view label) const {
   return nullptr;
 }
 
-MenuItem* Menu::find_item(uint32 command) const {
-  for (int32 i = 0; i < count_items(); i++) {
+MenuItem* Menu::find_item(std::uint32_t command) const {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
     if (item->Message() != nullptr && item->Command() == command) {
       return item;
@@ -498,7 +503,7 @@ MenuItem* Menu::find_item(uint32 command) const {
 }
 
 void Menu::set_target_for_items(const BHandler* handler) {
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->SetTarget(handler);
   }
 }
@@ -506,7 +511,7 @@ void Menu::set_target_for_items(const BHandler* handler) {
 void
 // NOLINTNEXTLINE(performance-unnecessary-value-param): Haiku's API
 Menu::set_target_for_items(BMessenger messenger) {
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->SetTarget(messenger);
   }
 }
@@ -569,7 +574,7 @@ bool Menu::is_redraw_after_sticky() const { return false; }
 float Menu::max_content_width() const { return max_content_width_; }
 
 MenuItem* Menu::find_marked() const {
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
 
     if (item->is_marked()) {
@@ -580,8 +585,8 @@ MenuItem* Menu::find_marked() const {
   return nullptr;
 }
 
-int32 Menu::find_marked_index() const {
-  for (int32 i = 0; i < count_items(); i++) {
+std::int32_t Menu::find_marked_index() const {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
 
     if (item->is_marked()) {
@@ -654,8 +659,9 @@ void Menu::draw_background(look::DrawContext& context) {
 void Menu::draw_items(look::DrawContext& context) {
   // NewGUI: a menu bar draws the items that fit, then "»" for the others
   const auto* bar = dynamic_cast<const MenuBar*>(this);
-  int32 item_count = bar != nullptr ? bar->visible_count() : count_items();
-  for (int32 i = 0; i < item_count; i++) {
+  std::int32_t item_count =
+      bar != nullptr ? bar->visible_count() : count_items();
+  for (std::int32_t i = 0; i < item_count; i++) {
     item_at(i)->draw(context);
   }
   if (bar != nullptr && bar->has_overflow()) {
@@ -677,7 +683,7 @@ void Menu::sort_items(int (*compare)(const MenuItem*, const MenuItem*)) {
   }
 }
 
-bool Menu::swap_items(int32 index_a, int32 index_b) {
+bool Menu::swap_items(std::int32_t index_a, std::int32_t index_b) {
   if (item_at(index_a) == nullptr || item_at(index_b) == nullptr) {
     return false;
   }
@@ -694,7 +700,7 @@ bool Menu::swap_items(int32 index_a, int32 index_b) {
   return true;
 }
 
-bool Menu::move_item(int32 index_from, int32 index_to) {
+bool Menu::move_item(std::int32_t index_from, std::int32_t index_to) {
   if (item_at(index_from) == nullptr || item_at(index_to) == nullptr) {
     return false;
   }
@@ -733,7 +739,7 @@ void Menu::init_data() {
   SetViewColor(std::nullopt);
 }
 
-bool Menu::insert_item(std::unique_ptr<MenuItem> item, int32 index) {
+bool Menu::insert_item(std::unique_ptr<MenuItem> item, std::int32_t index) {
   if (index < 0 || index > count_items()) {
     return false;
   }
@@ -763,7 +769,7 @@ bool Menu::insert_item(std::unique_ptr<MenuItem> item, int32 index) {
   return true;
 }
 
-std::unique_ptr<MenuItem> Menu::remove_item_at(int32 index) {
+std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index) {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }
@@ -775,7 +781,7 @@ std::unique_ptr<MenuItem> Menu::remove_item_at(int32 index) {
   // new item may have its address.
   if (auto* bar = dynamic_cast<MenuBar*>(this);
       bar != nullptr && bar->has_overflow()) {
-    const uint64 removing = item_at(index)->serial_;
+    const std::uint64_t removing = item_at(index)->serial_;
     if (!bar->restore_overflow_for_change()) {
       return nullptr;
     }
@@ -786,7 +792,7 @@ std::unique_ptr<MenuItem> Menu::remove_item_at(int32 index) {
     if (found == items_.end()) {
       return nullptr;
     }
-    index = static_cast<int32>(found - items_.begin());
+    index = static_cast<std::int32_t>(found - items_.begin());
   }
 
   // NewGUI: deselected first, so that its open submenus close and go
@@ -821,7 +827,7 @@ bool Menu::relayout_if_needed() {
   return false;
 }
 
-void Menu::layout_items(int32 index) {
+void Menu::layout_items(std::int32_t index) {
   calc_triggers();
 
   float width;
@@ -858,7 +864,7 @@ gfx::Size Menu::validate_preferred_size() {
   return preferred_;
 }
 
-void Menu::compute_layout(int32 index, bool best_fit, bool move_items,
+void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
                           float* width, float* height) {
   // TODO: Take "best_fit", "move_items", "index" into account,
   // Recalculate only the needed items,
@@ -928,7 +934,7 @@ void Menu::compute_layout(int32 index, bool best_fit, bool move_items,
   }
 }
 
-void Menu::compute_column_layout(int32 index, bool /* best_fit*/,
+void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
                                  bool move_items,
                                  const gfx::Rect* override_frame,
                                  gfx::Rect& frame) {
@@ -1027,20 +1033,20 @@ void Menu::compute_column_layout(int32 index, bool /* best_fit*/,
 
   // Finally update the "right" coordinate of all items
   if (move_items) {
-    for (int32 i = 0; i < count_items(); i++) {
+    for (std::int32_t i = 0; i < count_items(); i++) {
       item_at(i)->bounds_.x1 = frame.x1;
     }
   }
 }
 
-void Menu::compute_row_layout(int32 /* index*/, bool best_fit, bool move_items,
-                              gfx::Rect& frame) {
+void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
+                              bool move_items, gfx::Rect& frame) {
   const text::FontHeight fh =
       detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
   frame = {0.0f, 0.0f, 0.0f,
            std::ceil(fh.ascent + fh.descent + pad_.y0 + pad_.y1)};
 
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
 
     float width, height;
@@ -1055,7 +1061,7 @@ void Menu::compute_row_layout(int32 /* index*/, bool best_fit, bool move_items,
   }
 
   if (move_items) {
-    for (int32 i = 0; i < count_items(); i++) {
+    for (std::int32_t i = 0; i < count_items(); i++) {
       item_at(i)->bounds_.y1 = frame.y1;
     }
   }
@@ -1069,7 +1075,7 @@ void Menu::compute_row_layout(int32 /* index*/, bool best_fit, bool move_items,
 
 void Menu::compute_matrix_layout(gfx::Rect& frame) {
   frame = {0, 0, 0, 0};
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
     if (item != nullptr) {
       frame.x0 = std::min(frame.x0, item->bounds_.x0);
@@ -1090,7 +1096,7 @@ void Menu::cache_font_info() {
 
 void Menu::item_marked(MenuItem* item) {
   if (is_radio_mode()) {
-    for (int32 i = 0; i < count_items(); i++) {
+    for (std::int32_t i = 0; i < count_items(); i++) {
       if (item_at(i) != item) {
         item_at(i)->set_marked(false);
       }
@@ -1103,13 +1109,13 @@ void Menu::item_marked(MenuItem* item) {
 }
 
 void Menu::install(BWindow* target) {
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->install(target);
   }
 }
 
 void Menu::uninstall() {
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->uninstall();
   }
 }
@@ -1118,7 +1124,7 @@ void Menu::calc_triggers() {
   TriggerList trigger_list;
 
   // Gathers the existing triggers set by the user
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     char trigger = item_at(i)->trigger();
     if (trigger != 0) {
       trigger_list.add_trigger(static_cast<unsigned char>(trigger));
@@ -1126,11 +1132,11 @@ void Menu::calc_triggers() {
   }
 
   // Set triggers for items which don't have one yet
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
     if (item->trigger() == 0) {
-      uint32 trigger;
-      int32 index;
+      std::uint32_t trigger;
+      std::int32_t index;
       if (choose_trigger(item->label(), index, trigger, trigger_list)) {
         item->set_automatic_trigger(index, trigger);
       }
@@ -1428,8 +1434,9 @@ MenuItem* Menu::hit_test_items(gfx::Point where) const {
 
   // NewGUI: of a menu bar the items that fit, and "»"
   const auto* bar = dynamic_cast<const MenuBar*>(this);
-  int32 item_count = bar != nullptr ? bar->visible_count() : count_items();
-  for (int32 i = 0; i < item_count; i++) {
+  std::int32_t item_count =
+      bar != nullptr ? bar->visible_count() : count_items();
+  for (std::int32_t i = 0; i < item_count; i++) {
     MenuItem* item = item_at(i);
     if (item->frame().contains(where) &&
         dynamic_cast<SeparatorItem*>(item) == nullptr) {
@@ -1563,7 +1570,7 @@ bool details::MenuFrame::check_for_scrolling(gfx::Point screen) {
   const gfx::Rect lower_frame = lower_scroller_->Frame();
   const gfx::Rect upper_frame = upper_scroller_->Frame();
 
-  int32 delta = 0;
+  std::int32_t delta = 0;
   if (lower_scroller_->is_enabled() && lower_frame.contains(cursor)) {
     delta = 1;
   } else if (upper_scroller_->is_enabled() && upper_frame.contains(cursor)) {
@@ -1739,7 +1746,7 @@ void Menu::GetAccessibleItems(
   if (items == nullptr) {
     return;
   }
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     const MenuItem* item = item_at(i);
     accessibility::AccessibleItem entry;
     entry.frame = item->frame();
@@ -1771,7 +1778,8 @@ void Menu::GetAccessibleItems(
 }
 
 std::expected<void, Error> Menu::PerformAccessibleItemAction(
-    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
+    std::int32_t index, accessibility::AccessibleAction action,
+    const BMessage& data) {
   MenuItem* item = item_at(index);
   if (item == nullptr) {
     return Failure(ErrorCode::NotFound, "no such item");

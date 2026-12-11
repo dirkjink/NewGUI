@@ -46,14 +46,15 @@ std::uint8_t byte(float component) {
 
 // \a color as ColorControl's value: red, green and blue in the upper three
 // bytes.
-int32 to_value(const gfx::Color& color) {
-  return static_cast<int32>((static_cast<std::uint32_t>(byte(color.r)) << 24) |
-                            (static_cast<std::uint32_t>(byte(color.g)) << 16) |
-                            (static_cast<std::uint32_t>(byte(color.b)) << 8));
+std::int32_t to_value(const gfx::Color& color) {
+  return static_cast<std::int32_t>(
+      (static_cast<std::uint32_t>(byte(color.r)) << 24) |
+      (static_cast<std::uint32_t>(byte(color.g)) << 16) |
+      (static_cast<std::uint32_t>(byte(color.b)) << 8));
 }
 
 // ColorControl's \a value as an opaque color.
-gfx::Color from_value(int32 value) {
+gfx::Color from_value(std::int32_t value) {
   const auto bits = static_cast<std::uint32_t>(value);
   return gfx::Color::from_rgba8(static_cast<std::uint8_t>(bits >> 24),
                                 static_cast<std::uint8_t>(bits >> 16),
@@ -142,9 +143,10 @@ void ColorWell::set_color(const gfx::Color& color) {
 
 gfx::Color ColorWell::color() const { return from_value(value()); }
 
-void ColorWell::set_value(int32 value) {
+void ColorWell::set_value(std::int32_t value) {
   // only the color's bytes
-  value = static_cast<int32>(static_cast<std::uint32_t>(value) & 0xFFFFFF00u);
+  value = static_cast<std::int32_t>(static_cast<std::uint32_t>(value) &
+                                    0xFFFFFF00u);
   if (value == this->value()) {
     return;
   }
@@ -291,7 +293,7 @@ void ColorWell::MouseUp(gfx::Point /* where*/) {
 void ColorWell::MessageReceived(BMessage* message) {
   if (message->what == picker_color) {
     if (picker_ != nullptr) {
-      const int32 value = picker_->control()->value();
+      const std::int32_t value = picker_->control()->value();
       if (value != this->value()) {
         set_value(value);
         (void)Invoke();
@@ -415,7 +417,7 @@ std::expected<void, Error> ColorWell::PerformAccessibleAction(
     }
     bytes = (bytes << 4) | static_cast<std::uint32_t>(digit);
   }
-  const auto packed = static_cast<int32>(bytes << 8);
+  const auto packed = static_cast<std::int32_t>(bytes << 8);
   if (packed != this->value()) {
     set_value(packed);
     (void)Invoke();

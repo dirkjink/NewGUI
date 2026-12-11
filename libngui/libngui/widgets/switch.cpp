@@ -143,7 +143,7 @@ BAlignment Switch::LayoutAlignment() {
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
 
-void Switch::set_value(int32 value) {
+void Switch::set_value(std::int32_t value) {
   value = value == control_off ? control_off : control_on;
   if (value != this->value()) {
     Control::set_value_no_update(value);

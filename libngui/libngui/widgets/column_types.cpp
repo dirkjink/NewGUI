@@ -373,7 +373,7 @@ GraphColumn::GraphColumn(std::string_view title, float width, float min_width,
 void GraphColumn::draw_field(Field* field, BView* owner,
                              look::DrawContext& context, gfx::Rect rect,
                              const gfx::Color& text_color) {
-  const int32 value =
+  const std::int32_t value =
       std::clamp(static_cast<IntegerField*>(field)->value(), 0, 100);
 
   // a frame inside the margins, two pixels off the row's edges

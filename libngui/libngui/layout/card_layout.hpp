@@ -23,9 +23,9 @@ class NGUI_EXPORT CardLayout : public AbstractLayout {
 
   LayoutItem* visible_item() const;
   /*!< The item shown, or nullptr. */
-  int32 visible_index() const;
+  std::int32_t visible_index() const;
   /*!< Its index, or -1. */
-  void set_visible_item(int32 index);
+  void set_visible_item(std::int32_t index);
   /*!< Shows item \a index (none if out of range). */
   void set_visible_item(LayoutItem* item);
   /*!< Shows \a item, which must be an item of the
@@ -52,9 +52,9 @@ class NGUI_EXPORT CardLayout : public AbstractLayout {
   void do_layout() override;
   /*!< Places the visible item. */
 
-  bool item_added(LayoutItem* item, int32 at_index) override;
+  bool item_added(LayoutItem* item, std::int32_t at_index) override;
   /*!< Shows the first item, hides the others. */
-  void item_removed(LayoutItem* item, int32 from_index) override;
+  void item_removed(LayoutItem* item, std::int32_t from_index) override;
   /*!< Shows none if the visible one is removed. */
 
  private:

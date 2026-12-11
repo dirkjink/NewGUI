@@ -116,7 +116,7 @@ void RadioButton::KeyDown(std::string_view bytes) {
   }
 }
 
-void RadioButton::set_value(int32 value) {
+void RadioButton::set_value(std::int32_t value) {
   if (value != this->value()) {
     Control::set_value_no_update(value);
     Invalidate();

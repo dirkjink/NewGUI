@@ -41,7 +41,7 @@ class Menu;
 class NGUI_EXPORT MenuItem : public BInvoker {
  public:
   MenuItem(std::string_view label, std::unique_ptr<BMessage> message,
-           uint32 shortcut = 0, BModifierFlags modifiers = {});
+           std::uint32_t shortcut = 0, BModifierFlags modifiers = {});
   /*!< An item with \a label that sends \a message;
        \a shortcut is a character typed with
        \a modifiers. */
@@ -67,7 +67,7 @@ class NGUI_EXPORT MenuItem : public BInvoker {
   virtual void set_trigger(char trigger);
   /*!< The character that chooses it from the keyboard;
        0 for one chosen by the menu. */
-  void set_shortcut(uint32 shortcut, BModifierFlags modifiers);
+  void set_shortcut(std::uint32_t shortcut, BModifierFlags modifiers);
   /*!< The keyboard shortcut: \a shortcut with
        \a modifiers, always with Command unless
        BModifier::NoCommand is given; installed in
@@ -82,7 +82,7 @@ class NGUI_EXPORT MenuItem : public BInvoker {
   /*!< Whether it is marked. */
   char trigger() const;
   /*!< The trigger set with set_trigger(), or 0. */
-  uint32 shortcut(BModifierFlags* modifiers = nullptr) const;
+  std::uint32_t shortcut(BModifierFlags* modifiers = nullptr) const;
   /*!< The shortcut character; its modifiers in
        \a modifiers. */
   Menu* submenu() const;
@@ -129,9 +129,9 @@ class NGUI_EXPORT MenuItem : public BInvoker {
   void uninstall();
   void set_super(Menu* super_menu);
   void select(bool select);
-  void set_automatic_trigger(int32 index, uint32 trigger);
+  void set_automatic_trigger(std::int32_t index, std::uint32_t trigger);
 
-  static uint64 next_serial();
+  static std::uint64_t next_serial();
   void init_menu_data(std::unique_ptr<Menu> menu);
   bool is_activated() const;
   void draw_mark_symbol(look::DrawContext& context);
@@ -148,14 +148,14 @@ class NGUI_EXPORT MenuItem : public BInvoker {
   // Haiku's inclusive rectangle
   BModifierFlags modifiers_;
   float cached_width_ = 0;
-  int32 trigger_index_ = -1;
+  std::int32_t trigger_index_ = -1;
   char user_trigger_ = 0;
   bool mark_ = false;
   bool enabled_ = true;
   bool selected_ = false;
-  uint32 trigger_ = 0;
-  uint32 shortcut_ = 0;
-  const uint64 serial_ = next_serial();
+  std::uint32_t trigger_ = 0;
+  std::uint32_t shortcut_ = 0;
+  const std::uint64_t serial_ = next_serial();
   // NewGUI: unique in the process, never reused, so
   // that an item is found again after a hook that may
   // have destroyed it: a new item may get its address

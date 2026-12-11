@@ -83,7 +83,7 @@ std::uint32_t DisplayListBuilder::add_clip(const Region& clip,
                                            std::span<const RRect> shapes) {
   std::vector<IntRect> rects;
   rects.reserve(static_cast<std::size_t>(clip.count_rects()));
-  for (int32 i = 0; i < clip.count_rects(); i++) {
+  for (std::int32_t i = 0; i < clip.count_rects(); i++) {
     rects.push_back(clip.rect_at(i));
   }
 

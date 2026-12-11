@@ -41,7 +41,7 @@ std::string TextOf(const widgets::ListItem* item) {
 std::vector<std::string> Visible(const widgets::OutlineListView& list) {
   std::vector<std::string> texts;
   texts.reserve(static_cast<std::size_t>(list.count_items()));
-  for (int32 i = 0; i < list.count_items(); i++) {
+  for (std::int32_t i = 0; i < list.count_items(); i++) {
     texts.push_back(TextOf(list.item_at(i)));
   }
   return texts;
@@ -51,7 +51,7 @@ std::vector<std::string> Visible(const widgets::OutlineListView& list) {
 std::vector<std::string> Full(const widgets::OutlineListView& list) {
   std::vector<std::string> texts;
   texts.reserve(static_cast<std::size_t>(list.full_list_count_items()));
-  for (int32 i = 0; i < list.full_list_count_items(); i++) {
+  for (std::int32_t i = 0; i < list.full_list_count_items(); i++) {
     texts.push_back(TextOf(list.full_list_item_at(i)));
   }
   return texts;
@@ -98,10 +98,10 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
   widgets::ListItem* kits = list.full_list_item_at(0);
   widgets::ListItem* interface = list.full_list_item_at(2);
   const std::vector<std::string> all = Visible(list);
-  const uint32 supportLevel = list.full_list_item_at(1)->outline_level();
+  const std::uint32_t supportLevel = list.full_list_item_at(1)->outline_level();
   widgets::ListItem* superOfBView = list.superitem(list.full_list_item_at(3));
-  const int32 direct = list.count_items_under(kits, true);
-  const int32 under = list.count_items_under(kits, false);
+  const std::int32_t direct = list.count_items_under(kits, true);
+  const std::int32_t under = list.count_items_under(kits, false);
   widgets::ListItem* second = list.item_under_at(kits, true, 1);
   list.collapse(interface);
   const std::vector<std::string> interfaceCollapsed = Visible(list);
@@ -184,7 +184,8 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
     return TextOf(item) == "Storage";
   });
   list.collapse(list.full_list_item_at(2));
-  const int32 fourthRow = list.full_list_index_of(gfx::Point{20, 3 * 17 + 8});
+  const std::int32_t fourthRow =
+      list.full_list_index_of(gfx::Point{20, 3 * 17 + 8});
   float width = 0;
   float height = 0;
   list.GetPreferredSize(&width, &height);
@@ -244,8 +245,8 @@ TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
   list.select(3);
   const std::string selected = TextOf(list.item_at(list.current_selection()));
   list.collapse(kits);
-  const int32 afterCollapse = list.current_selection();
-  const int32 fullAfterCollapse = list.full_list_current_selection();
+  const std::int32_t afterCollapse = list.current_selection();
+  const std::int32_t fullAfterCollapse = list.full_list_current_selection();
   list.expand(kits);
   (void)list.add_item(std::make_unique<widgets::StringItem>("Group", 1, false),
                       3);
@@ -463,8 +464,9 @@ TEST(OutlineListViewTest, NegativeCountsAndChangingWalksAreSafe) {
 
   // When
   const bool minusOne = list.remove_items(0, -1);
-  const bool smallest = list.remove_items(0, std::numeric_limits<int32>::min());
-  const int32 count = list.full_list_count_items();
+  const bool smallest =
+      list.remove_items(0, std::numeric_limits<std::int32_t>::min());
+  const std::int32_t count = list.full_list_count_items();
   std::vector<std::string> visited;
   list.full_list_do_for_each([&](widgets::ListItem* item) {
     visited.push_back(TextOf(item));
@@ -492,12 +494,12 @@ TEST(OutlineListViewTest, DeepOutlinesAreSorted) {
   // level and ran out of stack on deep outlines.
   //
   // Given
-  constexpr int32 kDepth = 100000;
+  constexpr std::int32_t kDepth = 100000;
   widgets::OutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
   (void)list.add_item(std::make_unique<widgets::StringItem>("b"));
-  for (int32 level = 0; level < kDepth; level++) {
+  for (std::int32_t level = 0; level < kDepth; level++) {
     (void)list.add_item(std::make_unique<widgets::StringItem>(
-        level == 0 ? "a" : "x", static_cast<uint32>(level), false));
+        level == 0 ? "a" : "x", static_cast<std::uint32_t>(level), false));
   }
 
   // When
@@ -510,7 +512,7 @@ TEST(OutlineListViewTest, DeepOutlinesAreSorted) {
   ASSERT_EQ(list.full_list_count_items(), kDepth + 1);
   EXPECT_EQ(TextOf(list.full_list_item_at(0)), "a");
   EXPECT_EQ(list.full_list_item_at(kDepth - 1)->outline_level(),
-            static_cast<uint32>(kDepth - 1));
+            static_cast<std::uint32_t>(kDepth - 1));
   EXPECT_EQ(TextOf(list.full_list_item_at(kDepth)), "b");
   EXPECT_EQ(Visible(list), (std::vector<std::string>{"a", "b"}));
 }
@@ -537,7 +539,7 @@ class OutlineWindow : public BWindow {
     for (const std::string& text : Visible(*fList)) {
       (void)reply.AddString("visible", text);
     }
-    const int32 selection = fList->current_selection();
+    const std::int32_t selection = fList->current_selection();
     (void)reply.AddString(
         "selected", selection >= 0 ? TextOf(fList->item_at(selection)) : "");
     (void)message->SendReply(reply);
@@ -569,7 +571,7 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   (void)window.SendMessage(activated);
   widgets::OutlineListView probe("probe");
   const float indent = probe.Look().default_item_spacing(fixed);
-  const auto click = [&](float x, int32 item) {
+  const auto click = [&](float x, std::int32_t item) {
     for (std::uint32_t what : {kMouseDown, kMouseUp}) {
       BMessage message(what);
       (void)message.AddPoint("where", {x, static_cast<float>(item) * 17 + 8});

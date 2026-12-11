@@ -151,21 +151,21 @@ TEST(SwitchStepperTest, ASwitchIsOnOrOff) {
   // When
   const gfx::Size preferred = toggle->PreferredSize();
   toggle->ResizeTo(preferred.w, preferred.h);
-  const int32 initial = toggle->value();
+  const std::int32_t initial = toggle->value();
   Record(*toggle);
   toggle->KeyDown(" ");
-  const int32 afterSpace = toggle->value();
+  const std::int32_t afterSpace = toggle->value();
   toggle->Invalidate();
   Record(*toggle);
   toggle->KeyDown("\n");
-  const int32 afterEnter = toggle->value();
+  const std::int32_t afterEnter = toggle->value();
   toggle->MouseDown({5, 5});
   toggle->MouseUp({5, 5});
-  const int32 afterClick = toggle->value();
+  const std::int32_t afterClick = toggle->value();
   toggle->MouseDown({5, 5});
   toggle->MouseMoved({500, 5}, BMouseTransit::Exited, nullptr);
   toggle->MouseUp({500, 5});
-  const int32 afterOutside = toggle->value();
+  const std::int32_t afterOutside = toggle->value();
   toggle->set_value(7);
   accessibility::AccessibleInfo info;
   toggle->GetAccessibleInfo(&info);

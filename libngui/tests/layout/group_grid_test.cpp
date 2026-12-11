@@ -40,8 +40,8 @@ BView* AddBox(layout::Layout* layout, gfx::Size min,
   return view;
 }
 
-BView* AddCell(layout::GridLayout* grid, gfx::Size min, int32 column, int32 row,
-               int32 columns = 1) {
+BView* AddCell(layout::GridLayout* grid, gfx::Size min, std::int32_t column,
+               std::int32_t row, std::int32_t columns = 1) {
   BView* view =
       grid->add_view(std::make_unique<BView>("cell"), column, row, columns)
           ->view();
@@ -231,7 +231,7 @@ TEST(GridLayoutTest, CellsAndSpansAreLaidOut) {
   layout::LayoutItem* secondCellOfC = grid->item_at(1, 1);
   layout::LayoutItem* added =
       grid->add_item(layout::SpaceLayoutItem::create_glue());
-  const int32 columnsAfterAdd = grid->count_columns();
+  const std::int32_t columnsAfterAdd = grid->count_columns();
   std::unique_ptr<layout::LayoutItem> removed = grid->remove_item(cItem);
 
   // Then

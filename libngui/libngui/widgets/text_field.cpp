@@ -329,7 +329,7 @@ void TextField::set_text(std::string_view text) {
 
 std::string_view TextField::text() const { return text_->text(); }
 
-int32 TextField::text_length() const { return text_->text_length(); }
+std::int32_t TextField::text_length() const { return text_->text_length(); }
 
 void TextField::mark_as_invalid(bool invalid) {
   const look::ControlStateFlags look = look_;

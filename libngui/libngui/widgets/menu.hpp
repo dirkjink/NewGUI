@@ -86,45 +86,46 @@ class NGUI_EXPORT Menu : public BView {
 
   bool add_item(std::unique_ptr<MenuItem> item);
   /*!< Adds \a item at the end (not in a matrix). */
-  bool add_item(std::unique_ptr<MenuItem> item, int32 index);
+  bool add_item(std::unique_ptr<MenuItem> item, std::int32_t index);
   /*!< Adds \a item at \a index (not in a matrix). */
   bool add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame);
   /*!< Adds \a item at \a frame (only in a matrix). */
   bool add_item(std::unique_ptr<Menu> submenu);
   /*!< Adds an item that opens \a submenu. */
-  bool add_item(std::unique_ptr<Menu> submenu, int32 index);
+  bool add_item(std::unique_ptr<Menu> submenu, std::int32_t index);
   /*!< Adds an item that opens \a submenu at \a index. */
   bool add_item(std::unique_ptr<Menu> submenu, gfx::Rect frame);
   /*!< Adds an item that opens \a submenu at \a frame. */
   bool add_separator_item();
   /*!< Adds a separator at the end. */
-  bool add_list(std::vector<std::unique_ptr<MenuItem>> items, int32 index);
+  bool add_list(std::vector<std::unique_ptr<MenuItem>> items,
+                std::int32_t index);
   /*!< Inserts \a items at \a index, in order (Haiku's
        AddList() of a BList); false if one could not be
        added (it and the rest are destroyed). */
   std::unique_ptr<MenuItem> remove_item(MenuItem* item);
   /*!< Takes \a item out; nullptr if it is not here. */
-  std::unique_ptr<MenuItem> remove_item(int32 index);
+  std::unique_ptr<MenuItem> remove_item(std::int32_t index);
   /*!< Takes item \a index out. */
-  bool remove_items(int32 index, int32 count);
+  bool remove_items(std::int32_t index, std::int32_t count);
   /*!< Removes and destroys \a count items from
        \a index. */
   std::unique_ptr<MenuItem> remove_item(Menu* submenu);
   /*!< Takes the item of \a submenu out. */
 
-  int32 count_items() const;
+  std::int32_t count_items() const;
   /*!< The number of items. */
-  MenuItem* item_at(int32 index) const;
+  MenuItem* item_at(std::int32_t index) const;
   /*!< Item \a index, or nullptr. */
-  Menu* submenu_at(int32 index) const;
+  Menu* submenu_at(std::int32_t index) const;
   /*!< The submenu of item \a index, or nullptr. */
-  int32 index_of(const MenuItem* item) const;
+  std::int32_t index_of(const MenuItem* item) const;
   /*!< The index of \a item, or -1. */
-  int32 index_of(const Menu* submenu) const;
+  std::int32_t index_of(const Menu* submenu) const;
   /*!< The index of the item of \a submenu, or -1. */
   MenuItem* find_item(std::string_view label) const;
   /*!< The item labeled \a label, also in submenus. */
-  MenuItem* find_item(uint32 command) const;
+  MenuItem* find_item(std::uint32_t command) const;
   /*!< The item whose message is \a command, also in
        submenus. */
 
@@ -162,7 +163,7 @@ class NGUI_EXPORT Menu : public BView {
 
   MenuItem* find_marked() const;
   /*!< The first marked item, or nullptr. */
-  int32 find_marked_index() const;
+  std::int32_t find_marked_index() const;
   /*!< The index of the first marked item, or -1. */
 
   Menu* supermenu() const;
@@ -216,9 +217,9 @@ class NGUI_EXPORT Menu : public BView {
 
   void sort_items(int (*compare)(const MenuItem*, const MenuItem*));
   /*!< Sorts the items, keeping equal ones in order. */
-  bool swap_items(int32 index_a, int32 index_b);
+  bool swap_items(std::int32_t index_a, std::int32_t index_b);
   /*!< Swaps two items. */
-  bool move_item(int32 index_from, int32 index_to);
+  bool move_item(std::int32_t index_from, std::int32_t index_to);
   /*!< Moves an item to another index. */
 
   // Accessibility
@@ -233,7 +234,7 @@ class NGUI_EXPORT Menu : public BView {
        with a submenu, disabled; separators as splitter;
        click. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, accessibility::AccessibleAction action,
+      std::int32_t index, accessibility::AccessibleAction action,
       const BMessage& data) override;
   /*!< Click chooses the item of an open menu (a submenu opens),
        as Enter does. */
@@ -256,17 +257,17 @@ class NGUI_EXPORT Menu : public BView {
   friend class details::MenuFrame;
 
   void init_data();
-  bool insert_item(std::unique_ptr<MenuItem> item, int32 index);
+  bool insert_item(std::unique_ptr<MenuItem> item, std::int32_t index);
   void add_dynamic_items();
-  std::unique_ptr<MenuItem> remove_item_at(int32 index);
+  std::unique_ptr<MenuItem> remove_item_at(std::int32_t index);
   bool relayout_if_needed();
-  void layout_items(int32 index);
+  void layout_items(std::int32_t index);
   gfx::Size validate_preferred_size();
-  void compute_layout(int32 index, bool best_fit, bool move_items, float* width,
-                      float* height);
-  void compute_column_layout(int32 index, bool best_fit, bool move_items,
+  void compute_layout(std::int32_t index, bool best_fit, bool move_items,
+                      float* width, float* height);
+  void compute_column_layout(std::int32_t index, bool best_fit, bool move_items,
                              const gfx::Rect* override_frame, gfx::Rect& frame);
-  void compute_row_layout(int32 index, bool best_fit, bool move_items,
+  void compute_row_layout(std::int32_t index, bool best_fit, bool move_items,
                           gfx::Rect& frame);
   void compute_matrix_layout(gfx::Rect& frame);
   void cache_font_info();

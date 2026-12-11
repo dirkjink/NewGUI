@@ -49,7 +49,7 @@ class MenuTracker : public MenuTracking {
   std::weak_ptr<bool> alive() const;
   // \a screen is the mouse position, if known (not when the
   // keyboard starts).
-  void start(int32 menu_index, bool sticky, bool show_menu,
+  void start(std::int32_t menu_index, bool sticky, bool show_menu,
              const gfx::Rect* special_rect, std::optional<gfx::Point> screen,
              std::uint32_t buttons);
   // Shows the stand-alone root in a popup of \a window and tracks

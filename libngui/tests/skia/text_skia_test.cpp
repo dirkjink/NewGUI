@@ -904,7 +904,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  const auto item = [](std::string_view label, uint32 shortcut = 0,
+  const auto item = [](std::string_view label, std::uint32_t shortcut = 0,
                        BModifierFlags modifiers = {}) {
     return std::make_unique<widgets::MenuItem>(
         label, std::make_unique<BMessage>(1), shortcut, modifiers);
@@ -1367,7 +1367,8 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
                                 kFollowLeftTop, BViewFlag::WillDraw));
     form.SetViewColor(
         look::Palette::get_default().get(look::ColorRole::panel_background));
-    const auto spinner = [&form](const char* label, float top, int32 value,
+    const auto spinner = [&form](const char* label, float top,
+                                 std::int32_t value,
                                  widgets::SpinnerButtonStyle style) {
       auto made = std::make_unique<widgets::Spinner>(
           gfx::Rect{10, top, 250, top + 24}, label, label, nullptr);
@@ -1421,8 +1422,8 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
 std::unique_ptr<gfx::Bitmap> DiscIcon() {
   auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, 16, 16},
                                             gfx::ColorSpace::rgba32);
-  for (int32 y = 0; y < 16; y++) {
-    for (int32 x = 0; x < 16; x++) {
+  for (std::int32_t y = 0; y < 16; y++) {
+    for (std::int32_t x = 0; x < 16; x++) {
       const float dx = static_cast<float>(x) + 0.5f - 8;
       const float dy = static_cast<float>(y) + 0.5f - 8;
       const float coverage =
@@ -1777,8 +1778,8 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   {
     // B_RGBA32: blue, green, red, alpha
     const std::span<std::uint8_t> bits = bitmap.bits();
-    for (int32 y = 0; y < 32; y++) {
-      for (int32 x = 0; x < 32; x++) {
+    for (std::int32_t y = 0; y < 32; y++) {
+      for (std::int32_t x = 0; x < 32; x++) {
         std::uint8_t* pixel = bits.data() + y * bitmap.bytes_per_row() + x * 4;
         pixel[0] = 40;
         pixel[1] = static_cast<std::uint8_t>(y * 8);
@@ -1945,7 +1946,8 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   widgets::TextView* shown = field("shown");
   shown->set_text(bullets);
 
-  const auto render = [&](widgets::TextView& view, int32 caret, float scale) {
+  const auto render = [&](widgets::TextView& view, std::int32_t caret,
+                          float scale) {
     view.MakeFocus(true);
     view.select(caret, caret);
     const DisplayListRef list = RecordTree(view, *text);
@@ -2079,7 +2081,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
   auto owned = std::make_unique<RecordingAlert>(*text);
   RecordingAlert* alert = owned.get();
   const BMessenger messenger =
-      *widgets::Alert::go(std::move(owned), [](int32) {});
+      *widgets::Alert::go(std::move(owned), [](std::int32_t) {});
 
   // When
   BMessage reply;
@@ -2296,7 +2298,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
       *window.AddChild(std::make_unique<widgets::ScrollView>(
           "scroll", std::move(owned), kFollowLeftTop, BViewFlags{}, false,
           true)));
-  const std::pair<const char*, uint32> items[] = {
+  const std::pair<const char*, std::uint32_t> items[] = {
       {"Kits", 0},    {"Interface", 1}, {"BView", 2}, {"BWindow", 2},
       {"Storage", 1}, {"BFile", 2},     {"Apps", 0}};
   for (const auto& [name, level] : items) {

@@ -55,7 +55,9 @@ BRect to_brect(const gfx::Rect& rect) {
 
 // NewGUI: \a to - \a from without int32 overflow (Haiku subtracted the
 // limits in int32).
-float distance(int32 from, int32 to) { return (float)((double)to - from); }
+float distance(std::int32_t from, std::int32_t to) {
+  return (float)((double)to - from);
+}
 
 // The height of \a view's font (BView::font_height_of(*this)).
 text::FontHeight font_height_of(const BView& view) {
@@ -67,8 +69,8 @@ text::FontHeight font_height_of(const BView& view) {
 }  // namespace
 
 Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, int32 min_value,
-               int32 max_value, ThumbStyle thumb_type,
+               std::unique_ptr<BMessage> message, std::int32_t min_value,
+               std::int32_t max_value, ThumbStyle thumb_type,
                BResizingMode resizing_mode, BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags),
       min_value_(min_value),
@@ -81,9 +83,10 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
 }
 
 Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, int32 min_value,
-               int32 max_value, BOrientation posture, ThumbStyle thumb_type,
-               BResizingMode resizing_mode, BViewFlags flags)
+               std::unique_ptr<BMessage> message, std::int32_t min_value,
+               std::int32_t max_value, BOrientation posture,
+               ThumbStyle thumb_type, BResizingMode resizing_mode,
+               BViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode, flags),
       min_value_(min_value),
       max_value_(max_value),
@@ -95,9 +98,9 @@ Slider::Slider(gfx::Rect frame, std::string_view name, std::string_view label,
 }
 
 Slider::Slider(std::string_view name, std::string_view label,
-               std::unique_ptr<BMessage> message, int32 min_value,
-               int32 max_value, BOrientation posture, ThumbStyle thumb_type,
-               BViewFlags flags)
+               std::unique_ptr<BMessage> message, std::int32_t min_value,
+               std::int32_t max_value, BOrientation posture,
+               ThumbStyle thumb_type, BViewFlags flags)
     : Control(name, label, std::move(message), flags),
       min_value_(min_value),
       max_value_(max_value),
@@ -144,7 +147,7 @@ void Slider::AttachedToWindow() {
 
   ResizeToPreferred();
 
-  int32 value = this->value();
+  std::int32_t value = this->value();
   set_value(value);
   // makes sure the value is within valid bounds
   set_location_for_value(this->value());
@@ -170,7 +173,7 @@ void Slider::KeyDown(std::string_view bytes) {
   }
 
   // NewGUI: in 64 bits, the step must not overflow at the limits
-  int64 new_value = value();
+  std::int64_t new_value = value();
 
   switch (bytes[0]) {
     case keys::kLeftArrow:
@@ -206,7 +209,7 @@ void Slider::KeyDown(std::string_view bytes) {
 
   if (new_value != value()) {
     initial_location_ = location();
-    set_value((int32)new_value);
+    set_value((std::int32_t)new_value);
     if (modification_message() != nullptr) {
       (void)Invoke(modification_message());
     }
@@ -295,7 +298,7 @@ void Slider::MouseMoved(gfx::Point point, BMouseTransit transit,
                         const BMessage* message) {
   if (is_tracking()) {
     if (constrain_point(point, location())) {
-      int32 value = value_for_point(point);
+      std::int32_t value = value_for_point(point);
       if (value != this->value()) {
         set_value(value);
         if (modification_message() != nullptr) {
@@ -331,7 +334,7 @@ const std::string& Slider::min_limit_label() const { return min_limit_label_; }
 
 const std::string& Slider::max_limit_label() const { return max_limit_label_; }
 
-void Slider::set_value(int32 value) {
+void Slider::set_value(std::int32_t value) {
   if (value < min_value_) {
     value = min_value_;
   }
@@ -354,7 +357,7 @@ void Slider::set_value(int32 value) {
   update_text_changed();
 }
 
-int32 Slider::value_for_point(gfx::Point location) const {
+std::int32_t Slider::value_for_point(gfx::Point location) const {
   float min;
   float max;
   float position;
@@ -386,8 +389,8 @@ int32 Slider::value_for_point(gfx::Point location) const {
   const float value = std::round(
       ((position - min) * distance(min_value_, max_value_) / (max - min)) +
       (float)min_value_);
-  return (int32)std::clamp((double)value, (double)min_value_,
-                           (double)max_value_);
+  return (std::int32_t)std::clamp((double)value, (double)min_value_,
+                                  (double)max_value_);
 }
 
 void Slider::set_position(float position) {
@@ -396,10 +399,10 @@ void Slider::set_position(float position) {
   } else if (position >= 1.0f) {
     set_value(max_value_);
   } else {
-    set_value(
-        (int32)std::clamp((double)(position * distance(min_value_, max_value_) +
-                                   (float)min_value_),
-                          (double)min_value_, (double)max_value_));
+    set_value((std::int32_t)std::clamp(
+        (double)(position * distance(min_value_, max_value_) +
+                 (float)min_value_),
+        (double)min_value_, (double)max_value_));
   }
 }
 
@@ -412,7 +415,7 @@ float Slider::position() const {
   return distance(min_value_, value()) / range;
 }
 
-void Slider::get_limits(int32* minimum, int32* maximum) const {
+void Slider::get_limits(std::int32_t* minimum, std::int32_t* maximum) const {
   if (minimum != nullptr) {
     *minimum = min_value_;
   }
@@ -789,7 +792,7 @@ BMessage* Slider::modification_message() const {
   return modification_message_.get();
 }
 
-void Slider::set_snooze_amount(int32 snooze_time) {
+void Slider::set_snooze_amount(std::int32_t snooze_time) {
   if (snooze_time < 10000) {
     snooze_time = 10000;
   } else if (snooze_time > 1000000) {
@@ -799,20 +802,22 @@ void Slider::set_snooze_amount(int32 snooze_time) {
   snooze_amount_ = snooze_time;
 }
 
-int32 Slider::snooze_amount() const { return snooze_amount_; }
+std::int32_t Slider::snooze_amount() const { return snooze_amount_; }
 
-void Slider::set_key_increment_value(int32 increment_value) {
+void Slider::set_key_increment_value(std::int32_t increment_value) {
   key_increment_value_ = increment_value;
 }
 
-int32 Slider::key_increment_value() const { return key_increment_value_; }
+std::int32_t Slider::key_increment_value() const {
+  return key_increment_value_;
+}
 
-void Slider::set_hash_mark_count(int32 hash_mark_count) {
+void Slider::set_hash_mark_count(std::int32_t hash_mark_count) {
   hash_mark_count_ = hash_mark_count;
   Invalidate();
 }
 
-int32 Slider::hash_mark_count() const { return hash_mark_count_; }
+std::int32_t Slider::hash_mark_count() const { return hash_mark_count_; }
 
 void Slider::set_hash_marks(BHashMarkLocation where) {
   hash_marks_ = where;
@@ -895,12 +900,12 @@ void Slider::set_bar_thickness(float thickness) {
   }
 }
 
-void Slider::set_limits(int32 minimum, int32 maximum) {
+void Slider::set_limits(std::int32_t minimum, std::int32_t maximum) {
   if (minimum <= maximum) {
     min_value_ = minimum;
     max_value_ = maximum;
 
-    int32 value = this->value();
+    std::int32_t value = this->value();
     value = std::max(minimum, value);
     value = std::min(maximum, value);
 
@@ -913,7 +918,7 @@ void Slider::set_limits(int32 minimum, int32 maximum) {
 float Slider::max_update_text_width() {
   // very simplistic implementation that assumes the string will be widest
   // at the maximum value
-  int32 value = this->value();
+  std::int32_t value = this->value();
   set_value_no_update(max_value_);
   float width = StringWidth(update_text());
   set_value_no_update(value);
@@ -989,7 +994,7 @@ void Slider::draw_triangle_thumb(look::DrawContext& context) {
 
 gfx::Point Slider::location() const { return location_; }
 
-void Slider::set_location_for_value(int32 value) {
+void Slider::set_location_for_value(std::int32_t value) {
   gfx::Point loc;
   float range = distance(min_value_, max_value_);
   if (range == 0) {
@@ -1051,10 +1056,10 @@ gfx::Size Slider::validate_min_size() {
   const bool has_label = !label().empty();
   if (orientation() == BOrientation::Horizontal) {
     height = 12.0f + bar_thickness_;
-    int32 rows = 0;
+    std::int32_t rows = 0;
 
     float label_width = 0;
-    int32 label_rows = 0;
+    std::int32_t label_rows = 0;
     float label_spacing = StringWidth("M") * 2;
     if (has_label) {
       label_width = StringWidth(label());
@@ -1141,8 +1146,8 @@ void Slider::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
     return;
   }
   info->role = accessibility::AccessibleRole::slider;
-  int32 minimum = 0;
-  int32 maximum = 0;
+  std::int32_t minimum = 0;
+  std::int32_t maximum = 0;
   get_limits(&minimum, &maximum);
   info->numeric_value = value();
   info->minimum = minimum;
@@ -1175,7 +1180,7 @@ std::expected<void, Error> Slider::PerformAccessibleAction(
       return Failure(ErrorCode::InvalidArgument, "SetValue needs a \"number\"");
     }
     const double clamped = std::clamp(*number, -2147483648.0, 2147483647.0);
-    set_value(static_cast<int32>(std::lround(clamped)));
+    set_value(static_cast<std::int32_t>(std::lround(clamped)));
     (void)Invoke();
     return {};
   }

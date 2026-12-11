@@ -44,23 +44,24 @@ class SplitLayout : public AbstractLayout {
   using Layout::add_item;
   using Layout::add_view;
   LayoutItem* add_view(std::unique_ptr<BView> child, float weight);
-  LayoutItem* add_view(int32 index, std::unique_ptr<BView> child, float weight);
+  LayoutItem* add_view(std::int32_t index, std::unique_ptr<BView> child,
+                       float weight);
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item, float weight);
-  LayoutItem* add_item(int32 index, std::unique_ptr<LayoutItem> item,
+  LayoutItem* add_item(std::int32_t index, std::unique_ptr<LayoutItem> item,
                        float weight);
 
-  float item_weight(int32 index) const;
+  float item_weight(std::int32_t index) const;
   float item_weight(LayoutItem* item) const;
-  void set_item_weight(int32 index, float weight, bool invalidate);
+  void set_item_weight(std::int32_t index, float weight, bool invalidate);
   void set_item_weight(LayoutItem* item, float weight);
 
-  bool is_collapsible(int32 index) const;
+  bool is_collapsible(std::int32_t index) const;
   void set_collapsible(bool collapsible);
-  void set_collapsible(int32 index, bool collapsible);
-  void set_collapsible(int32 first, int32 last, bool collapsible);
+  void set_collapsible(std::int32_t index, bool collapsible);
+  void set_collapsible(std::int32_t first, std::int32_t last, bool collapsible);
 
-  bool is_item_collapsed(int32 index) const;
-  void set_item_collapsed(int32 index, bool collapsed);
+  bool is_item_collapsed(std::int32_t index) const;
+  void set_item_collapsed(std::int32_t index, bool collapsed);
 
   gfx::Size base_min_size() override;
   gfx::Size base_max_size() override;
@@ -75,17 +76,17 @@ class SplitLayout : public AbstractLayout {
   void do_layout() override;
 
   // interface for SplitView
-  gfx::Rect splitter_item_frame(int32 index) const;
+  gfx::Rect splitter_item_frame(std::int32_t index) const;
   bool is_above_splitter(gfx::Point point) const;
 
   bool start_dragging_splitter(gfx::Point point);
   bool drag_splitter(gfx::Point point);
   bool stop_dragging_splitter();
-  int32 dragged_splitter() const;
+  std::int32_t dragged_splitter() const;
 
  protected:
-  bool item_added(LayoutItem* item, int32 at_index) override;
-  void item_removed(LayoutItem* item, int32 from_index) override;
+  bool item_added(LayoutItem* item, std::int32_t at_index) override;
+  void item_removed(LayoutItem* item, std::int32_t from_index) override;
 
  private:
   class ItemLayoutInfo;
@@ -97,16 +98,16 @@ class SplitLayout : public AbstractLayout {
   bool place_items();
 
   SplitterItem* splitter_item_at(gfx::Point point,
-                                 int32* index = nullptr) const;
-  SplitterItem* splitter_item_at(int32 index) const;
+                                 std::int32_t* index = nullptr) const;
+  SplitterItem* splitter_item_at(std::int32_t index) const;
 
-  void get_splitter_value_range(int32 index, ValueRange& range);
-  int32 splitter_value(int32 index) const;
+  void get_splitter_value_range(std::int32_t index, ValueRange& range);
+  std::int32_t splitter_value(std::int32_t index) const;
 
   void layout_item(LayoutItem* item, gfx::Rect frame, bool visible);
   void layout_item(LayoutItem* item, ItemLayoutInfo* info);
 
-  bool set_splitter_value(int32 index, int32 value);
+  bool set_splitter_value(std::int32_t index, std::int32_t value);
 
   ItemLayoutInfo* item_layout_info(const LayoutItem* item) const;
 
@@ -169,9 +170,9 @@ class SplitLayout : public AbstractLayout {
   float cached_preferred_height_for_width_ = -1;
 
   gfx::Point dragging_start_point_;
-  int32 dragging_start_value_ = 0;
-  int32 dragging_current_value_ = 0;
-  int32 dragging_splitter_index_ = -1;
+  std::int32_t dragging_start_value_ = 0;
+  std::int32_t dragging_current_value_ = 0;
+  std::int32_t dragging_splitter_index_ = -1;
 };
 
 }  // namespace ngui::layout::details

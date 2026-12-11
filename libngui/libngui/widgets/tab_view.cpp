@@ -198,7 +198,7 @@ void Tab::set_view(std::unique_ptr<BView> view) {
 
   if (cards != nullptr && tab_view_ != nullptr) {
     // NewGUI: into the card layout, at the tab's place
-    const int32 index = tab_view_->index_of(this);
+    const std::int32_t index = tab_view_->index_of(this);
     cards->add_view(index, std::move(view));
     if (selected_) {
       cards->set_visible_item(index);
@@ -313,10 +313,10 @@ void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame, TabPosition,
   look::ControlStateFlags flags;
   look::BorderFlags borders = this->borders(tab_view_, frame);
 
-  int32 index = tab_view_->index_of(this);
-  int32 selected = tab_view_->selection();
-  int32 first = 0;
-  int32 last = tab_view_->count_tabs() - 1;
+  std::int32_t index = tab_view_->index_of(this);
+  std::int32_t selected = tab_view_->selection();
+  std::int32_t first = 0;
+  std::int32_t last = tab_view_->count_tabs() - 1;
 
   const look::ControlLook& look = tab_view_->Look();
   gfx::Rect rect = frame;
@@ -420,7 +420,7 @@ void TabView::KeyDown(std::string_view bytes) {
   switch (bytes[0]) {
     case keys::kDownArrow:
     case keys::kLeftArrow: {
-      int32 focus = focus_ - 1;
+      std::int32_t focus = focus_ - 1;
       if (focus < 0) {
         focus = count_tabs() - 1;
       }
@@ -430,7 +430,7 @@ void TabView::KeyDown(std::string_view bytes) {
 
     case keys::kUpArrow:
     case keys::kRightArrow: {
-      int32 focus = focus_ + 1;
+      std::int32_t focus = focus_ + 1;
       if (focus >= count_tabs()) {
         focus = 0;
       }
@@ -450,15 +450,15 @@ void TabView::KeyDown(std::string_view bytes) {
 
 void TabView::MouseDown(gfx::Point where) {
   // Which button is pressed?
-  int32 buttons = 0;
+  std::int32_t buttons = 0;
   const BMessage* current_message =
       Window() != nullptr ? Window()->CurrentMessage() : nullptr;
   if (current_message != nullptr) {
     buttons = current_message->GetInt32("buttons", 0);
   }
 
-  int32 selection = this->selection();
-  int32 num_tabs = count_tabs();
+  std::int32_t selection = this->selection();
+  std::int32_t num_tabs = count_tabs();
   if ((buttons & back_mouse_button) != 0) {
     // The "back" mouse button moves to previous tab
     if (selection > 0 && num_tabs > 1) {
@@ -471,7 +471,7 @@ void TabView::MouseDown(gfx::Point where) {
     }
   } else {
     // Other buttons are used to select a tab by clicking directly on it
-    for (int32 i = 0; i < count_tabs(); i++) {
+    for (std::int32_t i = 0; i < count_tabs(); i++) {
       if (tab_frame(i).contains(where) && i != this->selection()) {
         select(i);
         return;
@@ -482,7 +482,7 @@ void TabView::MouseDown(gfx::Point where) {
   BView::MouseDown(where);
 }
 
-void TabView::select(int32 index) {
+void TabView::select(std::int32_t index) {
   if (index == selection()) {
     return;
   }
@@ -515,7 +515,7 @@ void TabView::select(int32 index) {
   set_focus_tab(index, true);
 }
 
-int32 TabView::selection() const { return selection_; }
+std::int32_t TabView::selection() const { return selection_; }
 
 void TabView::WindowActivated(bool active) {
   BView::WindowActivated(active);
@@ -531,7 +531,7 @@ void TabView::MakeFocus(bool focus) {
   set_focus_tab(selection(), focus);
 }
 
-void TabView::set_focus_tab(int32 tab, bool focus) {
+void TabView::set_focus_tab(std::int32_t tab, bool focus) {
   if (tab >= count_tabs()) {
     tab = 0;
   }
@@ -565,7 +565,7 @@ void TabView::set_focus_tab(int32 tab, bool focus) {
   }
 }
 
-int32 TabView::focus_tab() const { return focus_; }
+std::int32_t TabView::focus_tab() const { return focus_; }
 
 void TabView::Draw(look::DrawContext& context) {
   // NewGUI: a box the look runs through the tabs lies under them (18.12)
@@ -609,8 +609,8 @@ gfx::Rect TabView::draw_tabs(look::DrawContext& context) {
                         border_style_, side_border(tab_side_));
 
   // draw the tabs on top of the tab frame
-  int32 tab_count = count_tabs();
-  for (int32 i = 0; i < tab_count; i++) {
+  std::int32_t tab_count = count_tabs();
+  for (std::int32_t i = 0; i < tab_count; i++) {
     this->tab_at(i)->draw_tab(context, this->tab_frame(i),
                               i == selection_ ? TabPosition::front
                               : (i == 0)      ? TabPosition::first
@@ -674,7 +674,7 @@ void TabView::draw_box(look::DrawContext& context,
   // B_NO_BORDER draws no box
 }
 
-gfx::Rect TabView::tab_frame(int32 index) const {
+gfx::Rect TabView::tab_frame(std::int32_t index) const {
   if (index >= count_tabs() || index < 0) {
     return {};
   }
@@ -689,7 +689,7 @@ gfx::Rect TabView::tab_frame(int32 index) const {
     case BButtonWidth::FromLabel: {
       float x = 0.0f;
       float length = 0.0f;
-      for (int32 i = 0; i < count_tabs(); i++) {
+      for (std::int32_t i = 0; i < count_tabs(); i++) {
         const float tab_width = StringWidth(tab_at(i)->label()) + padding;
         if (i < index) {
           x += tab_width;
@@ -720,7 +720,7 @@ gfx::Rect TabView::tab_frame(int32 index) const {
 
     case BButtonWidth::FromWidest:
       width = 0.0;
-      for (int32 i = 0; i < count_tabs(); i++) {
+      for (std::int32_t i = 0; i < count_tabs(); i++) {
         float tab_width = StringWidth(tab_at(i)->label()) + padding;
         if (tab_width > width) {
           width = tab_width;
@@ -821,7 +821,7 @@ void TabView::add_tab(std::unique_ptr<BView> target, std::unique_ptr<Tab> tab) {
   }
 }
 
-std::unique_ptr<Tab> TabView::remove_tab(int32 index) {
+std::unique_ptr<Tab> TabView::remove_tab(std::int32_t index) {
   if (index < 0 || index >= count_tabs()) {
     return nullptr;
   }
@@ -857,7 +857,7 @@ std::unique_ptr<Tab> TabView::remove_tab(int32 index) {
   return tab;
 }
 
-Tab* TabView::tab_at(int32 index) const {
+Tab* TabView::tab_at(std::int32_t index) const {
   if (index < 0 || index >= count_tabs()) {
     return nullptr;
   }
@@ -924,11 +924,11 @@ TabSide TabView::tab_side() const { return tab_side_; }
 
 BView* TabView::container_view() const { return container_view_; }
 
-int32 TabView::count_tabs() const {
-  return static_cast<int32>(tab_list_.size());
+std::int32_t TabView::count_tabs() const {
+  return static_cast<std::int32_t>(tab_list_.size());
 }
 
-BView* TabView::view_for_tab(int32 tab_index) const {
+BView* TabView::view_for_tab(std::int32_t tab_index) const {
   Tab* tab = tab_at(tab_index);
   if (tab != nullptr) {
     return tab->view();
@@ -937,10 +937,10 @@ BView* TabView::view_for_tab(int32 tab_index) const {
   return nullptr;
 }
 
-int32 TabView::index_of(const Tab* tab) const {
+std::int32_t TabView::index_of(const Tab* tab) const {
   if (tab != nullptr) {
-    int32 tab_count = count_tabs();
-    for (int32 index = 0; index < tab_count; index++) {
+    std::int32_t tab_count = count_tabs();
+    for (std::int32_t index = 0; index < tab_count; index++) {
       if (tab_at(index) == tab) {
         return index;
       }
@@ -1010,8 +1010,8 @@ void TabView::init_container_view(bool layouted) {
 gfx::Size TabView::tabs_min_size() const {
   // Haiku's size
   gfx::Size size{0.0f, tab_height()};
-  int32 count = std::min(2, count_tabs());
-  for (int32 i = 0; i < count; i++) {
+  std::int32_t count = std::min(2, count_tabs());
+  for (std::int32_t i = 0; i < count; i++) {
     BRect frame = to_brect(tab_frame(i));
     size.w += frame.Width();
   }
@@ -1132,7 +1132,7 @@ void TabView::GetAccessibleItems(
   if (items == nullptr) {
     return;
   }
-  for (int32 i = 0; i < count_tabs(); i++) {
+  for (std::int32_t i = 0; i < count_tabs(); i++) {
     const Tab* tab = tab_at(i);
     accessibility::AccessibleItem entry;
     entry.info.role = accessibility::AccessibleRole::tab;
@@ -1151,7 +1151,8 @@ void TabView::GetAccessibleItems(
 }
 
 std::expected<void, Error> TabView::PerformAccessibleItemAction(
-    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
+    std::int32_t index, accessibility::AccessibleAction action,
+    const BMessage& data) {
   const Tab* tab = tab_at(index);
   if (tab == nullptr) {
     return Failure(ErrorCode::NotFound, "no such tab");

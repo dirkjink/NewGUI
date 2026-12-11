@@ -30,7 +30,7 @@ struct TextStyle {
 
 // A style from an offset on (Haiku's STEStyleRun).
 struct TextStyleRunEntry {
-  int32 offset;
+  std::int32_t offset;
   TextStyle style;
 };
 
@@ -46,38 +46,41 @@ class TextStyleBuffer {
   bool is_valid_null_style() const;
   // The null style becomes the style at \a offset, if it is not
   // valid.
-  void sync_null_style(int32 offset);
+  void sync_null_style(std::int32_t offset);
   void set_null_style(text::FontModeFlags mode, const text::Font* font,
-                      const std::optional<gfx::Color>* color, int32 offset);
+                      const std::optional<gfx::Color>* color,
+                      std::int32_t offset);
   const TextStyle& null_style() const;
 
   // \a font and \a color, as far as \a mode says, from \a from to
   // \a to of a text of \a text_length; an empty range sets the null
   // style.
-  void set_style_range(int32 from, int32 to, int32 text_length,
-                       text::FontModeFlags mode, const text::Font* font,
+  void set_style_range(std::int32_t from, std::int32_t to,
+                       std::int32_t text_length, text::FontModeFlags mode,
+                       const text::Font* font,
                        const std::optional<gfx::Color>* color);
-  TextStyle get_style(int32 offset) const;
+  TextStyle get_style(std::int32_t offset) const;
   // The runs from \a start to \a end (inclusive, as Haiku's), their
   // offsets relative to \a start.
-  std::vector<TextStyleRunEntry> get_style_range(int32 start, int32 end) const;
-  void remove_style_range(int32 from, int32 to);
+  std::vector<TextStyleRunEntry> get_style_range(std::int32_t start,
+                                                 std::int32_t end) const;
+  void remove_style_range(std::int32_t from, std::int32_t to);
   // The font common to \a from to \a to: \a mode keeps what all
   // runs share; \a same_color whether they have one color.
   void continuous_get_style(text::Font* font, text::FontModeFlags* mode,
                             std::optional<gfx::Color>* color, bool* same_color,
-                            int32 from, int32 to) const;
+                            std::int32_t from, std::int32_t to) const;
 
   // NewGUI: every style in \a from's family and style (the null
   // style too) in \a to's, keeping its size and the rest.
   void replace_font(const text::Font& from, const text::Font& to);
-  int32 offset_to_run(int32 offset) const;
-  void bump_offset(int32 delta, int32 index);
-  int32 num_runs() const;
-  const TextStyleRunEntry& run_at(int32 index) const;
+  std::int32_t offset_to_run(std::int32_t offset) const;
+  void bump_offset(std::int32_t delta, std::int32_t index);
+  std::int32_t num_runs() const;
+  const TextStyleRunEntry& run_at(std::int32_t index) const;
 
  private:
-  void remove_runs(int32 index, int32 count = 1);
+  void remove_runs(std::int32_t index, std::int32_t count = 1);
 
   std::vector<TextStyleRunEntry> runs_;
   TextStyle null_style_;

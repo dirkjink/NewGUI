@@ -34,13 +34,13 @@ void PrintTo(const Placed& placed, std::ostream* out) {
 }
 
 std::vector<Placed> lay_out(layout::details::Layouter& layouter, float size,
-                            int32 count) {
+                            std::int32_t count) {
   const std::unique_ptr<layout::details::LayoutInfo> info =
       layouter.create_layout_info();
   layouter.layout(*info, size);
   std::vector<Placed> placed;
   placed.reserve(static_cast<std::size_t>(count));
-  for (int32 i = 0; i < count; i++) {
+  for (std::int32_t i = 0; i < count; i++) {
     placed.push_back({info->element_location(i), info->element_size(i)});
   }
   return placed;
@@ -65,8 +65,8 @@ TEST(LayoutUtilsTest, SizesArePixelCounts) {
   EXPECT_EQ(layout::LayoutUtils::subtract_distances(5, 10), 0);
   EXPECT_EQ(layout::LayoutUtils::add_sizes_int32(10, 20, 5), 35);
   EXPECT_EQ(layout::LayoutUtils::add_sizes_int32(
-                (int32)layout::size_unlimited - 1, 5),
-            (int32)layout::size_unlimited);
+                (std::int32_t)layout::size_unlimited - 1, 5),
+            (std::int32_t)layout::size_unlimited);
   EXPECT_EQ(layout::LayoutUtils::subtract_sizes_int32(5, 10), 0);
   float min = 50;
   float max = 20;
@@ -260,7 +260,7 @@ TEST(LayouterTest, CollapsingLayouterDropsEmptyElements) {
   layouter.add_constraints(2, 1, 30, layout::size_unlimited, 30);
   layouter.add_constraints(3, 1, layout::size_unset, layout::size_unset,
                            layout::size_unset);
-  for (int32 i = 0; i < 4; i++) {
+  for (std::int32_t i = 0; i < 4; i++) {
     layouter.set_weight(i, 1);
   }
   layout::details::CollapsingLayouter single(3, 10);
@@ -291,7 +291,7 @@ TEST(LayouterTest, CollapsingLayouterUsesTheComplexOneForSpans) {
   layout::details::CollapsingLayouter layouter(3, 0);
   layouter.add_constraints(0, 2, 100, layout::size_unlimited, 100);
   layouter.add_constraints(2, 1, 10, layout::size_unlimited, 10);
-  for (int32 i = 0; i < 3; i++) {
+  for (std::int32_t i = 0; i < 3; i++) {
     layouter.set_weight(i, 1);
   }
 

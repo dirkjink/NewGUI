@@ -306,7 +306,7 @@ void Button::MouseUp(gfx::Point where) {
   set_tracking(false);
 }
 
-void Button::set_value(int32 value) {
+void Button::set_value(std::int32_t value) {
   if (value != this->value()) {
     Control::set_value(value);
   }

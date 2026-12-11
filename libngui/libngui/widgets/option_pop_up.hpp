@@ -47,15 +47,16 @@ class NGUI_EXPORT OptionPopUp : public OptionControl {
   MenuField* menu_field();
   /*!< Its menu field. */
 
-  bool get_option_at(int32 index, std::string_view* name,
-                     int32* value) override;
+  bool get_option_at(std::int32_t index, std::string_view* name,
+                     std::int32_t* value) override;
   /*!< The item at \a index: its label and value. */
-  void remove_option_at(int32 index) override;
+  void remove_option_at(std::int32_t index) override;
   /*!< Removes and destroys the item at \a index. */
-  int32 count_options() const override;
+  std::int32_t count_options() const override;
   /*!< How many items the menu has. */
-  std::expected<void, Error> add_option_at(std::string_view name, int32 value,
-                                           int32 index) override;
+  std::expected<void, Error> add_option_at(std::string_view name,
+                                           std::int32_t value,
+                                           std::int32_t index) override;
   /*!< Adds an item at \a index (OutOfRange if outside
        0 to count_options()); the first one is chosen. */
 
@@ -67,7 +68,7 @@ class NGUI_EXPORT OptionPopUp : public OptionControl {
   /*!< As OptionControl's. */
   void set_label(std::string_view text) override;
   /*!< Also the menu field's label; moves the divider. */
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< Marks the item with \a value. */
   void set_enabled(bool enabled) override;
   /*!< Also the menu field. */
@@ -77,8 +78,8 @@ class NGUI_EXPORT OptionPopUp : public OptionControl {
   void ResizeToPreferred() override;
   /*!< Resizes to the preferred size; moves the
        divider. */
-  int32 selected_option(std::string_view* name = nullptr,
-                        int32* value = nullptr) const override;
+  std::int32_t selected_option(std::string_view* name = nullptr,
+                               std::int32_t* value = nullptr) const override;
   /*!< The marked item. */
 
   // Accessibility

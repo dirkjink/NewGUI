@@ -230,7 +230,7 @@ class Alert::KeyFilter : public BMessageFilter {
     }
 
     const char byte = (*bytes)[0];
-    for (int32 i = 0; i < alert_->count_buttons(); ++i) {
+    for (std::int32_t i = 0; i < alert_->count_buttons(); ++i) {
       if (byte == alert_->shortcut(i) && alert_->button_at(i) != nullptr) {
         alert_->button_at(i)->KeyDown(" ");
         return BFilterResult::Skip;
@@ -307,13 +307,13 @@ void Alert::set_button_spacing(ButtonSpacing spacing) {
 
 void Alert::set_button_width(BButtonWidth width) { button_width_ = width; }
 
-void Alert::set_shortcut(int32 index, char key) {
+void Alert::set_shortcut(std::int32_t index, char key) {
   if (index >= 0 && static_cast<std::size_t>(index) < keys_.size()) {
     keys_[static_cast<std::size_t>(index)] = key;
   }
 }
 
-char Alert::shortcut(int32 index) const {
+char Alert::shortcut(std::int32_t index) const {
   if (index >= 0 && static_cast<std::size_t>(index) < keys_.size()) {
     return keys_[static_cast<std::size_t>(index)];
   }
@@ -331,7 +331,8 @@ std::expected<BMessenger, Error> Alert::go(std::unique_ptr<Alert> alert,
 }
 
 std::expected<BMessenger, Error> Alert::go(
-    std::unique_ptr<Alert> alert, std::function<void(int32 which)> done) {
+    std::unique_ptr<Alert> alert,
+    std::function<void(std::int32_t which)> done) {
   if (alert == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no alert");
   }
@@ -380,11 +381,11 @@ void Alert::add_button(std::string_view label, char key) {
   SetDefaultButton(added);
 }
 
-int32 Alert::count_buttons() const {
-  return static_cast<int32>(buttons_.size());
+std::int32_t Alert::count_buttons() const {
+  return static_cast<std::int32_t>(buttons_.size());
 }
 
-Button* Alert::button_at(int32 index) const {
+Button* Alert::button_at(std::int32_t index) const {
   if (index >= 0 && static_cast<std::size_t>(index) < buttons_.size()) {
     return buttons_[static_cast<std::size_t>(index)];
   }
@@ -458,7 +459,7 @@ void Alert::init(std::string_view text, std::string_view button1,
   (void)AddCommonFilter(std::make_unique<KeyFilter>(this));
 }
 
-Button* Alert::create_button(int32 which, std::string_view label) {
+Button* Alert::create_button(std::int32_t which, std::string_view label) {
   auto message = std::make_unique<BMessage>(alert_button_msg);
   (void)message->AddInt32("which", which);
 
@@ -478,7 +479,7 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
 
   if (button_width_ == BButtonWidth::AsUsual) {
     const float usual_width = button_usual_width * font_factor;
-    for (int32 index = 0; index < count_buttons(); index++) {
+    for (std::int32_t index = 0; index < count_buttons(); index++) {
       Button* button = button_at(index);
       if (button->MinSize().w < usual_width) {
         button->SetExplicitSize({usual_width, layout::size_unset});
@@ -487,7 +488,7 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
   } else if (button_width_ == BButtonWidth::FromWidest) {
     // Get width of widest label
     float max_width = 0;
-    for (int32 index = 0; index < count_buttons(); index++) {
+    for (std::int32_t index = 0; index < count_buttons(); index++) {
       Button* button = button_at(index);
       float width;
       button->GetPreferredSize(&width, nullptr);
@@ -496,7 +497,7 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
         max_width = width;
       }
     }
-    for (int32 index = 0; index < count_buttons(); index++) {
+    for (std::int32_t index = 0; index < count_buttons(); index++) {
       Button* button = button_at(index);
       button->SetExplicitSize({max_width, layout::size_unset});
     }

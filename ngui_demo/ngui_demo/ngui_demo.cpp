@@ -212,7 +212,7 @@ class KitList : public widgets::ListView {
  public:
   explicit KitList(std::string_view name) : widgets::ListView(name) {}
 
-  bool initiate_drag(gfx::Point /* where*/, int32 index,
+  bool initiate_drag(gfx::Point /* where*/, std::int32_t index,
                      bool /* wasSelected*/) override {
     BMessage drag(kMoveKit);
     (void)drag.AddInt32("index", index);
@@ -222,8 +222,8 @@ class KitList : public widgets::ListView {
 
   void MessageReceived(BMessage* message) override {
     if (message->WasDropped() && message->what == kMoveKit) {
-      const int32 from = message->GetInt32("index", -1);
-      const int32 to = index_of(ConvertFromScreen(message->DropPoint()));
+      const std::int32_t from = message->GetInt32("index", -1);
+      const std::int32_t to = index_of(ConvertFromScreen(message->DropPoint()));
       if (from >= 0 && to >= 0 && move_item(from, to)) {
         select(to);
       }
@@ -613,8 +613,8 @@ class CounterWindow : public BWindow {
     }
     if (message->what == kMixer) {
       std::string values;
-      for (int32 i = 0; auto value = message->FindInt32("be:channel_value", i);
-           i++) {
+      for (std::int32_t i = 0;
+           auto value = message->FindInt32("be:channel_value", i); i++) {
         values += (i > 0 ? ", " : "") + std::to_string(*value);
       }
       fLabel->set_text(B_TRANSLATE("Mixer: ") + values);
@@ -717,7 +717,7 @@ class CounterWindow : public BWindow {
         (void)widgets::Alert::go(
             std::make_unique<widgets::Alert>(
                 B_TRANSLATE("Open"), shown.error().message, B_TRANSLATE("OK")),
-            [](int32) {});
+            [](std::int32_t) {});
       }
       return;
     }
@@ -730,7 +730,7 @@ class CounterWindow : public BWindow {
       (void)widgets::Alert::go(
           std::make_unique<widgets::Alert>(B_TRANSLATE("Open"), text,
                                            B_TRANSLATE("OK")),
-          [](int32) {});
+          [](std::int32_t) {});
       return;
     }
     if (message->what == kCancel) {
@@ -747,7 +747,7 @@ class CounterWindow : public BWindow {
       (void)widgets::Alert::go(
           std::make_unique<widgets::Alert>(B_TRANSLATE("Drop"), text,
                                            B_TRANSLATE("OK")),
-          [](int32) {});
+          [](std::int32_t) {});
       return;
     }
     if (message->what == kLook) {
@@ -799,7 +799,7 @@ class CounterWindow : public BWindow {
       (void)widgets::Alert::go(
           std::make_unique<widgets::Alert>(B_TRANSLATE("About"), text,
                                            B_TRANSLATE("OK")),
-          [](int32) {});
+          [](std::int32_t) {});
       return;
     }
     if (message->what != kClicked) {
@@ -858,7 +858,7 @@ class CounterWindow : public BWindow {
         gfx::Rect{10, mixerTop, 260, mixerTop + 80}, "mixer",
         B_TRANSLATE("Mixer"), std::make_unique<BMessage>(kMixer), 3);
     mixer->set_limit_labels("0", "100");
-    for (int32 channel = 0; channel < 3; channel++) {
+    for (std::int32_t channel = 0; channel < 3; channel++) {
       (void)mixer->set_value_for(channel, 25 * (channel + 1));
     }
     (void)page->AddChild(std::move(mixer));

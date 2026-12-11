@@ -130,26 +130,26 @@ class NGUI_EXPORT TextLayout {
   const TextLayoutOptions& options() const;
   /*!< How it was laid out. */
 
-  int32 count_lines() const;
+  std::int32_t count_lines() const;
   /*!< The number of lines, at least one. */
-  const Line& line_at(int32 index) const;
+  const Line& line_at(std::int32_t index) const;
   /*!< Line \a index (clamped). */
-  int32 line_at_offset(std::size_t offset) const;
+  std::int32_t line_at_offset(std::size_t offset) const;
   /*!< The line of \a offset; an offset where a wrapped
        line ends belongs to the next one (Haiku's
        LineAt()). */
-  int32 line_at_y(float y) const;
+  std::int32_t line_at_y(float y) const;
   /*!< The line at \a y (clamped). */
-  float line_height(int32 index) const;
+  float line_height(std::int32_t index) const;
   /*!< From the top of line \a index to the next. */
-  float baseline(int32 index) const;
+  float baseline(std::int32_t index) const;
   /*!< Where line \a index is drawn: top + ascent + 1, as
        Haiku's _DrawLine(). */
   float height() const;
   /*!< All lines, as Haiku's TextHeight(). */
   float max_width() const;
   /*!< The widest line. */
-  float alignment_offset(int32 index) const;
+  float alignment_offset(std::int32_t index) const;
   /*!< How far line \a index is moved right by the
        alignment. */
 
@@ -160,7 +160,7 @@ class NGUI_EXPORT TextLayout {
   /*!< The caret offset nearest to \a point (Haiku's
        OffsetAt(): never after a line break, nor after
        the space where a line wraps). */
-  std::size_t offset_at(int32 line, float x) const;
+  std::size_t offset_at(std::int32_t line, float x) const;
   /*!< The caret offset of \a line nearest to \a x. */
 
   std::size_t caret_right(std::size_t offset) const;
@@ -197,7 +197,7 @@ class NGUI_EXPORT TextLayout {
   using ColorMap = gfx::Color (*)(const gfx::Color& color);
 
   void draw(gfx::Canvas& canvas, gfx::Point origin, const gfx::Color& color,
-            int32 first_line = 0, int32 last_line = -1,
+            std::int32_t first_line = 0, std::int32_t last_line = -1,
             ColorMap map = nullptr) const;
   /*!< Draws lines \a first_line to \a last_line (-1: the
        last) with the text rectangle at \a origin, the
@@ -266,7 +266,7 @@ class NGUI_EXPORT TextLayout {
                     std::vector<float>* carets) const;
   std::size_t cluster_right_of(const LineData& data, float x) const;
   std::size_t cluster_left_of(const LineData& data, float x) const;
-  std::size_t edge_offset(int32 line_num, std::size_t index,
+  std::size_t edge_offset(std::int32_t line_num, std::size_t index,
                           bool right_edge) const;
   std::size_t on_boundary(std::size_t offset) const;
   void metrics(const TextSystem& system, std::size_t from, std::size_t to,
@@ -274,7 +274,7 @@ class NGUI_EXPORT TextLayout {
   const TextStyleRun& run_at(std::size_t offset) const;
   std::size_t run_end(std::size_t offset) const;
   std::size_t content_end(const Line& line) const;
-  float x(int32 line, std::size_t offset) const;
+  float x(std::int32_t line, std::size_t offset) const;
   bool is_on_empty_last_line(std::size_t offset) const;
 
   std::string text_;

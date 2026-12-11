@@ -396,16 +396,18 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Stores view() in \a view. */
 
-  ThisBuilder& add(std::unique_ptr<BView> view, int32 column, int32 row,
-                   int32 column_count = 1, int32 row_count = 1) {
+  ThisBuilder& add(std::unique_ptr<BView> view, std::int32_t column,
+                   std::int32_t row, std::int32_t column_count = 1,
+                   std::int32_t row_count = 1) {
     if (layout_ != nullptr) {
       layout_->add_view(std::move(view), column, row, column_count, row_count);
     }
     return *this;
   }
   /*!< Adds \a view covering these cells. */
-  ThisBuilder& add(std::unique_ptr<LayoutItem> item, int32 column, int32 row,
-                   int32 column_count = 1, int32 row_count = 1) {
+  ThisBuilder& add(std::unique_ptr<LayoutItem> item, std::int32_t column,
+                   std::int32_t row, std::int32_t column_count = 1,
+                   std::int32_t row_count = 1) {
     if (layout_ != nullptr) {
       layout_->add_item(std::move(item), column, row, column_count, row_count);
     }
@@ -413,10 +415,11 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Adds \a item covering these cells. */
   ThisBuilder& add_menu_field(
-      std::unique_ptr<widgets::MenuField> menu_field, int32 column, int32 row,
+      std::unique_ptr<widgets::MenuField> menu_field, std::int32_t column,
+      std::int32_t row,
       BHorizontalAlignment label_alignment = BHorizontalAlignment::Unset,
-      int32 label_column_count = 1, int32 field_column_count = 1,
-      int32 row_count = 1) {
+      std::int32_t label_column_count = 1, std::int32_t field_column_count = 1,
+      std::int32_t row_count = 1) {
     if (layout_ == nullptr) {
       return *this;
     }
@@ -446,10 +449,11 @@ class Grid : public Base<ParentBuilder> {
        fields in rows below line up. Adds nothing if the
        cells of either part are taken. */
   ThisBuilder& add_text_control(
-      std::unique_ptr<widgets::TextField> text_control, int32 column, int32 row,
+      std::unique_ptr<widgets::TextField> text_control, std::int32_t column,
+      std::int32_t row,
       BHorizontalAlignment label_alignment = BHorizontalAlignment::Unset,
-      int32 label_column_count = 1, int32 text_column_count = 1,
-      int32 row_count = 1) {
+      std::int32_t label_column_count = 1, std::int32_t text_column_count = 1,
+      std::int32_t row_count = 1) {
     if (layout_ == nullptr) {
       return *this;
     }
@@ -478,16 +482,18 @@ class Grid : public Base<ParentBuilder> {
        columns and its field in the next ones. Adds nothing
        if the cells of either part are taken. */
 
-  GroupBuilder add_group(BOrientation orientation, float spacing, int32 column,
-                         int32 row, int32 column_count = 1,
-                         int32 row_count = 1) {
+  GroupBuilder add_group(BOrientation orientation, float spacing,
+                         std::int32_t column, std::int32_t row,
+                         std::int32_t column_count = 1,
+                         std::int32_t row_count = 1) {
     return add_group(std::make_unique<GroupLayout>(orientation, spacing),
                      column, row, column_count, row_count);
   }
   /*!< Adds a nested group in these cells. */
-  GroupBuilder add_group(std::unique_ptr<GroupView> group_view, int32 column,
-                         int32 row, int32 column_count = 1,
-                         int32 row_count = 1) {
+  GroupBuilder add_group(std::unique_ptr<GroupView> group_view,
+                         std::int32_t column, std::int32_t row,
+                         std::int32_t column_count = 1,
+                         std::int32_t row_count = 1) {
     GroupView* view = group_view.get();
     if (layout_ == nullptr ||
         layout_->add_view(std::move(group_view), column, row, column_count,
@@ -500,8 +506,9 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Adds \a group_view in these cells. */
   GroupBuilder add_group(std::unique_ptr<GroupLayout> group_layout,
-                         int32 column, int32 row, int32 column_count = 1,
-                         int32 row_count = 1) {
+                         std::int32_t column, std::int32_t row,
+                         std::int32_t column_count = 1,
+                         std::int32_t row_count = 1) {
     GroupBuilder builder(static_cast<GroupLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(group_layout), column,
                                                row, column_count, row_count)
@@ -512,15 +519,18 @@ class Grid : public Base<ParentBuilder> {
   /*!< Adds \a group_layout nested in these cells. */
 
   GridBuilder add_grid(float horizontal_spacing, float vertical_spacing,
-                       int32 column, int32 row, int32 column_count = 1,
-                       int32 row_count = 1) {
+                       std::int32_t column, std::int32_t row,
+                       std::int32_t column_count = 1,
+                       std::int32_t row_count = 1) {
     return add_grid(
         std::make_unique<GridLayout>(horizontal_spacing, vertical_spacing),
         column, row, column_count, row_count);
   }
   /*!< Adds a nested grid in these cells. */
-  GridBuilder add_grid(std::unique_ptr<GridLayout> grid_layout, int32 column,
-                       int32 row, int32 column_count = 1, int32 row_count = 1) {
+  GridBuilder add_grid(std::unique_ptr<GridLayout> grid_layout,
+                       std::int32_t column, std::int32_t row,
+                       std::int32_t column_count = 1,
+                       std::int32_t row_count = 1) {
     GridBuilder builder(static_cast<GridLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(grid_layout), column,
                                                row, column_count, row_count)
@@ -529,8 +539,9 @@ class Grid : public Base<ParentBuilder> {
     return builder;
   }
   /*!< Adds \a grid_layout nested in these cells. */
-  GridBuilder add_grid(std::unique_ptr<GridView> grid_view, int32 column,
-                       int32 row, int32 column_count = 1, int32 row_count = 1) {
+  GridBuilder add_grid(std::unique_ptr<GridView> grid_view, std::int32_t column,
+                       std::int32_t row, std::int32_t column_count = 1,
+                       std::int32_t row_count = 1) {
     GridView* view = grid_view.get();
     if (layout_ == nullptr ||
         layout_->add_view(std::move(grid_view), column, row, column_count,
@@ -543,16 +554,18 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Adds \a grid_view in these cells. */
 
-  SplitBuilder add_split(BOrientation orientation, float spacing, int32 column,
-                         int32 row, int32 column_count = 1,
-                         int32 row_count = 1) {
+  SplitBuilder add_split(BOrientation orientation, float spacing,
+                         std::int32_t column, std::int32_t row,
+                         std::int32_t column_count = 1,
+                         std::int32_t row_count = 1) {
     return add_split(std::make_unique<SplitView>(orientation, spacing), column,
                      row, column_count, row_count);
   }
   /*!< Adds a split view in these cells. */
-  SplitBuilder add_split(std::unique_ptr<SplitView> split_view, int32 column,
-                         int32 row, int32 column_count = 1,
-                         int32 row_count = 1) {
+  SplitBuilder add_split(std::unique_ptr<SplitView> split_view,
+                         std::int32_t column, std::int32_t row,
+                         std::int32_t column_count = 1,
+                         std::int32_t row_count = 1) {
     SplitView* view = split_view.get();
     if (layout_ == nullptr ||
         layout_->add_view(std::move(split_view), column, row, column_count,
@@ -565,15 +578,17 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Adds \a split_view in these cells. */
 
-  CardBuilder add_cards(int32 column, int32 row, int32 column_count = 1,
-                        int32 row_count = 1) {
+  CardBuilder add_cards(std::int32_t column, std::int32_t row,
+                        std::int32_t column_count = 1,
+                        std::int32_t row_count = 1) {
     return add_cards(std::make_unique<CardView>(), column, row, column_count,
                      row_count);
   }
   /*!< Adds a card view in these cells. */
-  CardBuilder add_cards(std::unique_ptr<CardLayout> card_layout, int32 column,
-                        int32 row, int32 column_count = 1,
-                        int32 row_count = 1) {
+  CardBuilder add_cards(std::unique_ptr<CardLayout> card_layout,
+                        std::int32_t column, std::int32_t row,
+                        std::int32_t column_count = 1,
+                        std::int32_t row_count = 1) {
     CardBuilder builder(static_cast<CardLayout*>(
         layout_ != nullptr ? layout_->add_item(std::move(card_layout), column,
                                                row, column_count, row_count)
@@ -582,9 +597,10 @@ class Grid : public Base<ParentBuilder> {
     return builder;
   }
   /*!< Adds \a card_layout nested in these cells. */
-  CardBuilder add_cards(std::unique_ptr<CardView> card_view, int32 column,
-                        int32 row, int32 column_count = 1,
-                        int32 row_count = 1) {
+  CardBuilder add_cards(std::unique_ptr<CardView> card_view,
+                        std::int32_t column, std::int32_t row,
+                        std::int32_t column_count = 1,
+                        std::int32_t row_count = 1) {
     CardView* view = card_view.get();
     if (layout_ == nullptr ||
         layout_->add_view(std::move(card_view), column, row, column_count,
@@ -597,8 +613,9 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Adds \a card_view in these cells. */
 
-  ThisBuilder& add_glue(int32 column, int32 row, int32 column_count = 1,
-                        int32 row_count = 1) {
+  ThisBuilder& add_glue(std::int32_t column, std::int32_t row,
+                        std::int32_t column_count = 1,
+                        std::int32_t row_count = 1) {
     if (layout_ != nullptr) {
       layout_->add_item(SpaceLayoutItem::create_glue(), column, row,
                         column_count, row_count);
@@ -629,14 +646,14 @@ class Grid : public Base<ParentBuilder> {
   }
   /*!< Sets both spacings. */
 
-  ThisBuilder& set_column_weight(int32 column, float weight) {
+  ThisBuilder& set_column_weight(std::int32_t column, float weight) {
     if (layout_ != nullptr) {
       layout_->set_column_weight(column, weight);
     }
     return *this;
   }
   /*!< Sets the weight of \a column. */
-  ThisBuilder& set_row_weight(int32 row, float weight) {
+  ThisBuilder& set_row_weight(std::int32_t row, float weight) {
     if (layout_ != nullptr) {
       layout_->set_row_weight(row, weight);
     }
@@ -865,14 +882,15 @@ class Split : public Base<ParentBuilder> {
     return *this;
   }
   /*!< Whether all items may collapse. */
-  ThisBuilder& set_collapsible(int32 index, bool collapsible) {
+  ThisBuilder& set_collapsible(std::int32_t index, bool collapsible) {
     if (view_ != nullptr) {
       view_->set_collapsible(index, collapsible);
     }
     return *this;
   }
   /*!< Whether item \a index may collapse. */
-  ThisBuilder& set_collapsible(int32 first, int32 last, bool collapsible) {
+  ThisBuilder& set_collapsible(std::int32_t first, std::int32_t last,
+                               bool collapsible) {
     if (view_ != nullptr) {
       view_->set_collapsible(first, last, collapsible);
     }
@@ -1089,7 +1107,7 @@ class Cards : public Base<ParentBuilder> {
   }
   /*!< Sets the explicit alignment. */
 
-  ThisBuilder& set_visible_item(int32 index) {
+  ThisBuilder& set_visible_item(std::int32_t index) {
     if (layout_ != nullptr) {
       layout_->set_visible_item(index);
     }
