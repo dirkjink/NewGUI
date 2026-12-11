@@ -535,7 +535,7 @@ class FontsTextSystem : public FixedTextSystem {
 TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   // What is tested: A window with a backend that records add_font(): its
   // first frame with a default text system of the fonts 1 and 2 that
-  // loads font 9 as it shapes the label of a BStringView, as a fallback; a
+  // loads font 9 as it shapes the label of a Label, as a fallback; a
   // second frame, and a frame after the default has been replaced by one
   // with the fonts 7 and 8.
   // Success criteria: The fonts 1, 2 and 9 are added before the first
@@ -558,8 +558,8 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   ASSERT_TRUE(owned->UseBackend(std::move(backend)).has_value());
   const BMessenger toView(owned->AddChild(
       std::make_unique<EventView>(gfx::Rect{0, 0, 10, 10}, "v", record)));
-  owned->AddChild(std::make_unique<BStringView>(gfx::Rect{0, 20, 60, 40},
-                                                "label", "Label"));
+  owned->AddChild(std::make_unique<widgets::Label>(gfx::Rect{0, 20, 60, 40},
+                                                   "label", "Label"));
   const BMessenger window = *BLooper::Run(std::move(owned));
 
   // When
@@ -923,7 +923,7 @@ class RemovingView : public OutsideView {
                std::shared_ptr<OutOfWindow> record, BMouseTransit trigger,
                float fromY, std::string_view victim, bool listens)
       : OutsideView(frame, name, std::move(record)),
-        fTrigger(trigger),
+        trigger_(trigger),
         fFromY(fromY),
         fVictim(victim),
         fListens(listens) {}
@@ -937,7 +937,7 @@ class RemovingView : public OutsideView {
   void MouseMoved(gfx::Point where, BMouseTransit transit,
                   const BMessage* drag) override {
     OutsideView::MouseMoved(where, transit, drag);
-    if (transit != fTrigger || Window() == nullptr ||
+    if (transit != trigger_ || Window() == nullptr ||
         ConvertToWindow(where).y < fFromY) {
       return;
     }
@@ -949,7 +949,7 @@ class RemovingView : public OutsideView {
   }
 
  private:
-  BMouseTransit fTrigger;
+  BMouseTransit trigger_;
   float fFromY;
   std::string fVictim;
   bool fListens;
@@ -1036,14 +1036,14 @@ class MenuWindow : public BWindow {
   void MessageReceived(BMessage* message) override {
     switch (message->what) {
       case kOpenMenu: {
-        auto menu = std::make_unique<BPopUpMenu>("menu");
-        menu->AddItem(std::make_unique<BMenuItem>(
+        auto menu = std::make_unique<widgets::PopUpMenu>("menu");
+        menu->add_item(std::make_unique<widgets::MenuItem>(
             "One", std::make_unique<BMessage>(FourCharCode("ONE_"))));
-        const bool opened = BPopUpMenu::Go(std::move(menu), {20, 20}, {},
-                                           [record = fRecord](BMenuItem*) {
-                                             record->Add("done");
-                                           })
-                                .has_value();
+        const bool opened =
+            widgets::PopUpMenu::go(
+                std::move(menu), {20, 20}, {},
+                [record = fRecord](widgets::MenuItem*) { record->Add("done"); })
+                .has_value();
         BMessage reply(kReply);
         (void)reply.AddBool("opened", opened);
         (void)reply.AddInt32("popups", CountPopups());
@@ -1082,7 +1082,7 @@ class MenuWindow : public BWindow {
 };
 
 TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
-  // What is tested: A window opens a pop-up menu (Go()) and then asks
+  // What is tested: A window opens a pop-up menu (go()) and then asks
   // ClosePopup() for every popup; afterwards it quits with the menu open.
   // Success criteria: The menu opens in one popup. ClosePopup() gives no
   // popup back and the menu's popup stays open. When the window quits,
@@ -1120,7 +1120,7 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
 }
 
 TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
-  // What is tested: A window opens a pop-up menu (Go()) and then calls
+  // What is tested: A window opens a pop-up menu (go()) and then calls
   // Quit() itself, in MessageReceived(), with the menu open.
   // Success criteria: The menu's done callback runs within Quit(),
   // before the code after it and before the window's subclass is

@@ -13,7 +13,7 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A push button (Haiku's BButton): sends its message when it is clicked,
     or when Enter or space is pressed while it has the focus; the default
@@ -26,30 +26,30 @@ namespace ngui {
     come with gfx::Bitmap (W7). Sizes are pixel counts, one more than Haiku's
     sizes.
 */
-class NGUI_EXPORT BButton : public BControl {
+class NGUI_EXPORT Button : public Control {
  public:
   /*! How the button behaves. */
-  enum class BBehavior : std::uint8_t {
-    Button, /*!< B_BUTTON_BEHAVIOR: on while pressed. */
-    Toggle, /*!< B_TOGGLE_BEHAVIOR: each click switches the value. */
-    PopUp   /*!< B_POP_UP_BEHAVIOR: with a pop-up part at the right. */
+  enum class Behavior : std::uint8_t {
+    button, /*!< B_BUTTON_BEHAVIOR: on while pressed. */
+    toggle, /*!< B_TOGGLE_BEHAVIOR: each click switches the value. */
+    pop_up  /*!< B_POP_UP_BEHAVIOR: with a pop-up part at the right. */
   };
 
-  BButton(gfx::Rect frame, std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message,
-          BResizingMode resizingMode = kFollowLeftTop,
-          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable |
-                             BViewFlag::FullUpdateOnResize);
+  Button(gfx::Rect frame, std::string_view name, std::string_view label,
+         std::unique_ptr<BMessage> message,
+         BResizingMode resizing_mode = kFollowLeftTop,
+         BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable |
+                            BViewFlag::FullUpdateOnResize);
   /*!< A button at \a frame, at least as high as the font
        needs. */
-  BButton(std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message,
-          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable |
-                             BViewFlag::FullUpdateOnResize);
+  Button(std::string_view name, std::string_view label,
+         std::unique_ptr<BMessage> message,
+         BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable |
+                            BViewFlag::FullUpdateOnResize);
   /*!< A button for a layout. */
-  BButton(std::string_view label, std::unique_ptr<BMessage> message = nullptr);
+  Button(std::string_view label, std::unique_ptr<BMessage> message = nullptr);
   /*!< A button for a layout, without a name. */
-  ~BButton() override;
+  ~Button() override;
   /*!< Destroys the button. */
 
   void Draw(look::DrawContext& context) override;
@@ -65,36 +65,36 @@ class NGUI_EXPORT BButton : public BControl {
   void KeyDown(std::string_view bytes) override;
   /*!< Enter and space press and invoke it. */
 
-  virtual void MakeDefault(bool flag);
+  virtual void make_default(bool flag);
   /*!< Makes it the default button of its window (or not);
        it gets larger by the look's default frame. */
-  void SetLabel(std::string_view label) override;
+  void set_label(std::string_view label) override;
   /*!< Sets the label. */
 
-  bool IsDefault() const;
+  bool is_default() const;
   /*!< Whether it is the default button. */
-  bool IsFlat() const;
+  bool is_flat() const;
   /*!< Whether it is drawn flat (as in a tool bar). */
-  void SetFlat(bool flat);
+  void set_flat(bool flat);
   /*!< Draws it flat unless pressed. */
 
-  BBehavior Behavior() const;
+  Behavior behavior() const;
   /*!< How it behaves. */
-  void SetBehavior(BBehavior behavior);
+  void set_behavior(Behavior behavior);
   /*!< Sets how it behaves. */
 
-  BMessage* PopUpMessage() const;
+  BMessage* pop_up_message() const;
   /*!< The message of the pop-up part, or nullptr. */
-  void SetPopUpMessage(std::unique_ptr<BMessage> message);
+  void set_pop_up_message(std::unique_ptr<BMessage> message);
   /*!< Sets the message of the pop-up part. */
 
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< Hover, and pressed while the mouse is inside. */
   void MouseUp(gfx::Point where) override;
   /*!< Invokes if released inside. */
 
-  void SetValue(int32 value) override;
+  void set_value(int32 value) override;
   /*!< Sets the value. */
   void GetPreferredSize(float* width, float* height) override;
   /*!< Room for the label and the look's frame. */
@@ -110,9 +110,9 @@ class NGUI_EXPORT BButton : public BControl {
 
   // Accessibility
 
-  std::expected<void, Error> SetIcon(const gfx::Bitmap* bitmap,
-                                     BIconFlags flags = {}) override;
-  /*!< As BControl's, with an active one and disabled ones made
+  std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
+                                      BIconFlags flags = {}) override;
+  /*!< As Control's, with an active one and disabled ones made
        too (as in Haiku). */
 
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
@@ -124,18 +124,18 @@ class NGUI_EXPORT BButton : public BControl {
   /*!< Drops the cached preferred size. */
 
  private:
-  gfx::Size _ValidatePreferredSize();
-  gfx::Rect _PopUpRect() const;
+  gfx::Size validate_preferred_size();
+  gfx::Rect pop_up_rect() const;
 
-  bool _Flag(std::uint32_t flag) const;
-  bool _SetFlag(std::uint32_t flag, bool set);
+  bool has_flag(std::uint32_t flag) const;
+  bool set_flag(std::uint32_t flag, bool set);
 
-  gfx::Size fPreferredSize = {-1, -1};
+  gfx::Size preferred_size_ = {-1, -1};
   // the height the frame constructor was given
-  std::optional<float> fFrameHeight;
-  std::uint32_t fFlags = 0;
-  BBehavior fBehavior = BBehavior::Button;
-  std::unique_ptr<BMessage> fPopUpMessage;
+  std::optional<float> frame_height_;
+  std::uint32_t flags_ = 0;
+  Behavior behavior_ = Behavior::button;
+  std::unique_ptr<BMessage> pop_up_message_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

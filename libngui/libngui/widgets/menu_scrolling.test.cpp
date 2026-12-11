@@ -36,27 +36,27 @@ using namespace std::chrono_literals;
 using test::FakePlatform;
 using test::PixelBackend;
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr int32 kItems = 60;
+constexpr std::uint32_t msg_ask = FourCharCode("ASK ");
+constexpr int32 items = 60;
 
 // A menu item that tells whether it is selected.
-class SeenItem : public BMenuItem {
+class SeenItem : public widgets::MenuItem {
  public:
-  using BMenuItem::BMenuItem;
-  using BMenuItem::IsSelected;
+  using widgets::MenuItem::is_selected;
+  using widgets::MenuItem::MenuItem;
 };
 
 // A pop-up menu of 60 items "Item 0" to "Item 59" (messages 100 to 159),
 // higher than the fake platform's screen of 600 pixels; item \a marked is
 // marked.
-std::unique_ptr<BPopUpMenu> LongMenu(int32 marked) {
-  auto menu = std::make_unique<BPopUpMenu>("long", false, false);
-  for (int32 i = 0; i < kItems; i++) {
+std::unique_ptr<widgets::PopUpMenu> long_menu(int32 marked) {
+  auto menu = std::make_unique<widgets::PopUpMenu>("long", false, false);
+  for (int32 i = 0; i < items; i++) {
     auto item = std::make_unique<SeenItem>(
         "Item " + std::to_string(i),
         std::make_unique<BMessage>(static_cast<std::uint32_t>(100 + i)));
-    item->SetMarked(i == marked);
-    menu->AddItem(std::move(item));
+    item->set_marked(i == marked);
+    menu->add_item(std::move(item));
   }
   return menu;
 }
@@ -65,17 +65,18 @@ std::unique_ptr<BPopUpMenu> LongMenu(int32 marked) {
 class LongMenuView : public BView {
  public:
   explicit LongMenuView(int32 marked)
-      : BView({0, 0, 400, 300}, "long menu", {}, {}), fMenu(LongMenu(marked)) {}
+      : BView({0, 0, 400, 300}, "long menu", {}, {}),
+        menu_(long_menu(marked)) {}
 
   void MouseDown(gfx::Point where) override {
-    (void)fMenu->Go(ConvertToScreen(where),
-                    {.autoInvoke = true, .keepOpen = true});
+    (void)menu_->go(ConvertToScreen(where),
+                    {.auto_invoke = true, .keep_open = true});
   }
 
-  BPopUpMenu* Menu() const { return fMenu.get(); }
+  widgets::PopUpMenu* menu() const { return menu_.get(); }
 
  private:
-  std::unique_ptr<BPopUpMenu> fMenu;
+  std::unique_ptr<widgets::PopUpMenu> menu_;
 };
 
 // A window covered by a LongMenuView. It records the items chosen and
@@ -86,58 +87,61 @@ class LongMenuWindow : public BWindow {
  public:
   explicit LongMenuWindow(int32 marked)
       : BWindow({0, 0, 400, 300}, "long menu") {
-    fView = static_cast<LongMenuView*>(
+    view_ = static_cast<LongMenuView*>(
         AddChild(std::make_unique<LongMenuView>(marked)));
   }
 
   void MessageReceived(BMessage* message) override {
-    if (message->what >= 100 && message->what < 100 + kItems) {
-      fChosen.push_back(static_cast<std::int32_t>(message->what) - 100);
+    if (message->what >= 100 && message->what < 100 + items) {
+      chosen_.push_back(static_cast<std::int32_t>(message->what) - 100);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       BWindow::MessageReceived(message);
       return;
     }
-    BMessage reply(kAsk);
-    BPopUpMenu* menu = fView->Menu();
+    BMessage reply(msg_ask);
+    widgets::PopUpMenu* menu = view_->menu();
     (void)reply.AddInt32("popups", CountPopups());
-    if (auto* frame = CountPopups() > 0 ? dynamic_cast<MenuFrame*>(PopupAt(0))
-                                        : nullptr) {
+    if (auto* frame =
+            CountPopups() > 0
+                ? dynamic_cast<widgets::details::MenuFrame*>(PopupAt(0))
+                : nullptr) {
       (void)reply.AddRect("frame", frame->Frame());
       float small = 0;
       float large = 0;
-      frame->GetSteps(&small, &large);
+      frame->get_steps(&small, &large);
       (void)reply.AddFloat("small", small);
       (void)reply.AddFloat("large", large);
       for (int32 i = 0; i < frame->CountChildren(); i++) {
-        if (auto* scroller = dynamic_cast<MenuScroller*>(frame->ChildAt(i))) {
+        if (auto* scroller = dynamic_cast<widgets::details::MenuScroller*>(
+                frame->ChildAt(i))) {
           (void)reply.AddBool(scroller->Frame().y0 < 10 ? "upper" : "lower",
-                              scroller->IsEnabled());
+                              scroller->is_enabled());
         }
       }
     }
     (void)reply.AddFloat("value", menu->Bounds().y0);
     (void)reply.AddFloat("visible", menu->Bounds().height());
-    (void)reply.AddFloat("last", menu->ItemAt(kItems - 1)->Frame().y1);
-    if (BMenuItem* marked = menu->FindMarked()) {
-      (void)reply.AddFloat("marked", marked->Frame().y0);
+    (void)reply.AddFloat("last", menu->item_at(items - 1)->frame().y1);
+    if (widgets::MenuItem* marked = menu->find_marked()) {
+      (void)reply.AddFloat("marked", marked->frame().y0);
     }
-    for (int32 i = 0; i < kItems; i++) {
-      if (static_cast<SeenItem*>(menu->ItemAt(i))->IsSelected()) {
+    for (int32 i = 0; i < items; i++) {
+      if (static_cast<SeenItem*>(menu->item_at(i))->is_selected()) {
         (void)reply.AddInt32("selected", i);
-        (void)reply.AddRect("selectedFrame", menu->ItemAt(i)->Frame());
+        (void)reply.AddRect("selectedFrame", menu->item_at(i)->frame());
       }
     }
-    for (std::int32_t chosen : fChosen) {
+    for (std::int32_t chosen : chosen_) {
       (void)reply.AddInt32("chosen", chosen);
     }
     (void)message->SendReply(reply);
   }
 
  private:
-  LongMenuView* fView = nullptr;
-  std::vector<std::int32_t> fChosen;
+  LongMenuView* view_ = nullptr;
+  std::vector<std::int32_t> chosen_;
 };
 
 // What a LongMenuWindow answers.
@@ -153,7 +157,7 @@ struct ScrollState {
   float last = 0;
   float marked = -1;
   std::int32_t selected = -1;
-  gfx::Rect selectedFrame;
+  gfx::Rect selected_frame;
   std::vector<std::int32_t> chosen;
 };
 
@@ -162,12 +166,12 @@ struct ScrollState {
 class RunningLongMenu {
  public:
   explicit RunningLongMenu(int32 marked = -1)
-      : fApp("application/x-vnd.ngui-menu-scrolling-test") {
-    Clock::SetDefault(&fClock);
-    text::TextSystem::set_default(&fText);
-    fApp.SetPulseRate(Clock::Time::zero());
-    EXPECT_TRUE(fApp.UsePlatform(std::make_unique<FakePlatform>()).has_value());
-    fRunner = std::thread([this] { (void)fApp.Run(); });
+      : app_("application/x-vnd.ngui-menu-scrolling-test") {
+    Clock::SetDefault(&clock_);
+    text::TextSystem::set_default(&text_);
+    app_.SetPulseRate(Clock::Time::zero());
+    EXPECT_TRUE(app_.UsePlatform(std::make_unique<FakePlatform>()).has_value());
+    runner_ = std::thread([this] { (void)app_.Run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
@@ -177,49 +181,49 @@ class RunningLongMenu {
     EXPECT_TRUE(
         window->UseBackend(std::make_unique<PixelBackend>()).has_value());
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
+    window_ = *BLooper::Run(std::move(window));
     BMessage activated(kWindowActivated);
     (void)activated.AddBool("active", true);
-    (void)fWindow.SendMessage(activated);
+    (void)window_.SendMessage(activated);
   }
 
   ~RunningLongMenu() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)window_.SendMessage(kQuitRequested);
+    (void)window_.WaitForLooperQuit(5s);
     (void)AppMessenger().SendMessage(kQuitRequested);
-    fRunner.join();
+    runner_.join();
     text::TextSystem::set_default(nullptr);
     Clock::SetDefault(nullptr);
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     BMessage message(what);
     (void)message.AddPoint("where", where);
     (void)message.AddInt32("buttons", buttons);
-    (void)fWindow.SendMessage(message);
+    (void)window_.SendMessage(message);
   }
 
-  void Wheel(float deltaY, BModifierFlags modifiers = {}) {
+  void wheel(float delta_y, BModifierFlags modifiers = {}) {
     BMessage message(kMouseWheelChanged);
     (void)message.AddFloat("be:wheel_delta_x", 0);
-    (void)message.AddFloat("be:wheel_delta_y", deltaY);
+    (void)message.AddFloat("be:wheel_delta_y", delta_y);
     (void)message.AddInt32("modifiers",
                            static_cast<std::int32_t>(modifiers.Raw()));
-    (void)fWindow.SendMessage(message);
+    (void)window_.SendMessage(message);
   }
 
-  void Key(char byte) {
+  void key(char byte) {
     BMessage message(kKeyDown);
     (void)message.AddString("bytes", std::string(1, byte));
-    (void)fWindow.SendMessage(message);
+    (void)window_.SendMessage(message);
   }
 
-  ScrollState Ask() {
+  ScrollState ask() {
     // Twice: the first answer may come before the effects of the
     // messages the window posted to itself.
     BMessage reply;
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
-    (void)fWindow.SendMessage(BMessage(kAsk), &reply);
+    (void)window_.SendMessage(BMessage(msg_ask), &reply);
+    (void)window_.SendMessage(BMessage(msg_ask), &reply);
     ScrollState state;
     state.popups = reply.GetInt32("popups", -1);
     state.frame = reply.GetRect("frame", {});
@@ -232,21 +236,21 @@ class RunningLongMenu {
     state.last = reply.GetFloat("last", 0);
     state.marked = reply.GetFloat("marked", -1);
     state.selected = reply.GetInt32("selected", -1);
-    state.selectedFrame = reply.GetRect("selectedFrame", {});
+    state.selected_frame = reply.GetRect("selectedFrame", {});
     for (std::int32_t i = 0; auto chosen = reply.FindInt32("chosen", i); i++) {
       state.chosen.push_back(*chosen);
     }
     return state;
   }
 
-  ManualClock& Time() { return fClock; }
+  ManualClock& time() { return clock_; }
 
  private:
-  ManualClock fClock;
-  test::FixedTextSystem fText;
-  BApplication fApp;
-  std::thread fRunner;
-  BMessenger fWindow;
+  ManualClock clock_;
+  test::FixedTextSystem text_;
+  BApplication app_;
+  std::thread runner_;
+  BMessenger window_;
 };
 
 TEST(MenuScrollingTest, AMenuHigherThanTheScreenScrolls) {
@@ -272,40 +276,40 @@ TEST(MenuScrollingTest, AMenuHigherThanTheScreenScrolls) {
   RunningLongMenu menu;
 
   // When
-  menu.Mouse(kMouseDown, {100, 100}, 1);
-  menu.Mouse(kMouseUp, {100, 100}, 0);
-  const ScrollState opened = menu.Ask();
-  menu.Mouse(kMouseMoved, {150, 595}, 0);
-  const ScrollState once = menu.Ask();
-  menu.Time().Advance(5ms);
-  const ScrollState twice = menu.Ask();
-  menu.Mouse(kMouseMoved, {150, 300}, 0);
-  menu.Time().Advance(5ms);
-  const ScrollState stopped = menu.Ask();
-  menu.Wheel(1);
-  const ScrollState wheeled = menu.Ask();
-  menu.Wheel(-1, BModifier::Shift);
-  const ScrollState back = menu.Ask();
-  menu.Key(keys::kPageDown);
-  const ScrollState paged = menu.Ask();
+  menu.mouse(kMouseDown, {100, 100}, 1);
+  menu.mouse(kMouseUp, {100, 100}, 0);
+  const ScrollState opened = menu.ask();
+  menu.mouse(kMouseMoved, {150, 595}, 0);
+  const ScrollState once = menu.ask();
+  menu.time().Advance(5ms);
+  const ScrollState twice = menu.ask();
+  menu.mouse(kMouseMoved, {150, 300}, 0);
+  menu.time().Advance(5ms);
+  const ScrollState stopped = menu.ask();
+  menu.wheel(1);
+  const ScrollState wheeled = menu.ask();
+  menu.wheel(-1, BModifier::Shift);
+  const ScrollState back = menu.ask();
+  menu.key(keys::kPageDown);
+  const ScrollState paged = menu.ask();
   for (int i = 0; i < 10; i++) {
-    menu.Key(keys::kPageDown);
+    menu.key(keys::kPageDown);
   }
-  const ScrollState end = menu.Ask();
-  menu.Mouse(kMouseMoved, {150, 300}, 0);
-  const ScrollState over = menu.Ask();
+  const ScrollState end = menu.ask();
+  menu.mouse(kMouseMoved, {150, 300}, 0);
+  const ScrollState over = menu.ask();
   // past the click time, the click chooses (within it, it would be the
   // click that opened the menu)
-  menu.Time().Advance(1s);
-  menu.Mouse(kMouseDown, {150, 300}, 1);
-  menu.Mouse(kMouseUp, {150, 300}, 0);
-  const ScrollState chosen = menu.Ask();
+  menu.time().Advance(1s);
+  menu.mouse(kMouseDown, {150, 300}, 1);
+  menu.mouse(kMouseUp, {150, 300}, 0);
+  const ScrollState chosen = menu.ask();
 
   // Then
   EXPECT_EQ(opened.popups, 1);
   EXPECT_EQ(opened.frame.y0, -1);
   EXPECT_EQ(opened.frame.y1, 601);
-  EXPECT_EQ(opened.visible, 600 - 2 * kMenuScrollerHeight);
+  EXPECT_EQ(opened.visible, 600 - 2 * widgets::details::menu_scroller_height);
   EXPECT_EQ(opened.value, 0);
   EXPECT_FALSE(opened.upper);
   EXPECT_TRUE(opened.lower);
@@ -328,10 +332,11 @@ TEST(MenuScrollingTest, AMenuHigherThanTheScreenScrolls) {
   // the menu's top on the screen is below the border and the upper
   // scroller
   const float local =
-      300 - (opened.frame.y0 + 1 + kMenuScrollerHeight) + end.value;
+      300 - (opened.frame.y0 + 1 + widgets::details::menu_scroller_height) +
+      end.value;
   EXPECT_GE(over.selected, 0);
-  EXPECT_LE(over.selectedFrame.y0, local);
-  EXPECT_GT(over.selectedFrame.y1, local);
+  EXPECT_LE(over.selected_frame.y0, local);
+  EXPECT_GT(over.selected_frame.y1, local);
   EXPECT_EQ(chosen.popups, 0);
   EXPECT_EQ(chosen.chosen, (std::vector<std::int32_t>{over.selected}));
 }
@@ -350,26 +355,26 @@ TEST(MenuScrollingTest, KeysAndTheMarkedItemComeIntoView) {
   RunningLongMenu menu(20);
 
   // When
-  menu.Mouse(kMouseDown, {100, 100}, 1);
-  menu.Mouse(kMouseUp, {100, 100}, 0);
-  const ScrollState opened = menu.Ask();
-  menu.Key(keys::kUpArrow);
-  const ScrollState up = menu.Ask();
+  menu.mouse(kMouseDown, {100, 100}, 1);
+  menu.mouse(kMouseUp, {100, 100}, 0);
+  const ScrollState opened = menu.ask();
+  menu.key(keys::kUpArrow);
+  const ScrollState up = menu.ask();
   for (int32 i = 0; i < up.selected + 1; i++) {
-    menu.Key(keys::kUpArrow);
+    menu.key(keys::kUpArrow);
   }
-  const ScrollState wrapped = menu.Ask();
+  const ScrollState wrapped = menu.ask();
 
   // Then
   EXPECT_EQ(opened.popups, 1);
   EXPECT_GT(opened.marked, 0);
   EXPECT_EQ(opened.value, opened.marked);
   EXPECT_GE(up.selected, 0);
-  EXPECT_LE(up.selectedFrame.y0, up.value + up.visible);
-  EXPECT_EQ(wrapped.selected, kItems - 1);
+  EXPECT_LE(up.selected_frame.y0, up.value + up.visible);
+  EXPECT_EQ(wrapped.selected, items - 1);
   EXPECT_FALSE(wrapped.lower);
-  EXPECT_LE(wrapped.selectedFrame.y1, wrapped.value + wrapped.visible);
-  EXPECT_GE(wrapped.selectedFrame.y0, wrapped.value);
+  EXPECT_LE(wrapped.selected_frame.y1, wrapped.value + wrapped.visible);
+  EXPECT_GE(wrapped.selected_frame.y0, wrapped.value);
 }
 
 }  // namespace

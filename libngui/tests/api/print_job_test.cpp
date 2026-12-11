@@ -388,17 +388,19 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
 
 // The marked item of the menu field \a field marked anew at \a index, and
 // invoked as a click on it would.
-void Choose(const ViewRef& field, int32 index) {
+void choose(const ViewRef& field, int32 index) {
   (void)field.run([index](BView& view) {
-    BMenuItem* item = static_cast<BMenuField&>(view).Menu()->ItemAt(index);
-    item->SetMarked(true);
+    widgets::MenuItem* item =
+        static_cast<widgets::MenuField&>(view).menu()->item_at(index);
+    item->set_marked(true);
     (void)item->Invoke();
   });
 }
 
 void SetText(const ViewRef& control, const char* text) {
-  (void)control.run(
-      [text](BView& view) { static_cast<BTextControl&>(view).SetText(text); });
+  (void)control.run([text](BView& view) {
+    static_cast<widgets::TextField&>(view).set_text(text);
+  });
 }
 
 TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
@@ -434,7 +436,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
       panel.find("paper").exists() && panel.find("portrait").exists() &&
       panel.find("landscape").exists() && panel.find("scale").exists();
   const std::optional<std::int32_t> portrait = panel.find("portrait").value();
-  Choose(panel.find("paper"), 2);
+  choose(panel.find("paper"), 2);
   ASSERT_TRUE(driver.click(panel.find("landscape")).has_value());
   SetText(panel.find("scale"), "150");
   ASSERT_TRUE(driver.click(panel.find("ok")).has_value());
@@ -445,7 +447,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   (void)job.config_page(count);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   panel = driver.window("Page setup");
-  Choose(panel.find("paper"), 1);
+  choose(panel.find("paper"), 1);
   ASSERT_TRUE(driver.click(panel.find("cancel")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::Paper afterCancel = job.settings().paper;
@@ -462,7 +464,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
   EXPECT_TRUE(complete);
-  EXPECT_EQ(portrait, kControlOn);
+  EXPECT_EQ(portrait, widgets::control_on);
   EXPECT_EQ(afterOk.paper, print::Paper::letter());
   EXPECT_EQ(afterOk.orientation, print::PrintOrientation::landscape);
   EXPECT_FLOAT_EQ(afterOk.scale, 150);
@@ -507,15 +509,15 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   WindowRef panel = driver.window("Print");
   std::string firstPrinter;
   (void)panel.find("printer").run([&](BView& view) {
-    if (const BMenuItem* marked =
-            static_cast<BMenuField&>(view).Menu()->FindMarked()) {
-      firstPrinter = marked->Label();
+    if (const widgets::MenuItem* marked =
+            static_cast<widgets::MenuField&>(view).menu()->find_marked()) {
+      firstPrinter = marked->label();
     }
   });
   const bool fileAtFirst = panel.find("file").is_enabled();
   const bool rangeAtFirst =
       panel.find("from").is_enabled() || panel.find("to").is_enabled();
-  Choose(panel.find("printer"), 2);
+  choose(panel.find("printer"), 2);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool fileForPdf = panel.find("file").is_enabled();
   SetText(panel.find("file"), "/tmp/out.pdf");
@@ -577,10 +579,10 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   const auto shown = job.config_job([&](bool ok) { accepted += ok ? 1 : 0; });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   WindowRef panel = driver.window("Print");
-  Choose(panel.find("printer"), 2);
+  choose(panel.find("printer"), 2);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   SetText(panel.find("file"), "/tmp/typed.pdf");
-  Choose(panel.find("printer"), 0);
+  choose(panel.find("printer"), 0);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool fileEnabled = panel.find("file").is_enabled();
   ASSERT_TRUE(driver.click(panel.find("print")).has_value());

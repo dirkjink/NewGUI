@@ -17,62 +17,62 @@
 #include <algorithm>
 #include <string>
 
-namespace ngui {
+namespace ngui::widgets::details {
 
 namespace {
 
-void SetStyleFromMode(text::FontModeFlags mode, const text::Font* fromFont,
-                      text::Font* toFont,
-                      const std::optional<gfx::Color>* fromColor,
-                      std::optional<gfx::Color>* toColor) {
-  if (fromFont != nullptr && toFont != nullptr) {
+void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
+                         text::Font* to_font,
+                         const std::optional<gfx::Color>* from_color,
+                         std::optional<gfx::Color>* to_color) {
+  if (from_font != nullptr && to_font != nullptr) {
     if (mode.Has(text::FontMode::family_and_style)) {
       std::string family;
       std::string style;
-      fromFont->get_family_and_style(&family, &style);
-      (void)toFont->set_family_and_style(family, style);
+      from_font->get_family_and_style(&family, &style);
+      (void)to_font->set_family_and_style(family, style);
     }
 
     if (mode.Has(text::FontMode::face)) {
-      toFont->set_face(fromFont->face());
+      to_font->set_face(from_font->face());
     }
 
     if (mode.Has(text::FontMode::size)) {
-      toFont->set_size(fromFont->size());
+      to_font->set_size(from_font->size());
     }
 
     // NewGUI: no shear and false bold width
   }
 
-  if (fromColor != nullptr && toColor != nullptr &&
+  if (from_color != nullptr && to_color != nullptr &&
       (mode.Raw() == 0 || mode == text::font_all)) {
-    *toColor = *fromColor;
+    *to_color = *from_color;
   }
 }
 
 // Haiku's FixupMode(): clears from \a mode what the styles do not share.
 // NewGUI: family and style are compared by name (Haiku compared the whole
 // fonts, so that different sizes cleared B_FONT_FAMILY_AND_STYLE too).
-void FixupMode(const TextStyle& firstStyle, const TextStyle& otherStyle,
-               text::FontModeFlags& mode, bool& sameColor) {
+void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
+                text::FontModeFlags& mode, bool& same_color) {
   if (mode.Has(text::FontMode::family_and_style)) {
-    std::string firstFamily;
-    std::string firstStyleName;
-    std::string otherFamily;
-    std::string otherStyleName;
-    firstStyle.font.get_family_and_style(&firstFamily, &firstStyleName);
-    otherStyle.font.get_family_and_style(&otherFamily, &otherStyleName);
-    if (firstFamily != otherFamily || firstStyleName != otherStyleName) {
+    std::string first_family;
+    std::string first_style_name;
+    std::string other_family;
+    std::string other_style_name;
+    first_style.font.get_family_and_style(&first_family, &first_style_name);
+    other_style.font.get_family_and_style(&other_family, &other_style_name);
+    if (first_family != other_family || first_style_name != other_style_name) {
       mode &= ~text::FontModeFlags(text::FontMode::family_and_style);
     }
   }
   if (mode.Has(text::FontMode::size)) {
-    if (firstStyle.font.size() != otherStyle.font.size()) {
+    if (first_style.font.size() != other_style.font.size()) {
       mode &= ~text::FontModeFlags(text::FontMode::size);
     }
   }
-  if (firstStyle.color != otherStyle.color) {
-    sameColor = false;
+  if (first_style.color != other_style.color) {
+    same_color = false;
   }
 }
 
@@ -80,162 +80,165 @@ void FixupMode(const TextStyle& firstStyle, const TextStyle& otherStyle,
 
 TextStyleBuffer::TextStyleBuffer(const text::Font& font,
                                  std::optional<gfx::Color> color)
-    : fNullStyle{font, color} {}
+    : null_style_{font, color} {}
 
-void TextStyleBuffer::InvalidateNullStyle() { fValidNullStyle = false; }
+void TextStyleBuffer::invalidate_null_style() { valid_null_style_ = false; }
 
-bool TextStyleBuffer::IsValidNullStyle() const { return fValidNullStyle; }
+bool TextStyleBuffer::is_valid_null_style() const { return valid_null_style_; }
 
-void TextStyleBuffer::SyncNullStyle(int32 offset) {
-  if (fValidNullStyle || fRuns.empty()) {
+void TextStyleBuffer::sync_null_style(int32 offset) {
+  if (valid_null_style_ || runs_.empty()) {
     return;
   }
 
-  fNullStyle = fRuns[static_cast<std::size_t>(OffsetToRun(offset))].style;
+  null_style_ = runs_[static_cast<std::size_t>(offset_to_run(offset))].style;
 
-  fValidNullStyle = true;
+  valid_null_style_ = true;
 }
 
-void TextStyleBuffer::SetNullStyle(text::FontModeFlags mode,
-                                   const text::Font* font,
-                                   const std::optional<gfx::Color>* color,
-                                   int32 offset) {
-  if (!fValidNullStyle && !fRuns.empty()) {
-    fNullStyle = fRuns[static_cast<std::size_t>(OffsetToRun(offset - 1))].style;
+void TextStyleBuffer::set_null_style(text::FontModeFlags mode,
+                                     const text::Font* font,
+                                     const std::optional<gfx::Color>* color,
+                                     int32 offset) {
+  if (!valid_null_style_ && !runs_.empty()) {
+    null_style_ =
+        runs_[static_cast<std::size_t>(offset_to_run(offset - 1))].style;
   }
 
-  SetStyleFromMode(mode, font, &fNullStyle.font, color, &fNullStyle.color);
+  set_style_from_mode(mode, font, &null_style_.font, color, &null_style_.color);
 
-  fValidNullStyle = true;
+  valid_null_style_ = true;
 }
 
-const TextStyle& TextStyleBuffer::NullStyle() const { return fNullStyle; }
+const TextStyle& TextStyleBuffer::null_style() const { return null_style_; }
 
-void TextStyleBuffer::ReplaceFont(const text::Font& from,
-                                  const text::Font& to) {
-  std::string fromFamily;
-  std::string fromStyle;
-  std::string toFamily;
-  std::string toStyle;
-  from.get_family_and_style(&fromFamily, &fromStyle);
-  to.get_family_and_style(&toFamily, &toStyle);
+void TextStyleBuffer::replace_font(const text::Font& from,
+                                   const text::Font& to) {
+  std::string from_family;
+  std::string from_style;
+  std::string to_family;
+  std::string to_style;
+  from.get_family_and_style(&from_family, &from_style);
+  to.get_family_and_style(&to_family, &to_style);
   const auto replace = [&](text::Font& font) {
     std::string family;
     std::string style;
     font.get_family_and_style(&family, &style);
-    if (family == fromFamily && style == fromStyle) {
-      (void)font.set_family_and_style(toFamily, toStyle);
+    if (family == from_family && style == from_style) {
+      (void)font.set_family_and_style(to_family, to_style);
     }
   };
-  for (TextStyleRunEntry& run : fRuns) {
+  for (TextStyleRunEntry& run : runs_) {
     replace(run.style.font);
   }
-  replace(fNullStyle.font);
+  replace(null_style_.font);
 }
 
-void TextStyleBuffer::SetStyleRange(int32 fromOffset, int32 toOffset,
-                                    int32 textLen, text::FontModeFlags mode,
-                                    const text::Font* font,
-                                    const std::optional<gfx::Color>* color) {
+void TextStyleBuffer::set_style_range(int32 from_offset, int32 to_offset,
+                                      int32 text_len, text::FontModeFlags mode,
+                                      const text::Font* font,
+                                      const std::optional<gfx::Color>* color) {
   // Copies, as Haiku's pointers into the null style stay valid while it
   // changes.
-  const TextStyle nullStyle = fNullStyle;
+  const TextStyle null_style = null_style_;
   if (font == nullptr) {
-    font = &nullStyle.font;
+    font = &null_style.font;
   }
 
   if (color == nullptr) {
-    color = &nullStyle.color;
+    color = &null_style.color;
   }
 
-  if (fromOffset == toOffset) {
-    SetNullStyle(mode, font, color, fromOffset);
+  if (from_offset == to_offset) {
+    set_null_style(mode, font, color, from_offset);
     return;
   }
 
   // NewGUI: within the text; a reversed range styles nothing
-  toOffset = std::min(toOffset, textLen);
-  if (fromOffset >= toOffset) {
+  to_offset = std::min(to_offset, text_len);
+  if (from_offset >= to_offset) {
     return;
   }
 
-  if (fRuns.empty()) {
+  if (runs_.empty()) {
     // the first run: the font and color as given
-    fRuns.push_back({fromOffset, TextStyle{*font, *color}});
+    runs_.push_back({from_offset, TextStyle{*font, *color}});
     return;
   }
 
-  int32 offset = fromOffset;
-  int32 runIndex = OffsetToRun(offset);
-  TextStyle lastStyle;
+  int32 offset = from_offset;
+  int32 run_index = offset_to_run(offset);
+  TextStyle last_style;
   do {
-    const TextStyleRunEntry runDesc = fRuns[static_cast<std::size_t>(runIndex)];
-    int32 runEnd = textLen;
-    if (runIndex < NumRuns() - 1) {
+    const TextStyleRunEntry run_desc =
+        runs_[static_cast<std::size_t>(run_index)];
+    int32 run_end = text_len;
+    if (run_index < num_runs() - 1) {
       // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
-      runEnd = fRuns[static_cast<std::size_t>(runIndex + 1)].offset;
+      run_end = runs_[static_cast<std::size_t>(run_index + 1)].offset;
     }
 
-    TextStyle style = runDesc.style;
-    SetStyleFromMode(mode, font, &style.font, color, &style.color);
-    lastStyle = style;
+    TextStyle style = run_desc.style;
+    set_style_from_mode(mode, font, &style.font, color, &style.color);
+    last_style = style;
 
-    if (runDesc.offset == offset && runIndex > 0 &&
-        fRuns[static_cast<std::size_t>(runIndex - 1)].style == style) {
-      _RemoveRuns(runIndex);
-      runIndex--;
+    if (run_desc.offset == offset && run_index > 0 &&
+        runs_[static_cast<std::size_t>(run_index - 1)].style == style) {
+      remove_runs(run_index);
+      run_index--;
     }
 
-    if (style != runDesc.style) {
-      if (offset > runDesc.offset) {
-        fRuns.insert(fRuns.begin() + runIndex + 1, {offset, style});
-        runIndex++;
+    if (style != run_desc.style) {
+      if (offset > run_desc.offset) {
+        runs_.insert(runs_.begin() + run_index + 1, {offset, style});
+        run_index++;
       } else {
-        fRuns[static_cast<std::size_t>(runIndex)].style = style;
+        runs_[static_cast<std::size_t>(run_index)].style = style;
       }
 
-      if (toOffset < runEnd) {
-        fRuns.insert(fRuns.begin() + runIndex + 1, {toOffset, runDesc.style});
+      if (to_offset < run_end) {
+        runs_.insert(runs_.begin() + run_index + 1,
+                     {to_offset, run_desc.style});
       }
     }
 
-    runIndex++;
-    offset = runEnd;
-  } while (offset < toOffset);
+    run_index++;
+    offset = run_end;
+  } while (offset < to_offset);
 
-  if (offset == toOffset && runIndex < NumRuns() &&
-      fRuns[static_cast<std::size_t>(runIndex)].style == lastStyle) {
-    _RemoveRuns(runIndex);
+  if (offset == to_offset && run_index < num_runs() &&
+      runs_[static_cast<std::size_t>(run_index)].style == last_style) {
+    remove_runs(run_index);
   }
 }
 
-TextStyle TextStyleBuffer::GetStyle(int32 offset) const {
-  if (fRuns.empty()) {
-    return fNullStyle;
+TextStyle TextStyleBuffer::get_style(int32 offset) const {
+  if (runs_.empty()) {
+    return null_style_;
   }
 
-  return fRuns[static_cast<std::size_t>(OffsetToRun(offset))].style;
+  return runs_[static_cast<std::size_t>(offset_to_run(offset))].style;
 }
 
-std::vector<TextStyleRunEntry> TextStyleBuffer::GetStyleRange(
-    int32 startOffset, int32 endOffset) const {
-  if (fRuns.empty()) {
-    return {{0, fNullStyle}};
+std::vector<TextStyleRunEntry> TextStyleBuffer::get_style_range(
+    int32 start_offset, int32 end_offset) const {
+  if (runs_.empty()) {
+    return {{0, null_style_}};
   }
 
-  const int32 startIndex = OffsetToRun(startOffset);
-  const int32 endIndex = OffsetToRun(endOffset);
+  const int32 start_index = offset_to_run(start_offset);
+  const int32 end_index = offset_to_run(end_offset);
 
-  int32 numStyles = endIndex - startIndex + 1;
-  if (numStyles < 1) {
-    numStyles = 1;
+  int32 num_styles = end_index - start_index + 1;
+  if (num_styles < 1) {
+    num_styles = 1;
   }
 
   std::vector<TextStyleRunEntry> result;
-  for (int32 index = 0; index < numStyles; index++) {
-    // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
-    TextStyleRunEntry run = fRuns[static_cast<std::size_t>(startIndex + index)];
-    run.offset -= startOffset;
+  for (int32 index = 0; index < num_styles; index++) {
+    const int32 run_index = start_index + index;
+    TextStyleRunEntry run = runs_[static_cast<std::size_t>(run_index)];
+    run.offset -= start_offset;
     if (run.offset < 0) {
       run.offset = 0;
     }
@@ -245,158 +248,158 @@ std::vector<TextStyleRunEntry> TextStyleBuffer::GetStyleRange(
   return result;
 }
 
-void TextStyleBuffer::RemoveStyleRange(int32 fromOffset, int32 toOffset) {
-  if (fRuns.empty()) {
+void TextStyleBuffer::remove_style_range(int32 from_offset, int32 to_offset) {
+  if (runs_.empty()) {
     return;
   }
 
-  int32 fromIndex = OffsetToRun(fromOffset);
-  int32 toIndex = OffsetToRun(toOffset) - 1;
+  int32 from_index = offset_to_run(from_offset);
+  int32 to_index = offset_to_run(to_offset) - 1;
 
-  const int32 count = toIndex - fromIndex;
+  const int32 count = to_index - from_index;
   if (count > 0) {
-    _RemoveRuns(fromIndex + 1, count);
-    toIndex = fromIndex;
+    remove_runs(from_index + 1, count);
+    to_index = from_index;
   }
 
-  BumpOffset(fromOffset - toOffset, fromIndex + 1);
+  bump_offset(from_offset - to_offset, from_index + 1);
 
-  if (toIndex == fromIndex && toIndex < NumRuns() - 1) {
+  if (to_index == from_index && to_index < num_runs() - 1) {
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
-    fRuns[static_cast<std::size_t>(toIndex + 1)].offset = fromOffset;
+    runs_[static_cast<std::size_t>(to_index + 1)].offset = from_offset;
   }
 
-  if (fromIndex < NumRuns() - 1) {
-    if (fRuns[static_cast<std::size_t>(fromIndex)].offset
+  if (from_index < num_runs() - 1) {
+    if (runs_[static_cast<std::size_t>(from_index)].offset
         // A valid index in int.
         // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        == fRuns[static_cast<std::size_t>(fromIndex + 1)].offset) {
-      _RemoveRuns(fromIndex);
-      fromIndex--;
+        == runs_[static_cast<std::size_t>(from_index + 1)].offset) {
+      remove_runs(from_index);
+      from_index--;
     }
   }
 
-  if (fromIndex >= 0 && fromIndex < NumRuns() - 1) {
-    if (fRuns[static_cast<std::size_t>(fromIndex)].style
+  if (from_index >= 0 && from_index < num_runs() - 1) {
+    if (runs_[static_cast<std::size_t>(from_index)].style
         // A valid index in int.
         // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        == fRuns[static_cast<std::size_t>(fromIndex + 1)].style) {
-      _RemoveRuns(fromIndex + 1);
+        == runs_[static_cast<std::size_t>(from_index + 1)].style) {
+      remove_runs(from_index + 1);
     }
   }
 }
 
-void TextStyleBuffer::ContinuousGetStyle(text::Font* outFont,
-                                         text::FontModeFlags* ioMode,
-                                         std::optional<gfx::Color>* outColor,
-                                         bool* sameColor, int32 fromOffset,
-                                         int32 toOffset) const {
+void TextStyleBuffer::continuous_get_style(text::Font* out_font,
+                                           text::FontModeFlags* io_mode,
+                                           std::optional<gfx::Color>* out_color,
+                                           bool* same_color, int32 from_offset,
+                                           int32 to_offset) const {
   text::FontModeFlags mode = text::font_all;
 
-  if (fRuns.empty()) {
-    if (ioMode != nullptr) {
-      *ioMode = mode;
+  if (runs_.empty()) {
+    if (io_mode != nullptr) {
+      *io_mode = mode;
     }
-    if (outFont != nullptr) {
-      *outFont = fNullStyle.font;
+    if (out_font != nullptr) {
+      *out_font = null_style_.font;
     }
-    if (outColor != nullptr) {
-      *outColor = fNullStyle.color;
+    if (out_color != nullptr) {
+      *out_color = null_style_.color;
     }
-    if (sameColor != nullptr) {
-      *sameColor = true;
+    if (same_color != nullptr) {
+      *same_color = true;
     }
     return;
   }
 
-  const int32 fromIndex = OffsetToRun(fromOffset);
-  const int32 toIndex = OffsetToRun(toOffset - 1);
+  const int32 from_index = offset_to_run(from_offset);
+  const int32 to_index = offset_to_run(to_offset - 1);
 
-  if (fromIndex == toIndex) {
-    const TextStyle& style = fRuns[static_cast<std::size_t>(fromIndex)].style;
+  if (from_index == to_index) {
+    const TextStyle& style = runs_[static_cast<std::size_t>(from_index)].style;
 
-    if (ioMode != nullptr) {
-      *ioMode = mode;
+    if (io_mode != nullptr) {
+      *io_mode = mode;
     }
-    if (outFont != nullptr) {
-      *outFont = style.font;
+    if (out_font != nullptr) {
+      *out_font = style.font;
     }
-    if (outColor != nullptr) {
-      *outColor = style.color;
+    if (out_color != nullptr) {
+      *out_color = style.color;
     }
-    if (sameColor != nullptr) {
-      *sameColor = true;
+    if (same_color != nullptr) {
+      *same_color = true;
     }
   } else {
-    bool oneColor = true;
-    const TextStyle theStyle = fRuns[static_cast<std::size_t>(toIndex)].style;
+    bool one_color = true;
+    const TextStyle the_style = runs_[static_cast<std::size_t>(to_index)].style;
 
-    for (int32 i = fromIndex; i < toIndex; i++) {
-      FixupMode(fRuns[static_cast<std::size_t>(i)].style, theStyle, mode,
-                oneColor);
+    for (int32 i = from_index; i < to_index; i++) {
+      fixup_mode(runs_[static_cast<std::size_t>(i)].style, the_style, mode,
+                 one_color);
     }
 
-    if (ioMode != nullptr) {
-      *ioMode = mode;
+    if (io_mode != nullptr) {
+      *io_mode = mode;
     }
-    if (outFont != nullptr) {
-      *outFont = theStyle.font;
+    if (out_font != nullptr) {
+      *out_font = the_style.font;
     }
-    if (outColor != nullptr) {
-      *outColor = theStyle.color;
+    if (out_color != nullptr) {
+      *out_color = the_style.color;
     }
-    if (sameColor != nullptr) {
-      *sameColor = oneColor;
+    if (same_color != nullptr) {
+      *same_color = one_color;
     }
   }
 }
 
-int32 TextStyleBuffer::OffsetToRun(int32 offset) const {
+int32 TextStyleBuffer::offset_to_run(int32 offset) const {
   // Haiku's _BStyleRunDescBuffer_::OffsetToRun(): a binary search
-  const auto itemCount = static_cast<int32>(fRuns.size());
-  if (itemCount <= 1) {
+  const auto item_count = static_cast<int32>(runs_.size());
+  if (item_count <= 1) {
     return 0;
   }
 
-  int32 minIndex = 0;
-  int32 maxIndex = itemCount;
+  int32 min_index = 0;
+  int32 max_index = item_count;
   int32 index = 0;
 
-  while (minIndex < maxIndex) {
-    index = (minIndex + maxIndex) >> 1;
-    if (offset >= fRuns[static_cast<std::size_t>(index)].offset) {
-      if (index >= itemCount - 1
+  while (min_index < max_index) {
+    index = (min_index + max_index) >> 1;
+    if (offset >= runs_[static_cast<std::size_t>(index)].offset) {
+      if (index >= item_count - 1
           // A valid index in int.
           // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-          || offset < fRuns[static_cast<std::size_t>(index + 1)].offset) {
+          || offset < runs_[static_cast<std::size_t>(index + 1)].offset) {
         break;
       } else {
-        minIndex = index + 1;
+        min_index = index + 1;
       }
     } else {
-      maxIndex = index;
+      max_index = index;
     }
   }
 
   return index;
 }
 
-void TextStyleBuffer::BumpOffset(int32 delta, int32 index) {
-  for (int32 i = std::max(index, 0); i < NumRuns(); i++) {
-    fRuns[static_cast<std::size_t>(i)].offset += delta;
+void TextStyleBuffer::bump_offset(int32 delta, int32 index) {
+  for (int32 i = std::max(index, 0); i < num_runs(); i++) {
+    runs_[static_cast<std::size_t>(i)].offset += delta;
   }
 }
 
-int32 TextStyleBuffer::NumRuns() const {
-  return static_cast<int32>(fRuns.size());
+int32 TextStyleBuffer::num_runs() const {
+  return static_cast<int32>(runs_.size());
 }
 
-const TextStyleRunEntry& TextStyleBuffer::RunAt(int32 index) const {
-  return fRuns[static_cast<std::size_t>(index)];
+const TextStyleRunEntry& TextStyleBuffer::run_at(int32 index) const {
+  return runs_[static_cast<std::size_t>(index)];
 }
 
-void TextStyleBuffer::_RemoveRuns(int32 index, int32 count) {
-  fRuns.erase(fRuns.begin() + index, fRuns.begin() + index + count);
+void TextStyleBuffer::remove_runs(int32 index, int32 count) {
+  runs_.erase(runs_.begin() + index, runs_.begin() + index + count);
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets::details

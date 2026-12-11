@@ -6,37 +6,40 @@
  */
 #pragma once
 
-// The menu bar inside a BMenuField (Haiku's _BMCMenuBar_ in BMCPrivate.h):
+// The menu bar inside a MenuField (Haiku's _BMCMenuBar_ in BMCPrivate.h):
 // one item, whose submenu is the field's menu. Internal.
 
 #include <libngui/widgets/menu_bar.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
+class MenuField;
+}  // namespace ngui::widgets
 
-class BMenuField;
+namespace ngui::widgets::details {
 
 // Haiku's kVMargin: the space between the menu field's frame and its bar.
-inline constexpr float kMenuFieldMargin = 2.0f;
+inline constexpr float menu_field_margin = 2.0f;
 
-class MenuFieldBar : public BMenuBar {
+class MenuFieldBar : public widgets::MenuBar {
  public:
-  MenuFieldBar(gfx::Rect frame, bool fixedSize, BMenuField* menuField);
-  explicit MenuFieldBar(BMenuField* menuField);
+  MenuFieldBar(gfx::Rect frame, bool fixed_size,
+               widgets::MenuField* menu_field);
+  explicit MenuFieldBar(widgets::MenuField* menu_field);
 
   void AttachedToWindow() override;
   void Draw(look::DrawContext& context) override;
   void MouseDown(gfx::Point where) override;
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   void FrameResized(float width, float height) override;
   void MakeFocus(bool focused = true) override;
-  void SetMaxContentWidth(float width) override;
+  void set_max_content_width(float width) override;
   // part of its menu field, which is the accessible node
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
-  void SetEnabled(bool enabled) override;
+  void set_enabled(bool enabled) override;
 
-  void TogglePopUpMarker(bool show) { fShowPopUpMarker = show; }
-  bool IsPopUpMarkerShown() const { return fShowPopUpMarker; }
+  void toggle_pop_up_marker(bool show) { show_pop_up_marker_ = show; }
+  bool is_pop_up_marker_shown() const { return show_pop_up_marker_; }
 
   gfx::Size MinSize() override;
   gfx::Size MaxSize() override;
@@ -45,12 +48,12 @@ class MenuFieldBar : public BMenuBar {
   void GetPreferredSize(float* width, float* height) override;
 
  private:
-  void _Init();
+  void init();
 
-  BMenuField* fMenuField;
-  bool fFixedSize;
-  bool fShowPopUpMarker = true;
-  bool fIsInside = false;
+  widgets::MenuField* menu_field_;
+  bool fixed_size_;
+  bool show_pop_up_marker_ = true;
+  bool is_inside_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets::details

@@ -14,32 +14,32 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A spinner for an int32 value (Haiku's BSpinner, a private class there):
-    steps of 1 within MinValue() and MaxValue() (all of int32 by default),
+    steps of 1 within min_value() and max_value() (all of int32 by default),
     the text right-aligned, only digits and "-" typed. Every change of the
     value invokes it.
 
     Differences to Haiku: the scripting properties "MinValue" and "MaxValue"
     are answered (Haiku only listed them); no archiving.
 */
-class NGUI_EXPORT BSpinner : public BAbstractSpinner {
+class NGUI_EXPORT Spinner : public AbstractSpinner {
  public:
-  BSpinner(gfx::Rect frame, std::string_view name, std::string_view label,
-           std::unique_ptr<BMessage> message,
-           BResizingMode resizingMode = kFollowLeftTop,
-           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
+          std::unique_ptr<BMessage> message,
+          BResizingMode resizing_mode = kFollowLeftTop,
+          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A spinner at \a frame that sends \a message. */
-  BSpinner(std::string_view name, std::string_view label,
-           std::unique_ptr<BMessage> message,
-           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  Spinner(std::string_view name, std::string_view label,
+          std::unique_ptr<BMessage> message,
+          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A spinner for a layout. */
-  ~BSpinner() override;
+  ~Spinner() override;
 
-  void Increment() override;
+  void increment() override;
   /*!< The value plus 1. */
-  void Decrement() override;
+  void decrement() override;
   /*!< The value minus 1. */
 
   std::expected<void, Error> GetSupportedSuites(BMessage* message) override;
@@ -53,26 +53,26 @@ class NGUI_EXPORT BSpinner : public BAbstractSpinner {
   /*!< Scripting of "MinValue" and "MaxValue". */
   void AttachedToWindow() override;
   /*!< Shows the value. */
-  void SetEnabled(bool enable) override;
+  void set_enabled(bool enable) override;
   /*!< Also the buttons, as far as the range allows. */
 
-  int32 MinValue() const;
+  int32 min_value() const;
   /*!< The smallest value. */
-  virtual void SetMinValue(int32 min);
+  virtual void set_min_value(int32 min);
   /*!< Sets it; the value is clipped to the range. */
-  int32 MaxValue() const;
+  int32 max_value() const;
   /*!< The largest value. */
-  virtual void SetMaxValue(int32 max);
+  virtual void set_max_value(int32 max);
   /*!< Sets it; the value is clipped to the range. */
-  void Range(int32* min, int32* max) const;
+  void range(int32* min, int32* max) const;
   /*!< Both limits. */
-  virtual void SetRange(int32 min, int32 max);
+  virtual void set_range(int32 min, int32 max);
   /*!< Sets both limits. */
 
-  void SetValue(int32 value) override;
+  void set_value(int32 value) override;
   /*!< Clipped to the range; shows it, enables the buttons
        that can still step, and invokes if it changed. */
-  void SetValueFromText() override;
+  void set_value_from_text() override;
   /*!< The text as a decimal number (atol(): what is not
        a number is 0). */
 
@@ -84,8 +84,8 @@ class NGUI_EXPORT BSpinner : public BAbstractSpinner {
  private:
   void _InitObject();
 
-  int32 fMinValue = 0;
-  int32 fMaxValue = 0;
+  int32 min_value_ = 0;
+  int32 max_value_ = 0;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

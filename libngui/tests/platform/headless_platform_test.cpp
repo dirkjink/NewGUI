@@ -275,7 +275,7 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
 
 TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   // What is tested: The system clipboard written by BClipboard and by the
-  // platform; a BFilePanel shown without an answer and with one; the
+  // platform; a FilePanel shown without an answer and with one; the
   // application's cursor; the screen of the options.
   // Success criteria: What BClipboard commits is the platform's
   // clipboard, and what the platform holds BClipboard reads. The panel
@@ -317,13 +317,13 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
     }
     clipboard.Unlock();
   }
-  BFilePanel panel(BFilePanelMode::Open, inbox);
-  ASSERT_TRUE(panel.Show().has_value());
+  widgets::FilePanel panel(widgets::FilePanelMode::open, inbox);
+  ASSERT_TRUE(panel.show().has_value());
   const bool canceled = record->WaitFor(1);
   app.Platform().set_file_dialog_answer([](const extension::FileDialogSpec&) {
     return extension::FileDialogResult(std::vector<std::string>{"/tmp/a.txt"});
   });
-  ASSERT_TRUE(panel.Show().has_value());
+  ASSERT_TRUE(panel.show().has_value());
   const bool answered = record->WaitFor(3);
   BApplication::SetCursor(BCursor(BCursorID::IBeam));
   const bool cursor = WaitUntil([&] {

@@ -79,16 +79,16 @@ class NGUI_TESTKIT_EXPORT ViewRef {
   bool is_visible() const;
   /*!< Neither it nor a parent is hidden. */
   bool is_enabled() const;
-  /*!< A BControl's IsEnabled(), true for other views. */
+  /*!< A Control's is_enabled(), true for other views. */
   bool has_focus() const;
   /*!< Whether it is the focus of its window. */
   std::optional<std::int32_t> value() const;
-  /*!< A BControl's value. */
+  /*!< A Control's value. */
   std::string text() const;
-  /*!< The text of a BTextView, BTextControl or
-       BStringView, else a BControl's label. */
+  /*!< The text of a TextView, TextField or
+       Label, else a Control's label. */
   std::string label() const;
-  /*!< A BControl's label. */
+  /*!< A Control's label. */
 
   std::expected<void, Error> run(const std::function<void(BView&)>& work) const;
   /*!< Runs \a work with the view on its window's thread;
@@ -176,7 +176,7 @@ class NGUI_TESTKIT_EXPORT WindowRef {
     MyApplication app;
     Driver driver(app);
     WindowRef window = driver.window("Settings");
-    ASSERT_TRUE(driver.click(window.find<BButton>("ok")));
+    ASSERT_TRUE(driver.click(window.find<Button>("ok")));
     ASSERT_TRUE(driver.wait_for_idle());
     \endcode
 

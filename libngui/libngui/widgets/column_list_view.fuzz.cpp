@@ -23,31 +23,34 @@ namespace {
 
 // A row of 0 to 15.5 pixels with its key as field 0 and, for some keys,
 // as field 1.
-std::unique_ptr<ngui::BRow> MakeRow(std::uint8_t key) {
-  auto row = std::make_unique<ngui::BRow>(static_cast<float>(key % 32) / 2.0f);
-  row->SetField(std::make_unique<ngui::BStringField>(
-                    std::string(1, char('a' + key % 26))),
-                0);
+std::unique_ptr<ngui::widgets::Row> make_row(std::uint8_t key) {
+  auto row =
+      std::make_unique<ngui::widgets::Row>(static_cast<float>(key % 32) / 2.0f);
+  row->set_field(std::make_unique<ngui::widgets::StringField>(
+                     std::string(1, char('a' + key % 26))),
+                 0);
   if ((key & 0x40) != 0) {
-    row->SetField(std::make_unique<ngui::BStringField>(std::to_string(key / 8)),
-                  1);
+    row->set_field(
+        std::make_unique<ngui::widgets::StringField>(std::to_string(key / 8)),
+        1);
   }
   return row;
 }
 
 struct Shown {
-  ngui::BRow* row;
-  ngui::BRow* parent;
+  ngui::widgets::Row* row;
+  ngui::widgets::Row* parent;
   bool visible;
 };
 
 // All rows depth first, with their parents and whether they are shown.
-void Collect(const ngui::BColumnListView& list, ngui::BRow* parent,
-             bool visible, std::vector<Shown>* rows) {
-  for (ngui::int32 i = 0; i < list.CountRows(parent); i++) {
-    ngui::BRow* row = list.RowAt(i, parent);
+void collect(const ngui::widgets::ColumnListView& list,
+             ngui::widgets::Row* parent, bool visible,
+             std::vector<Shown>* rows) {
+  for (ngui::int32 i = 0; i < list.count_rows(parent); i++) {
+    ngui::widgets::Row* row = list.row_at(i, parent);
     rows->push_back({row, parent, visible});
-    Collect(list, row, visible && row->IsExpanded(), rows);
+    collect(list, row, visible && row->is_expanded(), rows);
   }
 }
 
@@ -67,8 +70,8 @@ NGUI_FUZZ_TARGET(ColumnListView) {
   // Success criteria: No crash, leak or sanitizer report; after every
   // operation each row of the tree is shown exactly when all its parents
   // are expanded, the shown rows lie one below the other from 0 and are
-  // found there by RowAt(); FindParent() and IndexOf() agree with the
-  // tree; only shown rows are selected, CurrentSelection() lists exactly
+  // found there by row_at(); find_parent() and index_of() agree with the
+  // tree; only shown rows are selected, current_selection() lists exactly
   // them in order, at most one in a single selection list; the focus row
   // is shown or none.
   // Why it matters: The list owns a tree of rows and keeps pointers into
@@ -77,78 +80,80 @@ NGUI_FUZZ_TARGET(ColumnListView) {
   //
   // Given
   ngui::BWindow window({0, 0, 300, 200}, "fuzz");
-  auto& list = static_cast<ngui::BColumnListView&>(
-      *window.AddChild(std::make_unique<ngui::BColumnListView>(
+  auto& list = static_cast<ngui::widgets::ColumnListView&>(
+      *window.AddChild(std::make_unique<ngui::widgets::ColumnListView>(
           ngui::gfx::Rect{0, 0, 200, 120}, "list", ngui::kFollowLeftTop,
           ngui::BViewFlags{})));
-  list.AddColumn(
-      std::make_unique<ngui::BStringColumn>("A", 60.0f, 10.0f, 200.0f), 0);
-  list.AddColumn(
-      std::make_unique<ngui::BStringColumn>("B", 60.0f, 10.0f, 200.0f), 1);
+  list.add_column(
+      std::make_unique<ngui::widgets::StringColumn>("A", 60.0f, 10.0f, 200.0f),
+      0);
+  list.add_column(
+      std::make_unique<ngui::widgets::StringColumn>("B", 60.0f, 10.0f, 200.0f),
+      1);
 
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {
     const std::uint8_t op = data[i];
     const std::uint8_t arg = data[i + 1];
     std::vector<Shown> before;
-    Collect(list, nullptr, true, &before);
-    ngui::BRow* some =
+    collect(list, nullptr, true, &before);
+    ngui::widgets::Row* some =
         before.empty() ? nullptr : before[arg % before.size()].row;
-    ngui::BRow* other =
+    ngui::widgets::Row* other =
         before.empty() ? nullptr
                        : before[(op / 16u + arg / 16u) % before.size()].row;
 
     // When
     switch (op % 16) {
       case 0:
-        (void)list.AddRow(MakeRow(arg));
+        (void)list.add_row(make_row(arg));
         break;
       case 1:
-        (void)list.AddRow(MakeRow(arg), static_cast<ngui::int32>(op / 16) - 1,
-                          (op & 0x80) != 0 ? other : nullptr);
+        (void)list.add_row(make_row(arg), static_cast<ngui::int32>(op / 16) - 1,
+                           (op & 0x80) != 0 ? other : nullptr);
         break;
       case 2:
-        (void)list.RemoveRow(some);
+        (void)list.remove_row(some);
         break;
       case 3:
-        list.ExpandOrCollapse(some, (arg & 1) == 0);
+        list.expand_or_collapse(some, (arg & 1) == 0);
         break;
       case 4:
-        list.AddToSelection(some);
+        list.add_to_selection(some);
         break;
       case 5:
         if ((op & 0x10) != 0) {
-          list.DeselectAll();
+          list.deselect_all();
         } else {
-          list.Deselect(some);
+          list.deselect(some);
         }
         break;
       case 6:
         if (some != nullptr && other != nullptr) {
-          ngui::BRow* someParent = nullptr;
-          ngui::BRow* otherParent = nullptr;
-          (void)list.FindParent(some, &someParent, nullptr);
-          (void)list.FindParent(other, &otherParent, nullptr);
-          (void)list.SwapRows(list.IndexOf(some), list.IndexOf(other),
-                              someParent, otherParent);
+          ngui::widgets::Row* some_parent = nullptr;
+          ngui::widgets::Row* other_parent = nullptr;
+          (void)list.find_parent(some, &some_parent, nullptr);
+          (void)list.find_parent(other, &other_parent, nullptr);
+          (void)list.swap_rows(list.index_of(some), list.index_of(other),
+                               some_parent, other_parent);
         }
         break;
       case 7:
         if (some != nullptr) {
-          some->SetField(std::make_unique<ngui::BStringField>(
-                             std::string(1, char('a' + arg % 7))),
-                         (op & 0x10) != 0 ? 1 : 0);
-          list.UpdateRow(some);
+          some->set_field(std::make_unique<ngui::widgets::StringField>(
+                              std::string(1, char('a' + arg % 7))),
+                          (op & 0x10) != 0 ? 1 : 0);
+          list.update_row(some);
         }
         break;
       case 8:
-        list.SetSortColumn(list.ColumnAt(arg % 2), (op & 0x10) != 0,
-                           (arg & 2) != 0);
+        list.set_sort_column(list.column_at(arg % 2), (op & 0x10) != 0,
+                             (arg & 2) != 0);
         break;
       case 9:
         if ((op & 0x10) != 0) {
-          list.ClearSortColumns();
+          list.clear_sort_columns();
         } else {
-          list.SetSortingEnabled(!list.SortingEnabled());
+          list.set_sorting_enabled(!list.sorting_enabled());
         }
         break;
       case 10: {
@@ -161,41 +166,41 @@ NGUI_FUZZ_TARGET(ColumnListView) {
         break;
       }
       case 11:
-        list.SetFocusRow(some, (op & 0x10) != 0);
+        list.set_focus_row(some, (op & 0x10) != 0);
         break;
       case 12:
-        list.SetSelectionMode((arg & 1) != 0
-                                  ? ngui::BListViewType::SingleSelection
-                                  : ngui::BListViewType::MultipleSelection);
+        list.set_selection_mode(
+            (arg & 1) != 0 ? ngui::widgets::ListViewType::single_selection
+                           : ngui::widgets::ListViewType::multiple_selection);
         break;
       case 13: {
-        std::vector<ngui::BRow*> rows = {some, other};
-        (void)list.RemoveRows(rows);
+        std::vector<ngui::widgets::Row*> rows = {some, other};
+        (void)list.remove_rows(rows);
         break;
       }
       case 14:
         if ((op & 0x40) != 0) {
           ngui::BMessage state;
-          list.SaveState(&state);
-          list.MoveColumn(list.ColumnAt(0), 1);
-          list.LoadState(state);
+          list.save_state(&state);
+          list.move_column(list.column_at(0), 1);
+          list.load_state(state);
         } else if ((op & 0x80) != 0) {
           if ((arg & 1) != 0) {
-            list.ResizeAllColumnsToPreferred();
+            list.resize_all_columns_to_preferred();
           } else {
-            list.ResizeColumnToPreferred(arg % 3);
+            list.resize_column_to_preferred(arg % 3);
           }
         } else if ((op & 0x10) != 0) {
-          list.SetColumnVisible(arg % 2, !list.IsColumnVisible(arg % 2));
+          list.set_column_visible(arg % 2, !list.is_column_visible(arg % 2));
         } else if ((op & 0x20) != 0) {
-          list.MoveColumn(list.ColumnAt(arg % 2), (arg / 2) % 3);
+          list.move_column(list.column_at(arg % 2), (arg / 2) % 3);
         } else {
-          list.SetLatchWidth(static_cast<float>(arg % 24));
+          list.set_latch_width(static_cast<float>(arg % 24));
         }
         break;
       case 15:
         if (arg == 0) {
-          list.Clear();
+          list.clear();
         } else {
           list.ScrollTo(some);
         }
@@ -206,41 +211,42 @@ NGUI_FUZZ_TARGET(ColumnListView) {
 
     // Then
     std::vector<Shown> rows;
-    Collect(list, nullptr, true, &rows);
-    std::vector<ngui::BRow*> selected;
+    collect(list, nullptr, true, &rows);
+    std::vector<ngui::widgets::Row*> selected;
     float top = 0;
     for (const Shown& shown : rows) {
       ngui::gfx::Rect rect;
-      NGUI_FUZZ_CHECK(list.GetRowRect(shown.row, &rect) == shown.visible);
-      ngui::BRow* parent = nullptr;
-      const bool hasParent = list.FindParent(shown.row, &parent, nullptr);
-      NGUI_FUZZ_CHECK(hasParent == (shown.parent != nullptr));
+      NGUI_FUZZ_CHECK(list.get_row_rect(shown.row, &rect) == shown.visible);
+      ngui::widgets::Row* parent = nullptr;
+      const bool has_parent = list.find_parent(shown.row, &parent, nullptr);
+      NGUI_FUZZ_CHECK(has_parent == (shown.parent != nullptr));
       NGUI_FUZZ_CHECK(parent == shown.parent);
-      NGUI_FUZZ_CHECK(list.RowAt(list.IndexOf(shown.row), shown.parent) ==
+      NGUI_FUZZ_CHECK(list.row_at(list.index_of(shown.row), shown.parent) ==
                       shown.row);
       if (!shown.visible) {
-        NGUI_FUZZ_CHECK(!shown.row->IsSelected());
-        NGUI_FUZZ_CHECK(list.FocusRow() != shown.row);
+        NGUI_FUZZ_CHECK(!shown.row->is_selected());
+        NGUI_FUZZ_CHECK(list.focus_row() != shown.row);
         continue;
       }
       NGUI_FUZZ_CHECK(rect.y0 == top);
-      if (shown.row->Height() > 0) {
-        NGUI_FUZZ_CHECK(list.RowAt(ngui::gfx::Point{1, top}) == shown.row);
+      if (shown.row->height() > 0) {
+        NGUI_FUZZ_CHECK(list.row_at(ngui::gfx::Point{1, top}) == shown.row);
       }
-      top += shown.row->Height();
-      if (shown.row->IsSelected()) {
+      top += shown.row->height();
+      if (shown.row->is_selected()) {
         selected.push_back(shown.row);
       }
     }
 
-    std::vector<ngui::BRow*> reported;
-    for (ngui::BRow* row = list.CurrentSelection();
+    std::vector<ngui::widgets::Row*> reported;
+    for (ngui::widgets::Row* row = list.current_selection();
          row != nullptr && reported.size() <= rows.size();
-         row = list.CurrentSelection(row)) {
+         row = list.current_selection(row)) {
       reported.push_back(row);
     }
     NGUI_FUZZ_CHECK(reported == selected);
-    if (list.SelectionMode() == ngui::BListViewType::SingleSelection) {
+    if (list.selection_mode() ==
+        ngui::widgets::ListViewType::single_selection) {
       NGUI_FUZZ_CHECK(selected.size() <= 1);
     }
   }

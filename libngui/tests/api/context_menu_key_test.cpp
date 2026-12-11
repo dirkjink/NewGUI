@@ -160,13 +160,13 @@ TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked) {
 class TextWindow : public BWindow {
  public:
   TextWindow() : BWindow({0, 0, 300, 200}, "text") {
-    auto text = std::make_unique<BTextView>(
+    auto text = std::make_unique<widgets::TextView>(
         gfx::Rect{10, 10, 210, 70}, "text", gfx::Rect{0, 0, 200, 60},
         kFollowLeftTop, BViewFlag::WillDraw | BViewFlag::Navigable);
     fText = text.get();
     AddChild(std::move(text));
-    fText->SetText("Hello");
-    fText->Select(5, 5);
+    fText->set_text("Hello");
+    fText->select(5, 5);
     fText->MakeFocus(true);
   }
 
@@ -181,14 +181,14 @@ class TextWindow : public BWindow {
       (void)reply.AddRect("popup", PopupAt(0)->Frame());
     }
     float height = 0;
-    const gfx::Point caret = fText->PointAt(5, &height);
+    const gfx::Point caret = fText->point_at(5, &height);
     (void)reply.AddPoint("below",
                          fText->ConvertToScreen({caret.x, caret.y + height}));
     (void)message->SendReply(reply);
   }
 
  private:
-  BTextView* fText = nullptr;
+  widgets::TextView* fText = nullptr;
 };
 
 TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {

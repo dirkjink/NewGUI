@@ -23,12 +23,12 @@
 
 #include <libngui/private/scripting_support.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
 // Ported from Haiku's sPropertyInfo.
-const std::vector<BPropertyInfoEntry> kChannelProperties = {
+const std::vector<BPropertyInfoEntry> channel_properties = {
     {"ChannelCount",
      {kGetProperty, kSetProperty},
      {kDirectSpecifier},
@@ -57,27 +57,29 @@ const std::vector<BPropertyInfoEntry> kChannelProperties = {
 
 }  // namespace
 
-BChannelControl::BChannelControl(gfx::Rect frame, std::string_view name,
-                                 std::string_view label,
-                                 std::unique_ptr<BMessage> model,
-                                 int32 channelCount, BResizingMode resizingMode,
-                                 BViewFlags flags)
-    : BControl(frame, name, label, std::move(model), resizingMode, flags),
-      fChannelMin(static_cast<std::size_t>(std::max(channelCount, 0)), 0),
-      fChannelMax(static_cast<std::size_t>(std::max(channelCount, 0)), 100),
-      fChannelValues(static_cast<std::size_t>(std::max(channelCount, 0)), 0) {}
+ChannelControl::ChannelControl(gfx::Rect frame, std::string_view name,
+                               std::string_view label,
+                               std::unique_ptr<BMessage> model,
+                               int32 channel_count, BResizingMode resizing_mode,
+                               BViewFlags flags)
+    : Control(frame, name, label, std::move(model), resizing_mode, flags),
+      channel_min_(static_cast<std::size_t>(std::max(channel_count, 0)), 0),
+      channel_max_(static_cast<std::size_t>(std::max(channel_count, 0)), 100),
+      channel_values_(static_cast<std::size_t>(std::max(channel_count, 0)), 0) {
+}
 
-BChannelControl::BChannelControl(std::string_view name, std::string_view label,
-                                 std::unique_ptr<BMessage> model,
-                                 int32 channelCount, BViewFlags flags)
-    : BControl(name, label, std::move(model), flags),
-      fChannelMin(static_cast<std::size_t>(std::max(channelCount, 0)), 0),
-      fChannelMax(static_cast<std::size_t>(std::max(channelCount, 0)), 100),
-      fChannelValues(static_cast<std::size_t>(std::max(channelCount, 0)), 0) {}
+ChannelControl::ChannelControl(std::string_view name, std::string_view label,
+                               std::unique_ptr<BMessage> model,
+                               int32 channel_count, BViewFlags flags)
+    : Control(name, label, std::move(model), flags),
+      channel_min_(static_cast<std::size_t>(std::max(channel_count, 0)), 0),
+      channel_max_(static_cast<std::size_t>(std::max(channel_count, 0)), 100),
+      channel_values_(static_cast<std::size_t>(std::max(channel_count, 0)), 0) {
+}
 
-BChannelControl::~BChannelControl() = default;
+ChannelControl::~ChannelControl() = default;
 
-void BChannelControl::MessageReceived(BMessage* message) {
+void ChannelControl::MessageReceived(BMessage* message) {
   if ((message->what == kGetProperty || message->what == kSetProperty) &&
       message->HasSpecifiers()) {
     const auto specifier = message->GetCurrentSpecifier();
@@ -90,19 +92,20 @@ void BChannelControl::MessageReceived(BMessage* message) {
         const bool count = property == "ChannelCount";
         if (get) {
           result = reply.AddInt32("result",
-                                  count ? CountChannels() : fCurrentChannel);
+                                  count ? count_channels() : current_channel_);
         } else if (const auto value = message->FindInt32("data")) {
-          result = count ? SetChannelCount(*value) : SetCurrentChannel(*value);
+          result =
+              count ? set_channel_count(*value) : set_current_channel(*value);
         } else {
           result = Failure(ErrorCode::BadType, "the data is no int32");
         }
       } else if (property == "MaxLimitLabel" || property == "MinLimitLabel") {
         const bool max = property == "MaxLimitLabel";
         if (get) {
-          result = reply.AddString("result", max ? fMaxLabel : fMinLabel);
+          result = reply.AddString("result", max ? max_label_ : min_label_);
         } else if (const auto label = message->FindString("data")) {
-          SetLimitLabels(max ? std::string_view(fMinLabel) : *label,
-                         max ? *label : std::string_view(fMaxLabel));
+          set_limit_labels(max ? std::string_view(min_label_) : *label,
+                           max ? *label : std::string_view(max_label_));
           result = std::expected<void, Error>();
         } else {
           result = Failure(ErrorCode::BadType, "the data is no string");
@@ -114,22 +117,22 @@ void BChannelControl::MessageReceived(BMessage* message) {
       }
     }
   }
-  BControl::MessageReceived(message);
+  Control::MessageReceived(message);
 }
 
-BHandler* BChannelControl::ResolveSpecifier(BMessage* message,
-                                            std::int32_t index,
-                                            const BMessage& specifier,
-                                            std::uint32_t form,
-                                            std::string_view property) {
-  if (BPropertyInfo(kChannelProperties)
+BHandler* ChannelControl::ResolveSpecifier(BMessage* message,
+                                           std::int32_t index,
+                                           const BMessage& specifier,
+                                           std::uint32_t form,
+                                           std::string_view property) {
+  if (BPropertyInfo(channel_properties)
           .FindMatch(*message, 0, form, property) >= 0) {
     return this;
   }
-  return BControl::ResolveSpecifier(message, index, specifier, form, property);
+  return Control::ResolveSpecifier(message, index, specifier, form, property);
 }
 
-std::expected<void, Error> BChannelControl::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> ChannelControl::GetSupportedSuites(BMessage* data) {
   if (data == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no message for the suites");
   }
@@ -138,202 +141,201 @@ std::expected<void, Error> BChannelControl::GetSupportedSuites(BMessage* data) {
     return added;
   }
   if (auto added = data->AddMessage(
-          "messages", BPropertyInfo(kChannelProperties).ToMessage());
+          "messages", BPropertyInfo(channel_properties).ToMessage());
       !added) {
     return added;
   }
-  return BControl::GetSupportedSuites(data);
+  return Control::GetSupportedSuites(data);
 }
 
-void BChannelControl::SetModificationMessage(
+void ChannelControl::set_modification_message(
     std::unique_ptr<BMessage> message) {
-  fModificationMsg = std::move(message);
+  modification_msg_ = std::move(message);
 }
 
-BMessage* BChannelControl::ModificationMessage() const {
-  return fModificationMsg.get();
+BMessage* ChannelControl::modification_message() const {
+  return modification_msg_.get();
 }
 
-std::expected<void, Error> BChannelControl::Invoke(const BMessage* message) {
+std::expected<void, Error> ChannelControl::Invoke(const BMessage* message) {
   if (message == nullptr) {
     message = Message();
   }
   if (message == nullptr) {
-    return BControl::Invoke(nullptr);
+    return Control::Invoke(nullptr);
   }
 
-  BMessage invokeMessage(*message);
-  (void)invokeMessage.AddInt32("be:current_channel", fCurrentChannel);
-  return BControl::Invoke(&invokeMessage);
+  BMessage invoke_message(*message);
+  (void)invoke_message.AddInt32("be:current_channel", current_channel_);
+  return Control::Invoke(&invoke_message);
 }
 
-std::expected<void, Error> BChannelControl::InvokeChannel(
-    const BMessage* message, int32 fromChannel, int32 channelCount,
+std::expected<void, Error> ChannelControl::invoke_channel(
+    const BMessage* message, int32 from_channel, int32 channel_count,
     std::span<const bool> mask) {
   if (message == nullptr) {
     message = Message();
   }
   if (message == nullptr) {
-    return BControl::Invoke(nullptr);
+    return Control::Invoke(nullptr);
   }
-  if (fromChannel < 0 || fromChannel > CountChannels()) {
+  if (from_channel < 0 || from_channel > count_channels()) {
     return Failure(ErrorCode::OutOfRange, "no such channel");
   }
 
-  BMessage invokeMessage(*message);
-  (void)invokeMessage.AddInt32("be:current_channel", fCurrentChannel);
+  BMessage invoke_message(*message);
+  (void)invoke_message.AddInt32("be:current_channel", current_channel_);
 
-  if (channelCount < 0 || fromChannel + channelCount > CountChannels()) {
-    channelCount = CountChannels() - fromChannel;
+  if (channel_count < 0 || from_channel + channel_count > count_channels()) {
+    channel_count = count_channels() - from_channel;
   }
 
-  for (int32 i = 0; i < channelCount; i++) {
-    (void)invokeMessage.AddInt32(
+  for (int32 i = 0; i < channel_count; i++) {
+    (void)invoke_message.AddInt32(
         "be:channel_value",
         // A valid index in int.
         // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        fChannelValues[static_cast<std::size_t>(fromChannel + i)]);
+        channel_values_[static_cast<std::size_t>(from_channel + i)]);
     const auto index = static_cast<std::size_t>(i);
-    (void)invokeMessage.AddBool(
+    (void)invoke_message.AddBool(
         "be:channel_changed",
         mask.empty() || (index < mask.size() && mask[index]));
   }
 
-  return BControl::Invoke(&invokeMessage);
+  return Control::Invoke(&invoke_message);
 }
 
-void BChannelControl::SetValue(int32 value) {
-  if (fChannelValues.empty()) {
+void ChannelControl::set_value(int32 value) {
+  if (channel_values_.empty()) {
     return;
   }
-  const auto current = static_cast<std::size_t>(fCurrentChannel);
-  value = std::clamp(value, fChannelMin[current],
-                     std::max(fChannelMin[current], fChannelMax[current]));
+  const auto current = static_cast<std::size_t>(current_channel_);
+  value = std::clamp(value, channel_min_[current],
+                     std::max(channel_min_[current], channel_max_[current]));
 
-  if (value != fChannelValues[current]) {
+  if (value != channel_values_[current]) {
     const std::array<int32, 1> values = {value};
-    (void)_StuffValues(fCurrentChannel, values);
-    BControl::SetValue(value);
+    (void)stuff_values(current_channel_, values);
+    Control::set_value(value);
   }
 }
 
-std::expected<void, Error> BChannelControl::SetCurrentChannel(int32 channel) {
-  if (channel < 0 || channel >= CountChannels()) {
+std::expected<void, Error> ChannelControl::set_current_channel(int32 channel) {
+  if (channel < 0 || channel >= count_channels()) {
     return Failure(ErrorCode::OutOfRange, "no such channel");
   }
 
-  if (channel != fCurrentChannel) {
-    fCurrentChannel = channel;
-    BControl::SetValue(
-        fChannelValues[static_cast<std::size_t>(fCurrentChannel)]);
+  if (channel != current_channel_) {
+    current_channel_ = channel;
+    Control::set_value(
+        channel_values_[static_cast<std::size_t>(current_channel_)]);
   }
 
   return {};
 }
 
-int32 BChannelControl::CurrentChannel() const { return fCurrentChannel; }
+int32 ChannelControl::current_channel() const { return current_channel_; }
 
-int32 BChannelControl::CountChannels() const {
-  return static_cast<int32>(fChannelValues.size());
+int32 ChannelControl::count_channels() const {
+  return static_cast<int32>(channel_values_.size());
 }
 
-std::expected<void, Error> BChannelControl::SetChannelCount(int32 count) {
-  if (count < 0 || count >= MaxChannelCount()) {
+std::expected<void, Error> ChannelControl::set_channel_count(int32 count) {
+  if (count < 0 || count >= max_channel_count()) {
     return Failure(ErrorCode::OutOfRange, "too many channels");
   }
 
   const auto size = static_cast<std::size_t>(count);
-  fChannelMin.resize(size, 0);
-  fChannelMax.resize(size, 100);
-  fChannelValues.resize(size, 0);
-  if (fCurrentChannel >= count) {
-    fCurrentChannel = std::max(count - 1, 0);
+  channel_min_.resize(size, 0);
+  channel_max_.resize(size, 100);
+  channel_values_.resize(size, 0);
+  if (current_channel_ >= count) {
+    current_channel_ = std::max(count - 1, 0);
   }
 
   return {};
 }
 
-int32 BChannelControl::ValueFor(int32 channel) const {
+int32 ChannelControl::value_for(int32 channel) const {
   int32 value = 0;
-  if (GetValue(std::span(&value, 1), channel) <= 0) {
+  if (get_value(std::span(&value, 1), channel) <= 0) {
     return -1;
   }
 
   return value;
 }
 
-int32 BChannelControl::GetValue(std::span<int32> values,
-                                int32 fromChannel) const {
+int32 ChannelControl::get_value(std::span<int32> values,
+                                int32 from_channel) const {
   int32 i = 0;
   for (; i < static_cast<int32>(values.size()); i++) {
-    if (fromChannel < 0 || fromChannel + i >= CountChannels()) {
+    if (from_channel < 0 || from_channel + i >= count_channels()) {
       break;
     }
     // NOLINTBEGIN(bugprone-misplaced-widening-cast): a valid index in int
     values[static_cast<std::size_t>(i)] =
-        fChannelValues[static_cast<std::size_t>(fromChannel + i)];
+        channel_values_[static_cast<std::size_t>(from_channel + i)];
     // NOLINTEND(bugprone-misplaced-widening-cast)
   }
   return i;
 }
 
-std::expected<void, Error> BChannelControl::SetValueFor(int32 channel,
-                                                        int32 value) {
+std::expected<void, Error> ChannelControl::set_value_for(int32 channel,
+                                                         int32 value) {
   const std::array<int32, 1> values = {value};
-  return SetValue(channel, values);
+  return set_value(channel, values);
 }
 
-std::expected<void, Error> BChannelControl::SetValue(
-    int32 fromChannel, std::span<const int32> values) {
-  return _StuffValues(fromChannel, values);
+std::expected<void, Error> ChannelControl::set_value(
+    int32 from_channel, std::span<const int32> values) {
+  return stuff_values(from_channel, values);
 }
 
-std::expected<void, Error> BChannelControl::SetAllValue(int32 value) {
-  for (std::size_t i = 0; i < fChannelValues.size(); i++) {
-    int32 limitedValue = std::max(value, fChannelMin[i]);
-    limitedValue = std::min(limitedValue, fChannelMax[i]);
-    fChannelValues[i] = limitedValue;
+std::expected<void, Error> ChannelControl::set_all_value(int32 value) {
+  for (std::size_t i = 0; i < channel_values_.size(); i++) {
+    int32 limited_value = std::max(value, channel_min_[i]);
+    limited_value = std::min(limited_value, channel_max_[i]);
+    channel_values_[i] = limited_value;
   }
 
-  if (!fChannelValues.empty()) {
-    BControl::SetValue(
-        fChannelValues[static_cast<std::size_t>(fCurrentChannel)]);
+  if (!channel_values_.empty()) {
+    Control::set_value(
+        channel_values_[static_cast<std::size_t>(current_channel_)]);
   }
 
   return {};
 }
 
-std::expected<void, Error> BChannelControl::SetLimitsFor(int32 channel,
-                                                         int32 minimum,
-                                                         int32 maximum) {
+std::expected<void, Error> ChannelControl::set_limits_for(int32 channel,
+                                                          int32 minimum,
+                                                          int32 maximum) {
   const std::array<int32, 1> minima = {minimum};
   const std::array<int32, 1> maxima = {maximum};
-  return SetLimitsFor(channel, minima, maxima);
+  return set_limits_for(channel, minima, maxima);
 }
 
-std::expected<void, Error> BChannelControl::GetLimitsFor(int32 channel,
-                                                         int32* minimum,
-                                                         int32* maximum) const {
+std::expected<void, Error> ChannelControl::get_limits_for(
+    int32 channel, int32* minimum, int32* maximum) const {
   if (minimum == nullptr || maximum == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no place for the limits");
   }
-  return GetLimitsFor(channel, std::span(minimum, 1), std::span(maximum, 1));
+  return get_limits_for(channel, std::span(minimum, 1), std::span(maximum, 1));
 }
 
-std::expected<void, Error> BChannelControl::SetLimitsFor(
-    int32 fromChannel, std::span<const int32> minima,
+std::expected<void, Error> ChannelControl::set_limits_for(
+    int32 from_channel, std::span<const int32> minima,
     std::span<const int32> maxima) {
-  if (fromChannel < 0 || fromChannel >= CountChannels()) {
+  if (from_channel < 0 || from_channel >= count_channels()) {
     return Failure(ErrorCode::OutOfRange, "no such channel");
   }
 
-  int32 channelCount =
+  int32 channel_count =
       static_cast<int32>(std::min(minima.size(), maxima.size()));
-  if (fromChannel + channelCount > CountChannels()) {
-    channelCount = CountChannels() - fromChannel;
+  if (from_channel + channel_count > count_channels()) {
+    channel_count = count_channels() - from_channel;
   }
 
-  for (int32 i = 0; i < channelCount; i++) {
+  for (int32 i = 0; i < channel_count; i++) {
     const auto at = static_cast<std::size_t>(i);
     if (minima[at] > maxima[at]) {
       return Failure(ErrorCode::InvalidArgument,
@@ -341,145 +343,151 @@ std::expected<void, Error> BChannelControl::SetLimitsFor(
     }
 
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
-    const auto channel = static_cast<std::size_t>(fromChannel + i);
-    fChannelMin[channel] = minima[at];
-    fChannelMax[channel] = maxima[at];
-    if (fChannelValues[channel] < minima[at]) {
-      fChannelValues[channel] = minima[at];
-    } else if (fChannelValues[channel] > maxima[at]) {
-      fChannelValues[channel] = maxima[at];
+    const auto channel = static_cast<std::size_t>(from_channel + i);
+    channel_min_[channel] = minima[at];
+    channel_max_[channel] = maxima[at];
+    if (channel_values_[channel] < minima[at]) {
+      channel_values_[channel] = minima[at];
+    } else if (channel_values_[channel] > maxima[at]) {
+      channel_values_[channel] = maxima[at];
     }
   }
 
   return {};
 }
 
-std::expected<void, Error> BChannelControl::GetLimitsFor(
-    int32 fromChannel, std::span<int32> minima, std::span<int32> maxima) const {
-  if (fromChannel < 0 || fromChannel >= CountChannels()) {
+std::expected<void, Error> ChannelControl::get_limits_for(
+    int32 from_channel, std::span<int32> minima,
+    std::span<int32> maxima) const {
+  if (from_channel < 0 || from_channel >= count_channels()) {
     return Failure(ErrorCode::OutOfRange, "no such channel");
   }
 
-  int32 channelCount =
+  int32 channel_count =
       static_cast<int32>(std::min(minima.size(), maxima.size()));
-  if (fromChannel + channelCount > CountChannels()) {
-    channelCount = CountChannels() - fromChannel;
+  if (from_channel + channel_count > count_channels()) {
+    channel_count = count_channels() - from_channel;
   }
 
-  for (int32 i = 0; i < channelCount; i++) {
+  for (int32 i = 0; i < channel_count; i++) {
     const auto at = static_cast<std::size_t>(i);
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
-    minima[at] = fChannelMin[static_cast<std::size_t>(fromChannel + i)];
+    minima[at] = channel_min_[static_cast<std::size_t>(from_channel + i)];
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
-    maxima[at] = fChannelMax[static_cast<std::size_t>(fromChannel + i)];
+    maxima[at] = channel_max_[static_cast<std::size_t>(from_channel + i)];
   }
 
   return {};
 }
 
-std::expected<void, Error> BChannelControl::SetLimits(int32 minimum,
+std::expected<void, Error> ChannelControl::set_limits(int32 minimum,
                                                       int32 maximum) {
   if (minimum > maximum) {
     return Failure(ErrorCode::InvalidArgument,
                    "the minimum is above the maximum");
   }
 
-  for (std::size_t c = 0; c < fChannelValues.size(); c++) {
-    fChannelMin[c] = minimum;
-    fChannelMax[c] = maximum;
-    if (fChannelValues[c] < minimum) {
-      fChannelValues[c] = minimum;
-    } else if (fChannelValues[c] > maximum) {
-      fChannelValues[c] = maximum;
+  for (std::size_t c = 0; c < channel_values_.size(); c++) {
+    channel_min_[c] = minimum;
+    channel_max_[c] = maximum;
+    if (channel_values_[c] < minimum) {
+      channel_values_[c] = minimum;
+    } else if (channel_values_[c] > maximum) {
+      channel_values_[c] = maximum;
     }
   }
 
   return {};
 }
 
-std::expected<void, Error> BChannelControl::GetLimits(int32* minimum,
+std::expected<void, Error> ChannelControl::get_limits(int32* minimum,
                                                       int32* maximum) const {
   // NewGUI: channel 0's (Haiku wrote every channel's into the two
   // pointers)
-  return GetLimitsFor(0, minimum, maximum);
+  return get_limits_for(0, minimum, maximum);
 }
 
-void BChannelControl::SetLimitLabels(std::string_view minLabel,
-                                     std::string_view maxLabel) {
-  fMinLabel = minLabel;
-  fMaxLabel = maxLabel;
+void ChannelControl::set_limit_labels(std::string_view min_label,
+                                      std::string_view max_label) {
+  min_label_ = min_label;
+  max_label_ = max_label;
 
   Invalidate();
 }
 
-const std::string& BChannelControl::MinLimitLabel() const { return fMinLabel; }
-
-const std::string& BChannelControl::MaxLimitLabel() const { return fMaxLabel; }
-
-void BChannelControl::SetLimitLabelsFor(int32 channel,
-                                        std::string_view minLabel,
-                                        std::string_view maxLabel) {
-  fMultiLabels[channel].maxLabel = maxLabel;
-  fMultiLabels[channel].minLabel = minLabel;
+const std::string& ChannelControl::min_limit_label() const {
+  return min_label_;
 }
 
-void BChannelControl::SetLimitLabelsFor(int32 fromChannel, int32 channelCount,
-                                        std::string_view minLabel,
-                                        std::string_view maxLabel) {
-  for (int32 i = fromChannel; i < fromChannel + channelCount; i++) {
-    SetLimitLabelsFor(i, minLabel, maxLabel);
+const std::string& ChannelControl::max_limit_label() const {
+  return max_label_;
+}
+
+void ChannelControl::set_limit_labels_for(int32 channel,
+                                          std::string_view min_label,
+                                          std::string_view max_label) {
+  multi_labels_[channel].max_label = max_label;
+  multi_labels_[channel].min_label = min_label;
+}
+
+void ChannelControl::set_limit_labels_for(int32 from_channel,
+                                          int32 channel_count,
+                                          std::string_view min_label,
+                                          std::string_view max_label) {
+  for (int32 i = from_channel; i < from_channel + channel_count; i++) {
+    set_limit_labels_for(i, min_label, max_label);
   }
 }
 
-std::string_view BChannelControl::MinLimitLabelFor(int32 channel) const {
-  const auto iter = fMultiLabels.find(channel);
-  return iter != fMultiLabels.end() ? std::string_view(iter->second.minLabel)
-                                    : std::string_view();
+std::string_view ChannelControl::min_limit_label_for(int32 channel) const {
+  const auto iter = multi_labels_.find(channel);
+  return iter != multi_labels_.end() ? std::string_view(iter->second.min_label)
+                                     : std::string_view();
 }
 
-std::string_view BChannelControl::MaxLimitLabelFor(int32 channel) const {
-  const auto iter = fMultiLabels.find(channel);
-  return iter != fMultiLabels.end() ? std::string_view(iter->second.maxLabel)
-                                    : std::string_view();
+std::string_view ChannelControl::max_limit_label_for(int32 channel) const {
+  const auto iter = multi_labels_.find(channel);
+  return iter != multi_labels_.end() ? std::string_view(iter->second.max_label)
+                                     : std::string_view();
 }
 
-std::span<const int32> BChannelControl::MinLimitList() const {
-  return fChannelMin;
+std::span<const int32> ChannelControl::min_limit_list() const {
+  return channel_min_;
 }
 
-std::span<const int32> BChannelControl::MaxLimitList() const {
-  return fChannelMax;
+std::span<const int32> ChannelControl::max_limit_list() const {
+  return channel_max_;
 }
 
-std::span<const int32> BChannelControl::ValueList() const {
-  return fChannelValues;
+std::span<const int32> ChannelControl::value_list() const {
+  return channel_values_;
 }
 
-std::expected<void, Error> BChannelControl::_StuffValues(
-    int32 fromChannel, std::span<const int32> values) {
-  const auto channelCount = static_cast<int32>(values.size());
-  if (fromChannel < 0 || fromChannel > CountChannels() ||
-      fromChannel + channelCount > CountChannels()) {
+std::expected<void, Error> ChannelControl::stuff_values(
+    int32 from_channel, std::span<const int32> values) {
+  const auto channel_count = static_cast<int32>(values.size());
+  if (from_channel < 0 || from_channel > count_channels() ||
+      from_channel + channel_count > count_channels()) {
     return Failure(ErrorCode::OutOfRange, "no such channel");
   }
 
-  for (int32 i = 0; i < channelCount; i++) {
+  for (int32 i = 0; i < channel_count; i++) {
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
-    const auto channel = static_cast<std::size_t>(fromChannel + i);
+    const auto channel = static_cast<std::size_t>(from_channel + i);
     const int32 value = values[static_cast<std::size_t>(i)];
-    if (value <= fChannelMax[channel] && value >= fChannelMin[channel]) {
-      fChannelValues[channel] = value;
+    if (value <= channel_max_[channel] && value >= channel_min_[channel]) {
+      channel_values_[channel] = value;
     }
   }
 
   // if the current channel was updated, update also the control value
-  if (fCurrentChannel >= fromChannel &&
-      fCurrentChannel < fromChannel + channelCount) {
-    BControl::SetValue(
-        fChannelValues[static_cast<std::size_t>(fCurrentChannel)]);
+  if (current_channel_ >= from_channel &&
+      current_channel_ < from_channel + channel_count) {
+    Control::set_value(
+        channel_values_[static_cast<std::size_t>(current_channel_)]);
   }
 
   return {};
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

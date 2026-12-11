@@ -160,7 +160,7 @@ void CardLayout::do_layout() {
   }
 }
 
-bool CardLayout::item_added(LayoutItem* item, int32 /* atIndex*/) {
+bool CardLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
   if (count_items() <= 1) {
     set_visible_item(item);
   } else {

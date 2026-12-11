@@ -29,12 +29,12 @@
 
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
 // The lines of \a text, as BString::Split("\n", false).
-std::vector<std::string_view> Lines(std::string_view text) {
+std::vector<std::string_view> split_lines(std::string_view text) {
   std::vector<std::string_view> lines;
   std::size_t start = 0;
   while (true) {
@@ -51,22 +51,20 @@ std::vector<std::string_view> Lines(std::string_view text) {
 
 }  // namespace
 
-BStringView::BStringView(gfx::Rect frame, std::string_view name,
-                         std::string_view text, BResizingMode resizingMode,
-                         BViewFlags flags)
-    : BView(frame, name, resizingMode, flags | BViewFlag::FullUpdateOnResize),
-      fText(text),
-      fPreferredSize{_StringWidth(text) + 1, -1} {}
+Label::Label(gfx::Rect frame, std::string_view name, std::string_view text,
+             BResizingMode resizing_mode, BViewFlags flags)
+    : BView(frame, name, resizing_mode, flags | BViewFlag::FullUpdateOnResize),
+      text_(text),
+      preferred_size_{label_width(text) + 1, -1} {}
 
-BStringView::BStringView(std::string_view name, std::string_view text,
-                         BViewFlags flags)
+Label::Label(std::string_view name, std::string_view text, BViewFlags flags)
     : BView(name, flags | BViewFlag::FullUpdateOnResize),
-      fText(text),
-      fPreferredSize{_StringWidth(text) + 1, -1} {}
+      text_(text),
+      preferred_size_{label_width(text) + 1, -1} {}
 
-BStringView::~BStringView() {}
+Label::~Label() {}
 
-void BStringView::AttachedToWindow() {
+void Label::AttachedToWindow() {
   // Haiku takes the parent's view color (and the panel text color as high
   // color, which Draw() uses): its role if it has one, so that the label
   // follows the palette when the look or the scheme changes.
@@ -75,93 +73,93 @@ void BStringView::AttachedToWindow() {
   BView::AttachedToWindow();
 }
 
-void BStringView::GetPreferredSize(float* width, float* height) {
-  _ValidatePreferredSize();
+void Label::GetPreferredSize(float* width, float* height) {
+  validate_preferred_size();
 
   if (width) {
-    *width = fPreferredSize.w;
+    *width = preferred_size_.w;
   }
 
   if (height) {
-    *height = fPreferredSize.h;
+    *height = preferred_size_.h;
   }
 }
 
-gfx::Size BStringView::MinSize() {
+gfx::Size Label::MinSize() {
   return layout::LayoutUtils::compose_size(ExplicitMinSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-gfx::Size BStringView::MaxSize() {
+gfx::Size Label::MaxSize() {
   return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-gfx::Size BStringView::PreferredSize() {
+gfx::Size Label::PreferredSize() {
   return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-void BStringView::ResizeToPreferred() {
+void Label::ResizeToPreferred() {
   float width, height;
   GetPreferredSize(&width, &height);
 
   // Resize the width only for B_ALIGN_LEFT (if its large enough already, that
   // is)
-  if (Bounds().width() > width && Alignment() != BHorizontalAlignment::Left) {
+  if (Bounds().width() > width && alignment() != BHorizontalAlignment::Left) {
     width = Bounds().width();
   }
 
   BView::ResizeTo(width, height);
 }
 
-BAlignment BStringView::LayoutAlignment() {
+BAlignment Label::LayoutAlignment() {
   return layout::LayoutUtils::compose_alignment(
-      ExplicitAlignment(), BAlignment{fAlign, BVerticalAlignment::Middle});
+      ExplicitAlignment(), BAlignment{align_, BVerticalAlignment::Middle});
 }
 
-void BStringView::Draw(look::DrawContext& context) {
-  if (fText.empty()) {
+void Label::Draw(look::DrawContext& context) {
+  if (text_.empty()) {
     return;
   }
 
   const text::TextSystem& text = context.text;
-  const text::FontHeight fontHeight =
+  const text::FontHeight font_height =
       detail::ViewText::Height(_OwnFont(), text);
 
   const gfx::Rect bounds = Bounds();
   // Haiku's inclusive bounds: the last column and row of pixels.
-  const float boundsWidth = bounds.width() - 1;
-  const float boundsBottom = bounds.y1 - 1;
+  const float bounds_width = bounds.width() - 1;
+  const float bounds_bottom = bounds.y1 - 1;
 
-  const std::vector<std::string_view> lines = Lines(fText);
+  const std::vector<std::string_view> lines = split_lines(text_);
   const gfx::Paint paint{.color =
                              context.palette.get(look::ColorRole::panel_text)};
   for (std::size_t i = 0; i < lines.size(); i++) {
     std::string line(lines[i]);
     float width = detail::ViewText::Width(_OwnFont(), text, line);
-    if (fTruncation.has_value() && width > boundsWidth) {
+    if (truncation_.has_value() && width > bounds_width) {
       // The string needs to be truncated
       // TODO: we should cache this
       const std::string original = line;
-      line = detail::ViewText::Truncate(_OwnFont(), text, line, boundsWidth,
-                                        *fTruncation);
+      line = detail::ViewText::Truncate(_OwnFont(), text, line, bounds_width,
+                                        *truncation_);
       text::TextSystem::report_truncation(original, line);
       width = detail::ViewText::Width(_OwnFont(), text, line);
     }
 
-    float y =
-        (bounds.y0 + boundsBottom - std::ceil(fontHeight.descent)) -
-        std::ceil(fontHeight.ascent + fontHeight.descent + fontHeight.leading) *
-            static_cast<float>(lines.size() - i - 1);
+    float y = (bounds.y0 + bounds_bottom - std::ceil(font_height.descent)) -
+              std::ceil(font_height.ascent + font_height.descent +
+                        font_height.leading) *
+                  static_cast<float>(lines.size() - i - 1);
     float x;
-    switch (fAlign) {
+    switch (align_) {
       case BHorizontalAlignment::Right:
-        x = boundsWidth - width;
+        x = bounds_width - width;
         break;
 
       case BHorizontalAlignment::Center:
-        x = (boundsWidth - width) / 2.0f;
+        x = (bounds_width - width) / 2.0f;
         break;
 
       default:
@@ -175,105 +173,104 @@ void BStringView::Draw(look::DrawContext& context) {
   }
 }
 
-void BStringView::SetText(std::string_view newText) {
-  if (newText == fText) {
+void Label::set_text(std::string_view new_text) {
+  if (new_text == text_) {
     return;
   }
 
-  fText = newText;
+  text_ = new_text;
 
-  float newStringWidth = _StringWidth(fText) + 1;
-  if (fPreferredSize.w != newStringWidth) {
-    fPreferredSize.w = newStringWidth;
+  float new_string_width = label_width(text_) + 1;
+  if (preferred_size_.w != new_string_width) {
+    preferred_size_.w = new_string_width;
     InvalidateLayout();
   }
 
   Invalidate();
 }
 
-const std::string& BStringView::Text() const { return fText; }
+const std::string& Label::text() const { return text_; }
 
-void BStringView::SetAlignment(BHorizontalAlignment alignment) {
-  fAlign = alignment;
+void Label::set_alignment(BHorizontalAlignment alignment) {
+  align_ = alignment;
   Invalidate();
 }
 
-BHorizontalAlignment BStringView::Alignment() const { return fAlign; }
+BHorizontalAlignment Label::alignment() const { return align_; }
 
-void BStringView::SetTruncation(
-    std::optional<text::TruncationMode> truncation) {
-  if (fTruncation != truncation) {
-    fTruncation = truncation;
+void Label::set_truncation(std::optional<text::TruncationMode> truncation) {
+  if (truncation_ != truncation) {
+    truncation_ = truncation;
     Invalidate();
   }
 }
 
-std::optional<text::TruncationMode> BStringView::Truncation() const {
-  return fTruncation;
+std::optional<text::TruncationMode> Label::truncation() const {
+  return truncation_;
 }
 
-void BStringView::SetFont(const text::Font& font, text::FontModeFlags mode) {
+void Label::SetFont(const text::Font& font, text::FontModeFlags mode) {
   BView::SetFont(font, mode);
 
-  // NewGUI: a pixel count, as SetText()
-  fPreferredSize.w = _StringWidth(fText) + 1;
+  // NewGUI: a pixel count, as set_text()
+  preferred_size_.w = label_width(text_) + 1;
 
   Invalidate();
   InvalidateLayout();
 }
 
-void BStringView::LayoutInvalidated(bool /* descendants*/) {
+void Label::LayoutInvalidated(bool /* descendants*/) {
   // invalidate cached preferred size
-  fPreferredSize.h = -1;
+  preferred_size_.h = -1;
 }
 
-gfx::Size BStringView::_ValidatePreferredSize() {
-  if (fPreferredSize.h < 0) {
+gfx::Size Label::validate_preferred_size() {
+  if (preferred_size_.h < 0) {
     // height
-    const text::FontHeight fontHeight =
+    const text::FontHeight font_height =
         detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
 
-    const float lines = static_cast<float>(Lines(fText).size());
-    fPreferredSize.h =
-        std::ceil(fontHeight.ascent + fontHeight.descent + fontHeight.leading) *
-        lines;
+    const float lines = static_cast<float>(split_lines(text_).size());
+    preferred_size_.h = std::ceil(font_height.ascent + font_height.descent +
+                                  font_height.leading) *
+                        lines;
     // NewGUI: a pixel count
-    fPreferredSize.h += 1;
+    preferred_size_.h += 1;
 
     ResetLayoutInvalidation();
   }
 
-  return fPreferredSize;
+  return preferred_size_;
 }
 
-float BStringView::_StringWidth(std::string_view text) {
+float Label::label_width(std::string_view text) {
   if (text.empty()) {
     return 0.0f;
   }
 
-  float maxWidth = 0.0f;
-  for (std::string_view line : Lines(text)) {
+  float max_width = 0.0f;
+  for (std::string_view line : split_lines(text)) {
     float width = detail::ViewText::Width(
         _OwnFont(), text::TextSystem::get_default(), line);
-    if (maxWidth < width) {
-      maxWidth = width;
+    if (max_width < width) {
+      max_width = width;
     }
   }
 
-  return maxWidth;
+  return max_width;
 }
 
 // #pragma mark - accessibility
 
-void BStringView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+void Label::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   info->role = accessibility::AccessibleRole::label;
   if (info->name.empty()) {
-    info->name = Text();
+    info->name = text();
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

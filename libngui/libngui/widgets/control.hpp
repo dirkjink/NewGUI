@@ -15,40 +15,40 @@
 #include <libngui/invoker.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
-
-inline constexpr int32 kControlOff = 0;         /*!< B_CONTROL_OFF */
-inline constexpr int32 kControlOn = 1;          /*!< B_CONTROL_ON */
-inline constexpr int32 kControlPartiallyOn = 2; /*!< B_CONTROL_PARTIALLY_ON */
-
-namespace gfx {
+namespace ngui::gfx {
 class Bitmap;
-}
+}  // namespace ngui::gfx
 
-namespace detail {
+namespace ngui::widgets::details {
 class ControlIcon;
-}
+}  // namespace ngui::widgets::details
+
+namespace ngui::widgets {
+
+inline constexpr int32 control_off = 0;          /*!< B_CONTROL_OFF */
+inline constexpr int32 control_on = 1;           /*!< B_CONTROL_ON */
+inline constexpr int32 control_partially_on = 2; /*!< B_CONTROL_PARTIALLY_ON */
 
 /*! The base of the controls (module W2), as Haiku's BControl: a view with a
     label, a value and an enabled state that sends its message when the
     user changes it (BInvoker). Its target is its window unless set.
 
-    An icon (SetIcon()) is drawn beside the label by BButton, BCheckBox and
-    BRadioButton, as in Haiku.
+    An icon (set_icon()) is drawn beside the label by Button, CheckBox and
+    RadioButton, as in Haiku.
 
     Not ported (yet): the notices to watchers, and the field "be:sender" of
     the invocation message (BMessage has no messenger fields).
 */
-class NGUI_EXPORT BControl : public BView, public BInvoker {
+class NGUI_EXPORT Control : public BView, public BInvoker {
  public:
-  BControl(gfx::Rect frame, std::string_view name, std::string_view label,
-           std::unique_ptr<BMessage> message, BResizingMode resizingMode,
-           BViewFlags flags);
+  Control(gfx::Rect frame, std::string_view name, std::string_view label,
+          std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+          BViewFlags flags);
   /*!< A control at \a frame that sends \a message. */
-  BControl(std::string_view name, std::string_view label,
-           std::unique_ptr<BMessage> message, BViewFlags flags);
+  Control(std::string_view name, std::string_view label,
+          std::unique_ptr<BMessage> message, BViewFlags flags);
   /*!< A control for a layout. */
-  ~BControl() override;
+  ~Control() override;
   /*!< Destroys the control and its message. */
 
   void WindowActivated(bool active) override;
@@ -61,20 +61,20 @@ class NGUI_EXPORT BControl : public BView, public BInvoker {
   void KeyDown(std::string_view bytes) override;
   /*!< Enter and space toggle the value and invoke. */
 
-  virtual void SetLabel(std::string_view label);
+  virtual void set_label(std::string_view label);
   /*!< Sets the label; empty for none. */
-  const std::string& Label() const;
+  const std::string& label() const;
   /*!< The label; empty if there is none. */
 
-  virtual void SetValue(int32 value);
-  /*!< Sets the value (kControlOff, kControlOn ...). */
-  int32 Value() const;
+  virtual void set_value(int32 value);
+  /*!< Sets the value (control_off, control_on ...). */
+  int32 value() const;
   /*!< The value. */
 
-  virtual void SetEnabled(bool enabled);
+  virtual void set_enabled(bool enabled);
   /*!< Enables or disables it; a disabled control is not
        Navigable. */
-  bool IsEnabled() const;
+  bool is_enabled() const;
   /*!< Whether it is enabled. */
 
   std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
@@ -90,18 +90,18 @@ class NGUI_EXPORT BControl : public BView, public BInvoker {
   std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
   /*!< "suite/vnd.Be-control" and BView's. */
 
-  virtual std::expected<void, Error> SetIcon(const gfx::Bitmap* bitmap,
-                                             BIconFlags flags = {});
+  virtual std::expected<void, Error> set_icon(const gfx::Bitmap* bitmap,
+                                              BIconFlags flags = {});
   /*!< Haiku's SetIcon(): a copy of \a bitmap as the icon
        (nullptr: none), prepared by \a flags (trimmed, with
        derived active and disabled bitmaps); converted to
        rgba32. InvalidArgument for an invalid bitmap. */
-  std::expected<void, Error> SetIconBitmap(const gfx::Bitmap* bitmap,
-                                           BIconState which,
-                                           bool disabled = false);
+  std::expected<void, Error> set_icon_bitmap(const gfx::Bitmap* bitmap,
+                                             BIconState which,
+                                             bool disabled = false);
   /*!< One of the icon's bitmaps: a copy of \a bitmap,
        converted to rgba32 (nullptr: none). */
-  const gfx::Bitmap* IconBitmap(BIconState which, bool disabled = false) const;
+  const gfx::Bitmap* icon_bitmap(BIconState which, bool disabled = false) const;
   /*!< One of the icon's bitmaps, nullptr if there is
        none. */
 
@@ -114,25 +114,25 @@ class NGUI_EXPORT BControl : public BView, public BInvoker {
   /*!< Click as Space does (KeyDown()), while enabled. */
 
  protected:
-  bool IsFocusChanging() const;
+  bool is_focus_changing() const;
   /*!< Inside MakeFocus(). */
-  bool IsTracking() const;
+  bool is_tracking() const;
   /*!< Whether it follows the mouse. */
-  void SetTracking(bool state);
+  void set_tracking(bool state);
   /*!< Sets whether it follows the mouse. */
-  void SetValueNoUpdate(int32 value);
+  void set_value_no_update(int32 value);
   /*!< Sets the value without drawing. */
 
  private:
-  void _InitData();
+  void init_data();
 
-  std::unique_ptr<detail::ControlIcon> fIcon;
-  std::string fLabel;
-  int32 fValue = kControlOff;
-  bool fEnabled = true;
-  bool fFocusChanging = false;
-  bool fTracking = false;
-  bool fWantsNav = false;
+  std::unique_ptr<details::ControlIcon> icon_;
+  std::string label_;
+  int32 value_ = control_off;
+  bool enabled_ = true;
+  bool focus_changing_ = false;
+  bool tracking_ = false;
+  bool wants_nav_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

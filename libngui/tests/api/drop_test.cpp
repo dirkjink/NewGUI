@@ -106,13 +106,15 @@ class DropWindow : public BWindow {
             return BFilterResult::Skip;
           }));
     }
-    fEditable = static_cast<BTextView*>(AddChild(std::make_unique<BTextView>(
-        gfx::Rect{10, 80, 110, 120}, "editable", gfx::Rect{0, 0, 100, 40})));
-    fEditable->SetText("Hello");
-    auto label = std::make_unique<BTextView>(gfx::Rect{130, 80, 230, 120},
-                                             "label", gfx::Rect{0, 0, 100, 40});
-    label->MakeEditable(false);
-    fLabel = static_cast<BTextView*>(AddChild(std::move(label)));
+    editable_ = static_cast<widgets::TextView*>(
+        AddChild(std::make_unique<widgets::TextView>(
+            gfx::Rect{10, 80, 110, 120}, "editable",
+            gfx::Rect{0, 0, 100, 40})));
+    editable_->set_text("Hello");
+    auto label = std::make_unique<widgets::TextView>(
+        gfx::Rect{130, 80, 230, 120}, "label", gfx::Rect{0, 0, 100, 40});
+    label->make_editable(false);
+    fLabel = static_cast<widgets::TextView*>(AddChild(std::move(label)));
   }
 
   void MessageReceived(BMessage* message) override {
@@ -122,7 +124,7 @@ class DropWindow : public BWindow {
       return;
     }
     if (message->what == kUndoText) {
-      fEditable->Undo(nullptr);
+      editable_->undo(nullptr);
       return;
     }
     if (message->what != kAsk) {
@@ -133,15 +135,15 @@ class DropWindow : public BWindow {
     for (const std::string& entry : fLog) {
       (void)reply.AddString("log", entry);
     }
-    (void)reply.AddString("editable", std::string(fEditable->Text()));
-    (void)reply.AddString("label", std::string(fLabel->Text()));
+    (void)reply.AddString("editable", std::string(editable_->text()));
+    (void)reply.AddString("label", std::string(fLabel->text()));
     (void)message->SendReply(reply);
   }
 
  private:
   std::vector<std::string> fLog;
-  BTextView* fEditable = nullptr;
-  BTextView* fLabel = nullptr;
+  widgets::TextView* editable_ = nullptr;
+  widgets::TextView* fLabel = nullptr;
 };
 
 // What a DropWindow answers.
@@ -248,8 +250,8 @@ TEST(DropTest, TextIsDroppedIntoEditableTextViews) {
   // dropped at the end of "Hello" in an editable text view; then undone;
   // the same text dropped on a read-only text view.
   // Success criteria: The editable text view inserts the text where it is
-  // dropped (BTextView::AcceptsDrop(): editable and "text/plain"), and
-  // Undo() takes it out again (Haiku's DropUndoBuffer). The read-only one
+  // dropped (TextView::accepts_drop(): editable and "text/plain"), and
+  // undo() takes it out again (Haiku's DropUndoBuffer). The read-only one
   // does not take it; the drop goes on to its parent, the window, as
   // kMimeData.
   // Why it matters: Text dragged from a browser or an editor lands in text

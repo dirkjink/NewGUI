@@ -34,101 +34,102 @@
 
 #include <libngui/compat/private/compat_view.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 using compat::BRect;
 using compat::FromBRect;
 
 namespace {
 
-constexpr float kFancyBorderSize = 2;
-constexpr float kPlainBorderSize = 1;
+constexpr float fancy_border_size = 2;
+constexpr float plain_border_size = 1;
 
-BRect ToBRect(const gfx::Rect& rect) {
+BRect to_brect(const gfx::Rect& rect) {
   return BRect(rect.x0, rect.y0, rect.x1 - 1, rect.y1 - 1);
 }
 
 // Haiku's sizes (pixels - 1) of a view.
-float HaikuPreferredWidth(BScrollBar* bar) {
+float haiku_preferred_width(widgets::ScrollBar* bar) {
   return bar->PreferredSize().w - 1;
 }
 
-float HaikuPreferredHeight(BScrollBar* bar) {
+float haiku_preferred_height(widgets::ScrollBar* bar) {
   return bar->PreferredSize().h - 1;
 }
 
 // Moves \a view to the inclusive \a rect and makes it as large.
-void PlaceView(BView* view, const BRect& rect) {
+void place_view(BView* view, const BRect& rect) {
   view->MoveTo({rect.left, rect.top});
   view->ResizeTo(rect.Width() + 1, rect.Height() + 1);
 }
 
 /*! This method returns the size of the specified border.
  */
-float BorderSize(BBorderStyle border) {
+float border_size_of(BBorderStyle border) {
   if (border == BBorderStyle::Fancy) {
-    return kFancyBorderSize;
+    return fancy_border_size;
   }
   if (border == BBorderStyle::Plain) {
-    return kPlainBorderSize;
+    return plain_border_size;
   }
 
   return 0;
 }
 
-void InsetBorders(BRect& frame, BBorderStyle border, look::BorderFlags borders,
-                  bool expand = false) {
-  float borderSize = BorderSize(border);
+void inset_borders(BRect& frame, BBorderStyle border, look::BorderFlags borders,
+                   bool expand = false) {
+  float border_size = border_size_of(border);
   if (expand) {
-    borderSize = -borderSize;
+    border_size = -border_size;
   }
   if (borders.Has(look::Border::left)) {
-    frame.left += borderSize;
+    frame.left += border_size;
   }
   if (borders.Has(look::Border::top)) {
-    frame.top += borderSize;
+    frame.top += border_size;
   }
   if (borders.Has(look::Border::right)) {
-    frame.right -= borderSize;
+    frame.right -= border_size;
   }
   if (borders.Has(look::Border::bottom)) {
-    frame.bottom -= borderSize;
+    frame.bottom -= border_size;
   }
 }
 
 /*! This static method is used to calculate the frame that the
-    ScrollView will cover depending on the frame of its target
+    scroll_view will cover depending on the frame of its target
     and which border style is used.
     It is used in the constructor and at other places.
 */
-BRect ComputeFrame(BRect frame, BScrollBar* horizontal, BScrollBar* vertical,
-                   BBorderStyle border, look::BorderFlags borders) {
+BRect compute_frame(BRect frame, widgets::ScrollBar* horizontal,
+                    widgets::ScrollBar* vertical, BBorderStyle border,
+                    look::BorderFlags borders) {
   if (vertical != nullptr) {
-    frame.right += HaikuPreferredWidth(vertical);
+    frame.right += haiku_preferred_width(vertical);
   }
   if (horizontal != nullptr) {
-    frame.bottom += HaikuPreferredHeight(horizontal);
+    frame.bottom += haiku_preferred_height(horizontal);
   }
 
   // Take the other minimum dimensions into account, too, but only if
   // the frame already has a greater-than-zero value for them. Otherwise,
   // non-layouted applications could wind up with broken layouts.
   if (vertical != nullptr) {
-    const float minHeight = vertical->MinSize().h - 1;
-    if (frame.Height() > 0 && frame.Height() < minHeight) {
-      frame.bottom += minHeight - frame.Height();
+    const float min_height = vertical->MinSize().h - 1;
+    if (frame.Height() > 0 && frame.Height() < min_height) {
+      frame.bottom += min_height - frame.Height();
     }
   }
   if (horizontal != nullptr) {
-    const float minWidth = horizontal->MinSize().w - 1;
-    if (frame.Width() > 0 && frame.Width() < minWidth) {
-      frame.right += minWidth - frame.Width();
+    const float min_width = horizontal->MinSize().w - 1;
+    if (frame.Width() > 0 && frame.Width() < min_width) {
+      frame.right += min_width - frame.Width();
     }
   }
 
-  InsetBorders(frame, border, borders, true);
+  inset_borders(frame, border, borders, true);
 
-  if (BorderSize(border) == 0) {
+  if (border_size_of(border) == 0) {
     if (vertical != nullptr) {
       frame.right++;
     }
@@ -143,7 +144,7 @@ BRect ComputeFrame(BRect frame, BScrollBar* horizontal, BScrollBar* vertical,
 /*! This method changes the "flags" argument as passed on to
     the BView constructor.
 */
-BViewFlags ModifyFlags(BViewFlags flags, BView* target, BBorderStyle border) {
+BViewFlags modify_flags(BViewFlags flags, BView* target, BBorderStyle border) {
   if (target != nullptr && target->Flags().Has(BViewFlag::SupportsLayout) &&
       !target->Flags().Has(BViewFlag::ScrollViewAware)) {
     flags |= BViewFlag::FrameEvents;
@@ -163,29 +164,29 @@ BViewFlags ModifyFlags(BViewFlags flags, BView* target, BBorderStyle border) {
 
 }  // namespace
 
-BScrollView::BScrollView(std::string_view name, std::unique_ptr<BView> target,
-                         BResizingMode resizingMode, BViewFlags flags,
-                         bool horizontal, bool vertical, BBorderStyle border)
-    : BView(gfx::Rect{}, name, resizingMode,
-            ModifyFlags(flags, target.get(), border)),
-      fBorder(border) {
-  _Init(std::move(target), horizontal, vertical);
+ScrollView::ScrollView(std::string_view name, std::unique_ptr<BView> target,
+                       BResizingMode resizing_mode, BViewFlags flags,
+                       bool horizontal, bool vertical, BBorderStyle border)
+    : BView(gfx::Rect{}, name, resizing_mode,
+            modify_flags(flags, target.get(), border)),
+      border_(border) {
+  init(std::move(target), horizontal, vertical);
 }
 
-BScrollView::BScrollView(std::string_view name, std::unique_ptr<BView> target,
-                         BViewFlags flags, bool horizontal, bool vertical,
-                         BBorderStyle border)
-    : BView(name, ModifyFlags(flags, target.get(), border)), fBorder(border) {
-  _Init(std::move(target), horizontal, vertical);
+ScrollView::ScrollView(std::string_view name, std::unique_ptr<BView> target,
+                       BViewFlags flags, bool horizontal, bool vertical,
+                       BBorderStyle border)
+    : BView(name, modify_flags(flags, target.get(), border)), border_(border) {
+  init(std::move(target), horizontal, vertical);
 }
 
-BScrollView::~BScrollView() {}
+ScrollView::~ScrollView() {}
 
 // #pragma mark - Hook methods
 
-void BScrollView::Draw(look::DrawContext& context) {
+void ScrollView::Draw(look::DrawContext& context) {
   look::ControlStateFlags flags;
-  if (fHighlighted && Window() != nullptr && Window()->IsActive()) {
+  if (highlighted_ && Window() != nullptr && Window()->IsActive()) {
     flags |= look::ControlState::focused;
   }
 
@@ -193,65 +194,65 @@ void BScrollView::Draw(look::DrawContext& context) {
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
 
-  gfx::Rect verticalScrollBarFrame{0, 0, 0, 0};
-  if (fVerticalScrollBar) {
-    verticalScrollBarFrame = fVerticalScrollBar->Frame();
+  gfx::Rect vertical_scroll_bar_frame{0, 0, 0, 0};
+  if (vertical_scroll_bar_) {
+    vertical_scroll_bar_frame = vertical_scroll_bar_->Frame();
   }
 
-  gfx::Rect horizontalScrollBarFrame{0, 0, 0, 0};
-  if (fHorizontalScrollBar) {
-    horizontalScrollBarFrame = fHorizontalScrollBar->Frame();
+  gfx::Rect horizontal_scroll_bar_frame{0, 0, 0, 0};
+  if (horizontal_scroll_bar_) {
+    horizontal_scroll_bar_frame = horizontal_scroll_bar_->Frame();
   }
 
-  Look().draw_scroll_view_frame(context, rect, verticalScrollBarFrame,
-                                horizontalScrollBarFrame, base, fBorder, flags,
-                                fBorders);
+  Look().draw_scroll_view_frame(context, rect, vertical_scroll_bar_frame,
+                                horizontal_scroll_bar_frame, base, border_,
+                                flags, borders_);
 }
 
-void BScrollView::FrameResized(float newWidth, float newHeight) {
-  BView::FrameResized(newWidth, newHeight);
+void ScrollView::FrameResized(float new_width, float new_height) {
+  BView::FrameResized(new_width, new_height);
 
-  const BRect bounds = ToBRect(Bounds());
+  const BRect bounds = to_brect(Bounds());
 
-  if (fTarget != nullptr && fTarget->Flags().Has(BViewFlag::SupportsLayout) &&
-      !fTarget->Flags().Has(BViewFlag::ScrollViewAware)) {
+  if (target_ != nullptr && target_->Flags().Has(BViewFlag::SupportsLayout) &&
+      !target_->Flags().Has(BViewFlag::ScrollViewAware)) {
     // NewGUI: Haiku's size (pixels - 1)
-    const gfx::Size preferred = fTarget->PreferredSize();
+    const gfx::Size preferred = target_->PreferredSize();
     const gfx::Size size{preferred.w - 1, preferred.h - 1};
-    const float fontSize =
+    const float font_size =
         text::TextSystem::get_default().font_size(text::FontRole::plain);
-    if (fHorizontalScrollBar != nullptr) {
+    if (horizontal_scroll_bar_ != nullptr) {
       float delta = size.w - bounds.Width(),
             proportion = bounds.Width() / size.w;
       if (delta < 0) {
         delta = 0;
       }
 
-      fHorizontalScrollBar->SetRange(0, delta);
-      fHorizontalScrollBar->SetSteps(fontSize * 1.33f, bounds.Width());
-      fHorizontalScrollBar->SetProportion(proportion);
+      horizontal_scroll_bar_->set_range(0, delta);
+      horizontal_scroll_bar_->set_steps(font_size * 1.33f, bounds.Width());
+      horizontal_scroll_bar_->set_proportion(proportion);
     }
-    if (fVerticalScrollBar != nullptr) {
+    if (vertical_scroll_bar_ != nullptr) {
       float delta = size.h - bounds.Height(),
             proportion = bounds.Height() / size.h;
       if (delta < 0) {
         delta = 0;
       }
 
-      fVerticalScrollBar->SetRange(0, delta);
-      fVerticalScrollBar->SetSteps(fontSize * 1.33f, bounds.Height());
-      fVerticalScrollBar->SetProportion(proportion);
+      vertical_scroll_bar_->set_range(0, delta);
+      vertical_scroll_bar_->set_steps(font_size * 1.33f, bounds.Height());
+      vertical_scroll_bar_->set_proportion(proportion);
     }
   }
 
   // NewGUI: the whole view is recorded anew (11.4).
-  if (fBorder != BBorderStyle::None) {
+  if (border_ != BBorderStyle::None) {
     Invalidate();
   }
 }
 
-void BScrollView::WindowActivated(bool active) {
-  if (fHighlighted) {
+void ScrollView::WindowActivated(bool active) {
+  if (highlighted_) {
     Invalidate();
   }
 
@@ -260,19 +261,19 @@ void BScrollView::WindowActivated(bool active) {
 
 // #pragma mark - Size methods
 
-void BScrollView::GetPreferredSize(float* _width, float* _height) {
+void ScrollView::GetPreferredSize(float* width, float* height) {
   gfx::Size size = PreferredSize();
 
-  if (_width) {
-    *_width = size.w;
+  if (width) {
+    *width = size.w;
   }
 
-  if (_height) {
-    *_height = size.h;
+  if (height) {
+    *height = size.h;
   }
 }
 
-void BScrollView::ResizeToPreferred() {
+void ScrollView::ResizeToPreferred() {
   if (Window() == nullptr) {
     return;
   }
@@ -282,160 +283,162 @@ void BScrollView::ResizeToPreferred() {
 namespace {
 
 // Haiku's _ComputeSize(): the size of the scroll view for a target of
-// \a targetSize; both are Haiku's sizes.
-gfx::Size ComputeSize(gfx::Size targetSize, BScrollBar* horizontal,
-                      BScrollBar* vertical, BBorderStyle border,
-                      look::BorderFlags borders) {
-  BRect frame = ComputeFrame(BRect(0, 0, targetSize.w, targetSize.h),
-                             horizontal, vertical, border, borders);
+// \a target_size; both are Haiku's sizes.
+gfx::Size compute_size(gfx::Size target_size, widgets::ScrollBar* horizontal,
+                       widgets::ScrollBar* vertical, BBorderStyle border,
+                       look::BorderFlags borders) {
+  BRect frame = compute_frame(BRect(0, 0, target_size.w, target_size.h),
+                              horizontal, vertical, border, borders);
 
   return {frame.Width(), frame.Height()};
 }
 
 // From Haiku's size to a pixel count, unlimited sizes kept.
-gfx::Size PixelCount(gfx::Size size) {
+gfx::Size pixel_count(gfx::Size size) {
   return {std::min(size.w + 1, layout::size_unlimited),
           std::min(size.h + 1, layout::size_unlimited)};
 }
 
 }  // namespace
 
-gfx::Size BScrollView::MinSize() {
+gfx::Size ScrollView::MinSize() {
   const gfx::Size target =
-      fTarget != nullptr
-          ? gfx::Size{fTarget->MinSize().w - 1, fTarget->MinSize().h - 1}
+      target_ != nullptr
+          ? gfx::Size{target_->MinSize().w - 1, target_->MinSize().h - 1}
           : gfx::Size{16, 16};
-  gfx::Size size = PixelCount(ComputeSize(
-      target, fHorizontalScrollBar, fVerticalScrollBar, fBorder, fBorders));
+  gfx::Size size = pixel_count(compute_size(
+      target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
 
   return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
-gfx::Size BScrollView::MaxSize() {
+gfx::Size ScrollView::MaxSize() {
   const gfx::Size target =
-      fTarget != nullptr
-          ? gfx::Size{fTarget->MaxSize().w - 1, fTarget->MaxSize().h - 1}
+      target_ != nullptr
+          ? gfx::Size{target_->MaxSize().w - 1, target_->MaxSize().h - 1}
           : gfx::Size{layout::size_unlimited, layout::size_unlimited};
-  gfx::Size size = PixelCount(ComputeSize(
-      target, fHorizontalScrollBar, fVerticalScrollBar, fBorder, fBorders));
+  gfx::Size size = pixel_count(compute_size(
+      target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
 
   return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
 }
 
-gfx::Size BScrollView::PreferredSize() {
-  const gfx::Size target = fTarget != nullptr
-                               ? gfx::Size{fTarget->PreferredSize().w - 1,
-                                           fTarget->PreferredSize().h - 1}
+gfx::Size ScrollView::PreferredSize() {
+  const gfx::Size target = target_ != nullptr
+                               ? gfx::Size{target_->PreferredSize().w - 1,
+                                           target_->PreferredSize().h - 1}
                                : gfx::Size{32, 32};
-  gfx::Size size = PixelCount(ComputeSize(
-      target, fHorizontalScrollBar, fVerticalScrollBar, fBorder, fBorders));
+  gfx::Size size = pixel_count(compute_size(
+      target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
 
   return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
 }
 
-// #pragma mark - BScrollView methods
+// #pragma mark - ScrollView methods
 
-BScrollBar* BScrollView::ScrollBar(BOrientation direction) const {
+widgets::ScrollBar* ScrollView::ScrollBar(BOrientation direction) const {
   if (direction == BOrientation::Horizontal) {
-    return fHorizontalScrollBar;
+    return horizontal_scroll_bar_;
   }
 
-  return fVerticalScrollBar;
+  return vertical_scroll_bar_;
 }
 
-void BScrollView::SetBorder(BBorderStyle border) {
-  if (fBorder == border) {
+void ScrollView::set_border(BBorderStyle border) {
+  if (border_ == border) {
     return;
   }
 
   if (Flags().Has(BViewFlag::SupportsLayout)) {
-    fBorder = border;
-    SetFlags(ModifyFlags(Flags(), fTarget, border));
+    border_ = border;
+    SetFlags(modify_flags(Flags(), target_, border));
 
     DoLayout();
     Invalidate();
     return;
   }
 
-  float offset = BorderSize(fBorder) - BorderSize(border);
+  float offset = border_size_of(border_) - border_size_of(border);
   float resize = 2 * offset;
 
-  float horizontalGap = 0, verticalGap = 0;
+  float horizontal_gap = 0, vertical_gap = 0;
   float change = 0;
-  if (border == BBorderStyle::None || fBorder == BBorderStyle::None) {
-    if (fHorizontalScrollBar != nullptr) {
-      verticalGap = border != BBorderStyle::None ? 1.0f : -1.0f;
+  if (border == BBorderStyle::None || border_ == BBorderStyle::None) {
+    if (horizontal_scroll_bar_ != nullptr) {
+      vertical_gap = border != BBorderStyle::None ? 1.0f : -1.0f;
     }
-    if (fVerticalScrollBar != nullptr) {
-      horizontalGap = border != BBorderStyle::None ? 1.0f : -1.0f;
+    if (vertical_scroll_bar_ != nullptr) {
+      horizontal_gap = border != BBorderStyle::None ? 1.0f : -1.0f;
     }
 
     change = border != BBorderStyle::None ? -1.0f : 1.0f;
-    if (fHorizontalScrollBar == nullptr || fVerticalScrollBar == nullptr) {
+    if (horizontal_scroll_bar_ == nullptr || vertical_scroll_bar_ == nullptr) {
       change *= 2;
     }
   }
 
-  fBorder = border;
+  border_ = border;
 
-  BResizingMode savedResizingMode;
-  if (fTarget != nullptr) {
-    savedResizingMode = fTarget->ResizingMode();
-    fTarget->SetResizingMode(kFollowLeftTop);
+  BResizingMode saved_resizing_mode;
+  if (target_ != nullptr) {
+    saved_resizing_mode = target_->ResizingMode();
+    target_->SetResizingMode(kFollowLeftTop);
   }
 
   MoveBy(offset, offset);
-  ResizeBy(-resize - horizontalGap, -resize - verticalGap);
+  ResizeBy(-resize - horizontal_gap, -resize - vertical_gap);
 
-  if (fTarget != nullptr) {
-    fTarget->MoveBy(-offset, -offset);
-    fTarget->SetResizingMode(savedResizingMode);
+  if (target_ != nullptr) {
+    target_->MoveBy(-offset, -offset);
+    target_->SetResizingMode(saved_resizing_mode);
   }
 
-  if (fHorizontalScrollBar != nullptr) {
-    fHorizontalScrollBar->MoveBy(-offset - verticalGap, offset + verticalGap);
-    fHorizontalScrollBar->ResizeBy(resize + horizontalGap - change, 0);
+  if (horizontal_scroll_bar_ != nullptr) {
+    horizontal_scroll_bar_->MoveBy(-offset - vertical_gap,
+                                   offset + vertical_gap);
+    horizontal_scroll_bar_->ResizeBy(resize + horizontal_gap - change, 0);
   }
-  if (fVerticalScrollBar != nullptr) {
-    fVerticalScrollBar->MoveBy(offset + horizontalGap, -offset - horizontalGap);
-    fVerticalScrollBar->ResizeBy(0, resize + verticalGap - change);
+  if (vertical_scroll_bar_ != nullptr) {
+    vertical_scroll_bar_->MoveBy(offset + horizontal_gap,
+                                 -offset - horizontal_gap);
+    vertical_scroll_bar_->ResizeBy(0, resize + vertical_gap - change);
   }
 
-  SetFlags(ModifyFlags(Flags(), fTarget, border));
+  SetFlags(modify_flags(Flags(), target_, border));
 }
 
-BBorderStyle BScrollView::Border() const { return fBorder; }
+BBorderStyle ScrollView::border() const { return border_; }
 
-void BScrollView::SetBorders(look::BorderFlags borders) {
-  if (fBorders == borders || !Flags().Has(BViewFlag::SupportsLayout)) {
+void ScrollView::set_borders(look::BorderFlags borders) {
+  if (borders_ == borders || !Flags().Has(BViewFlag::SupportsLayout)) {
     return;
   }
 
-  fBorders = borders;
+  borders_ = borders;
   DoLayout();
   Invalidate();
 }
 
-look::BorderFlags BScrollView::Borders() const { return fBorders; }
+look::BorderFlags ScrollView::borders() const { return borders_; }
 
-std::expected<void, Error> BScrollView::SetBorderHighlighted(bool highlight) {
-  if (fHighlighted == highlight) {
+std::expected<void, Error> ScrollView::set_border_highlighted(bool highlight) {
+  if (highlighted_ == highlight) {
     return {};
   }
 
-  if (fBorder != BBorderStyle::Fancy) {
+  if (border_ != BBorderStyle::Fancy) {
     // highlighting only works for B_FANCY_BORDER
     return std::unexpected(Error{ErrorCode::NotSupported,
                                  "only a fancy border can be highlighted"});
   }
 
-  fHighlighted = highlight;
+  highlighted_ = highlight;
 
-  if (fHorizontalScrollBar != nullptr) {
-    fHorizontalScrollBar->SetBorderHighlighted(highlight);
+  if (horizontal_scroll_bar_ != nullptr) {
+    horizontal_scroll_bar_->set_border_highlighted(highlight);
   }
-  if (fVerticalScrollBar != nullptr) {
-    fVerticalScrollBar->SetBorderHighlighted(highlight);
+  if (vertical_scroll_bar_ != nullptr) {
+    vertical_scroll_bar_->set_border_highlighted(highlight);
   }
 
   Invalidate();
@@ -443,79 +446,80 @@ std::expected<void, Error> BScrollView::SetBorderHighlighted(bool highlight) {
   return {};
 }
 
-bool BScrollView::IsBorderHighlighted() const { return fHighlighted; }
+bool ScrollView::is_border_highlighted() const { return highlighted_; }
 
-std::unique_ptr<BView> BScrollView::SetTarget(std::unique_ptr<BView> target) {
-  if (fTarget == target.get()) {
+std::unique_ptr<BView> ScrollView::set_target(std::unique_ptr<BView> target) {
+  if (target_ == target.get()) {
     return nullptr;
   }
 
   std::unique_ptr<BView> old;
-  if (fTarget != nullptr) {
-    fTarget->TargetedByScrollView(nullptr);
-    old = RemoveChild(fTarget);
+  if (target_ != nullptr) {
+    target_->TargetedByScrollView(nullptr);
+    old = RemoveChild(target_);
     // we are not supposed to delete the view
   }
 
-  fTarget = target.get();
-  if (fHorizontalScrollBar != nullptr) {
-    fHorizontalScrollBar->SetTarget(fTarget);
+  target_ = target.get();
+  if (horizontal_scroll_bar_ != nullptr) {
+    horizontal_scroll_bar_->set_target(target_);
   }
-  if (fVerticalScrollBar != nullptr) {
-    fVerticalScrollBar->SetTarget(fTarget);
+  if (vertical_scroll_bar_ != nullptr) {
+    vertical_scroll_bar_->set_target(target_);
   }
 
   if (target != nullptr) {
-    float borderSize = BorderSize(fBorder);
-    fTarget->MoveTo({fBorders.Has(look::Border::left) ? borderSize : 0,
-                     fBorders.Has(look::Border::top) ? borderSize : 0});
+    float border_size = border_size_of(border_);
+    target_->MoveTo({borders_.Has(look::Border::left) ? border_size : 0,
+                     borders_.Has(look::Border::top) ? border_size : 0});
 
     // Haiku's _InnerFrame()
-    BRect innerFrame = ToBRect(Bounds());
-    InsetBorders(innerFrame, fBorder, fBorders);
-    if (fHorizontalScrollBar != nullptr) {
-      innerFrame.bottom -= HaikuPreferredHeight(fHorizontalScrollBar);
-      if (borderSize == 0) {
-        innerFrame.bottom--;
+    BRect inner_frame = to_brect(Bounds());
+    inset_borders(inner_frame, border_, borders_);
+    if (horizontal_scroll_bar_ != nullptr) {
+      inner_frame.bottom -= haiku_preferred_height(horizontal_scroll_bar_);
+      if (border_size == 0) {
+        inner_frame.bottom--;
       }
     }
-    if (fVerticalScrollBar != nullptr) {
-      innerFrame.right -= HaikuPreferredWidth(fVerticalScrollBar);
-      if (borderSize == 0) {
-        innerFrame.right--;
+    if (vertical_scroll_bar_ != nullptr) {
+      inner_frame.right -= haiku_preferred_width(vertical_scroll_bar_);
+      if (border_size == 0) {
+        inner_frame.right--;
       }
     }
     // NewGUI: as large as the inner frame (Haiku: one pixel smaller)
-    fTarget->ResizeTo(innerFrame.Width() + 1, innerFrame.Height() + 1);
-    fTarget->TargetedByScrollView(this);
+    target_->ResizeTo(inner_frame.Width() + 1, inner_frame.Height() + 1);
+    target_->TargetedByScrollView(this);
     AddChild(std::move(target), ChildAt(0));
     // This way, we are making sure that the target will
     // be added top most in the list (which is important
     // for unarchiving)
   }
 
-  SetFlags(ModifyFlags(Flags(), fTarget, fBorder));
+  SetFlags(modify_flags(Flags(), target_, border_));
 
   return old;
 }
 
-BView* BScrollView::Target() const { return fTarget; }
+BView* ScrollView::target() const { return target_; }
 
 //	#pragma mark - Protected methods
 
-void BScrollView::LayoutInvalidated(bool /* descendants*/) {}
+void ScrollView::LayoutInvalidated(bool /* descendants*/) {}
 
 namespace {
 
 // Haiku's _AlignScrollBars().
-void AlignScrollBars(BScrollBar* horizontalBar, BScrollBar* verticalBar,
-                     BBorderStyle border, BRect targetFrame) {
-  const bool horizontal = horizontalBar != nullptr;
-  const bool vertical = verticalBar != nullptr;
+void align_scroll_bars(widgets::ScrollBar* horizontal_bar,
+                       widgets::ScrollBar* vertical_bar, BBorderStyle border,
+                       BRect target_frame) {
+  const bool horizontal = horizontal_bar != nullptr;
+  const bool vertical = vertical_bar != nullptr;
   if (horizontal) {
-    BRect rect = targetFrame;
+    BRect rect = target_frame;
     rect.top = rect.bottom + 1;
-    rect.bottom = rect.top + HaikuPreferredHeight(horizontalBar);
+    rect.bottom = rect.top + haiku_preferred_height(horizontal_bar);
     if (border != BBorderStyle::None || vertical) {
       // extend scrollbar so that it overlaps one pixel with vertical
       // scrollbar
@@ -527,13 +531,13 @@ void AlignScrollBars(BScrollBar* horizontalBar, BScrollBar* verticalBar,
       rect.left--;
     }
 
-    PlaceView(horizontalBar, rect);
+    place_view(horizontal_bar, rect);
   }
 
   if (vertical) {
-    BRect rect = targetFrame;
+    BRect rect = target_frame;
     rect.left = rect.right + 1;
-    rect.right = rect.left + HaikuPreferredWidth(verticalBar);
+    rect.right = rect.left + haiku_preferred_width(vertical_bar);
     if (border != BBorderStyle::None || horizontal) {
       // extend scrollbar so that it overlaps one pixel with vertical
       // scrollbar
@@ -545,13 +549,13 @@ void AlignScrollBars(BScrollBar* horizontalBar, BScrollBar* verticalBar,
       rect.top--;
     }
 
-    PlaceView(verticalBar, rect);
+    place_view(vertical_bar, rect);
   }
 }
 
 }  // namespace
 
-void BScrollView::DoLayout() {
+void ScrollView::DoLayout() {
   if (!Flags().Has(BViewFlag::SupportsLayout)) {
     return;
   }
@@ -564,23 +568,23 @@ void BScrollView::DoLayout() {
   }
 
   // NewGUI: the target under the bars when they lie over it (18.15)
-  if (fTarget != nullptr) {
-    PlaceView(fTarget, ToBRect(_TargetFrame(fOverlay)));
+  if (target_ != nullptr) {
+    place_view(target_, to_brect(target_frame(overlay_)));
   }
 
-  AlignScrollBars(fHorizontalScrollBar, fVerticalScrollBar, fBorder,
-                  ToBRect(_TargetFrame(false)));
+  align_scroll_bars(horizontal_scroll_bar_, vertical_scroll_bar_, border_,
+                    to_brect(target_frame(false)));
 }
 
-void BScrollView::AllAttached() {
+void ScrollView::AllAttached() {
   BView::AllAttached();
   // the bars ask the window's look, so after they are attached
-  _UpdateOverlay();
+  update_overlay();
 }
 
-void BScrollView::MessageReceived(BMessage* message) {
+void ScrollView::MessageReceived(BMessage* message) {
   if (message->what == kLookChanged) {
-    _UpdateOverlay();
+    update_overlay();
   }
   BView::MessageReceived(message);
 }
@@ -589,118 +593,124 @@ void BScrollView::MessageReceived(BMessage* message) {
 
 // Where the target lies: Haiku's _InnerFrame(), beside the bars, or with
 // \a overlay the whole inside of the border, the bars over it (18.15).
-gfx::Rect BScrollView::_TargetFrame(bool overlay) const {
-  BRect innerFrame = ToBRect(Bounds());
-  InsetBorders(innerFrame, fBorder, fBorders);
+gfx::Rect ScrollView::target_frame(bool overlay) const {
+  BRect inner_frame = to_brect(Bounds());
+  inset_borders(inner_frame, border_, borders_);
   if (overlay) {
-    return FromBRect(innerFrame);
+    return FromBRect(inner_frame);
   }
-  float borderSize = BorderSize(fBorder);
-  if (fHorizontalScrollBar != nullptr) {
-    innerFrame.bottom -= HaikuPreferredHeight(fHorizontalScrollBar);
-    if (borderSize == 0) {
-      innerFrame.bottom--;
+  float border_size = border_size_of(border_);
+  if (horizontal_scroll_bar_ != nullptr) {
+    inner_frame.bottom -= haiku_preferred_height(horizontal_scroll_bar_);
+    if (border_size == 0) {
+      inner_frame.bottom--;
     }
   }
-  if (fVerticalScrollBar != nullptr) {
-    innerFrame.right -= HaikuPreferredWidth(fVerticalScrollBar);
-    if (borderSize == 0) {
-      innerFrame.right--;
+  if (vertical_scroll_bar_ != nullptr) {
+    inner_frame.right -= haiku_preferred_width(vertical_scroll_bar_);
+    if (border_size == 0) {
+      inner_frame.right--;
     }
   }
-  return FromBRect(innerFrame);
+  return FromBRect(inner_frame);
 }
 
 // NewGUI: lays the bars over the target, after it among the children so
 // that they are drawn over it, or beside it again (18.15).
-void BScrollView::_UpdateOverlay() {
-  BScrollBar* bar =
-      fVerticalScrollBar != nullptr ? fVerticalScrollBar : fHorizontalScrollBar;
-  const bool overlay = bar != nullptr && fTarget != nullptr && bar->IsOverlay();
-  if (overlay == fOverlay) {
+void ScrollView::update_overlay() {
+  widgets::ScrollBar* bar = vertical_scroll_bar_ != nullptr
+                                ? vertical_scroll_bar_
+                                : horizontal_scroll_bar_;
+  const bool overlay =
+      bar != nullptr && target_ != nullptr && bar->is_overlay();
+  if (overlay == overlay_) {
     return;
   }
-  fOverlay = overlay;
+  overlay_ = overlay;
   if (overlay) {
-    for (BScrollBar* scrollBar : {fHorizontalScrollBar, fVerticalScrollBar}) {
-      if (scrollBar != nullptr) {
-        (void)AddChild(scrollBar->RemoveSelf());
+    for (widgets::ScrollBar* scroll_bar :
+         {horizontal_scroll_bar_, vertical_scroll_bar_}) {
+      if (scroll_bar != nullptr) {
+        (void)AddChild(scroll_bar->RemoveSelf());
       }
     }
   }
-  PlaceView(fTarget, ToBRect(_TargetFrame(overlay)));
-  AlignScrollBars(fHorizontalScrollBar, fVerticalScrollBar, fBorder,
-                  ToBRect(_TargetFrame(false)));
+  place_view(target_, to_brect(target_frame(overlay)));
+  align_scroll_bars(horizontal_scroll_bar_, vertical_scroll_bar_, border_,
+                    to_brect(target_frame(false)));
   Invalidate();
 }
 
-void BScrollView::_Init(std::unique_ptr<BView> target, bool horizontal,
-                        bool vertical) {
-  fTarget = target.get();
-  fHorizontalScrollBar = nullptr;
-  fVerticalScrollBar = nullptr;
-  fHighlighted = false;
-  fBorders = look::all_borders;
+void ScrollView::init(std::unique_ptr<BView> target, bool horizontal,
+                      bool vertical) {
+  target_ = target.get();
+  horizontal_scroll_bar_ = nullptr;
+  vertical_scroll_bar_ = nullptr;
+  highlighted_ = false;
+  borders_ = look::all_borders;
 
   SetViewUIColor(look::ColorRole::panel_background);
 
   if (horizontal) {
-    fHorizontalScrollBar = static_cast<BScrollBar*>(AddChild(
-        std::make_unique<BScrollBar>(gfx::Rect{0, 0, 15, 15}, "_HSB_", fTarget,
-                                     0.0f, 1000.0f, BOrientation::Horizontal)));
+    horizontal_scroll_bar_ = static_cast<widgets::ScrollBar*>(
+        AddChild(std::make_unique<widgets::ScrollBar>(
+            gfx::Rect{0, 0, 15, 15}, "_HSB_", target_, 0.0f, 1000.0f,
+            BOrientation::Horizontal)));
   }
 
   if (vertical) {
-    fVerticalScrollBar = static_cast<BScrollBar*>(AddChild(
-        std::make_unique<BScrollBar>(gfx::Rect{0, 0, 15, 15}, "_VSB_", fTarget,
-                                     0.0f, 1000.0f, BOrientation::Vertical)));
+    vertical_scroll_bar_ = static_cast<widgets::ScrollBar*>(
+        AddChild(std::make_unique<widgets::ScrollBar>(
+            gfx::Rect{0, 0, 15, 15}, "_VSB_", target_, 0.0f, 1000.0f,
+            BOrientation::Vertical)));
   }
 
   if (!Flags().Has(BViewFlag::SupportsLayout)) {
-    BRect frame = ComputeFrame(
-        fTarget != nullptr ? ToBRect(fTarget->Frame()) : BRect(0, 0, 16, 16),
-        fHorizontalScrollBar, fVerticalScrollBar, fBorder, look::all_borders);
-    PlaceView(this, frame);
+    BRect frame = compute_frame(
+        target_ != nullptr ? to_brect(target_->Frame()) : BRect(0, 0, 16, 16),
+        horizontal_scroll_bar_, vertical_scroll_bar_, border_,
+        look::all_borders);
+    place_view(this, frame);
   }
 
-  BRect targetFrame;
-  if (fTarget) {
+  BRect target_frame;
+  if (target_) {
     // layout target and add it
-    fTarget->TargetedByScrollView(this);
-    fTarget->MoveTo({0, 0});
+    target_->TargetedByScrollView(this);
+    target_->MoveTo({0, 0});
 
-    if (fBorder != BBorderStyle::None) {
-      fTarget->MoveBy(BorderSize(fBorder), BorderSize(fBorder));
+    if (border_ != BBorderStyle::None) {
+      target_->MoveBy(border_size_of(border_), border_size_of(border_));
     }
 
     AddChild(std::move(target));
-    targetFrame = ToBRect(fTarget->Frame());
+    target_frame = to_brect(target_->Frame());
   } else {
     // no target specified
-    targetFrame = ToBRect(Bounds());
+    target_frame = to_brect(Bounds());
     if (horizontal) {
-      targetFrame.bottom -= HaikuPreferredHeight(fHorizontalScrollBar) + 1;
+      target_frame.bottom -= haiku_preferred_height(horizontal_scroll_bar_) + 1;
     }
     if (vertical) {
-      targetFrame.right -= HaikuPreferredWidth(fVerticalScrollBar) + 1;
+      target_frame.right -= haiku_preferred_width(vertical_scroll_bar_) + 1;
     }
-    if (fBorder == BBorderStyle::Fancy) {
-      targetFrame.bottom--;
-      targetFrame.right--;
+    if (border_ == BBorderStyle::Fancy) {
+      target_frame.bottom--;
+      target_frame.right--;
     }
   }
 
-  AlignScrollBars(fHorizontalScrollBar, fVerticalScrollBar, fBorder,
-                  targetFrame);
+  align_scroll_bars(horizontal_scroll_bar_, vertical_scroll_bar_, border_,
+                    target_frame);
 }
 
 // #pragma mark - accessibility
 
-void BScrollView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+void ScrollView::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info != nullptr) {
     info->role = accessibility::AccessibleRole::scroll_view;
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

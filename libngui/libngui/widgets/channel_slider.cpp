@@ -6,7 +6,7 @@
  *
  * Ported from Haiku: src/kits/interface/ChannelSlider.cpp (commit
  * b1d497bb69), without archiving, the knob bitmaps and the backing
- * bitmap. NewGUI: the channels' area computed once (_ChannelArea()), the
+ * bitmap. NewGUI: the channels' area computed once (channel_area()), the
  * grooves from half a thumb to half a thumb, the mouse mapped along the
  * groove and clamped; half-open rectangles and pixel counts.
  *
@@ -35,12 +35,12 @@
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
 // Ported from Haiku's sPropertyInfo.
-const std::vector<BPropertyInfoEntry> kSliderProperties = {
+const std::vector<BPropertyInfoEntry> slider_properties = {
     {"Orientation",
      {kGetProperty, kSetProperty},
      {kDirectSpecifier},
@@ -49,56 +49,56 @@ const std::vector<BPropertyInfoEntry> kSliderProperties = {
      {BTypeCode::Int32}},
 };
 
-constexpr float kPadding = 3.0;
+constexpr float padding = 3.0;
 
 // The width of a channel's lane (Haiku: 11 pixels a channel).
-constexpr float kLane = 11.0;
+constexpr float lane_width = 11.0;
 
 // The size of Haiku's knob bitmaps, standing and lying.
-constexpr gfx::Size kVerticalThumb{12, 15};
-constexpr gfx::Size kHorizontalThumb{15, 12};
+constexpr gfx::Size vertical_thumb{12, 15};
+constexpr gfx::Size horizontal_thumb{15, 12};
 
-constexpr std::size_t kMaxChannels = 32;
+constexpr std::size_t max_channels = 32;
 
 }  // namespace
 
-BChannelSlider::BChannelSlider(gfx::Rect area, std::string_view name,
-                               std::string_view label,
-                               std::unique_ptr<BMessage> model, int32 channels,
-                               BResizingMode resizeMode, BViewFlags flags)
-    : BChannelControl(area, name, label, std::move(model), channels, resizeMode,
-                      flags) {
+ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
+                             std::string_view label,
+                             std::unique_ptr<BMessage> model, int32 channels,
+                             BResizingMode resize_mode, BViewFlags flags)
+    : ChannelControl(area, name, label, std::move(model), channels, resize_mode,
+                     flags) {
   _InitData();
 }
 
-BChannelSlider::BChannelSlider(gfx::Rect area, std::string_view name,
-                               std::string_view label,
-                               std::unique_ptr<BMessage> model,
-                               BOrientation orientation, int32 channels,
-                               BResizingMode resizeMode, BViewFlags flags)
-    : BChannelControl(area, name, label, std::move(model), channels, resizeMode,
-                      flags) {
+ChannelSlider::ChannelSlider(gfx::Rect area, std::string_view name,
+                             std::string_view label,
+                             std::unique_ptr<BMessage> model,
+                             BOrientation orientation, int32 channels,
+                             BResizingMode resize_mode, BViewFlags flags)
+    : ChannelControl(area, name, label, std::move(model), channels, resize_mode,
+                     flags) {
   _InitData();
-  SetOrientation(orientation);
+  set_orientation(orientation);
 }
 
-BChannelSlider::BChannelSlider(std::string_view name, std::string_view label,
-                               std::unique_ptr<BMessage> model,
-                               BOrientation orientation, int32 channels,
-                               BViewFlags flags)
-    : BChannelControl(name, label, std::move(model), channels, flags) {
+ChannelSlider::ChannelSlider(std::string_view name, std::string_view label,
+                             std::unique_ptr<BMessage> model,
+                             BOrientation orientation, int32 channels,
+                             BViewFlags flags)
+    : ChannelControl(name, label, std::move(model), channels, flags) {
   _InitData();
-  SetOrientation(orientation);
+  set_orientation(orientation);
 }
 
-BChannelSlider::~BChannelSlider() = default;
+ChannelSlider::~ChannelSlider() = default;
 
-void BChannelSlider::AttachedToWindow() {
+void ChannelSlider::AttachedToWindow() {
   AdoptParentColors();
-  BChannelControl::AttachedToWindow();
+  ChannelControl::AttachedToWindow();
 }
 
-void BChannelSlider::MessageReceived(BMessage* message) {
+void ChannelSlider::MessageReceived(BMessage* message) {
   if ((message->what == kGetProperty || message->what == kSetProperty) &&
       message->HasSpecifiers()) {
     const auto specifier = message->GetCurrentSpecifier();
@@ -106,11 +106,11 @@ void BChannelSlider::MessageReceived(BMessage* message) {
       BMessage reply(kReply);
       std::expected<void, Error> result;
       if (message->what == kGetProperty) {
-        result = reply.AddInt32("result", static_cast<int32>(Orientation()));
+        result = reply.AddInt32("result", static_cast<int32>(orientation()));
       } else if (const auto orientation = message->FindInt32("data");
                  orientation.has_value() &&
                  (*orientation == 0 || *orientation == 1)) {
-        SetOrientation(static_cast<BOrientation>(*orientation));
+        set_orientation(static_cast<BOrientation>(*orientation));
       } else {
         result =
             Failure(ErrorCode::BadType, "the data is no orientation (0 or 1)");
@@ -119,17 +119,17 @@ void BChannelSlider::MessageReceived(BMessage* message) {
       return;
     }
   }
-  BChannelControl::MessageReceived(message);
+  ChannelControl::MessageReceived(message);
 }
 
-void BChannelSlider::Draw(look::DrawContext& context) {
-  _UpdateFontDimens();
+void ChannelSlider::Draw(look::DrawContext& context) {
+  update_font_dimens();
 
   // the channels (Haiku: _DrawThumbs(), into a backing bitmap)
-  for (int32 channel = 0; channel < CountChannels(); channel++) {
+  for (int32 channel = 0; channel < count_channels(); channel++) {
     const bool pressed =
-        IsTracking() && (channel == fDragChannel || fAllChannels);
-    DrawChannel(context, channel, ThumbFrameFor(channel), pressed);
+        is_tracking() && (channel == drag_channel_ || all_channels_);
+    draw_channel(context, channel, thumb_frame_for(channel), pressed);
   }
 
   const gfx::Paint paint{.color =
@@ -144,62 +144,62 @@ void BChannelSlider::Draw(look::DrawContext& context) {
   const gfx::Rect bounds(Bounds());
   const float right = bounds.x1 - 1;
   const float bottom = bounds.y1 - 1;
-  if (!Label().empty()) {
-    const float labelWidth = StringWidth(Label());
-    draw(Label(), {(right - labelWidth) / 2.0f, fBaseLine});
+  if (!label().empty()) {
+    const float label_width = StringWidth(label());
+    draw(label(), {(right - label_width) / 2.0f, base_line_});
   }
 
-  if (!MinLimitLabel().empty()) {
-    if (fIsVertical) {
-      const float x = (right - StringWidth(MinLimitLabel())) / 2.0f;
-      draw(MinLimitLabel(), {x, bottom - kPadding});
+  if (!min_limit_label().empty()) {
+    if (is_vertical_) {
+      const float x = (right - StringWidth(min_limit_label())) / 2.0f;
+      draw(min_limit_label(), {x, bottom - padding});
     } else {
-      draw(MinLimitLabel(), {kPadding, bottom - kPadding});
+      draw(min_limit_label(), {padding, bottom - padding});
     }
   }
 
-  if (!MaxLimitLabel().empty()) {
-    if (fIsVertical) {
-      const float x = (right - StringWidth(MaxLimitLabel())) / 2.0f;
-      draw(MaxLimitLabel(), {x, 2 * fLineFeed});
+  if (!max_limit_label().empty()) {
+    if (is_vertical_) {
+      const float x = (right - StringWidth(max_limit_label())) / 2.0f;
+      draw(max_limit_label(), {x, 2 * line_feed_});
     } else {
-      draw(MaxLimitLabel(), {right - kPadding - StringWidth(MaxLimitLabel()),
-                             bottom - kPadding});
+      draw(max_limit_label(), {right - padding - StringWidth(max_limit_label()),
+                               bottom - padding});
     }
   }
 }
 
-void BChannelSlider::MouseDown(gfx::Point where) {
-  if (!IsEnabled()) {
-    // Past BChannelControl, as in Haiku.
+void ChannelSlider::MouseDown(gfx::Point where) {
+  if (!is_enabled()) {
+    // Past ChannelControl, as in Haiku.
     // NOLINTNEXTLINE(bugprone-parent-virtual-call)
-    BControl::MouseDown(where);
+    Control::MouseDown(where);
     return;
   }
 
-  fDragChannel = -1;
+  drag_channel_ = -1;
 
   // Search the channel on which the mouse was over
-  const gfx::Rect area = _ChannelArea();
-  const gfx::Size thumb = _ThumbSize();
-  const int32 numChannels = CountChannels();
-  for (int32 channel = 0; channel < numChannels; channel++) {
-    const float lane = static_cast<float>(channel) * kLane;
-    const gfx::Rect frame = fIsVertical
+  const gfx::Rect area = channel_area();
+  const gfx::Size thumb = thumb_size();
+  const int32 num_channels = count_channels();
+  for (int32 channel = 0; channel < num_channels; channel++) {
+    const float lane = static_cast<float>(channel) * lane_width;
+    const gfx::Rect frame = is_vertical_
                                 ? gfx::Rect{area.x0 + lane, area.y0,
                                             area.x0 + lane + thumb.w, area.y1}
                                 : gfx::Rect{area.x0, area.y0 + lane, area.x1,
                                             area.y0 + lane + thumb.h};
     // Click was on a slider.
     if (frame.contains(where)) {
-      fDragChannel = channel;
-      (void)SetCurrentChannel(channel);
+      drag_channel_ = channel;
+      (void)set_current_channel(channel);
       break;
     }
   }
 
   // Click wasn't on a slider. Bail out.
-  if (fDragChannel == -1) {
+  if (drag_channel_ == -1) {
     return;
   }
 
@@ -207,74 +207,74 @@ void BChannelSlider::MouseDown(gfx::Point where) {
   if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
     buttons = Window()->CurrentMessage()->GetInt32("buttons", 0);
   }
-  fAllChannels = (buttons & 2) == 0;
-  fChanging = true;
+  all_channels_ = (buttons & 2) == 0;
+  changing_ = true;
 
   // NewGUI: always asynchronous (Haiku polled the mouse without
   // B_ASYNCHRONOUS_CONTROLS)
-  SetTracking(true);
-  _MouseMovedCommon(where);
+  set_tracking(true);
+  mouse_moved_common(where);
   SetMouseEventMask(BEventMask::Pointer);
 }
 
-void BChannelSlider::MouseUp(gfx::Point where) {
-  if (IsEnabled() && IsTracking()) {
-    _FinishChange();
-    SetTracking(false);
-    fAllChannels = false;
-    fDragChannel = -1;
+void ChannelSlider::MouseUp(gfx::Point where) {
+  if (is_enabled() && is_tracking()) {
+    finish_change();
+    set_tracking(false);
+    all_channels_ = false;
+    drag_channel_ = -1;
     HideToolTip();
   } else {
-    BChannelControl::MouseUp(where);
+    ChannelControl::MouseUp(where);
   }
 }
 
-void BChannelSlider::MouseMoved(gfx::Point where, BMouseTransit transit,
-                                const BMessage* dragMessage) {
-  if (IsEnabled() && IsTracking()) {
-    _MouseMovedCommon(where);
+void ChannelSlider::MouseMoved(gfx::Point where, BMouseTransit transit,
+                               const BMessage* drag_message) {
+  if (is_enabled() && is_tracking()) {
+    mouse_moved_common(where);
   } else {
-    BChannelControl::MouseMoved(where, transit, dragMessage);
+    ChannelControl::MouseMoved(where, transit, drag_message);
   }
 }
 
-void BChannelSlider::KeyDown(std::string_view bytes) {
-  // NewGUI: past BControl::KeyDown(), whose Space and Enter would set the
+void ChannelSlider::KeyDown(std::string_view bytes) {
+  // NewGUI: past Control::KeyDown(), whose Space and Enter would set the
   // current channel to 0 or 1
-  // NOLINTNEXTLINE(bugprone-parent-virtual-call): past BControl, see above
+  // NOLINTNEXTLINE(bugprone-parent-virtual-call): past Control, see above
   BView::KeyDown(bytes);
 }
 
-void BChannelSlider::FrameResized(float width, float height) {
-  BChannelControl::FrameResized(width, height);
+void ChannelSlider::FrameResized(float width, float height) {
+  ChannelControl::FrameResized(width, height);
   Invalidate();
 }
 
-void BChannelSlider::MakeFocus(bool focusState) {
-  BChannelControl::MakeFocus(focusState);
+void ChannelSlider::MakeFocus(bool focus_state) {
+  ChannelControl::MakeFocus(focus_state);
 }
 
-void BChannelSlider::GetPreferredSize(float* width, float* height) {
-  _UpdateFontDimens();
+void ChannelSlider::GetPreferredSize(float* width, float* height) {
+  update_font_dimens();
 
   float w = 0;
   float h = 0;
-  if (fIsVertical) {
-    w = kLane * static_cast<float>(CountChannels());
-    w = std::max(w, std::ceil(StringWidth(Label())));
-    w = std::max(w, std::ceil(StringWidth(MinLimitLabel())));
-    w = std::max(w, std::ceil(StringWidth(MaxLimitLabel())));
-    w += kPadding * 2.0f;
+  if (is_vertical_) {
+    w = lane_width * static_cast<float>(count_channels());
+    w = std::max(w, std::ceil(StringWidth(label())));
+    w = std::max(w, std::ceil(StringWidth(min_limit_label())));
+    w = std::max(w, std::ceil(StringWidth(max_limit_label())));
+    w += padding * 2.0f;
 
-    h = (fLineFeed * 3.0f) + (kPadding * 2.0f) + 147.0f;
+    h = (line_feed_ * 3.0f) + (padding * 2.0f) + 147.0f;
   } else {
-    w = std::max(64.0f, std::ceil(StringWidth(Label())));
-    w = std::max(w, std::ceil(StringWidth(MinLimitLabel())) +
-                        std::ceil(StringWidth(MaxLimitLabel())) + 10.0f);
-    w += kPadding * 2.0f;
+    w = std::max(64.0f, std::ceil(StringWidth(label())));
+    w = std::max(w, std::ceil(StringWidth(min_limit_label())) +
+                        std::ceil(StringWidth(max_limit_label())) + 10.0f);
+    w += padding * 2.0f;
 
-    h = kLane * static_cast<float>(CountChannels()) + (fLineFeed * 2.0f) +
-        (kPadding * 2.0f);
+    h = lane_width * static_cast<float>(count_channels()) +
+        (line_feed_ * 2.0f) + (padding * 2.0f);
   }
 
   // NewGUI: pixel counts
@@ -286,20 +286,19 @@ void BChannelSlider::GetPreferredSize(float* width, float* height) {
   }
 }
 
-BHandler* BChannelSlider::ResolveSpecifier(BMessage* message,
-                                           std::int32_t index,
-                                           const BMessage& specifier,
-                                           std::uint32_t form,
-                                           std::string_view property) {
-  if (BPropertyInfo(kSliderProperties).FindMatch(*message, 0, form, property) >=
+BHandler* ChannelSlider::ResolveSpecifier(BMessage* message, std::int32_t index,
+                                          const BMessage& specifier,
+                                          std::uint32_t form,
+                                          std::string_view property) {
+  if (BPropertyInfo(slider_properties).FindMatch(*message, 0, form, property) >=
       0) {
     return this;
   }
-  return BChannelControl::ResolveSpecifier(message, index, specifier, form,
-                                           property);
+  return ChannelControl::ResolveSpecifier(message, index, specifier, form,
+                                          property);
 }
 
-std::expected<void, Error> BChannelSlider::GetSupportedSuites(BMessage* data) {
+std::expected<void, Error> ChannelSlider::GetSupportedSuites(BMessage* data) {
   if (data == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no message for the suites");
   }
@@ -308,81 +307,81 @@ std::expected<void, Error> BChannelSlider::GetSupportedSuites(BMessage* data) {
     return added;
   }
   if (auto added = data->AddMessage(
-          "messages", BPropertyInfo(kSliderProperties).ToMessage());
+          "messages", BPropertyInfo(slider_properties).ToMessage());
       !added) {
     return added;
   }
-  return BChannelControl::GetSupportedSuites(data);
+  return ChannelControl::GetSupportedSuites(data);
 }
 
-BOrientation BChannelSlider::Orientation() const {
-  return fIsVertical ? BOrientation::Vertical : BOrientation::Horizontal;
+BOrientation ChannelSlider::orientation() const {
+  return is_vertical_ ? BOrientation::Vertical : BOrientation::Horizontal;
 }
 
-void BChannelSlider::SetOrientation(BOrientation orientation) {
-  const bool isVertical = orientation == BOrientation::Vertical;
-  if (isVertical != fIsVertical) {
-    fIsVertical = isVertical;
+void ChannelSlider::set_orientation(BOrientation orientation) {
+  const bool is_vertical = orientation == BOrientation::Vertical;
+  if (is_vertical != is_vertical_) {
+    is_vertical_ = is_vertical;
     InvalidateLayout();
     Invalidate();
   }
 }
 
-int32 BChannelSlider::MaxChannelCount() const {
-  return static_cast<int32>(kMaxChannels);
+int32 ChannelSlider::max_channel_count() const {
+  return static_cast<int32>(max_channels);
 }
 
-bool BChannelSlider::SupportsIndividualLimits() const { return false; }
+bool ChannelSlider::supports_individual_limits() const { return false; }
 
-void BChannelSlider::DrawChannel(look::DrawContext& context, int32 channel,
+void ChannelSlider::draw_channel(look::DrawContext& context, int32 channel,
                                  gfx::Rect area, bool pressed) {
   // NewGUI: the groove from the thumb's middle at its start
-  const float hCenter = area.width() / 2;
-  const float vCenter = area.height() / 2;
+  const float h_center = area.width() / 2;
+  const float v_center = area.height() / 2;
 
-  const gfx::Point leftTop{area.x0 + hCenter, area.y0 + vCenter};
-  gfx::Point bottomRight = leftTop;
-  if (fIsVertical) {
-    bottomRight.y += ThumbRangeFor(channel);
+  const gfx::Point left_top{area.x0 + h_center, area.y0 + v_center};
+  gfx::Point bottom_right = left_top;
+  if (is_vertical_) {
+    bottom_right.y += thumb_range_for(channel);
   } else {
-    bottomRight.x += ThumbRangeFor(channel);
+    bottom_right.x += thumb_range_for(channel);
   }
 
-  DrawGroove(context, channel, leftTop, bottomRight);
+  draw_groove(context, channel, left_top, bottom_right);
 
-  gfx::Point thumbLocation = leftTop;
-  if (fIsVertical) {
-    thumbLocation.y += ThumbDeltaFor(channel);
+  gfx::Point thumb_location = left_top;
+  if (is_vertical_) {
+    thumb_location.y += thumb_delta_for(channel);
   } else {
-    thumbLocation.x += ThumbDeltaFor(channel);
+    thumb_location.x += thumb_delta_for(channel);
   }
 
-  DrawThumb(context, channel, thumbLocation, pressed);
+  draw_thumb(context, channel, thumb_location, pressed);
 }
 
-void BChannelSlider::DrawGroove(look::DrawContext& context, int32 /* channel*/,
-                                gfx::Point leftTop, gfx::Point bottomRight) {
+void ChannelSlider::draw_groove(look::DrawContext& context, int32 /* channel*/,
+                                gfx::Point left_top, gfx::Point bottom_right) {
   // NewGUI: Haiku's inclusive right and bottom edges, plus one
-  const gfx::Rect rect{std::floor(leftTop.x - 2.5f),
-                       std::floor(leftTop.y - 2.5f),
-                       std::floor(bottomRight.x + 2.5f) + 1,
-                       std::floor(bottomRight.y + 2.5f) + 1};
+  const gfx::Rect rect{std::floor(left_top.x - 2.5f),
+                       std::floor(left_top.y - 2.5f),
+                       std::floor(bottom_right.x + 2.5f) + 1,
+                       std::floor(bottom_right.y + 2.5f) + 1};
 
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
   const look::ControlLook& look = Look();
-  const gfx::Color barColor = look.slider_bar_color(context.palette, base);
+  const gfx::Color bar_color = look.slider_bar_color(context.palette, base);
   look::ControlStateFlags flags;
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     flags |= look::ControlState::disabled;
   }
-  look.draw_slider_bar(context, rect, base, barColor, flags, Orientation());
+  look.draw_slider_bar(context, rect, base, bar_color, flags, orientation());
 }
 
-void BChannelSlider::DrawThumb(look::DrawContext& context, int32 /* channel*/,
+void ChannelSlider::draw_thumb(look::DrawContext& context, int32 /* channel*/,
                                gfx::Point where, bool /* pressed*/) {
   // Haiku: the knob bitmap's frame around where, inset by 1
-  const gfx::Size thumb = _ThumbSize();
+  const gfx::Size thumb = thumb_size();
   const float left = std::floor(where.x - (thumb.w - 1) / 2.0f);
   const float top = std::floor(where.y - (thumb.h - 1) / 2.0f);
   gfx::Rect rect{left + 1, top + 1, left + thumb.w, top + thumb.h};
@@ -390,38 +389,38 @@ void BChannelSlider::DrawThumb(look::DrawContext& context, int32 /* channel*/,
   const gfx::Color base =
       context.palette.get(look::ColorRole::control_background);
   look::ControlStateFlags flags;
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     flags |= look::ControlState::disabled;
   }
-  Look().draw_slider_thumb(context, rect, base, flags, Orientation());
+  Look().draw_slider_thumb(context, rect, base, flags, orientation());
 }
 
-gfx::Rect BChannelSlider::ThumbFrameFor(int32 channel) {
-  const gfx::Rect area = _ChannelArea();
-  const gfx::Size thumb = _ThumbSize();
-  const float lane = static_cast<float>(channel) * kLane;
-  if (fIsVertical) {
+gfx::Rect ChannelSlider::thumb_frame_for(int32 channel) {
+  const gfx::Rect area = channel_area();
+  const gfx::Size thumb = thumb_size();
+  const float lane = static_cast<float>(channel) * lane_width;
+  if (is_vertical_) {
     return {area.x0 + lane, area.y0, area.x0 + lane + thumb.w,
             area.y0 + thumb.h};
   }
   return {area.x0, area.y0 + lane, area.x0 + thumb.w, area.y0 + lane + thumb.h};
 }
 
-float BChannelSlider::ThumbDeltaFor(int32 channel) {
+float ChannelSlider::thumb_delta_for(int32 channel) {
   float delta = 0.0;
-  if (channel >= 0 && channel < CountChannels()) {
+  if (channel >= 0 && channel < count_channels()) {
     const auto at = static_cast<std::size_t>(channel);
-    const float range = ThumbRangeFor(channel);
+    const float range = thumb_range_for(channel);
     // NewGUI: the differences without int32 overflow (Haiku overflowed for
     // wide limits)
-    const auto limitRange = static_cast<float>(
-        static_cast<double>(MaxLimitList()[at]) - MinLimitList()[at]);
-    if (limitRange > 0) {
-      delta = static_cast<float>(static_cast<double>(ValueList()[at]) -
-                                 MinLimitList()[at]) *
-              range / limitRange;
+    const auto limit_range = static_cast<float>(
+        static_cast<double>(max_limit_list()[at]) - min_limit_list()[at]);
+    if (limit_range > 0) {
+      delta = static_cast<float>(static_cast<double>(value_list()[at]) -
+                                 min_limit_list()[at]) *
+              range / limit_range;
     }
-    if (fIsVertical) {
+    if (is_vertical_) {
       delta = range - delta;
     }
   }
@@ -429,30 +428,30 @@ float BChannelSlider::ThumbDeltaFor(int32 channel) {
   return delta;
 }
 
-float BChannelSlider::ThumbRangeFor(int32 /* channel*/) {
-  _UpdateFontDimens();
+float ChannelSlider::thumb_range_for(int32 /* channel*/) {
+  update_font_dimens();
 
   const gfx::Rect bounds = Bounds();
-  const gfx::Size thumb = _ThumbSize();
+  const gfx::Size thumb = thumb_size();
   float range;
-  if (fIsVertical) {
-    range = bounds.height() - thumb.h - (fLineFeed * 3.0f) - (kPadding * 2.0f);
+  if (is_vertical_) {
+    range = bounds.height() - thumb.h - (line_feed_ * 3.0f) - (padding * 2.0f);
   } else {
-    range = bounds.width() - thumb.w - (kPadding * 2.0f);
+    range = bounds.width() - thumb.w - (padding * 2.0f);
   }
 
   return std::max(range, 0.0f);
 }
 
-void BChannelSlider::UpdateToolTip(int32 currentValue) {
-  SetToolTip(std::to_string(currentValue));
+void ChannelSlider::update_tool_tip(int32 current_value) {
+  SetToolTip(std::to_string(current_value));
 }
 
 // #pragma mark - accessibility
 
-void BChannelSlider::GetAccessibleInfo(
+void ChannelSlider::GetAccessibleInfo(
     accessibility::AccessibleInfo* info) const {
-  BChannelControl::GetAccessibleInfo(info);
+  ChannelControl::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
@@ -462,32 +461,32 @@ void BChannelSlider::GetAccessibleInfo(
   info->value.clear();
 }
 
-void BChannelSlider::GetAccessibleItems(
+void ChannelSlider::GetAccessibleItems(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
   // the thumb frames are computed by non-const hooks; NewGUI keeps the
-  // lanes in _ChannelArea(), which only reads
-  const gfx::Rect area = _ChannelArea();
-  const gfx::Size thumb = _ThumbSize();
-  const std::span<const int32> values = ValueList();
-  for (int32 channel = 0; channel < CountChannels(); channel++) {
+  // lanes in channel_area(), which only reads
+  const gfx::Rect area = channel_area();
+  const gfx::Size thumb = thumb_size();
+  const std::span<const int32> values = value_list();
+  for (int32 channel = 0; channel < count_channels(); channel++) {
     const auto at = static_cast<std::size_t>(channel);
-    const float lane = static_cast<float>(channel) * kLane;
+    const float lane = static_cast<float>(channel) * lane_width;
     accessibility::AccessibleItem item;
-    item.frame = fIsVertical ? gfx::Rect{area.x0 + lane, area.y0,
-                                         area.x0 + lane + thumb.w, area.y1}
-                             : gfx::Rect{area.x0, area.y0 + lane, area.x1,
-                                         area.y0 + lane + thumb.h};
+    item.frame = is_vertical_ ? gfx::Rect{area.x0 + lane, area.y0,
+                                          area.x0 + lane + thumb.w, area.y1}
+                              : gfx::Rect{area.x0, area.y0 + lane, area.x1,
+                                          area.y0 + lane + thumb.h};
     item.info.role = accessibility::AccessibleRole::slider;
     item.info.name = "Channel " + std::to_string(channel + 1);
     item.info.value = std::to_string(values[at]);
     item.info.numeric_value = values[at];
-    item.info.minimum = MinLimitList()[at];
-    item.info.maximum = MaxLimitList()[at];
+    item.info.minimum = min_limit_list()[at];
+    item.info.maximum = max_limit_list()[at];
     item.info.step = 1;
-    if (IsEnabled()) {
+    if (is_enabled()) {
       item.info.actions = accessibility::AccessibleAction::increment |
                           accessibility::AccessibleAction::decrement |
                           accessibility::AccessibleAction::set_value;
@@ -496,23 +495,23 @@ void BChannelSlider::GetAccessibleItems(
   }
 }
 
-std::expected<void, Error> BChannelSlider::PerformAccessibleItemAction(
+std::expected<void, Error> ChannelSlider::PerformAccessibleItemAction(
     int32 index, accessibility::AccessibleAction action, const BMessage& data) {
-  if (index < 0 || index >= CountChannels()) {
+  if (index < 0 || index >= count_channels()) {
     return Failure(ErrorCode::NotFound, "no such channel");
   }
   if (action != accessibility::AccessibleAction::increment &&
       action != accessibility::AccessibleAction::decrement &&
       action != accessibility::AccessibleAction::set_value) {
-    return BChannelControl::PerformAccessibleItemAction(index, action, data);
+    return ChannelControl::PerformAccessibleItemAction(index, action, data);
   }
-  if (!IsEnabled()) {
+  if (!is_enabled()) {
     return Failure(ErrorCode::NotSupported, "the sliders are disabled");
   }
 
   const auto at = static_cast<std::size_t>(index);
   // NewGUI: in 64 bits, the step must not overflow at the limits
-  int64 value = ValueFor(index);
+  int64 value = value_for(index);
   if (action == accessibility::AccessibleAction::set_value) {
     const auto number = data.FindDouble("number");
     if (!number.has_value()) {
@@ -522,113 +521,113 @@ std::expected<void, Error> BChannelSlider::PerformAccessibleItemAction(
   } else {
     value += action == accessibility::AccessibleAction::increment ? 1 : -1;
   }
-  value = std::clamp<int64>(value, MinLimitList()[at], MaxLimitList()[at]);
+  value = std::clamp<int64>(value, min_limit_list()[at], max_limit_list()[at]);
 
-  (void)SetValueFor(index, static_cast<int32>(value));
+  (void)set_value_for(index, static_cast<int32>(value));
   Invalidate();
 
   // as a drag of that channel alone
-  std::array<bool, kMaxChannels> mask{};
+  std::array<bool, max_channels> mask{};
   mask[at] = true;
-  // as BSlider: the change stands also without a message to send
-  (void)InvokeChannel(
-      nullptr, 0, CountChannels(),
+  // as Slider: the change stands also without a message to send
+  (void)invoke_channel(
+      nullptr, 0, count_channels(),
       std::span<const bool>(mask.data(),
-                            static_cast<std::size_t>(CountChannels())));
+                            static_cast<std::size_t>(count_channels())));
   return {};
 }
 
 // #pragma mark - private
 
-void BChannelSlider::_InitData() {
-  _UpdateFontDimens();
+void ChannelSlider::_InitData() {
+  update_font_dimens();
 
   const gfx::Rect bounds = Bounds();
-  fIsVertical = bounds.height() > 0 && bounds.width() / bounds.height() < 1;
-  fDragChannel = -1;
-  fAllChannels = false;
-  fChanging = false;
+  is_vertical_ = bounds.height() > 0 && bounds.width() / bounds.height() < 1;
+  drag_channel_ = -1;
+  all_channels_ = false;
+  changing_ = false;
 }
 
-void BChannelSlider::_FinishChange(bool update) {
-  if (fChanging) {
-    const int32 numChannels = CountChannels();
-    std::array<bool, kMaxChannels> inMask{};
+void ChannelSlider::finish_change(bool update) {
+  if (changing_) {
+    const int32 num_channels = count_channels();
+    std::array<bool, max_channels> in_mask{};
     std::span<const bool> mask;
-    if (!fAllChannels && fDragChannel >= 0) {
-      inMask[static_cast<std::size_t>(fDragChannel)] = true;
-      mask = std::span<const bool>(inMask.data(),
-                                   static_cast<std::size_t>(numChannels));
+    if (!all_channels_ && drag_channel_ >= 0) {
+      in_mask[static_cast<std::size_t>(drag_channel_)] = true;
+      mask = std::span<const bool>(in_mask.data(),
+                                   static_cast<std::size_t>(num_channels));
     }
 
-    (void)InvokeChannel(update ? ModificationMessage() : nullptr, 0,
-                        numChannels, mask);
+    (void)invoke_channel(update ? modification_message() : nullptr, 0,
+                         num_channels, mask);
   }
 
   if (!update) {
-    SetTracking(false);
-    fChanging = false;
+    set_tracking(false);
+    changing_ = false;
     Invalidate();
   }
 }
 
-void BChannelSlider::_UpdateFontDimens() {
+void ChannelSlider::update_font_dimens() {
   const text::FontHeight height =
       detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
-  fBaseLine = height.ascent + height.leading;
-  fLineFeed = fBaseLine + height.descent;
+  base_line_ = height.ascent + height.leading;
+  line_feed_ = base_line_ + height.descent;
 }
 
 // NewGUI: where the channels are (Haiku: the backing bitmap's frame,
 // drawHere): centered, above the minimum label.
-gfx::Rect BChannelSlider::_ChannelArea() const {
+gfx::Rect ChannelSlider::channel_area() const {
   const gfx::Rect bounds = Bounds();
-  const gfx::Size thumb = _ThumbSize();
+  const gfx::Size thumb = thumb_size();
   const text::FontHeight height =
       detail::ViewText::Height(_OwnFont(), text::TextSystem::get_default());
-  const float lineFeed = height.ascent + height.leading + height.descent;
+  const float line_feed = height.ascent + height.leading + height.descent;
   const float lanes =
-      static_cast<float>(std::max(CountChannels() - 1, 0)) * kLane;
+      static_cast<float>(std::max(count_channels() - 1, 0)) * lane_width;
 
   float width;
-  float areaHeight;
-  if (fIsVertical) {
+  float area_height;
+  if (is_vertical_) {
     const float range = std::max(
-        bounds.height() - thumb.h - (lineFeed * 3.0f) - (kPadding * 2.0f),
+        bounds.height() - thumb.h - (line_feed * 3.0f) - (padding * 2.0f),
         0.0f);
     width = lanes + thumb.w;
-    areaHeight = thumb.h + range;
+    area_height = thumb.h + range;
   } else {
     const float range =
-        std::max(bounds.width() - thumb.w - (kPadding * 2.0f), 0.0f);
+        std::max(bounds.width() - thumb.w - (padding * 2.0f), 0.0f);
     width = thumb.w + range;
-    areaHeight = lanes + thumb.h;
+    area_height = lanes + thumb.h;
   }
 
   const float x = std::floor((bounds.width() - width) / 2.0f);
-  const float y = bounds.height() - areaHeight - kPadding - lineFeed;
-  return {x, y, x + width, y + areaHeight};
+  const float y = bounds.height() - area_height - padding - line_feed;
+  return {x, y, x + width, y + area_height};
 }
 
-gfx::Size BChannelSlider::_ThumbSize() const {
-  return fIsVertical ? kVerticalThumb : kHorizontalThumb;
+gfx::Size ChannelSlider::thumb_size() const {
+  return is_vertical_ ? vertical_thumb : horizontal_thumb;
 }
 
 // NewGUI: the value where the mouse is along \a channel's groove, within
 // its limits (Haiku's _MouseMovedCommon() arithmetic, which was off for
 // horizontal sliders).
-int32 BChannelSlider::_ValueAt(int32 channel, gfx::Point where) {
+int32 ChannelSlider::value_at(int32 channel, gfx::Point where) {
   const auto at = static_cast<std::size_t>(channel);
-  const gfx::Rect frame = ThumbFrameFor(channel);
-  const float range = ThumbRangeFor(channel);
-  const int32 minimum = MinLimitList()[at];
-  const int32 maximum = MaxLimitList()[at];
+  const gfx::Rect frame = thumb_frame_for(channel);
+  const float range = thumb_range_for(channel);
+  const int32 minimum = min_limit_list()[at];
+  const int32 maximum = max_limit_list()[at];
   if (range <= 0) {
     return minimum;
   }
 
   float position;
-  if (fIsVertical) {
+  if (is_vertical_) {
     position = frame.y0 + frame.height() / 2 + range - where.y;
   } else {
     position = where.x - (frame.x0 + frame.width() / 2);
@@ -645,28 +644,28 @@ int32 BChannelSlider::_ValueAt(int32 channel, gfx::Point where) {
                                        static_cast<double>(maximum)));
 }
 
-void BChannelSlider::_MouseMovedCommon(gfx::Point where) {
-  // NewGUI: SetChannelCount() may have removed the channel being dragged
-  if (fDragChannel < 0 || fDragChannel >= CountChannels()) {
+void ChannelSlider::mouse_moved_common(gfx::Point where) {
+  // NewGUI: set_channel_count() may have removed the channel being dragged
+  if (drag_channel_ < 0 || drag_channel_ >= count_channels()) {
     return;
   }
 
-  const int32 value = _ValueAt(fDragChannel, where);
-  if (fAllChannels) {
-    (void)SetAllValue(value);
+  const int32 value = value_at(drag_channel_, where);
+  if (all_channels_) {
+    (void)set_all_value(value);
   } else {
-    (void)SetValueFor(fDragChannel, value);
+    (void)set_value_for(drag_channel_, value);
   }
 
-  if (ModificationMessage() != nullptr) {
-    _FinishChange(true);
+  if (modification_message() != nullptr) {
+    finish_change(true);
   }
 
   // draw some kind of current value tool tip
-  UpdateToolTip(ValueFor(fDragChannel));
+  update_tool_tip(value_for(drag_channel_));
   ShowToolTip(ToolTip());
 
   Invalidate();
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

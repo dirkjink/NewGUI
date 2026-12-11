@@ -49,8 +49,8 @@ class FramedWindow : public BWindow {
   explicit FramedWindow(BWindowLook look = BWindowLook::Titled)
       : BWindow({100, 100, 340, 220}, "Frames", look) {
     (void)UseBackend(std::make_unique<gfx::SkiaBackend>());
-    AddChild(std::make_unique<BButton>(gfx::Rect{10, 10, 90, 35}, "ok", "OK",
-                                       std::make_unique<BMessage>(1)));
+    AddChild(std::make_unique<widgets::Button>(
+        gfx::Rect{10, 10, 90, 35}, "ok", "OK", std::make_unique<BMessage>(1)));
   }
 };
 

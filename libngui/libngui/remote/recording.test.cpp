@@ -62,25 +62,25 @@ using namespace std::chrono_literals;
 class LoginWindow : public BWindow {
  public:
   LoginWindow() : BWindow({100, 100, 400, 300}, "Login", BWindowLook::Titled) {
-    AddChild(std::make_unique<BTextControl>(gfx::Rect{10, 10, 290, 30}, "name",
-                                            "Name:", "", nullptr));
-    auto password = std::make_unique<BTextControl>(
+    AddChild(std::make_unique<widgets::TextField>(
+        gfx::Rect{10, 10, 290, 30}, "name", "Name:", "", nullptr));
+    auto password = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 40, 290, 60}, "password", "Password:", "", nullptr);
-    password->TextView()->HideTyping(true);
+    password->text_view()->hide_typing(true);
     AddChild(std::move(password));
-    auto card = std::make_unique<BTextControl>(gfx::Rect{10, 70, 290, 90},
-                                               "card", "Card:", "", nullptr);
+    auto card = std::make_unique<widgets::TextField>(
+        gfx::Rect{10, 70, 290, 90}, "card", "Card:", "", nullptr);
     card->SetInputPrivate(true);
     AddChild(std::move(card));
-    AddChild(std::make_unique<BCheckBox>(gfx::Rect{10, 100, 200, 120},
-                                         "remember", "Remember me", nullptr));
-    auto sizes = std::make_unique<BPopUpMenu>("size");
+    AddChild(std::make_unique<widgets::CheckBox>(
+        gfx::Rect{10, 100, 200, 120}, "remember", "Remember me", nullptr));
+    auto sizes = std::make_unique<widgets::PopUpMenu>("size");
     for (const char* size : {"Small", "Medium", "Large"}) {
-      sizes->AddItem(std::make_unique<BMenuItem>(size, nullptr));
+      sizes->add_item(std::make_unique<widgets::MenuItem>(size, nullptr));
     }
-    sizes->ItemAt(0)->SetMarked(true);
-    AddChild(std::make_unique<BMenuField>(gfx::Rect{10, 130, 210, 154}, "size",
-                                          "Size:", std::move(sizes), true));
+    sizes->item_at(0)->set_marked(true);
+    AddChild(std::make_unique<widgets::MenuField>(
+        gfx::Rect{10, 130, 210, 154}, "size", "Size:", std::move(sizes), true));
   }
 };
 
@@ -112,9 +112,10 @@ Form read(Driver& driver) {
   form.card = window.find("card").text();
   form.remember = window.find("remember").value().value_or(-1);
   form.size = window.find("size")
-                  .with<BMenuField>([](BMenuField& field) {
-                    const BMenuItem* marked = field.Menu()->FindMarked();
-                    return marked != nullptr ? marked->Label() : std::string();
+                  .with<widgets::MenuField>([](widgets::MenuField& field) {
+                    const widgets::MenuItem* marked =
+                        field.menu()->find_marked();
+                    return marked != nullptr ? marked->label() : std::string();
                   })
                   .value_or("");
   return form;
@@ -132,7 +133,7 @@ void fill_in(Driver& driver) {
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(driver.type(window.find("card"), "4242").has_value());
   ASSERT_TRUE(driver.click(window.find("remember")).has_value());
-  const std::vector<ViewRef> bars = window.find_all<BMenuBar>();
+  const std::vector<ViewRef> bars = window.find_all<widgets::MenuBar>();
   ASSERT_EQ(bars.size(), 1u);
   ASSERT_TRUE(driver.click(bars.front()).has_value());
   WindowRef popup;
@@ -143,11 +144,12 @@ void fill_in(Driver& driver) {
     }
   }
   ASSERT_TRUE(popup.is_valid());
-  const gfx::Rect large = window.find("size")
-                              .with<BMenuField>([](BMenuField& field) {
-                                return field.Menu()->ItemAt(2)->Frame();
-                              })
-                              .value_or(gfx::Rect{});
+  const gfx::Rect large =
+      window.find("size")
+          .with<widgets::MenuField>([](widgets::MenuField& field) {
+            return field.menu()->item_at(2)->frame();
+          })
+          .value_or(gfx::Rect{});
   ASSERT_TRUE(driver.click_at(popup, {large.x0 + 5, (large.y0 + large.y1) / 2})
                   .has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());

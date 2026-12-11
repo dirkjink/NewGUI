@@ -62,72 +62,74 @@ class SettingsWindow : public BWindow {
  public:
   SettingsWindow()
       : BWindow({100, 100, 500, 500}, "Settings", BWindowLook::Titled) {
-    auto box = std::make_unique<BBox>(gfx::Rect{10, 10, 390, 110}, "options");
-    box->SetLabel("Options");
-    auto save = std::make_unique<BCheckBox>(gfx::Rect{10, 20, 200, 40}, "save",
-                                            "Save automatically",
-                                            std::make_unique<BMessage>(kSaved));
-    save->SetValue(kControlOn);
+    auto box = std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 390, 110},
+                                                   "options");
+    box->set_label("Options");
+    auto save = std::make_unique<widgets::CheckBox>(
+        gfx::Rect{10, 20, 200, 40}, "save", "Save automatically",
+        std::make_unique<BMessage>(kSaved));
+    save->set_value(widgets::control_on);
     box->AddChild(std::move(save));
     // a plain view (as layout containers are) is left out, its children
     // are not
     auto group = std::make_unique<BView>(gfx::Rect{10, 50, 310, 90}, "group",
                                          kFollowLeftTop, BViewFlags());
-    group->AddChild(std::make_unique<BRadioButton>(gfx::Rect{0, 0, 140, 20},
-                                                   "small", "Small", nullptr));
-    auto large = std::make_unique<BRadioButton>(gfx::Rect{150, 0, 290, 20},
-                                                "large", "Large", nullptr);
-    large->SetValue(kControlOn);
+    group->AddChild(std::make_unique<widgets::RadioButton>(
+        gfx::Rect{0, 0, 140, 20}, "small", "Small", nullptr));
+    auto large = std::make_unique<widgets::RadioButton>(
+        gfx::Rect{150, 0, 290, 20}, "large", "Large", nullptr);
+    large->set_value(widgets::control_on);
     group->AddChild(std::move(large));
     box->AddChild(std::move(group));
     AddChild(std::move(box));
 
-    auto volume = std::make_unique<BSlider>(
+    auto volume = std::make_unique<widgets::Slider>(
         gfx::Rect{10, 120, 390, 160}, "volume", "Volume", nullptr, 0, 100);
-    volume->SetValue(30);
-    volume->SetKeyIncrementValue(5);
+    volume->set_value(30);
+    volume->set_key_increment_value(5);
     AddChild(std::move(volume));
-    AddChild(std::make_unique<BTextControl>(gfx::Rect{10, 170, 390, 190},
-                                            "name", "Name:", "Ada", nullptr));
-    auto password = std::make_unique<BTextControl>(
+    AddChild(std::make_unique<widgets::TextField>(
+        gfx::Rect{10, 170, 390, 190}, "name", "Name:", "Ada", nullptr));
+    auto password = std::make_unique<widgets::TextField>(
         gfx::Rect{10, 200, 390, 220}, "password", "Password:", "", nullptr);
-    password->TextView()->HideTyping(true);
-    password->SetText("secret");
+    password->text_view()->hide_typing(true);
+    password->set_text("secret");
     AddChild(std::move(password));
-    auto progress = std::make_unique<BStatusBar>(gfx::Rect{10, 230, 390, 270},
-                                                 "progress", "Copying");
-    progress->SetTo(40, "4 of 10");
+    auto progress = std::make_unique<widgets::StatusBar>(
+        gfx::Rect{10, 230, 390, 270}, "progress", "Copying");
+    progress->set_to(40, "4 of 10");
     AddChild(std::move(progress));
-    auto sizes = std::make_unique<BPopUpMenu>("sizes");
+    auto sizes = std::make_unique<widgets::PopUpMenu>("sizes");
     for (const char* size : {"Small", "Medium"}) {
-      sizes->AddItem(std::make_unique<BMenuItem>(size, nullptr));
+      sizes->add_item(std::make_unique<widgets::MenuItem>(size, nullptr));
     }
-    sizes->ItemAt(1)->SetMarked(true);
-    AddChild(std::make_unique<BMenuField>(gfx::Rect{10, 280, 210, 304}, "size",
-                                          "Size:", std::move(sizes), true));
-    auto fruits =
-        std::make_unique<BListView>(gfx::Rect{10, 310, 190, 360}, "fruits");
+    sizes->item_at(1)->set_marked(true);
+    AddChild(std::make_unique<widgets::MenuField>(
+        gfx::Rect{10, 280, 210, 304}, "size", "Size:", std::move(sizes), true));
+    auto fruits = std::make_unique<widgets::ListView>(
+        gfx::Rect{10, 310, 190, 360}, "fruits");
     fruits->SetAccessibleName("Fruits");
     AddChild(std::move(fruits));
-    auto note = std::make_unique<BTextView>(gfx::Rect{200, 310, 390, 330},
-                                            "note", gfx::Rect{0, 0, 190, 20});
-    note->SetText("Changes apply at once.");
-    note->MakeEditable(false);
-    note->MakeSelectable(false);
+    auto note = std::make_unique<widgets::TextView>(
+        gfx::Rect{200, 310, 390, 330}, "note", gfx::Rect{0, 0, 190, 20});
+    note->set_text("Changes apply at once.");
+    note->make_editable(false);
+    note->make_selectable(false);
     AddChild(std::move(note));
-    auto hidden = std::make_unique<BButton>(gfx::Rect{10, 365, 90, 390},
-                                            "hidden", "Hidden", nullptr);
+    auto hidden = std::make_unique<widgets::Button>(
+        gfx::Rect{10, 365, 90, 390}, "hidden", "Hidden", nullptr);
     hidden->Hide();
     AddChild(std::move(hidden));
-    auto ok =
-        std::make_unique<BButton>(gfx::Rect{300, 365, 390, 390}, "ok", "OK",
-                                  std::make_unique<BMessage>(kSaved));
+    auto ok = std::make_unique<widgets::Button>(
+        gfx::Rect{300, 365, 390, 390}, "ok", "OK",
+        std::make_unique<BMessage>(kSaved));
     ok->SetToolTip("Closes the window");
-    BButton* okButton = static_cast<BButton*>(AddChild(std::move(ok)));
+    widgets::Button* okButton =
+        static_cast<widgets::Button*>(AddChild(std::move(ok)));
     SetDefaultButton(okButton);
-    auto off = std::make_unique<BButton>(gfx::Rect{200, 365, 290, 390}, "off",
-                                         "", nullptr);
-    off->SetEnabled(false);
+    auto off = std::make_unique<widgets::Button>(gfx::Rect{200, 365, 290, 390},
+                                                 "off", "", nullptr);
+    off->set_enabled(false);
     AddChild(std::move(off));
   }
 
@@ -467,38 +469,40 @@ constexpr std::uint32_t kQuit = FourCharCode("QUIT");
 class ItemsWindow : public BWindow {
  public:
   ItemsWindow() : BWindow({100, 100, 500, 400}, "Items", BWindowLook::Titled) {
-    auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
-    auto file = std::make_unique<BMenu>("File");
-    (void)file->AddItem(std::make_unique<BMenuItem>("Open", nullptr));
-    (void)file->AddItem(std::make_unique<BSeparatorItem>());
-    (void)file->AddItem(
-        std::make_unique<BMenuItem>("Quit", std::make_unique<BMessage>(kQuit)));
-    (void)bar->AddItem(std::make_unique<BMenuItem>(std::move(file)));
-    auto edit = std::make_unique<BMenu>("Edit");
-    (void)edit->AddItem(std::make_unique<BMenuItem>("Copy", nullptr));
-    (void)bar->AddItem(std::make_unique<BMenuItem>(std::move(edit)));
+    auto bar =
+        std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
+    auto file = std::make_unique<widgets::Menu>("File");
+    (void)file->add_item(std::make_unique<widgets::MenuItem>("Open", nullptr));
+    (void)file->add_item(std::make_unique<widgets::SeparatorItem>());
+    (void)file->add_item(std::make_unique<widgets::MenuItem>(
+        "Quit", std::make_unique<BMessage>(kQuit)));
+    (void)bar->add_item(std::make_unique<widgets::MenuItem>(std::move(file)));
+    auto edit = std::make_unique<widgets::Menu>("Edit");
+    (void)edit->add_item(std::make_unique<widgets::MenuItem>("Copy", nullptr));
+    (void)bar->add_item(std::make_unique<widgets::MenuItem>(std::move(edit)));
     AddChild(std::move(bar));
 
-    auto fruits =
-        std::make_unique<BListView>(gfx::Rect{10, 30, 190, 80}, "fruits");
+    auto fruits = std::make_unique<widgets::ListView>(
+        gfx::Rect{10, 30, 190, 80}, "fruits");
     fruits->SetAccessibleName("Fruits");
-    (void)fruits->AddItem(std::make_unique<BStringItem>("Apple"));
-    (void)fruits->AddItem(std::make_unique<BStringItem>("Banana"));
-    fruits->Select(1);
+    (void)fruits->add_item(std::make_unique<widgets::StringItem>("Apple"));
+    (void)fruits->add_item(std::make_unique<widgets::StringItem>("Banana"));
+    fruits->select(1);
     AddChild(std::move(fruits));
-    auto outline = std::make_unique<BOutlineListView>(
+    auto outline = std::make_unique<widgets::OutlineListView>(
         gfx::Rect{200, 30, 390, 100}, "outline");
     outline->SetAccessibleName("Food");
-    (void)outline->AddItem(std::make_unique<BStringItem>("Fruit"));
-    (void)outline->AddItem(std::make_unique<BStringItem>("Apple", 1));
-    (void)outline->AddItem(std::make_unique<BStringItem>("Vegetables"));
+    (void)outline->add_item(std::make_unique<widgets::StringItem>("Fruit"));
+    (void)outline->add_item(std::make_unique<widgets::StringItem>("Apple", 1));
+    (void)outline->add_item(
+        std::make_unique<widgets::StringItem>("Vegetables"));
     AddChild(std::move(outline));
-    auto tabs =
-        std::make_unique<BTabView>(gfx::Rect{10, 110, 390, 290}, "tabs");
-    tabs->AddTab(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "General",
-                                         kFollowAll, BViewFlags()));
-    tabs->AddTab(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "Advanced",
-                                         kFollowAll, BViewFlags()));
+    auto tabs = std::make_unique<widgets::TabView>(gfx::Rect{10, 110, 390, 290},
+                                                   "tabs");
+    tabs->add_tab(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "General",
+                                          kFollowAll, BViewFlags()));
+    tabs->add_tab(std::make_unique<BView>(gfx::Rect{0, 0, 100, 100}, "Advanced",
+                                          kFollowAll, BViewFlags()));
     AddChild(std::move(tabs));
   }
 
@@ -643,28 +647,30 @@ TEST(AccessibilityTest, ItemsAreNodesOfTheirViews) {
 class TableWindow : public BWindow {
  public:
   TableWindow() : BWindow({100, 100, 500, 400}, "Table", BWindowLook::Titled) {
-    auto list =
-        std::make_unique<BColumnListView>(gfx::Rect{10, 10, 390, 200}, "files",
-                                          kFollowLeftTop, BViewFlag::Navigable);
+    auto list = std::make_unique<widgets::ColumnListView>(
+        gfx::Rect{10, 10, 390, 200}, "files", kFollowLeftTop,
+        BViewFlag::Navigable);
     list->SetAccessibleName("Files");
-    auto name = std::make_unique<BStringColumn>("Name", 150.0f, 20.0f, 300.0f);
-    BColumn* nameColumn = name.get();
-    list->AddColumn(std::move(name), 0);
-    list->AddColumn(std::make_unique<BSizeColumn>("Size", 80.0f, 20.0f, 300.0f),
-                    1);
-    list->SetSortColumn(nameColumn, false, true);
-    auto documents = std::make_unique<BRow>();
-    documents->SetField(std::make_unique<BStringField>("Documents"), 0);
-    BRow* folder = documents.get();
-    list->AddRow(std::move(documents));
-    auto notes = std::make_unique<BRow>();
-    notes->SetField(std::make_unique<BStringField>("Notes.md"), 0);
-    notes->SetField(std::make_unique<BSizeField>(300), 1);
-    list->AddRow(std::move(notes), folder);
-    auto readme = std::make_unique<BRow>();
-    readme->SetField(std::make_unique<BStringField>("README"), 0);
-    readme->SetField(std::make_unique<BSizeField>(12), 1);
-    list->AddRow(std::move(readme));
+    auto name =
+        std::make_unique<widgets::StringColumn>("Name", 150.0f, 20.0f, 300.0f);
+    widgets::Column* nameColumn = name.get();
+    list->add_column(std::move(name), 0);
+    list->add_column(
+        std::make_unique<widgets::SizeColumn>("Size", 80.0f, 20.0f, 300.0f), 1);
+    list->set_sort_column(nameColumn, false, true);
+    auto documents = std::make_unique<widgets::Row>();
+    documents->set_field(std::make_unique<widgets::StringField>("Documents"),
+                         0);
+    widgets::Row* folder = documents.get();
+    list->add_row(std::move(documents));
+    auto notes = std::make_unique<widgets::Row>();
+    notes->set_field(std::make_unique<widgets::StringField>("Notes.md"), 0);
+    notes->set_field(std::make_unique<widgets::SizeField>(300), 1);
+    list->add_row(std::move(notes), folder);
+    auto readme = std::make_unique<widgets::Row>();
+    readme->set_field(std::make_unique<widgets::StringField>("README"), 0);
+    readme->set_field(std::make_unique<widgets::SizeField>(12), 1);
+    list->add_row(std::move(readme));
     AddChild(std::move(list))->MakeFocus(true);
   }
 };
@@ -909,16 +915,16 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
 class TextWindow : public BWindow {
  public:
   TextWindow() : BWindow({100, 100, 500, 400}, "Text", BWindowLook::Titled) {
-    auto editor = std::make_unique<BTextView>(
+    auto editor = std::make_unique<widgets::TextView>(
         gfx::Rect{10, 10, 390, 200}, "editor", gfx::Rect{0, 0, 380, 190});
     editor->SetAccessibleName("Editor");
-    editor->SetWordWrap(false);
+    editor->set_word_wrap(false);
     AddChild(std::move(editor));
-    auto notes = std::make_unique<BTextView>(gfx::Rect{10, 210, 390, 290},
-                                             "notes", gfx::Rect{0, 0, 380, 80});
+    auto notes = std::make_unique<widgets::TextView>(
+        gfx::Rect{10, 210, 390, 290}, "notes", gfx::Rect{0, 0, 380, 80});
     notes->SetAccessibleName("Notes");
-    notes->SetText("Fixed");
-    notes->MakeEditable(false);
+    notes->set_text("Fixed");
+    notes->make_editable(false);
     AddChild(std::move(notes));
   }
 };
@@ -949,9 +955,9 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   WindowRef window = app.Window();
   const auto set = [&](const char* text, int32 from, int32 to) {
     (void)window.find("editor").run([&](BView& view) {
-      auto& editor = static_cast<BTextView&>(view);
-      editor.SetText(text);
-      editor.Select(from, to);
+      auto& editor = static_cast<widgets::TextView&>(view);
+      editor.set_text(text);
+      editor.select(from, to);
     });
     (void)driver.wait_for_idle();
     return window.accessible_tree();
@@ -988,7 +994,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   int32 start = -1;
   int32 end = -1;
   (void)window.find("editor").run([&](BView& view) {
-    static_cast<BTextView&>(view).GetSelection(&start, &end);
+    static_cast<widgets::TextView&>(view).get_selection(&start, &end);
   });
   BMessage first;
   (void)first.AddString("value", "First");
@@ -999,7 +1005,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   int32 caret = -1;
   int32 caretEnd = -1;
   (void)window.find("editor").run([&](BView& view) {
-    static_cast<BTextView&>(view).GetSelection(&caret, &caretEnd);
+    static_cast<widgets::TextView&>(view).get_selection(&caret, &caretEnd);
   });
   const auto readOnly = driver.perform_accessible_action(
       window, window.accessible_tree().find_by_name("Notes")->id,

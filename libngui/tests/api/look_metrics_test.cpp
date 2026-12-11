@@ -114,9 +114,9 @@ void UseSizedLook(BWindow& window) {
 }
 
 // A menu with the item "First".
-std::unique_ptr<BMenu> Menu() {
-  auto menu = std::make_unique<BMenu>("menu");
-  (void)menu->AddItem(std::make_unique<BMenuItem>("First", nullptr));
+std::unique_ptr<widgets::Menu> Menu() {
+  auto menu = std::make_unique<widgets::Menu>("menu");
+  (void)menu->add_item(std::make_unique<widgets::MenuItem>("First", nullptr));
   return menu;
 }
 
@@ -124,7 +124,7 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls) {
   // What is tested: A button, a menu field, a text control and a tab view
   //   in a window whose look sets their heights (30, 26, 24 and 28) and the
   //   text control's margin (5 left and right, 4 above and below); then the
-  //   tab view's own height (SetTabHeight()).
+  //   tab view's own height (set_tab_height()).
   // Success criteria: Their preferred heights are the look's; the tabs are
   //   28 pixels high (tab_height() 27, Haiku's measure); the text control's
   //   text view lies 5 and 4 inside it, 16 high. A height the tab view was
@@ -137,31 +137,31 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls) {
   // Given
   BWindow window({0, 0, 400, 300}, "sized");
   UseSizedLook(window);
-  auto* button = static_cast<BButton*>(
-      window.AddChild(std::make_unique<BButton>("button", "OK", nullptr)));
-  auto* field = static_cast<BMenuField*>(
-      window.AddChild(std::make_unique<BMenuField>("field", "", Menu())));
-  auto* textControl = static_cast<BTextControl*>(window.AddChild(
-      std::make_unique<BTextControl>("text", "", "Text", nullptr)));
-  auto* tabs = static_cast<BTabView*>(window.AddChild(
-      std::make_unique<BTabView>(gfx::Rect{0, 100, 300, 250}, "tabs")));
-  tabs->AddTab(std::make_unique<BView>("page", BViewFlag::WillDraw));
+  auto* button = static_cast<widgets::Button*>(window.AddChild(
+      std::make_unique<widgets::Button>("button", "OK", nullptr)));
+  auto* field = static_cast<widgets::MenuField*>(window.AddChild(
+      std::make_unique<widgets::MenuField>("field", "", Menu())));
+  auto* textControl = static_cast<widgets::TextField*>(window.AddChild(
+      std::make_unique<widgets::TextField>("text", "", "Text", nullptr)));
+  auto* tabs = static_cast<widgets::TabView*>(window.AddChild(
+      std::make_unique<widgets::TabView>(gfx::Rect{0, 100, 300, 250}, "tabs")));
+  tabs->add_tab(std::make_unique<BView>("page", BViewFlag::WillDraw));
 
   // When
   textControl->ResizeTo(200, textControl->PreferredSize().h);
   textControl->Layout(true);
-  const float lookTabHeight = tabs->TabHeight();
-  const gfx::Rect lookTab = tabs->TabFrame(0);
-  tabs->SetTabHeight(15);
+  const float lookTabHeight = tabs->tab_height();
+  const gfx::Rect lookTab = tabs->tab_frame(0);
+  tabs->set_tab_height(15);
 
   // Then
   EXPECT_EQ(button->PreferredSize().h, 30);
   EXPECT_EQ(field->PreferredSize().h, 26);
   EXPECT_EQ(textControl->PreferredSize().h, 24);
-  EXPECT_EQ(textControl->TextView()->Frame(), (gfx::Rect{5, 4, 195, 20}));
+  EXPECT_EQ(textControl->text_view()->Frame(), (gfx::Rect{5, 4, 195, 20}));
   EXPECT_EQ(lookTabHeight, 27);
   EXPECT_EQ(lookTab.height(), 28);
-  EXPECT_EQ(tabs->TabHeight(), 15);
+  EXPECT_EQ(tabs->tab_height(), 15);
 }
 
 // Where the look "focus-room" last drew a check box's and a radio
@@ -220,10 +220,10 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
   (void)registered;
   BWindow window({0, 0, 300, 200}, "room");
   ASSERT_TRUE(window.SetControlLook("focus-room").has_value());
-  auto* check = static_cast<BCheckBox*>(
-      window.AddChild(std::make_unique<BCheckBox>("check", "", nullptr)));
-  auto* radio = static_cast<BRadioButton*>(
-      window.AddChild(std::make_unique<BRadioButton>("radio", "", nullptr)));
+  auto* check = static_cast<widgets::CheckBox*>(window.AddChild(
+      std::make_unique<widgets::CheckBox>("check", "", nullptr)));
+  auto* radio = static_cast<widgets::RadioButton*>(window.AddChild(
+      std::make_unique<widgets::RadioButton>("radio", "", nullptr)));
 
   // When
   const gfx::extension::Caps caps;
@@ -267,21 +267,22 @@ TEST(LookMetricsTest, ASliderTakesTheBarColorOfItsWindowsLook) {
   (void)registered;
   BWindow window({0, 0, 300, 100}, "sliders");
   ASSERT_TRUE(window.SetControlLook("bar").has_value());
-  auto slider = std::make_unique<BSlider>("slider", "", nullptr, 0, 10,
-                                          BOrientation::Horizontal);
-  auto colored = std::make_unique<BSlider>("colored", "", nullptr, 0, 10,
-                                           BOrientation::Horizontal);
+  auto slider = std::make_unique<widgets::Slider>("slider", "", nullptr, 0, 10,
+                                                  BOrientation::Horizontal);
+  auto colored = std::make_unique<widgets::Slider>(
+      "colored", "", nullptr, 0, 10, BOrientation::Horizontal);
   const gfx::Color red{1, 0, 0, 1};
-  colored->SetBarColor(red);
+  colored->set_bar_color(red);
 
   // When
-  auto* added = static_cast<BSlider*>(window.AddChild(std::move(slider)));
+  auto* added =
+      static_cast<widgets::Slider*>(window.AddChild(std::move(slider)));
   auto* addedColored =
-      static_cast<BSlider*>(window.AddChild(std::move(colored)));
+      static_cast<widgets::Slider*>(window.AddChild(std::move(colored)));
 
   // Then
-  EXPECT_EQ(added->BarColor(), gfx::Color::from_rgba8(1, 2, 3, 255));
-  EXPECT_EQ(addedColored->BarColor(), red);
+  EXPECT_EQ(added->bar_color(), gfx::Color::from_rgba8(1, 2, 3, 255));
+  EXPECT_EQ(addedColored->bar_color(), red);
 }
 
 TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
@@ -298,10 +299,11 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   // Given
   BWindow window({0, 0, 300, 100}, "bar");
   UseSizedLook(window);
-  auto* bar = static_cast<BScrollBar*>(window.AddChild(
-      std::make_unique<BScrollBar>(gfx::Rect{0, 0, 200, 15}, "bar", nullptr,
-                                   0.0f, 100.0f, BOrientation::Horizontal)));
-  bar->SetProportion(0.25f);
+  auto* bar = static_cast<widgets::ScrollBar*>(
+      window.AddChild(std::make_unique<widgets::ScrollBar>(
+          gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f,
+          BOrientation::Horizontal)));
+  bar->set_proportion(0.25f);
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
@@ -310,9 +312,9 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   gCalls.clear();
 
   // When
-  bar->SetValue(0);
+  bar->set_value(0);
   (void)bar->RecordTree(environment);
-  bar->SetValue(100);
+  bar->set_value(100);
   (void)bar->RecordTree(environment);
 
   // Then
@@ -336,9 +338,9 @@ TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
   // Given
   BWindow window({0, 0, 300, 200}, "tabs");
   UseSizedLook(window);
-  auto* tabs = static_cast<BTabView*>(window.AddChild(
-      std::make_unique<BTabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
-  tabs->AddTab(std::make_unique<BView>("page", BViewFlag::WillDraw));
+  auto* tabs = static_cast<widgets::TabView*>(window.AddChild(
+      std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
+  tabs->add_tab(std::make_unique<BView>("page", BViewFlag::WillDraw));
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();

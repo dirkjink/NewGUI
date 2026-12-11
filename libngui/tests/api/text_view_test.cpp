@@ -51,23 +51,23 @@ constexpr std::uint32_t kDeleteRange = FourCharCode("DELR");
 class TextWindow : public BWindow {
  public:
   TextWindow() : BWindow({0, 0, 300, 200}, "text") {
-    auto view = std::make_unique<BTextView>(gfx::Rect{10, 10, 210, 110}, "text",
-                                            gfx::Rect{0, 0, 200, 100});
-    fView = static_cast<BTextView*>(AddChild(std::move(view)));
+    auto view = std::make_unique<widgets::TextView>(
+        gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100});
+    fView = static_cast<widgets::TextView*>(AddChild(std::move(view)));
     fView->MakeFocus(true);
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->what == kSetText) {
-      fView->SetText(message->GetString("text", ""));
+      fView->set_text(message->GetString("text", ""));
       return;
     }
     if (message->what == kHide) {
-      fView->HideTyping(message->GetBool("hide", true));
+      fView->hide_typing(message->GetBool("hide", true));
       return;
     }
     if (message->what == kDeleteRange) {
-      fView->Delete(message->GetInt32("from", 0), message->GetInt32("to", 0));
+      fView->erase(message->GetInt32("from", 0), message->GetInt32("to", 0));
       return;
     }
     if (message->what == kUndo) {
@@ -82,19 +82,19 @@ class TextWindow : public BWindow {
     BMessage reply(kAsk);
     int32 start = 0;
     int32 end = 0;
-    fView->GetSelection(&start, &end);
-    (void)reply.AddString("text", fView->Text());
+    fView->get_selection(&start, &end);
+    (void)reply.AddString("text", fView->text());
     (void)reply.AddInt32("start", start);
     (void)reply.AddInt32("end", end);
-    (void)reply.AddInt32("lines", fView->CountLines());
-    (void)reply.AddBool("hidden", fView->IsTypingHidden());
+    (void)reply.AddInt32("lines", fView->count_lines());
+    (void)reply.AddBool("hidden", fView->is_typing_hidden());
     (void)reply.AddFloat("top", fView->Bounds().y0);
     (void)reply.AddInt32("popups", CountPopups());
     (void)message->SendReply(reply);
   }
 
  private:
-  BTextView* fView = nullptr;
+  widgets::TextView* fView = nullptr;
 };
 
 struct TextState {
@@ -342,12 +342,12 @@ TEST(TextViewTest, TheMouseSelects) {
 TEST(TextViewTest, LimitsWrappingAndGeometry) {
   // What is tested: A text view (not in a window) of 100 × 50 with the
   // fixed text system: a text wider than a line; then without word wrap;
-  // SetMaxBytes(5) on "abcdefgh"; DisallowChar('x'); right alignment;
+  // set_max_bytes(5) on "abcdefgh"; disallow_char('x'); right alignment;
   // Autoindent.
   // Success criteria: The text wraps within the text rect (100 minus
-  // insets of 3 each side, 94 wide) and PointAt() and OffsetAt() agree;
+  // insets of 3 each side, 94 wide) and point_at() and offset_at() agree;
   // without wrapping it is one line and the text rect as wide as the
-  // text; SetMaxBytes() cuts the text to 5 bytes and inserting beyond
+  // text; set_max_bytes() cuts the text to 5 bytes and inserting beyond
   // does nothing; right aligned, the line ends at the text rect's right
   // edge.
   // Why it matters: Text fields depend on these settings (a maximum
@@ -356,25 +356,25 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextView view({0, 0, 100, 50}, "view", {0, 0, 100, 50});
+  widgets::TextView view({0, 0, 100, 50}, "view", {0, 0, 100, 50});
 
   // When
-  view.SetText("aaaa bbbb cccc dddd");
-  const int32 wrappedLines = view.CountLines();
-  const gfx::Rect wrappedRect = view.TextRect();
-  const gfx::Point point = view.PointAt(10);
-  const int32 hit = view.OffsetAt({point.x + 1, point.y + 1});
-  view.SetWordWrap(false);
-  const int32 unwrappedLines = view.CountLines();
-  const float unwrappedWidth = view.TextRect().width();
-  view.SetText("abcdefgh");
-  view.SetMaxBytes(5);
-  const std::string cut(view.Text());
-  view.Insert("z");
-  const std::string full(view.Text());
-  view.SetWordWrap(true);
-  view.SetAlignment(BHorizontalAlignment::Right);
-  const gfx::Point end = view.PointAt(5);
+  view.set_text("aaaa bbbb cccc dddd");
+  const int32 wrappedLines = view.count_lines();
+  const gfx::Rect wrappedRect = view.text_rect();
+  const gfx::Point point = view.point_at(10);
+  const int32 hit = view.offset_at({point.x + 1, point.y + 1});
+  view.set_word_wrap(false);
+  const int32 unwrappedLines = view.count_lines();
+  const float unwrappedWidth = view.text_rect().width();
+  view.set_text("abcdefgh");
+  view.set_max_bytes(5);
+  const std::string cut(view.text());
+  view.insert("z");
+  const std::string full(view.text());
+  view.set_word_wrap(true);
+  view.set_alignment(BHorizontalAlignment::Right);
+  const gfx::Point end = view.point_at(5);
 
   // Then
   EXPECT_EQ(wrappedRect, (gfx::Rect{3, 1, 97, wrappedRect.y1}));
@@ -389,12 +389,13 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
 }
 
 // A text view whose lines may begin only at \a only.
-class OneBreakTextView : public BTextView {
+class OneBreakTextView : public widgets::TextView {
  public:
   explicit OneBreakTextView(int32 only)
-      : BTextView({0, 0, 120, 50}, "view", {0, 0, 120, 50}), fOnly(only) {}
+      : widgets::TextView({0, 0, 120, 50}, "view", {0, 0, 120, 50}),
+        fOnly(only) {}
 
-  bool CanEndLine(int32 offset) override { return offset == fOnly; }
+  bool can_end_line(int32 offset) override { return offset == fOnly; }
 
  private:
   int32 fOnly;
@@ -403,33 +404,33 @@ class OneBreakTextView : public BTextView {
 TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
   // What is tested: "aaaa bbbb cccc dddd" in a text view of 120 (16
   // characters of the fixed text system per line) with the default
-  // CanEndLine(), and in a subclass that lets a line begin only at 5;
+  // can_end_line(), and in a subclass that lets a line begin only at 5;
   // the default's answer for 5 and 2 afterwards.
   // Success criteria: By default the second line begins at 15 (UAX #14,
   // after the last space that fits); in the subclass at 5, although more
   // would fit. Afterwards the default tells the laid-out lines: 5 may
   // begin a line, 2 (inside a word) not.
-  // Why it matters: Haiku's code overrides CanEndLine() to break lines its
+  // Why it matters: Haiku's code overrides can_end_line() to break lines its
   // own way (code, paths); NewGUI breaks by UAX #14 and asks the hook.
   //
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextView plain({0, 0, 120, 50}, "view", {0, 0, 120, 50});
+  widgets::TextView plain({0, 0, 120, 50}, "view", {0, 0, 120, 50});
   OneBreakTextView chosen(5);
 
   // When
-  plain.SetText("aaaa bbbb cccc dddd");
-  chosen.SetText("aaaa bbbb cccc dddd");
-  const int32 plainSecond = plain.OffsetAt(1);
-  const int32 chosenSecond = chosen.OffsetAt(1);
-  const bool atFive = plain.CanEndLine(5);
-  const bool atTwo = plain.CanEndLine(2);
+  plain.set_text("aaaa bbbb cccc dddd");
+  chosen.set_text("aaaa bbbb cccc dddd");
+  const int32 plainSecond = plain.offset_at(1);
+  const int32 chosenSecond = chosen.offset_at(1);
+  const bool atFive = plain.can_end_line(5);
+  const bool atTwo = plain.can_end_line(2);
 
   // Then
-  EXPECT_EQ(plain.CountLines(), 2);
+  EXPECT_EQ(plain.count_lines(), 2);
   EXPECT_EQ(plainSecond, 15);
-  EXPECT_EQ(chosen.CountLines(), 2);
+  EXPECT_EQ(chosen.count_lines(), 2);
   EXPECT_EQ(chosenSecond, 5);
   EXPECT_TRUE(atFive);
   EXPECT_FALSE(atTwo);
@@ -618,7 +619,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   // What is tested: A text view filling a container of 100 pixels at x 50
   // (it follows all sides), made resizable with that container; "abc",
   // then "abcdef"; centered, "abcdefgh"; aligned right, "abcdefghij"; then
-  // MakeResizable(false) and "abcdefghijkl".
+  // make_resizable(false) and "abcdefghijkl".
   // Success criteria: Resizable turns wrapping off. The container is as
   // wide as the text with its insets: 21 pixels more for three more bytes
   // (7 each), at x 50 while left aligned; centered it grows by 14 and
@@ -637,10 +638,11 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
                                          BWindowLook::Titled);
   auto box = std::make_unique<BView>(gfx::Rect{50, 10, 150, 40}, "box",
                                      kFollowLeftTop, BViewFlags{});
-  auto view = std::make_unique<BTextView>(gfx::Rect{0, 0, 100, 30}, "text",
-                                          gfx::Rect{0, 0, 100, 30}, kFollowAll);
+  auto view = std::make_unique<widgets::TextView>(
+      gfx::Rect{0, 0, 100, 30}, "text", gfx::Rect{0, 0, 100, 30}, kFollowAll);
   BView* boxView = owned->AddChild(std::move(box));
-  auto* textView = static_cast<BTextView*>(boxView->AddChild(std::move(view)));
+  auto* textView =
+      static_cast<widgets::TextView*>(boxView->AddChild(std::move(view)));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
@@ -651,9 +653,9 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
     gfx::Rect frame;
     (void)ref.find("box").run([&](BView& container) {
       if (alignment.has_value()) {
-        textView->SetAlignment(*alignment);
+        textView->set_alignment(*alignment);
       }
-      textView->SetText(content);
+      textView->set_text(content);
       frame = container.Frame();
     });
     return frame;
@@ -662,14 +664,14 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   // When
   bool wraps = true;
   (void)ref.find("box").run([&](BView& container) {
-    textView->MakeResizable(true, &container);
-    wraps = textView->DoesWordWrap();
+    textView->make_resizable(true, &container);
+    wraps = textView->does_word_wrap();
   });
   const gfx::Rect three = set("abc");
   const gfx::Rect six = set("abcdef");
   const gfx::Rect centered = set("abcdefgh", BHorizontalAlignment::Center);
   const gfx::Rect right = set("abcdefghij", BHorizontalAlignment::Right);
-  (void)ref.find("box").run([&](BView&) { textView->MakeResizable(false); });
+  (void)ref.find("box").run([&](BView&) { textView->make_resizable(false); });
   const gfx::Rect fixed = set("abcdefghijkl");
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
@@ -688,12 +690,12 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
 }
 
 TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
-  // What is tested: With a ManualClock: "old" typed, then HideTyping(true)
+  // What is tested: With a ManualClock: "old" typed, then hide_typing(true)
   // and kUndo; "ab cd\n" typed; a click into the third bullet and a second
   // click there; Command+C and Command+X with all of it selected; the down
-  // arrow; then HideTyping(false).
+  // arrow; then hide_typing(false).
   // Success criteria: Hiding deletes the text, and undo does not bring it
-  // back; the typed text is the view's Text() and one line (the line break
+  // back; the typed text is the view's text() and one line (the line break
   // a bullet too); the click hits at the bullets' widths (21 pixels in
   // FixedTextSystem, so offset 2); the double click selects all of it;
   // copying leaves the clipboard as it was, cutting the text too; the down
@@ -795,7 +797,7 @@ TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
   // Why it matters: Open question Q14 of the defect analysis: the
   // composition kept its old offsets, so its next update deleted two
   // bytes of the user's text (" w") instead of its own "ni". Undo, Cut
-  // and assistive technology delete through Delete() as well; Insert()
+  // and assistive technology delete through erase() as well; insert()
   // already ended the composition.
   //
   // Given
@@ -927,15 +929,15 @@ TEST(TextViewTest, PageKeysGoByTheViewsHeight) {
 
 TEST(TextViewTest, SizesForTheLayout) {
   // What is tested: With the fixed text system: a text view of 200 × 100
-  // (not in a window) with "aaaa bbbb cccc dddd": SetInsets() and
-  // GetInsets(); SetTabWidth() with "a\tb"; not editable, the height for
+  // (not in a window) with "aaaa bbbb cccc dddd": set_insets() and
+  // get_insets(); set_tab_width() with "a\tb"; not editable, the height for
   // a width of 50 and of 300; MinSize() and PreferredSize() wrapping and
   // not wrapping.
   // Success criteria: The insets come back and move the text rect; the
   // tab stops at the tab width; not editable it has a height for width:
   // more lines when narrower, each 14 pixels plus the insets; its
   // minimum is three lines wide and one high (with the insets), without
-  // wrapping as wide as the text (NewGUI: SetWordWrap() invalidates the
+  // wrapping as wide as the text (NewGUI: set_word_wrap() invalidates the
   // layout; Haiku kept the old size).
   // Why it matters: Text views in layouts (labels of alerts, forms) get
   // their size from these methods (Haiku's _ValidateLayoutData()).
@@ -943,29 +945,29 @@ TEST(TextViewTest, SizesForTheLayout) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
-  view.SetText("aaaa bbbb cccc dddd");
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("aaaa bbbb cccc dddd");
 
   // When
-  view.SetInsets(5, 6, 7, 8);
+  view.set_insets(5, 6, 7, 8);
   float left = 0;
   float top = 0;
   float right = 0;
   float bottom = 0;
-  view.GetInsets(&left, &top, &right, &bottom);
-  const gfx::Rect textRect = view.TextRect();
-  view.SetText("a\tb");
-  view.SetTabWidth(40);
-  const float tabbed = view.PointAt(2).x - view.PointAt(0).x;
-  view.SetText("aaaa bbbb cccc dddd");
-  view.MakeEditable(false);
+  view.get_insets(&left, &top, &right, &bottom);
+  const gfx::Rect textRect = view.text_rect();
+  view.set_text("a\tb");
+  view.set_tab_width(40);
+  const float tabbed = view.point_at(2).x - view.point_at(0).x;
+  view.set_text("aaaa bbbb cccc dddd");
+  view.make_editable(false);
   const bool heightForWidth = view.HasHeightForWidth();
   float narrow = 0;
   float wide = 0;
   view.GetHeightForWidth(50, nullptr, nullptr, &narrow);
   view.GetHeightForWidth(300, nullptr, nullptr, &wide);
   const gfx::Size min = view.MinSize();
-  view.SetWordWrap(false);
+  view.set_word_wrap(false);
   const gfx::Size unwrapped = view.MinSize();
   const gfx::Size preferred = view.PreferredSize();
 
@@ -990,26 +992,26 @@ TEST(TextViewTest, SizesForTheLayout) {
 }
 
 TEST(TextViewTest, TheColorSpaceIsKept) {
-  // What is tested: ColorSpace() of a new text view, then after
-  // SetColorSpace(ColorSpace::rgba32).
+  // What is tested: color_space() of a new text view, then after
+  // set_color_space(ColorSpace::rgba32).
   // Success criteria: rgb32 at first, then rgba32.
   // Why it matters: Ported code sets the color space of Haiku's offscreen
   // drawing; NewGUI has none, but must answer as it was set.
   //
   // Given
-  BTextView view({0, 0, 100, 50}, "text", {0, 0, 100, 50});
-  const gfx::ColorSpace first = view.ColorSpace();
+  widgets::TextView view({0, 0, 100, 50}, "text", {0, 0, 100, 50});
+  const gfx::ColorSpace first = view.color_space();
 
   // When
-  view.SetColorSpace(gfx::ColorSpace::rgba32);
+  view.set_color_space(gfx::ColorSpace::rgba32);
 
   // Then
   EXPECT_EQ(first, gfx::ColorSpace::rgb32);
-  EXPECT_EQ(view.ColorSpace(), gfx::ColorSpace::rgba32);
+  EXPECT_EQ(view.color_space(), gfx::ColorSpace::rgba32);
 }
 
 TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
-  // What is tested: Text views at their SetMaxBytes() limit: "abcd" (at
+  // What is tested: Text views at their set_max_bytes() limit: "abcd" (at
   // most 5) with "bc" selected, where a character of four bytes is typed,
   // then its text runs for assistive technology are read; "abcdefghij"
   // (at most 10) with the caret at 0, where "x" is typed and undone;
@@ -1026,68 +1028,68 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   BClipboard clipboard("limits");
-  BTextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
-  source.SetText("XYZ");
-  source.SelectAll();
-  source.Copy(&clipboard);
-  BTextView over({0, 0, 200, 50}, "over", {0, 0, 200, 50});
-  over.SetText("abcd");
-  over.SetMaxBytes(5);
-  over.Select(1, 3);
-  BTextView typed({0, 0, 200, 50}, "typed", {0, 0, 200, 50});
-  typed.SetText("abcdefghij");
-  typed.SetMaxBytes(10);
-  BTextView pasted({0, 0, 200, 50}, "pasted", {0, 0, 200, 50});
-  pasted.SetText("abcdefghij");
-  pasted.SetMaxBytes(10);
-  pasted.Select(0, 2);
+  widgets::TextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
+  source.set_text("XYZ");
+  source.select_all();
+  source.copy(&clipboard);
+  widgets::TextView over({0, 0, 200, 50}, "over", {0, 0, 200, 50});
+  over.set_text("abcd");
+  over.set_max_bytes(5);
+  over.select(1, 3);
+  widgets::TextView typed({0, 0, 200, 50}, "typed", {0, 0, 200, 50});
+  typed.set_text("abcdefghij");
+  typed.set_max_bytes(10);
+  widgets::TextView pasted({0, 0, 200, 50}, "pasted", {0, 0, 200, 50});
+  pasted.set_text("abcdefghij");
+  pasted.set_max_bytes(10);
+  pasted.select(0, 2);
 
   // When
   over.KeyDown("\xf0\x9f\x98\x80");
   std::vector<accessibility::AccessibleItem> runs;
-  over.GetAccessibleText(&runs, nullptr);
+  over.get_accessible_text(&runs, nullptr);
   int32 overStart = -1;
   int32 overEnd = -1;
-  over.GetSelection(&overStart, &overEnd);
+  over.get_selection(&overStart, &overEnd);
   typed.KeyDown("x");
-  const BUndoState typedUndo = typed.UndoState(nullptr);
-  typed.Undo(&clipboard);
-  pasted.Paste(&clipboard);
-  const std::string afterPaste(pasted.Text());
+  const widgets::UndoState typedUndo = typed.undo_state(nullptr);
+  typed.undo(&clipboard);
+  pasted.paste(&clipboard);
+  const std::string afterPaste(pasted.text());
   int32 pastedStart = -1;
   int32 pastedEnd = -1;
-  pasted.GetSelection(&pastedStart, &pastedEnd);
-  pasted.Undo(&clipboard);
+  pasted.get_selection(&pastedStart, &pastedEnd);
+  pasted.undo(&clipboard);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(over.Text(), "abcd");
+  EXPECT_EQ(over.text(), "abcd");
   EXPECT_EQ(overStart, 1);
   EXPECT_EQ(overEnd, 3);
   ASSERT_EQ(runs.size(), 1u);
   EXPECT_EQ(runs[0].info.value, "abcd");
-  EXPECT_EQ(typedUndo, BUndoState::Unavailable);
-  EXPECT_EQ(typed.Text(), "abcdefghij");
+  EXPECT_EQ(typedUndo, widgets::UndoState::unavailable);
+  EXPECT_EQ(typed.text(), "abcdefghij");
   EXPECT_EQ(afterPaste, "abcdefghij");
   EXPECT_EQ(pastedStart, 0);
   EXPECT_EQ(pastedEnd, 2);
-  EXPECT_EQ(pasted.Text(), "abcdefghij");
+  EXPECT_EQ(pasted.text(), "abcdefghij");
 }
 
 TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   // What is tested: Text that assistive technology sets
   // (PerformAccessibleAction()): set_value "abcdefgh" in a view with "12"
-  // and SetMaxBytes(5), then undone; SetValue "abcd\xC3\xA9" ("\xC3\xA9"
+  // and set_max_bytes(5), then undone; SetValue "abcd\xC3\xA9" ("\xC3\xA9"
   // two bytes, the fifth and sixth) at most 5; replace_selected_text "axb"
-  // with DisallowChar('x') in an empty view; replace_selected_text "12345"
+  // with disallow_char('x') in an empty view; replace_selected_text "12345"
   // for "el" selected in "hello" at most 7, then undone.
   // Success criteria: "abcde" with the caret at 5, and the undo brings
   // "12" back; "abcd" (the cut before the two-byte character, not inside
   // it); "ab"; "h1234lo" (the room the rest of the text leaves, 4 bytes)
   // with the caret at 5, and the undo brings "hello" back.
   // Why it matters: Text set by assistive technology counts as typing
-  // (open question Q16 of the defect analysis); it bypassed MaxBytes()
-  // and DisallowChar(), so TextLength() could exceed MaxBytes().
+  // (open question Q16 of the defect analysis); it bypassed max_bytes()
+  // and disallow_char(), so text_length() could exceed max_bytes().
   //
   // Given
   test::FixedTextSystem fixed;
@@ -1097,37 +1099,37 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
     (void)data.AddString("value", text);
     return data;
   };
-  BTextView set({0, 0, 200, 50}, "set", {0, 0, 200, 50});
-  set.SetText("12");
-  set.SetMaxBytes(5);
-  BTextView wide({0, 0, 200, 50}, "wide", {0, 0, 200, 50});
-  wide.SetMaxBytes(5);
-  BTextView filtered({0, 0, 200, 50}, "filtered", {0, 0, 200, 50});
-  filtered.DisallowChar('x');
-  BTextView replaced({0, 0, 200, 50}, "replaced", {0, 0, 200, 50});
-  replaced.SetText("hello");
-  replaced.SetMaxBytes(7);
-  replaced.Select(1, 3);
+  widgets::TextView set({0, 0, 200, 50}, "set", {0, 0, 200, 50});
+  set.set_text("12");
+  set.set_max_bytes(5);
+  widgets::TextView wide({0, 0, 200, 50}, "wide", {0, 0, 200, 50});
+  wide.set_max_bytes(5);
+  widgets::TextView filtered({0, 0, 200, 50}, "filtered", {0, 0, 200, 50});
+  filtered.disallow_char('x');
+  widgets::TextView replaced({0, 0, 200, 50}, "replaced", {0, 0, 200, 50});
+  replaced.set_text("hello");
+  replaced.set_max_bytes(7);
+  replaced.select(1, 3);
 
   // When
   const auto setResult = set.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, valueOf("abcdefgh"));
-  const std::string setText(set.Text());
+  const std::string setText(set.text());
   int32 setStart = -1;
   int32 setEnd = -1;
-  set.GetSelection(&setStart, &setEnd);
-  set.Undo(nullptr);
+  set.get_selection(&setStart, &setEnd);
+  set.undo(nullptr);
   const auto wideResult = wide.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, valueOf("abcd\xC3\xA9"));
   const auto filteredResult = filtered.PerformAccessibleAction(
       accessibility::AccessibleAction::replace_selected_text, valueOf("axb"));
   const auto replacedResult = replaced.PerformAccessibleAction(
       accessibility::AccessibleAction::replace_selected_text, valueOf("12345"));
-  const std::string replacedText(replaced.Text());
+  const std::string replacedText(replaced.text());
   int32 replacedStart = -1;
   int32 replacedEnd = -1;
-  replaced.GetSelection(&replacedStart, &replacedEnd);
-  replaced.Undo(nullptr);
+  replaced.get_selection(&replacedStart, &replacedEnd);
+  replaced.undo(nullptr);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -1135,72 +1137,72 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   EXPECT_EQ(setText, "abcde");
   EXPECT_EQ(setStart, 5);
   EXPECT_EQ(setEnd, 5);
-  EXPECT_EQ(set.Text(), "12");
+  EXPECT_EQ(set.text(), "12");
   EXPECT_TRUE(wideResult.has_value());
-  EXPECT_EQ(wide.Text(), "abcd");
+  EXPECT_EQ(wide.text(), "abcd");
   EXPECT_TRUE(filteredResult.has_value());
-  EXPECT_EQ(filtered.Text(), "ab");
+  EXPECT_EQ(filtered.text(), "ab");
   EXPECT_TRUE(replacedResult.has_value());
   EXPECT_EQ(replacedText, "h1234lo");
   EXPECT_EQ(replacedStart, 5);
   EXPECT_EQ(replacedEnd, 5);
-  EXPECT_EQ(replaced.Text(), "hello");
+  EXPECT_EQ(replaced.text(), "hello");
 }
 
 TEST(TextViewTest, AReversedRangeDeletesNothing) {
   // What is tested: Delete(4, 1) in "hello" with the caret at its end.
   // Success criteria: The text stays "hello", the caret at 5.
-  // Why it matters: Select() refuses a reversed range; Delete() moved
+  // Why it matters: select() refuses a reversed range; erase() moved
   // the caret beyond the text with one (as Haiku's).
   //
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
-  view.SetText("hello");
-  view.Select(5, 5);
+  widgets::TextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+  view.set_text("hello");
+  view.select(5, 5);
 
   // When
-  view.Delete(4, 1);
+  view.erase(4, 1);
   int32 start = -1;
   int32 end = -1;
-  view.GetSelection(&start, &end);
+  view.get_selection(&start, &end);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(view.Text(), "hello");
+  EXPECT_EQ(view.text(), "hello");
   EXPECT_EQ(start, 5);
   EXPECT_EQ(end, 5);
 }
 
 TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect) {
   // What is tested: A text view with "abc" and the caret at its end, made
-  // not selectable (MakeSelectable(false)) but still editable: "xy"
+  // not selectable (make_selectable(false)) but still editable: "xy"
   // typed, then undone.
   // Success criteria: The typing goes in at the caret ("abcxy"); undo
   // takes out what was typed, "abc" is left.
   // Why it matters: The undo record read the selection through
-  // GetSelection(), which gives 0, 0 in a view that cannot select (as in
+  // get_selection(), which gives 0, 0 in a view that cannot select (as in
   // Haiku), and undo deleted the text's first characters.
   //
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
-  view.SetText("abc");
-  view.Select(3, 3);
-  view.MakeSelectable(false);
+  widgets::TextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+  view.set_text("abc");
+  view.select(3, 3);
+  view.make_selectable(false);
 
   // When
   view.KeyDown("x");
   view.KeyDown("y");
-  const std::string typed(view.Text());
-  view.Undo(nullptr);
+  const std::string typed(view.text());
+  view.undo(nullptr);
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(typed, "abcxy");
-  EXPECT_EQ(view.Text(), "abc");
+  EXPECT_EQ(view.text(), "abc");
 }
 
 TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
@@ -1287,16 +1289,16 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
     if (red) {
       EXPECT_TRUE(window.SetControlLook("selection-color").has_value());
     }
-    auto* view =
-        static_cast<BTextView*>(window.AddChild(std::make_unique<BTextView>(
+    auto* view = static_cast<widgets::TextView*>(
+        window.AddChild(std::make_unique<widgets::TextView>(
             gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100})));
     view->SetViewColor(gfx::Color{1, 1, 1, 1});
-    view->SetText("Hello");
+    view->set_text("Hello");
     view->MakeFocus(true);
     BMessage activated(kWindowActivated);
     (void)activated.AddBool("active", true);
     window.DispatchMessage(&activated, &window);
-    view->Select(0, 5);
+    view->select(0, 5);
     const gfx::extension::Caps caps;
     return gfx::dump_text(
         *view->RecordTree({caps, look::Palette::get_default(), text, 1}));
@@ -1347,19 +1349,19 @@ TEST(TextViewTest, UndoingACutLaysTheTextOutOnce) {
   LayoutCounter text;
   text::TextSystem::set_default(&text);
   BClipboard clipboard("undo-layout");
-  BTextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
-  view.SetStylable(true);
-  view.SetText("Hello world");
-  view.Select(0, 5);
-  view.Cut(&clipboard);
+  widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.set_stylable(true);
+  view.set_text("Hello world");
+  view.select(0, 5);
+  view.cut(&clipboard);
 
   // When
   text.layouts = 0;
-  view.Undo(&clipboard);
+  view.undo(&clipboard);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(view.Text(), "Hello world");
+  EXPECT_EQ(view.text(), "Hello world");
   EXPECT_EQ(text.layouts, 1);
 }
 

@@ -48,8 +48,8 @@ class ButtonWindow : public BWindow {
  public:
   explicit ButtonWindow(std::atomic<int>& presses)
       : BWindow({200, 200, 420, 300}, "Accessible", BWindowLook::Titled), fPresses(presses) {
-    AddChild(std::make_unique<BButton>(gfx::Rect{20, 20, 200, 60}, "press", "Press me",
-                                       std::make_unique<BMessage>(kPressed)));
+    AddChild(std::make_unique<widgets::Button>(gfx::Rect{20, 20, 200, 60}, "press", "Press me",
+                                               std::make_unique<BMessage>(kPressed)));
   }
 
   void MessageReceived(BMessage* message) override {

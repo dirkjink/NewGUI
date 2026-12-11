@@ -53,11 +53,11 @@ using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-std::unique_ptr<BMenuItem> Item(std::string_view label, std::uint32_t what,
-                                uint32 shortcut = 0,
-                                BModifierFlags modifiers = {}) {
-  return std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(what),
-                                     shortcut, modifiers);
+std::unique_ptr<widgets::MenuItem> item(std::string_view label,
+                                        std::uint32_t what, uint32 shortcut = 0,
+                                        BModifierFlags modifiers = {}) {
+  return std::make_unique<widgets::MenuItem>(
+      label, std::make_unique<BMessage>(what), shortcut, modifiers);
 }
 
 TEST(MenuTest, ItemsAreLaidOutAsInHaiku) {
@@ -78,99 +78,99 @@ TEST(MenuTest, ItemsAreLaidOutAsInHaiku) {
   // pop-up menus are placed with these sizes.
   //
   // Given
-  BMenu menu("File");
-  menu.AddItem(Item("New", 1, 'N', BModifier::Command));
-  menu.AddItem(Item("Open", 2));
-  menu.AddSeparatorItem();
-  auto recent = std::make_unique<BMenu>("Recent");
-  recent->AddItem(Item("a.txt", 3));
-  menu.AddItem(std::move(recent));
-  menu.AddItem(Item("Quit", 4, 'Q', BModifier::Command));
-  BMenu row("bar", BMenuLayout::InRow);
-  row.AddItem(Item("File", 5));
-  row.AddItem(Item("Edit", 6));
+  widgets::Menu menu("File");
+  menu.add_item(item("New", 1, 'N', BModifier::Command));
+  menu.add_item(item("Open", 2));
+  menu.add_separator_item();
+  auto recent = std::make_unique<widgets::Menu>("Recent");
+  recent->add_item(item("a.txt", 3));
+  menu.add_item(std::move(recent));
+  menu.add_item(item("Quit", 4, 'Q', BModifier::Command));
+  widgets::Menu row("bar", widgets::MenuLayout::in_row);
+  row.add_item(item("File", 5));
+  row.add_item(item("Edit", 6));
   BWindow window({0, 0, 300, 300}, "menus");
-  auto* edit =
-      static_cast<BMenu*>(window.AddChild(std::make_unique<BMenu>("Edit")));
-  edit->AddItem(Item("Cut", 7));
-  edit->AddItem(Item("Copy", 8));
+  auto* edit = static_cast<widgets::Menu*>(
+      window.AddChild(std::make_unique<widgets::Menu>("Edit")));
+  edit->add_item(item("Cut", 7));
+  edit->add_item(item("Copy", 8));
 
   // When
   window.Layout(false);
 
   // Then
   float left, top, right, bottom;
-  menu.GetItemMargins(&left, &top, &right, &bottom);
+  menu.get_item_margins(&left, &top, &right, &bottom);
   EXPECT_EQ((std::vector<float>{left, top, right, bottom}),
             (std::vector<float>{14, 2, 20, 0}));
   EXPECT_EQ(menu.PreferredSize(), (gfx::Size{103, 71}));
   EXPECT_EQ(menu.MinSize(), menu.MaxSize());
   EXPECT_EQ(row.PreferredSize(), (gfx::Size{129, 15}));
   EXPECT_EQ(edit->Frame(), (gfx::Rect{0, 0, 64, 30}));
-  EXPECT_EQ(edit->ItemAt(0)->Frame(), (gfx::Rect{0, 0, 64, 15}));
-  EXPECT_EQ(edit->ItemAt(1)->Frame(), (gfx::Rect{0, 15, 64, 30}));
-  EXPECT_EQ(menu.ItemAt(3)->Label(), "Recent");
-  EXPECT_EQ(menu.SubmenuAt(3)->Superitem(), menu.ItemAt(3));
-  EXPECT_EQ(menu.SubmenuAt(3)->Supermenu(), &menu);
+  EXPECT_EQ(edit->item_at(0)->frame(), (gfx::Rect{0, 0, 64, 15}));
+  EXPECT_EQ(edit->item_at(1)->frame(), (gfx::Rect{0, 15, 64, 30}));
+  EXPECT_EQ(menu.item_at(3)->label(), "Recent");
+  EXPECT_EQ(menu.submenu_at(3)->superitem(), menu.item_at(3));
+  EXPECT_EQ(menu.submenu_at(3)->supermenu(), &menu);
 }
 
 TEST(MenuTest, ItemsCanBeFoundMovedAndRemoved) {
-  // What is tested: FindItem() by label and by command (also in a
-  // submenu), IndexOf(), RemoveItem() by item and by index, RemoveItems(),
-  // MoveItem(), SwapItems(), SortItems().
+  // What is tested: find_item() by label and by command (also in a
+  // submenu), index_of(), remove_item() by item and by index, remove_items(),
+  // move_item(), swap_items(), sort_items().
   // Success criteria: Items in submenus are found; a removed item is
   // given back without a menu and the others move up; moving, swapping
-  // and sorting change the order as asked; RemoveItems() destroys them.
+  // and sorting change the order as asked; remove_items() destroys them.
   // Why it matters: Programs build and change their menus at run time
   // (recent files, window lists).
   //
   // Given
-  BMenu menu("menu");
-  menu.AddItem(Item("Charlie", 3));
-  menu.AddItem(Item("Alpha", 1));
-  auto sub = std::make_unique<BMenu>("Sub");
-  sub->AddItem(Item("Bravo", 2));
-  menu.AddItem(std::move(sub));
-  menu.AddItem(Item("Delta", 4));
+  widgets::Menu menu("menu");
+  menu.add_item(item("Charlie", 3));
+  menu.add_item(item("Alpha", 1));
+  auto sub = std::make_unique<widgets::Menu>("Sub");
+  sub->add_item(item("Bravo", 2));
+  menu.add_item(std::move(sub));
+  menu.add_item(item("Delta", 4));
 
   // When / Then
-  EXPECT_EQ(menu.FindItem("Bravo"), menu.SubmenuAt(2)->ItemAt(0));
-  EXPECT_EQ(menu.FindItem(std::uint32_t{4}), menu.ItemAt(3));
-  EXPECT_EQ(menu.FindItem("Echo"), nullptr);
-  EXPECT_EQ(menu.IndexOf(menu.SubmenuAt(2)), 2);
+  EXPECT_EQ(menu.find_item("Bravo"), menu.submenu_at(2)->item_at(0));
+  EXPECT_EQ(menu.find_item(std::uint32_t{4}), menu.item_at(3));
+  EXPECT_EQ(menu.find_item("Echo"), nullptr);
+  EXPECT_EQ(menu.index_of(menu.submenu_at(2)), 2);
 
-  std::unique_ptr<BMenuItem> alpha = menu.RemoveItem(menu.ItemAt(1));
+  std::unique_ptr<widgets::MenuItem> alpha = menu.remove_item(menu.item_at(1));
   ASSERT_NE(alpha, nullptr);
-  EXPECT_EQ(alpha->Menu(), nullptr);
-  EXPECT_EQ(menu.CountItems(), 3);
-  EXPECT_EQ(menu.ItemAt(1)->Label(), "Sub");
-  EXPECT_TRUE(menu.AddItem(std::move(alpha), 0));
+  EXPECT_EQ(alpha->menu(), nullptr);
+  EXPECT_EQ(menu.count_items(), 3);
+  EXPECT_EQ(menu.item_at(1)->label(), "Sub");
+  EXPECT_TRUE(menu.add_item(std::move(alpha), 0));
 
-  EXPECT_TRUE(menu.MoveItem(0, 3));
-  EXPECT_EQ(menu.ItemAt(3)->Label(), "Alpha");
-  EXPECT_TRUE(menu.SwapItems(0, 3));
-  EXPECT_EQ(menu.ItemAt(0)->Label(), "Alpha");
-  EXPECT_EQ(menu.ItemAt(3)->Label(), "Charlie");
-  menu.SortItems([](const BMenuItem* a, const BMenuItem* b) {
-    return a->Label().compare(b->Label());
+  EXPECT_TRUE(menu.move_item(0, 3));
+  EXPECT_EQ(menu.item_at(3)->label(), "Alpha");
+  EXPECT_TRUE(menu.swap_items(0, 3));
+  EXPECT_EQ(menu.item_at(0)->label(), "Alpha");
+  EXPECT_EQ(menu.item_at(3)->label(), "Charlie");
+  menu.sort_items([](const widgets::MenuItem* a, const widgets::MenuItem* b) {
+    return a->label().compare(b->label());
   });
   std::vector<std::string> labels;
-  labels.reserve(static_cast<std::size_t>(menu.CountItems()));
-  for (int32 i = 0; i < menu.CountItems(); i++) {
-    labels.push_back(menu.ItemAt(i)->Label());
+  labels.reserve(static_cast<std::size_t>(menu.count_items()));
+  for (int32 i = 0; i < menu.count_items(); i++) {
+    labels.push_back(menu.item_at(i)->label());
   }
   EXPECT_EQ(labels,
             (std::vector<std::string>{"Alpha", "Charlie", "Delta", "Sub"}));
 
-  std::unique_ptr<BMenuItem> delta = menu.RemoveItem(2);
-  EXPECT_EQ(delta->Label(), "Delta");
-  EXPECT_TRUE(menu.RemoveItems(0, 10));
-  EXPECT_EQ(menu.CountItems(), 0);
-  EXPECT_EQ(menu.RemoveItem(0), nullptr);
+  std::unique_ptr<widgets::MenuItem> delta = menu.remove_item(2);
+  EXPECT_EQ(delta->label(), "Delta");
+  EXPECT_TRUE(menu.remove_items(0, 10));
+  EXPECT_EQ(menu.count_items(), 0);
+  EXPECT_EQ(menu.remove_item(0), nullptr);
 }
 
 TEST(MenuTest, RemoveItemsTakesAnyCount) {
-  // What is tested: RemoveItems() of a menu with four items, at the
+  // What is tested: remove_items() of a menu with four items, at the
   // limits of int32: from index 2 the largest count, then from the
   // smallest index a count of 0, then from index -1 the largest count.
   // Success criteria: The largest count from 2 removes the last two
@@ -181,27 +181,27 @@ TEST(MenuTest, RemoveItemsTakesAnyCount) {
   // behavior): the first call removed nothing, the second the first item.
   //
   // Given
-  BMenu menu("menu");
+  widgets::Menu menu("menu");
   for (std::uint32_t i = 1; i <= 4; i++) {
-    menu.AddItem(Item("Item", i));
+    menu.add_item(item("Item", i));
   }
-  constexpr int32 kLargest = std::numeric_limits<int32>::max();
-  constexpr int32 kSmallest = std::numeric_limits<int32>::min();
+  constexpr int32 largest = std::numeric_limits<int32>::max();
+  constexpr int32 smallest = std::numeric_limits<int32>::min();
 
   // When
-  const bool fromTwo = menu.RemoveItems(2, kLargest);
-  const int32 afterFromTwo = menu.CountItems();
-  const bool none = menu.RemoveItems(kSmallest, 0);
-  const int32 afterNone = menu.CountItems();
-  const bool fromBefore = menu.RemoveItems(-1, kLargest);
+  const bool from_two = menu.remove_items(2, largest);
+  const int32 after_from_two = menu.count_items();
+  const bool none = menu.remove_items(smallest, 0);
+  const int32 after_none = menu.count_items();
+  const bool from_before = menu.remove_items(-1, largest);
 
   // Then
-  EXPECT_TRUE(fromTwo);
-  EXPECT_EQ(afterFromTwo, 2);
+  EXPECT_TRUE(from_two);
+  EXPECT_EQ(after_from_two, 2);
   EXPECT_FALSE(none);
-  EXPECT_EQ(afterNone, 2);
-  EXPECT_TRUE(fromBefore);
-  EXPECT_EQ(menu.CountItems(), 0);
+  EXPECT_EQ(after_none, 2);
+  EXPECT_TRUE(from_before);
+  EXPECT_EQ(menu.count_items(), 0);
 }
 
 TEST(MenuTest, MarksFollowTheRadioMode) {
@@ -217,45 +217,45 @@ TEST(MenuTest, MarksFollowTheRadioMode) {
   // size, sort order); the label of a menu field follows them.
   //
   // Given
-  BMenu menu("menu");
-  auto size = std::make_unique<BMenu>("Size");
-  size->SetLabelFromMarked(true);
-  size->AddItem(Item("Small", 1));
-  size->AddItem(Item("Large", 2));
-  BMenu* sizes = size.get();
-  menu.AddItem(std::move(size));
-  BMenuItem* superitem = menu.ItemAt(0);
-  BMenu checks("checks");
-  checks.AddItem(Item("Bold", 3));
-  checks.AddItem(Item("Italic", 4));
+  widgets::Menu menu("menu");
+  auto size = std::make_unique<widgets::Menu>("Size");
+  size->set_label_from_marked(true);
+  size->add_item(item("Small", 1));
+  size->add_item(item("Large", 2));
+  widgets::Menu* sizes = size.get();
+  menu.add_item(std::move(size));
+  widgets::MenuItem* superitem = menu.item_at(0);
+  widgets::Menu checks("checks");
+  checks.add_item(item("Bold", 3));
+  checks.add_item(item("Italic", 4));
 
   // When / Then
-  EXPECT_TRUE(sizes->IsRadioMode());
-  EXPECT_EQ(superitem->Label(), "Size");
-  sizes->ItemAt(0)->SetMarked(true);
-  EXPECT_EQ(superitem->Label(), "Small");
-  sizes->ItemAt(1)->SetMarked(true);
-  EXPECT_FALSE(sizes->ItemAt(0)->IsMarked());
-  EXPECT_EQ(sizes->FindMarkedIndex(), 1);
-  EXPECT_EQ(superitem->Label(), "Large");
-  auto huge = Item("Huge", 5);
-  huge->SetMarked(true);
-  sizes->AddItem(std::move(huge));
-  EXPECT_EQ(sizes->FindMarked()->Label(), "Huge");
-  EXPECT_FALSE(sizes->ItemAt(1)->IsMarked());
+  EXPECT_TRUE(sizes->is_radio_mode());
+  EXPECT_EQ(superitem->label(), "Size");
+  sizes->item_at(0)->set_marked(true);
+  EXPECT_EQ(superitem->label(), "Small");
+  sizes->item_at(1)->set_marked(true);
+  EXPECT_FALSE(sizes->item_at(0)->is_marked());
+  EXPECT_EQ(sizes->find_marked_index(), 1);
+  EXPECT_EQ(superitem->label(), "Large");
+  auto huge = item("Huge", 5);
+  huge->set_marked(true);
+  sizes->add_item(std::move(huge));
+  EXPECT_EQ(sizes->find_marked()->label(), "Huge");
+  EXPECT_FALSE(sizes->item_at(1)->is_marked());
 
-  checks.ItemAt(0)->SetMarked(true);
-  checks.ItemAt(1)->SetMarked(true);
-  EXPECT_TRUE(checks.ItemAt(0)->IsMarked());
-  EXPECT_TRUE(checks.ItemAt(1)->IsMarked());
+  checks.item_at(0)->set_marked(true);
+  checks.item_at(1)->set_marked(true);
+  EXPECT_TRUE(checks.item_at(0)->is_marked());
+  EXPECT_TRUE(checks.item_at(1)->is_marked());
 
-  sizes->SetEnabled(false);
-  EXPECT_FALSE(sizes->ItemAt(0)->IsEnabled());
-  EXPECT_FALSE(superitem->IsEnabled());
-  EXPECT_TRUE(menu.IsEnabled());
-  BSeparatorItem separator;
-  separator.SetEnabled(true);
-  EXPECT_FALSE(separator.IsEnabled());
+  sizes->set_enabled(false);
+  EXPECT_FALSE(sizes->item_at(0)->is_enabled());
+  EXPECT_FALSE(superitem->is_enabled());
+  EXPECT_TRUE(menu.is_enabled());
+  widgets::SeparatorItem separator;
+  separator.set_enabled(true);
+  EXPECT_FALSE(separator.is_enabled());
 }
 
 TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
@@ -275,61 +275,62 @@ TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
   auto record = std::make_shared<LooperRecord>();
   std::mutex lock;
   std::int32_t index = -1;
-  const BMenuItem* source = nullptr;
+  const widgets::MenuItem* source = nullptr;
   auto looper = std::make_unique<RecordingLooper>(record);
   looper->action = [&](BMessage& message) {
     std::scoped_lock guard(lock);
     index = message.GetInt32("index", -1);
-    source = static_cast<const BMenuItem*>(*message.FindPointer("source"));
+    source =
+        static_cast<const widgets::MenuItem*>(*message.FindPointer("source"));
   };
   const BMessenger target = *BLooper::Run(std::move(looper));
   BWindow window({0, 0, 300, 300}, "menus");
-  auto* menu =
-      static_cast<BMenu*>(window.AddChild(std::make_unique<BMenu>("menu")));
-  menu->SetRadioMode(true);
-  menu->AddItem(Item("First", 1));
-  menu->AddItem(Item("Second", 2));
-  menu->AddItem(std::make_unique<BMenuItem>("Empty", nullptr));
-  BMenuItem* second = menu->ItemAt(1);
+  auto* menu = static_cast<widgets::Menu*>(
+      window.AddChild(std::make_unique<widgets::Menu>("menu")));
+  menu->set_radio_mode(true);
+  menu->add_item(item("First", 1));
+  menu->add_item(item("Second", 2));
+  menu->add_item(std::make_unique<widgets::MenuItem>("Empty", nullptr));
+  widgets::MenuItem* second = menu->item_at(1);
   second->SetTarget(target);
 
   // When
-  const bool targetsWindow =
-      menu->ItemAt(0)->Messenger() == BMessenger(&window);
+  const bool targets_window =
+      menu->item_at(0)->Messenger() == BMessenger(&window);
   const bool sent = second->Invoke().has_value();
-  const bool secondMarked = second->IsMarked();
-  menu->ItemAt(0)->SetEnabled(false);
-  const bool disabledSent = menu->ItemAt(0)->Invoke().has_value();
-  const bool emptySent = menu->ItemAt(2)->Invoke().has_value();
+  const bool second_marked = second->is_marked();
+  menu->item_at(0)->set_enabled(false);
+  const bool disabled_sent = menu->item_at(0)->Invoke().has_value();
+  const bool empty_sent = menu->item_at(2)->Invoke().has_value();
   ASSERT_TRUE(record->WaitFor(1));
   ASSERT_TRUE(target.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(target.WaitForLooperQuit(5s).has_value());
 
   // Then
-  EXPECT_TRUE(targetsWindow);
+  EXPECT_TRUE(targets_window);
   EXPECT_TRUE(sent);
-  EXPECT_FALSE(disabledSent);
-  EXPECT_FALSE(emptySent);
+  EXPECT_FALSE(disabled_sent);
+  EXPECT_FALSE(empty_sent);
   EXPECT_EQ(record->Received(), (std::vector<std::string>{"looper:2"}));
   EXPECT_EQ(index, 1);
   EXPECT_EQ(source, second);
-  EXPECT_TRUE(secondMarked);
-  EXPECT_TRUE(menu->ItemAt(2)->IsMarked());
+  EXPECT_TRUE(second_marked);
+  EXPECT_TRUE(menu->item_at(2)->is_marked());
 }
 
-// Whether \a item is selected: IsSelected() is protected, as in Haiku.
-struct SelectedItem : BMenuItem {
-  static bool Of(const BMenuItem* item) {
-    return (item->*(&SelectedItem::IsSelected))();
+// Whether \a item is selected: is_selected() is protected, as in Haiku.
+struct SelectedItem : widgets::MenuItem {
+  static bool of(const widgets::MenuItem* item) {
+    return (item->*(&SelectedItem::is_selected))();
   }
 };
 
-constexpr std::uint32_t kAsk = FourCharCode("ASK ");
-constexpr std::uint32_t kRemoveShortcut = FourCharCode("RMSC");
-constexpr std::uint32_t kMoveFile = FourCharCode("MVFL");
-constexpr std::uint32_t kDropBarWhenEnded = FourCharCode("DRPB");
-constexpr std::uint32_t kDisableSubmenus = FourCharCode("DSSM");
-constexpr std::uint32_t kRemoveBar = FourCharCode("RMBR");
+constexpr std::uint32_t msg_ask = FourCharCode("ASK ");
+constexpr std::uint32_t remove_shortcut = FourCharCode("RMSC");
+constexpr std::uint32_t move_file = FourCharCode("MVFL");
+constexpr std::uint32_t drop_bar_when_ended = FourCharCode("DRPB");
+constexpr std::uint32_t disable_submenus = FourCharCode("DSSM");
+constexpr std::uint32_t remove_bar = FourCharCode("RMBR");
 
 // A window with a menu bar "File" (New, Open, separator, Recent > a.txt,
 // b.txt, Quit) and "Edit" (Cut) at the top, triggers enabled; the items
@@ -338,38 +339,39 @@ constexpr std::uint32_t kRemoveBar = FourCharCode("RMBR");
 // window has Command+K (7) and D without Command (8). It records what it
 // gets and answers kAsk with the open popups, whether the bar tracks, the
 // frame of the last popup, its menu hooks, the selected items from the bar
-// down and the focus view's name. kRemoveShortcut removes Command+K.
-// kMoveFile takes "File" out of the bar and adds it again after "Edit";
-// after kDropBarWhenEnded, MenusEnded() removes and destroys the bar.
-// kDisableSubmenus disables "Recent" and "Edit". kRemoveBar removes and
+// down and the focus view's name. remove_shortcut removes Command+K.
+// move_file takes "File" out of the bar and adds it again after "Edit";
+// after drop_bar_when_ended, MenusEnded() removes and destroys the bar.
+// disable_submenus disables "Recent" and "Edit". remove_bar removes and
 // destroys the bar.
 class MenuWindow : public BWindow {
  public:
   explicit MenuWindow(bool shortcuts) : BWindow({0, 0, 400, 300}, "menus") {
-    auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
-    auto file = std::make_unique<BMenu>("File");
-    file->AddItem(shortcuts ? Item("New", 1, 'N', BModifier::Command)
-                            : Item("New", 1));
-    file->AddItem(shortcuts ? Item("Open", 2, 'O', BModifier::Command)
-                            : Item("Open", 2));
+    auto bar =
+        std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
+    auto file = std::make_unique<widgets::Menu>("File");
+    file->add_item(shortcuts ? item("New", 1, 'N', BModifier::Command)
+                             : item("New", 1));
+    file->add_item(shortcuts ? item("Open", 2, 'O', BModifier::Command)
+                             : item("Open", 2));
     if (shortcuts) {
-      file->ItemAt(1)->SetEnabled(false);
+      file->item_at(1)->set_enabled(false);
     }
-    file->AddSeparatorItem();
-    auto recent = std::make_unique<BMenu>("Recent");
-    recent->AddItem(Item("a.txt", 3));
-    recent->AddItem(Item("b.txt", 4));
-    recent->SetTriggersEnabled(true);
-    file->AddItem(std::move(recent));
-    file->AddItem(Item("Quit", 5));
-    file->SetTriggersEnabled(true);
-    auto edit = std::make_unique<BMenu>("Edit");
-    edit->AddItem(Item("Cut", 6));
-    bar->AddItem(std::move(file));
-    bar->AddItem(std::move(edit));
-    fBar = static_cast<BMenuBar*>(AddChild(std::move(bar)));
-    AddChild(std::make_unique<BButton>(gfx::Rect{10, 100, 90, 130}, "button",
-                                       "Button", nullptr))
+    file->add_separator_item();
+    auto recent = std::make_unique<widgets::Menu>("Recent");
+    recent->add_item(item("a.txt", 3));
+    recent->add_item(item("b.txt", 4));
+    recent->set_triggers_enabled(true);
+    file->add_item(std::move(recent));
+    file->add_item(item("Quit", 5));
+    file->set_triggers_enabled(true);
+    auto edit = std::make_unique<widgets::Menu>("Edit");
+    edit->add_item(item("Cut", 6));
+    bar->add_item(std::move(file));
+    bar->add_item(std::move(edit));
+    bar_ = static_cast<widgets::MenuBar*>(AddChild(std::move(bar)));
+    AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 100, 90, 130},
+                                               "button", "Button", nullptr))
         ->MakeFocus(true);
     if (shortcuts) {
       AddShortcut('K', BModifier::Command, std::make_unique<BMessage>(7));
@@ -377,73 +379,73 @@ class MenuWindow : public BWindow {
     }
   }
 
-  void MenusBeginning() override { fBeginnings++; }
+  void MenusBeginning() override { beginnings_++; }
 
   void MenusEnded() override {
-    fEnds++;
-    if (fDropBar && fBar != nullptr) {
-      (void)RemoveChild(fBar);
-      fBar = nullptr;
+    ends_++;
+    if (drop_bar_ && bar_ != nullptr) {
+      (void)RemoveChild(bar_);
+      bar_ = nullptr;
     }
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->what >= 1 && message->what <= 8) {
-      fChosen.push_back(static_cast<std::int32_t>(message->what));
+      chosen_.push_back(static_cast<std::int32_t>(message->what));
       return;
     }
-    if (message->what == kRemoveShortcut) {
+    if (message->what == remove_shortcut) {
       RemoveShortcut('k', BModifier::Command);
       return;
     }
-    if (message->what == kMoveFile) {
+    if (message->what == move_file) {
       const int32 file = 0;
-      std::unique_ptr<BMenuItem> item = fBar->RemoveItem(file);
-      (void)fBar->AddItem(std::move(item), 1);
+      std::unique_ptr<widgets::MenuItem> item = bar_->remove_item(file);
+      (void)bar_->add_item(std::move(item), 1);
       return;
     }
-    if (message->what == kDropBarWhenEnded) {
-      fDropBar = true;
+    if (message->what == drop_bar_when_ended) {
+      drop_bar_ = true;
       return;
     }
-    if (message->what == kRemoveBar) {
-      std::unique_ptr<BView> removed = RemoveChild(fBar);
-      fBar = nullptr;
+    if (message->what == remove_bar) {
+      std::unique_ptr<BView> removed = RemoveChild(bar_);
+      bar_ = nullptr;
       return;
     }
-    if (message->what == kDisableSubmenus) {
-      fBar->ItemAt(0)->Submenu()->ItemAt(3)->SetEnabled(false);
-      fBar->ItemAt(1)->SetEnabled(false);
+    if (message->what == disable_submenus) {
+      bar_->item_at(0)->submenu()->item_at(3)->set_enabled(false);
+      bar_->item_at(1)->set_enabled(false);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       BWindow::MessageReceived(message);
       return;
     }
-    BMessage reply(kAsk);
+    BMessage reply(msg_ask);
     (void)reply.AddInt32("popups", CountPopups());
-    (void)reply.AddBool("tracking", fBar != nullptr && fBar->IsTracking());
-    (void)reply.AddBool("bar", fBar != nullptr);
+    (void)reply.AddBool("tracking", bar_ != nullptr && bar_->is_tracking());
+    (void)reply.AddBool("bar", bar_ != nullptr);
     if (CountPopups() > 0) {
       (void)reply.AddRect("last", PopupAt(CountPopups() - 1)->Frame());
     }
-    for (std::int32_t chosen : fChosen) {
+    for (std::int32_t chosen : chosen_) {
       (void)reply.AddInt32("chosen", chosen);
     }
-    (void)reply.AddInt32("beginnings", fBeginnings);
-    (void)reply.AddInt32("ends", fEnds);
+    (void)reply.AddInt32("beginnings", beginnings_);
+    (void)reply.AddInt32("ends", ends_);
     // the selected items, from the bar down through the open menus
-    for (BMenu* menu = fBar; menu != nullptr;) {
-      BMenu* next = nullptr;
-      for (std::int32_t i = 0; i < menu->CountItems(); i++) {
-        BMenuItem* item = menu->ItemAt(i);
-        if (!SelectedItem::Of(item)) {
+    for (widgets::Menu* menu = bar_; menu != nullptr;) {
+      widgets::Menu* next = nullptr;
+      for (std::int32_t i = 0; i < menu->count_items(); i++) {
+        widgets::MenuItem* item = menu->item_at(i);
+        if (!SelectedItem::of(item)) {
           continue;
         }
-        (void)reply.AddString("selected", item->Label());
-        if (item->Submenu() != nullptr &&
-            item->Submenu()->Window() != nullptr) {
-          next = item->Submenu();
+        (void)reply.AddString("selected", item->label());
+        if (item->submenu() != nullptr &&
+            item->submenu()->Window() != nullptr) {
+          next = item->submenu();
         }
       }
       menu = next;
@@ -455,11 +457,11 @@ class MenuWindow : public BWindow {
   }
 
  private:
-  BMenuBar* fBar = nullptr;
-  std::vector<std::int32_t> fChosen;
-  int fBeginnings = 0;
-  int fEnds = 0;
-  bool fDropBar = false;
+  widgets::MenuBar* bar_ = nullptr;
+  std::vector<std::int32_t> chosen_;
+  int beginnings_ = 0;
+  int ends_ = 0;
+  bool drop_bar_ = false;
 };
 
 // The state a MenuWindow answers.
@@ -472,56 +474,56 @@ struct MenuState {
   std::int32_t ends = 0;
   std::vector<std::string> selected;
   std::string focus;
-  bool hasK = false;
+  bool has_k = false;
   bool bar = false;
 };
 
 class RunningMenus {
  public:
   explicit RunningMenus(bool shortcuts = false)
-      : fWindow(*BLooper::Run(std::make_unique<MenuWindow>(shortcuts))) {}
+      : window_(*BLooper::Run(std::make_unique<MenuWindow>(shortcuts))) {}
 
   ~RunningMenus() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)window_.SendMessage(kQuitRequested);
+    (void)window_.WaitForLooperQuit(5s);
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     BMessage message(what);
     (void)message.AddPoint("where", where);
     (void)message.AddInt32("buttons", buttons);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  void Click(gfx::Point where) {
-    Mouse(kMouseDown, where, 1);
-    Mouse(kMouseUp, where, 0);
+  void click(gfx::Point where) {
+    mouse(kMouseDown, where, 1);
+    mouse(kMouseUp, where, 0);
   }
 
-  void Key(char byte, BModifierFlags modifiers = {}) {
+  void key(char byte, BModifierFlags modifiers = {}) {
     BMessage message(kKeyDown);
     (void)message.AddString("bytes", std::string(1, byte));
     (void)message.AddInt32("modifiers",
                            static_cast<std::int32_t>(modifiers.Raw()));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  void Send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(what)).has_value());
+  void send(std::uint32_t what) {
+    EXPECT_TRUE(window_.SendMessage(BMessage(what)).has_value());
   }
 
-  void Deactivate() {
+  void deactivate() {
     BMessage message(kWindowActivated);
     (void)message.AddBool("active", false);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  MenuState Ask() {
+  MenuState ask() {
     // Twice: messages the window sent itself while handling the events
     // (a chosen item's) are in its queue before the second question.
     BMessage reply;
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+    EXPECT_TRUE(window_.SendMessage(BMessage(msg_ask), &reply).has_value());
+    EXPECT_TRUE(window_.SendMessage(BMessage(msg_ask), &reply).has_value());
     MenuState state;
     state.popups = reply.GetInt32("popups", -1);
     state.tracking = reply.GetBool("tracking", false);
@@ -536,13 +538,13 @@ class RunningMenus {
       state.selected.emplace_back(*selected);
     }
     state.focus = reply.GetString("focus", "?");
-    state.hasK = reply.GetBool("hasK", false);
+    state.has_k = reply.GetBool("hasK", false);
     state.bar = reply.GetBool("bar", false);
     return state;
   }
 
  private:
-  BMessenger fWindow;
+  BMessenger window_;
 };
 
 TEST(MenuBarTest, PressDragAndReleaseChooses) {
@@ -559,11 +561,11 @@ TEST(MenuBarTest, PressDragAndReleaseChooses) {
   RunningMenus menus;
 
   // When
-  menus.Mouse(kMouseDown, {10, 8}, 1);
-  const MenuState pressed = menus.Ask();
-  menus.Mouse(kMouseMoved, {20, 40}, 1);
-  menus.Mouse(kMouseUp, {20, 40}, 0);
-  const MenuState released = menus.Ask();
+  menus.mouse(kMouseDown, {10, 8}, 1);
+  const MenuState pressed = menus.ask();
+  menus.mouse(kMouseMoved, {20, 40}, 1);
+  menus.mouse(kMouseUp, {20, 40}, 0);
+  const MenuState released = menus.ask();
 
   // Then
   EXPECT_EQ(pressed.popups, 1);
@@ -589,13 +591,13 @@ TEST(MenuBarTest, MenusEndedMayDestroyTheBar) {
   //
   // Given
   RunningMenus menus;
-  menus.Send(kDropBarWhenEnded);
+  menus.send(drop_bar_when_ended);
 
   // When
-  menus.Mouse(kMouseDown, {10, 8}, 1);
-  menus.Mouse(kMouseMoved, {20, 40}, 1);
-  menus.Mouse(kMouseUp, {20, 40}, 0);
-  const MenuState released = menus.Ask();
+  menus.mouse(kMouseDown, {10, 8}, 1);
+  menus.mouse(kMouseMoved, {20, 40}, 1);
+  menus.mouse(kMouseUp, {20, 40}, 0);
+  const MenuState released = menus.ask();
 
   // Then
   EXPECT_EQ(released.chosen, (std::vector<std::int32_t>{2}));
@@ -617,13 +619,13 @@ TEST(MenuBarTest, MenusEndedMayRemoveTheBarThatIsBeingRemoved) {
   //
   // Given
   RunningMenus menus;
-  menus.Send(kDropBarWhenEnded);
-  menus.Click({10, 8});
-  const MenuState opened = menus.Ask();
+  menus.send(drop_bar_when_ended);
+  menus.click({10, 8});
+  const MenuState opened = menus.ask();
 
   // When
-  menus.Send(kRemoveBar);
-  const MenuState removed = menus.Ask();
+  menus.send(remove_bar);
+  const MenuState removed = menus.ask();
 
   // Then
   EXPECT_EQ(opened.popups, 1);
@@ -647,22 +649,22 @@ TEST(MenuBarTest, RemovingTheOpenMenusItemClosesIt) {
   //
   // Given
   RunningMenus menus;
-  menus.Key(keys::kEscape, BModifier::Command);
-  menus.Key(keys::kDownArrow);
-  menus.Key(keys::kDownArrow);
-  menus.Key(keys::kDownArrow);
-  menus.Key(keys::kRightArrow);
-  const MenuState opened = menus.Ask();
+  menus.key(keys::kEscape, BModifier::Command);
+  menus.key(keys::kDownArrow);
+  menus.key(keys::kDownArrow);
+  menus.key(keys::kDownArrow);
+  menus.key(keys::kRightArrow);
+  const MenuState opened = menus.ask();
 
   // When
-  menus.Send(kMoveFile);
-  const MenuState moved = menus.Ask();
-  menus.Key(keys::kEscape);
-  const MenuState closed = menus.Ask();
-  menus.Key(keys::kEscape, BModifier::Command);
-  menus.Key(keys::kRightArrow);
-  const MenuState again = menus.Ask();
-  menus.Key(keys::kEscape);
+  menus.send(move_file);
+  const MenuState moved = menus.ask();
+  menus.key(keys::kEscape);
+  const MenuState closed = menus.ask();
+  menus.key(keys::kEscape, BModifier::Command);
+  menus.key(keys::kRightArrow);
+  const MenuState again = menus.ask();
+  menus.key(keys::kEscape);
 
   // Then
   EXPECT_EQ(opened.popups, 2);
@@ -695,36 +697,36 @@ TEST(MenuBarTest, StickyModeOpensSubmenusAndClosesOutside) {
   RunningMenus menus;
 
   // When / Then
-  menus.Click({10, 8});
-  EXPECT_TRUE(menus.Ask().tracking);
-  EXPECT_EQ(menus.Ask().popups, 1);
-  menus.Mouse(kMouseMoved, {20, 64}, 0);
-  const MenuState submenu = menus.Ask();
+  menus.click({10, 8});
+  EXPECT_TRUE(menus.ask().tracking);
+  EXPECT_EQ(menus.ask().popups, 1);
+  menus.mouse(kMouseMoved, {20, 64}, 0);
+  const MenuState submenu = menus.ask();
   EXPECT_EQ(submenu.popups, 2);
   EXPECT_EQ(submenu.last, (gfx::Rect{86, 58, 159, 90}));
-  menus.Mouse(kMouseMoved, {100, 80}, 0);
-  menus.Click({100, 80});
-  MenuState chosen = menus.Ask();
+  menus.mouse(kMouseMoved, {100, 80}, 0);
+  menus.click({100, 80});
+  MenuState chosen = menus.ask();
   EXPECT_FALSE(chosen.tracking);
   EXPECT_EQ(chosen.popups, 0);
   EXPECT_EQ(chosen.chosen, (std::vector<std::int32_t>{4}));
 
-  menus.Click({10, 8});
-  menus.Click({390, 290});
-  EXPECT_FALSE(menus.Ask().tracking);
+  menus.click({10, 8});
+  menus.click({390, 290});
+  EXPECT_FALSE(menus.ask().tracking);
 
-  menus.Click({10, 8});
-  EXPECT_TRUE(menus.Ask().tracking);
-  menus.Key(keys::kEscape);
-  EXPECT_FALSE(menus.Ask().tracking);
+  menus.click({10, 8});
+  EXPECT_TRUE(menus.ask().tracking);
+  menus.key(keys::kEscape);
+  EXPECT_FALSE(menus.ask().tracking);
 
-  menus.Click({10, 8});
-  menus.Deactivate();
-  EXPECT_FALSE(menus.Ask().tracking);
+  menus.click({10, 8});
+  menus.deactivate();
+  EXPECT_FALSE(menus.ask().tracking);
 
-  menus.Click({10, 8});
-  menus.Click({10, 8});
-  const MenuState toggled = menus.Ask();
+  menus.click({10, 8});
+  menus.click({10, 8});
+  const MenuState toggled = menus.ask();
   EXPECT_FALSE(toggled.tracking);
   EXPECT_EQ(toggled.popups, 0);
   EXPECT_EQ(toggled.chosen, (std::vector<std::int32_t>{4}));
@@ -750,35 +752,35 @@ TEST(MenuBarTest, ADisabledSubmenuIsNeitherSelectedNorOpened) {
   //
   // Given
   RunningMenus menus;
-  menus.Send(kDisableSubmenus);
+  menus.send(disable_submenus);
 
   // When
-  menus.Click({10, 8});
-  menus.Mouse(kMouseMoved, {20, 64}, 0);
-  const MenuState overRecent = menus.Ask();
-  menus.Key(keys::kRightArrow);
-  const MenuState right = menus.Ask();
-  menus.Mouse(kMouseMoved, {60, 8}, 0);
-  const MenuState overEdit = menus.Ask();
-  menus.Mouse(kMouseMoved, {10, 8}, 0);
-  const MenuState backOverFile = menus.Ask();
-  menus.Mouse(kMouseMoved, {20, 64}, 0);
-  menus.Click({20, 64});
-  const MenuState clickedRecent = menus.Ask();
+  menus.click({10, 8});
+  menus.mouse(kMouseMoved, {20, 64}, 0);
+  const MenuState over_recent = menus.ask();
+  menus.key(keys::kRightArrow);
+  const MenuState right = menus.ask();
+  menus.mouse(kMouseMoved, {60, 8}, 0);
+  const MenuState over_edit = menus.ask();
+  menus.mouse(kMouseMoved, {10, 8}, 0);
+  const MenuState back_over_file = menus.ask();
+  menus.mouse(kMouseMoved, {20, 64}, 0);
+  menus.click({20, 64});
+  const MenuState clicked_recent = menus.ask();
 
   // Then
-  EXPECT_EQ(overRecent.popups, 1);
-  EXPECT_EQ(overRecent.selected, (std::vector<std::string>{"File"}));
+  EXPECT_EQ(over_recent.popups, 1);
+  EXPECT_EQ(over_recent.selected, (std::vector<std::string>{"File"}));
   EXPECT_EQ(right.popups, 1);
   EXPECT_EQ(right.selected, (std::vector<std::string>{"File"}));
-  EXPECT_TRUE(overEdit.tracking);
-  EXPECT_EQ(overEdit.popups, 0);
-  EXPECT_TRUE(overEdit.selected.empty());
-  EXPECT_EQ(backOverFile.popups, 1);
-  EXPECT_EQ(backOverFile.selected, (std::vector<std::string>{"File"}));
-  EXPECT_FALSE(clickedRecent.tracking);
-  EXPECT_EQ(clickedRecent.popups, 0);
-  EXPECT_TRUE(clickedRecent.chosen.empty());
+  EXPECT_TRUE(over_edit.tracking);
+  EXPECT_EQ(over_edit.popups, 0);
+  EXPECT_TRUE(over_edit.selected.empty());
+  EXPECT_EQ(back_over_file.popups, 1);
+  EXPECT_EQ(back_over_file.selected, (std::vector<std::string>{"File"}));
+  EXPECT_FALSE(clicked_recent.tracking);
+  EXPECT_EQ(clicked_recent.popups, 0);
+  EXPECT_TRUE(clicked_recent.chosen.empty());
 }
 
 TEST(MenuBarTest, TheNavigationAreaDelaysSwitching) {
@@ -798,16 +800,16 @@ TEST(MenuBarTest, TheNavigationAreaDelaysSwitching) {
   Clock::SetDefault(&clock);
   {
     RunningMenus menus;
-    menus.Click({10, 8});
-    menus.Mouse(kMouseMoved, {20, 64}, 0);
+    menus.click({10, 8});
+    menus.mouse(kMouseMoved, {20, 64}, 0);
 
     // When
-    menus.Mouse(kMouseMoved, {60, 74}, 0);
-    const MenuState moved = menus.Ask();
+    menus.mouse(kMouseMoved, {60, 74}, 0);
+    const MenuState moved = menus.ask();
     clock.Advance(500ms);
-    const MenuState halfway = menus.Ask();
+    const MenuState halfway = menus.ask();
     clock.Advance(600ms);
-    const MenuState later = menus.Ask();
+    const MenuState later = menus.ask();
 
     // Then
     EXPECT_EQ(moved.popups, 2);
@@ -833,25 +835,25 @@ TEST(MenuBarTest, TheKeyboardNavigatesTheMenus) {
   //
   // Given
   RunningMenus menus;
-  const std::string before = menus.Ask().focus;
+  const std::string before = menus.ask().focus;
 
   // When
-  menus.Key(keys::kEscape, BModifier::Command);
-  const MenuState opened = menus.Ask();
-  menus.Key(keys::kDownArrow);
-  menus.Key(keys::kDownArrow);
-  menus.Key(keys::kDownArrow);
-  const MenuState recent = menus.Ask();
-  menus.Key(keys::kRightArrow);
-  const MenuState submenu = menus.Ask();
-  menus.Key(keys::kDownArrow);
-  menus.Key(keys::kLeftArrow);
-  const MenuState left = menus.Ask();
-  menus.Key(keys::kLeftArrow);
-  menus.Key(keys::kDownArrow);
-  const MenuState edit = menus.Ask();
-  menus.Key(keys::kEnter);
-  const MenuState chosen = menus.Ask();
+  menus.key(keys::kEscape, BModifier::Command);
+  const MenuState opened = menus.ask();
+  menus.key(keys::kDownArrow);
+  menus.key(keys::kDownArrow);
+  menus.key(keys::kDownArrow);
+  const MenuState recent = menus.ask();
+  menus.key(keys::kRightArrow);
+  const MenuState submenu = menus.ask();
+  menus.key(keys::kDownArrow);
+  menus.key(keys::kLeftArrow);
+  const MenuState left = menus.ask();
+  menus.key(keys::kLeftArrow);
+  menus.key(keys::kDownArrow);
+  const MenuState edit = menus.ask();
+  menus.key(keys::kEnter);
+  const MenuState chosen = menus.ask();
 
   // Then
   EXPECT_EQ(before, "button");
@@ -897,28 +899,28 @@ TEST(MenuBarTest, TriggersAndShortcutsChoose) {
   RunningMenus menus(true);
 
   // When
-  menus.Key('n', BModifier::Command);
-  menus.Key('n', BModifier::Command | BModifier::Shift);
-  menus.Key('o', BModifier::Command);
-  menus.Key('k', BModifier::Command);
-  menus.Key('d');
-  menus.Key('d', BModifier::Command);
-  const MenuState shortcuts = menus.Ask();
-  menus.Send(kRemoveShortcut);
-  menus.Key('k', BModifier::Command);
-  const MenuState removed = menus.Ask();
-  menus.Key(keys::kEscape, BModifier::Command);
-  menus.Key('r');
-  const MenuState triggered = menus.Ask();
-  menus.Key('b');
-  const MenuState chosen = menus.Ask();
+  menus.key('n', BModifier::Command);
+  menus.key('n', BModifier::Command | BModifier::Shift);
+  menus.key('o', BModifier::Command);
+  menus.key('k', BModifier::Command);
+  menus.key('d');
+  menus.key('d', BModifier::Command);
+  const MenuState shortcuts = menus.ask();
+  menus.send(remove_shortcut);
+  menus.key('k', BModifier::Command);
+  const MenuState removed = menus.ask();
+  menus.key(keys::kEscape, BModifier::Command);
+  menus.key('r');
+  const MenuState triggered = menus.ask();
+  menus.key('b');
+  const MenuState chosen = menus.ask();
 
   // Then
   EXPECT_EQ(shortcuts.chosen, (std::vector<std::int32_t>{1, 7, 8}));
   EXPECT_FALSE(shortcuts.tracking);
   EXPECT_EQ(shortcuts.beginnings, 5);
   EXPECT_EQ(shortcuts.ends, 5);
-  EXPECT_FALSE(removed.hasK);
+  EXPECT_FALSE(removed.has_k);
   EXPECT_EQ(removed.chosen, (std::vector<std::int32_t>{1, 7, 8}));
   EXPECT_EQ(triggered.popups, 2);
   EXPECT_EQ(triggered.selected,
@@ -940,52 +942,53 @@ TEST(MenuBarTest, ItemShortcutsLiveWithTheirItems) {
   //
   // Given
   BWindow window({0, 0, 200, 100}, "shortcuts");
-  auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 200, 20}, "bar");
-  auto edit = std::make_unique<BMenu>("Edit");
-  BMenu* menu = edit.get();
-  (void)menu->AddItem(Item("Cut", 1, 'X', BModifier::NoCommand));
-  (void)menu->AddItem(Item("Paste", 2, 'P', BModifier::Command));
-  BMenuItem* cut = menu->ItemAt(0);
-  (void)bar->AddItem(std::move(edit));
+  auto bar =
+      std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 200, 20}, "bar");
+  auto edit = std::make_unique<widgets::Menu>("Edit");
+  widgets::Menu* menu = edit.get();
+  (void)menu->add_item(item("Cut", 1, 'X', BModifier::NoCommand));
+  (void)menu->add_item(item("Paste", 2, 'P', BModifier::Command));
+  widgets::MenuItem* cut = menu->item_at(0);
+  (void)bar->add_item(std::move(edit));
   BView* added = window.AddChild(std::move(bar));
 
   // When
-  const bool attachedX = window.HasShortcut('X', BModifier::NoCommand);
-  const bool attachedP = window.HasShortcut('p', BModifier::Command);
-  const bool keyMenuBar = window.KeyMenuBar() == added;
-  cut->SetShortcut('Y', BModifier::NoCommand);
-  const bool movedX = window.HasShortcut('X', BModifier::NoCommand);
-  const bool movedY = window.HasShortcut('Y', BModifier::NoCommand);
-  std::unique_ptr<BMenuItem> paste = menu->RemoveItem(1);
-  const bool removedP = window.HasShortcut('P', BModifier::Command);
+  const bool attached_x = window.HasShortcut('X', BModifier::NoCommand);
+  const bool attached_p = window.HasShortcut('p', BModifier::Command);
+  const bool key_menu_bar = window.KeyMenuBar() == added;
+  cut->set_shortcut('Y', BModifier::NoCommand);
+  const bool moved_x = window.HasShortcut('X', BModifier::NoCommand);
+  const bool moved_y = window.HasShortcut('Y', BModifier::NoCommand);
+  std::unique_ptr<widgets::MenuItem> paste = menu->remove_item(1);
+  const bool removed_p = window.HasShortcut('P', BModifier::Command);
   std::unique_ptr<BView> detached = window.RemoveChild(added);
-  const bool detachedY = window.HasShortcut('Y', BModifier::NoCommand);
+  const bool detached_y = window.HasShortcut('Y', BModifier::NoCommand);
 
   // Then
-  EXPECT_TRUE(attachedX);
-  EXPECT_TRUE(attachedP);
-  EXPECT_TRUE(keyMenuBar);
-  EXPECT_FALSE(movedX);
-  EXPECT_TRUE(movedY);
+  EXPECT_TRUE(attached_x);
+  EXPECT_TRUE(attached_p);
+  EXPECT_TRUE(key_menu_bar);
+  EXPECT_FALSE(moved_x);
+  EXPECT_TRUE(moved_y);
   EXPECT_NE(paste, nullptr);
-  EXPECT_FALSE(removedP);
+  EXPECT_FALSE(removed_p);
   EXPECT_NE(detached, nullptr);
-  EXPECT_FALSE(detachedY);
+  EXPECT_FALSE(detached_y);
   EXPECT_EQ(window.KeyMenuBar(), nullptr);
   EXPECT_TRUE(window.HasShortcut('W', BModifier::Command));
 }
 
-constexpr std::uint32_t kPopUpMode = FourCharCode("PMOD");
+constexpr std::uint32_t pop_up_mode = FourCharCode("PMOD");
 
 // Pop-up menus destroyed so far.
-std::atomic<int> sMenusDestroyed = 0;
+std::atomic<int> menus_destroyed = 0;
 
-constexpr std::uint32_t kResize = FourCharCode("RSZE");
+constexpr std::uint32_t msg_resize = FourCharCode("RSZE");
 // A menu item in the one slot of OneSlot: a new one takes the address of
 // the one destroyed last.
-class SlotMenuItem : public BMenuItem {
+class SlotMenuItem : public widgets::MenuItem {
  public:
-  using BMenuItem::BMenuItem;
+  using widgets::MenuItem::MenuItem;
 
   static void* operator new(std::size_t size) {
     return test::OneSlot<SlotMenuItem>::Allocate(size);
@@ -998,14 +1001,14 @@ class SlotMenuItem : public BMenuItem {
 
 static_assert(sizeof(SlotMenuItem) <= test::OneSlot<SlotMenuItem>::kSize);
 
-constexpr std::uint32_t kRemoveView = FourCharCode("RMVV");
-constexpr std::uint32_t kRebuildBarWhenEnded = FourCharCode("RBBE");
+constexpr std::uint32_t remove_view = FourCharCode("RMVV");
+constexpr std::uint32_t rebuild_bar_when_ended = FourCharCode("RBBE");
 
 // A running window whose bar (its width) has "File" (New: 1), "Edit"
-// (Cut: 2), "View" (Zoom: 3) and "Help" (4, no submenu). kResize makes
-// the window "width" wide; kRemoveView takes the third item ("View") out
-// of the bar. After kDropBarWhenEnded, MenusEnded() removes and destroys
-// the bar; after kRebuildBarWhenEnded, it replaces the bar's items with
+// (Cut: 2), "View" (Zoom: 3) and "Help" (4, no submenu). msg_resize makes
+// the window "width" wide; remove_view takes the third item ("View") out
+// of the bar. After drop_bar_when_ended, MenusEnded() removes and destroys
+// the bar; after rebuild_bar_when_ended, it replaces the bar's items with
 // "Other". It answers kAsk with whether it has the bar, the bar's items,
 // the items in the overflow menu, the frames of "Edit" and "»", the open
 // popups, the selected items from the bar down, what it got, whether each
@@ -1013,150 +1016,152 @@ constexpr std::uint32_t kRebuildBarWhenEnded = FourCharCode("RBBE");
 // what was removed) and the bar's minimum width.
 class OverflowWindow : public BWindow {
  public:
-  explicit OverflowWindow(bool sameAddress = false)
-      : BWindow({0, 0, 150, 200}, "overflow"), fSameAddress(sameAddress) {
-    auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 150, 20}, "bar");
+  explicit OverflowWindow(bool same_address = false)
+      : BWindow({0, 0, 150, 200}, "overflow"), same_address_(same_address) {
+    auto bar =
+        std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 150, 20}, "bar");
     for (const auto& [name, label, what] :
          {std::tuple{"File", "New", 1}, std::tuple{"Edit", "Cut", 2},
           std::tuple{"View", "Zoom", 3}}) {
-      auto menu = std::make_unique<BMenu>(name);
-      menu->AddItem(Item(label, static_cast<std::uint32_t>(what)));
-      if (fSameAddress && std::string_view(name) == "View") {
+      auto menu = std::make_unique<widgets::Menu>(name);
+      menu->add_item(item(label, static_cast<std::uint32_t>(what)));
+      if (same_address_ && std::string_view(name) == "View") {
         auto item = std::make_unique<SlotMenuItem>(std::move(menu));
-        fViewAddress = reinterpret_cast<std::uintptr_t>(item.get());
-        bar->AddItem(std::move(item));
+        view_address_ = reinterpret_cast<std::uintptr_t>(item.get());
+        bar->add_item(std::move(item));
       } else {
-        bar->AddItem(std::move(menu));
+        bar->add_item(std::move(menu));
       }
     }
-    bar->AddItem(Item("Help", 4));
-    fBar = static_cast<BMenuBar*>(AddChild(std::move(bar)));
+    bar->add_item(item("Help", 4));
+    bar_ = static_cast<widgets::MenuBar*>(AddChild(std::move(bar)));
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->what >= 1 && message->what <= 4) {
-      fChosen.push_back(static_cast<std::int32_t>(message->what));
+      chosen_.push_back(static_cast<std::int32_t>(message->what));
       return;
     }
-    if (message->what == kResize) {
+    if (message->what == msg_resize) {
       ResizeTo(message->GetFloat("width", 150), 200);
       UpdateIfNeeded();
       return;
     }
-    if (message->what == kRemoveView) {
-      std::unique_ptr<BMenuItem> view = fBar->RemoveItem(2);
-      fRemovedWhole = view != nullptr && view->Submenu() != nullptr &&
-                      view->Submenu()->Superitem() == view.get() &&
-                      view->Submenu()->Supermenu() == nullptr;
-      fRemoved = view != nullptr ? view->Label() : "-";
+    if (message->what == remove_view) {
+      std::unique_ptr<widgets::MenuItem> view = bar_->remove_item(2);
+      removed_whole_ = view != nullptr && view->submenu() != nullptr &&
+                       view->submenu()->superitem() == view.get() &&
+                       view->submenu()->supermenu() == nullptr;
+      removed_ = view != nullptr ? view->label() : "-";
       return;
     }
-    if (message->what == kDropBarWhenEnded ||
-        message->what == kRebuildBarWhenEnded) {
-      fWhenEnded = message->what;
+    if (message->what == drop_bar_when_ended ||
+        message->what == rebuild_bar_when_ended) {
+      when_ended_ = message->what;
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       BWindow::MessageReceived(message);
       return;
     }
     UpdateIfNeeded();
-    BMessage reply(kAsk);
-    (void)reply.AddBool("bar", fBar != nullptr);
-    (void)reply.AddString("removed", fRemoved);
-    (void)reply.AddBool("sameAddress", fOtherHadViewsAddress);
-    if (fBar == nullptr) {
+    BMessage reply(msg_ask);
+    (void)reply.AddBool("bar", bar_ != nullptr);
+    (void)reply.AddString("removed", removed_);
+    (void)reply.AddBool("sameAddress", other_had_views_address_);
+    if (bar_ == nullptr) {
       (void)reply.AddInt32("popups", CountPopups());
       (void)message->SendReply(reply);
       return;
     }
-    for (std::int32_t i = 0; i < fBar->CountItems(); i++) {
-      (void)reply.AddString("item", fBar->ItemAt(i)->Label());
+    for (std::int32_t i = 0; i < bar_->count_items(); i++) {
+      (void)reply.AddString("item", bar_->item_at(i)->label());
     }
-    if (BMenuItem* overflow = fBar->OverflowItem(); overflow != nullptr) {
-      (void)reply.AddRect("overflow", overflow->Frame());
-      for (std::int32_t i = 0; i < overflow->Submenu()->CountItems(); i++) {
+    if (widgets::MenuItem* overflow = bar_->overflow_item();
+        overflow != nullptr) {
+      (void)reply.AddRect("overflow", overflow->frame());
+      for (std::int32_t i = 0; i < overflow->submenu()->count_items(); i++) {
         (void)reply.AddString("hidden",
-                              overflow->Submenu()->ItemAt(i)->Label());
+                              overflow->submenu()->item_at(i)->label());
       }
     }
-    if (fBar->ItemAt(1) != nullptr) {
-      (void)reply.AddRect("edit", fBar->ItemAt(1)->Frame());
+    if (bar_->item_at(1) != nullptr) {
+      (void)reply.AddRect("edit", bar_->item_at(1)->frame());
     }
     (void)reply.AddInt32("popups", CountPopups());
-    for (BMenu* menu = fBar; menu != nullptr;) {
-      BMenu* next = nullptr;
-      std::vector<BMenuItem*> items;
-      items.reserve(static_cast<std::size_t>(menu->CountItems()));
-      for (std::int32_t i = 0; i < menu->CountItems(); i++) {
-        items.push_back(menu->ItemAt(i));
+    for (widgets::Menu* menu = bar_; menu != nullptr;) {
+      widgets::Menu* next = nullptr;
+      std::vector<widgets::MenuItem*> items;
+      items.reserve(static_cast<std::size_t>(menu->count_items()));
+      for (std::int32_t i = 0; i < menu->count_items(); i++) {
+        items.push_back(menu->item_at(i));
       }
-      if (menu == fBar && fBar->OverflowItem() != nullptr) {
-        items.push_back(fBar->OverflowItem());
+      if (menu == bar_ && bar_->overflow_item() != nullptr) {
+        items.push_back(bar_->overflow_item());
       }
-      for (BMenuItem* item : items) {
-        if (!SelectedItem::Of(item)) {
+      for (widgets::MenuItem* item : items) {
+        if (!SelectedItem::of(item)) {
           continue;
         }
-        (void)reply.AddString("selected", item->Label());
-        if (item->Submenu() != nullptr &&
-            item->Submenu()->Window() != nullptr) {
-          next = item->Submenu();
+        (void)reply.AddString("selected", item->label());
+        if (item->submenu() != nullptr &&
+            item->submenu()->Window() != nullptr) {
+          next = item->submenu();
         }
       }
       menu = next;
     }
-    for (std::int32_t chosen : fChosen) {
+    for (std::int32_t chosen : chosen_) {
       (void)reply.AddInt32("chosen", chosen);
     }
     bool own = true;
-    for (std::int32_t i = 0; i < fBar->CountItems(); i++) {
-      BMenu* submenu = fBar->ItemAt(i)->Submenu();
-      if (submenu != nullptr && submenu->Superitem() != fBar->ItemAt(i)) {
+    for (std::int32_t i = 0; i < bar_->count_items(); i++) {
+      widgets::Menu* submenu = bar_->item_at(i)->submenu();
+      if (submenu != nullptr && submenu->superitem() != bar_->item_at(i)) {
         own = false;
       }
     }
     (void)reply.AddBool("own", own);
-    (void)reply.AddBool("removedWhole", fRemovedWhole);
-    (void)reply.AddFloat("minWidth", fBar->MinSize().w);
-    (void)reply.AddFloat("preferredWidth", fBar->PreferredSize().w);
+    (void)reply.AddBool("removedWhole", removed_whole_);
+    (void)reply.AddFloat("minWidth", bar_->MinSize().w);
+    (void)reply.AddFloat("preferredWidth", bar_->PreferredSize().w);
     (void)message->SendReply(reply);
   }
 
   void MenusEnded() override {
-    if (fWhenEnded == kDropBarWhenEnded && fBar != nullptr) {
-      (void)RemoveChild(fBar);
-      fBar = nullptr;
-    } else if (fWhenEnded == kRebuildBarWhenEnded && fBar != nullptr) {
-      (void)fBar->RemoveItems(0, fBar->CountItems());
-      if (fSameAddress) {
+    if (when_ended_ == drop_bar_when_ended && bar_ != nullptr) {
+      (void)RemoveChild(bar_);
+      bar_ = nullptr;
+    } else if (when_ended_ == rebuild_bar_when_ended && bar_ != nullptr) {
+      (void)bar_->remove_items(0, bar_->count_items());
+      if (same_address_) {
         auto other = std::make_unique<SlotMenuItem>(
             "Other", std::make_unique<BMessage>(5));
-        fOtherHadViewsAddress =
-            reinterpret_cast<std::uintptr_t>(other.get()) == fViewAddress;
-        (void)fBar->AddItem(std::move(other));
+        other_had_views_address_ =
+            reinterpret_cast<std::uintptr_t>(other.get()) == view_address_;
+        (void)bar_->add_item(std::move(other));
       } else {
-        (void)fBar->AddItem(Item("Other", 5));
+        (void)bar_->add_item(item("Other", 5));
       }
     }
-    fWhenEnded = 0;
+    when_ended_ = 0;
   }
 
  private:
-  BMenuBar* fBar = nullptr;
-  std::vector<std::int32_t> fChosen;
-  bool fRemovedWhole = false;
-  std::string fRemoved;
-  std::uint32_t fWhenEnded = 0;
-  bool fSameAddress = false;
-  std::uintptr_t fViewAddress = 0;
-  bool fOtherHadViewsAddress = false;
+  widgets::MenuBar* bar_ = nullptr;
+  std::vector<std::int32_t> chosen_;
+  bool removed_whole_ = false;
+  std::string removed_;
+  std::uint32_t when_ended_ = 0;
+  bool same_address_ = false;
+  std::uintptr_t view_address_ = 0;
+  bool other_had_views_address_ = false;
 };
 
 // The state an OverflowWindow answers.
 struct OverflowState {
   bool bar = false;
-  bool sameAddress = false;
+  bool same_address = false;
   std::vector<std::string> items;
   std::string removed;
   std::vector<std::string> hidden;
@@ -1166,19 +1171,19 @@ struct OverflowState {
   std::vector<std::string> selected;
   std::vector<std::int32_t> chosen;
   bool own = false;
-  bool removedWhole = false;
-  float minWidth = 0;
-  float preferredWidth = 0;
+  bool removed_whole = false;
+  float min_width = 0;
+  float preferred_width = 0;
 };
 
 // What an OverflowWindow answers to kAsk (the second of two answers).
-OverflowState AskOverflow(const BMessenger& window) {
+OverflowState ask_overflow(const BMessenger& window) {
   BMessage reply;
-  EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-  EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
+  EXPECT_TRUE(window.SendMessage(BMessage(msg_ask), &reply).has_value());
+  EXPECT_TRUE(window.SendMessage(BMessage(msg_ask), &reply).has_value());
   OverflowState state;
   state.bar = reply.GetBool("bar", false);
-  state.sameAddress = reply.GetBool("sameAddress", false);
+  state.same_address = reply.GetBool("sameAddress", false);
   for (std::int32_t i = 0; auto item = reply.FindString("item", i); i++) {
     state.items.emplace_back(*item);
   }
@@ -1199,9 +1204,9 @@ OverflowState AskOverflow(const BMessenger& window) {
     state.chosen.push_back(*chosen);
   }
   state.own = reply.GetBool("own", false);
-  state.removedWhole = reply.GetBool("removedWhole", false);
-  state.minWidth = reply.GetFloat("minWidth", 0);
-  state.preferredWidth = reply.GetFloat("preferredWidth", 0);
+  state.removed_whole = reply.GetBool("removedWhole", false);
+  state.min_width = reply.GetFloat("minWidth", 0);
+  state.preferred_width = reply.GetFloat("preferredWidth", 0);
   return state;
 }
 
@@ -1224,7 +1229,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   //
   // Given
   const BMessenger window = *BLooper::Run(std::make_unique<OverflowWindow>());
-  const auto ask = [&window] { return AskOverflow(window); };
+  const auto ask = [&window] { return ask_overflow(window); };
   const auto key = [&window](char byte, BModifierFlags modifiers = {}) {
     BMessage message(kKeyDown);
     (void)message.AddString("bytes", std::string(1, byte));
@@ -1240,7 +1245,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
     EXPECT_TRUE(window.SendMessage(message).has_value());
   };
   const auto resize = [&window](float width) {
-    BMessage message(kResize);
+    BMessage message(msg_resize);
     (void)message.AddFloat("width", width);
     EXPECT_TRUE(window.SendMessage(message).has_value());
   };
@@ -1249,11 +1254,11 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   const OverflowState narrow = ask();
   ASSERT_TRUE(narrow.overflow.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): asserted above
-  const gfx::Point overflowMiddle = {
+  const gfx::Point overflow_middle = {
       (narrow.overflow->x0 + narrow.overflow->x1) / 2, 8};
   // NOLINTEND(bugprone-unchecked-optional-access)
-  mouse(kMouseDown, overflowMiddle, 1);
-  mouse(kMouseUp, overflowMiddle, 0);
+  mouse(kMouseDown, overflow_middle, 1);
+  mouse(kMouseUp, overflow_middle, 0);
   const OverflowState clicked = ask();
   key(keys::kEscape);
   key(keys::kEscape, BModifier::Command);
@@ -1272,7 +1277,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   const OverflowState wide = ask();
   resize(150);
   const OverflowState again = ask();
-  EXPECT_TRUE(window.SendMessage(BMessage(kRemoveView)).has_value());
+  EXPECT_TRUE(window.SendMessage(BMessage(remove_view)).has_value());
   const OverflowState removed = ask();
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
@@ -1291,8 +1296,8 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   EXPECT_TRUE(wide.hidden.empty());
   EXPECT_TRUE(wide.own);
   EXPECT_EQ(again.hidden, (std::vector<std::string>{"View", "Help"}));
-  EXPECT_TRUE(removed.removedWhole);
-  EXPECT_LT(narrow.minWidth, narrow.preferredWidth);
+  EXPECT_TRUE(removed.removed_whole);
+  EXPECT_LT(narrow.min_width, narrow.preferred_width);
 }
 
 TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves) {
@@ -1304,7 +1309,7 @@ TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves) {
   // with "Other".
   // Success criteria: Both windows close the menus and go on answering;
   // the first has no bar any more, the second's bar holds "Other" alone.
-  // RemoveItem() gives nothing back in both: "View" was gone with the bar
+  // remove_item() gives nothing back in both: "View" was gone with the bar
   // or the old items.
   // Why it matters: Removing an item of a bar with an overflow menu
   // closes the menus first, and MenusEnded() may rebuild the menus. The
@@ -1315,9 +1320,9 @@ TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves) {
   const BMessenger dropping = *BLooper::Run(std::make_unique<OverflowWindow>());
   const BMessenger rebuilding =
       *BLooper::Run(std::make_unique<OverflowWindow>());
-  const auto openAndRemove = [](const BMessenger& window,
-                                std::uint32_t whenEnded) {
-    EXPECT_TRUE(window.SendMessage(BMessage(whenEnded)).has_value());
+  const auto open_and_remove = [](const BMessenger& window,
+                                  std::uint32_t when_ended) {
+    EXPECT_TRUE(window.SendMessage(BMessage(when_ended)).has_value());
     for (const auto& [what, buttons] :
          {std::pair{kMouseDown, 1}, std::pair{kMouseUp, 0}}) {
       BMessage message(what);
@@ -1325,15 +1330,16 @@ TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves) {
       (void)message.AddInt32("buttons", buttons);
       EXPECT_TRUE(window.SendMessage(message).has_value());
     }
-    const OverflowState open = AskOverflow(window);
+    const OverflowState open = ask_overflow(window);
     EXPECT_EQ(open.popups, 1);
-    EXPECT_TRUE(window.SendMessage(BMessage(kRemoveView)).has_value());
-    return AskOverflow(window);
+    EXPECT_TRUE(window.SendMessage(BMessage(remove_view)).has_value());
+    return ask_overflow(window);
   };
 
   // When
-  const OverflowState dropped = openAndRemove(dropping, kDropBarWhenEnded);
-  const OverflowState rebuilt = openAndRemove(rebuilding, kRebuildBarWhenEnded);
+  const OverflowState dropped = open_and_remove(dropping, drop_bar_when_ended);
+  const OverflowState rebuilt =
+      open_and_remove(rebuilding, rebuild_bar_when_ended);
   for (const BMessenger& window : {dropping, rebuilding}) {
     (void)window.SendMessage(kQuitRequested);
     (void)window.WaitForLooperQuit(5s);
@@ -1358,7 +1364,7 @@ TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   // the CI of 2026-12-06).
   // Success criteria: "Other" had the address of "View" (the case is
   // really made); the menus close; the bar holds "Other" alone, and
-  // RemoveItem() gives nothing back.
+  // remove_item() gives nothing back.
   // Why it matters: The removal looked "View" up again by its pointer
   // after MenusEnded() and found "Other" there: it removed the wrong item
   // (and compared a pointer to a destroyed object).
@@ -1366,7 +1372,7 @@ TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   // Given
   const BMessenger window =
       *BLooper::Run(std::make_unique<OverflowWindow>(true));
-  EXPECT_TRUE(window.SendMessage(BMessage(kRebuildBarWhenEnded)).has_value());
+  EXPECT_TRUE(window.SendMessage(BMessage(rebuild_bar_when_ended)).has_value());
   for (const auto& [what, buttons] :
        {std::pair{kMouseDown, 1}, std::pair{kMouseUp, 0}}) {
     BMessage message(what);
@@ -1374,36 +1380,36 @@ TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
     (void)message.AddInt32("buttons", buttons);
     EXPECT_TRUE(window.SendMessage(message).has_value());
   }
-  const OverflowState open = AskOverflow(window);
+  const OverflowState open = ask_overflow(window);
 
   // When
-  EXPECT_TRUE(window.SendMessage(BMessage(kRemoveView)).has_value());
-  const OverflowState rebuilt = AskOverflow(window);
+  EXPECT_TRUE(window.SendMessage(BMessage(remove_view)).has_value());
+  const OverflowState rebuilt = ask_overflow(window);
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
 
   // Then
   EXPECT_EQ(open.popups, 1);
-  EXPECT_TRUE(rebuilt.sameAddress);
+  EXPECT_TRUE(rebuilt.same_address);
   EXPECT_EQ(rebuilt.popups, 0);
   EXPECT_EQ(rebuilt.items, std::vector<std::string>{"Other"});
   EXPECT_EQ(rebuilt.removed, "-");
 }
 
 // A pop-up menu that counts its destruction.
-class CountingMenu : public BPopUpMenu {
+class CountingMenu : public widgets::PopUpMenu {
  public:
-  CountingMenu() : BPopUpMenu("context", false, false) {
-    AddItem(Item("One", 11));
-    AddItem(Item("Two", 12));
-    AddSeparatorItem();
-    auto more = std::make_unique<BMenu>("More");
-    more->AddItem(Item("Three", 13));
-    AddItem(std::move(more));
-    AddItem(Item("Four", 14));
+  CountingMenu() : widgets::PopUpMenu("context", false, false) {
+    add_item(item("One", 11));
+    add_item(item("Two", 12));
+    add_separator_item();
+    auto more = std::make_unique<widgets::Menu>("More");
+    more->add_item(item("Three", 13));
+    add_item(std::move(more));
+    add_item(item("Four", 14));
   }
 
-  ~CountingMenu() override { sMenusDestroyed++; }
+  ~CountingMenu() override { menus_destroyed++; }
 };
 
 // A view that opens a pop-up menu where the mouse is pressed: its own
@@ -1417,57 +1423,60 @@ class ContextView : public BView {
  public:
   ContextView()
       : BView({0, 0, 400, 300}, "context", {}, {}),
-        fMenu(std::make_unique<CountingMenu>()) {}
+        menu_(std::make_unique<CountingMenu>()) {}
 
   void MouseDown(gfx::Point where) override {
     const gfx::Point screen = ConvertToScreen(where);
-    auto done = [this](BMenuItem* item) {
-      fDone.push_back(item != nullptr ? item->Label() : "-");
+    auto done = [this](widgets::MenuItem* item) {
+      done_.push_back(item != nullptr ? item->label() : "-");
     };
     if (mode == 2) {
-      (void)BPopUpMenu::Go(std::make_unique<CountingMenu>(), screen, {}, done);
+      (void)widgets::PopUpMenu::go(std::make_unique<CountingMenu>(), screen, {},
+                                   done);
       return;
     }
     if (mode == 4) {
-      (void)BPopUpMenu::Go(
+      (void)widgets::PopUpMenu::go(
           std::make_unique<CountingMenu>(), screen, {},
-          [this, screen, done](BMenuItem* item) {
+          [this, screen, done](widgets::MenuItem* item) {
             done(item);
-            if (item != nullptr || fReopened) {
+            if (item != nullptr || reopened_) {
               return;
             }
-            fReopened = true;
-            const bool opened = BPopUpMenu::Go(std::make_unique<CountingMenu>(),
-                                               screen, {}, done)
-                                    .has_value();
-            fDone.emplace_back(opened ? "reopened" : "not reopened");
+            reopened_ = true;
+            const bool opened =
+                widgets::PopUpMenu::go(std::make_unique<CountingMenu>(), screen,
+                                       {}, done)
+                    .has_value();
+            done_.emplace_back(opened ? "reopened" : "not reopened");
           });
       return;
     }
     if (mode == 3) {
-      if (fMenu == nullptr) {
-        fMenu = std::make_unique<CountingMenu>();
+      if (menu_ == nullptr) {
+        menu_ = std::make_unique<CountingMenu>();
       }
-      (void)fMenu->Go(screen, {.autoInvoke = true},
-                      [this, done](BMenuItem* item) {
+      (void)menu_->go(screen, {.auto_invoke = true},
+                      [this, done](widgets::MenuItem* item) {
                         done(item);
-                        fMenu.reset();
+                        menu_.reset();
                       });
       return;
     }
-    (void)fMenu->Go(screen, {.autoInvoke = true, .keepOpen = mode == 1}, done);
+    (void)menu_->go(screen, {.auto_invoke = true, .keep_open = mode == 1},
+                    done);
   }
 
-  BPopUpMenu* Menu() const { return fMenu.get(); }
+  widgets::PopUpMenu* menu() const { return menu_.get(); }
 
-  const std::vector<std::string>& Done() const { return fDone; }
+  const std::vector<std::string>& done() const { return done_; }
 
   int mode = 0;
 
  private:
-  std::unique_ptr<CountingMenu> fMenu;
-  std::vector<std::string> fDone;
-  bool fReopened = false;
+  std::unique_ptr<CountingMenu> menu_;
+  std::vector<std::string> done_;
+  bool reopened_ = false;
 };
 
 // A window covered by a ContextView. It records the messages 11 .. 14 and
@@ -1476,42 +1485,42 @@ class ContextView : public BView {
 class PopUpWindow : public BWindow {
  public:
   PopUpWindow() : BWindow({0, 0, 400, 300}, "pop-up") {
-    fView =
+    view_ =
         static_cast<ContextView*>(AddChild(std::make_unique<ContextView>()));
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->what >= 11 && message->what <= 14) {
-      fChosen.push_back(static_cast<std::int32_t>(message->what));
+      chosen_.push_back(static_cast<std::int32_t>(message->what));
       return;
     }
-    if (message->what == kPopUpMode) {
-      fView->mode = message->GetInt32("mode", 0);
+    if (message->what == pop_up_mode) {
+      view_->mode = message->GetInt32("mode", 0);
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       BWindow::MessageReceived(message);
       return;
     }
-    BMessage reply(kAsk);
+    BMessage reply(msg_ask);
     (void)reply.AddInt32("popups", CountPopups());
     (void)reply.AddBool(
-        "tracking", fView->Menu() != nullptr && fView->Menu()->IsTracking());
+        "tracking", view_->menu() != nullptr && view_->menu()->is_tracking());
     if (CountPopups() > 0) {
       (void)reply.AddRect("last", PopupAt(CountPopups() - 1)->Frame());
     }
-    for (std::int32_t chosen : fChosen) {
+    for (std::int32_t chosen : chosen_) {
       (void)reply.AddInt32("chosen", chosen);
     }
-    for (const std::string& done : fView->Done()) {
+    for (const std::string& done : view_->done()) {
       (void)reply.AddString("done", done);
     }
     (void)message->SendReply(reply);
   }
 
  private:
-  ContextView* fView = nullptr;
-  std::vector<std::int32_t> fChosen;
+  ContextView* view_ = nullptr;
+  std::vector<std::int32_t> chosen_;
 };
 
 // The state a PopUpWindow answers.
@@ -1525,42 +1534,42 @@ struct PopUpState {
 
 class RunningPopUps {
  public:
-  RunningPopUps() : fWindow(*BLooper::Run(std::make_unique<PopUpWindow>())) {}
+  RunningPopUps() : window_(*BLooper::Run(std::make_unique<PopUpWindow>())) {}
 
   ~RunningPopUps() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)window_.SendMessage(kQuitRequested);
+    (void)window_.WaitForLooperQuit(5s);
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     BMessage message(what);
     (void)message.AddPoint("where", where);
     (void)message.AddInt32("buttons", buttons);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  void Click(gfx::Point where) {
-    Mouse(kMouseDown, where, 1);
-    Mouse(kMouseUp, where, 0);
+  void click(gfx::Point where) {
+    mouse(kMouseDown, where, 1);
+    mouse(kMouseUp, where, 0);
   }
 
-  void Key(char byte) {
+  void key(char byte) {
     BMessage message(kKeyDown);
     (void)message.AddString("bytes", std::string(1, byte));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  void Mode(std::int32_t mode) {
-    BMessage message(kPopUpMode);
+  void mode(std::int32_t mode) {
+    BMessage message(pop_up_mode);
     (void)message.AddInt32("mode", mode);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  PopUpState Ask() {
-    // Twice, as RunningMenus::Ask().
+  PopUpState ask() {
+    // Twice, as RunningMenus::ask().
     BMessage reply;
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+    EXPECT_TRUE(window_.SendMessage(BMessage(msg_ask), &reply).has_value());
+    EXPECT_TRUE(window_.SendMessage(BMessage(msg_ask), &reply).has_value());
     PopUpState state;
     state.popups = reply.GetInt32("popups", -1);
     state.tracking = reply.GetBool("tracking", false);
@@ -1575,7 +1584,7 @@ class RunningPopUps {
   }
 
  private:
-  BMessenger fWindow;
+  BMessenger window_;
 };
 
 TEST(PopUpMenuTest, GoOpensWhereTheMouseIsAndChooses) {
@@ -1583,7 +1592,7 @@ TEST(PopUpMenuTest, GoOpensWhereTheMouseIsAndChooses) {
   // the clock advanced past the click time, the mouse dragged onto "Two"
   // and released; then a quick click at (100, 100) and a click outside the
   // menu; then the menu opened kept open and chosen with Down and Enter.
-  // Success criteria: Go() opens the menu with its left top corner at the
+  // Success criteria: go() opens the menu with its left top corner at the
   // point (its popup, with the border, at (99, 99)) and returns at once.
   // Released on "Two" after the click time, "Two" is invoked (12) and
   // reported done. Released within the click time the menu stays open;
@@ -1597,24 +1606,24 @@ TEST(PopUpMenuTest, GoOpensWhereTheMouseIsAndChooses) {
   ManualClock clock;
   Clock::SetDefault(&clock);
   {
-    RunningPopUps popUps;
+    RunningPopUps pop_ups;
 
     // When
-    popUps.Mouse(kMouseDown, {100, 100}, 1);
-    const PopUpState opened = popUps.Ask();
+    pop_ups.mouse(kMouseDown, {100, 100}, 1);
+    const PopUpState opened = pop_ups.ask();
     clock.Advance(1s);
-    popUps.Mouse(kMouseMoved, {120, 123}, 1);
-    popUps.Mouse(kMouseUp, {120, 123}, 0);
-    const PopUpState dragged = popUps.Ask();
-    popUps.Click({100, 100});
-    const PopUpState clicked = popUps.Ask();
-    popUps.Click({390, 290});
-    const PopUpState outside = popUps.Ask();
-    popUps.Mode(1);
-    popUps.Click({100, 100});
-    popUps.Key(keys::kDownArrow);
-    popUps.Key(keys::kEnter);
-    const PopUpState keys = popUps.Ask();
+    pop_ups.mouse(kMouseMoved, {120, 123}, 1);
+    pop_ups.mouse(kMouseUp, {120, 123}, 0);
+    const PopUpState dragged = pop_ups.ask();
+    pop_ups.click({100, 100});
+    const PopUpState clicked = pop_ups.ask();
+    pop_ups.click({390, 290});
+    const PopUpState outside = pop_ups.ask();
+    pop_ups.mode(1);
+    pop_ups.click({100, 100});
+    pop_ups.key(keys::kDownArrow);
+    pop_ups.key(keys::kEnter);
+    const PopUpState keys = pop_ups.ask();
 
     // Then
     EXPECT_EQ(opened.popups, 1);
@@ -1638,41 +1647,41 @@ TEST(PopUpMenuTest, GoOpensWhereTheMouseIsAndChooses) {
 }
 
 TEST(PopUpMenuTest, AHandedOverMenuDestroysItself) {
-  // What is tested: Menus handed over to Go(): one opened with a quick
+  // What is tested: Menus handed over to go(): one opened with a quick
   // click and closed by a click on "Four", one opened through the
-  // submenu "More" and left open when the window quits; Go() of a menu
+  // submenu "More" and left open when the window quits; go() of a menu
   // outside any window's message.
   // Success criteria: The chosen "Four" is reported done but not
   // invoked (no auto invoke); its menu is destroyed afterwards. The menu
   // left open is closed and destroyed with the window (three menus in
-  // all, with the view's own). Go() outside a window's message fails and
+  // all, with the view's own). go() outside a window's message fails and
   // opens nothing.
   // Why it matters: A context menu made on the fly must not outlive its
   // use, nor leave a popup behind (Haiku's SetAsyncAutoDestruct()).
   //
   // Given
-  const int destroyedBefore = sMenusDestroyed;
+  const int destroyed_before = menus_destroyed;
   CountingMenu standalone;
   PopUpState chosen;
   PopUpState submenu;
 
   // When
-  const bool outsideFails = !standalone.Go({10, 10}).has_value();
+  const bool outside_fails = !standalone.go({10, 10}).has_value();
   {
-    RunningPopUps popUps;
-    popUps.Mode(2);
-    popUps.Click({100, 100});
-    popUps.Click({120, 168});
-    chosen = popUps.Ask();
-    popUps.Click({100, 100});
-    popUps.Mouse(kMouseMoved, {120, 147}, 0);
-    submenu = popUps.Ask();
+    RunningPopUps pop_ups;
+    pop_ups.mode(2);
+    pop_ups.click({100, 100});
+    pop_ups.click({120, 168});
+    chosen = pop_ups.ask();
+    pop_ups.click({100, 100});
+    pop_ups.mouse(kMouseMoved, {120, 147}, 0);
+    submenu = pop_ups.ask();
   }
-  const int destroyed = sMenusDestroyed - destroyedBefore;
+  const int destroyed = menus_destroyed - destroyed_before;
 
   // Then
-  EXPECT_TRUE(outsideFails);
-  EXPECT_FALSE(standalone.IsTracking());
+  EXPECT_TRUE(outside_fails);
+  EXPECT_FALSE(standalone.is_tracking());
   EXPECT_EQ(chosen.popups, 0);
   EXPECT_TRUE(chosen.chosen.empty());
   EXPECT_EQ(chosen.done, (std::vector<std::string>{"Four"}));
@@ -1681,9 +1690,9 @@ TEST(PopUpMenuTest, AHandedOverMenuDestroysItself) {
 }
 
 TEST(PopUpMenuTest, AMenuOpenedWhileTheWindowQuitsIsDestroyedOnce) {
-  // What is tested: A menu handed over to Go() and left open when the
+  // What is tested: A menu handed over to go() and left open when the
   // window quits; its done callback, called without a choice, hands over
-  // another menu to Go().
+  // another menu to go().
   // Success criteria: The first menu opens (one popup). The window quits;
   // both handed-over menus and the view's own menu are destroyed, each
   // once (three in all).
@@ -1693,15 +1702,15 @@ TEST(PopUpMenuTest, AMenuOpenedWhileTheWindowQuitsIsDestroyedOnce) {
   // destroyed twice, by its popup and by its owner.
   //
   // Given
-  const int destroyedBefore = sMenusDestroyed;
-  auto popUps = std::make_unique<RunningPopUps>();
-  popUps->Mode(4);
-  popUps->Click({100, 100});
-  const PopUpState opened = popUps->Ask();
+  const int destroyed_before = menus_destroyed;
+  auto pop_ups = std::make_unique<RunningPopUps>();
+  pop_ups->mode(4);
+  pop_ups->click({100, 100});
+  const PopUpState opened = pop_ups->ask();
 
   // When
-  popUps.reset();
-  const int destroyed = sMenusDestroyed - destroyedBefore;
+  pop_ups.reset();
+  const int destroyed = menus_destroyed - destroyed_before;
 
   // Then
   EXPECT_EQ(opened.popups, 1);
@@ -1723,23 +1732,23 @@ TEST(PopUpMenuTest, TheDoneCallbackMayDestroyTheMenu) {
   // and the key handling).
   //
   // Given
-  const int destroyedBefore = sMenusDestroyed;
+  const int destroyed_before = menus_destroyed;
   PopUpState state;
   int destroyed = 0;
   {
-    RunningPopUps popUps;
-    popUps.Mode(3);
+    RunningPopUps pop_ups;
+    pop_ups.mode(3);
 
     // When
-    popUps.Click({100, 100});
-    popUps.Click({120, 168});
-    popUps.Click({100, 100});
-    popUps.Key(keys::kDownArrow);
-    popUps.Key(keys::kEnter);
-    popUps.Click({100, 100});
-    popUps.Key(keys::kEscape);
-    state = popUps.Ask();
-    destroyed = sMenusDestroyed - destroyedBefore;
+    pop_ups.click({100, 100});
+    pop_ups.click({120, 168});
+    pop_ups.click({100, 100});
+    pop_ups.key(keys::kDownArrow);
+    pop_ups.key(keys::kEnter);
+    pop_ups.click({100, 100});
+    pop_ups.key(keys::kEscape);
+    state = pop_ups.ask();
+    destroyed = menus_destroyed - destroyed_before;
   }
 
   // Then
@@ -1751,12 +1760,12 @@ TEST(PopUpMenuTest, TheDoneCallbackMayDestroyTheMenu) {
 }
 
 // A pop-up menu Small, Medium, Large (21 .. 23), Medium marked.
-std::unique_ptr<BPopUpMenu> SizeMenu() {
-  auto menu = std::make_unique<BPopUpMenu>("size");
-  menu->AddItem(Item("Small", 21));
-  menu->AddItem(Item("Medium", 22));
-  menu->AddItem(Item("Large", 23));
-  menu->ItemAt(1)->SetMarked(true);
+std::unique_ptr<widgets::PopUpMenu> size_menu() {
+  auto menu = std::make_unique<widgets::PopUpMenu>("size");
+  menu->add_item(item("Small", 21));
+  menu->add_item(item("Medium", 22));
+  menu->add_item(item("Large", 23));
+  menu->item_at(1)->set_marked(true);
   return menu;
 }
 
@@ -1779,119 +1788,123 @@ TEST(MenuFieldTest, TheBarShowsTheMarkedItemBesideTheLabel) {
   //
   // Given
   BWindow window({0, 0, 300, 200}, "fields");
-  auto* field = static_cast<BMenuField*>(window.AddChild(
-      std::make_unique<BMenuField>("size", "Size:", SizeMenu())));
-  auto* framed =
-      static_cast<BMenuField*>(window.AddChild(std::make_unique<BMenuField>(
-          gfx::Rect{0, 100, 200, 124}, "framed", "Label", SizeMenu(), true)));
-  auto plain = std::make_unique<BMenu>("plain");
-  plain->AddItem(Item("Off", 31));
-  plain->ItemAt(0)->SetEnabled(false);
-  plain->AddSeparatorItem();
-  plain->AddItem(Item("On", 32));
-  auto* first = static_cast<BMenuField*>(window.AddChild(
-      std::make_unique<BMenuField>("plain", "Plain", std::move(plain))));
+  auto* field = static_cast<widgets::MenuField*>(window.AddChild(
+      std::make_unique<widgets::MenuField>("size", "Size:", size_menu())));
+  auto* framed = static_cast<widgets::MenuField*>(
+      window.AddChild(std::make_unique<widgets::MenuField>(
+          gfx::Rect{0, 100, 200, 124}, "framed", "Label", size_menu(), true)));
+  auto plain = std::make_unique<widgets::Menu>("plain");
+  plain->add_item(item("Off", 31));
+  plain->item_at(0)->set_enabled(false);
+  plain->add_separator_item();
+  plain->add_item(item("On", 32));
+  auto* first = static_cast<widgets::MenuField*>(
+      window.AddChild(std::make_unique<widgets::MenuField>("plain", "Plain",
+                                                           std::move(plain))));
 
   // When
   const gfx::Size min = field->MinSize();
   field->ResizeTo(min.w, min.h);
   field->Layout(true);
-  const gfx::Rect bar = field->MenuBar()->Frame();
-  const gfx::Size barMin = field->MenuBar()->MinSize();
+  const gfx::Rect bar = field->menu_bar()->Frame();
+  const gfx::Size bar_min = field->menu_bar()->MinSize();
   const float divider =
       std::ceil(text::TextSystem::get_default().string_width(
           "Size:", text::FontRole::plain)) +
       field->Look().default_label_spacing(text::TextSystem::get_default());
-  field->SetEnabled(false);
+  field->set_enabled(false);
 
   // Then
-  EXPECT_EQ(field->MenuItem()->Label(), "Medium");
-  EXPECT_EQ(first->MenuItem()->Label(), "On");
+  EXPECT_EQ(field->menu_item()->label(), "Medium");
+  EXPECT_EQ(first->menu_item()->label(), "On");
   EXPECT_EQ(window.KeyMenuBar(), nullptr);
-  EXPECT_EQ(field->Divider(), divider);
+  EXPECT_EQ(field->divider(), divider);
   EXPECT_EQ(bar.x0, divider + 2);
   EXPECT_EQ(bar.y0, 2);
-  EXPECT_EQ(min.w, barMin.w + divider + 4);
-  EXPECT_EQ(min.h, barMin.h + 4);
+  EXPECT_EQ(min.w, bar_min.w + divider + 4);
+  EXPECT_EQ(min.h, bar_min.h + 4);
   EXPECT_EQ(field->MaxSize().w, layout::size_unlimited);
-  EXPECT_EQ(framed->Divider(), 99);
-  EXPECT_EQ(framed->MenuBar()->Frame().x0, 101);
-  EXPECT_EQ(framed->MenuBar()->Frame().x1, 198);
-  EXPECT_FALSE(field->IsEnabled());
-  EXPECT_FALSE(field->MenuBar()->IsEnabled());
+  EXPECT_EQ(framed->divider(), 99);
+  EXPECT_EQ(framed->menu_bar()->Frame().x0, 101);
+  EXPECT_EQ(framed->menu_bar()->Frame().x1, 198);
+  EXPECT_FALSE(field->is_enabled());
+  EXPECT_FALSE(field->menu_bar()->is_enabled());
 }
 
-constexpr std::uint32_t kDisableField = FourCharCode("DSFD");
-constexpr std::uint32_t kGoFieldMenu = FourCharCode("GOFM");
+constexpr std::uint32_t disable_field = FourCharCode("DSFD");
+constexpr std::uint32_t go_field_menu = FourCharCode("GOFM");
 
 // A window with a menu field "Size:" at (10, 100), 200 wide, a fixed bar,
-// with SizeMenu(); the field has the focus. It records the messages
+// with size_menu(); the field has the focus. It records the messages
 // 21 .. 23 and answers kAsk with the field's label, whether it tracks, the
 // open popups and the last one's frame, the bar item's frame and the menu
 // items' frames on the screen while open, and the focus view's name. On
-// kGoFieldMenu it opens the field's menu with Go() at the message's
-// "where" (auto invoke) and records the labels Go() reports done ("-" for
+// go_field_menu it opens the field's menu with go() at the message's
+// "where" (auto invoke) and records the labels go() reports done ("-" for
 // none); it answers whether the bar's item is selected and the menu tracks
-// after Go().
+// after go().
 class FieldWindow : public BWindow {
  public:
   FieldWindow() : BWindow({0, 0, 400, 300}, "field") {
-    fField = static_cast<BMenuField*>(AddChild(std::make_unique<BMenuField>(
-        gfx::Rect{10, 100, 210, 124}, "field", "Size:", SizeMenu(), true)));
-    fField->MakeFocus(true);
+    field_ = static_cast<widgets::MenuField*>(
+        AddChild(std::make_unique<widgets::MenuField>(
+            gfx::Rect{10, 100, 210, 124}, "field", "Size:", size_menu(),
+            true)));
+    field_->MakeFocus(true);
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->what >= 21 && message->what <= 23) {
-      fChosen.push_back(static_cast<std::int32_t>(message->what));
+      chosen_.push_back(static_cast<std::int32_t>(message->what));
       return;
     }
-    if (message->what == kDisableField) {
-      fField->SetEnabled(false);
+    if (message->what == disable_field) {
+      field_->set_enabled(false);
       return;
     }
-    if (message->what == kGoFieldMenu) {
-      auto* menu = dynamic_cast<BPopUpMenu*>(fField->Menu());
+    if (message->what == go_field_menu) {
+      auto* menu = dynamic_cast<widgets::PopUpMenu*>(field_->menu());
       const gfx::Point where = message->GetPoint("where", {0, 0});
       if (menu == nullptr ||
-          !menu->Go(where, {.autoInvoke = true},
-                    [this](BMenuItem* item) {
-                      fDone.push_back(item != nullptr ? item->Label() : "-");
+          !menu->go(where, {.auto_invoke = true},
+                    [this](widgets::MenuItem* item) {
+                      done_.push_back(item != nullptr ? item->label() : "-");
                     })
                .has_value()) {
-        fDone.emplace_back("Go() failed");
+        done_.emplace_back("Go() failed");
       }
       return;
     }
-    if (message->what != kAsk) {
+    if (message->what != msg_ask) {
       BWindow::MessageReceived(message);
       return;
     }
-    BMessage reply(kAsk);
-    (void)reply.AddString("label", fField->MenuItem()->Label());
-    (void)reply.AddBool("tracking", fField->MenuBar()->IsTracking());
-    (void)reply.AddBool("barSelected", SelectedItem::Of(fField->MenuItem()));
-    auto* popUp = dynamic_cast<BPopUpMenu*>(fField->Menu());
-    (void)reply.AddBool("goTracking", popUp != nullptr && popUp->IsTracking());
-    for (const std::string& done : fDone) {
+    BMessage reply(msg_ask);
+    (void)reply.AddString("label", field_->menu_item()->label());
+    (void)reply.AddBool("tracking", field_->menu_bar()->is_tracking());
+    (void)reply.AddBool("barSelected", SelectedItem::of(field_->menu_item()));
+    auto* pop_up = dynamic_cast<widgets::PopUpMenu*>(field_->menu());
+    (void)reply.AddBool("goTracking",
+                        pop_up != nullptr && pop_up->is_tracking());
+    for (const std::string& done : done_) {
       (void)reply.AddString("done", done);
     }
     (void)reply.AddInt32("popups", CountPopups());
     if (CountPopups() > 0) {
       (void)reply.AddRect("last", PopupAt(CountPopups() - 1)->Frame());
     }
-    const gfx::Rect item = fField->MenuItem()->Frame();
-    const gfx::Point itemOrigin =
-        fField->MenuBar()->ConvertToScreen({item.x0, item.y0});
+    const gfx::Rect item = field_->menu_item()->frame();
+    const gfx::Point item_origin =
+        field_->menu_bar()->ConvertToScreen({item.x0, item.y0});
     (void)reply.AddRect(
-        "item", {itemOrigin.x, itemOrigin.y, itemOrigin.x + item.width(),
-                 itemOrigin.y + item.height()});
-    const gfx::Rect bar = fField->MenuBar()->Bounds();
-    const gfx::Point barOrigin =
-        fField->MenuBar()->ConvertToScreen({bar.x0, bar.y0});
+        "item", {item_origin.x, item_origin.y, item_origin.x + item.width(),
+                 item_origin.y + item.height()});
+    const gfx::Rect bar = field_->menu_bar()->Bounds();
+    const gfx::Point bar_origin =
+        field_->menu_bar()->ConvertToScreen({bar.x0, bar.y0});
     (void)reply.AddRect("bar",
-                        {barOrigin.x, barOrigin.y, barOrigin.x + bar.width(),
-                         barOrigin.y + bar.height()});
+                        {bar_origin.x, bar_origin.y, bar_origin.x + bar.width(),
+                         bar_origin.y + bar.height()});
     // whether the field fills its label in menu_selected_background: in
     // its own list, the first one drawn, before its bar's
     const gfx::extension::Caps caps;
@@ -1900,29 +1913,29 @@ class FieldWindow : public BWindow {
     probe.fill_rect(
         {0, 0, 1, 1},
         {.color = palette.get(look::ColorRole::menu_selected_background)});
-    const std::string probeDump = gfx::dump_text(*probe.finish());
-    const std::size_t colorAt = probeDump.find("color=");
-    const std::string color =
-        probeDump.substr(colorAt, probeDump.find(')', colorAt) - colorAt + 1);
-    const std::string tree = gfx::dump_text(*fField->RecordTree(
+    const std::string probe_dump = gfx::dump_text(*probe.finish());
+    const std::size_t color_at = probe_dump.find("color=");
+    const std::string color = probe_dump.substr(
+        color_at, probe_dump.find(')', color_at) - color_at + 1);
+    const std::string tree = gfx::dump_text(*field_->RecordTree(
         {caps, palette, text::TextSystem::get_default(), 1}));
     const std::size_t own = tree.find("DrawList offset=");
     const std::string field =
         tree.substr(own, tree.find("DrawList offset=", own + 1) - own);
-    bool labelHighlighted = false;
+    bool label_highlighted = false;
     for (std::size_t at = 0; at < field.size();) {
       const std::size_t end = std::min(field.find('\n', at), field.size());
       const std::string line = field.substr(at, end - at);
       if (line.starts_with("  FillRect rect=[0 ") &&
           line.find(color) != std::string::npos) {
-        labelHighlighted = true;
+        label_highlighted = true;
       }
       at = end + 1;
     }
-    (void)reply.AddBool("labelHighlighted", labelHighlighted);
-    BMenu* menu = fField->Menu();
-    for (std::int32_t i = 0; i < menu->CountItems(); i++) {
-      const gfx::Rect frame = menu->ItemAt(i)->Frame();
+    (void)reply.AddBool("labelHighlighted", label_highlighted);
+    widgets::Menu* menu = field_->menu();
+    for (std::int32_t i = 0; i < menu->count_items(); i++) {
+      const gfx::Rect frame = menu->item_at(i)->frame();
       const gfx::Point origin =
           menu->Window() != nullptr
               ? menu->ConvertToScreen({frame.x0, frame.y0})
@@ -1931,7 +1944,7 @@ class FieldWindow : public BWindow {
                           {origin.x, origin.y, origin.x + frame.width(),
                            origin.y + frame.height()});
     }
-    for (std::int32_t chosen : fChosen) {
+    for (std::int32_t chosen : chosen_) {
       (void)reply.AddInt32("chosen", chosen);
     }
     (void)reply.AddString(
@@ -1940,9 +1953,9 @@ class FieldWindow : public BWindow {
   }
 
  private:
-  BMenuField* fField = nullptr;
-  std::vector<std::int32_t> fChosen;
-  std::vector<std::string> fDone;
+  widgets::MenuField* field_ = nullptr;
+  std::vector<std::int32_t> chosen_;
+  std::vector<std::string> done_;
 };
 
 // The state a FieldWindow answers.
@@ -1956,54 +1969,54 @@ struct FieldState {
   std::vector<gfx::Rect> items;
   std::vector<std::int32_t> chosen;
   std::string focus;
-  bool barSelected = false;
-  bool goTracking = false;
-  bool labelHighlighted = false;
+  bool bar_selected = false;
+  bool go_tracking = false;
+  bool label_highlighted = false;
   std::vector<std::string> done;
 };
 
 class RunningField {
  public:
-  RunningField() : fWindow(*BLooper::Run(std::make_unique<FieldWindow>())) {}
+  RunningField() : window_(*BLooper::Run(std::make_unique<FieldWindow>())) {}
 
   ~RunningField() {
-    (void)fWindow.SendMessage(kQuitRequested);
-    (void)fWindow.WaitForLooperQuit(5s);
+    (void)window_.SendMessage(kQuitRequested);
+    (void)window_.WaitForLooperQuit(5s);
   }
 
-  void Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     BMessage message(what);
     (void)message.AddPoint("where", where);
     (void)message.AddInt32("buttons", buttons);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  void Click(gfx::Point where) {
-    Mouse(kMouseDown, where, 1);
-    Mouse(kMouseUp, where, 0);
+  void click(gfx::Point where) {
+    mouse(kMouseDown, where, 1);
+    mouse(kMouseUp, where, 0);
   }
 
-  void Key(char byte) {
+  void key(char byte) {
     BMessage message(kKeyDown);
     (void)message.AddString("bytes", std::string(1, byte));
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  void Send(std::uint32_t what) {
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(what)).has_value());
+  void send(std::uint32_t what) {
+    EXPECT_TRUE(window_.SendMessage(BMessage(what)).has_value());
   }
 
-  void GoMenu(gfx::Point where) {
-    BMessage message(kGoFieldMenu);
+  void go_menu(gfx::Point where) {
+    BMessage message(go_field_menu);
     (void)message.AddPoint("where", where);
-    EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+    EXPECT_TRUE(window_.SendMessage(message).has_value());
   }
 
-  FieldState Ask() {
-    // Twice, as RunningMenus::Ask().
+  FieldState ask() {
+    // Twice, as RunningMenus::ask().
     BMessage reply;
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
-    EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
+    EXPECT_TRUE(window_.SendMessage(BMessage(msg_ask), &reply).has_value());
+    EXPECT_TRUE(window_.SendMessage(BMessage(msg_ask), &reply).has_value());
     FieldState state;
     state.label = reply.GetString("label", "?");
     state.tracking = reply.GetBool("tracking", false);
@@ -2011,7 +2024,7 @@ class RunningField {
     state.last = reply.GetRect("last", {});
     state.item = reply.GetRect("item", {});
     state.bar = reply.GetRect("bar", {});
-    state.labelHighlighted = reply.GetBool("labelHighlighted", false);
+    state.label_highlighted = reply.GetBool("labelHighlighted", false);
     for (std::int32_t i = 0; auto item = reply.FindRect("items", i); i++) {
       state.items.push_back(*item);
     }
@@ -2019,8 +2032,8 @@ class RunningField {
       state.chosen.push_back(*chosen);
     }
     state.focus = reply.GetString("focus", "?");
-    state.barSelected = reply.GetBool("barSelected", true);
-    state.goTracking = reply.GetBool("goTracking", false);
+    state.bar_selected = reply.GetBool("barSelected", true);
+    state.go_tracking = reply.GetBool("goTracking", false);
     for (std::int32_t i = 0; auto done = reply.FindString("done", i); i++) {
       state.done.emplace_back(*done);
     }
@@ -2028,10 +2041,10 @@ class RunningField {
   }
 
  private:
-  BMessenger fWindow;
+  BMessenger window_;
 };
 
-gfx::Point Center(const gfx::Rect& rect) {
+gfx::Point center(const gfx::Rect& rect) {
   return {(rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2};
 }
 
@@ -2051,23 +2064,23 @@ TEST(MenuFieldTest, ChoosingAnItemChangesTheLabel) {
   //
   // Given
   RunningField field;
-  const FieldState before = field.Ask();
+  const FieldState before = field.ask();
 
   // When
-  field.Click(Center(before.item));
-  const FieldState opened = field.Ask();
+  field.click(center(before.item));
+  const FieldState opened = field.ask();
   ASSERT_EQ(opened.items.size(), 3u);
-  field.Click(Center(opened.items[2]));
-  const FieldState chosen = field.Ask();
-  field.Key(keys::kDownArrow);
-  const FieldState keyOpened = field.Ask();
-  field.Key(keys::kUpArrow);
-  field.Key(keys::kUpArrow);
-  field.Key(keys::kEnter);
-  const FieldState keyChosen = field.Ask();
-  field.Send(kDisableField);
-  field.Click(Center(before.item));
-  const FieldState disabled = field.Ask();
+  field.click(center(opened.items[2]));
+  const FieldState chosen = field.ask();
+  field.key(keys::kDownArrow);
+  const FieldState key_opened = field.ask();
+  field.key(keys::kUpArrow);
+  field.key(keys::kUpArrow);
+  field.key(keys::kEnter);
+  const FieldState key_chosen = field.ask();
+  field.send(disable_field);
+  field.click(center(before.item));
+  const FieldState disabled = field.ask();
 
   // Then
   EXPECT_EQ(before.label, "Medium");
@@ -2080,12 +2093,12 @@ TEST(MenuFieldTest, ChoosingAnItemChangesTheLabel) {
   EXPECT_EQ(chosen.popups, 0);
   EXPECT_EQ(chosen.label, "Large");
   EXPECT_EQ(chosen.chosen, (std::vector<std::int32_t>{23}));
-  EXPECT_TRUE(keyOpened.tracking);
-  EXPECT_EQ(keyOpened.popups, 1);
-  EXPECT_EQ(keyOpened.focus, "_mc_mb_");
-  EXPECT_EQ(keyChosen.label, "Medium");
-  EXPECT_EQ(keyChosen.chosen, (std::vector<std::int32_t>{23, 22}));
-  EXPECT_EQ(keyChosen.focus, "field");
+  EXPECT_TRUE(key_opened.tracking);
+  EXPECT_EQ(key_opened.popups, 1);
+  EXPECT_EQ(key_opened.focus, "_mc_mb_");
+  EXPECT_EQ(key_chosen.label, "Medium");
+  EXPECT_EQ(key_chosen.chosen, (std::vector<std::int32_t>{23, 22}));
+  EXPECT_EQ(key_chosen.focus, "field");
   EXPECT_FALSE(disabled.tracking);
   EXPECT_EQ(disabled.popups, 0);
 }
@@ -2097,19 +2110,19 @@ TEST(MenuFieldTest, AClickAnywhereOnTheBarOpensTheMenu) {
   // the label.
   // Why it matters: The bar is one button; a look draws it over its
   // whole width (macOS's popup button). The tracker took the item under
-  // the mouse instead of the bar's only item: it decided in BMenuBar's
+  // the mouse instead of the bar's only item: it decided in MenuBar's
   // constructor whether the bar was a menu field's, before it was one,
   // so a click beside the label did nothing (the macOS look's desktop
   // test, 2026-12-04).
   //
   // Given
   RunningField field;
-  const FieldState before = field.Ask();
+  const FieldState before = field.ask();
   ASSERT_GT(before.bar.x1 - 4, before.item.x1 + 20);
 
   // When
-  field.Click({before.bar.x1 - 4, (before.bar.y0 + before.bar.y1) / 2});
-  const FieldState opened = field.Ask();
+  field.click({before.bar.x1 - 4, (before.bar.y0 + before.bar.y1) / 2});
+  const FieldState opened = field.ask();
 
   // Then
   EXPECT_TRUE(opened.tracking);
@@ -2121,10 +2134,10 @@ struct DrawnMark {
   gfx::Rect margin;
   look::ControlStateFlags flags;
 };
-std::vector<DrawnMark> gMarks;
+std::vector<DrawnMark> marks;
 
 // A look with wider menu item margins (30 left, 3 top, 20 right, 1 bottom)
-// that records the marks it draws into gMarks.
+// that records the marks it draws into marks.
 class MarginLook : public test::StubLook {
  public:
   look::LookInfo info() const override {
@@ -2138,22 +2151,22 @@ class MarginLook : public test::StubLook {
   void draw_menu_item_mark(look::DrawContext&, const gfx::Rect& margin,
                            const gfx::Color&,
                            look::ControlStateFlags flags) const override {
-    gMarks.push_back({margin, flags});
+    marks.push_back({margin, flags});
   }
 };
 
 // The look "menu-margins" registered once.
-void RegisterMarginLook() {
+void register_margin_look() {
   static const bool registered = look::LookRegistry::get_default().add(
       "menu-margins", [] { return std::make_shared<const MarginLook>(); });
   (void)registered;
 }
 
 // A menu item whose label's place the test may ask for.
-class PlacedItem : public BMenuItem {
+class PlacedItem : public widgets::MenuItem {
  public:
-  using BMenuItem::BMenuItem;
-  using BMenuItem::ContentLocation;
+  using widgets::MenuItem::content_location;
+  using widgets::MenuItem::MenuItem;
 };
 
 TEST(MenuItemLookTest, TheMarginsAndTheMarkAreHaikusByDefault) {
@@ -2196,15 +2209,15 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
   // than Haiku's, and draw it otherwise (18.16).
   //
   // Given
-  RegisterMarginLook();
+  register_margin_look();
   const test::ScopedLook look("menu-margins");
-  gMarks.clear();
-  BMenu menu("menu");
-  (void)menu.AddItem(std::make_unique<PlacedItem>("One", nullptr));
+  marks.clear();
+  widgets::Menu menu("menu");
+  (void)menu.add_item(std::make_unique<PlacedItem>("One", nullptr));
   auto owned = std::make_unique<PlacedItem>("Two", nullptr);
   PlacedItem* two = owned.get();
-  ASSERT_TRUE(menu.AddItem(std::move(owned)));
-  two->SetMarked(true);
+  ASSERT_TRUE(menu.add_item(std::move(owned)));
+  two->set_marked(true);
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
 
@@ -2215,17 +2228,17 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
   float top = 0;
   float right = 0;
   float bottom = 0;
-  menu.GetItemMargins(&left, &top, &right, &bottom);
+  menu.get_item_margins(&left, &top, &right, &bottom);
 
   // Then
   EXPECT_EQ((look::Insets{left, top, right, bottom}),
             (look::Insets{30, 3, 20, 1}));
-  const gfx::Rect frame = two->Frame();
-  EXPECT_EQ(two->ContentLocation().x, frame.x0 + 30);
-  ASSERT_EQ(gMarks.size(), 1u);
-  EXPECT_EQ(gMarks[0].margin,
+  const gfx::Rect frame = two->frame();
+  EXPECT_EQ(two->content_location().x, frame.x0 + 30);
+  ASSERT_EQ(marks.size(), 1u);
+  EXPECT_EQ(marks[0].margin,
             (gfx::Rect{frame.x0, frame.y0, frame.x0 + 30, frame.y1}));
-  EXPECT_FALSE(gMarks[0].flags.Has(look::ControlState::disabled));
+  EXPECT_FALSE(marks[0].flags.Has(look::ControlState::disabled));
 }
 
 TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
@@ -2240,10 +2253,10 @@ TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
   // shift the text.
   //
   // Given
-  RegisterMarginLook();
+  register_margin_look();
   const test::ScopedLook look("menu-margins");
   RunningField field;
-  const FieldState before = field.Ask();
+  const FieldState before = field.ask();
   const MarginLook margins;
   const float haiku =
       margins
@@ -2251,8 +2264,8 @@ TEST(MenuItemLookTest, AWiderMarginKeepsTheFieldsLabelInPlace) {
           .left;
 
   // When
-  field.Click(Center(before.item));
-  const FieldState opened = field.Ask();
+  field.click(center(before.item));
+  const FieldState opened = field.ask();
 
   // Then
   ASSERT_EQ(opened.items.size(), 3u);
@@ -2287,9 +2300,9 @@ TEST(MenuFieldTest, ALookMayLeaveTheLabelUnhighlighted) {
   (void)registered;
   const auto opened = [] {
     RunningField field;
-    const FieldState before = field.Ask();
-    field.Click(Center(before.item));
-    return field.Ask();
+    const FieldState before = field.ask();
+    field.click(center(before.item));
+    return field.ask();
   };
 
   // When
@@ -2302,26 +2315,26 @@ TEST(MenuFieldTest, ALookMayLeaveTheLabelUnhighlighted) {
 
   // Then
   EXPECT_TRUE(highlighted.tracking);
-  EXPECT_TRUE(highlighted.labelHighlighted);
+  EXPECT_TRUE(highlighted.label_highlighted);
   EXPECT_TRUE(plain.tracking);
-  EXPECT_FALSE(plain.labelHighlighted);
+  EXPECT_FALSE(plain.label_highlighted);
 }
 
 TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu) {
   // What is tested: With a ManualClock: window code opens the menu of a
-  // menu field showing "Medium" with Go() at (250, 150), away from the
+  // menu field showing "Medium" with go() at (250, 150), away from the
   // field (auto invoke); the clock is advanced past the click time; the
   // mouse is moved over the field's bar, pressed and released there.
   // The menu is opened again the same way, the mouse moved over the bar,
   // then onto "Large" and clicked.
-  // Success criteria: Go() opens the menu without the field's bar
+  // Success criteria: go() opens the menu without the field's bar
   // tracking. With the mouse over the bar the menu stays open and the
   // bar's item is not selected; released over the bar, the menu closes
   // with nothing chosen ("-"), not with the bar's item. The second time
   // "Large" is chosen (23) and reported done, the field shows "Large",
   // and the bar's item is not selected afterwards.
-  // Why it matters: Go() on a menu that has a supermenu (here the field's
-  // bar) is supported: the tracking must stay in the menu Go() opened.
+  // Why it matters: go() on a menu that has a supermenu (here the field's
+  // bar) is supported: the tracking must stay in the menu go() opened.
   // Climbing into the bar selected its item, left it selected after the
   // menu closed and could report the bar's item as the choice (open
   // question Q11 of the defect analysis).
@@ -2331,45 +2344,45 @@ TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu) {
   Clock::SetDefault(&clock);
   {
     RunningField field;
-    const FieldState before = field.Ask();
+    const FieldState before = field.ask();
 
     // When
-    field.GoMenu({250, 150});
-    const FieldState opened = field.Ask();
+    field.go_menu({250, 150});
+    const FieldState opened = field.ask();
     clock.Advance(1s);
-    field.Mouse(kMouseMoved, Center(before.item), 0);
-    const FieldState overBar = field.Ask();
-    field.Mouse(kMouseDown, Center(before.item), 1);
-    field.Mouse(kMouseUp, Center(before.item), 0);
-    const FieldState releasedOverBar = field.Ask();
-    field.GoMenu({250, 150});
-    const FieldState reopened = field.Ask();
+    field.mouse(kMouseMoved, center(before.item), 0);
+    const FieldState over_bar = field.ask();
+    field.mouse(kMouseDown, center(before.item), 1);
+    field.mouse(kMouseUp, center(before.item), 0);
+    const FieldState released_over_bar = field.ask();
+    field.go_menu({250, 150});
+    const FieldState reopened = field.ask();
     ASSERT_EQ(reopened.items.size(), 3u);
     clock.Advance(1s);
-    field.Mouse(kMouseMoved, Center(before.item), 0);
-    field.Mouse(kMouseMoved, Center(reopened.items[2]), 0);
-    field.Click(Center(reopened.items[2]));
-    const FieldState chosen = field.Ask();
+    field.mouse(kMouseMoved, center(before.item), 0);
+    field.mouse(kMouseMoved, center(reopened.items[2]), 0);
+    field.click(center(reopened.items[2]));
+    const FieldState chosen = field.ask();
 
     // Then
     EXPECT_EQ(before.label, "Medium");
-    EXPECT_TRUE(opened.goTracking);
+    EXPECT_TRUE(opened.go_tracking);
     EXPECT_FALSE(opened.tracking);
     EXPECT_EQ(opened.popups, 1);
-    EXPECT_TRUE(overBar.goTracking);
-    EXPECT_EQ(overBar.popups, 1);
-    EXPECT_FALSE(overBar.barSelected);
-    EXPECT_FALSE(releasedOverBar.goTracking);
-    EXPECT_EQ(releasedOverBar.popups, 0);
-    EXPECT_FALSE(releasedOverBar.barSelected);
-    EXPECT_EQ(releasedOverBar.label, "Medium");
-    EXPECT_TRUE(releasedOverBar.chosen.empty());
-    EXPECT_EQ(releasedOverBar.done, (std::vector<std::string>{"-"}));
-    EXPECT_TRUE(reopened.goTracking);
-    EXPECT_FALSE(chosen.goTracking);
+    EXPECT_TRUE(over_bar.go_tracking);
+    EXPECT_EQ(over_bar.popups, 1);
+    EXPECT_FALSE(over_bar.bar_selected);
+    EXPECT_FALSE(released_over_bar.go_tracking);
+    EXPECT_EQ(released_over_bar.popups, 0);
+    EXPECT_FALSE(released_over_bar.bar_selected);
+    EXPECT_EQ(released_over_bar.label, "Medium");
+    EXPECT_TRUE(released_over_bar.chosen.empty());
+    EXPECT_EQ(released_over_bar.done, (std::vector<std::string>{"-"}));
+    EXPECT_TRUE(reopened.go_tracking);
+    EXPECT_FALSE(chosen.go_tracking);
     EXPECT_FALSE(chosen.tracking);
     EXPECT_EQ(chosen.popups, 0);
-    EXPECT_FALSE(chosen.barSelected);
+    EXPECT_FALSE(chosen.bar_selected);
     EXPECT_EQ(chosen.label, "Large");
     EXPECT_EQ(chosen.chosen, (std::vector<std::int32_t>{23}));
     EXPECT_EQ(chosen.done, (std::vector<std::string>{"-", "Large"}));
@@ -2378,16 +2391,16 @@ TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu) {
 }
 
 TEST(MenuTest, AMenuIsNotRedrawnAfterSticky) {
-  // What is tested: IsRedrawAfterSticky() of a new menu.
+  // What is tested: is_redraw_after_sticky() of a new menu.
   // Success criteria: False.
   // Why it matters: Haiku's BMenu answers false; ported code that asks
   // must get the same answer.
   //
   // Given
-  const BMenu menu("menu");
+  const widgets::Menu menu("menu");
 
   // When
-  const bool redraw = menu.IsRedrawAfterSticky();
+  const bool redraw = menu.is_redraw_after_sticky();
 
   // Then
   EXPECT_FALSE(redraw);
@@ -2407,46 +2420,58 @@ TEST(MenuTest, ShortcutSymbolsFollowTheCommandKey) {
   // Command it must say Ctrl, not Alt.
   //
   // Given
-  const auto widthOf = [](BModifier modifier) {
-    BMenu menu("Edit");
-    menu.AddItem(Item("Copy", 1, 'C', modifier));
+  const auto width_of = [](BModifier modifier) {
+    widgets::Menu menu("Edit");
+    menu.add_item(item("Copy", 1, 'C', modifier));
     return menu.PreferredSize().w;
   };
-  const float commandWithAlt = widthOf(BModifier::Command);
-  const float controlWithAlt = widthOf(BModifier::Control);
-  const MenuSymbol commandSymbolWithAlt = CommandSymbol();
-  const MenuSymbol controlSymbolWithAlt = ControlSymbol();
+  const float command_with_alt = width_of(BModifier::Command);
+  const float control_with_alt = width_of(BModifier::Control);
+  const widgets::details::MenuSymbol command_symbol_with_alt =
+      widgets::details::command_symbol();
+  const widgets::details::MenuSymbol control_symbol_with_alt =
+      widgets::details::control_symbol();
 
   // When
   BApplication::SetCommandKey(BCommandKey::Control);
-  const float commandWithCtrl = widthOf(BModifier::Command);
-  const float controlWithCtrl = widthOf(BModifier::Control);
-  const MenuSymbol commandSymbolWithCtrl = CommandSymbol();
-  const MenuSymbol controlSymbolWithCtrl = ControlSymbol();
+  const float command_with_ctrl = width_of(BModifier::Command);
+  const float control_with_ctrl = width_of(BModifier::Control);
+  const widgets::details::MenuSymbol command_symbol_with_ctrl =
+      widgets::details::command_symbol();
+  const widgets::details::MenuSymbol control_symbol_with_ctrl =
+      widgets::details::control_symbol();
   BApplication::SetCommandKey(BCommandKey::Alt);
 
   // Then
-  EXPECT_EQ(MenuSymbolWidth(MenuSymbol::Command),
-            MenuSymbolWidth(MenuSymbol::Alt));
-  EXPECT_NE(MenuSymbolImage(MenuSymbol::Command), gfx::ImageHandle{});
-  EXPECT_NE(MenuSymbolImage(MenuSymbol::Command),
-            MenuSymbolImage(MenuSymbol::Alt));
-  EXPECT_NE(MenuSymbolImage(MenuSymbol::Command),
-            MenuSymbolImage(MenuSymbol::Menu));
-  EXPECT_EQ(controlSymbolWithAlt, MenuSymbol::Control);
-  EXPECT_EQ(controlWithAlt - commandWithAlt, 5);
+  EXPECT_EQ(
+      widgets::details::menu_symbol_width(
+          widgets::details::MenuSymbol::command),
+      widgets::details::menu_symbol_width(widgets::details::MenuSymbol::alt));
+  EXPECT_NE(widgets::details::menu_symbol_image(
+                widgets::details::MenuSymbol::command),
+            gfx::ImageHandle{});
+  EXPECT_NE(
+      widgets::details::menu_symbol_image(
+          widgets::details::MenuSymbol::command),
+      widgets::details::menu_symbol_image(widgets::details::MenuSymbol::alt));
+  EXPECT_NE(
+      widgets::details::menu_symbol_image(
+          widgets::details::MenuSymbol::command),
+      widgets::details::menu_symbol_image(widgets::details::MenuSymbol::menu));
+  EXPECT_EQ(control_symbol_with_alt, widgets::details::MenuSymbol::control);
+  EXPECT_EQ(control_with_alt - command_with_alt, 5);
 #ifdef __APPLE__
-  EXPECT_EQ(commandSymbolWithAlt, MenuSymbol::Command);
-  EXPECT_EQ(commandSymbolWithCtrl, MenuSymbol::Command);
-  EXPECT_EQ(controlSymbolWithCtrl, MenuSymbol::Control);
-  EXPECT_EQ(commandWithCtrl, commandWithAlt);
-  EXPECT_EQ(controlWithCtrl, controlWithAlt);
+  EXPECT_EQ(command_symbol_with_alt, widgets::details::MenuSymbol::command);
+  EXPECT_EQ(command_symbol_with_ctrl, widgets::details::MenuSymbol::command);
+  EXPECT_EQ(control_symbol_with_ctrl, widgets::details::MenuSymbol::control);
+  EXPECT_EQ(command_with_ctrl, command_with_alt);
+  EXPECT_EQ(control_with_ctrl, control_with_alt);
 #else
-  EXPECT_EQ(commandSymbolWithAlt, MenuSymbol::Alt);
-  EXPECT_EQ(commandSymbolWithCtrl, MenuSymbol::Control);
-  EXPECT_EQ(controlSymbolWithCtrl, MenuSymbol::Alt);
-  EXPECT_EQ(commandWithCtrl, commandWithAlt + 5);
-  EXPECT_EQ(controlWithCtrl, controlWithAlt - 5);
+  EXPECT_EQ(command_symbol_with_alt, widgets::details::MenuSymbol::alt);
+  EXPECT_EQ(command_symbol_with_ctrl, widgets::details::MenuSymbol::control);
+  EXPECT_EQ(control_symbol_with_ctrl, widgets::details::MenuSymbol::alt);
+  EXPECT_EQ(command_with_ctrl, command_with_alt + 5);
+  EXPECT_EQ(control_with_ctrl, control_with_alt - 5);
 #endif
 }
 

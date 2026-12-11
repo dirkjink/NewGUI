@@ -34,28 +34,29 @@ using namespace std::chrono_literals;
 constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 constexpr std::uint32_t kQuitMenus = FourCharCode("QUIT");
 
-std::unique_ptr<BMenuItem> Item(std::string_view label) {
-  return std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(1));
+std::unique_ptr<widgets::MenuItem> Item(std::string_view label) {
+  return std::make_unique<widgets::MenuItem>(label,
+                                             std::make_unique<BMessage>(1));
 }
 
-// A menu whose items are made when it opens: InitialAdd empties it and
+// A menu whose items are made when it opens: initial_add empties it and
 // adds "First", each Processing one more, up to "Third". It records the
 // states it was asked with.
-class DynamicMenu : public BMenu {
+class DynamicMenu : public widgets::Menu {
  public:
   explicit DynamicMenu(std::vector<std::string>& log)
-      : BMenu("Recent"), fLog(log) {}
+      : widgets::Menu("Recent"), fLog(log) {}
 
-  bool AddDynamicItem(AddState state) override {
+  bool add_dynamic_item(AddState state) override {
     static const char* const kLabels[] = {"First", "Second", "Third"};
-    fLog.push_back(state == AddState::InitialAdd   ? "initial"
-                   : state == AddState::Processing ? "processing"
+    fLog.push_back(state == AddState::initial_add  ? "initial"
+                   : state == AddState::processing ? "processing"
                                                    : "abort");
-    if (state == AddState::InitialAdd) {
-      (void)RemoveItems(0, CountItems());
+    if (state == AddState::initial_add) {
+      (void)remove_items(0, count_items());
     }
-    (void)AddItem(Item(kLabels[CountItems()]));
-    return CountItems() < 3;
+    (void)add_item(Item(kLabels[count_items()]));
+    return count_items() < 3;
   }
 
  private:
@@ -63,16 +64,16 @@ class DynamicMenu : public BMenu {
 };
 
 // A menu bar that adds a menu "Help" when it is attached.
-class DynamicBar : public BMenuBar {
+class DynamicBar : public widgets::MenuBar {
  public:
   DynamicBar(std::vector<std::string>& log)
-      : BMenuBar(gfx::Rect{0, 0, 300, 20}, "bar"), fLog(log) {}
+      : widgets::MenuBar(gfx::Rect{0, 0, 300, 20}, "bar"), fLog(log) {}
 
-  bool AddDynamicItem(AddState state) override {
+  bool add_dynamic_item(AddState state) override {
     fLog.push_back(std::string("bar ") +
-                   (state == AddState::InitialAdd ? "initial" : "processing"));
-    if (state == AddState::InitialAdd) {
-      (void)AddItem(std::make_unique<BMenu>("Help"));
+                   (state == AddState::initial_add ? "initial" : "processing"));
+    if (state == AddState::initial_add) {
+      (void)add_item(std::make_unique<widgets::Menu>("Help"));
     }
     return false;
   }
@@ -91,16 +92,16 @@ class DynamicWindow : public BWindow {
     auto bar = std::make_unique<DynamicBar>(fLog);
     auto recent = std::make_unique<DynamicMenu>(fLog);
     fRecent = recent.get();
-    bar->AddItem(std::move(recent));
-    auto edit = std::make_unique<BMenu>("Edit");
-    edit->AddItem(Item("Cut"));
-    edit->SetTrackingHook([this](BMenu* menu) {
+    bar->add_item(std::move(recent));
+    auto edit = std::make_unique<widgets::Menu>("Edit");
+    edit->add_item(Item("Cut"));
+    edit->set_tracking_hook([this](widgets::Menu* menu) {
       fHookCalls++;
       fHookMenu = menu->Name();
       return fQuit;
     });
-    bar->AddItem(std::move(edit));
-    fBar = static_cast<BMenuBar*>(AddChild(std::move(bar)));
+    bar->add_item(std::move(edit));
+    fBar = static_cast<widgets::MenuBar*>(AddChild(std::move(bar)));
   }
 
   void MessageReceived(BMessage* message) override {
@@ -116,21 +117,21 @@ class DynamicWindow : public BWindow {
     for (const std::string& entry : fLog) {
       (void)reply.AddString("log", entry);
     }
-    for (int32 i = 0; i < fBar->CountItems(); i++) {
-      (void)reply.AddString("bar", fBar->ItemAt(i)->Label());
+    for (int32 i = 0; i < fBar->count_items(); i++) {
+      (void)reply.AddString("bar", fBar->item_at(i)->label());
     }
-    for (int32 i = 0; i < fRecent->CountItems(); i++) {
-      (void)reply.AddString("recent", fRecent->ItemAt(i)->Label());
+    for (int32 i = 0; i < fRecent->count_items(); i++) {
+      (void)reply.AddString("recent", fRecent->item_at(i)->label());
     }
     (void)reply.AddInt32("popups", CountPopups());
-    (void)reply.AddBool("tracking", fBar->IsTracking());
+    (void)reply.AddBool("tracking", fBar->is_tracking());
     (void)reply.AddInt32("hookCalls", fHookCalls);
     (void)reply.AddString("hookMenu", fHookMenu);
     (void)message->SendReply(reply);
   }
 
  private:
-  BMenuBar* fBar = nullptr;
+  widgets::MenuBar* fBar = nullptr;
   DynamicMenu* fRecent = nullptr;
   std::vector<std::string> fLog;
   bool fQuit = false;
@@ -180,12 +181,12 @@ void Key(const BMessenger& window, char byte, BModifierFlags modifiers = {}) {
 TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
   // What is tested: A running window whose menu bar adds "Help" when it
   // is attached, and whose first menu "Recent" makes its items when it
-  // opens (InitialAdd empties it and adds "First", each Processing one
+  // opens (initial_add empties it and adds "First", each Processing one
   // more up to "Third"): the state before opening; Command+Escape; Escape
   // and Command+Escape again.
-  // Success criteria: The bar was asked once with InitialAdd and has
+  // Success criteria: The bar was asked once with initial_add and has
   // "Recent", "Edit" and "Help". Before it opens, "Recent" is empty and
-  // was not asked; opening asks InitialAdd and Processing twice and shows
+  // was not asked; opening asks initial_add and Processing twice and shows
   // "First", "Second", "Third" in one popup; opening again makes them
   // anew (three items, not six).
   // Why it matters: Haiku's AddDynamicItem() lets menus show what is
@@ -265,45 +266,45 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
 }
 
 TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
-  // What is tested: AddList() of "B" and "C" at index 1 of a menu with "A"
-  // and "D"; of one item at index 9; BListView::Items() of a list with
+  // What is tested: add_list() of "B" and "C" at index 1 of a menu with "A"
+  // and "D"; of one item at index 9; ListView::items() of a list with
   // three items.
   // Success criteria: The menu holds "A", "B", "C", "D"; index 9 is
-  // refused (false, the menu unchanged). Items() gives the list's items
-  // in order, the same objects ItemAt() gives.
-  // Why it matters: Haiku's BMenu::AddList() and BListView::Items() are
+  // refused (false, the menu unchanged). items() gives the list's items
+  // in order, the same objects item_at() gives.
+  // Why it matters: Haiku's BMenu::AddList() and ListView::items() are
   // used by ported code to fill and walk lists in one go.
   //
   // Given
-  BMenu menu("menu");
-  (void)menu.AddItem(Item("A"));
-  (void)menu.AddItem(Item("D"));
-  std::vector<std::unique_ptr<BMenuItem>> two;
+  widgets::Menu menu("menu");
+  (void)menu.add_item(Item("A"));
+  (void)menu.add_item(Item("D"));
+  std::vector<std::unique_ptr<widgets::MenuItem>> two;
   two.push_back(Item("B"));
   two.push_back(Item("C"));
-  std::vector<std::unique_ptr<BMenuItem>> far;
+  std::vector<std::unique_ptr<widgets::MenuItem>> far;
   far.push_back(Item("Z"));
-  BListView list(gfx::Rect{0, 0, 100, 100}, "list");
+  widgets::ListView list(gfx::Rect{0, 0, 100, 100}, "list");
   for (const char* label : {"x", "y", "z"}) {
-    (void)list.AddItem(std::make_unique<BStringItem>(label));
+    (void)list.add_item(std::make_unique<widgets::StringItem>(label));
   }
 
   // When
-  const bool added = menu.AddList(std::move(two), 1);
-  const bool refused = menu.AddList(std::move(far), 9);
-  const auto items = list.Items();
+  const bool added = menu.add_list(std::move(two), 1);
+  const bool refused = menu.add_list(std::move(far), 9);
+  const auto items = list.items();
 
   // Then
   EXPECT_TRUE(added);
   EXPECT_FALSE(refused);
-  ASSERT_EQ(menu.CountItems(), 4);
+  ASSERT_EQ(menu.count_items(), 4);
   for (const auto& [index, label] : {std::pair{0, "A"}, std::pair{1, "B"},
                                      std::pair{2, "C"}, std::pair{3, "D"}}) {
-    EXPECT_EQ(menu.ItemAt(index)->Label(), label);
+    EXPECT_EQ(menu.item_at(index)->label(), label);
   }
   ASSERT_EQ(items.size(), 3u);
   for (int32 i = 0; i < 3; i++) {
-    EXPECT_EQ(items[static_cast<std::size_t>(i)].get(), list.ItemAt(i));
+    EXPECT_EQ(items[static_cast<std::size_t>(i)].get(), list.item_at(i));
   }
 }
 

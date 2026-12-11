@@ -158,7 +158,7 @@ class NGUI_EXPORT PrintService {
     - The settings are a PrintSettings, not a BMessage.
     - first_page() and last_page() tell the program what to draw; the job
       does not drop pages outside them.
-    - config_page() and config_job() are asynchronous, as BAlert::Go(): they
+    - config_page() and config_job() are asynchronous, as Alert::go(): they
       show their panel and return at once; the result comes through a
       callback (Haiku blocked and returned a status).
     - PrinterType() is gone: printers print in color.

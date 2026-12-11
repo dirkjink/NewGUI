@@ -474,8 +474,8 @@ class SavingWindow : public BWindow {
       : BWindow({20, 20, 120, 80}, "saving"), fSeen(std::move(seen)) {}
 
   bool QuitRequested() override {
-    auto alert =
-        std::make_unique<BAlert>("Quit", "Save changes?", "Save", "Don't save");
+    auto alert = std::make_unique<widgets::Alert>("Quit", "Save changes?",
+                                                  "Save", "Don't save");
     fSeen->alertMade = alert != nullptr;
     std::string text = ClipboardText();
     std::scoped_lock guard(fSeen->lock);
@@ -489,7 +489,7 @@ class SavingWindow : public BWindow {
 
 TEST(SdlPlatformTest, AWindowAskedToQuitMayMakeAnAlertAndReadTheClipboard) {
   // What is tested: A running application with the SDL platform and a
-  // window whose QuitRequested() makes a BAlert and reads the system
+  // window whose QuitRequested() makes a Alert and reads the system
   // clipboard; SDL_EVENT_QUIT put into SDL's queue (as SIGTERM does).
   // Success criteria: The alert is made, the clipboard text is read, the
   // window agrees and the application's Run() returns within 10 s
@@ -536,7 +536,7 @@ class LateAlertWindow : public BWindow {
       return;
     }
     std::this_thread::sleep_for(300ms);
-    auto alert = std::make_unique<BAlert>("Late", "Still here", "OK");
+    auto alert = std::make_unique<widgets::Alert>("Late", "Still here", "OK");
     *fMade = alert != nullptr;
   }
 
@@ -565,7 +565,7 @@ class LeavingWindow : public BWindow {
 TEST(SdlPlatformTest, AWindowLeftAtTheEndMayStillMakeAnAlert) {
   // What is tested: A running application with the SDL platform that
   // quits (SDL_EVENT_QUIT) while a window it did not ask is still busy: a
-  // window, asked to quit, starts another window that makes a BAlert
+  // window, asked to quit, starts another window that makes a Alert
   // 300 ms later, when the application has ended its loop and waits for
   // the windows left (kQuitNow, WaitForLooperQuit()).
   // Success criteria: The late alert is made and the application's Run()

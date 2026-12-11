@@ -50,22 +50,22 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   // (9 + 3 + 1); MaxSize() unlimited along the line only. The vertical
   // one is 7 wide (upright, not turned) and 13 + 10 high, unlimited in
   // height. The label view is centered at its maximum size between 5
-  // pixels from each end; SetLabel() with no view gives it back.
+  // pixels from each end; set_label() with no view gives it back.
   // Why it matters: Haiku's GetPreferredSize() and DoLayout(), in pixel
   // counts.
   //
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BSeparatorView plain(BOrientation::Horizontal, BBorderStyle::Plain);
-  BSeparatorView fancy(BOrientation::Horizontal, BBorderStyle::Fancy);
-  BSeparatorView none(BOrientation::Horizontal, BBorderStyle::None);
-  BSeparatorView labeled("Options");
-  BSeparatorView vertical("V", BOrientation::Vertical);
-  auto label = std::make_unique<BStringView>("label", "abc");
+  widgets::Separator plain(BOrientation::Horizontal, BBorderStyle::Plain);
+  widgets::Separator fancy(BOrientation::Horizontal, BBorderStyle::Fancy);
+  widgets::Separator none(BOrientation::Horizontal, BBorderStyle::None);
+  widgets::Separator labeled("Options");
+  widgets::Separator vertical("V", BOrientation::Vertical);
+  auto label = std::make_unique<widgets::Label>("label", "abc");
   label->SetExplicitMaxSize({30, 14});
   BView* labelView = label.get();
-  BSeparatorView withView(std::move(label));
+  widgets::Separator withView(std::move(label));
 
   // When
   float width = 0;
@@ -80,7 +80,7 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   withView.ResizeTo(200, 20);
   withView.Layout(true);
   const gfx::Rect labelFrame = labelView->Frame();
-  std::unique_ptr<BView> taken = withView.SetLabel(std::unique_ptr<BView>());
+  std::unique_ptr<BView> taken = withView.set_label(std::unique_ptr<BView>());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -94,7 +94,7 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   EXPECT_EQ(verticalMax, (gfx::Size{7, layout::size_unlimited}));
   EXPECT_EQ(labelFrame, (gfx::Rect{85, 3, 115, 17}));
   EXPECT_EQ(taken.get(), labelView);
-  EXPECT_EQ(withView.LabelView(), nullptr);
+  EXPECT_EQ(withView.label_view(), nullptr);
 }
 
 TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology) {
@@ -106,8 +106,8 @@ TEST(SeparatorViewTest, ALabelNamesItForAssistiveTechnology) {
   // line is decoration a screen reader should skip.
   //
   // Given
-  const BSeparatorView labeled("Options");
-  const BSeparatorView bare(BOrientation::Horizontal);
+  const widgets::Separator labeled("Options");
+  const widgets::Separator bare(BOrientation::Horizontal);
 
   // When
   accessibility::AccessibleInfo labeledInfo;
@@ -127,43 +127,43 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   // value and by name; a value no option has; an option removed; disabled.
   // Success criteria: The first option is chosen as it is added (value 1,
   // Small marked); "Tiny" goes in at index 1, index 9 is OutOfRange.
-  // SelectOptionFor(3) and ("Medium") choose those, NotFound for 7 and
-  // "Huge"; GetOptionAt() gives name and value; removing one leaves three;
+  // select_option_for(3) and ("Medium") choose those, NotFound for 7 and
+  // "Huge"; get_option_at() gives name and value; removing one leaves three;
   // SetEnabled(false) disables the menu field too. The pop-up itself is
   // not exposed to assistive technology (its menu field is).
-  // Why it matters: Haiku's BOptionControl/BOptionPopUp: options are the
+  // Why it matters: Haiku's BOptionControl/OptionPopUp: options are the
   // menu's items, the value is the chosen option's.
   //
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BOptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
+  widgets::OptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
 
   // When
-  ASSERT_TRUE(popUp.AddOption("Small", 1).has_value());
-  const int32 firstValue = popUp.Value();
+  ASSERT_TRUE(popUp.add_option("Small", 1).has_value());
+  const int32 firstValue = popUp.value();
   std::string_view firstName;
-  const int32 firstIndex = popUp.SelectedOption(&firstName);
-  ASSERT_TRUE(popUp.AddOption("Medium", 2).has_value());
-  ASSERT_TRUE(popUp.AddOption("Large", 3).has_value());
-  ASSERT_TRUE(popUp.AddOptionAt("Tiny", 0, 1).has_value());
-  const auto outside = popUp.AddOptionAt("Huge", 9, 9);
-  const auto byValue = popUp.SelectOptionFor(3);
-  const int32 afterValue = popUp.Value();
-  const auto byName = popUp.SelectOptionFor("Medium");
+  const int32 firstIndex = popUp.selected_option(&firstName);
+  ASSERT_TRUE(popUp.add_option("Medium", 2).has_value());
+  ASSERT_TRUE(popUp.add_option("Large", 3).has_value());
+  ASSERT_TRUE(popUp.add_option_at("Tiny", 0, 1).has_value());
+  const auto outside = popUp.add_option_at("Huge", 9, 9);
+  const auto byValue = popUp.select_option_for(3);
+  const int32 afterValue = popUp.value();
+  const auto byName = popUp.select_option_for("Medium");
   std::string_view chosen;
   int32 chosenValue = -1;
-  const int32 chosenIndex = popUp.SelectedOption(&chosen, &chosenValue);
-  const auto noValue = popUp.SelectOptionFor(7);
-  const auto noName = popUp.SelectOptionFor("Huge");
+  const int32 chosenIndex = popUp.selected_option(&chosen, &chosenValue);
+  const auto noValue = popUp.select_option_for(7);
+  const auto noName = popUp.select_option_for("Huge");
   std::string_view atView;
   int32 atValue = -1;
-  const bool at = popUp.GetOptionAt(1, &atView, &atValue);
+  const bool at = popUp.get_option_at(1, &atView, &atValue);
   // the name is the item's label: copied before the item goes
   const std::string atName(atView);
-  popUp.RemoveOptionAt(1);
-  const int32 count = popUp.CountOptions();
-  popUp.SetEnabled(false);
+  popUp.remove_option_at(1);
+  const int32 count = popUp.count_options();
+  popUp.set_enabled(false);
   accessibility::AccessibleInfo info;
   popUp.GetAccessibleInfo(&info);
   text::TextSystem::set_default(nullptr);
@@ -186,7 +186,7 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   EXPECT_EQ(atName, "Tiny");
   EXPECT_EQ(atValue, 0);
   EXPECT_EQ(count, 3);
-  EXPECT_FALSE(popUp.MenuField()->IsEnabled());
+  EXPECT_FALSE(popUp.menu_field()->is_enabled());
   EXPECT_EQ(info.role, accessibility::AccessibleRole::none);
 }
 
@@ -197,12 +197,12 @@ class OptionWindow : public BWindow {
   explicit OptionWindow(std::shared_ptr<std::vector<int32>> values)
       : BWindow({100, 100, 400, 200}, "Options", BWindowLook::Titled),
         fValues(std::move(values)) {
-    auto popUp = std::make_unique<BOptionPopUp>(
+    auto popUp = std::make_unique<widgets::OptionPopUp>(
         gfx::Rect{10, 10, 210, 34}, "size",
         "Size:", std::make_unique<BMessage>(kChosen));
-    (void)popUp->AddOption("Small", 1);
-    (void)popUp->AddOption("Medium", 2);
-    (void)popUp->AddOption("Large", 3);
+    (void)popUp->add_option("Small", 1);
+    (void)popUp->add_option("Medium", 2);
+    (void)popUp->add_option("Large", 3);
     (void)AddChild(std::move(popUp));
   }
 
@@ -221,36 +221,36 @@ class OptionWindow : public BWindow {
 };
 
 TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
-  // What is tested: GetOptionAt() and SelectedOption() into variables
+  // What is tested: get_option_at() and selected_option() into variables
   // that are not initialized, of a pop-up with the options Small (1) and
   // Large (3); then of an item added to its menu directly, whose message
   // has no value.
   // Success criteria: The options give their values (1 for Small, the
   // chosen one); the item without a value leaves the variable as it was
   // (7), also when it is marked.
-  // Why it matters: "int32 value; GetOptionAt(i, &name, &value);" is the
+  // Why it matters: "int32 value; get_option_at(i, &name, &value);" is the
   // usual way to call them. The variable was read as the default before
   // it was set, which is undefined behavior.
   //
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BOptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
-  ASSERT_TRUE(popUp.AddOption("Small", 1).has_value());
-  ASSERT_TRUE(popUp.AddOption("Large", 3).has_value());
+  widgets::OptionPopUp popUp({0, 0, 200, 24}, "size", "Size:", nullptr);
+  ASSERT_TRUE(popUp.add_option("Small", 1).has_value());
+  ASSERT_TRUE(popUp.add_option("Large", 3).has_value());
 
   // When
   int32 atValue;
-  const bool at = popUp.GetOptionAt(0, nullptr, &atValue);
+  const bool at = popUp.get_option_at(0, nullptr, &atValue);
   int32 selectedValue;
-  const int32 selected = popUp.SelectedOption(nullptr, &selectedValue);
-  popUp.MenuField()->Menu()->AddItem(
-      std::make_unique<BMenuItem>("Other", std::make_unique<BMessage>(5)));
+  const int32 selected = popUp.selected_option(nullptr, &selectedValue);
+  popUp.menu_field()->menu()->add_item(std::make_unique<widgets::MenuItem>(
+      "Other", std::make_unique<BMessage>(5)));
   int32 otherValue = 7;
-  const bool other = popUp.GetOptionAt(2, nullptr, &otherValue);
-  popUp.MenuField()->Menu()->ItemAt(2)->SetMarked(true);
+  const bool other = popUp.get_option_at(2, nullptr, &otherValue);
+  popUp.menu_field()->menu()->item_at(2)->set_marked(true);
   int32 markedValue = 7;
-  const int32 marked = popUp.SelectedOption(nullptr, &markedValue);
+  const int32 marked = popUp.selected_option(nullptr, &markedValue);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -298,11 +298,11 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   std::string fieldLabel;
   float divider = -1;
   (void)ref.find("size").run([&](BView& view) {
-    auto& popUp = static_cast<BOptionPopUp&>(view);
-    value = popUp.Value();
-    popUp.SetLabel("Dimension:");
-    fieldLabel = popUp.MenuField()->Label();
-    divider = popUp.MenuField()->Divider();
+    auto& popUp = static_cast<widgets::OptionPopUp&>(view);
+    value = popUp.value();
+    popUp.set_label("Dimension:");
+    fieldLabel = popUp.menu_field()->label();
+    divider = popUp.menu_field()->divider();
   });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());

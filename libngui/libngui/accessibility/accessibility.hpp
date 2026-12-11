@@ -55,21 +55,21 @@ enum class AccessibleRole : std::uint8_t {
   none,         /*!< Not exposed; its children are (layout containers). */
   window,       /*!< A window (the root). */
   dialog,       /*!< A modal window. */
-  alert,        /*!< An alert (BAlert). */
-  group,        /*!< Views that belong together, e.g. a BBox. */
-  label,        /*!< Static text (BStringView). */
+  alert,        /*!< An alert (Alert). */
+  group,        /*!< Views that belong together, e.g. a GroupBox. */
+  label,        /*!< Static text (Label). */
   button,       /*!< A push button. */
   check_box,    /*!< A check box. */
   radio_button, /*!< A radio button. */
   slider,       /*!< A slider. */
-  text_input,   /*!< A single-line text field (BTextControl). */
+  text_input,   /*!< A single-line text field (TextField). */
   multiline_text_input, /*!< A text view of several lines. */
   password_input,       /*!< A text field that hides typing; its text is never
                             exposed. */
-  combo_box,            /*!< A pop-up menu field (BMenuField). */
-  list,                 /*!< A list of items to choose from (BListView). */
+  combo_box,            /*!< A pop-up menu field (MenuField). */
+  list,                 /*!< A list of items to choose from (ListView). */
   list_item,            /*!< An item of a list. */
-  tree,                 /*!< An outline list (BOutlineListView). */
+  tree,                 /*!< An outline list (OutlineListView). */
   tree_item,            /*!< An item of an outline list. */
   menu_bar,             /*!< A menu bar. */
   menu,                 /*!< An open menu. */
@@ -87,7 +87,7 @@ enum class AccessibleRole : std::uint8_t {
                             characters of one), an item of the text's node: its
                             value is the text, with the lengths and positions of its
                             characters. */
-  table,                /*!< Rows in columns (BColumnListView). */
+  table,                /*!< Rows in columns (ColumnListView). */
   tree_table,           /*!< A table whose rows have subrows. */
   row,                  /*!< A row of a table, its cells its items. */
   cell,                 /*!< A cell of a row. */
@@ -96,7 +96,7 @@ enum class AccessibleRole : std::uint8_t {
                             spinner). */
   color_well,    /*!< A control that chooses a color; its value "#rrggbb". */
   toggle_button, /*!< A button that stays on or off; checked while on. */
-  toggle_switch  /*!< An on/off switch (BSwitch); checked while on. */
+  toggle_switch  /*!< An on/off switch (Switch); checked while on. */
 };
 
 /*! How a screen reader announces changes of a view (a live region). */
@@ -127,7 +127,7 @@ using AccessibleStates = Flags<AccessibleState>;
 
 /*! What assistive technology can ask an accessible view to do. */
 enum class AccessibleAction : std::uint32_t {
-  click = 1u << 0,     /*!< Activate it, as Space does (BControl::KeyDown()). */
+  click = 1u << 0,     /*!< Activate it, as Space does (Control::KeyDown()). */
   focus = 1u << 1,     /*!< Give it the keyboard focus. */
   increment = 1u << 2, /*!< Step its value up (sliders, scroll bars). */
   decrement = 1u << 3, /*!< Step its value down. */
@@ -183,7 +183,7 @@ struct AccessibleInfo {
   /*!< Its value as a number (sliders, progress). */
   std::optional<double> minimum; /*!< The smallest number. */
   std::optional<double> maximum; /*!< The largest number. */
-  std::optional<double> step;    /*!< What Increment() adds. */
+  std::optional<double> step;    /*!< What increment() adds. */
   AccessibleStates states;       /*!< Its states. */
   AccessibleActions actions;     /*!< What it can be asked to do. */
   std::int32_t level = 0;        /*!< Its depth in an outline, from 1; 0 if it

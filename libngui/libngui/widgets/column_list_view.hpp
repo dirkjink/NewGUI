@@ -23,239 +23,244 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_view.hpp>
 
-namespace ngui {
-
-class BColumn;
-class BColumnListView;
-class BScrollBar;
+namespace ngui::widgets::details {
 class ColumnRowView;
 class ColumnTitleView;
+}  // namespace ngui::widgets::details
 
-/*! How DrawLatch() draws the latch of a row (Haiku's LatchType). */
-enum class BLatchType : std::uint8_t {
-  None,    /*!< B_NO_LATCH: the row has no subrows. */
-  Open,    /*!< B_OPEN_LATCH: the subrows are shown. */
-  Pressed, /*!< B_PRESSED_LATCH: the mouse is pressed on it. */
-  Closed   /*!< B_CLOSED_LATCH: the subrows are hidden. */
+namespace ngui::widgets {
+
+class Column;
+class ColumnListView;
+class ScrollBar;
+
+/*! How draw_latch() draws the latch of a row (Haiku's LatchType). */
+enum class LatchType : std::uint8_t {
+  none,    /*!< B_NO_LATCH: the row has no subrows. */
+  open,    /*!< B_OPEN_LATCH: the subrows are shown. */
+  pressed, /*!< B_PRESSED_LATCH: the mouse is pressed on it. */
+  closed   /*!< B_CLOSED_LATCH: the subrows are hidden. */
 };
 
 /*! What the user may do with the columns of a column list view (Haiku's
     column_flags). */
-enum class BColumnFlag : std::uint32_t {
-  Move = 1u << 0,   /*!< B_ALLOW_COLUMN_MOVE: drag a title to another place. */
-  Resize = 1u << 1, /*!< B_ALLOW_COLUMN_RESIZE: drag the right edge of a title;
+enum class ColumnFlag : std::uint32_t {
+  move = 1u << 0,   /*!< B_ALLOW_COLUMN_MOVE: drag a title to another place. */
+  resize = 1u << 1, /*!< B_ALLOW_COLUMN_RESIZE: drag the right edge of a title;
                          a double click on it fits the column to its fields. */
-  PopUp = 1u << 2,  /*!< B_ALLOW_COLUMN_POPUP: a secondary click on the titles
-                         opens a menu that shows and hides columns. */
-  Remove = 1u << 3  /*!< B_ALLOW_COLUMN_REMOVE: a title dragged off the titles
+  pop_up = 1u << 2, /*!< B_ALLOW_COLUMN_POPUP: a secondary click on the titles
+                        opens a menu that shows and hides columns. */
+  remove = 1u << 3  /*!< B_ALLOW_COLUMN_REMOVE: a title dragged off the titles
                          hides its column. */
 };
-NGUI_FLAG_ENUM(BColumnFlag)
+NGUI_FLAG_ENUM(ColumnFlag)
 
-/*! A set of BColumnFlag. */
-using BColumnFlags = Flags<BColumnFlag>;
+/*! A set of ColumnFlag. */
+using ColumnFlags = Flags<ColumnFlag>;
 
 /*! The colors of a column list view (Haiku's ColumnListViewColor). Each
-    follows a palette color until SetColor() sets it. */
-enum class BColumnListViewColor : std::uint8_t {
-  Background,    /*!< B_COLOR_BACKGROUND: behind the rows (list background). */
-  Text,          /*!< B_COLOR_TEXT: the fields (list item text). */
-  RowDivider,    /*!< B_COLOR_ROW_DIVIDER: the line below each row. */
-  Selection,     /*!< B_COLOR_SELECTION: behind selected rows while the list
-                      has the focus. */
-  SelectionText, /*!< B_COLOR_SELECTION_TEXT: the fields of selected rows. */
-  NonFocusSelection, /*!< B_COLOR_NON_FOCUS_SELECTION: behind selected rows
+    follows a palette color until set_color() sets it. */
+enum class ColumnListViewColor : std::uint8_t {
+  background,     /*!< B_COLOR_BACKGROUND: behind the rows (list background). */
+  text,           /*!< B_COLOR_TEXT: the fields (list item text). */
+  row_divider,    /*!< B_COLOR_ROW_DIVIDER: the line below each row. */
+  selection,      /*!< B_COLOR_SELECTION: behind selected rows while the list
+                       has the focus. */
+  selection_text, /*!< B_COLOR_SELECTION_TEXT: the fields of selected rows. */
+  non_focus_selection, /*!< B_COLOR_NON_FOCUS_SELECTION: behind selected rows
                           otherwise. */
-  EditBackground, /*!< B_COLOR_EDIT_BACKGROUND: for columns that edit fields. */
-  EditText,       /*!< B_COLOR_EDIT_TEXT: for columns that edit fields. */
-  HeaderBackground, /*!< B_COLOR_HEADER_BACKGROUND: the column titles. */
-  HeaderText,       /*!< B_COLOR_HEADER_TEXT: the text of the titles. */
-  SeparatorLine,  /*!< B_COLOR_SEPARATOR_LINE: the dark line between titles. */
-  SeparatorBorder /*!< B_COLOR_SEPARATOR_BORDER: the light line beside it. */
+  edit_background,   /*!< B_COLOR_EDIT_BACKGROUND: for columns that edit fields.
+                      */
+  edit_text,         /*!< B_COLOR_EDIT_TEXT: for columns that edit fields. */
+  header_background, /*!< B_COLOR_HEADER_BACKGROUND: the column titles. */
+  header_text,       /*!< B_COLOR_HEADER_TEXT: the text of the titles. */
+  separator_line,  /*!< B_COLOR_SEPARATOR_LINE: the dark line between titles. */
+  separator_border /*!< B_COLOR_SEPARATOR_BORDER: the light line beside it. */
 };
 
 /*! The fonts of a column list view (Haiku's ColumnListViewFont): its rows'
     and its titles'. Each is the plain font until set. */
-enum class BColumnListViewFont : std::uint8_t {
-  Row,    /*!< B_FONT_ROW: the fields. */
-  Header, /*!< B_FONT_HEADER: the column titles. */
+enum class ColumnListViewFont : std::uint8_t {
+  row,    /*!< B_FONT_ROW: the fields. */
+  header, /*!< B_FONT_HEADER: the column titles. */
 };
 
-/*! The number of BColumnListViewColor values (B_COLOR_TOTAL). */
-inline constexpr std::size_t kColumnListViewColorCount = 12;
+/*! The number of ColumnListViewColor values (B_COLOR_TOTAL). */
+inline constexpr std::size_t column_list_view_color_count = 12;
 
 /*! The data of one cell (Haiku's BField): a row holds one field for each
     logical field index, a column draws and compares the fields of its
-    index. Derived classes hold the data; BStringField (ColumnTypes.h) a
+    index. Derived classes hold the data; StringField (ColumnTypes.h) a
     string. */
-class NGUI_EXPORT BField {
+class NGUI_EXPORT Field {
  public:
-  BField();
+  Field();
   /*!< An empty field. */
-  virtual ~BField();
+  virtual ~Field();
 };
 
 /*! A row of a column list view (Haiku's BRow): its fields, its height and
     its subrows. A row belongs to one list; added to it, it is drawn and
     can be selected while all its parents are expanded.
 
-    Differences to Haiku: a row owns its fields (SetField() takes a
+    Differences to Haiku: a row owns its fields (set_field() takes a
     std::unique_ptr) and its subrows; the default height follows the font
-    (Haiku: 16 pixels); HasLatch() is true when the row has subrows.
+    (Haiku: 16 pixels); has_latch() is true when the row has subrows.
 */
-class NGUI_EXPORT BRow {
+class NGUI_EXPORT Row {
  public:
-  BRow();
+  Row();
   /*!< A row as high as a line of the plain font and 4
        pixels. */
-  explicit BRow(float height);
+  explicit Row(float height);
   /*!< A row of \a height pixels. */
-  BRow(const BRow&) = delete;
-  BRow& operator=(const BRow&) = delete;
-  virtual ~BRow();
+  Row(const Row&) = delete;
+  Row& operator=(const Row&) = delete;
+  virtual ~Row();
   /*!< Destroys its fields and subrows. */
 
-  virtual bool HasLatch() const;
+  virtual bool has_latch() const;
   /*!< Whether it shows a latch: it has subrows. */
 
-  int32 CountFields() const;
+  int32 count_fields() const;
   /*!< One more than the highest logical field index
        set. */
-  BField* GetField(int32 logicalFieldIndex);
-  /*!< The field of \a logicalFieldIndex, or nullptr. */
-  const BField* GetField(int32 logicalFieldIndex) const;
-  /*!< The field of \a logicalFieldIndex, or nullptr. */
-  void SetField(std::unique_ptr<BField> field, int32 logicalFieldIndex);
-  /*!< Puts \a field at \a logicalFieldIndex (0 or more)
+  Field* get_field(int32 logical_field_index);
+  /*!< The field of \a logical_field_index, or nullptr. */
+  const Field* get_field(int32 logical_field_index) const;
+  /*!< The field of \a logical_field_index, or nullptr. */
+  void set_field(std::unique_ptr<Field> field, int32 logical_field_index);
+  /*!< Puts \a field at \a logical_field_index (0 or more)
        and destroys the one there; redraws the row.
-       BColumnListView::UpdateRow() sorts it anew. */
+       ColumnListView::update_row() sorts it anew. */
 
-  float Height() const;
+  float height() const;
   /*!< Its height in pixels. */
-  bool IsExpanded() const;
+  bool is_expanded() const;
   /*!< Whether its subrows are shown. */
-  bool IsSelected() const;
+  bool is_selected() const;
   /*!< Whether it is selected. */
-  void Invalidate();
+  void invalidate();
   /*!< Redraws it, if it is in a list. */
 
  private:
-  friend class BColumnListView;
-  friend class ColumnRowView;
+  friend class ColumnListView;
+  friend class details::ColumnRowView;
 
-  std::vector<std::unique_ptr<BField>> fFields;
-  std::vector<std::unique_ptr<BRow>> fChildren;
-  BRow* fParent = nullptr;
-  BColumnListView* fList = nullptr;
-  float fHeight;
-  bool fIsExpanded = false;
-  bool fIsSelected = false;
+  std::vector<std::unique_ptr<Field>> fields_;
+  std::vector<std::unique_ptr<Row>> children_;
+  Row* parent_ = nullptr;
+  ColumnListView* list_ = nullptr;
+  float height_;
+  bool is_expanded_ = false;
+  bool is_selected_ = false;
 };
 
 /*! A column of a column list view (Haiku's BColumn): it draws the title
     and, for each row, the field of its logical field index; it compares
-    fields for sorting. BTitledColumn and the columns of ColumnTypes.h
+    fields for sorting. TitledColumn and the columns of ColumnTypes.h
     derive from it.
 
     Differences to Haiku: the drawing hooks get the DrawContext and the
-    color to draw text in; GetColumnName() fills a std::string. New:
-    GetFieldText() for screen readers.
+    color to draw text in; get_column_name() fills a std::string. New:
+    get_field_text() for screen readers.
 */
-class NGUI_EXPORT BColumn {
+class NGUI_EXPORT Column {
  public:
-  BColumn(float width, float minWidth, float maxWidth,
-          BHorizontalAlignment alignment = BHorizontalAlignment::Left);
+  Column(float width, float min_width, float max_width,
+         BHorizontalAlignment alignment = BHorizontalAlignment::Left);
   /*!< A column of \a width pixels, kept between
-       \a minWidth and \a maxWidth. */
-  BColumn(const BColumn&) = delete;
-  BColumn& operator=(const BColumn&) = delete;
-  virtual ~BColumn();
+       \a min_width and \a max_width. */
+  Column(const Column&) = delete;
+  Column& operator=(const Column&) = delete;
+  virtual ~Column();
 
-  float Width() const;
+  float width() const;
   /*!< Its width in pixels. */
-  void SetWidth(float width);
-  /*!< Sets the width, kept between MinWidth() and
-       MaxWidth(); the list follows. */
-  float MinWidth() const;
+  void set_width(float width);
+  /*!< Sets the width, kept between min_width() and
+       max_width(); the list follows. */
+  float min_width() const;
   /*!< The smallest width. */
-  float MaxWidth() const;
+  float max_width() const;
   /*!< The largest width. */
 
-  virtual void DrawTitle(BView* owner, look::DrawContext& context,
-                         gfx::Rect rect, const gfx::Color& textColor);
+  virtual void draw_title(BView* owner, look::DrawContext& context,
+                          gfx::Rect rect, const gfx::Color& text_color);
   /*!< Hook: draws the title in \a rect; draws nothing. */
-  virtual void DrawField(BField* field, BView* owner,
-                         look::DrawContext& context, gfx::Rect rect,
-                         const gfx::Color& textColor);
+  virtual void draw_field(Field* field, BView* owner,
+                          look::DrawContext& context, gfx::Rect rect,
+                          const gfx::Color& text_color);
   /*!< Hook: draws \a field in \a rect, clipped to it;
        draws nothing. */
-  virtual int CompareFields(BField* field1, BField* field2);
+  virtual int compare_fields(Field* field1, Field* field2);
   /*!< Hook: less than 0 if \a field1 comes first, more
        than 0 if \a field2 does; 0. */
 
-  virtual void MouseMoved(BColumnListView* parent, BRow* row, BField* field,
-                          gfx::Rect fieldRect, gfx::Point point, int32 buttons,
-                          BMouseTransit transit);
-  /*!< Hook for WantsEvents(): the mouse moved over
+  virtual void mouse_moved(ColumnListView* parent, Row* row, Field* field,
+                           gfx::Rect field_rect, gfx::Point point,
+                           int32 buttons, BMouseTransit transit);
+  /*!< Hook for wants_events(): the mouse moved over
        \a field, or pressed on it. */
-  virtual void MouseDown(BColumnListView* parent, BRow* row, BField* field,
-                         gfx::Rect fieldRect, gfx::Point point, int32 buttons);
-  /*!< Hook for WantsEvents(): pressed on \a field. */
-  virtual void MouseUp(BColumnListView* parent, BRow* row, BField* field);
-  /*!< Hook for WantsEvents(): released after
+  virtual void mouse_down(ColumnListView* parent, Row* row, Field* field,
+                          gfx::Rect field_rect, gfx::Point point,
+                          int32 buttons);
+  /*!< Hook for wants_events(): pressed on \a field. */
+  virtual void mouse_up(ColumnListView* parent, Row* row, Field* field);
+  /*!< Hook for wants_events(): released after
        MouseDown(). */
 
-  virtual void GetColumnName(std::string* into) const;
+  virtual void get_column_name(std::string* into) const;
   /*!< Hook: its name, as in the menu of columns; empty
        (the column is not in the menu). */
-  virtual void GetFieldText(BField* field, std::string* into) const;
+  virtual void get_field_text(Field* field, std::string* into) const;
   /*!< Hook: \a field as text, for assistive technology
        (the name of its cell); empty. */
-  virtual float GetPreferredWidth(BField* field, BView* parent) const;
+  virtual float get_preferred_width(Field* field, BView* parent) const;
   /*!< Hook: how wide the column wants to be for
        \a field, or for its title if \a field is
        nullptr; its width. */
 
-  bool IsVisible() const;
+  bool is_visible() const;
   /*!< Whether it is shown. */
-  void SetVisible(bool visible);
+  void set_visible(bool visible);
   /*!< Shows or hides it. */
-  bool WantsEvents() const;
+  bool wants_events() const;
   /*!< Whether it gets the mouse hooks. */
-  void SetWantsEvents(bool wants);
+  void set_wants_events(bool wants);
   /*!< Whether it gets the mouse hooks (default no). */
-  bool ShowHeading() const;
+  bool show_heading() const;
   /*!< Whether its title is drawn. */
-  void SetShowHeading(bool show);
+  void set_show_heading(bool show);
   /*!< Whether its title is drawn (default yes). */
-  BHorizontalAlignment Alignment() const;
+  BHorizontalAlignment alignment() const;
   /*!< How fields and title are aligned. */
-  void SetAlignment(BHorizontalAlignment alignment);
+  void set_alignment(BHorizontalAlignment alignment);
   /*!< How fields and title are aligned. */
-  int32 LogicalFieldNum() const;
+  int32 logical_field_num() const;
   /*!< The logical field index it shows, -1 before
-       BColumnListView::AddColumn(). */
+       ColumnListView::add_column(). */
 
-  virtual bool AcceptsField(const BField* field) const;
+  virtual bool accepts_field(const Field* field) const;
   /*!< Hook: whether it can draw and compare \a field;
        true. A field it does not accept is not drawn and
        sorts as missing. */
 
  private:
-  friend class BColumnListView;
-  friend class ColumnRowView;
-  friend class ColumnTitleView;
+  friend class ColumnListView;
+  friend class details::ColumnRowView;
+  friend class details::ColumnTitleView;
 
-  float fWidth;
-  float fMinWidth;
-  float fMaxWidth;
-  int32 fFieldID = -1;
-  BColumnListView* fList = nullptr;
-  BHorizontalAlignment fAlignment;
-  bool fVisible = true;
-  bool fSortAscending = true;
-  bool fWantsEvents = false;
-  bool fShowHeading = true;
+  float width_;
+  float min_width_;
+  float max_width_;
+  int32 field_id_ = -1;
+  ColumnListView* list_ = nullptr;
+  BHorizontalAlignment alignment_;
+  bool visible_ = true;
+  bool sort_ascending_ = true;
+  bool wants_events_ = false;
+  bool show_heading_ = true;
 };
 
 /*! A list of rows in columns, with titles above (Haiku's BColumnListView,
@@ -270,30 +275,30 @@ class NGUI_EXPORT BColumn {
     A double click or Enter invokes. The list has scroll bars and a place
     for a status view left of the horizontal one.
 
-    As the column flags allow (SetColumnFlags(), all by default), the user
+    As the column flags allow (set_column_flags(), all by default), the user
     drags a title to move its column, its right edge to resize it (a double
     click there fits it), a title off the titles to hide its column, and
     opens the menu of columns with a secondary click on the titles.
 
-    Each change of the selection calls SelectionChanged(), which sends the
-    selection message; invoking calls ItemInvoked(), which sends the
+    Each change of the selection calls selection_changed(), which sends the
+    selection message; invoking calls item_invoked(), which sends the
     invocation message, both with "when" and "source". Messages go to the
     window unless a target is set.
 
-    Coordinates of rows and columns (RowAt(), ColumnAt(), GetRowRect(),
-    GetFieldRect()) are those of ScrollView(), the view the rows are drawn
-    in: the latch area (LatchWidth()) is at its left, then the visible
+    Coordinates of rows and columns (row_at(), column_at(), get_row_rect(),
+    get_field_rect()) are those of scroll_view(), the view the rows are drawn
+    in: the latch area (latch_width()) is at its left, then the visible
     columns follow. A subrow's first field is indented by the latch width
     per level; its latch is drawn in the indentation.
 
     Differences to Haiku:
-    - The list owns its rows (AddRow() takes a std::unique_ptr,
-      RemoveRow() gives it back with its subrows, Clear() destroys them)
-      and columns (AddColumn(), RemoveColumn()); a status view the same.
+    - The list owns its rows (add_row() takes a std::unique_ptr,
+      remove_row() gives it back with its subrows, clear() destroys them)
+      and columns (add_column(), remove_column()); a status view the same.
     - Sorting happens at once in the window's thread (Haiku sorts large
       lists in a thread of its own); rows with a field missing sort last.
     - Only visible rows are selected: collapsing a row deselects its
-      subrows; CurrentSelection() goes through the selection in the order
+      subrows; current_selection() goes through the selection in the order
       of the rows.
     - No fonts per part (rows and titles use the plain font), no
       deprecated color methods; SetEditMode() does not exist.
@@ -301,211 +306,211 @@ class NGUI_EXPORT BColumn {
       multiple selection list and without Shift or Command, changes the
       selection when the button goes up (as Haiku's BListView), so that a
       selection of several rows can be dragged; Haiku selects the row alone
-      at once. MessageDropped() passes the message on to MessageReceived()
+      at once. message_dropped() passes the message on to MessageReceived()
       by default (the list's parents and the window get it); Haiku's does
       nothing.
-    - SaveState() and LoadState() keep the columns by their logical field
+    - save_state() and load_state() keep the columns by their logical field
       index, in a message of their own layout.
     - The menu of columns opens with any secondary click on the titles;
       the last visible column cannot be hidden.
-    - New: DrawRowBackground() draws the background of each row, so that a
+    - New: draw_row_background() draws the background of each row, so that a
       subclass can color rows by their data or let them alternate.
 */
-class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
+class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
  public:
-  BColumnListView(gfx::Rect frame, std::string_view name,
-                  BResizingMode resizingMode, BViewFlags flags,
-                  BBorderStyle border = BBorderStyle::None,
-                  bool showHorizontalScrollBar = true);
+  ColumnListView(gfx::Rect frame, std::string_view name,
+                 BResizingMode resizing_mode, BViewFlags flags,
+                 BBorderStyle border = BBorderStyle::None,
+                 bool show_horizontal_scroll_bar = true);
   /*!< A list at \a frame. */
-  BColumnListView(std::string_view name, BViewFlags flags,
-                  BBorderStyle border = BBorderStyle::None,
-                  bool showHorizontalScrollBar = true);
+  ColumnListView(std::string_view name, BViewFlags flags,
+                 BBorderStyle border = BBorderStyle::None,
+                 bool show_horizontal_scroll_bar = true);
   /*!< A list for a layout. */
-  ~BColumnListView() override;
+  ~ColumnListView() override;
   /*!< Destroys the rows and columns. */
 
   // Interaction
 
-  virtual void ExpandOrCollapse(BRow* row, bool expand);
+  virtual void expand_or_collapse(Row* row, bool expand);
   /*!< Shows or hides the subrows of \a row; collapsing
        deselects them and moves the focus row out of
        them. */
   std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
   /*!< Sends \a message (or the invocation message) with
        "when" and "source". */
-  virtual void ItemInvoked();
+  virtual void item_invoked();
   /*!< Hook: a row was invoked; calls Invoke(). */
-  virtual void SetInvocationMessage(std::unique_ptr<BMessage> message);
-  /*!< The message ItemInvoked() sends. */
-  virtual bool InitiateDrag(gfx::Point where, bool wasSelected);
+  virtual void set_invocation_message(std::unique_ptr<BMessage> message);
+  /*!< The message item_invoked() sends. */
+  virtual bool initiate_drag(gfx::Point where, bool was_selected);
   /*!< Hook: the mouse was pressed on a row at \a where
-       (in the coordinates of the rows, as RowAt()) and
+       (in the coordinates of the rows, as row_at()) and
        moved more than 5 pixels away with the button
-       down; \a wasSelected: the row is selected. A list
+       down; \a was_selected: the row is selected. A list
        that drags its rows starts the drag here
-       (DragMessage() of ScrollView()) and returns true;
+       (DragMessage() of scroll_view()) and returns true;
        the selection then stays as it is. Nothing by
        default (false), as in Haiku. */
-  virtual void MessageDropped(BMessage* message, gfx::Point where);
+  virtual void message_dropped(BMessage* message, gfx::Point where);
   /*!< Hook: \a message was dropped on the rows at
        \a where (in the coordinates of the rows, as
-       RowAt()): rows dragged with DragMessage(), or files
+       row_at()): rows dragged with DragMessage(), or files
        (kSimpleData with "paths") and data from other
        applications. By default it goes on to
        MessageReceived(). */
-  BMessage* InvocationMessage() const;
+  BMessage* invocation_message() const;
   /*!< The invocation message, or nullptr. */
-  uint32 InvocationCommand() const;
+  uint32 invocation_command() const;
   /*!< Its what, or 0. */
 
-  BRow* FocusRow() const;
+  Row* focus_row() const;
   /*!< The row the keys work on, or nullptr. */
-  void SetFocusRow(int32 index, bool select = false);
+  void set_focus_row(int32 index, bool select = false);
   /*!< Makes top level row \a index the focus row. */
-  void SetFocusRow(BRow* row, bool select = false);
+  void set_focus_row(Row* row, bool select = false);
   /*!< Makes \a row the focus row, a visible row of the
        list; selects it alone with \a select. */
-  void SetMouseTrackingEnabled(bool enabled);
+  void set_mouse_tracking_enabled(bool enabled);
   /*!< Whether columns that want events get MouseMoved()
        also without a pressed button. */
 
   // Selection
 
-  BListViewType SelectionMode() const;
+  ListViewType selection_mode() const;
   /*!< Single or multiple selection. */
-  void SetSelectionMode(BListViewType mode);
+  void set_selection_mode(ListViewType mode);
   /*!< Single or multiple selection; a single selection
        keeps the first selected row. */
-  void Deselect(BRow* row);
+  void deselect(Row* row);
   /*!< Deselects \a row. */
-  void AddToSelection(BRow* row);
+  void add_to_selection(Row* row);
   /*!< Selects \a row, a visible row of the list; in a
        single selection list instead of the selected one. */
-  void DeselectAll();
+  void deselect_all();
   /*!< Deselects all rows. */
-  BRow* CurrentSelection(BRow* lastSelected = nullptr) const;
-  /*!< The first selected row after \a lastSelected
+  Row* current_selection(Row* last_selected = nullptr) const;
+  /*!< The first selected row after \a last_selected
        (nullptr: the first), in the order of the rows; or
        nullptr. */
-  virtual void SelectionChanged();
+  virtual void selection_changed();
   /*!< Hook: the selection changed; sends the selection
        message. */
-  virtual void SetSelectionMessage(std::unique_ptr<BMessage> message);
-  /*!< The message SelectionChanged() sends. */
-  BMessage* SelectionMessage() const;
+  virtual void set_selection_message(std::unique_ptr<BMessage> message);
+  /*!< The message selection_changed() sends. */
+  BMessage* selection_message() const;
   /*!< The selection message, or nullptr. */
-  uint32 SelectionCommand() const;
+  uint32 selection_command() const;
   /*!< Its what, or 0. */
 
   // Sorting
 
-  void SetSortingEnabled(bool enabled);
+  void set_sorting_enabled(bool enabled);
   /*!< Whether the rows are sorted and the titles sort
        (default yes). */
-  bool SortingEnabled() const;
+  bool sorting_enabled() const;
   /*!< Whether sorting is enabled. */
-  void SetSortColumn(BColumn* column, bool add, bool ascending);
+  void set_sort_column(Column* column, bool add, bool ascending);
   /*!< Sorts by \a column, \a ascending or descending;
        with \a add after the columns it sorts by already,
        otherwise alone. */
-  void ClearSortColumns();
+  void clear_sort_columns();
   /*!< Sorts by no column; the rows keep their order. */
-  int32 CountSortColumns() const;
+  int32 count_sort_columns() const;
   /*!< How many columns it sorts by. */
-  BColumn* SortColumnAt(int32 index) const;
+  Column* sort_column_at(int32 index) const;
   /*!< The \a index-th column it sorts by, or nullptr. */
-  bool IsSortAscending(const BColumn* column) const;
+  bool is_sort_ascending(const Column* column) const;
   /*!< Whether \a column sorts ascending. */
 
   // Status view
 
-  void AddStatusView(std::unique_ptr<BView> view);
+  void add_status_view(std::unique_ptr<BView> view);
   /*!< Puts \a view left of the horizontal scroll bar, as
        wide as its frame; replaces one there. */
-  std::unique_ptr<BView> RemoveStatusView();
+  std::unique_ptr<BView> remove_status_view();
   /*!< Takes the status view out and gives it back. */
 
   // Columns
 
-  void AddColumn(std::unique_ptr<BColumn> column, int32 logicalFieldIndex);
+  void add_column(std::unique_ptr<Column> column, int32 logical_field_index);
   /*!< Appends \a column, showing the fields of
-       \a logicalFieldIndex (0 or more). */
-  void MoveColumn(BColumn* column, int32 index);
+       \a logical_field_index (0 or more). */
+  void move_column(Column* column, int32 index);
   /*!< Moves \a column to place \a index. */
-  std::unique_ptr<BColumn> RemoveColumn(BColumn* column);
+  std::unique_ptr<Column> remove_column(Column* column);
   /*!< Takes \a column out and gives it back. */
-  int32 CountColumns() const;
+  int32 count_columns() const;
   /*!< The number of columns, hidden ones too. */
-  BColumn* ColumnAt(int32 index) const;
+  Column* column_at(int32 index) const;
   /*!< The column at place \a index, or nullptr. */
-  BColumn* ColumnAt(gfx::Point point) const;
+  Column* column_at(gfx::Point point) const;
   /*!< The visible column at \a point, or nullptr. */
-  void SetColumnVisible(BColumn* column, bool visible);
+  void set_column_visible(Column* column, bool visible);
   /*!< Shows or hides \a column. */
-  void SetColumnVisible(int32 index, bool visible);
+  void set_column_visible(int32 index, bool visible);
   /*!< Shows or hides the column at place \a index. */
-  bool IsColumnVisible(int32 index) const;
+  bool is_column_visible(int32 index) const;
   /*!< Whether the column at place \a index is shown. */
-  void SetColumnFlags(BColumnFlags flags);
+  void set_column_flags(ColumnFlags flags);
   /*!< What the user may do with the columns (default:
        all). */
-  BColumnFlags ColumnFlags() const;
+  ColumnFlags column_flags() const;
   /*!< What the user may do with the columns. */
-  void ResizeColumnToPreferred(int32 index);
+  void resize_column_to_preferred(int32 index);
   /*!< Fits the column at place \a index to its title
-       and the fields of all rows (BColumn::
-       GetPreferredWidth()), the first visible column with
+       and the fields of all rows (Column::
+       get_preferred_width()), the first visible column with
        their indentation. */
-  void ResizeAllColumnsToPreferred();
+  void resize_all_columns_to_preferred();
   /*!< Fits every column. */
 
   // Rows
 
-  BRow* RowAt(int32 index, BRow* parent = nullptr) const;
+  Row* row_at(int32 index, Row* parent = nullptr) const;
   /*!< Subrow \a index of \a parent (nullptr: of the top
        level), or nullptr. */
-  BRow* RowAt(gfx::Point point) const;
+  Row* row_at(gfx::Point point) const;
   /*!< The visible row at \a point, or nullptr. */
-  bool GetRowRect(const BRow* row, gfx::Rect* rect) const;
+  bool get_row_rect(const Row* row, gfx::Rect* rect) const;
   /*!< Where \a row is, if it is visible. */
-  bool FindParent(const BRow* row, BRow** parent, bool* isVisible) const;
+  bool find_parent(const Row* row, Row** parent, bool* is_visible) const;
   /*!< The parent of \a row and whether it is visible;
        false for a top level row or one not in the list. */
-  int32 IndexOf(const BRow* row) const;
+  int32 index_of(const Row* row) const;
   /*!< The index of \a row among its parent's subrows,
        or -1. */
-  int32 CountRows(BRow* parent = nullptr) const;
+  int32 count_rows(Row* parent = nullptr) const;
   /*!< The number of subrows of \a parent (nullptr: of
        the top level). */
-  bool AddRow(std::unique_ptr<BRow> row, BRow* parent = nullptr);
+  bool add_row(std::unique_ptr<Row> row, Row* parent = nullptr);
   /*!< Appends \a row, with its subrows, to \a parent
        (nullptr: the top level), sorted in when sorting. */
-  bool AddRow(std::unique_ptr<BRow> row, int32 index, BRow* parent = nullptr);
+  bool add_row(std::unique_ptr<Row> row, int32 index, Row* parent = nullptr);
   /*!< Inserts \a row at \a index of \a parent; sorted in
        instead when sorting. */
-  bool AddRows(std::vector<std::unique_ptr<BRow>> rows, int32 index,
-               BRow* parent = nullptr);
+  bool add_rows(std::vector<std::unique_ptr<Row>> rows, int32 index,
+                Row* parent = nullptr);
   /*!< Inserts \a rows from \a index on. */
-  std::unique_ptr<BRow> RemoveRow(BRow* row);
+  std::unique_ptr<Row> remove_row(Row* row);
   /*!< Takes \a row out with its subrows and gives it
        back, deselected. */
-  std::vector<std::unique_ptr<BRow>> RemoveRows(const std::vector<BRow*>& rows);
+  std::vector<std::unique_ptr<Row>> remove_rows(const std::vector<Row*>& rows);
   /*!< Takes \a rows out; those in a removed row come
        with it. */
-  void UpdateRow(BRow* row);
+  void update_row(Row* row);
   /*!< \a row changed: sorts it in anew and redraws. */
-  bool SwapRows(int32 index1, int32 index2, BRow* parent1 = nullptr,
-                BRow* parent2 = nullptr);
+  bool swap_rows(int32 index1, int32 index2, Row* parent1 = nullptr,
+                 Row* parent2 = nullptr);
   /*!< Swaps subrow \a index1 of \a parent1 with subrow
        \a index2 of \a parent2; false if one contains the
        other. */
-  void Clear();
+  void clear();
   /*!< Destroys all rows. */
-  void InvalidateRow(BRow* row);
+  void invalidate_row(Row* row);
   /*!< Redraws \a row. */
   using BView::ScrollTo;
-  void ScrollTo(const BRow* row);
+  void ScrollTo(const Row* row);
   /*!< Scrolls the rows so that \a row is visible. */
 
   // Appearance
@@ -514,46 +519,46 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
                text::FontModeFlags mode = text::font_all) override;
   /*!< The font of the rows and of the titles (Haiku:
        deprecated, but kept). */
-  void SetFont(BColumnListViewFont which, const text::Font& font,
+  void SetFont(ColumnListViewFont which, const text::Font& font,
                text::FontModeFlags mode = text::font_all);
   /*!< The font of the rows or of the titles; the titles'
        height follows theirs (Haiku: the plain font's,
        and row heights stay as set, as Haiku's). */
-  void GetFont(BColumnListViewFont which, text::Font* font) const;
+  void GetFont(ColumnListViewFont which, text::Font* font) const;
   /*!< The font of the rows or of the titles. */
   using BView::GetFont;
-  void SetColor(BColumnListViewColor which, gfx::Color color);
+  void set_color(ColumnListViewColor which, gfx::Color color);
   /*!< Sets a color instead of the palette's. */
-  void ResetColors();
+  void reset_colors();
   /*!< All colors follow the palette again. */
-  gfx::Color Color(BColumnListViewColor which) const;
+  gfx::Color color(ColumnListViewColor which) const;
   /*!< A color, from the default palette unless set. */
-  gfx::Point SuggestTextPosition(const BRow* row,
-                                 const BColumn* column = nullptr) const;
+  gfx::Point suggest_text_position(const Row* row,
+                                   const Column* column = nullptr) const;
   /*!< Where text starts in the field of \a row and
        \a column (nullptr: the first visible one): its
        left plus a margin, on the baseline of the plain
        font centered in the row. */
-  gfx::Rect GetFieldRect(const BRow* row, const BColumn* column) const;
+  gfx::Rect get_field_rect(const Row* row, const Column* column) const;
   /*!< Where the field of \a row and \a column is drawn;
        empty if one is not visible. */
-  void SetLatchWidth(float width);
+  void set_latch_width(float width);
   /*!< The width of the latch area and of each level of
        indentation (default 15; 0: no latches). */
-  float LatchWidth() const;
+  float latch_width() const;
   /*!< The width of the latch area. */
-  virtual void DrawLatch(BView* view, look::DrawContext& context,
-                         gfx::Rect frame, BLatchType type, BRow* row);
+  virtual void draw_latch(BView* view, look::DrawContext& context,
+                          gfx::Rect frame, LatchType type, Row* row);
   /*!< Hook: draws the latch of \a row in \a frame, the
        look's (ControlLook::draw_disclosure(), 18.17), by
        default an arrow pointing right (closed) or down
        (open). */
-  virtual void DrawRowBackground(BView* view, look::DrawContext& context,
-                                 gfx::Rect frame, BRow* row, int32 shownIndex,
-                                 look::ControlStateFlags state);
+  virtual void draw_row_background(BView* view, look::DrawContext& context,
+                                   gfx::Rect frame, Row* row, int32 shown_index,
+                                   look::ControlStateFlags state);
   /*!< Hook (NewGUI): draws the background of \a row in
        \a frame, the row across the whole width of the
-       rows. \a shownIndex counts the shown rows from 0,
+       rows. \a shown_index counts the shown rows from 0,
        expanded subrows included, so that rows can
        alternate. \a state has ControlState::activated
        when the row is selected, Focused while the list
@@ -569,19 +574,19 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
        are drawn over it. Override it to color rows by
        their data, and call it for the rows you leave as
        they are. */
-  void SaveState(BMessage* state) const;
+  void save_state(BMessage* state) const;
   /*!< Adds the order, widths and visibility of the
        columns ("columnID", "columnWidth",
        "columnVisible", in order) and the sorting
-       ("sortID", "sortAscending", "sortingEnabled") to
+       ("sortID", "sortAscending", "sorting_enabled") to
        \a state. */
-  void LoadState(const BMessage& state);
+  void load_state(const BMessage& state);
   /*!< Puts the columns named in \a state (by logical
        field index) first, in its order, with its widths
        and visibility, and sorts as it says. */
-  BView* ScrollView() const;
+  BView* scroll_view() const;
   /*!< The view the rows are drawn in. */
-  void Refresh();
+  void refresh();
   /*!< Sorts all rows anew and redraws. */
 
   // BView
@@ -600,7 +605,7 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
        scroll bars if the look lays them over the
        content (18.15). */
   void WindowActivated(bool active) override;
-  void FrameResized(float newWidth, float newHeight) override;
+  void FrameResized(float new_width, float new_height) override;
   void KeyDown(std::string_view bytes) override;
   /*!< Moves the focus row, selects and invokes. */
   gfx::Size MinSize() override;
@@ -625,7 +630,7 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
        Row for each shown row (Selected, Expanded or
        Collapsed, Focused for the focus row; its level in
        a tree_table) with a Cell for each visible column
-       (BColumn::GetFieldText()). */
+       (Column::get_field_text()). */
   std::expected<void, Error> PerformAccessibleItemAction(
       int32 index, accessibility::AccessibleAction action,
       const BMessage& data) override;
@@ -636,86 +641,86 @@ class NGUI_EXPORT BColumnListView : public BView, public BInvoker {
        subrows. */
 
  private:
-  friend class BRow;
-  friend class BColumn;
-  friend class ColumnRowView;
-  friend class ColumnTitleView;
+  friend class Row;
+  friend class Column;
+  friend class details::ColumnRowView;
+  friend class details::ColumnTitleView;
 
   // A row as shown: its top in the row view and its level.
   struct VisibleRow {
-    BRow* row;
+    Row* row;
     float top;
     int32 level;
     float height;  // the look's (list_row_height())
   };
 
-  void _Init(BBorderStyle border, bool showHorizontalScrollBar);
-  void _LayoutChildren();
-  bool _BarsOverlay() const;
-  float _BottomRowHeight() const;
-  void _RowsChanged();
-  void _FixScrollBars();
-  const std::vector<VisibleRow>& _VisibleRows() const;
-  int32 _VisibleIndexOf(const BRow* row) const;
-  const VisibleRow* _VisibleRowAt(float y) const;
-  float _ContentWidth() const;
-  float _ContentHeight() const;
-  float _ColumnLeft(const BColumn* column) const;
-  BColumn* _FirstVisibleColumn() const;
-  gfx::Rect _LatchRect(const VisibleRow& row) const;
-  gfx::Rect _FieldRect(const VisibleRow& row, const BColumn* column) const;
-  float _TitleHeight() const;
-  float _DefaultRowHeight() const;
-  gfx::Color _Color(BColumnListViewColor which,
-                    const look::Palette& palette) const;
+  void init(BBorderStyle border, bool show_horizontal_scroll_bar);
+  void layout_children();
+  bool bars_overlay() const;
+  float bottom_row_height() const;
+  void rows_changed();
+  void fix_scroll_bars();
+  const std::vector<VisibleRow>& visible_rows() const;
+  int32 visible_index_of(const Row* row) const;
+  const VisibleRow* visible_row_at(float y) const;
+  float content_width() const;
+  float content_height() const;
+  float column_left(const Column* column) const;
+  Column* first_visible_column() const;
+  gfx::Rect latch_rect(const VisibleRow& row) const;
+  gfx::Rect field_rect(const VisibleRow& row, const Column* column) const;
+  float title_height() const;
+  float default_row_height() const;
+  gfx::Color color_in(ColumnListViewColor which,
+                      const look::Palette& palette) const;
 
-  std::vector<std::unique_ptr<BRow>>* _Siblings(BRow* parent);
-  const std::vector<std::unique_ptr<BRow>>* _Siblings(const BRow* parent) const;
-  bool _Owns(const BRow* row) const;
-  bool _Sorting() const;
-  bool _RowLess(const BRow* a, const BRow* b) const;
-  void _SortRows(std::vector<std::unique_ptr<BRow>>& rows);
-  void _SortAll();
-  int32 _InsertIndex(const std::vector<std::unique_ptr<BRow>>& rows,
-                     const BRow* row, int32 index) const;
-  void _Attach(BRow* row, BRow* parent);
-  std::unique_ptr<BRow> _RemoveRow(BRow* row, bool* selectionChanged);
-  bool _DeselectHidden();
-  bool _DeselectSubtree(BRow* row, bool includeSelf);
-  void _ForgetSubtree(BRow* row);
-  void _FixFocusAfterHiding(int32 visibleIndex);
+  std::vector<std::unique_ptr<Row>>* siblings(Row* parent);
+  const std::vector<std::unique_ptr<Row>>* siblings(const Row* parent) const;
+  bool owns(const Row* row) const;
+  bool sorting() const;
+  bool row_less(const Row* a, const Row* b) const;
+  void sort_rows(std::vector<std::unique_ptr<Row>>& rows);
+  void sort_all();
+  int32 insert_index(const std::vector<std::unique_ptr<Row>>& rows,
+                     const Row* row, int32 index) const;
+  void _Attach(Row* row, Row* parent);
+  std::unique_ptr<Row> take_row(Row* row, bool* selection_changed);
+  bool deselect_hidden();
+  bool deselect_subtree(Row* row, bool include_self);
+  void forget_subtree(Row* row);
+  void fix_focus_after_hiding(int32 visible_index);
 
-  bool _SelectOnly(BRow* row);
-  bool _SelectRange(BRow* from, BRow* to, bool extend);
-  void _NotifySelection();
-  void _ClickRow(BRow* row, BModifierFlags modifiers);
-  void _MoveFocus(int32 visibleIndex, BModifierFlags modifiers);
-  void _TitleClicked(BColumn* column, BModifierFlags modifiers);
-  int32 _IndexOfColumn(const BColumn* column) const;
-  int32 _CountVisibleColumns() const;
-  BModifierFlags _Modifiers() const;
+  bool select_only(Row* row);
+  bool select_range(Row* from, Row* to, bool extend);
+  void notify_selection();
+  void click_row(Row* row, BModifierFlags modifiers);
+  void move_focus(int32 visible_index, BModifierFlags modifiers);
+  void title_clicked(Column* column, BModifierFlags modifiers);
+  int32 index_of_column(const Column* column) const;
+  int32 count_visible_columns() const;
+  BModifierFlags modifiers() const;
 
-  std::vector<std::unique_ptr<BColumn>> fColumns;
-  std::vector<BColumn*> fSortColumns;
-  std::vector<std::unique_ptr<BRow>> fRows;
-  mutable std::vector<VisibleRow> fVisibleRows;
-  mutable bool fVisibleRowsValid = false;
-  std::array<std::optional<gfx::Color>, kColumnListViewColorCount> fColors;
-  ColumnTitleView* fTitleView = nullptr;
-  ColumnRowView* fRowView = nullptr;
-  BScrollBar* fHorizontalScrollBar = nullptr;
-  BScrollBar* fVerticalScrollBar = nullptr;
-  BView* fStatusView = nullptr;
-  BRow* fFocusRow = nullptr;
-  BRow* fAnchorRow = nullptr;
-  std::unique_ptr<BMessage> fSelectionMessage;
-  BListViewType fSelectionMode = BListViewType::MultipleSelection;
-  BBorderStyle fBorderStyle = BBorderStyle::None;
-  float fLatchWidth = 15.0f;
-  bool fSortingEnabled = true;
-  BColumnFlags fColumnFlags = BColumnFlag::Move | BColumnFlag::Resize |
-                              BColumnFlag::PopUp | BColumnFlag::Remove;
-  bool fMouseTracking = false;
+  std::vector<std::unique_ptr<Column>> columns_;
+  std::vector<Column*> sort_columns_;
+  std::vector<std::unique_ptr<Row>> rows_;
+  mutable std::vector<VisibleRow> visible_rows_;
+  mutable bool visible_rows_valid_ = false;
+  std::array<std::optional<gfx::Color>, column_list_view_color_count> colors_;
+  details::ColumnTitleView* title_view_ = nullptr;
+  details::ColumnRowView* row_view_ = nullptr;
+  widgets::ScrollBar* horizontal_scroll_bar_ = nullptr;
+  widgets::ScrollBar* vertical_scroll_bar_ = nullptr;
+  BView* status_view_ = nullptr;
+  Row* focus_row_ = nullptr;
+  Row* anchor_row_ = nullptr;
+  std::unique_ptr<BMessage> selection_message_;
+  ListViewType selection_mode_ = ListViewType::multiple_selection;
+  BBorderStyle border_style_ = BBorderStyle::None;
+  float latch_width_ = 15.0f;
+  bool sorting_enabled_ = true;
+  ColumnFlags column_flags_ = ColumnFlag::move | ColumnFlag::resize |
+                              ColumnFlag::pop_up | ColumnFlag::remove;
+  bool mouse_tracking_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

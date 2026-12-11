@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-// A window with a button and a label in the BeOS look: a BButton tracks
+// A window with a button and a label in the BeOS look: a Button tracks
 // the click as Haiku's does and sends its message to the window, which
-// counts the clicks in a BStringView; Enter clicks it too, as it is the
+// counts the clicks in a Label; Enter clicks it too, as it is the
 // default button. Closing the window quits the application. It shows the
 // toolkit end to end: the platform's events as messages to the window,
 // distributed to views; the controls drawing through the look into their
@@ -15,33 +15,33 @@
 // shaped by the text subsystem with the bundled Noto Sans (and the
 // system's fonts for characters it lacks), drawn by Skia with the same
 // font file; the layout keeping both centered when the
-// window is resized (layout::builder). Below them, in a BBox, a BSlider
-// drives a BStatusBar while its thumb moves (its modification message);
-// a BScrollView shows a list of check boxes that is longer than its room;
+// window is resized (layout::builder). Below them, in a GroupBox, a Slider
+// drives a StatusBar while its thumb moves (its modification message);
+// a ScrollView shows a list of check boxes that is longer than its room;
 // a SplitView puts both side by side with a splitter to drag, on the
-// first page of a BTabView whose second page says what this is. A BMenuBar
-// on top resets the counter (after asking in a BAlert), quits, or shows
+// first page of a BTabView whose second page says what this is. A MenuBar
+// on top resets the counter (after asking in a Alert), quits, or shows
 // that page and an about alert (its menus open in popups of the window;
-// Alt+Escape opens them from the keyboard, Alt+R resets). A BMenuField
-// chooses where the slider's hash marks are, a BSpinner sets its exact
-// value, a BOptionPopUp its thumb, and
-// a BSeparatorView heads the account fields; a right click on the label
-// opens a context menu (a BPopUpMenu) with the same commands as the
-// menus. A page of colors has a BColorControl, with Haiku's 256-color
-// palette at the click of a check box, color wells (BColorWell) in their
+// Alt+Escape opens them from the keyboard, Alt+R resets). A MenuField
+// chooses where the slider's hash marks are, a Spinner sets its exact
+// value, a OptionPopUp its thumb, and
+// a Separator heads the account fields; a right click on the label
+// opens a context menu (a PopUpMenu) with the same commands as the
+// menus. A page of colors has a ColorControl, with Haiku's 256-color
+// palette at the click of a check box, color wells (ColorWell) in their
 // three styles, which pick into the color control, and a mixer
-// (BChannelSlider) with a mute switch of pictures (BPictureButton). A
-// BTextView on a page of its own takes notes, styled by the Text menu
-// (Alt+B bold, Alt+L large, Alt+P plain); a BTextControl asks for a name,
+// (ChannelSlider) with a mute switch of pictures (PictureButton). A
+// TextView on a page of its own takes notes, styled by the Text menu
+// (Alt+B bold, Alt+L large, Alt+P plain); a TextField asks for a name,
 // and the label greets it when Enter is
-// pressed or the field is left. A page with lists shows a BListView (its
-// items dragged to another place) and a BOutlineListView marked as a
+// pressed or the field is left. A page with lists shows a ListView (its
+// items dragged to another place) and a OutlineListView marked as a
 // sidebar (macOS's look draws it as a source list); a page of files
-// a BColumnListView (sortable by each title, its columns to move, resize
+// a ColumnListView (sortable by each title, its columns to move, resize
 // and hide, its folders to expand).
 // Text dragged from another application drops into the notes; files
 // dropped on the window are listed in an alert. File > Open
-// shows the system's file dialog (BFilePanel). The texts are translated
+// shows the system's file dialog (FilePanel). The texts are translated
 // (B_TRANSLATE(), a German catalog comes with it; NGUI_LANGUAGE=x-pseudo
 // pseudo-localizes them).
 
@@ -170,10 +170,10 @@ std::shared_ptr<const gfx::Bitmap> TypeIcon(std::string_view type, float side) {
 
 // A file's name with its icon before it, as Tracker shows them in one
 // column: the indentation of the rows in folders then moves both.
-class IconNameField : public BStringField {
+class IconNameField : public widgets::StringField {
  public:
   IconNameField(std::string_view name, std::shared_ptr<const gfx::Bitmap> icon)
-      : BStringField(name), fIcon(std::move(icon)) {}
+      : widgets::StringField(name), fIcon(std::move(icon)) {}
 
   const gfx::Bitmap* Icon() const { return fIcon.get(); }
 
@@ -181,54 +181,55 @@ class IconNameField : public BStringField {
   std::shared_ptr<const gfx::Bitmap> fIcon;
 };
 
-class IconNameColumn : public BStringColumn {
+class IconNameColumn : public widgets::StringColumn {
  public:
-  using BStringColumn::BStringColumn;
+  using widgets::StringColumn::StringColumn;
 
-  void DrawField(BField* field, BView* owner, look::DrawContext& context,
-                 gfx::Rect rect, const gfx::Color& textColor) override {
+  void draw_field(widgets::Field* field, BView* owner,
+                  look::DrawContext& context, gfx::Rect rect,
+                  const gfx::Color& textColor) override {
     constexpr float side = 16;
     if (const auto* named = dynamic_cast<IconNameField*>(field);
         named != nullptr && named->Icon() != nullptr) {
       const gfx::Rect pixels = named->Icon()->bounds();
-      const float x = rect.x0 + kTextMargin;
+      const float x = rect.x0 + text_margin;
       const float y = std::round(rect.y0 + (rect.height() - side) / 2);
       context.canvas.draw_image(named->Icon()->image(),
                                 {0, 0, pixels.width(), pixels.height()},
                                 {x, y, x + side, y + side});
     }
-    rect.x0 += side + kTextMargin;
-    BStringColumn::DrawField(field, owner, context, rect, textColor);
+    rect.x0 += side + text_margin;
+    widgets::StringColumn::draw_field(field, owner, context, rect, textColor);
   }
 };
 
 // Haiku's icons at 16, 32 and 64 pixels, one size a row: those NewGUI
 // shows itself (alerts, notifications), file types, a flag. Each drawn for
 // the device pixels, so they stay sharp on screens of a higher density.
-// A list whose items are dragged to another place in it (BListView's
-// InitiateDrag() hook; the drag carries the item's index).
-class KitList : public BListView {
+// A list whose items are dragged to another place in it (ListView's
+// initiate_drag() hook; the drag carries the item's index).
+class KitList : public widgets::ListView {
  public:
-  explicit KitList(std::string_view name) : BListView(name) {}
+  explicit KitList(std::string_view name) : widgets::ListView(name) {}
 
-  bool InitiateDrag(gfx::Point /* where*/, int32 index,
-                    bool /* wasSelected*/) override {
+  bool initiate_drag(gfx::Point /* where*/, int32 index,
+                     bool /* wasSelected*/) override {
     BMessage drag(kMoveKit);
     (void)drag.AddInt32("index", index);
-    DragMessage(drag, ItemFrame(index));
+    DragMessage(drag, item_frame(index));
     return true;
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->WasDropped() && message->what == kMoveKit) {
       const int32 from = message->GetInt32("index", -1);
-      const int32 to = IndexOf(ConvertFromScreen(message->DropPoint()));
-      if (from >= 0 && to >= 0 && MoveItem(from, to)) {
-        Select(to);
+      const int32 to = index_of(ConvertFromScreen(message->DropPoint()));
+      if (from >= 0 && to >= 0 && move_item(from, to)) {
+        select(to);
       }
       return;
     }
-    BListView::MessageReceived(message);
+    widgets::ListView::MessageReceived(message);
   }
 };
 
@@ -293,9 +294,9 @@ class IconSheet : public BView {
 
 // The counter's label: a right click opens a context menu with the
 // commands of the menus, which sends them to the window.
-class CounterLabel : public BStringView {
+class CounterLabel : public widgets::Label {
  public:
-  CounterLabel() : BStringView("label", B_TRANSLATE("Not clicked yet")) {
+  CounterLabel() : widgets::Label("label", B_TRANSLATE("Not clicked yet")) {
     // screen readers announce the count as it changes
     SetLiveRegion(accessibility::AccessibleLive::polite);
   }
@@ -305,13 +306,13 @@ class CounterLabel : public BStringView {
     if (current == nullptr || (current->GetInt32("buttons", 0) & 2) == 0) {
       return;
     }
-    auto menu = std::make_unique<BPopUpMenu>("context", false, false);
-    menu->AddItem(std::make_unique<BMenuItem>(
+    auto menu = std::make_unique<widgets::PopUpMenu>("context", false, false);
+    menu->add_item(std::make_unique<widgets::MenuItem>(
         B_TRANSLATE("Reset"), std::make_unique<BMessage>(kReset)));
-    menu->AddItem(std::make_unique<BMenuItem>(
+    menu->add_item(std::make_unique<widgets::MenuItem>(
         B_TRANSLATE("About"), std::make_unique<BMessage>(kAbout)));
-    (void)BPopUpMenu::Go(std::move(menu), ConvertToScreen(where),
-                         {.autoInvoke = true});
+    (void)widgets::PopUpMenu::go(std::move(menu), ConvertToScreen(where),
+                                 {.auto_invoke = true});
   }
 };
 
@@ -325,22 +326,22 @@ class CounterWindow : public BWindow {
                     BWindowFlag::AutoUpdateSizeLimits) {
     auto label = std::make_unique<CounterLabel>();
     fLabel = label.get();
-    auto button = std::make_unique<BButton>(
+    auto button = std::make_unique<widgets::Button>(
         B_TRANSLATE("Click me"), std::make_unique<BMessage>(kClicked));
-    BButton* clickMe = button.get();
+    widgets::Button* clickMe = button.get();
     // Tooltips show when the mouse rests over a view (W6b).
     button->SetToolTip(B_TRANSLATE("Counts the clicks.\nEnter clicks it too."));
-    auto slider = std::make_unique<BSlider>(
+    auto slider = std::make_unique<widgets::Slider>(
         "slider", B_TRANSLATE("Value"), std::make_unique<BMessage>(kProgress),
         0, 100, BOrientation::Horizontal);
-    slider->SetModificationMessage(std::make_unique<BMessage>(kProgress));
-    slider->SetLimitLabels("0 %", "100 %");
-    slider->SetHashMarks(BHashMarkLocation::BottomOrRight);
-    slider->SetHashMarkCount(11);
+    slider->set_modification_message(std::make_unique<BMessage>(kProgress));
+    slider->set_limit_labels("0 %", "100 %");
+    slider->set_hash_marks(BHashMarkLocation::BottomOrRight);
+    slider->set_hash_mark_count(11);
     slider->SetToolTip(B_TRANSLATE("Drag the thumb or use the arrow keys"));
     fSlider = slider.get();
     // Where the slider's hash marks are, chosen in a menu field.
-    auto marks = std::make_unique<BPopUpMenu>("marks");
+    auto marks = std::make_unique<widgets::PopUpMenu>("marks");
     const std::pair<const char*, BHashMarkLocation> locations[] = {
         {B_TRANSLATE("None"), BHashMarkLocation::None},
         {B_TRANSLATE("Top"), BHashMarkLocation::TopOrLeft},
@@ -349,38 +350,41 @@ class CounterWindow : public BWindow {
     for (const auto& [name, location] : locations) {
       auto message = std::make_unique<BMessage>(kHashMarks);
       (void)message->AddInt32("where", static_cast<std::int32_t>(location));
-      marks->AddItem(std::make_unique<BMenuItem>(name, std::move(message)));
+      marks->add_item(
+          std::make_unique<widgets::MenuItem>(name, std::move(message)));
     }
-    marks->ItemAt(2)->SetMarked(true);
-    auto marksField = std::make_unique<BMenuField>(
+    marks->item_at(2)->set_marked(true);
+    auto marksField = std::make_unique<widgets::MenuField>(
         "marks", B_TRANSLATE("Hash marks:"), std::move(marks));
     marksField->SetToolTip(B_TRANSLATE("Where the slider draws its marks"));
     // the slider's thumb, an option pop-up: its value is the chosen
-    // option's (BThumbStyle)
-    // the slider's value as a number to step or type, a BSpinner
+    // option's (ThumbStyle)
+    // the slider's value as a number to step or type, a Spinner
     auto exact =
-        std::make_unique<BSpinner>("exact", B_TRANSLATE("Exact value:"),
-                                   std::make_unique<BMessage>(kExact));
-    exact->SetRange(0, 100);
+        std::make_unique<widgets::Spinner>("exact", B_TRANSLATE("Exact value:"),
+                                           std::make_unique<BMessage>(kExact));
+    exact->set_range(0, 100);
     fExact = exact.get();
-    auto thumb = std::make_unique<BOptionPopUp>(
+    auto thumb = std::make_unique<widgets::OptionPopUp>(
         "thumb", B_TRANSLATE("Thumb:"), std::make_unique<BMessage>(kThumb));
-    (void)thumb->AddOption(B_TRANSLATE("Block"),
-                           static_cast<std::int32_t>(BThumbStyle::Block));
-    (void)thumb->AddOption(B_TRANSLATE("Triangle"),
-                           static_cast<std::int32_t>(BThumbStyle::Triangle));
-    auto name = std::make_unique<BTextControl>(
+    (void)thumb->add_option(
+        B_TRANSLATE("Block"),
+        static_cast<std::int32_t>(widgets::ThumbStyle::block));
+    (void)thumb->add_option(
+        B_TRANSLATE("Triangle"),
+        static_cast<std::int32_t>(widgets::ThumbStyle::triangle));
+    auto name = std::make_unique<widgets::TextField>(
         "name", B_TRANSLATE("Name:"), "", std::make_unique<BMessage>(kName));
     name->SetToolTip(B_TRANSLATE("Enter sends the name"));
     fName = name.get();
     // a password field: its text view hides typing (bullets)
-    auto password = std::make_unique<BTextControl>(
+    auto password = std::make_unique<widgets::TextField>(
         "password", B_TRANSLATE("Password:"), "", nullptr);
-    password->TextView()->HideTyping(true);
+    password->text_view()->hide_typing(true);
     password->SetToolTip(B_TRANSLATE("Shown as bullets; cannot be copied"));
-    auto status =
-        std::make_unique<BStatusBar>("status", B_TRANSLATE("Progress: "), " %");
-    status->SetTo(0, {}, "0");
+    auto status = std::make_unique<widgets::StatusBar>(
+        "status", B_TRANSLATE("Progress: "), " %");
+    status->set_to(0, {}, "0");
     fStatus = status.get();
 
     // The slider and the status bar in a labeled box.
@@ -391,12 +395,12 @@ class CounterWindow : public BWindow {
         .add(std::move(exact))
         .add(std::move(marksField))
         .add(std::move(thumb))
-        .add(std::make_unique<BSeparatorView>(B_TRANSLATE("Account")))
+        .add(std::make_unique<widgets::Separator>(B_TRANSLATE("Account")))
         .add(std::move(name))
         .add(std::move(password))
         .add(std::move(status));
-    auto box = std::make_unique<BBox>("progress box");
-    box->SetLabel(B_TRANSLATE("Progress"));
+    auto box = std::make_unique<widgets::GroupBox>("progress box");
+    box->set_label(B_TRANSLATE("Progress"));
     box->AddChild(std::move(progress));
 
     // A list of options, longer than the room for it: the scroll view
@@ -405,12 +409,12 @@ class CounterWindow : public BWindow {
     layout::builder::Group<> optionsBuilder(options.get());
     optionsBuilder.set_insets(layout::use_half_item_insets);
     for (int i = 1; i <= 12; i++) {
-      auto option =
-          std::make_unique<BCheckBox>("Option " + std::to_string(i), nullptr);
+      auto option = std::make_unique<widgets::CheckBox>(
+          "Option " + std::to_string(i), nullptr);
       option->SetToolTip("Check box " + std::to_string(i) + " of 12");
       optionsBuilder.add(std::move(option));
     }
-    auto scrollView = std::make_unique<BScrollView>(
+    auto scrollView = std::make_unique<widgets::ScrollView>(
         "options", std::move(options), BViewFlags{}, false, true);
     scrollView->SetExplicitMinSize({layout::size_unset, 60});
     scrollView->SetExplicitPreferredSize({layout::size_unset, 110});
@@ -420,14 +424,14 @@ class CounterWindow : public BWindow {
     layout::builder::Split<>(split.get())
         .add(std::move(box), 2.0f)
         .add(std::move(scrollView), 1.0f);
-    auto tabs = std::make_unique<BTabView>("tabs");
-    tabs->AddTab(std::move(split));
-    tabs->TabAt(0)->SetLabel(B_TRANSLATE("Panels"));
+    auto tabs = std::make_unique<widgets::TabView>("tabs");
+    tabs->add_tab(std::move(split));
+    tabs->tab_at(0)->set_label(B_TRANSLATE("Panels"));
     // A page to type notes on: a text view that scrolls, styled by the
     // Text menu.
-    auto notes = std::make_unique<BTextView>("notes");
-    notes->SetStylable(true);
-    notes->SetText(
+    auto notes = std::make_unique<widgets::TextView>("notes");
+    notes->set_stylable(true);
+    notes->set_text(
         "Type here. Shift and the arrows select, a double click selects "
         "a word, a triple click a line. The Text menu styles the selection.\n"
         "Characters the bundled Noto Sans lacks come from the system's fonts: "
@@ -437,10 +441,10 @@ class CounterWindow : public BWindow {
         "\u0645\u0631\u062d\u0628\u0627\n"
         "\u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd!\n");
     fNotes = notes.get();
-    auto notesScroll = std::make_unique<BScrollView>(
+    auto notesScroll = std::make_unique<widgets::ScrollView>(
         "notes scroll", std::move(notes), BViewFlags{}, false, true);
-    tabs->AddTab(std::move(notesScroll));
-    tabs->TabAt(1)->SetLabel(B_TRANSLATE("Notes"));
+    tabs->add_tab(std::move(notesScroll));
+    tabs->tab_at(1)->set_label(B_TRANSLATE("Notes"));
     // A page with a list: a double click or Enter names the item in the
     // label; an item dragged to another place moves there.
     auto kits = std::make_unique<KitList>("kits");
@@ -448,84 +452,85 @@ class CounterWindow : public BWindow {
          {"Application Kit", "Interface Kit", "Storage Kit", "Support Kit",
           "Media Kit", "Network Kit", "Game Kit", "Device Kit",
           "Translation Kit", "Mail Kit"}) {
-      kits->AddItem(std::make_unique<BStringItem>(kit));
+      kits->add_item(std::make_unique<widgets::StringItem>(kit));
     }
-    kits->ItemAt(6)->SetEnabled(false);
-    kits->SetInvocationMessage(std::make_unique<BMessage>(kChosen));
+    kits->item_at(6)->set_enabled(false);
+    kits->set_invocation_message(std::make_unique<BMessage>(kChosen));
     fKits = kits.get();
-    auto kitsScroll = std::make_unique<BScrollView>(
+    auto kitsScroll = std::make_unique<widgets::ScrollView>(
         "kits scroll", std::move(kits), BViewFlags{}, false, true);
     // Beside it an outline of the classes: the latches or Right and
     // Left expand and collapse. Marked as a sidebar, drawn as one where
     // the look has its own (macOS's source list), else as any list.
-    auto classes = std::make_unique<BOutlineListView>("classes");
-    classes->SetSidebar(true);
+    auto classes = std::make_unique<widgets::OutlineListView>("classes");
+    classes->set_sidebar(true);
     const std::pair<const char*, std::uint32_t> outline[] = {
-        {"Interface Kit", 0}, {"Controls", 1},         {"BButton", 2},
-        {"BCheckBox", 2},     {"BSlider", 2},          {"Lists", 1},
-        {"BListView", 2},     {"BOutlineListView", 2}, {"Text", 1},
-        {"BTextView", 2},     {"BTextControl", 2},     {"Application Kit", 0},
+        {"Interface Kit", 0}, {"Controls", 1},        {"Button", 2},
+        {"CheckBox", 2},      {"Slider", 2},          {"Lists", 1},
+        {"ListView", 2},      {"OutlineListView", 2}, {"Text", 1},
+        {"TextView", 2},      {"TextField", 2},       {"Application Kit", 0},
         {"BLooper", 1},       {"BMessage", 1}};
     for (const auto& [className, level] : outline) {
-      classes->AddItem(std::make_unique<BStringItem>(className, level));
+      classes->add_item(
+          std::make_unique<widgets::StringItem>(className, level));
     }
-    classes->Collapse(classes->FullListItemAt(8));
-    classes->SetInvocationMessage(std::make_unique<BMessage>(kChosen));
+    classes->collapse(classes->full_list_item_at(8));
+    classes->set_invocation_message(std::make_unique<BMessage>(kChosen));
     fClasses = classes.get();
-    auto classesScroll = std::make_unique<BScrollView>(
+    auto classesScroll = std::make_unique<widgets::ScrollView>(
         "classes scroll", std::move(classes), BViewFlags{}, false, true);
     auto lists = std::make_unique<layout::SplitView>(BOrientation::Horizontal);
     layout::builder::Split<>(lists.get())
         .add(std::move(kitsScroll), 1.0f)
         .add(std::move(classesScroll), 1.0f);
-    tabs->AddTab(std::move(lists));
-    tabs->TabAt(2)->SetLabel(B_TRANSLATE("Lists"));
-    tabs->AddTab(MakeFiles());
-    tabs->TabAt(3)->SetLabel(B_TRANSLATE("Files"));
+    tabs->add_tab(std::move(lists));
+    tabs->tab_at(2)->set_label(B_TRANSLATE("Lists"));
+    tabs->add_tab(MakeFiles());
+    tabs->tab_at(3)->set_label(B_TRANSLATE("Files"));
     // scrolled sideways rather than widening the window
-    auto iconsScroll = std::make_unique<BScrollView>(
+    auto iconsScroll = std::make_unique<widgets::ScrollView>(
         "icons scroll", std::make_unique<IconSheet>(), BViewFlags{}, true,
         false);
     iconsScroll->SetExplicitMinSize({100, layout::size_unset});
     iconsScroll->SetExplicitPreferredSize({300, layout::size_unset});
     iconsScroll->SetExplicitMaxSize(
         {layout::size_unlimited, layout::size_unlimited});
-    tabs->AddTab(std::move(iconsScroll));
-    tabs->TabAt(4)->SetLabel(B_TRANSLATE("Icons"));
-    tabs->AddTab(MakeColors());
-    tabs->TabAt(5)->SetLabel(B_TRANSLATE("Colors"));
+    tabs->add_tab(std::move(iconsScroll));
+    tabs->tab_at(4)->set_label(B_TRANSLATE("Icons"));
+    tabs->add_tab(MakeColors());
+    tabs->tab_at(5)->set_label(B_TRANSLATE("Colors"));
     // A string view is no larger than its text; as a page it takes the
     // tab view's room, or the window could not become wider (a card
     // layout is no wider than its narrowest page).
-    auto about = std::make_unique<BStringView>(
+    auto about = std::make_unique<widgets::Label>(
         "About", "NewGUI: Haiku's Interface Kit on SDL3 and Skia");
     about->SetExplicitMaxSize({layout::size_unlimited, layout::size_unlimited});
-    tabs->AddTab(std::move(about));
+    tabs->add_tab(std::move(about));
 
     // The menus. The look menu has every look the backend can draw;
     // choosing one switches all windows at once.
-    auto looks = std::make_unique<BMenu>(B_TRANSLATE("Look"));
-    looks->SetRadioMode(true);
+    auto looks = std::make_unique<widgets::Menu>(B_TRANSLATE("Look"));
+    looks->set_radio_mode(true);
     const std::string current(
         look::LookRegistry::get_default().current()->info().id);
     for (const look::LookInfo& look :
          look::LookRegistry::get_default().available()) {
       auto message = std::make_unique<BMessage>(kLook);
       (void)message->AddString("id", std::string(look.id));
-      auto item =
-          std::make_unique<BMenuItem>(look.display_name, std::move(message));
-      item->SetMarked(look.id == current);
-      looks->AddItem(std::move(item));
+      auto item = std::make_unique<widgets::MenuItem>(look.display_name,
+                                                      std::move(message));
+      item->set_marked(look.id == current);
+      looks->add_item(std::move(item));
     }
     // blending in linear light, for all windows (specification 24.1)
-    auto optionsMenu = std::make_unique<BMenu>(B_TRANSLATE("Options"));
-    auto blending = std::make_unique<BMenuItem>(
+    auto optionsMenu = std::make_unique<widgets::Menu>(B_TRANSLATE("Options"));
+    auto blending = std::make_unique<widgets::MenuItem>(
         B_TRANSLATE("Linear blending"), std::make_unique<BMessage>(kBlending));
-    blending->SetMarked(BApplication::Blending() ==
-                        gfx::extension::Blending::linear);
+    blending->set_marked(BApplication::Blending() ==
+                         gfx::extension::Blending::linear);
     fBlending = blending.get();
-    optionsMenu->AddItem(std::move(blending));
-    auto menuBar = std::make_unique<BMenuBar>("menu bar");
+    optionsMenu->add_item(std::move(blending));
+    auto menuBar = std::make_unique<widgets::MenuBar>("menu bar");
     layout::builder::Menu<>(menuBar.get())
         .add_menu(B_TRANSLATE("File"))
         .add_item(B_TRANSLATE("Open\u2026"), kOpen, 'O')
@@ -577,33 +582,33 @@ class CounterWindow : public BWindow {
         .add(std::move(tabs))
         .end();
 
-    clickMe->MakeDefault(true);
+    clickMe->make_default(true);
   }
 
   void MessageReceived(BMessage* message) override {
     if (message->what == kProgress) {
-      const std::int32_t value = fSlider->Value();
-      fStatus->SetTo(static_cast<float>(value), {}, std::to_string(value));
+      const std::int32_t value = fSlider->value();
+      fStatus->set_to(static_cast<float>(value), {}, std::to_string(value));
       // invokes only if the value changed, so no loop
-      fExact->SetValue(value);
+      fExact->set_value(value);
       return;
     }
     if (message->what == kWell) {
       // a well's color into the color control
       const auto* source =
           static_cast<const BView*>(message->GetPointer("source", nullptr));
-      if (const auto* well = dynamic_cast<const BColorWell*>(source)) {
-        fColor->SetValue(well->Color());
+      if (const auto* well = dynamic_cast<const widgets::ColorWell*>(source)) {
+        fColor->set_value(well->color());
       }
     }
     if (message->what == kColor || message->what == kWell) {
-      const gfx::Color color = fColor->ValueAsColor();
+      const gfx::Color color = fColor->value_as_color();
       char hex[8];
       std::snprintf(hex, sizeof(hex), "#%02x%02x%02x",
                     static_cast<unsigned>(std::lround(color.r * 255)),
                     static_cast<unsigned>(std::lround(color.g * 255)),
                     static_cast<unsigned>(std::lround(color.b * 255)));
-      fLabel->SetText(B_TRANSLATE("Color: ") + std::string(hex));
+      fLabel->set_text(B_TRANSLATE("Color: ") + std::string(hex));
       return;
     }
     if (message->what == kMixer) {
@@ -612,75 +617,75 @@ class CounterWindow : public BWindow {
            i++) {
         values += (i > 0 ? ", " : "") + std::to_string(*value);
       }
-      fLabel->SetText(B_TRANSLATE("Mixer: ") + values);
+      fLabel->set_text(B_TRANSLATE("Mixer: ") + values);
       return;
     }
     if (message->what == kMute) {
-      fLabel->SetText(message->GetInt32("be:value", 0) == kControlOn
-                          ? B_TRANSLATE("Muted")
-                          : B_TRANSLATE("Sound on"));
+      fLabel->set_text(message->GetInt32("be:value", 0) == widgets::control_on
+                           ? B_TRANSLATE("Muted")
+                           : B_TRANSLATE("Sound on"));
       return;
     }
     if (message->what == kPaletteMode) {
-      fColor->SetPaletteMode(fPalette->Value() == kControlOn);
+      fColor->set_palette_mode(fPalette->value() == widgets::control_on);
       return;
     }
     if (message->what == kExact) {
-      fSlider->SetValue(fExact->Value());
-      const std::int32_t value = fSlider->Value();
-      fStatus->SetTo(static_cast<float>(value), {}, std::to_string(value));
+      fSlider->set_value(fExact->value());
+      const std::int32_t value = fSlider->value();
+      fStatus->set_to(static_cast<float>(value), {}, std::to_string(value));
       return;
     }
     if (message->what == kName) {
-      const std::string name(fName->Text());
-      fLabel->SetText(name.empty() ? B_TRANSLATE("Not clicked yet")
-                                   : B_TRANSLATE("Hello, ") + name);
+      const std::string name(fName->text());
+      fLabel->set_text(name.empty() ? B_TRANSLATE("Not clicked yet")
+                                    : B_TRANSLATE("Hello, ") + name);
       return;
     }
     if (message->what == kChosen && message->GetPointer("source", nullptr) ==
                                         static_cast<const BView*>(fFiles)) {
       // the table: the name of the selected row
-      if (const BRow* row = fFiles->CurrentSelection()) {
+      if (const widgets::Row* row = fFiles->current_selection()) {
         if (const auto* name =
-                dynamic_cast<const BStringField*>(row->GetField(0))) {
-          fLabel->SetText(B_TRANSLATE("Chosen: ") + name->String());
+                dynamic_cast<const widgets::StringField*>(row->get_field(0))) {
+          fLabel->set_text(B_TRANSLATE("Chosen: ") + name->string());
         }
       }
       return;
     }
     if (message->what == kChosen) {
       // the list or the outline
-      const BListView* source = fKits;
+      const widgets::ListView* source = fKits;
       if (message->GetPointer("source", nullptr) ==
-          static_cast<const BListView*>(fClasses)) {
+          static_cast<const widgets::ListView*>(fClasses)) {
         source = fClasses;
       }
-      const auto* item = dynamic_cast<const BStringItem*>(
-          source->ItemAt(message->GetInt32("index", -1)));
+      const auto* item = dynamic_cast<const widgets::StringItem*>(
+          source->item_at(message->GetInt32("index", -1)));
       if (item != nullptr) {
-        fLabel->SetText(B_TRANSLATE("Chosen: ") + item->Text());
+        fLabel->set_text(B_TRANSLATE("Chosen: ") + item->text());
       }
       return;
     }
     if (message->what == kThumb) {
-      fSlider->SetStyle(
-          static_cast<BThumbStyle>(message->GetInt32("be:value", 0)));
+      fSlider->set_style(
+          static_cast<widgets::ThumbStyle>(message->GetInt32("be:value", 0)));
       return;
     }
     if (message->what == kHashMarks) {
-      fSlider->SetHashMarks(
+      fSlider->set_hash_marks(
           static_cast<BHashMarkLocation>(message->GetInt32("where", 0)));
       return;
     }
     if (message->what == kReset) {
       // asks first: "Cancel" (Escape) or "Reset" (Enter); the answer
       // comes back as kResetAnswered with "which"
-      auto alert = std::make_unique<BAlert>(
+      auto alert = std::make_unique<widgets::Alert>(
           B_TRANSLATE("Reset"), B_TRANSLATE("Reset the click counter?"),
           B_TRANSLATE("Cancel"), B_TRANSLATE("Reset"), "",
-          BButtonWidth::AsUsual, BAlertType::Warning);
-      alert->SetShortcut(0, keys::kEscape);
-      (void)BAlert::Go(
+          BButtonWidth::AsUsual, widgets::AlertType::warning);
+      alert->set_shortcut(0, keys::kEscape);
+      (void)widgets::Alert::go(
           std::move(alert),
           std::make_unique<BInvoker>(std::make_unique<BMessage>(kResetAnswered),
                                      BMessenger(this)));
@@ -689,7 +694,7 @@ class CounterWindow : public BWindow {
     if (message->what == kResetAnswered) {
       if (message->GetInt32("which", 0) == 1) {
         fClicks = 0;
-        fLabel->SetText(B_TRANSLATE("Not clicked yet"));
+        fLabel->set_text(B_TRANSLATE("Not clicked yet"));
       }
       return;
     }
@@ -699,19 +704,19 @@ class CounterWindow : public BWindow {
       return;
     }
     if (message->what == kOpen) {
-      // the system's file dialog (BFilePanel); the choice comes as
+      // the system's file dialog (FilePanel); the choice comes as
       // kRefsReceived, then kCancel as it closes
       if (fOpenPanel == nullptr) {
-        fOpenPanel = std::make_unique<BFilePanel>(BFilePanelMode::Open,
-                                                  BMessenger(this));
-        fOpenPanel->SetTitle(B_TRANSLATE("Open files"));
-        fOpenPanel->AddFilter(B_TRANSLATE("Text"), "txt;md");
-        fOpenPanel->AddFilter(B_TRANSLATE("All files"), "*");
+        fOpenPanel = std::make_unique<widgets::FilePanel>(
+            widgets::FilePanelMode::open, BMessenger(this));
+        fOpenPanel->set_title(B_TRANSLATE("Open files"));
+        fOpenPanel->add_filter(B_TRANSLATE("Text"), "txt;md");
+        fOpenPanel->add_filter(B_TRANSLATE("All files"), "*");
       }
-      if (auto shown = fOpenPanel->Show(); !shown.has_value()) {
-        (void)BAlert::Go(
-            std::make_unique<BAlert>(B_TRANSLATE("Open"), shown.error().message,
-                                     B_TRANSLATE("OK")),
+      if (auto shown = fOpenPanel->show(); !shown.has_value()) {
+        (void)widgets::Alert::go(
+            std::make_unique<widgets::Alert>(
+                B_TRANSLATE("Open"), shown.error().message, B_TRANSLATE("OK")),
             [](int32) {});
       }
       return;
@@ -722,9 +727,10 @@ class CounterWindow : public BWindow {
            i++) {
         text += "\n" + std::string(*path);
       }
-      (void)BAlert::Go(std::make_unique<BAlert>(B_TRANSLATE("Open"), text,
-                                                B_TRANSLATE("OK")),
-                       [](int32) {});
+      (void)widgets::Alert::go(
+          std::make_unique<widgets::Alert>(B_TRANSLATE("Open"), text,
+                                           B_TRANSLATE("OK")),
+          [](int32) {});
       return;
     }
     if (message->what == kCancel) {
@@ -738,9 +744,10 @@ class CounterWindow : public BWindow {
            i++) {
         text += "\n" + std::string(*path);
       }
-      (void)BAlert::Go(std::make_unique<BAlert>(B_TRANSLATE("Drop"), text,
-                                                B_TRANSLATE("OK")),
-                       [](int32) {});
+      (void)widgets::Alert::go(
+          std::make_unique<widgets::Alert>(B_TRANSLATE("Drop"), text,
+                                           B_TRANSLATE("OK")),
+          [](int32) {});
       return;
     }
     if (message->what == kLook) {
@@ -754,8 +761,8 @@ class CounterWindow : public BWindow {
     }
     if (message->what == kBlending) {
       // every window blends anew, the icons stay as Haiku draws them
-      const bool linear = !fBlending->IsMarked();
-      fBlending->SetMarked(linear);
+      const bool linear = !fBlending->is_marked();
+      fBlending->set_marked(linear);
       BApplication::SetBlending(linear ? gfx::extension::Blending::linear
                                        : gfx::extension::Blending::encoded);
       return;
@@ -777,7 +784,7 @@ class CounterWindow : public BWindow {
     if (message->what == kAbout) {
       // an info alert, which only needs to be closed
       // the last page, "About"
-      fTabs->Select(fTabs->CountTabs() - 1);
+      fTabs->select(fTabs->count_tabs() - 1);
       // with today's date and a number as the user's locale writes them
       const std::time_t now = std::time(nullptr);
       const std::string text =
@@ -789,9 +796,10 @@ class CounterWindow : public BWindow {
           locale::TimeFormat().format(now,
                                       locale::TimeFormatStyle::short_form) +
           "\n" + locale::NumberFormat().format(1234567.89, 2);
-      (void)BAlert::Go(std::make_unique<BAlert>(B_TRANSLATE("About"), text,
-                                                B_TRANSLATE("OK")),
-                       [](int32) {});
+      (void)widgets::Alert::go(
+          std::make_unique<widgets::Alert>(B_TRANSLATE("About"), text,
+                                           B_TRANSLATE("OK")),
+          [](int32) {});
       return;
     }
     if (message->what != kClicked) {
@@ -805,56 +813,56 @@ class CounterWindow : public BWindow {
     if (const std::size_t at = text.find("%d"); at != std::string::npos) {
       text.replace(at, 2, std::to_string(fClicks));
     }
-    fLabel->SetText(text);
+    fLabel->set_text(text);
   }
 
  private:
-  BStringView* fLabel = nullptr;
-  BSlider* fSlider = nullptr;
-  BSpinner* fExact = nullptr;
-  BColorControl* fColor = nullptr;
-  BCheckBox* fPalette = nullptr;
-  BListView* fKits = nullptr;
-  BOutlineListView* fClasses = nullptr;
-  BColumnListView* fFiles = nullptr;
-  BMenuItem* fBlending = nullptr;
-  BStatusBar* fStatus = nullptr;
-  BTabView* fTabs = nullptr;
-  std::unique_ptr<BFilePanel> fOpenPanel;
-  BTextView* fNotes = nullptr;
+  widgets::Label* fLabel = nullptr;
+  widgets::Slider* fSlider = nullptr;
+  widgets::Spinner* fExact = nullptr;
+  widgets::ColorControl* fColor = nullptr;
+  widgets::CheckBox* fPalette = nullptr;
+  widgets::ListView* fKits = nullptr;
+  widgets::OutlineListView* fClasses = nullptr;
+  widgets::ColumnListView* fFiles = nullptr;
+  widgets::MenuItem* fBlending = nullptr;
+  widgets::StatusBar* fStatus = nullptr;
+  widgets::TabView* fTabs = nullptr;
+  std::unique_ptr<widgets::FilePanel> fOpenPanel;
+  widgets::TextView* fNotes = nullptr;
 
   // The page of files: folders with their files, by name, size and date;
   // a double click or Enter names the row in the label. Left of the
   // horizontal scroll bar, how many files there are.
-  // A page with a BColorControl (its ramps, or Haiku's 256-color palette
+  // A page with a ColorControl (its ramps, or Haiku's 256-color palette
   // with the check box); a chosen color is shown in the label.
   std::unique_ptr<BView> MakeColors() {
     auto page = std::make_unique<BView>(gfx::Rect{0, 0, 420, 230}, "colors",
                                         kFollowAll, BViewFlag::WillDraw);
     page->SetViewUIColor(look::ColorRole::panel_background);
-    fColor = static_cast<BColorControl*>(
-        page->AddChild(std::make_unique<BColorControl>(
-            gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8.0f, "color",
-            std::make_unique<BMessage>(kColor))));
-    fColor->SetValue(gfx::Color::from_rgba8(51, 102, 152));
+    fColor = static_cast<widgets::ColorControl*>(
+        page->AddChild(std::make_unique<widgets::ColorControl>(
+            gfx::Point{10, 10}, widgets::ColorControlLayout::cells32x8, 8.0f,
+            "color", std::make_unique<BMessage>(kColor))));
+    fColor->set_value(gfx::Color::from_rgba8(51, 102, 152));
     const float below = fColor->Frame().y1 + 10;
-    fPalette =
-        static_cast<BCheckBox*>(page->AddChild(std::make_unique<BCheckBox>(
+    fPalette = static_cast<widgets::CheckBox*>(
+        page->AddChild(std::make_unique<widgets::CheckBox>(
             gfx::Rect{10, below, 300, below + 20}, "palette",
             B_TRANSLATE("Haiku's 256-color palette"),
             std::make_unique<BMessage>(kPaletteMode))));
-    // a mixer of three channels (BChannelSlider): the primary button
+    // a mixer of three channels (ChannelSlider): the primary button
     // moves them together, the secondary one alone
     const float mixerTop = below + 30;
-    auto mixer = std::make_unique<BChannelSlider>(
+    auto mixer = std::make_unique<widgets::ChannelSlider>(
         gfx::Rect{10, mixerTop, 260, mixerTop + 80}, "mixer",
         B_TRANSLATE("Mixer"), std::make_unique<BMessage>(kMixer), 3);
-    mixer->SetLimitLabels("0", "100");
+    mixer->set_limit_labels("0", "100");
     for (int32 channel = 0; channel < 3; channel++) {
-      (void)mixer->SetValueFor(channel, 25 * (channel + 1));
+      (void)mixer->set_value_for(channel, 25 * (channel + 1));
     }
     (void)page->AddChild(std::move(mixer));
-    // beside it a mute switch of pictures (BPictureButton, two states):
+    // beside it a mute switch of pictures (PictureButton, two states):
     // a green light while the sound is on, a red one while muted
     const auto lamp = [](gfx::Color fill, gfx::Color light) {
       gfx::Canvas canvas({0, 0, 32, 32});
@@ -863,13 +871,14 @@ class CounterWindow : public BWindow {
       canvas.fill_ellipse({10, 10, 22, 22}, gfx::Paint{.color = light});
       return gfx::Picture(canvas.finish());
     };
-    auto mute = std::make_unique<BPictureButton>(
+    auto mute = std::make_unique<widgets::PictureButton>(
         gfx::Rect{275, mixerTop + 24, 307, mixerTop + 56}, "mute",
         lamp(gfx::Color::from_rgba8(90, 90, 90),
              gfx::Color::from_rgba8(110, 220, 90)),
         lamp(gfx::Color::from_rgba8(150, 30, 30),
              gfx::Color::from_rgba8(255, 120, 100)),
-        std::make_unique<BMessage>(kMute), BPictureButtonBehavior::TwoState);
+        std::make_unique<BMessage>(kMute),
+        widgets::PictureButtonBehavior::two_state);
     mute->SetAccessibleName(B_TRANSLATE("Mute"));
     (void)page->AddChild(std::move(mute));
     // color wells in their three styles: a click opens a picker
@@ -879,10 +888,10 @@ class CounterWindow : public BWindow {
     const char* const names[] = {"well", "minimal well", "expanded well"};
     for (int index = 0; index < 3; index++) {
       const float top = mixerTop + static_cast<float>(index) * 32;
-      auto well = std::make_unique<BColorWell>(
+      auto well = std::make_unique<widgets::ColorWell>(
           gfx::Rect{330, top, 410, top + 28}, names[index],
           std::make_unique<BMessage>(kWell), styles[index]);
-      well->SetColor(gfx::Color::from_rgba8(51, 102, 152));
+      well->set_color(gfx::Color::from_rgba8(51, 102, 152));
       well->SetAccessibleName(B_TRANSLATE("Color"));
       (void)page->AddChild(std::move(well));
     }
@@ -890,21 +899,21 @@ class CounterWindow : public BWindow {
   }
 
   std::unique_ptr<BView> MakeFiles() {
-    auto files = std::make_unique<BColumnListView>(
+    auto files = std::make_unique<widgets::ColumnListView>(
         "files", BViewFlag::Navigable, BBorderStyle::Plain);
     files->SetAccessibleName(B_TRANSLATE("Files"));
     auto name = std::make_unique<IconNameColumn>(B_TRANSLATE("Name"), 200.0f,
                                                  80.0f, 420.0f);
-    BColumn* nameColumn = name.get();
-    files->AddColumn(std::move(name), 0);
-    files->AddColumn(
-        std::make_unique<BSizeColumn>(B_TRANSLATE("Size"), 90.0f, 50.0f, 200.0f,
-                                      BHorizontalAlignment::Right),
-        1);
-    files->AddColumn(std::make_unique<BDateColumn>(B_TRANSLATE("Modified"),
-                                                   170.0f, 60.0f, 400.0f),
-                     2);
-    files->SetSortColumn(nameColumn, false, true);
+    widgets::Column* nameColumn = name.get();
+    files->add_column(std::move(name), 0);
+    files->add_column(std::make_unique<widgets::SizeColumn>(
+                          B_TRANSLATE("Size"), 90.0f, 50.0f, 200.0f,
+                          BHorizontalAlignment::Right),
+                      1);
+    files->add_column(std::make_unique<widgets::DateColumn>(
+                          B_TRANSLATE("Modified"), 170.0f, 60.0f, 400.0f),
+                      2);
+    files->set_sort_column(nameColumn, false, true);
 
     struct File {
       const char* folder;
@@ -919,50 +928,50 @@ class CounterWindow : public BWindow {
                          {nullptr, "README", 1'024, 1'764'100'000}};
     auto row = [](const char* rowName, std::optional<std::uint64_t> size,
                   std::time_t modified) {
-      auto made = std::make_unique<BRow>();
+      auto made = std::make_unique<widgets::Row>();
       // with the icon of its type as Tracker shows it; a folder has no
       // size
       const BMimeType type = size.has_value()
                                  ? BMimeType::GuessMimeType(rowName)
                                  : BMimeType(kDirectoryMimeType);
-      made->SetField(
+      made->set_field(
           std::make_unique<IconNameField>(rowName, TypeIcon(type.Type(), 16)),
           0);
       if (size.has_value()) {
-        made->SetField(std::make_unique<BSizeField>(*size), 1);
+        made->set_field(std::make_unique<widgets::SizeField>(*size), 1);
       }
-      made->SetField(std::make_unique<BDateField>(modified), 2);
+      made->set_field(std::make_unique<widgets::DateField>(modified), 2);
       return made;
     };
     // the folders as they come; rows keep their place in memory while
     // sorting moves them
-    std::map<std::string, BRow*, std::less<>> folders;
+    std::map<std::string, widgets::Row*, std::less<>> folders;
     int fileCount = 0;
     for (const File& file : list) {
-      BRow* folder = nullptr;
+      widgets::Row* folder = nullptr;
       if (file.folder != nullptr) {
         auto found = folders.find(file.folder);
         if (found == folders.end()) {
           auto made = row(file.folder, std::nullopt, file.modified);
           found = folders.emplace(file.folder, made.get()).first;
-          files->AddRow(std::move(made));
+          files->add_row(std::move(made));
         }
         folder = found->second;
       }
-      files->AddRow(row(file.name, file.size, file.modified), folder);
+      files->add_row(row(file.name, file.size, file.modified), folder);
       fileCount++;
     }
-    files->ExpandOrCollapse(files->RowAt(0), true);
+    files->expand_or_collapse(files->row_at(0), true);
 
     std::string countText =
         B_TRANSLATE_PLURAL("%d file", "%d files", fileCount);
     if (const std::size_t at = countText.find("%d"); at != std::string::npos) {
       countText.replace(at, 2, std::to_string(fileCount));
     }
-    auto status = std::make_unique<BStringView>("file count", countText);
+    auto status = std::make_unique<widgets::Label>("file count", countText);
     status->ResizeTo(90, 14);
-    files->AddStatusView(std::move(status));
-    files->SetInvocationMessage(std::make_unique<BMessage>(kChosen));
+    files->add_status_view(std::move(status));
+    files->set_invocation_message(std::make_unique<BMessage>(kChosen));
     fFiles = files.get();
     return files;
   }
@@ -974,20 +983,20 @@ class CounterWindow : public BWindow {
       const text::Font plain = text::Font::plain();
       const gfx::Color text =
           look::Palette::get_default().get(look::ColorRole::document_text);
-      fNotes->SetFontAndColor(&plain, text::font_all, &text);
+      fNotes->set_font_and_color(&plain, text::font_all, &text);
     } else if (what == kStyleBold) {
       text::Font font = text::Font::bold();
-      fNotes->SetFontAndColor(&font, text::FontMode::family_and_style);
+      fNotes->set_font_and_color(&font, text::FontMode::family_and_style);
     } else if (what == kStyleLarge) {
       text::Font font;
       font.set_size(20);
-      fNotes->SetFontAndColor(&font, text::FontMode::size);
+      fNotes->set_font_and_color(&font, text::FontMode::size);
     } else {
       const gfx::Color red = gfx::Color::from_rgba8(200, 0, 0);
-      fNotes->SetFontAndColor(nullptr, text::FontModeFlags{}, &red);
+      fNotes->set_font_and_color(nullptr, text::FontModeFlags{}, &red);
     }
   }
-  BTextControl* fName = nullptr;
+  widgets::TextField* fName = nullptr;
   int fClicks = 0;
 };
 

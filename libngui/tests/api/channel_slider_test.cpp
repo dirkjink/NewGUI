@@ -48,41 +48,41 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   // InvalidArgument. All to 70 leaves channel 2 at 20. The control's value
   // is the current channel's (70 for channel 1); channel 3 is OutOfRange.
   // Five channels add two at 0; 40 is beyond 32 (OutOfRange). Labels
-  // belong to their channel only. GetLimits() gives channel 0's.
+  // belong to their channel only. get_limits() gives channel 0's.
   // Why it matters: Haiku's BChannelControl keeps independent values with
   // limits for each channel (a mixer's volumes).
   //
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
 
   // When
   int32 minimum = -1;
   int32 maximum = -1;
-  (void)slider.GetLimitsFor(1, &minimum, &maximum);
-  (void)slider.SetValueFor(1, 50);
-  const int32 fifty = slider.ValueFor(1);
-  (void)slider.SetValueFor(1, 150);
-  const int32 kept = slider.ValueFor(1);
-  (void)slider.SetValueFor(2, 15);
-  const auto limited = slider.SetLimitsFor(2, 10, 20);
-  (void)slider.SetValueFor(2, 0);
-  const int32 clipped = slider.ValueFor(2);
-  const auto inverted = slider.SetLimitsFor(2, 30, 20);
-  (void)slider.SetAllValue(70);
+  (void)slider.get_limits_for(1, &minimum, &maximum);
+  (void)slider.set_value_for(1, 50);
+  const int32 fifty = slider.value_for(1);
+  (void)slider.set_value_for(1, 150);
+  const int32 kept = slider.value_for(1);
+  (void)slider.set_value_for(2, 15);
+  const auto limited = slider.set_limits_for(2, 10, 20);
+  (void)slider.set_value_for(2, 0);
+  const int32 clipped = slider.value_for(2);
+  const auto inverted = slider.set_limits_for(2, 30, 20);
+  (void)slider.set_all_value(70);
   std::array<int32, 3> all{};
-  const int32 read = slider.GetValue(all, 0);
-  const auto current = slider.SetCurrentChannel(1);
-  const int32 value = slider.Value();
-  const auto noChannel = slider.SetCurrentChannel(3);
-  const auto five = slider.SetChannelCount(5);
-  const int32 added = slider.ValueFor(4);
-  const auto tooMany = slider.SetChannelCount(40);
-  slider.SetLimitLabelsFor(4, "low", "high");
+  const int32 read = slider.get_value(all, 0);
+  const auto current = slider.set_current_channel(1);
+  const int32 value = slider.value();
+  const auto noChannel = slider.set_current_channel(3);
+  const auto five = slider.set_channel_count(5);
+  const int32 added = slider.value_for(4);
+  const auto tooMany = slider.set_channel_count(40);
+  slider.set_limit_labels_for(4, "low", "high");
   int32 firstMin = -1;
   int32 firstMax = -1;
-  (void)slider.GetLimits(&firstMin, &firstMax);
+  (void)slider.get_limits(&firstMin, &firstMax);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -99,16 +99,16 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   EXPECT_EQ(value, 70);
   EXPECT_EQ(noChannel.error().code, ErrorCode::OutOfRange);
   EXPECT_TRUE(five.has_value());
-  EXPECT_EQ(slider.CountChannels(), 5);
+  EXPECT_EQ(slider.count_channels(), 5);
   EXPECT_EQ(added, 0);
   EXPECT_EQ(tooMany.error().code, ErrorCode::OutOfRange);
-  EXPECT_EQ(slider.MinLimitLabelFor(4), "low");
-  EXPECT_EQ(slider.MaxLimitLabelFor(4), "high");
-  EXPECT_EQ(slider.MinLimitLabelFor(3), "");
+  EXPECT_EQ(slider.min_limit_label_for(4), "low");
+  EXPECT_EQ(slider.max_limit_label_for(4), "high");
+  EXPECT_EQ(slider.min_limit_label_for(3), "");
   EXPECT_EQ(firstMin, 0);
   EXPECT_EQ(firstMax, 100);
-  EXPECT_EQ(slider.MaxChannelCount(), 32);
-  EXPECT_FALSE(slider.SupportsIndividualLimits());
+  EXPECT_EQ(slider.max_channel_count(), 32);
+  EXPECT_FALSE(slider.supports_individual_limits());
 }
 
 TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
@@ -127,10 +127,10 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BChannelSlider wide({0, 0, 200, 70}, "wide", "Mix", nullptr, 3);
-  BChannelSlider tall({0, 0, 70, 200}, "tall", "Mix", nullptr, 3);
-  wide.SetLimitLabels("min", "max");
-  tall.SetLimitLabels("min", "max");
+  widgets::ChannelSlider wide({0, 0, 200, 70}, "wide", "Mix", nullptr, 3);
+  widgets::ChannelSlider tall({0, 0, 70, 200}, "tall", "Mix", nullptr, 3);
+  wide.set_limit_labels("min", "max");
+  tall.set_limit_labels("min", "max");
 
   // When
   float wideWidth = 0;
@@ -139,14 +139,14 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   float tallWidth = 0;
   float tallHeight = 0;
   tall.GetPreferredSize(&tallWidth, &tallHeight);
-  const gfx::Rect first = wide.ThumbFrameFor(0);
-  const gfx::Rect second = wide.ThumbFrameFor(1);
-  const float range = wide.ThumbRangeFor(0);
+  const gfx::Rect first = wide.thumb_frame_for(0);
+  const gfx::Rect second = wide.thumb_frame_for(1);
+  const float range = wide.thumb_range_for(0);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(wide.Orientation(), BOrientation::Horizontal);
-  EXPECT_EQ(tall.Orientation(), BOrientation::Vertical);
+  EXPECT_EQ(wide.orientation(), BOrientation::Horizontal);
+  EXPECT_EQ(tall.orientation(), BOrientation::Vertical);
   EXPECT_EQ(wideWidth, 64 + 6 + 1);
   EXPECT_EQ(wideHeight, 33 + 26 + 6 + 1);
   EXPECT_EQ(tallWidth, 33 + 6 + 1);
@@ -163,10 +163,10 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
 class MixWindow : public BWindow {
  public:
   MixWindow() : BWindow({0, 0, 300, 150}, "mix") {
-    auto slider = std::make_unique<BChannelSlider>(
+    auto slider = std::make_unique<widgets::ChannelSlider>(
         gfx::Rect{10, 10, 210, 80}, "mix", "Mix",
         std::make_unique<BMessage>(kChanged), 3);
-    fSlider = static_cast<BChannelSlider*>(AddChild(std::move(slider)));
+    fSlider = static_cast<widgets::ChannelSlider*>(AddChild(std::move(slider)));
   }
 
   void MessageReceived(BMessage* message) override {
@@ -176,7 +176,7 @@ class MixWindow : public BWindow {
       return;
     }
     if (message->what == FourCharCode("MODS")) {
-      fSlider->SetModificationMessage(std::make_unique<BMessage>(kModified));
+      fSlider->set_modification_message(std::make_unique<BMessage>(kModified));
       return;
     }
     if (message->what != kAsk) {
@@ -184,8 +184,8 @@ class MixWindow : public BWindow {
       return;
     }
     BMessage reply(kAsk);
-    for (int32 i = 0; i < fSlider->CountChannels(); i++) {
-      (void)reply.AddInt32("value", fSlider->ValueFor(i));
+    for (int32 i = 0; i < fSlider->count_channels(); i++) {
+      (void)reply.AddInt32("value", fSlider->value_for(i));
     }
     (void)message->SendReply(reply);
   }
@@ -196,7 +196,7 @@ class MixWindow : public BWindow {
   }
 
  private:
-  BChannelSlider* fSlider = nullptr;
+  widgets::ChannelSlider* fSlider = nullptr;
   std::mutex fLock;
   std::vector<BMessage> fMessages;
 };
@@ -297,22 +297,22 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   const float laneTwo = 20 + 22 + 6;
 
   // When
   slider.MouseDown({10.5f + 89.5f, laneTwo});
-  const int32 pressed = slider.ValueFor(0);
-  const auto reduced = slider.SetChannelCount(1);
+  const int32 pressed = slider.value_for(0);
+  const auto reduced = slider.set_channel_count(1);
   slider.MouseMoved({10.5f, laneTwo}, BMouseTransit::Inside, nullptr);
-  const int32 moved = slider.ValueFor(0);
+  const int32 moved = slider.value_for(0);
   slider.MouseUp({10.5f, laneTwo});
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(pressed, 50);
   EXPECT_TRUE(reduced.has_value());
-  EXPECT_EQ(slider.CountChannels(), 1);
+  EXPECT_EQ(slider.count_channels(), 1);
   EXPECT_EQ(moved, 50);
 }
 
@@ -335,35 +335,35 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   constexpr int32 kMax = std::numeric_limits<int32>::max();
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   const float laneZero = 20 + 6;
 
   // When
-  const auto limited = slider.SetLimits(kMin, kMax);
-  const float delta = slider.ThumbDeltaFor(0);
+  const auto limited = slider.set_limits(kMin, kMax);
+  const float delta = slider.thumb_delta_for(0);
   slider.MouseDown({10.5f + 179, laneZero});
-  const int32 atRight = slider.ValueFor(0);
+  const int32 atRight = slider.value_for(0);
   slider.MouseMoved({10.5f + 89.5f, laneZero}, BMouseTransit::Inside, nullptr);
-  const int32 halfway = slider.ValueFor(0);
+  const int32 halfway = slider.value_for(0);
   slider.MouseUp({10.5f + 89.5f, laneZero});
-  (void)slider.SetValueFor(1, kMax);
+  (void)slider.set_value_for(1, kMax);
   const auto stepped = slider.PerformAccessibleItemAction(
       1, accessibility::AccessibleAction::increment, BMessage());
   text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(limited.has_value());
-  EXPECT_FLOAT_EQ(delta, slider.ThumbRangeFor(0) / 2);
+  EXPECT_FLOAT_EQ(delta, slider.thumb_range_for(0) / 2);
   EXPECT_EQ(atRight, kMax);
   EXPECT_EQ(halfway, 0);
   EXPECT_TRUE(stepped.has_value());
-  EXPECT_EQ(slider.ValueFor(1), kMax);
+  EXPECT_EQ(slider.value_for(1), kMax);
 }
 
 TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   // What is tested: Through the application, the sliders "mix" (three
   // channels) of the window "Mixer": "Orientation" read and set to 1,
-  // "ChannelCount" read, "CurrentChannel" set to 2 and read, "MinLimitLabel"
+  // "ChannelCount" read, "current_channel" set to 2 and read, "MinLimitLabel"
   // set; outside a window, the accessible items, increment on channel 1,
   // SetValue 40 on channel 0, an item that does not exist, disabled.
   // Success criteria: Orientation 0, then 1; three channels; channel 2;
@@ -381,7 +381,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   Driver driver(app);
   auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 400, 250}, "Mixer",
                                          BWindowLook::Titled);
-  (void)owned->AddChild(std::make_unique<BChannelSlider>(
+  (void)owned->AddChild(std::make_unique<widgets::ChannelSlider>(
       gfx::Rect{10, 10, 210, 80}, "mix", "Mix", nullptr, 3));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
@@ -399,7 +399,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
     return reply;
   };
   const auto none = [](BMessage&) {};
-  BChannelSlider loose({0, 0, 200, 70}, "loose", "Mix", nullptr, 3);
+  widgets::ChannelSlider loose({0, 0, 200, 70}, "loose", "Mix", nullptr, 3);
 
   // When
   const BMessage horizontal = script(kGetProperty, "Orientation", none);
@@ -425,7 +425,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
       0, accessibility::AccessibleAction::set_value, forty);
   const auto missing = loose.PerformAccessibleItemAction(
       5, accessibility::AccessibleAction::increment, BMessage());
-  loose.SetEnabled(false);
+  loose.set_enabled(false);
   std::vector<accessibility::AccessibleItem> disabledItems;
   loose.GetAccessibleItems(&disabledItems);
   const auto refused = loose.PerformAccessibleItemAction(
@@ -447,9 +447,9 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   EXPECT_TRUE(
       items[1].info.actions.Has(accessibility::AccessibleAction::increment));
   EXPECT_TRUE(up.has_value());
-  EXPECT_EQ(loose.ValueFor(1), 1);
+  EXPECT_EQ(loose.value_for(1), 1);
   EXPECT_TRUE(set.has_value());
-  EXPECT_EQ(loose.ValueFor(0), 40);
+  EXPECT_EQ(loose.value_for(0), 40);
   EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
   EXPECT_EQ(refused.error().code, ErrorCode::NotSupported);
   EXPECT_FALSE(disabledItems.at(0).info.actions.Has(

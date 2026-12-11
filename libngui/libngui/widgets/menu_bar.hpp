@@ -14,16 +14,18 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/menu.hpp>
 
-namespace ngui {
-
+namespace ngui::widgets::details {
 class MenuTracker;
+}  // namespace ngui::widgets::details
+
+namespace ngui::widgets {
 
 /*! Which border a menu bar has (Haiku's menu_bar_border); kept for ported
     code, it does not change the drawing (as in Haiku). */
-enum class BMenuBarBorder : std::uint8_t {
-  Frame,    /*!< B_BORDER_FRAME */
-  Contents, /*!< B_BORDER_CONTENTS */
-  EachItem  /*!< B_BORDER_EACH_ITEM */
+enum class MenuBarBorder : std::uint8_t {
+  frame,    /*!< B_BORDER_FRAME */
+  contents, /*!< B_BORDER_CONTENTS */
+  each_item /*!< B_BORDER_EACH_ITEM */
 };
 
 /*! The menus of a window in a row (Haiku's BMenuBar). Pressing an item
@@ -42,18 +44,18 @@ enum class BMenuBarBorder : std::uint8_t {
 
     On a platform with a menu bar of the system (macOS, module P3) the
     window's key menu bar is shown there while the window is in front, and
-    hides in the window; SetUsesSystemMenuBar(false) keeps it in the
+    hides in the window; set_uses_system_menu_bar(false) keeps it in the
     window.
 
     A bar in a row that is too narrow for its items shows an item "»" at
     the right end instead of those that do not fit; it opens a menu of
     them, with their submenus (NewGUI; Haiku cut them off). The bar's items
-    stay as they are (CountItems(), ItemAt()); while an item is in that
-    menu, its submenu's Superitem() is the item standing in for it there.
+    stay as they are (count_items(), item_at()); while an item is in that
+    menu, its submenu's superitem() is the item standing in for it there.
     That menu is the bar's own: read it, but change the bar's items instead
-    (see OverflowItem()). Removing an item of the bar while that menu is in
+    (see overflow_item()). Removing an item of the bar while that menu is in
     use closes the open menus first; MenusEnded() may then change or destroy
-    the bar, and RemoveItem() gives back nullptr if the item is gone. In a
+    the bar, and remove_item() gives back nullptr if the item is gone. In a
     layout the bar may be as narrow as its first item and "»".
 
     Differences to Haiku: tracking runs on the window's thread, driven by
@@ -61,17 +63,17 @@ enum class BMenuBarBorder : std::uint8_t {
     hands it all mouse events and the keys while it runs. Enter, Space and
     triggers open an item's submenu instead of closing the menus.
 */
-class NGUI_EXPORT BMenuBar : public BMenu {
+class NGUI_EXPORT MenuBar : public Menu {
  public:
-  BMenuBar(gfx::Rect frame, std::string_view name,
-           BResizingMode resizingMode = {BHorizontalFollow::LeftRight,
+  MenuBar(gfx::Rect frame, std::string_view name,
+          BResizingMode resizing_mode = {BHorizontalFollow::LeftRight,
                                          BVerticalFollow::Top},
-           BMenuLayout layout = BMenuLayout::InRow, bool resizeToFit = true);
+          MenuLayout layout = MenuLayout::in_row, bool resize_to_fit = true);
   /*!< A menu bar at \a frame. */
-  BMenuBar(std::string_view name, BMenuLayout layout = BMenuLayout::InRow,
-           BViewFlags flags = {});
+  MenuBar(std::string_view name, MenuLayout layout = MenuLayout::in_row,
+          BViewFlags flags = {});
   /*!< A menu bar for a layout. */
-  ~BMenuBar() override;
+  ~MenuBar() override;
   /*!< Closes its menus and destroys it. */
 
   void AttachedToWindow() override;
@@ -94,18 +96,18 @@ class NGUI_EXPORT BMenuBar : public BMenu {
   gfx::Size MaxSize() override;
   /*!< Unlimited width. */
 
-  virtual void SetBorder(BMenuBarBorder border);
+  virtual void set_border(MenuBarBorder border);
   /*!< Kept for ported code. */
-  BMenuBarBorder Border() const;
+  MenuBarBorder border() const;
   /*!< Kept for ported code. */
-  void SetBorders(look::BorderFlags borders);
+  void set_borders(look::BorderFlags borders);
   /*!< The sides of the bar's background frame. */
-  look::BorderFlags Borders() const;
+  look::BorderFlags borders() const;
   /*!< The sides of the bar's background frame. */
 
-  bool IsTracking() const;
+  bool is_tracking() const;
   /*!< Whether its menus are open. */
-  BMenuItem* OverflowItem() const;
+  MenuItem* overflow_item() const;
   /*!< NewGUI: the item "»" while not all items fit, its
        submenu holding the others; nullptr while all fit.
        Read-only: the bar fills the submenu with stand-ins
@@ -113,51 +115,52 @@ class NGUI_EXPORT BMenuBar : public BMenu {
        them back; adding, removing or moving its items is
        not supported. */
 
-  void SetUsesSystemMenuBar(bool uses);
+  void set_uses_system_menu_bar(bool uses);
   /*!< Whether, as the key menu bar, it goes into the
        system's menu bar where there is one (macOS) and
        hides in the window; true by default. */
-  bool UsesSystemMenuBar() const;
+  bool uses_system_menu_bar() const;
   /*!< Whether it goes into the system's menu bar. */
 
   // Accessibility
 
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
-  /*!< Role menu_bar; its items as BMenu's. */
+  /*!< Role menu_bar; its items as Menu's. */
   std::expected<void, Error> PerformAccessibleItemAction(
       int32 index, accessibility::AccessibleAction action,
       const BMessage& data) override;
   /*!< Click opens the item's menu, as the keyboard does; while
-       its menus are open, as BMenu's. */
+       its menus are open, as Menu's. */
 
  private:
-  friend class BMenu;
-  friend class MenuTracker;
-  friend class BWindow;
-  friend class BMenuField;
+  friend class Menu;
+  friend class details::MenuTracker;
+  friend class ngui::BWindow;
+  friend class MenuField;
 
   void _InitData();
-  int32 _VisibleCount() const;
-  bool _HasOverflow() const;
-  void _UpdateOverflow();
-  void _RestoreOverflow();
-  bool _RestoreOverflowForChange();
-  void _SyncOverflow();
-  void StartMenuBar(int32 menuIndex, bool sticky = true, bool showMenu = false,
-                    gfx::Rect* specialRect = nullptr);
+  int32 visible_count() const;
+  bool has_overflow() const;
+  void update_overflow();
+  void restore_overflow();
+  bool restore_overflow_for_change();
+  void sync_overflow();
+  void start_menu_bar(int32 menu_index, bool sticky = true,
+                      bool show_menu = false,
+                      gfx::Rect* special_rect = nullptr);
 
-  BMenuBarBorder fBorder = BMenuBarBorder::Frame;
-  look::BorderFlags fBorders = look::all_borders;
-  std::unique_ptr<MenuTracker> fTracker;
-  bool fUsesSystemMenuBar = true;
-  bool fHiddenForSystemMenuBar = false;
+  MenuBarBorder border_ = MenuBarBorder::frame;
+  look::BorderFlags borders_ = look::all_borders;
+  std::unique_ptr<details::MenuTracker> tracker_;
+  bool uses_system_menu_bar_ = true;
+  bool hidden_for_system_menu_bar_ = false;
   // hidden by the window for the system's menu bar
-  std::unique_ptr<BMenuItem> fOverflowItem;
+  std::unique_ptr<MenuItem> overflow_item_;
   // "»", made the first time items do not fit
-  int32 fFirstHidden = -1;
+  int32 first_hidden_ = -1;
   // the first item in the overflow menu, -1 for none
-  std::vector<BMenuItem*> fProxied;
+  std::vector<MenuItem*> proxied_;
   // the items in the overflow menu, in order
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

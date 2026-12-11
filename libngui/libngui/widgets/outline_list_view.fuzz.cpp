@@ -21,36 +21,37 @@
 namespace {
 
 // An item of a fixed height that draws nothing; its key orders it.
-class OutlineFuzzItem : public ngui::BListItem {
+class OutlineFuzzItem : public ngui::widgets::ListItem {
  public:
   OutlineFuzzItem(std::uint8_t key)
-      : BListItem(key % 4, (key & 0x10) != 0), fKey(key) {}
+      : ngui::widgets::ListItem(key % 4, (key & 0x10) != 0), key_(key) {}
 
-  void DrawItem(ngui::BView*, ngui::look::DrawContext&, ngui::gfx::Rect,
-                const ngui::gfx::Color&, bool) override {}
+  void draw_item(ngui::BView*, ngui::look::DrawContext&, ngui::gfx::Rect,
+                 const ngui::gfx::Color&, bool) override {}
 
-  void Update(ngui::BView*, const ngui::text::TextSystem&,
+  void update(ngui::BView*, const ngui::text::TextSystem&,
               const ngui::text::Font*) override {
-    SetHeight(static_cast<float>(fKey % 32) / 2.0f);
+    set_height(static_cast<float>(key_ % 32) / 2.0f);
   }
 
-  std::uint8_t Key() const { return fKey; }
+  std::uint8_t key() const { return key_; }
 
  private:
-  std::uint8_t fKey;
+  std::uint8_t key_;
 };
 
-std::unique_ptr<OutlineFuzzItem> MakeItem(std::uint8_t key) {
+std::unique_ptr<OutlineFuzzItem> make_item(std::uint8_t key) {
   auto item = std::make_unique<OutlineFuzzItem>(key);
   if ((key & 0xe0) == 0xe0) {
-    item->SetEnabled(false);
+    item->set_enabled(false);
   }
   return item;
 }
 
-int CompareKeys(const ngui::BListItem* a, const ngui::BListItem* b) {
-  return static_cast<int>(static_cast<const OutlineFuzzItem*>(a)->Key()) -
-         static_cast<int>(static_cast<const OutlineFuzzItem*>(b)->Key());
+int compare_keys(const ngui::widgets::ListItem* a,
+                 const ngui::widgets::ListItem* b) {
+  return static_cast<int>(static_cast<const OutlineFuzzItem*>(a)->key()) -
+         static_cast<int>(static_cast<const OutlineFuzzItem*>(b)->key());
 }
 
 }  // namespace
@@ -66,7 +67,7 @@ NGUI_FUZZ_TARGET(OutlineListView) {
   // Success criteria: No crash, leak or sanitizer report; after every
   // operation the visible items are exactly those of the full list whose
   // superitems are all expanded, in its order; only visible items are
-  // selected, and CurrentSelection() lists exactly them; the visible
+  // selected, and current_selection() lists exactly them; the visible
   // items lie one below the other from 0.
   // Why it matters: The outline view keeps two lists and the ownership
   // of every item between them; when they drift, items are lost, shown
@@ -74,75 +75,75 @@ NGUI_FUZZ_TARGET(OutlineListView) {
   //
   // Given
   ngui::BWindow window({0, 0, 200, 100}, "fuzz");
-  auto& list = static_cast<ngui::BOutlineListView&>(
-      *window.AddChild(std::make_unique<ngui::BOutlineListView>(
+  auto& list = static_cast<ngui::widgets::OutlineListView&>(
+      *window.AddChild(std::make_unique<ngui::widgets::OutlineListView>(
           ngui::gfx::Rect{0, 0, 100, 60}, "outline",
-          ngui::BListViewType::MultipleSelection)));
+          ngui::widgets::ListViewType::multiple_selection)));
 
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {
     const std::uint8_t op = data[i];
     const std::uint8_t arg = data[i + 1];
-    const ngui::int32 full = list.FullListCountItems();
-    const ngui::int32 fullIndex = full > 0 ? arg % full : 0;
-    const ngui::int32 count = list.CountItems();
+    const ngui::int32 full = list.full_list_count_items();
+    const ngui::int32 full_index = full > 0 ? arg % full : 0;
+    const ngui::int32 count = list.count_items();
     const ngui::int32 index = count > 0 ? arg % count : 0;
     const ngui::int32 other = count > 0 ? (arg / 16) % count : 0;
 
     // When
     switch (op % 16) {
       case 0:
-        (void)list.AddItem(MakeItem(arg));
+        (void)list.add_item(make_item(arg));
         break;
       case 1:
-        (void)list.AddItem(MakeItem(arg), (op / 16) % (full + 1));
+        (void)list.add_item(make_item(arg), (op / 16) % (full + 1));
         break;
       case 2:
-        (void)list.AddUnder(MakeItem(arg),
-                            list.FullListItemAt((op / 16) % (full + 1)));
+        (void)list.add_under(make_item(arg),
+                             list.full_list_item_at((op / 16) % (full + 1)));
         break;
       case 3:
-        (void)list.RemoveItem(fullIndex);
+        (void)list.remove_item(full_index);
         break;
       case 4:
-        list.Expand(list.FullListItemAt(fullIndex));
+        list.expand(list.full_list_item_at(full_index));
         break;
       case 5:
-        list.Collapse(list.FullListItemAt(fullIndex));
+        list.collapse(list.full_list_item_at(full_index));
         break;
       case 6:
-        list.Select(index, (op & 0x10) != 0);
+        list.select(index, (op & 0x10) != 0);
         break;
       case 7:
-        list.Select(other < index ? other : index,
+        list.select(other < index ? other : index,
                     other < index ? index : other, (op & 0x10) != 0);
         break;
       case 8:
         if ((op & 0x10) != 0) {
-          list.DeselectAll();
+          list.deselect_all();
         } else {
-          list.Deselect(index);
+          list.deselect(index);
         }
         break;
       case 9:
-        (void)list.SwapItems(index, other);
+        (void)list.swap_items(index, other);
         break;
       case 10: {
-        std::unique_ptr<OutlineFuzzItem> item = MakeItem(arg);
-        if ((op & 0x10) != 0 && item->IsEnabled()) {
-          item->Select();
+        std::unique_ptr<OutlineFuzzItem> item = make_item(arg);
+        if ((op & 0x10) != 0 && item->is_enabled()) {
+          item->select();
         }
-        (void)list.ReplaceItem(index, std::move(item));
+        (void)list.replace_item(index, std::move(item));
         break;
       }
       case 11:
-        (void)list.MoveItem(index, other);
+        (void)list.move_item(index, other);
         break;
       case 12:
         if ((op & 0x10) != 0) {
-          list.SortItems(CompareKeys);
+          list.sort_items(compare_keys);
         } else {
-          list.SortItemsUnder(list.FullListItemAt(fullIndex), (op & 0x20) != 0,
-                              CompareKeys);
+          list.sort_items_under(list.full_list_item_at(full_index),
+                                (op & 0x20) != 0, compare_keys);
         }
         break;
       case 13: {
@@ -153,14 +154,14 @@ NGUI_FUZZ_TARGET(OutlineListView) {
         break;
       }
       case 14:
-        (void)list.RemoveItems(fullIndex, (op / 16) % 4);
+        (void)list.remove_items(full_index, (op / 16) % 4);
         break;
       case 15:
         if (arg == 0) {
-          list.MakeEmpty();
+          list.make_empty();
         } else {
-          (void)list.CountItemsUnder(list.FullListItemAt(fullIndex),
-                                     (op & 0x10) != 0);
+          (void)list.count_items_under(list.full_list_item_at(full_index),
+                                       (op & 0x10) != 0);
         }
         break;
       default:
@@ -168,28 +169,28 @@ NGUI_FUZZ_TARGET(OutlineListView) {
     }
 
     // Then
-    std::vector<const ngui::BListItem*> expected;
+    std::vector<const ngui::widgets::ListItem*> expected;
     std::vector<std::pair<ngui::uint32, bool>> ancestors;
-    for (ngui::int32 j = 0; j < list.FullListCountItems(); j++) {
-      const ngui::BListItem* item = list.FullListItemAt(j);
+    for (ngui::int32 j = 0; j < list.full_list_count_items(); j++) {
+      const ngui::widgets::ListItem* item = list.full_list_item_at(j);
       while (!ancestors.empty() &&
-             ancestors.back().first >= item->OutlineLevel()) {
+             ancestors.back().first >= item->outline_level()) {
         ancestors.pop_back();
       }
       const bool visible = ancestors.empty() || ancestors.back().second;
-      ancestors.emplace_back(item->OutlineLevel(),
-                             visible && item->IsExpanded());
+      ancestors.emplace_back(item->outline_level(),
+                             visible && item->is_expanded());
       if (visible) {
         expected.push_back(item);
       } else {
-        NGUI_FUZZ_CHECK(!item->IsSelected());
+        NGUI_FUZZ_CHECK(!item->is_selected());
       }
     }
-    std::vector<const ngui::BListItem*> shown;
+    std::vector<const ngui::widgets::ListItem*> shown;
     std::vector<ngui::int32> selected;
-    for (ngui::int32 j = 0; j < list.CountItems(); j++) {
-      shown.push_back(list.ItemAt(j));
-      if (list.ItemAt(j)->IsSelected()) {
+    for (ngui::int32 j = 0; j < list.count_items(); j++) {
+      shown.push_back(list.item_at(j));
+      if (list.item_at(j)->is_selected()) {
         selected.push_back(j);
       }
     }
@@ -197,16 +198,16 @@ NGUI_FUZZ_TARGET(OutlineListView) {
 
     std::vector<ngui::int32> reported;
     for (ngui::int32 j = 0;
-         list.CurrentSelection(j) >= 0 && j <= list.CountItems(); j++) {
-      reported.push_back(list.CurrentSelection(j));
+         list.current_selection(j) >= 0 && j <= list.count_items(); j++) {
+      reported.push_back(list.current_selection(j));
     }
     NGUI_FUZZ_CHECK(reported == selected);
 
     float top = 0;
-    for (ngui::int32 j = 0; j < list.CountItems(); j++) {
-      const ngui::gfx::Rect frame = list.ItemFrame(j);
+    for (ngui::int32 j = 0; j < list.count_items(); j++) {
+      const ngui::gfx::Rect frame = list.item_frame(j);
       NGUI_FUZZ_CHECK(frame.y0 == top);
-      top += std::ceil(list.ItemAt(j)->Height());
+      top += std::ceil(list.item_at(j)->height());
     }
   }
 }

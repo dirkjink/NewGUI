@@ -237,7 +237,7 @@ LayoutItem* GridLayout::add_item(std::unique_ptr<LayoutItem> item, int32 column,
   return added;
 }
 
-bool GridLayout::item_added(LayoutItem* item, int32 /* atIndex*/) {
+bool GridLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
   dimensions_.emplace_back(item, Dimensions());
   return true;
 }

@@ -25,7 +25,7 @@
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/utf8_path.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
@@ -33,7 +33,7 @@ namespace {
 // or extensions of letters, digits, "-", "_" and "." separated by ";", none
 // empty. These are SDL's (validate_list() in SDL_dialog_utils.c); SDL shows
 // no dialog for others and reports that only to the dialog's callback.
-bool IsFilterPattern(std::string_view patterns) {
+bool is_filter_pattern(std::string_view patterns) {
   if (patterns == "*") {
     return true;
   }
@@ -58,7 +58,7 @@ bool IsFilterPattern(std::string_view patterns) {
 }  // namespace
 
 // Between the panel and its dialog's callback, which may outlive the panel.
-struct BFilePanel::Shared {
+struct FilePanel::Shared {
   std::atomic<bool> dropped{false};
   std::atomic<bool> done{false};
 };
@@ -67,40 +67,40 @@ namespace {
 
 // \a path as std::filesystem::path, read as UTF-8 on every system; empty
 // if the system cannot take it (detail::PathFromUtf8()).
-std::filesystem::path PathOf(std::string_view path) {
+std::filesystem::path path_of(std::string_view path) {
   return detail::PathFromUtf8(path).value_or(std::filesystem::path());
 }
 
-std::string Utf8(const std::filesystem::path& path) {
+std::string utf8(const std::filesystem::path& path) {
   const std::u8string text = path.u8string();
   return std::string(text.begin(), text.end());
 }
 
 }  // namespace
 
-BFilePanel::BFilePanel(BFilePanelMode mode, BMessenger target,
-                       std::string_view directory, BNodeFlavors nodeFlavors,
-                       bool allowMultipleSelection,
-                       std::unique_ptr<BMessage> message, bool modal,
-                       bool hideWhenDone)
-    : fMode(mode),
-      fTarget(std::move(target)),
-      fDirectory(directory),
-      fFlavors(nodeFlavors),
-      fMultiple(allowMultipleSelection),
-      fMessage(std::move(message)),
-      fModal(modal),
-      fHideWhenDone(hideWhenDone) {}
+FilePanel::FilePanel(FilePanelMode mode, BMessenger target,
+                     std::string_view directory, NodeFlavors node_flavors,
+                     bool allow_multiple_selection,
+                     std::unique_ptr<BMessage> message, bool modal,
+                     bool hide_when_done)
+    : mode_(mode),
+      target_(std::move(target)),
+      directory_(directory),
+      flavors_(node_flavors),
+      multiple_(allow_multiple_selection),
+      message_(std::move(message)),
+      modal_(modal),
+      hide_when_done_(hide_when_done) {}
 
-BFilePanel::~BFilePanel() = default;
+FilePanel::~FilePanel() = default;
 
-std::expected<void, Error> BFilePanel::Show() {
-  std::scoped_lock lock(fLock);
-  if (fShowing != nullptr && !fShowing->done) {
+std::expected<void, Error> FilePanel::show() {
+  std::scoped_lock lock(lock_);
+  if (showing_ != nullptr && !showing_->done) {
     return {};
   }
-  for (const auto& [name, patterns] : fFilters) {
-    if (!IsFilterPattern(patterns)) {
+  for (const auto& [name, patterns] : filters_) {
+    if (!is_filter_pattern(patterns)) {
       return Failure(
           ErrorCode::InvalidArgument,
           "the filter \"" + name +
@@ -118,42 +118,41 @@ std::expected<void, Error> BFilePanel::Show() {
   }
 
   platform::extension::FileDialogSpec spec;
-  if (fMode == BFilePanelMode::Save) {
+  if (mode_ == FilePanelMode::save) {
     spec.kind = platform::extension::FileDialogSpec::Kind::save;
-  } else if (fFlavors == BNodeFlavors(BNodeFlavor::Directory)) {
+  } else if (flavors_ == NodeFlavors(NodeFlavor::directory)) {
     spec.kind = platform::extension::FileDialogSpec::Kind::folder;
   }
-  spec.title = fTitle;
-  spec.accept_label = fAcceptLabel;
-  spec.cancel_label = fCancelLabel;
-  spec.location = fDirectory;
-  if (fMode == BFilePanelMode::Save && !fSaveText.empty()) {
+  spec.title = title_;
+  spec.accept_label = accept_label_;
+  spec.cancel_label = cancel_label_;
+  spec.location = directory_;
+  if (mode_ == FilePanelMode::save && !save_text_.empty()) {
     // a directory or name the system cannot take leaves the name out
-    const std::filesystem::path directory = PathOf(fDirectory);
-    const std::filesystem::path name = PathOf(fSaveText);
-    if (fDirectory.empty()) {
-      spec.location = fSaveText;
+    const std::filesystem::path directory = path_of(directory_);
+    const std::filesystem::path name = path_of(save_text_);
+    if (directory_.empty()) {
+      spec.location = save_text_;
     } else if (!directory.empty() && !name.empty()) {
-      spec.location = Utf8(directory / name);
+      spec.location = utf8(directory / name);
     }
   }
-  spec.filters = fFilters;
-  spec.many = fMode == BFilePanelMode::Open && fMultiple;
+  spec.filters = filters_;
+  spec.many = mode_ == FilePanelMode::open && multiple_;
   // Haiku's modal panel: modal to the window whose thread shows it
-  if (fModal) {
+  if (modal_) {
     if (BWindow* window = BWindow::_DispatchingWindow()) {
       spec.parent = window->fPlatformWindow.get();
     }
   }
 
-  BMessage message =
-      fMessage != nullptr
-          ? *fMessage
-          : BMessage(fMode == BFilePanelMode::Save ? kSaveRequested
-                                                   : kRefsReceived);
+  BMessage message = message_ != nullptr ? *message_
+                                         : BMessage(mode_ == FilePanelMode::save
+                                                        ? kSaveRequested
+                                                        : kRefsReceived);
   auto shared = std::make_shared<Shared>();
-  const BMessenger target = fTarget;
-  const BFilePanelMode mode = fMode;
+  const BMessenger target = target_;
+  const FilePanelMode mode = mode_;
   const void* source = this;
   auto done = [shared, target, message, mode,
                source](platform::extension::FileDialogResult result) {
@@ -165,10 +164,10 @@ std::expected<void, Error> BFilePanel::Show() {
 
     if (result.has_value() && !result->empty()) {
       BMessage chosen = message;
-      if (mode == BFilePanelMode::Save) {
-        const std::filesystem::path path = PathOf(result->front());
-        (void)chosen.AddString("directory", Utf8(path.parent_path()));
-        (void)chosen.AddString("name", Utf8(path.filename()));
+      if (mode == FilePanelMode::save) {
+        const std::filesystem::path path = path_of(result->front());
+        (void)chosen.AddString("directory", utf8(path.parent_path()));
+        (void)chosen.AddString("name", utf8(path.filename()));
       } else {
         for (const std::string& path : *result) {
           (void)chosen.AddString("paths", path);
@@ -188,89 +187,90 @@ std::expected<void, Error> BFilePanel::Show() {
     (void)target.SendMessage(cancel);
   };
 
-  fShowing = shared;
+  showing_ = shared;
   if (auto shown = platform->show_file_dialog(spec, std::move(done));
       !shown.has_value()) {
-    fShowing.reset();
+    showing_.reset();
     return shown;
   }
   return {};
 }
 
-void BFilePanel::Hide() {
-  std::scoped_lock lock(fLock);
-  if (fShowing != nullptr) {
-    fShowing->dropped = true;
-    fShowing.reset();
+void FilePanel::hide() {
+  std::scoped_lock lock(lock_);
+  if (showing_ != nullptr) {
+    showing_->dropped = true;
+    showing_.reset();
   }
 }
 
-bool BFilePanel::IsShowing() const {
-  std::scoped_lock lock(fLock);
-  return fShowing != nullptr && !fShowing->done;
+bool FilePanel::is_showing() const {
+  std::scoped_lock lock(lock_);
+  return showing_ != nullptr && !showing_->done;
 }
 
-BFilePanelMode BFilePanel::PanelMode() const { return fMode; }
+FilePanelMode FilePanel::panel_mode() const { return mode_; }
 
-void BFilePanel::SetTarget(BMessenger target) {
-  std::scoped_lock lock(fLock);
-  fTarget = std::move(target);
+void FilePanel::set_target(BMessenger target) {
+  std::scoped_lock lock(lock_);
+  target_ = std::move(target);
 }
 
-void BFilePanel::SetMessage(std::unique_ptr<BMessage> message) {
-  std::scoped_lock lock(fLock);
-  fMessage = std::move(message);
+void FilePanel::set_message(std::unique_ptr<BMessage> message) {
+  std::scoped_lock lock(lock_);
+  message_ = std::move(message);
 }
 
-void BFilePanel::SetSaveText(std::string_view text) {
-  std::scoped_lock lock(fLock);
-  fSaveText = text;
+void FilePanel::set_save_text(std::string_view text) {
+  std::scoped_lock lock(lock_);
+  save_text_ = text;
 }
 
-void BFilePanel::SetButtonLabel(BFilePanelButton button,
-                                std::string_view label) {
-  std::scoped_lock lock(fLock);
-  (button == BFilePanelButton::Default ? fAcceptLabel : fCancelLabel) = label;
+void FilePanel::set_button_label(FilePanelButton button,
+                                 std::string_view label) {
+  std::scoped_lock lock(lock_);
+  (button == FilePanelButton::default_button ? accept_label_ : cancel_label_) =
+      label;
 }
 
-void BFilePanel::SetNodeFlavors(BNodeFlavors flavors) {
-  std::scoped_lock lock(fLock);
-  fFlavors = flavors;
+void FilePanel::set_node_flavors(NodeFlavors flavors) {
+  std::scoped_lock lock(lock_);
+  flavors_ = flavors;
 }
 
-void BFilePanel::SetPanelDirectory(std::string_view directory) {
-  std::scoped_lock lock(fLock);
-  fDirectory = directory;
+void FilePanel::set_panel_directory(std::string_view directory) {
+  std::scoped_lock lock(lock_);
+  directory_ = directory;
 }
 
-std::string BFilePanel::PanelDirectory() const {
-  std::scoped_lock lock(fLock);
-  return fDirectory;
+std::string FilePanel::panel_directory() const {
+  std::scoped_lock lock(lock_);
+  return directory_;
 }
 
-void BFilePanel::SetHideWhenDone(bool hideWhenDone) {
-  std::scoped_lock lock(fLock);
-  fHideWhenDone = hideWhenDone;
+void FilePanel::set_hide_when_done(bool hide_when_done) {
+  std::scoped_lock lock(lock_);
+  hide_when_done_ = hide_when_done;
 }
 
-bool BFilePanel::HidesWhenDone() const {
-  std::scoped_lock lock(fLock);
-  return fHideWhenDone;
+bool FilePanel::hides_when_done() const {
+  std::scoped_lock lock(lock_);
+  return hide_when_done_;
 }
 
-void BFilePanel::SetTitle(std::string_view title) {
-  std::scoped_lock lock(fLock);
-  fTitle = title;
+void FilePanel::set_title(std::string_view title) {
+  std::scoped_lock lock(lock_);
+  title_ = title;
 }
 
-void BFilePanel::AddFilter(std::string_view name, std::string_view patterns) {
-  std::scoped_lock lock(fLock);
-  fFilters.emplace_back(name, patterns);
+void FilePanel::add_filter(std::string_view name, std::string_view patterns) {
+  std::scoped_lock lock(lock_);
+  filters_.emplace_back(name, patterns);
 }
 
-void BFilePanel::ClearFilters() {
-  std::scoped_lock lock(fLock);
-  fFilters.clear();
+void FilePanel::clear_filters() {
+  std::scoped_lock lock(lock_);
+  filters_.clear();
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

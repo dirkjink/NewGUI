@@ -16,68 +16,71 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
-
-class BTextView;
+namespace ngui::widgets::details {
 class TextInput;
+}  // namespace ngui::widgets::details
+
+namespace ngui::widgets {
+
+class TextView;
 
 /*! A label and a one-line text field (Haiku's BTextControl): the field is a
-    BTextView without line breaks (typed or pasted line breaks become
+    TextView without line breaks (typed or pasted line breaks become
     spaces). Enter, or leaving the field with changed text, sends the
     control's message; every change sends the modification message. Tab
     moves the focus on; a click on the label focuses the field.
 
     In a grid, label and field can take a column each
-    (CreateLabelLayoutItem(), CreateTextViewLayoutItem(), or
+    (create_label_layout_item(), create_text_view_layout_item(), or
     layout::builder::Grid::add_text_control()).
 
     Differences to Haiku: the layout items are handed out once while they
-    live (see BMenuField::CreateLabelLayoutItem()); no archiving and
-    scripting; the text's color is set with BTextView::SetTextColor().
+    live (see menu_field::create_label_layout_item()); no archiving and
+    scripting; the text's color is set with TextView::set_text_color().
 */
-class NGUI_EXPORT BTextControl : public BControl {
+class NGUI_EXPORT TextField : public Control {
  public:
-  BTextControl(gfx::Rect frame, std::string_view name, std::string_view label,
-               std::string_view text, std::unique_ptr<BMessage> message,
-               BResizingMode resizingMode = kFollowLeftTop,
-               BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  TextField(gfx::Rect frame, std::string_view name, std::string_view label,
+            std::string_view text, std::unique_ptr<BMessage> message,
+            BResizingMode resizing_mode = kFollowLeftTop,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A text control at \a frame, as high as it needs. */
-  BTextControl(std::string_view name, std::string_view label,
-               std::string_view text, std::unique_ptr<BMessage> message,
-               BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  TextField(std::string_view name, std::string_view label,
+            std::string_view text, std::unique_ptr<BMessage> message,
+            BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A text control for a layout. */
-  BTextControl(std::string_view label, std::string_view text,
-               std::unique_ptr<BMessage> message);
+  TextField(std::string_view label, std::string_view text,
+            std::unique_ptr<BMessage> message);
   /*!< An unnamed text control for a layout. */
-  ~BTextControl() override;
+  ~TextField() override;
   /*!< Destroys the control and its text view. */
 
-  virtual void SetText(std::string_view text);
+  virtual void set_text(std::string_view text);
   /*!< Replaces the text; while focused, it is selected. */
-  std::string_view Text() const;
+  std::string_view text() const;
   /*!< The text. */
-  int32 TextLength() const;
+  int32 text_length() const;
   /*!< Its length in bytes. */
-  void MarkAsInvalid(bool invalid);
+  void mark_as_invalid(bool invalid);
   /*!< Shows the field in the failure color. */
 
-  BTextView* TextView() const;
+  TextView* text_view() const;
   /*!< The text view of the field. */
 
-  virtual void SetModificationMessage(std::unique_ptr<BMessage> message);
+  virtual void set_modification_message(std::unique_ptr<BMessage> message);
   /*!< Sent on every change of the text. */
-  BMessage* ModificationMessage() const;
+  BMessage* modification_message() const;
   /*!< The modification message, or nullptr. */
 
-  virtual void SetAlignment(BHorizontalAlignment label,
-                            BHorizontalAlignment text);
+  virtual void set_alignment(BHorizontalAlignment label,
+                             BHorizontalAlignment text);
   /*!< How the label and the text are aligned. */
-  void GetAlignment(BHorizontalAlignment* label,
-                    BHorizontalAlignment* text) const;
+  void get_alignment(BHorizontalAlignment* label,
+                     BHorizontalAlignment* text) const;
   /*!< The alignments; pointers may be nullptr. */
-  virtual void SetDivider(float position);
+  virtual void set_divider(float position);
   /*!< Where the field begins (without layout). */
-  float Divider() const;
+  float divider() const;
   /*!< Where the field begins. */
 
   void Draw(look::DrawContext& context) override;
@@ -87,18 +90,18 @@ class NGUI_EXPORT BTextControl : public BControl {
   void AttachedToWindow() override;
   void MakeFocus(bool focus = true) override;
   /*!< Focuses the field and selects its text. */
-  void SetEnabled(bool enable) override;
+  void set_enabled(bool enable) override;
   /*!< Enables or disables the field too. */
   void WindowActivated(bool active) override;
   void MessageReceived(BMessage* message) override;
   /*!< Scripting: gets and sets the text as "Value"
-       (Haiku) or "Text"; otherwise as BControl's. */
+       (Haiku) or "Text"; otherwise as Control's. */
   BHandler* ResolveSpecifier(BMessage* message, std::int32_t index,
                              const BMessage& specifier, std::uint32_t form,
                              std::string_view property) override;
-  /*!< Its scripting properties; otherwise as BControl's. */
+  /*!< Its scripting properties; otherwise as Control's. */
   std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
-  /*!< "suite/vnd.Be-text-control" and BControl's. */
+  /*!< "suite/vnd.Be-text-control" and Control's. */
 
   void GetPreferredSize(float* width, float* height) override;
   void ResizeToPreferred() override;
@@ -109,11 +112,11 @@ class NGUI_EXPORT BTextControl : public BControl {
   BAlignment LayoutAlignment() override;
   /*!< Left, vertically centered. */
 
-  std::unique_ptr<layout::LayoutItem> CreateLabelLayoutItem();
+  std::unique_ptr<layout::LayoutItem> create_label_layout_item();
   /*!< An item for the label, beside
-       CreateTextViewLayoutItem(); created once while it
+       create_text_view_layout_item(); created once while it
        lives, else nullptr. */
-  std::unique_ptr<layout::LayoutItem> CreateTextViewLayoutItem();
+  std::unique_ptr<layout::LayoutItem> create_text_view_layout_item();
   /*!< An item for the field, unlimited in width. */
 
   // Accessibility
@@ -131,7 +134,7 @@ class NGUI_EXPORT BTextControl : public BControl {
       accessibility::AccessibleAction action, const BMessage& data) override;
   /*!< focus and click make its text view the focus; set_value
        ("value") sets the text as its text view's set_value
-       (under its MaxBytes() and DisallowChar()) and invokes
+       (under its max_bytes() and disallow_char()) and invokes
        it; the text actions as its text view's. */
 
  protected:
@@ -139,36 +142,36 @@ class NGUI_EXPORT BTextControl : public BControl {
   void DoLayout() override;
 
  private:
-  friend class TextInput;
+  friend class details::TextInput;
 
   class LabelLayoutItem;
   class TextViewLayoutItem;
 
   struct LayoutData {
-    LabelLayoutItem* labelLayoutItem = nullptr;
-    TextViewLayoutItem* textViewLayoutItem = nullptr;
-    float labelWidth = 0;
-    float labelHeight = 0;
+    LabelLayoutItem* label_layout_item = nullptr;
+    TextViewLayoutItem* text_view_layout_item = nullptr;
+    float label_width = 0;
+    float label_height = 0;
     gfx::Size min = {0, 0};
-    gfx::Size textViewMin = {0, 0};
+    gfx::Size text_view_min = {0, 0};
     bool valid = false;
   };
 
-  void _UpdateTextViewColors(bool enable);
+  void update_text_view_colors(bool enable);
   void _InitData(std::string_view label);
-  void _InitText(std::string_view initialText);
-  void _ValidateLayout();
-  void _LayoutTextView();
-  void _UpdateFrame();
-  void _ValidateLayoutData();
-  look::Insets _Margin() const;
+  void init_text(std::string_view initial_text);
+  void validate_layout();
+  void layout_text_view();
+  void update_frame();
+  void validate_layout_data();
+  look::Insets margin() const;
 
-  TextInput* fText = nullptr;
-  std::unique_ptr<BMessage> fModificationMessage;
-  BHorizontalAlignment fLabelAlign = BHorizontalAlignment::Left;
-  float fDivider = 0;
-  LayoutData fLayoutData;
-  look::ControlStateFlags fLook;
+  details::TextInput* text_ = nullptr;
+  std::unique_ptr<BMessage> modification_message_;
+  BHorizontalAlignment label_align_ = BHorizontalAlignment::Left;
+  float divider_ = 0;
+  LayoutData layout_data_;
+  look::ControlStateFlags look_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

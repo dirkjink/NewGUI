@@ -14,7 +14,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A frame around a group of views (Haiku's BBox), with a label string or a
     label view (for instance a check box) in its top border. With one child
@@ -28,46 +28,47 @@ namespace ngui {
     back at the end, so it still counted for the layout's size). Sizes are
     pixel counts, one more than Haiku's.
 */
-class NGUI_EXPORT BBox : public BView {
+class NGUI_EXPORT GroupBox : public BView {
  public:
-  BBox(gfx::Rect frame, std::string_view name = {},
-       BResizingMode resizingMode = kFollowLeftTop,
-       BViewFlags flags = BViewFlag::WillDraw | BViewFlag::FrameEvents |
-                          BViewFlag::NavigableJump,
-       BBorderStyle border = BBorderStyle::Fancy);
+  GroupBox(gfx::Rect frame, std::string_view name = {},
+           BResizingMode resizing_mode = kFollowLeftTop,
+           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::FrameEvents |
+                              BViewFlag::NavigableJump,
+           BBorderStyle border = BBorderStyle::Fancy);
   /*!< A box at \a frame. */
-  BBox(std::string_view name,
-       BViewFlags flags = BViewFlag::WillDraw | BViewFlag::FrameEvents |
-                          BViewFlag::NavigableJump,
-       BBorderStyle border = BBorderStyle::Fancy,
-       std::unique_ptr<BView> child = nullptr);
+  GroupBox(std::string_view name,
+           BViewFlags flags = BViewFlag::WillDraw | BViewFlag::FrameEvents |
+                              BViewFlag::NavigableJump,
+           BBorderStyle border = BBorderStyle::Fancy,
+           std::unique_ptr<BView> child = nullptr);
   /*!< A box for a layout around \a child. */
-  explicit BBox(BBorderStyle border, std::unique_ptr<BView> child = nullptr);
+  explicit GroupBox(BBorderStyle border,
+                    std::unique_ptr<BView> child = nullptr);
   /*!< An unnamed box for a layout around \a child. */
-  ~BBox() override;
+  ~GroupBox() override;
   /*!< Destroys the box, its label view and children. */
 
-  virtual void SetBorder(BBorderStyle border);
+  virtual void set_border(BBorderStyle border);
   /*!< Plain, fancy or no border. */
-  BBorderStyle Border() const;
+  BBorderStyle border() const;
   /*!< The border style. */
 
-  float TopBorderOffset();
+  float top_border_offset();
   /*!< How far the top border is below the top: half the
        height of the label; on a surface (18.11) the whole
        height, the label above it. */
-  gfx::Rect InnerFrame();
+  gfx::Rect inner_frame();
   /*!< The bounds without the border and the label. */
 
-  void SetLabel(std::string_view label);
+  void set_label(std::string_view label);
   /*!< A label string (bold); empty for none. Removes a
        label view. */
-  void SetLabel(std::unique_ptr<BView> labelView);
+  void set_label(std::unique_ptr<BView> label_view);
   /*!< A label view in the top border, at its preferred
        size; nullptr for none. Removes a label string. */
-  const std::string& Label() const;
+  const std::string& label() const;
   /*!< The label string, empty if there is none. */
-  BView* LabelView() const;
+  BView* label_view() const;
   /*!< The label view, or nullptr. */
 
   void Draw(look::DrawContext& context) override;
@@ -111,14 +112,14 @@ class NGUI_EXPORT BBox : public BView {
 
  private:
   struct LayoutData {
-    gfx::Rect labelBox;   // label string or label view; for a
-                          // string without its descent
-    float insetLeft = 0;  // insets of border and label
-    float insetTop = 0;
-    float insetRight = 0;
-    float insetBottom = 0;
-    float labelHeight = 0;  // pixel count, 0 without label
-    bool surface = false;   // the look fills the box (18.11)
+    gfx::Rect label_box;   // label string or label view; for a
+                           // string without its descent
+    float inset_left = 0;  // insets of border and label
+    float inset_top = 0;
+    float inset_right = 0;
+    float inset_bottom = 0;
+    float label_height = 0;  // pixel count, 0 without label
+    bool surface = false;    // the look fills the box (18.11)
     gfx::Size min;
     gfx::Size max;
     gfx::Size preferred;
@@ -126,20 +127,20 @@ class NGUI_EXPORT BBox : public BView {
     bool valid = false;
   };
 
-  void _InitObject();
-  void _DrawPlain(look::DrawContext& context, gfx::Rect labelBox);
-  void _DrawFancy(look::DrawContext& context, gfx::Rect labelBox);
-  void _ClearLabel();
+  void init_object();
+  void draw_plain(look::DrawContext& context, gfx::Rect label_box);
+  void draw_fancy(look::DrawContext& context, gfx::Rect label_box);
+  void clear_label();
 
-  BView* _Child() const;
-  void _ValidateLayoutData();
+  BView* content_child() const;
+  void validate_layout_data();
   std::optional<gfx::Color> _ChildSurface(
       const BView& child, const look::Palette& palette) const override;
 
-  std::string fLabel;
-  BView* fLabelView = nullptr;
-  BBorderStyle fStyle;
-  LayoutData fLayoutData;
+  std::string label_;
+  BView* label_view_ = nullptr;
+  BBorderStyle style_;
+  LayoutData layout_data_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

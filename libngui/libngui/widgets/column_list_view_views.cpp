@@ -21,36 +21,36 @@
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/window.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 using namespace std::chrono_literals;
 
 namespace {
 
 // Haiku's default double click distance and click speed (get_click_speed()),
-// as BListView's
-constexpr float kDoubleClickThreshold = 6.0f;
-constexpr Clock::Time kClickSpeed = 500ms;
+// as ListView's
+constexpr float double_click_threshold = 6.0f;
+constexpr Clock::Time click_speed = 500ms;
 
 // B_SECONDARY_MOUSE_BUTTON
-constexpr int32 kSecondaryMouseButton = 2;
+constexpr int32 secondary_mouse_button = 2;
 
 // How far the mouse moves before a pressed title is dragged, and how near
 // the right edge of a title it resizes the column.
-constexpr float kDragThreshold = 4.0f;
+constexpr float drag_threshold = 4.0f;
 // How far the mouse moves before a pressed row is dragged (Haiku's
 // kRowDragSensitivity).
-constexpr float kRowDragSensitivity = 5.0f;
-constexpr float kEdgeSlop = 3.0f;
+constexpr float row_drag_sensitivity = 5.0f;
+constexpr float edge_slop = 3.0f;
 
-int32 Buttons(const BView& view) {
+int32 buttons_of(const BView& view) {
   const BMessage* current =
       view.Window() != nullptr ? view.Window()->CurrentMessage() : nullptr;
   return current != nullptr ? current->GetInt32("buttons", 0) : 0;
 }
 
-void FillLine(gfx::Canvas& canvas, const gfx::Rect& rect,
-              const gfx::Color& color) {
+void fill_line(gfx::Canvas& canvas, const gfx::Rect& rect,
+               const gfx::Color& color) {
   canvas.fill_rect(rect, gfx::Paint{.color = color});
 }
 
@@ -58,74 +58,74 @@ void FillLine(gfx::Canvas& canvas, const gfx::Rect& rect,
 
 // #pragma mark - ColumnTitleView
 
-ColumnTitleView::ColumnTitleView(BColumnListView* master)
+details::ColumnTitleView::ColumnTitleView(ColumnListView* master)
     : BView({0, 0, 1, 1}, "titles", kFollowLeftTop, BViewFlag::WillDraw),
-      fMaster(master) {
+      master_(master) {
   SetViewColor(std::nullopt);
 }
 
-void ColumnTitleView::Draw(look::DrawContext& context) {
+void details::ColumnTitleView::Draw(look::DrawContext& context) {
   const gfx::Rect bounds = Bounds();
   gfx::Canvas& canvas = context.canvas;
-  const gfx::Color base =
-      fMaster->_Color(BColumnListViewColor::HeaderBackground, context.palette);
+  const gfx::Color base = master_->color_in(
+      ColumnListViewColor::header_background, context.palette);
   const gfx::Color text =
-      fMaster->_Color(BColumnListViewColor::HeaderText, context.palette);
+      master_->color_in(ColumnListViewColor::header_text, context.palette);
   const gfx::Color line =
-      fMaster->_Color(BColumnListViewColor::SeparatorLine, context.palette);
+      master_->color_in(ColumnListViewColor::separator_line, context.palette);
   const gfx::Color light =
-      fMaster->_Color(BColumnListViewColor::SeparatorBorder, context.palette);
+      master_->color_in(ColumnListViewColor::separator_border, context.palette);
 
   // NewGUI (18.17): the look draws the titles' background, lines and sort
   // indicators
   const look::ControlLook& look = Look();
   look.draw_column_title_background(context, bounds, base, {});
 
-  float left = fMaster->fLatchWidth;
-  for (const std::unique_ptr<BColumn>& column : fMaster->fColumns) {
-    if (!column->fVisible) {
+  float left = master_->latch_width_;
+  for (const std::unique_ptr<Column>& column : master_->columns_) {
+    if (!column->visible_) {
       continue;
     }
 
-    const gfx::Rect rect = {left, bounds.y0, left + column->fWidth, bounds.y1};
-    left += column->fWidth;
+    const gfx::Rect rect = {left, bounds.y0, left + column->width_, bounds.y1};
+    left += column->width_;
     if (rect.x1 <= bounds.x0 || rect.x0 >= bounds.x1) {
       continue;
     }
 
-    if (column.get() == fPressed && (fPressedInside || fMoving)) {
+    if (column.get() == pressed_ && (pressed_inside_ || moving_)) {
       look.draw_column_title_background(context, rect, base,
                                         look::ControlState::clicked);
     }
 
-    gfx::Rect titleRect = rect;
-    const auto sort = std::find(fMaster->fSortColumns.begin(),
-                                fMaster->fSortColumns.end(), column.get());
+    gfx::Rect title_rect = rect;
+    const auto sort = std::find(master_->sort_columns_.begin(),
+                                master_->sort_columns_.end(), column.get());
     const bool sorted =
-        fMaster->fSortingEnabled && sort != fMaster->fSortColumns.end();
-    const bool primary = sorted && sort == fMaster->fSortColumns.begin();
+        master_->sorting_enabled_ && sort != master_->sort_columns_.end();
+    const bool primary = sorted && sort == master_->sort_columns_.begin();
     if (sorted) {
       const gfx::Rect indicator = look.sort_indicator_frame(rect);
       if (!indicator.is_empty()) {
         look.draw_sort_indicator(context, indicator, base,
-                                 column->fSortAscending, primary);
-        titleRect.x1 = indicator.x0;
+                                 column->sort_ascending_, primary);
+        title_rect.x1 = indicator.x0;
       }
     }
 
-    if (column->fShowHeading) {
+    if (column->show_heading_) {
       canvas.save();
-      canvas.clip_rect(titleRect);
+      canvas.clip_rect(title_rect);
       if (primary && look.bold_sorted_column_title()) {
         text::Font bold(context.font != nullptr ? *context.font
                                                 : text::Font::plain());
         bold.set_face(text::FontFace::bold);
         const text::Font* const plain = context.font;
         context.font = &bold;
-        column->DrawTitle(this, context, titleRect, text);
+        column->draw_title(this, context, title_rect, text);
         context.font = plain;
       } else {
-        column->DrawTitle(this, context, titleRect, text);
+        column->draw_title(this, context, title_rect, text);
       }
       canvas.restore();
     }
@@ -138,107 +138,108 @@ void ColumnTitleView::Draw(look::DrawContext& context) {
                                    BOrientation::Horizontal);
 }
 
-void ColumnTitleView::MouseDown(gfx::Point where) {
-  const int32 buttons = Buttons(*this);
-  if ((buttons & kSecondaryMouseButton) != 0) {
-    if (fMaster->fColumnFlags.Has(BColumnFlag::PopUp)) {
-      _OpenMenu(where);
+void details::ColumnTitleView::MouseDown(gfx::Point where) {
+  const int32 buttons = buttons_of(*this);
+  if ((buttons & secondary_mouse_button) != 0) {
+    if (master_->column_flags_.Has(ColumnFlag::pop_up)) {
+      open_menu(where);
     }
     return;
   }
 
-  BColumn* edge = _EdgeAt(where.x);
+  Column* edge = edge_at(where.x);
   if (edge != nullptr) {
     const Clock::Time now = Clock::Default().Now();
-    if (edge == fLastEdge && fLastEdgeTime.has_value() &&
-        now - *fLastEdgeTime < kClickSpeed) {
-      fLastEdge = nullptr;
-      fLastEdgeTime.reset();
-      fMaster->ResizeColumnToPreferred(fMaster->_IndexOfColumn(edge));
+    if (edge == last_edge_ && last_edge_time_.has_value() &&
+        now - *last_edge_time_ < click_speed) {
+      last_edge_ = nullptr;
+      last_edge_time_.reset();
+      master_->resize_column_to_preferred(master_->index_of_column(edge));
       return;
     }
-    fLastEdge = edge;
-    fLastEdgeTime = now;
-    fResizing = edge;
-    fResizeOffset = where.x - (fMaster->_ColumnLeft(edge) + edge->fWidth);
+    last_edge_ = edge;
+    last_edge_time_ = now;
+    resizing_ = edge;
+    resize_offset_ = where.x - (master_->column_left(edge) + edge->width_);
     SetMouseEventMask(BEventMask::Pointer);
     return;
   }
 
-  fPressed = fMaster->ColumnAt(gfx::Point{where.x, 0});
-  if (fPressed == nullptr) {
+  pressed_ = master_->column_at(gfx::Point{where.x, 0});
+  if (pressed_ == nullptr) {
     return BView::MouseDown(where);
   }
 
-  fPressedInside = true;
-  fMoving = false;
-  fDragStart = where.x;
+  pressed_inside_ = true;
+  moving_ = false;
+  drag_start_ = where.x;
   SetMouseEventMask(BEventMask::Pointer);
   Invalidate();
 }
 
-void ColumnTitleView::MouseUp(gfx::Point where) {
-  if (fResizing != nullptr) {
-    fResizing = nullptr;
-    _UpdateCursor(where);
+void details::ColumnTitleView::MouseUp(gfx::Point where) {
+  if (resizing_ != nullptr) {
+    resizing_ = nullptr;
+    update_cursor(where);
     return;
   }
-  if (fPressed == nullptr) {
+  if (pressed_ == nullptr) {
     return BView::MouseUp(where);
   }
 
-  BColumn* column = fPressed;
-  const bool moved = fMoving;
-  const bool inside = fPressedInside;
-  fPressed = nullptr;
-  fPressedInside = false;
-  fMoving = false;
+  Column* column = pressed_;
+  const bool moved = moving_;
+  const bool inside = pressed_inside_;
+  pressed_ = nullptr;
+  pressed_inside_ = false;
+  moving_ = false;
   Invalidate();
 
   // dragged off the titles: hidden, unless it is the last one shown
   const gfx::Rect bounds = Bounds();
   const bool off = where.y < bounds.y0 - bounds.height() ||
                    where.y >= bounds.y1 + bounds.height();
-  if (off && fMaster->fColumnFlags.Has(BColumnFlag::Remove) &&
-      fMaster->_CountVisibleColumns() > 1) {
-    fMaster->SetColumnVisible(column, false);
+  if (off && master_->column_flags_.Has(ColumnFlag::remove) &&
+      master_->count_visible_columns() > 1) {
+    master_->set_column_visible(column, false);
     return;
   }
 
   if (!moved && inside) {
-    fMaster->_TitleClicked(column, fMaster->_Modifiers());
+    master_->title_clicked(column, master_->modifiers());
   }
 }
 
-void ColumnTitleView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                                 const BMessage* dragMessage) {
-  if (fResizing != nullptr) {
-    fResizing->SetWidth(where.x - fResizeOffset -
-                        fMaster->_ColumnLeft(fResizing));
+void details::ColumnTitleView::MouseMoved(gfx::Point where,
+                                          BMouseTransit transit,
+                                          const BMessage* drag_message) {
+  if (resizing_ != nullptr) {
+    resizing_->set_width(where.x - resize_offset_ -
+                         master_->column_left(resizing_));
     return;
   }
 
-  if (fPressed == nullptr) {
-    _UpdateCursor(transit == BMouseTransit::Exited ? gfx::Point{-1e9f, 0}
+  if (pressed_ == nullptr) {
+    update_cursor(transit == BMouseTransit::Exited ? gfx::Point{-1e9f, 0}
                                                    : where);
-    return BView::MouseMoved(where, transit, dragMessage);
+    return BView::MouseMoved(where, transit, drag_message);
   }
 
-  if (!fMoving && fMaster->fColumnFlags.Has(BColumnFlag::Move) &&
-      std::fabs(where.x - fDragStart) > kDragThreshold) {
-    fMoving = true;
+  if (!moving_ && master_->column_flags_.Has(ColumnFlag::move) &&
+      std::fabs(where.x - drag_start_) > drag_threshold) {
+    moving_ = true;
   }
 
-  if (fMoving) {
+  if (moving_) {
     // past the middle of a neighbor: change places with it
-    BColumn* target = fMaster->ColumnAt(gfx::Point{where.x, 0});
-    if (target != nullptr && target != fPressed) {
-      const float left = fMaster->_ColumnLeft(target);
-      const float middle = left + target->fWidth / 2;
-      const float pressedLeft = fMaster->_ColumnLeft(fPressed);
-      if ((left > pressedLeft && where.x > middle) ||
-          (left < pressedLeft && where.x < middle)) {
-        fMaster->MoveColumn(fPressed, fMaster->_IndexOfColumn(target));
+    Column* target = master_->column_at(gfx::Point{where.x, 0});
+    if (target != nullptr && target != pressed_) {
+      const float left = master_->column_left(target);
+      const float middle = left + target->width_ / 2;
+      const float pressed_left = master_->column_left(pressed_);
+      if ((left > pressed_left && where.x > middle) ||
+          (left < pressed_left && where.x < middle)) {
+        master_->move_column(pressed_, master_->index_of_column(target));
       }
     }
   }
@@ -246,93 +247,93 @@ void ColumnTitleView::MouseMoved(gfx::Point where, BMouseTransit transit,
   const gfx::Rect bounds = Bounds();
   const bool inside =
       where.y >= bounds.y0 && where.y < bounds.y1 &&
-      (fMoving || fMaster->ColumnAt(gfx::Point{where.x, 0}) == fPressed);
-  if (inside != fPressedInside) {
-    fPressedInside = inside;
+      (moving_ || master_->column_at(gfx::Point{where.x, 0}) == pressed_);
+  if (inside != pressed_inside_) {
+    pressed_inside_ = inside;
     Invalidate();
   }
 }
 
-void ColumnTitleView::MessageReceived(BMessage* message) {
-  if (message->what != kToggleColumn) {
+void details::ColumnTitleView::MessageReceived(BMessage* message) {
+  if (message->what != toggle_column) {
     return BView::MessageReceived(message);
   }
 
-  BColumn* column = fMaster->ColumnAt(message->GetInt32("index", -1));
+  Column* column = master_->column_at(message->GetInt32("index", -1));
   if (column == nullptr ||
-      (column->fVisible && fMaster->_CountVisibleColumns() <= 1)) {
+      (column->visible_ && master_->count_visible_columns() <= 1)) {
     return;
   }
-  fMaster->SetColumnVisible(column, !column->fVisible);
+  master_->set_column_visible(column, !column->visible_);
 }
 
-void ColumnTitleView::ForgetColumn(const BColumn* column) {
-  if (fPressed == column) {
-    fPressed = nullptr;
-    fPressedInside = false;
-    fMoving = false;
+void details::ColumnTitleView::forget_column(const Column* column) {
+  if (pressed_ == column) {
+    pressed_ = nullptr;
+    pressed_inside_ = false;
+    moving_ = false;
   }
-  if (fResizing == column) {
-    fResizing = nullptr;
+  if (resizing_ == column) {
+    resizing_ = nullptr;
   }
-  if (fLastEdge == column) {
-    fLastEdge = nullptr;
-    fLastEdgeTime.reset();
+  if (last_edge_ == column) {
+    last_edge_ = nullptr;
+    last_edge_time_.reset();
   }
 }
 
-BColumn* ColumnTitleView::_EdgeAt(float x) const {
-  if (!fMaster->fColumnFlags.Has(BColumnFlag::Resize)) {
+Column* details::ColumnTitleView::edge_at(float x) const {
+  if (!master_->column_flags_.Has(ColumnFlag::resize)) {
     return nullptr;
   }
 
-  float left = fMaster->fLatchWidth;
-  for (const std::unique_ptr<BColumn>& column : fMaster->fColumns) {
-    if (!column->fVisible) {
+  float left = master_->latch_width_;
+  for (const std::unique_ptr<Column>& column : master_->columns_) {
+    if (!column->visible_) {
       continue;
     }
-    left += column->fWidth;
-    if (std::fabs(x - left) <= kEdgeSlop) {
+    left += column->width_;
+    if (std::fabs(x - left) <= edge_slop) {
       return column.get();
     }
   }
   return nullptr;
 }
 
-void ColumnTitleView::_OpenMenu(gfx::Point where) {
-  auto menu = std::make_unique<BPopUpMenu>("columns", false, false);
-  const bool lastShown = fMaster->_CountVisibleColumns() <= 1;
-  for (int32 i = 0; i < fMaster->CountColumns(); i++) {
-    const BColumn* column = fMaster->ColumnAt(i);
+void details::ColumnTitleView::open_menu(gfx::Point where) {
+  auto menu = std::make_unique<PopUpMenu>("columns", false, false);
+  const bool last_shown = master_->count_visible_columns() <= 1;
+  for (int32 i = 0; i < master_->count_columns(); i++) {
+    const Column* column = master_->column_at(i);
     std::string name;
-    column->GetColumnName(&name);
+    column->get_column_name(&name);
     if (name.empty()) {
       continue;
     }
 
-    auto message = std::make_unique<BMessage>(kToggleColumn);
+    auto message = std::make_unique<BMessage>(toggle_column);
     (void)message->AddInt32("index", i);
-    auto item = std::make_unique<BMenuItem>(name, std::move(message));
-    item->SetMarked(column->fVisible);
-    item->SetEnabled(!column->fVisible || !lastShown);
+    auto item = std::make_unique<MenuItem>(name, std::move(message));
+    item->set_marked(column->visible_);
+    item->set_enabled(!column->visible_ || !last_shown);
     (void)item->SetTarget(this);
-    (void)menu->AddItem(std::move(item));
+    (void)menu->add_item(std::move(item));
   }
-  if (menu->CountItems() == 0) {
+  if (menu->count_items() == 0) {
     return;
   }
 
-  (void)BPopUpMenu::Go(std::move(menu), ConvertToScreen(where),
-                       {.autoInvoke = true});
+  (void)PopUpMenu::go(std::move(menu), ConvertToScreen(where),
+                      {.auto_invoke = true});
 }
 
-void ColumnTitleView::_UpdateCursor(gfx::Point where) {
-  const bool edge = _EdgeAt(where.x) != nullptr;
-  if (edge == fResizeCursor) {
+void details::ColumnTitleView::update_cursor(gfx::Point where) {
+  const bool edge = edge_at(where.x) != nullptr;
+  if (edge == resize_cursor_) {
     return;
   }
 
-  fResizeCursor = edge;
+  resize_cursor_ = edge;
   if (edge) {
     SetViewCursor(BCursor(BCursorID::ResizeEastWest));
   } else {
@@ -342,41 +343,40 @@ void ColumnTitleView::_UpdateCursor(gfx::Point where) {
 
 // #pragma mark - ColumnRowView
 
-ColumnRowView::ColumnRowView(BColumnListView* master)
+details::ColumnRowView::ColumnRowView(ColumnListView* master)
     : BView({0, 0, 1, 1}, "rows", kFollowLeftTop,
             BViewFlag::WillDraw | BViewFlag::FrameEvents),
-      fMaster(master) {
+      master_(master) {
   SetViewColor(std::nullopt);
 }
 
-void ColumnRowView::Draw(look::DrawContext& context) {
+void details::ColumnRowView::Draw(look::DrawContext& context) {
   const gfx::Rect bounds = Bounds();
   gfx::Canvas& canvas = context.canvas;
   const look::Palette& palette = context.palette;
-  FillLine(canvas, bounds,
-           fMaster->_Color(BColumnListViewColor::Background, palette));
+  fill_line(canvas, bounds,
+            master_->color_in(ColumnListViewColor::background, palette));
 
-  const std::vector<BColumnListView::VisibleRow>& rows =
-      fMaster->_VisibleRows();
+  const std::vector<ColumnListView::VisibleRow>& rows = master_->visible_rows();
   if (rows.empty()) {
     return;
   }
 
-  const bool highlighted = _Highlighted();
+  const bool highlighted = this->highlighted();
   const gfx::Color divider =
-      fMaster->_Color(BColumnListViewColor::RowDivider, palette);
-  const gfx::Color text = fMaster->_Color(BColumnListViewColor::Text, palette);
-  const gfx::Color selectedText =
-      fMaster->_Color(BColumnListViewColor::SelectionText, palette);
+      master_->color_in(ColumnListViewColor::row_divider, palette);
+  const gfx::Color text = master_->color_in(ColumnListViewColor::text, palette);
+  const gfx::Color selected_text =
+      master_->color_in(ColumnListViewColor::selection_text, palette);
   const gfx::Color focus = palette.get(look::ColorRole::keyboard_navigation);
   const look::ControlLook& look = Look();
-  const bool rowsByLook = look.list_rows_by_look();
+  const bool rows_by_look = look.list_rows_by_look();
   const bool dividers = look.column_row_dividers();
 
   // the first row reaching into the bounds
   auto first =
       std::upper_bound(rows.begin(), rows.end(), bounds.y0,
-                       [](float value, const BColumnListView::VisibleRow& row) {
+                       [](float value, const ColumnListView::VisibleRow& row) {
                          return value < row.top;
                        });
   if (first != rows.begin()) {
@@ -385,98 +385,104 @@ void ColumnRowView::Draw(look::DrawContext& context) {
 
   for (auto shown = first; shown != rows.end() && shown->top < bounds.y1;
        ++shown) {
-    BRow* row = shown->row;
-    const gfx::Rect rowRect = {bounds.x0, shown->top, bounds.x1,
-                               shown->top + shown->height};
-    if (rowRect.y1 <= bounds.y0 || rowRect.is_empty()) {
+    Row* row = shown->row;
+    const gfx::Rect row_rect = {bounds.x0, shown->top, bounds.x1,
+                                shown->top + shown->height};
+    if (row_rect.y1 <= bounds.y0 || row_rect.is_empty()) {
       continue;
     }
 
     // NewGUI (18.17): the look may draw the selected row
-    look::ControlStateFlags rowFlags;
-    if (row->fIsSelected) {
-      rowFlags |= look::ControlState::activated;
+    look::ControlStateFlags row_flags;
+    if (row->is_selected_) {
+      row_flags |= look::ControlState::activated;
     }
     if (highlighted) {
-      rowFlags |= look::ControlState::focused;
+      row_flags |= look::ControlState::focused;
     }
     // and whether the next row continues the selection
     if (const auto next = std::next(shown);
-        row->fIsSelected && next != rows.end() && next->row->fIsSelected) {
-      rowFlags |= look::ControlState::selected_below;
+        row->is_selected_ && next != rows.end() && next->row->is_selected_) {
+      row_flags |= look::ControlState::selected_below;
     }
     // NewGUI: the hook draws the background, by default the look's row or
     // the selection; clipped, so that an override stays in its row
     canvas.save();
-    canvas.clip_rect(rowRect);
-    fMaster->DrawRowBackground(this, context, rowRect, row,
-                               static_cast<int32>(shown - rows.begin()),
-                               rowFlags);
+    canvas.clip_rect(row_rect);
+    master_->draw_row_background(this, context, row_rect, row,
+                                 static_cast<int32>(shown - rows.begin()),
+                                 row_flags);
     canvas.restore();
     // NewGUI: unless the look leaves them out (18.17)
     if (dividers) {
-      FillLine(canvas, {rowRect.x0, rowRect.y1 - 1, rowRect.x1, rowRect.y1},
-               divider);
+      fill_line(canvas,
+                {row_rect.x0, row_rect.y1 - 1, row_rect.x1, row_rect.y1},
+                divider);
     }
 
-    if (row->HasLatch() && fMaster->fLatchWidth > 0) {
-      BLatchType type =
-          row->fIsExpanded ? BLatchType::Open : BLatchType::Closed;
-      if (row == fLatchRow && fLatchPressed) {
-        type = BLatchType::Pressed;
+    if (row->has_latch() && master_->latch_width_ > 0) {
+      LatchType type = row->is_expanded_ ? LatchType::open : LatchType::closed;
+      if (row == latch_row_ && latch_pressed_) {
+        type = LatchType::pressed;
       }
-      fMaster->DrawLatch(this, context, fMaster->_LatchRect(*shown), type, row);
+      master_->draw_latch(this, context, master_->latch_rect(*shown), type,
+                          row);
     }
 
-    for (const std::unique_ptr<BColumn>& column : fMaster->fColumns) {
-      if (!column->fVisible) {
+    for (const std::unique_ptr<Column>& column : master_->columns_) {
+      if (!column->visible_) {
         continue;
       }
-      const gfx::Rect fieldRect = fMaster->_FieldRect(*shown, column.get());
-      if (fieldRect.is_empty() || fieldRect.x1 <= bounds.x0 ||
-          fieldRect.x0 >= bounds.x1) {
+      const gfx::Rect field_rect = master_->field_rect(*shown, column.get());
+      if (field_rect.is_empty() || field_rect.x1 <= bounds.x0 ||
+          field_rect.x0 >= bounds.x1) {
         continue;
       }
-      BField* field = row->GetField(column->fFieldID);
-      if (field == nullptr || !column->AcceptsField(field)) {
+      Field* field = row->get_field(column->field_id_);
+      if (field == nullptr || !column->accepts_field(field)) {
         continue;
       }
 
       canvas.save();
-      canvas.clip_rect(fieldRect);
-      column->DrawField(field, this, context, fieldRect,
-                        rowsByLook
-                            ? look.list_item_text_color(palette, rowFlags,
-                                                        look::ListKind::columns)
-                        : row->fIsSelected ? selectedText
-                                           : text);
+      canvas.clip_rect(field_rect);
+      column->draw_field(field, this, context, field_rect,
+                         rows_by_look
+                             ? look.list_item_text_color(
+                                   palette, row_flags, look::ListKind::columns)
+                         : row->is_selected_ ? selected_text
+                                             : text);
       canvas.restore();
     }
 
-    if (row == fMaster->fFocusRow && highlighted) {
-      FillLine(canvas, {rowRect.x0, rowRect.y0, rowRect.x1, rowRect.y0 + 1},
-               focus);
-      FillLine(canvas, {rowRect.x0, rowRect.y1 - 1, rowRect.x1, rowRect.y1},
-               focus);
-      FillLine(canvas, {rowRect.x0, rowRect.y0, rowRect.x0 + 1, rowRect.y1},
-               focus);
-      FillLine(canvas, {rowRect.x1 - 1, rowRect.y0, rowRect.x1, rowRect.y1},
-               focus);
+    if (row == master_->focus_row_ && highlighted) {
+      fill_line(canvas,
+                {row_rect.x0, row_rect.y0, row_rect.x1, row_rect.y0 + 1},
+                focus);
+      fill_line(canvas,
+                {row_rect.x0, row_rect.y1 - 1, row_rect.x1, row_rect.y1},
+                focus);
+      fill_line(canvas,
+                {row_rect.x0, row_rect.y0, row_rect.x0 + 1, row_rect.y1},
+                focus);
+      fill_line(canvas,
+                {row_rect.x1 - 1, row_rect.y0, row_rect.x1, row_rect.y1},
+                focus);
     }
   }
 }
 
-void ColumnRowView::MouseDown(gfx::Point where) {
-  const BModifierFlags modifiers = fMaster->_Modifiers();
-  if (!fMaster->IsFocus()) {
-    fMaster->MakeFocus(true);
+void details::ColumnRowView::MouseDown(gfx::Point where) {
+  const BModifierFlags modifiers = master_->modifiers();
+  if (!master_->IsFocus()) {
+    master_->MakeFocus(true);
   }
 
-  const BColumnListView::VisibleRow* shown = fMaster->_VisibleRowAt(where.y);
-  if (shown != nullptr && shown->row->HasLatch() && fMaster->fLatchWidth > 0 &&
-      fMaster->_LatchRect(*shown).contains(where)) {
-    fLatchRow = shown->row;
-    fLatchPressed = true;
+  const ColumnListView::VisibleRow* shown = master_->visible_row_at(where.y);
+  if (shown != nullptr && shown->row->has_latch() &&
+      master_->latch_width_ > 0 &&
+      master_->latch_rect(*shown).contains(where)) {
+    latch_row_ = shown->row;
+    latch_pressed_ = true;
     SetMouseEventMask(BEventMask::Pointer);
     Invalidate();
     return;
@@ -485,206 +491,208 @@ void ColumnRowView::MouseDown(gfx::Point where) {
   if (shown == nullptr) {
     if (!modifiers.Has(BModifier::Shift) &&
         !modifiers.Has(BModifier::Command)) {
-      fMaster->DeselectAll();
+      master_->deselect_all();
     }
     return BView::MouseDown(where);
   }
 
-  BRow* row = shown->row;
-  BColumn* column = fMaster->ColumnAt(where);
-  if (column != nullptr && column->fWantsEvents) {
-    fEventColumn = column;
-    fEventRow = row;
-    column->MouseDown(fMaster, row, row->GetField(column->fFieldID),
-                      fMaster->_FieldRect(*shown, column), where,
-                      Buttons(*this));
-    // the hook may have removed the row (or the column): ForgetRow()
-    // and ForgetColumn() clear fEventRow, the click ends here
-    if (fEventRow != row) {
+  Row* row = shown->row;
+  Column* column = master_->column_at(where);
+  if (column != nullptr && column->wants_events_) {
+    event_column_ = column;
+    event_row_ = row;
+    column->mouse_down(master_, row, row->get_field(column->field_id_),
+                       master_->field_rect(*shown, column), where,
+                       buttons_of(*this));
+    // the hook may have removed the row (or the column): forget_row()
+    // and forget_column() clear event_row_, the click ends here
+    if (event_row_ != row) {
       return;
     }
     SetMouseEventMask(BEventMask::Pointer);
   }
 
   const Clock::Time now = Clock::Default().Now();
-  const bool doubleClick =
-      fLastClickTime.has_value() && now - *fLastClickTime < kClickSpeed &&
-      fLastClickRow == row &&
-      std::fabs(where.x - fLastClickPoint.x) < kDoubleClickThreshold &&
-      std::fabs(where.y - fLastClickPoint.y) < kDoubleClickThreshold;
-  if (doubleClick) {
-    fLastClickTime.reset();
-    fLastClickRow = nullptr;
-    fMaster->ItemInvoked();
+  const bool double_click =
+      last_click_time_.has_value() && now - *last_click_time_ < click_speed &&
+      last_click_row_ == row &&
+      std::fabs(where.x - last_click_point_.x) < double_click_threshold &&
+      std::fabs(where.y - last_click_point_.y) < double_click_threshold;
+  if (double_click) {
+    last_click_time_.reset();
+    last_click_row_ = nullptr;
+    master_->item_invoked();
     return;
   }
 
-  fLastClickTime = now;
-  fLastClickRow = row;
-  fLastClickPoint = where;
+  last_click_time_ = now;
+  last_click_row_ = row;
+  last_click_point_ = where;
 
   // The row may be dragged; a row selected with others stays so until
   // the button goes up, so that they can be dragged together
-  fPressedRow = row;
-  fPressPoint = where;
-  fDragTried = false;
-  fDragging = false;
-  fSelectOnRelease =
-      row->fIsSelected &&
-      fMaster->fSelectionMode == BListViewType::MultipleSelection &&
+  pressed_row_ = row;
+  press_point_ = where;
+  drag_tried_ = false;
+  dragging_ = false;
+  select_on_release_ =
+      row->is_selected_ &&
+      master_->selection_mode_ == ListViewType::multiple_selection &&
       !modifiers.Has(BModifier::Shift) && !modifiers.Has(BModifier::Command) &&
-      (fMaster->CurrentSelection() != row ||
-       fMaster->CurrentSelection(row) != nullptr);
+      (master_->current_selection() != row ||
+       master_->current_selection(row) != nullptr);
   SetMouseEventMask(BEventMask::Pointer);
-  if (fSelectOnRelease) {
-    fMaster->fFocusRow = row;
-    fMaster->fAnchorRow = row;
+  if (select_on_release_) {
+    master_->focus_row_ = row;
+    master_->anchor_row_ = row;
     Invalidate();
     return;
   }
-  fMaster->_ClickRow(row, modifiers);
+  master_->click_row(row, modifiers);
 }
 
-void ColumnRowView::MouseUp(gfx::Point where) {
-  if (fLatchRow != nullptr) {
-    BRow* row = fLatchRow;
-    const bool inside = fLatchPressed;
-    fLatchRow = nullptr;
-    fLatchPressed = false;
+void details::ColumnRowView::MouseUp(gfx::Point where) {
+  if (latch_row_ != nullptr) {
+    Row* row = latch_row_;
+    const bool inside = latch_pressed_;
+    latch_row_ = nullptr;
+    latch_pressed_ = false;
     Invalidate();
     if (inside) {
-      fMaster->ExpandOrCollapse(row, !row->fIsExpanded);
+      master_->expand_or_collapse(row, !row->is_expanded_);
     }
     return;
   }
 
-  BRow* pressed = fPressedRow;
-  const bool selectOnRelease = fSelectOnRelease && !fDragging;
-  fPressedRow = nullptr;
-  fDragTried = false;
-  fDragging = false;
-  fSelectOnRelease = false;
+  Row* pressed = pressed_row_;
+  const bool select_on_release = select_on_release_ && !dragging_;
+  pressed_row_ = nullptr;
+  drag_tried_ = false;
+  dragging_ = false;
+  select_on_release_ = false;
 
-  if (fEventColumn != nullptr) {
-    BColumn* column = fEventColumn;
-    BRow* row = fEventRow;
-    fEventColumn = nullptr;
-    fEventRow = nullptr;
-    column->MouseUp(fMaster, row, row->GetField(column->fFieldID));
+  if (event_column_ != nullptr) {
+    Column* column = event_column_;
+    Row* row = event_row_;
+    event_column_ = nullptr;
+    event_row_ = nullptr;
+    column->mouse_up(master_, row, row->get_field(column->field_id_));
     return;
   }
 
-  if (selectOnRelease && pressed != nullptr) {
-    fMaster->_ClickRow(pressed, {});
+  if (select_on_release && pressed != nullptr) {
+    master_->click_row(pressed, {});
   }
 
   BView::MouseUp(where);
 }
 
-void ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
-                               const BMessage* dragMessage) {
-  if (fLatchRow != nullptr) {
-    const int32 index = fMaster->_VisibleIndexOf(fLatchRow);
+void details::ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
+                                        const BMessage* drag_message) {
+  if (latch_row_ != nullptr) {
+    const int32 index = master_->visible_index_of(latch_row_);
     const bool inside =
         index >= 0 &&
-        fMaster
-            ->_LatchRect(
-                fMaster->_VisibleRows()[static_cast<std::size_t>(index)])
+        master_
+            ->latch_rect(
+                master_->visible_rows()[static_cast<std::size_t>(index)])
             .contains(where);
-    if (inside != fLatchPressed) {
-      fLatchPressed = inside;
+    if (inside != latch_pressed_) {
+      latch_pressed_ = inside;
       Invalidate();
     }
     return;
   }
 
-  if (fEventColumn != nullptr) {
-    fEventColumn->MouseMoved(fMaster, fEventRow,
-                             fEventRow->GetField(fEventColumn->fFieldID),
-                             fMaster->GetFieldRect(fEventRow, fEventColumn),
-                             where, Buttons(*this), transit);
+  if (event_column_ != nullptr) {
+    event_column_->mouse_moved(
+        master_, event_row_, event_row_->get_field(event_column_->field_id_),
+        master_->get_field_rect(event_row_, event_column_), where,
+        buttons_of(*this), transit);
     return;
   }
 
   // a pressed row moved far enough: the list may drag it (Haiku's
   // DRAGGING_ROWS); once only per press
-  if (fPressedRow != nullptr && !fDragTried && Buttons(*this) != 0 &&
-      (std::fabs(where.x - fPressPoint.x) > kRowDragSensitivity ||
-       std::fabs(where.y - fPressPoint.y) > kRowDragSensitivity)) {
-    fDragTried = true;
-    fDragging = fMaster->InitiateDrag(fPressPoint, fPressedRow->fIsSelected);
+  if (pressed_row_ != nullptr && !drag_tried_ && buttons_of(*this) != 0 &&
+      (std::fabs(where.x - press_point_.x) > row_drag_sensitivity ||
+       std::fabs(where.y - press_point_.y) > row_drag_sensitivity)) {
+    drag_tried_ = true;
+    dragging_ =
+        master_->initiate_drag(press_point_, pressed_row_->is_selected_);
     return;
   }
 
-  if (fMaster->fMouseTracking) {
-    const BColumnListView::VisibleRow* shown = fMaster->_VisibleRowAt(where.y);
-    BColumn* column = fMaster->ColumnAt(where);
-    if (shown != nullptr && column != nullptr && column->fWantsEvents) {
-      column->MouseMoved(
-          fMaster, shown->row, shown->row->GetField(column->fFieldID),
-          fMaster->_FieldRect(*shown, column), where, Buttons(*this), transit);
+  if (master_->mouse_tracking_) {
+    const ColumnListView::VisibleRow* shown = master_->visible_row_at(where.y);
+    Column* column = master_->column_at(where);
+    if (shown != nullptr && column != nullptr && column->wants_events_) {
+      column->mouse_moved(master_, shown->row,
+                          shown->row->get_field(column->field_id_),
+                          master_->field_rect(*shown, column), where,
+                          buttons_of(*this), transit);
     }
   }
 
-  BView::MouseMoved(where, transit, dragMessage);
+  BView::MouseMoved(where, transit, drag_message);
 }
 
-void ColumnRowView::FrameResized(float newWidth, float newHeight) {
-  BView::FrameResized(newWidth, newHeight);
-  fMaster->_FixScrollBars();
+void details::ColumnRowView::FrameResized(float new_width, float new_height) {
+  BView::FrameResized(new_width, new_height);
+  master_->fix_scroll_bars();
 }
 
-void ColumnRowView::MessageReceived(BMessage* message) {
+void details::ColumnRowView::MessageReceived(BMessage* message) {
   // As Haiku's OutlineView: what is dropped on the rows goes to the list
   if (message->WasDropped()) {
-    fMaster->MessageDropped(message, ConvertFromScreen(message->DropPoint()));
+    master_->message_dropped(message, ConvertFromScreen(message->DropPoint()));
     return;
   }
   BView::MessageReceived(message);
 }
 
-void ColumnRowView::ForgetRow(const BRow* row) {
-  if (row == nullptr || fLatchRow == row) {
-    fLatchRow = nullptr;
-    fLatchPressed = false;
+void details::ColumnRowView::forget_row(const Row* row) {
+  if (row == nullptr || latch_row_ == row) {
+    latch_row_ = nullptr;
+    latch_pressed_ = false;
   }
-  if (row == nullptr || fEventRow == row) {
-    fEventRow = nullptr;
-    fEventColumn = nullptr;
+  if (row == nullptr || event_row_ == row) {
+    event_row_ = nullptr;
+    event_column_ = nullptr;
   }
-  if (row == nullptr || fLastClickRow == row) {
-    fLastClickRow = nullptr;
-    fLastClickTime.reset();
+  if (row == nullptr || last_click_row_ == row) {
+    last_click_row_ = nullptr;
+    last_click_time_.reset();
   }
-  if (row == nullptr || fPressedRow == row) {
-    fPressedRow = nullptr;
-    fDragTried = false;
-    fDragging = false;
-    fSelectOnRelease = false;
-  }
-}
-
-void ColumnRowView::ForgetColumn(const BColumn* column) {
-  if (fEventColumn == column) {
-    fEventColumn = nullptr;
-    fEventRow = nullptr;
+  if (row == nullptr || pressed_row_ == row) {
+    pressed_row_ = nullptr;
+    drag_tried_ = false;
+    dragging_ = false;
+    select_on_release_ = false;
   }
 }
 
-bool ColumnRowView::_Highlighted() const {
-  return fMaster->IsFocus() && Window() != nullptr && Window()->IsActive();
+void details::ColumnRowView::forget_column(const Column* column) {
+  if (event_column_ == column) {
+    event_column_ = nullptr;
+    event_row_ = nullptr;
+  }
+}
+
+bool details::ColumnRowView::highlighted() const {
+  return master_->IsFocus() && Window() != nullptr && Window()->IsActive();
 }
 
 // #pragma mark - ColumnScrollBar
 
-ColumnScrollBar::ColumnScrollBar(BView* target, BView* titles)
-    : BScrollBar(gfx::Rect{0, 0, 14, 14}, "horizontal", target, 0.0f, 0.0f,
-                 BOrientation::Horizontal),
-      fTitles(titles) {}
+details::ColumnScrollBar::ColumnScrollBar(BView* target, BView* titles)
+    : ScrollBar(gfx::Rect{0, 0, 14, 14}, "horizontal", target, 0.0f, 0.0f,
+                BOrientation::Horizontal),
+      titles_(titles) {}
 
-void ColumnScrollBar::ValueChanged(float newValue) {
-  BScrollBar::ValueChanged(newValue);
-  fTitles->ScrollTo({Value(), 0});
+void details::ColumnScrollBar::value_changed(float new_value) {
+  ScrollBar::value_changed(new_value);
+  titles_->ScrollTo({value(), 0});
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

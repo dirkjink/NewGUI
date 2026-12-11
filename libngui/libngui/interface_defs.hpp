@@ -139,20 +139,20 @@ enum class BModifier : std::uint32_t {
   NumLock = 1u << 5,    /*!< B_NUM_LOCK */
   Option = 1u << 6, /*!< B_OPTION_KEY: Windows or Super key, Option on a Mac. */
   NoCommand = 1u << 30 /*!< B_NO_COMMAND_KEY: only for shortcuts (BWindow::
-                            AddShortcut(), BMenuItem), which otherwise always
+                            AddShortcut(), MenuItem), which otherwise always
                             need Command. */
 };
 NGUI_FLAG_ENUM(BModifier)
 
 /*! Which of a control's icon bitmaps (Haiku's B_INACTIVE_ICON_BITMAP ...;
-    B_DISABLED_ICON_BITMAP is the extra argument of BControl::IconBitmap()). */
+    B_DISABLED_ICON_BITMAP is the extra argument of Control::icon_bitmap()). */
 enum class BIconState : std::uint8_t {
   Inactive = 0,       /*!< B_INACTIVE_ICON_BITMAP: off, as drawn normally. */
   Active = 1,         /*!< B_ACTIVE_ICON_BITMAP: on or pressed. */
   PartiallyActive = 2 /*!< B_PARTIALLY_ACTIVATE_ICON_BITMAP */
 };
 
-/*! How BControl::SetIcon() prepares a control's icon (Haiku's flags of
+/*! How Control::set_icon() prepares a control's icon (Haiku's flags of
     SetIcon()). */
 enum class BIconFlag : std::uint32_t {
   Trim = 0x0100,           /*!< B_TRIM_ICON_BITMAP: cut to the not fully

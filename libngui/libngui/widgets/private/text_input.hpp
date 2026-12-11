@@ -6,7 +6,7 @@
  */
 #pragma once
 
-// The text view inside a BTextControl (Haiku's _BTextInput_). Internal.
+// The text view inside a TextField (Haiku's _BTextInput_). Internal.
 
 #include <optional>
 #include <string>
@@ -14,13 +14,15 @@
 
 #include <libngui/widgets/text_view.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
+class TextField;
+}  // namespace ngui::widgets
 
-class BTextControl;
+namespace ngui::widgets::details {
 
-class TextInput : public BTextView {
+class TextInput : public widgets::TextView {
  public:
-  TextInput(gfx::Rect frame, gfx::Rect textRect, BResizingMode resizingMode,
+  TextInput(gfx::Rect frame, gfx::Rect text_rect, BResizingMode resizing_mode,
             BViewFlags flags);
 
   void MouseDown(gfx::Point where) override;
@@ -28,23 +30,23 @@ class TextInput : public BTextView {
   void MakeFocus(bool focus = true) override;
   gfx::Size MinSize() override;
 
-  void SetInitialText();
+  void set_initial_text();
 
-  void Paste(BClipboard* clipboard) override;
+  void paste(BClipboard* clipboard) override;
 
   // part of its text control, which is the accessible node
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
 
  protected:
-  void InsertText(std::string_view text, int32 offset,
-                  const BTextRunArray* runs) override;
-  void DeleteText(int32 fromOffset, int32 toOffset) override;
+  void insert_text(std::string_view text, int32 offset,
+                   const widgets::TextRunArray* runs) override;
+  void delete_text(int32 from_offset, int32 to_offset) override;
 
  private:
-  BTextControl* _TextControl();
+  widgets::TextField* text_control();
 
-  std::optional<std::string> fPreviousText;
-  bool fInMouseDown = false;
+  std::optional<std::string> previous_text_;
+  bool in_mouse_down_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets::details

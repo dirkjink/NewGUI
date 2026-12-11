@@ -17,26 +17,27 @@
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/interface_defs.hpp>
 
-namespace ngui::detail {
+namespace ngui::widgets::details {
 
 class ControlIcon {
  public:
   // The bitmaps made from \a bitmap as \a flags say (Haiku's SetTo()).
-  std::expected<void, Error> SetTo(const gfx::Bitmap& bitmap, BIconFlags flags);
+  std::expected<void, Error> set_to(const gfx::Bitmap& bitmap,
+                                    BIconFlags flags);
   // One bitmap, a copy of \a bitmap in rgba32 (nullptr: none).
-  std::expected<void, Error> SetBitmap(const gfx::Bitmap* bitmap,
-                                       BIconState which, bool disabled);
-  const gfx::Bitmap* Bitmap(BIconState which, bool disabled) const;
+  std::expected<void, Error> set_bitmap(const gfx::Bitmap* bitmap,
+                                        BIconState which, bool disabled);
+  const gfx::Bitmap* bitmap(BIconState which, bool disabled) const;
   // Whether it has no bitmap at all.
-  bool IsEmpty() const;
+  bool is_empty() const;
 
  private:
-  std::unique_ptr<gfx::Bitmap>& _Slot(BIconState which, bool disabled);
-  std::expected<void, Error> _MakeBitmaps(const gfx::Bitmap& bitmap,
+  std::unique_ptr<gfx::Bitmap>& slot(BIconState which, bool disabled);
+  std::expected<void, Error> make_bitmaps(const gfx::Bitmap& bitmap,
                                           BIconFlags flags);
 
-  std::array<std::unique_ptr<gfx::Bitmap>, 3> fEnabled;
-  std::array<std::unique_ptr<gfx::Bitmap>, 3> fDisabled;
+  std::array<std::unique_ptr<gfx::Bitmap>, 3> enabled_;
+  std::array<std::unique_ptr<gfx::Bitmap>, 3> disabled_;
 };
 
-}  // namespace ngui::detail
+}  // namespace ngui::widgets::details

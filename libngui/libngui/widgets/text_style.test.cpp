@@ -25,11 +25,11 @@ namespace {
 
 using namespace ngui;
 
-constexpr gfx::Color kRed = gfx::Color::from_rgba8(255, 0, 0);
-constexpr gfx::Color kBlue = gfx::Color::from_rgba8(0, 0, 255);
+constexpr gfx::Color red = gfx::Color::from_rgba8(255, 0, 0);
+constexpr gfx::Color blue = gfx::Color::from_rgba8(0, 0, 255);
 
 // Family and style of \a font, as "family/style".
-std::string Name(const text::Font& font) {
+std::string name(const text::Font& font) {
   std::string family;
   std::string style;
   font.get_family_and_style(&family, &style);
@@ -38,12 +38,13 @@ std::string Name(const text::Font& font) {
 
 // The runs of \a view as "offset family/style size" plus "*" for a color
 // other than the text color.
-std::vector<std::string> Runs(const BTextView& view, int32 start, int32 end) {
+std::vector<std::string> runs_text(const widgets::TextView& view, int32 start,
+                                   int32 end) {
   const gfx::Color text =
       look::Palette::get_default().get(look::ColorRole::document_text);
   std::vector<std::string> runs;
-  for (const BTextRun& run : view.RunArray(start, end)) {
-    runs.push_back(std::to_string(run.offset) + " " + Name(run.font) + " " +
+  for (const widgets::TextRun& run : view.run_array(start, end)) {
+    runs.push_back(std::to_string(run.offset) + " " + name(run.font) + " " +
                    std::to_string(static_cast<int>(run.font.size())) +
                    (run.color == text ? "" : "*"));
   }
@@ -65,41 +66,41 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
-  buffer.SetStyleRange(0, 10, 10, text::font_all, nullptr, nullptr);
+  widgets::details::TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
+  buffer.set_style_range(0, 10, 10, text::font_all, nullptr, nullptr);
   const text::Font bold = text::Font::bold();
-  const std::optional<gfx::Color> red = kRed;
+  const std::optional<gfx::Color> optional_red = red;
   text::Font big = text::Font::plain();
   big.set_size(20);
 
   // When
-  buffer.SetStyleRange(3, 6, 10, text::font_all, &bold, &red);
-  const int32 split = buffer.NumRuns();
-  buffer.SetStyleRange(6, 8, 10, text::font_all, &bold, &red);
-  const int32 merged = buffer.NumRuns();
-  const int32 boldEnd = buffer.RunAt(2).offset;
-  buffer.SetStyleRange(3, 8, 10, text::FontMode::size, &big, nullptr);
-  const TextStyle sized = buffer.GetStyle(5);
+  buffer.set_style_range(3, 6, 10, text::font_all, &bold, &optional_red);
+  const int32 split = buffer.num_runs();
+  buffer.set_style_range(6, 8, 10, text::font_all, &bold, &optional_red);
+  const int32 merged = buffer.num_runs();
+  const int32 bold_end = buffer.run_at(2).offset;
+  buffer.set_style_range(3, 8, 10, text::FontMode::size, &big, nullptr);
+  const widgets::details::TextStyle sized = buffer.get_style(5);
   text::Font common;
   text::FontModeFlags mode;
   std::optional<gfx::Color> color;
-  bool sameColor = true;
-  buffer.ContinuousGetStyle(&common, &mode, &color, &sameColor, 0, 10);
-  buffer.RemoveStyleRange(2, 9);
+  bool same_color = true;
+  buffer.continuous_get_style(&common, &mode, &color, &same_color, 0, 10);
+  buffer.remove_style_range(2, 9);
 
   // Then
   EXPECT_EQ(split, 3);
   EXPECT_EQ(merged, 3);
-  EXPECT_EQ(boldEnd, 8);
-  EXPECT_EQ(Name(sized.font), "Default/Bold");
+  EXPECT_EQ(bold_end, 8);
+  EXPECT_EQ(name(sized.font), "Default/Bold");
   EXPECT_EQ(sized.font.size(), 20);
-  EXPECT_EQ(sized.color, red);
+  EXPECT_EQ(sized.color, optional_red);
   EXPECT_FALSE(mode.Has(text::FontMode::family_and_style));
   EXPECT_FALSE(mode.Has(text::FontMode::size));
   EXPECT_TRUE(mode.Has(text::FontMode::face));
-  EXPECT_FALSE(sameColor);
-  EXPECT_EQ(buffer.NumRuns(), 1);
-  EXPECT_EQ(buffer.RunAt(0).style.font, text::Font::plain());
+  EXPECT_FALSE(same_color);
+  EXPECT_EQ(buffer.num_runs(), 1);
+  EXPECT_EQ(buffer.run_at(0).style.font, text::Font::plain());
   text::TextSystem::set_default(nullptr);
 }
 
@@ -121,53 +122,53 @@ TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
-  view.SetStylable(true);
-  view.SetText("Hello World");
-  BTextView plain({0, 0, 300, 100}, "plain", {0, 0, 300, 100});
-  plain.SetText("abc");
+  widgets::TextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
+  view.set_stylable(true);
+  view.set_text("Hello World");
+  widgets::TextView plain({0, 0, 300, 100}, "plain", {0, 0, 300, 100});
+  plain.set_text("abc");
   const text::Font bold = text::Font::bold();
   text::Font big = text::Font::plain();
   big.set_size(24);
 
   // When
-  view.SetFontAndColor(6, 11, &bold, text::font_all, &kRed);
-  const std::vector<std::string> styled = Runs(view, 0, 11);
-  const std::vector<std::string> part = Runs(view, 3, 8);
+  view.set_font_and_color(6, 11, &bold, text::font_all, &red);
+  const std::vector<std::string> styled = runs_text(view, 0, 11);
+  const std::vector<std::string> part = runs_text(view, 3, 8);
   text::Font at7;
   gfx::Color color7{};
-  view.GetFontAndColor(7, &at7, &color7);
-  view.Select(0, 11);
+  view.get_font_and_color(7, &at7, &color7);
+  view.select(0, 11);
   text::Font common;
   text::FontModeFlags mode;
-  bool sameColor = true;
-  view.GetFontAndColor(&common, &mode, nullptr, &sameColor);
-  view.SetFontAndColor(0, 5, &big, text::FontMode::size);
-  const std::vector<std::string> sized = Runs(view, 0, 11);
-  plain.SetFontAndColor(1, 2, &bold, text::font_all, &kRed);
+  bool same_color = true;
+  view.get_font_and_color(&common, &mode, nullptr, &same_color);
+  view.set_font_and_color(0, 5, &big, text::FontMode::size);
+  const std::vector<std::string> sized = runs_text(view, 0, 11);
+  plain.set_font_and_color(1, 2, &bold, text::font_all, &red);
 
   // Then
   EXPECT_EQ(styled, (std::vector<std::string>{"0 Default/Regular 12",
                                               "6 Default/Bold 12*"}));
   EXPECT_EQ(part, (std::vector<std::string>{"0 Default/Regular 12",
                                             "3 Default/Bold 12*"}));
-  EXPECT_EQ(Name(at7), "Default/Bold");
-  EXPECT_EQ(color7, kRed);
+  EXPECT_EQ(name(at7), "Default/Bold");
+  EXPECT_EQ(color7, red);
   EXPECT_FALSE(mode.Has(text::FontMode::family_and_style));
   EXPECT_TRUE(mode.Has(text::FontMode::size));
-  EXPECT_FALSE(sameColor);
+  EXPECT_FALSE(same_color);
   EXPECT_EQ(sized, (std::vector<std::string>{"0 Default/Regular 24",
                                              "5 Default/Regular 12",
                                              "6 Default/Bold 12*"}));
-  EXPECT_EQ(view.LineHeight(0), 27);
-  EXPECT_EQ(Runs(plain, 0, 3),
+  EXPECT_EQ(view.line_height(0), 27);
+  EXPECT_EQ(runs_text(plain, 0, 3),
             (std::vector<std::string>{"0 Default/Bold 12*"}));
   text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
   // What is tested: A stylable text view with "ab", the caret at the end
-  // given bold blue by SetFontAndColor(); "c" and "d" inserted; the caret
+  // given bold blue by set_font_and_color(); "c" and "d" inserted; the caret
   // put after "a" and "x" inserted; then 2 to 4 deleted.
   // Success criteria: Styling the caret changes no text, but what is
   // inserted there next is bold blue, and so is what follows it. After
@@ -179,23 +180,23 @@ TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
-  view.SetStylable(true);
-  view.SetText("ab");
+  widgets::TextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
+  view.set_stylable(true);
+  view.set_text("ab");
   const text::Font bold = text::Font::bold();
 
   // When
-  view.Select(2, 2);
-  view.SetFontAndColor(&bold, text::font_all, &kBlue);
-  const std::vector<std::string> before = Runs(view, 0, 2);
-  view.Insert("c");
-  view.Insert("d");
-  const std::vector<std::string> typed = Runs(view, 0, 4);
-  view.Select(1, 1);
-  view.Insert("x");
-  const std::string text(view.Text());
-  const std::vector<std::string> inserted = Runs(view, 0, 5);
-  view.Delete(2, 4);
+  view.select(2, 2);
+  view.set_font_and_color(&bold, text::font_all, &blue);
+  const std::vector<std::string> before = runs_text(view, 0, 2);
+  view.insert("c");
+  view.insert("d");
+  const std::vector<std::string> typed = runs_text(view, 0, 4);
+  view.select(1, 1);
+  view.insert("x");
+  const std::string text(view.text());
+  const std::vector<std::string> inserted = runs_text(view, 0, 5);
+  view.erase(2, 4);
 
   // Then
   EXPECT_EQ(before, (std::vector<std::string>{"0 Default/Regular 12"}));
@@ -204,9 +205,10 @@ TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
   EXPECT_EQ(text, "axbcd");
   EXPECT_EQ(inserted, (std::vector<std::string>{"0 Default/Regular 12",
                                                 "3 Default/Bold 12*"}));
-  EXPECT_EQ(view.Text(), "axd");
-  EXPECT_EQ(Runs(view, 0, 3), (std::vector<std::string>{"0 Default/Regular 12",
-                                                        "2 Default/Bold 12*"}));
+  EXPECT_EQ(view.text(), "axd");
+  EXPECT_EQ(
+      runs_text(view, 0, 3),
+      (std::vector<std::string>{"0 Default/Regular 12", "2 Default/Bold 12*"}));
   text::TextSystem::set_default(nullptr);
 }
 
@@ -225,23 +227,23 @@ TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
   // Given
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
-  BTextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
-  view.SetStylable(true);
-  view.SetText("Hello");
+  widgets::TextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
+  view.set_stylable(true);
+  view.set_text("Hello");
   text::Font big = text::Font::plain();
   big.set_size(24);
-  const BTextRunArray runs = {
-      {-5, text::Font::bold(), kRed},
-      {1, big, kBlue},
-      {std::numeric_limits<int32>::max(), text::Font::bold(), kRed}};
+  const widgets::TextRunArray runs = {
+      {-5, text::Font::bold(), red},
+      {1, big, blue},
+      {std::numeric_limits<int32>::max(), text::Font::bold(), red}};
 
   // When
-  view.Insert(5, "XY", &runs);
-  const std::vector<std::string> styled = Runs(view, 0, 7);
+  view.insert(5, "XY", &runs);
+  const std::vector<std::string> styled = runs_text(view, 0, 7);
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(view.Text(), "HelloXY");
+  EXPECT_EQ(view.text(), "HelloXY");
   EXPECT_EQ(styled, (std::vector<std::string>{"0 Default/Regular 12",
                                               "5 Default/Bold 12*",
                                               "6 Default/Regular 24*"}));
@@ -267,63 +269,63 @@ TEST(TextStyleTest, TheClipboardAndUndoKeepTheRuns) {
   text::TextSystem::set_default(&fixed);
   BClipboard clipboard("styles");
   const text::Font bold = text::Font::bold();
-  BTextView source({0, 0, 300, 100}, "source", {0, 0, 300, 100});
-  source.SetStylable(true);
-  source.SetText("Hello World");
-  source.SetFontAndColor(6, 11, &bold, text::font_all, &kRed);
-  const std::vector<std::string> original = Runs(source, 0, 11);
-  BTextView styled({0, 0, 300, 100}, "styled", {0, 0, 300, 100});
-  styled.SetStylable(true);
-  styled.SetText("[]");
-  BTextView plain({0, 0, 300, 100}, "plain", {0, 0, 300, 100});
-  plain.SetText("[]");
-  BTextView filtered({0, 0, 300, 100}, "filtered", {0, 0, 300, 100});
-  filtered.SetStylable(true);
-  filtered.DisallowChar('o');
+  widgets::TextView source({0, 0, 300, 100}, "source", {0, 0, 300, 100});
+  source.set_stylable(true);
+  source.set_text("Hello World");
+  source.set_font_and_color(6, 11, &bold, text::font_all, &red);
+  const std::vector<std::string> original = runs_text(source, 0, 11);
+  widgets::TextView styled({0, 0, 300, 100}, "styled", {0, 0, 300, 100});
+  styled.set_stylable(true);
+  styled.set_text("[]");
+  widgets::TextView plain({0, 0, 300, 100}, "plain", {0, 0, 300, 100});
+  plain.set_text("[]");
+  widgets::TextView filtered({0, 0, 300, 100}, "filtered", {0, 0, 300, 100});
+  filtered.set_stylable(true);
+  filtered.disallow_char('o');
 
   // When
-  source.Select(4, 8);
-  source.Copy(&clipboard);
-  BTextRunArray onClipboard;
+  source.select(4, 8);
+  source.copy(&clipboard);
+  widgets::TextRunArray on_clipboard;
   if (clipboard.Lock()) {
     if (auto data = clipboard.Data()->FindData(
             "application/x-vnd.Be-text_run_array", BTypeCode::Mime)) {
-      if (auto runs = BTextView::UnflattenRunArray(*data)) {
-        onClipboard = *runs;
+      if (auto runs = widgets::TextView::unflatten_run_array(*data)) {
+        on_clipboard = *runs;
       }
     }
     clipboard.Unlock();
   }
-  styled.Select(1, 1);
-  styled.Paste(&clipboard);
-  plain.Select(1, 1);
-  plain.Paste(&clipboard);
-  filtered.Paste(&clipboard);
-  source.SelectAll();
-  source.Cut(&clipboard);
-  const std::string cut(source.Text());
-  source.Undo(&clipboard);
+  styled.select(1, 1);
+  styled.paste(&clipboard);
+  plain.select(1, 1);
+  plain.paste(&clipboard);
+  filtered.paste(&clipboard);
+  source.select_all();
+  source.cut(&clipboard);
+  const std::string cut(source.text());
+  source.undo(&clipboard);
 
   // Then
-  ASSERT_EQ(onClipboard.size(), 2u);
-  EXPECT_EQ(onClipboard[1].offset, 2);
-  EXPECT_EQ(Name(onClipboard[1].font), "Default/Bold");
-  EXPECT_EQ(onClipboard[1].color, kRed);
-  EXPECT_EQ(styled.Text(), "[o Wo]");
+  ASSERT_EQ(on_clipboard.size(), 2u);
+  EXPECT_EQ(on_clipboard[1].offset, 2);
+  EXPECT_EQ(name(on_clipboard[1].font), "Default/Bold");
+  EXPECT_EQ(on_clipboard[1].color, red);
+  EXPECT_EQ(styled.text(), "[o Wo]");
   EXPECT_EQ(
-      Runs(styled, 0, 6),
+      runs_text(styled, 0, 6),
       (std::vector<std::string>{"0 Default/Regular 12", "3 Default/Bold 12*",
                                 "5 Default/Regular 12"}));
-  EXPECT_EQ(plain.Text(), "[o Wo]");
-  EXPECT_EQ(Runs(plain, 0, 6),
+  EXPECT_EQ(plain.text(), "[o Wo]");
+  EXPECT_EQ(runs_text(plain, 0, 6),
             (std::vector<std::string>{"0 Default/Regular 12"}));
-  EXPECT_EQ(filtered.Text(), " W");
+  EXPECT_EQ(filtered.text(), " W");
   EXPECT_EQ(
-      Runs(filtered, 0, 2),
+      runs_text(filtered, 0, 2),
       (std::vector<std::string>{"0 Default/Regular 12", "1 Default/Bold 12*"}));
   EXPECT_EQ(cut, "");
-  EXPECT_EQ(source.Text(), "Hello World");
-  EXPECT_EQ(Runs(source, 0, 11), original);
+  EXPECT_EQ(source.text(), "Hello World");
+  EXPECT_EQ(runs_text(source, 0, 11), original);
   text::TextSystem::set_default(nullptr);
 }
 
@@ -343,15 +345,18 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   text::TextSystem::set_default(&fixed);
   text::Font bold = text::Font::bold();
   bold.set_size(18);
-  const BTextRunArray runs = {{0, text::Font::plain(), kRed},
-                              {5, bold, gfx::Color::from_rgba8(10, 20, 30)}};
+  const widgets::TextRunArray runs = {
+      {0, text::Font::plain(), red},
+      {5, bold, gfx::Color::from_rgba8(10, 20, 30)}};
 
   // When
-  const std::vector<std::byte> flattened = BTextView::FlattenRunArray(runs);
-  const auto unflattened = BTextView::UnflattenRunArray(flattened);
-  std::vector<std::byte> otherMagic = flattened;
-  otherMagic[0] = std::byte{'X'};
-  const std::vector<std::byte> cutShort(flattened.begin(), flattened.end() - 1);
+  const std::vector<std::byte> flattened =
+      widgets::TextView::flatten_run_array(runs);
+  const auto unflattened = widgets::TextView::unflatten_run_array(flattened);
+  std::vector<std::byte> other_magic = flattened;
+  other_magic[0] = std::byte{'X'};
+  const std::vector<std::byte> cut_short(flattened.begin(),
+                                         flattened.end() - 1);
 
   // Then
   ASSERT_EQ(flattened.size(), 12u + 2 * 148);
@@ -376,10 +381,10 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   EXPECT_EQ((*unflattened)[1].offset, 5);
   EXPECT_EQ((*unflattened)[1].font, bold);
   EXPECT_EQ((*unflattened)[1].color, runs[1].color);
-  EXPECT_EQ((*unflattened)[0].color, kRed);
-  EXPECT_EQ(BTextView::UnflattenRunArray(otherMagic).error().code,
+  EXPECT_EQ((*unflattened)[0].color, red);
+  EXPECT_EQ(widgets::TextView::unflatten_run_array(other_magic).error().code,
             ErrorCode::BadData);
-  EXPECT_EQ(BTextView::UnflattenRunArray(cutShort).error().code,
+  EXPECT_EQ(widgets::TextView::unflatten_run_array(cut_short).error().code,
             ErrorCode::BadData);
   text::TextSystem::set_default(nullptr);
 }

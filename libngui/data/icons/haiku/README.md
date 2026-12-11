@@ -54,7 +54,7 @@ The part before the first `_` says what an icon stands for:
 | `Prefs_` | preference applications |
 | `Server_` | system servers |
 | `Action_`, `Document_`, `List_` | buttons and menus (back, forward, home, search, stop, save, add) |
-| `Alert_` | the alert types of `BAlert` |
+| `Alert_` | the alert types of `Alert` |
 | `Overlay_` | small emblems drawn over another icon (a Be or Zeta logo, say) |
 | `Color_` | a color palette, see below |
 | `Misc_`, `Website_`, `Mail_`, `Notify_`, `Tray_`, … | everything else |
@@ -86,7 +86,7 @@ the Pulse application.
 
 A name does not say which variant Haiku ships: Haiku's resource files
 contain the icon data itself, not these names. NewGUI picks the variant
-where it uses an icon, for example `Alert_Warning` for `BAlert`.
+where it uses an icon, for example `Alert_Warning` for `Alert`.
 
 ## Conversion
 

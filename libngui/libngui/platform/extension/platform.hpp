@@ -69,7 +69,7 @@ struct SystemMenuItem {
   bool marked = false;        /*!< It has a check mark. */
   std::uint32_t shortcut = 0; /*!< The character of its shortcut, 0
                                    if none. */
-  BModifierFlags modifiers{}; /*!< Its modifiers as BMenuItem::Shortcut()
+  BModifierFlags modifiers{}; /*!< Its modifiers as MenuItem::shortcut()
                                    gives them: with Command unless
                                    BModifier::NoCommand is among them. */
   std::vector<SystemMenuItem> items{}; /*!< The items of its submenu. */
@@ -559,7 +559,7 @@ class NGUI_EXPORT Platform {
     be gone right after this returns. The functions of NewGUI that may be
     called from any thread (BApplication::SetColorScheme(),
     BNotification::Send(), the system BClipboard, the cursor functions,
-    BFilePanel::Show(), the windows) therefore hold the platform for the
+    FilePanel::show(), the windows) therefore hold the platform for the
     length of their call: the end of Run() waits for them, and once it has
     begun they do nothing, or return NotSupported. */
 NGUI_EXPORT

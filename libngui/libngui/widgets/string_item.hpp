@@ -12,28 +12,28 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/list_item.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A list item that shows a line of text (Haiku's BStringItem). */
-class NGUI_EXPORT BStringItem : public BListItem {
+class NGUI_EXPORT StringItem : public ListItem {
  public:
-  explicit BStringItem(std::string_view text, uint32 outlineLevel = 0,
-                       bool expanded = true);
+  explicit StringItem(std::string_view text, uint32 outline_level = 0,
+                      bool expanded = true);
   /*!< An item showing \a text. */
-  ~BStringItem() override;
+  ~StringItem() override;
   /*!< Destroys the item. */
 
-  void DrawItem(BView* owner, look::DrawContext& context, gfx::Rect frame,
-                const gfx::Color& textColor, bool complete = false) override;
+  void draw_item(BView* owner, look::DrawContext& context, gfx::Rect frame,
+                 const gfx::Color& text_color, bool complete = false) override;
   /*!< The text, on the selection color if selected,
        unless the look draws the list's rows
        (ControlLook::list_rows_by_look(), 18.17), the look's
        list_row_text_inset() from the left. */
-  virtual void SetText(std::string_view text);
+  virtual void set_text(std::string_view text);
   /*!< The text it shows. */
-  const std::string& Text() const;
+  const std::string& text() const;
   /*!< The text. */
-  void Update(BView* owner, const text::TextSystem& text,
+  void update(BView* owner, const text::TextSystem& text,
               const text::Font* font) override;
   /*!< As wide as the text plus the look's
        list_row_text_inset(), a line and 4 pixels high, or
@@ -41,14 +41,14 @@ class NGUI_EXPORT BStringItem : public BListItem {
        in the middle (18.17). */
 
  protected:
-  float BaselineOffset() const;
+  float baseline_offset() const;
   /*!< From its top to the text's baseline. */
 
  private:
-  static float _TextInset(const BView* owner, const text::TextSystem& text);
+  static float text_inset(const BView* owner, const text::TextSystem& text);
 
-  std::string fText;
-  float fBaselineOffset = 0;
+  std::string text_;
+  float baseline_offset_ = 0;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

@@ -33,12 +33,12 @@ Insets ControlLook::frame_and_background_insets(const text::TextSystem& text,
          background_insets(text, background_type, flags);
 }
 
-ControlStateFlags ControlLook::flags(const BControl& control) const {
+ControlStateFlags ControlLook::flags(const widgets::Control& control) const {
   // Ported from Haiku: BeControlLook::Flags() (src/add-ons/control_look/
   // BeControlLook, commit b1d497bb69; HaikuControlLook's is the same).
   ControlStateFlags flags = ControlState::is_control;
 
-  if (!control.IsEnabled()) {
+  if (!control.is_enabled()) {
     flags |= ControlState::disabled;
   }
 
@@ -47,11 +47,11 @@ ControlStateFlags ControlLook::flags(const BControl& control) const {
     flags |= ControlState::focused;
   }
 
-  switch (control.Value()) {
-    case kControlOn:
+  switch (control.value()) {
+    case widgets::control_on:
       flags |= ControlState::activated;
       break;
-    case kControlPartiallyOn:
+    case widgets::control_partially_on:
       flags |= ControlState::partially_activated;
       break;
     default:
@@ -92,7 +92,7 @@ std::optional<float> ControlLook::control_height(
 
 Insets ControlLook::text_control_insets(
     const text::TextSystem& /* text*/) const {
-  // Haiku's BTextControl: kFrameMargin
+  // Haiku's BTextControl: frame_margin
   return {2, 2, 2, 2};
 }
 

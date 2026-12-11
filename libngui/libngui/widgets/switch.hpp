@@ -11,26 +11,26 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A switch that is on or off, with a label beside it (NewGUI; Haiku has
     none). A click, Enter or space switches it and invokes its message, as
-    BCheckBox does; its value is kControlOn or kControlOff. The look draws it
+    CheckBox does; its value is control_on or control_off. The look draws it
     (ControlLook::draw_switch(), specification 18.14) at the look's size
     (ControlLook::switch_size()), the label after it.
 */
-class NGUI_EXPORT BSwitch : public BControl {
+class NGUI_EXPORT Switch : public Control {
  public:
-  BSwitch(gfx::Rect frame, std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message,
-          BResizingMode resizingMode = kFollowLeftTop,
-          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  Switch(gfx::Rect frame, std::string_view name, std::string_view label,
+         std::unique_ptr<BMessage> message,
+         BResizingMode resizing_mode = kFollowLeftTop,
+         BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A switch at \a frame. */
-  BSwitch(std::string_view name, std::string_view label,
-          std::unique_ptr<BMessage> message,
-          BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
+  Switch(std::string_view name, std::string_view label,
+         std::unique_ptr<BMessage> message,
+         BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A switch for a layout. */
-  ~BSwitch() override;
+  ~Switch() override;
   /*!< Destroys the switch. */
 
   void Draw(look::DrawContext& context) override;
@@ -42,7 +42,7 @@ class NGUI_EXPORT BSwitch : public BControl {
   void MouseUp(gfx::Point where) override;
   /*!< Switches it if released inside. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< Pressed while the mouse is inside. */
   void AttachedToWindow() override;
   /*!< Measures it anew with the window's look. */
@@ -57,8 +57,8 @@ class NGUI_EXPORT BSwitch : public BControl {
   /*!< The switch, the label spacing and the label. */
   BAlignment LayoutAlignment() override;
   /*!< Left, vertically centered. */
-  void SetValue(int32 value) override;
-  /*!< kControlOff, or on for any other value. */
+  void set_value(int32 value) override;
+  /*!< control_off, or on for any other value. */
 
   // Accessibility
 
@@ -70,12 +70,12 @@ class NGUI_EXPORT BSwitch : public BControl {
   /*!< Drops the cached preferred size. */
 
  private:
-  gfx::Rect _SwitchFrame() const;
-  gfx::Size _ValidatePreferredSize();
-  void _Toggle();
+  gfx::Rect switch_frame() const;
+  gfx::Size validate_preferred_size();
+  void toggle();
 
-  gfx::Size fPreferredSize = layout::unset_size;
-  bool fPressed = false;
+  gfx::Size preferred_size_ = layout::unset_size;
+  bool pressed_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

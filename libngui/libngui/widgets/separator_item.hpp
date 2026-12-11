@@ -9,26 +9,26 @@
 #include <libngui/export.hpp>
 #include <libngui/widgets/menu_item.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A line between groups of menu items (Haiku's BSeparatorItem); it can
     never be enabled or chosen. */
-class NGUI_EXPORT BSeparatorItem : public BMenuItem {
+class NGUI_EXPORT SeparatorItem : public MenuItem {
  public:
-  BSeparatorItem();
+  SeparatorItem();
   /*!< A separator. */
-  ~BSeparatorItem() override;
+  ~SeparatorItem() override;
   /*!< Destroys it. */
 
-  void SetEnabled(bool enable) override;
+  void set_enabled(bool enable) override;
   /*!< Does nothing: a separator stays disabled. */
 
  protected:
-  void GetContentSize(float* width, float* height) override;
+  void get_content_size(float* width, float* height) override;
   /*!< 2 wide; in a column 0.8 times the font size high
        (even, at least 4); in a row 2. */
-  void Draw(look::DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
   /*!< An etched line across the middle. */
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

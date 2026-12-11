@@ -16,7 +16,7 @@ namespace ngui::gfx {
 class Bitmap;
 
 /*! A recorded drawing that can be drawn again (Haiku's BPicture), for
-    instance one of the pictures of a BPictureButton. In NewGUI it is a
+    instance one of the pictures of a PictureButton. In NewGUI it is a
     gfx::DisplayList: recorded with a gfx::Canvas (vectors, text, images)
     or made from a Bitmap. A picture is a value: copies share the same
     immutable recording.

@@ -36,15 +36,15 @@
 
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
 enum {
-  FLAG_DEFAULT = 0x01,
-  FLAG_FLAT = 0x02,
-  FLAG_INSIDE = 0x04,
-  FLAG_WAS_PRESSED = 0x08,
+  flag_default = 0x01,
+  flag_flat = 0x02,
+  flag_inside = 0x04,
+  flag_was_pressed = 0x08,
 };
 
 }  // namespace
@@ -53,7 +53,7 @@ namespace {
 
 // The least height of a button made with a frame (its constructor): the
 // plain font's size and height.
-float MinimumHeight() {
+float minimum_height() {
   const text::TextSystem& text = text::TextSystem::get_default();
   const text::FontHeight fh = text.height(text::FontRole::plain);
   // NewGUI: a pixel count
@@ -63,32 +63,32 @@ float MinimumHeight() {
 
 }  // namespace
 
-BButton::BButton(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BResizingMode resizingMode,
-                 BViewFlags flags)
-    : BControl(frame, name, label, std::move(message), resizingMode,
-               flags | BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
-  fFrameHeight = Bounds().height();
+Button::Button(gfx::Rect frame, std::string_view name, std::string_view label,
+               std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+               BViewFlags flags)
+    : Control(frame, name, label, std::move(message), resizing_mode,
+              flags | BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
+  frame_height_ = Bounds().height();
   // Resize to minimum height if needed
-  const float minHeight = MinimumHeight();
-  if (Bounds().height() < minHeight) {
-    ResizeTo(Bounds().width(), minHeight);
+  const float min_height = minimum_height();
+  if (Bounds().height() < min_height) {
+    ResizeTo(Bounds().width(), min_height);
   }
 }
 
-BButton::BButton(std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BViewFlags flags)
-    : BControl(name, label, std::move(message),
-               flags | BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {}
+Button::Button(std::string_view name, std::string_view label,
+               std::unique_ptr<BMessage> message, BViewFlags flags)
+    : Control(name, label, std::move(message),
+              flags | BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {}
 
-BButton::BButton(std::string_view label, std::unique_ptr<BMessage> message)
-    : BControl("", label, std::move(message),
-               BViewFlag::WillDraw | BViewFlag::Navigable |
-                   BViewFlag::FullUpdateOnResize) {}
+Button::Button(std::string_view label, std::unique_ptr<BMessage> message)
+    : Control("", label, std::move(message),
+              BViewFlag::WillDraw | BViewFlag::Navigable |
+                  BViewFlag::FullUpdateOnResize) {}
 
-BButton::~BButton() {}
+Button::~Button() {}
 
-void BButton::Draw(look::DrawContext& context) {
+void Button::Draw(look::DrawContext& context) {
   gfx::Rect rect = Bounds();
   const gfx::Color background = ViewColor().value_or(
       context.palette.get(look::ColorRole::panel_background));
@@ -104,112 +104,112 @@ void BButton::Draw(look::DrawContext& context) {
 
   const look::ControlLook& look = Look();
   look::ControlStateFlags flags = look.flags(*this);
-  if (_Flag(FLAG_DEFAULT)) {
+  if (has_flag(flag_default)) {
     flags |= look::ControlState::default_button;
   }
-  if (_Flag(FLAG_FLAT) && !IsTracking()) {
+  if (has_flag(flag_flat) && !is_tracking()) {
     flags |= look::ControlState::flat;
   }
-  if (_Flag(FLAG_INSIDE)) {
+  if (has_flag(flag_inside)) {
     flags |= look::ControlState::hover;
   }
 
   look.draw_button_frame(context, rect, base, background, flags);
 
-  if (fBehavior == BBehavior::PopUp) {
+  if (behavior_ == Behavior::pop_up) {
     look.draw_button_with_pop_up_background(context, rect, base, flags);
   } else {
     look.draw_button_background(context, rect, base, flags);
   }
 
-  const gfx::Bitmap* icon = IconBitmap(
-      Value() == kControlOff ? BIconState::Inactive : BIconState::Active,
-      !IsEnabled());
+  const gfx::Bitmap* icon = icon_bitmap(
+      value() == control_off ? BIconState::Inactive : BIconState::Active,
+      !is_enabled());
   look.draw_label(
-      context, Label(), icon != nullptr ? icon->image() : 0, rect, base, flags,
+      context, label(), icon != nullptr ? icon->image() : 0, rect, base, flags,
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle},
       &text);
 }
 
-void BButton::MouseDown(gfx::Point where) {
-  if (!IsEnabled()) {
+void Button::MouseDown(gfx::Point where) {
+  if (!is_enabled()) {
     return;
   }
 
-  if (fBehavior == BBehavior::PopUp && _PopUpRect().contains(where)) {
-    if (fPopUpMessage != nullptr) {
-      (void)BControl::Invoke(fPopUpMessage.get());
+  if (behavior_ == Behavior::pop_up && pop_up_rect().contains(where)) {
+    if (pop_up_message_ != nullptr) {
+      (void)Control::Invoke(pop_up_message_.get());
     }
     return;
   }
 
-  bool toggleBehavior = fBehavior == BBehavior::Toggle;
+  bool toggle_behavior = behavior_ == Behavior::toggle;
 
-  if (toggleBehavior) {
-    bool wasPressed = Value() == kControlOn;
-    _SetFlag(FLAG_WAS_PRESSED, wasPressed);
-    SetValue(wasPressed ? kControlOff : kControlOn);
+  if (toggle_behavior) {
+    bool was_pressed = value() == control_on;
+    set_flag(flag_was_pressed, was_pressed);
+    set_value(was_pressed ? control_off : control_on);
     Invalidate();
   } else {
-    SetValue(kControlOn);
+    set_value(control_on);
   }
 
   // NewGUI: always as with B_ASYNCHRONOUS_CONTROLS
-  SetTracking(true);
+  set_tracking(true);
   SetMouseEventMask(BEventMask::Pointer);
 }
 
-void BButton::AttachedToWindow() {
-  BControl::AttachedToWindow();
+void Button::AttachedToWindow() {
+  Control::AttachedToWindow();
 
-  if (IsDefault()) {
+  if (is_default()) {
     Window()->SetDefaultButton(this);
   }
 }
 
-void BButton::MessageReceived(BMessage* message) {
+void Button::MessageReceived(BMessage* message) {
   // NewGUI: the look's font may be another (LookInfo::fonts); a button
   // made with a frame takes the height its constructor would give it now,
   // so that switching the look is like starting in it (18.7)
-  if (message->what == kLookChanged && fFrameHeight.has_value()) {
-    const float height = std::max(*fFrameHeight, MinimumHeight());
+  if (message->what == kLookChanged && frame_height_.has_value()) {
+    const float height = std::max(*frame_height_, minimum_height());
     if (Bounds().height() != height) {
       ResizeTo(Bounds().width(), height);
     }
   }
-  BControl::MessageReceived(message);
+  Control::MessageReceived(message);
 }
 
-void BButton::KeyDown(std::string_view bytes) {
+void Button::KeyDown(std::string_view bytes) {
   if (bytes.size() == 1 &&
       (bytes[0] == keys::kEnter || bytes[0] == keys::kSpace)) {
-    if (!IsEnabled()) {
+    if (!is_enabled()) {
       return;
     }
 
-    SetValue(kControlOn);
+    set_value(control_on);
 
     // NewGUI: Haiku draws and waits 25 ms here; the window thread does
     // not wait, the pressed state is not drawn.
     (void)Invoke();
   } else {
-    BControl::KeyDown(bytes);
+    Control::KeyDown(bytes);
   }
 }
 
-void BButton::MakeDefault(bool flag) {
-  BButton* oldDefault = nullptr;
+void Button::make_default(bool flag) {
+  Button* old_default = nullptr;
   BWindow* window = Window();
   if (window != nullptr) {
-    oldDefault = window->DefaultButton();
+    old_default = window->DefaultButton();
   }
 
   if (flag) {
-    if (_Flag(FLAG_DEFAULT) && oldDefault == this) {
+    if (has_flag(flag_default) && old_default == this) {
       return;
     }
 
-    if (_SetFlag(FLAG_DEFAULT, true)) {
+    if (set_flag(flag_default, true)) {
       if (Flags().Has(BViewFlag::SupportsLayout)) {
         InvalidateLayout();
       } else {
@@ -218,11 +218,11 @@ void BButton::MakeDefault(bool flag) {
       }
     }
 
-    if (window && oldDefault != this) {
+    if (window && old_default != this) {
       window->SetDefaultButton(this);
     }
   } else {
-    if (!_SetFlag(FLAG_DEFAULT, false)) {
+    if (!set_flag(flag_default, false)) {
       return;
     }
 
@@ -233,209 +233,210 @@ void BButton::MakeDefault(bool flag) {
       MoveBy(3.0f, 3.0f);
     }
 
-    if (window && oldDefault == this) {
+    if (window && old_default == this) {
       window->SetDefaultButton(nullptr);
     }
   }
 }
 
-void BButton::SetLabel(std::string_view label) { BControl::SetLabel(label); }
+void Button::set_label(std::string_view label) { Control::set_label(label); }
 
-bool BButton::IsDefault() const { return _Flag(FLAG_DEFAULT); }
+bool Button::is_default() const { return has_flag(flag_default); }
 
-bool BButton::IsFlat() const { return _Flag(FLAG_FLAT); }
+bool Button::is_flat() const { return has_flag(flag_flat); }
 
-void BButton::SetFlat(bool flat) {
-  if (_SetFlag(FLAG_FLAT, flat)) {
+void Button::set_flat(bool flat) {
+  if (set_flag(flag_flat, flat)) {
     Invalidate();
   }
 }
 
-BButton::BBehavior BButton::Behavior() const { return fBehavior; }
+Button::Behavior Button::behavior() const { return behavior_; }
 
-void BButton::SetBehavior(BBehavior behavior) {
-  if (behavior != fBehavior) {
-    fBehavior = behavior;
+void Button::set_behavior(Behavior behavior) {
+  if (behavior != behavior_) {
+    behavior_ = behavior;
     InvalidateLayout();
     Invalidate();
   }
 }
 
-BMessage* BButton::PopUpMessage() const { return fPopUpMessage.get(); }
+BMessage* Button::pop_up_message() const { return pop_up_message_.get(); }
 
-void BButton::SetPopUpMessage(std::unique_ptr<BMessage> message) {
-  fPopUpMessage = std::move(message);
+void Button::set_pop_up_message(std::unique_ptr<BMessage> message) {
+  pop_up_message_ = std::move(message);
 }
 
-void BButton::MouseMoved(gfx::Point where, BMouseTransit transit,
-                         const BMessage* /* dragMessage*/) {
+void Button::MouseMoved(gfx::Point where, BMouseTransit transit,
+                        const BMessage* /* dragMessage*/) {
   bool inside = (transit != BMouseTransit::Exited) && Bounds().contains(where);
-  if (_SetFlag(FLAG_INSIDE, inside)) {
+  if (set_flag(flag_inside, inside)) {
     Invalidate();
   }
 
-  if (!IsTracking()) {
+  if (!is_tracking()) {
     return;
   }
 
-  if (fBehavior == BBehavior::Toggle) {
-    bool pressed = inside ^ _Flag(FLAG_WAS_PRESSED);
-    SetValue(pressed ? kControlOn : kControlOff);
+  if (behavior_ == Behavior::toggle) {
+    bool pressed = inside ^ has_flag(flag_was_pressed);
+    set_value(pressed ? control_on : control_off);
   } else {
-    if ((Value() == kControlOn) != inside) {
-      SetValue(inside ? kControlOn : kControlOff);
+    if ((value() == control_on) != inside) {
+      set_value(inside ? control_on : control_off);
     }
   }
 }
 
-void BButton::MouseUp(gfx::Point where) {
-  if (!IsTracking()) {
+void Button::MouseUp(gfx::Point where) {
+  if (!is_tracking()) {
     return;
   }
 
   if (Bounds().contains(where)) {
-    if (fBehavior == BBehavior::Toggle) {
-      SetValue(_Flag(FLAG_WAS_PRESSED) ? kControlOff : kControlOn);
+    if (behavior_ == Behavior::toggle) {
+      set_value(has_flag(flag_was_pressed) ? control_off : control_on);
     }
 
     (void)Invoke();
-  } else if (_Flag(FLAG_FLAT)) {
+  } else if (has_flag(flag_flat)) {
     Invalidate();
   }
 
-  SetTracking(false);
+  set_tracking(false);
 }
 
-void BButton::SetValue(int32 value) {
-  if (value != Value()) {
-    BControl::SetValue(value);
+void Button::set_value(int32 value) {
+  if (value != this->value()) {
+    Control::set_value(value);
   }
 }
 
-void BButton::GetPreferredSize(float* width, float* height) {
-  _ValidatePreferredSize();
+void Button::GetPreferredSize(float* width, float* height) {
+  validate_preferred_size();
 
   if (width) {
-    *width = fPreferredSize.w;
+    *width = preferred_size_.w;
   }
 
   if (height) {
-    *height = fPreferredSize.h;
+    *height = preferred_size_.h;
   }
 }
 
-std::expected<void, Error> BButton::Invoke(const BMessage* message) {
-  std::expected<void, Error> result = BControl::Invoke(message);
+std::expected<void, Error> Button::Invoke(const BMessage* message) {
+  std::expected<void, Error> result = Control::Invoke(message);
 
-  if (fBehavior != BBehavior::Toggle) {
-    SetValue(kControlOff);
+  if (behavior_ != Behavior::toggle) {
+    set_value(control_off);
   }
 
   return result;
 }
 
-gfx::Size BButton::MinSize() {
+gfx::Size Button::MinSize() {
   return layout::LayoutUtils::compose_size(ExplicitMinSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-gfx::Size BButton::MaxSize() {
+gfx::Size Button::MaxSize() {
   return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-gfx::Size BButton::PreferredSize() {
+gfx::Size Button::PreferredSize() {
   return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-void BButton::LayoutInvalidated(bool /* descendants*/) {
+void Button::LayoutInvalidated(bool /* descendants*/) {
   // invalidate cached preferred size
-  fPreferredSize = {-1, -1};
+  preferred_size_ = {-1, -1};
 }
 
-gfx::Size BButton::_ValidatePreferredSize() {
-  if (fPreferredSize.w < 0) {
+gfx::Size Button::validate_preferred_size() {
+  if (preferred_size_.w < 0) {
     const look::ControlLook& look = Look();
     const text::TextSystem& text = text::TextSystem::get_default();
-    const look::BackgroundType backgroundType =
-        fBehavior == BBehavior::PopUp ? look::BackgroundType::button_with_pop_up
+    const look::BackgroundType background_type =
+        behavior_ == Behavior::pop_up ? look::BackgroundType::button_with_pop_up
                                       : look::BackgroundType::button;
     const look::Insets insets = look.frame_and_background_insets(
-        text, look::FrameType::button, backgroundType,
-        IsDefault()
+        text, look::FrameType::button, background_type,
+        is_default()
             ? look::ControlStateFlags(look::ControlState::default_button)
             : look::ControlStateFlags());
 
     // width
-    const float labelSpacing = look.default_label_spacing(text);
-    float width = insets.left + insets.right + labelSpacing - 1;
+    const float label_spacing = look.default_label_spacing(text);
+    float width = insets.left + insets.right + label_spacing - 1;
 
-    const bool hasLabel = !Label().empty();
-    if (hasLabel) {
-      width = std::max(width, std::ceil(labelSpacing * 3.3f));
-      width += std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
+    const bool has_label = !label().empty();
+    if (has_label) {
+      width = std::max(width, std::ceil(label_spacing * 3.3f));
+      width += std::ceil(detail::ViewText::Width(_OwnFont(), text, label()));
     }
 
-    const gfx::Bitmap* icon = IconBitmap(BIconState::Inactive);
+    const gfx::Bitmap* icon = icon_bitmap(BIconState::Inactive);
     if (icon != nullptr) {
       width += icon->bounds().width();
     }
 
-    if (hasLabel && icon != nullptr) {
-      width += labelSpacing;
+    if (has_label && icon != nullptr) {
+      width += label_spacing;
     }
 
     // height
-    float minHorizontalMargins = insets.top + insets.bottom + labelSpacing;
+    float min_horizontal_margins = insets.top + insets.bottom + label_spacing;
     float height = -1;
 
-    if (hasLabel) {
-      const text::FontHeight fontHeight =
+    if (has_label) {
+      const text::FontHeight font_height =
           detail::ViewText::Height(_OwnFont(), text);
-      float textHeight = fontHeight.ascent + fontHeight.descent;
-      height = std::ceil(textHeight * 1.8f);
-      float margins = height - std::ceil(textHeight);
-      if (margins < minHorizontalMargins) {
-        height += minHorizontalMargins - margins;
+      float text_height = font_height.ascent + font_height.descent;
+      height = std::ceil(text_height * 1.8f);
+      float margins = height - std::ceil(text_height);
+      if (margins < min_horizontal_margins) {
+        height += min_horizontal_margins - margins;
       }
     }
 
     if (icon != nullptr) {
       // Haiku: the icon's inclusive height
-      height =
-          std::max(height, icon->bounds().height() - 1 + minHorizontalMargins);
+      height = std::max(height,
+                        icon->bounds().height() - 1 + min_horizontal_margins);
     }
 
     // force some minimum width/height values
-    width = std::max(width, hasLabel ? (labelSpacing * 12.5f) : labelSpacing);
-    height = std::max(height, labelSpacing);
+    width =
+        std::max(width, has_label ? (label_spacing * 12.5f) : label_spacing);
+    height = std::max(height, label_spacing);
 
     // NewGUI: the look may set the height (18.13), a pixel count
-    if (const std::optional<float> lookHeight =
+    if (const std::optional<float> look_height =
             look.control_height(look::ControlKind::button, text)) {
-      height = *lookHeight - 1;
+      height = *look_height - 1;
     }
 
     // NewGUI: pixel counts
-    fPreferredSize = {width + 1, height + 1};
+    preferred_size_ = {width + 1, height + 1};
 
     ResetLayoutInvalidation();
   }
 
-  return fPreferredSize;
+  return preferred_size_;
 }
 
-gfx::Rect BButton::_PopUpRect() const {
-  if (fBehavior != BBehavior::PopUp) {
+gfx::Rect Button::pop_up_rect() const {
+  if (behavior_ != Behavior::pop_up) {
     return {0, 0, 0, 0};
   }
 
   const look::Insets insets = Look().frame_and_background_insets(
       text::TextSystem::get_default(), look::FrameType::button,
       look::BackgroundType::button_with_pop_up,
-      IsDefault() ? look::ControlStateFlags(look::ControlState::default_button)
-                  : look::ControlStateFlags());
+      is_default() ? look::ControlStateFlags(look::ControlState::default_button)
+                   : look::ControlStateFlags());
 
   // Haiku: rect.left = rect.right - right + 1 with inclusive rectangles,
   // the same pixels as x1 - right on half-open ones.
@@ -444,19 +445,19 @@ gfx::Rect BButton::_PopUpRect() const {
   return rect;
 }
 
-inline bool BButton::_Flag(std::uint32_t flag) const {
-  return (fFlags & flag) != 0;
+inline bool Button::has_flag(std::uint32_t flag) const {
+  return (flags_ & flag) != 0;
 }
 
-inline bool BButton::_SetFlag(std::uint32_t flag, bool set) {
-  if (((fFlags & flag) != 0) == set) {
+inline bool Button::set_flag(std::uint32_t flag, bool set) {
+  if (((flags_ & flag) != 0) == set) {
     return false;
   }
 
   if (set) {
-    fFlags |= flag;
+    flags_ |= flag;
   } else {
-    fFlags &= ~flag;
+    flags_ &= ~flag;
   }
 
   return true;
@@ -464,29 +465,29 @@ inline bool BButton::_SetFlag(std::uint32_t flag, bool set) {
 
 // #pragma mark - accessibility
 
-void BButton::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BControl::GetAccessibleInfo(info);
+void Button::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+  Control::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  if (Behavior() == BBehavior::Toggle) {
+  if (behavior() == Behavior::toggle) {
     // NewGUI: a toggle button says whether it is on
     info->role = accessibility::AccessibleRole::toggle_button;
-    if (Value() == kControlOn) {
+    if (value() == control_on) {
       info->states |= accessibility::AccessibleState::checked;
     }
   } else {
     info->role = accessibility::AccessibleRole::button;
   }
-  if (IsDefault()) {
+  if (is_default()) {
     info->states |= accessibility::AccessibleState::is_default;
   }
 }
 
-std::expected<void, Error> BButton::SetIcon(const gfx::Bitmap* bitmap,
+std::expected<void, Error> Button::set_icon(const gfx::Bitmap* bitmap,
                                             BIconFlags flags) {
-  return BControl::SetIcon(
+  return Control::set_icon(
       bitmap, flags | BIconFlag::CreateActive | BIconFlag::CreateDisabled);
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

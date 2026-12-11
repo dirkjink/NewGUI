@@ -30,7 +30,7 @@ class Shape;
 namespace ngui::text {
 
 /*! Which properties of a font a call sets, as Haiku's B_FONT_* mode
-    flags (BTextView::SetFontAndColor()). NewGUI's fonts have only the
+    flags (TextView::set_font_and_color()). NewGUI's fonts have only the
     family and style, the face and the size; the others are accepted and
     ignored. */
 enum class FontMode : std::uint32_t {

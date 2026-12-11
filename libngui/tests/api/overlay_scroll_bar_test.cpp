@@ -6,7 +6,7 @@
 
 // Scroll bars over their content (specification 18.15): the look's style
 // (ControlLook::scroll_bars_overlay()) or the application's
-// (BScrollBarInfo::style); shown while they scroll or the mouse is on them,
+// (ScrollBarInfo::style); shown while they scroll or the mouse is on them,
 // then fading out (draw_overlay_scroll_bar()); a scroll view lays them over
 // its target.
 
@@ -68,7 +68,7 @@ void UseOverlayLook(BWindow& window) {
 }
 
 // \a bar recorded anew with the current palette.
-void Record(BScrollBar& bar) {
+void Record(widgets::ScrollBar& bar) {
   const FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
@@ -79,25 +79,26 @@ void Record(BScrollBar& bar) {
 // The scroll bar settings for the test's lifetime with \a style.
 class ScopedStyle {
  public:
-  explicit ScopedStyle(BScrollBarStyle style) : fSaved(GetScrollBarInfo()) {
-    BScrollBarInfo info = fSaved;
+  explicit ScopedStyle(widgets::ScrollBarStyle style)
+      : fSaved(widgets::get_scroll_bar_info()) {
+    widgets::ScrollBarInfo info = fSaved;
     info.style = style;
-    EXPECT_TRUE(SetScrollBarInfo(info).has_value());
+    EXPECT_TRUE(widgets::set_scroll_bar_info(info).has_value());
   }
 
-  ~ScopedStyle() { (void)SetScrollBarInfo(fSaved); }
+  ~ScopedStyle() { (void)widgets::set_scroll_bar_info(fSaved); }
 
  private:
-  BScrollBarInfo fSaved;
+  widgets::ScrollBarInfo fSaved;
 };
 
 TEST(OverlayScrollBarTest, TheStyleIsTheLooksOrTheApplications) {
   // What is tested: Scroll bars in a window whose look lies them over the
-  //   content, made with the settings' style FromLook (the default),
-  //   Legacy and Overlay; and one in a window of the default look made
-  //   with Overlay.
-  // Success criteria: FromLook and Overlay lie over the content, Legacy
-  //   not; with the default look only Overlay does.
+  //   content, made with the settings' style from_look (the default),
+  //   legacy and overlay; and one in a window of the default look made
+  //   with overlay.
+  // Success criteria: from_look and overlay lie over the content, legacy
+  //   not; with the default look only overlay does.
   // Why it matters: The look decides how scroll bars are by default, as
   //   macOS's do; an application may still want them always beside the
   //   content, or over it with any look.
@@ -106,26 +107,32 @@ TEST(OverlayScrollBarTest, TheStyleIsTheLooksOrTheApplications) {
   BWindow overlayWindow({0, 0, 300, 100}, "overlay");
   UseOverlayLook(overlayWindow);
   BWindow plainWindow({0, 0, 300, 100}, "plain");
-  const auto add = [](BWindow& window, BScrollBarStyle style) {
+  const auto add = [](BWindow& window, widgets::ScrollBarStyle style) {
     const ScopedStyle scoped(style);
-    return static_cast<BScrollBar*>(window.AddChild(
-        std::make_unique<BScrollBar>(gfx::Rect{0, 0, 200, 15}, "bar", nullptr,
-                                     0.0f, 100.0f, BOrientation::Horizontal)));
+    return static_cast<widgets::ScrollBar*>(
+        window.AddChild(std::make_unique<widgets::ScrollBar>(
+            gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f,
+            BOrientation::Horizontal)));
   };
 
   // When
-  const BScrollBar* fromLook = add(overlayWindow, BScrollBarStyle::FromLook);
-  const BScrollBar* legacy = add(overlayWindow, BScrollBarStyle::Legacy);
-  const BScrollBar* overlay = add(overlayWindow, BScrollBarStyle::Overlay);
-  const BScrollBar* plainFromLook = add(plainWindow, BScrollBarStyle::FromLook);
-  const BScrollBar* plainOverlay = add(plainWindow, BScrollBarStyle::Overlay);
+  const widgets::ScrollBar* fromLook =
+      add(overlayWindow, widgets::ScrollBarStyle::from_look);
+  const widgets::ScrollBar* legacy =
+      add(overlayWindow, widgets::ScrollBarStyle::legacy);
+  const widgets::ScrollBar* overlay =
+      add(overlayWindow, widgets::ScrollBarStyle::overlay);
+  const widgets::ScrollBar* plainFromLook =
+      add(plainWindow, widgets::ScrollBarStyle::from_look);
+  const widgets::ScrollBar* plainOverlay =
+      add(plainWindow, widgets::ScrollBarStyle::overlay);
 
   // Then
-  EXPECT_TRUE(fromLook->IsOverlay());
-  EXPECT_FALSE(legacy->IsOverlay());
-  EXPECT_TRUE(overlay->IsOverlay());
-  EXPECT_FALSE(plainFromLook->IsOverlay());
-  EXPECT_TRUE(plainOverlay->IsOverlay());
+  EXPECT_TRUE(fromLook->is_overlay());
+  EXPECT_FALSE(legacy->is_overlay());
+  EXPECT_TRUE(overlay->is_overlay());
+  EXPECT_FALSE(plainFromLook->is_overlay());
+  EXPECT_TRUE(plainOverlay->is_overlay());
 }
 
 TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
@@ -147,17 +154,18 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   Clock::SetDefault(&clock);
   BWindow window({0, 0, 300, 100}, "fade");
   UseOverlayLook(window);
-  auto* bar = static_cast<BScrollBar*>(window.AddChild(
-      std::make_unique<BScrollBar>(gfx::Rect{0, 0, 200, 15}, "bar", nullptr,
-                                   0.0f, 100.0f, BOrientation::Horizontal)));
-  bar->SetProportion(0.25f);
+  auto* bar = static_cast<widgets::ScrollBar*>(
+      window.AddChild(std::make_unique<widgets::ScrollBar>(
+          gfx::Rect{0, 0, 200, 15}, "bar", nullptr, 0.0f, 100.0f,
+          BOrientation::Horizontal)));
+  bar->set_proportion(0.25f);
   gDrawn.clear();
 
   // When / Then
   Record(*bar);
   EXPECT_TRUE(gDrawn.empty());
 
-  bar->SetValue(10.0f);
+  bar->set_value(10.0f);
   Record(*bar);
   ASSERT_EQ(gDrawn.size(), 1u);
   EXPECT_EQ(gDrawn.back().opacity, 1);
@@ -204,20 +212,22 @@ TEST(OverlayScrollBarTest, AScrollViewLaysItsBarsOverItsTarget) {
   const auto add = [](BWindow& window) {
     auto target = std::make_unique<BView>(gfx::Rect{0, 0, 180, 130}, "target",
                                           kFollowAll, BViewFlag::WillDraw);
-    return static_cast<BScrollView*>(
-        window.AddChild(std::make_unique<BScrollView>(
+    return static_cast<widgets::ScrollView*>(
+        window.AddChild(std::make_unique<widgets::ScrollView>(
             "scroll", std::move(target), kFollowLeftTop, BViewFlags{}, true,
             true, BBorderStyle::Fancy)));
   };
 
   // When
-  BScrollView* overlay = add(overlayWindow);
-  BScrollView* plain = add(plainWindow);
+  widgets::ScrollView* overlay = add(overlayWindow);
+  widgets::ScrollView* plain = add(plainWindow);
 
   // Then
   const BView* target = overlay->FindView("target");
-  const BScrollBar* vertical = overlay->ScrollBar(BOrientation::Vertical);
-  const BScrollBar* horizontal = overlay->ScrollBar(BOrientation::Horizontal);
+  const widgets::ScrollBar* vertical =
+      overlay->ScrollBar(BOrientation::Vertical);
+  const widgets::ScrollBar* horizontal =
+      overlay->ScrollBar(BOrientation::Horizontal);
   ASSERT_NE(target, nullptr);
   const gfx::Rect bounds = overlay->Bounds();
   EXPECT_EQ(target->Frame().x1, bounds.x1 - 2);
@@ -241,10 +251,10 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   //   bottom border under the horizontal bar, with one they end above the
   //   bottom row the status view shares with the bar. Its minimal width is
   //   a bar's width less than that of a list in the same window whose bars
-  //   lie beside the content (style Legacy). Beside the content the rows
+  //   lie beside the content (style legacy). Beside the content the rows
   //   end before both bars.
   // Why it matters: A column list lays out its bars itself, not through
-  //   BScrollView; it kept their room, so the last column ended a bar's
+  //   ScrollView; it kept their room, so the last column ended a bar's
   //   width before the edge on a look with overlay bars (macOS look's
   //   desktop test, 2026-12-04).
   //
@@ -253,31 +263,31 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   UseOverlayLook(overlayWindow);
   BWindow plainWindow({0, 0, 300, 200}, "plain");
   const auto add = [](BWindow& window, float x) {
-    return static_cast<BColumnListView*>(
-        window.AddChild(std::make_unique<BColumnListView>(
+    return static_cast<widgets::ColumnListView*>(
+        window.AddChild(std::make_unique<widgets::ColumnListView>(
             gfx::Rect{x, 0, x + 200, 150}, "list", kFollowLeftTop, BViewFlags{},
             BBorderStyle::Plain)));
   };
 
   // When
-  BColumnListView* overlay = add(overlayWindow, 0);
-  BColumnListView* withStatus = add(overlayWindow, 250);
-  withStatus->AddStatusView(std::make_unique<BView>(
+  widgets::ColumnListView* overlay = add(overlayWindow, 0);
+  widgets::ColumnListView* withStatus = add(overlayWindow, 250);
+  withStatus->add_status_view(std::make_unique<BView>(
       gfx::Rect{0, 0, 60, 10}, "status", kFollowLeftTop, BViewFlags{}));
-  BColumnListView* plain = add(plainWindow, 0);
-  BColumnListView* legacy = nullptr;
+  widgets::ColumnListView* plain = add(plainWindow, 0);
+  widgets::ColumnListView* legacy = nullptr;
   {
-    const ScopedStyle scoped(BScrollBarStyle::Legacy);
+    const ScopedStyle scoped(widgets::ScrollBarStyle::legacy);
     legacy = add(overlayWindow, 0);
   }
 
   // Then
-  const auto parts = [](BColumnListView* list) {
+  const auto parts = [](widgets::ColumnListView* list) {
     struct {
       BView* rows;
       BView* vertical;
       BView* horizontal;
-    } found{list->ScrollView(), list->FindView("vertical"),
+    } found{list->scroll_view(), list->FindView("vertical"),
             list->FindView("horizontal")};
     return found;
   };

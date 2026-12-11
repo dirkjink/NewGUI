@@ -22,34 +22,34 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! What a file panel is for (Haiku's file_panel_mode). */
-enum class BFilePanelMode : std::uint8_t {
-  Open, /*!< B_OPEN_PANEL: existing files (or folders). */
-  Save  /*!< B_SAVE_PANEL: a file to save to. */
+enum class FilePanelMode : std::uint8_t {
+  open, /*!< B_OPEN_PANEL: existing files (or folders). */
+  save  /*!< B_SAVE_PANEL: a file to save to. */
 };
 
 /*! A button of a file panel (Haiku's file_panel_button). */
-enum class BFilePanelButton : std::uint8_t {
-  Cancel, /*!< B_CANCEL_BUTTON */
-  Default /*!< B_DEFAULT_BUTTON: Open or Save. */
+enum class FilePanelButton : std::uint8_t {
+  cancel,        /*!< B_CANCEL_BUTTON */
+  default_button /*!< B_DEFAULT_BUTTON: Open or Save. */
 };
 
 /*! The kinds of nodes an open panel picks (Haiku's node_flavor); the
     values are Haiku's. */
-enum class BNodeFlavor : std::uint32_t {
-  File = 0x01,     /*!< B_FILE_NODE */
-  Symlink = 0x02,  /*!< B_SYMLINK_NODE */
-  Directory = 0x04 /*!< B_DIRECTORY_NODE */
+enum class NodeFlavor : std::uint32_t {
+  file = 0x01,     /*!< B_FILE_NODE */
+  symlink = 0x02,  /*!< B_SYMLINK_NODE */
+  directory = 0x04 /*!< B_DIRECTORY_NODE */
 };
-NGUI_FLAG_ENUM(BNodeFlavor)
+NGUI_FLAG_ENUM(NodeFlavor)
 
-/*! A set of BNodeFlavor. */
-using BNodeFlavors = Flags<BNodeFlavor>;
+/*! A set of NodeFlavor. */
+using NodeFlavors = Flags<NodeFlavor>;
 
 /*! A panel to choose files to open or a file to save (Haiku's BFilePanel),
-    shown as the system's own file dialog (module P2). Show() returns at
+    shown as the system's own file dialog (module P2). show() returns at
     once; the choice arrives at the target as a message, as with Haiku:
 
     - Open: the panel's message (kRefsReceived by default) with the chosen
@@ -66,102 +66,102 @@ using BNodeFlavors = Flags<BNodeFlavor>;
     and macOS' own, under Linux the xdg-desktop-portal's, without a
     portal zenity's), so there is no BRefFilter, Window() or
     SelectionChanged(), no Rewind() or GetNextSelectedRef(); filters by
-    file name pattern (AddFilter()) take the place of BRefFilter. A
-    dialog cannot be closed by the program: after Hide() its result is
+    file name pattern (add_filter()) take the place of BRefFilter. A
+    dialog cannot be closed by the program: after hide() its result is
     dropped. The dialog always closes when done (hideWhenDone is kept
     for the API). An open panel whose only flavor is
-    BNodeFlavor::Directory picks folders. The panel may be destroyed
+    NodeFlavor::directory picks folders. The panel may be destroyed
     while its dialog shows; the result then still goes to the target.
-    Show() returns NotSupported without a platform that has file
+    show() returns NotSupported without a platform that has file
     dialogs, InvalidArgument for a filter that is no list of extensions
-    (AddFilter()); a system without dialogs (Linux without portal and
+    (add_filter()); a system without dialogs (Linux without portal and
     zenity) answers with kCancel and "error". Thread-safe.
 */
-class NGUI_EXPORT BFilePanel {
+class NGUI_EXPORT FilePanel {
  public:
-  BFilePanel(BFilePanelMode mode = BFilePanelMode::Open, BMessenger target = {},
-             std::string_view directory = {}, BNodeFlavors nodeFlavors = {},
-             bool allowMultipleSelection = true,
-             std::unique_ptr<BMessage> message = nullptr, bool modal = false,
-             bool hideWhenDone = true);
+  FilePanel(FilePanelMode mode = FilePanelMode::open, BMessenger target = {},
+            std::string_view directory = {}, NodeFlavors node_flavors = {},
+            bool allow_multiple_selection = true,
+            std::unique_ptr<BMessage> message = nullptr, bool modal = false,
+            bool hide_when_done = true);
   /*!< A panel that sends its choice to \a target
        (nothing without one), starting in \a directory
        (the platform's choice if empty). \a modal makes the
        dialog modal to the window whose thread calls
-       Show(). */
-  ~BFilePanel();
+       show(). */
+  ~FilePanel();
   /*!< Destroys it; a dialog still showing still answers
        its target. */
 
-  BFilePanel(const BFilePanel&) = delete;
-  BFilePanel& operator=(const BFilePanel&) = delete;
+  FilePanel(const FilePanel&) = delete;
+  FilePanel& operator=(const FilePanel&) = delete;
 
-  std::expected<void, Error> Show();
+  std::expected<void, Error> show();
   /*!< Shows the dialog and returns at once; nothing if it
        shows already. NotSupported without file dialogs. */
-  void Hide();
+  void hide();
   /*!< Drops the result of the dialog showing (it cannot
        be closed from here). */
-  bool IsShowing() const;
+  bool is_showing() const;
   /*!< A dialog of this panel shows. */
 
-  BFilePanelMode PanelMode() const;
+  FilePanelMode panel_mode() const;
   /*!< Open or Save. */
-  void SetTarget(BMessenger target);
+  void set_target(BMessenger target);
   /*!< Where the choice goes. */
-  void SetMessage(std::unique_ptr<BMessage> message);
+  void set_message(std::unique_ptr<BMessage> message);
   /*!< The message the choice comes in; nullptr for the
        default (kRefsReceived, kSaveRequested). */
-  void SetSaveText(std::string_view text);
+  void set_save_text(std::string_view text);
   /*!< The file name a save panel suggests. */
-  void SetButtonLabel(BFilePanelButton button, std::string_view label);
+  void set_button_label(FilePanelButton button, std::string_view label);
   /*!< The label of a button; empty for the system's. */
-  void SetNodeFlavors(BNodeFlavors flavors);
+  void set_node_flavors(NodeFlavors flavors);
   /*!< What an open panel picks: Directory alone picks
        folders, anything else files. */
-  void SetPanelDirectory(std::string_view directory);
+  void set_panel_directory(std::string_view directory);
   /*!< The folder the next dialog starts in. */
-  std::string PanelDirectory() const;
+  std::string panel_directory() const;
   /*!< The folder the next dialog starts in (Haiku's
        GetPanelDirectory()). */
-  void SetHideWhenDone(bool hideWhenDone);
+  void set_hide_when_done(bool hide_when_done);
   /*!< Kept for Haiku's API: system dialogs always close
        when done. */
-  bool HidesWhenDone() const;
-  /*!< See SetHideWhenDone(). */
+  bool hides_when_done() const;
+  /*!< See set_hide_when_done(). */
 
-  void SetTitle(std::string_view title);
+  void set_title(std::string_view title);
   /*!< NewGUI: the dialog's title (Haiku:
        Window()->SetTitle()). */
-  void AddFilter(std::string_view name, std::string_view patterns);
+  void add_filter(std::string_view name, std::string_view patterns);
   /*!< NewGUI: a choice of files by their extension:
        \a patterns like "png;jpg" or "tar.gz" (letters,
        digits, "-", "_" and ".", without "*."), "*" for
-       all. Show() refuses other patterns
+       all. show() refuses other patterns
        (InvalidArgument), as the system's dialogs do.
        Instead of Haiku's BRefFilter. */
-  void ClearFilters();
+  void clear_filters();
   /*!< NewGUI: removes the filters. */
 
  private:
   struct Shared;
 
-  mutable std::mutex fLock;
-  BFilePanelMode fMode;
-  BMessenger fTarget;
-  std::string fDirectory;
-  BNodeFlavors fFlavors;
-  bool fMultiple;
-  std::unique_ptr<BMessage> fMessage;
-  bool fModal;
-  bool fHideWhenDone;
-  std::string fSaveText;
-  std::string fTitle;
-  std::string fAcceptLabel;
-  std::string fCancelLabel;
-  std::vector<std::pair<std::string, std::string>> fFilters;
-  std::shared_ptr<Shared> fShowing;
+  mutable std::mutex lock_;
+  FilePanelMode mode_;
+  BMessenger target_;
+  std::string directory_;
+  NodeFlavors flavors_;
+  bool multiple_;
+  std::unique_ptr<BMessage> message_;
+  bool modal_;
+  bool hide_when_done_;
+  std::string save_text_;
+  std::string title_;
+  std::string accept_label_;
+  std::string cancel_label_;
+  std::vector<std::pair<std::string, std::string>> filters_;
+  std::shared_ptr<Shared> showing_;
   // the dialog showing, shared with its callback
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

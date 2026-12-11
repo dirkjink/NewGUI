@@ -39,8 +39,10 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-std::unique_ptr<BMenuItem> Item(std::string_view label, std::uint32_t what) {
-  return std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(what));
+std::unique_ptr<widgets::MenuItem> Item(std::string_view label,
+                                        std::uint32_t what) {
+  return std::make_unique<widgets::MenuItem>(label,
+                                             std::make_unique<BMessage>(what));
 }
 
 // A window at (100, 100) with the menus "File" (New) and "Edit" (Cut and
@@ -51,17 +53,18 @@ class PopupMenuWindow : public BWindow {
  public:
   explicit PopupMenuWindow(std::atomic<std::uint32_t>& chosen)
       : BWindow({100, 100, 500, 400}, "Popups"), fChosen(chosen) {
-    auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
-    auto file = std::make_unique<BMenu>("File");
-    file->AddItem(Item("New", 1));
-    auto edit = std::make_unique<BMenu>("Edit");
-    edit->AddItem(Item("Cut", 2));
-    auto pasteAs = std::make_unique<BMenu>("Paste as");
-    pasteAs->AddItem(Item("Text", 3));
-    pasteAs->AddItem(Item("HTML", 4));
-    edit->AddItem(std::move(pasteAs));
-    bar->AddItem(std::move(file));
-    bar->AddItem(std::move(edit));
+    auto bar =
+        std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 400, 20}, "bar");
+    auto file = std::make_unique<widgets::Menu>("File");
+    file->add_item(Item("New", 1));
+    auto edit = std::make_unique<widgets::Menu>("Edit");
+    edit->add_item(Item("Cut", 2));
+    auto pasteAs = std::make_unique<widgets::Menu>("Paste as");
+    pasteAs->add_item(Item("Text", 3));
+    pasteAs->add_item(Item("HTML", 4));
+    edit->add_item(std::move(pasteAs));
+    bar->add_item(std::move(file));
+    bar->add_item(std::move(edit));
     AddChild(std::move(bar));
   }
 
@@ -143,19 +146,19 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   const auto middleOf = [&window](std::vector<std::string_view> path) {
     gfx::Point middle{-1, -1};
     (void)window.find("bar").run([&](BView& view) {
-      BMenu* menu = static_cast<BMenu*>(&view);
+      widgets::Menu* menu = static_cast<widgets::Menu*>(&view);
       for (std::size_t i = 0; i < path.size(); i++) {
-        BMenuItem* item = menu->FindItem(path[i]);
+        widgets::MenuItem* item = menu->find_item(path[i]);
         if (item == nullptr) {
           return;
         }
         if (i + 1 == path.size()) {
-          const gfx::Rect frame = item->Frame();
+          const gfx::Rect frame = item->frame();
           middle = menu->ConvertToScreen(
               {(frame.x0 + frame.x1) / 2, (frame.y0 + frame.y1) / 2});
           return;
         }
-        menu = item->Submenu();
+        menu = item->submenu();
       }
     });
     return middle;

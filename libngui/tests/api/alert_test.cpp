@@ -37,19 +37,19 @@ constexpr std::uint32_t kAnswered = FourCharCode("ANSW");
 
 // An alert that answers kAsk with its size, its buttons' frames (in the
 // window), which one is the default and its text view's state.
-class AskableAlert : public BAlert {
+class AskableAlert : public widgets::Alert {
  public:
-  using BAlert::BAlert;
+  using widgets::Alert::Alert;
 
   void MessageReceived(BMessage* message) override {
     if (message->what != kAsk) {
-      BAlert::MessageReceived(message);
+      widgets::Alert::MessageReceived(message);
       return;
     }
     BMessage reply(kAsk);
     (void)reply.AddRect("frame", Frame());
-    for (int32 i = 0; i < CountButtons(); i++) {
-      BButton* button = ButtonAt(i);
+    for (int32 i = 0; i < count_buttons(); i++) {
+      widgets::Button* button = button_at(i);
       const gfx::Point origin = button->ConvertToWindow(gfx::Point{0, 0});
       (void)reply.AddRect(
           "button", {origin.x, origin.y, origin.x + button->Bounds().width(),
@@ -58,8 +58,8 @@ class AskableAlert : public BAlert {
         (void)reply.AddInt32("default", i);
       }
     }
-    (void)reply.AddBool("editable", TextView()->IsEditable());
-    (void)reply.AddString("text", TextView()->Text());
+    (void)reply.AddBool("editable", text_view()->is_editable());
+    (void)reply.AddString("text", text_view()->text());
     (void)message->SendReply(reply);
   }
 };
@@ -95,7 +95,7 @@ void Key(const BMessenger& window, std::string_view bytes) {
 
 TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   // What is tested: With the fixed text system (plain font 12, 7 px per
-  // byte): alerts with "Cancel" and "OK", shown by Go(): with buttons as
+  // byte): alerts with "Cancel" and "OK", shown by go(): with buttons as
   // usual, as wide as the widest, and with offset spacing; an alert
   // without buttons.
   // Success criteria: As usual, a button is at least 55 × 12 / 11
@@ -103,7 +103,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   // spacing the first is at least 62 × 12 / 11 pixels apart from the
   // second. The buttons share a line, the last is the default button,
   // and the window is at least 310 (offset: 335) × 12 / 11 pixels wide.
-  // The text is shown, not editable. Without buttons Go() fails. Of the
+  // The text is shown, not editable. Without buttons go() fails. Of the
   // three modal alerts, the one shown last takes the keys (Enter) first.
   // Why it matters: Alerts look and behave as Haiku's, whose
   // applications are ported.
@@ -112,21 +112,25 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   const float factor = 12.0f / 11.0f;
-  const auto go = [](BButtonWidth width, BButtonSpacing spacing) {
-    auto alert = std::make_unique<AskableAlert>("Title", "Something happened.",
-                                                "Cancel", "OK", "", width,
-                                                spacing, BAlertType::Warning);
-    return *BAlert::Go(std::move(alert), [](int32) {});
+  const auto go = [](BButtonWidth width, widgets::ButtonSpacing spacing) {
+    auto alert = std::make_unique<AskableAlert>(
+        "Title", "Something happened.", "Cancel", "OK", "", width, spacing,
+        widgets::AlertType::warning);
+    return *widgets::Alert::go(std::move(alert), [](int32) {});
   };
 
   // When
-  const BMessenger usual = go(BButtonWidth::AsUsual, BButtonSpacing::Even);
+  const BMessenger usual =
+      go(BButtonWidth::AsUsual, widgets::ButtonSpacing::even);
   const AlertState usualState = Ask(usual);
-  const BMessenger widest = go(BButtonWidth::FromWidest, BButtonSpacing::Even);
+  const BMessenger widest =
+      go(BButtonWidth::FromWidest, widgets::ButtonSpacing::even);
   const AlertState widestState = Ask(widest);
-  const BMessenger offset = go(BButtonWidth::FromLabel, BButtonSpacing::Offset);
+  const BMessenger offset =
+      go(BButtonWidth::FromLabel, widgets::ButtonSpacing::offset);
   const AlertState offsetState = Ask(offset);
-  const auto empty = BAlert::Go(std::make_unique<BAlert>(), [](int32) {});
+  const auto empty =
+      widgets::Alert::go(std::make_unique<widgets::Alert>(), [](int32) {});
 
   // Then
   ASSERT_EQ(usualState.buttons.size(), 2u);
@@ -192,7 +196,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   // Success criteria: Escape presses Cancel: the invoker's message
   // arrives with "which" 0 and the alert quits. Enter presses the default
   // button, OK: "which" 1. The callback gets 1, once.
-  // Why it matters: Go() is asynchronous (NewGUI's decision): the answer
+  // Why it matters: go() is asynchronous (NewGUI's decision): the answer
   // arrives as a message or through a callback, never by blocking.
   //
   // Given
@@ -202,25 +206,26 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   const BMessenger looper =
       *BLooper::Run(std::make_unique<AnswerLooper>(answers));
   const auto alert = [] {
-    auto made = std::make_unique<BAlert>("Title", "Sure?", "Cancel", "OK");
-    made->SetShortcut(0, keys::kEscape);
+    auto made =
+        std::make_unique<widgets::Alert>("Title", "Sure?", "Cancel", "OK");
+    made->set_shortcut(0, keys::kEscape);
     return made;
   };
   std::mutex lock;
   std::vector<int32> called;
 
   // When
-  const BMessenger first =
-      *BAlert::Go(alert(), std::make_unique<BInvoker>(
-                               std::make_unique<BMessage>(kAnswered), looper));
+  const BMessenger first = *widgets::Alert::go(
+      alert(), std::make_unique<BInvoker>(std::make_unique<BMessage>(kAnswered),
+                                          looper));
   Key(first, std::string(1, keys::kEscape));
   const bool firstQuit = first.WaitForLooperQuit(5s).has_value();
-  const BMessenger second =
-      *BAlert::Go(alert(), std::make_unique<BInvoker>(
-                               std::make_unique<BMessage>(kAnswered), looper));
+  const BMessenger second = *widgets::Alert::go(
+      alert(), std::make_unique<BInvoker>(std::make_unique<BMessage>(kAnswered),
+                                          looper));
   Key(second, "\n");
   const bool secondQuit = second.WaitForLooperQuit(5s).has_value();
-  const BMessenger third = *BAlert::Go(alert(), [&](int32 which) {
+  const BMessenger third = *widgets::Alert::go(alert(), [&](int32 which) {
     std::scoped_lock guard(lock);
     called.push_back(which);
   });

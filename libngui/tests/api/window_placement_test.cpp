@@ -471,10 +471,11 @@ TEST(WindowPlacementTest, ViewsThatNeedItGetThePulse) {
 }
 
 // A text view that counts its Pulse() calls.
-class PulseTextView : public BTextView {
+class PulseTextView : public widgets::TextView {
  public:
   explicit PulseTextView(std::atomic<int>& pulses)
-      : BTextView(gfx::Rect{0, 0, 200, 100}, "text", gfx::Rect{0, 0, 200, 100}),
+      : widgets::TextView(gfx::Rect{0, 0, 200, 100}, "text",
+                          gfx::Rect{0, 0, 200, 100}),
         fPulses(pulses) {}
 
   void Pulse() override { fPulses++; }

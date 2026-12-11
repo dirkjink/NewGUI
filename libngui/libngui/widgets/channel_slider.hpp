@@ -15,9 +15,9 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/widgets/channel_control.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-/*! Sliders for the channels of a BChannelControl side by side (Haiku's
+/*! Sliders for the channels of a ChannelControl side by side (Haiku's
      BChannelSlider), as in a mixer: the label on top, the limit labels at
      the ends, one groove and thumb per channel, all drawn through the look
      (its slider bar and thumb). Up to 32 channels share their limits. A
@@ -31,36 +31,36 @@ namespace ngui {
      beyond the limits is clamped; the grooves begin at the thumb's half
      size (Haiku moved them by some odd pixels); no knob bitmaps and no
      ThumbFor() (Haiku drew through the look too and used them only for
-     their size: 12 × 15 pixels, 15 × 12 lying; DrawThumb() and
-     ThumbFrameFor() are the hooks here); no backing bitmap; Space and Enter do
-    not set the current channel to 0 or 1 (BControl::KeyDown()). Sizes are pixel
-     counts, one more than Haiku's. No archiving.
+     their size: 12 × 15 pixels, 15 × 12 lying; draw_thumb() and
+     thumb_frame_for() are the hooks here); no backing bitmap; Space and Enter
+   do not set the current channel to 0 or 1 (Control::KeyDown()). Sizes are
+   pixel counts, one more than Haiku's. No archiving.
 */
-class NGUI_EXPORT BChannelSlider : public BChannelControl {
+class NGUI_EXPORT ChannelSlider : public ChannelControl {
  public:
-  BChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, int32 channels = 1,
-                 BResizingMode resizingMode = kFollowLeftTop,
-                 BViewFlags flags = BViewFlag::WillDraw);
+  ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
+                std::unique_ptr<BMessage> message, int32 channels = 1,
+                BResizingMode resizing_mode = kFollowLeftTop,
+                BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders at \a area, vertical if it is higher than
        wide. */
-  BChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BOrientation orientation,
-                 int32 channels = 1,
-                 BResizingMode resizingMode = kFollowLeftTop,
-                 BViewFlags flags = BViewFlag::WillDraw);
+  ChannelSlider(gfx::Rect area, std::string_view name, std::string_view label,
+                std::unique_ptr<BMessage> message, BOrientation orientation,
+                int32 channels = 1,
+                BResizingMode resizing_mode = kFollowLeftTop,
+                BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders at \a area in \a orientation. */
-  BChannelSlider(std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BOrientation orientation,
-                 int32 channels = 1, BViewFlags flags = BViewFlag::WillDraw);
+  ChannelSlider(std::string_view name, std::string_view label,
+                std::unique_ptr<BMessage> message, BOrientation orientation,
+                int32 channels = 1, BViewFlags flags = BViewFlag::WillDraw);
   /*!< Sliders for a layout. */
-  ~BChannelSlider() override;
+  ~ChannelSlider() override;
 
   void AttachedToWindow() override;
   /*!< Takes its parent's colors. */
   void MessageReceived(BMessage* message) override;
   /*!< Scripting of "Orientation"; otherwise as
-       BChannelControl's. */
+       ChannelControl's. */
   void Draw(look::DrawContext& context) override;
   /*!< Labels and channels. */
   void MouseDown(gfx::Point where) override;
@@ -68,12 +68,12 @@ class NGUI_EXPORT BChannelSlider : public BChannelControl {
   void MouseUp(gfx::Point where) override;
   /*!< Ends the drag and invokes. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< Follows the drag. */
   void KeyDown(std::string_view bytes) override;
   /*!< As BView's (see the class). */
   void FrameResized(float width, float height) override;
-  void MakeFocus(bool focusState = true) override;
+  void MakeFocus(bool focus_state = true) override;
   void GetPreferredSize(float* width, float* height) override;
   /*!< Room for the labels and 11 pixels a channel; a
        vertical one 147 high plus three lines of text. */
@@ -85,35 +85,35 @@ class NGUI_EXPORT BChannelSlider : public BChannelControl {
   /*!< "suite/vnd.Be-channel-slider" and the channel
        control's. */
 
-  virtual BOrientation Orientation() const;
+  virtual BOrientation orientation() const;
   /*!< Horizontal or vertical. */
-  void SetOrientation(BOrientation orientation);
+  void set_orientation(BOrientation orientation);
   /*!< Lays the sliders out anew. */
-  int32 MaxChannelCount() const override;
+  int32 max_channel_count() const override;
   /*!< 32. */
-  bool SupportsIndividualLimits() const override;
+  bool supports_individual_limits() const override;
   /*!< false. */
 
-  virtual void DrawChannel(look::DrawContext& context, int32 channel,
-                           gfx::Rect area, bool pressed);
+  virtual void draw_channel(look::DrawContext& context, int32 channel,
+                            gfx::Rect area, bool pressed);
   /*!< \a channel's groove and thumb in \a area (its
        thumb frame at the start of the groove). */
-  virtual void DrawGroove(look::DrawContext& context, int32 channel,
-                          gfx::Point leftTop, gfx::Point rightBottom);
+  virtual void draw_groove(look::DrawContext& context, int32 channel,
+                           gfx::Point left_top, gfx::Point right_bottom);
   /*!< The look's slider bar along the line. */
-  virtual void DrawThumb(look::DrawContext& context, int32 channel,
-                         gfx::Point where, bool pressed);
+  virtual void draw_thumb(look::DrawContext& context, int32 channel,
+                          gfx::Point where, bool pressed);
   /*!< The look's slider thumb centered at \a where. */
-  virtual gfx::Rect ThumbFrameFor(int32 channel);
+  virtual gfx::Rect thumb_frame_for(int32 channel);
   /*!< Where \a channel's thumb is at the start of its
        groove (left, or top), in the view. */
-  virtual float ThumbDeltaFor(int32 channel);
+  virtual float thumb_delta_for(int32 channel);
   /*!< How far \a channel's thumb is from there (a
        vertical one's maximum is at the top). */
-  virtual float ThumbRangeFor(int32 channel);
+  virtual float thumb_range_for(int32 channel);
   /*!< How far a thumb can move. */
-  virtual void UpdateToolTip(int32 currentValue);
-  /*!< Sets the tooltip to \a currentValue. */
+  virtual void update_tool_tip(int32 current_value);
+  /*!< Sets the tooltip to \a current_value. */
 
   // Accessibility
   void GetAccessibleInfo(accessibility::AccessibleInfo* info) const override;
@@ -131,19 +131,19 @@ class NGUI_EXPORT BChannelSlider : public BChannelControl {
 
  private:
   void _InitData();
-  void _FinishChange(bool update = false);
-  void _UpdateFontDimens();
-  gfx::Rect _ChannelArea() const;
-  gfx::Size _ThumbSize() const;
-  int32 _ValueAt(int32 channel, gfx::Point where);
-  void _MouseMovedCommon(gfx::Point where);
+  void finish_change(bool update = false);
+  void update_font_dimens();
+  gfx::Rect channel_area() const;
+  gfx::Size thumb_size() const;
+  int32 value_at(int32 channel, gfx::Point where);
+  void mouse_moved_common(gfx::Point where);
 
-  float fBaseLine = 0;
-  float fLineFeed = 0;
-  bool fIsVertical = false;
-  int32 fDragChannel = -1;  // Haiku: fCurrentChannel
-  bool fAllChannels = false;
-  bool fChanging = false;
+  float base_line_ = 0;
+  float line_feed_ = 0;
+  bool is_vertical_ = false;
+  int32 drag_channel_ = -1;  // Haiku: fCurrentChannel
+  bool all_channels_ = false;
+  bool changing_ = false;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

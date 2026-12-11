@@ -7,10 +7,10 @@
  * Ported from Haiku: src/kits/interface/OutlineListView.cpp (commit
  * b1d497bb69), without archiving and scripting. NewGUI (see
  * OutlineListView.h):
- * - The visible items are owned by the BListView, the hidden ones by
+ * - The visible items are owned by the ListView, the hidden ones by
  *   fHidden; expanding and collapsing moves them between both.
  * - The first and last selected index are taken from the items
- *   (BListView::_UpdateSelectionRange()) after expanding, collapsing,
+ *   (ListView::update_selection_range()) after expanding, collapsing,
  *   swapping and sorting.
  * - Expanding a hidden item only marks it expanded (Haiku inserted its
  *   subitems at the top of the visible list).
@@ -37,87 +37,87 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
-// Turns A M B, the ranges [a, aEnd), [aEnd, b) and [b, bEnd), into B M A.
+// Turns A M B, the ranges [a, a_end), [a_end, b) and [b, b_end), into B M A.
 template <typename T>
-void SwapBlocks(std::vector<T>& list, std::size_t a, std::size_t aEnd,
-                std::size_t b, std::size_t bEnd) {
+void swap_blocks(std::vector<T>& list, std::size_t a, std::size_t a_end,
+                 std::size_t b, std::size_t b_end) {
   const auto begin = list.begin();
-  const auto aSize = static_cast<std::ptrdiff_t>(aEnd - a);
-  const auto bSize = static_cast<std::ptrdiff_t>(bEnd - b);
+  const auto a_size = static_cast<std::ptrdiff_t>(a_end - a);
+  const auto b_size = static_cast<std::ptrdiff_t>(b_end - b);
   const auto first = begin + static_cast<std::ptrdiff_t>(a);
   // A M B -> B A M
   std::rotate(first, begin + static_cast<std::ptrdiff_t>(b),
-              begin + static_cast<std::ptrdiff_t>(bEnd));
+              begin + static_cast<std::ptrdiff_t>(b_end));
   // B A M -> B M A
-  std::rotate(first + bSize, first + bSize + aSize,
-              begin + static_cast<std::ptrdiff_t>(bEnd));
+  std::rotate(first + b_size, first + b_size + a_size,
+              begin + static_cast<std::ptrdiff_t>(b_end));
 }
 
 }  // namespace
 
-BOutlineListView::BOutlineListView(gfx::Rect frame, std::string_view name,
-                                   BListViewType type,
-                                   BResizingMode resizingMode, BViewFlags flags)
-    : BListView(frame, name, type, resizingMode, flags) {}
+OutlineListView::OutlineListView(gfx::Rect frame, std::string_view name,
+                                 ListViewType type, BResizingMode resizing_mode,
+                                 BViewFlags flags)
+    : ListView(frame, name, type, resizing_mode, flags) {}
 
-BOutlineListView::BOutlineListView(std::string_view name, BListViewType type,
-                                   BViewFlags flags)
-    : BListView(name, type, flags) {}
+OutlineListView::OutlineListView(std::string_view name, ListViewType type,
+                                 BViewFlags flags)
+    : ListView(name, type, flags) {}
 
-BOutlineListView::~BOutlineListView() {}
+OutlineListView::~OutlineListView() {}
 
-void BOutlineListView::MouseDown(gfx::Point where) {
+void OutlineListView::MouseDown(gfx::Point where) {
   MakeFocus();
 
-  const int32 index = IndexOf(where);
+  const int32 index = index_of(where);
   if (index != -1) {
-    BListItem* item = ItemAt(index);
+    ListItem* item = item_at(index);
 
-    if (item->fHasSubitems &&
-        LatchRect(ItemFrame(index), static_cast<int32>(item->fLevel))
+    if (item->has_subitems_ &&
+        latch_rect(item_frame(index), static_cast<int32>(item->level_))
             .contains(where)) {
-      if (item->IsExpanded()) {
-        Collapse(item);
+      if (item->is_expanded()) {
+        collapse(item);
       } else {
-        Expand(item);
+        expand(item);
       }
     } else {
-      BListView::MouseDown(where);
+      ListView::MouseDown(where);
     }
   }
 }
 
-void BOutlineListView::KeyDown(std::string_view bytes) {
+void OutlineListView::KeyDown(std::string_view bytes) {
   if (bytes.size() == 1) {
-    const int32 currentSel = CurrentSelection();
+    const int32 current_sel = current_selection();
     switch (bytes[0]) {
       case keys::kRightArrow: {
-        BListItem* item = ItemAt(currentSel);
-        if (item != nullptr && item->fHasSubitems) {
-          if (!item->IsExpanded()) {
-            Expand(item);
+        ListItem* item = item_at(current_sel);
+        if (item != nullptr && item->has_subitems_) {
+          if (!item->is_expanded()) {
+            expand(item);
           } else {
-            Select(currentSel + 1);
-            ScrollToSelection();
+            select(current_sel + 1);
+            scroll_to_selection();
           }
         }
         return;
       }
 
       case keys::kLeftArrow: {
-        BListItem* item = ItemAt(currentSel);
+        ListItem* item = item_at(current_sel);
         if (item != nullptr) {
-          if (item->fHasSubitems && item->IsExpanded()) {
-            Collapse(item);
+          if (item->has_subitems_ && item->is_expanded()) {
+            collapse(item);
           } else {
-            item = Superitem(item);
+            item = superitem(item);
             if (item != nullptr) {
-              Select(IndexOf(item));
-              ScrollToSelection();
+              select(index_of(item));
+              scroll_to_selection();
             }
           }
         }
@@ -129,329 +129,331 @@ void BOutlineListView::KeyDown(std::string_view bytes) {
     }
   }
 
-  BListView::KeyDown(bytes);
+  ListView::KeyDown(bytes);
 }
 
-bool BOutlineListView::AddUnder(std::unique_ptr<BListItem> item,
-                                BListItem* superItem) {
-  if (superItem == nullptr) {
-    return AddItem(std::move(item));
+bool OutlineListView::add_under(std::unique_ptr<ListItem> item,
+                                ListItem* super_item) {
+  if (super_item == nullptr) {
+    return add_item(std::move(item));
   }
   if (item == nullptr) {
     return false;
   }
 
-  const int32 superIndex = FullListIndexOf(superItem);
-  if (superIndex < 0) {
+  const int32 super_index = full_list_index_of(super_item);
+  if (super_index < 0) {
     return false;
   }
 
-  BListItem* added = item.get();
-  fFullList.insert(fFullList.begin() + superIndex + 1, added);
+  ListItem* added = item.get();
+  full_list_.insert(full_list_.begin() + super_index + 1, added);
 
-  added->fLevel = superItem->OutlineLevel() + 1;
-  superItem->fHasSubitems = true;
+  added->level_ = super_item->outline_level() + 1;
+  super_item->has_subitems_ = true;
 
   // NewGUI: as the first subitem it becomes the superitem of deeper
   // subitems that follow
-  const BListItem* next = FullListItemAt(superIndex + 2);
-  if (next != nullptr && next->fLevel > added->fLevel) {
-    added->SetItemVisible(false);
-    fHidden.emplace(added, std::move(item));
-    _Restructure();
+  const ListItem* next = full_list_item_at(super_index + 2);
+  if (next != nullptr && next->level_ > added->level_) {
+    added->set_item_visible(false);
+    hidden_.emplace(added, std::move(item));
+    restructure();
     return true;
   }
 
-  if (superItem->IsItemVisible() && superItem->IsExpanded()) {
-    added->SetItemVisible(true);
+  if (super_item->is_item_visible() && super_item->is_expanded()) {
+    added->set_item_visible(true);
 
-    const int32 index = BListView::IndexOf(superItem);
+    const int32 index = ListView::index_of(super_item);
 
-    (void)BListView::AddItem(std::move(item), index + 1);
+    (void)ListView::add_item(std::move(item), index + 1);
     Invalidate();
   } else {
-    added->SetItemVisible(false);
-    fHidden.emplace(added, std::move(item));
+    added->set_item_visible(false);
+    hidden_.emplace(added, std::move(item));
   }
 
   return true;
 }
 
-bool BOutlineListView::AddItem(std::unique_ptr<BListItem> item) {
-  return AddItem(std::move(item), FullListCountItems());
+bool OutlineListView::add_item(std::unique_ptr<ListItem> item) {
+  return add_item(std::move(item), full_list_count_items());
 }
 
-bool BOutlineListView::AddItem(std::unique_ptr<BListItem> item,
-                               int32 fullListIndex) {
+bool OutlineListView::add_item(std::unique_ptr<ListItem> item,
+                               int32 full_list_index) {
   if (item == nullptr) {
     return false;
   }
 
-  if (fullListIndex < 0) {
-    fullListIndex = 0;
-  } else if (fullListIndex > FullListCountItems()) {
-    fullListIndex = FullListCountItems();
+  if (full_list_index < 0) {
+    full_list_index = 0;
+  } else if (full_list_index > full_list_count_items()) {
+    full_list_index = full_list_count_items();
   }
 
-  BListItem* added = item.get();
-  fFullList.insert(fFullList.begin() + fullListIndex, added);
+  ListItem* added = item.get();
+  full_list_.insert(full_list_.begin() + full_list_index, added);
 
   // NewGUI: inserted before deeper items, it becomes their superitem;
   // what is visible and which items have subitems is worked out anew
-  const BListItem* next = FullListItemAt(fullListIndex + 1);
-  if (next != nullptr && next->fLevel > added->fLevel) {
-    added->SetItemVisible(false);
-    fHidden.emplace(added, std::move(item));
-    _Restructure();
+  const ListItem* next = full_list_item_at(full_list_index + 1);
+  if (next != nullptr && next->level_ > added->level_) {
+    added->set_item_visible(false);
+    hidden_.emplace(added, std::move(item));
+    restructure();
     return true;
   }
 
-  if (added->fLevel > 0) {
-    BListItem* super = _SuperitemForIndex(fullListIndex, added->fLevel);
+  if (added->level_ > 0) {
+    ListItem* super = superitem_for_index(full_list_index, added->level_);
     if (super != nullptr) {
-      const bool hadSubitems = super->fHasSubitems;
-      super->fHasSubitems = true;
+      const bool had_subitems = super->has_subitems_;
+      super->has_subitems_ = true;
 
-      if (!super->IsItemVisible() || !super->IsExpanded()) {
-        added->SetItemVisible(false);
-        fHidden.emplace(added, std::move(item));
+      if (!super->is_item_visible() || !super->is_expanded()) {
+        added->set_item_visible(false);
+        hidden_.emplace(added, std::move(item));
         return true;
       }
 
-      if (!hadSubitems) {
+      if (!had_subitems) {
         Invalidate();
       }
     }
   }
 
-  added->SetItemVisible(true);
+  added->set_item_visible(true);
 
-  const int32 listIndex = _FindPreviousVisibleIndex(fullListIndex);
+  const int32 list_index = find_previous_visible_index(full_list_index);
   const int32 index =
-      listIndex < 0 ? 0 : IndexOf(FullListItemAt(listIndex)) + 1;
-  if (!BListView::AddItem(std::move(item), index)) {
-    fFullList.erase(fFullList.begin() + fullListIndex);
+      list_index < 0 ? 0 : index_of(full_list_item_at(list_index)) + 1;
+  if (!ListView::add_item(std::move(item), index)) {
+    full_list_.erase(full_list_.begin() + full_list_index);
     return false;
   }
 
   return true;
 }
 
-bool BOutlineListView::AddList(std::vector<std::unique_ptr<BListItem>> items) {
-  return AddList(std::move(items), FullListCountItems());
+bool OutlineListView::add_list(std::vector<std::unique_ptr<ListItem>> items) {
+  return add_list(std::move(items), full_list_count_items());
 }
 
-bool BOutlineListView::AddList(std::vector<std::unique_ptr<BListItem>> items,
-                               int32 fullListIndex) {
+bool OutlineListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
+                               int32 full_list_index) {
   if (items.empty()) {
     return false;
   }
 
   for (std::size_t i = 0; i < items.size(); i++) {
-    (void)AddItem(std::move(items[i]), fullListIndex + static_cast<int32>(i));
+    (void)add_item(std::move(items[i]),
+                   full_list_index + static_cast<int32>(i));
   }
 
   return true;
 }
 
-std::unique_ptr<BListItem> BOutlineListView::RemoveItem(BListItem* item) {
-  return _RemoveItem(item, FullListIndexOf(item));
+std::unique_ptr<ListItem> OutlineListView::remove_item(ListItem* item) {
+  return take_item(item, full_list_index_of(item));
 }
 
-std::unique_ptr<BListItem> BOutlineListView::RemoveItem(int32 fullListIndex) {
-  return _RemoveItem(FullListItemAt(fullListIndex), fullListIndex);
+std::unique_ptr<ListItem> OutlineListView::remove_item(int32 full_list_index) {
+  return take_item(full_list_item_at(full_list_index), full_list_index);
 }
 
-bool BOutlineListView::RemoveItems(int32 fullListIndex, int32 count) {
-  if (fullListIndex >= FullListCountItems()) {
-    fullListIndex = -1;
+bool OutlineListView::remove_items(int32 full_list_index, int32 count) {
+  if (full_list_index >= full_list_count_items()) {
+    full_list_index = -1;
   }
-  // NewGUI: a negative count is refused, as by BListView::RemoveItems()
-  if (fullListIndex < 0 || count < 0) {
+  // NewGUI: a negative count is refused, as by ListView::remove_items()
+  if (full_list_index < 0 || count < 0) {
     return false;
   }
 
   // TODO: very bad for performance!!
-  while (count-- > 0 && fullListIndex < FullListCountItems()) {
-    (void)BOutlineListView::RemoveItem(fullListIndex);
+  while (count-- > 0 && full_list_index < full_list_count_items()) {
+    (void)OutlineListView::remove_item(full_list_index);
   }
 
   return true;
 }
 
-BListItem* BOutlineListView::FullListItemAt(int32 fullListIndex) const {
-  if (fullListIndex < 0 || fullListIndex >= FullListCountItems()) {
+ListItem* OutlineListView::full_list_item_at(int32 full_list_index) const {
+  if (full_list_index < 0 || full_list_index >= full_list_count_items()) {
     return nullptr;
   }
-  return fFullList[static_cast<std::size_t>(fullListIndex)];
+  return full_list_[static_cast<std::size_t>(full_list_index)];
 }
 
-int32 BOutlineListView::FullListIndexOf(gfx::Point where) const {
-  const int32 index = BListView::IndexOf(where);
+int32 OutlineListView::full_list_index_of(gfx::Point where) const {
+  const int32 index = ListView::index_of(where);
   if (index >= 0) {
-    return _FullListIndex(index);
+    return to_full_list_index(index);
   }
   return index;
 }
 
-int32 BOutlineListView::FullListIndexOf(const BListItem* item) const {
-  const auto found = std::find(fFullList.begin(), fFullList.end(), item);
-  if (item == nullptr || found == fFullList.end()) {
+int32 OutlineListView::full_list_index_of(const ListItem* item) const {
+  const auto found = std::find(full_list_.begin(), full_list_.end(), item);
+  if (item == nullptr || found == full_list_.end()) {
     return -1;
   }
-  return static_cast<int32>(found - fFullList.begin());
+  return static_cast<int32>(found - full_list_.begin());
 }
 
-BListItem* BOutlineListView::FullListFirstItem() const {
-  return fFullList.empty() ? nullptr : fFullList.front();
+ListItem* OutlineListView::full_list_first_item() const {
+  return full_list_.empty() ? nullptr : full_list_.front();
 }
 
-BListItem* BOutlineListView::FullListLastItem() const {
-  return fFullList.empty() ? nullptr : fFullList.back();
+ListItem* OutlineListView::full_list_last_item() const {
+  return full_list_.empty() ? nullptr : full_list_.back();
 }
 
-bool BOutlineListView::FullListHasItem(const BListItem* item) const {
-  return FullListIndexOf(item) != -1;
+bool OutlineListView::full_list_has_item(const ListItem* item) const {
+  return full_list_index_of(item) != -1;
 }
 
-int32 BOutlineListView::FullListCountItems() const {
-  return static_cast<int32>(fFullList.size());
+int32 OutlineListView::full_list_count_items() const {
+  return static_cast<int32>(full_list_.size());
 }
 
-int32 BOutlineListView::FullListCurrentSelection(int32 index) const {
-  const int32 i = BListView::CurrentSelection(index);
+int32 OutlineListView::full_list_current_selection(int32 index) const {
+  const int32 i = ListView::current_selection(index);
 
-  BListItem* item = BListView::ItemAt(i);
+  ListItem* item = ListView::item_at(i);
   if (item != nullptr) {
-    return FullListIndexOf(item);
+    return full_list_index_of(item);
   }
 
   return -1;
 }
 
-void BOutlineListView::MakeEmpty() {
-  fFullList.clear();
-  fHidden.clear();
-  BListView::MakeEmpty();
+void OutlineListView::make_empty() {
+  full_list_.clear();
+  hidden_.clear();
+  ListView::make_empty();
 }
 
-bool BOutlineListView::FullListIsEmpty() const { return fFullList.empty(); }
+bool OutlineListView::full_list_is_empty() const { return full_list_.empty(); }
 
-void BOutlineListView::FullListDoForEach(
-    const std::function<bool(BListItem* item)>& function) {
+void OutlineListView::full_list_do_for_each(
+    const std::function<bool(ListItem* item)>& function) {
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
-  for (int32 i = 0; i < FullListCountItems(); i++) {
-    if (function(FullListItemAt(i))) {
+  for (int32 i = 0; i < full_list_count_items(); i++) {
+    if (function(full_list_item_at(i))) {
       break;
     }
   }
 }
 
-BListItem* BOutlineListView::Superitem(const BListItem* item) {
-  const int32 index = FullListIndexOf(item);
+ListItem* OutlineListView::superitem(const ListItem* item) {
+  const int32 index = full_list_index_of(item);
   if (index == -1) {
     return nullptr;
   }
 
-  return _SuperitemForIndex(index, item->OutlineLevel());
+  return superitem_for_index(index, item->outline_level());
 }
 
-void BOutlineListView::Expand(BListItem* item) { ExpandOrCollapse(item, true); }
+void OutlineListView::expand(ListItem* item) { expand_or_collapse(item, true); }
 
-void BOutlineListView::Collapse(BListItem* item) {
-  ExpandOrCollapse(item, false);
+void OutlineListView::collapse(ListItem* item) {
+  expand_or_collapse(item, false);
 }
 
-bool BOutlineListView::IsExpanded(int32 fullListIndex) {
-  BListItem* item = FullListItemAt(fullListIndex);
+bool OutlineListView::is_expanded(int32 full_list_index) {
+  ListItem* item = full_list_item_at(full_list_index);
   if (item == nullptr) {
     return false;
   }
 
-  return item->IsExpanded();
+  return item->is_expanded();
 }
 
-void BOutlineListView::GetPreferredSize(float* width, float* height) {
-  const int32 count = CountItems();
+void OutlineListView::GetPreferredSize(float* width, float* height) {
+  const int32 count = count_items();
 
   if (count > 0) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    float maxWidth = 0.0f;
+    float max_width = 0.0f;
     for (int32 i = 0; i < count; i++) {
-      // The item itself does not take his OutlineLevel into account, so
+      // The item itself does not take his outline_level into account, so
       // we must make up for that. Also add space for the latch.
-      const float itemWidth =
-          ItemAt(i)->Width() + text.font_size(text::FontRole::plain) +
-          static_cast<float>(ItemAt(i)->OutlineLevel() + 1) *
+      const float item_width =
+          item_at(i)->width() + text.font_size(text::FontRole::plain) +
+          static_cast<float>(item_at(i)->outline_level() + 1) *
               Look().default_item_spacing(text);
-      if (itemWidth > maxWidth) {
-        maxWidth = itemWidth;
+      if (item_width > max_width) {
+        max_width = item_width;
       }
     }
 
     if (width != nullptr) {
-      *width = maxWidth;
+      *width = max_width;
     }
     if (height != nullptr) {
-      *height = ItemAt(count - 1)->Bottom() + 1;
+      *height = item_at(count - 1)->bottom() + 1;
     }
   } else {
-    // NOLINTNEXTLINE(bugprone-parent-virtual-call): past BListView, as in Haiku
+    // NOLINTNEXTLINE(bugprone-parent-virtual-call): past ListView, as in Haiku
     BView::GetPreferredSize(width, height);
   }
 }
 
-void BOutlineListView::SortItems(int (*compare)(const BListItem*,
-                                                const BListItem*)) {
-  FullListSortItems(compare);
+void OutlineListView::sort_items(int (*compare)(const ListItem*,
+                                                const ListItem*)) {
+  full_list_sort_items(compare);
 }
 
-void BOutlineListView::FullListSortItems(
-    int (*compare)(const BListItem* first, const BListItem* second)) {
-  SortItemsUnder(nullptr, false, compare);
+void OutlineListView::full_list_sort_items(
+    int (*compare)(const ListItem* first, const ListItem* second)) {
+  sort_items_under(nullptr, false, compare);
 }
 
-void BOutlineListView::SortItemsUnder(BListItem* superItem, bool oneLevelOnly,
-                                      int (*compare)(const BListItem* first,
-                                                     const BListItem* second)) {
+void OutlineListView::sort_items_under(ListItem* super_item,
+                                       bool one_level_only,
+                                       int (*compare)(const ListItem* first,
+                                                      const ListItem* second)) {
   int32 begin = 0;
-  int32 end = FullListCountItems();
-  if (superItem != nullptr) {
-    const int32 superIndex = FullListIndexOf(superItem);
-    if (superIndex < 0) {
+  int32 end = full_list_count_items();
+  if (super_item != nullptr) {
+    const int32 super_index = full_list_index_of(super_item);
+    if (super_index < 0) {
       return;
     }
-    begin = superIndex + 1;
-    end = _SubtreeEnd(superIndex);
+    begin = super_index + 1;
+    end = subtree_end(super_index);
   }
 
-  _SortRange(begin, end, oneLevelOnly, compare);
+  sort_range(begin, end, one_level_only, compare);
 
   // NewGUI: with levels that skip, an item can end up below a collapsed
   // one, so the structure is worked out anew
-  _Restructure();
+  restructure();
 }
 
-int32 BOutlineListView::CountItemsUnder(BListItem* superItem,
-                                        bool oneLevelOnly) const {
+int32 OutlineListView::count_items_under(ListItem* super_item,
+                                         bool one_level_only) const {
   int32 i = 0;
-  uint32 baseLevel = 0;
-  if (!_ItemsUnderSetup(superItem, i, baseLevel)) {
+  uint32 base_level = 0;
+  if (!items_under_setup(super_item, i, base_level)) {
     return 0;
   }
 
   int32 count = 0;
-  for (; i < FullListCountItems(); i++) {
-    BListItem* item = FullListItemAt(i);
+  for (; i < full_list_count_items(); i++) {
+    ListItem* item = full_list_item_at(i);
 
     // If we jump out of the subtree, return count
-    if (item->fLevel < baseLevel) {
+    if (item->level_ < base_level) {
       return count;
     }
 
     // If we are in the right level, increment count
-    if (!oneLevelOnly || item->fLevel == baseLevel) {
+    if (!one_level_only || item->level_ == base_level) {
       count++;
     }
   }
@@ -459,25 +461,25 @@ int32 BOutlineListView::CountItemsUnder(BListItem* superItem,
   return count;
 }
 
-BListItem* BOutlineListView::EachItemUnder(
-    BListItem* superItem, bool oneLevelOnly,
-    const std::function<BListItem*(BListItem* item)>& function) {
+ListItem* OutlineListView::each_item_under(
+    ListItem* super_item, bool one_level_only,
+    const std::function<ListItem*(ListItem* item)>& function) {
   int32 i = 0;
-  uint32 baseLevel = 0;
-  if (!_ItemsUnderSetup(superItem, i, baseLevel)) {
+  uint32 base_level = 0;
+  if (!items_under_setup(super_item, i, base_level)) {
     return nullptr;
   }
 
-  while (i < FullListCountItems()) {
-    BListItem* item = FullListItemAt(i);
+  while (i < full_list_count_items()) {
+    ListItem* item = full_list_item_at(i);
 
     // If we jump out of the subtree, return nullptr
-    if (item->fLevel < baseLevel) {
+    if (item->level_ < base_level) {
       return nullptr;
     }
 
     // If we are in the right level, call the function
-    if (!oneLevelOnly || item->fLevel == baseLevel) {
+    if (!one_level_only || item->level_ == base_level) {
       item = function(item);
       if (item != nullptr) {
         return item;
@@ -490,24 +492,25 @@ BListItem* BOutlineListView::EachItemUnder(
   return nullptr;
 }
 
-BListItem* BOutlineListView::ItemUnderAt(BListItem* superItem,
-                                         bool oneLevelOnly, int32 index) const {
+ListItem* OutlineListView::item_under_at(ListItem* super_item,
+                                         bool one_level_only,
+                                         int32 index) const {
   int32 i = 0;
-  uint32 baseLevel = 0;
-  if (!_ItemsUnderSetup(superItem, i, baseLevel)) {
+  uint32 base_level = 0;
+  if (!items_under_setup(super_item, i, base_level)) {
     return nullptr;
   }
 
-  while (i < FullListCountItems()) {
-    BListItem* item = FullListItemAt(i);
+  while (i < full_list_count_items()) {
+    ListItem* item = full_list_item_at(i);
 
     // If we jump out of the subtree, return nullptr
-    if (item->fLevel < baseLevel) {
+    if (item->level_ < base_level) {
       return nullptr;
     }
 
     // If we are in the right level, check the index
-    if (!oneLevelOnly || item->fLevel == baseLevel) {
+    if (!one_level_only || item->level_ == base_level) {
       if (index == 0) {
         return item;
       }
@@ -523,268 +526,272 @@ BListItem* BOutlineListView::ItemUnderAt(BListItem* superItem,
 
 // #pragma mark - protected
 
-bool BOutlineListView::DoMiscellaneous(MiscCode code, MiscData* data) {
+bool OutlineListView::do_miscellaneous(MiscCode code, MiscData* data) {
   switch (code) {
-    case MiscCode::Swap:
-      return _SwapItems(data->a, data->b);
+    case MiscCode::swap:
+      return do_swap_items(data->a, data->b);
 
-    case MiscCode::Move:
+    case MiscCode::move:
       // NewGUI: moving among the visible items would tear the tree
       return false;
 
-    case MiscCode::Replace: {
+    case MiscCode::replace: {
       // NewGUI: the new item takes the old one's place in the tree
-      BListItem* old = ItemAt(data->a);
-      BListItem* replacement = data->item.get();
+      ListItem* old = item_at(data->a);
+      ListItem* replacement = data->item.get();
       if (old == nullptr || replacement == nullptr) {
         return false;
       }
 
-      const auto fullListIndex = static_cast<std::size_t>(FullListIndexOf(old));
-      replacement->fLevel = old->fLevel;
-      replacement->fHasSubitems = old->fHasSubitems;
-      replacement->fExpanded = old->fExpanded;
-      replacement->SetItemVisible(true);
-      // in the full list first: the base runs SelectionChanged(),
+      const auto full_list_index =
+          static_cast<std::size_t>(full_list_index_of(old));
+      replacement->level_ = old->level_;
+      replacement->has_subitems_ = old->has_subitems_;
+      replacement->expanded_ = old->expanded_;
+      replacement->set_item_visible(true);
+      // in the full list first: the base runs selection_changed(),
       // which may change the outline
-      fFullList[fullListIndex] = replacement;
-      if (!BListView::DoMiscellaneous(code, data)) {
-        fFullList[fullListIndex] = old;
+      full_list_[full_list_index] = replacement;
+      if (!ListView::do_miscellaneous(code, data)) {
+        full_list_[full_list_index] = old;
         return false;
       }
 
-      old->fHasSubitems = false;
+      old->has_subitems_ = false;
       return true;
     }
 
-    case MiscCode::NoOp:
+    case MiscCode::no_op:
       break;
   }
 
-  return BListView::DoMiscellaneous(code, data);
+  return ListView::do_miscellaneous(code, data);
 }
 
-void BOutlineListView::ExpandOrCollapse(BListItem* item, bool expand) {
-  if (item == nullptr || item->IsExpanded() == expand ||
-      !FullListHasItem(item)) {
+void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
+  if (item == nullptr || item->is_expanded() == expand ||
+      !full_list_has_item(item)) {
     return;
   }
 
-  item->fExpanded = expand;
+  item->expanded_ = expand;
 
   // NewGUI: the subitems of a hidden item stay hidden
-  if (!item->IsItemVisible()) {
+  if (!item->is_item_visible()) {
     return;
   }
 
-  const uint32 level = item->fLevel;
-  const int32 fullListIndex = FullListIndexOf(item);
-  const int32 end = _SubtreeEnd(fullListIndex);
+  const uint32 level = item->level_;
+  const int32 full_list_index = full_list_index_of(item);
+  const int32 end = subtree_end(full_list_index);
 
   if (expand) {
-    const int32 startIndex = IndexOf(item) + 1;
-    int32 index = startIndex;
+    const int32 start_index = index_of(item) + 1;
+    int32 index = start_index;
     const text::TextSystem& text = text::TextSystem::get_default();
 
-    int32 i = fullListIndex + 1;
+    int32 i = full_list_index + 1;
     while (i < end) {
-      BListItem* subItem = FullListItemAt(i);
+      ListItem* sub_item = full_list_item_at(i);
 
-      if (!subItem->IsItemVisible()) {
-        fList.insert(fList.begin() + index++, _TakeHidden(subItem));
-        subItem->SetItemVisible(true);
+      if (!sub_item->is_item_visible()) {
+        list_.insert(list_.begin() + index++, take_hidden(sub_item));
+        sub_item->set_item_visible(true);
         if (Window() != nullptr) {
-          subItem->Update(this, text, _OwnFont());
+          sub_item->update(this, text, _OwnFont());
         }
       }
 
       // skip the subitems of a collapsed subitem
-      if (subItem->HasSubitems() && !subItem->IsExpanded()) {
-        i = _SubtreeEnd(i);
+      if (sub_item->has_subitems() && !sub_item->is_expanded()) {
+        i = subtree_end(i);
       } else {
         i++;
       }
     }
 
-    const int32 count = index - startIndex;
-    if (fAnchorIndex >= startIndex) {
-      fAnchorIndex += count;
+    const int32 count = index - start_index;
+    if (anchor_index_ >= start_index) {
+      anchor_index_ += count;
     }
 
-    _RecalcItemTops(startIndex);
-    _UpdateSelectionRange();
+    recalc_item_tops(start_index);
+    update_selection_range();
   } else {
-    const int32 index = IndexOf(item);
+    const int32 index = index_of(item);
     int32 count = 0;
-    bool selectionChanged = false;
+    bool selection_changed = false;
 
     // the visible subitems follow the item
-    while (index + 1 < CountItems() && ItemAt(index + 1)->fLevel > level) {
-      BListItem* subItem = ItemAt(index + 1);
-      std::unique_ptr<BListItem> owned
+    while (index + 1 < count_items() && item_at(index + 1)->level_ > level) {
+      ListItem* sub_item = item_at(index + 1);
+      std::unique_ptr<ListItem> owned
           // A valid index in int.
           // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-          = std::move(fList[static_cast<std::size_t>(index + 1)]);
-      fList.erase(fList.begin() + index + 1);
-      subItem->SetItemVisible(false);
-      if (subItem->IsSelected()) {
-        selectionChanged = true;
-        subItem->Deselect();
+          = std::move(list_[static_cast<std::size_t>(index + 1)]);
+      list_.erase(list_.begin() + index + 1);
+      sub_item->set_item_visible(false);
+      if (sub_item->is_selected()) {
+        selection_changed = true;
+        sub_item->deselect();
       }
-      fHidden.emplace(subItem, std::move(owned));
+      hidden_.emplace(sub_item, std::move(owned));
       count++;
     }
 
-    if (fAnchorIndex > index + count) {
-      fAnchorIndex -= count;
-    } else if (fAnchorIndex > index) {
-      fAnchorIndex = index;
+    if (anchor_index_ > index + count) {
+      anchor_index_ -= count;
+    } else if (anchor_index_ > index) {
+      anchor_index_ = index;
     }
 
-    _RecalcItemTops(index);
-    _UpdateSelectionRange();
+    recalc_item_tops(index);
+    update_selection_range();
 
     // A hidden selected subitem passes its selection to the item.
-    if (selectionChanged) {
-      (void)_Select(index, true);
-      _NotifySelection();
+    if (selection_changed) {
+      (void)do_select(index, true);
+      notify_selection();
     }
   }
 
-  _FixupScrollBar();
+  fixup_scroll_bar();
   Invalidate();
 }
 
-gfx::Rect BOutlineListView::LatchRect(gfx::Rect itemRect, int32 level) const {
+gfx::Rect OutlineListView::latch_rect(gfx::Rect item_rect, int32 level) const {
   // NewGUI (18.17): where the look places it, by default Haiku's
   return Look()
-      .outline_row(text::TextSystem::get_default(), itemRect, level, LookKind())
+      .outline_row(text::TextSystem::get_default(), item_rect, level,
+                   look_kind())
       .latch;
 }
 
-void BOutlineListView::DrawLatch(look::DrawContext& context, gfx::Rect itemRect,
-                                 int32 level, bool collapsed,
-                                 bool /* highlighted*/, bool /* misTracked*/) {
+void OutlineListView::draw_latch(look::DrawContext& context,
+                                 gfx::Rect item_rect, int32 level,
+                                 bool collapsed, bool /* highlighted*/,
+                                 bool /* mis_tracked*/) {
   // NewGUI (18.17): the look's latch of the kind of list, by default
   // Haiku's arrow
-  const gfx::Rect latchRect = LatchRect(itemRect, level);
+  const gfx::Rect latch_rect = this->latch_rect(item_rect, level);
   const look::ControlLook& look = Look();
-  const look::ListKind kind = LookKind();
+  const look::ListKind kind = look_kind();
   const gfx::Color base =
       look.list_background(context.palette, kind)
           .value_or(context.palette.get(look::ColorRole::panel_background));
-  look.draw_list_latch(context, latchRect, base, !collapsed, {}, kind);
+  look.draw_list_latch(context, latch_rect, base, !collapsed, {}, kind);
 }
 
-void BOutlineListView::DrawItem(BListItem* item, look::DrawContext& context,
-                                gfx::Rect itemRect, bool complete) {
-  const auto level = static_cast<int32>(item->fLevel);
-  if (item->fHasSubitems) {
-    DrawLatch(context, itemRect, level, !item->IsExpanded(),
-              item->IsSelected() || complete, false);
+void OutlineListView::draw_item(ListItem* item, look::DrawContext& context,
+                                gfx::Rect item_rect, bool complete) {
+  const auto level = static_cast<int32>(item->level_);
+  if (item->has_subitems_) {
+    draw_latch(context, item_rect, level, !item->is_expanded(),
+               item->is_selected() || complete, false);
   }
 
   // NewGUI (18.17): where the look begins the item; Haiku's moved the left
   // edge to the latch's inclusive right edge
-  itemRect.x0 = Look()
-                    .outline_row(text::TextSystem::get_default(), itemRect,
-                                 level, LookKind())
-                    .content_left;
-  BListView::DrawItem(item, context, itemRect, complete);
+  item_rect.x0 = Look()
+                     .outline_row(text::TextSystem::get_default(), item_rect,
+                                  level, look_kind())
+                     .content_left;
+  ListView::draw_item(item, context, item_rect, complete);
 }
 
 // #pragma mark - private
 
-int32 BOutlineListView::_FullListIndex(int32 index) const {
-  BListItem* item = ItemAt(index);
+int32 OutlineListView::to_full_list_index(int32 index) const {
+  ListItem* item = item_at(index);
 
   if (item == nullptr) {
     return -1;
   }
 
-  return FullListIndexOf(item);
+  return full_list_index_of(item);
 }
 
-bool BOutlineListView::_SwapItems(int32 first, int32 second) {
+bool OutlineListView::do_swap_items(int32 first, int32 second) {
   if (first == second) {
     return true;
   }
 
-  if (first < 0 || first >= CountItems()) {
+  if (first < 0 || first >= count_items()) {
     return false;
   }
-  if (second < 0 || second >= CountItems()) {
+  if (second < 0 || second >= count_items()) {
     return false;
   }
 
-  const int32 firstIndex = std::min(first, second);
-  const int32 secondIndex = std::max(first, second);
-  BListItem* firstItem = ItemAt(firstIndex);
-  BListItem* secondItem = ItemAt(secondIndex);
+  const int32 first_index = std::min(first, second);
+  const int32 second_index = std::max(first, second);
+  ListItem* first_item = item_at(first_index);
+  ListItem* second_item = item_at(second_index);
 
   // NewGUI: siblings only, of the same level
-  if (Superitem(firstItem) != Superitem(secondItem) ||
-      firstItem->fLevel != secondItem->fLevel) {
+  if (superitem(first_item) != superitem(second_item) ||
+      first_item->level_ != second_item->level_) {
     return false;
   }
 
   // the full list: each item with all its subitems
-  const int32 fullFirst = FullListIndexOf(firstItem);
-  const int32 fullSecond = FullListIndexOf(secondItem);
-  SwapBlocks(fFullList, static_cast<std::size_t>(fullFirst),
-             static_cast<std::size_t>(_SubtreeEnd(fullFirst)),
-             static_cast<std::size_t>(fullSecond),
-             static_cast<std::size_t>(_SubtreeEnd(fullSecond)));
+  const int32 full_first = full_list_index_of(first_item);
+  const int32 full_second = full_list_index_of(second_item);
+  swap_blocks(full_list_, static_cast<std::size_t>(full_first),
+              static_cast<std::size_t>(subtree_end(full_first)),
+              static_cast<std::size_t>(full_second),
+              static_cast<std::size_t>(subtree_end(full_second)));
 
   // the visible list: each item with its visible subitems
-  const auto visibleEnd = [this](int32 index) {
-    const uint32 level = ItemAt(index)->fLevel;
+  const auto visible_end = [this](int32 index) {
+    const uint32 level = item_at(index)->level_;
     int32 end = index + 1;
-    while (end < CountItems() && ItemAt(end)->fLevel > level) {
+    while (end < count_items() && item_at(end)->level_ > level) {
       end++;
     }
     return static_cast<std::size_t>(end);
   };
-  const std::size_t firstEnd = visibleEnd(firstIndex);
-  const std::size_t secondEnd = visibleEnd(secondIndex);
-  SwapBlocks(fList, static_cast<std::size_t>(firstIndex), firstEnd,
-             static_cast<std::size_t>(secondIndex), secondEnd);
+  const std::size_t first_end = visible_end(first_index);
+  const std::size_t second_end = visible_end(second_index);
+  swap_blocks(list_, static_cast<std::size_t>(first_index), first_end,
+              static_cast<std::size_t>(second_index), second_end);
 
-  _RecalcItemTops(firstIndex);
-  _UpdateSelectionRange();
+  recalc_item_tops(first_index);
+  update_selection_range();
   Invalidate();
   return true;
 }
 
-int32 BOutlineListView::_SubtreeEnd(int32 fullListIndex) const {
+int32 OutlineListView::subtree_end(int32 full_list_index) const {
   const uint32 level =
-      fFullList[static_cast<std::size_t>(fullListIndex)]->fLevel;
-  int32 end = fullListIndex + 1;
-  while (end < FullListCountItems() && FullListItemAt(end)->fLevel > level) {
+      full_list_[static_cast<std::size_t>(full_list_index)]->level_;
+  int32 end = full_list_index + 1;
+  while (end < full_list_count_items() &&
+         full_list_item_at(end)->level_ > level) {
     end++;
   }
   return end;
 }
 
-void BOutlineListView::_SortRange(int32 begin, int32 end, bool oneLevelOnly,
-                                  int (*compare)(const BListItem*,
-                                                 const BListItem*)) {
+void OutlineListView::sort_range(int32 begin, int32 end, bool one_level_only,
+                                 int (*compare)(const ListItem*,
+                                                const ListItem*)) {
   // NewGUI: the size of each item's subtree within the range, worked out
   // once (sorting keeps subtrees whole), and the ranges still to sort on
   // a stack of their own, not by recursion: deep outlines must neither
   // exhaust the stack nor be walked once per level
-  std::unordered_map<const BListItem*, int32> subtreeSize;
+  std::unordered_map<const ListItem*, int32> subtree_size;
   std::vector<int32> open;
   for (int32 i = begin; i < end; i++) {
-    const uint32 level = FullListItemAt(i)->fLevel;
-    while (!open.empty() && FullListItemAt(open.back())->fLevel >= level) {
-      subtreeSize.emplace(FullListItemAt(open.back()), i - open.back());
+    const uint32 level = full_list_item_at(i)->level_;
+    while (!open.empty() && full_list_item_at(open.back())->level_ >= level) {
+      subtree_size.emplace(full_list_item_at(open.back()), i - open.back());
       open.pop_back();
     }
     open.push_back(i);
   }
   for (const int32 index : open) {
-    subtreeSize.emplace(FullListItemAt(index), end - index);
+    subtree_size.emplace(full_list_item_at(index), end - index);
   }
 
   // the blocks of a range: an item with its subitems
@@ -794,34 +801,34 @@ void BOutlineListView::_SortRange(int32 begin, int32 end, bool oneLevelOnly,
   };
   std::vector<Block> ranges = {{begin, end}};
   std::vector<Block> blocks;
-  std::vector<BListItem*> sorted;
+  std::vector<ListItem*> sorted;
   while (!ranges.empty()) {
     const Block range = ranges.back();
     ranges.pop_back();
 
     blocks.clear();
     for (int32 i = range.begin; i < range.end;) {
-      const int32 blockEnd = i + subtreeSize.at(FullListItemAt(i));
-      blocks.push_back({i, blockEnd});
-      i = blockEnd;
+      const int32 block_end = i + subtree_size.at(full_list_item_at(i));
+      blocks.push_back({i, block_end});
+      i = block_end;
     }
 
     if (blocks.size() > 1) {
       std::stable_sort(blocks.begin(), blocks.end(),
                        [this, compare](const Block& a, const Block& b) {
-                         return compare(FullListItemAt(a.begin),
-                                        FullListItemAt(b.begin)) < 0;
+                         return compare(full_list_item_at(a.begin),
+                                        full_list_item_at(b.begin)) < 0;
                        });
 
       sorted.clear();
       for (const Block& block : blocks) {
-        sorted.insert(sorted.end(), fFullList.begin() + block.begin,
-                      fFullList.begin() + block.end);
+        sorted.insert(sorted.end(), full_list_.begin() + block.begin,
+                      full_list_.begin() + block.end);
       }
-      std::copy(sorted.begin(), sorted.end(), fFullList.begin() + range.begin);
+      std::copy(sorted.begin(), sorted.end(), full_list_.begin() + range.begin);
     }
 
-    if (oneLevelOnly) {
+    if (one_level_only) {
       return;
     }
 
@@ -837,220 +844,223 @@ void BOutlineListView::_SortRange(int32 begin, int32 end, bool oneLevelOnly,
   }
 }
 
-void BOutlineListView::_Restructure() {
+void OutlineListView::restructure() {
   // which items have subitems
-  for (std::size_t i = 0; i < fFullList.size(); i++) {
-    fFullList[i]->fHasSubitems =
-        i + 1 < fFullList.size() &&
-        fFullList[i + 1]->fLevel > fFullList[i]->fLevel;
+  for (std::size_t i = 0; i < full_list_.size(); i++) {
+    full_list_[i]->has_subitems_ =
+        i + 1 < full_list_.size() &&
+        full_list_[i + 1]->level_ > full_list_[i]->level_;
   }
 
   // which items are visible: those whose superitems are all expanded
   struct Ancestor {
     uint32 level;
-    bool showsSubitems;
+    bool shows_subitems;
   };
   std::vector<Ancestor> ancestors;
-  std::vector<BListItem*> shown;
-  bool selectionLost = false;
-  for (BListItem* item : fFullList) {
-    while (!ancestors.empty() && ancestors.back().level >= item->fLevel) {
+  std::vector<ListItem*> shown;
+  bool selection_lost = false;
+  for (ListItem* item : full_list_) {
+    while (!ancestors.empty() && ancestors.back().level >= item->level_) {
       ancestors.pop_back();
     }
-    const bool visible = ancestors.empty() || ancestors.back().showsSubitems;
-    ancestors.push_back({item->fLevel, visible && item->IsExpanded()});
+    const bool visible = ancestors.empty() || ancestors.back().shows_subitems;
+    ancestors.push_back({item->level_, visible && item->is_expanded()});
 
-    if (visible == item->IsItemVisible()) {
+    if (visible == item->is_item_visible()) {
       continue;
     }
 
     if (visible) {
-      fList.push_back(_TakeHidden(item));
-      item->SetItemVisible(true);
+      list_.push_back(take_hidden(item));
+      item->set_item_visible(true);
       shown.push_back(item);
     } else {
-      const auto index = static_cast<std::size_t>(IndexOf(item));
-      std::unique_ptr<BListItem> owned = std::move(fList[index]);
-      fList.erase(fList.begin() + static_cast<std::ptrdiff_t>(index));
-      item->SetItemVisible(false);
-      if (item->IsSelected()) {
-        item->Deselect();
-        selectionLost = true;
+      const auto index = static_cast<std::size_t>(index_of(item));
+      std::unique_ptr<ListItem> owned = std::move(list_[index]);
+      list_.erase(list_.begin() + static_cast<std::ptrdiff_t>(index));
+      item->set_item_visible(false);
+      if (item->is_selected()) {
+        item->deselect();
+        selection_lost = true;
       }
-      fHidden.emplace(item, std::move(owned));
+      hidden_.emplace(item, std::move(owned));
     }
   }
 
-  _OrderVisibleItems();
+  order_visible_items();
   if (Window() != nullptr) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    for (BListItem* item : shown) {
-      item->Update(this, text, _OwnFont());
+    for (ListItem* item : shown) {
+      item->update(this, text, _OwnFont());
     }
   }
 
-  _RecalcItemTops(0);
-  _UpdateSelectionRange();
-  fAnchorIndex = fFirstSelected;
-  if (selectionLost) {
-    _NotifySelection();
+  recalc_item_tops(0);
+  update_selection_range();
+  anchor_index_ = first_selected_;
+  if (selection_lost) {
+    notify_selection();
   }
 
-  _FixupScrollBar();
+  fixup_scroll_bar();
   Invalidate();
 }
 
-void BOutlineListView::_OrderVisibleItems() {
-  std::unordered_map<const BListItem*, std::size_t> place;
-  for (std::size_t i = 0; i < fFullList.size(); i++) {
-    place.emplace(fFullList[i], i);
+void OutlineListView::order_visible_items() {
+  std::unordered_map<const ListItem*, std::size_t> place;
+  for (std::size_t i = 0; i < full_list_.size(); i++) {
+    place.emplace(full_list_[i], i);
   }
 
-  std::stable_sort(fList.begin(), fList.end(),
-                   [&place](const std::unique_ptr<BListItem>& a,
-                            const std::unique_ptr<BListItem>& b) {
+  std::stable_sort(list_.begin(), list_.end(),
+                   [&place](const std::unique_ptr<ListItem>& a,
+                            const std::unique_ptr<ListItem>& b) {
                      return place.at(a.get()) < place.at(b.get());
                    });
 }
 
-std::unique_ptr<BListItem> BOutlineListView::_RemoveItem(BListItem* item,
-                                                         int32 fullListIndex) {
-  if (item == nullptr || fullListIndex < 0 ||
-      fullListIndex >= FullListCountItems()) {
+std::unique_ptr<ListItem> OutlineListView::take_item(ListItem* item,
+                                                     int32 full_list_index) {
+  if (item == nullptr || full_list_index < 0 ||
+      full_list_index >= full_list_count_items()) {
     return nullptr;
   }
 
-  const uint32 level = item->OutlineLevel();
-  int32 superIndex = -1;
-  BListItem* super = _SuperitemForIndex(fullListIndex, level, &superIndex);
+  const uint32 level = item->outline_level();
+  int32 super_index = -1;
+  ListItem* super = superitem_for_index(full_list_index, level, &super_index);
 
   // NewGUI: the subitems go also when the item is hidden. The subtree
   // leaves the full list before any item is destroyed (as in Haiku):
-  // removing a selected item runs SelectionChanged(), which may read it.
-  const int32 end = _SubtreeEnd(fullListIndex);
-  const std::vector<BListItem*> subItems(fFullList.begin() + fullListIndex + 1,
-                                         fFullList.begin() + end);
-  fFullList.erase(fFullList.begin() + fullListIndex, fFullList.begin() + end);
+  // removing a selected item runs selection_changed(), which may read it.
+  const int32 end = subtree_end(full_list_index);
+  const std::vector<ListItem*> sub_items(
+      full_list_.begin() + full_list_index + 1, full_list_.begin() + end);
+  full_list_.erase(full_list_.begin() + full_list_index,
+                   full_list_.begin() + end);
 
   if (super != nullptr) {
-    // we might need to change the fHasSubitems field of the parent
-    BListItem* child = FullListItemAt(superIndex + 1);
-    if (child == nullptr || child->OutlineLevel() <= super->OutlineLevel()) {
-      super->fHasSubitems = false;
+    // we might need to change the has_subitems_ field of the parent
+    ListItem* child = full_list_item_at(super_index + 1);
+    if (child == nullptr || child->outline_level() <= super->outline_level()) {
+      super->has_subitems_ = false;
       Invalidate();
     }
   }
 
-  // NewGUI: the items leave deselected, so that no SelectionChanged()
+  // NewGUI: the items leave deselected, so that no selection_changed()
   // runs while the subtree is half removed (the hook may change the
   // outline); it runs once at the end.
-  bool selectionChanged = false;
-  const auto take = [this, &selectionChanged](BListItem* leaving) {
-    if (leaving->IsSelected()) {
-      leaving->Deselect();
-      selectionChanged = true;
+  bool selection_changed = false;
+  const auto take = [this, &selection_changed](ListItem* leaving) {
+    if (leaving->is_selected()) {
+      leaving->deselect();
+      selection_changed = true;
     }
-    return leaving->IsItemVisible() ? BListView::RemoveItem(leaving)
-                                    : _TakeHidden(leaving);
+    return leaving->is_item_visible() ? ListView::remove_item(leaving)
+                                      : take_hidden(leaving);
   };
-  for (auto subItem = subItems.rbegin(); subItem != subItems.rend();
-       subItem++) {
-    (void)take(*subItem);
+  for (auto sub_item = sub_items.rbegin(); sub_item != sub_items.rend();
+       sub_item++) {
+    (void)take(*sub_item);
   }
 
-  std::unique_ptr<BListItem> removed = take(item);
-  if (selectionChanged) {
-    _UpdateSelectionRange();
+  std::unique_ptr<ListItem> removed = take(item);
+  if (selection_changed) {
+    update_selection_range();
   }
   if (removed != nullptr) {
-    removed->fHasSubitems = false;
-    removed->SetItemVisible(true);
+    removed->has_subitems_ = false;
+    removed->set_item_visible(true);
   }
-  if (selectionChanged) {
-    _NotifySelection();
+  if (selection_changed) {
+    notify_selection();
   }
   return removed;
 }
 
-BListItem* BOutlineListView::_SuperitemForIndex(int32 fullListIndex,
-                                                uint32 level,
-                                                int32* superIndex) const {
-  fullListIndex--;
+ListItem* OutlineListView::superitem_for_index(int32 full_list_index,
+                                               uint32 level,
+                                               int32* super_index) const {
+  full_list_index--;
 
-  while (fullListIndex >= 0) {
-    BListItem* item = FullListItemAt(fullListIndex);
-    if (item->OutlineLevel() < level) {
-      if (superIndex != nullptr) {
-        *superIndex = fullListIndex;
+  while (full_list_index >= 0) {
+    ListItem* item = full_list_item_at(full_list_index);
+    if (item->outline_level() < level) {
+      if (super_index != nullptr) {
+        *super_index = full_list_index;
       }
       return item;
     }
 
-    fullListIndex--;
+    full_list_index--;
   }
 
   return nullptr;
 }
 
-int32 BOutlineListView::_FindPreviousVisibleIndex(int32 fullListIndex) const {
-  fullListIndex--;
+int32 OutlineListView::find_previous_visible_index(
+    int32 full_list_index) const {
+  full_list_index--;
 
-  while (fullListIndex >= 0) {
-    if (FullListItemAt(fullListIndex)->fVisible) {
-      return fullListIndex;
+  while (full_list_index >= 0) {
+    if (full_list_item_at(full_list_index)->visible_) {
+      return full_list_index;
     }
 
-    fullListIndex--;
+    full_list_index--;
   }
 
   return -1;
 }
 
-bool BOutlineListView::_ItemsUnderSetup(BListItem* superItem, int32& startIndex,
-                                        uint32& baseLevel) const {
-  if (superItem != nullptr) {
-    startIndex = FullListIndexOf(superItem) + 1;
-    if (startIndex == 0) {
+bool OutlineListView::items_under_setup(ListItem* super_item,
+                                        int32& start_index,
+                                        uint32& base_level) const {
+  if (super_item != nullptr) {
+    start_index = full_list_index_of(super_item) + 1;
+    if (start_index == 0) {
       return false;
     }
-    baseLevel = superItem->OutlineLevel() + 1;
+    base_level = super_item->outline_level() + 1;
   } else {
-    startIndex = 0;
-    baseLevel = 0;
+    start_index = 0;
+    base_level = 0;
   }
 
   return true;
 }
 
-std::unique_ptr<BListItem> BOutlineListView::_TakeHidden(BListItem* item) {
-  auto node = fHidden.extract(item);
+std::unique_ptr<ListItem> OutlineListView::take_hidden(ListItem* item) {
+  auto node = hidden_.extract(item);
   return node.empty() ? nullptr : std::move(node.mapped());
 }
 
 // #pragma mark - accessibility
 
-void BOutlineListView::GetAccessibleInfo(
+void OutlineListView::GetAccessibleInfo(
     accessibility::AccessibleInfo* info) const {
-  BListView::GetAccessibleInfo(info);
+  ListView::GetAccessibleInfo(info);
   if (info != nullptr) {
     info->role = accessibility::AccessibleRole::tree;
   }
 }
 
-void BOutlineListView::GetAccessibleItems(
+void OutlineListView::GetAccessibleItems(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
   const std::size_t first = items->size();
-  BListView::GetAccessibleItems(items);
+  ListView::GetAccessibleItems(items);
   for (std::size_t i = first; i < items->size(); i++) {
     accessibility::AccessibleItem& entry = (*items)[i];
-    const BListItem* item = ItemAt(static_cast<int32>(i - first));
+    const ListItem* item = item_at(static_cast<int32>(i - first));
     entry.info.role = accessibility::AccessibleRole::tree_item;
-    entry.info.level = static_cast<std::int32_t>(item->OutlineLevel()) + 1;
-    if (item->HasSubitems()) {
-      if (item->IsExpanded()) {
+    entry.info.level = static_cast<std::int32_t>(item->outline_level()) + 1;
+    if (item->has_subitems()) {
+      if (item->is_expanded()) {
         entry.info.states |= accessibility::AccessibleState::expanded;
         entry.info.actions |= accessibility::AccessibleAction::collapse;
       } else {
@@ -1061,25 +1071,25 @@ void BOutlineListView::GetAccessibleItems(
   }
 }
 
-std::expected<void, Error> BOutlineListView::PerformAccessibleItemAction(
+std::expected<void, Error> OutlineListView::PerformAccessibleItemAction(
     int32 index, accessibility::AccessibleAction action, const BMessage& data) {
   if (action != accessibility::AccessibleAction::expand &&
       action != accessibility::AccessibleAction::collapse) {
-    return BListView::PerformAccessibleItemAction(index, action, data);
+    return ListView::PerformAccessibleItemAction(index, action, data);
   }
-  BListItem* item = ItemAt(index);
+  ListItem* item = item_at(index);
   if (item == nullptr) {
     return Failure(ErrorCode::NotFound, "no such item");
   }
-  if (!item->HasSubitems()) {
+  if (!item->has_subitems()) {
     return Failure(ErrorCode::NotSupported, "the item has no subitems");
   }
   if (action == accessibility::AccessibleAction::expand) {
-    Expand(item);
+    expand(item);
   } else {
-    Collapse(item);
+    collapse(item);
   }
   return {};
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

@@ -27,22 +27,36 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::look {
+class WindowDecorator;
+}  // namespace ngui::look
 
-namespace print {
+namespace ngui::print {
 class PrintJob;
-}  // namespace print
+}  // namespace ngui::print
 
-class BButton;
-struct WindowAccess;
-class BMenuBar;
-class BMenuItem;
-class BMessageRunner;
+namespace ngui::widgets {
+class Alert;
+class Button;
+class FilePanel;
+class Menu;
+class MenuBar;
+class MenuItem;
+class PopUpMenu;
+class TextView;
+class ToolTipManager;
+}  // namespace ngui::widgets
+
+namespace ngui::widgets::details {
+class MenuTracker;
 class MenuTracking;
 class ToolTipPopup;
-namespace look {
-class WindowDecorator;
-}
+}  // namespace ngui::widgets::details
+
+namespace ngui {
+
+struct WindowAccess;
+class BMessageRunner;
 
 /*! How a window looks (Haiku's window_look, as far as the platform can
     show it). */
@@ -240,10 +254,10 @@ class NGUI_EXPORT BWindow : public BLooper {
        anew. NotFound or NotSupported as
        LookRegistry::find() for the window's backend; the
        look is unchanged then. Call with the window locked. */
-  BButton* DefaultButton() const;
+  widgets::Button* DefaultButton() const;
   /*!< The button Enter invokes, or nullptr; while the
        focus is in a popup, Enter goes to the focus. */
-  void SetDefaultButton(BButton* button);
+  void SetDefaultButton(widgets::Button* button);
   /*!< Makes \a button (a view of this window) the default
        button, the old one an ordinary one; nullptr for
        none. */
@@ -539,10 +553,10 @@ class NGUI_EXPORT BWindow : public BLooper {
   bool HasShortcut(std::uint32_t key, BModifierFlags modifiers) const;
   /*!< Whether there is such a shortcut. */
 
-  void SetKeyMenuBar(BMenuBar* bar);
+  void SetKeyMenuBar(widgets::MenuBar* bar);
   /*!< The menu bar Command+Escape opens (a menu bar
        sets itself when attached). */
-  BMenuBar* KeyMenuBar() const;
+  widgets::MenuBar* KeyMenuBar() const;
   /*!< The menu bar Command+Escape opens, or nullptr. */
 
   // Popups (NewGUI): menus and tooltips of the window
@@ -635,17 +649,17 @@ class NGUI_EXPORT BWindow : public BLooper {
 
   class PopupSurface;
   struct Shortcut;
-  friend class MenuTracker;
-  friend class BMenu;
-  friend class BMenuItem;
-  friend class BMenuBar;
-  friend class BAlert;
-  friend class BPopUpMenu;
-  friend class BTextView;
-  friend class BFilePanel;
+  friend class widgets::details::MenuTracker;
+  friend class widgets::Menu;
+  friend class widgets::MenuItem;
+  friend class widgets::MenuBar;
+  friend class widgets::Alert;
+  friend class widgets::PopUpMenu;
+  friend class widgets::TextView;
+  friend class widgets::FilePanel;
   friend class print::PrintJob;
-  friend class BToolTipManager;
-  friend class ToolTipPopup;
+  friend class widgets::ToolTipManager;
+  friend class widgets::details::ToolTipPopup;
   friend struct WindowAccess;
 
   void _AddDirty(const gfx::Rect& rect);
@@ -690,7 +704,7 @@ class NGUI_EXPORT BWindow : public BLooper {
       const BSnapshotOptions& options, BView* view);
   void _ScheduleUpdate();
   void _UpdateSystemMenuBar();
-  BMenuItem* _SystemMenuItem(std::uint64_t id) const;
+  widgets::MenuItem* _SystemMenuItem(std::uint64_t id) const;
   static BWindow* _DispatchingWindow();
   void _SetTextInputArea(gfx::Rect rect, int32 cursor);
   void _ClearComposition();
@@ -704,7 +718,7 @@ class NGUI_EXPORT BWindow : public BLooper {
                                  const DrawEnvironment& environment);
   bool _HandleKeyDown(BMessage* event);
   void _AddShortcut(std::uint32_t* key, BModifierFlags* modifiers,
-                    BMenuItem* item);
+                    widgets::MenuItem* item);
   Shortcut* _FindShortcut(std::uint32_t key, BModifierFlags modifiers) const;
   void _ViewDetached(BView* view);
   void _SetFocus(BView* view);
@@ -805,15 +819,15 @@ class NGUI_EXPORT BWindow : public BLooper {
   // the application's colors for this frame
   std::shared_ptr<const look::ControlLook> fOwnLook;
   // SetControlLook(), or nullptr for the current one.
-  BButton* fDefaultButton = nullptr;
+  widgets::Button* fDefaultButton = nullptr;
   gfx::Size fMinSize = {0, 0};
   gfx::Size fMaxSize = {layout::size_unlimited, layout::size_unlimited};
   bool fActive = false;
   std::vector<std::unique_ptr<PopupSurface>> fPopups;
-  MenuTracking* fMenuTracking = nullptr;
+  widgets::details::MenuTracking* fMenuTracking = nullptr;
   // the menu tracking that gets the events, while it runs
   std::vector<std::unique_ptr<Shortcut>> fShortcuts;
-  BMenuBar* fKeyMenuBar = nullptr;
+  widgets::MenuBar* fKeyMenuBar = nullptr;
   bool fNoQuitShortcut = false;
   std::optional<gfx::Point> fLastMouse;
   // on the screen, from the last mouse event
@@ -841,7 +855,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   // the message dragged over this window, for the
   // exit of its view
   // the view under the mouse whose cursor shows
-  std::unique_ptr<ToolTipPopup> fToolTip;
+  std::unique_ptr<widgets::details::ToolTipPopup> fToolTip;
   // the tooltip shown, once one was
   std::unique_ptr<BMessageRunner> fIdleRunner;
   Clock::Time fLastMove{0};

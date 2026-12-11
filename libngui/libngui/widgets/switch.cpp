@@ -3,7 +3,7 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
- * BSwitch has no Haiku original; it follows BCheckBox (check_box.cpp) in its
+ * Switch has no Haiku original; it follows CheckBox (check_box.cpp) in its
  * handling of the mouse and the keyboard.
  */
 
@@ -19,101 +19,101 @@
 
 #include <libngui/private/view_text.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
-BSwitch::BSwitch(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BResizingMode resizingMode,
-                 BViewFlags flags)
-    : BControl(frame, name, label, std::move(message), resizingMode, flags) {}
+Switch::Switch(gfx::Rect frame, std::string_view name, std::string_view label,
+               std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+               BViewFlags flags)
+    : Control(frame, name, label, std::move(message), resizing_mode, flags) {}
 
-BSwitch::BSwitch(std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> message, BViewFlags flags)
-    : BControl(name, label, std::move(message),
-               flags | BViewFlag::WillDraw | BViewFlag::Navigable) {}
+Switch::Switch(std::string_view name, std::string_view label,
+               std::unique_ptr<BMessage> message, BViewFlags flags)
+    : Control(name, label, std::move(message),
+              flags | BViewFlag::WillDraw | BViewFlag::Navigable) {}
 
-BSwitch::~BSwitch() = default;
+Switch::~Switch() = default;
 
-void BSwitch::Draw(look::DrawContext& context) {
+void Switch::Draw(look::DrawContext& context) {
   const gfx::Color base = ViewColor().value_or(
       context.palette.get(look::ColorRole::panel_background));
 
   const look::ControlLook& look = Look();
   look::ControlStateFlags flags = look.flags(*this);
-  if (fPressed) {
+  if (pressed_) {
     flags |= look::ControlState::clicked;
   }
 
-  const gfx::Rect switchFrame = _SwitchFrame();
-  gfx::Rect rect = switchFrame;
+  const gfx::Rect switch_frame = this->switch_frame();
+  gfx::Rect rect = switch_frame;
   look.draw_switch(context, rect, base, flags);
 
-  if (Label().empty()) {
+  if (label().empty()) {
     return;
   }
-  gfx::Rect labelRect = Bounds();
-  labelRect.x0 = switchFrame.x1 + look.default_label_spacing(context.text);
+  gfx::Rect label_rect = Bounds();
+  label_rect.x0 = switch_frame.x1 + look.default_label_spacing(context.text);
   const BAlignment alignment{BHorizontalAlignment::Left,
                              BVerticalAlignment::Middle};
-  look.draw_label(context, Label(), labelRect, base, flags, alignment);
+  look.draw_label(context, label(), label_rect, base, flags, alignment);
 }
 
-void BSwitch::KeyDown(std::string_view bytes) {
+void Switch::KeyDown(std::string_view bytes) {
   if (bytes.size() == 1 &&
       (bytes[0] == keys::kEnter || bytes[0] == keys::kSpace)) {
-    if (IsEnabled()) {
-      _Toggle();
+    if (is_enabled()) {
+      toggle();
     }
   } else {
-    // skip the BControl implementation, as BCheckBox does
+    // skip the Control implementation, as CheckBox does
     BView::KeyDown(bytes);  // NOLINT(bugprone-parent-virtual-call): past
-                            // BControl, as BCheckBox
+                            // Control, as CheckBox
   }
 }
 
-void BSwitch::MouseDown(gfx::Point /* where*/) {
-  if (!IsEnabled()) {
+void Switch::MouseDown(gfx::Point /* where*/) {
+  if (!is_enabled()) {
     return;
   }
-  fPressed = true;
+  pressed_ = true;
   Invalidate();
-  SetTracking(true);
+  set_tracking(true);
   SetMouseEventMask(BEventMask::Pointer);
 }
 
-void BSwitch::MouseUp(gfx::Point where) {
-  if (!IsTracking()) {
+void Switch::MouseUp(gfx::Point where) {
+  if (!is_tracking()) {
     return;
   }
   const bool inside = Bounds().contains(where);
-  fPressed = false;
+  pressed_ = false;
   if (inside) {
-    _Toggle();
+    toggle();
   } else {
     Invalidate();
   }
-  SetTracking(false);
+  set_tracking(false);
 }
 
-void BSwitch::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                         const BMessage* /* dragMessage*/) {
-  if (!IsTracking()) {
+void Switch::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
+                        const BMessage* /* dragMessage*/) {
+  if (!is_tracking()) {
     return;
   }
   const bool inside = Bounds().contains(where);
-  if (fPressed != inside) {
-    fPressed = inside;
+  if (pressed_ != inside) {
+    pressed_ = inside;
     Invalidate();
   }
 }
 
-void BSwitch::AttachedToWindow() {
-  BControl::AttachedToWindow();
+void Switch::AttachedToWindow() {
+  Control::AttachedToWindow();
   // the window's look may size it otherwise (18.14, L18)
   InvalidateLayout();
 }
 
-void BSwitch::GetPreferredSize(float* width, float* height) {
-  const gfx::Size size = _ValidatePreferredSize();
+void Switch::GetPreferredSize(float* width, float* height) {
+  const gfx::Size size = validate_preferred_size();
   if (width != nullptr) {
     *width = size.w;
   }
@@ -122,82 +122,82 @@ void BSwitch::GetPreferredSize(float* width, float* height) {
   }
 }
 
-gfx::Size BSwitch::MinSize() {
+gfx::Size Switch::MinSize() {
   return layout::LayoutUtils::compose_size(ExplicitMinSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-gfx::Size BSwitch::MaxSize() {
+gfx::Size Switch::MaxSize() {
   return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-gfx::Size BSwitch::PreferredSize() {
+gfx::Size Switch::PreferredSize() {
   return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
-                                           _ValidatePreferredSize());
+                                           validate_preferred_size());
 }
 
-BAlignment BSwitch::LayoutAlignment() {
+BAlignment Switch::LayoutAlignment() {
   return layout::LayoutUtils::compose_alignment(
       ExplicitAlignment(),
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
 
-void BSwitch::SetValue(int32 value) {
-  value = value == kControlOff ? kControlOff : kControlOn;
-  if (value != Value()) {
-    BControl::SetValueNoUpdate(value);
+void Switch::set_value(int32 value) {
+  value = value == control_off ? control_off : control_on;
+  if (value != this->value()) {
+    Control::set_value_no_update(value);
     Invalidate();
   }
 }
 
-void BSwitch::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BControl::GetAccessibleInfo(info);
+void Switch::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+  Control::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
   info->role = accessibility::AccessibleRole::toggle_switch;
-  if (Value() == kControlOn) {
+  if (value() == control_on) {
     info->states |= accessibility::AccessibleState::checked;
   }
 }
 
-void BSwitch::LayoutInvalidated(bool /* descendants*/) {
-  fPreferredSize = layout::unset_size;
+void Switch::LayoutInvalidated(bool /* descendants*/) {
+  preferred_size_ = layout::unset_size;
 }
 
 // The switch's own part: the look's size at the left, vertically in the
 // middle.
-gfx::Rect BSwitch::_SwitchFrame() const {
+gfx::Rect Switch::switch_frame() const {
   const gfx::Size size = Look().switch_size(text::TextSystem::get_default());
   const gfx::Rect bounds = Bounds();
   const float top = std::floor((bounds.y0 + bounds.y1 - size.h) / 2);
   return {bounds.x0, top, bounds.x0 + size.w, top + size.h};
 }
 
-gfx::Size BSwitch::_ValidatePreferredSize() {
-  if (!layout::LayoutUtils::is_set(fPreferredSize.w)) {
+gfx::Size Switch::validate_preferred_size() {
+  if (!layout::LayoutUtils::is_set(preferred_size_.w)) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const gfx::Size size = Look().switch_size(text);
     float width = size.w;
     float height = size.h;
-    if (!Label().empty()) {
-      const text::FontHeight fontHeight =
+    if (!label().empty()) {
+      const text::FontHeight font_height =
           detail::ViewText::Height(_OwnFont(), text);
       width += Look().default_label_spacing(text) +
-               std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
+               std::ceil(detail::ViewText::Width(_OwnFont(), text, label()));
       height =
-          std::max(height, std::ceil(fontHeight.ascent + fontHeight.descent));
+          std::max(height, std::ceil(font_height.ascent + font_height.descent));
     }
-    fPreferredSize = {width, height};
+    preferred_size_ = {width, height};
     ResetLayoutInvalidation();
   }
-  return fPreferredSize;
+  return preferred_size_;
 }
 
-void BSwitch::_Toggle() {
-  SetValue(Value() == kControlOn ? kControlOff : kControlOn);
+void Switch::toggle() {
+  set_value(value() == control_on ? control_off : control_on);
   (void)Invoke();
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

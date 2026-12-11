@@ -322,10 +322,8 @@ Every class, struct, enumeration and alias, without the nested ones; their membe
 | Old | New |
 |---|---|
 | `ngui::LooperPort` | `LooperPort` |
-| `ngui::MenuTracking` | `MenuTracking` |
 | `ngui::MessageDelivery` | `MessageDelivery` |
 | `ngui::PlatformEventMark` | `PlatformEventMark` |
-| `ngui::ToolTipPopup` | `ToolTipPopup` |
 | `ngui::WindowAccess` | `WindowAccess` |
 
 ### `ngui::gfx`
@@ -744,6 +742,8 @@ Every class, struct, enumeration and alias, without the nested ones; their membe
 | `ngui::ColumnTitleView` | `ColumnTitleView` |
 | `ngui::detail::ControlIcon` | `ControlIcon` |
 | `ngui::MenuTracker` | `MenuTracker` |
+| `ngui::MenuTracking` | `MenuTracking` |
 | `ngui::TextInput` | `TextInput` |
 | `ngui::TextStyleBuffer` | `TextStyleBuffer` |
 | `ngui::TextStyleRunEntry` | `TextStyleRunEntry` |
+| `ngui::ToolTipPopup` | `ToolTipPopup` |

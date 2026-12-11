@@ -27,12 +27,12 @@
 
 #include <libngui/private/scripting_support.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
 // Ported from Haiku's sProperties.
-const std::vector<BPropertyInfoEntry> kSpinnerProperties = {
+const std::vector<BPropertyInfoEntry> spinner_properties = {
     {"MaxValue",
      {kGetProperty, kSetProperty},
      {kDirectSpecifier},
@@ -55,37 +55,37 @@ const std::vector<BPropertyInfoEntry> kSpinnerProperties = {
 
 }  // namespace
 
-BSpinner::BSpinner(gfx::Rect frame, std::string_view name,
-                   std::string_view label, std::unique_ptr<BMessage> message,
-                   BResizingMode resizingMode, BViewFlags flags)
-    : BAbstractSpinner(frame, name, label, std::move(message), resizingMode,
-                       flags) {
+Spinner::Spinner(gfx::Rect frame, std::string_view name, std::string_view label,
+                 std::unique_ptr<BMessage> message, BResizingMode resizing_mode,
+                 BViewFlags flags)
+    : AbstractSpinner(frame, name, label, std::move(message), resizing_mode,
+                      flags) {
   _InitObject();
 }
 
-BSpinner::BSpinner(std::string_view name, std::string_view label,
-                   std::unique_ptr<BMessage> message, BViewFlags flags)
-    : BAbstractSpinner(name, label, std::move(message), flags) {
+Spinner::Spinner(std::string_view name, std::string_view label,
+                 std::unique_ptr<BMessage> message, BViewFlags flags)
+    : AbstractSpinner(name, label, std::move(message), flags) {
   _InitObject();
 }
 
-BSpinner::~BSpinner() = default;
+Spinner::~Spinner() = default;
 
-void BSpinner::Increment() {
+void Spinner::increment() {
   // NewGUI: not past the largest int32
-  if (Value() < fMaxValue) {
-    SetValue(Value() + 1);
+  if (value() < max_value_) {
+    set_value(value() + 1);
   }
 }
 
-void BSpinner::Decrement() {
+void Spinner::decrement() {
   // NewGUI: not past the smallest int32
-  if (Value() > fMinValue) {
-    SetValue(Value() - 1);
+  if (value() > min_value_) {
+    set_value(value() - 1);
   }
 }
 
-std::expected<void, Error> BSpinner::GetSupportedSuites(BMessage* message) {
+std::expected<void, Error> Spinner::GetSupportedSuites(BMessage* message) {
   if (message == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no message for the suites");
   }
@@ -95,27 +95,27 @@ std::expected<void, Error> BSpinner::GetSupportedSuites(BMessage* message) {
     return added;
   }
   if (auto added = message->AddMessage(
-          "messages", BPropertyInfo(kSpinnerProperties).ToMessage());
+          "messages", BPropertyInfo(spinner_properties).ToMessage());
       !added) {
     return added;
   }
-  return BAbstractSpinner::GetSupportedSuites(message);
+  return AbstractSpinner::GetSupportedSuites(message);
 }
 
-BHandler* BSpinner::ResolveSpecifier(BMessage* message, std::int32_t index,
-                                     const BMessage& specifier,
-                                     std::uint32_t form,
-                                     std::string_view property) {
+BHandler* Spinner::ResolveSpecifier(BMessage* message, std::int32_t index,
+                                    const BMessage& specifier,
+                                    std::uint32_t form,
+                                    std::string_view property) {
   if (property != "Value" &&
-      BPropertyInfo(kSpinnerProperties)
+      BPropertyInfo(spinner_properties)
               .FindMatch(*message, 0, form, property) >= 0) {
     return this;
   }
-  return BAbstractSpinner::ResolveSpecifier(message, index, specifier, form,
-                                            property);
+  return AbstractSpinner::ResolveSpecifier(message, index, specifier, form,
+                                           property);
 }
 
-void BSpinner::MessageReceived(BMessage* message) {
+void Spinner::MessageReceived(BMessage* message) {
   if ((message->what == kGetProperty || message->what == kSetProperty) &&
       message->HasSpecifiers()) {
     const auto specifier = message->GetCurrentSpecifier();
@@ -125,9 +125,9 @@ void BSpinner::MessageReceived(BMessage* message) {
       BMessage reply(kReply);
       std::expected<void, Error> result;
       if (message->what == kGetProperty) {
-        result = reply.AddInt32("result", minimum ? fMinValue : fMaxValue);
+        result = reply.AddInt32("result", minimum ? min_value_ : max_value_);
       } else if (const auto value = message->FindInt32("data")) {
-        minimum ? SetMinValue(*value) : SetMaxValue(*value);
+        minimum ? set_min_value(*value) : set_max_value(*value);
       } else {
         result = Failure(ErrorCode::BadType, "the data is no int32");
       }
@@ -135,86 +135,86 @@ void BSpinner::MessageReceived(BMessage* message) {
       return;
     }
   }
-  BAbstractSpinner::MessageReceived(message);
+  AbstractSpinner::MessageReceived(message);
 }
 
-void BSpinner::AttachedToWindow() {
-  SetValue(Value());
+void Spinner::AttachedToWindow() {
+  set_value(value());
 
-  BAbstractSpinner::AttachedToWindow();
+  AbstractSpinner::AttachedToWindow();
 }
 
-void BSpinner::SetEnabled(bool enable) {
-  if (IsEnabled() == enable) {
+void Spinner::set_enabled(bool enable) {
+  if (is_enabled() == enable) {
     return;
   }
 
-  SetIncrementEnabled(enable && Value() < fMaxValue);
-  SetDecrementEnabled(enable && Value() > fMinValue);
+  set_increment_enabled(enable && value() < max_value_);
+  set_decrement_enabled(enable && value() > min_value_);
 
-  BAbstractSpinner::SetEnabled(enable);
+  AbstractSpinner::set_enabled(enable);
 }
 
-int32 BSpinner::MinValue() const { return fMinValue; }
+int32 Spinner::min_value() const { return min_value_; }
 
-void BSpinner::SetMinValue(int32 min) {
-  fMinValue = min;
-  SetValue(Value());
+void Spinner::set_min_value(int32 min) {
+  min_value_ = min;
+  set_value(value());
 }
 
-int32 BSpinner::MaxValue() const { return fMaxValue; }
+int32 Spinner::max_value() const { return max_value_; }
 
-void BSpinner::SetMaxValue(int32 max) {
-  fMaxValue = max;
-  SetValue(Value());
+void Spinner::set_max_value(int32 max) {
+  max_value_ = max;
+  set_value(value());
 }
 
-void BSpinner::Range(int32* min, int32* max) const {
+void Spinner::range(int32* min, int32* max) const {
   if (min != nullptr) {
-    *min = fMinValue;
+    *min = min_value_;
   }
   if (max != nullptr) {
-    *max = fMaxValue;
+    *max = max_value_;
   }
 }
 
-void BSpinner::SetRange(int32 min, int32 max) {
-  SetMinValue(min);
-  SetMaxValue(max);
+void Spinner::set_range(int32 min, int32 max) {
+  set_min_value(min);
+  set_max_value(max);
 }
 
-void BSpinner::SetValue(int32 value) {
+void Spinner::set_value(int32 value) {
   // clip to range
-  if (value < fMinValue) {
-    value = fMinValue;
-  } else if (value > fMaxValue) {
-    value = fMaxValue;
+  if (value < min_value_) {
+    value = min_value_;
+  } else if (value > max_value_) {
+    value = max_value_;
   }
 
   // update the text view
-  TextView()->SetText(std::to_string(value));
+  text_view()->set_text(std::to_string(value));
 
   // update the up and down arrows
-  SetIncrementEnabled(IsEnabled() && value < fMaxValue);
-  SetDecrementEnabled(IsEnabled() && value > fMinValue);
+  set_increment_enabled(is_enabled() && value < max_value_);
+  set_decrement_enabled(is_enabled() && value > min_value_);
 
-  if (value == Value()) {
+  if (value == this->value()) {
     return;
   }
 
-  BControl::SetValue(value);
+  Control::set_value(value);
 
-  ValueChanged();
+  value_changed();
 
   (void)Invoke();
   Invalidate();
 }
 
-void BSpinner::SetValueFromText() {
+void Spinner::set_value_from_text() {
   // NewGUI: read as atol() reads (white space, a sign, digits; else 0),
   // but in 64 bits and saturated, since atol() is undefined for a number
   // it cannot represent; then within int32
-  std::string_view text = TextView()->Text();
+  std::string_view text = text_view()->text();
   const std::size_t start = text.find_first_not_of(" \t\n\v\f\r");
   text.remove_prefix(start != std::string_view::npos ? start : text.size());
   if (text.size() > 1 && text[0] == '+' && text[1] != '-') {
@@ -227,45 +227,45 @@ void BSpinner::SetValueFromText() {
     value = text.starts_with('-') ? std::numeric_limits<int64>::min()
                                   : std::numeric_limits<int64>::max();
   }
-  SetValue(static_cast<int32>(
+  set_value(static_cast<int32>(
       std::clamp<int64>(value, std::numeric_limits<int32>::min(),
                         std::numeric_limits<int32>::max())));
 }
 
 // #pragma mark - accessibility
 
-void BSpinner::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
-  BAbstractSpinner::GetAccessibleInfo(info);
+void Spinner::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
+  AbstractSpinner::GetAccessibleInfo(info);
   if (info == nullptr) {
     return;
   }
-  info->numeric_value = Value();
-  info->minimum = fMinValue;
-  info->maximum = fMaxValue;
+  info->numeric_value = value();
+  info->minimum = min_value_;
+  info->maximum = max_value_;
   info->step = 1;
 }
 
 // #pragma mark - private
 
-void BSpinner::_InitObject() {
-  fMinValue = std::numeric_limits<int32>::min();
-  fMaxValue = std::numeric_limits<int32>::max();
+void Spinner::_InitObject() {
+  min_value_ = std::numeric_limits<int32>::min();
+  max_value_ = std::numeric_limits<int32>::max();
 
-  TextView()->SetAlignment(BHorizontalAlignment::Right);
+  text_view()->set_alignment(BHorizontalAlignment::Right);
 
   for (uint32 c = 0; c <= 42; c++) {
-    TextView()->DisallowChar(c);
+    text_view()->disallow_char(c);
   }
 
-  TextView()->DisallowChar(',');
+  text_view()->disallow_char(',');
 
   for (uint32 c = 46; c <= 47; c++) {
-    TextView()->DisallowChar(c);
+    text_view()->disallow_char(c);
   }
 
   for (uint32 c = 58; c <= 127; c++) {
-    TextView()->DisallowChar(c);
+    text_view()->disallow_char(c);
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

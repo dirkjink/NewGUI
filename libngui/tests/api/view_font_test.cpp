@@ -111,10 +111,10 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   // Given
   const FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BStringView string({0, 0, 100, 20}, "string", "Label");
-  BButton button({0, 0, 100, 20}, "button", "Label", nullptr);
-  BCheckBox check({0, 0, 100, 20}, "check", "Label", nullptr);
-  BRadioButton radio({0, 0, 100, 20}, "radio", "Label", nullptr);
+  widgets::Label string({0, 0, 100, 20}, "string", "Label");
+  widgets::Button button({0, 0, 100, 20}, "button", "Label", nullptr);
+  widgets::CheckBox check({0, 0, 100, 20}, "check", "Label", nullptr);
+  widgets::RadioButton radio({0, 0, 100, 20}, "radio", "Label", nullptr);
   BView* views[] = {&string, &button, &check, &radio};
   const auto preferred = [](BView& view) {
     float width = 0;
@@ -174,13 +174,13 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   // Given
   const FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BStatusBar status({0, 0, 100, 20}, "status", "Label");
-  BTextControl field({0, 0, 100, 20}, "field", "Label", "text", nullptr);
-  BSlider slider({0, 0, 100, 20}, "slider", "Label", nullptr, 0, 10);
-  BSpinner spinner({0, 0, 100, 20}, "spinner", "Label", nullptr);
-  BBox box({0, 0, 100, 60}, "box");
-  box.SetLabel("Title");
-  BSeparatorView separator("separator", "Title");
+  widgets::StatusBar status({0, 0, 100, 20}, "status", "Label");
+  widgets::TextField field({0, 0, 100, 20}, "field", "Label", "text", nullptr);
+  widgets::Slider slider({0, 0, 100, 20}, "slider", "Label", nullptr, 0, 10);
+  widgets::Spinner spinner({0, 0, 100, 20}, "spinner", "Label", nullptr);
+  widgets::GroupBox box({0, 0, 100, 60}, "box");
+  box.set_label("Title");
+  widgets::Separator separator("separator", "Title");
   separator.ResizeToPreferred();
   BView* views[] = {&status, &field, &slider, &spinner, &box, &separator};
   // the size the layout asks for (the spinner measures only there)
@@ -232,18 +232,18 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   // Success criteria: The list's item and the menu grow with the font;
   // their items are drawn at 24 instead of 12.
   // Why it matters: Haiku's list items measure with their list's font
-  // (BListItem::Update(owner, font)) and menu items with their menu's; a
+  // (ListItem::update(owner, font)) and menu items with their menu's; a
   // larger font must not cut them off.
   //
   // Given
   const FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BListView list({0, 0, 100, 60}, "list");
-  (void)list.AddItem(std::make_unique<BStringItem>("One"));
-  (void)list.AddItem(std::make_unique<BStringItem>("Two"));
-  BMenu menu("menu");
-  (void)menu.AddItem(std::make_unique<BMenuItem>("Open", nullptr));
-  (void)menu.AddItem(std::make_unique<BMenuItem>("Save", nullptr));
+  widgets::ListView list({0, 0, 100, 60}, "list");
+  (void)list.add_item(std::make_unique<widgets::StringItem>("One"));
+  (void)list.add_item(std::make_unique<widgets::StringItem>("Two"));
+  widgets::Menu menu("menu");
+  (void)menu.add_item(std::make_unique<widgets::MenuItem>("Open", nullptr));
+  (void)menu.add_item(std::make_unique<widgets::MenuItem>("Save", nullptr));
   const auto menuSize = [&menu] {
     float width = 0;
     float height = 0;
@@ -253,7 +253,7 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   // outside a window the list measures its items only when its font is
   // set; at the plain size first
   list.SetFontSize(12);
-  const float itemBefore = list.ItemAt(0)->Height();
+  const float itemBefore = list.item_at(0)->height();
   const gfx::Size menuBefore = menuSize();
   menu.ResizeToPreferred();
   const std::string listGlyphsBefore = GlyphSizes(list, text);
@@ -262,7 +262,7 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   // When
   list.SetFontSize(24);
   menu.SetFontSize(24);
-  const float itemAfter = list.ItemAt(0)->Height();
+  const float itemAfter = list.item_at(0)->height();
   const gfx::Size menuAfter = menuSize();
   menu.ResizeToPreferred();
   const std::string listGlyphsAfter = GlyphSizes(list, text);
@@ -282,7 +282,7 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
 TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   // What is tested: A column list view with a column "Name" and the rows
   // "One" and "Two": the sizes of the glyph runs, its preferred height and
-  // the column's width after ResizeColumnToPreferred() (the rows are drawn
+  // the column's width after resize_column_to_preferred() (the rows are drawn
   // first, then the title); first with the
   // plain font, then with a row font of 24, then a header font of 24 too.
   // Success criteria: The rows are drawn at 24 after the row font is set,
@@ -295,35 +295,36 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   // Given
   const FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  BColumnListView list({0, 0, 300, 200}, "list", kFollowLeftTop,
-                       BViewFlag::WillDraw);
-  auto column = std::make_unique<BStringColumn>("Name", 10.0f, 10.0f, 400.0f);
-  BColumn* name = column.get();
-  list.AddColumn(std::move(column), 0);
+  widgets::ColumnListView list({0, 0, 300, 200}, "list", kFollowLeftTop,
+                               BViewFlag::WillDraw);
+  auto column =
+      std::make_unique<widgets::StringColumn>("Name", 10.0f, 10.0f, 400.0f);
+  widgets::Column* name = column.get();
+  list.add_column(std::move(column), 0);
   for (const std::string_view string : {"One", "Two"}) {
-    auto row = std::make_unique<BRow>();
-    row->SetField(std::make_unique<BStringField>(string), 0);
-    ASSERT_TRUE(list.AddRow(std::move(row)));
+    auto row = std::make_unique<widgets::Row>();
+    row->set_field(std::make_unique<widgets::StringField>(string), 0);
+    ASSERT_TRUE(list.add_row(std::move(row)));
   }
   text::Font large = text::Font::plain();
   large.set_size(24);
-  list.ResizeColumnToPreferred(0);
-  const float widthPlain = name->Width();
+  list.resize_column_to_preferred(0);
+  const float widthPlain = name->width();
   const std::string glyphsPlain = GlyphSizes(list, text);
   const float heightPlain = list.PreferredSize().h;
 
   // When
-  list.SetFont(BColumnListViewFont::Row, large);
-  list.ResizeColumnToPreferred(0);
-  const float widthRow = name->Width();
+  list.SetFont(widgets::ColumnListViewFont::row, large);
+  list.resize_column_to_preferred(0);
+  const float widthRow = name->width();
   const std::string glyphsRow = GlyphSizes(list, text);
-  list.SetFont(BColumnListViewFont::Header, large);
+  list.SetFont(widgets::ColumnListViewFont::header, large);
   const std::string glyphsBoth = GlyphSizes(list, text);
   const float heightBoth = list.PreferredSize().h;
   text::Font row;
   text::Font header;
-  list.GetFont(BColumnListViewFont::Row, &row);
-  list.GetFont(BColumnListViewFont::Header, &header);
+  list.GetFont(widgets::ColumnListViewFont::row, &row);
+  list.GetFont(widgets::ColumnListViewFont::header, &header);
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -353,24 +354,25 @@ TEST(ViewFontTest, ATextViewStartsInItsInitialFont) {
   text::Font large = text::Font::bold();
   large.set_size(24);
   const gfx::Color red{1, 0, 0, 1};
-  BTextView styled({0, 0, 200, 100}, "styled", {0, 0, 200, 100}, &large, &red);
-  BTextView plain({0, 0, 200, 100}, "plain", {0, 0, 200, 100});
+  widgets::TextView styled({0, 0, 200, 100}, "styled", {0, 0, 200, 100}, &large,
+                           &red);
+  widgets::TextView plain({0, 0, 200, 100}, "plain", {0, 0, 200, 100});
 
   // When
-  styled.SetText("ab");
-  plain.SetText("ab");
+  styled.set_text("ab");
+  plain.set_text("ab");
   text::Font plainBefore;
-  plain.GetFontAndColor(0, &plainBefore, nullptr);
+  plain.get_font_and_color(0, &plainBefore, nullptr);
   text::Font bigger = text::Font::plain();
   bigger.set_size(30);
   plain.SetFont(bigger);
   text::Font styledFont;
   gfx::Color styledColor{};
-  styled.GetFontAndColor(0, &styledFont, &styledColor);
+  styled.get_font_and_color(0, &styledFont, &styledColor);
   text::Font plainAfter;
-  plain.GetFontAndColor(0, &plainAfter, nullptr);
-  const float styledLine = styled.LineHeight(0);
-  const float plainLine = plain.LineHeight(0);
+  plain.get_font_and_color(0, &plainAfter, nullptr);
+  const float styledLine = styled.line_height(0);
+  const float plainLine = plain.line_height(0);
   text::TextSystem::set_default(nullptr);
 
   // Then

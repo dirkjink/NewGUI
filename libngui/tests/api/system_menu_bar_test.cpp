@@ -50,29 +50,30 @@ class MenuWindow : public BWindow {
         fOpened(opened),
         fBeginnings(beginnings),
         fEndings(endings) {
-    auto bar = std::make_unique<BMenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
-    auto file = std::make_unique<BMenu>("File");
-    auto open =
-        std::make_unique<BMenuItem>("Open", std::make_unique<BMessage>(kOpen));
-    open->SetShortcut('O', {});
-    file->AddItem(std::move(open));
-    file->AddItem(std::make_unique<BSeparatorItem>());
-    auto recent = std::make_unique<BMenu>("Recent");
-    auto a = std::make_unique<BMenuItem>("a.txt", nullptr);
-    a->SetMarked(true);
-    recent->AddItem(std::move(a));
-    file->AddItem(std::move(recent));
-    auto quit = std::make_unique<BMenuItem>(
+    auto bar =
+        std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
+    auto file = std::make_unique<widgets::Menu>("File");
+    auto open = std::make_unique<widgets::MenuItem>(
+        "Open", std::make_unique<BMessage>(kOpen));
+    open->set_shortcut('O', {});
+    file->add_item(std::move(open));
+    file->add_item(std::make_unique<widgets::SeparatorItem>());
+    auto recent = std::make_unique<widgets::Menu>("Recent");
+    auto a = std::make_unique<widgets::MenuItem>("a.txt", nullptr);
+    a->set_marked(true);
+    recent->add_item(std::move(a));
+    file->add_item(std::move(recent));
+    auto quit = std::make_unique<widgets::MenuItem>(
         "Quit", std::make_unique<BMessage>(kQuitItem));
-    quit->SetEnabled(false);
+    quit->set_enabled(false);
     fQuit = quit.get();
-    file->AddItem(std::move(quit));
-    bar->AddItem(std::move(file));
-    auto edit = std::make_unique<BMenu>("Edit");
-    auto undo = std::make_unique<BMenuItem>("Undo", nullptr);
-    undo->SetShortcut('Z', BModifier::Shift);
-    edit->AddItem(std::move(undo));
-    bar->AddItem(std::move(edit));
+    file->add_item(std::move(quit));
+    bar->add_item(std::move(file));
+    auto edit = std::make_unique<widgets::Menu>("Edit");
+    auto undo = std::make_unique<widgets::MenuItem>("Undo", nullptr);
+    undo->set_shortcut('Z', BModifier::Shift);
+    edit->add_item(std::move(undo));
+    bar->add_item(std::move(edit));
     AddChild(std::move(bar));
   }
 
@@ -86,7 +87,7 @@ class MenuWindow : public BWindow {
 
   void MenusBeginning() override {
     fBeginnings++;
-    fQuit->SetEnabled(true);
+    fQuit->set_enabled(true);
   }
 
   void MenusEnded() override { fEndings++; }
@@ -95,7 +96,7 @@ class MenuWindow : public BWindow {
   std::atomic<int>& fOpened;
   std::atomic<int>& fBeginnings;
   std::atomic<int>& fEndings;
-  BMenuItem* fQuit = nullptr;
+  widgets::MenuItem* fQuit = nullptr;
 };
 
 // The entry labeled \a label among \a items, or an empty one.
@@ -114,7 +115,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   // What is tested: A window with a menu bar on a platform with a menu bar
   // of the system: the menus it passes on; the entry "Open" chosen there,
   // as a user does (menus open, entry chosen, menus close); an id that
-  // names no item; then SetUsesSystemMenuBar(false).
+  // names no item; then set_uses_system_menu_bar(false).
   // Success criteria: The menus are File and Edit; File has Open with the
   // shortcut O, a separator, Recent with "a.txt" marked, Quit disabled;
   // Edit has Undo with Z and Shift. The bar is hidden in the window.
@@ -162,7 +163,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int openedOnce = opened;
   (void)window.find("bar").run([](BView& view) {
-    static_cast<BMenuBar&>(view).SetUsesSystemMenuBar(false);
+    static_cast<widgets::MenuBar&>(view).set_uses_system_menu_bar(false);
   });
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool barBack = window.find("bar").is_visible();

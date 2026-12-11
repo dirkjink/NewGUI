@@ -12,8 +12,8 @@
 // Differences to Haiku:
 // - The tooltip is a popup of the window of its view (ToolTipPopup), drawn
 //   and fed in that window's thread, not a ToolTipWindow with its own
-//   thread; one per window. BToolTipManager keeps the delays and passes
-//   ShowTip() and HideTip() to the window.
+//   thread; one per window. ToolTipManager keeps the delays and passes
+//   show_tip() and hide_tip() to the window.
 // - The popup has no window border of the window system: ToolTipView
 //   draws the one pixel border of B_BORDERED_WINDOW_LOOK itself, outside
 //   the area Haiku's ResetWindowFrame() computes.
@@ -44,15 +44,15 @@
 #include <libngui/private/screen_frame.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
 using compat::BPoint;
 using compat::BRect;
 
-std::atomic<std::int64_t> sShowDelay{750000};
-std::atomic<std::int64_t> sHideDelay{50000};
+std::atomic<std::int64_t> show_delay_micros{750000};
+std::atomic<std::int64_t> hide_delay_micros{50000};
 
 // The view of the popup (Haiku's ToolTipView): the tip's view in a group
 // layout with half the item spacing around it, and the border.
@@ -83,55 +83,57 @@ class ToolTipView : public BView {
 
 }  // namespace
 
-// #pragma mark - BToolTip
+// #pragma mark - ToolTip
 
-BToolTip::BToolTip(std::unique_ptr<BView> view)
-    : fOwnedView(std::move(view)), fView(fOwnedView.get()) {
+ToolTip::ToolTip(std::unique_ptr<BView> view)
+    : owned_view_(std::move(view)), view_(owned_view_.get()) {
   const float spacing =
       layout::LayoutUtils::compose_spacing(layout::use_big_spacing);
-  fRelativeLocation = {spacing, spacing};
+  relative_location_ = {spacing, spacing};
 }
 
-BToolTip::~BToolTip() = default;
+ToolTip::~ToolTip() = default;
 
-BView* BToolTip::View() const { return fView; }
+BView* ToolTip::view() const { return view_; }
 
-void BToolTip::SetSticky(bool enable) { fIsSticky = enable; }
+void ToolTip::set_sticky(bool enable) { is_sticky_ = enable; }
 
-bool BToolTip::IsSticky() const { return fIsSticky; }
+bool ToolTip::is_sticky() const { return is_sticky_; }
 
-void BToolTip::SetMouseRelativeLocation(gfx::Point location) {
-  fRelativeLocation = location;
+void ToolTip::set_mouse_relative_location(gfx::Point location) {
+  relative_location_ = location;
 }
 
-gfx::Point BToolTip::MouseRelativeLocation() const { return fRelativeLocation; }
+gfx::Point ToolTip::mouse_relative_location() const {
+  return relative_location_;
+}
 
-void BToolTip::SetAlignment(BAlignment alignment) { fAlignment = alignment; }
+void ToolTip::set_alignment(BAlignment alignment) { alignment_ = alignment; }
 
-BAlignment BToolTip::Alignment() const { return fAlignment; }
+BAlignment ToolTip::alignment() const { return alignment_; }
 
-void BToolTip::AttachedToWindow() {}
+void ToolTip::attached_to_window() {}
 
-void BToolTip::DetachedFromWindow() {}
+void ToolTip::detached_from_window() {}
 
-void BToolTip::ContentChanged() {
-  if (fShownIn != nullptr) {
-    fShownIn->ContentChanged();
+void ToolTip::content_changed() {
+  if (shown_in_ != nullptr) {
+    shown_in_->content_changed();
   }
 }
 
-// #pragma mark - BTextToolTip
+// #pragma mark - TextToolTip
 
 namespace {
 
-std::unique_ptr<BTextView> MakeTextView(std::string_view text) {
-  auto view = std::make_unique<BTextView>("tool tip text");
-  view->SetText(text);
-  view->MakeEditable(false);
+std::unique_ptr<TextView> make_text_view(std::string_view text) {
+  auto view = std::make_unique<TextView>("tool tip text");
+  view->set_text(text);
+  view->make_editable(false);
   view->SetViewUIColor(look::ColorRole::tool_tip_background);
-  view->SetTextUIColor(look::ColorRole::tool_tip_text);
-  view->SetWordWrap(false);
-  // NewGUI: SetWordWrap() scrolled to the caret while the view had no
+  view->set_text_color(look::ColorRole::tool_tip_text);
+  view->set_word_wrap(false);
+  // NewGUI: set_word_wrap() scrolled to the caret while the view had no
   // size yet (as Haiku's does); a tooltip shows its text from the start.
   view->ScrollTo({0, 0});
   return view;
@@ -139,270 +141,270 @@ std::unique_ptr<BTextView> MakeTextView(std::string_view text) {
 
 }  // namespace
 
-BTextToolTip::BTextToolTip(std::string_view text)
-    : BToolTip(MakeTextView(text)) {
-  fTextView = static_cast<BTextView*>(View());
+TextToolTip::TextToolTip(std::string_view text)
+    : ToolTip(make_text_view(text)) {
+  text_view_ = static_cast<TextView*>(view());
 }
 
-std::string BTextToolTip::Text() const {
-  return std::string(fTextView->Text());
+std::string TextToolTip::text() const {
+  return std::string(text_view_->text());
 }
 
-void BTextToolTip::SetText(std::string_view text) {
-  fTextView->SetText(text);
-  fTextView->InvalidateLayout();
-  ContentChanged();
+void TextToolTip::set_text(std::string_view text) {
+  text_view_->set_text(text);
+  text_view_->InvalidateLayout();
+  content_changed();
 }
 
-// #pragma mark - BToolTipManager
+// #pragma mark - ToolTipManager
 
-BToolTipManager* BToolTipManager::Manager() {
-  static BToolTipManager manager;
+ToolTipManager* ToolTipManager::manager() {
+  static ToolTipManager manager;
   return &manager;
 }
 
 void
 // NOLINTNEXTLINE(performance-unnecessary-value-param): the API in tool_tip.hpp
-BToolTipManager::ShowTip(std::shared_ptr<BToolTip> tip, gfx::Point where,
-                         const BView* owner) {
+ToolTipManager::show_tip(std::shared_ptr<widgets::ToolTip> tip,
+                         gfx::Point where, const BView* owner) {
   if (owner == nullptr || owner->Window() == nullptr) {
     return;
   }
   BWindow* window = owner->Window();
   if (window->fToolTip == nullptr) {
-    window->fToolTip = std::make_unique<ToolTipPopup>(window);
+    window->fToolTip = std::make_unique<details::ToolTipPopup>(window);
   }
-  window->fToolTip->Show(tip, where, owner);
+  window->fToolTip->show(tip, where, owner);
 }
 
-void BToolTipManager::HideTip() {
+void ToolTipManager::hide_tip() {
   BWindow* window = BWindow::_DispatchingWindow();
   if (window != nullptr && window->fToolTip != nullptr) {
-    window->fToolTip->Hide();
+    window->fToolTip->hide();
   }
 }
 
-void BToolTipManager::SetShowDelay(Clock::Time delay) {
+void ToolTipManager::set_show_delay(Clock::Time delay) {
   // between 10ms and 3s
-  sShowDelay = std::clamp<std::int64_t>(delay.count(), 10000, 3000000);
+  show_delay_micros = std::clamp<std::int64_t>(delay.count(), 10000, 3000000);
 }
 
-Clock::Time BToolTipManager::ShowDelay() const {
-  return Clock::Time(sShowDelay.load());
+Clock::Time ToolTipManager::show_delay() const {
+  return Clock::Time(show_delay_micros.load());
 }
 
-void BToolTipManager::SetHideDelay(Clock::Time delay) {
+void ToolTipManager::set_hide_delay(Clock::Time delay) {
   // between 0 and 0.5s
-  sHideDelay = std::clamp<std::int64_t>(delay.count(), 0, 500000);
+  hide_delay_micros = std::clamp<std::int64_t>(delay.count(), 0, 500000);
 }
 
-Clock::Time BToolTipManager::HideDelay() const {
-  return Clock::Time(sHideDelay.load());
+Clock::Time ToolTipManager::hide_delay() const {
+  return Clock::Time(hide_delay_micros.load());
 }
 
 // #pragma mark - ToolTipPopup
 
-ToolTipPopup::ToolTipPopup(BWindow* window) : fWindow(window) {}
+details::ToolTipPopup::ToolTipPopup(BWindow* window) : window_(window) {}
 
-ToolTipPopup::~ToolTipPopup() { Close(); }
+details::ToolTipPopup::~ToolTipPopup() { close(); }
 
-void ToolTipPopup::Show(const std::shared_ptr<BToolTip>& tip, gfx::Point where,
-                        const BView* owner) {
+void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
+                                 gfx::Point where, const BView* owner) {
   if (tip == nullptr) {
     return;
   }
-  if (fView != nullptr && fTip == tip) {
+  if (view_ != nullptr && tip_ == tip) {
     // Haiku's kMsgShowToolTip to the window that shows it
-    fOwner = owner;
-    _ResetFrame(where);
-    fHidden = false;
-    fCloser.reset();
+    owner_ = owner;
+    reset_frame(where);
+    hidden_ = false;
+    closer_.reset();
     return;
   }
 
-  Close();
+  close();
   // shown in another window
-  if (tip->fShownIn != nullptr || tip->fOwnedView == nullptr) {
+  if (tip->shown_in_ != nullptr || tip->owned_view_ == nullptr) {
     return;
   }
 
   auto root = std::make_unique<ToolTipView>();
-  (void)root->AddChild(std::move(tip->fOwnedView));
-  fTip = tip;
-  fOwner = owner;
-  fHidden = false;
-  fView = root.get();
-  tip->fShownIn = this;
+  (void)root->AddChild(std::move(tip->owned_view_));
+  tip_ = tip;
+  owner_ = owner;
+  hidden_ = false;
+  view_ = root.get();
+  tip->shown_in_ = this;
   // figure out size and location
-  _ResetFrame(where);
-  fTip->AttachedToWindow();
-  (void)fWindow->_OpenPopup(std::move(root), true);
+  reset_frame(where);
+  tip_->attached_to_window();
+  (void)window_->_OpenPopup(std::move(root), true);
 }
 
-void ToolTipPopup::Hide() {
+void details::ToolTipPopup::hide() {
   // Haiku's ToolTipView::HideTip()
-  if (fView == nullptr || fHidden) {
+  if (view_ == nullptr || hidden_) {
     return;
   }
 
-  fHidden = true;
-  const Clock::Time delay = BToolTipManager::Manager()->HideDelay();
+  hidden_ = true;
+  const Clock::Time delay = ToolTipManager::manager()->hide_delay();
   if (delay > Clock::Time::zero()) {
-    fCloser = std::make_unique<BMessageRunner>(
-        BMessenger(fWindow), BMessage(kToolTipClose), delay, 1);
+    closer_ = std::make_unique<BMessageRunner>(
+        BMessenger(window_), BMessage(details::tool_tip_close), delay, 1);
   } else {
-    (void)BMessenger(fWindow).SendMessage(kToolTipClose);
+    (void)BMessenger(window_).SendMessage(details::tool_tip_close);
   }
 }
 
-void ToolTipPopup::Close() {
-  if (fView == nullptr) {
+void details::ToolTipPopup::close() {
+  if (view_ == nullptr) {
     return;
   }
 
-  std::unique_ptr<BView> root = fWindow->_ClosePopup(fView);
-  fView = nullptr;
+  std::unique_ptr<BView> root = window_->_ClosePopup(view_);
+  view_ = nullptr;
   if (root != nullptr) {
     // don't delete this one: the tip keeps its view
-    fTip->fOwnedView = root->RemoveChild(fTip->fView);
-    fWindow->_DisposeLater(std::move(root));
+    tip_->owned_view_ = root->RemoveChild(tip_->view_);
+    window_->_DisposeLater(std::move(root));
   }
-  fTip->fShownIn = nullptr;
-  fTip->DetachedFromWindow();
-  fTip.reset();
-  fOwner = nullptr;
-  fHidden = false;
-  fCloser.reset();
+  tip_->shown_in_ = nullptr;
+  tip_->detached_from_window();
+  tip_.reset();
+  owner_ = nullptr;
+  hidden_ = false;
+  closer_.reset();
 }
 
-void ToolTipPopup::CloseIfHidden() {
-  if (fHidden) {
-    Close();
+void details::ToolTipPopup::close_if_hidden() {
+  if (hidden_) {
+    close();
   }
 }
 
-void ToolTipPopup::MouseMoved(gfx::Point where) {
-  if (fView == nullptr) {
+void details::ToolTipPopup::mouse_moved(gfx::Point where) {
+  if (view_ == nullptr) {
     return;
   }
-  if (fTip->IsSticky()) {
-    _ResetFrame(where);
+  if (tip_->is_sticky()) {
+    reset_frame(where);
   } else {
     // close with the preferred delay in case the mouse just moved
-    Hide();
+    hide();
   }
 }
 
-void ToolTipPopup::MouseMovedOver(gfx::Point where) {
-  if (fView == nullptr) {
+void details::ToolTipPopup::mouse_moved_over(gfx::Point where) {
+  if (view_ == nullptr) {
     return;
   }
-  if (fTip->IsSticky()) {
-    _ResetFrame(where);
+  if (tip_->is_sticky()) {
+    reset_frame(where);
   } else {
     // close instantly if the user managed to enter
-    Close();
+    close();
   }
 }
 
-void ToolTipPopup::KeyDown() {
-  if (fView != nullptr && !fTip->IsSticky()) {
-    Hide();
+void details::ToolTipPopup::key_down() {
+  if (view_ != nullptr && !tip_->is_sticky()) {
+    hide();
   }
 }
 
-void ToolTipPopup::ViewDetached(const BView* view) {
-  if (fView != nullptr && view == fOwner) {
-    Close();
+void details::ToolTipPopup::view_detached(const BView* view) {
+  if (view_ != nullptr && view == owner_) {
+    close();
   }
 }
 
-void ToolTipPopup::ContentChanged() {
-  if (fView == nullptr) {
+void details::ToolTipPopup::content_changed() {
+  if (view_ == nullptr) {
     return;
   }
-  fView->InvalidateLayout(true);
-  _ResetFrame(fWhere);
+  view_->InvalidateLayout(true);
+  reset_frame(where_);
 }
 
-BView* ToolTipPopup::Popup() const { return fView; }
+BView* details::ToolTipPopup::popup() const { return view_; }
 
-const BView* ToolTipPopup::Owner() const { return fOwner; }
+const BView* details::ToolTipPopup::owner() const { return owner_; }
 
-bool ToolTipPopup::IsHidden() const { return fHidden; }
+bool details::ToolTipPopup::is_hidden() const { return hidden_; }
 
 /*! Tries to find the right frame to show the tool tip in, trying to use the
     alignment that the tool tip specifies.
     Makes sure the tool tip can be shown on screen in its entirety, ie. it will
     resize the window if necessary.
 */
-void ToolTipPopup::_ResetFrame(gfx::Point screenWhere) {
-  fWhere = screenWhere;
-  if (fView == nullptr) {
+void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
+  where_ = screen_where;
+  if (view_ == nullptr) {
     return;
   }
 
   // NewGUI: Haiku's sizes are one less than the pixel counts of
   // PreferredSize(); the border is outside them.
-  const gfx::Size preferred = fView->PreferredSize();
+  const gfx::Size preferred = view_->PreferredSize();
   float width = preferred.w - 2 - 1;
   float height = preferred.h - 2 - 1;
-  BPoint where(screenWhere.x, screenWhere.y);
-  BRect screenFrame = ScreenFrameAt(screenWhere).InsetBySelf(2, 2);
-  const gfx::Point relative = fTip->MouseRelativeLocation();
+  BPoint where(screen_where.x, screen_where.y);
+  BRect screen_frame = ScreenFrameAt(screen_where).InsetBySelf(2, 2);
+  const gfx::Point relative = tip_->mouse_relative_location();
   const BPoint offset(relative.x, relative.y);
 
   // Ensure that the tip can be placed on screen completely
-  if (width > screenFrame.Width()) {
-    width = screenFrame.Width();
+  if (width > screen_frame.Width()) {
+    width = screen_frame.Width();
   }
 
-  if (width > where.x - screenFrame.left &&
-      width > screenFrame.right - where.x) {
+  if (width > where.x - screen_frame.left &&
+      width > screen_frame.right - where.x) {
     // There is no space to put the tip to the left or the right of the
     // cursor, it can either be below or above it
-    if (height > where.y - screenFrame.top &&
-        where.y - screenFrame.top > screenFrame.Height() / 2) {
-      height = where.y - offset.y - screenFrame.top;
-    } else if (height > screenFrame.bottom - where.y &&
-               screenFrame.bottom - where.y > screenFrame.Height() / 2) {
-      height = screenFrame.bottom - where.y - offset.y;
+    if (height > where.y - screen_frame.top &&
+        where.y - screen_frame.top > screen_frame.Height() / 2) {
+      height = where.y - offset.y - screen_frame.top;
+    } else if (height > screen_frame.bottom - where.y &&
+               screen_frame.bottom - where.y > screen_frame.Height() / 2) {
+      height = screen_frame.bottom - where.y - offset.y;
     }
   }
 
   // Find best alignment, starting with the requested one
-  BAlignment alignment = fTip->Alignment();
+  BAlignment alignment = tip_->alignment();
   BPoint location = where;
-  bool doesNotFit = false;
+  bool does_not_fit = false;
   switch (alignment.horizontal) {
     case BHorizontalAlignment::Left:
       location.x -= width + offset.x;
-      if (location.x < screenFrame.left) {
-        location.x = screenFrame.left;
-        doesNotFit = true;
+      if (location.x < screen_frame.left) {
+        location.x = screen_frame.left;
+        does_not_fit = true;
       }
       break;
     case BHorizontalAlignment::Center:
       location.x -= width / 2 - offset.x;
-      if (location.x < screenFrame.left) {
-        location.x = screenFrame.left;
-        doesNotFit = true;
-      } else if (location.x + width > screenFrame.right) {
-        location.x = screenFrame.right - width;
-        doesNotFit = true;
+      if (location.x < screen_frame.left) {
+        location.x = screen_frame.left;
+        does_not_fit = true;
+      } else if (location.x + width > screen_frame.right) {
+        location.x = screen_frame.right - width;
+        does_not_fit = true;
       }
       break;
 
     default:
       location.x += offset.x;
-      if (location.x + width > screenFrame.right) {
-        location.x = screenFrame.right - width;
-        doesNotFit = true;
+      if (location.x + width > screen_frame.right) {
+        location.x = screen_frame.right - width;
+        does_not_fit = true;
       }
       break;
   }
 
-  if ((doesNotFit && alignment.vertical == BVerticalAlignment::Middle) ||
+  if ((does_not_fit && alignment.vertical == BVerticalAlignment::Middle) ||
       (alignment.vertical == BVerticalAlignment::Middle &&
        alignment.horizontal == BHorizontalAlignment::Center)) {
     alignment.vertical = BVerticalAlignment::Bottom;
@@ -412,34 +414,34 @@ void ToolTipPopup::_ResetFrame(gfx::Point screenWhere) {
   // screen frame. Try to fit the tooltip on the requested side of the
   // cursor, if that fails, try the opposite side, and if that fails again,
   // give up and leave the tooltip under the mouse cursor.
-  bool firstTry = true;
+  bool first_try = true;
   while (true) {
     switch (alignment.vertical) {
       case BVerticalAlignment::Top:
         location.y = where.y - height - offset.y;
-        if (location.y < screenFrame.top) {
-          alignment.vertical = firstTry ? BVerticalAlignment::Bottom
-                                        : BVerticalAlignment::Middle;
-          firstTry = false;
+        if (location.y < screen_frame.top) {
+          alignment.vertical = first_try ? BVerticalAlignment::Bottom
+                                         : BVerticalAlignment::Middle;
+          first_try = false;
           continue;
         }
         break;
 
       case BVerticalAlignment::Middle:
         location.y -= height / 2 - offset.y;
-        if (location.y < screenFrame.top) {
-          location.y = screenFrame.top;
-        } else if (location.y + height > screenFrame.bottom) {
-          location.y = screenFrame.bottom - height;
+        if (location.y < screen_frame.top) {
+          location.y = screen_frame.top;
+        } else if (location.y + height > screen_frame.bottom) {
+          location.y = screen_frame.bottom - height;
         }
         break;
 
       default:
         location.y = where.y + offset.y;
-        if (location.y + height > screenFrame.bottom) {
+        if (location.y + height > screen_frame.bottom) {
           alignment.vertical =
-              firstTry ? BVerticalAlignment::Top : BVerticalAlignment::Middle;
-          firstTry = false;
+              first_try ? BVerticalAlignment::Top : BVerticalAlignment::Middle;
+          first_try = false;
           continue;
         }
         break;
@@ -453,23 +455,23 @@ void ToolTipPopup::_ResetFrame(gfx::Point screenWhere) {
   // NewGUI: by the part outside; Haiku subtracted the negative distance on
   // the left and the top (the tip grew) and subtracted the distance at the
   // bottom.
-  if (screenFrame.left > where.x) {
-    width -= screenFrame.left - where.x;
-    where.x = screenFrame.left;
-  } else if (screenFrame.right < where.x + width) {
-    width = screenFrame.right - where.x;
+  if (screen_frame.left > where.x) {
+    width -= screen_frame.left - where.x;
+    where.x = screen_frame.left;
+  } else if (screen_frame.right < where.x + width) {
+    width = screen_frame.right - where.x;
   }
 
-  if (screenFrame.top > where.y) {
-    height -= screenFrame.top - where.y;
-    where.y = screenFrame.top;
-  } else if (screenFrame.bottom < where.y + height) {
-    height = screenFrame.bottom - where.y;
+  if (screen_frame.top > where.y) {
+    height -= screen_frame.top - where.y;
+    where.y = screen_frame.top;
+  } else if (screen_frame.bottom < where.y + height) {
+    height = screen_frame.bottom - where.y;
   }
 
   // Change window frame: NewGUI: the popup with its border around it
-  fView->MoveTo({where.x - 1, where.y - 1});
-  fView->ResizeTo(width + 1 + 2, height + 1 + 2);
+  view_->MoveTo({where.x - 1, where.y - 1});
+  view_->ResizeTo(width + 1 + 2, height + 1 + 2);
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

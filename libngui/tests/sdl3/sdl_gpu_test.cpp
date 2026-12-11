@@ -157,7 +157,8 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
 class GpuWindow : public BWindow {
  public:
   GpuWindow() : BWindow({30, 40, 230, 140}, "gpu", BWindowLook::Titled) {
-    AddChild(std::make_unique<BBox>(gfx::Rect{10, 10, 190, 90}, "box"));
+    AddChild(
+        std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 190, 90}, "box"));
     auto red = std::make_unique<BView>(gfx::Rect{20, 20, 100, 80}, "red",
                                        kFollowLeftTop, BViewFlag::WillDraw);
     red->SetViewColor(gfx::Color{1, 0, 0, 1});

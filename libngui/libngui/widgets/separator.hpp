@@ -14,7 +14,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 /*! A line that separates parts of a window, with an optional label in it
     (Haiku's BSeparatorView): the label in the bold font, or a label view,
@@ -24,43 +24,43 @@ namespace ngui {
     vertical ones in height.
 
     Differences to Haiku: the label view is owned (std::unique_ptr) and
-    SetLabel() gives the previous one back (Haiku's deletePrevious). A
+    set_label() gives the previous one back (Haiku's deletePrevious). A
     vertical separator draws its label upright (the Canvas cannot turn
     text; Haiku turned it by 90 degrees), so its size is not swapped
     either. The label string is drawn in the panel text color (Haiku: the
     parent's high color). Sizes are pixel counts, one more than Haiku's.
     No archiving.
 */
-class NGUI_EXPORT BSeparatorView : public BView {
+class NGUI_EXPORT Separator : public BView {
  public:
-  explicit BSeparatorView(BOrientation orientation,
-                          BBorderStyle border = BBorderStyle::Plain);
+  explicit Separator(BOrientation orientation,
+                     BBorderStyle border = BBorderStyle::Plain);
   /*!< A line without a label. */
-  BSeparatorView(std::string_view name, std::string_view label,
-                 BOrientation orientation = BOrientation::Horizontal,
-                 BBorderStyle border = BBorderStyle::Fancy,
-                 BAlignment alignment = {BHorizontalAlignment::Center,
-                                         BVerticalAlignment::Middle});
+  Separator(std::string_view name, std::string_view label,
+            BOrientation orientation = BOrientation::Horizontal,
+            BBorderStyle border = BBorderStyle::Fancy,
+            BAlignment alignment = {BHorizontalAlignment::Center,
+                                    BVerticalAlignment::Middle});
   /*!< A line named \a name with \a label. */
-  BSeparatorView(std::string_view name, std::unique_ptr<BView> labelView,
-                 BOrientation orientation = BOrientation::Horizontal,
-                 BBorderStyle border = BBorderStyle::Fancy,
-                 BAlignment alignment = {BHorizontalAlignment::Center,
-                                         BVerticalAlignment::Middle});
-  /*!< A line named \a name with \a labelView in it. */
-  explicit BSeparatorView(std::string_view label = {},
-                          BOrientation orientation = BOrientation::Horizontal,
-                          BBorderStyle border = BBorderStyle::Fancy,
-                          BAlignment alignment = {BHorizontalAlignment::Center,
-                                                  BVerticalAlignment::Middle});
+  Separator(std::string_view name, std::unique_ptr<BView> label_view,
+            BOrientation orientation = BOrientation::Horizontal,
+            BBorderStyle border = BBorderStyle::Fancy,
+            BAlignment alignment = {BHorizontalAlignment::Center,
+                                    BVerticalAlignment::Middle});
+  /*!< A line named \a name with \a label_view in it. */
+  explicit Separator(std::string_view label = {},
+                     BOrientation orientation = BOrientation::Horizontal,
+                     BBorderStyle border = BBorderStyle::Fancy,
+                     BAlignment alignment = {BHorizontalAlignment::Center,
+                                             BVerticalAlignment::Middle});
   /*!< An unnamed line with \a label. */
-  explicit BSeparatorView(std::unique_ptr<BView> labelView,
-                          BOrientation orientation = BOrientation::Horizontal,
-                          BBorderStyle border = BBorderStyle::Fancy,
-                          BAlignment alignment = {BHorizontalAlignment::Center,
-                                                  BVerticalAlignment::Middle});
-  /*!< An unnamed line with \a labelView in it. */
-  ~BSeparatorView() override;
+  explicit Separator(std::unique_ptr<BView> label_view,
+                     BOrientation orientation = BOrientation::Horizontal,
+                     BBorderStyle border = BBorderStyle::Fancy,
+                     BAlignment alignment = {BHorizontalAlignment::Center,
+                                             BVerticalAlignment::Middle});
+  /*!< An unnamed line with \a label_view in it. */
+  ~Separator() override;
   /*!< Destroys it and its label view. */
 
   void Draw(look::DrawContext& context) override;
@@ -74,29 +74,29 @@ class NGUI_EXPORT BSeparatorView : public BView {
   gfx::Size PreferredSize() override;
   /*!< The preferred size. */
 
-  void SetOrientation(BOrientation orientation);
+  void set_orientation(BOrientation orientation);
   /*!< Horizontal or vertical. */
-  BOrientation Orientation() const;
+  BOrientation orientation() const;
   /*!< Its orientation. */
-  void SetAlignment(BAlignment alignment);
+  void set_alignment(BAlignment alignment);
   /*!< Where the label goes: the horizontal part for a
        horizontal line, the vertical part for a vertical
        one. */
-  BAlignment Alignment() const;
+  BAlignment alignment() const;
   /*!< Where the label goes. */
-  void SetBorderStyle(BBorderStyle border);
+  void set_border_style(BBorderStyle border);
   /*!< Plain, fancy or no line. */
-  BBorderStyle BorderStyle() const;
+  BBorderStyle border_style() const;
   /*!< The line's style. */
-  void SetLabel(std::string_view label);
+  void set_label(std::string_view label);
   /*!< A label string; empty for none. */
-  std::unique_ptr<BView> SetLabel(std::unique_ptr<BView> labelView);
+  std::unique_ptr<BView> set_label(std::unique_ptr<BView> label_view);
   /*!< A label view, placed at its maximum size by the
        alignment; nullptr for none. Returns the previous
        one. */
-  const std::string& Label() const;
+  const std::string& label() const;
   /*!< The label string, empty if there is none. */
-  BView* LabelView() const;
+  BView* label_view() const;
   /*!< The label view, or nullptr. */
 
   // Accessibility
@@ -109,18 +109,18 @@ class NGUI_EXPORT BSeparatorView : public BView {
   /*!< Places the label view. */
 
  private:
-  void _Init(std::string_view label, std::unique_ptr<BView> labelView,
-             BOrientation orientation, BAlignment alignment,
-             BBorderStyle border);
-  float _BorderSize() const;
-  gfx::Rect _MaxLabelBounds() const;
-  gfx::Rect _LabelBounds() const;
+  void init(std::string_view label, std::unique_ptr<BView> label_view,
+            BOrientation orientation, BAlignment alignment,
+            BBorderStyle border);
+  float border_size() const;
+  gfx::Rect max_label_bounds() const;
+  gfx::Rect label_bounds() const;
 
-  std::string fLabel;
-  BView* fLabelView = nullptr;
-  BOrientation fOrientation = BOrientation::Horizontal;
-  BAlignment fAlignment;
-  BBorderStyle fBorder = BBorderStyle::Fancy;
+  std::string label_;
+  BView* label_view_ = nullptr;
+  BOrientation orientation_ = BOrientation::Horizontal;
+  BAlignment alignment_;
+  BBorderStyle border_ = BBorderStyle::Fancy;
 };
 
-}  // namespace ngui
+}  // namespace ngui::widgets

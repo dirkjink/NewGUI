@@ -25,31 +25,31 @@
 
 #include <libngui/widgets/private/column_list_view_private.hpp>
 
-namespace ngui {
+namespace ngui::widgets {
 
 namespace {
 
-// The space left of text in a field (as BTitledColumn::kTextMargin).
-constexpr float kTextMargin = 8.0f;
+// The space left of text in a field (as TitledColumn::text_margin).
+constexpr float text_margin = 8.0f;
 
 // What the titles add to a line of the plain font.
-constexpr float kTitleExtra = 6.0f;
+constexpr float title_extra = 6.0f;
 
 // The rows PreferredSize() makes room for.
-constexpr float kPreferredRows = 8.0f;
+constexpr float preferred_rows = 8.0f;
 
 // How much darker than the background the line below a row is.
-constexpr float kRowDividerTint = 1.07f;
+constexpr float row_divider_tint = 1.07f;
 
-// A line of the plain font and 4 pixels, as BStringItem's.
-float DefaultRowHeight() {
+// A line of the plain font and 4 pixels, as StringItem's.
+float plain_row_height() {
   const text::FontHeight height =
       text::TextSystem::get_default().height(text::FontRole::plain);
   return std::ceil(height.ascent) + std::ceil(height.descent) +
          std::ceil(height.leading) + 4;
 }
 
-float BorderSize(BBorderStyle border) {
+float border_size_of(BBorderStyle border) {
   switch (border) {
     case BBorderStyle::Fancy:
       return 2.0f;
@@ -62,9 +62,8 @@ float BorderSize(BBorderStyle border) {
 }
 
 // Whether row is root or lies below it.
-bool IsInSubtree(const BRow* row, const BRow* root,
-                 BRow* const BRow::* parent) {
-  for (const BRow* current = row; current != nullptr;
+bool is_in_subtree(const Row* row, const Row* root, Row* const Row::* parent) {
+  for (const Row* current = row; current != nullptr;
        current = current->*parent) {
     if (current == root) {
       return true;
@@ -75,235 +74,233 @@ bool IsInSubtree(const BRow* row, const BRow* root,
 
 }  // namespace
 
-float ColumnTextBaseline(const gfx::Rect& rect,
-                         const text::FontHeight& height) {
+float details::column_text_baseline(const gfx::Rect& rect,
+                                    const text::FontHeight& height) {
   return std::round(rect.y0 +
                     (rect.height() - height.ascent - height.descent) / 2 +
                     height.ascent);
 }
 
-// #pragma mark - BField
+// #pragma mark - Field
 
-BField::BField() {}
+Field::Field() {}
 
-BField::~BField() {}
+Field::~Field() {}
 
-// #pragma mark - BRow
+// #pragma mark - Row
 
-BRow::BRow() : fHeight(DefaultRowHeight()) {}
+Row::Row() : height_(plain_row_height()) {}
 
-BRow::BRow(float height) : fHeight(std::max(height, 0.0f)) {}
+Row::Row(float height) : height_(std::max(height, 0.0f)) {}
 
-BRow::~BRow() {}
+Row::~Row() {}
 
-bool BRow::HasLatch() const { return !fChildren.empty(); }
+bool Row::has_latch() const { return !children_.empty(); }
 
-int32 BRow::CountFields() const { return static_cast<int32>(fFields.size()); }
+int32 Row::count_fields() const { return static_cast<int32>(fields_.size()); }
 
-BField* BRow::GetField(int32 logicalFieldIndex) {
-  if (logicalFieldIndex < 0 || logicalFieldIndex >= CountFields()) {
+Field* Row::get_field(int32 logical_field_index) {
+  if (logical_field_index < 0 || logical_field_index >= count_fields()) {
     return nullptr;
   }
-  return fFields[static_cast<std::size_t>(logicalFieldIndex)].get();
+  return fields_[static_cast<std::size_t>(logical_field_index)].get();
 }
 
-const BField* BRow::GetField(int32 logicalFieldIndex) const {
-  if (logicalFieldIndex < 0 || logicalFieldIndex >= CountFields()) {
+const Field* Row::get_field(int32 logical_field_index) const {
+  if (logical_field_index < 0 || logical_field_index >= count_fields()) {
     return nullptr;
   }
-  return fFields[static_cast<std::size_t>(logicalFieldIndex)].get();
+  return fields_[static_cast<std::size_t>(logical_field_index)].get();
 }
 
-void BRow::SetField(std::unique_ptr<BField> field, int32 logicalFieldIndex) {
-  if (logicalFieldIndex < 0) {
+void Row::set_field(std::unique_ptr<Field> field, int32 logical_field_index) {
+  if (logical_field_index < 0) {
     return;
   }
 
-  const auto index = static_cast<std::size_t>(logicalFieldIndex);
-  if (index >= fFields.size()) {
-    fFields.resize(index + 1);
+  const auto index = static_cast<std::size_t>(logical_field_index);
+  if (index >= fields_.size()) {
+    fields_.resize(index + 1);
   }
-  fFields[index] = std::move(field);
-  Invalidate();
+  fields_[index] = std::move(field);
+  invalidate();
 }
 
-float BRow::Height() const { return fHeight; }
+float Row::height() const { return height_; }
 
-bool BRow::IsExpanded() const { return fIsExpanded; }
+bool Row::is_expanded() const { return is_expanded_; }
 
-bool BRow::IsSelected() const { return fIsSelected; }
+bool Row::is_selected() const { return is_selected_; }
 
-void BRow::Invalidate() {
-  if (fList != nullptr) {
-    fList->InvalidateRow(this);
+void Row::invalidate() {
+  if (list_ != nullptr) {
+    list_->invalidate_row(this);
   }
 }
 
-// #pragma mark - BColumn
+// #pragma mark - Column
 
-BColumn::BColumn(float width, float minWidth, float maxWidth,
-                 BHorizontalAlignment alignment)
-    : fMinWidth(std::max(minWidth, 0.0f)),
-      fMaxWidth(std::max(maxWidth, std::max(minWidth, 0.0f))),
-      fAlignment(alignment) {
-  fWidth = std::clamp(width, fMinWidth, fMaxWidth);
+Column::Column(float width, float min_width, float max_width,
+               BHorizontalAlignment alignment)
+    : min_width_(std::max(min_width, 0.0f)),
+      max_width_(std::max(max_width, std::max(min_width, 0.0f))),
+      alignment_(alignment) {
+  width_ = std::clamp(width, min_width_, max_width_);
 }
 
-BColumn::~BColumn() {}
+Column::~Column() {}
 
-float BColumn::Width() const { return fWidth; }
+float Column::width() const { return width_; }
 
-void BColumn::SetWidth(float width) {
-  width = std::clamp(width, fMinWidth, fMaxWidth);
-  if (width == fWidth) {
+void Column::set_width(float width) {
+  width = std::clamp(width, min_width_, max_width_);
+  if (width == width_) {
     return;
   }
 
-  fWidth = width;
-  if (fList != nullptr) {
-    fList->_RowsChanged();
+  width_ = width;
+  if (list_ != nullptr) {
+    list_->rows_changed();
   }
 }
 
-float BColumn::MinWidth() const { return fMinWidth; }
+float Column::min_width() const { return min_width_; }
 
-float BColumn::MaxWidth() const { return fMaxWidth; }
+float Column::max_width() const { return max_width_; }
 
-void BColumn::DrawTitle(BView* /* owner*/, look::DrawContext& /* context*/,
+void Column::draw_title(BView* /* owner*/, look::DrawContext& /* context*/,
                         gfx::Rect /* rect*/, const gfx::Color& /* textColor*/) {
 }
 
-void BColumn::DrawField(BField* /* field*/, BView* /* owner*/,
+void Column::draw_field(Field* /* field*/, BView* /* owner*/,
                         look::DrawContext& /* context*/, gfx::Rect /* rect*/,
                         const gfx::Color& /* textColor*/) {}
 
-int BColumn::CompareFields(BField* /* field1*/, BField* /* field2*/) {
-  return 0;
-}
+int Column::compare_fields(Field* /* field1*/, Field* /* field2*/) { return 0; }
 
-void BColumn::MouseMoved(BColumnListView* /* parent*/, BRow* /* row*/,
-                         BField* /* field*/, gfx::Rect /* fieldRect*/,
+void Column::mouse_moved(ColumnListView* /* parent*/, Row* /* row*/,
+                         Field* /* field*/, gfx::Rect /* field_rect*/,
                          gfx::Point /* point*/, int32 /* buttons*/,
                          BMouseTransit /* transit*/) {}
 
-void BColumn::MouseDown(BColumnListView* /* parent*/, BRow* /* row*/,
-                        BField* /* field*/, gfx::Rect /* fieldRect*/,
+void Column::mouse_down(ColumnListView* /* parent*/, Row* /* row*/,
+                        Field* /* field*/, gfx::Rect /* field_rect*/,
                         gfx::Point /* point*/, int32 /* buttons*/) {}
 
-void BColumn::MouseUp(BColumnListView* /* parent*/, BRow* /* row*/,
-                      BField* /* field*/) {}
+void Column::mouse_up(ColumnListView* /* parent*/, Row* /* row*/,
+                      Field* /* field*/) {}
 
-void BColumn::GetColumnName(std::string* into) const {
+void Column::get_column_name(std::string* into) const {
   if (into != nullptr) {
     into->clear();
   }
 }
 
-void BColumn::GetFieldText(BField* /* field*/, std::string* into) const {
+void Column::get_field_text(Field* /* field*/, std::string* into) const {
   if (into != nullptr) {
     into->clear();
   }
 }
 
-float BColumn::GetPreferredWidth(BField* /* field*/, BView* /* parent*/) const {
-  return fWidth;
+float Column::get_preferred_width(Field* /* field*/, BView* /* parent*/) const {
+  return width_;
 }
 
-bool BColumn::IsVisible() const { return fVisible; }
+bool Column::is_visible() const { return visible_; }
 
-void BColumn::SetVisible(bool visible) {
-  if (fList != nullptr) {
-    fList->SetColumnVisible(this, visible);
+void Column::set_visible(bool visible) {
+  if (list_ != nullptr) {
+    list_->set_column_visible(this, visible);
   } else {
-    fVisible = visible;
+    visible_ = visible;
   }
 }
 
-bool BColumn::WantsEvents() const { return fWantsEvents; }
+bool Column::wants_events() const { return wants_events_; }
 
-void BColumn::SetWantsEvents(bool wants) { fWantsEvents = wants; }
+void Column::set_wants_events(bool wants) { wants_events_ = wants; }
 
-bool BColumn::ShowHeading() const { return fShowHeading; }
+bool Column::show_heading() const { return show_heading_; }
 
-void BColumn::SetShowHeading(bool show) {
-  fShowHeading = show;
-  if (fList != nullptr) {
-    fList->_RowsChanged();
+void Column::set_show_heading(bool show) {
+  show_heading_ = show;
+  if (list_ != nullptr) {
+    list_->rows_changed();
   }
 }
 
-BHorizontalAlignment BColumn::Alignment() const { return fAlignment; }
+BHorizontalAlignment Column::alignment() const { return alignment_; }
 
-void BColumn::SetAlignment(BHorizontalAlignment alignment) {
-  fAlignment = alignment;
-  if (fList != nullptr) {
-    fList->_RowsChanged();
+void Column::set_alignment(BHorizontalAlignment alignment) {
+  alignment_ = alignment;
+  if (list_ != nullptr) {
+    list_->rows_changed();
   }
 }
 
-int32 BColumn::LogicalFieldNum() const { return fFieldID; }
+int32 Column::logical_field_num() const { return field_id_; }
 
-bool BColumn::AcceptsField(const BField* /* field*/) const { return true; }
+bool Column::accepts_field(const Field* /* field*/) const { return true; }
 
-// #pragma mark - BColumnListView
+// #pragma mark - ColumnListView
 
-BColumnListView::BColumnListView(gfx::Rect frame, std::string_view name,
-                                 BResizingMode resizingMode, BViewFlags flags,
-                                 BBorderStyle border,
-                                 bool showHorizontalScrollBar)
-    : BView(frame, name, resizingMode,
+ColumnListView::ColumnListView(gfx::Rect frame, std::string_view name,
+                               BResizingMode resizing_mode, BViewFlags flags,
+                               BBorderStyle border,
+                               bool show_horizontal_scroll_bar)
+    : BView(frame, name, resizing_mode,
             flags | BViewFlag::WillDraw | BViewFlag::FrameEvents) {
-  _Init(border, showHorizontalScrollBar);
+  init(border, show_horizontal_scroll_bar);
 }
 
-BColumnListView::BColumnListView(std::string_view name, BViewFlags flags,
-                                 BBorderStyle border,
-                                 bool showHorizontalScrollBar)
+ColumnListView::ColumnListView(std::string_view name, BViewFlags flags,
+                               BBorderStyle border,
+                               bool show_horizontal_scroll_bar)
     : BView(name, flags | BViewFlag::WillDraw | BViewFlag::FrameEvents) {
-  _Init(border, showHorizontalScrollBar);
+  init(border, show_horizontal_scroll_bar);
 }
 
-BColumnListView::~BColumnListView() {
+ColumnListView::~ColumnListView() {
   // the child views go with BView; they must not look at the rows then
-  fFocusRow = nullptr;
-  fAnchorRow = nullptr;
-  if (fRowView != nullptr) {
-    fRowView->ForgetRow(nullptr);
+  focus_row_ = nullptr;
+  anchor_row_ = nullptr;
+  if (row_view_ != nullptr) {
+    row_view_->forget_row(nullptr);
   }
 }
 
 // #pragma mark - interaction
 
-void BColumnListView::ExpandOrCollapse(BRow* row, bool expand) {
-  if (row == nullptr || row->fIsExpanded == expand) {
+void ColumnListView::expand_or_collapse(Row* row, bool expand) {
+  if (row == nullptr || row->is_expanded_ == expand) {
     return;
   }
 
-  row->fIsExpanded = expand;
-  if (!_Owns(row)) {
+  row->is_expanded_ = expand;
+  if (!owns(row)) {
     return;
   }
 
-  bool selectionChanged = false;
+  bool selection_changed = false;
   if (!expand) {
-    selectionChanged = _DeselectSubtree(row, false);
-    if (fFocusRow != nullptr && fFocusRow != row &&
-        IsInSubtree(fFocusRow, row, &BRow::fParent)) {
-      fFocusRow = row;
+    selection_changed = deselect_subtree(row, false);
+    if (focus_row_ != nullptr && focus_row_ != row &&
+        is_in_subtree(focus_row_, row, &Row::parent_)) {
+      focus_row_ = row;
     }
-    if (fAnchorRow != nullptr && fAnchorRow != row &&
-        IsInSubtree(fAnchorRow, row, &BRow::fParent)) {
-      fAnchorRow = row;
+    if (anchor_row_ != nullptr && anchor_row_ != row &&
+        is_in_subtree(anchor_row_, row, &Row::parent_)) {
+      anchor_row_ = row;
     }
   }
 
-  _RowsChanged();
-  if (selectionChanged) {
-    _NotifySelection();
+  rows_changed();
+  if (selection_changed) {
+    notify_selection();
   }
 }
 
-std::expected<void, Error> BColumnListView::Invoke(const BMessage* message) {
+std::expected<void, Error> ColumnListView::Invoke(const BMessage* message) {
   if (message == nullptr) {
     message = Message();
   }
@@ -317,96 +314,96 @@ std::expected<void, Error> BColumnListView::Invoke(const BMessage* message) {
   return BInvoker::Invoke(&clone);
 }
 
-void BColumnListView::ItemInvoked() { (void)Invoke(); }
+void ColumnListView::item_invoked() { (void)Invoke(); }
 
-bool BColumnListView::InitiateDrag(gfx::Point /* where*/,
+bool ColumnListView::initiate_drag(gfx::Point /* where*/,
                                    bool /* wasSelected*/) {
   return false;
 }
 
-void BColumnListView::MessageDropped(BMessage* message, gfx::Point /* where*/) {
+void ColumnListView::message_dropped(BMessage* message, gfx::Point /* where*/) {
   // NewGUI: on to the parents and the window (Haiku: nothing)
   MessageReceived(message);
 }
 
-void BColumnListView::SetInvocationMessage(std::unique_ptr<BMessage> message) {
+void ColumnListView::set_invocation_message(std::unique_ptr<BMessage> message) {
   SetMessage(std::move(message));
 }
 
-BMessage* BColumnListView::InvocationMessage() const { return Message(); }
+BMessage* ColumnListView::invocation_message() const { return Message(); }
 
-uint32 BColumnListView::InvocationCommand() const { return Command(); }
+uint32 ColumnListView::invocation_command() const { return Command(); }
 
-BRow* BColumnListView::FocusRow() const { return fFocusRow; }
+Row* ColumnListView::focus_row() const { return focus_row_; }
 
-void BColumnListView::SetFocusRow(int32 index, bool select) {
-  SetFocusRow(RowAt(index), select);
+void ColumnListView::set_focus_row(int32 index, bool select) {
+  set_focus_row(row_at(index), select);
 }
 
-void BColumnListView::SetFocusRow(BRow* row, bool select) {
-  if (row != nullptr && _VisibleIndexOf(row) < 0) {
+void ColumnListView::set_focus_row(Row* row, bool select) {
+  if (row != nullptr && visible_index_of(row) < 0) {
     return;
   }
 
-  fFocusRow = row;
-  fAnchorRow = row;
-  fRowView->Invalidate();
-  if (select && row != nullptr && _SelectOnly(row)) {
-    _NotifySelection();
+  focus_row_ = row;
+  anchor_row_ = row;
+  row_view_->Invalidate();
+  if (select && row != nullptr && select_only(row)) {
+    notify_selection();
   }
 }
 
-void BColumnListView::SetMouseTrackingEnabled(bool enabled) {
-  fMouseTracking = enabled;
+void ColumnListView::set_mouse_tracking_enabled(bool enabled) {
+  mouse_tracking_ = enabled;
 }
 
 // #pragma mark - selection
 
-BListViewType BColumnListView::SelectionMode() const { return fSelectionMode; }
+ListViewType ColumnListView::selection_mode() const { return selection_mode_; }
 
-void BColumnListView::SetSelectionMode(BListViewType mode) {
-  fSelectionMode = mode;
-  if (mode == BListViewType::SingleSelection) {
-    BRow* first = CurrentSelection();
-    if (first != nullptr && _SelectOnly(first)) {
-      _NotifySelection();
+void ColumnListView::set_selection_mode(ListViewType mode) {
+  selection_mode_ = mode;
+  if (mode == ListViewType::single_selection) {
+    Row* first = current_selection();
+    if (first != nullptr && select_only(first)) {
+      notify_selection();
     }
   }
 }
 
-void BColumnListView::Deselect(BRow* row) {
-  if (row == nullptr || !_Owns(row) || !row->fIsSelected) {
+void ColumnListView::deselect(Row* row) {
+  if (row == nullptr || !owns(row) || !row->is_selected_) {
     return;
   }
 
-  row->fIsSelected = false;
-  _NotifySelection();
+  row->is_selected_ = false;
+  notify_selection();
 }
 
-void BColumnListView::AddToSelection(BRow* row) {
-  if (row == nullptr || _VisibleIndexOf(row) < 0 || row->fIsSelected) {
+void ColumnListView::add_to_selection(Row* row) {
+  if (row == nullptr || visible_index_of(row) < 0 || row->is_selected_) {
     return;
   }
 
-  if (fSelectionMode == BListViewType::SingleSelection) {
-    (void)_SelectOnly(row);
+  if (selection_mode_ == ListViewType::single_selection) {
+    (void)select_only(row);
   } else {
-    row->fIsSelected = true;
+    row->is_selected_ = true;
   }
-  _NotifySelection();
+  notify_selection();
 }
 
-void BColumnListView::DeselectAll() {
-  if (_SelectOnly(nullptr)) {
-    _NotifySelection();
+void ColumnListView::deselect_all() {
+  if (select_only(nullptr)) {
+    notify_selection();
   }
 }
 
-BRow* BColumnListView::CurrentSelection(BRow* lastSelected) const {
-  const std::vector<VisibleRow>& rows = _VisibleRows();
+Row* ColumnListView::current_selection(Row* last_selected) const {
+  const std::vector<VisibleRow>& rows = visible_rows();
   std::size_t start = 0;
-  if (lastSelected != nullptr) {
-    const int32 index = _VisibleIndexOf(lastSelected);
+  if (last_selected != nullptr) {
+    const int32 index = visible_index_of(last_selected);
     if (index < 0) {
       return nullptr;
     }
@@ -414,321 +411,323 @@ BRow* BColumnListView::CurrentSelection(BRow* lastSelected) const {
   }
 
   for (std::size_t i = start; i < rows.size(); i++) {
-    if (rows[i].row->fIsSelected) {
+    if (rows[i].row->is_selected_) {
       return rows[i].row;
     }
   }
   return nullptr;
 }
 
-void BColumnListView::SelectionChanged() {
-  if (fSelectionMessage != nullptr) {
-    (void)Invoke(fSelectionMessage.get());
+void ColumnListView::selection_changed() {
+  if (selection_message_ != nullptr) {
+    (void)Invoke(selection_message_.get());
   }
 }
 
-void BColumnListView::SetSelectionMessage(std::unique_ptr<BMessage> message) {
-  fSelectionMessage = std::move(message);
+void ColumnListView::set_selection_message(std::unique_ptr<BMessage> message) {
+  selection_message_ = std::move(message);
 }
 
-BMessage* BColumnListView::SelectionMessage() const {
-  return fSelectionMessage.get();
+BMessage* ColumnListView::selection_message() const {
+  return selection_message_.get();
 }
 
-uint32 BColumnListView::SelectionCommand() const {
-  return fSelectionMessage != nullptr ? fSelectionMessage->what : 0;
+uint32 ColumnListView::selection_command() const {
+  return selection_message_ != nullptr ? selection_message_->what : 0;
 }
 
 // #pragma mark - sorting
 
-void BColumnListView::SetSortingEnabled(bool enabled) {
-  if (fSortingEnabled == enabled) {
+void ColumnListView::set_sorting_enabled(bool enabled) {
+  if (sorting_enabled_ == enabled) {
     return;
   }
 
-  fSortingEnabled = enabled;
+  sorting_enabled_ = enabled;
   if (enabled) {
-    _SortAll();
+    sort_all();
   } else {
-    _RowsChanged();
+    rows_changed();
   }
 }
 
-bool BColumnListView::SortingEnabled() const { return fSortingEnabled; }
+bool ColumnListView::sorting_enabled() const { return sorting_enabled_; }
 
-void BColumnListView::SetSortColumn(BColumn* column, bool add, bool ascending) {
-  if (column == nullptr || column->fList != this) {
+void ColumnListView::set_sort_column(Column* column, bool add, bool ascending) {
+  if (column == nullptr || column->list_ != this) {
     return;
   }
 
   if (!add) {
-    fSortColumns.clear();
+    sort_columns_.clear();
   }
-  column->fSortAscending = ascending;
-  if (std::find(fSortColumns.begin(), fSortColumns.end(), column) ==
-      fSortColumns.end()) {
-    fSortColumns.push_back(column);
+  column->sort_ascending_ = ascending;
+  if (std::find(sort_columns_.begin(), sort_columns_.end(), column) ==
+      sort_columns_.end()) {
+    sort_columns_.push_back(column);
   }
 
-  _SortAll();
+  sort_all();
 }
 
-void BColumnListView::ClearSortColumns() {
-  fSortColumns.clear();
-  _RowsChanged();
+void ColumnListView::clear_sort_columns() {
+  sort_columns_.clear();
+  rows_changed();
 }
 
-int32 BColumnListView::CountSortColumns() const {
-  return static_cast<int32>(fSortColumns.size());
+int32 ColumnListView::count_sort_columns() const {
+  return static_cast<int32>(sort_columns_.size());
 }
 
-BColumn* BColumnListView::SortColumnAt(int32 index) const {
-  if (index < 0 || index >= CountSortColumns()) {
+Column* ColumnListView::sort_column_at(int32 index) const {
+  if (index < 0 || index >= count_sort_columns()) {
     return nullptr;
   }
-  return fSortColumns[static_cast<std::size_t>(index)];
+  return sort_columns_[static_cast<std::size_t>(index)];
 }
 
-bool BColumnListView::IsSortAscending(const BColumn* column) const {
-  return column != nullptr && column->fSortAscending;
+bool ColumnListView::is_sort_ascending(const Column* column) const {
+  return column != nullptr && column->sort_ascending_;
 }
 
 // #pragma mark - status view
 
-void BColumnListView::AddStatusView(std::unique_ptr<BView> view) {
+void ColumnListView::add_status_view(std::unique_ptr<BView> view) {
   if (view == nullptr) {
     return;
   }
 
-  (void)RemoveStatusView();
+  (void)remove_status_view();
   view->SetResizingMode(kFollowLeftTop);
-  fStatusView = AddChild(std::move(view));
-  _LayoutChildren();
+  status_view_ = AddChild(std::move(view));
+  layout_children();
 }
 
-std::unique_ptr<BView> BColumnListView::RemoveStatusView() {
-  if (fStatusView == nullptr) {
+std::unique_ptr<BView> ColumnListView::remove_status_view() {
+  if (status_view_ == nullptr) {
     return nullptr;
   }
 
-  std::unique_ptr<BView> view = RemoveChild(fStatusView);
-  fStatusView = nullptr;
-  _LayoutChildren();
+  std::unique_ptr<BView> view = RemoveChild(status_view_);
+  status_view_ = nullptr;
+  layout_children();
   return view;
 }
 
 // #pragma mark - columns
 
-void BColumnListView::AddColumn(std::unique_ptr<BColumn> column,
-                                int32 logicalFieldIndex) {
-  if (column == nullptr || logicalFieldIndex < 0 || column->fList != nullptr) {
+void ColumnListView::add_column(std::unique_ptr<Column> column,
+                                int32 logical_field_index) {
+  if (column == nullptr || logical_field_index < 0 ||
+      column->list_ != nullptr) {
     return;
   }
 
-  column->fFieldID = logicalFieldIndex;
-  column->fList = this;
-  fColumns.push_back(std::move(column));
-  _RowsChanged();
+  column->field_id_ = logical_field_index;
+  column->list_ = this;
+  columns_.push_back(std::move(column));
+  rows_changed();
 }
 
-void BColumnListView::MoveColumn(BColumn* column, int32 index) {
+void ColumnListView::move_column(Column* column, int32 index) {
   const auto found =
-      std::find_if(fColumns.begin(), fColumns.end(),
-                   [column](const std::unique_ptr<BColumn>& each) {
+      std::find_if(columns_.begin(), columns_.end(),
+                   [column](const std::unique_ptr<Column>& each) {
                      return each.get() == column;
                    });
-  if (found == fColumns.end()) {
+  if (found == columns_.end()) {
     return;
   }
 
   const auto from =
-      static_cast<std::size_t>(std::distance(fColumns.begin(), found));
+      static_cast<std::size_t>(std::distance(columns_.begin(), found));
   const auto to = static_cast<std::size_t>(
-      std::clamp(index, 0, static_cast<int32>(fColumns.size()) - 1));
-  std::unique_ptr<BColumn> moved = std::move(fColumns[from]);
-  fColumns.erase(fColumns.begin() + static_cast<std::ptrdiff_t>(from));
-  fColumns.insert(fColumns.begin() + static_cast<std::ptrdiff_t>(to),
+      std::clamp(index, 0, static_cast<int32>(columns_.size()) - 1));
+  std::unique_ptr<Column> moved = std::move(columns_[from]);
+  columns_.erase(columns_.begin() + static_cast<std::ptrdiff_t>(from));
+  columns_.insert(columns_.begin() + static_cast<std::ptrdiff_t>(to),
                   std::move(moved));
-  _RowsChanged();
+  rows_changed();
 }
 
-std::unique_ptr<BColumn> BColumnListView::RemoveColumn(BColumn* column) {
+std::unique_ptr<Column> ColumnListView::remove_column(Column* column) {
   const auto found =
-      std::find_if(fColumns.begin(), fColumns.end(),
-                   [column](const std::unique_ptr<BColumn>& each) {
+      std::find_if(columns_.begin(), columns_.end(),
+                   [column](const std::unique_ptr<Column>& each) {
                      return each.get() == column;
                    });
-  if (found == fColumns.end()) {
+  if (found == columns_.end()) {
     return nullptr;
   }
 
-  std::unique_ptr<BColumn> removed = std::move(*found);
-  fColumns.erase(found);
-  std::erase(fSortColumns, column);
-  fTitleView->ForgetColumn(column);
-  fRowView->ForgetColumn(column);
-  removed->fList = nullptr;
-  _RowsChanged();
+  std::unique_ptr<Column> removed = std::move(*found);
+  columns_.erase(found);
+  std::erase(sort_columns_, column);
+  title_view_->forget_column(column);
+  row_view_->forget_column(column);
+  removed->list_ = nullptr;
+  rows_changed();
   return removed;
 }
 
-int32 BColumnListView::CountColumns() const {
-  return static_cast<int32>(fColumns.size());
+int32 ColumnListView::count_columns() const {
+  return static_cast<int32>(columns_.size());
 }
 
-BColumn* BColumnListView::ColumnAt(int32 index) const {
-  if (index < 0 || index >= CountColumns()) {
+Column* ColumnListView::column_at(int32 index) const {
+  if (index < 0 || index >= count_columns()) {
     return nullptr;
   }
-  return fColumns[static_cast<std::size_t>(index)].get();
+  return columns_[static_cast<std::size_t>(index)].get();
 }
 
-BColumn* BColumnListView::ColumnAt(gfx::Point point) const {
-  float left = fLatchWidth;
-  for (const std::unique_ptr<BColumn>& column : fColumns) {
-    if (!column->fVisible) {
+Column* ColumnListView::column_at(gfx::Point point) const {
+  float left = latch_width_;
+  for (const std::unique_ptr<Column>& column : columns_) {
+    if (!column->visible_) {
       continue;
     }
-    if (point.x >= left && point.x < left + column->fWidth) {
+    if (point.x >= left && point.x < left + column->width_) {
       return column.get();
     }
-    left += column->fWidth;
+    left += column->width_;
   }
   return nullptr;
 }
 
-void BColumnListView::SetColumnVisible(BColumn* column, bool visible) {
+void ColumnListView::set_column_visible(Column* column, bool visible) {
   if (column == nullptr) {
     return;
   }
-  if (column->fList != this) {
-    column->fVisible = visible;
+  if (column->list_ != this) {
+    column->visible_ = visible;
     return;
   }
-  if (column->fVisible == visible) {
+  if (column->visible_ == visible) {
     return;
   }
 
-  column->fVisible = visible;
-  _RowsChanged();
+  column->visible_ = visible;
+  rows_changed();
 }
 
-void BColumnListView::SetColumnVisible(int32 index, bool visible) {
-  SetColumnVisible(ColumnAt(index), visible);
+void ColumnListView::set_column_visible(int32 index, bool visible) {
+  set_column_visible(column_at(index), visible);
 }
 
-bool BColumnListView::IsColumnVisible(int32 index) const {
-  const BColumn* column = ColumnAt(index);
-  return column != nullptr && column->fVisible;
+bool ColumnListView::is_column_visible(int32 index) const {
+  const Column* column = column_at(index);
+  return column != nullptr && column->visible_;
 }
 
-void BColumnListView::SetColumnFlags(BColumnFlags flags) {
-  fColumnFlags = flags;
+void ColumnListView::set_column_flags(ColumnFlags flags) {
+  column_flags_ = flags;
 }
 
-BColumnFlags BColumnListView::ColumnFlags() const { return fColumnFlags; }
+ColumnFlags ColumnListView::column_flags() const { return column_flags_; }
 
-void BColumnListView::ResizeColumnToPreferred(int32 index) {
-  BColumn* column = ColumnAt(index);
+void ColumnListView::resize_column_to_preferred(int32 index) {
+  Column* column = column_at(index);
   if (column == nullptr) {
     return;
   }
 
   // the title in the titles' font (Haiku: the rows')
-  float width = column->fShowHeading
-                    ? column->GetPreferredWidth(nullptr, fTitleView)
+  float width = column->show_heading_
+                    ? column->get_preferred_width(nullptr, title_view_)
                     : 0.0f;
-  const bool indented = column == _FirstVisibleColumn();
+  const bool indented = column == first_visible_column();
 
   // all rows, also hidden ones: expanding must not cut fields off
   struct Pending {
-    BRow* row;
+    Row* row;
     int32 level;
   };
   std::vector<Pending> pending;
-  pending.reserve(fRows.size());
-  for (std::unique_ptr<BRow>& row : fRows) {
+  pending.reserve(rows_.size());
+  for (std::unique_ptr<Row>& row : rows_) {
     pending.push_back({row.get(), 0});
   }
   while (!pending.empty()) {
     const Pending current = pending.back();
     pending.pop_back();
-    BField* field = current.row->GetField(column->fFieldID);
-    if (field != nullptr && column->AcceptsField(field)) {
-      float fieldWidth = column->GetPreferredWidth(field, fRowView);
+    Field* field = current.row->get_field(column->field_id_);
+    if (field != nullptr && column->accepts_field(field)) {
+      float field_width = column->get_preferred_width(field, row_view_);
       if (indented) {
-        fieldWidth += static_cast<float>(current.level) * fLatchWidth;
+        field_width += static_cast<float>(current.level) * latch_width_;
       }
-      width = std::max(width, fieldWidth);
+      width = std::max(width, field_width);
     }
-    for (std::unique_ptr<BRow>& child : current.row->fChildren) {
+    for (std::unique_ptr<Row>& child : current.row->children_) {
       pending.push_back({child.get(), current.level + 1});
     }
   }
 
-  column->SetWidth(width);
+  column->set_width(width);
 }
 
-void BColumnListView::ResizeAllColumnsToPreferred() {
-  for (int32 i = 0; i < CountColumns(); i++) {
-    ResizeColumnToPreferred(i);
+void ColumnListView::resize_all_columns_to_preferred() {
+  for (int32 i = 0; i < count_columns(); i++) {
+    resize_column_to_preferred(i);
   }
 }
 
 // #pragma mark - rows
 
-BRow* BColumnListView::RowAt(int32 index, BRow* parent) const {
-  if (parent != nullptr && !_Owns(parent)) {
+Row* ColumnListView::row_at(int32 index, Row* parent) const {
+  if (parent != nullptr && !owns(parent)) {
     return nullptr;
   }
 
-  const std::vector<std::unique_ptr<BRow>>& rows = *_Siblings(parent);
+  const std::vector<std::unique_ptr<Row>>& rows = *siblings(parent);
   if (index < 0 || index >= static_cast<int32>(rows.size())) {
     return nullptr;
   }
   return rows[static_cast<std::size_t>(index)].get();
 }
 
-BRow* BColumnListView::RowAt(gfx::Point point) const {
-  const VisibleRow* row = _VisibleRowAt(point.y);
+Row* ColumnListView::row_at(gfx::Point point) const {
+  const VisibleRow* row = visible_row_at(point.y);
   return row != nullptr ? row->row : nullptr;
 }
 
-bool BColumnListView::GetRowRect(const BRow* row, gfx::Rect* rect) const {
-  const int32 index = _VisibleIndexOf(row);
+bool ColumnListView::get_row_rect(const Row* row, gfx::Rect* rect) const {
+  const int32 index = visible_index_of(row);
   if (index < 0) {
     return false;
   }
 
   if (rect != nullptr) {
-    const VisibleRow& shown = _VisibleRows()[static_cast<std::size_t>(index)];
-    *rect = {0, shown.top, std::max(_ContentWidth(), fRowView->Bounds().x1),
+    const VisibleRow& shown = visible_rows()[static_cast<std::size_t>(index)];
+    *rect = {0, shown.top, std::max(content_width(), row_view_->Bounds().x1),
              shown.top + shown.height};
   }
   return true;
 }
 
-bool BColumnListView::FindParent(const BRow* row, BRow** parent,
-                                 bool* isVisible) const {
-  if (row == nullptr || !_Owns(row) || row->fParent == nullptr) {
+bool ColumnListView::find_parent(const Row* row, Row** parent,
+                                 bool* is_visible) const {
+  if (row == nullptr || !owns(row) || row->parent_ == nullptr) {
     return false;
   }
 
   if (parent != nullptr) {
-    *parent = row->fParent;
+    *parent = row->parent_;
   }
-  if (isVisible != nullptr) {
-    *isVisible = _VisibleIndexOf(row->fParent) >= 0;
+  if (is_visible != nullptr) {
+    *is_visible = visible_index_of(row->parent_) >= 0;
   }
   return true;
 }
 
-int32 BColumnListView::IndexOf(const BRow* row) const {
-  if (row == nullptr || !_Owns(row)) {
+int32 ColumnListView::index_of(const Row* row) const {
+  if (row == nullptr || !owns(row)) {
     return -1;
   }
 
-  const std::vector<std::unique_ptr<BRow>>& siblings = *_Siblings(row->fParent);
+  const std::vector<std::unique_ptr<Row>>& siblings =
+      *this->siblings(row->parent_);
   for (std::size_t i = 0; i < siblings.size(); i++) {
     if (siblings[i].get() == row) {
       return static_cast<int32>(i);
@@ -737,42 +736,42 @@ int32 BColumnListView::IndexOf(const BRow* row) const {
   return -1;
 }
 
-int32 BColumnListView::CountRows(BRow* parent) const {
-  if (parent != nullptr && !_Owns(parent)) {
+int32 ColumnListView::count_rows(Row* parent) const {
+  if (parent != nullptr && !owns(parent)) {
     return 0;
   }
-  return static_cast<int32>(_Siblings(parent)->size());
+  return static_cast<int32>(siblings(parent)->size());
 }
 
-bool BColumnListView::AddRow(std::unique_ptr<BRow> row, BRow* parent) {
-  return AddRow(std::move(row), CountRows(parent), parent);
+bool ColumnListView::add_row(std::unique_ptr<Row> row, Row* parent) {
+  return add_row(std::move(row), count_rows(parent), parent);
 }
 
-bool BColumnListView::AddRow(std::unique_ptr<BRow> row, int32 index,
-                             BRow* parent) {
-  if (row == nullptr || row->fList != nullptr ||
-      (parent != nullptr && !_Owns(parent))) {
+bool ColumnListView::add_row(std::unique_ptr<Row> row, int32 index,
+                             Row* parent) {
+  if (row == nullptr || row->list_ != nullptr ||
+      (parent != nullptr && !owns(parent))) {
     return false;
   }
 
-  BRow* added = row.get();
+  Row* added = row.get();
   _Attach(added, parent);
-  if (_Sorting()) {
-    _SortRows(added->fChildren);
+  if (sorting()) {
+    sort_rows(added->children_);
   }
 
-  std::vector<std::unique_ptr<BRow>>& siblings = *_Siblings(parent);
-  const int32 at = _InsertIndex(siblings, added, index);
+  std::vector<std::unique_ptr<Row>>& siblings = *this->siblings(parent);
+  const int32 at = insert_index(siblings, added, index);
   siblings.insert(siblings.begin() + at, std::move(row));
-  _RowsChanged();
+  rows_changed();
   return true;
 }
 
-bool BColumnListView::AddRows(std::vector<std::unique_ptr<BRow>> rows,
-                              int32 index, BRow* parent) {
+bool ColumnListView::add_rows(std::vector<std::unique_ptr<Row>> rows,
+                              int32 index, Row* parent) {
   bool added = true;
-  for (std::unique_ptr<BRow>& row : rows) {
-    if (AddRow(std::move(row), index, parent)) {
+  for (std::unique_ptr<Row>& row : rows) {
+    if (add_row(std::move(row), index, parent)) {
       if (index >= 0) {
         index++;
       }
@@ -783,218 +782,216 @@ bool BColumnListView::AddRows(std::vector<std::unique_ptr<BRow>> rows,
   return added;
 }
 
-std::unique_ptr<BRow> BColumnListView::RemoveRow(BRow* row) {
-  bool selectionChanged = false;
-  std::unique_ptr<BRow> removed = _RemoveRow(row, &selectionChanged);
+std::unique_ptr<Row> ColumnListView::remove_row(Row* row) {
+  bool selection_changed = false;
+  std::unique_ptr<Row> removed = take_row(row, &selection_changed);
   if (removed != nullptr) {
-    _RowsChanged();
+    rows_changed();
   }
-  if (selectionChanged) {
-    _NotifySelection();
+  if (selection_changed) {
+    notify_selection();
   }
   return removed;
 }
 
-std::vector<std::unique_ptr<BRow>> BColumnListView::RemoveRows(
-    const std::vector<BRow*>& rows) {
-  std::vector<std::unique_ptr<BRow>> removed;
-  bool selectionChanged = false;
-  for (BRow* row : rows) {
-    std::unique_ptr<BRow> taken = _RemoveRow(row, &selectionChanged);
+std::vector<std::unique_ptr<Row>> ColumnListView::remove_rows(
+    const std::vector<Row*>& rows) {
+  std::vector<std::unique_ptr<Row>> removed;
+  bool selection_changed = false;
+  for (Row* row : rows) {
+    std::unique_ptr<Row> taken = take_row(row, &selection_changed);
     if (taken != nullptr) {
       removed.push_back(std::move(taken));
     }
   }
 
   if (!removed.empty()) {
-    _RowsChanged();
+    rows_changed();
   }
-  if (selectionChanged) {
-    _NotifySelection();
+  if (selection_changed) {
+    notify_selection();
   }
   return removed;
 }
 
-void BColumnListView::UpdateRow(BRow* row) {
-  if (row == nullptr || !_Owns(row)) {
+void ColumnListView::update_row(Row* row) {
+  if (row == nullptr || !owns(row)) {
     return;
   }
 
-  if (_Sorting()) {
-    std::vector<std::unique_ptr<BRow>>& siblings = *_Siblings(row->fParent);
+  if (sorting()) {
+    std::vector<std::unique_ptr<Row>>& siblings = *this->siblings(row->parent_);
     const auto found = std::find_if(
         siblings.begin(), siblings.end(),
-        [row](const std::unique_ptr<BRow>& each) { return each.get() == row; });
-    std::unique_ptr<BRow> owned = std::move(*found);
+        [row](const std::unique_ptr<Row>& each) { return each.get() == row; });
+    std::unique_ptr<Row> owned = std::move(*found);
     siblings.erase(found);
-    const int32 at = _InsertIndex(siblings, row, 0);
+    const int32 at = insert_index(siblings, row, 0);
     siblings.insert(siblings.begin() + at, std::move(owned));
   }
-  _RowsChanged();
+  rows_changed();
 }
 
-bool BColumnListView::SwapRows(int32 index1, int32 index2, BRow* parent1,
-                               BRow* parent2) {
-  if ((parent1 != nullptr && !_Owns(parent1)) ||
-      (parent2 != nullptr && !_Owns(parent2))) {
+bool ColumnListView::swap_rows(int32 index1, int32 index2, Row* parent1,
+                               Row* parent2) {
+  if ((parent1 != nullptr && !owns(parent1)) ||
+      (parent2 != nullptr && !owns(parent2))) {
     return false;
   }
 
-  std::vector<std::unique_ptr<BRow>>& rows1 = *_Siblings(parent1);
-  std::vector<std::unique_ptr<BRow>>& rows2 = *_Siblings(parent2);
+  std::vector<std::unique_ptr<Row>>& rows1 = *siblings(parent1);
+  std::vector<std::unique_ptr<Row>>& rows2 = *siblings(parent2);
   if (index1 < 0 || index1 >= static_cast<int32>(rows1.size()) || index2 < 0 ||
       index2 >= static_cast<int32>(rows2.size())) {
     return false;
   }
 
-  std::unique_ptr<BRow>& first = rows1[static_cast<std::size_t>(index1)];
-  std::unique_ptr<BRow>& second = rows2[static_cast<std::size_t>(index2)];
+  std::unique_ptr<Row>& first = rows1[static_cast<std::size_t>(index1)];
+  std::unique_ptr<Row>& second = rows2[static_cast<std::size_t>(index2)];
   if (first == second) {
     return true;
   }
   // a row cannot move below itself
-  if (IsInSubtree(parent2, first.get(), &BRow::fParent) ||
-      IsInSubtree(parent1, second.get(), &BRow::fParent)) {
+  if (is_in_subtree(parent2, first.get(), &Row::parent_) ||
+      is_in_subtree(parent1, second.get(), &Row::parent_)) {
     return false;
   }
 
   std::swap(first, second);
-  first->fParent = parent1;
-  second->fParent = parent2;
+  first->parent_ = parent1;
+  second->parent_ = parent2;
 
-  fVisibleRowsValid = false;
-  const bool selectionChanged = _DeselectHidden();
-  _RowsChanged();
-  if (selectionChanged) {
-    _NotifySelection();
+  visible_rows_valid_ = false;
+  const bool selection_changed = deselect_hidden();
+  rows_changed();
+  if (selection_changed) {
+    notify_selection();
   }
   return true;
 }
 
-void BColumnListView::Clear() {
-  const bool hadSelection = CurrentSelection() != nullptr;
-  fRowView->ForgetRow(nullptr);
-  fFocusRow = nullptr;
-  fAnchorRow = nullptr;
-  fRows.clear();
-  _RowsChanged();
-  if (hadSelection) {
-    _NotifySelection();
+void ColumnListView::clear() {
+  const bool had_selection = current_selection() != nullptr;
+  row_view_->forget_row(nullptr);
+  focus_row_ = nullptr;
+  anchor_row_ = nullptr;
+  rows_.clear();
+  rows_changed();
+  if (had_selection) {
+    notify_selection();
   }
 }
 
-void BColumnListView::InvalidateRow(BRow* /* row*/) {
+void ColumnListView::invalidate_row(Row* /* row*/) {
   // the row view is recorded as a whole
-  fRowView->Invalidate();
+  row_view_->Invalidate();
 }
 
-void BColumnListView::ScrollTo(const BRow* row) {
+void ColumnListView::ScrollTo(const Row* row) {
   gfx::Rect rect;
-  if (!GetRowRect(row, &rect)) {
+  if (!get_row_rect(row, &rect)) {
     return;
   }
 
-  const gfx::Rect bounds = fRowView->Bounds();
+  const gfx::Rect bounds = row_view_->Bounds();
   if (rect.y0 < bounds.y0) {
-    fRowView->ScrollTo({bounds.x0, rect.y0});
+    row_view_->ScrollTo({bounds.x0, rect.y0});
   } else if (rect.y1 > bounds.y1) {
-    fRowView->ScrollTo(
+    row_view_->ScrollTo(
         {bounds.x0, std::min(rect.y0, rect.y1 - bounds.height())});
   }
 }
 
 // #pragma mark - appearance
 
-void BColumnListView::SetFont(const text::Font& font,
-                              text::FontModeFlags mode) {
+void ColumnListView::SetFont(const text::Font& font, text::FontModeFlags mode) {
   BView::SetFont(font, mode);
-  SetFont(BColumnListViewFont::Row, font, mode);
-  SetFont(BColumnListViewFont::Header, font, mode);
+  SetFont(ColumnListViewFont::row, font, mode);
+  SetFont(ColumnListViewFont::header, font, mode);
 }
 
-void BColumnListView::SetFont(BColumnListViewFont which, const text::Font& font,
-                              text::FontModeFlags mode) {
-  if (which == BColumnListViewFont::Row) {
-    fRowView->SetFont(font, mode);
+void ColumnListView::SetFont(ColumnListViewFont which, const text::Font& font,
+                             text::FontModeFlags mode) {
+  if (which == ColumnListViewFont::row) {
+    row_view_->SetFont(font, mode);
   } else {
-    fTitleView->SetFont(font, mode);
+    title_view_->SetFont(font, mode);
     InvalidateLayout();
-    _LayoutChildren();
+    layout_children();
   }
   Invalidate();
 }
 
-void BColumnListView::GetFont(BColumnListViewFont which,
-                              text::Font* font) const {
-  if (which == BColumnListViewFont::Row) {
-    fRowView->GetFont(font);
+void ColumnListView::GetFont(ColumnListViewFont which, text::Font* font) const {
+  if (which == ColumnListViewFont::row) {
+    row_view_->GetFont(font);
   } else {
-    fTitleView->GetFont(font);
+    title_view_->GetFont(font);
   }
 }
 
-void BColumnListView::SetColor(BColumnListViewColor which, gfx::Color color) {
-  fColors[static_cast<std::size_t>(which)] = color;
+void ColumnListView::set_color(ColumnListViewColor which, gfx::Color color) {
+  colors_[static_cast<std::size_t>(which)] = color;
   Invalidate();
-  fTitleView->Invalidate();
-  fRowView->Invalidate();
+  title_view_->Invalidate();
+  row_view_->Invalidate();
 }
 
-void BColumnListView::ResetColors() {
-  fColors.fill(std::nullopt);
+void ColumnListView::reset_colors() {
+  colors_.fill(std::nullopt);
   Invalidate();
-  fTitleView->Invalidate();
-  fRowView->Invalidate();
+  title_view_->Invalidate();
+  row_view_->Invalidate();
 }
 
-gfx::Color BColumnListView::Color(BColumnListViewColor which) const {
-  return _Color(which, look::Palette::current());
+gfx::Color ColumnListView::color(ColumnListViewColor which) const {
+  return color_in(which, look::Palette::current());
 }
 
-gfx::Point BColumnListView::SuggestTextPosition(const BRow* row,
-                                                const BColumn* column) const {
+gfx::Point ColumnListView::suggest_text_position(const Row* row,
+                                                 const Column* column) const {
   if (column == nullptr) {
-    column = _FirstVisibleColumn();
+    column = first_visible_column();
   }
 
-  const gfx::Rect rect = GetFieldRect(row, column);
+  const gfx::Rect rect = get_field_rect(row, column);
   if (rect.is_empty()) {
     return {0, 0};
   }
   text::FontHeight height;
-  fRowView->GetFontHeight(&height);
-  return {rect.x0 + kTextMargin, ColumnTextBaseline(rect, height)};
+  row_view_->GetFontHeight(&height);
+  return {rect.x0 + text_margin, details::column_text_baseline(rect, height)};
 }
 
-gfx::Rect BColumnListView::GetFieldRect(const BRow* row,
-                                        const BColumn* column) const {
-  const int32 index = _VisibleIndexOf(row);
-  if (index < 0 || column == nullptr || column->fList != this ||
-      !column->fVisible) {
+gfx::Rect ColumnListView::get_field_rect(const Row* row,
+                                         const Column* column) const {
+  const int32 index = visible_index_of(row);
+  if (index < 0 || column == nullptr || column->list_ != this ||
+      !column->visible_) {
     return {};
   }
-  return _FieldRect(_VisibleRows()[static_cast<std::size_t>(index)], column);
+  return field_rect(visible_rows()[static_cast<std::size_t>(index)], column);
 }
 
-void BColumnListView::SetLatchWidth(float width) {
-  fLatchWidth = std::max(width, 0.0f);
-  _RowsChanged();
+void ColumnListView::set_latch_width(float width) {
+  latch_width_ = std::max(width, 0.0f);
+  rows_changed();
 }
 
-float BColumnListView::LatchWidth() const { return fLatchWidth; }
+float ColumnListView::latch_width() const { return latch_width_; }
 
-void BColumnListView::DrawLatch(BView* view, look::DrawContext& context,
-                                gfx::Rect frame, BLatchType type,
-                                BRow* /* row*/) {
-  if (type == BLatchType::None) {
+void ColumnListView::draw_latch(BView* view, look::DrawContext& context,
+                                gfx::Rect frame, LatchType type,
+                                Row* /* row*/) {
+  if (type == LatchType::none) {
     return;
   }
 
   // a square as large as the font, centered
-  const float fontSize = context.font != nullptr
-                             ? context.font->size()
-                             : context.text.font_size(text::FontRole::plain);
-  const float size = std::min({fontSize, frame.width(), frame.height()});
+  const float font_size = context.font != nullptr
+                              ? context.font->size()
+                              : context.text.font_size(text::FontRole::plain);
+  const float size = std::min({font_size, frame.width(), frame.height()});
   const float left = std::floor(frame.x0 + (frame.width() - size) / 2);
   const float top = std::floor(frame.y0 + (frame.height() - size) / 2);
   gfx::Rect latch = {left, top, left + size, top + size};
@@ -1003,22 +1000,23 @@ void BColumnListView::DrawLatch(BView* view, look::DrawContext& context,
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
   view->Look().draw_list_latch(
-      context, latch, base, type != BLatchType::Closed,
-      type == BLatchType::Pressed
+      context, latch, base, type != LatchType::closed,
+      type == LatchType::pressed
           ? look::ControlStateFlags(look::ControlState::clicked)
           : look::ControlStateFlags{},
       look::ListKind::columns);
 }
 
-void BColumnListView::DrawRowBackground(BView* view, look::DrawContext& context,
-                                        gfx::Rect frame, BRow* /* row*/,
-                                        int32 /* shownIndex*/,
-                                        look::ControlStateFlags state) {
+void ColumnListView::draw_row_background(BView* view,
+                                         look::DrawContext& context,
+                                         gfx::Rect frame, Row* /* row*/,
+                                         int32 /* shown_index*/,
+                                         look::ControlStateFlags state) {
   const look::ControlLook& look = view->Look();
   if (look.list_rows_by_look()) {
     look.draw_list_row(
         context, frame,
-        _Color(BColumnListViewColor::Background, context.palette), state,
+        color_in(ColumnListViewColor::background, context.palette), state,
         look::ListKind::columns);
     return;
   }
@@ -1026,110 +1024,111 @@ void BColumnListView::DrawRowBackground(BView* view, look::DrawContext& context,
     return;
   }
 
-  const BColumnListViewColor which =
+  const ColumnListViewColor which =
       state.Has(look::ControlState::focused)
-          ? BColumnListViewColor::Selection
-          : BColumnListViewColor::NonFocusSelection;
-  context.canvas.fill_rect(frame,
-                           gfx::Paint{.color = _Color(which, context.palette)});
+          ? ColumnListViewColor::selection
+          : ColumnListViewColor::non_focus_selection;
+  context.canvas.fill_rect(
+      frame, gfx::Paint{.color = color_in(which, context.palette)});
 }
 
-void BColumnListView::SaveState(BMessage* state) const {
+void ColumnListView::save_state(BMessage* state) const {
   if (state == nullptr) {
     return;
   }
 
-  for (const std::unique_ptr<BColumn>& column : fColumns) {
-    (void)state->AddInt32("columnID", column->fFieldID);
-    (void)state->AddFloat("columnWidth", column->fWidth);
-    (void)state->AddBool("columnVisible", column->fVisible);
+  for (const std::unique_ptr<Column>& column : columns_) {
+    (void)state->AddInt32("columnID", column->field_id_);
+    (void)state->AddFloat("columnWidth", column->width_);
+    (void)state->AddBool("columnVisible", column->visible_);
   }
-  for (const BColumn* column : fSortColumns) {
-    (void)state->AddInt32("sortID", column->fFieldID);
-    (void)state->AddBool("sortAscending", column->fSortAscending);
+  for (const Column* column : sort_columns_) {
+    (void)state->AddInt32("sortID", column->field_id_);
+    (void)state->AddBool("sortAscending", column->sort_ascending_);
   }
-  (void)state->AddBool("sortingEnabled", fSortingEnabled);
+  (void)state->AddBool("sortingEnabled", sorting_enabled_);
 }
 
-void BColumnListView::LoadState(const BMessage& state) {
+void ColumnListView::load_state(const BMessage& state) {
   auto find = [this](int32 id, std::size_t from) -> std::size_t {
-    for (std::size_t i = from; i < fColumns.size(); i++) {
-      if (fColumns[i]->fFieldID == id) {
+    for (std::size_t i = from; i < columns_.size(); i++) {
+      if (columns_[i]->field_id_ == id) {
         return i;
       }
     }
-    return fColumns.size();
+    return columns_.size();
   };
 
   // the named columns first, in their order
   std::size_t placed = 0;
   for (int32 i = 0; auto id = state.FindInt32("columnID", i); i++) {
     const std::size_t found = find(*id, placed);
-    if (found == fColumns.size()) {
+    if (found == columns_.size()) {
       continue;
     }
 
-    std::unique_ptr<BColumn> column = std::move(fColumns[found]);
-    fColumns.erase(fColumns.begin() + static_cast<std::ptrdiff_t>(found));
+    std::unique_ptr<Column> column = std::move(columns_[found]);
+    columns_.erase(columns_.begin() + static_cast<std::ptrdiff_t>(found));
     if (auto width = state.FindFloat("columnWidth", i)) {
-      column->fWidth = std::clamp(*width, column->fMinWidth, column->fMaxWidth);
+      column->width_ =
+          std::clamp(*width, column->min_width_, column->max_width_);
     }
     if (auto visible = state.FindBool("columnVisible", i)) {
-      column->fVisible = *visible;
+      column->visible_ = *visible;
     }
-    fColumns.insert(fColumns.begin() + static_cast<std::ptrdiff_t>(placed),
+    columns_.insert(columns_.begin() + static_cast<std::ptrdiff_t>(placed),
                     std::move(column));
     placed++;
   }
 
   if (state.FindInt32("sortID", 0).has_value()) {
-    fSortColumns.clear();
+    sort_columns_.clear();
     for (int32 i = 0; auto id = state.FindInt32("sortID", i); i++) {
       const std::size_t found = find(*id, 0);
-      if (found == fColumns.size()) {
+      if (found == columns_.size()) {
         continue;
       }
-      BColumn* column = fColumns[found].get();
-      if (std::find(fSortColumns.begin(), fSortColumns.end(), column) !=
-          fSortColumns.end()) {
+      Column* column = columns_[found].get();
+      if (std::find(sort_columns_.begin(), sort_columns_.end(), column) !=
+          sort_columns_.end()) {
         continue;
       }
-      column->fSortAscending =
+      column->sort_ascending_ =
           state.FindBool("sortAscending", i).value_or(true);
-      fSortColumns.push_back(column);
+      sort_columns_.push_back(column);
     }
   }
   if (auto enabled = state.FindBool("sortingEnabled")) {
-    fSortingEnabled = *enabled;
+    sorting_enabled_ = *enabled;
   }
 
-  _SortAll();
+  sort_all();
 }
 
-BView* BColumnListView::ScrollView() const { return fRowView; }
+BView* ColumnListView::scroll_view() const { return row_view_; }
 
-void BColumnListView::Refresh() {
-  if (_Sorting()) {
-    _SortAll();
+void ColumnListView::refresh() {
+  if (sorting()) {
+    sort_all();
   } else {
-    _RowsChanged();
+    rows_changed();
   }
 }
 
 // #pragma mark - BView
 
-void BColumnListView::MakeFocus(bool focus) {
+void ColumnListView::MakeFocus(bool focus) {
   if (IsFocus() == focus) {
     return;
   }
 
   BView::MakeFocus(focus);
   Invalidate();
-  fRowView->Invalidate();
+  row_view_->Invalidate();
 }
 
-void BColumnListView::Draw(look::DrawContext& context) {
-  if (fBorderStyle == BBorderStyle::None) {
+void ColumnListView::Draw(look::DrawContext& context) {
+  if (border_style_ == BBorderStyle::None) {
     return;
   }
 
@@ -1139,71 +1138,71 @@ void BColumnListView::Draw(look::DrawContext& context) {
   }
 
   gfx::Rect rect = Bounds();
-  const gfx::Rect vertical = fVerticalScrollBar->Frame();
-  const gfx::Rect horizontal = fHorizontalScrollBar != nullptr
-                                   ? fHorizontalScrollBar->Frame()
+  const gfx::Rect vertical = vertical_scroll_bar_->Frame();
+  const gfx::Rect horizontal = horizontal_scroll_bar_ != nullptr
+                                   ? horizontal_scroll_bar_->Frame()
                                    : gfx::Rect{0, 0, 0, 0};
   Look().draw_scroll_view_frame(
       context, rect, vertical, horizontal,
-      context.palette.get(look::ColorRole::panel_background), fBorderStyle,
+      context.palette.get(look::ColorRole::panel_background), border_style_,
       flags);
 }
 
-void BColumnListView::AttachedToWindow() {
+void ColumnListView::AttachedToWindow() {
   BView::AttachedToWindow();
   if (!Messenger().IsValid()) {
     SetTarget(BMessenger(Window()));
   }
   // the window's look may make the rows higher
-  fVisibleRowsValid = false;
-  _LayoutChildren();
+  visible_rows_valid_ = false;
+  layout_children();
 }
 
-void BColumnListView::AllAttached() {
+void ColumnListView::AllAttached() {
   BView::AllAttached();
   // NewGUI: the bars ask the window's look whether they lie over the rows
   // (18.15), so after they are attached
-  _LayoutChildren();
+  layout_children();
 }
 
-void BColumnListView::MessageReceived(BMessage* message) {
+void ColumnListView::MessageReceived(BMessage* message) {
   // NewGUI: the new look may lay the bars over the rows (18.15) and make
   // the rows higher
   if (message->what == kLookChanged) {
-    fVisibleRowsValid = false;
-    _LayoutChildren();
+    visible_rows_valid_ = false;
+    layout_children();
   }
   BView::MessageReceived(message);
 }
 
-void BColumnListView::WindowActivated(bool active) {
+void ColumnListView::WindowActivated(bool active) {
   BView::WindowActivated(active);
   Invalidate();
-  fRowView->Invalidate();
+  row_view_->Invalidate();
 }
 
-void BColumnListView::FrameResized(float newWidth, float newHeight) {
-  BView::FrameResized(newWidth, newHeight);
-  _LayoutChildren();
+void ColumnListView::FrameResized(float new_width, float new_height) {
+  BView::FrameResized(new_width, new_height);
+  layout_children();
 }
 
-void BColumnListView::KeyDown(std::string_view bytes) {
+void ColumnListView::KeyDown(std::string_view bytes) {
   if (bytes.empty()) {
     return BView::KeyDown(bytes);
   }
 
-  const BModifierFlags modifiers = _Modifiers();
-  const std::vector<VisibleRow>& rows = _VisibleRows();
+  const BModifierFlags modifiers = this->modifiers();
+  const std::vector<VisibleRow>& rows = visible_rows();
   const auto last = static_cast<int32>(rows.size()) - 1;
-  const int32 focus = _VisibleIndexOf(fFocusRow);
+  const int32 focus = visible_index_of(focus_row_);
 
   switch (bytes[0]) {
     case keys::kUpArrow:
-      _MoveFocus(focus < 0 ? 0 : focus - 1, modifiers);
+      move_focus(focus < 0 ? 0 : focus - 1, modifiers);
       break;
 
     case keys::kDownArrow:
-      _MoveFocus(focus < 0 ? 0 : focus + 1, modifiers);
+      move_focus(focus < 0 ? 0 : focus + 1, modifiers);
       break;
 
     case keys::kPageUp:
@@ -1211,66 +1210,66 @@ void BColumnListView::KeyDown(std::string_view bytes) {
       if (rows.empty()) {
         break;
       }
-      const float page = fRowView->Bounds().height();
+      const float page = row_view_->Bounds().height();
       const float from =
           focus < 0 ? 0 : rows[static_cast<std::size_t>(focus)].top;
       const float y = bytes[0] == keys::kPageUp ? from - page : from + page;
-      const VisibleRow* target = _VisibleRowAt(y);
+      const VisibleRow* target = visible_row_at(y);
       int32 index = y < 0 ? 0 : last;
       if (target != nullptr) {
-        index = _VisibleIndexOf(target->row);
+        index = visible_index_of(target->row);
       }
-      _MoveFocus(index, modifiers);
+      move_focus(index, modifiers);
       break;
     }
 
     case keys::kHome:
-      _MoveFocus(0, modifiers);
+      move_focus(0, modifiers);
       break;
 
     case keys::kEnd:
-      _MoveFocus(last, modifiers);
+      move_focus(last, modifiers);
       break;
 
     case keys::kLeftArrow:
-      if (fFocusRow == nullptr) {
+      if (focus_row_ == nullptr) {
         break;
       }
-      if (fFocusRow->HasLatch() && fFocusRow->fIsExpanded) {
-        ExpandOrCollapse(fFocusRow, false);
-      } else if (fFocusRow->fParent != nullptr) {
-        _MoveFocus(_VisibleIndexOf(fFocusRow->fParent), modifiers);
+      if (focus_row_->has_latch() && focus_row_->is_expanded_) {
+        expand_or_collapse(focus_row_, false);
+      } else if (focus_row_->parent_ != nullptr) {
+        move_focus(visible_index_of(focus_row_->parent_), modifiers);
       }
       break;
 
     case keys::kRightArrow:
-      if (fFocusRow == nullptr || !fFocusRow->HasLatch()) {
+      if (focus_row_ == nullptr || !focus_row_->has_latch()) {
         break;
       }
-      if (!fFocusRow->fIsExpanded) {
-        ExpandOrCollapse(fFocusRow, true);
+      if (!focus_row_->is_expanded_) {
+        expand_or_collapse(focus_row_, true);
       } else {
-        _MoveFocus(focus + 1, modifiers);
+        move_focus(focus + 1, modifiers);
       }
       break;
 
     case keys::kSpace: {
-      if (fFocusRow == nullptr) {
+      if (focus_row_ == nullptr) {
         break;
       }
-      fAnchorRow = fFocusRow;
-      if (fSelectionMode == BListViewType::MultipleSelection) {
-        fFocusRow->fIsSelected = !fFocusRow->fIsSelected;
-        _NotifySelection();
-      } else if (_SelectOnly(fFocusRow)) {
-        _NotifySelection();
+      anchor_row_ = focus_row_;
+      if (selection_mode_ == ListViewType::multiple_selection) {
+        focus_row_->is_selected_ = !focus_row_->is_selected_;
+        notify_selection();
+      } else if (select_only(focus_row_)) {
+        notify_selection();
       }
       break;
     }
 
     case keys::kEnter:
-      if (CurrentSelection() != nullptr) {
-        ItemInvoked();
+      if (current_selection() != nullptr) {
+        item_invoked();
       }
       break;
 
@@ -1280,45 +1279,45 @@ void BColumnListView::KeyDown(std::string_view bytes) {
   }
 }
 
-gfx::Size BColumnListView::MinSize() {
-  const float border = BorderSize(fBorderStyle);
+gfx::Size ColumnListView::MinSize() {
+  const float border = border_size_of(border_style_);
   const text::TextSystem& text = text::TextSystem::get_default();
-  const float scrollBar =
-      _BarsOverlay() ? 0.0f
+  const float scroll_bar =
+      bars_overlay() ? 0.0f
                      : Look().scroll_bar_width(text, BOrientation::Vertical);
-  const float horizontal = _BottomRowHeight();
+  const float horizontal = bottom_row_height();
   const float status =
-      fStatusView != nullptr ? fStatusView->Frame().width() : 0.0f;
+      status_view_ != nullptr ? status_view_->Frame().width() : 0.0f;
   return layout::LayoutUtils::compose_size(
       ExplicitMinSize(),
-      {2 * border + fLatchWidth + scrollBar + status + 2 * kTextMargin,
-       2 * border + _TitleHeight() + _DefaultRowHeight() + horizontal});
+      {2 * border + latch_width_ + scroll_bar + status + 2 * text_margin,
+       2 * border + title_height() + default_row_height() + horizontal});
 }
 
-gfx::Size BColumnListView::PreferredSize() {
-  const float border = BorderSize(fBorderStyle);
+gfx::Size ColumnListView::PreferredSize() {
+  const float border = border_size_of(border_style_);
   const text::TextSystem& text = text::TextSystem::get_default();
-  const float scrollBar =
-      _BarsOverlay() ? 0.0f
+  const float scroll_bar =
+      bars_overlay() ? 0.0f
                      : Look().scroll_bar_width(text, BOrientation::Vertical);
-  const float horizontal = _BottomRowHeight();
+  const float horizontal = bottom_row_height();
   return layout::LayoutUtils::compose_size(
       ExplicitPreferredSize(),
-      {2 * border + _ContentWidth() + scrollBar,
-       2 * border + _TitleHeight() + kPreferredRows * _DefaultRowHeight() +
+      {2 * border + content_width() + scroll_bar,
+       2 * border + title_height() + preferred_rows * default_row_height() +
            horizontal});
 }
 
-gfx::Size BColumnListView::MaxSize() {
+gfx::Size ColumnListView::MaxSize() {
   return layout::LayoutUtils::compose_size(
       ExplicitMaxSize(), {layout::size_unlimited, layout::size_unlimited});
 }
 
-void BColumnListView::DoLayout() { _LayoutChildren(); }
+void ColumnListView::DoLayout() { layout_children(); }
 
 // #pragma mark - accessibility
 
-void BColumnListView::GetAccessibleInfo(
+void ColumnListView::GetAccessibleInfo(
     accessibility::AccessibleInfo* info) const {
   BView::GetAccessibleInfo(info);
   if (info == nullptr) {
@@ -1326,148 +1325,149 @@ void BColumnListView::GetAccessibleInfo(
   }
 
   const bool tree = std::any_of(
-      fRows.begin(), fRows.end(),
-      [](const std::unique_ptr<BRow>& row) { return !row->fChildren.empty(); });
+      rows_.begin(), rows_.end(),
+      [](const std::unique_ptr<Row>& row) { return !row->children_.empty(); });
   info->role = tree ? accessibility::AccessibleRole::tree_table
                     : accessibility::AccessibleRole::table;
-  info->row_count = static_cast<std::int32_t>(_VisibleRows().size()) + 1;
-  info->column_count = _CountVisibleColumns();
+  info->row_count = static_cast<std::int32_t>(visible_rows().size()) + 1;
+  info->column_count = count_visible_columns();
 }
 
-void BColumnListView::GetAccessibleItems(
+void ColumnListView::GetAccessibleItems(
     std::vector<accessibility::AccessibleItem>* items) const {
   if (items == nullptr) {
     return;
   }
 
-  std::vector<BColumn*> columns;
-  for (const std::unique_ptr<BColumn>& column : fColumns) {
-    if (column->fVisible) {
+  std::vector<Column*> columns;
+  for (const std::unique_ptr<Column>& column : columns_) {
+    if (column->visible_) {
       columns.push_back(column.get());
     }
   }
-  accessibility::AccessibleInfo listInfo;
-  GetAccessibleInfo(&listInfo);
-  const bool tree = listInfo.role == accessibility::AccessibleRole::tree_table;
+  accessibility::AccessibleInfo list_info;
+  GetAccessibleInfo(&list_info);
+  const bool tree = list_info.role == accessibility::AccessibleRole::tree_table;
 
   // the titles: a row of column headers
   accessibility::AccessibleItem titles;
   titles.info.role = accessibility::AccessibleRole::row;
   titles.info.row_index = 0;
-  titles.frame = fTitleView->Frame();
+  titles.frame = title_view_->Frame();
   items->push_back(std::move(titles));
-  const gfx::Rect titleBounds = fTitleView->Bounds();
+  const gfx::Rect title_bounds = title_view_->Bounds();
   for (std::size_t j = 0; j < columns.size(); j++) {
     accessibility::AccessibleItem header;
     header.info.role = accessibility::AccessibleRole::column_header;
-    columns[j]->GetColumnName(&header.info.name);
+    columns[j]->get_column_name(&header.info.name);
     header.info.row_index = 0;
     header.info.column_index = static_cast<std::int32_t>(j);
-    if (fSortingEnabled) {
+    if (sorting_enabled_) {
       header.info.actions |= accessibility::AccessibleAction::click;
     }
-    const float left = _ColumnLeft(columns[j]);
-    header.frame = fTitleView->ConvertToParent(gfx::Rect{
-        left, titleBounds.y0, left + columns[j]->fWidth, titleBounds.y1});
+    const float left = column_left(columns[j]);
+    header.frame = title_view_->ConvertToParent(gfx::Rect{
+        left, title_bounds.y0, left + columns[j]->width_, title_bounds.y1});
     header.parent = 0;
     items->push_back(std::move(header));
   }
 
   // the rows, with a cell for each column
-  const std::vector<VisibleRow>& rows = _VisibleRows();
-  const float width = std::max(_ContentWidth(), fRowView->Bounds().x1);
+  const std::vector<VisibleRow>& rows = visible_rows();
+  const float width = std::max(content_width(), row_view_->Bounds().x1);
   for (std::size_t k = 0; k < rows.size(); k++) {
     const VisibleRow& shown = rows[k];
-    BRow* row = shown.row;
+    Row* row = shown.row;
     accessibility::AccessibleItem entry;
     entry.info.role = accessibility::AccessibleRole::row;
     entry.info.row_index = static_cast<std::int32_t>(k) + 1;
     if (tree) {
       entry.info.level = shown.level + 1;
     }
-    if (row->fIsSelected) {
+    if (row->is_selected_) {
       entry.info.states |= accessibility::AccessibleState::selected;
     }
-    if (row == fFocusRow) {
+    if (row == focus_row_) {
       entry.info.states |= accessibility::AccessibleState::focused;
     }
     entry.info.actions = accessibility::AccessibleAction::click |
                          accessibility::AccessibleAction::focus;
-    if (row->HasLatch()) {
-      entry.info.states |= row->fIsExpanded
+    if (row->has_latch()) {
+      entry.info.states |= row->is_expanded_
                                ? accessibility::AccessibleState::expanded
                                : accessibility::AccessibleState::collapsed;
-      entry.info.actions |= row->fIsExpanded
+      entry.info.actions |= row->is_expanded_
                                 ? accessibility::AccessibleAction::collapse
                                 : accessibility::AccessibleAction::expand;
     }
-    entry.frame = fRowView->ConvertToParent(
+    entry.frame = row_view_->ConvertToParent(
         gfx::Rect{0, shown.top, width, shown.top + shown.height});
-    const auto rowItem = static_cast<std::int32_t>(items->size());
+    const auto row_item = static_cast<std::int32_t>(items->size());
     items->push_back(std::move(entry));
 
     for (std::size_t j = 0; j < columns.size(); j++) {
       accessibility::AccessibleItem cell;
       cell.info.role = accessibility::AccessibleRole::cell;
-      BField* field = row->GetField(columns[j]->fFieldID);
-      if (field != nullptr && columns[j]->AcceptsField(field)) {
-        columns[j]->GetFieldText(field, &cell.info.name);
+      Field* field = row->get_field(columns[j]->field_id_);
+      if (field != nullptr && columns[j]->accepts_field(field)) {
+        columns[j]->get_field_text(field, &cell.info.name);
       }
       cell.info.row_index = static_cast<std::int32_t>(k) + 1;
       cell.info.column_index = static_cast<std::int32_t>(j);
-      cell.frame = fRowView->ConvertToParent(_FieldRect(shown, columns[j]));
-      cell.parent = rowItem;
+      cell.frame = row_view_->ConvertToParent(field_rect(shown, columns[j]));
+      cell.parent = row_item;
       items->push_back(std::move(cell));
     }
   }
 }
 
-std::expected<void, Error> BColumnListView::PerformAccessibleItemAction(
+std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
     int32 index, accessibility::AccessibleAction action,
     const BMessage& /* data*/) {
-  std::vector<BColumn*> columns;
-  for (const std::unique_ptr<BColumn>& column : fColumns) {
-    if (column->fVisible) {
+  std::vector<Column*> columns;
+  for (const std::unique_ptr<Column>& column : columns_) {
+    if (column->visible_) {
       columns.push_back(column.get());
     }
   }
-  const auto perRow = static_cast<int32>(columns.size()) + 1;
+  const auto per_row = static_cast<int32>(columns.size()) + 1;
   if (index < 0) {
     return Failure(ErrorCode::NotFound, "no such item");
   }
 
   // the titles' row and its column headers
-  if (index < perRow) {
+  if (index < per_row) {
     if (index == 0 || action != accessibility::AccessibleAction::click ||
-        !fSortingEnabled) {
+        !sorting_enabled_) {
       return Failure(ErrorCode::NotSupported,
                      "the item does not take this action");
     }
-    _TitleClicked(columns[static_cast<std::size_t>(index - 1)], {});
+    title_clicked(columns[static_cast<std::size_t>(index - 1)], {});
     return {};
   }
 
   // a row or one of its cells
-  const std::vector<VisibleRow>& rows = _VisibleRows();
-  const auto shown = static_cast<std::size_t>((index - perRow) / perRow);
+  const std::vector<VisibleRow>& rows = visible_rows();
+  const auto shown = static_cast<std::size_t>((index - per_row) / per_row);
   if (shown >= rows.size()) {
     return Failure(ErrorCode::NotFound, "no such item");
   }
-  BRow* row = rows[shown].row;
+  Row* row = rows[shown].row;
   switch (action) {
     case accessibility::AccessibleAction::click:
-      _ClickRow(row, {});
+      click_row(row, {});
       return {};
     case accessibility::AccessibleAction::focus:
       MakeFocus(true);
-      SetFocusRow(row);
+      set_focus_row(row);
       return {};
     case accessibility::AccessibleAction::expand:
     case accessibility::AccessibleAction::collapse:
-      if (!row->HasLatch()) {
+      if (!row->has_latch()) {
         return Failure(ErrorCode::NotSupported, "the row has no subrows");
       }
-      ExpandOrCollapse(row, action == accessibility::AccessibleAction::expand);
+      expand_or_collapse(row,
+                         action == accessibility::AccessibleAction::expand);
       return {};
     default:
       return Failure(ErrorCode::NotSupported,
@@ -1477,140 +1477,143 @@ std::expected<void, Error> BColumnListView::PerformAccessibleItemAction(
 
 // #pragma mark - private
 
-void BColumnListView::_Init(BBorderStyle border, bool showHorizontalScrollBar) {
-  fBorderStyle = border;
+void ColumnListView::init(BBorderStyle border,
+                          bool show_horizontal_scroll_bar) {
+  border_style_ = border;
   SetViewUIColor(look::ColorRole::panel_background);
 
-  fRowView = static_cast<ColumnRowView*>(
-      AddChild(std::make_unique<ColumnRowView>(this)));
-  fTitleView = static_cast<ColumnTitleView*>(
-      AddChild(std::make_unique<ColumnTitleView>(this)));
+  row_view_ = static_cast<details::ColumnRowView*>(
+      AddChild(std::make_unique<details::ColumnRowView>(this)));
+  title_view_ = static_cast<details::ColumnTitleView*>(
+      AddChild(std::make_unique<details::ColumnTitleView>(this)));
 
-  fVerticalScrollBar =
-      static_cast<BScrollBar*>(AddChild(std::make_unique<BScrollBar>(
-          gfx::Rect{0, 0, 14, 14}, "vertical", fRowView, 0.0f, 0.0f,
+  vertical_scroll_bar_ = static_cast<widgets::ScrollBar*>(
+      AddChild(std::make_unique<widgets::ScrollBar>(
+          gfx::Rect{0, 0, 14, 14}, "vertical", row_view_, 0.0f, 0.0f,
           BOrientation::Vertical)));
-  fVerticalScrollBar->SetResizingMode(kFollowLeftTop);
-  if (showHorizontalScrollBar) {
-    fHorizontalScrollBar = static_cast<BScrollBar*>(
-        AddChild(std::make_unique<ColumnScrollBar>(fRowView, fTitleView)));
-    fHorizontalScrollBar->SetResizingMode(kFollowLeftTop);
+  vertical_scroll_bar_->SetResizingMode(kFollowLeftTop);
+  if (show_horizontal_scroll_bar) {
+    horizontal_scroll_bar_ = static_cast<widgets::ScrollBar*>(AddChild(
+        std::make_unique<details::ColumnScrollBar>(row_view_, title_view_)));
+    horizontal_scroll_bar_->SetResizingMode(kFollowLeftTop);
   }
 
-  _LayoutChildren();
+  layout_children();
 }
 
-void BColumnListView::_LayoutChildren() {
+void ColumnListView::layout_children() {
   const gfx::Rect bounds = Bounds();
-  const float border = BorderSize(fBorderStyle);
+  const float border = border_size_of(border_style_);
   const text::TextSystem& text = text::TextSystem::get_default();
-  const float scrollBar = Look().scroll_bar_width(text, BOrientation::Vertical);
+  const float scroll_bar =
+      Look().scroll_bar_width(text, BOrientation::Vertical);
   const float horizontal =
-      fHorizontalScrollBar != nullptr
+      horizontal_scroll_bar_ != nullptr
           ? Look().scroll_bar_width(text, BOrientation::Horizontal)
           : 0.0f;
-  const float titleHeight = _TitleHeight();
+  const float title_height = this->title_height();
   const float left = border;
   const float top = border;
   const float right = bounds.width() - border;
   const float bottom = bounds.height() - border;
-  const float barHeight =
-      std::max(bottom - horizontal - top - titleHeight, 0.0f);
+  const float bar_height =
+      std::max(bottom - horizontal - top - title_height, 0.0f);
   // NewGUI: the rows under the bars when the look lays them over the
-  // content, as a BScrollView's target (18.15); the bars keep their place,
+  // content, as a ScrollView's target (18.15); the bars keep their place,
   // drawn over the rows (they are later children)
-  const bool overlay = _BarsOverlay();
-  const float rowsHeight =
-      std::max(bottom - _BottomRowHeight() - top - titleHeight, 0.0f);
-  const float rowsRight = overlay ? right : right - scrollBar;
+  const bool overlay = bars_overlay();
+  const float rows_height =
+      std::max(bottom - bottom_row_height() - top - title_height, 0.0f);
+  const float rows_right = overlay ? right : right - scroll_bar;
 
-  fTitleView->MoveTo({left, top});
-  fTitleView->ResizeTo(std::max(right - left, 0.0f), titleHeight);
-  fRowView->MoveTo({left, top + titleHeight});
-  fRowView->ResizeTo(std::max(rowsRight - left, 0.0f), rowsHeight);
-  fVerticalScrollBar->MoveTo({right - scrollBar, top + titleHeight});
-  fVerticalScrollBar->ResizeTo(scrollBar, barHeight);
+  title_view_->MoveTo({left, top});
+  title_view_->ResizeTo(std::max(right - left, 0.0f), title_height);
+  row_view_->MoveTo({left, top + title_height});
+  row_view_->ResizeTo(std::max(rows_right - left, 0.0f), rows_height);
+  vertical_scroll_bar_->MoveTo({right - scroll_bar, top + title_height});
+  vertical_scroll_bar_->ResizeTo(scroll_bar, bar_height);
 
   const float status =
-      fStatusView != nullptr ? fStatusView->Frame().width() : 0.0f;
-  if (fStatusView != nullptr) {
-    fStatusView->MoveTo({left, bottom - horizontal});
-    fStatusView->ResizeTo(status, horizontal);
+      status_view_ != nullptr ? status_view_->Frame().width() : 0.0f;
+  if (status_view_ != nullptr) {
+    status_view_->MoveTo({left, bottom - horizontal});
+    status_view_->ResizeTo(status, horizontal);
   }
-  if (fHorizontalScrollBar != nullptr) {
-    fHorizontalScrollBar->MoveTo({left + status, bottom - horizontal});
-    fHorizontalScrollBar->ResizeTo(
-        std::max(right - scrollBar - left - status, 0.0f), horizontal);
+  if (horizontal_scroll_bar_ != nullptr) {
+    horizontal_scroll_bar_->MoveTo({left + status, bottom - horizontal});
+    horizontal_scroll_bar_->ResizeTo(
+        std::max(right - scroll_bar - left - status, 0.0f), horizontal);
   }
 
-  _FixScrollBars();
+  fix_scroll_bars();
   Invalidate();
 }
 
 // NewGUI: whether the look lays the scroll bars over the rows (18.15).
-bool BColumnListView::_BarsOverlay() const {
-  return fVerticalScrollBar != nullptr && fVerticalScrollBar->IsOverlay();
+bool ColumnListView::bars_overlay() const {
+  return vertical_scroll_bar_ != nullptr && vertical_scroll_bar_->is_overlay();
 }
 
 // The room below the rows: the horizontal bar's, unless it lies over the
 // rows; with a status view beside it the row stays.
-float BColumnListView::_BottomRowHeight() const {
-  if (fHorizontalScrollBar == nullptr ||
-      (_BarsOverlay() && fStatusView == nullptr)) {
+float ColumnListView::bottom_row_height() const {
+  if (horizontal_scroll_bar_ == nullptr ||
+      (bars_overlay() && status_view_ == nullptr)) {
     return 0;
   }
   return Look().scroll_bar_width(text::TextSystem::get_default(),
                                  BOrientation::Horizontal);
 }
 
-void BColumnListView::_RowsChanged() {
-  fVisibleRowsValid = false;
-  _FixScrollBars();
-  fTitleView->Invalidate();
-  fRowView->Invalidate();
+void ColumnListView::rows_changed() {
+  visible_rows_valid_ = false;
+  fix_scroll_bars();
+  title_view_->Invalidate();
+  row_view_->Invalidate();
 }
 
-void BColumnListView::_FixScrollBars() {
-  const gfx::Rect bounds = fRowView->Bounds();
+void ColumnListView::fix_scroll_bars() {
+  const gfx::Rect bounds = row_view_->Bounds();
 
-  const float height = _ContentHeight();
+  const float height = content_height();
   if (height <= bounds.height()) {
-    fVerticalScrollBar->SetRange(0, 0);
+    vertical_scroll_bar_->set_range(0, 0);
   } else {
-    fVerticalScrollBar->SetRange(0, height - bounds.height());
-    fVerticalScrollBar->SetProportion(bounds.height() / height);
+    vertical_scroll_bar_->set_range(0, height - bounds.height());
+    vertical_scroll_bar_->set_proportion(bounds.height() / height);
   }
-  fVerticalScrollBar->SetSteps(std::ceil(_DefaultRowHeight()), bounds.height());
+  vertical_scroll_bar_->set_steps(std::ceil(default_row_height()),
+                                  bounds.height());
 
-  if (fHorizontalScrollBar == nullptr) {
+  if (horizontal_scroll_bar_ == nullptr) {
     return;
   }
 
-  const float width = _ContentWidth();
+  const float width = content_width();
   if (width <= bounds.width()) {
-    fHorizontalScrollBar->SetRange(0, 0);
+    horizontal_scroll_bar_->set_range(0, 0);
   } else {
-    fHorizontalScrollBar->SetRange(0, width - bounds.width());
-    fHorizontalScrollBar->SetProportion(bounds.width() / width);
+    horizontal_scroll_bar_->set_range(0, width - bounds.width());
+    horizontal_scroll_bar_->set_proportion(bounds.width() / width);
   }
-  fHorizontalScrollBar->SetSteps(kTextMargin, bounds.width());
+  horizontal_scroll_bar_->set_steps(text_margin, bounds.width());
 }
 
-const std::vector<BColumnListView::VisibleRow>& BColumnListView::_VisibleRows()
+const std::vector<ColumnListView::VisibleRow>& ColumnListView::visible_rows()
     const {
-  if (fVisibleRowsValid) {
-    return fVisibleRows;
+  if (visible_rows_valid_) {
+    return visible_rows_;
   }
 
-  fVisibleRows.clear();
+  visible_rows_.clear();
   float top = 0;
 
   // depth first, without recursion: deep trees must not exhaust the stack
   struct Level {
-    const std::vector<std::unique_ptr<BRow>>* rows;
+    const std::vector<std::unique_ptr<Row>>* rows;
     std::size_t next;
   };
-  std::vector<Level> stack = {{&fRows, 0}};
+  std::vector<Level> stack = {{&rows_, 0}};
   while (!stack.empty()) {
     Level& level = stack.back();
     if (level.next >= level.rows->size()) {
@@ -1618,27 +1621,27 @@ const std::vector<BColumnListView::VisibleRow>& BColumnListView::_VisibleRows()
       continue;
     }
 
-    BRow* row = (*level.rows)[level.next++].get();
+    Row* row = (*level.rows)[level.next++].get();
     // NewGUI (18.17): as high as the look makes the row
-    const float height = Look().list_row_height(row->fHeight);
-    fVisibleRows.push_back(
+    const float height = Look().list_row_height(row->height_);
+    visible_rows_.push_back(
         {row, top, static_cast<int32>(stack.size()) - 1, height});
     top += height;
-    if (row->fIsExpanded && !row->fChildren.empty()) {
-      stack.push_back({&row->fChildren, 0});
+    if (row->is_expanded_ && !row->children_.empty()) {
+      stack.push_back({&row->children_, 0});
     }
   }
 
-  fVisibleRowsValid = true;
-  return fVisibleRows;
+  visible_rows_valid_ = true;
+  return visible_rows_;
 }
 
-int32 BColumnListView::_VisibleIndexOf(const BRow* row) const {
-  if (row == nullptr || row->fList != this) {
+int32 ColumnListView::visible_index_of(const Row* row) const {
+  if (row == nullptr || row->list_ != this) {
     return -1;
   }
 
-  const std::vector<VisibleRow>& rows = _VisibleRows();
+  const std::vector<VisibleRow>& rows = visible_rows();
   for (std::size_t i = 0; i < rows.size(); i++) {
     if (rows[i].row == row) {
       return static_cast<int32>(i);
@@ -1647,9 +1650,9 @@ int32 BColumnListView::_VisibleIndexOf(const BRow* row) const {
   return -1;
 }
 
-const BColumnListView::VisibleRow* BColumnListView::_VisibleRowAt(
+const ColumnListView::VisibleRow* ColumnListView::visible_row_at(
     float y) const {
-  const std::vector<VisibleRow>& rows = _VisibleRows();
+  const std::vector<VisibleRow>& rows = visible_rows();
   const auto after = std::upper_bound(
       rows.begin(), rows.end(), y,
       [](float value, const VisibleRow& row) { return value < row.top; });
@@ -1664,152 +1667,152 @@ const BColumnListView::VisibleRow* BColumnListView::_VisibleRowAt(
   return &row;
 }
 
-float BColumnListView::_ContentWidth() const {
-  float width = fLatchWidth;
-  for (const std::unique_ptr<BColumn>& column : fColumns) {
-    if (column->fVisible) {
-      width += column->fWidth;
+float ColumnListView::content_width() const {
+  float width = latch_width_;
+  for (const std::unique_ptr<Column>& column : columns_) {
+    if (column->visible_) {
+      width += column->width_;
     }
   }
   return width;
 }
 
-float BColumnListView::_ContentHeight() const {
-  const std::vector<VisibleRow>& rows = _VisibleRows();
+float ColumnListView::content_height() const {
+  const std::vector<VisibleRow>& rows = visible_rows();
   if (rows.empty()) {
     return 0;
   }
   return rows.back().top + rows.back().height;
 }
 
-float BColumnListView::_ColumnLeft(const BColumn* column) const {
-  float left = fLatchWidth;
-  for (const std::unique_ptr<BColumn>& each : fColumns) {
-    if (!each->fVisible) {
+float ColumnListView::column_left(const Column* column) const {
+  float left = latch_width_;
+  for (const std::unique_ptr<Column>& each : columns_) {
+    if (!each->visible_) {
       continue;
     }
     if (each.get() == column) {
       return left;
     }
-    left += each->fWidth;
+    left += each->width_;
   }
   return -1;
 }
 
-BColumn* BColumnListView::_FirstVisibleColumn() const {
-  for (const std::unique_ptr<BColumn>& column : fColumns) {
-    if (column->fVisible) {
+Column* ColumnListView::first_visible_column() const {
+  for (const std::unique_ptr<Column>& column : columns_) {
+    if (column->visible_) {
       return column.get();
     }
   }
   return nullptr;
 }
 
-gfx::Rect BColumnListView::_LatchRect(const VisibleRow& row) const {
-  const float left = static_cast<float>(row.level) * fLatchWidth;
-  return {left, row.top, left + fLatchWidth, row.top + row.height};
+gfx::Rect ColumnListView::latch_rect(const VisibleRow& row) const {
+  const float left = static_cast<float>(row.level) * latch_width_;
+  return {left, row.top, left + latch_width_, row.top + row.height};
 }
 
-gfx::Rect BColumnListView::_FieldRect(const VisibleRow& row,
-                                      const BColumn* column) const {
-  const float left = _ColumnLeft(column);
+gfx::Rect ColumnListView::field_rect(const VisibleRow& row,
+                                     const Column* column) const {
+  const float left = column_left(column);
   if (left < 0) {
     return {};
   }
 
-  gfx::Rect rect = {left, row.top, left + column->fWidth, row.top + row.height};
-  if (column == _FirstVisibleColumn()) {
+  gfx::Rect rect = {left, row.top, left + column->width_, row.top + row.height};
+  if (column == first_visible_column()) {
     rect.x0 = std::min(rect.x1,
-                       rect.x0 + static_cast<float>(row.level) * fLatchWidth);
+                       rect.x0 + static_cast<float>(row.level) * latch_width_);
   }
   return rect;
 }
 
-float BColumnListView::_TitleHeight() const {
+float ColumnListView::title_height() const {
   // a line of the titles' font
   text::FontHeight height;
-  if (fTitleView != nullptr) {
-    fTitleView->GetFontHeight(&height);
+  if (title_view_ != nullptr) {
+    title_view_->GetFontHeight(&height);
   } else {
     height = text::TextSystem::get_default().height(text::FontRole::plain);
   }
   // NewGUI (18.17): as high as the look makes it
   return Look().column_title_height(std::ceil(height.ascent) +
                                     std::ceil(height.descent) +
-                                    std::ceil(height.leading) + kTitleExtra);
+                                    std::ceil(height.leading) + title_extra);
 }
 
-float BColumnListView::_DefaultRowHeight() const {
-  return Look().list_row_height(DefaultRowHeight());
+float ColumnListView::default_row_height() const {
+  return Look().list_row_height(plain_row_height());
 }
 
-gfx::Color BColumnListView::_Color(BColumnListViewColor which,
-                                   const look::Palette& palette) const {
+gfx::Color ColumnListView::color_in(ColumnListViewColor which,
+                                    const look::Palette& palette) const {
   const std::optional<gfx::Color>& set =
-      fColors[static_cast<std::size_t>(which)];
+      colors_[static_cast<std::size_t>(which)];
   if (set.has_value()) {
     return *set;
   }
 
   switch (which) {
-    case BColumnListViewColor::Background:
+    case ColumnListViewColor::background:
       return palette.get(look::ColorRole::list_background);
-    case BColumnListViewColor::Text:
+    case ColumnListViewColor::text:
       return palette.get(look::ColorRole::list_item_text);
-    case BColumnListViewColor::RowDivider:
+    case ColumnListViewColor::row_divider:
       return look::tint_color(palette.get(look::ColorRole::list_background),
-                              kRowDividerTint);
-    case BColumnListViewColor::Selection:
+                              row_divider_tint);
+    case ColumnListViewColor::selection:
       return palette.get(look::ColorRole::list_selected_background);
-    case BColumnListViewColor::SelectionText:
+    case ColumnListViewColor::selection_text:
       return palette.get(look::ColorRole::list_selected_item_text);
-    case BColumnListViewColor::NonFocusSelection:
+    case ColumnListViewColor::non_focus_selection:
       return look::tint_color(
           palette.get(look::ColorRole::list_selected_background),
           look::lighten1_tint);
-    case BColumnListViewColor::EditBackground:
+    case ColumnListViewColor::edit_background:
       return palette.get(look::ColorRole::document_background);
-    case BColumnListViewColor::EditText:
+    case ColumnListViewColor::edit_text:
       return palette.get(look::ColorRole::document_text);
-    case BColumnListViewColor::HeaderBackground:
+    case ColumnListViewColor::header_background:
       return palette.get(look::ColorRole::panel_background);
-    case BColumnListViewColor::HeaderText:
+    case ColumnListViewColor::header_text:
       return palette.get(look::ColorRole::panel_text);
-    case BColumnListViewColor::SeparatorLine:
+    case ColumnListViewColor::separator_line:
       return look::tint_color(palette.get(look::ColorRole::panel_background),
                               look::darken2_tint);
-    case BColumnListViewColor::SeparatorBorder:
+    case ColumnListViewColor::separator_border:
       return look::tint_color(palette.get(look::ColorRole::panel_background),
                               look::lighten2_tint);
   }
   return palette.get(look::ColorRole::list_background);
 }
 
-std::vector<std::unique_ptr<BRow>>* BColumnListView::_Siblings(BRow* parent) {
-  return parent != nullptr ? &parent->fChildren : &fRows;
+std::vector<std::unique_ptr<Row>>* ColumnListView::siblings(Row* parent) {
+  return parent != nullptr ? &parent->children_ : &rows_;
 }
 
-const std::vector<std::unique_ptr<BRow>>* BColumnListView::_Siblings(
-    const BRow* parent) const {
-  return parent != nullptr ? &parent->fChildren : &fRows;
+const std::vector<std::unique_ptr<Row>>* ColumnListView::siblings(
+    const Row* parent) const {
+  return parent != nullptr ? &parent->children_ : &rows_;
 }
 
-bool BColumnListView::_Owns(const BRow* row) const {
-  return row != nullptr && row->fList == this;
+bool ColumnListView::owns(const Row* row) const {
+  return row != nullptr && row->list_ == this;
 }
 
-bool BColumnListView::_Sorting() const {
-  return fSortingEnabled && !fSortColumns.empty();
+bool ColumnListView::sorting() const {
+  return sorting_enabled_ && !sort_columns_.empty();
 }
 
-bool BColumnListView::_RowLess(const BRow* a, const BRow* b) const {
-  for (BColumn* column : fSortColumns) {
-    BField* first = const_cast<BRow*>(a)->GetField(column->fFieldID);
-    BField* second = const_cast<BRow*>(b)->GetField(column->fFieldID);
-    if (first != nullptr && !column->AcceptsField(first)) {
+bool ColumnListView::row_less(const Row* a, const Row* b) const {
+  for (Column* column : sort_columns_) {
+    Field* first = const_cast<Row*>(a)->get_field(column->field_id_);
+    Field* second = const_cast<Row*>(b)->get_field(column->field_id_);
+    if (first != nullptr && !column->accepts_field(first)) {
       first = nullptr;
     }
-    if (second != nullptr && !column->AcceptsField(second)) {
+    if (second != nullptr && !column->accepts_field(second)) {
       second = nullptr;
     }
 
@@ -1821,8 +1824,8 @@ bool BColumnListView::_RowLess(const BRow* a, const BRow* b) const {
       return second == nullptr;
     }
 
-    int order = column->CompareFields(first, second);
-    if (!column->fSortAscending) {
+    int order = column->compare_fields(first, second);
+    if (!column->sort_ascending_) {
       order = -order;
     }
     if (order != 0) {
@@ -1832,41 +1835,41 @@ bool BColumnListView::_RowLess(const BRow* a, const BRow* b) const {
   return false;
 }
 
-void BColumnListView::_SortRows(std::vector<std::unique_ptr<BRow>>& rows) {
-  if (!_Sorting()) {
+void ColumnListView::sort_rows(std::vector<std::unique_ptr<Row>>& rows) {
+  if (!sorting()) {
     return;
   }
 
-  std::vector<std::vector<std::unique_ptr<BRow>>*> pending = {&rows};
+  std::vector<std::vector<std::unique_ptr<Row>>*> pending = {&rows};
   while (!pending.empty()) {
-    std::vector<std::unique_ptr<BRow>>* list = pending.back();
+    std::vector<std::unique_ptr<Row>>* list = pending.back();
     pending.pop_back();
     std::stable_sort(
         list->begin(), list->end(),
-        [this](const std::unique_ptr<BRow>& a, const std::unique_ptr<BRow>& b) {
-          return _RowLess(a.get(), b.get());
+        [this](const std::unique_ptr<Row>& a, const std::unique_ptr<Row>& b) {
+          return row_less(a.get(), b.get());
         });
-    for (std::unique_ptr<BRow>& row : *list) {
-      if (!row->fChildren.empty()) {
-        pending.push_back(&row->fChildren);
+    for (std::unique_ptr<Row>& row : *list) {
+      if (!row->children_.empty()) {
+        pending.push_back(&row->children_);
       }
     }
   }
 }
 
-void BColumnListView::_SortAll() {
-  _SortRows(fRows);
-  _RowsChanged();
+void ColumnListView::sort_all() {
+  sort_rows(rows_);
+  rows_changed();
 }
 
-int32 BColumnListView::_InsertIndex(
-    const std::vector<std::unique_ptr<BRow>>& rows, const BRow* row,
+int32 ColumnListView::insert_index(
+    const std::vector<std::unique_ptr<Row>>& rows, const Row* row,
     int32 index) const {
-  if (_Sorting()) {
+  if (sorting()) {
     const auto after = std::upper_bound(
         rows.begin(), rows.end(), row,
-        [this](const BRow* value, const std::unique_ptr<BRow>& each) {
-          return _RowLess(value, each.get());
+        [this](const Row* value, const std::unique_ptr<Row>& each) {
+          return row_less(value, each.get());
         });
     return static_cast<int32>(std::distance(rows.begin(), after));
   }
@@ -1875,160 +1878,161 @@ int32 BColumnListView::_InsertIndex(
   return index < 0 || index > count ? count : index;
 }
 
-void BColumnListView::_Attach(BRow* row, BRow* parent) {
-  row->fParent = parent;
-  std::vector<BRow*> pending = {row};
+void ColumnListView::_Attach(Row* row, Row* parent) {
+  row->parent_ = parent;
+  std::vector<Row*> pending = {row};
   while (!pending.empty()) {
-    BRow* current = pending.back();
+    Row* current = pending.back();
     pending.pop_back();
-    current->fList = this;
-    current->fIsSelected = false;
-    for (std::unique_ptr<BRow>& child : current->fChildren) {
-      child->fParent = current;
+    current->list_ = this;
+    current->is_selected_ = false;
+    for (std::unique_ptr<Row>& child : current->children_) {
+      child->parent_ = current;
       pending.push_back(child.get());
     }
   }
 }
 
-std::unique_ptr<BRow> BColumnListView::_RemoveRow(BRow* row,
-                                                  bool* selectionChanged) {
-  if (row == nullptr || !_Owns(row)) {
+std::unique_ptr<Row> ColumnListView::take_row(Row* row,
+                                              bool* selection_changed) {
+  if (row == nullptr || !owns(row)) {
     return nullptr;
   }
 
-  const int32 visibleIndex = _VisibleIndexOf(row);
-  if (_DeselectSubtree(row, true)) {
-    *selectionChanged = true;
+  const int32 visible_index = visible_index_of(row);
+  if (deselect_subtree(row, true)) {
+    *selection_changed = true;
   }
-  const bool focusInside =
-      fFocusRow != nullptr && IsInSubtree(fFocusRow, row, &BRow::fParent);
-  if (fAnchorRow != nullptr && IsInSubtree(fAnchorRow, row, &BRow::fParent)) {
-    fAnchorRow = nullptr;
+  const bool focus_inside =
+      focus_row_ != nullptr && is_in_subtree(focus_row_, row, &Row::parent_);
+  if (anchor_row_ != nullptr &&
+      is_in_subtree(anchor_row_, row, &Row::parent_)) {
+    anchor_row_ = nullptr;
   }
 
-  std::vector<std::unique_ptr<BRow>>& siblings = *_Siblings(row->fParent);
+  std::vector<std::unique_ptr<Row>>& siblings = *this->siblings(row->parent_);
   const auto found = std::find_if(
       siblings.begin(), siblings.end(),
-      [row](const std::unique_ptr<BRow>& each) { return each.get() == row; });
-  std::unique_ptr<BRow> removed = std::move(*found);
+      [row](const std::unique_ptr<Row>& each) { return each.get() == row; });
+  std::unique_ptr<Row> removed = std::move(*found);
   siblings.erase(found);
-  _ForgetSubtree(row);
-  row->fParent = nullptr;
-  fVisibleRowsValid = false;
+  forget_subtree(row);
+  row->parent_ = nullptr;
+  visible_rows_valid_ = false;
 
-  if (focusInside) {
-    fFocusRow = nullptr;
-    _FixFocusAfterHiding(visibleIndex);
+  if (focus_inside) {
+    focus_row_ = nullptr;
+    fix_focus_after_hiding(visible_index);
   }
   return removed;
 }
 
-bool BColumnListView::_DeselectHidden() {
-  const std::vector<VisibleRow>& rows = _VisibleRows();
-  std::unordered_set<const BRow*> visible;
+bool ColumnListView::deselect_hidden() {
+  const std::vector<VisibleRow>& rows = visible_rows();
+  std::unordered_set<const Row*> visible;
   for (const VisibleRow& row : rows) {
     visible.insert(row.row);
   }
 
   bool changed = false;
-  std::vector<BRow*> pending;
-  pending.reserve(fRows.size());
-  for (std::unique_ptr<BRow>& row : fRows) {
+  std::vector<Row*> pending;
+  pending.reserve(rows_.size());
+  for (std::unique_ptr<Row>& row : rows_) {
     pending.push_back(row.get());
   }
   while (!pending.empty()) {
-    BRow* row = pending.back();
+    Row* row = pending.back();
     pending.pop_back();
-    if (row->fIsSelected && !visible.contains(row)) {
-      row->fIsSelected = false;
+    if (row->is_selected_ && !visible.contains(row)) {
+      row->is_selected_ = false;
       changed = true;
     }
-    for (std::unique_ptr<BRow>& child : row->fChildren) {
+    for (std::unique_ptr<Row>& child : row->children_) {
       pending.push_back(child.get());
     }
   }
 
-  if (fFocusRow != nullptr && !visible.contains(fFocusRow)) {
-    fFocusRow = nullptr;
+  if (focus_row_ != nullptr && !visible.contains(focus_row_)) {
+    focus_row_ = nullptr;
   }
-  if (fAnchorRow != nullptr && !visible.contains(fAnchorRow)) {
-    fAnchorRow = nullptr;
+  if (anchor_row_ != nullptr && !visible.contains(anchor_row_)) {
+    anchor_row_ = nullptr;
   }
   return changed;
 }
 
-bool BColumnListView::_DeselectSubtree(BRow* row, bool includeSelf) {
+bool ColumnListView::deselect_subtree(Row* row, bool include_self) {
   bool changed = false;
-  std::vector<BRow*> pending;
-  if (includeSelf) {
+  std::vector<Row*> pending;
+  if (include_self) {
     pending.push_back(row);
   } else {
-    for (std::unique_ptr<BRow>& child : row->fChildren) {
+    for (std::unique_ptr<Row>& child : row->children_) {
       pending.push_back(child.get());
     }
   }
 
   while (!pending.empty()) {
-    BRow* current = pending.back();
+    Row* current = pending.back();
     pending.pop_back();
-    if (current->fIsSelected) {
-      current->fIsSelected = false;
+    if (current->is_selected_) {
+      current->is_selected_ = false;
       changed = true;
     }
-    for (std::unique_ptr<BRow>& child : current->fChildren) {
+    for (std::unique_ptr<Row>& child : current->children_) {
       pending.push_back(child.get());
     }
   }
   return changed;
 }
 
-void BColumnListView::_ForgetSubtree(BRow* row) {
-  std::vector<BRow*> pending = {row};
+void ColumnListView::forget_subtree(Row* row) {
+  std::vector<Row*> pending = {row};
   while (!pending.empty()) {
-    BRow* current = pending.back();
+    Row* current = pending.back();
     pending.pop_back();
-    fRowView->ForgetRow(current);
-    current->fList = nullptr;
-    for (std::unique_ptr<BRow>& child : current->fChildren) {
+    row_view_->forget_row(current);
+    current->list_ = nullptr;
+    for (std::unique_ptr<Row>& child : current->children_) {
       pending.push_back(child.get());
     }
   }
 }
 
-void BColumnListView::_FixFocusAfterHiding(int32 visibleIndex) {
-  const std::vector<VisibleRow>& rows = _VisibleRows();
-  if (rows.empty() || visibleIndex < 0) {
-    fFocusRow = nullptr;
+void ColumnListView::fix_focus_after_hiding(int32 visible_index) {
+  const std::vector<VisibleRow>& rows = visible_rows();
+  if (rows.empty() || visible_index < 0) {
+    focus_row_ = nullptr;
     return;
   }
 
   const auto index =
-      std::min(static_cast<std::size_t>(visibleIndex), rows.size() - 1);
-  fFocusRow = rows[index].row;
+      std::min(static_cast<std::size_t>(visible_index), rows.size() - 1);
+  focus_row_ = rows[index].row;
 }
 
-bool BColumnListView::_SelectOnly(BRow* row) {
+bool ColumnListView::select_only(Row* row) {
   bool changed = false;
-  for (const VisibleRow& shown : _VisibleRows()) {
+  for (const VisibleRow& shown : visible_rows()) {
     const bool selected = shown.row == row;
-    if (shown.row->fIsSelected != selected) {
-      shown.row->fIsSelected = selected;
+    if (shown.row->is_selected_ != selected) {
+      shown.row->is_selected_ = selected;
       changed = true;
     }
   }
   return changed;
 }
 
-bool BColumnListView::_SelectRange(BRow* from, BRow* to, bool extend) {
-  const int32 first = _VisibleIndexOf(from);
-  const int32 second = _VisibleIndexOf(to);
+bool ColumnListView::select_range(Row* from, Row* to, bool extend) {
+  const int32 first = visible_index_of(from);
+  const int32 second = visible_index_of(to);
   if (first < 0 || second < 0) {
     return false;
   }
 
   const int32 low = std::min(first, second);
   const int32 high = std::max(first, second);
-  const std::vector<VisibleRow>& rows = _VisibleRows();
+  const std::vector<VisibleRow>& rows = visible_rows();
   bool changed = false;
   for (std::size_t i = 0; i < rows.size(); i++) {
     const auto index = static_cast<int32>(i);
@@ -2036,105 +2040,105 @@ bool BColumnListView::_SelectRange(BRow* from, BRow* to, bool extend) {
     if (!inside && extend) {
       continue;
     }
-    if (rows[i].row->fIsSelected != inside) {
-      rows[i].row->fIsSelected = inside;
+    if (rows[i].row->is_selected_ != inside) {
+      rows[i].row->is_selected_ = inside;
       changed = true;
     }
   }
   return changed;
 }
 
-void BColumnListView::_NotifySelection() {
-  fRowView->Invalidate();
-  SelectionChanged();
+void ColumnListView::notify_selection() {
+  row_view_->Invalidate();
+  selection_changed();
 }
 
-void BColumnListView::_ClickRow(BRow* row, BModifierFlags modifiers) {
-  const bool multiple = fSelectionMode == BListViewType::MultipleSelection;
+void ColumnListView::click_row(Row* row, BModifierFlags modifiers) {
+  const bool multiple = selection_mode_ == ListViewType::multiple_selection;
   bool changed = false;
   if (multiple && modifiers.Has(BModifier::Shift) &&
-      _VisibleIndexOf(fAnchorRow) >= 0) {
-    changed = _SelectRange(fAnchorRow, row, modifiers.Has(BModifier::Command));
+      visible_index_of(anchor_row_) >= 0) {
+    changed = select_range(anchor_row_, row, modifiers.Has(BModifier::Command));
   } else if (multiple && modifiers.Has(BModifier::Command)) {
-    row->fIsSelected = !row->fIsSelected;
+    row->is_selected_ = !row->is_selected_;
     changed = true;
-    fAnchorRow = row;
+    anchor_row_ = row;
   } else {
-    changed = _SelectOnly(row);
-    fAnchorRow = row;
+    changed = select_only(row);
+    anchor_row_ = row;
   }
 
-  fFocusRow = row;
-  fRowView->Invalidate();
+  focus_row_ = row;
+  row_view_->Invalidate();
   if (changed) {
-    _NotifySelection();
+    notify_selection();
   }
 }
 
-void BColumnListView::_MoveFocus(int32 visibleIndex, BModifierFlags modifiers) {
-  const std::vector<VisibleRow>& rows = _VisibleRows();
+void ColumnListView::move_focus(int32 visible_index, BModifierFlags modifiers) {
+  const std::vector<VisibleRow>& rows = visible_rows();
   if (rows.empty()) {
     return;
   }
 
   const auto index = static_cast<std::size_t>(
-      std::clamp(visibleIndex, 0, static_cast<int32>(rows.size()) - 1));
-  BRow* row = rows[index].row;
+      std::clamp(visible_index, 0, static_cast<int32>(rows.size()) - 1));
+  Row* row = rows[index].row;
 
   bool changed = false;
   if (modifiers.Has(BModifier::Control)) {
     // only the focus moves (the window keeps keys with Command)
-  } else if (fSelectionMode == BListViewType::MultipleSelection &&
+  } else if (selection_mode_ == ListViewType::multiple_selection &&
              modifiers.Has(BModifier::Shift)) {
-    if (_VisibleIndexOf(fAnchorRow) < 0) {
-      fAnchorRow = fFocusRow != nullptr ? fFocusRow : row;
+    if (visible_index_of(anchor_row_) < 0) {
+      anchor_row_ = focus_row_ != nullptr ? focus_row_ : row;
     }
-    changed = _SelectRange(fAnchorRow, row, false);
+    changed = select_range(anchor_row_, row, false);
   } else {
-    changed = _SelectOnly(row);
-    fAnchorRow = row;
+    changed = select_only(row);
+    anchor_row_ = row;
   }
 
-  fFocusRow = row;
+  focus_row_ = row;
   ScrollTo(row);
-  fRowView->Invalidate();
+  row_view_->Invalidate();
   if (changed) {
-    _NotifySelection();
+    notify_selection();
   }
 }
 
-void BColumnListView::_TitleClicked(BColumn* column, BModifierFlags modifiers) {
-  if (!fSortingEnabled || column == nullptr) {
+void ColumnListView::title_clicked(Column* column, BModifierFlags modifiers) {
+  if (!sorting_enabled_ || column == nullptr) {
     return;
   }
 
-  const bool sorted = std::find(fSortColumns.begin(), fSortColumns.end(),
-                                column) != fSortColumns.end();
+  const bool sorted = std::find(sort_columns_.begin(), sort_columns_.end(),
+                                column) != sort_columns_.end();
   if (modifiers.Has(BModifier::Shift)) {
-    SetSortColumn(column, true, sorted ? !column->fSortAscending : true);
-  } else if (fSortColumns.size() == 1 && sorted) {
-    SetSortColumn(column, true, !column->fSortAscending);
+    set_sort_column(column, true, sorted ? !column->sort_ascending_ : true);
+  } else if (sort_columns_.size() == 1 && sorted) {
+    set_sort_column(column, true, !column->sort_ascending_);
   } else {
-    SetSortColumn(column, false, true);
+    set_sort_column(column, false, true);
   }
 }
 
-int32 BColumnListView::_IndexOfColumn(const BColumn* column) const {
-  for (std::size_t i = 0; i < fColumns.size(); i++) {
-    if (fColumns[i].get() == column) {
+int32 ColumnListView::index_of_column(const Column* column) const {
+  for (std::size_t i = 0; i < columns_.size(); i++) {
+    if (columns_[i].get() == column) {
       return static_cast<int32>(i);
     }
   }
   return -1;
 }
 
-int32 BColumnListView::_CountVisibleColumns() const {
+int32 ColumnListView::count_visible_columns() const {
   return static_cast<int32>(std::count_if(
-      fColumns.begin(), fColumns.end(),
-      [](const std::unique_ptr<BColumn>& column) { return column->fVisible; }));
+      columns_.begin(), columns_.end(),
+      [](const std::unique_ptr<Column>& column) { return column->visible_; }));
 }
 
-BModifierFlags BColumnListView::_Modifiers() const {
+BModifierFlags ColumnListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
   const BMessage* current =
       Window() != nullptr ? Window()->CurrentMessage() : nullptr;
@@ -2142,4 +2146,4 @@ BModifierFlags BColumnListView::_Modifiers() const {
       current != nullptr ? current->GetInt32("modifiers", 0) : 0));
 }
 
-}  // namespace ngui
+}  // namespace ngui::widgets

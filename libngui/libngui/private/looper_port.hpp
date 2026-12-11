@@ -193,7 +193,7 @@ struct MessageDelivery {
 // for its lifetime on the thread that makes it. BApplication::Run() sets
 // the platform's run_queued_work() on the main thread, since the window it
 // waits for may itself be waiting for work queued for the main thread
-// (e.g. a BAlert made in the window's QuitRequested(), whose platform
+// (e.g. a Alert made in the window's QuitRequested(), whose platform
 // window the main thread creates). The waits for a reply and for a
 // looper's end run it every kSlice (WaitServingWork()), and so do the
 // waits for a BLocker, e.g. BClipboard's or one an application shares

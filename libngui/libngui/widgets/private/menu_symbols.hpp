@@ -12,28 +12,28 @@
 
 #include <libngui/gfx/glyph_run.hpp>
 
-namespace ngui {
+namespace ngui::widgets::details {
 
 enum class MenuSymbol : std::uint8_t {
-  Shift,
-  Control,
-  Option,
-  Alt,
-  Menu,
-  Command  // NewGUI: ⌘, the Command key of Mac keyboards; stays the last
-           // (MenuSymbolImage() keeps one image per symbol)
+  shift,
+  control,
+  option,
+  alt,
+  menu,
+  command  // NewGUI: ⌘, the Command key of Mac keyboards; stays the last
+           // (menu_symbol_image() keeps one image per symbol)
 };
 
 // The image of \a symbol, registered on first use.
-gfx::ImageHandle MenuSymbolImage(MenuSymbol symbol);
+gfx::ImageHandle menu_symbol_image(MenuSymbol symbol);
 
 // Haiku's width of \a symbol: its pixels - 1.
-float MenuSymbolWidth(MenuSymbol symbol);
+float menu_symbol_width(MenuSymbol symbol);
 
 // The symbols of the keys that are Command and Control: Alt and Ctrl as in
 // Haiku's default keymap, Ctrl and Alt with BCommandKey::Control
 // (BApplication::SetCommandKey()); on macOS ⌘ and Ctrl.
-MenuSymbol CommandSymbol();
-MenuSymbol ControlSymbol();
+MenuSymbol command_symbol();
+MenuSymbol control_symbol();
 
-}  // namespace ngui
+}  // namespace ngui::widgets::details

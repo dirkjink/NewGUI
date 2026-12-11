@@ -21,7 +21,7 @@ NGUI_FUZZ_TARGET(NumberParse) {
   // and what format() writes of it (with as many digits as it needs)
   // reads back as the same number: within one part in 10^14 (the
   // scaling by powers of ten rounds), or both subnormal.
-  // Why it matters: BDecimalSpinner reads whatever is typed into it.
+  // Why it matters: DecimalSpinner reads whatever is typed into it.
   //
   // Given
   static const ngui::locale::NumberFormat format("C");

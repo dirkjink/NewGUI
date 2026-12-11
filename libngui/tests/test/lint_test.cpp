@@ -37,10 +37,10 @@ using namespace std::chrono_literals;
 
 // A label of 7 pixels per byte (FixedTextSystem) that cuts what does not
 // fit.
-std::unique_ptr<BStringView> Label(gfx::Rect frame, std::string_view name,
-                                   std::string_view text) {
-  auto label = std::make_unique<BStringView>(frame, name, text);
-  label->SetTruncation(text::TruncationMode::end);
+std::unique_ptr<widgets::Label> Label(gfx::Rect frame, std::string_view name,
+                                      std::string_view text) {
+  auto label = std::make_unique<widgets::Label>(frame, name, text);
+  label->set_truncation(text::TruncationMode::end);
   return label;
 }
 
@@ -49,10 +49,10 @@ class BrokenWindow : public BWindow {
  public:
   BrokenWindow() : BWindow({0, 0, 300, 200}, "Broken", BWindowLook::Titled) {
     // Tab goes to "lower" first, though "upper" reads first
-    AddChild(std::make_unique<BButton>(gfx::Rect{10, 120, 90, 145}, "lower",
-                                       "Lower", nullptr));
-    AddChild(std::make_unique<BButton>(gfx::Rect{10, 10, 90, 35}, "upper",
-                                       "Upper", nullptr));
+    AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 120, 90, 145},
+                                               "lower", "Lower", nullptr));
+    AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
+                                               "upper", "Upper", nullptr));
     // "left" and "right" overlap; "right" is made first, so it usually
     // lies at the lower address, but "left" is the earlier child
     auto right = std::make_unique<BView>(gfx::Rect{150, 10, 200, 40}, "right",
@@ -84,9 +84,10 @@ class BrokenWindow : public BWindow {
 class CleanWindow : public BWindow {
  public:
   CleanWindow() : BWindow({0, 0, 200, 100}, "Clean", BWindowLook::Titled) {
-    auto box = std::make_unique<BBox>(gfx::Rect{10, 10, 190, 90}, "box");
-    box->AddChild(std::make_unique<BButton>(gfx::Rect{10, 10, 90, 35}, "ok",
-                                            "OK", nullptr));
+    auto box =
+        std::make_unique<widgets::GroupBox>(gfx::Rect{10, 10, 190, 90}, "box");
+    box->AddChild(std::make_unique<widgets::Button>(gfx::Rect{10, 10, 90, 35},
+                                                    "ok", "OK", nullptr));
     // "Save" is 28 pixels; pseudo-localized it does not fit
     box->AddChild(Label({10, 45, 50, 65}, "label", B_TRANSLATE("Save")));
     AddChild(std::move(box));
@@ -189,9 +190,9 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   EXPECT_TRUE(report.findings.empty()) << report.text();
   EXPECT_EQ(layout,
             "BWindow \"Clean\" (0, 0, 200, 100)\n"
-            "  BBox \"box\" (10, 10, 190, 90)\n"
-            "    BButton \"ok\" (10, 10, 90, 35)\n"
-            "    BStringView \"label\" (10, 45, 50, 65)\n");
+            "  GroupBox \"box\" (10, 10, 190, 90)\n"
+            "    Button \"ok\" (10, 10, 90, 35)\n"
+            "    Label \"label\" (10, 45, 50, 65)\n");
   EXPECT_LAYOUT_SNAPSHOT(clean, "Clean");
   (void)window.SendMessage(kQuitRequested);
   (void)window.WaitForLooperQuit(5s);
