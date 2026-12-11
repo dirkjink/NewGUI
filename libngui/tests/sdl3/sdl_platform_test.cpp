@@ -47,7 +47,7 @@ using namespace std::chrono_literals;
 
 TEST(SdlPlatformTest, ItRunsWithoutADisplay) {
   // What is tested: SdlPlatform with SDL's offscreen video driver (set by
-  // CTest), on the main thread of a running application; Displays() from
+  // CTest), on the main thread of a running application; displays() from
   // another thread.
   // Success criteria: The platform starts with the driver "offscreen"; it
   // reports at least one screen, the primary one first.
@@ -59,11 +59,12 @@ TEST(SdlPlatformTest, ItRunsWithoutADisplay) {
   ASSERT_NE(app.Platform(), nullptr);
 
   // When
-  const std::vector<DisplayInfo> displays = app.Platform()->Displays();
+  const std::vector<extension::DisplayInfo> displays =
+      app.Platform()->displays();
 
   // Then
-  EXPECT_EQ(app.Platform()->Name(), "sdl3");
-  EXPECT_EQ(app.Platform()->VideoDriver(), "offscreen");
+  EXPECT_EQ(app.Platform()->name(), "sdl3");
+  EXPECT_EQ(app.Platform()->video_driver(), "offscreen");
   ASSERT_FALSE(displays.empty());
   EXPECT_TRUE(displays.front().primary);
   EXPECT_GT(displays.front().frame.Width(), 0);
@@ -73,9 +74,9 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
   // What is tested: A window of the platform (with AccessKit's adapter
   // where the build has it) while no assistive technology listens: no
   // D-Bus session in the CI on Linux, the offscreen driver's window
-  // without a native handle on Windows; UpdateAccessibility() of a tree
+  // without a native handle on Windows; update_accessibility() of a tree
   // anyway; the window closed.
-  // Success criteria: IsAccessibilityActive() is false; neither the
+  // Success criteria: is_accessibility_active() is false; neither the
   // update nor closing the window fails or blocks.
   // Why it matters: Without a screen reader the toolkit builds no trees,
   // and the adapter never stands in the way (toolkit scope 11.3).
@@ -83,11 +84,11 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
   // Given
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "quiet";
   spec.frame = {10, 20, 110, 120};
-  std::unique_ptr<PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
   accessibility::AccessibleTree tree;
   accessibility::AccessibleNode root;
   root.id = 1;
@@ -97,9 +98,9 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
   tree.focus = 1;
 
   // When
-  window->Show();
-  const bool active = window->IsAccessibilityActive();
-  window->UpdateAccessibility(tree);
+  window->show();
+  const bool active = window->is_accessibility_active();
+  window->update_accessibility(tree);
   window.reset();
 
   // Then
@@ -109,7 +110,7 @@ TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
 
 TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   // What is tested: A window created from another thread, its geometry,
-  // Present() of a red frame and then of a blue area in it, read back
+  // present() of a red frame and then of a blue area in it, read back
   // from SDL's window surface; and the close button, pushed as an SDL
   // event.
   // Success criteria: The window has the frame of its spec at scale 1;
@@ -128,14 +129,14 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingHandler handler("window", record);
   owned->AddHandler(&handler);
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "test";
   spec.frame = {10, 20, 40, 30};
   spec.target = BMessenger(&handler);
   const BMessenger looper = *BLooper::Run(std::move(owned));
-  std::unique_ptr<PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
-  window->Show();
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
+  window->show();
   const std::int32_t width = 30;
   const std::int32_t height = 10;
   const auto frame = [&](std::uint8_t b, std::uint8_t g, std::uint8_t r) {
@@ -173,7 +174,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   const std::vector<std::byte> red = frame(0, 0, 255);
   const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
   ASSERT_TRUE(window
-                  ->Present({width, height, width * 4u,
+                  ->present({width, height, width * 4u,
                              gfx::PixelFormat::Bgra8Premul, red},
                             all)
                   .has_value());
@@ -181,7 +182,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   const std::vector<std::byte> blue = frame(255, 0, 0);
   const std::array<gfx::IntRect, 1> part = {{{0, 0, 10, 10}}};
   ASSERT_TRUE(window
-                  ->Present({width, height, width * 4u,
+                  ->present({width, height, width * 4u,
                              gfx::PixelFormat::Bgra8Premul, blue},
                             part)
                   .has_value());
@@ -198,8 +199,8 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
       record->WaitForEntry("window:" + std::to_string(kQuitRequested), 1);
 
   // Then
-  EXPECT_EQ(window->Frame(), (gfx::Rect{10, 20, 40, 30}));
-  EXPECT_EQ(window->Scale(), 1);
+  EXPECT_EQ(window->frame(), (gfx::Rect{10, 20, 40, 30}));
+  EXPECT_EQ(window->scale(), 1);
   EXPECT_EQ(first, (std::array<std::uint8_t, 3>{255, 0, 0}));
   EXPECT_EQ(inside, (std::array<std::uint8_t, 3>{0, 0, 255}));
   EXPECT_EQ(outside, (std::array<std::uint8_t, 3>{255, 0, 0}));
@@ -211,7 +212,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
 
 TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {
   // What is tested: A window of the platform right after
-  // CreatePlatformWindow(), before Show(): its SDL window and SDL's window
+  // create_platform_window(), before Show(): its SDL window and SDL's window
   // surface. Success criteria: The SDL window is still hidden and already has
   // its surface (SDL_WindowHasSurface()).
   // Why it matters: SDL may back the
@@ -223,13 +224,13 @@ TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {
   // Given
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "hidden";
   spec.frame = {10, 20, 110, 120};
 
   // When
-  std::unique_ptr<PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
   const auto [hidden, hasSurface] = app.OnMain([] {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
@@ -262,12 +263,12 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
   // Given
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "test";
   spec.frame = {10, 20, 40, 30};
-  std::unique_ptr<PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
-  WindowSpec popupSpec;
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
+  extension::WindowSpec popupSpec;
   popupSpec.frame = {25, 35, 45, 45};
   popupSpec.parent = window.get();
   popupSpec.popup = true;
@@ -275,13 +276,13 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
   popupSpec.resizable = false;
 
   // When
-  auto created = app.Platform()->CreatePlatformWindow(popupSpec);
+  auto created = app.Platform()->create_platform_window(popupSpec);
   if (!created.has_value()) {
     GTEST_SKIP() << "the video driver has no popups: "
                  << created.error().message;
   }
-  std::unique_ptr<PlatformWindow> popup = std::move(*created);
-  const gfx::Rect frame = popup->Frame();
+  std::unique_ptr<extension::PlatformWindow> popup = std::move(*created);
+  const gfx::Rect frame = popup->frame();
   const auto sdlState = [&] {
     return app.OnMain([] {
       int count = 0;
@@ -302,9 +303,9 @@ TEST(SdlPlatformTest, PopupsArePlacedRelativeToTheirParent) {
     });
   };
   const std::array<int, 3> before = sdlState();
-  popup->MoveTo({30, 40});
+  popup->move_to({30, 40});
   const std::array<int, 3> after = sdlState();
-  const gfx::Rect movedFrame = popup->Frame();
+  const gfx::Rect movedFrame = popup->frame();
   popup.reset();
   window.reset();
 
@@ -667,7 +668,7 @@ constexpr std::uint32_t kCreateWhileLocked = FourCharCode("tCWL");
 // platform does on the main thread.
 class LockedCreator : public BWindow {
  public:
-  LockedCreator(platform::Platform* platform, BLocker& shared,
+  LockedCreator(extension::Platform* platform, BLocker& shared,
                 std::shared_ptr<std::promise<void>> locked)
       : BWindow({20, 20, 120, 80}, "locked creator"),
         fPlatform(platform),
@@ -682,14 +683,14 @@ class LockedCreator : public BWindow {
     BAutolock lock(fShared);
     fLocked->set_value();
     std::this_thread::sleep_for(300ms);
-    WindowSpec spec;
+    extension::WindowSpec spec;
     spec.title = "created while locked";
     spec.frame = {10, 20, 40, 30};
-    (void)fPlatform->CreatePlatformWindow(spec);
+    (void)fPlatform->create_platform_window(spec);
   }
 
  private:
-  platform::Platform* fPlatform;
+  extension::Platform* fPlatform;
   BLocker& fShared;
   std::shared_ptr<std::promise<void>> fLocked;
 };
@@ -759,13 +760,13 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow) {
   // Given
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "test";
   spec.frame = {10, 20, 40, 30};
-  std::unique_ptr<PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
-  window->Show();
-  WindowSpec popupSpec;
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
+  window->show();
+  extension::WindowSpec popupSpec;
   popupSpec.frame = {25, 35, 45, 45};
   popupSpec.parent = window.get();
   popupSpec.popup = true;
@@ -773,13 +774,13 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow) {
   popupSpec.resizable = false;
 
   // When
-  auto created = app.Platform()->CreatePlatformWindow(popupSpec);
+  auto created = app.Platform()->create_platform_window(popupSpec);
   if (!created.has_value()) {
     GTEST_SKIP() << "the video driver has no popups: "
                  << created.error().message;
   }
-  std::unique_ptr<PlatformWindow> popup = std::move(*created);
-  popup->Show();
+  std::unique_ptr<extension::PlatformWindow> popup = std::move(*created);
+  popup->show();
   const auto [notFocusable, focused] = app.OnMain([] {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
@@ -839,24 +840,24 @@ TEST(SdlPlatformTest, TheApplicationIsActiveWhileOneOfItsWindowsHasTheFocus) {
     std::this_thread::sleep_for(100ms);
     return callsSoFar();
   };
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "one";
   spec.frame = {10, 20, 40, 30};
-  std::unique_ptr<PlatformWindow> one =
-      *app.Platform()->CreatePlatformWindow(spec);
+  std::unique_ptr<extension::PlatformWindow> one =
+      *app.Platform()->create_platform_window(spec);
   spec.title = "two";
   spec.frame = {60, 20, 90, 30};
-  std::unique_ptr<PlatformWindow> two =
-      *app.Platform()->CreatePlatformWindow(spec);
+  std::unique_ptr<extension::PlatformWindow> two =
+      *app.Platform()->create_platform_window(spec);
 
   // When
-  one->Show();
+  one->show();
   const std::vector<bool> afterFirst = waitFor(1);
-  two->Show();
+  two->show();
   const std::vector<bool> afterSecond = waitFor(2, 300ms);
-  two->Hide();
+  two->hide();
   const std::vector<bool> afterHiding = waitFor(2);
-  one->Hide();
+  one->hide();
   const std::vector<bool> afterAll = waitFor(3, 300ms);
   two.reset();
   one.reset();
@@ -883,12 +884,12 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
   // Given
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "test";
   spec.frame = {10, 20, 40, 30};
-  std::unique_ptr<PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
-  window->Show();
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
+  window->show();
   const std::int32_t width = 30;
   const std::int32_t height = 10;
   std::vector<std::byte> red(static_cast<std::size_t>(width * height * 4));
@@ -898,7 +899,7 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
   }
   const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
   ASSERT_TRUE(window
-                  ->Present({width, height, width * 4u,
+                  ->present({width, height, width * 4u,
                              gfx::PixelFormat::Bgra8Premul, red},
                             all)
                   .has_value());
@@ -947,10 +948,10 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
 TEST(SdlPlatformTest, CursorsAreSdls) {
   // What is tested: SetCursor() from another thread with system cursors
   // (the arrow, the I-beam, one SDL has no match for, NoCursor) and with a
-  // 2 × 2 image; SetCursorVisible(false) and (true); a window open, so
+  // 2 × 2 image; set_cursor_visible(false) and (true); a window open, so
   // that SDL has a mouse focus to show cursors in.
   // Success criteria: Nothing fails or crashes, also where the video
-  // driver makes no cursors (offscreen); after SetCursorVisible(false)
+  // driver makes no cursors (offscreen); after set_cursor_visible(false)
   // SDL reports the cursor hidden, after (true) shown.
   // Why it matters: Cursors are SDL's state on the main thread; windows
   // set them from their own threads.
@@ -958,13 +959,13 @@ TEST(SdlPlatformTest, CursorsAreSdls) {
   // Given
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  platform::WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "test";
   spec.frame = {10, 20, 40, 30};
-  std::unique_ptr<platform::PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
-  window->Show();
-  auto image = std::make_shared<platform::CursorImage>();
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
+  window->show();
+  auto image = std::make_shared<extension::CursorImage>();
   image->width = 2;
   image->height = 2;
   image->hotspot = {1, 1};
@@ -973,12 +974,12 @@ TEST(SdlPlatformTest, CursorsAreSdls) {
   // When
   for (const std::uint8_t id :
        {std::uint8_t{1}, std::uint8_t{2}, std::uint8_t{27}, std::uint8_t{12}}) {
-    app.Platform()->SetCursor({id, nullptr});
+    app.Platform()->set_cursor({id, nullptr});
   }
-  app.Platform()->SetCursor({1, image});
-  app.Platform()->SetCursorVisible(false);
+  app.Platform()->set_cursor({1, image});
+  app.Platform()->set_cursor_visible(false);
   const bool hidden = !app.OnMain([] { return SDL_CursorVisible(); });
-  app.Platform()->SetCursorVisible(true);
+  app.Platform()->set_cursor_visible(true);
   const bool shown = app.OnMain([] { return SDL_CursorVisible(); });
   window.reset();
 

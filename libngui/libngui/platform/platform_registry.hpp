@@ -20,39 +20,39 @@
 namespace ngui::platform {
 
 /*! The window systems a program can run on, by name (module P1,
-    specification 20.2): "headless" is always there; SdlPlatform::Register()
-    adds "sdl3". BApplication::UsePlatform(name) creates one from
-    Default(). A platform with a negative priority is only created by its
-    name ("headless": a program without a display must not run unseen).
-    Thread-safe.
+    specification 20.2): "headless" is always there;
+   SdlPlatform::add_to_registry() adds "sdl3". BApplication::UsePlatform(name)
+   creates one from get_default(). A platform with a negative priority is only
+   created by its name ("headless": a program without a display must not run
+   unseen). Thread-safe.
 */
 class NGUI_EXPORT PlatformRegistry {
  public:
   /*! Creates a new platform; an error if it cannot (no display ...). */
-  using Factory =
-      std::function<std::expected<std::unique_ptr<Platform>, Error>()>;
+  using Factory = std::function<
+      std::expected<std::unique_ptr<extension::Platform>, Error>()>;
 
   PlatformRegistry() = default;
-  /*!< An empty registry; normally Default() is used. */
+  /*!< An empty registry; normally get_default() is used. */
   PlatformRegistry(const PlatformRegistry&) = delete;
   /*!< Not copyable. */
   PlatformRegistry& operator=(const PlatformRegistry&) = delete;
   /*!< Not copyable. */
 
-  static PlatformRegistry& Default();
+  static PlatformRegistry& get_default();
   /*!< The registry of the process, with "headless" at
        priority -1. */
 
-  bool Register(std::string name, int priority, Factory factory);
+  bool add(std::string name, int priority, Factory factory);
   /*!< Adds a platform; false if \a name is taken or empty
        or \a factory is empty. */
-  std::vector<std::string> Names() const;
+  std::vector<std::string> names() const;
   /*!< The registered names, highest priority first. */
-  std::expected<std::unique_ptr<Platform>, Error> Create(
+  std::expected<std::unique_ptr<extension::Platform>, Error> create(
       std::string_view name) const;
   /*!< A new platform \a name; NotFound if there is
        none, else its factory's result. */
-  std::expected<std::unique_ptr<Platform>, Error> CreatePreferred(
+  std::expected<std::unique_ptr<extension::Platform>, Error> create_preferred(
       std::string_view preferred = {}) const;
   /*!< The platform \a preferred, else the one the
        environment variable NGUI_PLATFORM names (tests
@@ -67,8 +67,8 @@ class NGUI_EXPORT PlatformRegistry {
     Factory factory;
   };
 
-  mutable std::mutex fLock;
-  std::vector<Entry> fEntries;
+  mutable std::mutex lock_;
+  std::vector<Entry> entries_;
 };
 
 }  // namespace ngui::platform

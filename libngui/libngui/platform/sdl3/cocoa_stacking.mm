@@ -8,9 +8,9 @@
 
 #import <AppKit/AppKit.h>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
-bool StackBehindCocoa(std::uintptr_t window, std::uintptr_t sibling) {
+bool stack_behind_cocoa(std::uintptr_t window, std::uintptr_t sibling) {
   NSWindow* own = (__bridge NSWindow*)reinterpret_cast<void*>(window);
   if (own == nil) {
     return false;
@@ -27,4 +27,4 @@ bool StackBehindCocoa(std::uintptr_t window, std::uintptr_t sibling) {
   return true;
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

@@ -399,7 +399,7 @@ TEST(AccessibilityTest, TheLintWarnsOfControlsWithoutAName) {
 
 TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   // What is tested: The settings window on the headless platform: before
-  // assistive technology listens; after it begins (SetAccessibilityActive,
+  // assistive technology listens; after it begins (set_accessibility_active,
   // accessibility_requested); after a click on the check box; after an
   // update that changes nothing; after it stops and the check box is
   // clicked again.
@@ -418,25 +418,25 @@ TEST(AccessibilityTest, TheWindowPassesItsTreeOnWhileSomeoneListens) {
   ASSERT_NE(platformWindow, nullptr);
 
   // When
-  const std::size_t before = platformWindow->CountAccessibleUpdates();
-  platformWindow->SetAccessibilityActive(true);
+  const std::size_t before = platformWindow->count_accessible_updates();
+  platformWindow->set_accessibility_active(true);
   (void)driver.wait_for_idle();
-  const std::size_t first = platformWindow->CountAccessibleUpdates();
+  const std::size_t first = platformWindow->count_accessible_updates();
   const std::optional<accessibility::AccessibleTree> initial =
-      platformWindow->LastAccessibleTree();
+      platformWindow->last_accessible_tree();
   const accessibility::AccessibleTree current = window.accessible_tree();
   (void)driver.click(window.find("save"));
   (void)driver.wait_for_idle();
-  const std::size_t clicked = platformWindow->CountAccessibleUpdates();
+  const std::size_t clicked = platformWindow->count_accessible_updates();
   const std::optional<accessibility::AccessibleTree> afterClick =
-      platformWindow->LastAccessibleTree();
+      platformWindow->last_accessible_tree();
   (void)window.find("note").run([](BView& view) { view.Invalidate(); });
   (void)driver.wait_for_idle();
-  const std::size_t unchanged = platformWindow->CountAccessibleUpdates();
-  platformWindow->SetAccessibilityActive(false);
+  const std::size_t unchanged = platformWindow->count_accessible_updates();
+  platformWindow->set_accessibility_active(false);
   (void)driver.click(window.find("save"));
   (void)driver.wait_for_idle();
-  const std::size_t stopped = platformWindow->CountAccessibleUpdates();
+  const std::size_t stopped = platformWindow->count_accessible_updates();
 
   // Then
   EXPECT_EQ(before, 0u);
@@ -829,13 +829,13 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
   WindowRef window = app.Window();
   platform::HeadlessWindow* platformWindow = window.platform_window();
   ASSERT_NE(platformWindow, nullptr);
-  platformWindow->SetAccessibilityActive(true);
+  platformWindow->set_accessibility_active(true);
   (void)window.find("note").run([](BView& view) {
     view.SetLiveRegion(accessibility::AccessibleLive::polite);
     view.Invalidate();
   });
   (void)driver.wait_for_idle();
-  const std::size_t before = platformWindow->CountAccessibleUpdates();
+  const std::size_t before = platformWindow->count_accessible_updates();
   const auto announce = [&](const char* text,
                             accessibility::AccessibleLive live) {
     BMessage message(accessibility::announce);
@@ -851,16 +851,16 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
       [](BView& view) { view.Window()->Announce("Saved"); });
   (void)driver.wait_for_idle();
   const accessibility::AccessibleTree first = window.accessible_tree();
-  const std::size_t afterFirst = platformWindow->CountAccessibleUpdates();
+  const std::size_t afterFirst = platformWindow->count_accessible_updates();
   const accessibility::AccessibleTree second =
       announce("Saved", accessibility::AccessibleLive::polite);
-  const std::size_t afterSecond = platformWindow->CountAccessibleUpdates();
+  const std::size_t afterSecond = platformWindow->count_accessible_updates();
   const accessibility::AccessibleTree third =
       announce("Disk full", accessibility::AccessibleLive::assertive);
   const accessibility::AccessibleTree cleared =
       announce("", accessibility::AccessibleLive::polite);
   // an action that draws nothing anew still passes the tree on
-  const std::size_t beforeSelect = platformWindow->CountAccessibleUpdates();
+  const std::size_t beforeSelect = platformWindow->count_accessible_updates();
   BMessage caret;
   (void)caret.AddInt32("anchorItem", 0);
   (void)caret.AddInt32("anchorCharacter", 2);
@@ -870,7 +870,7 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
       window, IdOf(cleared, "Name:"),
       accessibility::AccessibleAction::set_text_selection, caret);
   const std::optional<accessibility::AccessibleTree> pushed =
-      platformWindow->LastAccessibleTree();
+      platformWindow->last_accessible_tree();
 
   // Then
   const std::uint64_t windowId = first.nodes.front().id;
@@ -894,7 +894,7 @@ TEST(AccessibilityTest, AnnouncementsAreNodesOfTheirOwn) {
   EXPECT_EQ(third.text().find("\"Saved\""), std::string::npos);
   EXPECT_EQ(cleared.text().find("Disk full"), std::string::npos);
   EXPECT_TRUE(moved.has_value()) << moved.error().message;
-  EXPECT_GT(platformWindow->CountAccessibleUpdates(), beforeSelect);
+  EXPECT_GT(platformWindow->count_accessible_updates(), beforeSelect);
   ASSERT_TRUE(pushed.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)

@@ -56,7 +56,7 @@ NGUI_FUZZ_TARGET(Cursor) {
   const BCursor cursor(bitmap, {hotspotX, hotspotY});
   NGUI_FUZZ_CHECK(cursor.InitCheck().has_value() == bitmap.IsValid());
   if (bitmap.IsValid()) {
-    const platform::CursorImage& image = *cursor.Shape().image;
+    const platform::extension::CursorImage& image = *cursor.Shape().image;
     NGUI_FUZZ_CHECK(image.width == static_cast<std::int32_t>(width) &&
                     image.height == static_cast<std::int32_t>(height));
     NGUI_FUZZ_CHECK(image.rgba.size() ==

@@ -302,13 +302,13 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
     }
     return message;
   };
-  ASSERT_TRUE(main->Send(mouse(kMouseDown, {25, 28}, 1)).has_value());
+  ASSERT_TRUE(main->send(mouse(kMouseDown, {25, 28}, 1)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(main->Send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
+  ASSERT_TRUE(main->send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   HeadlessWindow* image = nullptr;
-  for (HeadlessWindow* candidate : driver.platform().Windows()) {
-    if (candidate->IsPopup() && candidate->Parent() == main) {
+  for (HeadlessWindow* candidate : driver.platform().windows()) {
+    if (candidate->is_popup() && candidate->parent() == main) {
       image = candidate;
     }
   }
@@ -316,7 +316,7 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
 
   // When: released over the image, at the mouse's place in it (the
   // offset of the press in the dragged rectangle)
-  ASSERT_TRUE(image->Send(mouse(kMouseUp, {15, 18}, 0)).has_value());
+  ASSERT_TRUE(image->send(mouse(kMouseUp, {15, 18}, 0)).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::int32_t popupsAfter = -1;
   (void)driver.window("Drag").find("source").run(
@@ -411,17 +411,17 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
 
     // When: the last event quits the window; nothing is sent after it
     ASSERT_TRUE(
-        platformWindow->Send(mouse(kMouseDown, {25, 28}, 1)).has_value());
+        platformWindow->send(mouse(kMouseDown, {25, 28}, 1)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
     ASSERT_TRUE(
-        platformWindow->Send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
+        platformWindow->send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
     if (onExit) {
       ASSERT_TRUE(
-          platformWindow->Send(mouse(kMouseMoved, {350, 30}, 1)).has_value());
+          platformWindow->send(mouse(kMouseMoved, {350, 30}, 1)).has_value());
     } else {
       ASSERT_TRUE(
-          platformWindow->Send(mouse(kMouseUp, {170, 30}, 0)).has_value());
+          platformWindow->send(mouse(kMouseUp, {170, 30}, 0)).has_value());
     }
     ended.push_back(window.WaitForLooperQuit(5s).has_value());
     quits.push_back(quitCount);
@@ -529,7 +529,7 @@ std::string Text(const std::vector<std::byte>& bytes) {
 
 TEST(DragTest, ADragLeavesForOtherApplications) {
   // What is tested: On a platform whose drags go on to other applications
-  // (the headless one with Options::systemDrag), a drag of a message with
+  // (the headless one with Options::system_drag), a drag of a message with
   // a "text/plain" field (MIME) and "paths" dragged out of the window,
   // over no window of the application; then one without such data.
   // Success criteria: The first drag goes to the system once, with
@@ -547,7 +547,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   BApplication app("application/x-vnd.ngui-drag-out-test");
   ASSERT_TRUE(
       app.UsePlatform(std::make_unique<HeadlessPlatform>(
-                          HeadlessPlatform::Options{.systemDrag = true}))
+                          HeadlessPlatform::Options{.system_drag = true}))
           .has_value());
   Driver driver(app);
   bool withData = true;
@@ -562,8 +562,8 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   // When
   ASSERT_TRUE(driver.drag(ref, {20, 20}, {500, 500}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<std::vector<DragItem>> first =
-      ref.platform_window()->SystemDrags();
+  const std::vector<std::vector<extension::DragItem>> first =
+      ref.platform_window()->system_drags();
   std::int32_t popups = -1;
   (void)ref.find("mime source").run([&](BView& view) {
     popups = view.Window()->CountPopups();
@@ -571,7 +571,7 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
   withData = false;
   ASSERT_TRUE(driver.drag(ref, {20, 20}, {500, 500}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::size_t drags = ref.platform_window()->SystemDrags().size();
+  const std::size_t drags = ref.platform_window()->system_drags().size();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   text::TextSystem::set_default(nullptr);
@@ -608,7 +608,7 @@ class DropView : public BView {
 
 TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // What is tested: Drops from another application with all their data
-  // at once (kDropData): a PNG and two files as a text/uri-list (a Windows
+  // at once (drop_data): a PNG and two files as a text/uri-list (a Windows
   // path with a space, a Unix path), then a PNG alone; over a view, as
   // the platform reports them.
   // Success criteria: The first drop reaches the view as kSimpleData with
@@ -641,7 +641,7 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   const auto drop = [&](bool files) {
     BMessage position(kDropPosition);
     (void)position.AddPoint("where", {50, 50});
-    BMessage data(kDropData);
+    BMessage data(extension::drop_data);
     (void)data.AddPoint("where", {50, 50});
     (void)data.AddData("image/png", BTypeCode::Mime, png);
     if (files) {
@@ -651,13 +651,13 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
     BMessage complete(kDropComplete);
     (void)complete.AddPoint("where", {50, 50});
     for (const BMessage* event : {&position, &data, &complete}) {
-      ASSERT_TRUE(platform->Send(*event).has_value());
+      ASSERT_TRUE(platform->send(*event).has_value());
     }
-    ASSERT_TRUE(platform->Send(BMessage(kDropBegin)).has_value());
+    ASSERT_TRUE(platform->send(BMessage(kDropBegin)).has_value());
   };
 
   // When
-  ASSERT_TRUE(platform->Send(BMessage(kDropBegin)).has_value());
+  ASSERT_TRUE(platform->send(BMessage(kDropBegin)).has_value());
   drop(true);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)driver.window("In").find("drop").run(
@@ -853,7 +853,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   BApplication app("application/x-vnd.ngui-text-drag-out-test");
   ASSERT_TRUE(
       app.UsePlatform(std::make_unique<HeadlessPlatform>(
-                          HeadlessPlatform::Options{.systemDrag = true}))
+                          HeadlessPlatform::Options{.system_drag = true}))
           .has_value());
   Driver driver(app);
   auto owned = MakeTextWindow();
@@ -869,8 +869,8 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   // When
   ASSERT_TRUE(driver.drag(ref, InText(5, 10), {600, 600}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const std::vector<std::vector<DragItem>> drags =
-      ref.platform_window()->SystemDrags();
+  const std::vector<std::vector<extension::DragItem>> drags =
+      ref.platform_window()->system_drags();
   std::string content;
   (void)ref.find("a").run(
       [&](BView& view) { content = static_cast<BTextView&>(view).Text(); });
@@ -882,7 +882,7 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   ASSERT_EQ(drags.size(), 1u);
   std::vector<std::string> types;
   std::string plain;
-  for (const DragItem& item : drags[0]) {
+  for (const extension::DragItem& item : drags[0]) {
     types.push_back(item.type);
     if (item.type == "text/plain") {
       plain = Text(item.data);

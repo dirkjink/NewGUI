@@ -41,7 +41,7 @@ NGUI_FUZZ_TARGET(SvgCursor) {
 
   const std::expected<BCursor, Error> cursor = BCursor::FromSvg(svg, scale);
   if (cursor.has_value()) {
-    const platform::CursorImage* image = cursor->Shape().image.get();
+    const platform::extension::CursorImage* image = cursor->Shape().image.get();
     NGUI_FUZZ_CHECK(image != nullptr);
     NGUI_FUZZ_CHECK(
         image->width >= 1 && image->height >= 1 &&

@@ -145,7 +145,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
     doc.Minimize(true);
     minimized = doc.IsMinimized();
   });
-  platformMinimized = platformWindow->IsMinimized();
+  platformMinimized = platformWindow->is_minimized();
   OnWindow(driver, "Doc", [&](BWindow& doc) {
     doc.Minimize(false);
     back = doc.IsMinimized();
@@ -156,7 +156,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   }
   BMessage user(kMinimize);
   (void)user.AddBool("minimize", true);
-  ASSERT_TRUE(platformWindow->Send(user).has_value());
+  ASSERT_TRUE(platformWindow->send(user).has_value());
   (void)driver.wait_for_idle();
   OnWindow(driver, "Doc", [&](BWindow& doc) {
     afterUser = doc.IsMinimized();
@@ -165,7 +165,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   });
   BMessage notMinimized(kMinimize);
   (void)notMinimized.AddBool("minimize", false);
-  ASSERT_TRUE(platformWindow->Send(notMinimized).has_value());
+  ASSERT_TRUE(platformWindow->send(notMinimized).has_value());
   (void)driver.wait_for_idle();
   std::vector<bool> hooks;
   {
@@ -253,9 +253,9 @@ TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {
 
 TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   // What is tested: The user changing the screen to 1280 × 720 at scale
-  // 2 (HeadlessPlatform::SetScreen()) while a window is shown.
+  // 2 (HeadlessPlatform::set_screen()) while a window is shown.
   // Success criteria: The window's ScreenChanged() hears the new screen's
-  // frame and scale once; the platform's Displays() tells them.
+  // frame and scale once; the platform's displays() tells them.
   // Why it matters: Haiku's code relayouts or reloads its bitmaps on
   // B_SCREEN_CHANGED; a window on a screen with another scale needs
   // sharper images.
@@ -269,14 +269,15 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   (void)driver.wait_for_idle();
 
   // When
-  driver.platform().SetScreen({1280, 720}, 2);
+  driver.platform().set_screen({1280, 720}, 2);
   (void)driver.wait_for_idle();
   std::vector<std::pair<gfx::Rect, float>> screens;
   {
     std::scoped_lock lock(record->lock);
     screens = record->screens;
   }
-  const std::vector<DisplayInfo> displays = driver.platform().Displays();
+  const std::vector<extension::DisplayInfo> displays =
+      driver.platform().displays();
   Quit(window);
 
   // Then
@@ -314,8 +315,8 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   const BMessenger notWindow = *BLooper::Run(std::move(looper));
   const auto order = [&driver] {
     std::string titles;
-    for (const HeadlessWindow* window : driver.platform().StackingOrder()) {
-      titles += (titles.empty() ? "" : " ") + window->Title();
+    for (const HeadlessWindow* window : driver.platform().stacking_order()) {
+      titles += (titles.empty() ? "" : " ") + window->title();
     }
     return titles;
   };
@@ -371,7 +372,7 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
 
 TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   // What is tested: A document window and a palette (FloatingApp) shown;
-  // the user switching to another application (DeactivateAll()); the
+  // the user switching to another application (deactivate_all()); the
   // document activated again; the palette hidden while the application is
   // inactive, then the application active again; the palette shown while
   // inactive; a FloatingAll window while inactive; the palette made
@@ -398,7 +399,7 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   HeadlessWindow* paletteWindow = driver.window("Palette").platform_window();
   ASSERT_NE(docWindow, nullptr);
   ASSERT_NE(paletteWindow, nullptr);
-  docWindow->Activate();
+  docWindow->activate();
   (void)driver.wait_for_idle();
   const auto hidden = [&driver](const char* title) {
     bool isHidden = true;
@@ -411,34 +412,34 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
            [&floats](BWindow& window) { floats = window.IsFloating(); });
 
   // When
-  const bool onTop = paletteWindow->IsAlwaysOnTop();
-  const bool shownActive = paletteWindow->IsShown();
-  driver.platform().DeactivateAll();
+  const bool onTop = paletteWindow->is_always_on_top();
+  const bool shownActive = paletteWindow->is_shown();
+  driver.platform().deactivate_all();
   (void)driver.wait_for_idle();
-  const bool shownInactive = paletteWindow->IsShown();
+  const bool shownInactive = paletteWindow->is_shown();
   const bool hiddenInactive = hidden("Palette");
-  docWindow->Activate();
+  docWindow->activate();
   (void)driver.wait_for_idle();
-  const bool shownAgain = paletteWindow->IsShown();
-  driver.platform().DeactivateAll();
+  const bool shownAgain = paletteWindow->is_shown();
+  driver.platform().deactivate_all();
   (void)driver.wait_for_idle();
   OnWindow(driver, "Palette", [](BWindow& window) { window.Hide(); });
-  docWindow->Activate();
+  docWindow->activate();
   (void)driver.wait_for_idle();
-  const bool hiddenByProgram = paletteWindow->IsShown();
-  driver.platform().DeactivateAll();
+  const bool hiddenByProgram = paletteWindow->is_shown();
+  driver.platform().deactivate_all();
   (void)driver.wait_for_idle();
   OnWindow(driver, "Palette", [](BWindow& window) { window.Show(); });
-  const bool shownWhileInactive = paletteWindow->IsShown();
+  const bool shownWhileInactive = paletteWindow->is_shown();
   const BMessenger all = ShowWindow("All", record, BWindowFeel::FloatingAll);
   (void)driver.wait_for_idle();
-  const bool allShown = driver.window("All").platform_window()->IsShown();
-  docWindow->Activate();
+  const bool allShown = driver.window("All").platform_window()->is_shown();
+  docWindow->activate();
   (void)driver.wait_for_idle();
-  const bool shownWhenActive = paletteWindow->IsShown();
+  const bool shownWhenActive = paletteWindow->is_shown();
   OnWindow(driver, "Palette",
            [](BWindow& window) { window.SetFeel(BWindowFeel::Normal); });
-  const bool onTopAsNormal = paletteWindow->IsAlwaysOnTop();
+  const bool onTopAsNormal = paletteWindow->is_always_on_top();
   Quit(all);
   Quit(palette);
   Quit(doc);
@@ -467,7 +468,7 @@ void ClickInto(Driver& driver, const char* title) {
     if (what == kMouseDown) {
       (void)message.AddInt32("clicks", 1);
     }
-    (void)window->Send(message);
+    (void)window->send(message);
   }
   (void)driver.wait_for_idle();
 }
@@ -524,7 +525,8 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   bool allModal = false;
   OnWindow(driver, "All",
            [&allModal](BWindow& window) { allModal = window.IsModal(); });
-  const bool allOnTop = driver.window("All").platform_window()->IsAlwaysOnTop();
+  const bool allOnTop =
+      driver.window("All").platform_window()->is_always_on_top();
   Quit(all);
   Quit(dialog);
   Quit(palette);
@@ -566,25 +568,25 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
   OnWindow(driver, "Tools",
            [&a](BWindow& window) { (void)window.AddToSubset(a); });
   const auto activate = [&driver](const char* title) {
-    driver.window(title).platform_window()->Activate();
+    driver.window(title).platform_window()->activate();
     (void)driver.wait_for_idle();
   };
 
   // When
   activate("A");
-  const bool withA = toolsWindow->IsShown();
+  const bool withA = toolsWindow->is_shown();
   activate("B");
-  const bool withB = toolsWindow->IsShown();
+  const bool withB = toolsWindow->is_shown();
   bool hiddenWithB = true;
   OnWindow(driver, "Tools", [&hiddenWithB](BWindow& window) {
     hiddenWithB = window.IsHidden();
   });
   activate("A");
-  const bool withAAgain = toolsWindow->IsShown();
+  const bool withAAgain = toolsWindow->is_shown();
   OnWindow(driver, "Tools",
            [&a](BWindow& window) { (void)window.RemoveFromSubset(a); });
-  const bool outOfSubset = toolsWindow->IsShown();
-  const bool onTop = toolsWindow->IsAlwaysOnTop();
+  const bool outOfSubset = toolsWindow->is_shown();
+  const bool onTop = toolsWindow->is_always_on_top();
   Quit(tools);
   Quit(b);
   Quit(a);
@@ -623,8 +625,8 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
   });
   HeadlessWindow* main = driver.window("A").platform_window();
   HeadlessWindow* popup = nullptr;
-  for (HeadlessWindow* candidate : driver.platform().Windows()) {
-    if (candidate->IsPopup() && candidate->Parent() == main) {
+  for (HeadlessWindow* candidate : driver.platform().windows()) {
+    if (candidate->is_popup() && candidate->parent() == main) {
       popup = candidate;
     }
   }
@@ -637,7 +639,7 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
       if (what == kMouseDown) {
         (void)message.AddInt32("clicks", 1);
       }
-      (void)popup->Send(message);
+      (void)popup->send(message);
     }
     (void)driver.wait_for_idle();
   };

@@ -7,7 +7,7 @@
 
 // Haiku's BFilePanel (headers/os/storage/FilePanel.h, the Tracker's
 // TFilePanel, commit b1d497bb69) over the system's file dialog
-// (Platform::ShowFileDialog()). The messages are TFilePanel's: the choice,
+// (Platform::show_file_dialog()). The messages are TFilePanel's: the choice,
 // then B_CANCEL with "old_what" and "source" as the panel closes
 // (TFilePanel::QuitRequested(), after a choice when it hides when done).
 // See FilePanel.h for the differences.
@@ -112,20 +112,20 @@ std::expected<void, Error> BFilePanel::Show() {
   }
 
   const detail::PlatformUse use;
-  platform::Platform* platform = use.Get();
+  platform::extension::Platform* platform = use.Get();
   if (platform == nullptr) {
     return Failure(ErrorCode::NotSupported, "no platform");
   }
 
-  platform::FileDialogSpec spec;
+  platform::extension::FileDialogSpec spec;
   if (fMode == BFilePanelMode::Save) {
-    spec.kind = platform::FileDialogSpec::Kind::Save;
+    spec.kind = platform::extension::FileDialogSpec::Kind::save;
   } else if (fFlavors == BNodeFlavors(BNodeFlavor::Directory)) {
-    spec.kind = platform::FileDialogSpec::Kind::Folder;
+    spec.kind = platform::extension::FileDialogSpec::Kind::folder;
   }
   spec.title = fTitle;
-  spec.acceptLabel = fAcceptLabel;
-  spec.cancelLabel = fCancelLabel;
+  spec.accept_label = fAcceptLabel;
+  spec.cancel_label = fCancelLabel;
   spec.location = fDirectory;
   if (fMode == BFilePanelMode::Save && !fSaveText.empty()) {
     // a directory or name the system cannot take leaves the name out
@@ -156,7 +156,7 @@ std::expected<void, Error> BFilePanel::Show() {
   const BFilePanelMode mode = fMode;
   const void* source = this;
   auto done = [shared, target, message, mode,
-               source](platform::FileDialogResult result) {
+               source](platform::extension::FileDialogResult result) {
     const bool dropped = shared->dropped;
     shared->done = true;
     if (dropped || !target.IsValid()) {
@@ -189,7 +189,7 @@ std::expected<void, Error> BFilePanel::Show() {
   };
 
   fShowing = shared;
-  if (auto shown = platform->ShowFileDialog(spec, std::move(done));
+  if (auto shown = platform->show_file_dialog(spec, std::move(done));
       !shown.has_value()) {
     fShowing.reset();
     return shown;

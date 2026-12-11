@@ -62,7 +62,7 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
   std::promise<SdlPlatform*> started;
   std::atomic<bool> ended = false;
   std::thread main([&started, &ended] {
-    auto platform = SdlPlatform::Create();
+    auto platform = SdlPlatform::create();
     if (!platform.has_value()) {
       started.set_value(nullptr);
       return;
@@ -83,21 +83,21 @@ TEST(SdlHiddenTest, AnApplicationRunsOnTheHiddenSdl) {
   // Run() makes the platform the current one and the application's
   // messenger valid only after the thread has signaled.
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while ((Current() != platform || !AppMessenger().IsValid()) &&
+  while ((extension::current() != platform || !AppMessenger().IsValid()) &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
 
   // When
-  const std::string driver(platform->VideoDriver());
-  const std::vector<DisplayInfo> displays = platform->Displays();
-  WindowSpec spec;
+  const std::string driver(platform->video_driver());
+  const std::vector<extension::DisplayInfo> displays = platform->displays();
+  extension::WindowSpec spec;
   spec.title = "hidden";
   spec.frame = {10, 20, 110, 120};
-  auto window = platform->CreatePlatformWindow(spec);
+  auto window = platform->create_platform_window(spec);
   const bool created = window.has_value() && *window != nullptr;
   if (created) {
-    (*window)->Show();
+    (*window)->show();
     window->reset();
   }
   (void)AppMessenger().SendMessage(kQuitRequested);

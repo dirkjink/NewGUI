@@ -27,9 +27,9 @@ class HeadlessPlatform;
 
 /*! A window of the HeadlessPlatform: no window system behind it. It keeps
     what is done to it and the last frame shown, and sends events to its
-    BWindow the way a window system does (Send()). Thread-safe.
+    BWindow the way a window system does (send()). Thread-safe.
 */
-class NGUI_EXPORT HeadlessWindow final : public PlatformWindow {
+class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
  public:
   /*! The last frame shown, as the window's CPU surface had it. */
   struct PresentedFrame {
@@ -44,167 +44,170 @@ class NGUI_EXPORT HeadlessWindow final : public PlatformWindow {
   ~HeadlessWindow() override;
   /*!< Leaves its platform's list. */
 
-  void SetTitle(std::string_view title) override;
+  void set_title(std::string_view title) override;
   /*!< Keeps the title. */
-  void Show() override;
+  void show() override;
   /*!< Marks it shown and puts it in front
-       (HeadlessPlatform::StackingOrder()). */
-  void Hide() override;
+       (HeadlessPlatform::stacking_order()). */
+  void hide() override;
   /*!< Marks it hidden. */
-  void MoveTo(gfx::Point where) override;
+  void move_to(gfx::Point where) override;
   /*!< Moves its frame. */
-  void ResizeTo(gfx::Size size) override;
+  void resize_to(gfx::Size size) override;
   /*!< Resizes its frame. */
-  void SetSizeLimits(gfx::Size min, gfx::Size max) override;
+  void set_size_limits(gfx::Size min, gfx::Size max) override;
   /*!< Keeps the limits. */
-  gfx::Rect Frame() const override;
+  gfx::Rect frame() const override;
   /*!< Its content area on the virtual screen. */
-  float Scale() const override;
+  float scale() const override;
   /*!< The virtual screen's scale. */
-  gfx::NativeWindow Native() const override;
+  gfx::NativeWindow native() const override;
   /*!< Its size and scale, no handle: windows render
        into CPU surfaces. */
-  void SetTarget(BMessenger target) override;
-  /*!< Where Send() sends. */
-  std::expected<void, Error> SendBehind(PlatformWindow* other) override;
+  void set_target(BMessenger target) override;
+  /*!< Where send() sends. */
+  std::expected<void, Error> send_behind(
+      extension::PlatformWindow* other) override;
   /*!< Puts it right behind \a other (a window of this
        platform), or with nullptr behind all, in
-       HeadlessPlatform::StackingOrder(). */
-  void SetAlwaysOnTop(bool onTop) override;
-  /*!< Records it (IsAlwaysOnTop()). */
-  void SetDecorated(bool decorated) override;
-  /*!< Records it (IsDecorated()). */
-  void Minimize(bool minimize) override;
+       HeadlessPlatform::stacking_order(). */
+  void set_always_on_top(bool on_top) override;
+  /*!< Records it (is_always_on_top()). */
+  void set_decorated(bool decorated) override;
+  /*!< Records it (is_decorated()). */
+  void minimize(bool minimize) override;
   /*!< Records it and answers, as a window system,
        with kMinimize to the target. */
-  void Activate() override;
+  void activate() override;
   /*!< Puts it in front and makes it the active window:
        kWindowActivated to it, and with "active" false to
        the one before; if no window was active,
        kAppActivated to the application. */
-  std::expected<void, Error> Present(
+  std::expected<void, Error> present(
       const gfx::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override;
   /*!< Keeps a copy of \a pixels as the last frame. */
-  bool IsAccessibilityActive() const override;
-  /*!< As SetAccessibilityActive() set it; false at
+  bool is_accessibility_active() const override;
+  /*!< As set_accessibility_active() set it; false at
        first. */
-  void UpdateAccessibility(const accessibility::AccessibleTree& tree) override;
+  void update_accessibility(const accessibility::AccessibleTree& tree) override;
   /*!< Keeps \a tree as the last one and counts it. */
-  bool CanDragToSystem() const override;
-  /*!< Options::systemDrag, for a window that is no
+  bool can_drag_to_system() const override;
+  /*!< Options::system_drag, for a window that is no
        popup. */
-  std::expected<void, Error> StartSystemDrag(
-      std::vector<DragItem> items) override;
+  std::expected<void, Error> start_system_drag(
+      std::vector<extension::DragItem> items) override;
   /*!< Keeps \a items as a drag to the system. */
-  bool HasSystemMenuBar() const override;
-  /*!< Options::systemMenuBar, for a window that is no
+  bool has_system_menu_bar() const override;
+  /*!< Options::system_menu_bar, for a window that is no
        popup. */
-  void SetSystemMenuBar(std::vector<SystemMenuItem> menus) override;
+  void set_system_menu_bar(
+      std::vector<extension::SystemMenuItem> menus) override;
   /*!< Keeps \a menus as the last ones and counts them. */
-  void SetFrameLayout(const WindowFrameLayout& layout) override;
-  /*!< Keeps \a layout: Send() and the test driver place
+  void set_frame_layout(const extension::WindowFrameLayout& layout) override;
+  /*!< Keeps \a layout: send() and the test driver place
        mouse positions by it. */
-  void SetMaterials(const std::vector<MaterialArea>& areas) override;
-  /*!< Keeps \a areas (Materials()). */
+  void set_materials(
+      const std::vector<extension::MaterialArea>& areas) override;
+  /*!< Keeps \a areas (materials()). */
 
-  std::string Title() const;
+  std::string title() const;
   /*!< The title. */
-  bool IsShown() const;
-  /*!< Whether Show() was called last. */
-  bool IsMinimized() const;
-  /*!< Whether Minimize() was called last with true. */
-  bool IsAlwaysOnTop() const;
-  /*!< As SetAlwaysOnTop() set it last; false as made. */
-  bool IsDecorated() const;
+  bool is_shown() const;
+  /*!< Whether show() was called last. */
+  bool is_minimized() const;
+  /*!< Whether minimize() was called last with true. */
+  bool is_always_on_top() const;
+  /*!< As set_always_on_top() set it last; false as made. */
+  bool is_decorated() const;
   /*!< With the window system's frame: as made
-       (WindowSpec::decorated) or as SetDecorated() set it
+       (WindowSpec::decorated) or as set_decorated() set it
        last. */
-  bool IsPopup() const;
-  /*!< A popup (a menu or tooltip) of Parent(). */
-  bool IsTransparent() const;
+  bool is_popup() const;
+  /*!< A popup (a menu or tooltip) of parent(). */
+  bool is_transparent() const;
   /*!< Made transparent where it draws nothing
        (WindowSpec::transparent). */
-  PlatformWindow* Parent() const;
+  extension::PlatformWindow* parent() const;
   /*!< The window of a popup, nullptr otherwise. */
-  std::pair<gfx::Size, gfx::Size> SizeLimits() const;
+  std::pair<gfx::Size, gfx::Size> size_limits() const;
   /*!< The limits set last. */
-  BMessenger Target() const;
+  BMessenger target() const;
   /*!< Where its events go. */
-  std::shared_ptr<const PresentedFrame> LastFrame() const;
+  std::shared_ptr<const PresentedFrame> last_frame() const;
   /*!< The last frame shown, nullptr before the first. */
-  std::size_t CountFrames() const;
+  std::size_t count_frames() const;
   /*!< How many frames were shown. */
 
-  std::expected<void, Error> Send(const BMessage& message) const;
+  std::expected<void, Error> send(const BMessage& message) const;
   /*!< Sends \a message to its BWindow as an event of the
        window system: input, kWindowResized ... */
-  std::expected<void, Error> RequestClose() const;
+  std::expected<void, Error> request_close() const;
   /*!< Asks it to close, as its close button does
        (kQuitRequested). */
-  void SetAccessibilityActive(bool active);
+  void set_accessibility_active(bool active);
   /*!< Acts as assistive technology that begins to
        listen (accessibility_requested to its BWindow)
        or stops, for tests. */
-  std::optional<accessibility::AccessibleTree> LastAccessibleTree() const;
+  std::optional<accessibility::AccessibleTree> last_accessible_tree() const;
   /*!< The tree its BWindow passed on last, nullopt
        before the first. */
-  std::size_t CountAccessibleUpdates() const;
+  std::size_t count_accessible_updates() const;
   /*!< How many trees its BWindow passed on. */
-  std::vector<std::vector<DragItem>> SystemDrags() const;
+  std::vector<std::vector<extension::DragItem>> system_drags() const;
   /*!< The drags handed to the system, oldest first. */
-  std::vector<SystemMenuItem> SystemMenuBar() const;
+  std::vector<extension::SystemMenuItem> system_menu_bar() const;
   /*!< The menus its BWindow passed on last for the
        system's menu bar. */
-  std::size_t CountSystemMenuBarUpdates() const;
+  std::size_t count_system_menu_bar_updates() const;
   /*!< How many times it passed them on. */
-  WindowFrameLayout FrameLayout() const;
+  extension::WindowFrameLayout frame_layout() const;
   /*!< The frame its BWindow draws, as it passed it on
        last; none (offset 0) for the window system's. */
-  std::vector<MaterialArea> Materials() const;
+  std::vector<extension::MaterialArea> materials() const;
   /*!< The materials its BWindow asked for last, none at
        first. */
-  std::expected<void, Error> ChooseSystemMenuItem(std::uint64_t id) const;
+  std::expected<void, Error> choose_system_menu_item(std::uint64_t id) const;
   /*!< Acts as a user choosing the entry \a id in the
        system's menu bar: the menus open
-       (kSystemMenusBeginning), the entry is chosen
-       (kSystemMenuInvoked), the menus close
-       (kSystemMenusEnded). */
+       (system_menus_beginning), the entry is chosen
+       (system_menu_invoked), the menus close
+       (system_menus_ended). */
 
  private:
   friend class HeadlessPlatform;
   struct Shared;
 
-  void _ToFront();
+  void to_front();
 
-  HeadlessWindow(std::shared_ptr<Shared> shared, const WindowSpec& spec,
-                 float scale);
+  HeadlessWindow(std::shared_ptr<Shared> shared,
+                 const extension::WindowSpec& spec, float scale);
 
-  std::shared_ptr<Shared> fShared;
-  mutable std::mutex fLock;
-  std::string fTitle;
-  gfx::Rect fFrame;
-  float fScale;
-  gfx::Size fMinSize = {0, 0};
-  gfx::Size fMaxSize = {0, 0};
-  BMessenger fTarget;
-  PlatformWindow* fParent;
-  bool fPopup;
-  bool fShown = false;
-  bool fMinimized = false;
-  bool fDecorated = true;
-  bool fTransparent = false;
-  bool fOnTop = false;
-  std::shared_ptr<const PresentedFrame> fLastFrame;
-  std::size_t fFrames = 0;
-  bool fAccessibilityActive = false;
-  std::optional<accessibility::AccessibleTree> fAccessibleTree;
-  std::size_t fAccessibleUpdates = 0;
-  std::vector<std::vector<DragItem>> fSystemDrags;
-  std::vector<SystemMenuItem> fSystemMenus;
-  std::vector<MaterialArea> fMaterials;
-  std::size_t fSystemMenuUpdates = 0;
-  WindowFrameLayout fFrameLayout;
+  std::shared_ptr<Shared> shared_;
+  mutable std::mutex lock_;
+  std::string title_;
+  gfx::Rect frame_;
+  float scale_;
+  gfx::Size min_size_ = {0, 0};
+  gfx::Size max_size_ = {0, 0};
+  BMessenger target_;
+  extension::PlatformWindow* parent_;
+  bool popup_;
+  bool shown_ = false;
+  bool minimized_ = false;
+  bool decorated_ = true;
+  bool transparent_ = false;
+  bool on_top_ = false;
+  std::shared_ptr<const PresentedFrame> last_frame_;
+  std::size_t frames_ = 0;
+  bool accessibility_active_ = false;
+  std::optional<accessibility::AccessibleTree> accessible_tree_;
+  std::size_t accessible_updates_ = 0;
+  std::vector<std::vector<extension::DragItem>> system_drags_;
+  std::vector<extension::SystemMenuItem> system_menus_;
+  std::vector<extension::MaterialArea> materials_;
+  std::size_t system_menu_updates_ = 0;
+  extension::WindowFrameLayout frame_layout_;
 };
 
 /*! A platform without a window system (specification 20.2), for tests and
@@ -214,11 +217,11 @@ class NGUI_EXPORT HeadlessWindow final : public PlatformWindow {
     canceled). BApplication::UsePlatform("headless") or the environment
     variable NGUI_PLATFORM=headless choose it.
 
-    Post() runs work on the main thread, as the events of a window system
-    come there; HeadlessWindow::Send() delivers events to a window.
+    post() runs work on the main thread, as the events of a window system
+    come there; HeadlessWindow::send() delivers events to a window.
     Thread-safe.
 */
-class NGUI_EXPORT HeadlessPlatform final : public Platform {
+class NGUI_EXPORT HeadlessPlatform final : public extension::Platform {
  public:
   /*! The virtual screen. */
   struct NGUI_EXPORT Options {
@@ -229,27 +232,28 @@ class NGUI_EXPORT HeadlessPlatform final : public Platform {
     gfx::Rect usable = {0, 0, 0, 0};
     /*!< The part of the screen free of panels
          (DisplayInfo::usable); empty for all of it. */
-    SystemColorScheme colorScheme = SystemColorScheme::Light;
+    extension::SystemColorScheme color_scheme =
+        extension::SystemColorScheme::light;
     /*!< The colors the user chose for the virtual
-         system (ColorScheme()). */
-    std::optional<gfx::Color> accentColor = std::nullopt;
-    /*!< Its accent color (AccentColor()), none by
+         system (color_scheme()). */
+    std::optional<gfx::Color> accent_color = std::nullopt;
+    /*!< Its accent color (accent_color()), none by
          default. */
-    bool systemDrag = false;
+    bool system_drag = false;
     /*!< Acts as a platform whose drags go on to other
-         applications (PlatformWindow::CanDragToSystem()). */
-    bool systemMenuBar = false;
+         applications (PlatformWindow::can_drag_to_system()). */
+    bool system_menu_bar = false;
     /*!< Acts as a platform with a menu bar of the
          system (macOS): windows take their menus there
-         (PlatformWindow::HasSystemMenuBar()). */
+         (PlatformWindow::has_system_menu_bar()). */
     bool materials = false;
     /*!< Acts as a platform that draws materials behind
-         transparent windows (HasMaterials()). */
+         transparent windows (has_materials()). */
   };
 
   /*! How the placeholder answers a file dialog. */
-  using FileDialogAnswer =
-      std::function<FileDialogResult(const FileDialogSpec&)>;
+  using FileDialogAnswer = std::function<extension::FileDialogResult(
+      const extension::FileDialogSpec&)>;
 
   HeadlessPlatform();
   /*!< A screen of 1920 × 1080 at scale 1. */
@@ -258,110 +262,111 @@ class NGUI_EXPORT HeadlessPlatform final : public Platform {
   ~HeadlessPlatform() override;
   /*!< Its windows must be gone. */
 
-  std::string_view Name() const override;
+  std::string_view name() const override;
   /*!< "headless". */
-  std::expected<std::unique_ptr<PlatformWindow>, Error> CreatePlatformWindow(
-      const WindowSpec& spec) override;
+  std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
+  create_platform_window(const extension::WindowSpec& spec) override;
   /*!< A HeadlessWindow. */
-  std::vector<DisplayInfo> Displays() const override;
+  std::vector<extension::DisplayInfo> displays() const override;
   /*!< The virtual screen. */
-  void ProcessEvents() override;
+  void process_events() override;
   /*!< Runs the work posted so far. */
-  void WaitForEvents() override;
-  /*!< Waits for work or Wake(). */
-  void Wake() override;
-  /*!< Ends a WaitForEvents(). */
-  std::expected<void, Error> SetClipboard(const ClipboardData& data) override;
+  void wait_for_events() override;
+  /*!< Waits for work or wake(). */
+  void wake() override;
+  /*!< Ends a wait_for_events(). */
+  std::expected<void, Error> set_clipboard(
+      const extension::ClipboardData& data) override;
   /*!< Fills the virtual clipboard. */
-  std::expected<ClipboardData, Error> Clipboard() const override;
+  std::expected<extension::ClipboardData, Error> clipboard() const override;
   /*!< The virtual clipboard. */
-  void SetCursor(const CursorShape& cursor) override;
+  void set_cursor(const extension::CursorSpec& cursor) override;
   /*!< Keeps the cursor. */
-  void SetCursorVisible(bool visible) override;
+  void set_cursor_visible(bool visible) override;
   /*!< Keeps whether it shows. */
-  std::expected<void, Error> ShowFileDialog(
-      const FileDialogSpec& spec,
-      std::function<void(FileDialogResult)> done) override;
+  std::expected<void, Error> show_file_dialog(
+      const extension::FileDialogSpec& spec,
+      std::function<void(extension::FileDialogResult)> done) override;
   /*!< The placeholder: \a done gets the answer of
-       SetFileDialogAnswer() (by default none, as
+       set_file_dialog_answer() (by default none, as
        canceled) on the main thread, later. */
-  std::expected<void, Error> ShowNotification(
-      const NotificationSpec& spec) override;
+  std::expected<void, Error> show_notification(
+      const extension::NotificationSpec& spec) override;
   /*!< Keeps \a spec as shown; one with the id of an
        earlier one takes its place. */
-  bool HasTransparentWindows() const override;
+  bool has_transparent_windows() const override;
   /*!< True: its windows show whatever they draw. */
-  bool HasMaterials() const override;
+  bool has_materials() const override;
   /*!< Options::materials. */
-  void SetAppMetadata(const platform::AppMetadata& metadata) override;
-  /*!< Keeps \a metadata (AppMetadata()). */
-  SystemColorScheme ColorScheme() const override;
-  /*!< Options::colorScheme, or as SetColorScheme() set
+  void set_app_metadata(const extension::AppMetadata& metadata) override;
+  /*!< Keeps \a metadata (app_metadata()). */
+  extension::SystemColorScheme color_scheme() const override;
+  /*!< Options::color_scheme, or as set_color_scheme() set
        it. */
-  std::optional<gfx::Color> AccentColor() const override;
-  /*!< Options::accentColor, or as SetAccentColor() set
+  std::optional<gfx::Color> accent_color() const override;
+  /*!< Options::accent_color, or as set_accent_color() set
        it. */
 
-  void Post(std::function<void()> work);
+  void post(std::function<void()> work);
   /*!< Runs \a work on the main thread in the next
-       ProcessEvents(). */
-  std::vector<HeadlessWindow*> Windows() const;
+       process_events(). */
+  std::vector<HeadlessWindow*> windows() const;
   /*!< Its windows, popups too, oldest first. The
        pointers are valid while the windows live. */
-  HeadlessWindow* ActiveWindow() const;
+  HeadlessWindow* active_window() const;
   /*!< The window activated last, nullptr if none. */
-  std::vector<HeadlessWindow*> StackingOrder() const;
-  /*!< Its windows from front to back, as Show(),
-       Activate() and SendBehind() put them; valid while
+  std::vector<HeadlessWindow*> stacking_order() const;
+  /*!< Its windows from front to back, as show(),
+       activate() and send_behind() put them; valid while
        the windows live. */
-  void DeactivateAll();
+  void deactivate_all();
   /*!< Acts as a user switching to another application:
        kWindowActivated with "active" false to the active
        window, and kAppActivated with "active" false to the
        application. Nothing if no window is active; so it
        is when the active window goes away. */
-  CursorShape Cursor() const;
+  extension::CursorSpec cursor() const;
   /*!< The cursor set last. */
-  bool CursorVisible() const;
+  bool cursor_visible() const;
   /*!< Whether the cursor shows. */
-  void SetColorScheme(SystemColorScheme scheme);
+  void set_color_scheme(extension::SystemColorScheme scheme);
   /*!< Acts as a user switching the system to light or
-       dark: kSystemColorsChanged to the application. */
-  void SetAccentColor(std::optional<gfx::Color> accent);
+       dark: system_colors_changed to the application. */
+  void set_accent_color(std::optional<gfx::Color> accent);
   /*!< Acts as a user choosing another accent color:
-       kSystemColorsChanged to the application. */
-  void SetScreen(gfx::Size size, float scale);
+       system_colors_changed to the application. */
+  void set_screen(gfx::Size size, float scale);
   /*!< Acts as a user changing the screen's resolution
-       or scale: Displays() tells the new one, and every
+       or scale: displays() tells the new one, and every
        window that is no popup gets kScreenChanged. */
-  void SetFileDialogAnswer(FileDialogAnswer answer);
+  void set_file_dialog_answer(FileDialogAnswer answer);
   /*!< How file dialogs are answered from now on;
        nullptr: as canceled. */
-  std::vector<FileDialogSpec> FileDialogs() const;
+  std::vector<extension::FileDialogSpec> file_dialogs() const;
   /*!< The file dialogs asked for so far. */
-  std::vector<NotificationSpec> Notifications() const;
+  std::vector<extension::NotificationSpec> notifications() const;
   /*!< The notifications shown, oldest first (one that
        replaced another in its place). */
-  platform::AppMetadata AppMetadata() const;
+  extension::AppMetadata app_metadata() const;
   /*!< What the application set last
        (BApplication::SetAppMetadata()); empty values
        before. */
-  std::expected<void, Error> ClickNotification(std::size_t index) const;
+  std::expected<void, Error> click_notification(std::size_t index) const;
   /*!< Acts as a user clicking the notification \a index
-       of Notifications(): its onClick goes to its target.
+       of notifications(): its on_click goes to its target.
        InvalidArgument for none or one without a click. */
-  bool IsIdle() const;
+  bool is_idle() const;
   /*!< No posted work waits or runs (for the test
        driver's wait_for_idle()). */
-  std::uint64_t Activity() const;
+  std::uint64_t activity() const;
   /*!< Grows with every work posted and run: unchanged
        over a look, nothing happened. */
 
  private:
   friend class HeadlessWindow;
 
-  Options fOptions;
-  std::shared_ptr<HeadlessWindow::Shared> fShared;
+  Options options_;
+  std::shared_ptr<HeadlessWindow::Shared> shared_;
 };
 
 }  // namespace ngui::platform

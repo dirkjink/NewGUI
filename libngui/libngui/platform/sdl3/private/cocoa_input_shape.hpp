@@ -18,14 +18,14 @@
 
 #include <libngui/gfx/rect.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 #ifdef __APPLE__
 // The NSWindow \a window takes the mouse only in \a input (rectangles in
 // points, the top left of its content at 0, 0); everywhere with \a input
 // empty.
-void SetInputShapeCocoa(std::uintptr_t window,
-                        const std::vector<gfx::Rect>& input);
+void set_input_shape_cocoa(std::uintptr_t window,
+                           const std::vector<gfx::Rect>& input);
 #endif
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

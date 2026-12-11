@@ -80,7 +80,8 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   ASSERT_TRUE(withOwn.Send().has_value());
   VectorIconRenderer::SetDefault(nullptr);
   const auto withoutRenderer = information.Send();
-  const std::vector<NotificationSpec> shown = platform->Notifications();
+  const std::vector<extension::NotificationSpec> shown =
+      platform->notifications();
 
   // Then
   ASSERT_TRUE(withoutRenderer.has_value());
@@ -91,16 +92,16 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   const std::vector<std::uint8_t> danger = RgbaOf("Notify_Danger");
   VectorIconRenderer::SetDefault(nullptr);
   ASSERT_FALSE(notice.empty());
-  EXPECT_EQ(shown[0].iconWidth, 64);
-  EXPECT_EQ(shown[0].iconHeight, 64);
+  EXPECT_EQ(shown[0].icon_width, 64);
+  EXPECT_EQ(shown[0].icon_height, 64);
   EXPECT_EQ(shown[0].icon, notice);
   EXPECT_EQ(shown[1].icon, notice);
   EXPECT_EQ(shown[2].icon, achtung);
   EXPECT_EQ(shown[3].icon, danger);
   EXPECT_NE(achtung, notice);
   EXPECT_NE(danger, achtung);
-  EXPECT_EQ(shown[4].iconWidth, 2);
-  EXPECT_EQ(shown[4].iconHeight, 1);
+  EXPECT_EQ(shown[4].icon_width, 2);
+  EXPECT_EQ(shown[4].icon_height, 1);
   EXPECT_TRUE(shown[5].icon.empty());
   EXPECT_EQ(information.Icon(), nullptr);
 }

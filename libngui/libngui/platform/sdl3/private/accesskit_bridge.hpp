@@ -5,7 +5,7 @@
  */
 #pragma once
 
-// The bridge between a window's accessibility tree (ngui/Accessibility.h)
+// The bridge between a window's accessibility tree (ngui/accessibility.hpp)
 // and AccessKit's adapter of the platform (toolkit scope 11.3): AT-SPI on
 // Linux, UI Automation on Windows, NSAccessibility on macOS (where SDL's
 // window is an NSWindow, not with the offscreen driver).
@@ -30,12 +30,12 @@ struct accesskit_macos_subclassing_adapter;
 struct accesskit_unix_adapter;
 struct accesskit_windows_subclassing_adapter;
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 #if defined(_WIN32) || defined(__linux__) || defined(__APPLE__)
-inline constexpr bool kHasAccessKitAdapter = true;
+inline constexpr bool has_accesskit_adapter = true;
 #else
-inline constexpr bool kHasAccessKitAdapter = false;
+inline constexpr bool has_accesskit_adapter = false;
 #endif
 
 // The adapter of one window, made on the main thread before the window is
@@ -43,7 +43,7 @@ inline constexpr bool kHasAccessKitAdapter = false;
 class AccessKitBridge {
  public:
   // nullptr where there is no adapter.
-  static std::unique_ptr<AccessKitBridge> Create(SDL_Window* window,
+  static std::unique_ptr<AccessKitBridge> create(SDL_Window* window,
                                                  BMessenger target,
                                                  std::string title);
   ~AccessKitBridge();
@@ -52,43 +52,43 @@ class AccessKitBridge {
   AccessKitBridge& operator=(const AccessKitBridge&) = delete;
 
   // Whether assistive technology listens (any thread).
-  bool IsActive() const;
-  // Keeps \a tree for the next Push() (any thread).
-  void SetTree(const accessibility::AccessibleTree& tree, double scale);
+  bool is_active() const;
+  // Keeps \a tree for the next push() (any thread).
+  void set_tree(const accessibility::AccessibleTree& tree, double scale);
   // Passes the kept tree to the adapter (main thread).
-  void Push();
+  void push();
   // The window got or lost the focus (main thread).
-  void SetFocused(bool focused);
+  void set_focused(bool focused);
   // The window's frame on the screen in device pixels (main thread; for
   // X11, Wayland keeps it from programs).
-  void SetBounds(double x0, double y0, double x1, double y1);
+  void set_bounds(double x0, double y0, double x1, double y1);
 
  private:
   AccessKitBridge(BMessenger target, std::string title);
 
-  static accesskit_tree_update* _Activated(void* userdata);
-  static void _Action(accesskit_action_request* request, void* userdata);
-  static void _Deactivated(void* userdata);
-  static accesskit_tree_update* _Update(void* userdata);
+  static accesskit_tree_update* activated(void* userdata);
+  static void action(accesskit_action_request* request, void* userdata);
+  static void deactivated(void* userdata);
+  static accesskit_tree_update* update(void* userdata);
 
-  accesskit_tree_update* _CurrentUpdate();
+  accesskit_tree_update* current_update();
 
-  mutable std::mutex fLock;
-  BMessenger fTarget;
-  std::string fTitle;
-  std::optional<accessibility::AccessibleTree> fTree;
-  double fScale = 1;
-  std::atomic<bool> fActive = false;
+  mutable std::mutex lock_;
+  BMessenger target_;
+  std::string title_;
+  std::optional<accessibility::AccessibleTree> tree_;
+  double scale_ = 1;
+  std::atomic<bool> active_ = false;
   // what the adapter's handlers get to find the bridge, not its address
-  // (AccessKitBridge.cpp, sBridges)
-  std::uintptr_t fNumber = 0;
+  // (accesskit_bridge.cpp, live_bridges)
+  std::uintptr_t number_ = 0;
 #if defined(_WIN32)
-  accesskit_windows_subclassing_adapter* fAdapter = nullptr;
+  accesskit_windows_subclassing_adapter* adapter_ = nullptr;
 #elif defined(__linux__)
-  accesskit_unix_adapter* fAdapter = nullptr;
+  accesskit_unix_adapter* adapter_ = nullptr;
 #elif defined(__APPLE__)
-  accesskit_macos_subclassing_adapter* fAdapter = nullptr;
+  accesskit_macos_subclassing_adapter* adapter_ = nullptr;
 #endif
 };
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

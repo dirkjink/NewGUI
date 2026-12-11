@@ -25,28 +25,29 @@
 
 #include <libngui/platform/extension/platform.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 // Lets \a window (an X11 window of SDL) take drops with all their data; the
-// data comes in an SDL event of \a eventType (DropPayload). False if
+// data comes in an SDL event of \a event_type (DropPayload). False if
 // it cannot (no Xlib, not an X11 window).
-bool AcceptX11Drops(SDL_Window* window, std::uint32_t eventType);
+bool accept_x11_drops(SDL_Window* window, std::uint32_t event_type);
 
 // Takes \a window out again, before it is destroyed.
-void ForgetX11Drops(SDL_Window* window);
+void forget_x11_drops(SDL_Window* window);
 
 // Shows the cursor of a drag out again (after SDL set its own on the
 // windows); nothing without one.
-void ShowX11DragCursor();
+void show_x11_drag_cursor();
 
 // Whether a compositing manager runs on the display (it owns
 // _NET_WM_CM_S<screen>): only then do transparent windows show the desktop
 // behind them.
-bool X11HasCompositor();
+bool x11_has_compositor();
 
 // Starts a drag of \a items from \a window (one that takes drops) with the
 // mouse button down; it ends with the release, which goes to the window
 // as usual. False if there is nothing to drag.
-bool StartX11Drag(SDL_Window* window, const std::vector<DragItem>& items);
+bool start_x11_drag(SDL_Window* window,
+                    const std::vector<extension::DragItem>& items);
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

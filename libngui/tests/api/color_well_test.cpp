@@ -120,7 +120,7 @@ class WellApp {
     std::vector<WindowRef> popups;
     for (const WindowRef& window : fDriver->windows()) {
       if (window.platform_window() != nullptr &&
-          window.platform_window()->IsPopup()) {
+          window.platform_window()->is_popup()) {
         popups.push_back(window);
       }
     }

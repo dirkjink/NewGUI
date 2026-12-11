@@ -327,10 +327,10 @@ int RestartedBus() {
   if (app.Platform() == nullptr) {
     return Failed(4, "no SDL platform");
   }
-  NotificationSpec before;
+  extension::NotificationSpec before;
   before.application = "example";
   before.title = "Before";
-  if (!app.Platform()->ShowNotification(before).has_value()) {
+  if (!app.Platform()->show_notification(before).has_value()) {
     return Failed(5, "the first notification failed");
   }
   server->Serve(1, 5s);
@@ -344,10 +344,10 @@ int RestartedBus() {
   bool refused = false;
   const auto end = std::chrono::steady_clock::now() + 5s;
   while (!refused && std::chrono::steady_clock::now() < end) {
-    NotificationSpec lost;
+    extension::NotificationSpec lost;
     lost.application = "example";
     lost.title = "Lost";
-    refused = !app.Platform()->ShowNotification(lost).has_value();
+    refused = !app.Platform()->show_notification(lost).has_value();
     if (!refused) {
       std::this_thread::sleep_for(20ms);
     }
@@ -367,10 +367,10 @@ int RestartedBus() {
   if (!server->IsOwner()) {
     return Failed(9, "the test's second server does not own the name");
   }
-  NotificationSpec after;
+  extension::NotificationSpec after;
   after.application = "example";
   after.title = "After";
-  const auto shown = app.Platform()->ShowNotification(after);
+  const auto shown = app.Platform()->show_notification(after);
   if (!shown.has_value()) {
     return Failed(10, "the notification after the restart failed: " +
                           shown.error().message);
@@ -390,7 +390,7 @@ int RestartedBus() {
 TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   // What is tested: The SDL platform under Linux and the test as the
   // desktop's notification server on a session bus. Three notifications
-  // are shown (Platform::ShowNotification()): an Important one from
+  // are shown (Platform::show_notification()): an Important one from
   // "example-mail" in the group "Mail" with a click message to a looper of
   // the test and a 1 × 1 icon, 5 s; a Progress one with the id "fetch" at
   // 0.25, then again at 0.75. The server answers with ids 1 and 2; then
@@ -420,31 +420,31 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   const auto started = BLooper::Run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
   const BMessenger looper = *started;
-  NotificationSpec mail;
-  mail.kind = NotificationSpec::Kind::Important;
+  extension::NotificationSpec mail;
+  mail.kind = extension::NotificationSpec::Kind::important;
   mail.application = "example-mail";
   mail.group = "Mail";
   mail.title = "New mail";
   mail.content = "From Ada";
-  mail.iconWidth = 1;
-  mail.iconHeight = 1;
+  mail.icon_width = 1;
+  mail.icon_height = 1;
   mail.icon = {255, 0, 0, 128};
   mail.timeout = 5000ms;
   mail.target = looper;
-  mail.onClick = BMessage(kOpened);
-  NotificationSpec progress;
-  progress.kind = NotificationSpec::Kind::Progress;
+  mail.on_click = BMessage(kOpened);
+  extension::NotificationSpec progress;
+  progress.kind = extension::NotificationSpec::Kind::progress;
   progress.application = "example-mail";
   progress.title = "Fetching";
   progress.id = "fetch";
   progress.progress = 0.25f;
 
   // When
-  ASSERT_TRUE(app.Platform()->ShowNotification(mail).has_value());
-  ASSERT_TRUE(app.Platform()->ShowNotification(progress).has_value());
+  ASSERT_TRUE(app.Platform()->show_notification(mail).has_value());
+  ASSERT_TRUE(app.Platform()->show_notification(progress).has_value());
   server.Serve(2, 5s);
   progress.progress = 0.75f;
-  ASSERT_TRUE(app.Platform()->ShowNotification(progress).has_value());
+  ASSERT_TRUE(app.Platform()->show_notification(progress).has_value());
   server.Serve(3, 5s);
   server.Click(1);
   const bool clicked = record->WaitFor(1);
@@ -503,16 +503,16 @@ TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile) {
   }
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
-  NotificationSpec mail;
+  extension::NotificationSpec mail;
   mail.application = "example-mail";
   mail.title = "New mail";
 
   // When
-  app.Platform()->SetAppMetadata({"Mail", "1.0", "org.example.Mail"});
-  ASSERT_TRUE(app.Platform()->ShowNotification(mail).has_value());
+  app.Platform()->set_app_metadata({"Mail", "1.0", "org.example.Mail"});
+  ASSERT_TRUE(app.Platform()->show_notification(mail).has_value());
   server.Serve(1, 5s);
-  app.Platform()->SetAppMetadata({});
-  ASSERT_TRUE(app.Platform()->ShowNotification(mail).has_value());
+  app.Platform()->set_app_metadata({});
+  ASSERT_TRUE(app.Platform()->show_notification(mail).has_value());
   server.Serve(2, 5s);
 
   // Then
@@ -529,7 +529,7 @@ TEST(DbusNotificationsTest, NotificationsGoOnAfterTheBusRestarted) {
   // every 20 ms, then the bus started again at the same address with a
   // new server and a notification shown.
   // Success criteria: The first notification reaches the server; within
-  // 5 s of the bus going away Platform::ShowNotification() fails; after
+  // 5 s of the bus going away Platform::show_notification() fails; after
   // the restart it succeeds again and the new server gets the
   // notification "After". Skipped without dbus-daemon.
   // Why it matters: The connection's thread ended with the bus, but

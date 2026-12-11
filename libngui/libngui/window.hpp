@@ -746,8 +746,8 @@ class NGUI_EXPORT BWindow : public BLooper {
   BWindowFlags fFlags;
   BWindowFeel fFeel = BWindowFeel::Normal;
   std::unique_ptr<BView> fRoot;
-  std::unique_ptr<platform::PlatformWindow> fPlatformWindow;
-  std::vector<platform::SystemMenuItem> fSystemMenus;
+  std::unique_ptr<platform::extension::PlatformWindow> fPlatformWindow;
+  std::vector<platform::extension::SystemMenuItem> fSystemMenus;
   // passed on last (module P3)
   std::unique_ptr<gfx::Backend> fBackend;
   gfx::SurfaceRef fSurface;

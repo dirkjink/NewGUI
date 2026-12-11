@@ -50,19 +50,18 @@
 	  #undef DrawText
 	  #undef PostMessage
 	  #undef SendMessage
-	  #include <ngui/Window.h>
+	  #include <libngui/window.hpp>
 	  \endcode
 	- keep the code that needs \<windows.h\> in files of its own, as NewGUI's
 	  platform layer does.
 
 	\section platform_headers_x11 X11: names still in the way
 
-	Until the names of NewGUI are switched over, three of them are X11 macros:
-	the value \c None of several enumerations (BBorderStyle::None ...),
-	BTypeCode::Bool and platform::CursorShape. A file that includes
-	\<X11/Xlib.h\> includes it after NewGUI and does not use these three names
-	after it, or \c \#undef \c None, \c Bool and \c CursorShape before
-	including NewGUI.
+	Until the names of NewGUI are switched over, two of them are X11 macros: the
+	value \c None of several enumerations (BBorderStyle::None ...) and
+	BTypeCode::Bool. A file that includes \<X11/Xlib.h\> includes it after
+	NewGUI and does not use these two names after it, or \c \#undef \c None
+	and \c Bool before including NewGUI.
 */
 
 
@@ -82,7 +81,7 @@
 	\namespace ngui::test
 	\brief The test kit (specification 20 and 21): offscreen rendering, image
 	comparison with the tolerances of 21.2, and snapshots with their reports.
-	Library ngui_testkit; GoogleTest macros in ngui/test/GTest.h.
+	Library ngui_testkit; GoogleTest macros in libngui/test/gtest.hpp.
 */
 
 
@@ -94,8 +93,15 @@
 
 
 /*!
-	\namespace ngui::platform::sdl3
-	\brief Internals of the SDL3 platform (SdlPlatform).
+	\namespace ngui::platform::extension
+	\brief For those who bring NewGUI to another window system: Platform,
+	PlatformWindow and what they exchange with the windows.
+*/
+
+
+/*!
+	\namespace ngui::platform::details
+	\brief Internals of the platforms (SdlPlatform).
 */
 
 

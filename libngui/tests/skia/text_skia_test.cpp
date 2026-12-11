@@ -2484,17 +2484,17 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   const auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
   auto platform = std::make_unique<test::FakePlatform>();
-  platform->displays = {{{0, 0, 300, 160}, 1, true}};
+  platform->screens = {{{0, 0, 300, 160}, 1, true}};
   BApplication app("application/x-vnd.ngui-scrolling-menu-snapshot");
   app.SetPulseRate(Clock::Time::zero());
   ASSERT_TRUE(app.UsePlatform(std::move(platform)).has_value());
   std::thread runner([&] { (void)app.Run(); });
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (platform::Current() == nullptr &&
+  while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
-  ASSERT_NE(platform::Current(), nullptr);
+  ASSERT_NE(platform::extension::current(), nullptr);
 
   // A view that opens the long menu where the mouse is pressed.
   class OpeningView : public BView {

@@ -24,31 +24,31 @@
 
 using ngui::BMessage;
 using ngui::BMessenger;
-using ngui::platform::DragItem;
+using ngui::platform::extension::DragItem;
 
 namespace {
 
 // The NSWindows that take drops, with their SDL ids; main thread.
-std::map<void*, SDL_WindowID> sDropWindows;
-std::uint32_t sDropEvent = 0;
+std::map<void*, SDL_WindowID> drop_windows;
+std::uint32_t drop_event = 0;
 // SDL's performDragOperation: of its window class, for windows not ours.
-IMP sSdlPerform = nullptr;
+IMP sdl_perform = nullptr;
 
-std::vector<std::byte> Bytes(NSData* data) {
+std::vector<std::byte> to_bytes(NSData* data) {
   const auto* bytes = static_cast<const std::byte*>(data.bytes);
   return std::vector<std::byte>(bytes, bytes + data.length);
 }
 
-std::vector<std::byte> Bytes(std::string_view text) {
+std::vector<std::byte> to_bytes(std::string_view text) {
   const auto* bytes = reinterpret_cast<const std::byte*>(text.data());
   return std::vector<std::byte>(bytes, bytes + text.size());
 }
 
-NSData* Data(const std::vector<std::byte>& bytes) {
+NSData* to_ns_data(const std::vector<std::byte>& bytes) {
   return [NSData dataWithBytes:bytes.data() length:bytes.size()];
 }
 
-NSString* String(const std::vector<std::byte>& bytes) {
+NSString* to_ns_string(const std::vector<std::byte>& bytes) {
   NSString* string = [[NSString alloc] initWithBytes:bytes.data()
                                               length:bytes.size()
                                             encoding:NSUTF8StringEncoding];
@@ -56,7 +56,7 @@ NSString* String(const std::vector<std::byte>& bytes) {
 }
 
 // The pasteboard type of a MIME type other than text and files.
-NSPasteboardType TypeOf(const std::string& mime) {
+NSPasteboardType type_of(const std::string& mime) {
   if (mime == "image/png") {
     return NSPasteboardTypePNG;
   }
@@ -83,10 +83,10 @@ NSPasteboardType TypeOf(const std::string& mime) {
 
 // What the items are for NSPasteboard: each file of a text/uri-list as its
 // NSURL, everything else in one NSPasteboardItem.
-NSArray<id<NSPasteboardWriting>>* WritersOf(const std::vector<DragItem>& items) {
+NSArray<id<NSPasteboardWriting>>* writers_of(const std::vector<DragItem>& items) {
   NSMutableArray<id<NSPasteboardWriting>>* writers = [NSMutableArray array];
   NSPasteboardItem* rest = [[NSPasteboardItem alloc] init];
-  bool restUsed = false;
+  bool rest_used = false;
   for (const DragItem& item : items) {
     if (item.type == "text/uri-list") {
       const std::string_view list(reinterpret_cast<const char*>(item.data.data()),
@@ -105,14 +105,15 @@ NSArray<id<NSPasteboardWriting>>* WritersOf(const std::vector<DragItem>& items) 
       continue;
     }
     if (item.type == "text/plain") {
-      restUsed = [rest setString:String(item.data) forType:NSPasteboardTypeString] || restUsed;
+      rest_used =
+          [rest setString:to_ns_string(item.data) forType:NSPasteboardTypeString] || rest_used;
       continue;
     }
-    if (NSPasteboardType type = TypeOf(item.type)) {
-      restUsed = [rest setData:Data(item.data) forType:type] || restUsed;
+    if (NSPasteboardType type = type_of(item.type)) {
+      rest_used = [rest setData:to_ns_data(item.data) forType:type] || rest_used;
     }
   }
-  if (restUsed) {
+  if (rest_used) {
     [writers addObject:rest];
   }
   return writers;
@@ -120,30 +121,30 @@ NSArray<id<NSPasteboardWriting>>* WritersOf(const std::vector<DragItem>& items) 
 
 // The window's content, top left origin, from a point of its base
 // coordinates (bottom left origin).
-ngui::gfx::Point ContentPoint(NSWindow* window, NSPoint point) {
+ngui::gfx::Point content_point(NSWindow* window, NSPoint point) {
   const CGFloat height = window.contentView.frame.size.height;
   return {static_cast<float>(point.x), static_cast<float>(height - point.y)};
 }
 
 // In place of SDL's performDragOperation: on its window class: for the
 // windows that take drops, all the data in a DropPayload in SDL's queue.
-BOOL PerformDragOperation(id self, SEL selector, id<NSDraggingInfo> sender) {
-  const auto found = sDropWindows.find((__bridge void*)self);
-  if (found == sDropWindows.end()) {
+BOOL perform_drag_operation(id self, SEL selector, id<NSDraggingInfo> sender) {
+  const auto found = drop_windows.find((__bridge void*)self);
+  if (found == drop_windows.end()) {
     using Perform = BOOL (*)(id, SEL, id<NSDraggingInfo>);
-    return sSdlPerform != nullptr ? reinterpret_cast<Perform>(sSdlPerform)(self, selector, sender)
+    return sdl_perform != nullptr ? reinterpret_cast<Perform>(sdl_perform)(self, selector, sender)
                                   : NO;
   }
   std::vector<DragItem> items =
-      ngui::platform::sdl3::ReadDragItems((__bridge void*)[sender draggingPasteboard]);
+      ngui::platform::details::read_drag_items((__bridge void*)[sender draggingPasteboard]);
   const bool any = !items.empty();
   SDL_Event event{};
-  event.type = sDropEvent;
+  event.type = drop_event;
   event.user.windowID = found->second;
-  event.user.data1 = new ngui::platform::sdl3::DropPayload{
-      std::move(items), ContentPoint((NSWindow*)self, [sender draggingLocation])};
+  event.user.data1 = new ngui::platform::details::DropPayload{
+      std::move(items), content_point((NSWindow*)self, [sender draggingLocation])};
   if (!SDL_PushEvent(&event)) {
-    delete static_cast<ngui::platform::sdl3::DropPayload*>(event.user.data1);
+    delete static_cast<ngui::platform::details::DropPayload*>(event.user.data1);
   }
   return any ? YES : NO;
 }
@@ -161,7 +162,7 @@ BOOL PerformDragOperation(id self, SEL selector, id<NSDraggingInfo> sender) {
 namespace {
 
 // The drag running, kept while AppKit runs it.
-NGUIDragSource* sSource = nil;
+NGUIDragSource* running_source = nil;
 
 }  // namespace
 
@@ -192,57 +193,57 @@ NGUIDragSource* sSource = nil;
   (void)up.AddInt32("buttons", 0);
   ngui::PlatformEventMark::Set(up);
   (void)_target.SendMessage(up);
-  if (sSource == self) {
-    sSource = nil;
+  if (running_source == self) {
+    running_source = nil;
   }
 }
 
 @end
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
-void AcceptCocoaDrops(SDL_Window* window, std::uint32_t eventType) {
-  auto* nsWindow = (__bridge NSWindow*)SDL_GetPointerProperty(
+void accept_cocoa_drops(SDL_Window* window, std::uint32_t event_type) {
+  auto* ns_window = (__bridge NSWindow*)SDL_GetPointerProperty(
       SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-  if (nsWindow == nil) {
+  if (ns_window == nil) {
     return;
   }
-  sDropEvent = eventType;
-  sDropWindows[(__bridge void*)nsWindow] = SDL_GetWindowID(window);
-  if (sSdlPerform == nullptr) {
-    sSdlPerform = class_replaceMethod(object_getClass(nsWindow), @selector(performDragOperation:),
-                                      reinterpret_cast<IMP>(&PerformDragOperation), "c@:@");
+  drop_event = event_type;
+  drop_windows[(__bridge void*)ns_window] = SDL_GetWindowID(window);
+  if (sdl_perform == nullptr) {
+    sdl_perform = class_replaceMethod(object_getClass(ns_window), @selector(performDragOperation:),
+                                      reinterpret_cast<IMP>(&perform_drag_operation), "c@:@");
   }
-  [nsWindow registerForDraggedTypes:@[
+  [ns_window registerForDraggedTypes:@[
     NSPasteboardTypeFileURL, NSPasteboardTypeString, NSPasteboardTypePNG, NSPasteboardTypeTIFF,
     NSPasteboardTypeHTML, NSPasteboardTypeRTF, NSPasteboardTypePDF, NSPasteboardTypeURL
   ]];
 }
 
-void ForgetCocoaDrops(SDL_Window* window) {
-  void* nsWindow = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
-                                          SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-  sDropWindows.erase(nsWindow);
+void forget_cocoa_drops(SDL_Window* window) {
+  void* ns_window = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+                                           SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+  drop_windows.erase(ns_window);
 }
 
-bool StartCocoaDrag(SDL_Window* window, const std::vector<DragItem>& items, BMessenger target) {
-  auto* nsWindow = (__bridge NSWindow*)SDL_GetPointerProperty(
+bool start_cocoa_drag(SDL_Window* window, const std::vector<DragItem>& items, BMessenger target) {
+  auto* ns_window = (__bridge NSWindow*)SDL_GetPointerProperty(
       SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-  if (nsWindow == nil) {
+  if (ns_window == nil) {
     return false;
   }
-  NSArray<id<NSPasteboardWriting>>* writers = WritersOf(items);
+  NSArray<id<NSPasteboardWriting>>* writers = writers_of(items);
   if (writers.count == 0) {
     return false;
   }
-  NSView* view = nsWindow.contentView;
-  const NSPoint mouse = [nsWindow mouseLocationOutsideOfEventStream];
-  const NSPoint inView = [view convertPoint:mouse fromView:nil];
+  NSView* view = ns_window.contentView;
+  const NSPoint mouse = [ns_window mouseLocationOutsideOfEventStream];
+  const NSPoint in_view = [view convertPoint:mouse fromView:nil];
   NSImage* image = [NSImage imageNamed:NSImageNameMultipleDocuments];
   NSMutableArray<NSDraggingItem*>* dragged = [NSMutableArray array];
   for (id<NSPasteboardWriting> writer in writers) {
     NSDraggingItem* item = [[NSDraggingItem alloc] initWithPasteboardWriter:writer];
-    [item setDraggingFrame:NSMakeRect(inView.x - 16, inView.y - 16, 32, 32) contents:image];
+    [item setDraggingFrame:NSMakeRect(in_view.x - 16, in_view.y - 16, 32, 32) contents:image];
     [dragged addObject:item];
   }
   // AppKit wants the mouse event the drag starts with
@@ -253,7 +254,7 @@ bool StartCocoaDrag(SDL_Window* window, const std::vector<DragItem>& items, BMes
                                location:mouse
                           modifierFlags:0
                               timestamp:NSProcessInfo.processInfo.systemUptime
-                           windowNumber:nsWindow.windowNumber
+                           windowNumber:ns_window.windowNumber
                                 context:nil
                             eventNumber:0
                              clickCount:1
@@ -266,17 +267,17 @@ bool StartCocoaDrag(SDL_Window* window, const std::vector<DragItem>& items, BMes
   if (session == nil) {
     return false;
   }
-  sSource = source;
+  running_source = source;
   return true;
 }
 
-void WriteDragItems(const std::vector<DragItem>& items, void* pasteboard) {
+void write_drag_items(const std::vector<DragItem>& items, void* pasteboard) {
   auto* board = (__bridge NSPasteboard*)pasteboard;
   [board clearContents];
-  [board writeObjects:WritersOf(items)];
+  [board writeObjects:writers_of(items)];
 }
 
-std::vector<DragItem> ReadDragItems(void* pasteboard) {
+std::vector<DragItem> read_drag_items(void* pasteboard) {
   auto* board = (__bridge NSPasteboard*)pasteboard;
   std::vector<DragItem> items;
   const auto add = [&items](std::string type, std::vector<std::byte> bytes) {
@@ -299,11 +300,11 @@ std::vector<DragItem> ReadDragItems(void* pasteboard) {
     }
   }
   if (!uris.empty()) {
-    add("text/uri-list", Bytes(uris));
+    add("text/uri-list", to_bytes(uris));
   }
   if (NSString* text = [board stringForType:NSPasteboardTypeString]) {
     if (const char* utf8 = text.UTF8String) {
-      add("text/plain", Bytes(std::string_view(utf8)));
+      add("text/plain", to_bytes(std::string_view(utf8)));
     }
   }
   // the other types by their MIME types
@@ -331,10 +332,10 @@ std::vector<DragItem> ReadDragItems(void* pasteboard) {
       continue;
     }
     if (NSData* data = [board dataForType:type]) {
-      add(std::move(mime), Bytes(data));
+      add(std::move(mime), to_bytes(data));
     }
   }
   return items;
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

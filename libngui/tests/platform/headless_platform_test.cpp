@@ -113,7 +113,7 @@ class HeadlessApp {
     EXPECT_TRUE(fApp.UsePlatform(std::move(platform)).has_value());
     fRunner = std::thread([this] { (void)fApp.Run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (platform::Current() != fPlatform &&
+    while (extension::current() != fPlatform &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }
@@ -148,11 +148,11 @@ bool WaitUntil(Done done) {
 TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   // What is tested: The default registry; a registry with a platform
   // that cannot start (priority 10), one that can (5) and one by name
-  // only (-1): CreatePreferred() without a name, with a name, and with
+  // only (-1): create_preferred() without a name, with a name, and with
   // NGUI_PLATFORM set; registering a name twice or an empty one.
   // Success criteria: The default registry has "headless", which
   // creates a platform of that name; an unknown name is NotFound.
-  // CreatePreferred() skips the one that cannot start and never takes the
+  // create_preferred() skips the one that cannot start and never takes the
   // one by name only on its own; a name or NGUI_PLATFORM chooses it.
   // Taken and empty names are refused.
   // Why it matters: Programs choose their window system by name, tests
@@ -162,33 +162,34 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   // Given
   PlatformRegistry registry;
   const auto make = [](bool works) {
-    return [works]() -> std::expected<std::unique_ptr<Platform>, Error> {
+    return [works]()
+               -> std::expected<std::unique_ptr<extension::Platform>, Error> {
       if (!works) {
         return Failure(ErrorCode::NotSupported, "no display");
       }
       return std::make_unique<HeadlessPlatform>();
     };
   };
-  ASSERT_TRUE(registry.Register("broken", 10, make(false)));
-  ASSERT_TRUE(registry.Register("works", 5, make(true)));
-  ASSERT_TRUE(registry.Register("hidden", -1, make(true)));
+  ASSERT_TRUE(registry.add("broken", 10, make(false)));
+  ASSERT_TRUE(registry.add("works", 5, make(true)));
+  ASSERT_TRUE(registry.add("hidden", -1, make(true)));
 
   // When
-  const auto headless = PlatformRegistry::Default().Create("headless");
-  const auto unknown = PlatformRegistry::Default().Create("nonexistent");
-  const auto preferred = registry.CreatePreferred();
-  const auto named = registry.CreatePreferred("hidden");
-  std::vector<std::string> names = registry.Names();
+  const auto headless = PlatformRegistry::get_default().create("headless");
+  const auto unknown = PlatformRegistry::get_default().create("nonexistent");
+  const auto preferred = registry.create_preferred();
+  const auto named = registry.create_preferred("hidden");
+  std::vector<std::string> names = registry.names();
   bool fromEnvironment = false;
   {
     const ScopedEnvironment environment("NGUI_PLATFORM", "hidden");
-    fromEnvironment = registry.CreatePreferred().has_value();
+    fromEnvironment = registry.create_preferred().has_value();
   }
-  const auto afterwards = registry.CreatePreferred();
+  const auto afterwards = registry.create_preferred();
 
   // Then
   ASSERT_TRUE(headless.has_value());
-  EXPECT_EQ((*headless)->Name(), "headless");
+  EXPECT_EQ((*headless)->name(), "headless");
   ASSERT_FALSE(unknown.has_value());
   EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
   EXPECT_TRUE(preferred.has_value());
@@ -196,11 +197,11 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   EXPECT_EQ(names, (std::vector<std::string>{"broken", "works", "hidden"}));
   EXPECT_TRUE(fromEnvironment);
   EXPECT_TRUE(afterwards.has_value());
-  EXPECT_FALSE(registry.Register("works", 1, make(true)));
-  EXPECT_FALSE(registry.Register("", 1, make(true)));
+  EXPECT_FALSE(registry.add("works", 1, make(true)));
+  EXPECT_FALSE(registry.add("", 1, make(true)));
   PlatformRegistry onlyHidden;
-  ASSERT_TRUE(onlyHidden.Register("hidden", -1, make(true)));
-  ASSERT_FALSE(onlyHidden.CreatePreferred().has_value());
+  ASSERT_TRUE(onlyHidden.add("hidden", -1, make(true)));
+  ASSERT_FALSE(onlyHidden.create_preferred().has_value());
 }
 
 TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
@@ -223,7 +224,7 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
     // an application chooses it by its name
     BApplication byName("application/x-vnd.ngui-headless-name");
     chosen = byName.UsePlatform("headless").has_value() &&
-             byName.Platform()->Name() == "headless";
+             byName.Platform()->name() == "headless";
   }
   HeadlessApp app({{800, 600}, 2});
   auto record = std::make_shared<LooperRecord>();
@@ -237,26 +238,26 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
 
   // When
   ASSERT_TRUE(WaitUntil([&] {
-    const auto windows = app.Platform().Windows();
-    return windows.size() == 1 && windows[0]->CountFrames() > 0;
+    const auto windows = app.Platform().windows();
+    return windows.size() == 1 && windows[0]->count_frames() > 0;
   }));
-  HeadlessWindow* platformWindow = app.Platform().Windows()[0];
-  const std::string title = platformWindow->Title();
-  const bool shown = platformWindow->IsShown();
-  const gfx::Rect frame = platformWindow->Frame();
-  const float scale = platformWindow->Scale();
-  const auto shownFrame = platformWindow->LastFrame();
+  HeadlessWindow* platformWindow = app.Platform().windows()[0];
+  const std::string title = platformWindow->title();
+  const bool shown = platformWindow->is_shown();
+  const gfx::Rect frame = platformWindow->frame();
+  const float scale = platformWindow->scale();
+  const auto shownFrame = platformWindow->last_frame();
   BMessage click(kMouseDown);
   (void)click.AddPoint("where", {10, 20});
   (void)click.AddInt32("buttons", 1);
   (void)click.AddInt32("clicks", 1);
-  ASSERT_TRUE(platformWindow->Send(click).has_value());
-  platformWindow->Activate();
+  ASSERT_TRUE(platformWindow->send(click).has_value());
+  platformWindow->activate();
   const bool clicked = record->WaitForEntry("down 10,20", 1);
   const bool activated = record->WaitForEntry("active", 1);
-  ASSERT_TRUE(platformWindow->RequestClose().has_value());
+  ASSERT_TRUE(platformWindow->request_close().has_value());
   ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
-  const bool gone = WaitUntil([&] { return app.Platform().Windows().empty(); });
+  const bool gone = WaitUntil([&] { return app.Platform().windows().empty(); });
 
   // Then
   EXPECT_TRUE(chosen);
@@ -301,13 +302,13 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
                   .has_value());
   ASSERT_TRUE(clipboard.Commit().has_value());
   clipboard.Unlock();
-  const auto platformClipboard = app.Platform().Clipboard();
+  const auto platformClipboard = app.Platform().clipboard();
   const std::string pasted = "pasted";
   const auto bytes = std::as_bytes(std::span(pasted.data(), pasted.size()));
   ASSERT_TRUE(
       app.Platform()
-          .SetClipboard({{"text/plain",
-                          std::vector<std::byte>(bytes.begin(), bytes.end())}})
+          .set_clipboard({{"text/plain",
+                           std::vector<std::byte>(bytes.begin(), bytes.end())}})
           .has_value());
   std::string read;
   if (clipboard.Lock()) {
@@ -319,17 +320,18 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   BFilePanel panel(BFilePanelMode::Open, inbox);
   ASSERT_TRUE(panel.Show().has_value());
   const bool canceled = record->WaitFor(1);
-  app.Platform().SetFileDialogAnswer([](const FileDialogSpec&) {
-    return FileDialogResult(std::vector<std::string>{"/tmp/a.txt"});
+  app.Platform().set_file_dialog_answer([](const extension::FileDialogSpec&) {
+    return extension::FileDialogResult(std::vector<std::string>{"/tmp/a.txt"});
   });
   ASSERT_TRUE(panel.Show().has_value());
   const bool answered = record->WaitFor(3);
   BApplication::SetCursor(BCursor(BCursorID::IBeam));
   const bool cursor = WaitUntil([&] {
-    return app.Platform().Cursor().system ==
+    return app.Platform().cursor().system ==
            static_cast<std::uint8_t>(BCursorID::IBeam);
   });
-  const std::vector<DisplayInfo> displays = app.Platform().Displays();
+  const std::vector<extension::DisplayInfo> displays =
+      app.Platform().displays();
   (void)inbox.SendMessage(kQuitRequested);
   (void)inbox.WaitForLooperQuit(5s);
 
@@ -346,7 +348,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
       (std::vector<std::string>{std::to_string(kCancel) + " ",
                                 std::to_string(kRefsReceived) + " /tmp/a.txt",
                                 std::to_string(kCancel) + " "}));
-  EXPECT_EQ(app.Platform().FileDialogs().size(), 2u);
+  EXPECT_EQ(app.Platform().file_dialogs().size(), 2u);
   EXPECT_TRUE(cursor);
   ASSERT_EQ(displays.size(), 1u);
   EXPECT_EQ(displays[0].frame, (gfx::Rect{0, 0, 800, 600}));
@@ -379,22 +381,22 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
       BLooper::Run(std::make_unique<BLooper>("elsewhere"));
   ASSERT_TRUE(startedElsewhere.has_value());
   const BMessenger& elsewhere = *startedElsewhere;
-  WindowSpec spec;
+  extension::WindowSpec spec;
   spec.title = "A";
   spec.frame = {0, 0, 100, 80};
   spec.target = elsewhere;
-  auto a = platform.CreatePlatformWindow(spec);
+  auto a = platform.create_platform_window(spec);
   ASSERT_TRUE(a.has_value());
   constexpr int kRounds = 2000;
 
   // When
   for (int round = 0; round < kRounds; round++) {
-    WindowSpec bSpec = spec;
+    extension::WindowSpec bSpec = spec;
     bSpec.title = "B";
     bSpec.target = looper;
-    auto b = platform.CreatePlatformWindow(bSpec);
+    auto b = platform.create_platform_window(bSpec);
     ASSERT_TRUE(b.has_value());
-    (*b)->Activate();
+    (*b)->activate();
     std::atomic<bool> ready = false;
     std::atomic<bool> go = false;
     std::thread closing([&] {
@@ -408,9 +410,9 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
     }
     go = true;
     if (round % 2 == 0) {
-      (*a)->Activate();
+      (*a)->activate();
     } else {
-      platform.DeactivateAll();
+      platform.deactivate_all();
     }
     closing.join();
   }

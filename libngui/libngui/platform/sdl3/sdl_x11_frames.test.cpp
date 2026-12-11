@@ -45,7 +45,7 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 TEST(SdlX11FramesTest, TheFrameTellsSdlWhatAPressDoes) {
-  // What is tested: SDL's hit test (sdl3::HitOf()) for a frame layout with
+  // What is tested: SDL's hit test (details::hit_of()) for a frame layout with
   // a button at {5, 5, 18, 18}, the resize corner at {180, 120, 205, 145}
   // and a tab at {0, 0, 110, 24} and borders that move; points on the
   // button, the corner, the tab, a border and the content.
@@ -58,25 +58,27 @@ TEST(SdlX11FramesTest, TheFrameTellsSdlWhatAPressDoes) {
   // window's.
   //
   // Given
-  WindowFrameLayout layout;
-  layout.contentOffset = {5, 24};
-  layout.contentSize = {200, 100};
-  layout.areas = {{{5, 5, 18, 18}, WindowFrameHit::Normal},
-                  {{180, 120, 210, 129}, WindowFrameHit::ResizeBottomRight},
-                  {{0, 0, 110, 24}, WindowFrameHit::Move},
-                  {{0, 19, 210, 24}, WindowFrameHit::Move},
-                  {{0, 124, 210, 129}, WindowFrameHit::Move}};
+  extension::WindowFrameLayout layout;
+  layout.content_offset = {5, 24};
+  layout.content_size = {200, 100};
+  layout.areas = {
+      {{5, 5, 18, 18}, extension::WindowFrameHit::normal},
+      {{180, 120, 210, 129}, extension::WindowFrameHit::resize_bottom_right},
+      {{0, 0, 110, 24}, extension::WindowFrameHit::move},
+      {{0, 19, 210, 24}, extension::WindowFrameHit::move},
+      {{0, 124, 210, 129}, extension::WindowFrameHit::move}};
 
   // When / Then
-  EXPECT_EQ(sdl3::HitOf(layout, {10, 10}), SDL_HITTEST_NORMAL);
-  EXPECT_EQ(sdl3::HitOf(layout, {200, 126}), SDL_HITTEST_RESIZE_BOTTOMRIGHT);
-  EXPECT_EQ(sdl3::HitOf(layout, {60, 10}), SDL_HITTEST_DRAGGABLE);
-  EXPECT_EQ(sdl3::HitOf(layout, {150, 21}), SDL_HITTEST_DRAGGABLE);
-  EXPECT_EQ(sdl3::HitOf(layout, {100, 70}), SDL_HITTEST_NORMAL);
+  EXPECT_EQ(details::hit_of(layout, {10, 10}), SDL_HITTEST_NORMAL);
+  EXPECT_EQ(details::hit_of(layout, {200, 126}),
+            SDL_HITTEST_RESIZE_BOTTOMRIGHT);
+  EXPECT_EQ(details::hit_of(layout, {60, 10}), SDL_HITTEST_DRAGGABLE);
+  EXPECT_EQ(details::hit_of(layout, {150, 21}), SDL_HITTEST_DRAGGABLE);
+  EXPECT_EQ(details::hit_of(layout, {100, 70}), SDL_HITTEST_NORMAL);
 }
 
 // The SDL window of the title \a title, nullptr if there is none.
-SDL_Window* WindowTitled(const char* title) {
+SDL_Window* window_titled(const char* title) {
   int count = 0;
   SDL_Window** windows = SDL_GetWindows(&count);
   SDL_Window* found = nullptr;
@@ -95,7 +97,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   // manager, then while the test owns _NET_WM_CM_S<screen> as one does; an
   // application asking for the frames of the look makes a titled window
   // "Framed" each time.
-  // Success criteria: Without a compositor X11HasCompositor() is false and
+  // Success criteria: Without a compositor x11_has_compositor() is false and
   // the window keeps the system's frame (not borderless, not
   // transparent); with one it is true and the window is borderless and
   // transparent, its content inside the look's frame. Skipped without an X
@@ -111,7 +113,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   BApplication::SetWindowFrames(BWindowFrames::Look);
-  const auto flagsOf = [](RunningApp& app) -> SDL_WindowFlags {
+  const auto flags_of = [](RunningApp& app) -> SDL_WindowFlags {
     auto owned = std::make_unique<BWindow>(gfx::Rect{100, 100, 300, 200},
                                            "Framed", BWindowLook::Titled);
     owned->Show();
@@ -120,7 +122,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (flags == 0 && std::chrono::steady_clock::now() < deadline) {
       flags = app.OnMain([] {
-        SDL_Window* sdl = WindowTitled("Framed");
+        SDL_Window* sdl = window_titled("Framed");
         return sdl != nullptr ? SDL_GetWindowFlags(sdl) : SDL_WindowFlags(0);
       });
       if (flags == 0) {
@@ -133,7 +135,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   };
 
   // When
-  const bool before = platform::sdl3::X11HasCompositor();
+  const bool before = details::x11_has_compositor();
   SDL_WindowFlags plain = 0;
   {
     RunningApp app;
@@ -142,7 +144,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
       XCloseDisplay(display);
       GTEST_SKIP() << "no X11 video";
     }
-    plain = flagsOf(app);
+    plain = flags_of(app);
   }
   const std::string name =
       "_NET_WM_CM_S" + std::to_string(DefaultScreen(display));
@@ -151,11 +153,11 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   (void)XSetSelectionOwner(display, XInternAtom(display, name.c_str(), False),
                            owner, CurrentTime);
   (void)XSync(display, False);
-  const bool after = platform::sdl3::X11HasCompositor();
+  const bool after = details::x11_has_compositor();
   SDL_WindowFlags framed = 0;
   {
     RunningApp app;
-    framed = flagsOf(app);
+    framed = flags_of(app);
   }
   BApplication::SetWindowFrames(BWindowFrames::System);
   XDestroyWindow(display, owner);
@@ -204,7 +206,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
     (void)XSync(display, False);
   }
   BApplication::SetWindowFrames(BWindowFrames::Look);
-  bool sdlShape = true;
+  bool sdl_shape = true;
   std::vector<XRectangle> input;
   int width = 0;
   {
@@ -226,7 +228,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (input.size() < 2 && std::chrono::steady_clock::now() < deadline) {
       const auto [xWindow, shaped, pixels] = app.OnMain([] {
-        SDL_Window* sdl = WindowTitled("Shaped");
+        SDL_Window* sdl = window_titled("Shaped");
         if (sdl == nullptr) {
           return std::tuple<Window, bool, int>{0, true, 0};
         }
@@ -240,7 +242,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
                                    nullptr) != nullptr,
             w};
       });
-      sdlShape = shaped;
+      sdl_shape = shaped;
       width = pixels;
       input.clear();
       if (xWindow != 0) {
@@ -269,16 +271,16 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
   XCloseDisplay(display);
 
   // Then
-  EXPECT_FALSE(sdlShape);
+  EXPECT_FALSE(sdl_shape);
   EXPECT_GE(input.size(), 2u);
   const int x = width - 2;
   const int y = 2;
-  const bool rightTop =
+  const bool right_top =
       std::ranges::any_of(input, [x, y](const XRectangle& rect) {
         return x >= rect.x && x < rect.x + rect.width && y >= rect.y &&
                y < rect.y + rect.height;
       });
-  EXPECT_FALSE(rightTop);
+  EXPECT_FALSE(right_top);
 }
 
 }  // namespace

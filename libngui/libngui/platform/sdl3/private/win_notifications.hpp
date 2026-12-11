@@ -9,7 +9,7 @@
 // the notification area (Shell_NotifyIcon()), which Windows 10 and 11 show
 // as a toast. Needs no registration of the program (no AUMID, no shortcut
 // in the start menu). Plain C++ outside; windows.h inside
-// (WinNotifications.cpp).
+// (win_notifications.cpp).
 
 #include <cstddef>
 #include <cstdint>
@@ -20,7 +20,7 @@
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 /*! What a notification becomes as a balloon: the icon's tip (the group or
     the application), the title and the text in UTF-16 within the
@@ -35,31 +35,31 @@ struct Balloon {
 };
 
 /*! \a spec as a balloon. */
-Balloon BalloonOf(const NotificationSpec& spec);
+Balloon balloon_of(const extension::NotificationSpec& spec);
 
 /*! The window message of the icon (WM_APP + 1): Windows sends its events
     with it, NIN_BALLOONUSERCLICK in the low word of lParam for a click. */
-inline constexpr unsigned int kNotificationIconMessage = 0x8001;
+inline constexpr unsigned int notification_icon_message = 0x8001;
 
 /*! The icon in the notification area, with a hidden window on a thread of
-    its own: Show() shows a balloon, which takes the place of the one
-    before; a click on it sends its onClick to its target. */
+    its own: show() shows a balloon, which takes the place of the one
+    before; a click on it sends its on_click to its target. */
 class WinNotifications {
  public:
-  static std::expected<std::unique_ptr<WinNotifications>, Error> Create();
+  static std::expected<std::unique_ptr<WinNotifications>, Error> create();
   /*!< Adds the icon; NotSupported if the shell takes
        none (no taskbar). */
   ~WinNotifications();
   /*!< Takes the icon away and ends the thread. */
 
-  void Show(const NotificationSpec& spec);
+  void show(const extension::NotificationSpec& spec);
   /*!< Shows \a spec on the thread, at once; from any
        thread. */
 
-  void* Window() const;
+  void* window() const;
   /*!< The hidden window (HWND) the icon's events go
        to, for tests. */
-  std::size_t CountShown() const;
+  std::size_t count_shown() const;
   /*!< How many balloons were shown, for tests. */
 
  private:
@@ -67,7 +67,7 @@ class WinNotifications {
 
   explicit WinNotifications(std::unique_ptr<Impl> impl);
 
-  std::unique_ptr<Impl> fImpl;
+  std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

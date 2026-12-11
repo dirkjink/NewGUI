@@ -37,7 +37,7 @@ std::vector<std::byte> Numbered(std::size_t stride) {
 }
 
 TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied) {
-  // What is tested: CopyPixels() from a 4 × 3 source with padded rows to a
+  // What is tested: copy_pixels() from a 4 × 3 source with padded rows to a
   // target of another byte order and stride, with one region inside, one
   // reaching over the edge and one empty.
   // Success criteria: Exactly the pixels of the regions, clipped to the
@@ -59,7 +59,7 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied) {
       {{1, 0, 2, 1}, {2, 2, 9, 9}, {3, 1, 3, 2}}};
 
   // When
-  const std::int64_t copied = CopyPixels(source, target, regions);
+  const std::int64_t copied = copy_pixels(source, target, regions);
 
   // Then
   EXPECT_EQ(copied, 3);
@@ -78,7 +78,7 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied) {
 }
 
 TEST(CpuPresenterTest, TooSmallBuffersAreRefused) {
-  // What is tested: CopyPixels() with a source and a target whose bytes do
+  // What is tested: copy_pixels() with a source and a target whose bytes do
   // not cover their size and stride, and with the same byte order.
   // Success criteria: Nothing is copied from or into a short buffer; with
   // matching byte orders the bytes are copied unchanged.
@@ -95,18 +95,18 @@ TEST(CpuPresenterTest, TooSmallBuffersAreRefused) {
 
   // When / Then
   EXPECT_EQ(
-      CopyPixels(source, {4, 3, 16, gfx::PixelFormat::Bgra8Premul, shortBytes},
-                 all),
+      copy_pixels(source, {4, 3, 16, gfx::PixelFormat::Bgra8Premul, shortBytes},
+                  all),
       0);
   const gfx::CpuPixels shortSource{4, 3, 16, gfx::PixelFormat::Bgra8Premul,
                                    std::span(sourceBytes).first(30)};
   EXPECT_EQ(
-      CopyPixels(shortSource,
-                 {4, 3, 16, gfx::PixelFormat::Bgra8Premul, targetBytes}, all),
+      copy_pixels(shortSource,
+                  {4, 3, 16, gfx::PixelFormat::Bgra8Premul, targetBytes}, all),
       0);
   EXPECT_EQ(
-      CopyPixels(source, {4, 3, 16, gfx::PixelFormat::Bgra8Premul, targetBytes},
-                 all),
+      copy_pixels(source,
+                  {4, 3, 16, gfx::PixelFormat::Bgra8Premul, targetBytes}, all),
       12);
   EXPECT_EQ(targetBytes, sourceBytes);
 }

@@ -31,7 +31,8 @@ struct PixelTarget {
     swapping red and blue if the byte orders differ. Returns the number of
     pixels copied; 0 if a buffer is smaller than its size and stride say. */
 NGUI_EXPORT
-std::int64_t CopyPixels(const gfx::CpuPixels& source, const PixelTarget& target,
-                        std::span<const gfx::IntRect> regions);
+std::int64_t copy_pixels(const gfx::CpuPixels& source,
+                         const PixelTarget& target,
+                         std::span<const gfx::IntRect> regions);
 
 }  // namespace ngui::platform

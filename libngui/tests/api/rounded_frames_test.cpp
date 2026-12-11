@@ -194,9 +194,9 @@ class RoundWindow : public BWindow {
 // (or "round-shadow", whose menus have a shadow) and a RoundWindow.
 class RoundApp {
  public:
-  explicit RoundApp(bool shadow = false, const char* look = nullptr,
-                    bool materials = false,
-                    SystemColorScheme scheme = SystemColorScheme::Light)
+  explicit RoundApp(
+      bool shadow = false, const char* look = nullptr, bool materials = false,
+      extension::SystemColorScheme scheme = extension::SystemColorScheme::light)
       : fLook((_Register(), look != nullptr ? look
                             : shadow        ? "round-shadow"
                                             : "round")),
@@ -205,7 +205,7 @@ class RoundApp {
     BApplication::SetWindowFrames(BWindowFrames::Look);
     HeadlessPlatform::Options options;
     options.materials = materials;
-    options.colorScheme = scheme;
+    options.color_scheme = scheme;
     (void)fApp.UsePlatform(std::make_unique<HeadlessPlatform>(options));
     fDriver = std::make_unique<Driver>(fApp);
     auto window = std::make_unique<RoundWindow>(rendered);
@@ -258,7 +258,7 @@ std::expected<void, Error> Mouse(HeadlessWindow& window, std::uint32_t what,
   if (what == kMouseDown) {
     (void)message.AddInt32("clicks", 1);
   }
-  return window.Send(message);
+  return window.send(message);
 }
 
 // Whether \a point lies in one of \a areas.
@@ -290,10 +290,10 @@ TEST(RoundedFramesTest, TheFrameCutsTheContentAndLetsClicksThroughItsShadow) {
   // When
   HeadlessWindow* window = app.Drive().window("Round").platform_window();
   ASSERT_NE(window, nullptr);
-  const WindowFrameLayout layout = window->FrameLayout();
+  const extension::WindowFrameLayout layout = window->frame_layout();
 
   // Then
-  EXPECT_EQ(layout.contentOffset, (gfx::Point{10, 34}));
+  EXPECT_EQ(layout.content_offset, (gfx::Point{10, 34}));
   EXPECT_TRUE(app.rendered->Contains("rrect=[10 34 210 134] radii=(0 0 8 8)"));
   EXPECT_TRUE(InAny(layout.input, {100, 20}));
   EXPECT_TRUE(InAny(layout.input, {100, 80}));
@@ -309,7 +309,7 @@ HeadlessWindow* OpenFileMenu(RoundApp& app) {
   if (main == nullptr) {
     return nullptr;
   }
-  const gfx::Point offset = main->FrameLayout().contentOffset;
+  const gfx::Point offset = main->frame_layout().content_offset;
   const gfx::Point title{offset.x + 15, offset.y + 10};
   for (const std::uint32_t what : {kMouseMoved, kMouseDown, kMouseUp}) {
     if (!Mouse(*main, what, title).has_value()) {
@@ -317,8 +317,8 @@ HeadlessWindow* OpenFileMenu(RoundApp& app) {
     }
   }
   (void)app.Drive().wait_for_idle();
-  for (HeadlessWindow* candidate : app.Drive().platform().Windows()) {
-    if (candidate->IsPopup() && candidate->Parent() == main) {
+  for (HeadlessWindow* candidate : app.Drive().platform().windows()) {
+    if (candidate->is_popup() && candidate->parent() == main) {
       return candidate;
     }
   }
@@ -342,8 +342,8 @@ TEST(RoundedFramesTest, AnOpenMenuHasTheLooksRoundedCorners) {
 
   // Then
   ASSERT_NE(popup, nullptr);
-  EXPECT_TRUE(popup->IsTransparent());
-  const gfx::Rect frame = popup->Frame();
+  EXPECT_TRUE(popup->is_transparent());
+  const gfx::Rect frame = popup->frame();
   EXPECT_TRUE(app.rendered->Contains(std::format(
       "rrect=[0 0 {} {}] radii=(6 6 6 6)", frame.Width(), frame.Height())));
 }
@@ -367,7 +367,7 @@ TEST(RoundedFramesTest, ARoundedMenuHasNoBorderAroundTheLooksEdge) {
 
   // Then
   ASSERT_NE(popup, nullptr);
-  const gfx::Rect frame = popup->Frame();
+  const gfx::Rect frame = popup->frame();
   EXPECT_TRUE(app.rendered->Contains(
       std::format("FillRect rect=[0 0 {} {}] color=(0 1 0 1)", frame.Width(),
                   frame.Height())));
@@ -393,10 +393,10 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow) {
   HeadlessWindow* popup = OpenFileMenu(app);
   ASSERT_NE(popup, nullptr);
   // (the click closes the menu and its popup)
-  const gfx::Rect frame = popup->Frame();
+  const gfx::Rect frame = popup->frame();
   const gfx::Rect menu{4, 30, frame.Width() - 4, frame.Height() - 8};
-  const bool transparent = popup->IsTransparent();
-  const WindowFrameLayout layout = popup->FrameLayout();
+  const bool transparent = popup->is_transparent();
+  const extension::WindowFrameLayout layout = popup->frame_layout();
 
   // When
   // (the menu takes the item under the mouse once it has seen it move)
@@ -420,7 +420,7 @@ TEST(RoundedFramesTest, AMenuOverAMaterialKeepsTheLooksShadowBesideIt) {
   // What is tested: The menu "File" opened with a click on its title, in a
   //   look whose menus are rounded by 6, have a shadow (4 beside, 30 above,
   //   8 below) and want a material tinted white at 25 % (material_tint()),
-  //   on a platform with materials (HasMaterials()).
+  //   on a platform with materials (has_materials()).
   // Success criteria: The popup window is transparent, 8 wider and 38
   //   higher than the menu, and takes the mouse only on the menu; it asks
   //   for one material, the menu's rectangle at (4, 30) rounded by 6. The
@@ -441,13 +441,14 @@ TEST(RoundedFramesTest, AMenuOverAMaterialKeepsTheLooksShadowBesideIt) {
 
   // Then
   ASSERT_NE(popup, nullptr);
-  EXPECT_TRUE(popup->IsTransparent());
-  const gfx::Rect frame = popup->Frame();
+  EXPECT_TRUE(popup->is_transparent());
+  const gfx::Rect frame = popup->frame();
   const gfx::Rect menu{4, 30, frame.Width() - 4, frame.Height() - 8};
-  const std::vector<MaterialArea> materials = popup->Materials();
+  const std::vector<extension::MaterialArea> materials = popup->materials();
   ASSERT_EQ(materials.size(), 1u);
-  EXPECT_EQ(materials[0], (MaterialArea{menu, 6, look::Material::menu}));
-  const WindowFrameLayout layout = popup->FrameLayout();
+  EXPECT_EQ(materials[0],
+            (extension::MaterialArea{menu, 6, look::Material::menu}));
+  const extension::WindowFrameLayout layout = popup->frame_layout();
   ASSERT_EQ(layout.input.size(), 1u);
   EXPECT_EQ(layout.input[0], menu);
   EXPECT_TRUE(app.rendered->Contains("color=(0 0 0 0.2)"));
@@ -473,10 +474,10 @@ TEST(RoundedFramesTest, AMenuDrawsItsShadowWhereThePlatformHasNoMaterials) {
 
   // Then
   ASSERT_NE(popup, nullptr);
-  EXPECT_TRUE(popup->Materials().empty());
-  const WindowFrameLayout layout = popup->FrameLayout();
+  EXPECT_TRUE(popup->materials().empty());
+  const extension::WindowFrameLayout layout = popup->frame_layout();
   ASSERT_EQ(layout.input.size(), 1u);
-  const gfx::Rect frame = popup->Frame();
+  const gfx::Rect frame = popup->frame();
   EXPECT_EQ(layout.input[0],
             (gfx::Rect{4, 30, frame.Width() - 4, frame.Height() - 8}));
   EXPECT_TRUE(app.rendered->Contains("color=(0 1 0 1)"));
@@ -501,7 +502,7 @@ TEST(RoundedFramesTest, AMenuHasNoMaterialUnlessTheLookWantsOne) {
 
   // Then
   ASSERT_NE(popup, nullptr);
-  EXPECT_TRUE(popup->Materials().empty());
+  EXPECT_TRUE(popup->materials().empty());
   EXPECT_TRUE(app.rendered->Contains("color=(0 0 0 0.25)"));
   EXPECT_TRUE(app.rendered->Contains("color=(0 1 0 1)"));
 }
@@ -523,17 +524,17 @@ TEST(RoundedFramesTest, AMaterialIsDarkWhereTheWindowDrawsDark) {
     RoundApp app(true, "round-glass", true);
     HeadlessWindow* popup = OpenFileMenu(app);
     ASSERT_NE(popup, nullptr);
-    const std::vector<MaterialArea> materials = popup->Materials();
+    const std::vector<extension::MaterialArea> materials = popup->materials();
     ASSERT_EQ(materials.size(), 1u);
     light = materials[0].dark;
   }
 
   // When
   {
-    RoundApp app(true, "round-glass", true, SystemColorScheme::Dark);
+    RoundApp app(true, "round-glass", true, extension::SystemColorScheme::dark);
     HeadlessWindow* popup = OpenFileMenu(app);
     ASSERT_NE(popup, nullptr);
-    const std::vector<MaterialArea> materials = popup->Materials();
+    const std::vector<extension::MaterialArea> materials = popup->materials();
     ASSERT_EQ(materials.size(), 1u);
     dark = materials[0].dark;
   }

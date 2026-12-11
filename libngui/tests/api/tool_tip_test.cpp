@@ -168,7 +168,7 @@ class RunningTips {
     EXPECT_TRUE(fApp.UsePlatform(std::move(platform)).has_value());
     fRunner = std::thread([this] { (void)fApp.Run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (platform::Current() == nullptr &&
+    while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }
@@ -242,7 +242,7 @@ class RunningTips {
   // Whether the last window made on the platform is a tooltip popup.
   bool LastIsToolTip() {
     const std::vector<test::FakeWindow*> windows = fPlatform->Windows();
-    return !windows.empty() && windows.back()->IsPopup() &&
+    return !windows.empty() && windows.back()->is_popup() &&
            windows.back()->IsToolTip();
   }
 

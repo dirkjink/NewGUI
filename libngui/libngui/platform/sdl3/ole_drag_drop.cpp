@@ -41,11 +41,11 @@
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/platform_event.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 namespace {
 
-std::wstring Wide(std::string_view text) {
+std::wstring to_wide(std::string_view text) {
   if (text.empty()) {
     return {};
   }
@@ -57,7 +57,7 @@ std::wstring Wide(std::string_view text) {
   return wide;
 }
 
-std::string Utf8(std::wstring_view text) {
+std::string to_utf8(std::wstring_view text) {
   if (text.empty()) {
     return {};
   }
@@ -71,17 +71,17 @@ std::string Utf8(std::wstring_view text) {
   return utf8;
 }
 
-std::string_view Text(const std::vector<std::byte>& bytes) {
+std::string_view as_text(const std::vector<std::byte>& bytes) {
   return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
 }
 
-std::vector<std::byte> Bytes(const void* data, std::size_t size) {
+std::vector<std::byte> to_bytes(const void* data, std::size_t size) {
   const auto* begin = static_cast<const std::byte*>(data);
   return std::vector<std::byte>(begin, begin + size);
 }
 
 CLIPFORMAT
-Registered(const wchar_t* name) {
+registered(const wchar_t* name) {
   return static_cast<CLIPFORMAT>(RegisterClipboardFormatW(name));
 }
 
@@ -94,20 +94,20 @@ struct Format {
 // The formats of \a items: each MIME type as a registered format of its
 // name; text also as CF_UNICODETEXT and "text/plain;charset=utf-8" (SDL's),
 // files also as CF_HDROP, PNG also as "PNG" (browsers, Office).
-std::vector<Format> FormatsOf(const std::vector<DragItem>& items) {
+std::vector<Format> formats_of(const std::vector<extension::DragItem>& items) {
   std::vector<Format> formats;
-  for (const DragItem& item : items) {
-    formats.push_back({Registered(Wide(item.type).c_str()), item.data});
+  for (const extension::DragItem& item : items) {
+    formats.push_back({registered(to_wide(item.type).c_str()), item.data});
     if (item.type == "text/plain") {
-      std::wstring text = Wide(Text(item.data));
+      std::wstring text = to_wide(as_text(item.data));
       text.push_back(L'\0');
-      formats.push_back(
-          {CF_UNICODETEXT, Bytes(text.data(), text.size() * sizeof(wchar_t))});
-      formats.push_back({Registered(L"text/plain;charset=utf-8"), item.data});
+      formats.push_back({CF_UNICODETEXT,
+                         to_bytes(text.data(), text.size() * sizeof(wchar_t))});
+      formats.push_back({registered(L"text/plain;charset=utf-8"), item.data});
     } else if (item.type == "text/uri-list") {
       std::wstring files;
-      for (const std::string& path : detail::PathsOf(Text(item.data))) {
-        std::wstring wide = Wide(path);
+      for (const std::string& path : detail::PathsOf(as_text(item.data))) {
+        std::wstring wide = to_wide(path);
         std::replace(wide.begin(), wide.end(), L'/', L'\\');
         files += wide;
         files.push_back(L'\0');
@@ -117,14 +117,14 @@ std::vector<Format> FormatsOf(const std::vector<DragItem>& items) {
         DROPFILES header{};
         header.pFiles = sizeof(DROPFILES);
         header.fWide = TRUE;
-        std::vector<std::byte> drop = Bytes(&header, sizeof(header));
+        std::vector<std::byte> drop = to_bytes(&header, sizeof(header));
         const std::vector<std::byte> names =
-            Bytes(files.data(), files.size() * sizeof(wchar_t));
+            to_bytes(files.data(), files.size() * sizeof(wchar_t));
         drop.insert(drop.end(), names.begin(), names.end());
         formats.push_back({CF_HDROP, std::move(drop)});
       }
     } else if (item.type == "image/png") {
-      formats.push_back({Registered(L"PNG"), item.data});
+      formats.push_back({registered(L"PNG"), item.data});
     }
   }
   return formats;
@@ -134,7 +134,7 @@ std::vector<Format> FormatsOf(const std::vector<DragItem>& items) {
 class DataObject final : public IDataObject {
  public:
   explicit DataObject(std::vector<Format> formats)
-      : fFormats(std::move(formats)) {}
+      : formats_(std::move(formats)) {}
 
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override {
     if (object == nullptr) {
@@ -149,10 +149,10 @@ class DataObject final : public IDataObject {
     return E_NOINTERFACE;
   }
 
-  ULONG STDMETHODCALLTYPE AddRef() override { return ++fReferences; }
+  ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
 
   ULONG STDMETHODCALLTYPE Release() override {
-    const ULONG left = --fReferences;
+    const ULONG left = --references_;
     if (left == 0) {
       delete this;
     }
@@ -164,7 +164,7 @@ class DataObject final : public IDataObject {
     if (format == nullptr || medium == nullptr) {
       return E_INVALIDARG;
     }
-    const Format* found = _Find(*format);
+    const Format* found = find(*format);
     if (found == nullptr) {
       return DV_E_FORMATETC;
     }
@@ -189,8 +189,8 @@ class DataObject final : public IDataObject {
   }
 
   HRESULT STDMETHODCALLTYPE QueryGetData(FORMATETC* format) override {
-    return format != nullptr && _Find(*format) != nullptr ? S_OK
-                                                          : DV_E_FORMATETC;
+    return format != nullptr && find(*format) != nullptr ? S_OK
+                                                         : DV_E_FORMATETC;
   }
 
   HRESULT STDMETHODCALLTYPE GetCanonicalFormatEtc(FORMATETC*,
@@ -214,7 +214,7 @@ class DataObject final : public IDataObject {
       return E_NOTIMPL;
     }
     std::vector<FORMATETC> list;
-    for (const Format& format : fFormats) {
+    for (const Format& format : formats_) {
       list.push_back(
           {format.format, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL});
     }
@@ -236,12 +236,12 @@ class DataObject final : public IDataObject {
   }
 
  private:
-  const Format* _Find(const FORMATETC& format) const {
+  const Format* find(const FORMATETC& format) const {
     if ((format.tymed & TYMED_HGLOBAL) == 0 ||
         format.dwAspect != DVASPECT_CONTENT) {
       return nullptr;
     }
-    for (const Format& candidate : fFormats) {
+    for (const Format& candidate : formats_) {
       if (candidate.format == format.cfFormat) {
         return &candidate;
       }
@@ -249,8 +249,8 @@ class DataObject final : public IDataObject {
     return nullptr;
   }
 
-  std::atomic<ULONG> fReferences = 1;
-  std::vector<Format> fFormats;
+  std::atomic<ULONG> references_ = 1;
+  std::vector<Format> formats_;
 };
 
 // The IDropSource of a drag: dropped when the buttons are up, canceled by
@@ -270,10 +270,10 @@ class DropSource final : public IDropSource {
     return E_NOINTERFACE;
   }
 
-  ULONG STDMETHODCALLTYPE AddRef() override { return ++fReferences; }
+  ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
 
   ULONG STDMETHODCALLTYPE Release() override {
-    const ULONG left = --fReferences;
+    const ULONG left = --references_;
     if (left == 0) {
       delete this;
     }
@@ -296,12 +296,12 @@ class DropSource final : public IDropSource {
   }
 
  private:
-  std::atomic<ULONG> fReferences = 1;
+  std::atomic<ULONG> references_ = 1;
 };
 
 // The bytes of \a format in \a data, if it has them in an HGLOBAL.
-std::optional<std::vector<std::byte>> Read(IDataObject* data,
-                                           CLIPFORMAT format) {
+std::optional<std::vector<std::byte>> read_format(IDataObject* data,
+                                                  CLIPFORMAT format) {
   FORMATETC wanted{format, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
   STGMEDIUM medium{};
   if (data->GetData(&wanted, &medium) != S_OK) {
@@ -310,7 +310,7 @@ std::optional<std::vector<std::byte>> Read(IDataObject* data,
   std::optional<std::vector<std::byte>> bytes;
   if (medium.tymed == TYMED_HGLOBAL && medium.hGlobal != nullptr) {
     if (const void* locked = GlobalLock(medium.hGlobal)) {
-      bytes = Bytes(locked, GlobalSize(medium.hGlobal));
+      bytes = to_bytes(locked, GlobalSize(medium.hGlobal));
       GlobalUnlock(medium.hGlobal);
     }
   }
@@ -319,8 +319,8 @@ std::optional<std::vector<std::byte>> Read(IDataObject* data,
 }
 
 // \a bytes up to the first terminating zero of \a unit bytes.
-std::vector<std::byte> UpToZero(std::vector<std::byte> bytes,
-                                std::size_t unit) {
+std::vector<std::byte> up_to_zero(std::vector<std::byte> bytes,
+                                  std::size_t unit) {
   for (std::size_t i = 0; i + unit <= bytes.size(); i += unit) {
     bool zero = true;
     for (std::size_t j = 0; j < unit; j++) {
@@ -335,19 +335,19 @@ std::vector<std::byte> UpToZero(std::vector<std::byte> bytes,
 }
 
 // The name of a registered format, empty for a standard one.
-std::string NameOf(CLIPFORMAT format) {
+std::string name_of(CLIPFORMAT format) {
   wchar_t name[256];
   const int length = GetClipboardFormatNameW(format, name, 256);
-  return length > 0 ? Utf8({name, static_cast<std::size_t>(length)})
+  return length > 0 ? to_utf8({name, static_cast<std::size_t>(length)})
                     : std::string();
 }
 
 // The IDropTarget of a window: kDropBegin, kDropPosition, then at the drop
-// kDropData with every item, and kDropComplete (also when the drag leaves).
+// drop_data with every item, and kDropComplete (also when the drag leaves).
 class DropTarget final : public IDropTarget {
  public:
-  DropTarget(BMessenger target, ScreenToContent toContent)
-      : fTarget(std::move(target)), fToContent(std::move(toContent)) {}
+  DropTarget(BMessenger target, ScreenToContent to_content)
+      : target_(std::move(target)), to_content_(std::move(to_content)) {}
 
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override {
     if (object == nullptr) {
@@ -362,10 +362,10 @@ class DropTarget final : public IDropTarget {
     return E_NOINTERFACE;
   }
 
-  ULONG STDMETHODCALLTYPE AddRef() override { return ++fReferences; }
+  ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
 
   ULONG STDMETHODCALLTYPE Release() override {
-    const ULONG left = --fReferences;
+    const ULONG left = --references_;
     if (left == 0) {
       delete this;
     }
@@ -374,47 +374,47 @@ class DropTarget final : public IDropTarget {
 
   HRESULT STDMETHODCALLTYPE DragEnter(IDataObject*, DWORD, POINTL point,
                                       DWORD* effect) override {
-    _Send(BMessage(kDropBegin), point);
-    _Send(BMessage(kDropPosition), point);
-    _Effect(effect);
+    send(BMessage(kDropBegin), point);
+    send(BMessage(kDropPosition), point);
+    choose_effect(effect);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE DragOver(DWORD, POINTL point,
                                      DWORD* effect) override {
-    _Send(BMessage(kDropPosition), point);
-    _Effect(effect);
+    send(BMessage(kDropPosition), point);
+    choose_effect(effect);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE DragLeave() override {
-    _Send(BMessage(kDropComplete), fLast);
+    send(BMessage(kDropComplete), last_);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD, POINTL point,
                                  DWORD* effect) override {
-    _Send(BMessage(kDropPosition), point);
-    BMessage dropped(kDropData);
-    for (const DragItem& item : ItemsOf(data)) {
+    send(BMessage(kDropPosition), point);
+    BMessage dropped(extension::drop_data);
+    for (const extension::DragItem& item : items_of(data)) {
       (void)dropped.AddData(item.type, BTypeCode::Mime, item.data);
     }
-    _Send(std::move(dropped), point);
-    _Send(BMessage(kDropComplete), point);
-    _Effect(effect);
+    send(std::move(dropped), point);
+    send(BMessage(kDropComplete), point);
+    choose_effect(effect);
     return S_OK;
   }
 
  private:
-  void _Send(BMessage message, POINTL point) {
-    fLast = point;
-    (void)message.AddPoint("where", fToContent(point.x, point.y));
+  void send(BMessage message, POINTL point) {
+    last_ = point;
+    (void)message.AddPoint("where", to_content_(point.x, point.y));
     PlatformEventMark::Set(message);
-    (void)fTarget.SendMessage(message);
+    (void)target_.SendMessage(message);
   }
 
   // A copy where the source allows it.
-  static void _Effect(DWORD* effect) {
+  static void choose_effect(DWORD* effect) {
     if (effect == nullptr) {
       return;
     }
@@ -423,19 +423,19 @@ class DropTarget final : public IDropTarget {
                                                  : DROPEFFECT_NONE;
   }
 
-  std::atomic<ULONG> fReferences = 1;
-  BMessenger fTarget;
-  ScreenToContent fToContent;
-  POINTL fLast{0, 0};
+  std::atomic<ULONG> references_ = 1;
+  BMessenger target_;
+  ScreenToContent to_content_;
+  POINTL last_{0, 0};
 };
 
 }  // namespace
 
-void* RegisterDropTarget(void* hwnd, BMessenger target,
-                         std::function<float()> density) {
+void* register_drop_target(void* hwnd, BMessenger target,
+                           std::function<float()> density) {
   auto* window = static_cast<HWND>(hwnd);
-  ScreenToContent toContent = [window, density = std::move(density)](long x,
-                                                                     long y) {
+  ScreenToContent to_content = [window, density = std::move(density)](long x,
+                                                                      long y) {
     POINT point{x, y};
     (void)ScreenToClient(window, &point);
     const float scale = density();
@@ -446,7 +446,7 @@ void* RegisterDropTarget(void* hwnd, BMessenger target,
   // SDL's target goes; SDL revokes again when the window is destroyed,
   // which is harmless then
   (void)RevokeDragDrop(window);
-  auto* drop = new DropTarget(std::move(target), std::move(toContent));
+  auto* drop = new DropTarget(std::move(target), std::move(to_content));
   if (RegisterDragDrop(window, drop) != S_OK) {
     drop->Release();
     return nullptr;
@@ -454,7 +454,7 @@ void* RegisterDropTarget(void* hwnd, BMessenger target,
   return drop;
 }
 
-void RevokeDropTarget(void* hwnd, void* handle) {
+void revoke_drop_target(void* hwnd, void* handle) {
   if (handle == nullptr) {
     return;
   }
@@ -462,8 +462,8 @@ void RevokeDropTarget(void* hwnd, void* handle) {
   static_cast<IDropTarget*>(handle)->Release();
 }
 
-void RunSystemDrag(const std::vector<DragItem>& items) {
-  auto* data = static_cast<IDataObject*>(MakeDataObject(items));
+void run_system_drag(const std::vector<extension::DragItem>& items) {
+  auto* data = static_cast<IDataObject*>(make_data_object(items));
   auto* source = new DropSource();
   DWORD effect = DROPEFFECT_NONE;
   (void)DoDragDrop(data, source,
@@ -473,16 +473,17 @@ void RunSystemDrag(const std::vector<DragItem>& items) {
   data->Release();
 }
 
-void* MakeDataObject(const std::vector<DragItem>& items) {
-  return static_cast<IDataObject*>(new DataObject(FormatsOf(items)));
+void* make_data_object(const std::vector<extension::DragItem>& items) {
+  return static_cast<IDataObject*>(new DataObject(formats_of(items)));
 }
 
-std::vector<DragItem> ItemsOf(void* dataObject) {
-  auto* data = static_cast<IDataObject*>(dataObject);
-  std::vector<DragItem> items;
+std::vector<extension::DragItem> items_of(void* data_object) {
+  auto* data = static_cast<IDataObject*>(data_object);
+  std::vector<extension::DragItem> items;
   const auto add = [&items](std::string type, std::vector<std::byte> bytes) {
     const bool known = std::ranges::any_of(
-        items, [&type](const DragItem& item) { return item.type == type; });
+        items,
+        [&type](const extension::DragItem& item) { return item.type == type; });
     if (!known) {
       items.push_back({std::move(type), std::move(bytes)});
     }
@@ -499,13 +500,13 @@ std::vector<DragItem> ItemsOf(void* dataObject) {
       CoTaskMemFree(format.ptd);
     }
     if (format.cfFormat == CF_UNICODETEXT) {
-      if (auto bytes = Read(data, CF_UNICODETEXT)) {
+      if (auto bytes = read_format(data, CF_UNICODETEXT)) {
         const std::vector<std::byte> text =
-            UpToZero(std::move(*bytes), sizeof(wchar_t));
+            up_to_zero(std::move(*bytes), sizeof(wchar_t));
         const std::string utf8 =
-            Utf8({reinterpret_cast<const wchar_t*>(text.data()),
-                  text.size() / sizeof(wchar_t)});
-        add("text/plain", Bytes(utf8.data(), utf8.size()));
+            to_utf8({reinterpret_cast<const wchar_t*>(text.data()),
+                     text.size() / sizeof(wchar_t)});
+        add("text/plain", to_bytes(utf8.data(), utf8.size()));
       }
       continue;
     }
@@ -522,15 +523,15 @@ std::vector<DragItem> ItemsOf(void* dataObject) {
         std::wstring path(DragQueryFileW(drop, i, nullptr, 0), L'\0');
         (void)DragQueryFileW(drop, i, path.data(),
                              static_cast<UINT>(path.size() + 1));
-        uris += detail::FileUri(Utf8(path)) + "\r\n";
+        uris += detail::FileUri(to_utf8(path)) + "\r\n";
       }
       ReleaseStgMedium(&medium);
       if (!uris.empty()) {
-        add("text/uri-list", Bytes(uris.data(), uris.size()));
+        add("text/uri-list", to_bytes(uris.data(), uris.size()));
       }
       continue;
     }
-    std::string name = NameOf(format.cfFormat);
+    std::string name = name_of(format.cfFormat);
     if (name == "PNG") {
       name = "image/png";
     } else if (name == "text/plain;charset=utf-8") {
@@ -538,9 +539,9 @@ std::vector<DragItem> ItemsOf(void* dataObject) {
     } else if (name.find('/') == std::string::npos) {
       continue;
     }
-    if (auto bytes = Read(data, format.cfFormat)) {
+    if (auto bytes = read_format(data, format.cfFormat)) {
       if (name.starts_with("text/")) {
-        *bytes = UpToZero(std::move(*bytes), 1);
+        *bytes = up_to_zero(std::move(*bytes), 1);
       }
       add(std::move(name), std::move(*bytes));
     }
@@ -549,9 +550,9 @@ std::vector<DragItem> ItemsOf(void* dataObject) {
   return items;
 }
 
-void* MakeDropTarget(BMessenger target, ScreenToContent toContent) {
+void* make_drop_target(BMessenger target, ScreenToContent to_content) {
   return static_cast<IDropTarget*>(
-      new DropTarget(std::move(target), std::move(toContent)));
+      new DropTarget(std::move(target), std::move(to_content)));
 }
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

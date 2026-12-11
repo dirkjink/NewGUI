@@ -224,7 +224,7 @@ bool WindowRef::is_valid() const { return platform_window() != nullptr; }
 
 std::string WindowRef::title() const {
   platform::HeadlessWindow* window = platform_window();
-  return window != nullptr ? window->Title() : std::string();
+  return window != nullptr ? window->title() : std::string();
 }
 
 gfx::Rect WindowRef::frame() const {
@@ -232,17 +232,17 @@ gfx::Rect WindowRef::frame() const {
   if (window == nullptr) {
     return {0, 0, 0, 0};
   }
-  const gfx::Rect frame = window->Frame();
+  const gfx::Rect frame = window->frame();
   // inside the frame NewGUI draws, if it draws one
-  const platform::WindowFrameLayout layout = window->FrameLayout();
+  const platform::extension::WindowFrameLayout layout = window->frame_layout();
   // (a frame has a shape; its content may be empty)
   if (layout.shape.empty()) {
     return frame;
   }
-  const gfx::Point origin = {frame.x0 + layout.contentOffset.x,
-                             frame.y0 + layout.contentOffset.y};
-  return {origin.x, origin.y, origin.x + layout.contentSize.w,
-          origin.y + layout.contentSize.h};
+  const gfx::Point origin = {frame.x0 + layout.content_offset.x,
+                             frame.y0 + layout.content_offset.y};
+  return {origin.x, origin.y, origin.x + layout.content_size.w,
+          origin.y + layout.content_size.h};
 }
 
 std::expected<BBitmap, Error> WindowRef::snapshot(
@@ -393,7 +393,7 @@ Driver::Driver(BApplication& app) : app_(app) {
   }
   runner_ = std::thread([this] { (void)app_.Run(); });
   const auto deadline = std::chrono::steady_clock::now() + default_timeout;
-  while (platform::Current() != platform_ &&
+  while (platform::extension::current() != platform_ &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(100us);
   }
@@ -427,15 +427,15 @@ std::expected<void, Error> Driver::wait_for_idle(
     // message on its way from one looper to another would otherwise go
     // unseen.
     const std::uint64_t loopers = LooperPort::Activity();
-    const std::uint64_t platform = platform_->Activity();
-    bool idle = platform_->IsIdle();
+    const std::uint64_t platform = platform_->activity();
+    bool idle = platform_->is_idle();
     for (const LooperPort::State& state : LooperPort::States()) {
       idle = idle && state.queued == 0 && !state.dispatching;
     }
     const std::optional<Clock::Time> next = Clock::Default().NextTimer();
     idle = idle && (!next.has_value() || *next > Clock::Default().Now());
     if (idle && loopers == LooperPort::Activity() &&
-        platform == platform_->Activity()) {
+        platform == platform_->activity()) {
       return {};
     }
     if (std::chrono::steady_clock::now() > deadline) {
@@ -550,8 +550,8 @@ std::vector<WindowRef> Driver::windows() {
   if (platform_ == nullptr) {
     return windows;
   }
-  for (platform::HeadlessWindow* window : platform_->Windows()) {
-    windows.push_back(WindowRef(this, window->Target()));
+  for (platform::HeadlessWindow* window : platform_->windows()) {
+    windows.push_back(WindowRef(this, window->target()));
   }
   return windows;
 }
@@ -572,7 +572,7 @@ std::expected<void, Error> Driver::click(const ViewRef& view,
   }
   const gfx::Point middle{(frame->x0 + frame->x1) / 2,
                           (frame->y0 + frame->y1) / 2};
-  window->Activate();
+  window->activate();
   if (auto moved = mouse(window, kMouseMoved, middle, 0, 0);
       !moved.has_value()) {
     return moved;
@@ -592,8 +592,8 @@ std::expected<void, Error> Driver::click_at(const WindowRef& window_ref,
   if (window == nullptr) {
     return Failure(ErrorCode::NotFound, "the window is gone");
   }
-  if (!window->IsPopup()) {
-    window->Activate();
+  if (!window->is_popup()) {
+    window->activate();
   }
   if (auto moved = mouse(window, kMouseMoved, where, 0, 0);
       !moved.has_value()) {
@@ -613,8 +613,8 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
   if (window == nullptr) {
     return Failure(ErrorCode::NotFound, "the window is gone");
   }
-  if (!window->IsPopup()) {
-    window->Activate();
+  if (!window->is_popup()) {
+    window->activate();
   }
   if (auto moved = mouse(window, kMouseMoved, from, 0, 0); !moved.has_value()) {
     return moved;
@@ -654,7 +654,7 @@ std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
   (void)wheel.AddInt64("when", Clock::Default().Now().count());
   (void)wheel.AddFloat("be:wheel_delta_x", dx);
   (void)wheel.AddFloat("be:wheel_delta_y", dy);
-  return window->Send(wheel);
+  return window->send(wheel);
 }
 
 std::expected<void, Error> Driver::type(const ViewRef& view,
@@ -700,8 +700,8 @@ platform::HeadlessWindow* Driver::platform_window(
   if (platform_ == nullptr) {
     return nullptr;
   }
-  for (platform::HeadlessWindow* window : platform_->Windows()) {
-    if (window->Target() == target) {
+  for (platform::HeadlessWindow* window : platform_->windows()) {
+    if (window->target() == target) {
       return window;
     }
   }
@@ -740,8 +740,8 @@ std::expected<void, Error> Driver::replay_event(
     // the window's open popups, in the order they opened
     std::vector<platform::HeadlessWindow*> popups;
     if (platform_ != nullptr && headless != nullptr) {
-      for (platform::HeadlessWindow* window : platform_->Windows()) {
-        if (window->IsPopup() && window->Parent() == headless) {
+      for (platform::HeadlessWindow* window : platform_->windows()) {
+        if (window->is_popup() && window->parent() == headless) {
           popups.push_back(window);
         }
       }
@@ -751,7 +751,7 @@ std::expected<void, Error> Driver::replay_event(
                      "popup " + std::to_string(event.popup) + " of window " +
                          std::to_string(event.window) + " is not open");
     }
-    return popups[static_cast<std::size_t>(event.popup)]->Send(event.message);
+    return popups[static_cast<std::size_t>(event.popup)]->send(event.message);
   }
   if (headless == nullptr) {
     BMessage message(event.message);
@@ -760,15 +760,15 @@ std::expected<void, Error> Driver::replay_event(
   }
   // the window system's own idea of the window, as before such an event
   if (event.message.what == kWindowMoved) {
-    headless->MoveTo(
-        event.message.GetPoint("where", headless->Frame().LeftTop()));
+    headless->move_to(
+        event.message.GetPoint("where", headless->frame().LeftTop()));
   }
   if (event.message.what == kWindowResized) {
-    const gfx::Rect frame = headless->Frame();
-    headless->ResizeTo({event.message.GetFloat("width", frame.Width()),
-                        event.message.GetFloat("height", frame.Height())});
+    const gfx::Rect frame = headless->frame();
+    headless->resize_to({event.message.GetFloat("width", frame.Width()),
+                         event.message.GetFloat("height", frame.Height())});
   }
-  return headless->Send(event.message);
+  return headless->send(event.message);
 }
 
 // The window keys go to: the active one, else the first that is no popup.
@@ -776,11 +776,11 @@ platform::HeadlessWindow* Driver::key_window() const {
   if (platform_ == nullptr) {
     return nullptr;
   }
-  if (platform::HeadlessWindow* active = platform_->ActiveWindow()) {
+  if (platform::HeadlessWindow* active = platform_->active_window()) {
     return active;
   }
-  for (platform::HeadlessWindow* window : platform_->Windows()) {
-    if (!window->IsPopup()) {
+  for (platform::HeadlessWindow* window : platform_->windows()) {
+    if (!window->is_popup()) {
       return window;
     }
   }
@@ -801,7 +801,7 @@ std::expected<void, Error> Driver::send_key(platform::HeadlessWindow* window,
     if (what == kKeyDown) {
       (void)key.AddInt32("be:key_repeat", 0);
     }
-    if (auto sent = window->Send(key); !sent.has_value()) {
+    if (auto sent = window->send(key); !sent.has_value()) {
       return sent;
     }
   }
@@ -816,14 +816,14 @@ std::expected<void, Error> Driver::mouse(platform::HeadlessWindow* window,
   BMessage message(what);
   (void)message.AddInt64("when", Clock::Default().Now().count());
   // in the window: with a frame NewGUI draws, the content lies inside it
-  const gfx::Point offset = window->FrameLayout().contentOffset;
+  const gfx::Point offset = window->frame_layout().content_offset;
   (void)message.AddPoint("where", {where.x + offset.x, where.y + offset.y});
   (void)message.AddInt32("buttons", buttons);
   (void)message.AddInt32("modifiers", 0);
   if (what == kMouseDown) {
     (void)message.AddInt32("clicks", clicks);
   }
-  return window->Send(message);
+  return window->send(message);
 }
 
 // What keeps the application busy, for a wait_for_idle() that times out.
@@ -846,7 +846,7 @@ std::string Driver::report() const {
     }
     report << "\n";
   }
-  if (platform_ != nullptr && !platform_->IsIdle()) {
+  if (platform_ != nullptr && !platform_->is_idle()) {
     report << "  the platform has work\n";
   }
   const std::optional<Clock::Time> next = Clock::Default().NextTimer();

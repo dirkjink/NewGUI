@@ -128,10 +128,10 @@ class NGUI_EXPORT BApplication : public BLooper {
   /*!< Ends AppMessenger(). */
 
   std::expected<void, Error> UsePlatform(
-      std::unique_ptr<platform::Platform> platform);
+      std::unique_ptr<platform::extension::Platform> platform);
   /*!< The window system for this application, before
        Run(); its loop then waits for the platform's events
-       and the messages together, and platform::Current()
+       and the messages together, and platform::extension::current()
        gives it to other threads. InvalidArgument for
        nullptr or while it runs. */
   std::expected<void, Error> UsePlatform(std::string_view name);
@@ -140,7 +140,7 @@ class NGUI_EXPORT BApplication : public BLooper {
        empty name the one it prefers (NGUI_PLATFORM, e.g.
        "headless" for tests, else the first that can
        run); its error otherwise. */
-  platform::Platform* Platform() const;
+  platform::extension::Platform* Platform() const;
   /*!< The platform, nullptr without one. */
 
   std::expected<void, Error> InitCheck() const;
@@ -157,7 +157,7 @@ class NGUI_EXPORT BApplication : public BLooper {
        (a looper that does not end within 10 s is
        reported on stderr); then it waits for the calls
        of other threads that use the platform
-       (platform::Current()). 0, or 1 if InitCheck()
+       (platform::extension::current()). 0, or 1 if InitCheck()
        fails. */
 
   virtual void ArgvReceived(std::span<const std::string> arguments);
@@ -189,7 +189,7 @@ class NGUI_EXPORT BApplication : public BLooper {
        is not asked. Waits for each answer, so a window
        must not wait for the application meanwhile. The
        platform's work for the main thread goes on
-       (platform::Platform::RunQueuedWork()), so the
+       (platform::extension::Platform::run_queued_work()), so the
        window may make an alert or use the clipboard. */
   std::int32_t CountWindows() const;
   /*!< The windows of the application. */
@@ -321,7 +321,7 @@ class NGUI_EXPORT BApplication : public BLooper {
        (at least two parts of letters, digits, "_" and "-"
        joined by ".", none starting with a digit, at most
        255 characters), or while the application runs. */
-  const platform::AppMetadata& AppMetadata() const;
+  const platform::extension::AppMetadata& AppMetadata() const;
   /*!< NewGUI: as SetAppMetadata() set it; empty values
        before. */
 
@@ -383,8 +383,8 @@ class NGUI_EXPORT BApplication : public BLooper {
   class PlatformEvents;
 
   std::string fSignature;
-  platform::AppMetadata fAppMetadata;
-  std::unique_ptr<platform::Platform> fPlatform;
+  platform::extension::AppMetadata fAppMetadata;
+  std::unique_ptr<platform::extension::Platform> fPlatform;
   std::vector<std::string> fArguments;
   Clock::Time fPulseRate = kDefaultPulseRate;
   std::unique_ptr<BMessageRunner> fPulseRunner;

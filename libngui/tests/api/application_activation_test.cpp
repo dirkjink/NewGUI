@@ -76,7 +76,7 @@ BMessenger ShowWindow(const char* title, float left) {
 TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   // What is tested: Two windows of an application on the headless
   // platform: none active, then one activated, then the other, then the
-  // user switching to another application (DeactivateAll()), then the
+  // user switching to another application (deactivate_all()), then the
   // first window activated again and closed while active.
   // Success criteria: AppActivated() is told true, false, true, false, on
   // the application's thread: once each time the focus enters the
@@ -94,7 +94,7 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   const BMessenger one = ShowWindow("One", 0);
   const BMessenger two = ShowWindow("Two", 200);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  driver.platform().DeactivateAll();
+  driver.platform().deactivate_all();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)app.TakeCalls();
   HeadlessWindow* first = driver.window("One").platform_window();
@@ -103,16 +103,16 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   ASSERT_NE(second, nullptr);
 
   // When
-  first->Activate();
+  first->activate();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  second->Activate();
+  second->activate();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<bool> afterMove = app.TakeCalls();
-  driver.platform().DeactivateAll();
-  driver.platform().DeactivateAll();
+  driver.platform().deactivate_all();
+  driver.platform().deactivate_all();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<bool> afterLeaving = app.TakeCalls();
-  driver.window("One").platform_window()->Activate();
+  driver.window("One").platform_window()->activate();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(one.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(one.WaitForLooperQuit(5s).has_value());

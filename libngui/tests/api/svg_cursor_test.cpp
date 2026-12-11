@@ -197,9 +197,9 @@ TEST(SvgCursorTest, ACursorFromSvgHasTheHotspotTheSvgMarks) {
   ASSERT_TRUE(at1.has_value());
   ASSERT_TRUE(at2.has_value());
   ASSERT_TRUE(without.has_value());
-  const platform::CursorImage* small = at1->Shape().image.get();
-  const platform::CursorImage* large = at2->Shape().image.get();
-  const platform::CursorImage* plain = without->Shape().image.get();
+  const platform::extension::CursorImage* small = at1->Shape().image.get();
+  const platform::extension::CursorImage* large = at2->Shape().image.get();
+  const platform::extension::CursorImage* plain = without->Shape().image.get();
   ASSERT_NE(small, nullptr);
   ASSERT_NE(large, nullptr);
   ASSERT_NE(plain, nullptr);
@@ -209,7 +209,8 @@ TEST(SvgCursorTest, ACursorFromSvgHasTheHotspotTheSvgMarks) {
   EXPECT_EQ(large->width, 44);
   EXPECT_EQ(large->height, 44);
   EXPECT_EQ(large->hotspot, (gfx::Point{2, 2}));
-  const auto pixel = [](const platform::CursorImage& image, int x, int y) {
+  const auto pixel = [](const platform::extension::CursorImage& image, int x,
+                        int y) {
     const std::size_t at =
         (static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width) +
          static_cast<std::size_t>(x)) *

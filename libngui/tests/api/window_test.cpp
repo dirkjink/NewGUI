@@ -305,11 +305,11 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   ASSERT_TRUE(app.UsePlatform(std::move(platform)).has_value());
   std::thread runner([&] { (void)app.Run(); });
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (platform::Current() == nullptr &&
+  while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
-  ASSERT_NE(platform::Current(), nullptr);
+  ASSERT_NE(platform::extension::current(), nullptr);
 
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{50, 60, 250, 160});
@@ -336,7 +336,7 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   (void)Ask(lockedWindow);
   const bool lockedStays = lockedWindow.IsValid();
   // The platform window dies with its window: read it before.
-  const bool shown = platformWindow->IsShown();
+  const bool shown = platformWindow->is_shown();
   const auto presented = platformWindow->Presented();
   const gfx::Size presentedSize = platformWindow->PresentedSize();
   platformWindow->Send(close);
@@ -432,11 +432,11 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   ASSERT_TRUE(app.UsePlatform(std::move(platform)).has_value());
   std::thread runner([&] { (void)app.Run(); });
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (platform::Current() == nullptr &&
+  while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
-  ASSERT_NE(platform::Current(), nullptr);
+  ASSERT_NE(platform::extension::current(), nullptr);
 
   auto record = std::make_shared<LooperRecord>();
   auto owned =
@@ -460,13 +460,13 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   main->Send(Mouse(kMouseUp, {20, 20}, 0));
   ASSERT_TRUE(window.SendMessage(kMovePopup).has_value());
   const BMessage moved = Ask(window);
-  const gfx::Rect movedFrame = popup->Frame();
+  const gfx::Rect movedFrame = popup->frame();
   ASSERT_TRUE(window.SendMessage(kInvalidatePopup).has_value());
   ASSERT_TRUE(popup->WaitForPresents(3));
   (void)Ask(window);
-  const bool popupIsPopup = popup->IsPopup();
+  const bool popupIsPopup = popup->is_popup();
   const bool parentIsMain = popup->Parent() == main;
-  const bool popupShown = popup->IsShown();
+  const bool popupShown = popup->is_shown();
   const auto popupPresented = popup->Presented();
   // The popup's platform window dies with the popup: read it before.
   ASSERT_TRUE(window.SendMessage(kClosePopup).has_value());
@@ -654,11 +654,11 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
   ASSERT_TRUE(app.UsePlatform(std::move(platform)).has_value());
   std::thread runner([&] { (void)app.Run(); });
   const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (platform::Current() == nullptr &&
+  while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::yield();
   }
-  ASSERT_NE(platform::Current(), nullptr);
+  ASSERT_NE(platform::extension::current(), nullptr);
   auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100},
                                             BWindowFlag::AutoUpdateSizeLimits);
@@ -674,7 +674,7 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
 
   // When
   ASSERT_TRUE(platformWindow->WaitForPresents(1));
-  const auto limits = platformWindow->SizeLimits();
+  const auto limits = platformWindow->size_limits();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   (void)window.WaitForLooperQuit(5s);
   (void)AppMessenger().SendMessage(kQuitRequested);

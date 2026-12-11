@@ -16,10 +16,10 @@
 namespace {
 
 using namespace ngui;
-using namespace ngui::platform::sdl3;
+using namespace ngui::platform::details;
 
 // \a update in AccessKit's own words (Rust's Debug), freed.
-std::string Debug(accesskit_tree_update* update) {
+std::string debug_text(accesskit_tree_update* update) {
   char* text = accesskit_tree_update_debug(update);
   std::string result = text != nullptr ? text : "";
   accesskit_string_free(text);
@@ -27,10 +27,9 @@ std::string Debug(accesskit_tree_update* update) {
   return result;
 }
 
-accessibility::AccessibleNode Node(std::uint64_t id,
-                                   accessibility::AccessibleRole role,
-                                   std::string name, gfx::Rect bounds,
-                                   std::vector<std::uint64_t> children = {}) {
+accessibility::AccessibleNode make_accessible_node(
+    std::uint64_t id, accessibility::AccessibleRole role, std::string name,
+    gfx::Rect bounds, std::vector<std::uint64_t> children = {}) {
   accessibility::AccessibleNode node;
   node.id = id;
   node.info.role = role;
@@ -41,11 +40,11 @@ accessibility::AccessibleNode Node(std::uint64_t id,
 }
 
 TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates) {
-  // What is tested: MakeTreeUpdate() of a window at scale 2 with a check
+  // What is tested: make_tree_update() of a window at scale 2 with a check
   // box that is on, an unchecked radio button, a slider at 30 of 0 to 100
   // by 5, a password field, the default button and a disabled one, a
   // label, an expanded tree item at level 2, a toggle button that is
-  // off, the focus on the check box; and MakePlaceholderUpdate().
+  // off, the focus on the check box; and make_placeholder_update().
   // Success criteria: In AccessKit's own description of the update: the
   // window is the root with its children, scaled by 2; each node has its
   // role (the default button DefaultButton), label, bounds and actions;
@@ -62,19 +61,20 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates) {
   //
   // Given
   accessibility::AccessibleTree tree;
-  tree.nodes.push_back(Node(7, accessibility::AccessibleRole::window,
-                            "Settings", {0, 0, 300, 200},
-                            {8, 9, 10, 11, 12, 13, 14, 15, 16}));
-  accessibility::AccessibleNode check = Node(
+  tree.nodes.push_back(make_accessible_node(
+      7, accessibility::AccessibleRole::window, "Settings", {0, 0, 300, 200},
+      {8, 9, 10, 11, 12, 13, 14, 15, 16}));
+  accessibility::AccessibleNode check = make_accessible_node(
       8, accessibility::AccessibleRole::check_box, "Save", {10, 10, 110, 30});
   check.info.states = accessibility::AccessibleState::checked |
                       accessibility::AccessibleState::focusable;
   check.info.actions = accessibility::AccessibleAction::click |
                        accessibility::AccessibleAction::focus;
   tree.nodes.push_back(check);
-  tree.nodes.push_back(Node(9, accessibility::AccessibleRole::radio_button,
-                            "Small", {10, 40, 110, 60}));
-  accessibility::AccessibleNode slider = Node(
+  tree.nodes.push_back(
+      make_accessible_node(9, accessibility::AccessibleRole::radio_button,
+                           "Small", {10, 40, 110, 60}));
+  accessibility::AccessibleNode slider = make_accessible_node(
       10, accessibility::AccessibleRole::slider, "Volume", {10, 70, 210, 90});
   slider.info.numeric_value = 30;
   slider.info.minimum = 0;
@@ -84,33 +84,38 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates) {
                         accessibility::AccessibleAction::decrement |
                         accessibility::AccessibleAction::set_value;
   tree.nodes.push_back(slider);
-  tree.nodes.push_back(Node(11, accessibility::AccessibleRole::password_input,
-                            "Password:", {10, 100, 210, 120}));
-  accessibility::AccessibleNode ok = Node(
+  tree.nodes.push_back(
+      make_accessible_node(11, accessibility::AccessibleRole::password_input,
+                           "Password:", {10, 100, 210, 120}));
+  accessibility::AccessibleNode ok = make_accessible_node(
       12, accessibility::AccessibleRole::button, "OK", {200, 160, 290, 190});
   ok.info.states = accessibility::AccessibleState::is_default;
   tree.nodes.push_back(ok);
-  accessibility::AccessibleNode off = Node(
+  accessibility::AccessibleNode off = make_accessible_node(
       13, accessibility::AccessibleRole::button, "Reset", {100, 160, 190, 190});
   off.info.states = accessibility::AccessibleState::disabled;
   tree.nodes.push_back(off);
-  tree.nodes.push_back(Node(14, accessibility::AccessibleRole::label,
-                            "Not clicked yet", {10, 130, 210, 150}));
+  tree.nodes.push_back(
+      make_accessible_node(14, accessibility::AccessibleRole::label,
+                           "Not clicked yet", {10, 130, 210, 150}));
   accessibility::AccessibleNode fruit =
-      Node(15, accessibility::AccessibleRole::tree_item, "Fruit",
-           {220, 10, 290, 30});
+      make_accessible_node(15, accessibility::AccessibleRole::tree_item,
+                           "Fruit", {220, 10, 290, 30});
   fruit.info.level = 2;
   fruit.info.states = accessibility::AccessibleState::expanded;
   fruit.info.actions = accessibility::AccessibleAction::collapse;
   fruit.info.live = accessibility::AccessibleLive::polite;
   tree.nodes.push_back(fruit);
-  tree.nodes.push_back(Node(16, accessibility::AccessibleRole::toggle_button,
-                            "Mute", {220, 40, 290, 60}));
+  tree.nodes.push_back(
+      make_accessible_node(16, accessibility::AccessibleRole::toggle_button,
+                           "Mute", {220, 40, 290, 60}));
   tree.focus = 8;
 
   // When
-  const std::string text = Debug(MakeTreeUpdate(tree, 2));
-  const std::string placeholder = Debug(MakePlaceholderUpdate(5, "Main"));
+  const std::string text =
+      debug_text(platform::details::make_tree_update(tree, 2));
+  const std::string placeholder =
+      debug_text(platform::details::make_placeholder_update(5, "Main"));
 
   // Then
   const auto has = [&](const std::string& part) {
@@ -158,10 +163,10 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates) {
 }
 
 TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
-  // What is tested: MakeTreeUpdate() of a window with a text field (node
+  // What is tested: make_tree_update() of a window with a text field (node
   // 16, "Ada" selected from character 1 to 3) and its text run (item 0:
   // node 16 times 2^32 plus 1) with lengths, word starts, positions and
-  // widths; an empty field with an empty run; ActionMessage() of a
+  // widths; an empty field with an empty run; action_message() of a
   // SetTextSelection between two characters
   // of that run, and of one into another node's run.
   // Success criteria: The run is a TextRun with the value, lengths, word
@@ -173,45 +178,49 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   // AccessKit's text runs (toolkit scope 11.3).
   //
   // Given
-  const std::uint64_t runId = (std::uint64_t{16} << 32) | 1;
+  const std::uint64_t run_id = (std::uint64_t{16} << 32) | 1;
   accessibility::AccessibleTree tree;
-  const std::uint64_t emptyRunId = (std::uint64_t{18} << 32) | 1;
-  tree.nodes.push_back(Node(7, accessibility::AccessibleRole::window, "Form",
-                            {0, 0, 300, 200}, {16, 18}));
+  const std::uint64_t empty_run_id = (std::uint64_t{18} << 32) | 1;
+  tree.nodes.push_back(
+      make_accessible_node(7, accessibility::AccessibleRole::window, "Form",
+                           {0, 0, 300, 200}, {16, 18}));
   accessibility::AccessibleNode field =
-      Node(16, accessibility::AccessibleRole::text_input,
-           "Name:", {10, 10, 210, 30}, {runId});
+      make_accessible_node(16, accessibility::AccessibleRole::text_input,
+                           "Name:", {10, 10, 210, 30}, {run_id});
   field.info.value = "Ada";
   field.info.text_selection =
       accessibility::AccessibleTextSelection{{0, 1}, {0, 3}};
   tree.nodes.push_back(field);
-  accessibility::AccessibleNode run = Node(
-      runId, accessibility::AccessibleRole::text_run, "", {60, 12, 81, 26});
+  accessibility::AccessibleNode run = make_accessible_node(
+      run_id, accessibility::AccessibleRole::text_run, "", {60, 12, 81, 26});
   run.info.value = "Ada";
   run.info.character_lengths = {1, 1, 1};
   run.info.word_starts.push_back(0);
   run.info.character_positions = {0, 7, 14};
   run.info.character_widths = {7, 7, 7};
   tree.nodes.push_back(run);
-  tree.nodes.push_back(Node(18, accessibility::AccessibleRole::text_input,
-                            "Empty", {10, 40, 210, 60}, {emptyRunId}));
-  tree.nodes.push_back(Node(emptyRunId, accessibility::AccessibleRole::text_run,
-                            "", {60, 42, 61, 56}));
+  tree.nodes.push_back(
+      make_accessible_node(18, accessibility::AccessibleRole::text_input,
+                           "Empty", {10, 40, 210, 60}, {empty_run_id}));
+  tree.nodes.push_back(make_accessible_node(
+      empty_run_id, accessibility::AccessibleRole::text_run, "",
+      {60, 42, 61, 56}));
   tree.focus = 16;
   accesskit_action_request select{};
   select.action = ACCESSKIT_ACTION_SET_TEXT_SELECTION;
   select.target_node = 16;
   select.data.has_value = true;
   select.data.value.tag = ACCESSKIT_ACTION_DATA_SET_TEXT_SELECTION;
-  select.data.value.set_text_selection = {{runId, 0}, {runId, 2}};
+  select.data.value.set_text_selection = {{run_id, 0}, {run_id, 2}};
   accesskit_action_request foreign = select;
   foreign.data.value.set_text_selection = {{(std::uint64_t{17} << 32) | 1, 0},
-                                           {runId, 2}};
+                                           {run_id, 2}};
 
   // When
-  const std::string text = Debug(MakeTreeUpdate(tree, 1));
-  const auto selected = ActionMessage(select);
-  const auto other = ActionMessage(foreign);
+  const std::string text =
+      debug_text(platform::details::make_tree_update(tree, 1));
+  const auto selected = platform::details::action_message(select);
+  const auto other = platform::details::action_message(foreign);
 
   // Then
   const auto has = [&](const std::string& part) {
@@ -223,10 +232,10 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   EXPECT_TRUE(has("word_starts: [0]")) << text;
   EXPECT_TRUE(has("character_positions: [0.0, 7.0, 14.0]")) << text;
   EXPECT_TRUE(has("character_widths: [7.0, 7.0, 7.0]")) << text;
-  EXPECT_TRUE(has("(#" + std::to_string(emptyRunId) +
+  EXPECT_TRUE(has("(#" + std::to_string(empty_run_id) +
                   ", Node { role: TextRun, value: \"\""))
       << text;
-  EXPECT_TRUE(has("#" + std::to_string(runId))) << text;
+  EXPECT_TRUE(has("#" + std::to_string(run_id))) << text;
   EXPECT_TRUE(has("character_index: 1")) << text;
   EXPECT_TRUE(has("character_index: 3")) << text;
   ASSERT_TRUE(selected.has_value());
@@ -242,7 +251,7 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
 }
 
 TEST(AccessKitBridgeTest, TablesKeepTheirRowsAndColumns) {
-  // What is tested: MakeTreeUpdate() of a window with a tree table (node
+  // What is tested: make_tree_update() of a window with a tree table (node
   // 20, 2 rows and 2 columns): its titles' row (item 0) with the column
   // header "Name" (column 0), and a row at level 1 (row 1) with the cell
   // "a" (column 0).
@@ -258,32 +267,33 @@ TEST(AccessKitBridgeTest, TablesKeepTheirRowsAndColumns) {
     return (std::uint64_t{20} << 32) | index;
   };
   accessibility::AccessibleTree tree;
-  tree.nodes.push_back(Node(7, accessibility::AccessibleRole::window, "Files",
-                            {0, 0, 300, 200}, {20}));
+  tree.nodes.push_back(
+      make_accessible_node(7, accessibility::AccessibleRole::window, "Files",
+                           {0, 0, 300, 200}, {20}));
   accessibility::AccessibleNode table =
-      Node(20, accessibility::AccessibleRole::tree_table, "Files",
-           {10, 10, 290, 190}, {item(1), item(3)});
+      make_accessible_node(20, accessibility::AccessibleRole::tree_table,
+                           "Files", {10, 10, 290, 190}, {item(1), item(3)});
   table.info.row_count = 2;
   table.info.column_count = 2;
   tree.nodes.push_back(table);
   accessibility::AccessibleNode titles =
-      Node(item(1), accessibility::AccessibleRole::row, "", {10, 10, 290, 29},
-           {item(2)});
+      make_accessible_node(item(1), accessibility::AccessibleRole::row, "",
+                           {10, 10, 290, 29}, {item(2)});
   titles.info.row_index = 0;
   tree.nodes.push_back(titles);
-  accessibility::AccessibleNode header =
-      Node(item(2), accessibility::AccessibleRole::column_header, "Name",
-           {25, 10, 125, 29});
+  accessibility::AccessibleNode header = make_accessible_node(
+      item(2), accessibility::AccessibleRole::column_header, "Name",
+      {25, 10, 125, 29});
   header.info.row_index = 0;
   header.info.column_index = 0;
   tree.nodes.push_back(header);
   accessibility::AccessibleNode row =
-      Node(item(3), accessibility::AccessibleRole::row, "", {10, 29, 290, 46},
-           {item(4)});
+      make_accessible_node(item(3), accessibility::AccessibleRole::row, "",
+                           {10, 29, 290, 46}, {item(4)});
   row.info.row_index = 1;
   row.info.level = 1;
   tree.nodes.push_back(row);
-  accessibility::AccessibleNode cell = Node(
+  accessibility::AccessibleNode cell = make_accessible_node(
       item(4), accessibility::AccessibleRole::cell, "a", {25, 29, 125, 46});
   cell.info.row_index = 1;
   cell.info.column_index = 0;
@@ -291,7 +301,8 @@ TEST(AccessKitBridgeTest, TablesKeepTheirRowsAndColumns) {
   tree.focus = 20;
 
   // When
-  const std::string text = Debug(MakeTreeUpdate(tree, 1));
+  const std::string text =
+      debug_text(platform::details::make_tree_update(tree, 1));
 
   // Then
   const auto has = [&](const std::string& part) {
@@ -313,7 +324,7 @@ TEST(AccessKitBridgeTest, TablesKeepTheirRowsAndColumns) {
 }
 
 TEST(AccessKitBridgeTest, ActionRequestsBecomeMessages) {
-  // What is tested: ActionMessage() of AccessKit's requests: Click of
+  // What is tested: action_message() of AccessKit's requests: Click of
   // node 8; SetValue of node 10 with the number 80; SetValue of node 11
   // with the text "Grace"; Increment; Expand; a ScrollDown, which NewGUI
   // does not take.
@@ -351,12 +362,12 @@ TEST(AccessKitBridgeTest, ActionRequestsBecomeMessages) {
   scroll.target_node = 10;
 
   // When
-  const auto clicked = ActionMessage(click);
-  const auto numbered = ActionMessage(number);
-  const auto texted = ActionMessage(text);
-  const auto incremented = ActionMessage(increment);
-  const auto expanded = ActionMessage(expand);
-  const auto scrolled = ActionMessage(scroll);
+  const auto clicked = platform::details::action_message(click);
+  const auto numbered = platform::details::action_message(number);
+  const auto texted = platform::details::action_message(text);
+  const auto incremented = platform::details::action_message(increment);
+  const auto expanded = platform::details::action_message(expand);
+  const auto scrolled = platform::details::action_message(scroll);
 
   // Then
   ASSERT_TRUE(clicked.has_value());

@@ -28,7 +28,7 @@ using namespace ngui;
 
 TEST(SdlCocoaAccentTest, TheAccentColorIsAppKits) {
   // What is tested: NewGUI asks the system's accent color
-  // (CreateSystemAccent(), on the main thread, as SdlPlatform does); then
+  // (create_system_accent(), on the main thread, as SdlPlatform does); then
   // AppKit's NSSystemColorsDidChangeNotification arrives with the color
   // unchanged.
   // Success criteria: The color is controlAccentColor in sRGB, in 8-bit
@@ -48,15 +48,15 @@ TEST(SdlCocoaAccentTest, TheAccentColorIsAppKits) {
   int changes = 0;
 
   // When
-  const std::unique_ptr<platform::sdl3::SystemAccent> accent =
-      platform::sdl3::CreateSystemAccent([&changes] { ++changes; });
+  const std::unique_ptr<platform::details::SystemAccent> accent =
+      platform::details::create_system_accent([&changes] { ++changes; });
   ASSERT_NE(accent, nullptr);
   [[NSNotificationCenter defaultCenter] postNotificationName:NSSystemColorsDidChangeNotification
                                                       object:nil];
   [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.2]];
 
   // Then
-  EXPECT_EQ(accent->Color(),
+  EXPECT_EQ(accent->color(),
             gfx::Color::FromRgba8(byte(expected.redComponent), byte(expected.greenComponent),
                                   byte(expected.blueComponent), 255));
   EXPECT_EQ(changes, 0);

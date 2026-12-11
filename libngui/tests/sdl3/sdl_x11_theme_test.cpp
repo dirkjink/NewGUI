@@ -8,7 +8,7 @@
 // the desktop's portal (org.freedesktop.portal.Settings, namespace
 // org.freedesktop.appearance, key color-scheme), NewGUI the accent color
 // (key accent-color); both hear their change (SettingChanged). The test is
-// the portal (FakePortal.h), on a session bus of its own; SDL's X11 driver
+// the portal (fake_portal.hpp), on a session bus of its own; SDL's X11 driver
 // needs an X server (Xvfb in the CI). Without either, or when a real portal
 // owns the name, the tests are skipped.
 
@@ -73,18 +73,18 @@ TEST(SdlX11ThemeTest, TheColorsFollowTheDesktop) {
     GTEST_SKIP() << "no X11 video";
   }
   const bool dark = WaitForColors(look::Palette::dark());
-  const platform::SystemColorScheme reportedDark =
-      app.Platform()->ColorScheme();
+  const platform::extension::SystemColorScheme reportedDark =
+      app.Platform()->color_scheme();
   portal.SwitchScheme(2);
   const bool light = WaitForColors(look::Palette::get_default());
-  const platform::SystemColorScheme reportedLight =
-      app.Platform()->ColorScheme();
+  const platform::extension::SystemColorScheme reportedLight =
+      app.Platform()->color_scheme();
 
   // Then
   EXPECT_TRUE(dark);
-  EXPECT_EQ(reportedDark, platform::SystemColorScheme::Dark);
+  EXPECT_EQ(reportedDark, platform::extension::SystemColorScheme::dark);
   EXPECT_TRUE(light);
-  EXPECT_EQ(reportedLight, platform::SystemColorScheme::Light);
+  EXPECT_EQ(reportedLight, platform::extension::SystemColorScheme::light);
 }
 
 TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {

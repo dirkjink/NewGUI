@@ -60,20 +60,20 @@ using namespace ngui::platform;
 using namespace ngui::test;
 using namespace std::chrono_literals;
 
-std::vector<std::byte> Bytes(std::string_view text) {
+std::vector<std::byte> to_bytes(std::string_view text) {
   const auto* bytes = reinterpret_cast<const std::byte*>(text.data());
   return std::vector<std::byte>(bytes, bytes + text.size());
 }
 
-std::string Text(const std::vector<std::byte>& bytes) {
+std::string to_text(const std::vector<std::byte>& bytes) {
   return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
 }
 
 TEST(SdlCocoaDragDropTest, DragsWriteThePasteboardAsOtherProgramsReadIt) {
   // What is tested: The data of a drag (text/plain "héllo", the file
   // /tmp/a b.txt as a text/uri-list, a PNG, text/html) written to a
-  // pasteboard of its own (WriteDragItems()), read as other programs read
-  // it, and read back by MIME type (ReadDragItems()).
+  // pasteboard of its own (write_drag_items()), read as other programs read
+  // it, and read back by MIME type (read_drag_items()).
   // Success criteria: The pasteboard has the string "héllo", the file
   // URL of /tmp/a b.txt, the PNG's bytes as public.png and the HTML; read
   // back, the items begin with text/uri-list (file:///tmp/a%20b.txt) and
@@ -88,11 +88,11 @@ TEST(SdlCocoaDragDropTest, DragsWriteThePasteboardAsOtherProgramsReadIt) {
                                       std::byte{'G'}};
 
   // When
-  sdl3::WriteDragItems({{"text/plain", Bytes("h\xC3\xA9llo")},
-                        {"text/uri-list", Bytes("file:///tmp/a%20b.txt\r\n")},
-                        {"image/png", png},
-                        {"text/html", Bytes("<b>x</b>")}},
-                       (__bridge void*)board);
+  platform::details::write_drag_items({{"text/plain", to_bytes("h\xC3\xA9llo")},
+                                       {"text/uri-list", to_bytes("file:///tmp/a%20b.txt\r\n")},
+                                       {"image/png", png},
+                                       {"text/html", to_bytes("<b>x</b>")}},
+                                      (__bridge void*)board);
   NSString* string = [board stringForType:NSPasteboardTypeString];
   NSArray<NSURL*>* files = [board readObjectsForClasses:@[ NSURL.class ]
                                                 options:@{
@@ -100,7 +100,8 @@ TEST(SdlCocoaDragDropTest, DragsWriteThePasteboardAsOtherProgramsReadIt) {
                                                 }];
   NSData* image = [board dataForType:NSPasteboardTypePNG];
   NSString* html = [board stringForType:NSPasteboardTypeHTML];
-  const std::vector<DragItem> items = sdl3::ReadDragItems((__bridge void*)board);
+  const std::vector<extension::DragItem> items =
+      platform::details::read_drag_items((__bridge void*)board);
   [board releaseGlobally];
 
   // Then
@@ -110,8 +111,8 @@ TEST(SdlCocoaDragDropTest, DragsWriteThePasteboardAsOtherProgramsReadIt) {
   ASSERT_NE(image, nil);
   EXPECT_EQ(image.length, png.size());
   EXPECT_TRUE([html isEqualToString:@"<b>x</b>"]);
-  const auto find = [&items](const char* type) -> const DragItem* {
-    for (const DragItem& item : items) {
+  const auto find = [&items](const char* type) -> const extension::DragItem* {
+    for (const extension::DragItem& item : items) {
       if (item.type == type) {
         return &item;
       }
@@ -120,20 +121,20 @@ TEST(SdlCocoaDragDropTest, DragsWriteThePasteboardAsOtherProgramsReadIt) {
   };
   ASSERT_GE(items.size(), 4u);
   EXPECT_EQ(items[0].type, "text/uri-list");
-  EXPECT_EQ(Text(items[0].data), "file:///tmp/a%20b.txt\r\n");
+  EXPECT_EQ(to_text(items[0].data), "file:///tmp/a%20b.txt\r\n");
   EXPECT_EQ(items[1].type, "text/plain");
-  EXPECT_EQ(Text(items[1].data), "h\xC3\xA9llo");
+  EXPECT_EQ(to_text(items[1].data), "h\xC3\xA9llo");
   ASSERT_NE(find("image/png"), nullptr);
   EXPECT_EQ(find("image/png")->data, png);
   ASSERT_NE(find("text/html"), nullptr);
-  EXPECT_EQ(Text(find("text/html")->data), "<b>x</b>");
+  EXPECT_EQ(to_text(find("text/html")->data), "<b>x</b>");
 }
 
 TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten) {
   // What is tested: A drag of the files /tmp/a\xFF and /tmp/b.txt as a
   // text/uri-list (file:///tmp/a%FF) and of data whose MIME type is no
   // UTF-8 ("x/\xFF"), written to a pasteboard of its own
-  // (WriteDragItems()).
+  // (write_drag_items()).
   // Success criteria: Writing does not throw; the pasteboard has the file
   // URL of /tmp/b.txt (that of /tmp/a\xFF as far as the pasteboard keeps
   // it).
@@ -148,9 +149,10 @@ TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten) {
   // When
   bool threw = false;
   @try {
-    sdl3::WriteDragItems({{"text/uri-list", Bytes("file:///tmp/a%FF\r\nfile:///tmp/b.txt\r\n")},
-                          {"x/\xFF", Bytes("data")}},
-                         (__bridge void*)board);
+    platform::details::write_drag_items(
+        {{"text/uri-list", to_bytes("file:///tmp/a%FF\r\nfile:///tmp/b.txt\r\n")},
+         {"x/\xFF", to_bytes("data")}},
+        (__bridge void*)board);
   } @catch (NSException*) {
     threw = true;
   }
@@ -162,11 +164,11 @@ TEST(SdlCocoaDragDropTest, PathsAndTypesThatAreNoUtf8AreWritten) {
 
   // Then
   EXPECT_FALSE(threw);
-  bool hasB = false;
+  bool has_b = false;
   for (NSURL* file in files) {
-    hasB = hasB || [file.path isEqualToString:@"/tmp/b.txt"];
+    has_b = has_b || [file.path isEqualToString:@"/tmp/b.txt"];
   }
-  EXPECT_TRUE(hasB);
+  EXPECT_TRUE(has_b);
 }
 
 // A window "Drops" whose view keeps what is dropped on it.
@@ -178,24 +180,24 @@ class DropWindow : public BWindow {
      public:
       DropView(std::mutex& lock, BMessage& dropped, std::atomic<bool>& done)
           : BView(gfx::Rect{0, 0, 200, 120}, "drop", kFollowAll, BViewFlag::WillDraw),
-            fLock(lock),
-            fDropped(dropped),
-            fDone(done) {}
+            lock_(lock),
+            dropped_(dropped),
+            done_(done) {}
 
       void MessageReceived(BMessage* message) override {
         if (message->what == kSimpleData || message->what == kMimeData) {
-          std::scoped_lock guard(fLock);
-          fDropped = *message;
-          fDone = true;
+          std::scoped_lock guard(lock_);
+          dropped_ = *message;
+          done_ = true;
           return;
         }
         BView::MessageReceived(message);
       }
 
      private:
-      std::mutex& fLock;
-      BMessage& fDropped;
-      std::atomic<bool>& fDone;
+      std::mutex& lock_;
+      BMessage& dropped_;
+      std::atomic<bool>& done_;
     };
     AddChild(std::make_unique<DropView>(lock, dropped, done));
   }
@@ -215,7 +217,7 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
   //
   // Given
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "cocoa");
-  auto platform = SdlPlatform::Create();
+  auto platform = SdlPlatform::create();
   if (!platform.has_value()) {
     GTEST_SKIP() << "no Cocoa video: " << platform.error().message;
   }
@@ -235,22 +237,23 @@ TEST(SdlCocoaDragDropTest, AWindowTakesDropsWithAllTheirData) {
     // until Run() has made the platform the current one: the
     // application's messenger is valid before, but a window made then
     // gets no Cocoa window
-    while (ngui::platform::Current() != raw && std::chrono::steady_clock::now() < deadline) {
+    while (ngui::platform::extension::current() != raw &&
+           std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(10ms);
     }
     auto owned = std::make_unique<DropWindow>(lock, dropped, done);
     owned->Show();
     (void)BLooper::Run(std::move(owned));
-    const auto onMain = [raw](std::function<void()> work) {
+    const auto on_main = [raw](std::function<void()> work) {
       std::promise<void> finished;
-      raw->RunOnMainThread([&work, &finished] {
+      raw->run_on_main_thread([&work, &finished] {
         work();
         finished.set_value();
       });
       finished.get_future().wait();
     };
     while (!found && std::chrono::steady_clock::now() < deadline) {
-      onMain([&] {
+      on_main([&] {
         for (NSWindow* window in [NSApp windows]) {
           if (![window.title isEqualToString:@"Drops"]) {
             continue;

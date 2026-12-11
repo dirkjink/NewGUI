@@ -21,9 +21,9 @@ namespace ngui::test {
 
 // A window of FakePlatform: it records what is done to it and what is
 // presented, and lets the test send it events.
-class FakeWindow : public platform::PlatformWindow {
+class FakeWindow : public platform::extension::PlatformWindow {
  public:
-  FakeWindow(const platform::WindowSpec& spec, float scale)
+  FakeWindow(const platform::extension::WindowSpec& spec, float scale)
       : fFrame(spec.frame),
         fScale(scale),
         fTarget(spec.target),
@@ -32,57 +32,57 @@ class FakeWindow : public platform::PlatformWindow {
         fToolTip(spec.tooltip) {}
 
   // The window a popup belongs to (WindowSpec::parent).
-  platform::PlatformWindow* Parent() const { return fParent; }
+  platform::extension::PlatformWindow* Parent() const { return fParent; }
 
   // Whether it was made as a popup.
-  bool IsPopup() const { return fPopup; }
+  bool is_popup() const { return fPopup; }
 
   // Whether it was made as a tooltip popup.
   bool IsToolTip() const { return fToolTip; }
 
-  void SetTitle(std::string_view) override {}
+  void set_title(std::string_view) override {}
 
-  void Show() override {
+  void show() override {
     std::scoped_lock lock(fLock);
     fShown = true;
   }
 
-  void Hide() override {
+  void hide() override {
     std::scoped_lock lock(fLock);
     fShown = false;
   }
 
-  void MoveTo(gfx::Point where) override {
+  void move_to(gfx::Point where) override {
     std::scoped_lock lock(fLock);
     fFrame = {where.x, where.y, where.x + fFrame.Width(),
               where.y + fFrame.Height()};
   }
 
-  void ResizeTo(gfx::Size size) override {
+  void resize_to(gfx::Size size) override {
     std::scoped_lock lock(fLock);
     fFrame = {fFrame.x0, fFrame.y0, fFrame.x0 + size.w, fFrame.y0 + size.h};
   }
 
-  void SetSizeLimits(gfx::Size min, gfx::Size max) override {
+  void set_size_limits(gfx::Size min, gfx::Size max) override {
     std::scoped_lock lock(fLock);
     fMinSize = min;
     fMaxSize = max;
   }
 
-  // The limits SetSizeLimits() got last.
-  std::pair<gfx::Size, gfx::Size> SizeLimits() const {
+  // The limits set_size_limits() got last.
+  std::pair<gfx::Size, gfx::Size> size_limits() const {
     std::scoped_lock lock(fLock);
     return {fMinSize, fMaxSize};
   }
 
-  gfx::Rect Frame() const override {
+  gfx::Rect frame() const override {
     std::scoped_lock lock(fLock);
     return fFrame;
   }
 
-  float Scale() const override { return fScale; }
+  float scale() const override { return fScale; }
 
-  gfx::NativeWindow Native() const override {
+  gfx::NativeWindow native() const override {
     std::scoped_lock lock(fLock);
     gfx::NativeWindow native;
     native.size = {fFrame.Width(), fFrame.Height()};
@@ -90,12 +90,12 @@ class FakeWindow : public platform::PlatformWindow {
     return native;
   }
 
-  void SetTarget(BMessenger target) override {
+  void set_target(BMessenger target) override {
     std::scoped_lock lock(fLock);
     fTarget = std::move(target);
   }
 
-  std::expected<void, Error> Present(
+  std::expected<void, Error> present(
       const gfx::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override {
     {
@@ -135,7 +135,7 @@ class FakeWindow : public platform::PlatformWindow {
     return fPresentedSize;
   }
 
-  bool IsShown() const {
+  bool is_shown() const {
     std::scoped_lock lock(fLock);
     return fShown;
   }
@@ -148,7 +148,7 @@ class FakeWindow : public platform::PlatformWindow {
   gfx::Size fMaxSize = {0, 0};
   float fScale;
   BMessenger fTarget;
-  platform::PlatformWindow* fParent = nullptr;
+  platform::extension::PlatformWindow* fParent = nullptr;
   bool fPopup = false;
   bool fToolTip = false;
   bool fShown = false;
@@ -158,13 +158,13 @@ class FakeWindow : public platform::PlatformWindow {
 
 // A platform without a window system, for tests of the loop integration:
 // "events" are functions injected from any thread and run by
-// ProcessEvents() on the main thread. Its windows are FakeWindows.
-class FakePlatform : public platform::Platform {
+// process_events() on the main thread. Its windows are FakeWindows.
+class FakePlatform : public platform::extension::Platform {
  public:
-  std::string_view Name() const override { return "fake"; }
+  std::string_view name() const override { return "fake"; }
 
-  std::expected<std::unique_ptr<platform::PlatformWindow>, Error>
-  CreatePlatformWindow(const platform::WindowSpec& spec) override {
+  std::expected<std::unique_ptr<platform::extension::PlatformWindow>, Error>
+  create_platform_window(const platform::extension::WindowSpec& spec) override {
     auto window = std::make_unique<FakeWindow>(spec, windowScale);
     std::scoped_lock lock(fLock);
     fWindows.push_back(window.get());
@@ -179,25 +179,27 @@ class FakePlatform : public platform::Platform {
 
   float windowScale = 1;
   // The screens it reports; set before the application runs.
-  std::vector<platform::DisplayInfo> displays = {{{0, 0, 800, 600}, 1, true}};
+  std::vector<platform::extension::DisplayInfo> screens = {
+      {{0, 0, 800, 600}, 1, true}};
 
-  std::vector<platform::DisplayInfo> Displays() const override {
-    return displays;
+  std::vector<platform::extension::DisplayInfo> displays() const override {
+    return screens;
   }
 
-  void SetCursor(const platform::CursorShape& cursor) override {
+  void set_cursor(const platform::extension::CursorSpec& cursor) override {
     std::scoped_lock lock(fLock);
     fCursors.push_back(cursor);
   }
 
-  void SetCursorVisible(bool visible) override {
+  void set_cursor_visible(bool visible) override {
     std::scoped_lock lock(fLock);
     fCursorVisible.push_back(visible);
   }
 
-  std::expected<void, Error> ShowFileDialog(
-      const platform::FileDialogSpec& spec,
-      std::function<void(platform::FileDialogResult)> done) override {
+  std::expected<void, Error> show_file_dialog(
+      const platform::extension::FileDialogSpec& spec,
+      std::function<void(platform::extension::FileDialogResult)> done)
+      override {
     std::scoped_lock lock(fLock);
     fDialogs.push_back(spec);
     fDialogAnswers.push_back(std::move(done));
@@ -205,15 +207,16 @@ class FakePlatform : public platform::Platform {
   }
 
   // The file dialogs shown so far, in order.
-  std::vector<platform::FileDialogSpec> Dialogs() {
+  std::vector<platform::extension::FileDialogSpec> Dialogs() {
     std::scoped_lock lock(fLock);
     return fDialogs;
   }
 
   // Answers file dialog \a index with \a result, as the system would
   // (from the calling thread); false if there is none or it was answered.
-  bool AnswerDialog(std::size_t index, platform::FileDialogResult result) {
-    std::function<void(platform::FileDialogResult)> done;
+  bool AnswerDialog(std::size_t index,
+                    platform::extension::FileDialogResult result) {
+    std::function<void(platform::extension::FileDialogResult)> done;
     {
       std::scoped_lock lock(fLock);
       if (index >= fDialogAnswers.size() || !fDialogAnswers[index]) {
@@ -227,7 +230,7 @@ class FakePlatform : public platform::Platform {
   }
 
   // The cursors shown so far, in order.
-  std::vector<platform::CursorShape> Cursors() {
+  std::vector<platform::extension::CursorSpec> Cursors() {
     std::scoped_lock lock(fLock);
     return fCursors;
   }
@@ -238,7 +241,7 @@ class FakePlatform : public platform::Platform {
     return fCursorVisible;
   }
 
-  void ProcessEvents() override {
+  void process_events() override {
     std::deque<std::function<void()>> events;
     {
       std::scoped_lock lock(fLock);
@@ -250,7 +253,7 @@ class FakePlatform : public platform::Platform {
     }
   }
 
-  void WaitForEvents() override {
+  void wait_for_events() override {
     std::unique_lock lock(fLock);
     fWaits++;
     fBlocked = true;
@@ -259,7 +262,7 @@ class FakePlatform : public platform::Platform {
     fWoken = false;
   }
 
-  void Wake() override {
+  void wake() override {
     {
       std::scoped_lock lock(fLock);
       fWoken = true;
@@ -277,7 +280,7 @@ class FakePlatform : public platform::Platform {
     fChanged.notify_all();
   }
 
-  // Whether the main thread is blocked in WaitForEvents() right now.
+  // Whether the main thread is blocked in wait_for_events() right now.
   bool IsBlocked() {
     std::scoped_lock lock(fLock);
     return fBlocked;
@@ -299,10 +302,11 @@ class FakePlatform : public platform::Platform {
   std::deque<std::function<void()>> fEvents;
   std::vector<std::thread::id> fProcessThreads;
   std::vector<FakeWindow*> fWindows;
-  std::vector<platform::CursorShape> fCursors;
+  std::vector<platform::extension::CursorSpec> fCursors;
   std::vector<bool> fCursorVisible;
-  std::vector<platform::FileDialogSpec> fDialogs;
-  std::vector<std::function<void(platform::FileDialogResult)>> fDialogAnswers;
+  std::vector<platform::extension::FileDialogSpec> fDialogs;
+  std::vector<std::function<void(platform::extension::FileDialogResult)>>
+      fDialogAnswers;
   bool fWoken = false;
   bool fBlocked = false;
   int fWaits = 0;

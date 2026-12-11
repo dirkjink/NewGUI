@@ -7,19 +7,19 @@
 
 // The application's menu bar on macOS (module P3): NewGUI's application
 // menu, then the menus of the window in front. Objective-C++ inside
-// (CocoaMenuBar.mm), plain C++ outside; main thread only, Apple only.
+// (cocoa_menu_bar.mm), plain C++ outside; main thread only, Apple only.
 
 #include <vector>
 
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
-namespace ngui::platform::sdl3 {
+namespace ngui::platform::details {
 
 // Makes NSApp's main menu the application menu followed by \a menus. Choosing
-// an entry sends kSystemMenuInvoked with its id to \a window, opening and
-// closing one of \a menus kSystemMenusBeginning and kSystemMenusEnded.
-void InstallMenuBar(const std::vector<SystemMenuItem>& menus,
-                    BMessenger window);
+// an entry sends system_menu_invoked with its id to \a window, opening and
+// closing one of \a menus system_menus_beginning and system_menus_ended.
+void install_menu_bar(const std::vector<extension::SystemMenuItem>& menus,
+                      BMessenger window);
 
-}  // namespace ngui::platform::sdl3
+}  // namespace ngui::platform::details

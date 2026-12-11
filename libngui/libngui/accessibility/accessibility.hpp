@@ -47,7 +47,7 @@ inline constexpr std::uint32_t announce = FourCharCode("_ANN");
 
 /*! From a platform to a window: assistive technology began to listen, the
     window passes its whole accessibility tree on at its next update
-    (platform::PlatformWindow::UpdateAccessibility()). */
+    (platform::extension::PlatformWindow::update_accessibility()). */
 inline constexpr std::uint32_t accessibility_requested = FourCharCode("_ARQ");
 
 /*! What a view is to assistive technology. */

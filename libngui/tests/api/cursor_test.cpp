@@ -41,7 +41,9 @@ constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 constexpr std::uint32_t kSetCursor = FourCharCode("SCUR");
 
 // The system cursor \a id as the platform gets it.
-platform::CursorShape System(BCursorID id) { return BCursor(id).Shape(); }
+platform::extension::CursorSpec System(BCursorID id) {
+  return BCursor(id).Shape();
+}
 
 TEST(CursorTest, CursorsAreValues) {
   // What is tested: System cursors; a cursor of a 2 × 2 B_RGB32 bitmap
@@ -93,7 +95,7 @@ TEST(CursorTest, CursorsAreValues) {
   EXPECT_EQ(iBeam.Shape().system, 2);
   EXPECT_EQ(iBeam.Shape().image, nullptr);
   ASSERT_TRUE(fromBitmap.InitCheck().has_value());
-  const platform::CursorImage& image = *fromBitmap.Shape().image;
+  const platform::extension::CursorImage& image = *fromBitmap.Shape().image;
   EXPECT_EQ(image.width, 2);
   EXPECT_EQ(image.height, 2);
   EXPECT_EQ(image.hotspot, (gfx::Point{1, 0}));
@@ -102,7 +104,7 @@ TEST(CursorTest, CursorsAreValues) {
       (std::vector<std::uint8_t>{0x30, 0x20, 0x10, 0xff}));
   EXPECT_EQ(fromInvalid.InitCheck().error().code, ErrorCode::InvalidArgument);
   ASSERT_TRUE(fromR5.InitCheck().has_value());
-  const platform::CursorImage& r5Image = *fromR5.Shape().image;
+  const platform::extension::CursorImage& r5Image = *fromR5.Shape().image;
   EXPECT_EQ(r5Image.width, 16);
   EXPECT_EQ(r5Image.hotspot, (gfx::Point{3, 2}));
   EXPECT_EQ(std::vector<std::uint8_t>(r5Image.rgba.begin(),
@@ -154,7 +156,7 @@ class RunningCursors {
     EXPECT_TRUE(fApp.UsePlatform(std::move(fake)).has_value());
     fRunner = std::thread([this] { (void)fApp.Run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (platform::Current() == nullptr &&
+    while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }
@@ -196,9 +198,10 @@ class RunningCursors {
   }
 
   // The cursor the platform shows now.
-  platform::CursorShape Shown() {
-    const std::vector<platform::CursorShape> cursors = fPlatform->Cursors();
-    return cursors.empty() ? platform::CursorShape{} : cursors.back();
+  platform::extension::CursorSpec Shown() {
+    const std::vector<platform::extension::CursorSpec> cursors =
+        fPlatform->Cursors();
+    return cursors.empty() ? platform::extension::CursorSpec{} : cursors.back();
   }
 
   // Whether the platform shows the cursor now.
@@ -237,7 +240,7 @@ TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
 
   // Then
   ASSERT_TRUE(cursor.InitCheck().has_value());
-  const platform::CursorImage& image = *cursor.Shape().image;
+  const platform::extension::CursorImage& image = *cursor.Shape().image;
   EXPECT_EQ(image.width, 172);
   EXPECT_EQ(image.height, 2);
   ASSERT_EQ(image.rgba.size(), static_cast<std::size_t>(172 * 2 * 4));

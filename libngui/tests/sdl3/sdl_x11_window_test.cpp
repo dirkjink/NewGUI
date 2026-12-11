@@ -359,8 +359,8 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
 
 TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
   // What is tested: SDL's X11 driver; a window of the platform, shown and
-  // with a frame presented (ShowFrame(): SDL's window surface); its native
-  // handle (PlatformWindow::Native()) against the X11 window SDL has then.
+  // with a frame presented (show_frame(): SDL's window surface); its native
+  // handle (PlatformWindow::native()) against the X11 window SDL has then.
   // Success criteria: Both are the same X11 window, not 0. Skipped without
   // an X server.
   // Why it matters: SDL may back the window surface with an OpenGL
@@ -380,13 +380,13 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
   if (app.Platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  platform::WindowSpec spec;
+  platform::extension::WindowSpec spec;
   spec.title = "Native";
   spec.frame = {10, 20, 110, 120};
-  std::unique_ptr<platform::PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
-  window->Show();
-  const auto side = static_cast<std::int32_t>(100 * window->Scale());
+  std::unique_ptr<platform::extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
+  window->show();
+  const auto side = static_cast<std::int32_t>(100 * window->scale());
   const std::vector<std::byte> pixels(static_cast<std::size_t>(side * side * 4),
                                       std::byte{255});
   const std::array<gfx::IntRect, 1> all = {{{0, 0, side, side}}};
@@ -394,7 +394,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
   // When
   const bool presented =
       window
-          ->Present({side, side, static_cast<std::uint32_t>(side) * 4u,
+          ->present({side, side, static_cast<std::uint32_t>(side) * 4u,
                      gfx::PixelFormat::Bgra8Premul, pixels},
                     all)
           .has_value();
@@ -409,7 +409,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
                                   SDL_GetWindowProperties(found),
                                   SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
   });
-  const gfx::NativeWindow native = window->Native();
+  const gfx::NativeWindow native = window->native();
   window.reset();
 
   // Then
@@ -420,7 +420,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
 
 TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
   // What is tested: SDL's X11 driver; the application's metadata set on
-  // the platform (SetAppMetadata(): "Example", "1.2", "org.example.App"),
+  // the platform (set_app_metadata(): "Example", "1.2", "org.example.App"),
   // then a window of the platform, shown.
   // Success criteria: The window's WM_CLASS has the class
   // "org.example.App". Skipped without an X server.
@@ -440,15 +440,15 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
-  platform::WindowSpec spec;
+  platform::extension::WindowSpec spec;
   spec.title = "Named";
   spec.frame = {10, 20, 110, 120};
 
   // When
-  app.Platform()->SetAppMetadata({"Example", "1.2", "org.example.App"});
-  std::unique_ptr<platform::PlatformWindow> window =
-      *app.Platform()->CreatePlatformWindow(spec);
-  window->Show();
+  app.Platform()->set_app_metadata({"Example", "1.2", "org.example.App"});
+  std::unique_ptr<platform::extension::PlatformWindow> window =
+      *app.Platform()->create_platform_window(spec);
+  window->show();
   const auto handle = app.OnMain([] {
     int count = 0;
     SDL_Window** windows = SDL_GetWindows(&count);
@@ -472,7 +472,7 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
     XFree(hint.res_class);
   }
   window.reset();
-  app.Platform()->SetAppMetadata({});
+  app.Platform()->set_app_metadata({});
   XCloseDisplay(display);
 
   // Then
