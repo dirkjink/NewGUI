@@ -35,9 +35,9 @@ std::uint32_t Crc32(std::span<const std::byte> bytes) {
 }
 
 TEST(ImageTest, PngRoundTripKeepsEveryByte) {
-  // What is tested: EncodePng() and DecodePng() of a 3 × 2 image with
-  // opaque, transparent and half transparent pixels, and WritePng() and
-  // ReadPng() through a file.
+  // What is tested: encode_png() and decode_png() of a 3 × 2 image with
+  // opaque, transparent and half transparent pixels, and write_png() and
+  // read_png() through a file.
   // Success criteria: Both round trips give the same image byte for byte;
   // encoding twice gives the same bytes; a semi-transparent pixel keeps
   // its unpremultiplied color.
@@ -46,18 +46,18 @@ TEST(ImageTest, PngRoundTripKeepsEveryByte) {
   //
   // Given
   Image image(3, 2, {255, 255, 255, 255});
-  image.Set(0, 0, {255, 0, 0, 255});
-  image.Set(1, 0, {0, 0, 0, 0});
-  image.Set(2, 1, {10, 200, 30, 128});
+  image.set(0, 0, {255, 0, 0, 255});
+  image.set(1, 0, {0, 0, 0, 0});
+  image.set(2, 1, {10, 200, 30, 128});
   const std::filesystem::path file =
       std::filesystem::temp_directory_path() / "ngui-image-test.png";
 
   // When
-  const auto encoded = EncodePng(image);
-  const auto again = EncodePng(image);
-  const auto decoded = DecodePng(*encoded);
-  ASSERT_TRUE(WritePng(image, file).has_value());
-  const auto read = ReadPng(file);
+  const auto encoded = encode_png(image);
+  const auto again = encode_png(image);
+  const auto decoded = decode_png(*encoded);
+  ASSERT_TRUE(write_png(image, file).has_value());
+  const auto read = read_png(file);
   std::filesystem::remove(file);
 
   // Then
@@ -65,15 +65,15 @@ TEST(ImageTest, PngRoundTripKeepsEveryByte) {
   EXPECT_EQ(*encoded, *again);
   ASSERT_TRUE(decoded.has_value());
   EXPECT_EQ(*decoded, image);
-  EXPECT_EQ(decoded->At(2, 1), (Rgba8{10, 200, 30, 128}));
+  EXPECT_EQ(decoded->at(2, 1), (Rgba8{10, 200, 30, 128}));
   ASSERT_TRUE(read.has_value());
   EXPECT_EQ(*read, image);
 }
 
 TEST(ImageTest, BadInputIsAnErrorNotACrash) {
-  // What is tested: DecodePng() of empty data, of bytes that are no PNG, of
+  // What is tested: decode_png() of empty data, of bytes that are no PNG, of
   // a truncated PNG and of a PNG header that claims 100000 × 100000
-  // pixels; ReadPng() of a missing file; an Image larger than the limits.
+  // pixels; read_png() of a missing file; an Image larger than the limits.
   // Success criteria: BadData for the first three, OutOfRange for the
   // huge one (before any allocation), IoError for the missing file, an
   // empty Image for the oversized one.
@@ -82,7 +82,7 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   //
   // Given
   Image tiny(2, 2, {1, 2, 3, 255});
-  std::vector<std::byte> png = *EncodePng(tiny);
+  std::vector<std::byte> png = *encode_png(tiny);
   const std::vector<std::byte> truncated(
       png.begin(), png.begin() + static_cast<std::ptrdiff_t>(png.size() / 2));
   std::vector<std::byte> huge = png;
@@ -100,18 +100,18 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
                                             std::byte{3}, std::byte{4}};
 
   // When / Then
-  EXPECT_EQ(DecodePng({}).error().code, ErrorCode::BadData);
-  EXPECT_EQ(DecodePng(garbage).error().code, ErrorCode::BadData);
-  EXPECT_EQ(DecodePng(truncated).error().code, ErrorCode::BadData);
-  EXPECT_EQ(DecodePng(huge).error().code, ErrorCode::OutOfRange);
-  EXPECT_EQ(ReadPng("/nonexistent/ngui.png").error().code, ErrorCode::IoError);
-  EXPECT_TRUE(Image(kMaxImageDimension + 1, 1).IsEmpty());
-  EXPECT_TRUE(Image(8192, 8192).IsEmpty());
-  EXPECT_EQ(EncodePng(Image()).error().code, ErrorCode::InvalidArgument);
+  EXPECT_EQ(decode_png({}).error().code, ErrorCode::BadData);
+  EXPECT_EQ(decode_png(garbage).error().code, ErrorCode::BadData);
+  EXPECT_EQ(decode_png(truncated).error().code, ErrorCode::BadData);
+  EXPECT_EQ(decode_png(huge).error().code, ErrorCode::OutOfRange);
+  EXPECT_EQ(read_png("/nonexistent/ngui.png").error().code, ErrorCode::IoError);
+  EXPECT_TRUE(Image(max_image_dimension + 1, 1).is_empty());
+  EXPECT_TRUE(Image(8192, 8192).is_empty());
+  EXPECT_EQ(encode_png(Image()).error().code, ErrorCode::InvalidArgument);
 }
 
 TEST(ImageTest, CpuPixelsAreUnpremultiplied) {
-  // What is tested: Image::FromCpuPixels() for BGRA and RGBA surfaces with
+  // What is tested: Image::from_cpu_pixels() for BGRA and RGBA surfaces with
   // a row stride larger than the width.
   // Success criteria: Components are reordered to RGBA; premultiplied
   // (64, 0, 0, 128) becomes (128, 0, 0, 128); alpha 0 becomes transparent
@@ -136,20 +136,20 @@ TEST(ImageTest, CpuPixelsAreUnpremultiplied) {
   const gfx::CpuPixels rgba = {2, 2, 12, gfx::PixelFormat::Rgba8Premul, bytes};
 
   // When
-  const Image fromBgra = Image::FromCpuPixels(bgra);
-  const Image fromRgba = Image::FromCpuPixels(rgba);
+  const Image fromBgra = Image::from_cpu_pixels(bgra);
+  const Image fromRgba = Image::from_cpu_pixels(rgba);
 
   // Then
-  EXPECT_EQ(fromBgra.At(0, 0), (Rgba8{255, 0, 0, 255}));
-  EXPECT_EQ(fromBgra.At(1, 0), (Rgba8{128, 0, 0, 128}));
-  EXPECT_EQ(fromBgra.At(0, 1), (Rgba8{0, 0, 0, 0}));
-  EXPECT_EQ(fromBgra.At(1, 1), (Rgba8{255, 255, 255, 255}));
-  EXPECT_EQ(fromRgba.At(0, 0), (Rgba8{0, 0, 255, 255}));
-  EXPECT_EQ(fromRgba.At(1, 0), (Rgba8{0, 0, 128, 128}));
+  EXPECT_EQ(fromBgra.at(0, 0), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(fromBgra.at(1, 0), (Rgba8{128, 0, 0, 128}));
+  EXPECT_EQ(fromBgra.at(0, 1), (Rgba8{0, 0, 0, 0}));
+  EXPECT_EQ(fromBgra.at(1, 1), (Rgba8{255, 255, 255, 255}));
+  EXPECT_EQ(fromRgba.at(0, 0), (Rgba8{0, 0, 255, 255}));
+  EXPECT_EQ(fromRgba.at(1, 0), (Rgba8{0, 0, 128, 128}));
 }
 
 TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
-  // What is tested: Image::FromBitmap() of an RGBA32 bitmap with bounds
+  // What is tested: Image::from_bitmap() of an RGBA32 bitmap with bounds
   // {4048.1877, 0, 4219.6436, 2}, 172 × 2 pixels, whose last pixel of the
   // first row is opaque red.
   // Success criteria: The image is 172 × 2 and has the red pixel at
@@ -165,13 +165,13 @@ TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   last[3] = 255;
 
   // When
-  const Image image = Image::FromBitmap(bitmap);
+  const Image image = Image::from_bitmap(bitmap);
 
   // Then
-  EXPECT_EQ(image.Width(), 172);
-  EXPECT_EQ(image.Height(), 2);
-  ASSERT_EQ(image.Width(), 172);
-  EXPECT_EQ(image.At(171, 0), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(image.width(), 172);
+  EXPECT_EQ(image.height(), 2);
+  ASSERT_EQ(image.width(), 172);
+  EXPECT_EQ(image.at(171, 0), (Rgba8{255, 0, 0, 255}));
 }
 
 }  // namespace

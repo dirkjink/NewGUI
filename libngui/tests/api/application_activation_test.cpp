@@ -90,33 +90,33 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   TestEnvironment environment;
   ActivationApp app;
   Driver driver(app);
-  ASSERT_TRUE(driver.InitCheck().has_value());
+  ASSERT_TRUE(driver.init_check().has_value());
   const BMessenger one = ShowWindow("One", 0);
   const BMessenger two = ShowWindow("Two", 200);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  driver.Platform().DeactivateAll();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  driver.platform().DeactivateAll();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)app.TakeCalls();
-  HeadlessWindow* first = driver.Window("One").PlatformWindow();
-  HeadlessWindow* second = driver.Window("Two").PlatformWindow();
+  HeadlessWindow* first = driver.window("One").platform_window();
+  HeadlessWindow* second = driver.window("Two").platform_window();
   ASSERT_NE(first, nullptr);
   ASSERT_NE(second, nullptr);
 
   // When
   first->Activate();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   second->Activate();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<bool> afterMove = app.TakeCalls();
-  driver.Platform().DeactivateAll();
-  driver.Platform().DeactivateAll();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  driver.platform().DeactivateAll();
+  driver.platform().DeactivateAll();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<bool> afterLeaving = app.TakeCalls();
-  driver.Window("One").PlatformWindow()->Activate();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  driver.window("One").platform_window()->Activate();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(one.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(one.WaitForLooperQuit(5s).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<bool> afterClosing = app.TakeCalls();
 
   // Then
@@ -142,10 +142,10 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
   TestEnvironment environment;
   ActivationApp app;
   Driver driver(app);
-  ASSERT_TRUE(driver.InitCheck().has_value());
+  ASSERT_TRUE(driver.init_check().has_value());
   const BMessenger one = ShowWindow("One", 0);
   const BMessenger two = ShowWindow("Two", 200);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   const BMessenger at0 = app.WindowAt(0);
@@ -209,7 +209,7 @@ TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   TestEnvironment environment;
   RefsApp app;
   Driver driver(app);
-  ASSERT_TRUE(driver.InitCheck().has_value());
+  ASSERT_TRUE(driver.init_check().has_value());
   const auto file = [](std::string_view path) {
     BMessage message(kDropFile);
     (void)message.AddString("path", path);
@@ -224,11 +224,11 @@ TEST(ApplicationActivationTest, FilesToOpenReachRefsReceived) {
   ASSERT_TRUE(
       AppMessenger().SendMessage(file("/home/user/b b.txt")).has_value());
   ASSERT_TRUE(AppMessenger().SendMessage(kDropComplete).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(AppMessenger().SendMessage(kDropBegin).has_value());
   ASSERT_TRUE(AppMessenger().SendMessage(kDropComplete).has_value());
   ASSERT_TRUE(AppMessenger().SendMessage(panel).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto calls = app.Calls();
 
   // Then

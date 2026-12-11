@@ -177,8 +177,8 @@ TEST(HaikuLookTest, EveryMethodDraws) {
   //
   // Given
   const auto look = CreateHaikuLook();
-  const std::vector<test::LookCall> calls = test::EveryLookCall(*look);
-  const std::vector<ControlStateFlags> states = test::LookStates();
+  const std::vector<test::LookCall> calls = test::every_look_call(*look);
+  const std::vector<ControlStateFlags> states = test::look_states();
 
   for (const test::LookCall& call : calls) {
     for (ControlStateFlags state : states) {

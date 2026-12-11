@@ -385,7 +385,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
       gfx::Rect{10, 10, 210, 80}, "mix", "Mix", nullptr, 3));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const BMessenger application(&app);
   const auto script = [&application](std::uint32_t command,
                                      std::string_view property, auto add) {

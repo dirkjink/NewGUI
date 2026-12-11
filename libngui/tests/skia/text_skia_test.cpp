@@ -288,13 +288,13 @@ TEST(TextSkiaTest, RightToLeftTextMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data, font.faceIndex));
     }
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_IMAGE_SNAPSHOT(
         *image, "RightToLeft",
-        {.backend = "skia", .scale = scale, .tolerance = Tolerance::Text()});
+        {.backend = "skia", .scale = scale, .tolerance = Tolerance::text()});
   }
 }
 
@@ -369,7 +369,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -378,7 +378,7 @@ TEST(TextSkiaTest, BeButtonLabelMatchesItsSnapshot) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
 }
@@ -425,7 +425,7 @@ TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -433,7 +433,7 @@ TEST(TextSkiaTest, ButtonStatesMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
 }
@@ -490,7 +490,7 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -498,7 +498,7 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -567,7 +567,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -575,7 +575,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -613,7 +613,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -621,7 +621,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -666,7 +666,7 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -674,7 +674,7 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -741,7 +741,7 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -749,7 +749,7 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -791,7 +791,7 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
     for (const float scale : {1.0f, 2.0f}) {
       // When
       SkiaBackend backend;
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -799,7 +799,7 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -859,7 +859,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -867,7 +867,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -927,7 +927,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
 
       // Then
       ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -935,7 +935,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -975,7 +975,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -983,7 +983,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -1024,13 +1024,13 @@ TEST(TextSkiaTest, LabelHalosMatchTheirSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_IMAGE_SNAPSHOT(*image, "LabelHalo",
                           {.look = "haiku",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
 }
 
@@ -1089,13 +1089,13 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       EXPECT_IMAGE_SNAPSHOT(*image, name,
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   mouse(kMouseUp, {290, 190});
@@ -1160,13 +1160,13 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       EXPECT_IMAGE_SNAPSHOT(*image, names[i],
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   BMessage up(kMouseUp);
@@ -1224,13 +1224,13 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_IMAGE_SNAPSHOT(*image, "MenuFieldForm",
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -1308,13 +1308,13 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       EXPECT_IMAGE_SNAPSHOT(*image, "SeparatorsAndOptions",
                             {.look = look,
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -1382,13 +1382,13 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       EXPECT_IMAGE_SNAPSHOT(*image, "Spinners",
                             {.look = look,
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -1481,13 +1481,13 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       EXPECT_IMAGE_SNAPSHOT(*image, "ControlIcons",
                             {.look = look,
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -1552,13 +1552,13 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_IMAGE_SNAPSHOT(*image, "ViewFonts",
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -1622,13 +1622,13 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
         for (const FontFile& font : text->Fonts()) {
           ASSERT_TRUE(backend.AddFont(font.id, font.data));
         }
-        const auto image = RenderToImage(backend, *list, scale);
+        const auto image = render_to_image(backend, *list, scale);
         ASSERT_TRUE(image.has_value()) << image.error().message;
         EXPECT_IMAGE_SNAPSHOT(*image, name,
                               {.look = look,
                                .backend = "skia",
                                .scale = scale,
-                               .tolerance = Tolerance::Text()});
+                               .tolerance = Tolerance::text()});
       }
     }
   }
@@ -1694,13 +1694,13 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       EXPECT_IMAGE_SNAPSHOT(*image, "ChannelSliders",
                             {.look = look,
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -1797,7 +1797,7 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   // Then
   for (const float scale : {1.0f, 2.0f}) {
     SkiaBackend backend;
-    const auto rendered = RenderToImage(backend, *list, scale);
+    const auto rendered = render_to_image(backend, *list, scale);
     ASSERT_TRUE(rendered.has_value()) << rendered.error().message;
     EXPECT_IMAGE_SNAPSHOT(*rendered, "PictureButtons",
                           {.look = "be", .backend = "skia", .scale = scale});
@@ -1846,13 +1846,13 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       EXPECT_IMAGE_SNAPSHOT(*image, name,
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   };
 
@@ -1918,7 +1918,7 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
     for (const FontFile& font : text->Fonts()) {
       EXPECT_TRUE(backend.AddFont(font.id, font.data));
     }
-    auto image = RenderToImage(backend, *list, scale);
+    auto image = render_to_image(backend, *list, scale);
     EXPECT_TRUE(image.has_value());
     return image.value_or(Image());
   };
@@ -1927,10 +1927,10 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   for (const float scale : {1.0f, 2.0f}) {
     const Image password = render(*hidden, 4, scale);
     const Image dots = render(*shown, 9, scale);
-    ASSERT_GT(password.Width(), 0);
+    ASSERT_GT(password.width(), 0);
     EXPECT_TRUE(password == dots) << "scale " << scale;
     EXPECT_FALSE(password ==
-                 Image(password.Width(), password.Height(), password.At(0, 0)));
+                 Image(password.width(), password.height(), password.at(0, 0)));
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -1981,13 +1981,13 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_IMAGE_SNAPSHOT(*image, "TextViewStyled",
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -2055,13 +2055,13 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_IMAGE_SNAPSHOT(*image, "Alert",
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   BMessage key(kKeyDown);
   (void)key.AddString("bytes", "\n");
@@ -2102,13 +2102,13 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_IMAGE_SNAPSHOT(*image, "ToolTip",
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -2166,13 +2166,13 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
       for (const FontFile& font : text->Fonts()) {
         ASSERT_TRUE(backend.AddFont(font.id, font.data));
       }
-      const auto image = RenderToImage(backend, *list, scale);
+      const auto image = render_to_image(backend, *list, scale);
       ASSERT_TRUE(image.has_value()) << image.error().message;
       EXPECT_IMAGE_SNAPSHOT(*image, names[i],
                             {.look = "be",
                              .backend = "skia",
                              .scale = scale,
-                             .tolerance = Tolerance::Text()});
+                             .tolerance = Tolerance::text()});
     }
   }
   TextSystem::SetDefault(nullptr);
@@ -2218,7 +2218,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *recorded, scale);
+    const auto image = render_to_image(backend, *recorded, scale);
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -2226,7 +2226,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -2275,7 +2275,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *recorded, scale);
+    const auto image = render_to_image(backend, *recorded, scale);
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -2283,7 +2283,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -2352,7 +2352,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *recorded, scale);
+    const auto image = render_to_image(backend, *recorded, scale);
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -2360,7 +2360,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -2433,7 +2433,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *recorded, scale);
+    const auto image = render_to_image(backend, *recorded, scale);
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -2441,7 +2441,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }
@@ -2526,13 +2526,13 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
     for (const FontFile& font : text->Fonts()) {
       ASSERT_TRUE(backend.AddFont(font.id, font.data));
     }
-    const auto image = RenderToImage(backend, *recorded, scale);
+    const auto image = render_to_image(backend, *recorded, scale);
     ASSERT_TRUE(image.has_value()) << image.error().message;
     EXPECT_IMAGE_SNAPSHOT(*image, "MenuPopupScrolling",
                           {.look = "be",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::Text()});
+                           .tolerance = Tolerance::text()});
   }
   TextSystem::SetDefault(nullptr);
 }

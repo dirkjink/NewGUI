@@ -352,7 +352,7 @@ class NGUI_EXPORT HeadlessPlatform final : public Platform {
        InvalidArgument for none or one without a click. */
   bool IsIdle() const;
   /*!< No posted work waits or runs (for the test
-       driver's WaitForIdle()). */
+       driver's wait_for_idle()). */
   std::uint64_t Activity() const;
   /*!< Grows with every work posted and run: unchanged
        over a look, nothing happened. */

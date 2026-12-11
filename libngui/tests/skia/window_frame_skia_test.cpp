@@ -39,8 +39,8 @@ using namespace std::chrono_literals;
 // What \a window shows, its frame with it (a snapshot renders the views
 // only).
 Image Shown(const WindowRef& window) {
-  const auto shown = window.CaptureFrame();
-  return shown.has_value() ? Image::FromBitmap(*shown) : Image();
+  const auto shown = window.capture_frame();
+  return shown.has_value() ? Image::from_bitmap(*shown) : Image();
 }
 
 // A window "Frames" of 240 × 120 with a button, drawn by Skia.
@@ -80,28 +80,28 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   auto owned = std::make_unique<FramedWindow>();
   owned->Show();
   const BMessenger framed = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver->WaitForIdle().has_value());
-  WindowRef window = driver->Window("Frames");
-  window.PlatformWindow()->Activate();
-  ASSERT_TRUE(driver->WaitForIdle().has_value());
+  ASSERT_TRUE(driver->wait_for_idle().has_value());
+  WindowRef window = driver->window("Frames");
+  window.platform_window()->Activate();
+  ASSERT_TRUE(driver->wait_for_idle().has_value());
 
   // When / Then
   EXPECT_IMAGE_SNAPSHOT(
       Shown(window), "Active",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 
   // the close button pressed (the mouse stays on it)
-  platform::HeadlessWindow* platformWindow = window.PlatformWindow();
+  platform::HeadlessWindow* platformWindow = window.platform_window();
   const gfx::Point offset = platformWindow->FrameLayout().contentOffset;
   BMessage down(kMouseDown);
   (void)down.AddPoint("where", {offset.x + 5, offset.y - 12});
   (void)down.AddInt32("buttons", 1);
   (void)down.AddInt32("clicks", 1);
   (void)platformWindow->Send(down);
-  ASSERT_TRUE(driver->WaitForIdle().has_value());
+  ASSERT_TRUE(driver->wait_for_idle().has_value());
   EXPECT_IMAGE_SNAPSHOT(
       Shown(window), "Pressed",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
   BMessage up(kMouseMoved);
   (void)up.AddPoint("where", {offset.x + 100, offset.y + 60});
   (void)up.AddInt32("buttons", 1);
@@ -116,12 +116,12 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
                                          BWindowLook::Titled);
   other->Show();
   const BMessenger otherWindow = *BLooper::Run(std::move(other));
-  ASSERT_TRUE(driver->WaitForIdle().has_value());
-  driver->Window("Other").PlatformWindow()->Activate();
-  ASSERT_TRUE(driver->WaitForIdle().has_value());
+  ASSERT_TRUE(driver->wait_for_idle().has_value());
+  driver->window("Other").platform_window()->Activate();
+  ASSERT_TRUE(driver->wait_for_idle().has_value());
   EXPECT_IMAGE_SNAPSHOT(
       Shown(window), "Inactive",
-      {.look = "be", .backend = "skia", .tolerance = Tolerance::Text()});
+      {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
 
   (void)otherWindow.SendMessage(kQuitRequested);
   (void)framed.SendMessage(kQuitRequested);
@@ -158,26 +158,26 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
     auto owned = std::make_unique<FramedWindow>();
     owned->Show();
     const BMessenger framed = *BLooper::Run(std::move(owned));
-    ASSERT_TRUE(driver->WaitForIdle().has_value());
-    WindowRef window = driver->Window("Frames");
-    window.PlatformWindow()->Activate();
-    ASSERT_TRUE(driver->WaitForIdle().has_value());
+    ASSERT_TRUE(driver->wait_for_idle().has_value());
+    WindowRef window = driver->window("Frames");
+    window.platform_window()->Activate();
+    ASSERT_TRUE(driver->wait_for_idle().has_value());
 
     // When / Then
     EXPECT_IMAGE_SNAPSHOT(
         Shown(window), "Active",
-        {.look = look, .backend = "skia", .tolerance = Tolerance::Text()});
+        {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
     auto other = std::make_unique<BWindow>(gfx::Rect{500, 500, 600, 560},
                                            "Other", BWindowLook::Titled);
     other->Show();
     const BMessenger otherWindow = *BLooper::Run(std::move(other));
-    ASSERT_TRUE(driver->WaitForIdle().has_value());
-    driver->Window("Other").PlatformWindow()->Activate();
-    ASSERT_TRUE(driver->WaitForIdle().has_value());
+    ASSERT_TRUE(driver->wait_for_idle().has_value());
+    driver->window("Other").platform_window()->Activate();
+    ASSERT_TRUE(driver->wait_for_idle().has_value());
     EXPECT_IMAGE_SNAPSHOT(
         Shown(window), "Inactive",
-        {.look = look, .backend = "skia", .tolerance = Tolerance::Text()});
+        {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
     (void)otherWindow.SendMessage(kQuitRequested);
     (void)framed.SendMessage(kQuitRequested);
@@ -222,15 +222,15 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
       auto owned = std::make_unique<FramedWindow>(windowLook);
       owned->Show();
       const BMessenger framed = *BLooper::Run(std::move(owned));
-      ASSERT_TRUE(driver->WaitForIdle().has_value());
-      WindowRef window = driver->Window("Frames");
-      window.PlatformWindow()->Activate();
-      ASSERT_TRUE(driver->WaitForIdle().has_value());
+      ASSERT_TRUE(driver->wait_for_idle().has_value());
+      WindowRef window = driver->window("Frames");
+      window.platform_window()->Activate();
+      ASSERT_TRUE(driver->wait_for_idle().has_value());
 
       // When / Then
       EXPECT_IMAGE_SNAPSHOT(
           Shown(window), name,
-          {.look = look, .backend = "skia", .tolerance = Tolerance::Text()});
+          {.look = look, .backend = "skia", .tolerance = Tolerance::text()});
 
       (void)framed.SendMessage(kQuitRequested);
       (void)framed.WaitForLooperQuit(5s);

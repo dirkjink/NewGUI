@@ -69,8 +69,8 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   BApplication app("application/x-vnd.ngui-snapshot-test");
   Driver driver(app);
   const BMessenger window = OpenWindow();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef ref = driver.Window("Shot");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Shot");
 
   // When
   const auto whole = BWindow::Snapshot(window).get();
@@ -79,17 +79,17 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   const auto doubled = BWindow::Snapshot(window, twice).get();
   BSnapshotOptions part;
   part.area = gfx::Rect{10, 10, 40, 30};
-  const auto area = ref.Snapshot(part);
-  const auto shown = ref.CaptureFrame();
+  const auto area = ref.snapshot(part);
+  const auto shown = ref.capture_frame();
   gfx::Size viewSize{0, 0};
-  (void)ref.Find("inner").Run(
+  (void)ref.find("inner").run(
       [&](BView& view) { viewSize = SizeOf(view.Snapshot()); });
   BSnapshotOptions empty;
   empty.area = gfx::Rect{10, 10, 10, 30};
-  const auto emptyArea = ref.Snapshot(empty);
+  const auto emptyArea = ref.snapshot(empty);
   BSnapshotOptions unknown;
   unknown.backend = "nonexistent";
-  const auto unknownBackend = ref.Snapshot(unknown);
+  const auto unknownBackend = ref.snapshot(unknown);
   BView loose({0, 0, 10, 10}, "loose", kFollowLeftTop, BViewFlag::WillDraw);
   const auto withoutWindow = loose.Snapshot();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
@@ -253,7 +253,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   BApplication app("application/x-vnd.ngui-record-test");
   Driver driver(app);
   const BMessenger window = OpenWindow();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   PixelBackend pixels;
 
   // When
@@ -264,7 +264,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   const auto area = BWindow::Record(window, part).get();
   const auto areaShot = BWindow::Snapshot(window, part).get();
   gfx::Rect viewBounds;
-  (void)driver.Window("Shot").Find("inner").Run([&](BView& view) {
+  (void)driver.window("Shot").find("inner").run([&](BView& view) {
     const auto recorded = view.Record();
     if (recorded.has_value()) {
       viewBounds = (*recorded)->Bounds();
@@ -290,15 +290,15 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   EXPECT_EQ((*whole)->Bounds(), (gfx::Rect{0, 0, 120, 80}));
   EXPECT_EQ((*area)->Bounds(), (gfx::Rect{10, 10, 40, 30}));
   EXPECT_EQ(viewBounds, (gfx::Rect{0, 0, 50, 30}));
-  const auto wholeImage = RenderToImage(pixels, **whole);
+  const auto wholeImage = render_to_image(pixels, **whole);
   ASSERT_TRUE(wholeImage.has_value());
-  EXPECT_TRUE(CompareImages(Image::FromBitmap(*wholeShot), *wholeImage,
-                            Tolerance::Exact())
+  EXPECT_TRUE(compare_images(Image::from_bitmap(*wholeShot), *wholeImage,
+                             Tolerance::exact())
                   .passed);
-  const auto areaImage = RenderToImage(pixels, **area);
+  const auto areaImage = render_to_image(pixels, **area);
   ASSERT_TRUE(areaImage.has_value());
-  EXPECT_TRUE(CompareImages(Image::FromBitmap(*areaShot), *areaImage,
-                            Tolerance::Exact())
+  EXPECT_TRUE(compare_images(Image::from_bitmap(*areaShot), *areaImage,
+                             Tolerance::exact())
                   .passed);
   ASSERT_FALSE(emptyArea.has_value());
   EXPECT_EQ(emptyArea.error().code, ErrorCode::InvalidArgument);

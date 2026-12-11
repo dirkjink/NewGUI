@@ -23,7 +23,7 @@ namespace ngui::test {
     (0, 0). Fails with NotSupported if the backend has no CPU pixels.
 */
 NGUI_TESTKIT_EXPORT
-std::expected<Image, Error> RenderToImage(
+std::expected<Image, Error> render_to_image(
     gfx::Backend& backend, const gfx::DisplayList& list, float scale = 1,
     const gfx::Color& clear = {1, 1, 1, 1});
 

@@ -8,7 +8,7 @@
 /*! \file
     The snapshot macros for GoogleTest (specification 20.5, 20.9). A
     snapshot is named `<test suite>_<name>`; its directories and the update
-    mode come from Snapshots(). Link `ngui::testkit_main` for a main that
+    mode come from snapshots(). Link `ngui::testkit_main` for a main that
     understands `--update-snapshots`, `--snapshot-dir=` and
     `--snapshot-report-dir=`.
 
@@ -41,13 +41,13 @@ struct SnapshotOptions {
   std::string look = "none";    /*!< Look id for the file name. */
   std::string backend = "none"; /*!< Backend id; "dump" for lists. */
   float scale = 1;              /*!< Scale for the file name. */
-  Tolerance tolerance = Tolerance::Exact();
+  Tolerance tolerance = Tolerance::exact();
   /*!< For images (specification 21.2). */
 };
 
 /*! The key of snapshot \a name in the running test. */
-inline SnapshotKey CurrentSnapshotKey(std::string_view name,
-                                      const SnapshotOptions& options) {
+inline SnapshotKey current_snapshot_key(std::string_view name,
+                                        const SnapshotOptions& options) {
   const ::testing::TestInfo* test =
       ::testing::UnitTest::GetInstance()->current_test_info();
   std::string prefix =
@@ -57,52 +57,53 @@ inline SnapshotKey CurrentSnapshotKey(std::string_view name,
 }
 
 /*! \a image against its reference, for EXPECT_IMAGE_SNAPSHOT. */
-inline ::testing::AssertionResult MatchesImageSnapshot(
+inline ::testing::AssertionResult matches_image_snapshot(
     const Image& image, std::string_view name,
     const SnapshotOptions& options = {}) {
-  const SnapshotResult result = CheckImageSnapshot(
-      Snapshots(), CurrentSnapshotKey(name, options), image, options.tolerance);
-  if (result.Passed()) {
+  const SnapshotResult result =
+      check_image_snapshot(snapshots(), current_snapshot_key(name, options),
+                           image, options.tolerance);
+  if (result.passed()) {
     return ::testing::AssertionSuccess() << result.message;
   }
   return ::testing::AssertionFailure() << result.message;
 }
 
 /*! \a bitmap (a snapshot) against its reference, for EXPECT_IMAGE_SNAPSHOT. */
-inline ::testing::AssertionResult MatchesImageSnapshot(
+inline ::testing::AssertionResult matches_image_snapshot(
     const BBitmap& bitmap, std::string_view name,
     const SnapshotOptions& options = {}) {
-  return MatchesImageSnapshot(Image::FromBitmap(bitmap), name, options);
+  return matches_image_snapshot(Image::from_bitmap(bitmap), name, options);
 }
 
-/*! A snapshot of \a window (WindowRef::Snapshot() at the options' scale)
+/*! A snapshot of \a window (WindowRef::snapshot() at the options' scale)
     against its reference, for EXPECT_IMAGE_SNAPSHOT (specification 20.5). */
-inline ::testing::AssertionResult MatchesImageSnapshot(
+inline ::testing::AssertionResult matches_image_snapshot(
     const WindowRef& window, std::string_view name,
     const SnapshotOptions& options = {}) {
   BSnapshotOptions snapshot;
   snapshot.scale = options.scale;
-  const std::expected<BBitmap, Error> bitmap = window.Snapshot(snapshot);
+  const std::expected<BBitmap, Error> bitmap = window.snapshot(snapshot);
   if (!bitmap.has_value()) {
     return ::testing::AssertionFailure()
            << "no snapshot: " << bitmap.error().message;
   }
-  return MatchesImageSnapshot(*bitmap, name, options);
+  return matches_image_snapshot(*bitmap, name, options);
 }
 
 /*! The dump of \a list (DumpText()) against its reference, for
     EXPECT_LIST_SNAPSHOT. The backend in the file name is "dump" unless
     \a options says otherwise. */
-inline ::testing::AssertionResult MatchesListSnapshot(
+inline ::testing::AssertionResult matches_list_snapshot(
     const gfx::DisplayList& list, std::string_view name,
     SnapshotOptions options = {}) {
   if (options.backend == "none") {
     options.backend = "dump";
   }
   const SnapshotResult result =
-      CheckTextSnapshot(Snapshots(), CurrentSnapshotKey(name, options), "txt",
-                        gfx::DumpText(list));
-  if (result.Passed()) {
+      check_text_snapshot(snapshots(), current_snapshot_key(name, options),
+                          "txt", gfx::DumpText(list));
+  if (result.passed()) {
     return ::testing::AssertionSuccess() << result.message;
   }
   return ::testing::AssertionFailure() << result.message;
@@ -113,39 +114,39 @@ inline ::testing::AssertionResult MatchesListSnapshot(
     EXPECT_SVG_SNAPSHOT; the backend in the file name is "svg", the
     extension ".svg". Glyph outlines and font names come from \a text
     (TextSystem::Default() if nullptr). */
-inline ::testing::AssertionResult MatchesSvgSnapshot(
+inline ::testing::AssertionResult matches_svg_snapshot(
     const gfx::DisplayList& list, std::string_view name,
-    SnapshotOptions options = {}, gfx::ExportOptions exportOptions = {},
+    SnapshotOptions options = {}, gfx::ExportOptions export_options = {},
     const TextSystem* text = nullptr) {
   if (options.backend == "none") {
     options.backend = "svg";
   }
-  exportOptions.pretty = true;
-  const auto svg = gfx::ExportSvg(list, list.Bounds(), exportOptions, text);
+  export_options.pretty = true;
+  const auto svg = gfx::ExportSvg(list, list.Bounds(), export_options, text);
   if (!svg.has_value()) {
     return ::testing::AssertionFailure()
            << "SVG export: " << svg.error().message;
   }
-  const SnapshotResult result = CheckTextSnapshot(
-      Snapshots(), CurrentSnapshotKey(name, options), "svg", *svg);
-  if (result.Passed()) {
+  const SnapshotResult result = check_text_snapshot(
+      snapshots(), current_snapshot_key(name, options), "svg", *svg);
+  if (result.passed()) {
     return ::testing::AssertionSuccess() << result.message;
   }
   return ::testing::AssertionFailure() << result.message;
 }
 
-/*! The layout of \a window (LayoutText()) against its reference, for
+/*! The layout of \a window (layout_text()) against its reference, for
     EXPECT_LAYOUT_SNAPSHOT; the backend in the file name is "layout". */
-inline ::testing::AssertionResult MatchesLayoutSnapshot(
+inline ::testing::AssertionResult matches_layout_snapshot(
     const WindowRef& window, std::string_view name,
     SnapshotOptions options = {}) {
   if (options.backend == "none") {
     options.backend = "layout";
   }
   const SnapshotResult result =
-      CheckTextSnapshot(Snapshots(), CurrentSnapshotKey(name, options), "txt",
-                        LayoutText(window));
-  if (result.Passed()) {
+      check_text_snapshot(snapshots(), current_snapshot_key(name, options),
+                          "txt", layout_text(window));
+  if (result.passed()) {
     return ::testing::AssertionSuccess() << result.message;
   }
   return ::testing::AssertionFailure() << result.message;
@@ -154,16 +155,16 @@ inline ::testing::AssertionResult MatchesLayoutSnapshot(
 /*! The accessibility tree of \a window (AccessibleTree::text()) against its
     reference, for EXPECT_ACCESSIBILITY_SNAPSHOT; the backend in the file name
     is "a11y". */
-inline ::testing::AssertionResult MatchesAccessibilitySnapshot(
+inline ::testing::AssertionResult matches_accessibility_snapshot(
     const WindowRef& window, std::string_view name,
     SnapshotOptions options = {}) {
   if (options.backend == "none") {
     options.backend = "a11y";
   }
   const SnapshotResult result =
-      CheckTextSnapshot(Snapshots(), CurrentSnapshotKey(name, options), "txt",
-                        window.AccessibleTree().text());
-  if (result.Passed()) {
+      check_text_snapshot(snapshots(), current_snapshot_key(name, options),
+                          "txt", window.accessible_tree().text());
+  if (result.passed()) {
     return ::testing::AssertionSuccess() << result.message;
   }
   return ::testing::AssertionFailure() << result.message;
@@ -171,11 +172,11 @@ inline ::testing::AssertionResult MatchesAccessibilitySnapshot(
 
 /*! Whether \a report has no errors, for EXPECT_LINT_CLEAN; lists them
     otherwise (warnings too). */
-inline ::testing::AssertionResult HasNoLintErrors(const LintReport& report) {
-  if (!report.HasErrors()) {
-    return ::testing::AssertionSuccess() << report.Text();
+inline ::testing::AssertionResult has_no_lint_errors(const LintReport& report) {
+  if (!report.has_errors()) {
+    return ::testing::AssertionSuccess() << report.text();
   }
-  return ::testing::AssertionFailure() << "layout lint:\n" << report.Text();
+  return ::testing::AssertionFailure() << "layout lint:\n" << report.text();
 }
 
 }  // namespace ngui::test
@@ -183,35 +184,36 @@ inline ::testing::AssertionResult HasNoLintErrors(const LintReport& report) {
 /*! Expects the layout of window \a window (a WindowRef) to match snapshot
     \a name; optional SnapshotOptions. */
 #define EXPECT_LAYOUT_SNAPSHOT(window, ...) \
-  EXPECT_TRUE(::ngui::test::MatchesLayoutSnapshot((window), __VA_ARGS__))
+  EXPECT_TRUE(::ngui::test::matches_layout_snapshot((window), __VA_ARGS__))
 
 /*! Expects the accessibility tree of window \a window (a WindowRef) to match
     snapshot \a name; optional SnapshotOptions. */
 #define EXPECT_ACCESSIBILITY_SNAPSHOT(window, ...) \
-  EXPECT_TRUE(::ngui::test::MatchesAccessibilitySnapshot((window), __VA_ARGS__))
+  EXPECT_TRUE(                                     \
+      ::ngui::test::matches_accessibility_snapshot((window), __VA_ARGS__))
 
 /*! Expects the LintReport \a report to have no errors. */
 #define EXPECT_LINT_CLEAN(report) \
-  EXPECT_TRUE(::ngui::test::HasNoLintErrors(report))
+  EXPECT_TRUE(::ngui::test::has_no_lint_errors(report))
 
 /*! Expects \a image to match snapshot \a name; optional SnapshotOptions. */
 #define EXPECT_IMAGE_SNAPSHOT(image, ...) \
-  EXPECT_TRUE(::ngui::test::MatchesImageSnapshot((image), __VA_ARGS__))
+  EXPECT_TRUE(::ngui::test::matches_image_snapshot((image), __VA_ARGS__))
 
 /*! As EXPECT_IMAGE_SNAPSHOT, but ends the test on failure. */
 #define ASSERT_IMAGE_SNAPSHOT(image, ...) \
-  ASSERT_TRUE(::ngui::test::MatchesImageSnapshot((image), __VA_ARGS__))
+  ASSERT_TRUE(::ngui::test::matches_image_snapshot((image), __VA_ARGS__))
 
-/*! Expects the SVG of DisplayList \a list (MatchesSvgSnapshot()) to match
+/*! Expects the SVG of DisplayList \a list (matches_svg_snapshot()) to match
     snapshot \a name; optional SnapshotOptions, ExportOptions and text
     system. */
 #define EXPECT_SVG_SNAPSHOT(list, ...) \
-  EXPECT_TRUE(::ngui::test::MatchesSvgSnapshot((list), __VA_ARGS__))
+  EXPECT_TRUE(::ngui::test::matches_svg_snapshot((list), __VA_ARGS__))
 
 /*! Expects the dump of DisplayList \a list to match snapshot \a name. */
 #define EXPECT_LIST_SNAPSHOT(list, ...) \
-  EXPECT_TRUE(::ngui::test::MatchesListSnapshot((list), __VA_ARGS__))
+  EXPECT_TRUE(::ngui::test::matches_list_snapshot((list), __VA_ARGS__))
 
 /*! As EXPECT_LIST_SNAPSHOT, but ends the test on failure. */
 #define ASSERT_LIST_SNAPSHOT(list, ...) \
-  ASSERT_TRUE(::ngui::test::MatchesListSnapshot((list), __VA_ARGS__))
+  ASSERT_TRUE(::ngui::test::matches_list_snapshot((list), __VA_ARGS__))

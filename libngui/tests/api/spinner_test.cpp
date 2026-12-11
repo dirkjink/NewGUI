@@ -561,7 +561,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   auto owned = std::make_unique<ScriptedWindow>();
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const BMessenger application(&app);
   const auto ask = [&application](const BMessage& message) {
     BMessage reply;

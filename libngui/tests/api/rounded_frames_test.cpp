@@ -205,7 +205,7 @@ class RoundApp {
     auto window = std::make_unique<RoundWindow>(rendered);
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   ~RoundApp() {
@@ -282,7 +282,7 @@ TEST(RoundedFramesTest, TheFrameCutsTheContentAndLetsClicksThroughItsShadow) {
   RoundApp app;
 
   // When
-  HeadlessWindow* window = app.Drive().Window("Round").PlatformWindow();
+  HeadlessWindow* window = app.Drive().window("Round").platform_window();
   ASSERT_NE(window, nullptr);
   const WindowFrameLayout layout = window->FrameLayout();
 
@@ -298,8 +298,8 @@ TEST(RoundedFramesTest, TheFrameCutsTheContentAndLetsClicksThroughItsShadow) {
 // Opens the menu "File" of \a app's window with a click on its title and
 // returns the popup it opened in, nullptr if none.
 HeadlessWindow* OpenFileMenu(RoundApp& app) {
-  WindowRef window = app.Drive().Window("Round");
-  HeadlessWindow* main = window.PlatformWindow();
+  WindowRef window = app.Drive().window("Round");
+  HeadlessWindow* main = window.platform_window();
   if (main == nullptr) {
     return nullptr;
   }
@@ -310,8 +310,8 @@ HeadlessWindow* OpenFileMenu(RoundApp& app) {
       return nullptr;
     }
   }
-  (void)app.Drive().WaitForIdle();
-  for (HeadlessWindow* candidate : app.Drive().Platform().Windows()) {
+  (void)app.Drive().wait_for_idle();
+  for (HeadlessWindow* candidate : app.Drive().platform().Windows()) {
     if (candidate->IsPopup() && candidate->Parent() == main) {
       return candidate;
     }
@@ -396,10 +396,10 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow) {
   // (the menu takes the item under the mouse once it has seen it move)
   const gfx::Point item{4 + 20, 30 + 12};
   ASSERT_TRUE(Mouse(*popup, kMouseMoved, item).has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   ASSERT_TRUE(Mouse(*popup, kMouseDown, item).has_value());
   ASSERT_TRUE(Mouse(*popup, kMouseUp, item).has_value());
-  ASSERT_TRUE(app.Drive().WaitForIdle().has_value());
+  ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
 
   // Then
   EXPECT_TRUE(transparent);

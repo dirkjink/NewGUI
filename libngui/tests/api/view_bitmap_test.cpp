@@ -74,16 +74,16 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
                                           kFollowLeftTop, BViewFlags()));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  (void)driver.WaitForIdle();
+  (void)driver.wait_for_idle();
   const BBitmap bitmap({0, 0, 10, 10}, BColorSpace::RGBA32);
   const gfx::Rect source = {0, 0, 10, 10};
   const gfx::Rect destination = {20, 20, 30, 30};
   const auto images = [&driver](const auto& change) {
-    (void)driver.Window("Bitmap").Find("back").Run(
+    (void)driver.window("Bitmap").find("back").run(
         [&change](BView& view) { change(view); });
-    (void)driver.WaitForIdle();
+    (void)driver.wait_for_idle();
     std::vector<std::string> found;
-    (void)driver.Window("Bitmap").Find("back").Run([&found](BView& view) {
+    (void)driver.window("Bitmap").find("back").run([&found](BView& view) {
       view.Window()->UpdateIfNeeded();
       found = ImageDestinations(*view.Window());
     });

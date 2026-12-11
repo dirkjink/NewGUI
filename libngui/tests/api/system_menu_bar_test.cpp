@@ -142,26 +142,26 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   auto owned = std::make_unique<MenuWindow>(opened, beginnings, endings);
   owned->Show();
   const BMessenger messenger = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef window = driver.Window("Menus");
-  HeadlessWindow* platform = window.PlatformWindow();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef window = driver.window("Menus");
+  HeadlessWindow* platform = window.platform_window();
   ASSERT_NE(platform, nullptr);
 
   // When
   const std::vector<SystemMenuItem> menus = platform->SystemMenuBar();
-  const bool barVisible = window.Find("bar").IsVisible();
+  const bool barVisible = window.find("bar").is_visible();
   const SystemMenuItem open = Entry(Entry(menus, "File").items, "Open");
   ASSERT_TRUE(platform->ChooseSystemMenuItem(open.id).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<SystemMenuItem> afterOpening = platform->SystemMenuBar();
   ASSERT_TRUE(platform->ChooseSystemMenuItem(4711).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int openedOnce = opened;
-  (void)window.Find("bar").Run([](BView& view) {
+  (void)window.find("bar").run([](BView& view) {
     static_cast<BMenuBar&>(view).SetUsesSystemMenuBar(false);
   });
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const bool barBack = window.Find("bar").IsVisible();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool barBack = window.find("bar").is_visible();
   const std::vector<SystemMenuItem> without = platform->SystemMenuBar();
   ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
@@ -218,11 +218,11 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   const BMessenger messenger = *BLooper::Run(std::move(owned));
 
   // When
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef window = driver.Window("Menus");
-  const bool visible = window.Find("bar").IsVisible();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef window = driver.window("Menus");
+  const bool visible = window.find("bar").is_visible();
   const std::size_t updates =
-      window.PlatformWindow()->CountSystemMenuBarUpdates();
+      window.platform_window()->CountSystemMenuBarUpdates();
   ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(messenger.WaitForLooperQuit(5s).has_value());
   TextSystem::SetDefault(nullptr);

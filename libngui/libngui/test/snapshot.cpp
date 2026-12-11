@@ -21,13 +21,13 @@ namespace ngui::test {
 
 namespace {
 
-std::string Stem(const SnapshotKey& key) {
+std::string stem(const SnapshotKey& key) {
   char scale[32];
   std::snprintf(scale, sizeof(scale), "%g", static_cast<double>(key.scale));
   return key.name + "." + key.look + "." + key.backend + "." + scale + "x";
 }
 
-std::optional<std::string> ReadText(const std::filesystem::path& path) {
+std::optional<std::string> read_text(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   if (!file) {
     return std::nullopt;
@@ -46,29 +46,29 @@ std::optional<std::string> ReadText(const std::filesystem::path& path) {
   return normalized;
 }
 
-bool WriteText(const std::filesystem::path& path, std::string_view text) {
+bool write_text(const std::filesystem::path& path, std::string_view text) {
   std::ofstream file(path, std::ios::binary | std::ios::trunc);
   file.write(text.data(), static_cast<std::streamsize>(text.size()));
   return static_cast<bool>(file);
 }
 
-bool MakeDirectory(const std::filesystem::path& directory) {
+bool make_directory(const std::filesystem::path& directory) {
   std::error_code error;
   std::filesystem::create_directories(directory, error);
   return !error;
 }
 
-SnapshotResult Updated(const std::filesystem::path& reference, bool written) {
+SnapshotResult updated(const std::filesystem::path& reference, bool written) {
   if (!written) {
-    return {SnapshotOutcome::Failed,
+    return {SnapshotOutcome::failed,
             "cannot write the reference " + reference.string(),
             {}};
   }
   return {
-      SnapshotOutcome::Updated, "reference written: " + reference.string(), {}};
+      SnapshotOutcome::updated, "reference written: " + reference.string(), {}};
 }
 
-SnapshotResult Failed(const std::string& why,
+SnapshotResult failed(const std::string& why,
                       const std::filesystem::path& report) {
   std::string message = why;
   if (report.empty()) {
@@ -79,12 +79,12 @@ SnapshotResult Failed(const std::string& why,
   message +=
       "; to take the result as the reference, run with --update-snapshots or"
       " NGUI_UPDATE_SNAPSHOTS=1";
-  return {SnapshotOutcome::Failed, message, report};
+  return {SnapshotOutcome::failed, message, report};
 }
 
 // A variable of the environment; MSVC deprecates std::getenv() (C4996)
 // in favor of _dupenv_s(), which copies the value.
-std::optional<std::string> EnvironmentVariable(const char* name) {
+std::optional<std::string> environment_variable(const char* name) {
 #ifdef _WIN32
   char* value = nullptr;
   std::size_t length = 0;
@@ -105,19 +105,19 @@ std::optional<std::string> EnvironmentVariable(const char* name) {
 
 }  // namespace
 
-SnapshotSettings SnapshotSettings::FromEnvironment(
+SnapshotSettings SnapshotSettings::from_environment(
     const std::function<std::optional<std::string>(const char*)>& lookup) {
   const auto get = [&](const char* name) {
-    return lookup ? lookup(name) : EnvironmentVariable(name);
+    return lookup ? lookup(name) : environment_variable(name);
   };
   SnapshotSettings settings;
   if (const auto directory = get("NGUI_SNAPSHOT_DIR");
       directory && !directory->empty()) {
-    settings.referenceDirectory = *directory;
+    settings.reference_directory = *directory;
   }
   if (const auto directory = get("NGUI_SNAPSHOT_REPORT_DIR");
       directory && !directory->empty()) {
-    settings.reportDirectory = *directory;
+    settings.report_directory = *directory;
   }
   if (const auto update = get("NGUI_UPDATE_SNAPSHOTS"); update.has_value()) {
     settings.update = *update == "1";
@@ -125,12 +125,13 @@ SnapshotSettings SnapshotSettings::FromEnvironment(
   return settings;
 }
 
-SnapshotSettings& Snapshots() {
-  static SnapshotSettings settings = SnapshotSettings::FromEnvironment();
+SnapshotSettings& snapshots() {
+  static SnapshotSettings settings = SnapshotSettings::from_environment();
   return settings;
 }
 
-void ConsumeSnapshotFlags(int& argc, char** argv, SnapshotSettings& settings) {
+void consume_snapshot_flags(int& argc, char** argv,
+                            SnapshotSettings& settings) {
   const auto value = [](const char* argument,
                         std::string_view prefix) -> const char* {
     return std::strncmp(argument, prefix.data(), prefix.size()) == 0
@@ -146,12 +147,12 @@ void ConsumeSnapshotFlags(int& argc, char** argv, SnapshotSettings& settings) {
       }
       if (const char* path = value(argv[i], "--snapshot-dir=");
           path != nullptr) {
-        settings.referenceDirectory = path;
+        settings.reference_directory = path;
         continue;
       }
       if (const char* path = value(argv[i], "--snapshot-report-dir=");
           path != nullptr) {
-        settings.reportDirectory = path;
+        settings.report_directory = path;
         continue;
       }
     }
@@ -164,29 +165,29 @@ void ConsumeSnapshotFlags(int& argc, char** argv, SnapshotSettings& settings) {
   }
 }
 
-std::string SnapshotKey::FileName(std::string_view extension) const {
-  return Stem(*this) + "." + std::string(extension);
+std::string SnapshotKey::file_name(std::string_view extension) const {
+  return stem(*this) + "." + std::string(extension);
 }
 
-bool SnapshotResult::Passed() const {
-  return outcome != SnapshotOutcome::Failed;
+bool SnapshotResult::passed() const {
+  return outcome != SnapshotOutcome::failed;
 }
 
-SnapshotResult CheckImageSnapshot(const SnapshotSettings& settings,
-                                  const SnapshotKey& key, const Image& actual,
-                                  const Tolerance& tolerance) {
+SnapshotResult check_image_snapshot(const SnapshotSettings& settings,
+                                    const SnapshotKey& key, const Image& actual,
+                                    const Tolerance& tolerance) {
   const std::filesystem::path reference =
-      settings.referenceDirectory / key.FileName("png");
+      settings.reference_directory / key.file_name("png");
   std::optional<Image> expected;
   // no exception for a directory that cannot be read: it has no reference
   std::error_code error;
   if (std::filesystem::exists(reference, error)) {
-    std::expected<Image, Error> read = ReadPng(reference);
+    std::expected<Image, Error> read = read_png(reference);
     if (!read.has_value() && !settings.update) {
-      const std::filesystem::path report =
-          WriteImageReport(settings.reportDirectory, Stem(key), nullptr, actual,
-                           nullptr, read.error().message);
-      return Failed("unreadable reference " + reference.string() + ": " +
+      const std::filesystem::path report = details::write_image_report(
+          settings.report_directory, stem(key), nullptr, actual, nullptr,
+          read.error().message);
+      return failed("unreadable reference " + reference.string() + ": " +
                         read.error().message,
                     report);
     }
@@ -197,48 +198,49 @@ SnapshotResult CheckImageSnapshot(const SnapshotSettings& settings,
 
   if (expected.has_value()) {
     const ImageComparison comparison =
-        CompareImages(*expected, actual, tolerance);
+        compare_images(*expected, actual, tolerance);
     if (comparison.passed) {
-      return {SnapshotOutcome::Matched, comparison.Describe(), {}};
+      return {SnapshotOutcome::matched, comparison.describe(), {}};
     }
     if (!settings.update) {
-      const std::filesystem::path report =
-          WriteImageReport(settings.reportDirectory, Stem(key), &*expected,
-                           actual, &comparison, comparison.Describe());
-      return Failed(key.FileName("png") + ": " + comparison.Describe(), report);
+      const std::filesystem::path report = details::write_image_report(
+          settings.report_directory, stem(key), &*expected, actual, &comparison,
+          comparison.describe());
+      return failed(key.file_name("png") + ": " + comparison.describe(),
+                    report);
     }
   } else if (!settings.update) {
     const std::filesystem::path report =
-        WriteImageReport(settings.reportDirectory, Stem(key), nullptr, actual,
-                         nullptr, "no reference");
-    return Failed("no reference " + reference.string(), report);
+        details::write_image_report(settings.report_directory, stem(key),
+                                    nullptr, actual, nullptr, "no reference");
+    return failed("no reference " + reference.string(), report);
   }
 
-  return Updated(reference, MakeDirectory(settings.referenceDirectory) &&
-                                WritePng(actual, reference).has_value());
+  return updated(reference, make_directory(settings.reference_directory) &&
+                                write_png(actual, reference).has_value());
 }
 
-SnapshotResult CheckTextSnapshot(const SnapshotSettings& settings,
-                                 const SnapshotKey& key,
-                                 std::string_view extension,
-                                 std::string_view actual) {
+SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
+                                   const SnapshotKey& key,
+                                   std::string_view extension,
+                                   std::string_view actual) {
   const std::filesystem::path reference =
-      settings.referenceDirectory / key.FileName(extension);
-  const std::optional<std::string> expected = ReadText(reference);
+      settings.reference_directory / key.file_name(extension);
+  const std::optional<std::string> expected = read_text(reference);
   if (expected.has_value() && *expected == actual) {
-    return {SnapshotOutcome::Matched, "identical", {}};
+    return {SnapshotOutcome::matched, "identical", {}};
   }
   if (!settings.update) {
-    const std::filesystem::path report =
-        WriteTextReport(settings.reportDirectory, Stem(key), extension,
-                        expected.has_value() ? &*expected : nullptr, actual);
-    return Failed(expected.has_value()
-                      ? key.FileName(extension) + ": the text differs"
+    const std::filesystem::path report = details::write_text_report(
+        settings.report_directory, stem(key), extension,
+        expected.has_value() ? &*expected : nullptr, actual);
+    return failed(expected.has_value()
+                      ? key.file_name(extension) + ": the text differs"
                       : "no reference " + reference.string(),
                   report);
   }
-  return Updated(reference, MakeDirectory(settings.referenceDirectory) &&
-                                WriteText(reference, actual));
+  return updated(reference, make_directory(settings.reference_directory) &&
+                                write_text(reference, actual));
 }
 
 }  // namespace ngui::test

@@ -286,18 +286,18 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   auto owned = std::make_unique<OptionWindow>(values);
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef ref = driver.Window("Options");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Options");
 
   // When
-  ASSERT_TRUE(driver.ClickAt(ref, {80, 21}).has_value());
-  ASSERT_TRUE(driver.Key(keys::kDownArrow).has_value());
-  ASSERT_TRUE(driver.Key(keys::kEnter).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.click_at(ref, {80, 21}).has_value());
+  ASSERT_TRUE(driver.key(keys::kDownArrow).has_value());
+  ASSERT_TRUE(driver.key(keys::kEnter).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   int32 value = -1;
   std::string fieldLabel;
   float divider = -1;
-  (void)ref.Find("size").Run([&](BView& view) {
+  (void)ref.find("size").run([&](BView& view) {
     auto& popUp = static_cast<BOptionPopUp&>(view);
     value = popUp.Value();
     popUp.SetLabel("Dimension:");

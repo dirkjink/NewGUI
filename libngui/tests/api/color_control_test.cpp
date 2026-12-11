@@ -471,7 +471,7 @@ class Swatch : public BView {
 // The color control's value, read on its window's thread.
 int32 ValueOf(WindowRef& window) {
   int32 value = -1;
-  (void)window.Find("color").Run([&value](BView& view) {
+  (void)window.find("color").run([&value](BView& view) {
     value = static_cast<BColorControl&>(view).Value();
   });
   return value;
@@ -498,20 +498,20 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   (void)owned->AddChild(std::make_unique<Swatch>());
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef ref = driver.Window("Colors");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Colors");
 
   // When
-  ASSERT_TRUE(driver.Drag(ref, {320, 170}, {100, 40}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int32 dropped = ValueOf(ref);
-  (void)ref.Find("color").Run([](BView& view) {
+  (void)ref.find("color").run([](BView& view) {
     static_cast<BColorControl&>(view).SetValue(Packed(1, 2, 3));
     static_cast<BColorControl&>(view).SetEnabled(false);
   });
-  ASSERT_TRUE(driver.Advance(1s).has_value());
-  ASSERT_TRUE(driver.Drag(ref, {320, 170}, {100, 40}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.advance(1s).has_value());
+  ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int32 disabled = ValueOf(ref);
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());

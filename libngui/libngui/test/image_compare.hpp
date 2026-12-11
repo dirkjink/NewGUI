@@ -15,23 +15,23 @@ namespace ngui::test {
 
 /*! How far an image may deviate from its reference (specification 21.2).
     A pixel deviates if any component differs. An image passes if at most
-    maxDifferingFraction of its pixels deviate and no component differs by
+    max_differing_fraction of its pixels deviate and no component differs by
     more than maxChannelDifference.
 */
 struct Tolerance {
-  double maxDifferingFraction = 0;
+  double max_differing_fraction = 0;
   /*!< Share of deviating pixels, 0 to 1. */
-  int maxChannelDifference = 0;
+  int max_channel_difference = 0;
   /*!< Largest difference of one component, 0 to 255. */
 
-  static constexpr Tolerance Exact();
+  static constexpr Tolerance exact();
   /*!< Pixel-identical: axis-parallel primitives (A1/A3). */
-  static constexpr Tolerance AntiAliased();
+  static constexpr Tolerance anti_aliased();
   /*!< ≤ 1 % of the pixels, ≤ 32/255: ellipses, rounded
        corners, arcs, diagonals. */
-  static constexpr Tolerance Gradient();
+  static constexpr Tolerance gradient();
   /*!< Any number of pixels, ≤ 3/255: gradients. */
-  static constexpr Tolerance Text();
+  static constexpr Tolerance text();
   /*!< ≤ 3 % of the pixels, any difference: text; meant for
        an image cut to the text's bounding box. */
 
@@ -39,45 +39,45 @@ struct Tolerance {
   /*!< Same limits. */
 };
 
-/*! The result of CompareImages(). */
+/*! The result of compare_images(). */
 struct NGUI_TESTKIT_EXPORT ImageComparison {
   bool passed = false;
   /*!< Within the tolerance, and the sizes match. */
-  bool sizesMatch = false;
+  bool sizes_match = false;
   /*!< Reference and result have the same size. */
-  std::int64_t pixelCount = 0;
+  std::int64_t pixel_count = 0;
   /*!< Pixels compared. */
-  std::int64_t differingPixels = 0;
+  std::int64_t differing_pixels = 0;
   /*!< Pixels with any difference. */
-  int maxChannelDifference = 0;
+  int max_channel_difference = 0;
   /*!< Largest difference of one component. */
   Image difference;
   /*!< The reference faded to light gray, deviating pixels
        in orange (within the tolerance) or red (beyond);
        empty if the sizes differ. */
 
-  std::string Describe() const;
+  std::string describe() const;
   /*!< One line for a test failure. */
 };
 
 /*! Compares \a actual with \a reference under \a tolerance. */
 NGUI_TESTKIT_EXPORT
-ImageComparison CompareImages(const Image& reference, const Image& actual,
-                              const Tolerance& tolerance);
+ImageComparison compare_images(const Image& reference, const Image& actual,
+                               const Tolerance& tolerance);
 
-/*! The result of CompareRasterizers(). */
+/*! The result of compare_rasterizers(). */
 struct NGUI_TESTKIT_EXPORT RasterizerComparison {
   bool passed = false;
   /*!< They look alike, and the sizes match. */
-  double meanDifference = 0;
+  double mean_difference = 0;
   /*!< The mean of each pixel's largest component
        difference, in 1/255. */
-  std::int64_t strongPixels = 0;
+  std::int64_t strong_pixels = 0;
   /*!< Pixels more than 64/255 apart. */
-  int maxChannelDifference = 0;
+  int max_channel_difference = 0;
   /*!< Largest difference of one component. */
 
-  std::string Describe() const;
+  std::string describe() const;
   /*!< One line for a test failure. */
 };
 
@@ -87,15 +87,15 @@ struct NGUI_TESTKIT_EXPORT RasterizerComparison {
     at thin diagonals, a lot. Alike means a mean difference of at most
     3/255 and at most 0.5 % of the pixels more than 64/255 apart. */
 NGUI_TESTKIT_EXPORT
-RasterizerComparison CompareRasterizers(const Image& reference,
-                                        const Image& actual);
+RasterizerComparison compare_rasterizers(const Image& reference,
+                                         const Image& actual);
 
-constexpr Tolerance Tolerance::Exact() { return {0, 0}; }
+constexpr Tolerance Tolerance::exact() { return {0, 0}; }
 
-constexpr Tolerance Tolerance::AntiAliased() { return {0.01, 32}; }
+constexpr Tolerance Tolerance::anti_aliased() { return {0.01, 32}; }
 
-constexpr Tolerance Tolerance::Gradient() { return {1, 3}; }
+constexpr Tolerance Tolerance::gradient() { return {1, 3}; }
 
-constexpr Tolerance Tolerance::Text() { return {0.03, 255}; }
+constexpr Tolerance Tolerance::text() { return {0.03, 255}; }
 
 }  // namespace ngui::test

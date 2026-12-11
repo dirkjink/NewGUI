@@ -371,12 +371,12 @@ TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel) {
 
   // Then
   ASSERT_TRUE(png.has_value()) << png.error().message;
-  const auto decoded = DecodePng(*png);
+  const auto decoded = decode_png(*png);
   ASSERT_TRUE(decoded.has_value());
-  EXPECT_EQ(decoded->Width(), 172);
-  EXPECT_EQ(decoded->Height(), 2);
-  ASSERT_EQ(decoded->Width(), 172);
-  EXPECT_EQ(decoded->At(171, 0), (Rgba8{255, 0, 0, 255}));
+  EXPECT_EQ(decoded->width(), 172);
+  EXPECT_EQ(decoded->height(), 2);
+  ASSERT_EQ(decoded->width(), 172);
+  EXPECT_EQ(decoded->at(171, 0), (Rgba8{255, 0, 0, 255}));
 }
 
 TEST(SkiaBackendTest, SurfacesAndRegistration) {

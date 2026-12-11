@@ -60,7 +60,7 @@ BMessenger OpenWindow(std::string_view title,
 // The id of the look \a window draws with now.
 std::string LookOf(const WindowRef& window) {
   std::string id;
-  (void)window.Find("ok").Run(
+  (void)window.find("ok").run(
       [&](BView& view) { id = std::string(view.Window()->Look().Info().id); });
   return id;
 }
@@ -69,7 +69,7 @@ std::string LookOf(const WindowRef& window) {
 std::expected<void, Error> SetOwnLook(const WindowRef& window,
                                       std::string_view id) {
   std::expected<void, Error> result;
-  (void)window.Find("ok").Run(
+  (void)window.find("ok").run(
       [&](BView& view) { result = view.Window()->SetControlLook(id); });
   return result;
 }
@@ -102,14 +102,14 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   const BMessenger windowA = OpenWindow("A");
   PixelBackend* backendB = nullptr;
   const BMessenger windowB = OpenWindow("B", &backendB);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef a = driver.Window("A");
-  WindowRef b = driver.Window("B");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef a = driver.window("A");
+  WindowRef b = driver.window("B");
   const int beRenders = backendB->renders;
 
   // When
   ASSERT_TRUE(LookRegistry::Default().SetCurrent("haiku").has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string bothA = LookOf(a);
   const std::string bothB = LookOf(b);
   const int haikuRenders = backendB->renders;
@@ -117,7 +117,7 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   const auto own = SetOwnLook(a, "be");
   ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
   ASSERT_TRUE(LookRegistry::Default().SetCurrent("haiku").has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string ownA = LookOf(a);
   const std::string followingB = LookOf(b);
 
@@ -172,8 +172,8 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   BApplication app("application/x-vnd.ngui-look-fit-test");
   Driver driver(app);
   const BMessenger window = OpenWindow("Fit");
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef fit = driver.Window("Fit");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef fit = driver.window("Fit");
 
   // When
   const auto current = LookRegistry::Default().SetCurrent("test-radial");
@@ -211,17 +211,17 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   for (const char* title : {"One", "Two", "Three"}) {
     windows.push_back(OpenWindow(title));
   }
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   for (int i = 0; i < 200; i++) {
     (void)LookRegistry::Default().SetCurrent(i % 2 == 0 ? "haiku" : "be");
   }
   ASSERT_TRUE(LookRegistry::Default().SetCurrent("be").has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::vector<std::string> looks;
   for (const char* title : {"One", "Two", "Three"}) {
-    looks.push_back(LookOf(driver.Window(title)));
+    looks.push_back(LookOf(driver.window(title)));
   }
   for (const BMessenger& window : windows) {
     Close(window);

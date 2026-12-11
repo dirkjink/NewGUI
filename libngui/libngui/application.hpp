@@ -369,7 +369,7 @@ class NGUI_EXPORT BApplication : public BLooper {
        password fields and views marked private
        (BView::SetInputPrivate()) is masked. InvalidArgument
        while a recording runs, IoError if \a file cannot be
-       written. Test::Driver::Replay() plays it back. */
+       written. Test::Driver::replay() plays it back. */
   std::expected<void, Error> StopRecording();
   /*!< Ends the recording and closes its file (also when
        the application goes, which writes the error to

@@ -6,7 +6,7 @@
 
 // ngui-replay: shows what a recording of NewGUI holds (specification 20.8),
 // so that one can see what was recorded before passing it on (rule T5).
-// A recording is played back in a test, by test::Driver::Replay().
+// A recording is played back in a test, by test::Driver::replay().
 //
 //   ngui-replay --dump <file>
 //

@@ -15,7 +15,7 @@ namespace ngui::test {
 
 namespace {
 
-std::vector<std::string_view> SplitLines(std::string_view text) {
+std::vector<std::string_view> split_lines(std::string_view text) {
   std::vector<std::string_view> lines;
   std::size_t start = 0;
   while (start < text.size()) {
@@ -30,7 +30,7 @@ std::vector<std::string_view> SplitLines(std::string_view text) {
   return lines;
 }
 
-const char* const kStyle =
+const char* const style =
     "<style>"
     "body{font-family:sans-serif;margin:16px;background:#fff;color:#222}"
     "h1{font-size:18px}p{font-size:14px}"
@@ -42,30 +42,30 @@ const char* const kStyle =
     ".del{background:#fdd}.ins{background:#dfd}"
     "</style>";
 
-bool WritePage(const std::filesystem::path& page, const std::string& title,
-               const std::string& body) {
+bool write_page(const std::filesystem::path& page, const std::string& title,
+                const std::string& body) {
   std::ofstream file(page, std::ios::binary | std::ios::trunc);
   file << "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>"
-       << EscapeHtml(title) << "</title>" << kStyle << "</head><body>\n<h1>"
-       << EscapeHtml(title) << "</h1>\n"
+       << details::escape_html(title) << "</title>" << style
+       << "</head><body>\n<h1>" << details::escape_html(title) << "</h1>\n"
        << body << "</body></html>\n";
   return static_cast<bool>(file);
 }
 
 // An image at 4 × its size if it is small, so that single pixels show.
-std::string Figure(const std::string& caption, const std::string& file,
+std::string figure(const std::string& caption, const std::string& file,
                    const Image& image) {
   const std::int32_t zoom =
-      image.Width() <= 256 && image.Height() <= 256 ? 4 : 1;
-  return "<figure><figcaption>" + EscapeHtml(caption) +
-         "</figcaption><img src=\"" + EscapeHtml(file) + "\" width=\"" +
-         std::to_string(image.Width() * zoom) + "\" height=\"" +
-         std::to_string(image.Height() * zoom) + "\"></figure>\n";
+      image.width() <= 256 && image.height() <= 256 ? 4 : 1;
+  return "<figure><figcaption>" + details::escape_html(caption) +
+         "</figcaption><img src=\"" + details::escape_html(file) +
+         "\" width=\"" + std::to_string(image.width() * zoom) + "\" height=\"" +
+         std::to_string(image.height() * zoom) + "\"></figure>\n";
 }
 
 }  // namespace
 
-std::string EscapeHtml(std::string_view text) {
+std::string details::escape_html(std::string_view text) {
   std::string escaped;
   escaped.reserve(text.size());
   for (const char c : text) {
@@ -89,13 +89,13 @@ std::string EscapeHtml(std::string_view text) {
   return escaped;
 }
 
-std::vector<DiffLine> DiffLines(std::string_view reference,
-                                std::string_view actual) {
-  const std::vector<std::string_view> a = SplitLines(reference);
-  const std::vector<std::string_view> b = SplitLines(actual);
-  std::vector<DiffLine> diff;
-  constexpr std::size_t kMaxLines = 4000;
-  if (a.size() > kMaxLines || b.size() > kMaxLines) {
+std::vector<details::DiffLine> details::diff_lines(std::string_view reference,
+                                                   std::string_view actual) {
+  const std::vector<std::string_view> a = split_lines(reference);
+  const std::vector<std::string_view> b = split_lines(actual);
+  std::vector<details::DiffLine> diff;
+  constexpr std::size_t max_lines = 4000;
+  if (a.size() > max_lines || b.size() > max_lines) {
     for (const std::string_view line : a) {
       diff.push_back({'-', std::string(line)});
     }
@@ -138,12 +138,10 @@ std::vector<DiffLine> DiffLines(std::string_view reference,
   return diff;
 }
 
-std::filesystem::path WriteImageReport(const std::filesystem::path& directory,
-                                       const std::string& stem,
-                                       const Image* reference,
-                                       const Image& actual,
-                                       const ImageComparison* comparison,
-                                       std::string_view summary) {
+std::filesystem::path details::write_image_report(
+    const std::filesystem::path& directory, const std::string& stem,
+    const Image* reference, const Image& actual,
+    const ImageComparison* comparison, std::string_view summary) {
   std::error_code error;
   std::filesystem::create_directories(directory, error);
   if (error) {
@@ -151,11 +149,11 @@ std::filesystem::path WriteImageReport(const std::filesystem::path& directory,
   }
 
   std::string body =
-      "<p>" + EscapeHtml(summary) + "</p>\n<div class=\"images\">\n";
+      "<p>" + details::escape_html(summary) + "</p>\n<div class=\"images\">\n";
   const auto add = [&](const char* what, const Image& image) {
     const std::string file = stem + "." + what + ".png";
-    if (!image.IsEmpty() && WritePng(image, directory / file).has_value()) {
-      body += Figure(what, file, image);
+    if (!image.is_empty() && write_png(image, directory / file).has_value()) {
+      body += figure(what, file, image);
     }
   };
   if (reference != nullptr) {
@@ -174,23 +172,22 @@ std::filesystem::path WriteImageReport(const std::filesystem::path& directory,
   }
 
   const std::filesystem::path page = directory / (stem + ".html");
-  return WritePage(page, stem, body) ? page : std::filesystem::path();
+  return write_page(page, stem, body) ? page : std::filesystem::path();
 }
 
-std::filesystem::path WriteTextReport(const std::filesystem::path& directory,
-                                      const std::string& stem,
-                                      std::string_view extension,
-                                      const std::string* reference,
-                                      std::string_view actual) {
+std::filesystem::path details::write_text_report(
+    const std::filesystem::path& directory, const std::string& stem,
+    std::string_view extension, const std::string* reference,
+    std::string_view actual) {
   std::error_code error;
   std::filesystem::create_directories(directory, error);
   if (error) {
     return {};
   }
 
-  const std::string actualFile = stem + ".actual." + std::string(extension);
+  const std::string actual_file = stem + ".actual." + std::string(extension);
   {
-    std::ofstream file(directory / actualFile,
+    std::ofstream file(directory / actual_file,
                        std::ios::binary | std::ios::trunc);
     file.write(actual.data(), static_cast<std::streamsize>(actual.size()));
   }
@@ -200,25 +197,26 @@ std::filesystem::path WriteTextReport(const std::filesystem::path& directory,
           ? "<p>No reference. The result:</p>\n"
           : "<p>Line diff: <span class=\"del\">− reference</span>,"
             " <span class=\"ins\">+ result</span>.</p>\n";
-  body += "<p>Result as a file: <a href=\"" + EscapeHtml(actualFile) + "\">" +
-          EscapeHtml(actualFile) + "</a></p>\n<pre>";
-  for (const DiffLine& line :
-       DiffLines(reference != nullptr ? *reference : "", actual)) {
-    const char* cssClass = line.kind == '-'   ? "del"
-                           : line.kind == '+' ? "ins"
-                                              : nullptr;
-    body += cssClass != nullptr
-                ? std::string("<span class=\"") + cssClass + "\">"
+  body += "<p>Result as a file: <a href=\"" +
+          details::escape_html(actual_file) + "\">" +
+          details::escape_html(actual_file) + "</a></p>\n<pre>";
+  for (const details::DiffLine& line :
+       details::diff_lines(reference != nullptr ? *reference : "", actual)) {
+    const char* css_class = line.kind == '-'   ? "del"
+                            : line.kind == '+' ? "ins"
+                                               : nullptr;
+    body += css_class != nullptr
+                ? std::string("<span class=\"") + css_class + "\">"
                 : "";
     body += line.kind;
     body += ' ';
-    body += EscapeHtml(line.text);
-    body += cssClass != nullptr ? "</span>\n" : "\n";
+    body += details::escape_html(line.text);
+    body += css_class != nullptr ? "</span>\n" : "\n";
   }
   body += "</pre>\n";
 
   const std::filesystem::path page = directory / (stem + ".html");
-  return WritePage(page, stem, body) ? page : std::filesystem::path();
+  return write_page(page, stem, body) ? page : std::filesystem::path();
 }
 
 }  // namespace ngui::test

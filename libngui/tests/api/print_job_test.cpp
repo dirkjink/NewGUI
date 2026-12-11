@@ -219,7 +219,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
       std::make_unique<PrintSpy>(gfx::Rect{5, 5, 25, 25}, "inner", log));
   made->Show();
   const BMessenger window = *BLooper::Run(std::move(made));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   RecordingService service;
   const ScopedService installed(&service);
   print::PrintJob job("Spy");
@@ -229,7 +229,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   bool before = true;
   bool after = true;
   std::vector<std::string> printed;
-  (void)driver.Window("Spy").Find("outer").Run([&](BView& view) {
+  (void)driver.window("Spy").find("outer").run([&](BView& view) {
     before = view.IsPrinting();
     {
       const std::scoped_lock lock(PrintSpy::sLogLock);
@@ -243,7 +243,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
     }
     after = view.IsPrinting();
   });
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::vector<std::string> redrawn;
   {
     const std::scoped_lock lock(PrintSpy::sLogLock);
@@ -278,7 +278,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   BApplication app("application/x-vnd.ngui-print-test");
   Driver driver(app);
   const BMessenger window = OpenWindow();
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   RecordingService service;
   const ScopedService installed(&service);
   print::PrintJob job("View");
@@ -288,7 +288,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   ASSERT_TRUE(job.begin_job().has_value());
   std::expected<void, Error> drawn = Failure(ErrorCode::NotFound);
   std::expected<BBitmap, Error> shot = Failure(ErrorCode::NotFound);
-  (void)driver.Window("Print").Find("inner").Run([&](BView& view) {
+  (void)driver.window("Print").find("inner").run([&](BView& view) {
     drawn = job.draw_view(&view, {5, 5, 45, 25}, {0, 0});
     BSnapshotOptions part;
     part.area = gfx::Rect{5, 5, 45, 25};
@@ -311,10 +311,10 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   EXPECT_EQ(placement.area, (gfx::Rect{5, 5, 45, 25}));
   EXPECT_EQ(placement.at, (gfx::Point{36, 36}));
   EXPECT_EQ(placement.list->Bounds(), placement.area);
-  const auto printed = RenderToImage(pixels, *placement.list);
+  const auto printed = render_to_image(pixels, *placement.list);
   ASSERT_TRUE(printed.has_value());
   EXPECT_TRUE(
-      CompareImages(Image::FromBitmap(*shot), *printed, Tolerance::Exact())
+      compare_images(Image::from_bitmap(*shot), *printed, Tolerance::exact())
           .passed);
 }
 
@@ -389,7 +389,7 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
 // The marked item of the menu field \a field marked anew at \a index, and
 // invoked as a click on it would.
 void Choose(const ViewRef& field, int32 index) {
-  (void)field.Run([index](BView& view) {
+  (void)field.run([index](BView& view) {
     BMenuItem* item = static_cast<BMenuField&>(view).Menu()->ItemAt(index);
     item->SetMarked(true);
     (void)item->Invoke();
@@ -397,7 +397,7 @@ void Choose(const ViewRef& field, int32 index) {
 }
 
 void SetText(const ViewRef& control, const char* text) {
-  (void)control.Run(
+  (void)control.run(
       [text](BView& view) { static_cast<BTextControl&>(view).SetText(text); });
 }
 
@@ -428,35 +428,35 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
 
   // When
   const auto shown = job.config_page(count);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef panel = driver.Window("Page setup");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef panel = driver.window("Page setup");
   const bool complete =
-      panel.Find("paper").Exists() && panel.Find("portrait").Exists() &&
-      panel.Find("landscape").Exists() && panel.Find("scale").Exists();
-  const std::optional<std::int32_t> portrait = panel.Find("portrait").Value();
-  Choose(panel.Find("paper"), 2);
-  ASSERT_TRUE(driver.Click(panel.Find("landscape")).has_value());
-  SetText(panel.Find("scale"), "150");
-  ASSERT_TRUE(driver.Click(panel.Find("ok")).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+      panel.find("paper").exists() && panel.find("portrait").exists() &&
+      panel.find("landscape").exists() && panel.find("scale").exists();
+  const std::optional<std::int32_t> portrait = panel.find("portrait").value();
+  Choose(panel.find("paper"), 2);
+  ASSERT_TRUE(driver.click(panel.find("landscape")).has_value());
+  SetText(panel.find("scale"), "150");
+  ASSERT_TRUE(driver.click(panel.find("ok")).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings afterOk = job.settings();
   const int acceptedAfterOk = accepted;
 
   (void)job.config_page(count);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  panel = driver.Window("Page setup");
-  Choose(panel.Find("paper"), 1);
-  ASSERT_TRUE(driver.Click(panel.Find("cancel")).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  panel = driver.window("Page setup");
+  Choose(panel.find("paper"), 1);
+  ASSERT_TRUE(driver.click(panel.find("cancel")).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::Paper afterCancel = job.settings().paper;
 
   const auto closing = job.config_page(count);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(closing.has_value());
   (void)closing->SendMessage(kQuitRequested);
   ASSERT_TRUE(closing->WaitForLooperQuit(5s).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const bool gone = !driver.Window("Page setup").IsValid();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool gone = !driver.window("Page setup").is_valid();
   TextSystem::SetDefault(nullptr);
 
   // Then
@@ -503,31 +503,31 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
 
   // When
   const auto shown = job.config_job([&](bool ok) { accepted += ok ? 1 : 0; });
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef panel = driver.Window("Print");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef panel = driver.window("Print");
   std::string firstPrinter;
-  (void)panel.Find("printer").Run([&](BView& view) {
+  (void)panel.find("printer").run([&](BView& view) {
     if (const BMenuItem* marked =
             static_cast<BMenuField&>(view).Menu()->FindMarked()) {
       firstPrinter = marked->Label();
     }
   });
-  const bool fileAtFirst = panel.Find("file").IsEnabled();
+  const bool fileAtFirst = panel.find("file").is_enabled();
   const bool rangeAtFirst =
-      panel.Find("from").IsEnabled() || panel.Find("to").IsEnabled();
-  Choose(panel.Find("printer"), 2);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const bool fileForPdf = panel.Find("file").IsEnabled();
-  SetText(panel.Find("file"), "/tmp/out.pdf");
-  SetText(panel.Find("copies"), "3");
-  ASSERT_TRUE(driver.Click(panel.Find("range")).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+      panel.find("from").is_enabled() || panel.find("to").is_enabled();
+  Choose(panel.find("printer"), 2);
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool fileForPdf = panel.find("file").is_enabled();
+  SetText(panel.find("file"), "/tmp/out.pdf");
+  SetText(panel.find("copies"), "3");
+  ASSERT_TRUE(driver.click(panel.find("range")).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool rangeEnabled =
-      panel.Find("from").IsEnabled() && panel.Find("to").IsEnabled();
-  SetText(panel.Find("from"), "2");
-  SetText(panel.Find("to"), "4");
-  ASSERT_TRUE(driver.Click(panel.Find("print")).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+      panel.find("from").is_enabled() && panel.find("to").is_enabled();
+  SetText(panel.find("from"), "2");
+  SetText(panel.find("to"), "4");
+  ASSERT_TRUE(driver.click(panel.find("print")).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings settings = job.settings();
   TextSystem::SetDefault(nullptr);
 
@@ -575,16 +575,16 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
 
   // When
   const auto shown = job.config_job([&](bool ok) { accepted += ok ? 1 : 0; });
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef panel = driver.Window("Print");
-  Choose(panel.Find("printer"), 2);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  SetText(panel.Find("file"), "/tmp/typed.pdf");
-  Choose(panel.Find("printer"), 0);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const bool fileEnabled = panel.Find("file").IsEnabled();
-  ASSERT_TRUE(driver.Click(panel.Find("print")).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef panel = driver.window("Print");
+  Choose(panel.find("printer"), 2);
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  SetText(panel.find("file"), "/tmp/typed.pdf");
+  Choose(panel.find("printer"), 0);
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool fileEnabled = panel.find("file").is_enabled();
+  ASSERT_TRUE(driver.click(panel.find("print")).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings settings = job.settings();
   TextSystem::SetDefault(nullptr);
 

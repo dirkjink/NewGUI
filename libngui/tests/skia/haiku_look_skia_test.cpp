@@ -69,7 +69,7 @@ TEST(HaikuLookSkiaTest, GalleryMatchesItsSnapshot) {
   for (const float scale : {1.0f, 2.0f}) {
     // When
     SkiaBackend backend;
-    const auto image = RenderToImage(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
 
     // Then
     ASSERT_TRUE(image.has_value()) << image.error().message;
@@ -77,7 +77,7 @@ TEST(HaikuLookSkiaTest, GalleryMatchesItsSnapshot) {
                           {.look = "haiku",
                            .backend = "skia",
                            .scale = scale,
-                           .tolerance = Tolerance::AntiAliased()});
+                           .tolerance = Tolerance::anti_aliased()});
   }
 }
 

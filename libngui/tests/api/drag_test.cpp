@@ -184,14 +184,14 @@ TEST(DragTest, AViewDragsAMessageToAnotherView) {
                                                "target", seen));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   ASSERT_TRUE(
-      driver.Drag(driver.Window("Drag"), {25, 28}, {170, 30}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+      driver.drag(driver.window("Drag"), {25, 28}, {170, 30}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::int32_t popupsAfter = -1;
-  (void)driver.Window("Drag").Find("source").Run(
+  (void)driver.window("Drag").find("source").run(
       [&](BView& view) { popupsAfter = view.Window()->CountPopups(); });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
@@ -246,12 +246,12 @@ TEST(DragTest, AFilterOfTheTargetSeesAndSkipsTheDrop) {
       }));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   ASSERT_TRUE(
-      driver.Drag(driver.Window("Drag"), {25, 28}, {170, 30}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+      driver.drag(driver.window("Drag"), {25, 28}, {170, 30}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   TextSystem::SetDefault(nullptr);
@@ -289,8 +289,8 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
                                                "target", seen));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  HeadlessWindow* main = driver.Window("Drag").PlatformWindow();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  HeadlessWindow* main = driver.window("Drag").platform_window();
   const auto mouse = [](std::uint32_t what, gfx::Point where,
                         std::int32_t buttons) {
     BMessage message(what);
@@ -303,11 +303,11 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
     return message;
   };
   ASSERT_TRUE(main->Send(mouse(kMouseDown, {25, 28}, 1)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   ASSERT_TRUE(main->Send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   HeadlessWindow* image = nullptr;
-  for (HeadlessWindow* candidate : driver.Platform().Windows()) {
+  for (HeadlessWindow* candidate : driver.platform().Windows()) {
     if (candidate->IsPopup() && candidate->Parent() == main) {
       image = candidate;
     }
@@ -317,9 +317,9 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   // When: released over the image, at the mouse's place in it (the
   // offset of the press in the dragged rectangle)
   ASSERT_TRUE(image->Send(mouse(kMouseUp, {15, 18}, 0)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::int32_t popupsAfter = -1;
-  (void)driver.Window("Drag").Find("source").Run(
+  (void)driver.window("Drag").find("source").run(
       [&](BView& view) { popupsAfter = view.Window()->CountPopups(); });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
@@ -405,17 +405,17 @@ TEST(DragTest, AWindowMayQuitWhileItsDragEnds) {
         gfx::Rect{150, 10, 250, 70}, onExit, quitCount));
     owned->Show();
     const BMessenger window = *BLooper::Run(std::move(owned));
-    ASSERT_TRUE(driver.WaitForIdle().has_value());
-    HeadlessWindow* platformWindow = driver.Window("Quit").PlatformWindow();
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
+    HeadlessWindow* platformWindow = driver.window("Quit").platform_window();
     ASSERT_NE(platformWindow, nullptr);
 
     // When: the last event quits the window; nothing is sent after it
     ASSERT_TRUE(
         platformWindow->Send(mouse(kMouseDown, {25, 28}, 1)).has_value());
-    ASSERT_TRUE(driver.WaitForIdle().has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
     ASSERT_TRUE(
         platformWindow->Send(mouse(kMouseMoved, {170, 30}, 1)).has_value());
-    ASSERT_TRUE(driver.WaitForIdle().has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
     if (onExit) {
       ASSERT_TRUE(
           platformWindow->Send(mouse(kMouseMoved, {350, 30}, 1)).has_value());
@@ -464,12 +464,12 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   second->Show();
   const BMessenger from = *BLooper::Run(std::move(first));
   const BMessenger to = *BLooper::Run(std::move(second));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
   ASSERT_TRUE(
-      driver.Drag(driver.Window("From"), {20, 20}, {390, 50}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+      driver.drag(driver.window("From"), {20, 20}, {390, 50}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   std::string droppedOn;
   gfx::Point dropPoint;
   std::vector<std::string> moves;
@@ -482,8 +482,8 @@ TEST(DragTest, ADragCrossesIntoAnotherWindow) {
   }
   const int acksAfterFirst = seen.acks;
   ASSERT_TRUE(
-      driver.Drag(driver.Window("From"), {20, 20}, {320, 400}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+      driver.drag(driver.window("From"), {20, 20}, {320, 400}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   for (const BMessenger& window : {from, to}) {
     ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
     ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
@@ -556,22 +556,22 @@ TEST(DragTest, ADragLeavesForOtherApplications) {
       std::make_unique<MimeSourceView>(gfx::Rect{10, 10, 60, 60}, withData));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef ref = driver.Window("Out");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Out");
 
   // When
-  ASSERT_TRUE(driver.Drag(ref, {20, 20}, {500, 500}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.drag(ref, {20, 20}, {500, 500}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<std::vector<DragItem>> first =
-      ref.PlatformWindow()->SystemDrags();
+      ref.platform_window()->SystemDrags();
   std::int32_t popups = -1;
-  (void)ref.Find("mime source").Run([&](BView& view) {
+  (void)ref.find("mime source").run([&](BView& view) {
     popups = view.Window()->CountPopups();
   });
   withData = false;
-  ASSERT_TRUE(driver.Drag(ref, {20, 20}, {500, 500}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const std::size_t drags = ref.PlatformWindow()->SystemDrags().size();
+  ASSERT_TRUE(driver.drag(ref, {20, 20}, {500, 500}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::size_t drags = ref.platform_window()->SystemDrags().size();
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   TextSystem::SetDefault(nullptr);
@@ -633,8 +633,8 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
       std::make_unique<DropView>(gfx::Rect{0, 0, 200, 100}, dropped));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  HeadlessWindow* platform = driver.Window("In").PlatformWindow();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  HeadlessWindow* platform = driver.window("In").platform_window();
   const std::array<std::byte, 4> png = {std::byte{0x89}, std::byte{'P'},
                                         std::byte{'N'}, std::byte{'G'}};
   const std::string_view uris = "file:///C:/x%20y.txt\r\nfile:///home/u/z\r\n";
@@ -659,12 +659,12 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // When
   ASSERT_TRUE(platform->Send(BMessage(kDropBegin)).has_value());
   drop(true);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  (void)driver.Window("In").Find("drop").Run(
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  (void)driver.window("In").find("drop").run(
       [&](BView&) { withFiles = dropped; });
   drop(false);
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  (void)driver.Window("In").Find("drop").Run(
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  (void)driver.window("In").find("drop").run(
       [&](BView&) { imageOnly = dropped; });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
@@ -727,13 +727,13 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   auto owned = MakeTextWindow();
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef ref = driver.Window("Texts");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Texts");
   const auto state = [&ref](const char* name) {
     std::string content;
     int32 start = -1;
     int32 end = -1;
-    (void)ref.Find(name).Run([&](BView& view) {
+    (void)ref.find(name).run([&](BView& view) {
       auto& textView = static_cast<BTextView&>(view);
       content = textView.Text();
       textView.GetSelection(&start, &end);
@@ -742,8 +742,8 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   };
   // each press after the click time, so that none is a double click
   const auto select = [&ref, &driver](int32 start, int32 end) {
-    ASSERT_TRUE(driver.Advance(1s).has_value());
-    (void)ref.Find("a").Run([&](BView& view) {
+    ASSERT_TRUE(driver.advance(1s).has_value());
+    (void)ref.find("a").run([&](BView& view) {
       view.MakeFocus();
       static_cast<BTextView&>(view).Select(start, end);
     });
@@ -751,25 +751,25 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
 
   // When
   select(4, 7);
-  ASSERT_TRUE(driver.Drag(ref, InText(5, 10), InText(14, 10)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.drag(ref, InText(5, 10), InText(14, 10)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto moved = state("a");
-  (void)ref.Find("a").Run([](BView& view) {
+  (void)ref.find("a").run([](BView& view) {
     static_cast<BTextView&>(view).Undo(&BClipboard::System());
   });
   const auto undone = state("a");
-  ASSERT_TRUE(driver.Advance(1s).has_value());
-  ASSERT_TRUE(driver.Drag(ref, InText(5, 10), InText(6, 10)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.advance(1s).has_value());
+  ASSERT_TRUE(driver.drag(ref, InText(5, 10), InText(6, 10)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto ontoItself = state("a");
   select(4, 7);
-  ASSERT_TRUE(driver.Drag(ref, InText(5, 10), InText(4, 60)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.drag(ref, InText(5, 10), InText(4, 60)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto source = state("a");
   const auto target = state("b");
   select(4, 7);
-  ASSERT_TRUE(driver.ClickAt(ref, InText(5, 10)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.click_at(ref, InText(5, 10)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const auto clicked = state("a");
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
@@ -803,16 +803,16 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   auto owned = MakeTextWindow();
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef ref = driver.Window("Texts");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Texts");
   const auto content = [&ref] {
     std::string result;
-    (void)ref.Find("a").Run(
+    (void)ref.find("a").run(
         [&](BView& view) { result = static_cast<BTextView&>(view).Text(); });
     return result;
   };
-  ASSERT_TRUE(driver.Advance(1s).has_value());
-  (void)ref.Find("a").Run([](BView& view) {
+  ASSERT_TRUE(driver.advance(1s).has_value());
+  (void)ref.find("a").run([](BView& view) {
     auto& textView = static_cast<BTextView&>(view);
     textView.SetText("one two three four");
     textView.DisallowChar('w');
@@ -821,10 +821,10 @@ TEST(DragTest, FilteredTextMovesWhereItWasDropped) {
   });
 
   // When
-  ASSERT_TRUE(driver.Drag(ref, InText(5, 10), InText(13, 10)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.drag(ref, InText(5, 10), InText(13, 10)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string moved = content();
-  (void)ref.Find("a").Run([](BView& view) {
+  (void)ref.find("a").run([](BView& view) {
     static_cast<BTextView&>(view).Undo(&BClipboard::System());
   });
   const std::string undone = content();
@@ -859,20 +859,20 @@ TEST(DragTest, SelectedTextLeavesForOtherApplications) {
   auto owned = MakeTextWindow();
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef ref = driver.Window("Texts");
-  (void)ref.Find("a").Run([](BView& view) {
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Texts");
+  (void)ref.find("a").run([](BView& view) {
     view.MakeFocus();
     static_cast<BTextView&>(view).Select(4, 7);
   });
 
   // When
-  ASSERT_TRUE(driver.Drag(ref, InText(5, 10), {600, 600}).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.drag(ref, InText(5, 10), {600, 600}).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<std::vector<DragItem>> drags =
-      ref.PlatformWindow()->SystemDrags();
+      ref.platform_window()->SystemDrags();
   std::string content;
-  (void)ref.Find("a").Run(
+  (void)ref.find("a").run(
       [&](BView& view) { content = static_cast<BTextView&>(view).Text(); });
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
@@ -947,7 +947,7 @@ struct ListState {
 
 ListState StateOf(WindowRef& window, const char* name) {
   ListState state;
-  (void)window.Find(name).Run([&state](BView& view) {
+  (void)window.find(name).run([&state](BView& view) {
     auto& list = static_cast<ReorderList&>(view);
     for (int32 i = 0; i < list.CountItems(); i++) {
       state.labels += static_cast<BStringItem*>(list.ItemAt(i))->Text();
@@ -985,30 +985,30 @@ TEST(DragTest, ListsDragTheirItemsWhenTheyChooseTo) {
       gfx::Rect{150, 10, 250, 110}, "default", false));
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef ref = driver.Window("Lists");
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef ref = driver.window("Lists");
   // the middle of item i of a list whose left top is at \a x, 10 (its
   // frame read from the list)
   const auto item = [&ref](float x, int i) {
     gfx::Rect frame;
-    (void)ref.Find("drags").Run([&frame, i](BView& view) {
+    (void)ref.find("drags").run([&frame, i](BView& view) {
       frame = static_cast<BListView&>(view).ItemFrame(i);
     });
     return gfx::Point{x + 20, 10 + (frame.y0 + frame.y1) / 2};
   };
 
   // When
-  ASSERT_TRUE(driver.Drag(ref, item(10, 1), item(10, 3)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.drag(ref, item(10, 1), item(10, 3)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const ListState dragged = StateOf(ref, "drags");
-  ASSERT_TRUE(driver.Advance(1s).has_value());
-  ASSERT_TRUE(driver.Drag(ref, item(150, 1), item(150, 3)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.advance(1s).has_value());
+  ASSERT_TRUE(driver.drag(ref, item(150, 1), item(150, 3)).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const ListState followed = StateOf(ref, "default");
-  ASSERT_TRUE(driver.Advance(1s).has_value());
-  ASSERT_TRUE(driver.Drag(ref, item(10, 0), {item(10, 0).x + 3, item(10, 0).y})
+  ASSERT_TRUE(driver.advance(1s).has_value());
+  ASSERT_TRUE(driver.drag(ref, item(10, 0), {item(10, 0).x + 3, item(10, 0).y})
                   .has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const ListState near = StateOf(ref, "drags");
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());

@@ -103,9 +103,9 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   // window by title; queries by name, label, path and type; a click on
   // OK, on the check box and on a disabled button; typing into the text
   // field; Tab.
-  // Success criteria: Find, FindByLabel and FindByPath find the OK button,
+  // Success criteria: find, find_by_label and find_by_path find the OK button,
   // at its frame in window coordinates (box at 10, 10 plus button at 10,
-  // 10); FindAll finds both buttons. The click on OK makes the label count
+  // 10); find_all finds both buttons. The click on OK makes the label count
   // 1 (the button's message reached the window); the check box is on; the
   // disabled button changes nothing. Typed "Grüße" is the text field's
   // text, and it has the focus; Tab moves the focus away from it.
@@ -118,39 +118,39 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   TextSystem::SetDefault(&text);
   BApplication app("application/x-vnd.ngui-driver-test");
   Driver driver(app);
-  ASSERT_TRUE(driver.InitCheck().has_value());
+  ASSERT_TRUE(driver.init_check().has_value());
   const BMessenger form = OpenForm();
 
   // When
-  WindowRef window = driver.Window("Form");
-  const ViewRef ok = window.Find<BButton>("ok");
-  const ViewRef byLabel = window.FindByLabel("OK");
-  const ViewRef byPath = window.FindByPath("box/ok");
-  const std::vector<ViewRef> buttons = window.FindAll<BButton>();
-  const std::optional<gfx::Rect> frame = ok.Frame();
-  ASSERT_TRUE(driver.Click(ok).has_value());
-  ASSERT_TRUE(driver.Click(window.Find<BCheckBox>("autosave")).has_value());
-  ASSERT_TRUE(driver.Click(window.Find("off")).has_value());
-  const ViewRef name = window.Find<BTextControl>("name");
-  ASSERT_TRUE(driver.Type(name, "Grüße").has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const std::string typed = name.Text();
+  WindowRef window = driver.window("Form");
+  const ViewRef ok = window.find<BButton>("ok");
+  const ViewRef byLabel = window.find_by_label("OK");
+  const ViewRef byPath = window.find_by_path("box/ok");
+  const std::vector<ViewRef> buttons = window.find_all<BButton>();
+  const std::optional<gfx::Rect> frame = ok.frame();
+  ASSERT_TRUE(driver.click(ok).has_value());
+  ASSERT_TRUE(driver.click(window.find<BCheckBox>("autosave")).has_value());
+  ASSERT_TRUE(driver.click(window.find("off")).has_value());
+  const ViewRef name = window.find<BTextControl>("name");
+  ASSERT_TRUE(driver.type(name, "Grüße").has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::string typed = name.text();
   const bool nameFocus =
-      window.FindIf([](BView& view) { return view.IsFocus(); }).IsValid();
-  ASSERT_TRUE(driver.Key(keys::kTab).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const std::string count = window.Find("count").Text();
-  const std::optional<std::int32_t> autosave = window.Find("autosave").Value();
+      window.find_if([](BView& view) { return view.IsFocus(); }).is_valid();
+  ASSERT_TRUE(driver.key(keys::kTab).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::string count = window.find("count").text();
+  const std::optional<std::int32_t> autosave = window.find("autosave").value();
   const ViewRef focusAfterTab =
-      window.FindIf([](BView& view) { return view.IsFocus(); });
+      window.find_if([](BView& view) { return view.IsFocus(); });
   (void)form.SendMessage(kQuitRequested);
   (void)form.WaitForLooperQuit(5s);
   TextSystem::SetDefault(nullptr);
 
   // Then
-  ASSERT_TRUE(ok.IsValid());
-  EXPECT_TRUE(byLabel.IsValid());
-  EXPECT_TRUE(byPath.IsValid());
+  ASSERT_TRUE(ok.is_valid());
+  EXPECT_TRUE(byLabel.is_valid());
+  EXPECT_TRUE(byPath.is_valid());
   EXPECT_EQ(buttons.size(), 2u);
   ASSERT_TRUE(frame.has_value());
   // ASSERT_TRUE checked it above.
@@ -160,17 +160,17 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   EXPECT_EQ(autosave, 1);
   EXPECT_EQ(typed, "Grüße");
   EXPECT_TRUE(nameFocus);
-  EXPECT_NE(focusAfterTab.Name(), "name");
+  EXPECT_NE(focusAfterTab.name(), "name");
 }
 
 TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
-  // What is tested: WaitForIdle() with a looper that keeps posting to
+  // What is tested: wait_for_idle() with a looper that keeps posting to
   // itself, and with a timer of the test clock 100 ms ahead that sends
-  // the form a click message; Advance() by 100 ms.
-  // Success criteria: With the busy looper WaitForIdle() times out, and
+  // the form a click message; advance() by 100 ms.
+  // Success criteria: With the busy looper wait_for_idle() times out, and
   // the report names the looper "busy" and its message SPIN. The timer
   // ahead does not keep the application busy, and its message has not
-  // arrived; after Advance() it has (the label counts 1).
+  // arrived; after advance() it has (the label counts 1).
   // Why it matters: Tests wait for the application instead of sleeping,
   // and time moves only when the test says (rules T1 and T3).
   //
@@ -185,15 +185,15 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
 
   // When
   ASSERT_TRUE(busy.SendMessage(FourCharCode("SPIN")).has_value());
-  const auto busyIdle = driver.WaitForIdle(50ms);
+  const auto busyIdle = driver.wait_for_idle(50ms);
   (void)busy.SendMessage(kQuitRequested);
   (void)busy.WaitForLooperQuit(5s);
-  (void)environment.Clock().Schedule(environment.Clock().Now() + 100ms,
+  (void)environment.clock().Schedule(environment.clock().Now() + 100ms,
                                      [form] { (void)form.SendMessage(kOk); });
-  const auto aheadIdle = driver.WaitForIdle();
-  const std::string before = driver.Window("Form").Find("count").Text();
-  const auto advanced = driver.Advance(100ms);
-  const std::string after = driver.Window("Form").Find("count").Text();
+  const auto aheadIdle = driver.wait_for_idle();
+  const std::string before = driver.window("Form").find("count").text();
+  const auto advanced = driver.advance(100ms);
+  const std::string after = driver.window("Form").find("count").text();
   (void)form.SendMessage(kQuitRequested);
   (void)form.WaitForLooperQuit(5s);
   TextSystem::SetDefault(nullptr);
@@ -231,37 +231,37 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
     ASSERT_TRUE(
         other.UsePlatform(std::make_unique<FakePlatform>()).has_value());
     Driver otherDriver(other);
-    if (auto check = otherDriver.InitCheck(); !check.has_value()) {
+    if (auto check = otherDriver.init_check(); !check.has_value()) {
       otherError = check.error();
     }
   }
   BApplication app("application/x-vnd.ngui-driver-gone-test");
   Driver driver(app);
   const BMessenger form = OpenForm();
-  WindowRef window = driver.Window("Form");
-  const ViewRef name = window.Find("name");
-  const bool existed = name.Exists();
+  WindowRef window = driver.window("Form");
+  const ViewRef name = window.find("name");
+  const bool existed = name.exists();
 
   // When
   ASSERT_TRUE(form.SendMessage(kRemoveName).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  const bool exists = name.Exists();
-  const auto click = driver.Click(name);
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const bool exists = name.exists();
+  const auto click = driver.click(name);
   ASSERT_TRUE(form.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(form.WaitForLooperQuit(5s).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   TextSystem::SetDefault(nullptr);
 
   // Then
   EXPECT_TRUE(existed);
   EXPECT_FALSE(exists);
-  EXPECT_FALSE(name.Value().has_value());
-  EXPECT_FALSE(name.Frame().has_value());
-  EXPECT_EQ(name.Text(), "");
+  EXPECT_FALSE(name.value().has_value());
+  EXPECT_FALSE(name.frame().has_value());
+  EXPECT_EQ(name.text(), "");
   ASSERT_FALSE(click.has_value());
   EXPECT_EQ(click.error().code, ErrorCode::NotFound);
-  EXPECT_FALSE(window.IsValid());
-  EXPECT_EQ(window.Title(), "");
+  EXPECT_FALSE(window.is_valid());
+  EXPECT_EQ(window.title(), "");
   ASSERT_TRUE(otherError.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)

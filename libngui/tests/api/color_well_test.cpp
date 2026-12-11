@@ -98,7 +98,7 @@ class WellApp {
     auto window = std::make_unique<WellWindow>(withDefaultButton);
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   ~WellApp() {
@@ -110,17 +110,17 @@ class WellApp {
 
   Driver& Drive() { return *fDriver; }
 
-  WindowRef Window() { return fDriver->Window("Wells"); }
+  WindowRef Window() { return fDriver->window("Wells"); }
 
-  ViewRef Well() { return Window().Find<BColorWell>("well"); }
+  ViewRef Well() { return Window().find<BColorWell>("well"); }
 
   // The popups open now.
   std::vector<WindowRef> Popups() {
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
     std::vector<WindowRef> popups;
-    for (const WindowRef& window : fDriver->Windows()) {
-      if (window.PlatformWindow() != nullptr &&
-          window.PlatformWindow()->IsPopup()) {
+    for (const WindowRef& window : fDriver->windows()) {
+      if (window.platform_window() != nullptr &&
+          window.platform_window()->IsPopup()) {
         popups.push_back(window);
       }
     }
@@ -129,17 +129,17 @@ class WellApp {
 
   // \a work with the well on the window's thread.
   template <typename Work>
-  void With(Work work) {
+  void with(Work work) {
     ASSERT_TRUE(
         Well()
-            .Run([&work](BView& view) { work(static_cast<BColorWell&>(view)); })
+            .run([&work](BView& view) { work(static_cast<BColorWell&>(view)); })
             .has_value());
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   bool Open() {
     bool open = false;
-    With([&open](BColorWell& well) { open = well.IsPickerOpen(); });
+    with([&open](BColorWell& well) { open = well.IsPickerOpen(); });
     return open;
   }
 
@@ -169,15 +169,15 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   //
   // Given
   WellApp app;
-  const gfx::Rect window = app.Window().Frame();
+  const gfx::Rect window = app.Window().frame();
 
   // When
-  ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
+  ASSERT_TRUE(app.Drive().click(app.Well()).has_value());
   const std::vector<WindowRef> popups = app.Popups();
   ASSERT_EQ(popups.size(), 1u);
-  const gfx::Rect pickerFrame = popups[0].Frame();
+  const gfx::Rect pickerFrame = popups[0].frame();
   int32 pickerValue = -1;
-  app.With([&pickerValue](BColorWell& well) {
+  app.with([&pickerValue](BColorWell& well) {
     if (well.Picker() != nullptr) {
       pickerValue = well.Picker()->Value();
     }
@@ -186,15 +186,15 @@ TEST(ColorWellTest, AClickOpensThePickerAndItsColorBecomesTheWells) {
   // the color control 7 in (border and inset), its ramps 2 further; the
   // gray ramp's right end
   ASSERT_TRUE(
-      app.Drive().ClickAt(popups[0], {7 + 2 + 256, 7 + 2 + 8}).has_value());
-  (void)app.Drive().WaitForIdle();
+      app.Drive().click_at(popups[0], {7 + 2 + 256, 7 + 2 + 8}).has_value());
+  (void)app.Drive().wait_for_idle();
   int32 chosen = -1;
-  app.With([&chosen](BColorWell& well) { chosen = well.Value(); });
+  app.with([&chosen](BColorWell& well) { chosen = well.Value(); });
   const int changedInPicker = gChanged;
-  ASSERT_TRUE(app.Drive().ClickAt(app.Window(), {200, 150}).has_value());
+  ASSERT_TRUE(app.Drive().click_at(app.Window(), {200, 150}).has_value());
   const std::size_t popupsAfter = app.Popups().size();
   int32 after = -1;
-  app.With([&after](BColorWell& well) { after = well.Value(); });
+  app.with([&after](BColorWell& well) { after = well.Value(); });
 
   // Then
   EXPECT_TRUE(openedByClick);
@@ -221,28 +221,28 @@ TEST(ColorWellTest, TheKeyboardAndTheWellItselfOpenAndCloseThePicker) {
   //
   // Given
   WellApp app;
-  app.With([](BColorWell& well) { well.MakeFocus(true); });
+  app.with([](BColorWell& well) { well.MakeFocus(true); });
   BMessage activated(kWindowActivated);
   (void)activated.AddBool("active", true);
   ASSERT_TRUE(app.Messenger().SendMessage(activated).has_value());
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
 
   // When
   std::vector<bool> open;
-  ASSERT_TRUE(app.Drive().Key(keys::kSpace).has_value());
-  (void)app.Drive().WaitForIdle();
+  ASSERT_TRUE(app.Drive().key(keys::kSpace).has_value());
+  (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  ASSERT_TRUE(app.Drive().Key(keys::kEscape).has_value());
-  (void)app.Drive().WaitForIdle();
+  ASSERT_TRUE(app.Drive().key(keys::kEscape).has_value());
+  (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  ASSERT_TRUE(app.Drive().Key(keys::kEnter).has_value());
-  (void)app.Drive().WaitForIdle();
+  ASSERT_TRUE(app.Drive().key(keys::kEnter).has_value());
+  (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
-  (void)app.Drive().WaitForIdle();
+  ASSERT_TRUE(app.Drive().click(app.Well()).has_value());
+  (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  ASSERT_TRUE(app.Drive().Key(keys::kEscape).has_value());
-  (void)app.Drive().WaitForIdle();
+  ASSERT_TRUE(app.Drive().key(keys::kEscape).has_value());
+  (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
 
   // Then
@@ -267,23 +267,23 @@ TEST(ColorWellTest, ThePickerClosesWithTheWindowsDeactivationAndWhenDisabled) {
 
   // When
   std::vector<bool> open;
-  app.With([](BColorWell& well) { well.OpenPicker(); });
+  app.with([](BColorWell& well) { well.OpenPicker(); });
   open.push_back(app.Open());
   BMessage inactive(kWindowActivated);
   (void)inactive.AddBool("active", false);
   ASSERT_TRUE(app.Messenger().SendMessage(inactive).has_value());
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
-  app.With([](BColorWell& well) {
+  app.with([](BColorWell& well) {
     well.OpenPicker();
     well.SetEnabled(false);
   });
   open.push_back(app.Open());
-  ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
-  (void)app.Drive().WaitForIdle();
+  ASSERT_TRUE(app.Drive().click(app.Well()).has_value());
+  (void)app.Drive().wait_for_idle();
   open.push_back(app.Open());
   std::unique_ptr<BView> removed;
-  app.With([&removed](BColorWell& well) {
+  app.with([&removed](BColorWell& well) {
     well.SetEnabled(true);
     well.OpenPicker();
     removed = well.Parent() != nullptr ? well.Parent()->RemoveChild(&well)
@@ -315,7 +315,7 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   // Given
   WellApp app;
   const auto node = [&app] {
-    const accessibility::AccessibleTree tree = app.Window().AccessibleTree();
+    const accessibility::AccessibleTree tree = app.Window().accessible_tree();
     for (const accessibility::AccessibleNode& candidate : tree.nodes) {
       if (candidate.info.role == accessibility::AccessibleRole::color_well) {
         return candidate;
@@ -328,19 +328,19 @@ TEST(ColorWellTest, AssistiveTechnologyReadsSetsAndOpensIt) {
   const accessibility::AccessibleNode red = node();
   BMessage green;
   (void)green.AddString("value", "#00ff00");
-  const auto set = app.Drive().PerformAccessibleAction(
+  const auto set = app.Drive().perform_accessible_action(
       app.Window(), red.id, accessibility::AccessibleAction::set_value, green);
   const accessibility::AccessibleNode greenNode = node();
-  const auto clicked = app.Drive().PerformAccessibleAction(
+  const auto clicked = app.Drive().perform_accessible_action(
       app.Window(), red.id, accessibility::AccessibleAction::click);
   const accessibility::AccessibleNode expanded = node();
   BMessage shortValue;
   (void)shortValue.AddString("value", "#12345");
-  const auto refused = app.Drive().PerformAccessibleAction(
+  const auto refused = app.Drive().perform_accessible_action(
       app.Window(), red.id, accessibility::AccessibleAction::set_value,
       shortValue);
   int32 value = -1;
-  app.With([&value](BColorWell& well) { value = well.Value(); });
+  app.with([&value](BColorWell& well) { value = well.Value(); });
 
   // Then
   EXPECT_EQ(red.info.value, "#ff0000");
@@ -379,7 +379,7 @@ TEST(ColorWellTest, AWellGoneWithItsPickerOpenIsNotToldWhenThePickerCloses) {
   // Given
   WellApp app;
   bool openBefore = false;
-  app.With([&openBefore](BColorWell& well) {
+  app.with([&openBefore](BColorWell& well) {
     BWindow* window = well.Window();
     auto* forgetful = static_cast<BColorWell*>(
         window->AddChild(std::make_unique<ForgetfulWell>()));
@@ -388,14 +388,14 @@ TEST(ColorWellTest, AWellGoneWithItsPickerOpenIsNotToldWhenThePickerCloses) {
   });
 
   // When
-  app.With([](BColorWell& well) {
+  app.with([](BColorWell& well) {
     BWindow* window = well.Window();
     std::unique_ptr<BView> removed =
         window->RemoveChild(window->FindView("forgetful"));
     removed.reset();
   });
   const std::size_t popupsAfterRemoval = app.Popups().size();
-  app.With([](BColorWell& well) {
+  app.with([](BColorWell& well) {
     BWindow* window = well.Window();
     if (window->CountPopups() > 0) {
       (void)window->ClosePopup(window->PopupAt(0));
@@ -423,12 +423,12 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   //
   // Given
   WellApp app(true);
-  ASSERT_TRUE(app.Drive().Click(app.Well()).has_value());
-  (void)app.Drive().WaitForIdle();
+  ASSERT_TRUE(app.Drive().click(app.Well()).has_value());
+  (void)app.Drive().wait_for_idle();
 
   // When
   gfx::Rect field;
-  app.With([&field](BColorWell& well) {
+  app.with([&field](BColorWell& well) {
     BView* green = well.Picker()->FindView("_green");
     if (green != nullptr) {
       const gfx::Rect bounds = green->Bounds();
@@ -441,17 +441,18 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   });
   const std::vector<WindowRef> popups = app.Popups();
   ASSERT_EQ(popups.size(), 1u);
-  ASSERT_TRUE(app.Drive().ClickAt(popups[0], {field.x0, field.y0}).has_value());
-  (void)app.Drive().WaitForIdle();
-  app.With([](BColorWell& well) {
+  ASSERT_TRUE(
+      app.Drive().click_at(popups[0], {field.x0, field.y0}).has_value());
+  (void)app.Drive().wait_for_idle();
+  app.with([](BColorWell& well) {
     auto* green = static_cast<BTextControl*>(well.Picker()->FindView("_green"));
     green->TextView()->SelectAll();
   });
-  ASSERT_TRUE(app.Drive().Type("128").has_value());
-  ASSERT_TRUE(app.Drive().Key(keys::kEnter).has_value());
-  (void)app.Drive().WaitForIdle();
+  ASSERT_TRUE(app.Drive().type("128").has_value());
+  ASSERT_TRUE(app.Drive().key(keys::kEnter).has_value());
+  (void)app.Drive().wait_for_idle();
   int32 value = -1;
-  app.With([&value](BColorWell& well) { value = well.Value(); });
+  app.with([&value](BColorWell& well) { value = well.Value(); });
 
   // Then
   EXPECT_EQ(value, static_cast<int32>(0xFF800000u));

@@ -96,7 +96,7 @@ BMessage Mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
 std::vector<HeadlessWindow*> PopupsOf(Driver& driver,
                                       const HeadlessWindow* window) {
   std::vector<HeadlessWindow*> popups;
-  for (HeadlessWindow* candidate : driver.Platform().Windows()) {
+  for (HeadlessWindow* candidate : driver.platform().Windows()) {
     if (candidate->IsPopup() && candidate->Parent() == window) {
       popups.push_back(candidate);
     }
@@ -134,15 +134,15 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   auto owned = std::make_unique<PopupMenuWindow>(chosen);
   owned->Show();
   const BMessenger messenger = *BLooper::Run(std::move(owned));
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
-  WindowRef window = driver.Window("Popups");
-  HeadlessWindow* main = window.PlatformWindow();
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  WindowRef window = driver.window("Popups");
+  HeadlessWindow* main = window.platform_window();
   ASSERT_NE(main, nullptr);
   // the middles of the title "Edit", of "Paste as" and of "HTML" on the
   // screen, once their menus are open
   const auto middleOf = [&window](std::vector<std::string_view> path) {
     gfx::Point middle{-1, -1};
-    (void)window.Find("bar").Run([&](BView& view) {
+    (void)window.find("bar").run([&](BView& view) {
       BMenu* menu = static_cast<BMenu*>(&view);
       for (std::size_t i = 0; i < path.size(); i++) {
         BMenuItem* item = menu->FindItem(path[i]);
@@ -167,21 +167,21 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   ASSERT_TRUE(main->Send(Mouse(kMouseMoved, inMain, 0)).has_value());
   ASSERT_TRUE(main->Send(Mouse(kMouseDown, inMain, 1)).has_value());
   ASSERT_TRUE(main->Send(Mouse(kMouseUp, inMain, 0)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> opened = PopupsOf(driver, main);
   ASSERT_EQ(opened.size(), 1u);
   HeadlessWindow* editMenu = opened[0];
   const gfx::Point pasteAs = middleOf({"Edit", "Paste as"});
   ASSERT_TRUE(
       editMenu->Send(Mouse(kMouseMoved, In(editMenu, pasteAs), 0)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> withSubmenu = PopupsOf(driver, main);
   ASSERT_EQ(withSubmenu.size(), 2u);
   HeadlessWindow* submenu = withSubmenu[1];
 
   ASSERT_TRUE(
       editMenu->Send(Mouse(kMouseMoved, {-1, -1}, 0, true)).has_value());
-  ASSERT_TRUE(driver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::size_t afterLeave = PopupsOf(driver, main).size();
   const gfx::Point html = middleOf({"Edit", "Paste as", "HTML"});
   const gfx::Point inSubmenu = In(submenu, html);
@@ -189,7 +189,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
     ASSERT_TRUE(submenu->Send(Mouse(kMouseMoved, inSubmenu, 0)).has_value());
     ASSERT_TRUE(submenu->Send(Mouse(kMouseDown, inSubmenu, 1)).has_value());
     ASSERT_TRUE(submenu->Send(Mouse(kMouseUp, inSubmenu, 0)).has_value());
-    ASSERT_TRUE(driver.WaitForIdle().has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
   }
   const std::size_t afterClick = PopupsOf(driver, main).size();
   ASSERT_TRUE(messenger.SendMessage(kQuitRequested).has_value());

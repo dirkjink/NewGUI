@@ -120,7 +120,7 @@ class ColorApp {
     window->AddChild(std::move(text));
     window->Show();
     fWindow = *BLooper::Run(std::move(window));
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
   }
 
   ~ColorApp() {
@@ -138,9 +138,9 @@ class ColorApp {
 
   // The background of the view \a name as the window would draw it now.
   std::optional<gfx::Color> ViewColorOf(const char* name) {
-    (void)fDriver->WaitForIdle();
+    (void)fDriver->wait_for_idle();
     std::optional<gfx::Color> color;
-    (void)fDriver->Window("Colors").Find(name).Run(
+    (void)fDriver->window("Colors").find(name).run(
         [&color](BView& view) { color = view.ViewColor(); });
     return color;
   }
@@ -243,7 +243,7 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
   // Given
   ColorApp app(SystemColorScheme::Dark);
   BApplication::SetColorScheme(BColorScheme::System);
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const Palette atStart = Palette::Current();
 
   // When
@@ -253,7 +253,7 @@ TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {
          std::chrono::steady_clock::now() < deadline) {
     std::this_thread::sleep_for(5ms);
   }
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const Palette switched = Palette::Current();
   const int updates = app.Updates();
   BApplication::SetColorScheme(BColorScheme::Dark);
@@ -311,7 +311,7 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
   ColorApp app(SystemColorScheme::Dark);
   app.Platform().SetAccentColor(Rgb(53, 132, 228));
   BApplication::SetColorScheme(BColorScheme::System);
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const Palette blue = Palette::Current();
   const auto waitFor = [&app](const Palette& expected) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -319,7 +319,7 @@ TEST(ColorSchemeTest, TheSystemsAccentColorIsTaken) {
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(5ms);
     }
-    (void)app.Drive().WaitForIdle();
+    (void)app.Drive().wait_for_idle();
     return Palette::Current();
   };
 
@@ -382,7 +382,7 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   ColorApp app(SystemColorScheme::Dark);
   app.Platform().SetAccentColor(Rgb(53, 132, 228));
   BApplication::SetColorScheme(BColorScheme::System);
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const int updatesBefore = app.Updates();
   const auto waitFor = [&app](const auto& expected) {
     const auto deadline = std::chrono::steady_clock::now() + 5s;
@@ -390,13 +390,13 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::sleep_for(5ms);
     }
-    (void)app.Drive().WaitForIdle();
+    (void)app.Drive().wait_for_idle();
     return Palette::Current();
   };
 
   // When
   ASSERT_TRUE(LookRegistry::Default().SetCurrent("colored").has_value());
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const Palette dark = Palette::Current();
   const int updates = app.Updates();
   app.Platform().SetColorScheme(SystemColorScheme::Light);
@@ -437,7 +437,7 @@ TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
   ColorApp app(SystemColorScheme::Dark);
   app.Platform().SetAccentColor(Rgb(53, 132, 228));
   BApplication::SetColorScheme(BColorScheme::System);
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
 
   // When
   BApplication::SetAccentColor(BAccentColor::Look);
@@ -476,7 +476,7 @@ TEST(ColorSchemeTest, TheEnvironmentChoosesWhoseAccent) {
 
   // When
   BApplication::SetColorScheme(BColorScheme::System);
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const BAccentColor started = BApplication::AccentColor();
   const Palette shown = Palette::Current();
   BApplication::SetAccentColor(BAccentColor::System);
@@ -510,7 +510,7 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   ColorApp app(SystemColorScheme::Dark);
   app.Platform().SetAccentColor(Rgb(53, 132, 228));
   BApplication::SetColorScheme(BColorScheme::System);
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const gfx::Color orange = Rgb(255, 128, 0);
 
   // When
@@ -519,7 +519,7 @@ TEST(ColorSchemeTest, TheApplicationsOwnAccentHoldsEverywhere) {
   const gfx::Color custom = BApplication::CustomAccentColor();
   const Palette own = Palette::Current();
   app.Platform().SetAccentColor(Rgb(46, 194, 126));
-  (void)app.Drive().WaitForIdle();
+  (void)app.Drive().wait_for_idle();
   const Palette afterSystem = Palette::Current();
   BApplication::SetColorScheme(BColorScheme::Light);
   const Palette light = Palette::Current();
@@ -561,7 +561,7 @@ TEST(ColorSchemeTest, TheEnvironmentGivesTheApplicationsOwnAccent) {
     ColorApp app(SystemColorScheme::Dark);
     app.Platform().SetAccentColor(Rgb(53, 132, 228));
     BApplication::SetColorScheme(BColorScheme::System);
-    (void)app.Drive().WaitForIdle();
+    (void)app.Drive().wait_for_idle();
     fromColor = BApplication::AccentColor();
     color = BApplication::CustomAccentColor();
     shown = Palette::Current();

@@ -47,7 +47,7 @@ inline Image Raster(std::span<const std::byte> bytes, int dpi, int page = 1) {
   if (std::system(command.c_str()) != 0) {
     return {};
   }
-  auto image = ReadPng(png.string() + ".png");
+  auto image = read_png(png.string() + ".png");
   return image.has_value() ? std::move(*image) : Image{};
 #else
   (void)bytes;
