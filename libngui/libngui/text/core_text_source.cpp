@@ -457,7 +457,7 @@ class CoreTextSource final : public FontSource {
   enum class Verdict {
     missing,     // without the characters, or LastResort, or no local file
     undrawable,  // with them, but no glyphs the backends draw
-    Usable
+    usable
   };
 
   // Whether \a font has \a characters, is not LastResort (which shows
