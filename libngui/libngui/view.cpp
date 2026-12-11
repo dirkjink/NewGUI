@@ -1370,7 +1370,7 @@ void BView::GetAccessibleItems(
     std::vector<accessibility::AccessibleItem>* /* items*/) const {}
 
 std::expected<void, Error> BView::PerformAccessibleItemAction(
-    int32 /* index*/, accessibility::AccessibleAction /* action*/,
+    std::int32_t /* index*/, accessibility::AccessibleAction /* action*/,
     const BMessage& /* data*/) {
   return Failure(ErrorCode::NotSupported, "the view has no items");
 }

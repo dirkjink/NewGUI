@@ -46,7 +46,7 @@ class NGUI_EXPORT ColorWell : public Control {
        invokes nothing. */
   gfx::Color color() const;
   /*!< The color shown, opaque. */
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< The color as ColorControl's value. */
   void set_style(look::ColorWellStyle style);
   /*!< Draws it in \a style and measures it anew. */

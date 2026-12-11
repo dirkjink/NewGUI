@@ -266,7 +266,7 @@ class NGUI_EXPORT PlatformWindow {
        valid only during the call. NotSupported by default
        and where the window system does not let a program
        restack its windows (Wayland). */
-  virtual void set_text_input_area(gfx::Rect rect, int32 cursor);
+  virtual void set_text_input_area(gfx::Rect rect, std::int32_t cursor);
   /*!< Where text is typed, in window coordinates, and the
        cursor's offset in it: input methods show their
        candidates there. Nothing by default. */

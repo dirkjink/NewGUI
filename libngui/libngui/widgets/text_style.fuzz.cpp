@@ -61,11 +61,11 @@ NGUI_FUZZ_TARGET(TextStyle) {
     const std::uint8_t op = data[i];
     const std::uint8_t a = data[i + 1];
     const std::uint8_t b = data[i + 2];
-    const ngui::int32 length = view.text_length();
-    const ngui::int32 from = length > 0 ? a % (length + 1) : 0;
-    const ngui::int32 to = length > 0 ? b % (length + 1) : 0;
-    const ngui::int32 low = from < to ? from : to;
-    const ngui::int32 high = from < to ? to : from;
+    const std::int32_t length = view.text_length();
+    const std::int32_t from = length > 0 ? a % (length + 1) : 0;
+    const std::int32_t to = length > 0 ? b % (length + 1) : 0;
+    const std::int32_t low = from < to ? from : to;
+    const std::int32_t high = from < to ? to : from;
 
     // When
     switch (op % 10) {
@@ -122,7 +122,7 @@ NGUI_FUZZ_TARGET(TextStyle) {
     }
 
     // Then
-    const ngui::int32 text_length = view.text_length();
+    const std::int32_t text_length = view.text_length();
     const ngui::widgets::TextRunArray runs = view.run_array(0, text_length);
     NGUI_FUZZ_CHECK(!runs.empty());
     NGUI_FUZZ_CHECK(runs.front().offset == 0);

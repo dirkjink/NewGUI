@@ -155,21 +155,21 @@ void Spinner::set_enabled(bool enable) {
   AbstractSpinner::set_enabled(enable);
 }
 
-int32 Spinner::min_value() const { return min_value_; }
+std::int32_t Spinner::min_value() const { return min_value_; }
 
-void Spinner::set_min_value(int32 min) {
+void Spinner::set_min_value(std::int32_t min) {
   min_value_ = min;
   set_value(value());
 }
 
-int32 Spinner::max_value() const { return max_value_; }
+std::int32_t Spinner::max_value() const { return max_value_; }
 
-void Spinner::set_max_value(int32 max) {
+void Spinner::set_max_value(std::int32_t max) {
   max_value_ = max;
   set_value(value());
 }
 
-void Spinner::range(int32* min, int32* max) const {
+void Spinner::range(std::int32_t* min, std::int32_t* max) const {
   if (min != nullptr) {
     *min = min_value_;
   }
@@ -178,12 +178,12 @@ void Spinner::range(int32* min, int32* max) const {
   }
 }
 
-void Spinner::set_range(int32 min, int32 max) {
+void Spinner::set_range(std::int32_t min, std::int32_t max) {
   set_min_value(min);
   set_max_value(max);
 }
 
-void Spinner::set_value(int32 value) {
+void Spinner::set_value(std::int32_t value) {
   // clip to range
   if (value < min_value_) {
     value = min_value_;
@@ -220,16 +220,16 @@ void Spinner::set_value_from_text() {
   if (text.size() > 1 && text[0] == '+' && text[1] != '-') {
     text.remove_prefix(1);
   }
-  int64 value = 0;
+  std::int64_t value = 0;
   const std::from_chars_result result =
       std::from_chars(text.data(), text.data() + text.size(), value);
   if (result.ec == std::errc::result_out_of_range) {
-    value = text.starts_with('-') ? std::numeric_limits<int64>::min()
-                                  : std::numeric_limits<int64>::max();
+    value = text.starts_with('-') ? std::numeric_limits<std::int64_t>::min()
+                                  : std::numeric_limits<std::int64_t>::max();
   }
-  set_value(static_cast<int32>(
-      std::clamp<int64>(value, std::numeric_limits<int32>::min(),
-                        std::numeric_limits<int32>::max())));
+  set_value(static_cast<std::int32_t>(
+      std::clamp<std::int64_t>(value, std::numeric_limits<std::int32_t>::min(),
+                               std::numeric_limits<std::int32_t>::max())));
 }
 
 // #pragma mark - accessibility
@@ -248,22 +248,22 @@ void Spinner::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 // #pragma mark - private
 
 void Spinner::_InitObject() {
-  min_value_ = std::numeric_limits<int32>::min();
-  max_value_ = std::numeric_limits<int32>::max();
+  min_value_ = std::numeric_limits<std::int32_t>::min();
+  max_value_ = std::numeric_limits<std::int32_t>::max();
 
   text_view()->set_alignment(BHorizontalAlignment::Right);
 
-  for (uint32 c = 0; c <= 42; c++) {
+  for (std::uint32_t c = 0; c <= 42; c++) {
     text_view()->disallow_char(c);
   }
 
   text_view()->disallow_char(',');
 
-  for (uint32 c = 46; c <= 47; c++) {
+  for (std::uint32_t c = 46; c <= 47; c++) {
     text_view()->disallow_char(c);
   }
 
-  for (uint32 c = 58; c <= 127; c++) {
+  for (std::uint32_t c = 58; c <= 127; c++) {
     text_view()->disallow_char(c);
   }
 }

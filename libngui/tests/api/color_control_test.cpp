@@ -38,9 +38,9 @@ constexpr std::uint32_t kAsk = FourCharCode("ASK ");
 constexpr std::uint32_t kPalette = FourCharCode("PALT");
 
 // The packed value of red, green and blue.
-constexpr int32 Packed(std::uint32_t red, std::uint32_t green,
-                       std::uint32_t blue) {
-  return static_cast<int32>((red << 24) | (green << 16) | (blue << 8));
+constexpr std::int32_t Packed(std::uint32_t red, std::uint32_t green,
+                              std::uint32_t blue) {
+  return static_cast<std::int32_t>((red << 24) | (green << 16) | (blue << 8));
 }
 
 // A window with the color control "color" (32 × 8 cells of 8 pixels) at
@@ -83,13 +83,13 @@ class ColorWindow : public BWindow {
 
  private:
   widgets::ColorControl* fControl = nullptr;
-  int32 fPicked = 0;
+  std::int32_t fPicked = 0;
 };
 
 struct ColorState {
-  int32 value = -1;
+  std::int32_t value = -1;
   std::vector<std::string> texts;
-  int32 picked = -1;
+  std::int32_t picked = -1;
 };
 
 // A running ColorWindow, activated, with the fixed text system.
@@ -113,7 +113,7 @@ class RunningColor {
     EXPECT_TRUE(fWindow.SendMessage(message).has_value());
   }
 
-  void Key(std::string_view bytes, int32 repeats = 0) {
+  void Key(std::string_view bytes, std::int32_t repeats = 0) {
     BMessage message(kKeyDown);
     (void)message.AddString("bytes", bytes);
     (void)message.AddInt32("be:key_repeat", repeats);
@@ -133,7 +133,7 @@ class RunningColor {
     EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
     ColorState state{
         reply.GetInt32("value", -1), {}, reply.GetInt32("picked", -1)};
-    for (int32 i = 0; auto text = reply.FindString("texts", i); i++) {
+    for (std::int32_t i = 0; auto text = reply.FindString("texts", i); i++) {
       state.texts.emplace_back(*text);
     }
     return state;
@@ -166,7 +166,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
 
   // When
   control.set_value(gfx::Color::from_rgba8(200, 100, 50));
-  const int32 packed = control.value();
+  const std::int32_t packed = control.value();
   const gfx::Color asColor = control.value_as_color();
   control.set_value(Packed(1, 2, 3));
   std::vector<std::string> texts;
@@ -322,7 +322,7 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   blue->set_text("999");
   BMessage entered(*green->Message());
   control.MessageReceived(&entered);
-  const int32 value = control.value();
+  const std::int32_t value = control.value();
   const std::string blueText(blue->text());
   text::TextSystem::set_default(nullptr);
 
@@ -438,7 +438,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   (void)hex.AddString("value", "#102030");
   const auto set = control.PerformAccessibleAction(
       accessibility::AccessibleAction::set_value, hex);
-  const int32 afterSet = control.value();
+  const std::int32_t afterSet = control.value();
   BMessage word;
   (void)word.AddString("value", "red");
   const auto bad = control.PerformAccessibleAction(
@@ -475,8 +475,8 @@ class Swatch : public BView {
 };
 
 // The color control's value, read on its window's thread.
-int32 ValueOf(WindowRef& window) {
-  int32 value = -1;
+std::int32_t ValueOf(WindowRef& window) {
+  std::int32_t value = -1;
   (void)window.find("color").run([&value](BView& view) {
     value = static_cast<widgets::ColorControl&>(view).value();
   });
@@ -511,7 +511,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   // When
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const int32 dropped = ValueOf(ref);
+  const std::int32_t dropped = ValueOf(ref);
   (void)ref.find("color").run([](BView& view) {
     static_cast<widgets::ColorControl&>(view).set_value(Packed(1, 2, 3));
     static_cast<widgets::ColorControl&>(view).set_enabled(false);
@@ -519,7 +519,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   ASSERT_TRUE(driver.advance(1s).has_value());
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  const int32 disabled = ValueOf(ref);
+  const std::int32_t disabled = ValueOf(ref);
   ASSERT_TRUE(window.SendMessage(kQuitRequested).has_value());
   ASSERT_TRUE(window.WaitForLooperQuit(5s).has_value());
   text::TextSystem::set_default(nullptr);

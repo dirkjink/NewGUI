@@ -53,7 +53,7 @@ void GroupLayout::set_orientation(BOrientation orientation) {
   }
 }
 
-float GroupLayout::item_weight(int32 index) const {
+float GroupLayout::item_weight(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
     return 0;
   }
@@ -61,7 +61,7 @@ float GroupLayout::item_weight(int32 index) const {
   return weight(item_at(index));
 }
 
-void GroupLayout::set_item_weight(int32 index, float weight) {
+void GroupLayout::set_item_weight(std::int32_t index, float weight) {
   if (index < 0 || index >= count_items()) {
     return;
   }
@@ -80,8 +80,8 @@ LayoutItem* GroupLayout::add_view(std::unique_ptr<BView> child, float weight) {
   return add_view(-1, std::move(child), weight);
 }
 
-LayoutItem* GroupLayout::add_view(int32 index, std::unique_ptr<BView> child,
-                                  float weight) {
+LayoutItem* GroupLayout::add_view(std::int32_t index,
+                                  std::unique_ptr<BView> child, float weight) {
   LayoutItem* item = add_view(index, std::move(child));
   if (item != nullptr) {
     set_item_weight(index_of_item(item), weight);
@@ -95,7 +95,8 @@ LayoutItem* GroupLayout::add_item(std::unique_ptr<LayoutItem> item,
   return add_item(-1, std::move(item), weight);
 }
 
-LayoutItem* GroupLayout::add_item(int32 index, std::unique_ptr<LayoutItem> item,
+LayoutItem* GroupLayout::add_item(std::int32_t index,
+                                  std::unique_ptr<LayoutItem> item,
                                   float weight) {
   LayoutItem* added = add_item(index, std::move(item));
   if (added != nullptr) {
@@ -105,12 +106,12 @@ LayoutItem* GroupLayout::add_item(int32 index, std::unique_ptr<LayoutItem> item,
   return added;
 }
 
-bool GroupLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
+bool GroupLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   weights_.emplace_back(item, 1.0f);
   return true;
 }
 
-void GroupLayout::item_removed(LayoutItem* item, int32 /* fromIndex*/) {
+void GroupLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
   std::erase_if(weights_,
                 [item](const auto& entry) { return entry.first == item; });
 }
@@ -118,7 +119,7 @@ void GroupLayout::item_removed(LayoutItem* item, int32 /* fromIndex*/) {
 void GroupLayout::prepare_items(BOrientation /* orientation*/) {
   // filter the visible items
   visible_items_.clear();
-  int32 item_count = count_items();
+  std::int32_t item_count = count_items();
   for (int i = 0; i < item_count; i++) {
     LayoutItem* item = item_at(i);
     if (item->is_visible()) {
@@ -127,24 +128,25 @@ void GroupLayout::prepare_items(BOrientation /* orientation*/) {
   }
 }
 
-int32 GroupLayout::internal_count_columns() {
+std::int32_t GroupLayout::internal_count_columns() {
   return (orientation_ == BOrientation::Horizontal
-              ? (int32)visible_items_.size()
+              ? (std::int32_t)visible_items_.size()
               : 1);
 }
 
-int32 GroupLayout::internal_count_rows() {
-  return (orientation_ == BOrientation::Vertical ? (int32)visible_items_.size()
-                                                 : 1);
+std::int32_t GroupLayout::internal_count_rows() {
+  return (orientation_ == BOrientation::Vertical
+              ? (std::int32_t)visible_items_.size()
+              : 1);
 }
 
 void GroupLayout::get_column_row_constraints(
-    BOrientation /* orientation*/, int32 index,
+    BOrientation /* orientation*/, std::int32_t index,
     ColumnRowConstraints* constraints) {
   constraints->min = 0;
   constraints->max = size_unlimited;
   constraints->weight = 1;
-  if (index >= 0 && index < (int32)visible_items_.size()) {
+  if (index >= 0 && index < (std::int32_t)visible_items_.size()) {
     constraints->weight = weight(visible_items_[(std::size_t)index]);
   }
 }
@@ -156,7 +158,7 @@ void GroupLayout::get_item_dimensions(LayoutItem* item,
   if (found == visible_items_.end()) {
     return;
   }
-  int32 index = (int32)(found - visible_items_.begin());
+  std::int32_t index = (std::int32_t)(found - visible_items_.begin());
 
   if (orientation_ == BOrientation::Horizontal) {
     dimensions->x = index;

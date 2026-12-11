@@ -73,12 +73,12 @@ OutlineListView::~OutlineListView() {}
 void OutlineListView::MouseDown(gfx::Point where) {
   MakeFocus();
 
-  const int32 index = index_of(where);
+  const std::int32_t index = index_of(where);
   if (index != -1) {
     ListItem* item = item_at(index);
 
     if (item->has_subitems_ &&
-        latch_rect(item_frame(index), static_cast<int32>(item->level_))
+        latch_rect(item_frame(index), static_cast<std::int32_t>(item->level_))
             .contains(where)) {
       if (item->is_expanded()) {
         collapse(item);
@@ -93,7 +93,7 @@ void OutlineListView::MouseDown(gfx::Point where) {
 
 void OutlineListView::KeyDown(std::string_view bytes) {
   if (bytes.size() == 1) {
-    const int32 current_sel = current_selection();
+    const std::int32_t current_sel = current_selection();
     switch (bytes[0]) {
       case keys::kRightArrow: {
         ListItem* item = item_at(current_sel);
@@ -141,7 +141,7 @@ bool OutlineListView::add_under(std::unique_ptr<ListItem> item,
     return false;
   }
 
-  const int32 super_index = full_list_index_of(super_item);
+  const std::int32_t super_index = full_list_index_of(super_item);
   if (super_index < 0) {
     return false;
   }
@@ -165,7 +165,7 @@ bool OutlineListView::add_under(std::unique_ptr<ListItem> item,
   if (super_item->is_item_visible() && super_item->is_expanded()) {
     added->set_item_visible(true);
 
-    const int32 index = ListView::index_of(super_item);
+    const std::int32_t index = ListView::index_of(super_item);
 
     (void)ListView::add_item(std::move(item), index + 1);
     Invalidate();
@@ -182,7 +182,7 @@ bool OutlineListView::add_item(std::unique_ptr<ListItem> item) {
 }
 
 bool OutlineListView::add_item(std::unique_ptr<ListItem> item,
-                               int32 full_list_index) {
+                               std::int32_t full_list_index) {
   if (item == nullptr) {
     return false;
   }
@@ -226,8 +226,8 @@ bool OutlineListView::add_item(std::unique_ptr<ListItem> item,
 
   added->set_item_visible(true);
 
-  const int32 list_index = find_previous_visible_index(full_list_index);
-  const int32 index =
+  const std::int32_t list_index = find_previous_visible_index(full_list_index);
+  const std::int32_t index =
       list_index < 0 ? 0 : index_of(full_list_item_at(list_index)) + 1;
   if (!ListView::add_item(std::move(item), index)) {
     full_list_.erase(full_list_.begin() + full_list_index);
@@ -242,14 +242,14 @@ bool OutlineListView::add_list(std::vector<std::unique_ptr<ListItem>> items) {
 }
 
 bool OutlineListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
-                               int32 full_list_index) {
+                               std::int32_t full_list_index) {
   if (items.empty()) {
     return false;
   }
 
   for (std::size_t i = 0; i < items.size(); i++) {
     (void)add_item(std::move(items[i]),
-                   full_list_index + static_cast<int32>(i));
+                   full_list_index + static_cast<std::int32_t>(i));
   }
 
   return true;
@@ -259,11 +259,13 @@ std::unique_ptr<ListItem> OutlineListView::remove_item(ListItem* item) {
   return take_item(item, full_list_index_of(item));
 }
 
-std::unique_ptr<ListItem> OutlineListView::remove_item(int32 full_list_index) {
+std::unique_ptr<ListItem> OutlineListView::remove_item(
+    std::int32_t full_list_index) {
   return take_item(full_list_item_at(full_list_index), full_list_index);
 }
 
-bool OutlineListView::remove_items(int32 full_list_index, int32 count) {
+bool OutlineListView::remove_items(std::int32_t full_list_index,
+                                   std::int32_t count) {
   if (full_list_index >= full_list_count_items()) {
     full_list_index = -1;
   }
@@ -280,27 +282,28 @@ bool OutlineListView::remove_items(int32 full_list_index, int32 count) {
   return true;
 }
 
-ListItem* OutlineListView::full_list_item_at(int32 full_list_index) const {
+ListItem* OutlineListView::full_list_item_at(
+    std::int32_t full_list_index) const {
   if (full_list_index < 0 || full_list_index >= full_list_count_items()) {
     return nullptr;
   }
   return full_list_[static_cast<std::size_t>(full_list_index)];
 }
 
-int32 OutlineListView::full_list_index_of(gfx::Point where) const {
-  const int32 index = ListView::index_of(where);
+std::int32_t OutlineListView::full_list_index_of(gfx::Point where) const {
+  const std::int32_t index = ListView::index_of(where);
   if (index >= 0) {
     return to_full_list_index(index);
   }
   return index;
 }
 
-int32 OutlineListView::full_list_index_of(const ListItem* item) const {
+std::int32_t OutlineListView::full_list_index_of(const ListItem* item) const {
   const auto found = std::find(full_list_.begin(), full_list_.end(), item);
   if (item == nullptr || found == full_list_.end()) {
     return -1;
   }
-  return static_cast<int32>(found - full_list_.begin());
+  return static_cast<std::int32_t>(found - full_list_.begin());
 }
 
 ListItem* OutlineListView::full_list_first_item() const {
@@ -315,12 +318,13 @@ bool OutlineListView::full_list_has_item(const ListItem* item) const {
   return full_list_index_of(item) != -1;
 }
 
-int32 OutlineListView::full_list_count_items() const {
-  return static_cast<int32>(full_list_.size());
+std::int32_t OutlineListView::full_list_count_items() const {
+  return static_cast<std::int32_t>(full_list_.size());
 }
 
-int32 OutlineListView::full_list_current_selection(int32 index) const {
-  const int32 i = ListView::current_selection(index);
+std::int32_t OutlineListView::full_list_current_selection(
+    std::int32_t index) const {
+  const std::int32_t i = ListView::current_selection(index);
 
   ListItem* item = ListView::item_at(i);
   if (item != nullptr) {
@@ -342,7 +346,7 @@ void OutlineListView::full_list_do_for_each(
     const std::function<bool(ListItem* item)>& function) {
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
-  for (int32 i = 0; i < full_list_count_items(); i++) {
+  for (std::int32_t i = 0; i < full_list_count_items(); i++) {
     if (function(full_list_item_at(i))) {
       break;
     }
@@ -350,7 +354,7 @@ void OutlineListView::full_list_do_for_each(
 }
 
 ListItem* OutlineListView::superitem(const ListItem* item) {
-  const int32 index = full_list_index_of(item);
+  const std::int32_t index = full_list_index_of(item);
   if (index == -1) {
     return nullptr;
   }
@@ -364,7 +368,7 @@ void OutlineListView::collapse(ListItem* item) {
   expand_or_collapse(item, false);
 }
 
-bool OutlineListView::is_expanded(int32 full_list_index) {
+bool OutlineListView::is_expanded(std::int32_t full_list_index) {
   ListItem* item = full_list_item_at(full_list_index);
   if (item == nullptr) {
     return false;
@@ -374,12 +378,12 @@ bool OutlineListView::is_expanded(int32 full_list_index) {
 }
 
 void OutlineListView::GetPreferredSize(float* width, float* height) {
-  const int32 count = count_items();
+  const std::int32_t count = count_items();
 
   if (count > 0) {
     const text::TextSystem& text = text::TextSystem::get_default();
     float max_width = 0.0f;
-    for (int32 i = 0; i < count; i++) {
+    for (std::int32_t i = 0; i < count; i++) {
       // The item itself does not take his outline_level into account, so
       // we must make up for that. Also add space for the latch.
       const float item_width =
@@ -417,10 +421,10 @@ void OutlineListView::sort_items_under(ListItem* super_item,
                                        bool one_level_only,
                                        int (*compare)(const ListItem* first,
                                                       const ListItem* second)) {
-  int32 begin = 0;
-  int32 end = full_list_count_items();
+  std::int32_t begin = 0;
+  std::int32_t end = full_list_count_items();
   if (super_item != nullptr) {
-    const int32 super_index = full_list_index_of(super_item);
+    const std::int32_t super_index = full_list_index_of(super_item);
     if (super_index < 0) {
       return;
     }
@@ -435,15 +439,15 @@ void OutlineListView::sort_items_under(ListItem* super_item,
   restructure();
 }
 
-int32 OutlineListView::count_items_under(ListItem* super_item,
-                                         bool one_level_only) const {
-  int32 i = 0;
-  uint32 base_level = 0;
+std::int32_t OutlineListView::count_items_under(ListItem* super_item,
+                                                bool one_level_only) const {
+  std::int32_t i = 0;
+  std::uint32_t base_level = 0;
   if (!items_under_setup(super_item, i, base_level)) {
     return 0;
   }
 
-  int32 count = 0;
+  std::int32_t count = 0;
   for (; i < full_list_count_items(); i++) {
     ListItem* item = full_list_item_at(i);
 
@@ -464,8 +468,8 @@ int32 OutlineListView::count_items_under(ListItem* super_item,
 ListItem* OutlineListView::each_item_under(
     ListItem* super_item, bool one_level_only,
     const std::function<ListItem*(ListItem* item)>& function) {
-  int32 i = 0;
-  uint32 base_level = 0;
+  std::int32_t i = 0;
+  std::uint32_t base_level = 0;
   if (!items_under_setup(super_item, i, base_level)) {
     return nullptr;
   }
@@ -494,9 +498,9 @@ ListItem* OutlineListView::each_item_under(
 
 ListItem* OutlineListView::item_under_at(ListItem* super_item,
                                          bool one_level_only,
-                                         int32 index) const {
-  int32 i = 0;
-  uint32 base_level = 0;
+                                         std::int32_t index) const {
+  std::int32_t i = 0;
+  std::uint32_t base_level = 0;
   if (!items_under_setup(super_item, i, base_level)) {
     return nullptr;
   }
@@ -581,16 +585,16 @@ void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
     return;
   }
 
-  const uint32 level = item->level_;
-  const int32 full_list_index = full_list_index_of(item);
-  const int32 end = subtree_end(full_list_index);
+  const std::uint32_t level = item->level_;
+  const std::int32_t full_list_index = full_list_index_of(item);
+  const std::int32_t end = subtree_end(full_list_index);
 
   if (expand) {
-    const int32 start_index = index_of(item) + 1;
-    int32 index = start_index;
+    const std::int32_t start_index = index_of(item) + 1;
+    std::int32_t index = start_index;
     const text::TextSystem& text = text::TextSystem::get_default();
 
-    int32 i = full_list_index + 1;
+    std::int32_t i = full_list_index + 1;
     while (i < end) {
       ListItem* sub_item = full_list_item_at(i);
 
@@ -610,7 +614,7 @@ void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
       }
     }
 
-    const int32 count = index - start_index;
+    const std::int32_t count = index - start_index;
     if (anchor_index_ >= start_index) {
       anchor_index_ += count;
     }
@@ -618,8 +622,8 @@ void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
     recalc_item_tops(start_index);
     update_selection_range();
   } else {
-    const int32 index = index_of(item);
-    int32 count = 0;
+    const std::int32_t index = index_of(item);
+    std::int32_t count = 0;
     bool selection_changed = false;
 
     // the visible subitems follow the item
@@ -659,7 +663,8 @@ void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
   Invalidate();
 }
 
-gfx::Rect OutlineListView::latch_rect(gfx::Rect item_rect, int32 level) const {
+gfx::Rect OutlineListView::latch_rect(gfx::Rect item_rect,
+                                      std::int32_t level) const {
   // NewGUI (18.17): where the look places it, by default Haiku's
   return Look()
       .outline_row(text::TextSystem::get_default(), item_rect, level,
@@ -668,7 +673,7 @@ gfx::Rect OutlineListView::latch_rect(gfx::Rect item_rect, int32 level) const {
 }
 
 void OutlineListView::draw_latch(look::DrawContext& context,
-                                 gfx::Rect item_rect, int32 level,
+                                 gfx::Rect item_rect, std::int32_t level,
                                  bool collapsed, bool /* highlighted*/,
                                  bool /* mis_tracked*/) {
   // NewGUI (18.17): the look's latch of the kind of list, by default
@@ -684,7 +689,7 @@ void OutlineListView::draw_latch(look::DrawContext& context,
 
 void OutlineListView::draw_item(ListItem* item, look::DrawContext& context,
                                 gfx::Rect item_rect, bool complete) {
-  const auto level = static_cast<int32>(item->level_);
+  const auto level = static_cast<std::int32_t>(item->level_);
   if (item->has_subitems_) {
     draw_latch(context, item_rect, level, !item->is_expanded(),
                item->is_selected() || complete, false);
@@ -701,7 +706,7 @@ void OutlineListView::draw_item(ListItem* item, look::DrawContext& context,
 
 // #pragma mark - private
 
-int32 OutlineListView::to_full_list_index(int32 index) const {
+std::int32_t OutlineListView::to_full_list_index(std::int32_t index) const {
   ListItem* item = item_at(index);
 
   if (item == nullptr) {
@@ -711,7 +716,7 @@ int32 OutlineListView::to_full_list_index(int32 index) const {
   return full_list_index_of(item);
 }
 
-bool OutlineListView::do_swap_items(int32 first, int32 second) {
+bool OutlineListView::do_swap_items(std::int32_t first, std::int32_t second) {
   if (first == second) {
     return true;
   }
@@ -723,8 +728,8 @@ bool OutlineListView::do_swap_items(int32 first, int32 second) {
     return false;
   }
 
-  const int32 first_index = std::min(first, second);
-  const int32 second_index = std::max(first, second);
+  const std::int32_t first_index = std::min(first, second);
+  const std::int32_t second_index = std::max(first, second);
   ListItem* first_item = item_at(first_index);
   ListItem* second_item = item_at(second_index);
 
@@ -735,17 +740,17 @@ bool OutlineListView::do_swap_items(int32 first, int32 second) {
   }
 
   // the full list: each item with all its subitems
-  const int32 full_first = full_list_index_of(first_item);
-  const int32 full_second = full_list_index_of(second_item);
+  const std::int32_t full_first = full_list_index_of(first_item);
+  const std::int32_t full_second = full_list_index_of(second_item);
   swap_blocks(full_list_, static_cast<std::size_t>(full_first),
               static_cast<std::size_t>(subtree_end(full_first)),
               static_cast<std::size_t>(full_second),
               static_cast<std::size_t>(subtree_end(full_second)));
 
   // the visible list: each item with its visible subitems
-  const auto visible_end = [this](int32 index) {
-    const uint32 level = item_at(index)->level_;
-    int32 end = index + 1;
+  const auto visible_end = [this](std::int32_t index) {
+    const std::uint32_t level = item_at(index)->level_;
+    std::int32_t end = index + 1;
     while (end < count_items() && item_at(end)->level_ > level) {
       end++;
     }
@@ -762,10 +767,10 @@ bool OutlineListView::do_swap_items(int32 first, int32 second) {
   return true;
 }
 
-int32 OutlineListView::subtree_end(int32 full_list_index) const {
-  const uint32 level =
+std::int32_t OutlineListView::subtree_end(std::int32_t full_list_index) const {
+  const std::uint32_t level =
       full_list_[static_cast<std::size_t>(full_list_index)]->level_;
-  int32 end = full_list_index + 1;
+  std::int32_t end = full_list_index + 1;
   while (end < full_list_count_items() &&
          full_list_item_at(end)->level_ > level) {
     end++;
@@ -773,31 +778,32 @@ int32 OutlineListView::subtree_end(int32 full_list_index) const {
   return end;
 }
 
-void OutlineListView::sort_range(int32 begin, int32 end, bool one_level_only,
+void OutlineListView::sort_range(std::int32_t begin, std::int32_t end,
+                                 bool one_level_only,
                                  int (*compare)(const ListItem*,
                                                 const ListItem*)) {
   // NewGUI: the size of each item's subtree within the range, worked out
   // once (sorting keeps subtrees whole), and the ranges still to sort on
   // a stack of their own, not by recursion: deep outlines must neither
   // exhaust the stack nor be walked once per level
-  std::unordered_map<const ListItem*, int32> subtree_size;
-  std::vector<int32> open;
-  for (int32 i = begin; i < end; i++) {
-    const uint32 level = full_list_item_at(i)->level_;
+  std::unordered_map<const ListItem*, std::int32_t> subtree_size;
+  std::vector<std::int32_t> open;
+  for (std::int32_t i = begin; i < end; i++) {
+    const std::uint32_t level = full_list_item_at(i)->level_;
     while (!open.empty() && full_list_item_at(open.back())->level_ >= level) {
       subtree_size.emplace(full_list_item_at(open.back()), i - open.back());
       open.pop_back();
     }
     open.push_back(i);
   }
-  for (const int32 index : open) {
+  for (const std::int32_t index : open) {
     subtree_size.emplace(full_list_item_at(index), end - index);
   }
 
   // the blocks of a range: an item with its subitems
   struct Block {
-    int32 begin;
-    int32 end;
+    std::int32_t begin;
+    std::int32_t end;
   };
   std::vector<Block> ranges = {{begin, end}};
   std::vector<Block> blocks;
@@ -807,8 +813,8 @@ void OutlineListView::sort_range(int32 begin, int32 end, bool one_level_only,
     ranges.pop_back();
 
     blocks.clear();
-    for (int32 i = range.begin; i < range.end;) {
-      const int32 block_end = i + subtree_size.at(full_list_item_at(i));
+    for (std::int32_t i = range.begin; i < range.end;) {
+      const std::int32_t block_end = i + subtree_size.at(full_list_item_at(i));
       blocks.push_back({i, block_end});
       i = block_end;
     }
@@ -833,9 +839,9 @@ void OutlineListView::sort_range(int32 begin, int32 end, bool one_level_only,
     }
 
     // the subitems of each block
-    int32 i = range.begin;
+    std::int32_t i = range.begin;
     for (const Block& block : blocks) {
-      const int32 size = block.end - block.begin;
+      const std::int32_t size = block.end - block.begin;
       if (size > 1) {
         ranges.push_back({i + 1, i + size});
       }
@@ -854,7 +860,7 @@ void OutlineListView::restructure() {
 
   // which items are visible: those whose superitems are all expanded
   struct Ancestor {
-    uint32 level;
+    std::uint32_t level;
     bool shows_subitems;
   };
   std::vector<Ancestor> ancestors;
@@ -920,21 +926,21 @@ void OutlineListView::order_visible_items() {
                    });
 }
 
-std::unique_ptr<ListItem> OutlineListView::take_item(ListItem* item,
-                                                     int32 full_list_index) {
+std::unique_ptr<ListItem> OutlineListView::take_item(
+    ListItem* item, std::int32_t full_list_index) {
   if (item == nullptr || full_list_index < 0 ||
       full_list_index >= full_list_count_items()) {
     return nullptr;
   }
 
-  const uint32 level = item->outline_level();
-  int32 super_index = -1;
+  const std::uint32_t level = item->outline_level();
+  std::int32_t super_index = -1;
   ListItem* super = superitem_for_index(full_list_index, level, &super_index);
 
   // NewGUI: the subitems go also when the item is hidden. The subtree
   // leaves the full list before any item is destroyed (as in Haiku):
   // removing a selected item runs selection_changed(), which may read it.
-  const int32 end = subtree_end(full_list_index);
+  const std::int32_t end = subtree_end(full_list_index);
   const std::vector<ListItem*> sub_items(
       full_list_.begin() + full_list_index + 1, full_list_.begin() + end);
   full_list_.erase(full_list_.begin() + full_list_index,
@@ -980,9 +986,9 @@ std::unique_ptr<ListItem> OutlineListView::take_item(ListItem* item,
   return removed;
 }
 
-ListItem* OutlineListView::superitem_for_index(int32 full_list_index,
-                                               uint32 level,
-                                               int32* super_index) const {
+ListItem* OutlineListView::superitem_for_index(
+    std::int32_t full_list_index, std::uint32_t level,
+    std::int32_t* super_index) const {
   full_list_index--;
 
   while (full_list_index >= 0) {
@@ -1000,8 +1006,8 @@ ListItem* OutlineListView::superitem_for_index(int32 full_list_index,
   return nullptr;
 }
 
-int32 OutlineListView::find_previous_visible_index(
-    int32 full_list_index) const {
+std::int32_t OutlineListView::find_previous_visible_index(
+    std::int32_t full_list_index) const {
   full_list_index--;
 
   while (full_list_index >= 0) {
@@ -1016,8 +1022,8 @@ int32 OutlineListView::find_previous_visible_index(
 }
 
 bool OutlineListView::items_under_setup(ListItem* super_item,
-                                        int32& start_index,
-                                        uint32& base_level) const {
+                                        std::int32_t& start_index,
+                                        std::uint32_t& base_level) const {
   if (super_item != nullptr) {
     start_index = full_list_index_of(super_item) + 1;
     if (start_index == 0) {
@@ -1056,7 +1062,7 @@ void OutlineListView::GetAccessibleItems(
   ListView::GetAccessibleItems(items);
   for (std::size_t i = first; i < items->size(); i++) {
     accessibility::AccessibleItem& entry = (*items)[i];
-    const ListItem* item = item_at(static_cast<int32>(i - first));
+    const ListItem* item = item_at(static_cast<std::int32_t>(i - first));
     entry.info.role = accessibility::AccessibleRole::tree_item;
     entry.info.level = static_cast<std::int32_t>(item->outline_level()) + 1;
     if (item->has_subitems()) {
@@ -1072,7 +1078,8 @@ void OutlineListView::GetAccessibleItems(
 }
 
 std::expected<void, Error> OutlineListView::PerformAccessibleItemAction(
-    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
+    std::int32_t index, accessibility::AccessibleAction action,
+    const BMessage& data) {
   if (action != accessibility::AccessibleAction::expand &&
       action != accessibility::AccessibleAction::collapse) {
     return ListView::PerformAccessibleItemAction(index, action, data);

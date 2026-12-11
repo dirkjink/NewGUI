@@ -17,7 +17,7 @@ namespace ngui::widgets {
 /*! A list item that shows a line of text (Haiku's BStringItem). */
 class NGUI_EXPORT StringItem : public ListItem {
  public:
-  explicit StringItem(std::string_view text, uint32 outline_level = 0,
+  explicit StringItem(std::string_view text, std::uint32_t outline_level = 0,
                       bool expanded = true);
   /*!< An item showing \a text. */
   ~StringItem() override;

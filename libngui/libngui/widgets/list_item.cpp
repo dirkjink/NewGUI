@@ -25,13 +25,13 @@
 
 namespace ngui::widgets {
 
-ListItem::ListItem(uint32 level, bool expanded)
+ListItem::ListItem(std::uint32_t level, bool expanded)
     : level_(level), expanded_(expanded) {}
 
 ListItem::~ListItem() {}
 
-uint64 ListItem::next_serial() {
-  static std::atomic<uint64> next = 1;
+std::uint64_t ListItem::next_serial() {
+  static std::atomic<std::uint64_t> next = 1;
   return next.fetch_add(1, std::memory_order_relaxed);
 }
 
@@ -66,9 +66,9 @@ void ListItem::set_expanded(bool expanded) { expanded_ = expanded; }
 
 bool ListItem::is_expanded() const { return expanded_; }
 
-uint32 ListItem::outline_level() const { return level_; }
+std::uint32_t ListItem::outline_level() const { return level_; }
 
-void ListItem::set_outline_level(uint32 level) { level_ = level; }
+void ListItem::set_outline_level(std::uint32_t level) { level_ = level; }
 
 bool ListItem::has_subitems() const { return has_subitems_; }
 

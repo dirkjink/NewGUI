@@ -953,7 +953,7 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   WindowApp<TextWindow> app("Text");
   Driver& driver = app.Drive();
   WindowRef window = app.Window();
-  const auto set = [&](const char* text, int32 from, int32 to) {
+  const auto set = [&](const char* text, std::int32_t from, std::int32_t to) {
     (void)window.find("editor").run([&](BView& view) {
       auto& editor = static_cast<widgets::TextView&>(view);
       editor.set_text(text);
@@ -991,8 +991,8 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   const auto selected = driver.perform_accessible_action(
       window, editor, accessibility::AccessibleAction::set_text_selection,
       second);
-  int32 start = -1;
-  int32 end = -1;
+  std::int32_t start = -1;
+  std::int32_t end = -1;
   (void)window.find("editor").run([&](BView& view) {
     static_cast<widgets::TextView&>(view).get_selection(&start, &end);
   });
@@ -1002,8 +1002,8 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
       window, editor, accessibility::AccessibleAction::replace_selected_text,
       first);
   const std::string text = window.find("editor").text();
-  int32 caret = -1;
-  int32 caretEnd = -1;
+  std::int32_t caret = -1;
+  std::int32_t caretEnd = -1;
   (void)window.find("editor").run([&](BView& view) {
     static_cast<widgets::TextView&>(view).get_selection(&caret, &caretEnd);
   });

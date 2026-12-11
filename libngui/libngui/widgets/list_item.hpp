@@ -40,7 +40,7 @@ namespace ngui::widgets {
 */
 class NGUI_EXPORT ListItem {
  public:
-  explicit ListItem(uint32 outline_level = 0, bool expanded = true);
+  explicit ListItem(std::uint32_t outline_level = 0, bool expanded = true);
   /*!< An item at \a outline_level. */
   virtual ~ListItem();
   /*!< Destroys the item. */
@@ -85,16 +85,16 @@ class NGUI_EXPORT ListItem {
   /*!< Whether its subitems show (OutlineListView). */
   void set_expanded(bool expanded);
   /*!< Whether its subitems show. */
-  uint32 outline_level() const;
+  std::uint32_t outline_level() const;
   /*!< Its level in an outline. */
-  void set_outline_level(uint32 level);
+  void set_outline_level(std::uint32_t level);
   /*!< Its level in an outline. */
 
  private:
   friend class ListView;
   friend class OutlineListView;
 
-  static uint64 next_serial();
+  static std::uint64_t next_serial();
   bool has_subitems() const;
   bool is_item_visible() const;
   void set_item_visible(bool visible);
@@ -106,13 +106,13 @@ class NGUI_EXPORT ListItem {
   float top_ = 0;
   float width_ = 0;
   float height_ = 0;
-  uint32 level_;
+  std::uint32_t level_;
   bool selected_ = false;
   bool enabled_ = true;
   bool expanded_;
   bool has_subitems_ = false;
   bool visible_ = true;
-  const uint64 serial_ = next_serial();
+  const std::uint64_t serial_ = next_serial();
   // NewGUI: unique in the process, never reused, so
   // that an item is found again after a hook that may
   // have destroyed it: a new item may get its address

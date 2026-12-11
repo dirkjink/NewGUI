@@ -94,18 +94,18 @@ BRect screen_bounds(const BView* menu) {
 
 // The first character of \a bytes, as Haiku's BUnicodeChar::FromUTF8(), in
 // lower case for ASCII letters (the case of the triggers).
-uint32 trigger_of(std::string_view bytes) {
+std::uint32_t trigger_of(std::string_view bytes) {
   if (bytes.empty()) {
     return 0;
   }
   const auto lead = static_cast<unsigned char>(bytes[0]);
   if (lead < 0x80) {
-    return static_cast<uint32>((lead >= 'A' && lead <= 'Z') ? lead - 'A' + 'a'
-                                                            : lead);
+    return static_cast<std::uint32_t>(
+        (lead >= 'A' && lead <= 'Z') ? lead - 'A' + 'a' : lead);
   }
 
   std::size_t length = 0;
-  uint32 c = 0;
+  std::uint32_t c = 0;
   if ((lead & 0xe0) == 0xc0) {
     length = 2;
     c = lead & 0x1fu;
@@ -138,8 +138,8 @@ bool MenuTracker::is_tracking() const { return tracking_; }
 
 std::weak_ptr<bool> MenuTracker::alive() const { return alive_; }
 
-void MenuTracker::start(int32 menu_index, bool sticky, bool /* show_menu*/,
-                        const gfx::Rect* special_rect,
+void MenuTracker::start(std::int32_t menu_index, bool sticky,
+                        bool /* show_menu*/, const gfx::Rect* special_rect,
                         std::optional<gfx::Point> screen,
                         std::uint32_t buttons) {
   BWindow* window = bar_ != nullptr ? bar_->Window() : nullptr;
@@ -739,12 +739,12 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
 
     default: {
       if (menu->are_triggers_enabled()) {
-        const uint32 trigger = trigger_of(bytes);
+        const std::uint32_t trigger = trigger_of(bytes);
         // NewGUI: of a menu bar the items that fit (the others have
         // their stand-ins in the overflow menu)
-        const int32 count =
+        const std::int32_t count =
             menu == bar_ ? bar_->visible_count() : menu->count_items();
-        for (int32 i = count; i-- > 0;) {
+        for (std::int32_t i = count; i-- > 0;) {
           widgets::MenuItem* item = menu->item_at(i);
           if (item->trigger_index_ < 0 || item->trigger_ != trigger) {
             continue;
@@ -787,17 +787,17 @@ widgets::MenuItem* MenuTracker::next_item(const widgets::Menu* menu,
                                           bool forward) const {
   // NewGUI: of a menu bar the items that fit, then "»"
   const bool overflow = menu == bar_ && bar_->has_overflow();
-  const int32 num_items =
+  const std::int32_t num_items =
       overflow ? bar_->visible_count() + 1 : menu->count_items();
   if (num_items == 0) {
     return nullptr;
   }
-  const auto item_at = [&](int32 at) {
+  const auto item_at = [&](std::int32_t at) {
     return overflow && at == num_items - 1 ? bar_->overflow_item_.get()
                                            : menu->item_at(at);
   };
 
-  int32 index = -1;
+  std::int32_t index = -1;
   if (overflow && item == bar_->overflow_item_.get()) {
     index = num_items - 1;
   } else {
@@ -809,7 +809,7 @@ widgets::MenuItem* MenuTracker::next_item(const widgets::Menu* menu,
   }
   // NewGUI: one round more without a selected item, so that the last
   // item is reached too
-  int32 loop_count = index < 0 ? num_items + 1 : num_items;
+  std::int32_t loop_count = index < 0 ? num_items + 1 : num_items;
 
   while (--loop_count) {
     // Cycle through menu items in the given direction...

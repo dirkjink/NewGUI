@@ -99,10 +99,10 @@ class NGUI_EXPORT Alert : public BWindow {
   /*!< How its buttons are spaced (before go()). */
   void set_button_width(BButtonWidth width);
   /*!< How wide its buttons are (before go()). */
-  void set_shortcut(int32 button_index, char key);
+  void set_shortcut(std::int32_t button_index, char key);
   /*!< \a key presses button \a button_index, e.g.
        keys::kEscape for "Cancel". */
-  char shortcut(int32 button_index) const;
+  char shortcut(std::int32_t button_index) const;
   /*!< The key of a button, 0 if none. */
 
   static std::expected<BMessenger, Error> go(
@@ -113,7 +113,8 @@ class NGUI_EXPORT Alert : public BWindow {
        pressed, \a invoker's message goes out with its
        index in "which". InvalidArgument without buttons. */
   static std::expected<BMessenger, Error> go(
-      std::unique_ptr<Alert> alert, std::function<void(int32 which)> done);
+      std::unique_ptr<Alert> alert,
+      std::function<void(std::int32_t which)> done);
   /*!< The same with a callback; \a done runs on the
        alert's thread, so send a message to reach a
        window. */
@@ -123,9 +124,9 @@ class NGUI_EXPORT Alert : public BWindow {
 
   void add_button(std::string_view label, char key = 0);
   /*!< Adds a button, which becomes the default button. */
-  int32 count_buttons() const;
+  std::int32_t count_buttons() const;
   /*!< The number of buttons. */
-  Button* button_at(int32 index) const;
+  Button* button_at(std::int32_t index) const;
   /*!< Button \a index, or nullptr. */
   TextView* text_view() const;
   /*!< The view that shows the text. */
@@ -143,7 +144,7 @@ class NGUI_EXPORT Alert : public BWindow {
   void init(std::string_view text, std::string_view button1,
             std::string_view button2, std::string_view button3,
             BButtonWidth width, ButtonSpacing spacing, AlertType type);
-  Button* create_button(int32 which, std::string_view label);
+  Button* create_button(std::int32_t which, std::string_view label);
   void create_type_icon();
   void prepare(const gfx::Rect* parent_frame);
   gfx::Point position_in(const gfx::Rect& frame) const;
@@ -159,7 +160,7 @@ class NGUI_EXPORT Alert : public BWindow {
   ButtonSpacing button_spacing_ = ButtonSpacing::even;
   BButtonWidth button_width_ = BButtonWidth::AsUsual;
   std::unique_ptr<BInvoker> invoker_;
-  std::function<void(int32)> done_;
+  std::function<void(std::int32_t)> done_;
   bool reported_ = false;
 };
 

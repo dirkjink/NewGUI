@@ -49,13 +49,13 @@ class SplitLayout::ItemLayoutInfo {
 
 class SplitLayout::ValueRange {
  public:
-  int32 sum_value;  // including spacing
-  int32 previous_min;
-  int32 previous_max;
-  int32 previous_size;
-  int32 next_min;
-  int32 next_max;
-  int32 next_size;
+  std::int32_t sum_value;  // including spacing
+  std::int32_t previous_min;
+  std::int32_t previous_max;
+  std::int32_t previous_size;
+  std::int32_t next_min;
+  std::int32_t next_max;
+  std::int32_t next_size;
 };
 
 class SplitLayout::SplitterItem : public LayoutItem {
@@ -184,8 +184,8 @@ LayoutItem* SplitLayout::add_view(std::unique_ptr<BView> child, float weight) {
   return add_view(-1, std::move(child), weight);
 }
 
-LayoutItem* SplitLayout::add_view(int32 index, std::unique_ptr<BView> child,
-                                  float weight) {
+LayoutItem* SplitLayout::add_view(std::int32_t index,
+                                  std::unique_ptr<BView> child, float weight) {
   LayoutItem* item = add_view(index, std::move(child));
   if (item) {
     set_item_weight(item, weight);
@@ -199,7 +199,8 @@ LayoutItem* SplitLayout::add_item(std::unique_ptr<LayoutItem> item,
   return add_item(-1, std::move(item), weight);
 }
 
-LayoutItem* SplitLayout::add_item(int32 index, std::unique_ptr<LayoutItem> item,
+LayoutItem* SplitLayout::add_item(std::int32_t index,
+                                  std::unique_ptr<LayoutItem> item,
                                   float weight) {
   LayoutItem* added = add_item(index, std::move(item));
   if (added) {
@@ -209,7 +210,7 @@ LayoutItem* SplitLayout::add_item(int32 index, std::unique_ptr<LayoutItem> item,
   return added;
 }
 
-float SplitLayout::item_weight(int32 index) const {
+float SplitLayout::item_weight(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
     return 0;
   }
@@ -224,7 +225,8 @@ float SplitLayout::item_weight(LayoutItem* item) const {
   return 0;
 }
 
-void SplitLayout::set_item_weight(int32 index, float weight, bool invalidate) {
+void SplitLayout::set_item_weight(std::int32_t index, float weight,
+                                  bool invalidate) {
   if (index < 0 || index >= count_items()) {
     return;
   }
@@ -237,7 +239,7 @@ void SplitLayout::set_item_weight(int32 index, float weight, bool invalidate) {
         std::find(visible_items_.begin(), visible_items_.end(), item);
     if (found != visible_items_.end()) {
       const auto visible_index =
-          static_cast<int32>(found - visible_items_.begin());
+          static_cast<std::int32_t>(found - visible_items_.begin());
       if (orientation_ == BOrientation::Horizontal) {
         horizontal_layouter_->set_weight(visible_index, weight);
       } else {
@@ -257,7 +259,7 @@ void SplitLayout::set_item_weight(LayoutItem* item, float weight) {
   }
 }
 
-bool SplitLayout::is_collapsible(int32 index) const {
+bool SplitLayout::is_collapsible(std::int32_t index) const {
   // NewGUI: false for an invalid index (Haiku crashed)
   ItemLayoutInfo* info = item_layout_info(item_at(index));
   return info != nullptr && info->is_collapsible;
@@ -267,24 +269,25 @@ void SplitLayout::set_collapsible(bool collapsible) {
   set_collapsible(0, count_items() - 1, collapsible);
 }
 
-void SplitLayout::set_collapsible(int32 index, bool collapsible) {
+void SplitLayout::set_collapsible(std::int32_t index, bool collapsible) {
   set_collapsible(index, index, collapsible);
 }
 
-void SplitLayout::set_collapsible(int32 first, int32 last, bool collapsible) {
-  for (int32 i = first; i <= last; i++) {
+void SplitLayout::set_collapsible(std::int32_t first, std::int32_t last,
+                                  bool collapsible) {
+  for (std::int32_t i = first; i <= last; i++) {
     if (ItemLayoutInfo* info = item_layout_info(item_at(i))) {
       info->is_collapsible = collapsible;
     }
   }
 }
 
-bool SplitLayout::is_item_collapsed(int32 index) const {
+bool SplitLayout::is_item_collapsed(std::int32_t index) const {
   ItemLayoutInfo* info = item_layout_info(item_at(index));
   return info != nullptr && !info->is_visible;
 }
 
-void SplitLayout::set_item_collapsed(int32 index, bool collapsed) {
+void SplitLayout::set_item_collapsed(std::int32_t index, bool collapsed) {
   if (LayoutItem* item = item_at(index)) {
     item->set_visible(!collapsed);
 
@@ -347,7 +350,7 @@ void SplitLayout::do_layout() {
   // or remove items, and a layout in progress takes no invalidation. When
   // the count changed, the layout is computed anew and the items are
   // placed again, in max_layout_passes passes at most.
-  for (int32 pass = 0; pass < max_layout_passes; pass++) {
+  for (std::int32_t pass = 0; pass < max_layout_passes; pass++) {
     if (pass > 0) {
       layout_invalidated(false);
     }
@@ -401,8 +404,8 @@ bool SplitLayout::place_items() {
 
   // NewGUI: the placing stops when a frame hook changed the count of the
   // items (see do_layout())
-  const int32 item_count = count_items();
-  for (int32 i = 0; i < item_count; i++) {
+  const std::int32_t item_count = count_items();
+  for (std::int32_t i = 0; i < item_count; i++) {
     if (count_items() != item_count) {
       return false;
     }
@@ -432,7 +435,7 @@ bool SplitLayout::place_items() {
       continue;
     }
     const auto visible_index =
-        static_cast<int32>(found - visible_items_.begin());
+        static_cast<std::int32_t>(found - visible_items_.begin());
 
     // get the dimensions of the item
     float width = horizontal_layout_info_->element_size(visible_index);
@@ -452,7 +455,7 @@ bool SplitLayout::place_items() {
   return count_items() == item_count;
 }
 
-gfx::Rect SplitLayout::splitter_item_frame(int32 index) const {
+gfx::Rect SplitLayout::splitter_item_frame(std::int32_t index) const {
   if (SplitterItem* item = splitter_item_at(index)) {
     return item->frame();
   }
@@ -479,7 +482,7 @@ bool SplitLayout::start_dragging_splitter(gfx::Point point) {
     return false;
   }
 
-  int32 index = -1;
+  std::int32_t index = -1;
   if (splitter_item_at(point, &index) != nullptr) {
     dragging_start_point_ = owner()->ConvertToScreen(point);
     dragging_start_value_ = splitter_value(index);
@@ -499,11 +502,11 @@ bool SplitLayout::drag_splitter(gfx::Point point) {
 
   point = owner()->ConvertToScreen(point);
 
-  int32 value_diff;
+  std::int32_t value_diff;
   if (orientation_ == BOrientation::Horizontal) {
-    value_diff = int32(point.x - dragging_start_point_.x);
+    value_diff = std::int32_t(point.x - dragging_start_point_.x);
   } else {
-    value_diff = int32(point.y - dragging_start_point_.y);
+    value_diff = std::int32_t(point.y - dragging_start_point_.y);
   }
 
   return set_splitter_value(dragging_splitter_index_,
@@ -523,9 +526,11 @@ bool SplitLayout::stop_dragging_splitter() {
   return true;
 }
 
-int32 SplitLayout::dragged_splitter() const { return dragging_splitter_index_; }
+std::int32_t SplitLayout::dragged_splitter() const {
+  return dragging_splitter_index_;
+}
 
-bool SplitLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
+bool SplitLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   // NewGUI: the splitter being dragged may now be another one; the drag
   // ends (Haiku went on with the index)
   dragging_splitter_index_ = -1;
@@ -544,7 +549,7 @@ bool SplitLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
   return true;
 }
 
-void SplitLayout::item_removed(LayoutItem* item, int32 /* fromIndex*/) {
+void SplitLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
   // NewGUI: the splitter being dragged or its neighbors may be gone; the
   // drag ends (Haiku went on with the index)
   dragging_splitter_index_ = -1;
@@ -567,10 +572,10 @@ void SplitLayout::invalidate_cached_height_for_width() {
   height_for_width_vertical_layouter_width_ = -2;
 }
 
-SplitLayout::SplitterItem* SplitLayout::splitter_item_at(gfx::Point point,
-                                                         int32* index) const {
-  const auto splitter_count = static_cast<int32>(splitter_items_.size());
-  for (int32 i = 0; i < splitter_count; i++) {
+SplitLayout::SplitterItem* SplitLayout::splitter_item_at(
+    gfx::Point point, std::int32_t* index) const {
+  const auto splitter_count = static_cast<std::int32_t>(splitter_items_.size());
+  for (std::int32_t i = 0; i < splitter_count; i++) {
     SplitterItem* split_item = splitter_item_at(i);
     gfx::Rect frame = split_item->frame();
     if (frame.contains(point)) {
@@ -583,20 +588,22 @@ SplitLayout::SplitterItem* SplitLayout::splitter_item_at(gfx::Point point,
   return nullptr;
 }
 
-SplitLayout::SplitterItem* SplitLayout::splitter_item_at(int32 index) const {
-  if (index < 0 || index >= static_cast<int32>(splitter_items_.size())) {
+SplitLayout::SplitterItem* SplitLayout::splitter_item_at(
+    std::int32_t index) const {
+  if (index < 0 || index >= static_cast<std::int32_t>(splitter_items_.size())) {
     return nullptr;
   }
   return splitter_items_[static_cast<std::size_t>(index)].get();
 }
 
-void SplitLayout::get_splitter_value_range(int32 index, ValueRange& range) {
+void SplitLayout::get_splitter_value_range(std::int32_t index,
+                                           ValueRange& range) {
   ItemLayoutInfo* previous_info = item_layout_info(item_at(index));
   ItemLayoutInfo* next_info = item_layout_info(item_at(index + 1));
 
   // NewGUI: pixel counts (Haiku: distances + 1), within [0,
   // size_unlimited] as the layouters count them (Haiku cast to int32)
-  const int32 unlimited = (int32)size_unlimited;
+  const std::int32_t unlimited = (std::int32_t)size_unlimited;
   if (orientation_ == BOrientation::Horizontal) {
     range.previous_min = layouter_size(previous_info->min.w);
     range.previous_max = layouter_size(previous_info->max.w, unlimited);
@@ -615,20 +622,21 @@ void SplitLayout::get_splitter_value_range(int32 index, ValueRange& range) {
 
   range.sum_value = range.previous_size + range.next_size;
   if (previous_info->is_visible) {
-    range.sum_value += (int32)spacing();
+    range.sum_value += (std::int32_t)spacing();
   }
   if (next_info->is_visible) {
-    range.sum_value += (int32)spacing();
+    range.sum_value += (std::int32_t)spacing();
   }
 }
 
-int32 SplitLayout::splitter_value(int32 index) const {
+std::int32_t SplitLayout::splitter_value(std::int32_t index) const {
   ItemLayoutInfo* info = item_layout_info(item_at(index));
   if (info && info->is_visible) {
     if (orientation_ == BOrientation::Horizontal) {
-      return (int32)info->layout_frame.width() + (int32)spacing();
+      return (std::int32_t)info->layout_frame.width() + (std::int32_t)spacing();
     } else {
-      return (int32)info->layout_frame.height() + (int32)spacing();
+      return (std::int32_t)info->layout_frame.height() +
+             (std::int32_t)spacing();
     }
   } else {
     return 0;
@@ -686,7 +694,7 @@ void SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
   }
 }
 
-bool SplitLayout::set_splitter_value(int32 index, int32 value) {
+bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
   // if both items are collapsed, nothing can be dragged
   LayoutItem* previous_item = item_at(index);
   LayoutItem* next_item = item_at(index + 1);
@@ -699,15 +707,15 @@ bool SplitLayout::set_splitter_value(int32 index, int32 value) {
     return false;
   }
 
-  const auto gap = (int32)spacing();
+  const auto gap = (std::int32_t)spacing();
 
   ValueRange range;
   get_splitter_value_range(index, range);
 
   value = std::max(std::min(value, range.sum_value), -gap);
 
-  int32 previous_size = value - gap;
-  int32 next_size = range.sum_value - value - gap;
+  std::int32_t previous_size = value - gap;
+  std::int32_t next_size = range.sum_value - value - gap;
 
   // Note: While this collapsed-check is mathematically correct (i.e. we
   // collapse an item, if it would become smaller than half its minimum
@@ -735,7 +743,7 @@ bool SplitLayout::set_splitter_value(int32 index, int32 value) {
   if (previous_collapsed || next_collapsed) {
     // one collapsed item -- check whether that violates the constraints
     // of the other one
-    int32 available_space = range.sum_value - gap;
+    std::int32_t available_space = range.sum_value - gap;
     if (previous_collapsed) {
       if (available_space < range.next_min ||
           available_space > range.next_max) {
@@ -758,7 +766,7 @@ bool SplitLayout::set_splitter_value(int32 index, int32 value) {
 
     if (range.previous_min + range.next_min + 2 * gap > range.sum_value) {
       // we don't have enough space to uncollapse both items
-      int32 available_space = range.sum_value - gap;
+      std::int32_t available_space = range.sum_value - gap;
       if (previous_size < next_size && available_space >= range.next_min &&
           available_space <= range.next_max &&
           previous_info
@@ -816,7 +824,7 @@ bool SplitLayout::set_splitter_value(int32 index, int32 value) {
   // compute the size for one collapsed item; for none collapsed item we
   // already have correct values
   if (previous_collapsed || next_collapsed) {
-    int32 available_space = range.sum_value - gap;
+    std::int32_t available_space = range.sum_value - gap;
     if (previous_collapsed) {
       previous_size = 0;
       next_size = available_space;
@@ -826,17 +834,18 @@ bool SplitLayout::set_splitter_value(int32 index, int32 value) {
     }
   }
 
-  int32 new_value = previous_size + (previous_collapsed ? 0 : gap);
+  std::int32_t new_value = previous_size + (previous_collapsed ? 0 : gap);
   if (new_value == dragging_current_value_) {
     // nothing changed
     return false;
   }
 
   // something changed: we need to recompute the layout
-  int32 base_offset = -dragging_current_value_;
+  std::int32_t base_offset = -dragging_current_value_;
   // offset to the current splitter position
-  int32 splitter_offset = base_offset + new_value;
-  int32 next_offset = splitter_offset + (int32)splitter_size_ + gap;
+  std::int32_t splitter_offset = base_offset + new_value;
+  std::int32_t next_offset =
+      splitter_offset + (std::int32_t)splitter_size_ + gap;
 
   // NewGUI: half-open frames
   gfx::Rect splitter_frame(splitter_info->layout_frame);
@@ -915,8 +924,8 @@ SplitLayout::ItemLayoutInfo* SplitLayout::item_layout_info(
 }
 
 void SplitLayout::update_splitter_weights() {
-  int32 count = count_items();
-  for (int32 i = 0; i < count; i++) {
+  std::int32_t count = count_items();
+  for (std::int32_t i = 0; i < count; i++) {
     float weight;
     if (orientation_ == BOrientation::Horizontal) {
       weight = item_layout_info(item_at(i))->layout_frame.width();
@@ -948,8 +957,8 @@ void SplitLayout::validate_min_max() {
   invalidate_cached_height_for_width();
 
   // filter the visible items
-  int32 item_count = count_items();
-  for (int32 i = 0; i < item_count; i++) {
+  std::int32_t item_count = count_items();
+  for (std::int32_t i = 0; i < item_count; i++) {
     LayoutItem* item = item_at(i);
     if (item->is_visible()) {
       visible_items_.push_back(item);
@@ -962,7 +971,7 @@ void SplitLayout::validate_min_max() {
       height_for_width_items_.push_back(item);
     }
   }
-  item_count = static_cast<int32>(visible_items_.size());
+  item_count = static_cast<std::int32_t>(visible_items_.size());
 
   // create the layouters
   std::unique_ptr<Layouter> item_layouter =
@@ -978,7 +987,7 @@ void SplitLayout::validate_min_max() {
 
   // tell the layouters about our constraints
   if (item_count > 0) {
-    for (int32 i = 0; i < item_count; i++) {
+    for (std::int32_t i = 0; i < item_count; i++) {
       LayoutItem* item = visible_items_[static_cast<std::size_t>(i)];
       gfx::Size min = item->min_size();
       gfx::Size max = item->max_size();
@@ -1050,7 +1059,8 @@ void SplitLayout::internal_get_height_for_width(float width, bool real_layout,
       const auto found =
           std::find(visible_items_.begin(), visible_items_.end(), item);
       if (found != visible_items_.end()) {
-        const auto index = static_cast<int32>(found - visible_items_.begin());
+        const auto index =
+            static_cast<std::int32_t>(found - visible_items_.begin());
         float item_min_height, item_max_height, item_preferred_height;
         item->get_height_for_width(horizontal_layout_info->element_size(index),
                                    &item_min_height, &item_max_height,

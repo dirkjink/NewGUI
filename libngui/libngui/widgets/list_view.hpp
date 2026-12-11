@@ -103,18 +103,18 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
 
   virtual bool add_item(std::unique_ptr<ListItem> item);
   /*!< Appends \a item. */
-  virtual bool add_item(std::unique_ptr<ListItem> item, int32 at_index);
+  virtual bool add_item(std::unique_ptr<ListItem> item, std::int32_t at_index);
   /*!< Inserts \a item at \a at_index. */
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items,
-                        int32 at_index);
+                        std::int32_t at_index);
   /*!< Inserts \a items at \a at_index. */
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items);
   /*!< Appends \a items. */
-  virtual std::unique_ptr<ListItem> remove_item(int32 index);
+  virtual std::unique_ptr<ListItem> remove_item(std::int32_t index);
   /*!< Takes item \a index out and gives it back. */
   virtual std::unique_ptr<ListItem> remove_item(ListItem* item);
   /*!< Takes \a item out and gives it back. */
-  virtual bool remove_items(int32 index, int32 count);
+  virtual bool remove_items(std::int32_t index, std::int32_t count);
   /*!< Takes \a count items out and destroys them. */
 
   virtual void set_selection_message(std::unique_ptr<BMessage> message);
@@ -123,11 +123,11 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   /*!< Sent when it is invoked (BInvoker's message). */
   BMessage* selection_message() const;
   /*!< The selection message, or nullptr. */
-  uint32 selection_command() const;
+  std::uint32_t selection_command() const;
   /*!< Its what, or 0. */
   BMessage* invocation_message() const;
   /*!< The invocation message, or nullptr. */
-  uint32 invocation_command() const;
+  std::uint32_t invocation_command() const;
   /*!< Its what, or 0. */
 
   virtual void set_list_type(ListViewType type);
@@ -135,11 +135,11 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   ListViewType list_type() const;
   /*!< Single or multiple selection. */
 
-  ListItem* item_at(int32 index) const;
+  ListItem* item_at(std::int32_t index) const;
   /*!< Item \a index, or nullptr. */
-  int32 index_of(gfx::Point point) const;
+  std::int32_t index_of(gfx::Point point) const;
   /*!< The item at \a point, or -1. */
-  int32 index_of(const ListItem* item) const;
+  std::int32_t index_of(const ListItem* item) const;
   /*!< The index of \a item, or -1. */
   ListItem* first_item() const;
   /*!< The first item, or nullptr. */
@@ -147,7 +147,7 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   /*!< The last item, or nullptr. */
   bool has_item(const ListItem* item) const;
   /*!< Whether \a item is in the list. */
-  int32 count_items() const;
+  std::int32_t count_items() const;
   /*!< The number of items. */
   std::span<const std::unique_ptr<ListItem>> items() const;
   /*!< All items in order (Haiku's Items(), the array of
@@ -161,7 +161,7 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
        true; \a function may add and remove items, the
        walk goes on at the next index. */
 
-  void invalidate_item(int32 index);
+  void invalidate_item(std::int32_t index);
   /*!< Redraws item \a index. */
 
   void set_sidebar(bool sidebar);
@@ -177,19 +177,19 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
        it as: ListKind::list or Outline, as a sidebar
        sidebar_list or sidebar_outline. */
   using BView::ScrollTo;
-  void ScrollTo(int32 index);
+  void ScrollTo(std::int32_t index);
   /*!< Scrolls so that item \a index is visible. */
   void scroll_to_selection();
   /*!< Scrolls to the first selected item. */
 
-  void select(int32 index, bool extend = false);
+  void select(std::int32_t index, bool extend = false);
   /*!< Selects item \a index; without \a extend the others
        lose their selection. */
-  void select(int32 from, int32 to, bool extend = false);
+  void select(std::int32_t from, std::int32_t to, bool extend = false);
   /*!< Selects the items \a from to \a to. */
-  bool is_item_selected(int32 index) const;
+  bool is_item_selected(std::int32_t index) const;
   /*!< Whether item \a index is selected. */
-  int32 current_selection(int32 index = 0) const;
+  std::int32_t current_selection(std::int32_t index = 0) const;
   /*!< The \a index-th selected item, or -1. */
   std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
   /*!< Sends \a message (or the invocation message) with
@@ -208,9 +208,9 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
 
   void deselect_all();
   /*!< Deselects all items. */
-  void deselect_except(int32 except_from, int32 except_to);
+  void deselect_except(std::int32_t except_from, std::int32_t except_to);
   /*!< Deselects all items but these. */
-  void deselect(int32 index);
+  void deselect(std::int32_t index);
   /*!< Deselects item \a index. */
   virtual void selection_changed();
   /*!< Hook: the selection changed. It may change the
@@ -219,7 +219,8 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
        out). Should the hook select that item again, it
        still leaves, deselected, and the hook is called
        once more. */
-  virtual bool initiate_drag(gfx::Point where, int32 index, bool was_selected);
+  virtual bool initiate_drag(gfx::Point where, std::int32_t index,
+                             bool was_selected);
   /*!< Hook: the mouse was pressed on item \a index at
        \a where (\a was_selected: it was selected before)
        and moved 5 pixels away. A list that drags its items
@@ -230,15 +231,15 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   virtual void sort_items(int (*compare)(const ListItem*, const ListItem*));
   /*!< Sorts the items by \a compare (less than 0: the
        first comes first); deselects all. */
-  bool swap_items(int32 a, int32 b);
+  bool swap_items(std::int32_t a, std::int32_t b);
   /*!< Swaps two items. */
-  bool move_item(int32 from, int32 to);
+  bool move_item(std::int32_t from, std::int32_t to);
   /*!< Moves an item. */
-  std::unique_ptr<ListItem> replace_item(int32 index,
+  std::unique_ptr<ListItem> replace_item(std::int32_t index,
                                          std::unique_ptr<ListItem> item);
   /*!< Puts \a item in place of item \a index and gives
        that back; nullptr if \a index is invalid. */
-  gfx::Rect item_frame(int32 index);
+  gfx::Rect item_frame(std::int32_t index);
   /*!< Where item \a index is drawn. */
 
   // Accessibility
@@ -250,7 +251,7 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   /*!< Its items: list_item, the text of a StringItem as name,
        Selected, Disabled; Click. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, accessibility::AccessibleAction action,
+      std::int32_t index, accessibility::AccessibleAction action,
       const BMessage& data) override;
   /*!< Click selects the item (alone), as a click does. */
 
@@ -265,8 +266,8 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
 
   /*! Its arguments (Haiku's MiscData, without the union). */
   struct MiscData {
-    int32 a; /*!< Index (replace), from (move), a (swap). */
-    int32 b; /*!< to (move), b (swap). */
+    std::int32_t a; /*!< Index (replace), from (move), a (swap). */
+    std::int32_t b; /*!< to (move), b (swap). */
     std::unique_ptr<ListItem> item;
     /*!< The new item (replace); the old one afterwards. */
   };
@@ -286,8 +287,8 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   // What MouseDown() starts (Haiku's track_data).
   struct TrackData {
     gfx::Point drag_start;
-    int32 item_index;
-    uint32 selected_click_count;
+    std::int32_t item_index;
+    std::uint32_t selected_click_count;
     bool is_active;
     bool was_selected;
     std::optional<Clock::Time> last_click_time;
@@ -298,29 +299,29 @@ class NGUI_EXPORT ListView : public BView, public BInvoker {
   look::ControlStateFlags row_flags(const ListItem* item) const;
   void init_object(ListViewType type);
   void fixup_scroll_bar();
-  void invalidate_from(int32 index);
+  void invalidate_from(std::int32_t index);
   void update_items();
-  bool do_select(int32 index, bool extend);
-  bool do_select(int32 from, int32 to, bool extend);
-  bool do_deselect(int32 index);
-  bool deselect_all_except(int32 except_from, int32 except_to);
-  int32 calc_first_selected(int32 after);
-  int32 calc_last_selected(int32 before);
+  bool do_select(std::int32_t index, bool extend);
+  bool do_select(std::int32_t from, std::int32_t to, bool extend);
+  bool do_deselect(std::int32_t index);
+  bool deselect_all_except(std::int32_t except_from, std::int32_t except_to);
+  std::int32_t calc_first_selected(std::int32_t after);
+  std::int32_t calc_last_selected(std::int32_t before);
   void update_selection_range();
   void notify_selection();
-  bool do_swap_items(int32 a, int32 b);
-  bool do_move_item(int32 from, int32 to);
-  std::unique_ptr<ListItem> do_replace_item(int32 index,
+  bool do_swap_items(std::int32_t a, std::int32_t b);
+  bool do_move_item(std::int32_t from, std::int32_t to);
+  std::unique_ptr<ListItem> do_replace_item(std::int32_t index,
                                             std::unique_ptr<ListItem> item);
-  void recalc_item_tops(int32 start, int32 end = -1);
-  void do_selection(int32 index);
+  void recalc_item_tops(std::int32_t start, std::int32_t end = -1);
+  void do_selection(std::int32_t index);
   BModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<ListItem>> list_;
   ListViewType list_type_ = ListViewType::single_selection;
-  int32 first_selected_ = -1;
-  int32 last_selected_ = -1;
-  int32 anchor_index_ = -1;
+  std::int32_t first_selected_ = -1;
+  std::int32_t last_selected_ = -1;
+  std::int32_t anchor_index_ = -1;
   std::unique_ptr<BMessage> select_message_;
   ScrollView* scroll_view_ = nullptr;
   TrackData track_;

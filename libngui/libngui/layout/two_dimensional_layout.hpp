@@ -73,10 +73,10 @@ class NGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
 
   /*! The cells an item covers. */
   struct Dimensions {
-    int32 x = 0;      /*!< First column. */
-    int32 y = 0;      /*!< First row. */
-    int32 width = 1;  /*!< Number of columns. */
-    int32 height = 1; /*!< Number of rows. */
+    std::int32_t x = 0;      /*!< First column. */
+    std::int32_t y = 0;      /*!< First row. */
+    std::int32_t width = 1;  /*!< Number of columns. */
+    std::int32_t height = 1; /*!< Number of rows. */
   };
 
   void layout_invalidated(bool children = false) override;
@@ -100,12 +100,12 @@ class NGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   virtual bool has_multi_row_items();
   /*!< Whether an item spans rows. */
 
-  virtual int32 internal_count_columns() = 0;
+  virtual std::int32_t internal_count_columns() = 0;
   /*!< The number of columns. */
-  virtual int32 internal_count_rows() = 0;
+  virtual std::int32_t internal_count_rows() = 0;
   /*!< The number of rows. */
   virtual void get_column_row_constraints(
-      BOrientation orientation, int32 index,
+      BOrientation orientation, std::int32_t index,
       ColumnRowConstraints* constraints) = 0;
   /*!< The constraints of column or row \a index. */
   virtual void get_item_dimensions(LayoutItem* item,

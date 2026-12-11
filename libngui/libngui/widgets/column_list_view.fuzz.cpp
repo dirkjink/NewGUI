@@ -47,7 +47,7 @@ struct Shown {
 void collect(const ngui::widgets::ColumnListView& list,
              ngui::widgets::Row* parent, bool visible,
              std::vector<Shown>* rows) {
-  for (ngui::int32 i = 0; i < list.count_rows(parent); i++) {
+  for (std::int32_t i = 0; i < list.count_rows(parent); i++) {
     ngui::widgets::Row* row = list.row_at(i, parent);
     rows->push_back({row, parent, visible});
     collect(list, row, visible && row->is_expanded(), rows);
@@ -108,7 +108,8 @@ NGUI_FUZZ_TARGET(ColumnListView) {
         (void)list.add_row(make_row(arg));
         break;
       case 1:
-        (void)list.add_row(make_row(arg), static_cast<ngui::int32>(op / 16) - 1,
+        (void)list.add_row(make_row(arg),
+                           static_cast<std::int32_t>(op / 16) - 1,
                            (op & 0x80) != 0 ? other : nullptr);
         break;
       case 2:

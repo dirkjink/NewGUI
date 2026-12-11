@@ -86,15 +86,16 @@ class LayoutItem;
 */
 class NGUI_EXPORT LayoutUtils {
  public:
-  static int32 add_sizes_int32(int32 a, int32 b);
+  static std::int32_t add_sizes_int32(std::int32_t a, std::int32_t b);
   /*!< \a a + \a b, at most size_unlimited. */
-  static int32 add_sizes_int32(int32 a, int32 b, int32 c);
+  static std::int32_t add_sizes_int32(std::int32_t a, std::int32_t b,
+                                      std::int32_t c);
   /*!< \a a + \a b + \a c, at most size_unlimited. */
   static float add_distances(float a, float b);
   /*!< \a a + \a b, at most size_unlimited. */
   static float add_distances(float a, float b, float c);
   /*!< \a a + \a b + \a c, at most size_unlimited. */
-  static int32 subtract_sizes_int32(int32 a, int32 b);
+  static std::int32_t subtract_sizes_int32(std::int32_t a, std::int32_t b);
   /*!< \a a - \a b, at least 0. */
   static float subtract_distances(float a, float b);
   /*!< \a a - \a b, at least 0. */

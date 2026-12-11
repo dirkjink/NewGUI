@@ -28,18 +28,18 @@ namespace ngui::layout {
 
 namespace {
 // flags for our state
-const uint32 layout_invalid = 0x80000000UL;        // needs layout
-const uint32 layout_cache_invalid = 0x40000000UL;  // needs recalculation
-const uint32 layout_required = 0x20000000UL;       // needs layout
-const uint32 layout_in_progress = 0x10000000UL;
-const uint32 layout_all_clear = 0UL;
+const std::uint32_t layout_invalid = 0x80000000UL;        // needs layout
+const std::uint32_t layout_cache_invalid = 0x40000000UL;  // needs recalculation
+const std::uint32_t layout_required = 0x20000000UL;       // needs layout
+const std::uint32_t layout_in_progress = 0x10000000UL;
+const std::uint32_t layout_all_clear = 0UL;
 
 // handy masks to check various states
-const uint32 layout_invalidation_illegal =
+const std::uint32_t layout_invalidation_illegal =
     layout_cache_invalid | layout_in_progress;
-const uint32 layout_necessary =
+const std::uint32_t layout_necessary =
     layout_invalid | layout_required | layout_cache_invalid;
-const uint32 relayout_not_ok = layout_invalid | layout_in_progress;
+const std::uint32_t relayout_not_ok = layout_invalid | layout_in_progress;
 }  // namespace
 
 Layout::Layout()
@@ -54,7 +54,7 @@ Layout::~Layout() {
   // NewGUI: remaining items are destroyed; their views stay children of
   // the target. Subclass hooks are not called any more, as in Haiku.
   target_ = nullptr;
-  for (int32 i = count_items() - 1; i >= 0; i--) {
+  for (std::int32_t i = count_items() - 1; i >= 0; i--) {
     (void)remove_item(i);
   }
 }
@@ -69,7 +69,7 @@ LayoutItem* Layout::add_view(std::unique_ptr<BView> child) {
   return add_view(-1, std::move(child));
 }
 
-LayoutItem* Layout::add_view(int32 index, std::unique_ptr<BView> child) {
+LayoutItem* Layout::add_view(std::int32_t index, std::unique_ptr<BView> child) {
   if (!target_ || !child) {
     return nullptr;
   }
@@ -81,7 +81,7 @@ LayoutItem* Layout::add_view(int32 index, std::unique_ptr<BView> child) {
 
 LayoutItem* Layout::add_view(BView* child) { return add_view(-1, child); }
 
-LayoutItem* Layout::add_view(int32 index, BView* child) {
+LayoutItem* Layout::add_view(std::int32_t index, BView* child) {
   if (child == nullptr) {
     return nullptr;
   }
@@ -108,7 +108,8 @@ LayoutItem* Layout::add_item(std::unique_ptr<LayoutItem> item) {
   return add_item(-1, std::move(item));
 }
 
-LayoutItem* Layout::add_item(int32 index, std::unique_ptr<LayoutItem> item) {
+LayoutItem* Layout::add_item(std::int32_t index,
+                             std::unique_ptr<LayoutItem> item) {
   if (!target_ || !item || index_of_item(item.get()) >= 0) {
     return nullptr;
   }
@@ -163,8 +164,8 @@ std::unique_ptr<BView> Layout::remove_view(BView* child) {
   }
 
   // a view can have any number of layout items - we need to remove them all
-  int32 remaining = (int32)child->fLayoutItems.size();
-  for (int32 i = count_items() - 1; i >= 0 && remaining > 0; i--) {
+  std::int32_t remaining = (std::int32_t)child->fLayoutItems.size();
+  for (std::int32_t i = count_items() - 1; i >= 0 && remaining > 0; i--) {
     if (item_at(i)->view() != child) {
       continue;
     }
@@ -180,11 +181,11 @@ std::unique_ptr<BView> Layout::remove_view(BView* child) {
 }
 
 std::unique_ptr<LayoutItem> Layout::remove_item(LayoutItem* item) {
-  int32 index = index_of_item(item);
+  std::int32_t index = index_of_item(item);
   return index >= 0 ? remove_item(index) : nullptr;
 }
 
-std::unique_ptr<LayoutItem> Layout::remove_item(int32 index) {
+std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }
@@ -210,25 +211,25 @@ std::unique_ptr<LayoutItem> Layout::remove_item(int32 index) {
   return item;
 }
 
-LayoutItem* Layout::item_at(int32 index) const {
+LayoutItem* Layout::item_at(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }
   return items_[static_cast<std::size_t>(index)].get();
 }
 
-int32 Layout::count_items() const { return (int32)items_.size(); }
+std::int32_t Layout::count_items() const { return (std::int32_t)items_.size(); }
 
-int32 Layout::index_of_item(const LayoutItem* item) const {
+std::int32_t Layout::index_of_item(const LayoutItem* item) const {
   for (std::size_t i = 0; i < items_.size(); i++) {
     if (items_[i].get() == item) {
-      return (int32)i;
+      return (std::int32_t)i;
     }
   }
   return -1;
 }
 
-int32 Layout::index_of_view(BView* child) const {
+std::int32_t Layout::index_of_view(BView* child) const {
   if (child == nullptr) {
     return -1;
   }
@@ -258,7 +259,7 @@ void Layout::invalidate_layout(bool children) {
   layout_invalidated(children);
 
   if (children) {
-    for (int32 i = count_items() - 1; i >= 0; i--) {
+    for (std::int32_t i = count_items() - 1; i >= 0; i--) {
       item_at(i)->invalidate_layout(children);
     }
   }
@@ -352,11 +353,11 @@ gfx::Rect Layout::layout_area() {
   return area;
 }
 
-bool Layout::item_added(LayoutItem* /* item*/, int32 /* at_index*/) {
+bool Layout::item_added(LayoutItem* /* item*/, std::int32_t /* at_index*/) {
   return true;
 }
 
-void Layout::item_removed(LayoutItem* /* item*/, int32 /* fromIndex*/) {}
+void Layout::item_removed(LayoutItem* /* item*/, std::int32_t /* fromIndex*/) {}
 
 void Layout::layout_invalidated(bool /* children*/) {}
 
@@ -390,7 +391,7 @@ void Layout::visibility_changed(bool show) {
     return;
   }
 
-  for (int32 i = count_items() - 1; i >= 0; i--) {
+  for (std::int32_t i = count_items() - 1; i >= 0; i--) {
     item_at(i)->ancestor_visibility_changed(show);
   }
 }
@@ -419,7 +420,7 @@ void Layout::set_target(BView* target) {
     target_ = nullptr;
 
     // remove and delete all items
-    for (int32 i = count_items() - 1; i >= 0; i--) {
+    for (std::int32_t i = count_items() - 1; i >= 0; i--) {
       (void)remove_item(i);
     }
 

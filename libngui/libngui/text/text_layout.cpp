@@ -73,34 +73,34 @@ std::string_view TextLayout::text() const { return text_; }
 
 const TextLayoutOptions& TextLayout::options() const { return options_; }
 
-int32 TextLayout::count_lines() const {
-  return static_cast<int32>(lines_.size());
+std::int32_t TextLayout::count_lines() const {
+  return static_cast<std::int32_t>(lines_.size());
 }
 
-const TextLayout::Line& TextLayout::line_at(int32 index) const {
+const TextLayout::Line& TextLayout::line_at(std::int32_t index) const {
   index = std::clamp(index, 0, count_lines() - 1);
   return lines_[static_cast<std::size_t>(index)].line;
 }
 
-int32 TextLayout::line_at_offset(std::size_t offset) const {
+std::int32_t TextLayout::line_at_offset(std::size_t offset) const {
   offset = std::min(offset, text_.size());
   const auto found =
       std::upper_bound(lines_.begin(), lines_.end(), offset,
                        [](std::size_t value, const LineData& data) {
                          return value < data.line.start;
                        });
-  return std::max(0, static_cast<int32>(found - lines_.begin()) - 1);
+  return std::max(0, static_cast<std::int32_t>(found - lines_.begin()) - 1);
 }
 
-int32 TextLayout::line_at_y(float y) const {
+std::int32_t TextLayout::line_at_y(float y) const {
   const auto found = std::upper_bound(
       lines_.begin(), lines_.end(), y,
       [](float value, const LineData& data) { return value < data.line.top; });
-  return std::clamp(static_cast<int32>(found - lines_.begin()) - 1, 0,
+  return std::clamp(static_cast<std::int32_t>(found - lines_.begin()) - 1, 0,
                     count_lines() - 1);
 }
 
-float TextLayout::line_height(int32 index) const {
+float TextLayout::line_height(std::int32_t index) const {
   index = std::clamp(index, 0, count_lines() - 1);
   const float next = index + 1 < count_lines()
                          ? lines_[static_cast<std::size_t>(index) + 1].line.top
@@ -108,7 +108,7 @@ float TextLayout::line_height(int32 index) const {
   return next - lines_[static_cast<std::size_t>(index)].line.top;
 }
 
-float TextLayout::baseline(int32 index) const {
+float TextLayout::baseline(std::int32_t index) const {
   const Line& line = line_at(index);
   return line.top + line.ascent + 1;
 }
@@ -123,7 +123,7 @@ float TextLayout::max_width() const {
   return width;
 }
 
-float TextLayout::alignment_offset(int32 index) const {
+float TextLayout::alignment_offset(std::int32_t index) const {
   if (options_.alignment != BHorizontalAlignment::Right &&
       options_.alignment != BHorizontalAlignment::Center) {
     return 0;
@@ -141,7 +141,7 @@ gfx::Point TextLayout::point_at(std::size_t offset, float* height) const {
   // pin offset at reasonable values
   offset = std::min(offset, text_.size());
 
-  const int32 line_num = line_at_offset(offset);
+  const std::int32_t line_num = line_at_offset(offset);
   const bool on_empty_last_line = is_on_empty_last_line(offset);
 
   gfx::Point result{0, line_at(line_num).top};
@@ -178,7 +178,7 @@ std::size_t TextLayout::offset_at(gfx::Point point) const {
   return offset_at(line_at_y(point.y), point.x);
 }
 
-std::size_t TextLayout::offset_at(int32 line_num, float x) const {
+std::size_t TextLayout::offset_at(std::int32_t line_num, float x) const {
   line_num = std::clamp(line_num, 0, count_lines() - 1);
   const Line& line = line_at(line_num);
   const LineData& data = lines_[static_cast<std::size_t>(line_num)];
@@ -250,7 +250,7 @@ std::size_t TextLayout::offset_at(int32 line_num, float x) const {
 
 std::size_t TextLayout::caret_right(std::size_t offset) const {
   offset = std::min(offset, text_.size());
-  const int32 line_num = line_at_offset(offset);
+  const std::int32_t line_num = line_at_offset(offset);
   const LineData& data = lines_[static_cast<std::size_t>(line_num)];
   if (data.clusters.empty() || is_on_empty_last_line(offset)) {
     return next_boundary(offset, TextBoundary::grapheme);
@@ -274,7 +274,7 @@ std::size_t TextLayout::caret_right(std::size_t offset) const {
 
 std::size_t TextLayout::caret_left(std::size_t offset) const {
   offset = std::min(offset, text_.size());
-  const int32 line_num = line_at_offset(offset);
+  const std::int32_t line_num = line_at_offset(offset);
   const LineData& data = lines_[static_cast<std::size_t>(line_num)];
   if (data.clusters.empty() || is_on_empty_last_line(offset)) {
     return previous_boundary(offset, TextBoundary::grapheme);
@@ -341,7 +341,7 @@ std::size_t TextLayout::cluster_left_of(const LineData& data, float x) const {
 // \a index of line \a line_num: the grapheme's own (the start of a
 // left-to-right grapheme's left edge, the end of a right-to-left one's)
 // or, where two directions meet, that of its neighbor across the edge.
-std::size_t TextLayout::edge_offset(int32 line_num, std::size_t index,
+std::size_t TextLayout::edge_offset(std::int32_t line_num, std::size_t index,
                                     bool right_edge) const {
   const LineData& data = lines_[static_cast<std::size_t>(line_num)];
   const Cluster& cluster = data.clusters[index];
@@ -408,7 +408,7 @@ std::vector<gfx::Rect> TextLayout::selection_rects(std::size_t from,
     return rects;
   }
 
-  for (int32 i = line_at_offset(from); i < count_lines(); i++) {
+  for (std::int32_t i = line_at_offset(from); i < count_lines(); i++) {
     const Line& line = line_at(i);
     if (line.start >= to) {
       break;
@@ -452,13 +452,13 @@ bool TextLayout::has_right_to_left() const {
 }
 
 void TextLayout::draw(gfx::Canvas& canvas, gfx::Point origin,
-                      const gfx::Color& color, int32 first_line,
-                      int32 last_line, ColorMap map) const {
+                      const gfx::Color& color, std::int32_t first_line,
+                      std::int32_t last_line, ColorMap map) const {
   if (last_line < 0 || last_line >= count_lines()) {
     last_line = count_lines() - 1;
   }
 
-  for (int32 i = std::max(first_line, 0); i <= last_line; i++) {
+  for (std::int32_t i = std::max(first_line, 0); i <= last_line; i++) {
     const LineData& data = lines_[static_cast<std::size_t>(i)];
     const float x = origin.x + alignment_offset(i);
     const float y = origin.y + baseline(i);
@@ -1102,7 +1102,7 @@ std::size_t TextLayout::content_end(const Line& line) const {
   return text_end(line.start, line.end);
 }
 
-float TextLayout::x(int32 line_num, std::size_t offset) const {
+float TextLayout::x(std::int32_t line_num, std::size_t offset) const {
   const LineData& data = lines_[static_cast<std::size_t>(line_num)];
   offset = std::clamp(offset, data.line.start, data.line.end);
   return data.carets[offset - data.line.start];

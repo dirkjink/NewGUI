@@ -40,23 +40,25 @@ enum class ThumbStyle : std::uint8_t {
 class NGUI_EXPORT Slider : public Control {
  public:
   Slider(gfx::Rect frame, std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message, int32 min_value, int32 max_value,
-         ThumbStyle thumb_type = ThumbStyle::block,
+         std::unique_ptr<BMessage> message, std::int32_t min_value,
+         std::int32_t max_value, ThumbStyle thumb_type = ThumbStyle::block,
          BResizingMode resizing_mode = kFollowLeftTop,
          BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
                             BViewFlag::FrameEvents);
   /*!< A horizontal slider at \a frame from \a min_value
        to \a max_value. */
   Slider(gfx::Rect frame, std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message, int32 min_value, int32 max_value,
-         BOrientation posture, ThumbStyle thumb_type = ThumbStyle::block,
+         std::unique_ptr<BMessage> message, std::int32_t min_value,
+         std::int32_t max_value, BOrientation posture,
+         ThumbStyle thumb_type = ThumbStyle::block,
          BResizingMode resizing_mode = kFollowLeftTop,
          BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
                             BViewFlag::FrameEvents);
   /*!< A slider at \a frame in \a posture. */
   Slider(std::string_view name, std::string_view label,
-         std::unique_ptr<BMessage> message, int32 min_value, int32 max_value,
-         BOrientation posture, ThumbStyle thumb_type = ThumbStyle::block,
+         std::unique_ptr<BMessage> message, std::int32_t min_value,
+         std::int32_t max_value, BOrientation posture,
+         ThumbStyle thumb_type = ThumbStyle::block,
          BViewFlags flags = BViewFlag::Navigable | BViewFlag::WillDraw |
                             BViewFlag::FrameEvents);
   /*!< A slider for a layout. */
@@ -93,17 +95,17 @@ class NGUI_EXPORT Slider : public Control {
   const std::string& max_limit_label() const;
   /*!< The label at the maximum. */
 
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< Sets the value, kept within the limits. */
-  virtual int32 value_for_point(gfx::Point point) const;
+  virtual std::int32_t value_for_point(gfx::Point point) const;
   /*!< The value for the thumb at \a point. */
   virtual void set_position(float position);
   /*!< Sets the value from 0 (minimum) to 1 (maximum). */
   float position() const;
   /*!< The value from 0 to 1. */
-  void get_limits(int32* minimum, int32* maximum) const;
+  void get_limits(std::int32_t* minimum, std::int32_t* maximum) const;
   /*!< The limits; each pointer may be nullptr. */
-  virtual void set_limits(int32 minimum, int32 maximum);
+  virtual void set_limits(std::int32_t minimum, std::int32_t maximum);
   /*!< Sets the limits (ignored if minimum > maximum). */
 
   void Draw(look::DrawContext& context) override;
@@ -142,20 +144,20 @@ class NGUI_EXPORT Slider : public Control {
   BMessage* modification_message() const;
   /*!< The modification message, or nullptr. */
 
-  virtual void set_snooze_amount(int32 micro_seconds);
+  virtual void set_snooze_amount(std::int32_t micro_seconds);
   /*!< Kept for ported code (10 ms to 1 s); the mouse is
        followed by events. */
-  int32 snooze_amount() const;
+  std::int32_t snooze_amount() const;
   /*!< The snooze amount. */
 
-  virtual void set_key_increment_value(int32 value);
+  virtual void set_key_increment_value(std::int32_t value);
   /*!< How far an arrow key moves the value. */
-  int32 key_increment_value() const;
+  std::int32_t key_increment_value() const;
   /*!< How far an arrow key moves the value. */
 
-  virtual void set_hash_mark_count(int32 count);
+  virtual void set_hash_mark_count(std::int32_t count);
   /*!< The number of hash marks. */
-  int32 hash_mark_count() const;
+  std::int32_t hash_mark_count() const;
   /*!< The number of hash marks. */
   virtual void set_hash_marks(BHashMarkLocation where);
   /*!< On which sides the hash marks are. */
@@ -218,7 +220,7 @@ class NGUI_EXPORT Slider : public Control {
   void draw_triangle_thumb(look::DrawContext& context);
 
   gfx::Point location() const;
-  void set_location_for_value(int32 value);
+  void set_location_for_value(std::int32_t value);
 
   std::optional<gfx::Size> look_thumb_size() const;
   float min_position() const;
@@ -231,7 +233,7 @@ class NGUI_EXPORT Slider : public Control {
   void init_object();
 
   std::unique_ptr<BMessage> modification_message_;
-  int32 snooze_amount_ = 20000;
+  std::int32_t snooze_amount_ = 20000;
 
   gfx::Color bar_color_;
   gfx::Color fill_color_;
@@ -242,11 +244,11 @@ class NGUI_EXPORT Slider : public Control {
   std::string max_limit_label_;
   std::string update_text_;
 
-  int32 min_value_;
-  int32 max_value_;
-  int32 key_increment_value_ = 1;
+  std::int32_t min_value_;
+  std::int32_t max_value_;
+  std::int32_t key_increment_value_ = 1;
 
-  int32 hash_mark_count_ = 0;
+  std::int32_t hash_mark_count_ = 0;
   BHashMarkLocation hash_marks_ = BHashMarkLocation::None;
 
   ThumbStyle style_;

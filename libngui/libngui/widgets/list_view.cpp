@@ -97,7 +97,7 @@ void ListView::Draw(look::DrawContext& context) {
     context.canvas.fill_rect(bounds, {.color = base});
   }
 
-  const int32 count = count_items();
+  const std::int32_t count = count_items();
   if (count == 0) {
     return;
   }
@@ -105,7 +105,7 @@ void ListView::Draw(look::DrawContext& context) {
   // NewGUI (18.17): the look may draw the selected rows, across the whole
   // row, before the items
   const bool rows_by_look = look.list_rows_by_look();
-  for (int32 i = 0; i < count; i++) {
+  for (std::int32_t i = 0; i < count; i++) {
     ListItem* item = item_at(i);
     const gfx::Rect item_frame = {bounds.x0, item->top(), bounds.x1,
                                   item->top() + std::ceil(item->height())};
@@ -165,8 +165,8 @@ void ListView::KeyDown(std::string_view bytes) {
   if (first_selected_ == -1 &&
       (bytes[0] == keys::kUpArrow || bytes[0] == keys::kDownArrow)) {
     // nothing is selected yet, select the first enabled item
-    const int32 last_item = count_items() - 1;
-    for (int32 i = 0; i <= last_item; i++) {
+    const std::int32_t last_item = count_items() - 1;
+    for (std::int32_t i = 0; i <= last_item; i++) {
       if (item_at(i)->is_enabled()) {
         select(i);
         break;
@@ -179,7 +179,7 @@ void ListView::KeyDown(std::string_view bytes) {
     case keys::kUpArrow: {
       if (anchor_index_ > 0) {
         if (!extend || anchor_index_ <= first_selected_) {
-          for (int32 i = 1; anchor_index_ - i >= 0; i++) {
+          for (std::int32_t i = 1; anchor_index_ - i >= 0; i++) {
             if (item_at(anchor_index_ - i)->is_enabled()) {
               // Select the previous enabled item
               select(anchor_index_ - i, extend);
@@ -204,10 +204,10 @@ void ListView::KeyDown(std::string_view bytes) {
     }
 
     case keys::kDownArrow: {
-      const int32 last_item = count_items() - 1;
+      const std::int32_t last_item = count_items() - 1;
       if (anchor_index_ < last_item) {
         if (!extend || anchor_index_ >= last_selected_) {
-          for (int32 i = 1; anchor_index_ + i <= last_item; i++) {
+          for (std::int32_t i = 1; anchor_index_ + i <= last_item; i++) {
             if (item_at(anchor_index_ + i)->is_enabled()) {
               // Select the next enabled item
               select(anchor_index_ + i, extend);
@@ -218,7 +218,7 @@ void ListView::KeyDown(std::string_view bytes) {
           deselect(anchor_index_);
           // NewGUI: selection_changed() may have changed the list
           // (and the anchor with it)
-          const int32 last = count_items() - 1;
+          const std::int32_t last = count_items() - 1;
           if (anchor_index_ < last) {
             do {
               anchor_index_++;
@@ -238,8 +238,8 @@ void ListView::KeyDown(std::string_view bytes) {
         anchor_index_ = 0;
       } else {
         // select the first enabled item
-        const int32 last_item = count_items() - 1;
-        for (int32 i = 0; i <= last_item; i++) {
+        const std::int32_t last_item = count_items() - 1;
+        for (std::int32_t i = 0; i <= last_item; i++) {
           if (item_at(i)->is_enabled()) {
             select(i, false);
             break;
@@ -256,7 +256,7 @@ void ListView::KeyDown(std::string_view bytes) {
         anchor_index_ = count_items() - 1;
       } else {
         // select the last enabled item
-        for (int32 i = count_items() - 1; i >= 0; i--) {
+        for (std::int32_t i = count_items() - 1; i >= 0; i--) {
           if (item_at(i)->is_enabled()) {
             select(i, false);
             break;
@@ -306,7 +306,7 @@ void ListView::MouseDown(gfx::Point where) {
     MakeFocus();
   }
 
-  const int32 index = index_of(where);
+  const std::int32_t index = index_of(where);
   const gfx::Point delta = {where.x - track_.drag_start.x,
                             where.y - track_.drag_start.y};
   const Clock::Time now = Clock::Default().Now();
@@ -367,7 +367,7 @@ void ListView::MouseUp(gfx::Point where) {
     return BView::MouseUp(where);
   }
 
-  int32 index = index_of(where);
+  std::int32_t index = index_of(where);
   if (index == track_.item_index) {
     return BView::MouseUp(where);
   }
@@ -406,7 +406,7 @@ void ListView::MouseMoved(gfx::Point where, BMouseTransit transit,
     }
   }
 
-  int32 index = index_of(where);
+  std::int32_t index = index_of(where);
   if (index == -1) {
     // If where is above top, scroll to the first item,
     // else if where is below bottom, scroll to the last item.
@@ -417,7 +417,7 @@ void ListView::MouseMoved(gfx::Point where, BMouseTransit transit,
     }
   }
 
-  const int32 last_index = first_selected_;
+  const std::int32_t last_index = first_selected_;
   if (index == -1) {
     return BView::MouseMoved(where, transit, drag_message);
   }
@@ -449,17 +449,17 @@ void ListView::MouseMoved(gfx::Point where, BMouseTransit transit,
   BView::MouseMoved(where, transit, drag_message);
 }
 
-bool ListView::initiate_drag(gfx::Point /* where*/, int32 /* index*/,
+bool ListView::initiate_drag(gfx::Point /* where*/, std::int32_t /* index*/,
                              bool /* was_selected*/) {
   return false;
 }
 
 void ListView::GetPreferredSize(float* width, float* height) {
-  const int32 count = count_items();
+  const std::int32_t count = count_items();
 
   if (count > 0) {
     float max_width = 0.0f;
-    for (int32 i = 0; i < count; i++) {
+    for (std::int32_t i = 0; i < count; i++) {
       const float item_width = item_at(i)->width();
       if (item_width > max_width) {
         max_width = item_width;
@@ -516,7 +516,7 @@ void ListView::WindowActivated(bool active) {
 
 // #pragma mark - items
 
-bool ListView::add_item(std::unique_ptr<ListItem> item, int32 index) {
+bool ListView::add_item(std::unique_ptr<ListItem> item, std::int32_t index) {
   if (item == nullptr || index < 0 || index > count_items()) {
     return false;
   }
@@ -554,7 +554,7 @@ bool ListView::add_item(std::unique_ptr<ListItem> item) {
 }
 
 bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
-                        int32 index) {
+                        std::int32_t index) {
   if (index < 0 || index > count_items()) {
     return false;
   }
@@ -564,7 +564,7 @@ bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
     }
   }
 
-  const auto count = static_cast<int32>(items.size());
+  const auto count = static_cast<std::int32_t>(items.size());
   list_.insert(list_.begin() + index, std::make_move_iterator(items.begin()),
                std::make_move_iterator(items.end()));
 
@@ -582,7 +582,7 @@ bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
   }
 
   if (Window() != nullptr) {
-    for (int32 i = index; i <= (index + count - 1); i++) {
+    for (std::int32_t i = index; i <= (index + count - 1); i++) {
       item_at(i)->set_top((i > 0) ? item_at(i - 1)->bottom() + 1.0f : 0.0f);
       item_at(i)->update(this, text::TextSystem::get_default(), _OwnFont());
     }
@@ -600,14 +600,14 @@ bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items) {
   return add_list(std::move(items), count_items());
 }
 
-std::unique_ptr<ListItem> ListView::remove_item(int32 index) {
+std::unique_ptr<ListItem> ListView::remove_item(std::int32_t index) {
   ListItem* item = item_at(index);
   if (item == nullptr) {
     return nullptr;
   }
 
   if (item->is_selected()) {
-    const uint64 removing = item->serial_;
+    const std::uint64_t removing = item->serial_;
     deselect(index);
     // selection_changed() may have changed the list: the item is looked
     // up again (Haiku: by its pointer), by its serial, as a new item
@@ -619,7 +619,7 @@ std::unique_ptr<ListItem> ListView::remove_item(int32 index) {
     if (found == list_.end()) {
       return nullptr;
     }
-    index = static_cast<int32>(found - list_.begin());
+    index = static_cast<std::int32_t>(found - list_.begin());
   }
 
   std::unique_ptr<ListItem> removed =
@@ -663,7 +663,7 @@ std::unique_ptr<ListItem> ListView::remove_item(ListItem* item) {
   return ListView::remove_item(index_of(item));
 }
 
-bool ListView::remove_items(int32 index, int32 count) {
+bool ListView::remove_items(std::int32_t index, std::int32_t count) {
   if (index >= count_items()) {
     index = -1;
   }
@@ -711,11 +711,13 @@ void ListView::set_invocation_message(std::unique_ptr<BMessage> message) {
 
 BMessage* ListView::invocation_message() const { return BInvoker::Message(); }
 
-uint32 ListView::invocation_command() const { return BInvoker::Command(); }
+std::uint32_t ListView::invocation_command() const {
+  return BInvoker::Command();
+}
 
 BMessage* ListView::selection_message() const { return select_message_.get(); }
 
-uint32 ListView::selection_command() const {
+std::uint32_t ListView::selection_command() const {
   if (select_message_ != nullptr) {
     return select_message_->what;
   }
@@ -734,32 +736,32 @@ void ListView::set_list_type(ListViewType type) {
 
 ListViewType ListView::list_type() const { return list_type_; }
 
-ListItem* ListView::item_at(int32 index) const {
+ListItem* ListView::item_at(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }
   return list_[static_cast<std::size_t>(index)].get();
 }
 
-int32 ListView::index_of(const ListItem* item) const {
+std::int32_t ListView::index_of(const ListItem* item) const {
   if (item == nullptr) {
     return -1;
   }
   for (std::size_t i = 0; i < list_.size(); i++) {
     if (list_[i].get() == item) {
-      return static_cast<int32>(i);
+      return static_cast<std::int32_t>(i);
     }
   }
   return -1;
 }
 
-int32 ListView::index_of(gfx::Point point) const {
-  int32 low = 0;
-  int32 high = count_items() - 1;
+std::int32_t ListView::index_of(gfx::Point point) const {
+  std::int32_t low = 0;
+  std::int32_t high = count_items() - 1;
 
   // binary search the list
   while (high >= low) {
-    const int32 mid = (low + high) / 2;
+    const std::int32_t mid = (low + high) / 2;
     const float frame_top = item_at(mid)->top();
     // NewGUI: half-open
     const float frame_bottom = item_at(mid)->bottom() + 1;
@@ -787,7 +789,9 @@ bool ListView::has_item(const ListItem* item) const {
   return index_of(item) != -1;
 }
 
-int32 ListView::count_items() const { return static_cast<int32>(list_.size()); }
+std::int32_t ListView::count_items() const {
+  return static_cast<std::int32_t>(list_.size());
+}
 
 std::span<const std::unique_ptr<ListItem>> ListView::items() const {
   return list_;
@@ -819,19 +823,19 @@ void ListView::do_for_each(
     const std::function<bool(ListItem* item)>& function) {
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     if (function(item_at(i))) {
       break;
     }
   }
 }
 
-void ListView::invalidate_item(int32 /* index*/) {
+void ListView::invalidate_item(std::int32_t /* index*/) {
   // NewGUI: views are redrawn whole
   Invalidate();
 }
 
-void ListView::ScrollTo(int32 index) {
+void ListView::ScrollTo(std::int32_t index) {
   if (index < 0) {
     index = 0;
   }
@@ -852,7 +856,7 @@ void ListView::ScrollTo(int32 index) {
 }
 
 void ListView::scroll_to_selection() {
-  const int32 selection = current_selection(0);
+  const std::int32_t selection = current_selection(0);
   if (selection < 0) {
     return;
   }
@@ -866,19 +870,19 @@ void ListView::scroll_to_selection() {
   }
 }
 
-void ListView::select(int32 index, bool extend) {
+void ListView::select(std::int32_t index, bool extend) {
   if (do_select(index, extend)) {
     notify_selection();
   }
 }
 
-void ListView::select(int32 start, int32 finish, bool extend) {
+void ListView::select(std::int32_t start, std::int32_t finish, bool extend) {
   if (do_select(start, finish, extend)) {
     notify_selection();
   }
 }
 
-bool ListView::is_item_selected(int32 index) const {
+bool ListView::is_item_selected(std::int32_t index) const {
   ListItem* item = item_at(index);
   if (item != nullptr) {
     return item->is_selected();
@@ -887,7 +891,7 @@ bool ListView::is_item_selected(int32 index) const {
   return false;
 }
 
-int32 ListView::current_selection(int32 index) const {
+std::int32_t ListView::current_selection(std::int32_t index) const {
   if (first_selected_ == -1) {
     return -1;
   }
@@ -896,7 +900,7 @@ int32 ListView::current_selection(int32 index) const {
     return first_selected_;
   }
 
-  for (int32 i = first_selected_; i <= last_selected_; i++) {
+  for (std::int32_t i = first_selected_; i <= last_selected_; i++) {
     if (item_at(i)->is_selected()) {
       if (index == 0) {
         return i;
@@ -925,7 +929,7 @@ std::expected<void, Error> ListView::Invoke(const BMessage* message) {
     (void)clone.AddInt32("index", first_selected_);
   } else {
     if (first_selected_ >= 0) {
-      for (int32 i = first_selected_; i <= last_selected_; i++) {
+      for (std::int32_t i = first_selected_; i <= last_selected_; i++) {
         if (item_at(i)->is_selected()) {
           (void)clone.AddInt32("index", i);
         }
@@ -942,7 +946,8 @@ void ListView::deselect_all() {
   }
 }
 
-void ListView::deselect_except(int32 except_from, int32 except_to) {
+void ListView::deselect_except(std::int32_t except_from,
+                               std::int32_t except_to) {
   if (except_from > except_to || except_from < 0 || except_to < 0) {
     return;
   }
@@ -952,7 +957,7 @@ void ListView::deselect_except(int32 except_from, int32 except_to) {
   }
 }
 
-void ListView::deselect(int32 index) {
+void ListView::deselect(std::int32_t index) {
   if (do_deselect(index)) {
     notify_selection();
   }
@@ -977,18 +982,18 @@ void ListView::sort_items(int (*compare)(const ListItem*, const ListItem*)) {
   Invalidate();
 }
 
-bool ListView::swap_items(int32 a, int32 b) {
+bool ListView::swap_items(std::int32_t a, std::int32_t b) {
   MiscData data{a, b, nullptr};
   return do_miscellaneous(MiscCode::swap, &data);
 }
 
-bool ListView::move_item(int32 from, int32 to) {
+bool ListView::move_item(std::int32_t from, std::int32_t to) {
   MiscData data{from, to, nullptr};
   return do_miscellaneous(MiscCode::move, &data);
 }
 
 std::unique_ptr<ListItem> ListView::replace_item(
-    int32 index, std::unique_ptr<ListItem> item) {
+    std::int32_t index, std::unique_ptr<ListItem> item) {
   MiscData data{index, 0, std::move(item)};
   if (!do_miscellaneous(MiscCode::replace, &data)) {
     return nullptr;
@@ -996,7 +1001,7 @@ std::unique_ptr<ListItem> ListView::replace_item(
   return std::move(data.item);
 }
 
-gfx::Rect ListView::item_frame(int32 index) {
+gfx::Rect ListView::item_frame(std::int32_t index) {
   gfx::Rect frame = Bounds();
   if (index < 0 || index >= count_items()) {
     frame.y0 = 0;
@@ -1112,7 +1117,7 @@ void ListView::fixup_scroll_bar() {
   widgets::ScrollBar* vert_scroller = ScrollBar(BOrientation::Vertical);
   if (vert_scroller != nullptr) {
     const gfx::Rect bounds = Bounds();
-    const int32 count = count_items();
+    const std::int32_t count = count_items();
 
     // NewGUI: the pixel count of all items
     float item_height = 0.0f;
@@ -1152,20 +1157,20 @@ void ListView::fixup_scroll_bar() {
   }
 }
 
-void ListView::invalidate_from(int32 /* index*/) {
+void ListView::invalidate_from(std::int32_t /* index*/) {
   // NewGUI: views are redrawn whole
   Invalidate();
 }
 
 void ListView::update_items() {
   const text::TextSystem& text = text::TextSystem::get_default();
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->set_top((i > 0) ? item_at(i - 1)->bottom() + 1.0f : 0.0f);
     item_at(i)->update(this, text, _OwnFont());
   }
 }
 
-bool ListView::do_select(int32 index, bool extend) {
+bool ListView::do_select(std::int32_t index, bool extend) {
   if (index < 0 || index >= count_items()) {
     return false;
   }
@@ -1204,7 +1209,7 @@ bool ListView::do_select(int32 index, bool extend) {
   return true;
 }
 
-bool ListView::do_select(int32 from, int32 to, bool extend) {
+bool ListView::do_select(std::int32_t from, std::int32_t to, bool extend) {
   if (to < from) {
     return false;
   }
@@ -1222,7 +1227,7 @@ bool ListView::do_select(int32 from, int32 to, bool extend) {
     changed = deselect_all_except(from, to);
   }
 
-  for (int32 i = from; i <= to; ++i) {
+  for (std::int32_t i = from; i <= to; ++i) {
     ListItem* item = item_at(i);
     if (item != nullptr && !item->is_selected() && item->is_enabled()) {
       item->select();
@@ -1240,7 +1245,7 @@ bool ListView::do_select(int32 from, int32 to, bool extend) {
   return changed;
 }
 
-bool ListView::do_deselect(int32 index) {
+bool ListView::do_deselect(std::int32_t index) {
   if (index < 0 || index >= count_items()) {
     return false;
   }
@@ -1271,14 +1276,15 @@ bool ListView::do_deselect(int32 index) {
   return true;
 }
 
-bool ListView::deselect_all_except(int32 except_from, int32 except_to) {
+bool ListView::deselect_all_except(std::int32_t except_from,
+                                   std::int32_t except_to) {
   if (first_selected_ == -1) {
     return false;
   }
 
   bool changed = false;
 
-  for (int32 index = first_selected_; index <= last_selected_; index++) {
+  for (std::int32_t index = first_selected_; index <= last_selected_; index++) {
     // don't deselect the items we shouldn't deselect
     if (except_from != -1 && except_from <= index && except_to >= index) {
       continue;
@@ -1306,13 +1312,13 @@ bool ListView::deselect_all_except(int32 except_from, int32 except_to) {
   return true;
 }
 
-int32 ListView::calc_first_selected(int32 after) {
+std::int32_t ListView::calc_first_selected(std::int32_t after) {
   if (after >= count_items()) {
     return -1;
   }
 
-  const int32 count = count_items();
-  for (int32 i = std::max(after, 0); i < count; i++) {
+  const std::int32_t count = count_items();
+  for (std::int32_t i = std::max(after, 0); i < count; i++) {
     if (item_at(i)->is_selected()) {
       return i;
     }
@@ -1321,14 +1327,14 @@ int32 ListView::calc_first_selected(int32 after) {
   return -1;
 }
 
-int32 ListView::calc_last_selected(int32 before) {
+std::int32_t ListView::calc_last_selected(std::int32_t before) {
   if (before < 0) {
     return -1;
   }
 
   before = std::min(count_items() - 1, before);
 
-  for (int32 i = before; i >= 0; i--) {
+  for (std::int32_t i = before; i >= 0; i--) {
     if (item_at(i)->is_selected()) {
       return i;
     }
@@ -1349,7 +1355,7 @@ void ListView::notify_selection() {
   }
 }
 
-bool ListView::do_swap_items(int32 a, int32 b) {
+bool ListView::do_swap_items(std::int32_t a, std::int32_t b) {
   // remember frames of items before anything happens,
   // the tricky situation is when the two items have
   // a different height
@@ -1378,8 +1384,8 @@ bool ListView::do_swap_items(int32 a, int32 b) {
   // track selection
   // NOTE: this is only important if the selection status
   // of both items is not the same
-  const int32 first = std::min(a, b);
-  const int32 last = std::max(a, b);
+  const std::int32_t first = std::min(a, b);
+  const std::int32_t last = std::max(a, b);
   const bool selection_changed =
       item_at(a)->is_selected() != item_at(b)->is_selected();
   if (selection_changed) {
@@ -1409,7 +1415,7 @@ bool ListView::do_swap_items(int32 a, int32 b) {
   return true;
 }
 
-bool ListView::do_move_item(int32 from, int32 to) {
+bool ListView::do_move_item(std::int32_t from, std::int32_t to) {
   if (item_at(from) == nullptr || to < 0 || to >= count_items()) {
     return false;
   }
@@ -1450,7 +1456,7 @@ bool ListView::do_move_item(int32 from, int32 to) {
 }
 
 std::unique_ptr<ListItem> ListView::do_replace_item(
-    int32 index, std::unique_ptr<ListItem> item) {
+    std::int32_t index, std::unique_ptr<ListItem> item) {
   if (item == nullptr) {
     return nullptr;
   }
@@ -1493,8 +1499,8 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
   return replaced;
 }
 
-void ListView::recalc_item_tops(int32 start, int32 end) {
-  int32 count = count_items();
+void ListView::recalc_item_tops(std::int32_t start, std::int32_t end) {
+  std::int32_t count = count_items();
   if ((start < 0) || (start >= count)) {
     return;
   }
@@ -1505,14 +1511,14 @@ void ListView::recalc_item_tops(int32 start, int32 end) {
 
   float top = (start == 0) ? 0.0f : item_at(start - 1)->bottom() + 1.0f;
 
-  for (int32 i = start; i < count; i++) {
+  for (std::int32_t i = start; i < count; i++) {
     ListItem* item = item_at(i);
     item->set_top(top);
     top += std::ceil(item->height());
   }
 }
 
-void ListView::do_selection(int32 index) {
+void ListView::do_selection(std::int32_t index) {
   ListItem* item = item_at(index);
 
   // don't alter selection if invalid item clicked
@@ -1565,7 +1571,7 @@ BModifierFlags ListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
   const BMessage* current =
       Window() != nullptr ? Window()->CurrentMessage() : nullptr;
-  return BModifierFlags::FromRaw(static_cast<uint32>(
+  return BModifierFlags::FromRaw(static_cast<std::uint32_t>(
       current != nullptr ? current->GetInt32("modifiers", 0) : 0));
 }
 
@@ -1785,7 +1791,7 @@ void ListView::GetAccessibleItems(
   if (items == nullptr) {
     return;
   }
-  for (int32 i = 0; i < count_items(); i++) {
+  for (std::int32_t i = 0; i < count_items(); i++) {
     const ListItem* item = item_at(i);
     accessibility::AccessibleItem entry;
     entry.info.role = accessibility::AccessibleRole::list_item;
@@ -1807,7 +1813,8 @@ void ListView::GetAccessibleItems(
 }
 
 std::expected<void, Error> ListView::PerformAccessibleItemAction(
-    int32 index, accessibility::AccessibleAction action, const BMessage& data) {
+    std::int32_t index, accessibility::AccessibleAction action,
+    const BMessage& data) {
   if (index < 0 || index >= count_items()) {
     return Failure(ErrorCode::NotFound, "no such item");
   }

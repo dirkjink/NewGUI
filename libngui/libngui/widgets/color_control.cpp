@@ -144,17 +144,17 @@ gfx::Color to_color(const Rgb& rgb) {
   return gfx::Color::from_rgba8(rgb[0], rgb[1], rgb[2]);
 }
 
-Rgb from_value(int32 value) {
+Rgb from_value(std::int32_t value) {
   const auto bits = static_cast<std::uint32_t>(value);
   return {static_cast<std::uint8_t>((bits & 0xFF000000u) >> 24),
           static_cast<std::uint8_t>((bits & 0x00FF0000u) >> 16),
           static_cast<std::uint8_t>((bits & 0x0000FF00u) >> 8)};
 }
 
-int32 to_value(const Rgb& rgb) {
-  return static_cast<int32>((static_cast<std::uint32_t>(rgb[0]) << 24) |
-                            (static_cast<std::uint32_t>(rgb[1]) << 16) |
-                            (static_cast<std::uint32_t>(rgb[2]) << 8));
+std::int32_t to_value(const Rgb& rgb) {
+  return static_cast<std::int32_t>((static_cast<std::uint32_t>(rgb[0]) << 24) |
+                                   (static_cast<std::uint32_t>(rgb[1]) << 16) |
+                                   (static_cast<std::uint32_t>(rgb[2]) << 8));
 }
 
 // Haiku's color_distance(): a metric according to psycho-visual tests.
@@ -221,7 +221,7 @@ void ColorControl::_InitData(ColorControlLayout layout, float size) {
   // main screen's color space was B_CMAP8)
   palette_mode_ = false;
 
-  columns_ = static_cast<int32>(layout);
+  columns_ = static_cast<std::int32_t>(layout);
   rows_ = 256 / columns_;
 
   apply_cell_size(size);
@@ -255,10 +255,10 @@ void ColorControl::_InitData(ColorControlLayout layout, float size) {
         std::make_unique<BMessage>(msg_color_entered), kFollowLeftTop,
         BViewFlag::WillDraw | BViewFlag::Navigable);
     made->set_divider(label_width);
-    for (uint32 i = 0; i < 256; i++) {
+    for (std::uint32_t i = 0; i < 256; i++) {
       made->text_view()->disallow_char(i);
     }
-    for (uint32 i = '0'; i <= '9'; i++) {
+    for (std::uint32_t i = '0'; i <= '9'; i++) {
       made->text_view()->allow_char(i);
     }
     made->text_view()->set_max_bytes(3);
@@ -313,7 +313,7 @@ void ColorControl::layout_view() {
   blue_text_->MoveTo({x, y});
 }
 
-void ColorControl::set_value(int32 value) {
+void ColorControl::set_value(std::int32_t value) {
   const Rgb c1 = from_value(this->value());
   Rgb c2 = from_value(value);
 
@@ -612,7 +612,7 @@ void ColorControl::choose_palette_cell(gfx::Point where) {
                  0, static_cast<int>(rows_) - 1);
   const int color_index = row * static_cast<int>(columns_) + col;
   if (color_index >= 0 && color_index < 256) {
-    selected_palette_color_index_ = static_cast<int16>(color_index);
+    selected_palette_color_index_ = static_cast<std::int16_t>(color_index);
     set_value(to_value(system_palette[static_cast<std::size_t>(color_index)]));
   }
 }
@@ -625,7 +625,7 @@ void ColorControl::set_cell_size(float size) {
 float ColorControl::cell_size() const { return cell_size_; }
 
 void ColorControl::SetLayout(ColorControlLayout layout) {
-  columns_ = static_cast<int32>(layout);
+  columns_ = static_cast<std::int32_t>(layout);
   rows_ = 256 / columns_;
 
   ResizeToPreferred();

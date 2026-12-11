@@ -58,30 +58,30 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
 
   // When
-  int32 minimum = -1;
-  int32 maximum = -1;
+  std::int32_t minimum = -1;
+  std::int32_t maximum = -1;
   (void)slider.get_limits_for(1, &minimum, &maximum);
   (void)slider.set_value_for(1, 50);
-  const int32 fifty = slider.value_for(1);
+  const std::int32_t fifty = slider.value_for(1);
   (void)slider.set_value_for(1, 150);
-  const int32 kept = slider.value_for(1);
+  const std::int32_t kept = slider.value_for(1);
   (void)slider.set_value_for(2, 15);
   const auto limited = slider.set_limits_for(2, 10, 20);
   (void)slider.set_value_for(2, 0);
-  const int32 clipped = slider.value_for(2);
+  const std::int32_t clipped = slider.value_for(2);
   const auto inverted = slider.set_limits_for(2, 30, 20);
   (void)slider.set_all_value(70);
-  std::array<int32, 3> all{};
-  const int32 read = slider.get_value(all, 0);
+  std::array<std::int32_t, 3> all{};
+  const std::int32_t read = slider.get_value(all, 0);
   const auto current = slider.set_current_channel(1);
-  const int32 value = slider.value();
+  const std::int32_t value = slider.value();
   const auto noChannel = slider.set_current_channel(3);
   const auto five = slider.set_channel_count(5);
-  const int32 added = slider.value_for(4);
+  const std::int32_t added = slider.value_for(4);
   const auto tooMany = slider.set_channel_count(40);
   slider.set_limit_labels_for(4, "low", "high");
-  int32 firstMin = -1;
-  int32 firstMax = -1;
+  std::int32_t firstMin = -1;
+  std::int32_t firstMax = -1;
   (void)slider.get_limits(&firstMin, &firstMax);
   text::TextSystem::set_default(nullptr);
 
@@ -94,7 +94,7 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   EXPECT_EQ(clipped, 15);
   EXPECT_EQ(inverted.error().code, ErrorCode::InvalidArgument);
   EXPECT_EQ(read, 3);
-  EXPECT_EQ(all, (std::array<int32, 3>{70, 70, 20}));
+  EXPECT_EQ(all, (std::array<std::int32_t, 3>{70, 70, 20}));
   EXPECT_TRUE(current.has_value());
   EXPECT_EQ(value, 70);
   EXPECT_EQ(noChannel.error().code, ErrorCode::OutOfRange);
@@ -184,7 +184,7 @@ class MixWindow : public BWindow {
       return;
     }
     BMessage reply(kAsk);
-    for (int32 i = 0; i < fSlider->count_channels(); i++) {
+    for (std::int32_t i = 0; i < fSlider->count_channels(); i++) {
       (void)reply.AddInt32("value", fSlider->value_for(i));
     }
     (void)message->SendReply(reply);
@@ -222,7 +222,7 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   MixWindow* mix = owned.get();
   const BMessenger window = *BLooper::Run(std::move(owned));
   const auto mouse = [&window](std::uint32_t what, gfx::Point where,
-                               int32 buttons) {
+                               std::int32_t buttons) {
     BMessage message(what);
     (void)message.AddPoint("where", where);
     (void)message.AddInt32("buttons", buttons);
@@ -232,8 +232,8 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
     BMessage reply;
     EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
     EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
-    std::vector<int32> result;
-    for (int32 i = 0; auto value = reply.FindInt32("value", i); i++) {
+    std::vector<std::int32_t> result;
+    for (std::int32_t i = 0; auto value = reply.FindInt32("value", i); i++) {
       result.push_back(*value);
     }
     return result;
@@ -246,12 +246,12 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   // When
   mouse(kMouseDown, {10 + 10.5f + 89.5f, laneOne}, 1);
   mouse(kMouseUp, {10 + 10.5f + 89.5f, laneOne}, 0);
-  const std::vector<int32> together = values();
+  const std::vector<std::int32_t> together = values();
   mouse(kMouseDown, {10 + 10.5f + 44.75f, laneTwo}, 2);
-  const std::vector<int32> quarter = values();
+  const std::vector<std::int32_t> quarter = values();
   mouse(kMouseMoved, {0, laneTwo}, 2);
   mouse(kMouseUp, {0, laneTwo}, 0);
-  const std::vector<int32> alone = values();
+  const std::vector<std::int32_t> alone = values();
   EXPECT_TRUE(window.SendMessage(BMessage(FourCharCode("MODS"))).has_value());
   mouse(kMouseDown, {10 + 10.5f + 179, laneOne}, 1);
   mouse(kMouseMoved, {10 + 10.5f, laneOne}, 1);
@@ -263,13 +263,13 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(together, (std::vector<int32>{50, 50, 50}));
-  EXPECT_EQ(quarter, (std::vector<int32>{50, 50, 25}));
-  EXPECT_EQ(alone, (std::vector<int32>{50, 50, 0}));
+  EXPECT_EQ(together, (std::vector<std::int32_t>{50, 50, 50}));
+  EXPECT_EQ(quarter, (std::vector<std::int32_t>{50, 50, 25}));
+  EXPECT_EQ(alone, (std::vector<std::int32_t>{50, 50, 0}));
   ASSERT_GE(messages.size(), 2u);
   EXPECT_EQ(messages[0].what, kChanged);
   EXPECT_EQ(messages[0].GetInt32("be:current_channel", -1), 1);
-  for (int32 i = 0; i < 3; i++) {
+  for (std::int32_t i = 0; i < 3; i++) {
     EXPECT_EQ(messages[0].FindInt32("be:channel_value", i).value_or(-1), 50);
     EXPECT_TRUE(messages[0].FindBool("be:channel_changed", i).value_or(false));
   }
@@ -302,10 +302,10 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
 
   // When
   slider.MouseDown({10.5f + 89.5f, laneTwo});
-  const int32 pressed = slider.value_for(0);
+  const std::int32_t pressed = slider.value_for(0);
   const auto reduced = slider.set_channel_count(1);
   slider.MouseMoved({10.5f, laneTwo}, BMouseTransit::Inside, nullptr);
-  const int32 moved = slider.value_for(0);
+  const std::int32_t moved = slider.value_for(0);
   slider.MouseUp({10.5f, laneTwo});
   text::TextSystem::set_default(nullptr);
 
@@ -331,8 +331,8 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   // the step around.
   //
   // Given
-  constexpr int32 kMin = std::numeric_limits<int32>::min();
-  constexpr int32 kMax = std::numeric_limits<int32>::max();
+  constexpr std::int32_t kMin = std::numeric_limits<std::int32_t>::min();
+  constexpr std::int32_t kMax = std::numeric_limits<std::int32_t>::max();
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
@@ -342,9 +342,9 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   const auto limited = slider.set_limits(kMin, kMax);
   const float delta = slider.thumb_delta_for(0);
   slider.MouseDown({10.5f + 179, laneZero});
-  const int32 atRight = slider.value_for(0);
+  const std::int32_t atRight = slider.value_for(0);
   slider.MouseMoved({10.5f + 89.5f, laneZero}, BMouseTransit::Inside, nullptr);
-  const int32 halfway = slider.value_for(0);
+  const std::int32_t halfway = slider.value_for(0);
   slider.MouseUp({10.5f + 89.5f, laneZero});
   (void)slider.set_value_for(1, kMax);
   const auto stepped = slider.PerformAccessibleItemAction(

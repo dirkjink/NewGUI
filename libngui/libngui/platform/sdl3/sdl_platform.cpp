@@ -1299,7 +1299,7 @@ class SdlWindow final : public extension::PlatformWindow {
     });
   }
 
-  void set_text_input_area(gfx::Rect rect, int32 cursor) override {
+  void set_text_input_area(gfx::Rect rect, std::int32_t cursor) override {
     run_on_main([state = state_, rect, cursor] {
       std::scoped_lock lock(state->lock);
       if (state->window == nullptr) {

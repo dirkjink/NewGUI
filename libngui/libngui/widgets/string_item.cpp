@@ -30,7 +30,8 @@
 
 namespace ngui::widgets {
 
-StringItem::StringItem(std::string_view text, uint32 level, bool expanded)
+StringItem::StringItem(std::string_view text, std::uint32_t level,
+                       bool expanded)
     : ListItem(level, expanded) {
   set_text(text);
 }

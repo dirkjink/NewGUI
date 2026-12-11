@@ -36,7 +36,7 @@ constexpr std::string_view kSystemName = "system";
 struct BClipboard::Store {
   std::mutex lock;
   BMessage data;
-  uint32 count = 0;
+  std::uint32_t count = 0;
 
   static std::shared_ptr<Store> Named(std::string_view name) {
     static std::mutex sLock;
@@ -61,13 +61,13 @@ BClipboard::~BClipboard() {}
 
 const std::string& BClipboard::Name() const { return fName; }
 
-uint32 BClipboard::LocalCount() const {
+std::uint32_t BClipboard::LocalCount() const {
   // NewGUI: fCount is written under the store's lock, by any thread.
   std::scoped_lock guard(fStore->lock);
   return fCount;
 }
 
-uint32 BClipboard::SystemCount() const {
+std::uint32_t BClipboard::SystemCount() const {
   std::scoped_lock guard(fStore->lock);
   return fStore->count;
 }

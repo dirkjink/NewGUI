@@ -32,9 +32,11 @@ CardLayout::~CardLayout() {}
 
 LayoutItem* CardLayout::visible_item() const { return visible_item_; }
 
-int32 CardLayout::visible_index() const { return index_of_item(visible_item_); }
+std::int32_t CardLayout::visible_index() const {
+  return index_of_item(visible_item_);
+}
 
-void CardLayout::set_visible_item(int32 index) {
+void CardLayout::set_visible_item(std::int32_t index) {
   set_visible_item(item_at(index));
 }
 
@@ -86,8 +88,8 @@ BAlignment CardLayout::base_alignment() {
 }
 
 bool CardLayout::has_height_for_width() {
-  int32 count = count_items();
-  for (int32 i = 0; i < count; i++) {
+  std::int32_t count = count_items();
+  for (std::int32_t i = 0; i < count; i++) {
     if (item_at(i)->has_height_for_width()) {
       return true;
     }
@@ -106,8 +108,8 @@ void CardLayout::get_height_for_width(float width, float* min, float* max,
   float preferred_height = preferred_.h;
 
   // apply the items' constraints
-  int32 count = count_items();
-  for (int32 i = 0; i < count; i++) {
+  std::int32_t count = count_items();
+  for (std::int32_t i = 0; i < count; i++) {
     LayoutItem* item = item_at(i);
     if (item->has_height_for_width()) {
       float item_min_height;
@@ -160,7 +162,7 @@ void CardLayout::do_layout() {
   }
 }
 
-bool CardLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
+bool CardLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   if (count_items() <= 1) {
     set_visible_item(item);
   } else {
@@ -169,7 +171,7 @@ bool CardLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
   return true;
 }
 
-void CardLayout::item_removed(LayoutItem* item, int32 /* fromIndex*/) {
+void CardLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
   min_max_valid_ = false;
 
   if (visible_item_ == item) {
@@ -190,8 +192,8 @@ void CardLayout::validate_min_max() {
   preferred_.w = 0;
   preferred_.h = 0;
 
-  int32 item_count = count_items();
-  for (int32 i = 0; i < item_count; i++) {
+  std::int32_t item_count = count_items();
+  for (std::int32_t i = 0; i < item_count; i++) {
     LayoutItem* item = item_at(i);
 
     gfx::Size min = item->min_size();

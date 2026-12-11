@@ -54,7 +54,8 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 std::unique_ptr<widgets::MenuItem> item(std::string_view label,
-                                        std::uint32_t what, uint32 shortcut = 0,
+                                        std::uint32_t what,
+                                        std::uint32_t shortcut = 0,
                                         BModifierFlags modifiers = {}) {
   return std::make_unique<widgets::MenuItem>(
       label, std::make_unique<BMessage>(what), shortcut, modifiers);
@@ -156,7 +157,7 @@ TEST(MenuTest, ItemsCanBeFoundMovedAndRemoved) {
   });
   std::vector<std::string> labels;
   labels.reserve(static_cast<std::size_t>(menu.count_items()));
-  for (int32 i = 0; i < menu.count_items(); i++) {
+  for (std::int32_t i = 0; i < menu.count_items(); i++) {
     labels.push_back(menu.item_at(i)->label());
   }
   EXPECT_EQ(labels,
@@ -185,14 +186,14 @@ TEST(MenuTest, RemoveItemsTakesAnyCount) {
   for (std::uint32_t i = 1; i <= 4; i++) {
     menu.add_item(item("Item", i));
   }
-  constexpr int32 largest = std::numeric_limits<int32>::max();
-  constexpr int32 smallest = std::numeric_limits<int32>::min();
+  constexpr std::int32_t largest = std::numeric_limits<std::int32_t>::max();
+  constexpr std::int32_t smallest = std::numeric_limits<std::int32_t>::min();
 
   // When
   const bool from_two = menu.remove_items(2, largest);
-  const int32 after_from_two = menu.count_items();
+  const std::int32_t after_from_two = menu.count_items();
   const bool none = menu.remove_items(smallest, 0);
-  const int32 after_none = menu.count_items();
+  const std::int32_t after_none = menu.count_items();
   const bool from_before = menu.remove_items(-1, largest);
 
   // Then
@@ -399,7 +400,7 @@ class MenuWindow : public BWindow {
       return;
     }
     if (message->what == move_file) {
-      const int32 file = 0;
+      const std::int32_t file = 0;
       std::unique_ptr<widgets::MenuItem> item = bar_->remove_item(file);
       (void)bar_->add_item(std::move(item), 1);
       return;

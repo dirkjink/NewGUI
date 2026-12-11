@@ -66,7 +66,7 @@ std::wstring DefaultPrinter() {
 // The printer's settings with paper, orientation and copies of \a settings
 // for a page of \a page points; empty if the driver gives none.
 std::vector<std::byte> DeviceMode(const std::wstring& printer, gfx::Size page,
-                                  int32 copies) {
+                                  std::int32_t copies) {
   HANDLE handle = nullptr;
   if (!OpenPrinterW(const_cast<wchar_t*>(printer.c_str()), &handle, nullptr)) {
     return {};
@@ -126,7 +126,7 @@ std::vector<PrinterInfo> details::cups_printers(
 std::expected<void, Error> details::cups_print(
     const std::string& /* library*/, std::string_view /* printer*/,
     std::string_view /* title*/, std::span<const std::byte> /* pdf*/,
-    int32 /* copies*/) {
+    std::int32_t /* copies*/) {
   return Failure(ErrorCode::NotSupported, "CUPS is not used on Windows");
 }
 
@@ -225,7 +225,7 @@ std::expected<void, Error> details::gdi_print(
   return {};
 }
 
-int32 details::gdi_resolution(std::string_view printer) {
+std::int32_t details::gdi_resolution(std::string_view printer) {
   const std::wstring name =
       Wide(printer.empty() ? Utf8(DefaultPrinter().c_str()) : printer);
   HDC dc = CreateICW(nullptr, name.c_str(), nullptr, nullptr);

@@ -62,9 +62,9 @@ class NGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   void set_enabled(bool enable) override;
   /*!< Also the buttons, as far as the range allows. */
 
-  uint32 precision() const;
+  std::uint32_t precision() const;
   /*!< Digits after the decimal separator. */
-  virtual void set_precision(uint32 precision);
+  virtual void set_precision(std::uint32_t precision);
   /*!< Sets them (the text follows at the next change). */
   double min_value() const;
   /*!< The smallest value. */
@@ -85,7 +85,7 @@ class NGUI_EXPORT DecimalSpinner : public AbstractSpinner {
 
   double value() const;
   /*!< The value (it hides Control's int32 value()). */
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< As SetValue(double). */
   virtual void set_value(double value);
   /*!< Clipped to the range; shows it, enables the buttons
@@ -105,7 +105,7 @@ class NGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   double max_value_ = 0;
   double step_ = 0;
   double value_ = 0;
-  uint32 precision_ = 0;
+  std::uint32_t precision_ = 0;
   locale::NumberFormat number_format_;
 };
 

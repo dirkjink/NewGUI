@@ -71,9 +71,11 @@ void SplitView::set_splitter_size(float size) {
   split_layout_->set_splitter_size(size);
 }
 
-int32 SplitView::count_items() const { return split_layout_->count_items(); }
+std::int32_t SplitView::count_items() const {
+  return split_layout_->count_items();
+}
 
-float SplitView::item_weight(int32 index) const {
+float SplitView::item_weight(std::int32_t index) const {
   return split_layout_->item_weight(index);
 }
 
@@ -81,7 +83,7 @@ float SplitView::item_weight(LayoutItem* item) const {
   return split_layout_->item_weight(item);
 }
 
-void SplitView::set_item_weight(int32 index, float weight,
+void SplitView::set_item_weight(std::int32_t index, float weight,
                                 bool invalidate_layout) {
   split_layout_->set_item_weight(index, weight, invalidate_layout);
 }
@@ -90,7 +92,7 @@ void SplitView::set_item_weight(LayoutItem* item, float weight) {
   split_layout_->set_item_weight(item, weight);
 }
 
-bool SplitView::is_collapsible(int32 index) const {
+bool SplitView::is_collapsible(std::int32_t index) const {
   return split_layout_->is_collapsible(index);
 }
 
@@ -98,19 +100,20 @@ void SplitView::set_collapsible(bool collapsible) {
   split_layout_->set_collapsible(collapsible);
 }
 
-void SplitView::set_collapsible(int32 index, bool collapsible) {
+void SplitView::set_collapsible(std::int32_t index, bool collapsible) {
   split_layout_->set_collapsible(index, collapsible);
 }
 
-void SplitView::set_collapsible(int32 first, int32 last, bool collapsible) {
+void SplitView::set_collapsible(std::int32_t first, std::int32_t last,
+                                bool collapsible) {
   split_layout_->set_collapsible(first, last, collapsible);
 }
 
-bool SplitView::is_item_collapsed(int32 index) const {
+bool SplitView::is_item_collapsed(std::int32_t index) const {
   return split_layout_->is_item_collapsed(index);
 }
 
-void SplitView::set_item_collapsed(int32 index, bool collapsed) {
+void SplitView::set_item_collapsed(std::int32_t index, bool collapsed) {
   split_layout_->set_item_collapsed(index, collapsed);
 }
 
@@ -118,8 +121,8 @@ LayoutItem* SplitView::AddChild(std::unique_ptr<BView> child, float weight) {
   return split_layout_->add_view(std::move(child), weight);
 }
 
-LayoutItem* SplitView::AddChild(int32 index, std::unique_ptr<BView> child,
-                                float weight) {
+LayoutItem* SplitView::AddChild(std::int32_t index,
+                                std::unique_ptr<BView> child, float weight) {
   return split_layout_->add_view(index, std::move(child), weight);
 }
 
@@ -128,7 +131,8 @@ LayoutItem* SplitView::AddChild(std::unique_ptr<LayoutItem> child,
   return split_layout_->add_item(std::move(child), weight);
 }
 
-LayoutItem* SplitView::AddChild(int32 index, std::unique_ptr<LayoutItem> child,
+LayoutItem* SplitView::AddChild(std::int32_t index,
+                                std::unique_ptr<LayoutItem> child,
                                 float weight) {
   return split_layout_->add_item(index, std::move(child), weight);
 }
@@ -144,9 +148,9 @@ void SplitView::AttachedToWindow() {
 
 void SplitView::Draw(look::DrawContext& context) {
   // draw the splitters
-  int32 dragged_splitter_index = split_layout_->dragged_splitter();
-  int32 count = split_layout_->count_items();
-  for (int32 i = 0; i < count - 1; i++) {
+  std::int32_t dragged_splitter_index = split_layout_->dragged_splitter();
+  std::int32_t count = split_layout_->count_items();
+  for (std::int32_t i = 0; i < count - 1; i++) {
     gfx::Rect frame = split_layout_->splitter_item_frame(i);
     draw_splitter(context, frame, orientation(), dragged_splitter_index == i);
   }
@@ -171,7 +175,7 @@ void SplitView::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
                            const BMessage* /* message*/) {
   BCursor cursor(BCursorID::SystemDefault);
 
-  int32 splitter_index = split_layout_->dragged_splitter();
+  std::int32_t splitter_index = split_layout_->dragged_splitter();
 
   if (splitter_index >= 0 || split_layout_->is_above_splitter(where)) {
     if (orientation() == BOrientation::Vertical) {

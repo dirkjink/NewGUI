@@ -37,7 +37,7 @@ using test::FakePlatform;
 using test::PixelBackend;
 
 constexpr std::uint32_t msg_ask = FourCharCode("ASK ");
-constexpr int32 items = 60;
+constexpr std::int32_t items = 60;
 
 // A menu item that tells whether it is selected.
 class SeenItem : public widgets::MenuItem {
@@ -49,9 +49,9 @@ class SeenItem : public widgets::MenuItem {
 // A pop-up menu of 60 items "Item 0" to "Item 59" (messages 100 to 159),
 // higher than the fake platform's screen of 600 pixels; item \a marked is
 // marked.
-std::unique_ptr<widgets::PopUpMenu> long_menu(int32 marked) {
+std::unique_ptr<widgets::PopUpMenu> long_menu(std::int32_t marked) {
   auto menu = std::make_unique<widgets::PopUpMenu>("long", false, false);
-  for (int32 i = 0; i < items; i++) {
+  for (std::int32_t i = 0; i < items; i++) {
     auto item = std::make_unique<SeenItem>(
         "Item " + std::to_string(i),
         std::make_unique<BMessage>(static_cast<std::uint32_t>(100 + i)));
@@ -64,7 +64,7 @@ std::unique_ptr<widgets::PopUpMenu> long_menu(int32 marked) {
 // A view that opens its long menu, kept open, where the mouse is pressed.
 class LongMenuView : public BView {
  public:
-  explicit LongMenuView(int32 marked)
+  explicit LongMenuView(std::int32_t marked)
       : BView({0, 0, 400, 300}, "long menu", {}, {}),
         menu_(long_menu(marked)) {}
 
@@ -85,7 +85,7 @@ class LongMenuView : public BView {
 // item and its frame, and the bottom of the last item.
 class LongMenuWindow : public BWindow {
  public:
-  explicit LongMenuWindow(int32 marked)
+  explicit LongMenuWindow(std::int32_t marked)
       : BWindow({0, 0, 400, 300}, "long menu") {
     view_ = static_cast<LongMenuView*>(
         AddChild(std::make_unique<LongMenuView>(marked)));
@@ -113,7 +113,7 @@ class LongMenuWindow : public BWindow {
       frame->get_steps(&small, &large);
       (void)reply.AddFloat("small", small);
       (void)reply.AddFloat("large", large);
-      for (int32 i = 0; i < frame->CountChildren(); i++) {
+      for (std::int32_t i = 0; i < frame->CountChildren(); i++) {
         if (auto* scroller = dynamic_cast<widgets::details::MenuScroller*>(
                 frame->ChildAt(i))) {
           (void)reply.AddBool(scroller->Frame().y0 < 10 ? "upper" : "lower",
@@ -127,7 +127,7 @@ class LongMenuWindow : public BWindow {
     if (widgets::MenuItem* marked = menu->find_marked()) {
       (void)reply.AddFloat("marked", marked->frame().y0);
     }
-    for (int32 i = 0; i < items; i++) {
+    for (std::int32_t i = 0; i < items; i++) {
       if (static_cast<SeenItem*>(menu->item_at(i))->is_selected()) {
         (void)reply.AddInt32("selected", i);
         (void)reply.AddRect("selectedFrame", menu->item_at(i)->frame());
@@ -165,7 +165,7 @@ struct ScrollState {
 // a LongMenuWindow, the fixed text system and a ManualClock.
 class RunningLongMenu {
  public:
-  explicit RunningLongMenu(int32 marked = -1)
+  explicit RunningLongMenu(std::int32_t marked = -1)
       : app_("application/x-vnd.ngui-menu-scrolling-test") {
     Clock::SetDefault(&clock_);
     text::TextSystem::set_default(&text_);
@@ -360,7 +360,7 @@ TEST(MenuScrollingTest, KeysAndTheMarkedItemComeIntoView) {
   const ScrollState opened = menu.ask();
   menu.key(keys::kUpArrow);
   const ScrollState up = menu.ask();
-  for (int32 i = 0; i < up.selected + 1; i++) {
+  for (std::int32_t i = 0; i < up.selected + 1; i++) {
     menu.key(keys::kUpArrow);
   }
   const ScrollState wrapped = menu.ask();

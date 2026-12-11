@@ -148,18 +148,18 @@ class NGUI_EXPORT TabView : public BView {
   /*!< Selects the tab clicked, or the previous or next
        one with the back and forward buttons. */
 
-  virtual void select(int32 index);
+  virtual void select(std::int32_t index);
   /*!< Shows page \a index. */
-  int32 selection() const;
+  std::int32_t selection() const;
   /*!< The selected page, or -1. */
 
   void WindowActivated(bool active) override;
   /*!< Draws the focus mark anew. */
   void MakeFocus(bool focused = true) override;
   /*!< Takes the focus; the selected tab is the focus tab. */
-  virtual void set_focus_tab(int32 tab, bool focused);
+  virtual void set_focus_tab(std::int32_t tab, bool focused);
   /*!< Moves the keyboard focus to \a tab. */
-  int32 focus_tab() const;
+  std::int32_t focus_tab() const;
   /*!< The tab with the keyboard focus, or -1. */
 
   void Draw(look::DrawContext& context) override;
@@ -172,7 +172,7 @@ class NGUI_EXPORT TabView : public BView {
                         gfx::Rect selected_tab_rect);
   /*!< The frame around the pages; from the middle of the
        tabs if the look runs it through them (TabBar()). */
-  virtual gfx::Rect tab_frame(int32 index) const;
+  virtual gfx::Rect tab_frame(std::int32_t index) const;
   /*!< Where tab \a index is; empty for an invalid index.
        Neighboring tabs share a pixel, as in Haiku. The
        tabs start after the window spacing, or lie in the
@@ -190,9 +190,9 @@ class NGUI_EXPORT TabView : public BView {
                        std::unique_ptr<Tab> tab = nullptr);
   /*!< Adds a page with \a target in \a tab (a new Tab
        by default). */
-  virtual std::unique_ptr<Tab> remove_tab(int32 tab_index);
+  virtual std::unique_ptr<Tab> remove_tab(std::int32_t tab_index);
   /*!< Takes tab \a tab_index out, with its view. */
-  Tab* tab_at(int32 index) const;
+  Tab* tab_at(std::int32_t index) const;
   /*!< Tab \a index, or nullptr. */
 
   virtual void set_tab_width(BButtonWidth width);
@@ -220,11 +220,11 @@ class NGUI_EXPORT TabView : public BView {
 
   BView* container_view() const;
   /*!< The view the pages are shown in. */
-  int32 count_tabs() const;
+  std::int32_t count_tabs() const;
   /*!< The number of tabs. */
-  BView* view_for_tab(int32 tab_index) const;
+  BView* view_for_tab(std::int32_t tab_index) const;
   /*!< The view of tab \a tab_index, or nullptr. */
-  int32 index_of(const Tab* tab) const;
+  std::int32_t index_of(const Tab* tab) const;
   /*!< The index of \a tab, or -1. */
 
   // Accessibility
@@ -236,7 +236,7 @@ class NGUI_EXPORT TabView : public BView {
   /*!< Its tabs: Tab with the label as name, Selected for the
        selected one, Disabled; Click. */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, accessibility::AccessibleAction action,
+      std::int32_t index, accessibility::AccessibleAction action,
       const BMessage& data) override;
   /*!< Click selects the tab. */
 
@@ -258,8 +258,8 @@ class NGUI_EXPORT TabView : public BView {
   bool tab_height_set_ = false;
   // set_tab_height() was called: the look's height
   // (control_height()) does not count
-  int32 selection_ = -1;
-  int32 focus_ = -1;
+  std::int32_t selection_ = -1;
+  std::int32_t focus_ = -1;
   BBorderStyle border_style_ = BBorderStyle::Fancy;
   TabSide tab_side_ = TabSide::top;
 };

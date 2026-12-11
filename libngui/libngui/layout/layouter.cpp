@@ -25,7 +25,8 @@ LayoutInfo::LayoutInfo() {}
 LayoutInfo::~LayoutInfo() {}
 
 // element_range_size
-float LayoutInfo::element_range_size(int32 position, int32 length) {
+float LayoutInfo::element_range_size(std::int32_t position,
+                                     std::int32_t length) {
   if (length == 1) {
     return element_size(position);
   }
@@ -45,18 +46,18 @@ Layouter::~Layouter() {}
 
 // #pragma mark -
 
-int32 layouter_size(float size, int32 not_a_number) {
+std::int32_t layouter_size(float size, std::int32_t not_a_number) {
   if (std::isnan(size)) {
     return not_a_number;
   }
-  return (int32)std::clamp(size, 0.0f, size_unlimited);
+  return (std::int32_t)std::clamp(size, 0.0f, size_unlimited);
 }
 
-int32 layouter_spacing(float spacing) {
+std::int32_t layouter_spacing(float spacing) {
   if (std::isnan(spacing)) {
     return 0;
   }
-  return (int32)std::clamp(spacing, -size_unlimited, size_unlimited);
+  return (std::int32_t)std::clamp(spacing, -size_unlimited, size_unlimited);
 }
 
 float layouter_weight(float weight) {

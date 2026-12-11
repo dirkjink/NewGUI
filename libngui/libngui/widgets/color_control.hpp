@@ -75,7 +75,7 @@ class NGUI_EXPORT ColorControl : public Control {
   ~ColorControl() override;
 
   using Control::SetLayout;
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< The packed color; shown in the ramps (or the
        nearest palette cell) and the text fields. */
   void set_value(const gfx::Color& color);
@@ -159,16 +159,16 @@ class NGUI_EXPORT ColorControl : public Control {
   // empty until layout_view(); the constructor's
   // text_rect_offset() reads it before (Haiku's BRect is
   // (0, 0, -1, -1) then)
-  int16 selected_palette_color_index_ = -1;
+  std::int16_t selected_palette_color_index_ = -1;
   float cell_size_ = 0;
-  int32 rows_ = 0;
-  int32 columns_ = 0;
+  std::int32_t rows_ = 0;
+  std::int32_t columns_ = 0;
   bool palette_mode_ = false;
   TextField* red_text_ = nullptr;
   TextField* green_text_ = nullptr;
   TextField* blue_text_ = nullptr;
-  int16 focused_ramp_ = -1;
-  int16 clicked_ramp_ = -1;
+  std::int16_t focused_ramp_ = -1;
+  std::int16_t clicked_ramp_ = -1;
 };
 
 }  // namespace ngui::widgets

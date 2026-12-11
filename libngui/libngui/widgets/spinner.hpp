@@ -56,20 +56,20 @@ class NGUI_EXPORT Spinner : public AbstractSpinner {
   void set_enabled(bool enable) override;
   /*!< Also the buttons, as far as the range allows. */
 
-  int32 min_value() const;
+  std::int32_t min_value() const;
   /*!< The smallest value. */
-  virtual void set_min_value(int32 min);
+  virtual void set_min_value(std::int32_t min);
   /*!< Sets it; the value is clipped to the range. */
-  int32 max_value() const;
+  std::int32_t max_value() const;
   /*!< The largest value. */
-  virtual void set_max_value(int32 max);
+  virtual void set_max_value(std::int32_t max);
   /*!< Sets it; the value is clipped to the range. */
-  void range(int32* min, int32* max) const;
+  void range(std::int32_t* min, std::int32_t* max) const;
   /*!< Both limits. */
-  virtual void set_range(int32 min, int32 max);
+  virtual void set_range(std::int32_t min, std::int32_t max);
   /*!< Sets both limits. */
 
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< Clipped to the range; shows it, enables the buttons
        that can still step, and invokes if it changed. */
   void set_value_from_text() override;
@@ -84,8 +84,8 @@ class NGUI_EXPORT Spinner : public AbstractSpinner {
  private:
   void _InitObject();
 
-  int32 min_value_ = 0;
-  int32 max_value_ = 0;
+  std::int32_t min_value_ = 0;
+  std::int32_t max_value_ = 0;
 };
 
 }  // namespace ngui::widgets

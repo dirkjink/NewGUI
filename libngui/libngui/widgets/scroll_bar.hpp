@@ -178,8 +178,8 @@ class NGUI_EXPORT ScrollBar : public BView {
   bool double_arrows() const;
   void update_thumb_frame();
   float value_for(gfx::Point where) const;
-  int32 button_for(gfx::Point where) const;
-  gfx::Rect button_rect_for(int32 button) const;
+  std::int32_t button_for(gfx::Point where) const;
+  gfx::Rect button_rect_for(std::int32_t button) const;
   void update_target_value(gfx::Point where);
   void update_arrow_buttons();
   void repeat();

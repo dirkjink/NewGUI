@@ -204,7 +204,7 @@ BAlignment CheckBox::LayoutAlignment() {
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
 
-void CheckBox::set_value(int32 value) {
+void CheckBox::set_value(std::int32_t value) {
   // We only accept three possible values.
   switch (value) {
     case control_off:
@@ -291,7 +291,7 @@ gfx::Size CheckBox::validate_preferred_size() {
   return preferred_size_;
 }
 
-int32 CheckBox::next_state() const {
+std::int32_t CheckBox::next_state() const {
   switch (value()) {
     case control_off:
       return control_on;

@@ -48,7 +48,7 @@ enum class ColorSpace : std::uint8_t {
 
 /*! Bytes per row: as the color space needs, padded to four bytes
     (B_ANY_BYTES_PER_ROW). */
-inline constexpr int32 any_bytes_per_row = -1;
+inline constexpr std::int32_t any_bytes_per_row = -1;
 
 /*! An image in memory (Haiku's BBitmap with B_BITMAP_NO_SERVER_LINK): pixels
     in one of the color spaces, row after row. Canvas::draw_image() draws it
@@ -65,7 +65,7 @@ inline constexpr int32 any_bytes_per_row = -1;
 class NGUI_EXPORT Bitmap {
  public:
   Bitmap(gfx::Rect bounds, ColorSpace color_space,
-         int32 bytes_per_row = any_bytes_per_row);
+         std::int32_t bytes_per_row = any_bytes_per_row);
   /*!< A bitmap of the size of \a bounds (rounded up to
        whole pixels); init_check() tells whether it could
        be made (a valid, not too large size, a supported
@@ -91,30 +91,31 @@ class NGUI_EXPORT Bitmap {
   /*!< The pixels. */
   std::size_t bits_length() const;
   /*!< Bytes of all rows. */
-  int32 bytes_per_row() const;
+  std::int32_t bytes_per_row() const;
   /*!< Bytes of one row, with its padding. */
   ColorSpace color_space() const;
   /*!< The pixel layout. */
   gfx::Rect bounds() const;
   /*!< The rectangle it was made with, at whole pixels. */
-  int32 pixel_width() const;
+  std::int32_t pixel_width() const;
   /*!< NewGUI: the number of pixels in a row, 0 for an
        invalid bitmap. Exact where bounds().width() of a
        bitmap away from 0, 0 can lose a pixel to float
        rounding. */
-  int32 pixel_height() const;
+  std::int32_t pixel_height() const;
   /*!< NewGUI: the number of rows, 0 for an invalid
        bitmap; exact as pixel_width(). */
 
   std::expected<void, Error> import_bits(std::span<const std::uint8_t> data,
-                                         int32 bytes_per_row, int32 offset,
+                                         std::int32_t bytes_per_row,
+                                         std::int32_t offset,
                                          ColorSpace color_space);
   /*!< Converts \a data (rows of \a bytes_per_row bytes, or
        any_bytes_per_row for padded rows of the bitmap's
        width, in \a color_space) into its pixels, starting
        \a offset bytes into them; as far as both reach. */
   std::expected<void, Error> import_bits(std::span<const std::uint8_t> data,
-                                         int32 bytes_per_row,
+                                         std::int32_t bytes_per_row,
                                          ColorSpace color_space,
                                          gfx::Point from, gfx::Point to,
                                          gfx::Size size);
@@ -140,9 +141,9 @@ class NGUI_EXPORT Bitmap {
 
   std::vector<std::uint8_t> bits_;
   gfx::Rect bounds_;
-  int32 width_ = 0;
-  int32 height_ = 0;
-  int32 bytes_per_row_ = 0;
+  std::int32_t width_ = 0;
+  std::int32_t height_ = 0;
+  std::int32_t bytes_per_row_ = 0;
   ColorSpace color_space_ = ColorSpace::no_color_space;
   mutable gfx::ImageHandle image_ = 0;
   // registered from the current pixels, or 0

@@ -51,14 +51,14 @@ constexpr float kTitles = 19;
 std::unique_ptr<widgets::Row> MakeRow(
     std::initializer_list<std::string_view> strings) {
   auto row = std::make_unique<widgets::Row>();
-  int32 index = 0;
+  std::int32_t index = 0;
   for (std::string_view string : strings) {
     row->set_field(std::make_unique<widgets::StringField>(string), index++);
   }
   return row;
 }
 
-std::string NameOf(const widgets::Row* row, int32 field = 0) {
+std::string NameOf(const widgets::Row* row, std::int32_t field = 0) {
   if (row == nullptr) {
     return "-";
   }
@@ -72,7 +72,7 @@ std::vector<std::string> names(const widgets::ColumnListView& list,
                                widgets::Row* parent = nullptr) {
   std::vector<std::string> names;
   names.reserve(static_cast<std::size_t>(list.count_rows(parent)));
-  for (int32 i = 0; i < list.count_rows(parent); i++) {
+  for (std::int32_t i = 0; i < list.count_rows(parent); i++) {
     names.push_back(NameOf(list.row_at(i, parent)));
   }
   return names;
@@ -167,8 +167,8 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   const bool topHasParent = list.find_parent(b, nullptr, nullptr);
   widgets::Row* atY = list.row_at(gfx::Point{5, 2 * kRow + 1});
   widgets::Row* belowRows = list.row_at(gfx::Point{5, 4 * kRow});
-  const int32 indexOfA2 = list.index_of(a2);
-  const int32 subrowsOfA = list.count_rows(a);
+  const std::int32_t indexOfA2 = list.index_of(a2);
+  const std::int32_t subrowsOfA = list.count_rows(a);
   const gfx::Rect a1Name = list.get_field_rect(a1, fixture.Name());
   const gfx::Rect a1Size = list.get_field_rect(a1, fixture.Size());
   widgets::Column* atLatch = list.column_at(gfx::Point{10, 0});
@@ -185,7 +185,7 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   const std::vector<std::string> afterSwap = names(list);
   ASSERT_TRUE(list.add_row(std::move(removedA), 0));
   widgets::Row* again = list.row_at(0);
-  const int32 subrowsAgain = list.count_rows(again);
+  const std::int32_t subrowsAgain = list.count_rows(again);
   const bool swappedBelowItself = list.swap_rows(0, 0, nullptr, again);
   const bool movedSubrow = list.swap_rows(1, 0, nullptr, again);
   const std::vector<std::string> afterSubrowSwap = names(list, again);
@@ -267,7 +267,7 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
   a->set_field(std::make_unique<widgets::StringField>("f"), 0);
   list.update_row(a);
   const std::vector<std::string> afterUpdate = names(list);
-  const int32 sortColumns = list.count_sort_columns();
+  const std::int32_t sortColumns = list.count_sort_columns();
   const bool sizeAscending = list.is_sort_ascending(list.sort_column_at(0));
   list.clear_sort_columns();
   ASSERT_TRUE(list.add_row(MakeRow({"g", "9"})));
@@ -487,7 +487,7 @@ class ListWindow : public BWindow {
   RecordingList* fRecording = nullptr;
   widgets::ColumnListView* fList = nullptr;
   std::vector<std::string> fRecords;
-  int32 fMessages = 0;
+  std::int32_t fMessages = 0;
 };
 
 // A running ListWindow, activated, with a ManualClock and the fixed text
@@ -529,7 +529,7 @@ class RunningList {
   }
 
   // A click at \a x into visible row \a row (-1: the titles).
-  void Click(int32 row, BModifierFlags modifiers = {}, float x = 50) {
+  void Click(std::int32_t row, BModifierFlags modifiers = {}, float x = 50) {
     const gfx::Point where = {
         x, row < 0 ? kTitles / 2
                    : kTitles + static_cast<float>(row) * kRow + kRow / 2};
@@ -543,7 +543,7 @@ class RunningList {
 
   // A press on visible row \a row, moved down by \a moves one after the
   // other with the button down, and released.
-  void Drag(int32 row, std::initializer_list<float> moves) {
+  void Drag(std::int32_t row, std::initializer_list<float> moves) {
     const gfx::Point where = {
         50, kTitles + static_cast<float>(row) * kRow + kRow / 2};
     Mouse(kMouseDown, where, 1);
@@ -612,7 +612,7 @@ class RunningList {
       *scroll = reply.GetFloat("scroll", -1);
     }
     EXPECT_EQ(reply.GetInt32("messages", -1),
-              static_cast<int32>(received.size()));
+              static_cast<std::int32_t>(received.size()));
     return received;
   }
 
@@ -809,7 +809,7 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   rows->ScrollTo({30, 20});
   const float titlesLeft = titles->Bounds().x0;
   std::vector<widgets::Row*> all;
-  for (int32 i = 1; i < list.count_rows(); i++) {
+  for (std::int32_t i = 1; i < list.count_rows(); i++) {
     all.push_back(list.row_at(i));
   }
   const std::vector<std::unique_ptr<widgets::Row>> removed =
@@ -836,14 +836,15 @@ class EventColumn : public widgets::StringColumn {
   }
 
   void mouse_down(widgets::ColumnListView*, widgets::Row* row, widgets::Field*,
-                  gfx::Rect fieldRect, gfx::Point, int32 buttons) override {
+                  gfx::Rect fieldRect, gfx::Point,
+                  std::int32_t buttons) override {
     fEvents->push_back("down " + NameOf(row) + " " +
                        std::to_string(fieldRect.x0) + " " +
                        std::to_string(buttons));
   }
 
   void mouse_moved(widgets::ColumnListView*, widgets::Row* row, widgets::Field*,
-                   gfx::Rect, gfx::Point point, int32 buttons,
+                   gfx::Rect, gfx::Point point, std::int32_t buttons,
                    BMouseTransit) override {
     fEvents->push_back("moved " + NameOf(row) + " " +
                        std::to_string(int(point.x)) + " " +
@@ -961,7 +962,8 @@ class RemovingColumn : public widgets::StringColumn {
   }
 
   void mouse_down(widgets::ColumnListView* parent, widgets::Row* row,
-                  widgets::Field*, gfx::Rect, gfx::Point, int32) override {
+                  widgets::Field*, gfx::Rect, gfx::Point,
+                  std::int32_t) override {
     (void)parent->remove_row(row);
   }
 };
@@ -1089,7 +1091,7 @@ class TitleWindow : public BWindow {
       return;
     }
     BMessage reply(kAsk);
-    for (int32 i = 0; i < fList->count_columns(); i++) {
+    for (std::int32_t i = 0; i < fList->count_columns(); i++) {
       const widgets::Column* column = fList->column_at(i);
       std::string name;
       column->get_column_name(&name);
@@ -1155,8 +1157,8 @@ class RunningTitles {
     EXPECT_TRUE(fWindow.SendMessage(message).has_value());
   }
 
-  std::vector<std::string> Columns(int32* sorted = nullptr,
-                                   int32* popups = nullptr) {
+  std::vector<std::string> Columns(std::int32_t* sorted = nullptr,
+                                   std::int32_t* popups = nullptr) {
     BMessage reply;
     (void)fWindow.SendMessage(BMessage(kAsk), &reply);
     (void)fWindow.SendMessage(BMessage(kAsk), &reply);
@@ -1214,13 +1216,13 @@ TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
   titles.Drag(200, {150, kTitles / 2});
   const std::vector<std::string> notPast = titles.Columns();
   titles.Drag(200, {140, kTitles / 2});
-  int32 sortedAfterMove = -1;
+  std::int32_t sortedAfterMove = -1;
   const std::vector<std::string> moved = titles.Columns(&sortedAfterMove);
   // Name 15–125, Kind 125–205, Size 205–249
   titles.Drag(230, {230, 120});
   const std::vector<std::string> hidden = titles.Columns();
   titles.Drag(50, {50, kTitles / 2});
-  int32 sortedAfterClick = -1;
+  std::int32_t sortedAfterClick = -1;
   (void)titles.Columns(&sortedAfterClick);
 
   // Then
@@ -1254,7 +1256,7 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
   RunningTitles titles;
 
   // When
-  auto choose = [&titles](int32* popups) {
+  auto choose = [&titles](std::int32_t* popups) {
     titles.Mouse(kMouseDown, {50, kTitles / 2}, 2);
     titles.Mouse(kMouseUp, {50, kTitles / 2}, 0);
     (void)titles.Columns(nullptr, popups);
@@ -1262,15 +1264,15 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
     titles.Key(keys::kEnter);
     return titles.Columns();
   };
-  int32 opened = 0;
+  std::int32_t opened = 0;
   const std::vector<std::string> hidden = choose(&opened);
-  int32 closed = -1;
+  std::int32_t closed = -1;
   (void)titles.Columns(nullptr, &closed);
   const std::vector<std::string> shown = choose(nullptr);
   titles.SetFlags(widgets::ColumnFlag::move | widgets::ColumnFlag::resize);
   titles.Mouse(kMouseDown, {50, kTitles / 2}, 2);
   titles.Mouse(kMouseUp, {50, kTitles / 2}, 0);
-  int32 withoutFlag = -1;
+  std::int32_t withoutFlag = -1;
   (void)titles.Columns(nullptr, &withoutFlag);
 
   // Then
@@ -1329,7 +1331,7 @@ TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
   first.List().save_state(&state);
   list.load_state(state);
   std::vector<std::string> columns;
-  for (int32 i = 0; i < list.count_columns(); i++) {
+  for (std::int32_t i = 0; i < list.count_columns(); i++) {
     std::string name;
     list.column_at(i)->get_column_name(&name);
     columns.push_back(
@@ -1370,7 +1372,7 @@ class StripedList : public widgets::ColumnListView {
 
   void draw_row_background(BView* view, look::DrawContext& context,
                            gfx::Rect frame, widgets::Row* row,
-                           int32 shown_index,
+                           std::int32_t shown_index,
                            look::ControlStateFlags state) override {
     calls.push_back(std::format("{} {} {} {} {} {}", NameOf(row), shown_index,
                                 frame.y0, frame.y1,

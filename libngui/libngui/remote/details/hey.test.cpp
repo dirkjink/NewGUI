@@ -188,12 +188,12 @@ TEST(HeyTest, RangesOfExtremeBoundsAreClamped) {
   ASSERT_TRUE(wide.has_value()) << wide.error().message;
   EXPECT_EQ(specifier_at(*wide, 0).what, kRangeSpecifier);
   EXPECT_EQ(specifier_at(*wide, 0).GetInt32("index", 0),
-            std::numeric_limits<int32>::min());
+            std::numeric_limits<std::int32_t>::min());
   EXPECT_EQ(specifier_at(*wide, 0).GetInt32("range", 0),
-            std::numeric_limits<int32>::max());
+            std::numeric_limits<std::int32_t>::max());
   ASSERT_TRUE(back.has_value()) << back.error().message;
   EXPECT_EQ(specifier_at(*back, 0).GetInt32("index", 0),
-            std::numeric_limits<int32>::max());
+            std::numeric_limits<std::int32_t>::max());
   EXPECT_EQ(specifier_at(*back, 0).GetInt32("range", 0), 1);
 }
 

@@ -155,14 +155,14 @@ enum class BWindowAlignment : std::uint8_t {
 struct BWindowAlignmentInfo {
   BWindowAlignment mode = BWindowAlignment::Pixel;
   /*!< What the values count. */
-  int32 h = 0;            /*!< Step of the left edge; 0 none. */
-  int32 hOffset = 0;      /*!< Offset of the left edge. */
-  int32 width = 0;        /*!< Step of the width; 0 none. */
-  int32 widthOffset = 0;  /*!< Offset of the width. */
-  int32 v = 0;            /*!< Step of the top edge; 0 none. */
-  int32 vOffset = 0;      /*!< Offset of the top edge. */
-  int32 height = 0;       /*!< Step of the height; 0 none. */
-  int32 heightOffset = 0; /*!< Offset of the height. */
+  std::int32_t h = 0;            /*!< Step of the left edge; 0 none. */
+  std::int32_t hOffset = 0;      /*!< Offset of the left edge. */
+  std::int32_t width = 0;        /*!< Step of the width; 0 none. */
+  std::int32_t widthOffset = 0;  /*!< Offset of the width. */
+  std::int32_t v = 0;            /*!< Step of the top edge; 0 none. */
+  std::int32_t vOffset = 0;      /*!< Offset of the top edge. */
+  std::int32_t height = 0;       /*!< Step of the height; 0 none. */
+  std::int32_t heightOffset = 0; /*!< Offset of the height. */
 
   bool operator==(const BWindowAlignmentInfo&) const = default;
   /*!< All the same. */
@@ -473,9 +473,10 @@ class NGUI_EXPORT BWindow : public BLooper {
        NotSupported for a window in the window system's
        frame. */
   std::expected<void, Error> SetWindowAlignment(
-      BWindowAlignment mode, int32 h, int32 hOffset = 0, int32 width = 0,
-      int32 widthOffset = 0, int32 v = 0, int32 vOffset = 0, int32 height = 0,
-      int32 heightOffset = 0);
+      BWindowAlignment mode, std::int32_t h, std::int32_t hOffset = 0,
+      std::int32_t width = 0, std::int32_t widthOffset = 0, std::int32_t v = 0,
+      std::int32_t vOffset = 0, std::int32_t height = 0,
+      std::int32_t heightOffset = 0);
   /*!< Keeps the alignment for GetWindowAlignment(); it
        does not move or size the window, as Haiku's
        app_server does not either. InvalidArgument for a
@@ -706,7 +707,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   void _UpdateSystemMenuBar();
   widgets::MenuItem* _SystemMenuItem(std::uint64_t id) const;
   static BWindow* _DispatchingWindow();
-  void _SetTextInputArea(gfx::Rect rect, int32 cursor);
+  void _SetTextInputArea(gfx::Rect rect, std::int32_t cursor);
   void _ClearComposition();
   void _DisposeLater(std::unique_ptr<BView> view);
   gfx::Rect _PlatformFrame(gfx::Rect content) const;

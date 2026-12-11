@@ -38,9 +38,9 @@ class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   void set_orientation(BOrientation orientation);
   /*!< Makes it a row or a column. */
 
-  float item_weight(int32 index) const;
+  float item_weight(std::int32_t index) const;
   /*!< The weight of item \a index; 0 if there is none. */
-  void set_item_weight(int32 index, float weight);
+  void set_item_weight(std::int32_t index, float weight);
   /*!< Sets the weight of item \a index, 0 or more; the
        layout counts negative weights and NaN as 0 and
        infinity as the largest float. */
@@ -50,28 +50,29 @@ class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
 
   LayoutItem* add_view(std::unique_ptr<BView> child, float weight);
   /*!< add_view() with \a weight. */
-  LayoutItem* add_view(int32 index, std::unique_ptr<BView> child, float weight);
+  LayoutItem* add_view(std::int32_t index, std::unique_ptr<BView> child,
+                       float weight);
   /*!< add_view() at \a index with \a weight. */
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item, float weight);
   /*!< add_item() with \a weight. */
-  LayoutItem* add_item(int32 index, std::unique_ptr<LayoutItem> item,
+  LayoutItem* add_item(std::int32_t index, std::unique_ptr<LayoutItem> item,
                        float weight);
   /*!< add_item() at \a index with \a weight. */
 
  protected:
-  bool item_added(LayoutItem* item, int32 at_index) override;
+  bool item_added(LayoutItem* item, std::int32_t at_index) override;
   /*!< Gives the item the weight 1. */
-  void item_removed(LayoutItem* item, int32 from_index) override;
+  void item_removed(LayoutItem* item, std::int32_t from_index) override;
   /*!< Drops the item's weight. */
 
   void prepare_items(BOrientation orientation) override;
   /*!< Collects the visible items. */
 
-  int32 internal_count_columns() override;
+  std::int32_t internal_count_columns() override;
   /*!< The visible items in a row, else 1. */
-  int32 internal_count_rows() override;
+  std::int32_t internal_count_rows() override;
   /*!< The visible items in a column, else 1. */
-  void get_column_row_constraints(BOrientation orientation, int32 index,
+  void get_column_row_constraints(BOrientation orientation, std::int32_t index,
                                   ColumnRowConstraints* constraints) override;
   /*!< The weight of the visible item \a index, no
        limits. */

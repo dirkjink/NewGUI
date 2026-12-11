@@ -701,7 +701,7 @@ std::unique_ptr<BWindow> MakeTextWindow() {
 }
 
 // The window point of byte \a offset of a text view at \a top.
-gfx::Point InText(int32 offset, float top) {
+gfx::Point InText(std::int32_t offset, float top) {
   return {13 + 7.0f * static_cast<float>(offset) + 2, top + 1 + 6};
 }
 
@@ -731,8 +731,8 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
   WindowRef ref = driver.window("Texts");
   const auto state = [&ref](const char* name) {
     std::string content;
-    int32 start = -1;
-    int32 end = -1;
+    std::int32_t start = -1;
+    std::int32_t end = -1;
     (void)ref.find(name).run([&](BView& view) {
       auto& textView = static_cast<widgets::TextView&>(view);
       content = textView.text();
@@ -741,7 +741,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
     return std::tuple{content, start, end};
   };
   // each press after the click time, so that none is a double click
-  const auto select = [&ref, &driver](int32 start, int32 end) {
+  const auto select = [&ref, &driver](std::int32_t start, std::int32_t end) {
     ASSERT_TRUE(driver.advance(1s).has_value());
     (void)ref.find("a").run([&](BView& view) {
       view.MakeFocus();
@@ -908,7 +908,7 @@ class ReorderList : public widgets::ListView {
     }
   }
 
-  bool initiate_drag(gfx::Point /* where*/, int32 index,
+  bool initiate_drag(gfx::Point /* where*/, std::int32_t index,
                      bool /* wasSelected*/) override {
     fAsked++;
     if (!fDrags) {
@@ -922,8 +922,8 @@ class ReorderList : public widgets::ListView {
 
   void MessageReceived(BMessage* message) override {
     if (message->WasDropped() && message->what == kDragged) {
-      const int32 from = message->GetInt32("index", -1);
-      const int32 to = index_of(ConvertFromScreen(message->DropPoint()));
+      const std::int32_t from = message->GetInt32("index", -1);
+      const std::int32_t to = index_of(ConvertFromScreen(message->DropPoint()));
       if (from >= 0 && to >= 0) {
         (void)move_item(from, to);
       }
@@ -932,26 +932,26 @@ class ReorderList : public widgets::ListView {
     widgets::ListView::MessageReceived(message);
   }
 
-  int32 Asked() const { return fAsked; }
+  std::int32_t Asked() const { return fAsked; }
 
  private:
   bool fDrags;
-  int32 fAsked = 0;
+  std::int32_t fAsked = 0;
 };
 
 // The labels of \a list in order, its selection and how often it was
 // asked to drag, read on its window's thread.
 struct ListState {
   std::string labels;
-  int32 selected = -2;
-  int32 asked = -1;
+  std::int32_t selected = -2;
+  std::int32_t asked = -1;
 };
 
 ListState StateOf(WindowRef& window, const char* name) {
   ListState state;
   (void)window.find(name).run([&state](BView& view) {
     auto& list = static_cast<ReorderList&>(view);
-    for (int32 i = 0; i < list.count_items(); i++) {
+    for (std::int32_t i = 0; i < list.count_items(); i++) {
       state.labels +=
           static_cast<widgets::StringItem*>(list.item_at(i))->text();
     }

@@ -57,7 +57,7 @@ class NGUI_EXPORT Switch : public Control {
   /*!< The switch, the label spacing and the label. */
   BAlignment LayoutAlignment() override;
   /*!< Left, vertically centered. */
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< control_off, or on for any other value. */
 
   // Accessibility

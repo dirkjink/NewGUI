@@ -23,9 +23,9 @@ class OneElementLayouter::MyLayoutInfo : public LayoutInfo {
 
   MyLayoutInfo() : size(0) {}
 
-  virtual float element_location(int32 /* element*/) { return 0; }
+  virtual float element_location(std::int32_t /* element*/) { return 0; }
 
-  virtual float element_size(int32 /* element*/) { return size; }
+  virtual float element_size(std::int32_t /* element*/) { return size; }
 };
 
 // constructor
@@ -36,9 +36,9 @@ OneElementLayouter::OneElementLayouter()
 OneElementLayouter::~OneElementLayouter() {}
 
 // AddConstraints
-void OneElementLayouter::add_constraints(int32 /* element*/, int32 /* length*/,
-                                         float min, float max,
-                                         float preferred) {
+void OneElementLayouter::add_constraints(std::int32_t /* element*/,
+                                         std::int32_t /* length*/, float min,
+                                         float max, float preferred) {
   min_ = std::max(min_, min);
   max_ = std::min(max_, max);
   max_ = std::max(max_, min_);
@@ -48,7 +48,8 @@ void OneElementLayouter::add_constraints(int32 /* element*/, int32 /* length*/,
 }
 
 // set_weight
-void OneElementLayouter::set_weight(int32 /* element*/, float /* weight*/) {
+void OneElementLayouter::set_weight(std::int32_t /* element*/,
+                                    float /* weight*/) {
   // not needed
 }
 

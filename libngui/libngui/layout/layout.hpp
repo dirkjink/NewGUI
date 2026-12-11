@@ -55,19 +55,20 @@ class NGUI_EXPORT Layout : public LayoutItem {
   /*!< Makes \a child a child of the target view and adds
        an item for it; returns the item, nullptr if there
        is no target. */
-  LayoutItem* add_view(int32 index, std::unique_ptr<BView> child);
+  LayoutItem* add_view(std::int32_t index, std::unique_ptr<BView> child);
   /*!< The same at \a index (at the end if out of
        range). */
   LayoutItem* add_view(BView* child);
   /*!< Adds an item for \a child, which must be a child of
        the target view already; nullptr otherwise. */
-  LayoutItem* add_view(int32 index, BView* child);
+  LayoutItem* add_view(std::int32_t index, BView* child);
   /*!< The same at \a index. */
   LayoutItem* add_item(std::unique_ptr<LayoutItem> item);
   /*!< Adds \a item at the end; returns it, nullptr if
        there is no target, \a item is nullptr, a layout
        with an owner, or refused by item_added(). */
-  virtual LayoutItem* add_item(int32 index, std::unique_ptr<LayoutItem> item);
+  virtual LayoutItem* add_item(std::int32_t index,
+                               std::unique_ptr<LayoutItem> item);
   /*!< The same at \a index (at the end if out of
        range). */
 
@@ -78,16 +79,16 @@ class NGUI_EXPORT Layout : public LayoutItem {
   /*!< Removes \a item and gives it back, with its view
        if it was the view's last item; nullptr if it is
        not here. */
-  virtual std::unique_ptr<LayoutItem> remove_item(int32 index);
+  virtual std::unique_ptr<LayoutItem> remove_item(std::int32_t index);
   /*!< The same for the item at \a index. */
 
-  LayoutItem* item_at(int32 index) const;
+  LayoutItem* item_at(std::int32_t index) const;
   /*!< The item at \a index, or nullptr. */
-  int32 count_items() const;
+  std::int32_t count_items() const;
   /*!< The number of items. */
-  int32 index_of_item(const LayoutItem* item) const;
+  std::int32_t index_of_item(const LayoutItem* item) const;
   /*!< The index of \a item, or -1. */
-  int32 index_of_view(BView* child) const;
+  std::int32_t index_of_view(BView* child) const;
   /*!< The index of the first item of \a child, or -1. */
 
   bool ancestors_visible() const;
@@ -128,9 +129,9 @@ class NGUI_EXPORT Layout : public LayoutItem {
        target. */
 
   // Layout hook methods
-  virtual bool item_added(LayoutItem* item, int32 at_index);
+  virtual bool item_added(LayoutItem* item, std::int32_t at_index);
   /*!< \a item was added at \a at_index; false refuses it. */
-  virtual void item_removed(LayoutItem* item, int32 from_index);
+  virtual void item_removed(LayoutItem* item, std::int32_t from_index);
   /*!< \a item was removed from \a from_index. */
   void layout_invalidated(bool children) override;
   /*!< The sizes must be computed again. */
@@ -162,9 +163,9 @@ class NGUI_EXPORT Layout : public LayoutItem {
 
   void layout_within_context(bool force, LayoutContext* context);
 
-  uint32 state_;
+  std::uint32_t state_;
   bool ancestors_visible_;
-  int32 invalidation_disabled_;
+  std::int32_t invalidation_disabled_;
   LayoutContext* context_;
   BView* owner_;
   BView* target_;

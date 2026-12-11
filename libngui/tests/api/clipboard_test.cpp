@@ -55,7 +55,7 @@ TEST(ClipboardTest, ClipboardsOfANameShareTheirContent) {
                   ->AddData("text/plain", BTypeCode::Mime, Bytes("one"))
                   .has_value());
   ASSERT_TRUE(first.Commit().has_value());
-  const uint32 countAfterFirst = first.SystemCount();
+  const std::uint32_t countAfterFirst = first.SystemCount();
   first.Unlock();
 
   ASSERT_TRUE(second.Lock());
@@ -95,7 +95,7 @@ TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
   //
   // Given
   BClipboard clipboard("race");
-  const uint32 before = clipboard.SystemCount();
+  const std::uint32_t before = clipboard.SystemCount();
   std::atomic<bool> reading = false;
   std::atomic<bool> done = false;
   std::thread committer([&clipboard, &reading, &done] {
@@ -117,10 +117,10 @@ TEST(ClipboardTest, LocalCountMayBeReadWhileAnotherThreadCommits) {
   });
 
   // When
-  uint32 last = before;
+  std::uint32_t last = before;
   bool monotonic = true;
   while (!done) {
-    const uint32 count = clipboard.LocalCount();
+    const std::uint32_t count = clipboard.LocalCount();
     monotonic = monotonic && count >= last && count <= before + 200;
     last = count;
     reading = true;

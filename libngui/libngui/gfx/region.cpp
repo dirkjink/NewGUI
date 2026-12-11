@@ -24,7 +24,7 @@ namespace ngui::gfx {
 namespace {
 
 // From Haiku's headers/private/interface/clipping.h, for the internal format.
-inline void offset_rect(ClippingRect& rect, int32 x, int32 y) {
+inline void offset_rect(ClippingRect& rect, std::int32_t x, std::int32_t y) {
   rect.left += x;
   rect.top += y;
   rect.right += x;
@@ -33,7 +33,7 @@ inline void offset_rect(ClippingRect& rect, int32 x, int32 y) {
 
 }  // namespace
 
-const static int32 data_block_size = 8;
+const static std::int32_t data_block_size = 8;
 
 Region::Region()
     : count_(0), data_size_(0), bounds_(ClippingRect{0, 0, 0, 0}), data_(NULL) {
@@ -162,7 +162,7 @@ void Region::move_from(Region& other) {
 
 IntRect Region::frame() const { return convert_from_internal(bounds_); }
 
-IntRect Region::rect_at(int32 index) const {
+IntRect Region::rect_at(std::int32_t index) const {
   if (index >= 0 && index < count_) {
     return convert_from_internal(data_[index]);
   }
@@ -171,7 +171,7 @@ IntRect Region::rect_at(int32 index) const {
   // an empty IntRect
 }
 
-int32 Region::count_rects() const { return count_; }
+std::int32_t Region::count_rects() const { return count_; }
 
 bool Region::is_empty() const { return count_ == 0; }
 
@@ -200,21 +200,21 @@ bool Region::contains(Point point) const {
         y < 2147483648.0f)) {
     return false;
   }
-  return contains((int32)x, (int32)y);
+  return contains((std::int32_t)x, (std::int32_t)y);
 }
 
-bool Region::contains(int32 x, int32 y) const {
+bool Region::contains(std::int32_t x, std::int32_t y) const {
   return Support::x_point_in_region(this, x, y);
 }
 
-void Region::offset_by(int32 x, int32 y) {
+void Region::offset_by(std::int32_t x, std::int32_t y) {
   if (x == 0 && y == 0) {
     return;
   }
 
   if (count_ > 0) {
     if (data_ != &bounds_) {
-      for (int32 i = 0; i < count_; i++) {
+      for (std::int32_t i = 0; i < count_; i++) {
         offset_rect(data_[i], x, y);
       }
     }
@@ -319,7 +319,7 @@ void Region::adopt_region_data(Region& region) {
     \param new_size The amount of rectangles that the region should be
         able to hold.
 */
-bool Region::set_size(int32 new_size) {
+bool Region::set_size(std::int32_t new_size) {
   // we never shrink the size
   new_size = data_size_ > new_size ? data_size_ : new_size;
   // The amount of rectangles that the region should be able to hold.

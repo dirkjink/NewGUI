@@ -102,7 +102,7 @@ class TwoDimensionalLayout::CompoundLayouter
 
   void prepare_items();
 
-  int32 count_elements();
+  std::int32_t count_elements();
   bool has_multi_element_items();
 
   void add_constraints(details::Layouter* layouter);
@@ -178,7 +178,7 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
   // interface for the compound layout context
 
   void prepare_items(CompoundLayouter* compound_layouter);
-  int32 count_elements(CompoundLayouter* compound_layouter);
+  std::int32_t count_elements(CompoundLayouter* compound_layouter);
   bool has_multi_element_items(CompoundLayouter* compound_layouter);
 
   void add_constraints(CompoundLayouter* compound_layouter,
@@ -331,7 +331,7 @@ void TwoDimensionalLayout::do_layout() {
   // or remove items, and a layout in progress takes no invalidation. The
   // count is read anew; when it changed, the layout is computed anew and
   // the items are placed again, in max_layout_passes passes at most.
-  for (int32 pass = 0; pass < details::max_layout_passes; pass++) {
+  for (std::int32_t pass = 0; pass < details::max_layout_passes; pass++) {
     if (pass > 0) {
       layout_invalidated(false);
     }
@@ -347,8 +347,9 @@ void TwoDimensionalLayout::do_layout() {
     // layout the items
     const float left = LayoutUtils::compose_spacing(left_inset_);
     const float top = LayoutUtils::compose_spacing(top_inset_);
-    const int32 item_count = count_items();
-    for (int32 i = 0; i < item_count && count_items() == item_count; i++) {
+    const std::int32_t item_count = count_items();
+    for (std::int32_t i = 0; i < item_count && count_items() == item_count;
+         i++) {
       LayoutItem* item = item_at(i);
       if (item->is_visible()) {
         Dimensions item_dimensions;
@@ -545,10 +546,10 @@ void TwoDimensionalLayout::CompoundLayouter::prepare_items() {
   }
 }
 
-int32 TwoDimensionalLayout::CompoundLayouter::count_elements() {
-  int32 element_count = 0;
+std::int32_t TwoDimensionalLayout::CompoundLayouter::count_elements() {
+  std::int32_t element_count = 0;
   for (LocalLayouter* layouter : local_layouters_) {
-    int32 layouter_count = layouter->count_elements(this);
+    std::int32_t layouter_count = layouter->count_elements(this);
     element_count = std::max(element_count, layouter_count);
   }
 
@@ -859,7 +860,7 @@ void TwoDimensionalLayout::LocalLayouter::prepare_items(
   layout_->prepare_items(compound_layouter->orientation());
 }
 
-int32 TwoDimensionalLayout::LocalLayouter::count_elements(
+std::int32_t TwoDimensionalLayout::LocalLayouter::count_elements(
     CompoundLayouter* compound_layouter) {
   if (compound_layouter->orientation() == BOrientation::Horizontal) {
     return layout_->internal_count_columns();

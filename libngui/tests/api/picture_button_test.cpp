@@ -226,7 +226,7 @@ class PictureWindow : public BWindow {
     BWindow::MessageReceived(message);
   }
 
-  std::vector<int32> Sent() {
+  std::vector<std::int32_t> Sent() {
     std::scoped_lock guard(fLock);
     return fSent;
   }
@@ -234,7 +234,7 @@ class PictureWindow : public BWindow {
  private:
   widgets::PictureButton* fButton = nullptr;
   std::mutex fLock;
-  std::vector<int32> fSent;
+  std::vector<std::int32_t> fSent;
 };
 
 // A running PictureWindow and the events the tests send it.
@@ -269,13 +269,13 @@ class RunningPictures {
   }
 
   // The button's value once everything before was handled.
-  int32 Value() {
+  std::int32_t Value() {
     BMessage reply;
     EXPECT_TRUE(fWindow.SendMessage(BMessage(kAsk), &reply).has_value());
     return reply.GetInt32("value", -1);
   }
 
-  std::vector<int32> Sent() {
+  std::vector<std::int32_t> Sent() {
     (void)Value();
     return fPictures->Sent();
   }
@@ -306,29 +306,29 @@ TEST(PictureButtonTest, AOneStateButtonIsOnWhilePressed) {
 
   // When
   pictures.Mouse(kMouseDown, kInside, 1);
-  const int32 pressed = pictures.Value();
+  const std::int32_t pressed = pictures.Value();
   pictures.Mouse(kMouseUp, kInside, 0);
-  const int32 released = pictures.Value();
+  const std::int32_t released = pictures.Value();
   pictures.Mouse(kMouseDown, kInside, 1);
   pictures.Mouse(kMouseMoved, kOutside, 1);
-  const int32 out = pictures.Value();
+  const std::int32_t out = pictures.Value();
   pictures.Mouse(kMouseMoved, kInside, 1);
-  const int32 back = pictures.Value();
+  const std::int32_t back = pictures.Value();
   pictures.Mouse(kMouseMoved, kOutside, 1);
   pictures.Mouse(kMouseUp, kOutside, 0);
-  const int32 outside = pictures.Value();
-  const std::vector<int32> byMouse = pictures.Sent();
+  const std::int32_t outside = pictures.Value();
+  const std::vector<std::int32_t> byMouse = pictures.Sent();
   pictures.Send(kFocus);
   pictures.Key(" ");
   pictures.Key("\n");
-  const int32 afterKeys = pictures.Value();
-  const std::vector<int32> byKeys = pictures.Sent();
+  const std::int32_t afterKeys = pictures.Value();
+  const std::vector<std::int32_t> byKeys = pictures.Sent();
   pictures.Send(kDisable);
   pictures.Mouse(kMouseDown, kInside, 1);
-  const int32 disabledPress = pictures.Value();
+  const std::int32_t disabledPress = pictures.Value();
   pictures.Mouse(kMouseUp, kInside, 0);
   pictures.Key(" ");
-  const std::vector<int32> disabled = pictures.Sent();
+  const std::vector<std::int32_t> disabled = pictures.Sent();
 
   // Then
   EXPECT_EQ(pressed, widgets::control_on);
@@ -336,9 +336,9 @@ TEST(PictureButtonTest, AOneStateButtonIsOnWhilePressed) {
   EXPECT_EQ(out, widgets::control_off);
   EXPECT_EQ(back, widgets::control_on);
   EXPECT_EQ(outside, widgets::control_off);
-  EXPECT_EQ(byMouse, (std::vector<int32>{0}));
+  EXPECT_EQ(byMouse, (std::vector<std::int32_t>{0}));
   EXPECT_EQ(afterKeys, widgets::control_off);
-  EXPECT_EQ(byKeys, (std::vector<int32>{0, 0, 0}));
+  EXPECT_EQ(byKeys, (std::vector<std::int32_t>{0, 0, 0}));
   EXPECT_EQ(disabledPress, widgets::control_off);
   EXPECT_EQ(disabled, byKeys);
 }
@@ -362,25 +362,25 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   // When
   pictures.Mouse(kMouseDown, kInside, 1);
   pictures.Mouse(kMouseUp, kInside, 0);
-  const int32 first = pictures.Value();
+  const std::int32_t first = pictures.Value();
   pictures.Mouse(kMouseDown, kInside, 1);
   pictures.Mouse(kMouseUp, kInside, 0);
-  const int32 second = pictures.Value();
+  const std::int32_t second = pictures.Value();
   pictures.Mouse(kMouseDown, kInside, 1);
   pictures.Mouse(kMouseUp, kInside, 0);
   pictures.Mouse(kMouseDown, kInside, 1);
-  const int32 pressed = pictures.Value();
+  const std::int32_t pressed = pictures.Value();
   pictures.Mouse(kMouseMoved, kOutside, 1);
-  const int32 out = pictures.Value();
+  const std::int32_t out = pictures.Value();
   pictures.Mouse(kMouseMoved, kInside, 1);
-  const int32 back = pictures.Value();
+  const std::int32_t back = pictures.Value();
   pictures.Mouse(kMouseMoved, kOutside, 1);
   pictures.Mouse(kMouseUp, kOutside, 0);
-  const int32 outside = pictures.Value();
+  const std::int32_t outside = pictures.Value();
   pictures.Send(kFocus);
   pictures.Key(" ");
-  const int32 byKey = pictures.Value();
-  const std::vector<int32> sent = pictures.Sent();
+  const std::int32_t byKey = pictures.Value();
+  const std::vector<std::int32_t> sent = pictures.Sent();
   widgets::PictureButton button({0, 0, 10, 10}, "toggle", gfx::Picture(),
                                 gfx::Picture(), nullptr,
                                 widgets::PictureButtonBehavior::two_state);
@@ -406,7 +406,7 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   EXPECT_EQ(back, widgets::control_off);
   EXPECT_EQ(outside, widgets::control_on);
   EXPECT_EQ(byKey, widgets::control_off);
-  EXPECT_EQ(sent, (std::vector<int32>{1, 0, 1, 0}));
+  EXPECT_EQ(sent, (std::vector<std::int32_t>{1, 0, 1, 0}));
   EXPECT_EQ(offInfo.role, accessibility::AccessibleRole::toggle_button);
   EXPECT_FALSE(offInfo.states.Has(accessibility::AccessibleState::checked));
   EXPECT_TRUE(offInfo.actions.Has(accessibility::AccessibleAction::click));

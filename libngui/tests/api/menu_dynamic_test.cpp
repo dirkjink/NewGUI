@@ -117,10 +117,10 @@ class DynamicWindow : public BWindow {
     for (const std::string& entry : fLog) {
       (void)reply.AddString("log", entry);
     }
-    for (int32 i = 0; i < fBar->count_items(); i++) {
+    for (std::int32_t i = 0; i < fBar->count_items(); i++) {
       (void)reply.AddString("bar", fBar->item_at(i)->label());
     }
-    for (int32 i = 0; i < fRecent->count_items(); i++) {
+    for (std::int32_t i = 0; i < fRecent->count_items(); i++) {
       (void)reply.AddString("recent", fRecent->item_at(i)->label());
     }
     (void)reply.AddInt32("popups", CountPopups());
@@ -135,7 +135,7 @@ class DynamicWindow : public BWindow {
   DynamicMenu* fRecent = nullptr;
   std::vector<std::string> fLog;
   bool fQuit = false;
-  int32 fHookCalls = 0;
+  std::int32_t fHookCalls = 0;
   std::string fHookMenu;
 };
 
@@ -143,9 +143,9 @@ struct DynamicState {
   std::vector<std::string> log;
   std::vector<std::string> bar;
   std::vector<std::string> recent;
-  int32 popups = -1;
+  std::int32_t popups = -1;
   bool tracking = false;
-  int32 hookCalls = 0;
+  std::int32_t hookCalls = 0;
   std::string hookMenu;
 };
 
@@ -154,13 +154,13 @@ DynamicState Ask(const BMessenger& window) {
   EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
   EXPECT_TRUE(window.SendMessage(BMessage(kAsk), &reply).has_value());
   DynamicState state;
-  for (int32 i = 0; auto entry = reply.FindString("log", i); i++) {
+  for (std::int32_t i = 0; auto entry = reply.FindString("log", i); i++) {
     state.log.emplace_back(*entry);
   }
-  for (int32 i = 0; auto entry = reply.FindString("bar", i); i++) {
+  for (std::int32_t i = 0; auto entry = reply.FindString("bar", i); i++) {
     state.bar.emplace_back(*entry);
   }
-  for (int32 i = 0; auto entry = reply.FindString("recent", i); i++) {
+  for (std::int32_t i = 0; auto entry = reply.FindString("recent", i); i++) {
     state.recent.emplace_back(*entry);
   }
   state.popups = reply.GetInt32("popups", -1);
@@ -303,7 +303,7 @@ TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
     EXPECT_EQ(menu.item_at(index)->label(), label);
   }
   ASSERT_EQ(items.size(), 3u);
-  for (int32 i = 0; i < 3; i++) {
+  for (std::int32_t i = 0; i < 3; i++) {
     EXPECT_EQ(items[static_cast<std::size_t>(i)].get(), list.item_at(i));
   }
 }

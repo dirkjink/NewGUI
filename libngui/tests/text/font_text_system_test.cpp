@@ -295,7 +295,7 @@ TEST(FontTextSystemTest, TextIsLaidOutWithTheShapedWidths) {
 
   // Then
   ASSERT_GT(layout.count_lines(), 1);
-  for (int32 i = 0; i < layout.count_lines(); i++) {
+  for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     const text::TextLayout::Line& line = layout.line_at(i);
     EXPECT_TRUE(line.start == 0 || sentence[line.start - 1] == ' ') << i;
     std::size_t visibleEnd = line.end;

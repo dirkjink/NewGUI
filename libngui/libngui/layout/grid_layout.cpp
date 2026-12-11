@@ -30,7 +30,7 @@ namespace ngui::layout {
 
 namespace {
 
-constexpr int32 max_column_row_count = 1024;
+constexpr std::int32_t max_column_row_count = 1024;
 
 }  // namespace
 
@@ -41,9 +41,9 @@ GridLayout::GridLayout(float horizontal, float vertical) {
 
 GridLayout::~GridLayout() {}
 
-int32 GridLayout::count_columns() const { return column_count_; }
+std::int32_t GridLayout::count_columns() const { return column_count_; }
 
-int32 GridLayout::count_rows() const { return row_count_; }
+std::int32_t GridLayout::count_rows() const { return row_count_; }
 
 float GridLayout::horizontal_spacing() const {
   return LayoutUtils::compose_spacing(h_spacing_);
@@ -78,79 +78,79 @@ void GridLayout::set_spacing(float horizontal, float vertical) {
   }
 }
 
-float GridLayout::column_weight(int32 column) const {
+float GridLayout::column_weight(std::int32_t column) const {
   const Info* info = info_at(column_infos_, column);
   return info ? info->weight : 1;
 }
 
-void GridLayout::set_column_weight(int32 column, float weight) {
+void GridLayout::set_column_weight(std::int32_t column, float weight) {
   if (Info* info = info_at(column_infos_, column, true)) {
     info->weight = weight;
     invalidate_layout();
   }
 }
 
-float GridLayout::min_column_width(int32 column) const {
+float GridLayout::min_column_width(std::int32_t column) const {
   const Info* info = info_at(column_infos_, column);
   return info ? info->min_size : size_unset;
 }
 
-void GridLayout::set_min_column_width(int32 column, float width) {
+void GridLayout::set_min_column_width(std::int32_t column, float width) {
   if (Info* info = info_at(column_infos_, column, true)) {
     info->min_size = width;
     invalidate_layout();
   }
 }
 
-float GridLayout::max_column_width(int32 column) const {
+float GridLayout::max_column_width(std::int32_t column) const {
   const Info* info = info_at(column_infos_, column);
   return info ? info->max_size : size_unset;
 }
 
-void GridLayout::set_max_column_width(int32 column, float width) {
+void GridLayout::set_max_column_width(std::int32_t column, float width) {
   if (Info* info = info_at(column_infos_, column, true)) {
     info->max_size = width;
     invalidate_layout();
   }
 }
 
-float GridLayout::row_weight(int32 row) const {
+float GridLayout::row_weight(std::int32_t row) const {
   const Info* info = info_at(row_infos_, row);
   return info ? info->weight : 1;
 }
 
-void GridLayout::set_row_weight(int32 row, float weight) {
+void GridLayout::set_row_weight(std::int32_t row, float weight) {
   if (Info* info = info_at(row_infos_, row, true)) {
     info->weight = weight;
     invalidate_layout();
   }
 }
 
-float GridLayout::min_row_height(int32 row) const {
+float GridLayout::min_row_height(std::int32_t row) const {
   const Info* info = info_at(row_infos_, row);
   return info ? info->min_size : size_unset;
 }
 
-void GridLayout::set_min_row_height(int32 row, float height) {
+void GridLayout::set_min_row_height(std::int32_t row, float height) {
   if (Info* info = info_at(row_infos_, row, true)) {
     info->min_size = height;
     invalidate_layout();
   }
 }
 
-float GridLayout::max_row_height(int32 row) const {
+float GridLayout::max_row_height(std::int32_t row) const {
   const Info* info = info_at(row_infos_, row);
   return info ? info->max_size : size_unset;
 }
 
-void GridLayout::set_max_row_height(int32 row, float height) {
+void GridLayout::set_max_row_height(std::int32_t row, float height) {
   if (Info* info = info_at(row_infos_, row, true)) {
     info->max_size = height;
     invalidate_layout();
   }
 }
 
-LayoutItem* GridLayout::item_at(int32 column, int32 row) const {
+LayoutItem* GridLayout::item_at(std::int32_t column, std::int32_t row) const {
   if (column < 0 || column >= count_columns() || row < 0 ||
       row >= count_rows()) {
     return nullptr;
@@ -159,9 +159,10 @@ LayoutItem* GridLayout::item_at(int32 column, int32 row) const {
   return grid_[(std::size_t)column][(std::size_t)row];
 }
 
-LayoutItem* GridLayout::add_view(std::unique_ptr<BView> child, int32 column,
-                                 int32 row, int32 column_count,
-                                 int32 row_count) {
+LayoutItem* GridLayout::add_view(std::unique_ptr<BView> child,
+                                 std::int32_t column, std::int32_t row,
+                                 std::int32_t column_count,
+                                 std::int32_t row_count) {
   if (!child) {
     return nullptr;
   }
@@ -170,8 +171,9 @@ LayoutItem* GridLayout::add_view(std::unique_ptr<BView> child, int32 column,
                   row_count);
 }
 
-LayoutItem* GridLayout::add_view(BView* child, int32 column, int32 row,
-                                 int32 column_count, int32 row_count) {
+LayoutItem* GridLayout::add_view(BView* child, std::int32_t column,
+                                 std::int32_t row, std::int32_t column_count,
+                                 std::int32_t row_count) {
   if (!child) {
     return nullptr;
   }
@@ -179,11 +181,11 @@ LayoutItem* GridLayout::add_view(BView* child, int32 column, int32 row,
   return add_item(item_for_view(child), column, row, column_count, row_count);
 }
 
-LayoutItem* GridLayout::add_item(int32 /* index*/,
+LayoutItem* GridLayout::add_item(std::int32_t /* index*/,
                                  std::unique_ptr<LayoutItem> item) {
   // find a free spot
-  for (int32 row = 0; row < row_count_; row++) {
-    for (int32 column = 0; column < column_count_; column++) {
+  for (std::int32_t row = 0; row < row_count_; row++) {
+    for (std::int32_t column = 0; column < column_count_; column++) {
       if (is_grid_cell_empty(column, row)) {
         return add_item(std::move(item), column, row, 1, 1);
       }
@@ -194,9 +196,10 @@ LayoutItem* GridLayout::add_item(int32 /* index*/,
   return add_item(std::move(item), column_count_, 0, 1, 1);
 }
 
-LayoutItem* GridLayout::add_item(std::unique_ptr<LayoutItem> item, int32 column,
-                                 int32 row, int32 column_count,
-                                 int32 row_count) {
+LayoutItem* GridLayout::add_item(std::unique_ptr<LayoutItem> item,
+                                 std::int32_t column, std::int32_t row,
+                                 std::int32_t column_count,
+                                 std::int32_t row_count) {
   if (column_count < 1 || row_count < 1 ||
       column > max_column_row_count - column_count ||
       row > max_column_row_count - row_count) {
@@ -237,12 +240,12 @@ LayoutItem* GridLayout::add_item(std::unique_ptr<LayoutItem> item, int32 column,
   return added;
 }
 
-bool GridLayout::item_added(LayoutItem* item, int32 /* at_index*/) {
+bool GridLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   dimensions_.emplace_back(item, Dimensions());
   return true;
 }
 
-void GridLayout::item_removed(LayoutItem* item, int32 /* fromIndex*/) {
+void GridLayout::item_removed(LayoutItem* item, std::int32_t /* fromIndex*/) {
   Dimensions item_dimensions;
   if (Dimensions* dimensions = dimensions_of(item)) {
     item_dimensions = *dimensions;
@@ -276,13 +279,13 @@ void GridLayout::item_removed(LayoutItem* item, int32 /* fromIndex*/) {
   // check whether we can shrink the grid
   if (item_dimensions.x + item_dimensions.width == column_count_ ||
       item_dimensions.y + item_dimensions.height == row_count_) {
-    int32 column_count = column_count_;
-    int32 row_count = row_count_;
+    std::int32_t column_count = column_count_;
+    std::int32_t row_count = row_count_;
 
     // check for empty columns
     bool empty = true;
     for (; column_count > 0; column_count--) {
-      for (int32 row = 0; empty && row < row_count; row++) {
+      for (std::int32_t row = 0; empty && row < row_count; row++) {
         empty &=
             (grid_[(std::size_t)column_count - 1][(std::size_t)row] == nullptr);
       }
@@ -295,7 +298,7 @@ void GridLayout::item_removed(LayoutItem* item, int32 /* fromIndex*/) {
     // check for empty rows
     empty = true;
     for (; row_count > 0; row_count--) {
-      for (int32 column = 0; empty && column < column_count; column++) {
+      for (std::int32_t column = 0; empty && column < column_count; column++) {
         empty &=
             (grid_[(std::size_t)column][(std::size_t)row_count - 1] == nullptr);
       }
@@ -316,12 +319,12 @@ bool GridLayout::has_multi_column_items() { return multi_column_items_ > 0; }
 
 bool GridLayout::has_multi_row_items() { return multi_row_items_ > 0; }
 
-int32 GridLayout::internal_count_columns() { return column_count_; }
+std::int32_t GridLayout::internal_count_columns() { return column_count_; }
 
-int32 GridLayout::internal_count_rows() { return row_count_; }
+std::int32_t GridLayout::internal_count_rows() { return row_count_; }
 
 void GridLayout::get_column_row_constraints(BOrientation orientation,
-                                            int32 index,
+                                            std::int32_t index,
                                             ColumnRowConstraints* constraints) {
   if (orientation == BOrientation::Horizontal) {
     constraints->min = min_column_width(index);
@@ -340,7 +343,7 @@ void GridLayout::get_item_dimensions(LayoutItem* item, Dimensions* dimensions) {
   }
 }
 
-bool GridLayout::is_grid_cell_empty(int32 column, int32 row) {
+bool GridLayout::is_grid_cell_empty(std::int32_t column, std::int32_t row) {
   if (column < 0 || row < 0) {
     return false;
   }
@@ -351,15 +354,16 @@ bool GridLayout::is_grid_cell_empty(int32 column, int32 row) {
   return grid_[(std::size_t)column][(std::size_t)row] == nullptr;
 }
 
-bool GridLayout::are_grid_cells_empty(int32 column, int32 row,
-                                      int32 column_count, int32 row_count) {
+bool GridLayout::are_grid_cells_empty(std::int32_t column, std::int32_t row,
+                                      std::int32_t column_count,
+                                      std::int32_t row_count) {
   if (column < 0 || row < 0) {
     return false;
   }
-  int32 to_column = std::min(column + column_count, column_count_);
-  int32 to_row = std::min(row + row_count, row_count_);
-  for (int32 x = column; x < to_column; x++) {
-    for (int32 y = row; y < to_row; y++) {
+  std::int32_t to_column = std::min(column + column_count, column_count_);
+  std::int32_t to_row = std::min(row + row_count, row_count_);
+  for (std::int32_t x = column; x < to_column; x++) {
+    for (std::int32_t y = row; y < to_row; y++) {
       if (grid_[(std::size_t)x][(std::size_t)y] != nullptr) {
         return false;
       }
@@ -374,21 +378,22 @@ bool GridLayout::insert_item_into_grid(LayoutItem* item) {
   if (dimensions == nullptr) {
     return false;
   }
-  int32 column = dimensions->x;
-  int32 column_count = dimensions->width;
-  int32 row = dimensions->y;
-  int32 row_count = dimensions->height;
+  std::int32_t column = dimensions->x;
+  std::int32_t column_count = dimensions->width;
+  std::int32_t row = dimensions->y;
+  std::int32_t row_count = dimensions->height;
 
   // resize the grid, if necessary
-  int32 new_column_count = std::max(column_count_, column + column_count);
-  int32 new_row_count = std::max(row_count_, row + row_count);
+  std::int32_t new_column_count =
+      std::max(column_count_, column + column_count);
+  std::int32_t new_row_count = std::max(row_count_, row + row_count);
   if (new_column_count > column_count_ || new_row_count > row_count_) {
     resize_grid(new_column_count, new_row_count);
   }
 
   // enter the item in the grid
-  for (int32 x = 0; x < column_count; x++) {
-    for (int32 y = 0; y < row_count; y++) {
+  for (std::int32_t x = 0; x < column_count; x++) {
+    for (std::int32_t y = 0; y < row_count; y++) {
       // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): valid indices in int
       grid_[(std::size_t)(column + x)][(std::size_t)(row + y)] = item;
     }
@@ -397,7 +402,8 @@ bool GridLayout::insert_item_into_grid(LayoutItem* item) {
   return true;
 }
 
-void GridLayout::resize_grid(int32 column_count, int32 row_count) {
+void GridLayout::resize_grid(std::int32_t column_count,
+                             std::int32_t row_count) {
   grid_.resize((std::size_t)column_count);
   for (std::vector<LayoutItem*>& column : grid_) {
     column.resize((std::size_t)row_count, nullptr);
@@ -416,21 +422,21 @@ TwoDimensionalLayout::Dimensions* GridLayout::dimensions_of(LayoutItem* item) {
 }
 
 const GridLayout::Info* GridLayout::info_at(const std::vector<Info>& infos,
-                                            int32 index) {
-  if (index < 0 || index >= (int32)infos.size()) {
+                                            std::int32_t index) {
+  if (index < 0 || index >= (std::int32_t)infos.size()) {
     return nullptr;
   }
   return &infos[(std::size_t)index];
 }
 
-GridLayout::Info* GridLayout::info_at(std::vector<Info>& infos, int32 index,
-                                      bool resize) {
+GridLayout::Info* GridLayout::info_at(std::vector<Info>& infos,
+                                      std::int32_t index, bool resize) {
   if (index < 0 || index >= max_column_row_count) {
     return nullptr;
   }
 
   // resize, if necessary and desired
-  if (index >= (int32)infos.size()) {
+  if (index >= (std::int32_t)infos.size()) {
     if (!resize) {
       return nullptr;
     }

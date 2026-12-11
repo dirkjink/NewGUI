@@ -175,8 +175,8 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
   //
   // Given
   gfx::Bitmap source({0, 0, 3, 3}, gfx::ColorSpace::gray8);
-  for (int32 y = 0; y < 3; y++) {
-    for (int32 x = 0; x < 3; x++) {
+  for (std::int32_t y = 0; y < 3; y++) {
+    for (std::int32_t x = 0; x < 3; x++) {
       // The index fits in int32.
       // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
       source.bits()[static_cast<std::size_t>(y * 4 + x)] =
@@ -184,7 +184,7 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
     }
   }
   gfx::Bitmap target({0, 0, 4, 3}, gfx::ColorSpace::gray8);
-  const auto row = [&](int32 y) {
+  const auto row = [&](std::int32_t y) {
     const std::span<const std::uint8_t> bits = target.bits();
     // Offsets fit in int32.
     // NOLINTBEGIN(bugprone-implicit-widening-of-multiplication-result)

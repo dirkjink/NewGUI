@@ -43,13 +43,15 @@ namespace ngui::widgets {
 class NGUI_EXPORT ChannelControl : public Control {
  public:
   ChannelControl(gfx::Rect frame, std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> model, int32 channel_count = 1,
+                 std::unique_ptr<BMessage> model,
+                 std::int32_t channel_count = 1,
                  BResizingMode resizing_mode = kFollowLeftTop,
                  BViewFlags flags = BViewFlag::WillDraw);
   /*!< A control at \a frame with \a channel_count
        channels that sends \a model. */
   ChannelControl(std::string_view name, std::string_view label,
-                 std::unique_ptr<BMessage> model, int32 channel_count = 1,
+                 std::unique_ptr<BMessage> model,
+                 std::int32_t channel_count = 1,
                  BViewFlags flags = BViewFlag::WillDraw);
   /*!< A control for a layout. */
   ~ChannelControl() override;
@@ -78,63 +80,69 @@ class NGUI_EXPORT ChannelControl : public Control {
   std::expected<void, Error> Invoke(const BMessage* message = nullptr) override;
   /*!< As Control's, with "be:current_channel". */
   virtual std::expected<void, Error> invoke_channel(
-      const BMessage* message = nullptr, int32 from_channel = 0,
-      int32 channel_count = -1, std::span<const bool> mask = {});
+      const BMessage* message = nullptr, std::int32_t from_channel = 0,
+      std::int32_t channel_count = -1, std::span<const bool> mask = {});
   /*!< As Invoke(), with the values of the channels from
        \a from_channel (all to the end for -1) as
        "be:channel_value" and "be:channel_changed" (from
        \a mask, true without one). */
 
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< The current channel's value, within its limits. */
 
-  virtual std::expected<void, Error> set_current_channel(int32 channel);
+  virtual std::expected<void, Error> set_current_channel(std::int32_t channel);
   /*!< Which channel the control's value is;
        OutOfRange if there is none. */
-  int32 current_channel() const;
+  std::int32_t current_channel() const;
   /*!< The current channel. */
-  virtual int32 count_channels() const;
+  virtual std::int32_t count_channels() const;
   /*!< How many channels it has. */
-  virtual int32 max_channel_count() const = 0;
+  virtual std::int32_t max_channel_count() const = 0;
   /*!< How many it can have. */
-  virtual std::expected<void, Error> set_channel_count(int32 count);
+  virtual std::expected<void, Error> set_channel_count(std::int32_t count);
   /*!< Fewer or more channels (new ones at 0 from 0 to
        100); OutOfRange below 0 or from
        max_channel_count(). */
 
-  int32 value_for(int32 channel) const;
+  std::int32_t value_for(std::int32_t channel) const;
   /*!< The value of \a channel, -1 if there is none. */
-  virtual int32 get_value(std::span<int32> values, int32 from_channel) const;
+  virtual std::int32_t get_value(std::span<std::int32_t> values,
+                                 std::int32_t from_channel) const;
   /*!< The values from \a from_channel into \a values;
        how many. */
-  std::expected<void, Error> set_value_for(int32 channel, int32 value);
+  std::expected<void, Error> set_value_for(std::int32_t channel,
+                                           std::int32_t value);
   /*!< Sets \a channel's value; a value outside its
        limits is left out (Haiku's StuffValues()). */
-  virtual std::expected<void, Error> set_value(int32 from_channel,
-                                               std::span<const int32> values);
+  virtual std::expected<void, Error> set_value(
+      std::int32_t from_channel, std::span<const std::int32_t> values);
   /*!< Sets the values from \a from_channel, as
        set_value_for(). */
-  std::expected<void, Error> set_all_value(int32 value);
+  std::expected<void, Error> set_all_value(std::int32_t value);
   /*!< Every channel to \a value, each within its
        limits. */
 
-  std::expected<void, Error> set_limits_for(int32 channel, int32 minimum,
-                                            int32 maximum);
+  std::expected<void, Error> set_limits_for(std::int32_t channel,
+                                            std::int32_t minimum,
+                                            std::int32_t maximum);
   /*!< \a channel's limits; its value moves into them. */
-  std::expected<void, Error> get_limits_for(int32 channel, int32* minimum,
-                                            int32* maximum) const;
+  std::expected<void, Error> get_limits_for(std::int32_t channel,
+                                            std::int32_t* minimum,
+                                            std::int32_t* maximum) const;
   /*!< \a channel's limits. */
   virtual std::expected<void, Error> set_limits_for(
-      int32 from_channel, std::span<const int32> minima,
-      std::span<const int32> maxima);
+      std::int32_t from_channel, std::span<const std::int32_t> minima,
+      std::span<const std::int32_t> maxima);
   /*!< The limits from \a from_channel. */
   virtual std::expected<void, Error> get_limits_for(
-      int32 from_channel, std::span<int32> minima,
-      std::span<int32> maxima) const;
+      std::int32_t from_channel, std::span<std::int32_t> minima,
+      std::span<std::int32_t> maxima) const;
   /*!< The limits from \a from_channel. */
-  std::expected<void, Error> set_limits(int32 minimum, int32 maximum);
+  std::expected<void, Error> set_limits(std::int32_t minimum,
+                                        std::int32_t maximum);
   /*!< Every channel's limits. */
-  std::expected<void, Error> get_limits(int32* minimum, int32* maximum) const;
+  std::expected<void, Error> get_limits(std::int32_t* minimum,
+                                        std::int32_t* maximum) const;
   /*!< Channel 0's limits (NewGUI, see the class). */
   virtual bool supports_individual_limits() const = 0;
   /*!< Whether channels may have limits of their own. */
@@ -146,26 +154,28 @@ class NGUI_EXPORT ChannelControl : public Control {
   /*!< The label at the minimum. */
   const std::string& max_limit_label() const;
   /*!< The label at the maximum. */
-  virtual void set_limit_labels_for(int32 channel, std::string_view min_label,
+  virtual void set_limit_labels_for(std::int32_t channel,
+                                    std::string_view min_label,
                                     std::string_view max_label);
   /*!< Labels of \a channel's own. */
-  virtual void set_limit_labels_for(int32 from_channel, int32 channel_count,
+  virtual void set_limit_labels_for(std::int32_t from_channel,
+                                    std::int32_t channel_count,
                                     std::string_view min_label,
                                     std::string_view max_label);
   /*!< Labels of the channels' own. */
-  std::string_view min_limit_label_for(int32 channel) const;
+  std::string_view min_limit_label_for(std::int32_t channel) const;
   /*!< \a channel's own label at the minimum, empty if it
        has none. */
-  std::string_view max_limit_label_for(int32 channel) const;
+  std::string_view max_limit_label_for(std::int32_t channel) const;
   /*!< \a channel's own label at the maximum, empty if it
        has none. */
 
  protected:
-  std::span<const int32> min_limit_list() const;
+  std::span<const std::int32_t> min_limit_list() const;
   /*!< Every channel's minimum. */
-  std::span<const int32> max_limit_list() const;
+  std::span<const std::int32_t> max_limit_list() const;
   /*!< Every channel's maximum. */
-  std::span<const int32> value_list() const;
+  std::span<const std::int32_t> value_list() const;
   /*!< Every channel's value. */
 
  private:
@@ -174,16 +184,16 @@ class NGUI_EXPORT ChannelControl : public Control {
     std::string max_label;
   };
 
-  std::expected<void, Error> stuff_values(int32 from_channel,
-                                          std::span<const int32> values);
+  std::expected<void, Error> stuff_values(std::int32_t from_channel,
+                                          std::span<const std::int32_t> values);
 
-  int32 current_channel_ = 0;
-  std::vector<int32> channel_min_;
-  std::vector<int32> channel_max_;
-  std::vector<int32> channel_values_;
+  std::int32_t current_channel_ = 0;
+  std::vector<std::int32_t> channel_min_;
+  std::vector<std::int32_t> channel_max_;
+  std::vector<std::int32_t> channel_values_;
   std::string min_label_;
   std::string max_label_;
-  std::map<int32, LimitLabel> multi_labels_;
+  std::map<std::int32_t, LimitLabel> multi_labels_;
   std::unique_ptr<BMessage> modification_msg_;
 };
 

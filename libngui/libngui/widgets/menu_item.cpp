@@ -79,15 +79,15 @@ constexpr std::array<const char*, 33> utf8_control_map = {
 constexpr const char* delete_shortcut_utf8 =
     "\xe2\x8c\xa6"; /* B_DELETE U+2326 */
 
-constexpr uint32 space_key = 0x20;
-constexpr uint32 delete_key = 0x7f;
+constexpr std::uint32_t space_key = 0x20;
+constexpr std::uint32_t delete_key = 0x7f;
 
 BRect inclusive(const gfx::Rect& rect) {
   return BRect(rect.x0, rect.y0, rect.x1, rect.y1);
 }
 
 // UTF-8 of the code point \a c.
-std::string to_utf8(uint32 c) {
+std::string to_utf8(std::uint32_t c) {
   std::string out;
   if (c < 0x80) {
     out += static_cast<char>(c);
@@ -127,7 +127,7 @@ std::size_t utf8_length(unsigned char lead) {
 }  // namespace
 
 MenuItem::MenuItem(std::string_view label, std::unique_ptr<BMessage> message,
-                   uint32 shortcut, BModifierFlags modifiers)
+                   std::uint32_t shortcut, BModifierFlags modifiers)
     : label_(label) {
   SetMessage(std::move(message));
 
@@ -141,8 +141,8 @@ MenuItem::MenuItem(std::unique_ptr<Menu> menu,
   init_menu_data(std::move(menu));
 }
 
-uint64 MenuItem::next_serial() {
-  static std::atomic<uint64> next = 1;
+std::uint64_t MenuItem::next_serial() {
+  static std::atomic<std::uint64_t> next = 1;
   return next.fetch_add(1, std::memory_order_relaxed);
 }
 
@@ -212,7 +212,7 @@ void MenuItem::set_trigger(char trigger) {
 
   if (pos != std::string::npos && trigger != 0) {
     // NewGUI: a byte offset
-    trigger_index_ = static_cast<int32>(pos);
+    trigger_index_ = static_cast<std::int32_t>(pos);
     trigger_ = static_cast<unsigned char>(trigger);
   } else {
     trigger_ = 0;
@@ -224,7 +224,7 @@ void MenuItem::set_trigger(char trigger) {
   }
 }
 
-void MenuItem::set_shortcut(uint32 shortcut, BModifierFlags modifiers) {
+void MenuItem::set_shortcut(std::uint32_t shortcut, BModifierFlags modifiers) {
   if (shortcut_ != 0 && window_ != nullptr) {
     window_->RemoveShortcut(shortcut_, modifiers_);
   }
@@ -260,7 +260,7 @@ bool MenuItem::is_marked() const { return mark_; }
 
 char MenuItem::trigger() const { return user_trigger_; }
 
-uint32 MenuItem::shortcut(BModifierFlags* modifiers) const {
+std::uint32_t MenuItem::shortcut(BModifierFlags* modifiers) const {
   if (modifiers != nullptr) {
     *modifiers = modifiers_;
   }
@@ -449,7 +449,7 @@ void MenuItem::install(BWindow* window) {
 
   window_ = window;
 
-  uint32 shortcut = shortcut_;
+  std::uint32_t shortcut = shortcut_;
   BModifierFlags modifiers = modifiers_;
 
   if (shortcut != 0 && window_ != nullptr) {
@@ -502,7 +502,8 @@ void MenuItem::select(bool selected) {
   }
 }
 
-void MenuItem::set_automatic_trigger(int32 index, uint32 trigger) {
+void MenuItem::set_automatic_trigger(std::int32_t index,
+                                     std::uint32_t trigger) {
   trigger_index_ = index;
   trigger_ = trigger;
 }

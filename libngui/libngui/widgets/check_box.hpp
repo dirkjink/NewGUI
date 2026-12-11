@@ -67,7 +67,7 @@ class NGUI_EXPORT CheckBox : public Control {
   BAlignment LayoutAlignment() override;
   /*!< Left, vertically centered. */
 
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< control_off, control_on or control_partially_on;
        other values are on. */
 
@@ -94,7 +94,7 @@ class NGUI_EXPORT CheckBox : public Control {
   gfx::Rect check_box_frame(const text::FontHeight& font_height) const;
   gfx::Rect check_box_frame() const;
   gfx::Size validate_preferred_size();
-  int32 next_state() const;
+  std::int32_t next_state() const;
 
   gfx::Size preferred_size_ = layout::unset_size;
   // the height the frame constructor was given

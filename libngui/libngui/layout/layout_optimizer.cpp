@@ -434,8 +434,8 @@ bool qr_decomposition(double** a, int m, int n, double* d, double** q) {
 
 // Constraint
 struct LayoutOptimizer::Constraint {
-  Constraint(int32 left_sum, int32 right_sum, double bound, bool is_equality,
-             int32 constraint_index)
+  Constraint(std::int32_t left_sum, std::int32_t right_sum, double bound,
+             bool is_equality, std::int32_t constraint_index)
       : left(left_sum),
         right(right_sum),
         value(bound),
@@ -453,17 +453,17 @@ struct LayoutOptimizer::Constraint {
     return result;
   }
 
-  int32 left;
-  int32 right;
+  std::int32_t left;
+  std::int32_t right;
   double value;
-  int32 index;
+  std::int32_t index;
   bool equality;
 };
 
 // #pragma mark - LayoutOptimizer
 
 // constructor
-LayoutOptimizer::LayoutOptimizer(int32 variable_count)
+LayoutOptimizer::LayoutOptimizer(std::int32_t variable_count)
     : variable_count_(variable_count),
       constraints_(),
       temp1_(variable_count, variable_count),
@@ -490,10 +490,10 @@ std::unique_ptr<LayoutOptimizer> LayoutOptimizer::clone() const {
       -\sum_{i=right+1}^{left} x_i >=/= value, if left > right
     If \a equality is \c true, the constraint is an equality constraint.
 */
-bool LayoutOptimizer::add_constraint(int32 left, int32 right, double value,
-                                     bool equality) {
+bool LayoutOptimizer::add_constraint(std::int32_t left, std::int32_t right,
+                                     double value, bool equality) {
   constraints_.push_back(std::make_unique<Constraint>(
-      left, right, value, equality, (int32)constraints_.size()));
+      left, right, value, equality, (std::int32_t)constraints_.size()));
   return true;
 }
 
@@ -530,7 +530,7 @@ bool LayoutOptimizer::solve(const double* desired, double size,
     return false;
   }
 
-  int32 constraint_count = (int32)constraints_.size() + 1;
+  std::int32_t constraint_count = (std::int32_t)constraints_.size() + 1;
 
   // allocate the active constraint matrix and its transposed matrix
   active_matrix_ = Matrix(constraint_count, variable_count_);
@@ -554,7 +554,7 @@ bool LayoutOptimizer::solve(const double* desired, double size,
 
 // solve_active_set
 bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
-  int32 constraint_count = (int32)constraints_.size();
+  std::int32_t constraint_count = (std::int32_t)constraints_.size();
 
   // our QP is supposed to be in this form:
   //   min_x 1/2x^TGx + x^Td
@@ -581,7 +581,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
   std::vector<Constraint*> active_constraints;
   active_constraints.reserve(static_cast<std::size_t>(constraint_count));
 
-  for (int32 i = 0; i < constraint_count; i++) {
+  for (std::int32_t i = 0; i < constraint_count; i++) {
     Constraint* constraint = constraints_[i].get();
     double actual_value = constraint->actual_value(x.data());
     if (fuzzy_equals(actual_value, constraint->value)) {
@@ -601,7 +601,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     //        g_k = Gx_k + d
     //        p = x - x_k
 
-    int32 active_count = (int32)active_constraints.size();
+    std::int32_t active_count = (std::int32_t)active_constraints.size();
     if (active_count == 0) {
       // no more active constraints
       return false;
@@ -614,7 +614,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
     std::unique_ptr<bool[]> independent_rows(new bool[active_count]());
     zero_matrix(active_matrix_, am, an);
 
-    for (int32 i = 0; i < active_count; i++) {
+    for (std::int32_t i = 0; i < active_count; i++) {
       Constraint* constraint = active_constraints[i];
       if (constraint->right >= 0) {
         active_matrix_[i][constraint->right] = 1;
@@ -710,7 +710,7 @@ bool LayoutOptimizer::solve_active_set(const double* desired, double* values) {
       double alpha = 1;
       int barrier = -1;
       // if alpha_k < 1, add a barrier constraint to W^k
-      for (int32 i = 0; i < constraint_count; i++) {
+      for (std::int32_t i = 0; i < constraint_count; i++) {
         Constraint* constraint = constraints_[i].get();
         if (std::find(active_constraints.begin(), active_constraints.end(),
                       constraint) != active_constraints.end()) {

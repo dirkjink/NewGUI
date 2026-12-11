@@ -13,7 +13,7 @@
 #include <optional>
 #include <string>
 
-#include <libngui/support_defs.hpp>
+#include <libngui/compat/private/support_defs.hpp>
 #include <libngui/text/text_system.hpp>
 
 namespace ngui::compat {

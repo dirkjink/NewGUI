@@ -133,8 +133,8 @@ std::expected<void, Error> SkiaPrintService::print(
       }
       const auto width = static_cast<std::size_t>(bitmap->bounds().width());
       const auto height = static_cast<std::size_t>(bitmap->bounds().height());
-      details::RasterPage pixels{static_cast<int32>(width),
-                                 static_cast<int32>(height),
+      details::RasterPage pixels{static_cast<std::int32_t>(width),
+                                 static_cast<std::int32_t>(height),
                                  std::vector<std::uint8_t>(width * height * 4)};
       const auto bytes_per_row =
           static_cast<std::size_t>(bitmap->bytes_per_row());
@@ -198,7 +198,7 @@ std::expected<void, Error> SkiaPrintService::print(
                              settings.copies);
 }
 
-int32 SkiaPrintService::resolution(std::string_view printer) const {
+std::int32_t SkiaPrintService::resolution(std::string_view printer) const {
 #if defined(_WIN32)
   if (printer != pdf_file_printer) {
     return details::gdi_resolution(printer);
@@ -206,7 +206,7 @@ int32 SkiaPrintService::resolution(std::string_view printer) const {
 #else
   (void)printer;
 #endif
-  return static_cast<int32>(std::lround(
+  return static_cast<std::int32_t>(std::lround(
       data_->options.pdf.resolution > 0 ? data_->options.pdf.resolution : 576));
 }
 

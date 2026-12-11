@@ -46,10 +46,10 @@ inline rgb_color to_rgb(const gfx::Color& color) {
   return compat::ToRgbColor(color);
 }
 
-inline uint32 to_haiku(ControlStateFlags flags) {
+inline std::uint32_t to_haiku(ControlStateFlags flags) {
   struct Bit {
     ControlState state;
-    uint32 haiku;
+    std::uint32_t haiku;
   };
   static constexpr Bit bits[] = {
       {ControlState::focused, compat::BControlLook::B_FOCUSED},
@@ -66,7 +66,7 @@ inline uint32 to_haiku(ControlStateFlags flags) {
       {ControlState::is_control, compat::BControlLook::B_IS_CONTROL},
       {ControlState::label_halo, compat::BControlLook::B_LABEL_HALO},
       {ControlState::blend_frame, compat::BControlLook::B_BLEND_FRAME}};
-  uint32 haiku = 0;
+  std::uint32_t haiku = 0;
   for (const Bit& bit : bits) {
     if (flags.Has(bit.state)) {
       haiku |= bit.haiku;
@@ -75,8 +75,8 @@ inline uint32 to_haiku(ControlStateFlags flags) {
   return haiku;
 }
 
-inline uint32 to_haiku(BorderFlags borders) {
-  uint32 haiku = 0;
+inline std::uint32_t to_haiku(BorderFlags borders) {
+  std::uint32_t haiku = 0;
   if (borders.Has(Border::left)) {
     haiku |= compat::BControlLook::B_LEFT_BORDER;
   }
@@ -93,9 +93,11 @@ inline uint32 to_haiku(BorderFlags borders) {
 }
 
 // A tab side is one border (BTabView::tab_side has the same bits).
-inline uint32 to_haiku(Border side) { return to_haiku(BorderFlags(side)); }
+inline std::uint32_t to_haiku(Border side) {
+  return to_haiku(BorderFlags(side));
+}
 
-inline uint32 to_haiku(ArrowDirection direction) {
+inline std::uint32_t to_haiku(ArrowDirection direction) {
   switch (direction) {
     case ArrowDirection::left:
       return compat::BControlLook::B_LEFT_ARROW;
@@ -117,7 +119,7 @@ inline uint32 to_haiku(ArrowDirection direction) {
   return compat::BControlLook::B_LEFT_ARROW;
 }
 
-inline uint32 to_haiku(KnobStyle knob_style) {
+inline std::uint32_t to_haiku(KnobStyle knob_style) {
   switch (knob_style) {
     case KnobStyle::none:
       return compat::BControlLook::B_KNOB_NONE;
@@ -758,10 +760,10 @@ class PortedLook final : public ControlLook {
                               BOrientation orientation,
                               bool down) const override {
     Port<Look> port(context);
-    port.look.DrawScrollBarButton(&port.view, to_brect(rect), update_all,
-                                  to_rgb(base), to_rgb(text), to_haiku(flags),
-                                  static_cast<int32>(to_haiku(direction)),
-                                  orientation, down);
+    port.look.DrawScrollBarButton(
+        &port.view, to_brect(rect), update_all, to_rgb(base), to_rgb(text),
+        to_haiku(flags), static_cast<std::int32_t>(to_haiku(direction)),
+        orientation, down);
   }
 
   void draw_scroll_bar_thumb(DrawContext& context, gfx::Rect& rect,

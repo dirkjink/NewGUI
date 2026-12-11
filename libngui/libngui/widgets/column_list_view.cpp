@@ -97,23 +97,26 @@ Row::~Row() {}
 
 bool Row::has_latch() const { return !children_.empty(); }
 
-int32 Row::count_fields() const { return static_cast<int32>(fields_.size()); }
+std::int32_t Row::count_fields() const {
+  return static_cast<std::int32_t>(fields_.size());
+}
 
-Field* Row::get_field(int32 logical_field_index) {
+Field* Row::get_field(std::int32_t logical_field_index) {
   if (logical_field_index < 0 || logical_field_index >= count_fields()) {
     return nullptr;
   }
   return fields_[static_cast<std::size_t>(logical_field_index)].get();
 }
 
-const Field* Row::get_field(int32 logical_field_index) const {
+const Field* Row::get_field(std::int32_t logical_field_index) const {
   if (logical_field_index < 0 || logical_field_index >= count_fields()) {
     return nullptr;
   }
   return fields_[static_cast<std::size_t>(logical_field_index)].get();
 }
 
-void Row::set_field(std::unique_ptr<Field> field, int32 logical_field_index) {
+void Row::set_field(std::unique_ptr<Field> field,
+                    std::int32_t logical_field_index) {
   if (logical_field_index < 0) {
     return;
   }
@@ -180,12 +183,12 @@ int Column::compare_fields(Field* /* field1*/, Field* /* field2*/) { return 0; }
 
 void Column::mouse_moved(ColumnListView* /* parent*/, Row* /* row*/,
                          Field* /* field*/, gfx::Rect /* field_rect*/,
-                         gfx::Point /* point*/, int32 /* buttons*/,
+                         gfx::Point /* point*/, std::int32_t /* buttons*/,
                          BMouseTransit /* transit*/) {}
 
 void Column::mouse_down(ColumnListView* /* parent*/, Row* /* row*/,
                         Field* /* field*/, gfx::Rect /* field_rect*/,
-                        gfx::Point /* point*/, int32 /* buttons*/) {}
+                        gfx::Point /* point*/, std::int32_t /* buttons*/) {}
 
 void Column::mouse_up(ColumnListView* /* parent*/, Row* /* row*/,
                       Field* /* field*/) {}
@@ -238,7 +241,7 @@ void Column::set_alignment(BHorizontalAlignment alignment) {
   }
 }
 
-int32 Column::logical_field_num() const { return field_id_; }
+std::int32_t Column::logical_field_num() const { return field_id_; }
 
 bool Column::accepts_field(const Field* /* field*/) const { return true; }
 
@@ -332,11 +335,11 @@ void ColumnListView::set_invocation_message(std::unique_ptr<BMessage> message) {
 
 BMessage* ColumnListView::invocation_message() const { return Message(); }
 
-uint32 ColumnListView::invocation_command() const { return Command(); }
+std::uint32_t ColumnListView::invocation_command() const { return Command(); }
 
 Row* ColumnListView::focus_row() const { return focus_row_; }
 
-void ColumnListView::set_focus_row(int32 index, bool select) {
+void ColumnListView::set_focus_row(std::int32_t index, bool select) {
   set_focus_row(row_at(index), select);
 }
 
@@ -403,7 +406,7 @@ Row* ColumnListView::current_selection(Row* last_selected) const {
   const std::vector<VisibleRow>& rows = visible_rows();
   std::size_t start = 0;
   if (last_selected != nullptr) {
-    const int32 index = visible_index_of(last_selected);
+    const std::int32_t index = visible_index_of(last_selected);
     if (index < 0) {
       return nullptr;
     }
@@ -432,7 +435,7 @@ BMessage* ColumnListView::selection_message() const {
   return selection_message_.get();
 }
 
-uint32 ColumnListView::selection_command() const {
+std::uint32_t ColumnListView::selection_command() const {
   return selection_message_ != nullptr ? selection_message_->what : 0;
 }
 
@@ -475,11 +478,11 @@ void ColumnListView::clear_sort_columns() {
   rows_changed();
 }
 
-int32 ColumnListView::count_sort_columns() const {
-  return static_cast<int32>(sort_columns_.size());
+std::int32_t ColumnListView::count_sort_columns() const {
+  return static_cast<std::int32_t>(sort_columns_.size());
 }
 
-Column* ColumnListView::sort_column_at(int32 index) const {
+Column* ColumnListView::sort_column_at(std::int32_t index) const {
   if (index < 0 || index >= count_sort_columns()) {
     return nullptr;
   }
@@ -517,7 +520,7 @@ std::unique_ptr<BView> ColumnListView::remove_status_view() {
 // #pragma mark - columns
 
 void ColumnListView::add_column(std::unique_ptr<Column> column,
-                                int32 logical_field_index) {
+                                std::int32_t logical_field_index) {
   if (column == nullptr || logical_field_index < 0 ||
       column->list_ != nullptr) {
     return;
@@ -529,7 +532,7 @@ void ColumnListView::add_column(std::unique_ptr<Column> column,
   rows_changed();
 }
 
-void ColumnListView::move_column(Column* column, int32 index) {
+void ColumnListView::move_column(Column* column, std::int32_t index) {
   const auto found =
       std::find_if(columns_.begin(), columns_.end(),
                    [column](const std::unique_ptr<Column>& each) {
@@ -542,7 +545,7 @@ void ColumnListView::move_column(Column* column, int32 index) {
   const auto from =
       static_cast<std::size_t>(std::distance(columns_.begin(), found));
   const auto to = static_cast<std::size_t>(
-      std::clamp(index, 0, static_cast<int32>(columns_.size()) - 1));
+      std::clamp(index, 0, static_cast<std::int32_t>(columns_.size()) - 1));
   std::unique_ptr<Column> moved = std::move(columns_[from]);
   columns_.erase(columns_.begin() + static_cast<std::ptrdiff_t>(from));
   columns_.insert(columns_.begin() + static_cast<std::ptrdiff_t>(to),
@@ -570,11 +573,11 @@ std::unique_ptr<Column> ColumnListView::remove_column(Column* column) {
   return removed;
 }
 
-int32 ColumnListView::count_columns() const {
-  return static_cast<int32>(columns_.size());
+std::int32_t ColumnListView::count_columns() const {
+  return static_cast<std::int32_t>(columns_.size());
 }
 
-Column* ColumnListView::column_at(int32 index) const {
+Column* ColumnListView::column_at(std::int32_t index) const {
   if (index < 0 || index >= count_columns()) {
     return nullptr;
   }
@@ -611,11 +614,11 @@ void ColumnListView::set_column_visible(Column* column, bool visible) {
   rows_changed();
 }
 
-void ColumnListView::set_column_visible(int32 index, bool visible) {
+void ColumnListView::set_column_visible(std::int32_t index, bool visible) {
   set_column_visible(column_at(index), visible);
 }
 
-bool ColumnListView::is_column_visible(int32 index) const {
+bool ColumnListView::is_column_visible(std::int32_t index) const {
   const Column* column = column_at(index);
   return column != nullptr && column->visible_;
 }
@@ -626,7 +629,7 @@ void ColumnListView::set_column_flags(ColumnFlags flags) {
 
 ColumnFlags ColumnListView::column_flags() const { return column_flags_; }
 
-void ColumnListView::resize_column_to_preferred(int32 index) {
+void ColumnListView::resize_column_to_preferred(std::int32_t index) {
   Column* column = column_at(index);
   if (column == nullptr) {
     return;
@@ -641,7 +644,7 @@ void ColumnListView::resize_column_to_preferred(int32 index) {
   // all rows, also hidden ones: expanding must not cut fields off
   struct Pending {
     Row* row;
-    int32 level;
+    std::int32_t level;
   };
   std::vector<Pending> pending;
   pending.reserve(rows_.size());
@@ -668,20 +671,20 @@ void ColumnListView::resize_column_to_preferred(int32 index) {
 }
 
 void ColumnListView::resize_all_columns_to_preferred() {
-  for (int32 i = 0; i < count_columns(); i++) {
+  for (std::int32_t i = 0; i < count_columns(); i++) {
     resize_column_to_preferred(i);
   }
 }
 
 // #pragma mark - rows
 
-Row* ColumnListView::row_at(int32 index, Row* parent) const {
+Row* ColumnListView::row_at(std::int32_t index, Row* parent) const {
   if (parent != nullptr && !owns(parent)) {
     return nullptr;
   }
 
   const std::vector<std::unique_ptr<Row>>& rows = *siblings(parent);
-  if (index < 0 || index >= static_cast<int32>(rows.size())) {
+  if (index < 0 || index >= static_cast<std::int32_t>(rows.size())) {
     return nullptr;
   }
   return rows[static_cast<std::size_t>(index)].get();
@@ -693,7 +696,7 @@ Row* ColumnListView::row_at(gfx::Point point) const {
 }
 
 bool ColumnListView::get_row_rect(const Row* row, gfx::Rect* rect) const {
-  const int32 index = visible_index_of(row);
+  const std::int32_t index = visible_index_of(row);
   if (index < 0) {
     return false;
   }
@@ -721,7 +724,7 @@ bool ColumnListView::find_parent(const Row* row, Row** parent,
   return true;
 }
 
-int32 ColumnListView::index_of(const Row* row) const {
+std::int32_t ColumnListView::index_of(const Row* row) const {
   if (row == nullptr || !owns(row)) {
     return -1;
   }
@@ -730,24 +733,24 @@ int32 ColumnListView::index_of(const Row* row) const {
       *this->siblings(row->parent_);
   for (std::size_t i = 0; i < siblings.size(); i++) {
     if (siblings[i].get() == row) {
-      return static_cast<int32>(i);
+      return static_cast<std::int32_t>(i);
     }
   }
   return -1;
 }
 
-int32 ColumnListView::count_rows(Row* parent) const {
+std::int32_t ColumnListView::count_rows(Row* parent) const {
   if (parent != nullptr && !owns(parent)) {
     return 0;
   }
-  return static_cast<int32>(siblings(parent)->size());
+  return static_cast<std::int32_t>(siblings(parent)->size());
 }
 
 bool ColumnListView::add_row(std::unique_ptr<Row> row, Row* parent) {
   return add_row(std::move(row), count_rows(parent), parent);
 }
 
-bool ColumnListView::add_row(std::unique_ptr<Row> row, int32 index,
+bool ColumnListView::add_row(std::unique_ptr<Row> row, std::int32_t index,
                              Row* parent) {
   if (row == nullptr || row->list_ != nullptr ||
       (parent != nullptr && !owns(parent))) {
@@ -761,14 +764,14 @@ bool ColumnListView::add_row(std::unique_ptr<Row> row, int32 index,
   }
 
   std::vector<std::unique_ptr<Row>>& siblings = *this->siblings(parent);
-  const int32 at = insert_index(siblings, added, index);
+  const std::int32_t at = insert_index(siblings, added, index);
   siblings.insert(siblings.begin() + at, std::move(row));
   rows_changed();
   return true;
 }
 
 bool ColumnListView::add_rows(std::vector<std::unique_ptr<Row>> rows,
-                              int32 index, Row* parent) {
+                              std::int32_t index, Row* parent) {
   bool added = true;
   for (std::unique_ptr<Row>& row : rows) {
     if (add_row(std::move(row), index, parent)) {
@@ -826,14 +829,14 @@ void ColumnListView::update_row(Row* row) {
         [row](const std::unique_ptr<Row>& each) { return each.get() == row; });
     std::unique_ptr<Row> owned = std::move(*found);
     siblings.erase(found);
-    const int32 at = insert_index(siblings, row, 0);
+    const std::int32_t at = insert_index(siblings, row, 0);
     siblings.insert(siblings.begin() + at, std::move(owned));
   }
   rows_changed();
 }
 
-bool ColumnListView::swap_rows(int32 index1, int32 index2, Row* parent1,
-                               Row* parent2) {
+bool ColumnListView::swap_rows(std::int32_t index1, std::int32_t index2,
+                               Row* parent1, Row* parent2) {
   if ((parent1 != nullptr && !owns(parent1)) ||
       (parent2 != nullptr && !owns(parent2))) {
     return false;
@@ -841,8 +844,8 @@ bool ColumnListView::swap_rows(int32 index1, int32 index2, Row* parent1,
 
   std::vector<std::unique_ptr<Row>>& rows1 = *siblings(parent1);
   std::vector<std::unique_ptr<Row>>& rows2 = *siblings(parent2);
-  if (index1 < 0 || index1 >= static_cast<int32>(rows1.size()) || index2 < 0 ||
-      index2 >= static_cast<int32>(rows2.size())) {
+  if (index1 < 0 || index1 >= static_cast<std::int32_t>(rows1.size()) ||
+      index2 < 0 || index2 >= static_cast<std::int32_t>(rows2.size())) {
     return false;
   }
 
@@ -965,7 +968,7 @@ gfx::Point ColumnListView::suggest_text_position(const Row* row,
 
 gfx::Rect ColumnListView::get_field_rect(const Row* row,
                                          const Column* column) const {
-  const int32 index = visible_index_of(row);
+  const std::int32_t index = visible_index_of(row);
   if (index < 0 || column == nullptr || column->list_ != this ||
       !column->visible_) {
     return {};
@@ -1010,7 +1013,7 @@ void ColumnListView::draw_latch(BView* view, look::DrawContext& context,
 void ColumnListView::draw_row_background(BView* view,
                                          look::DrawContext& context,
                                          gfx::Rect frame, Row* /* row*/,
-                                         int32 /* shown_index*/,
+                                         std::int32_t /* shown_index*/,
                                          look::ControlStateFlags state) {
   const look::ControlLook& look = view->Look();
   if (look.list_rows_by_look()) {
@@ -1050,7 +1053,7 @@ void ColumnListView::save_state(BMessage* state) const {
 }
 
 void ColumnListView::load_state(const BMessage& state) {
-  auto find = [this](int32 id, std::size_t from) -> std::size_t {
+  auto find = [this](std::int32_t id, std::size_t from) -> std::size_t {
     for (std::size_t i = from; i < columns_.size(); i++) {
       if (columns_[i]->field_id_ == id) {
         return i;
@@ -1061,7 +1064,7 @@ void ColumnListView::load_state(const BMessage& state) {
 
   // the named columns first, in their order
   std::size_t placed = 0;
-  for (int32 i = 0; auto id = state.FindInt32("columnID", i); i++) {
+  for (std::int32_t i = 0; auto id = state.FindInt32("columnID", i); i++) {
     const std::size_t found = find(*id, placed);
     if (found == columns_.size()) {
       continue;
@@ -1083,7 +1086,7 @@ void ColumnListView::load_state(const BMessage& state) {
 
   if (state.FindInt32("sortID", 0).has_value()) {
     sort_columns_.clear();
-    for (int32 i = 0; auto id = state.FindInt32("sortID", i); i++) {
+    for (std::int32_t i = 0; auto id = state.FindInt32("sortID", i); i++) {
       const std::size_t found = find(*id, 0);
       if (found == columns_.size()) {
         continue;
@@ -1193,8 +1196,8 @@ void ColumnListView::KeyDown(std::string_view bytes) {
 
   const BModifierFlags modifiers = this->modifiers();
   const std::vector<VisibleRow>& rows = visible_rows();
-  const auto last = static_cast<int32>(rows.size()) - 1;
-  const int32 focus = visible_index_of(focus_row_);
+  const auto last = static_cast<std::int32_t>(rows.size()) - 1;
+  const std::int32_t focus = visible_index_of(focus_row_);
 
   switch (bytes[0]) {
     case keys::kUpArrow:
@@ -1215,7 +1218,7 @@ void ColumnListView::KeyDown(std::string_view bytes) {
           focus < 0 ? 0 : rows[static_cast<std::size_t>(focus)].top;
       const float y = bytes[0] == keys::kPageUp ? from - page : from + page;
       const VisibleRow* target = visible_row_at(y);
-      int32 index = y < 0 ? 0 : last;
+      std::int32_t index = y < 0 ? 0 : last;
       if (target != nullptr) {
         index = visible_index_of(target->row);
       }
@@ -1422,7 +1425,7 @@ void ColumnListView::GetAccessibleItems(
 }
 
 std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
-    int32 index, accessibility::AccessibleAction action,
+    std::int32_t index, accessibility::AccessibleAction action,
     const BMessage& /* data*/) {
   std::vector<Column*> columns;
   for (const std::unique_ptr<Column>& column : columns_) {
@@ -1430,7 +1433,7 @@ std::expected<void, Error> ColumnListView::PerformAccessibleItemAction(
       columns.push_back(column.get());
     }
   }
-  const auto per_row = static_cast<int32>(columns.size()) + 1;
+  const auto per_row = static_cast<std::int32_t>(columns.size()) + 1;
   if (index < 0) {
     return Failure(ErrorCode::NotFound, "no such item");
   }
@@ -1625,7 +1628,7 @@ const std::vector<ColumnListView::VisibleRow>& ColumnListView::visible_rows()
     // NewGUI (18.17): as high as the look makes the row
     const float height = Look().list_row_height(row->height_);
     visible_rows_.push_back(
-        {row, top, static_cast<int32>(stack.size()) - 1, height});
+        {row, top, static_cast<std::int32_t>(stack.size()) - 1, height});
     top += height;
     if (row->is_expanded_ && !row->children_.empty()) {
       stack.push_back({&row->children_, 0});
@@ -1636,7 +1639,7 @@ const std::vector<ColumnListView::VisibleRow>& ColumnListView::visible_rows()
   return visible_rows_;
 }
 
-int32 ColumnListView::visible_index_of(const Row* row) const {
+std::int32_t ColumnListView::visible_index_of(const Row* row) const {
   if (row == nullptr || row->list_ != this) {
     return -1;
   }
@@ -1644,7 +1647,7 @@ int32 ColumnListView::visible_index_of(const Row* row) const {
   const std::vector<VisibleRow>& rows = visible_rows();
   for (std::size_t i = 0; i < rows.size(); i++) {
     if (rows[i].row == row) {
-      return static_cast<int32>(i);
+      return static_cast<std::int32_t>(i);
     }
   }
   return -1;
@@ -1862,19 +1865,19 @@ void ColumnListView::sort_all() {
   rows_changed();
 }
 
-int32 ColumnListView::insert_index(
+std::int32_t ColumnListView::insert_index(
     const std::vector<std::unique_ptr<Row>>& rows, const Row* row,
-    int32 index) const {
+    std::int32_t index) const {
   if (sorting()) {
     const auto after = std::upper_bound(
         rows.begin(), rows.end(), row,
         [this](const Row* value, const std::unique_ptr<Row>& each) {
           return row_less(value, each.get());
         });
-    return static_cast<int32>(std::distance(rows.begin(), after));
+    return static_cast<std::int32_t>(std::distance(rows.begin(), after));
   }
 
-  const auto count = static_cast<int32>(rows.size());
+  const auto count = static_cast<std::int32_t>(rows.size());
   return index < 0 || index > count ? count : index;
 }
 
@@ -1899,7 +1902,7 @@ std::unique_ptr<Row> ColumnListView::take_row(Row* row,
     return nullptr;
   }
 
-  const int32 visible_index = visible_index_of(row);
+  const std::int32_t visible_index = visible_index_of(row);
   if (deselect_subtree(row, true)) {
     *selection_changed = true;
   }
@@ -1999,7 +2002,7 @@ void ColumnListView::forget_subtree(Row* row) {
   }
 }
 
-void ColumnListView::fix_focus_after_hiding(int32 visible_index) {
+void ColumnListView::fix_focus_after_hiding(std::int32_t visible_index) {
   const std::vector<VisibleRow>& rows = visible_rows();
   if (rows.empty() || visible_index < 0) {
     focus_row_ = nullptr;
@@ -2024,18 +2027,18 @@ bool ColumnListView::select_only(Row* row) {
 }
 
 bool ColumnListView::select_range(Row* from, Row* to, bool extend) {
-  const int32 first = visible_index_of(from);
-  const int32 second = visible_index_of(to);
+  const std::int32_t first = visible_index_of(from);
+  const std::int32_t second = visible_index_of(to);
   if (first < 0 || second < 0) {
     return false;
   }
 
-  const int32 low = std::min(first, second);
-  const int32 high = std::max(first, second);
+  const std::int32_t low = std::min(first, second);
+  const std::int32_t high = std::max(first, second);
   const std::vector<VisibleRow>& rows = visible_rows();
   bool changed = false;
   for (std::size_t i = 0; i < rows.size(); i++) {
-    const auto index = static_cast<int32>(i);
+    const auto index = static_cast<std::int32_t>(i);
     const bool inside = index >= low && index <= high;
     if (!inside && extend) {
       continue;
@@ -2075,14 +2078,15 @@ void ColumnListView::click_row(Row* row, BModifierFlags modifiers) {
   }
 }
 
-void ColumnListView::move_focus(int32 visible_index, BModifierFlags modifiers) {
+void ColumnListView::move_focus(std::int32_t visible_index,
+                                BModifierFlags modifiers) {
   const std::vector<VisibleRow>& rows = visible_rows();
   if (rows.empty()) {
     return;
   }
 
   const auto index = static_cast<std::size_t>(
-      std::clamp(visible_index, 0, static_cast<int32>(rows.size()) - 1));
+      std::clamp(visible_index, 0, static_cast<std::int32_t>(rows.size()) - 1));
   Row* row = rows[index].row;
 
   bool changed = false;
@@ -2123,17 +2127,17 @@ void ColumnListView::title_clicked(Column* column, BModifierFlags modifiers) {
   }
 }
 
-int32 ColumnListView::index_of_column(const Column* column) const {
+std::int32_t ColumnListView::index_of_column(const Column* column) const {
   for (std::size_t i = 0; i < columns_.size(); i++) {
     if (columns_[i].get() == column) {
-      return static_cast<int32>(i);
+      return static_cast<std::int32_t>(i);
     }
   }
   return -1;
 }
 
-int32 ColumnListView::count_visible_columns() const {
-  return static_cast<int32>(std::count_if(
+std::int32_t ColumnListView::count_visible_columns() const {
+  return static_cast<std::int32_t>(std::count_if(
       columns_.begin(), columns_.end(),
       [](const std::unique_ptr<Column>& column) { return column->visible_; }));
 }
@@ -2142,7 +2146,7 @@ BModifierFlags ColumnListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
   const BMessage* current =
       Window() != nullptr ? Window()->CurrentMessage() : nullptr;
-  return BModifierFlags::FromRaw(static_cast<uint32>(
+  return BModifierFlags::FromRaw(static_cast<std::uint32_t>(
       current != nullptr ? current->GetInt32("modifiers", 0) : 0));
 }
 

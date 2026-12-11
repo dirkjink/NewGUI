@@ -35,7 +35,8 @@ std::span<const std::uint8_t> bytes(std::string_view text) {
 }
 
 // B, G, R, A of pixel (\a x, \a y) of a B_RGBA32 bitmap.
-std::array<std::uint8_t, 4> pixel(const gfx::Bitmap& bitmap, int32 x, int32 y) {
+std::array<std::uint8_t, 4> pixel(const gfx::Bitmap& bitmap, std::int32_t x,
+                                  std::int32_t y) {
   // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a byte offset in int
   const auto at = static_cast<std::size_t>(y * bitmap.bytes_per_row() + x * 4);
   const std::span<const std::uint8_t> bits = bitmap.bits();

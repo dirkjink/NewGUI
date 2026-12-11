@@ -235,7 +235,7 @@ TEST(LayoutTest, RemovingTheLastItemTakesTheViewAlong) {
   (void)stack->add_item(std::move(item));
   const bool backInOwner = a->Parent() == &owner;
   std::unique_ptr<BView> view = stack->remove_view(a);
-  const int32 itemsAfterRemoveView = stack->count_items();
+  const std::int32_t itemsAfterRemoveView = stack->count_items();
   BView* b = owner.AddChild(std::make_unique<BView>("b"));
   std::unique_ptr<BView> removedB = owner.RemoveChild(b);
 

@@ -41,15 +41,16 @@
 namespace ngui::layout {
 
 // add_sizes_int32
-int32 LayoutUtils::add_sizes_int32(int32 a, int32 b) {
-  if (a >= (int32)size_unlimited - b) {
-    return (int32)size_unlimited;
+std::int32_t LayoutUtils::add_sizes_int32(std::int32_t a, std::int32_t b) {
+  if (a >= (std::int32_t)size_unlimited - b) {
+    return (std::int32_t)size_unlimited;
   }
   return a + b;
 }
 
 // add_sizes_int32
-int32 LayoutUtils::add_sizes_int32(int32 a, int32 b, int32 c) {
+std::int32_t LayoutUtils::add_sizes_int32(std::int32_t a, std::int32_t b,
+                                          std::int32_t c) {
   return add_sizes_int32(add_sizes_int32(a, b), c);
 }
 
@@ -69,7 +70,7 @@ float LayoutUtils::add_distances(float a, float b, float c) {
 }
 
 // subtract_sizes_int32
-int32 LayoutUtils::subtract_sizes_int32(int32 a, int32 b) {
+std::int32_t LayoutUtils::subtract_sizes_int32(std::int32_t a, std::int32_t b) {
   if (a < b) {
     return 0;
   }
@@ -386,7 +387,7 @@ void dump_view(BView* view, int level, std::string& output) {
     return;
   }
 
-  for (int32 i = 0; i < view->CountChildren(); i++) {
+  for (std::int32_t i = 0; i < view->CountChildren(); i++) {
     output += indent + "    ---\n";
     dump_view(view->ChildAt(i), level + 1, output);
   }
@@ -421,7 +422,7 @@ void dump_item(LayoutItem* item, int level, bool is_view_layout,
     return;
   }
 
-  for (int32 i = 0; i < layout->count_items(); i++) {
+  for (std::int32_t i = 0; i < layout->count_items(); i++) {
     output += indent + "    ---\n";
     dump_item(layout->item_at(i), level + 1, false, output);
   }

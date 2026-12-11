@@ -63,7 +63,7 @@ class RecordingService : public print::PrintService {
     return {};
   }
 
-  int32 resolution(std::string_view printer) const override {
+  std::int32_t resolution(std::string_view printer) const override {
     return printer == "Lab" ? 600 : 1200;
   }
 
@@ -127,8 +127,8 @@ TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
   job.set_settings(settings);
   const gfx::Rect landscape = job.paper_rect();
   ASSERT_TRUE(job.draw_list(square, {0, 0, 100, 50}, {0, 0}).has_value());
-  const int32 spooled = job.spooled_pages();
-  int32 dpi = 0;
+  const std::int32_t spooled = job.spooled_pages();
+  std::int32_t dpi = 0;
   job.get_resolution(&dpi, nullptr);
   const auto committed = job.commit_job();
 
@@ -388,7 +388,7 @@ TEST(PrintJobTest, ItSaysWhatIsWrong) {
 
 // The marked item of the menu field \a field marked anew at \a index, and
 // invoked as a click on it would.
-void choose(const ViewRef& field, int32 index) {
+void choose(const ViewRef& field, std::int32_t index) {
   (void)field.run([index](BView& view) {
     widgets::MenuItem* item =
         static_cast<widgets::MenuField&>(view).menu()->item_at(index);

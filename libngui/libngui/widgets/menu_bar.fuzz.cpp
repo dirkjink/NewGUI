@@ -42,15 +42,15 @@ std::unique_ptr<MenuItem> make_item(std::uint8_t byte) {
 // Every submenu with its item or, while the item is in the overflow menu,
 // with the item standing in for it there.
 void check_owners(const MenuBar& bar) {
-  const ngui::int32 count = bar.count_items();
+  const std::int32_t count = bar.count_items();
   const MenuItem* overflow = bar.overflow_item();
   const Menu* hidden_menu = overflow != nullptr ? overflow->submenu() : nullptr;
-  const ngui::int32 hidden =
+  const std::int32_t hidden =
       hidden_menu != nullptr ? hidden_menu->count_items() : 0;
   if (hidden > count) {
     std::abort();
   }
-  for (ngui::int32 i = 0; i < count; i++) {
+  for (std::int32_t i = 0; i < count; i++) {
     MenuItem* item = bar.item_at(i);
     Menu* submenu = item->submenu();
     if (i < count - hidden) {
@@ -95,9 +95,9 @@ NGUI_FUZZ_TARGET(MenuBar) {
   for (std::size_t i = 0; i + 1 < data.size(); i += 2) {
     const std::uint8_t op = data[i];
     const std::uint8_t arg = data[i + 1];
-    const ngui::int32 count = bar.count_items();
-    const ngui::int32 index = count > 0 ? arg % count : 0;
-    const ngui::int32 other = count > 0 ? (arg / 16) % count : 0;
+    const std::int32_t count = bar.count_items();
+    const std::int32_t index = count > 0 ? arg % count : 0;
+    const std::int32_t other = count > 0 ? (arg / 16) % count : 0;
 
     // When
     switch (op % 10) {
@@ -153,7 +153,7 @@ NGUI_FUZZ_TARGET(MenuBar) {
           } else {
             // Then: the largest count removes all from index 2
             (void)submenu->remove_items(
-                2, std::numeric_limits<ngui::int32>::max());
+                2, std::numeric_limits<std::int32_t>::max());
             if (submenu->count_items() > 2) {
               std::abort();
             }

@@ -63,7 +63,7 @@ NGUI_FUZZ_TARGET(Bitmap) {
   const float height = static_cast<float>(1 + bytes.next() % 32);
   const gfx::ColorSpace space = space_from(bytes.next());
   const std::uint8_t row_byte = bytes.next();
-  const int32 bytes_per_row =
+  const std::int32_t bytes_per_row =
       row_byte < 128 ? gfx::any_bytes_per_row : row_byte % 200;
   gfx::Bitmap bitmap({0, 0, width, height}, space, bytes_per_row);
   if (!bitmap.is_valid()) {
@@ -83,9 +83,9 @@ NGUI_FUZZ_TARGET(Bitmap) {
         byte = pattern++;
       }
       const std::uint8_t raw_row = bytes.next();
-      const int32 raw_bpr =
+      const std::int32_t raw_bpr =
           raw_row == 0 ? gfx::any_bytes_per_row : raw_row - 64;
-      const auto offset = static_cast<int32>(bytes.next()) * 4 - 8;
+      const auto offset = static_cast<std::int32_t>(bytes.next()) * 4 - 8;
       const gfx::ColorSpace raw_space = space_from(bytes.next());
       const auto result = bitmap.import_bits(raw, raw_bpr, offset, raw_space);
       const bool valid =
@@ -118,12 +118,13 @@ NGUI_FUZZ_TARGET(Bitmap) {
       const float top = to_y - std::min(from_y, 0.0f);
       const float bottom = to_y + size_h;
       const std::span<const std::uint8_t> after = bitmap.bits();
-      for (int32 row = 0; row < static_cast<int32>(height); row++) {
+      for (std::int32_t row = 0; row < static_cast<std::int32_t>(height);
+           row++) {
         if (static_cast<float>(row) >= top &&
             static_cast<float>(row) < bottom) {
           continue;
         }
-        const int32 offset = row * bitmap.bytes_per_row();
+        const std::int32_t offset = row * bitmap.bytes_per_row();
         const auto start = static_cast<std::size_t>(offset);
         NGUI_FUZZ_CHECK(std::equal(
             after.begin() + static_cast<std::ptrdiff_t>(start),

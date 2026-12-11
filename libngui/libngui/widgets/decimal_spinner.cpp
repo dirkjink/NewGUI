@@ -65,7 +65,7 @@ const std::vector<BPropertyInfoEntry> decimal_properties = {
      {BTypeCode::Double}},
 };
 
-double round_to(double value, uint32 n) {
+double round_to(double value, std::uint32_t n) {
   return std::floor(value * std::pow(10.0, n) + 0.5) / std::pow(10.0, n);
 }
 
@@ -132,10 +132,11 @@ void DecimalSpinner::MessageReceived(BMessage* message) {
     std::optional<std::expected<void, Error>> result;
     if (property == "Precision") {
       if (get) {
-        result = reply.AddInt32("result", static_cast<int32>(precision_));
+        result =
+            reply.AddInt32("result", static_cast<std::int32_t>(precision_));
       } else if (const auto precision = message->FindInt32("data");
                  precision.has_value() && *precision >= 0) {
-        set_precision(static_cast<uint32>(*precision));
+        set_precision(static_cast<std::uint32_t>(*precision));
         result = std::expected<void, Error>();
       } else {
         result =
@@ -193,9 +194,9 @@ void DecimalSpinner::set_enabled(bool enable) {
   AbstractSpinner::set_enabled(enable);
 }
 
-uint32 DecimalSpinner::precision() const { return precision_; }
+std::uint32_t DecimalSpinner::precision() const { return precision_; }
 
-void DecimalSpinner::set_precision(uint32 precision) {
+void DecimalSpinner::set_precision(std::uint32_t precision) {
   if (precision == precision_) {
     return;
   }
@@ -238,7 +239,7 @@ void DecimalSpinner::set_step(double step) { step_ = step; }
 
 double DecimalSpinner::value() const { return value_; }
 
-void DecimalSpinner::set_value(int32 value) {
+void DecimalSpinner::set_value(std::int32_t value) {
   set_value(static_cast<double>(value));
 }
 
@@ -304,12 +305,12 @@ void DecimalSpinner::_InitObject() {
 
   text_view()->set_alignment(BHorizontalAlignment::Right);
 
-  for (uint32 c = 0; c <= 42; c++) {
+  for (std::uint32_t c = 0; c <= 42; c++) {
     text_view()->disallow_char(c);
   }
 
   text_view()->disallow_char('/');
-  for (uint32 c = 58; c <= 127; c++) {
+  for (std::uint32_t c = 58; c <= 127; c++) {
     text_view()->disallow_char(c);
   }
 }

@@ -57,7 +57,7 @@ class NGUI_EXPORT RadioButton : public Control {
   void FrameResized(float new_width, float new_height) override;
   /*!< Draws it anew. */
 
-  void set_value(int32 value) override;
+  void set_value(std::int32_t value) override;
   /*!< Sets the value; on turns off its siblings. */
 
   void GetPreferredSize(float* width, float* height) override;

@@ -21,7 +21,7 @@ class StackLayout : public layout::AbstractLayout {
  public:
   gfx::Size base_min_size() override {
     gfx::Size size = {0, 0};
-    for (int32 i = 0; i < count_items(); i++) {
+    for (std::int32_t i = 0; i < count_items(); i++) {
       if (!item_at(i)->is_visible()) {
         continue;
       }
@@ -33,7 +33,7 @@ class StackLayout : public layout::AbstractLayout {
 
   gfx::Size base_preferred_size() override {
     gfx::Size size = {0, 0};
-    for (int32 i = 0; i < count_items(); i++) {
+    for (std::int32_t i = 0; i < count_items(); i++) {
       if (!item_at(i)->is_visible()) {
         continue;
       }
@@ -50,19 +50,19 @@ class StackLayout : public layout::AbstractLayout {
  protected:
   void do_layout() override {
     layouts++;
-    for (int32 i = 0; i < count_items(); i++) {
+    for (std::int32_t i = 0; i < count_items(); i++) {
       if (item_at(i)->is_visible()) {
         item_at(i)->align_in_frame(layout_area());
       }
     }
   }
 
-  bool item_added(layout::LayoutItem*, int32 atIndex) override {
+  bool item_added(layout::LayoutItem*, std::int32_t atIndex) override {
     events.push_back("added " + std::to_string(atIndex));
     return true;
   }
 
-  void item_removed(layout::LayoutItem*, int32 fromIndex) override {
+  void item_removed(layout::LayoutItem*, std::int32_t fromIndex) override {
     events.push_back("removed " + std::to_string(fromIndex));
   }
 

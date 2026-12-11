@@ -39,12 +39,13 @@ class Matrix {
 
 class LayoutOptimizer {
  public:
-  LayoutOptimizer(int32 variable_count);
+  LayoutOptimizer(std::int32_t variable_count);
   ~LayoutOptimizer();
 
   std::unique_ptr<LayoutOptimizer> clone() const;
 
-  bool add_constraint(int32 left, int32 right, double value, bool equality);
+  bool add_constraint(std::int32_t left, std::int32_t right, double value,
+                      bool equality);
   bool add_constraints_from(const LayoutOptimizer* solver);
   void remove_all_constraints();
 
@@ -57,7 +58,7 @@ class LayoutOptimizer {
 
   struct Constraint;
 
-  int32 variable_count_;
+  std::int32_t variable_count_;
   std::vector<std::unique_ptr<Constraint>> constraints_;
   Matrix temp1_;
   Matrix temp2_;

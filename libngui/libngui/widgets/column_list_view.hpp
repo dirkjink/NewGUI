@@ -122,14 +122,15 @@ class NGUI_EXPORT Row {
   virtual bool has_latch() const;
   /*!< Whether it shows a latch: it has subrows. */
 
-  int32 count_fields() const;
+  std::int32_t count_fields() const;
   /*!< One more than the highest logical field index
        set. */
-  Field* get_field(int32 logical_field_index);
+  Field* get_field(std::int32_t logical_field_index);
   /*!< The field of \a logical_field_index, or nullptr. */
-  const Field* get_field(int32 logical_field_index) const;
+  const Field* get_field(std::int32_t logical_field_index) const;
   /*!< The field of \a logical_field_index, or nullptr. */
-  void set_field(std::unique_ptr<Field> field, int32 logical_field_index);
+  void set_field(std::unique_ptr<Field> field,
+                 std::int32_t logical_field_index);
   /*!< Puts \a field at \a logical_field_index (0 or more)
        and destroys the one there; redraws the row.
        ColumnListView::update_row() sorts it anew. */
@@ -199,12 +200,12 @@ class NGUI_EXPORT Column {
 
   virtual void mouse_moved(ColumnListView* parent, Row* row, Field* field,
                            gfx::Rect field_rect, gfx::Point point,
-                           int32 buttons, BMouseTransit transit);
+                           std::int32_t buttons, BMouseTransit transit);
   /*!< Hook for wants_events(): the mouse moved over
        \a field, or pressed on it. */
   virtual void mouse_down(ColumnListView* parent, Row* row, Field* field,
                           gfx::Rect field_rect, gfx::Point point,
-                          int32 buttons);
+                          std::int32_t buttons);
   /*!< Hook for wants_events(): pressed on \a field. */
   virtual void mouse_up(ColumnListView* parent, Row* row, Field* field);
   /*!< Hook for wants_events(): released after
@@ -237,7 +238,7 @@ class NGUI_EXPORT Column {
   /*!< How fields and title are aligned. */
   void set_alignment(BHorizontalAlignment alignment);
   /*!< How fields and title are aligned. */
-  int32 logical_field_num() const;
+  std::int32_t logical_field_num() const;
   /*!< The logical field index it shows, -1 before
        ColumnListView::add_column(). */
 
@@ -254,7 +255,7 @@ class NGUI_EXPORT Column {
   float width_;
   float min_width_;
   float max_width_;
-  int32 field_id_ = -1;
+  std::int32_t field_id_ = -1;
   ColumnListView* list_ = nullptr;
   BHorizontalAlignment alignment_;
   bool visible_ = true;
@@ -361,12 +362,12 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
        MessageReceived(). */
   BMessage* invocation_message() const;
   /*!< The invocation message, or nullptr. */
-  uint32 invocation_command() const;
+  std::uint32_t invocation_command() const;
   /*!< Its what, or 0. */
 
   Row* focus_row() const;
   /*!< The row the keys work on, or nullptr. */
-  void set_focus_row(int32 index, bool select = false);
+  void set_focus_row(std::int32_t index, bool select = false);
   /*!< Makes top level row \a index the focus row. */
   void set_focus_row(Row* row, bool select = false);
   /*!< Makes \a row the focus row, a visible row of the
@@ -400,7 +401,7 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   /*!< The message selection_changed() sends. */
   BMessage* selection_message() const;
   /*!< The selection message, or nullptr. */
-  uint32 selection_command() const;
+  std::uint32_t selection_command() const;
   /*!< Its what, or 0. */
 
   // Sorting
@@ -416,9 +417,9 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
        otherwise alone. */
   void clear_sort_columns();
   /*!< Sorts by no column; the rows keep their order. */
-  int32 count_sort_columns() const;
+  std::int32_t count_sort_columns() const;
   /*!< How many columns it sorts by. */
-  Column* sort_column_at(int32 index) const;
+  Column* sort_column_at(std::int32_t index) const;
   /*!< The \a index-th column it sorts by, or nullptr. */
   bool is_sort_ascending(const Column* column) const;
   /*!< Whether \a column sorts ascending. */
@@ -433,31 +434,32 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
 
   // Columns
 
-  void add_column(std::unique_ptr<Column> column, int32 logical_field_index);
+  void add_column(std::unique_ptr<Column> column,
+                  std::int32_t logical_field_index);
   /*!< Appends \a column, showing the fields of
        \a logical_field_index (0 or more). */
-  void move_column(Column* column, int32 index);
+  void move_column(Column* column, std::int32_t index);
   /*!< Moves \a column to place \a index. */
   std::unique_ptr<Column> remove_column(Column* column);
   /*!< Takes \a column out and gives it back. */
-  int32 count_columns() const;
+  std::int32_t count_columns() const;
   /*!< The number of columns, hidden ones too. */
-  Column* column_at(int32 index) const;
+  Column* column_at(std::int32_t index) const;
   /*!< The column at place \a index, or nullptr. */
   Column* column_at(gfx::Point point) const;
   /*!< The visible column at \a point, or nullptr. */
   void set_column_visible(Column* column, bool visible);
   /*!< Shows or hides \a column. */
-  void set_column_visible(int32 index, bool visible);
+  void set_column_visible(std::int32_t index, bool visible);
   /*!< Shows or hides the column at place \a index. */
-  bool is_column_visible(int32 index) const;
+  bool is_column_visible(std::int32_t index) const;
   /*!< Whether the column at place \a index is shown. */
   void set_column_flags(ColumnFlags flags);
   /*!< What the user may do with the columns (default:
        all). */
   ColumnFlags column_flags() const;
   /*!< What the user may do with the columns. */
-  void resize_column_to_preferred(int32 index);
+  void resize_column_to_preferred(std::int32_t index);
   /*!< Fits the column at place \a index to its title
        and the fields of all rows (Column::
        get_preferred_width()), the first visible column with
@@ -467,7 +469,7 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
 
   // Rows
 
-  Row* row_at(int32 index, Row* parent = nullptr) const;
+  Row* row_at(std::int32_t index, Row* parent = nullptr) const;
   /*!< Subrow \a index of \a parent (nullptr: of the top
        level), or nullptr. */
   Row* row_at(gfx::Point point) const;
@@ -477,19 +479,20 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   bool find_parent(const Row* row, Row** parent, bool* is_visible) const;
   /*!< The parent of \a row and whether it is visible;
        false for a top level row or one not in the list. */
-  int32 index_of(const Row* row) const;
+  std::int32_t index_of(const Row* row) const;
   /*!< The index of \a row among its parent's subrows,
        or -1. */
-  int32 count_rows(Row* parent = nullptr) const;
+  std::int32_t count_rows(Row* parent = nullptr) const;
   /*!< The number of subrows of \a parent (nullptr: of
        the top level). */
   bool add_row(std::unique_ptr<Row> row, Row* parent = nullptr);
   /*!< Appends \a row, with its subrows, to \a parent
        (nullptr: the top level), sorted in when sorting. */
-  bool add_row(std::unique_ptr<Row> row, int32 index, Row* parent = nullptr);
+  bool add_row(std::unique_ptr<Row> row, std::int32_t index,
+               Row* parent = nullptr);
   /*!< Inserts \a row at \a index of \a parent; sorted in
        instead when sorting. */
-  bool add_rows(std::vector<std::unique_ptr<Row>> rows, int32 index,
+  bool add_rows(std::vector<std::unique_ptr<Row>> rows, std::int32_t index,
                 Row* parent = nullptr);
   /*!< Inserts \a rows from \a index on. */
   std::unique_ptr<Row> remove_row(Row* row);
@@ -500,8 +503,8 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
        with it. */
   void update_row(Row* row);
   /*!< \a row changed: sorts it in anew and redraws. */
-  bool swap_rows(int32 index1, int32 index2, Row* parent1 = nullptr,
-                 Row* parent2 = nullptr);
+  bool swap_rows(std::int32_t index1, std::int32_t index2,
+                 Row* parent1 = nullptr, Row* parent2 = nullptr);
   /*!< Swaps subrow \a index1 of \a parent1 with subrow
        \a index2 of \a parent2; false if one contains the
        other. */
@@ -554,7 +557,8 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
        default an arrow pointing right (closed) or down
        (open). */
   virtual void draw_row_background(BView* view, look::DrawContext& context,
-                                   gfx::Rect frame, Row* row, int32 shown_index,
+                                   gfx::Rect frame, Row* row,
+                                   std::int32_t shown_index,
                                    look::ControlStateFlags state);
   /*!< Hook (NewGUI): draws the background of \a row in
        \a frame, the row across the whole width of the
@@ -632,7 +636,7 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
        a tree_table) with a Cell for each visible column
        (Column::get_field_text()). */
   std::expected<void, Error> PerformAccessibleItemAction(
-      int32 index, accessibility::AccessibleAction action,
+      std::int32_t index, accessibility::AccessibleAction action,
       const BMessage& data) override;
   /*!< On a column header, Click sorts as a click on the
        title. On a row or its cells, Click selects the row
@@ -650,7 +654,7 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   struct VisibleRow {
     Row* row;
     float top;
-    int32 level;
+    std::int32_t level;
     float height;  // the look's (list_row_height())
   };
 
@@ -661,7 +665,7 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   void rows_changed();
   void fix_scroll_bars();
   const std::vector<VisibleRow>& visible_rows() const;
-  int32 visible_index_of(const Row* row) const;
+  std::int32_t visible_index_of(const Row* row) const;
   const VisibleRow* visible_row_at(float y) const;
   float content_width() const;
   float content_height() const;
@@ -681,23 +685,23 @@ class NGUI_EXPORT ColumnListView : public BView, public BInvoker {
   bool row_less(const Row* a, const Row* b) const;
   void sort_rows(std::vector<std::unique_ptr<Row>>& rows);
   void sort_all();
-  int32 insert_index(const std::vector<std::unique_ptr<Row>>& rows,
-                     const Row* row, int32 index) const;
+  std::int32_t insert_index(const std::vector<std::unique_ptr<Row>>& rows,
+                            const Row* row, std::int32_t index) const;
   void _Attach(Row* row, Row* parent);
   std::unique_ptr<Row> take_row(Row* row, bool* selection_changed);
   bool deselect_hidden();
   bool deselect_subtree(Row* row, bool include_self);
   void forget_subtree(Row* row);
-  void fix_focus_after_hiding(int32 visible_index);
+  void fix_focus_after_hiding(std::int32_t visible_index);
 
   bool select_only(Row* row);
   bool select_range(Row* from, Row* to, bool extend);
   void notify_selection();
   void click_row(Row* row, BModifierFlags modifiers);
-  void move_focus(int32 visible_index, BModifierFlags modifiers);
+  void move_focus(std::int32_t visible_index, BModifierFlags modifiers);
   void title_clicked(Column* column, BModifierFlags modifiers);
-  int32 index_of_column(const Column* column) const;
-  int32 count_visible_columns() const;
+  std::int32_t index_of_column(const Column* column) const;
+  std::int32_t count_visible_columns() const;
   BModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<Column>> columns_;
