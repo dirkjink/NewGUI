@@ -29,6 +29,9 @@ namespace ngui {
 
 struct MessageDelivery;
 struct PlatformEventMark;
+namespace remote::details {
+struct RemoteSourceMark;
+}
 
 /*! A four-character code, as Haiku writes 'LONG': FourCharCode("LONG"). */
 constexpr std::uint32_t FourCharCode(const char (&code)[5]) {
@@ -842,7 +845,7 @@ class NGUI_EXPORT BMessage {
   friend class BMessenger;
   friend class MessageFlattener;
   friend struct PlatformEventMark;
-  friend struct RemoteSourceMark;
+  friend struct remote::details::RemoteSourceMark;
 };
 
 /*! The current specifier of a scripting message, as

@@ -22,47 +22,47 @@
 
 #include <libngui/remote/private/local_socket.hpp>
 
-namespace ngui::remote::detail {
+namespace ngui::remote::details {
 
 // Whether \a what is a scripting command remote control passes on.
-bool IsRemoteCommand(std::uint32_t what);
+bool is_remote_command(std::uint32_t what);
 
 // A new token: 64 hexadecimal digits from the system's random source.
-std::expected<std::string, Error> NewToken();
+std::expected<std::string, Error> new_token();
 
 // Makes the token file \a path (replacing an old one) readable by the user
 // only: mode 0600, on Windows an access list with only the user.
-std::expected<void, Error> WriteToken(const std::filesystem::path& path,
-                                      std::string_view token);
+std::expected<void, Error> write_token(const std::filesystem::path& path,
+                                       std::string_view token);
 
 // The token in \a path; NotFound without the file, BadData unless it holds
 // exactly a token's 64 characters.
-std::expected<std::string, Error> ReadToken(const std::filesystem::path& path);
+std::expected<std::string, Error> read_token(const std::filesystem::path& path);
 
 class RemoteServer {
  public:
   // Listens at \a path and passes requests to \a application.
-  static std::expected<std::unique_ptr<RemoteServer>, Error> Start(
+  static std::expected<std::unique_ptr<RemoteServer>, Error> start(
       const std::filesystem::path& path, const BMessenger& application);
   ~RemoteServer();
   // stops the thread and removes the socket
 
-  const std::filesystem::path& Path() const;
+  const std::filesystem::path& path() const;
 
  private:
   RemoteServer(std::filesystem::path path, std::string token, Socket listener,
                BMessenger application);
-  void _Run();
-  bool _Welcome(Socket& connection);
-  void _Serve(Socket& connection);
-  std::expected<BMessage, Error> _AskApplication(BMessage request);
+  void run();
+  bool welcome(Socket& connection);
+  void serve(Socket& connection);
+  std::expected<BMessage, Error> ask_application(BMessage request);
 
-  std::filesystem::path fPath;
-  std::string fToken;
-  Socket fListener;
-  BMessenger fApplication;
-  std::atomic<bool> fStop = false;
-  std::thread fThread;
+  std::filesystem::path path_;
+  std::string token_;
+  Socket listener_;
+  BMessenger application_;
+  std::atomic<bool> stop_ = false;
+  std::thread thread_;
 };
 
-}  // namespace ngui::remote::detail
+}  // namespace ngui::remote::details

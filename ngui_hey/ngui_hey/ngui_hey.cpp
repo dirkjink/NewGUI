@@ -90,7 +90,7 @@ int Main(int argc, char** argv) {
     } else if (option == "-o") {
       output = true;
     } else if (option == "-l") {
-      for (const remote::Endpoint& endpoint : remote::ListApplications()) {
+      for (const remote::Endpoint& endpoint : remote::list_applications()) {
         std::printf("%lld\t%s\n", static_cast<long long>(endpoint.process),
                     endpoint.signature.c_str());
       }
@@ -109,7 +109,7 @@ int Main(int argc, char** argv) {
   }
 
   const std::vector<std::string> words(argv + at + 1, argv + argc);
-  const auto message = remote::detail::ParseHeyCommand(words);
+  const auto message = remote::details::parse_hey_command(words);
   if (!message.has_value()) {
     if (!silent) {
       std::fprintf(stderr, "ngui-hey: %s\n", message.error().message.c_str());
@@ -117,7 +117,7 @@ int Main(int argc, char** argv) {
     return 2;
   }
   const std::vector<remote::Endpoint> targets =
-      Matching(remote::ListApplications(), argv[at]);
+      Matching(remote::list_applications(), argv[at]);
   if (targets.empty()) {
     if (!silent) {
       std::fprintf(stderr,
@@ -131,11 +131,11 @@ int Main(int argc, char** argv) {
   // as hey 1.2.7: on to the next application of the name while one fails
   int status = 1;
   for (const remote::Endpoint& target : targets) {
-    auto client = remote::Client::Connect(target.path);
+    auto client = remote::Client::connect(target.path);
     if (!client.has_value()) {
       continue;
     }
-    const auto reply = client->Send(*message);
+    const auto reply = client->send(*message);
     if (!reply.has_value()) {
       if (!silent) {
         std::fprintf(stderr, "ngui-hey: %s\n", reply.error().message.c_str());
@@ -143,8 +143,8 @@ int Main(int argc, char** argv) {
       continue;
     }
     if (!silent) {
-      const std::string text = output ? remote::detail::ResultText(*reply)
-                                      : remote::detail::DescribeReply(*reply);
+      const std::string text = output ? remote::details::result_text(*reply)
+                                      : remote::details::describe_reply(*reply);
       std::fputs(text.c_str(), stdout);
     }
     status = ScriptingResult(*reply).has_value() ? EXIT_SUCCESS : 1;

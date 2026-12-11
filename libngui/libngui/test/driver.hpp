@@ -261,7 +261,7 @@ class NGUI_TESTKIT_EXPORT Driver {
        technology does (accessible_action with the items
        of \a data), and waits until idle: the view's
        answer, NotFound if there is no such node. */
-  std::expected<void, Error> Replay(const Recording& recording);
+  std::expected<void, Error> Replay(const remote::Recording& recording);
   /*!< Plays \a recording back (specification 20.8): makes
        its look current, then sends each event to its
        window, popup or the application as the platform
@@ -285,7 +285,7 @@ class NGUI_TESTKIT_EXPORT Driver {
                                       std::string_view bytes,
                                       BModifierFlags modifiers);
   std::expected<void, Error> _ReplayEvent(
-      const RecordedEvent& event,
+      const remote::RecordedEvent& event,
       const std::vector<std::uint64_t>& startSerials,
       std::uint64_t firstNewSerial);
   std::expected<void, Error> _Mouse(platform::HeadlessWindow* window,

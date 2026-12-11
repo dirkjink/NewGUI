@@ -27,7 +27,7 @@ namespace ngui {
 
 class BCursor;
 
-namespace remote::detail {
+namespace remote::details {
 class RemoteServer;
 }
 
@@ -349,8 +349,8 @@ class NGUI_EXPORT BApplication : public BLooper {
       const std::filesystem::path& directory = {});
   /*!< Lets other processes of the user send scripting
        messages (ngui/RemoteControl.h): listens at
-       remote::EndpointPath() in \a directory
-       (remote::DefaultDirectory() if empty) and returns the
+       remote::endpoint_path() in \a directory
+       (remote::default_directory() if empty) and returns the
        socket. Off until this is called or the application
        starts with NGUI_REMOTE_CONTROL=1. Again moves it. */
   void DisableRemoteControl();
@@ -391,7 +391,7 @@ class NGUI_EXPORT BApplication : public BLooper {
   bool fLaunching = true;
   bool fRegistered = false;
   bool fValidSignature;
-  std::unique_ptr<remote::detail::RemoteServer> fRemote;
+  std::unique_ptr<remote::details::RemoteServer> fRemote;
   bool fRecording = false;
   std::vector<std::string> fDroppedPaths;
   // the files of a drop without a window, until it

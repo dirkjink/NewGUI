@@ -50,16 +50,16 @@ int Main(int argc, char** argv) {
     Usage(stderr);
     return 2;
   }
-  const auto recording = ngui::Recording::Load(argv[2]);
+  const auto recording = ngui::remote::Recording::load(argv[2]);
   if (!recording.has_value()) {
     std::fprintf(stderr, "ngui-replay: %s\n",
                  recording.error().message.c_str());
     return 1;
   }
 
-  using ngui::remote::detail::DescribeFields;
-  using ngui::remote::detail::MessageName;
-  const ngui::RecordingStart& start = recording->start;
+  using ngui::remote::details::describe_fields;
+  using ngui::remote::details::message_name;
+  const ngui::remote::RecordingStart& start = recording->start;
   std::string languages;
   for (const std::string& language : start.languages) {
     languages += (languages.empty() ? "" : ", ") + language;
@@ -74,7 +74,7 @@ int Main(int argc, char** argv) {
     std::printf("   window %s: \"%s\"\n", std::to_string(i).c_str(),
                 start.windows[i].title.c_str());
   }
-  for (const ngui::RecordedEvent& event : recording->events) {
+  for (const ngui::remote::RecordedEvent& event : recording->events) {
     std::string where = event.window < 0
                             ? std::string("application")
                             : "window " + std::to_string(event.window);
@@ -83,9 +83,9 @@ int Main(int argc, char** argv) {
     }
     const double seconds = static_cast<double>(event.time.count()) / 1e6;
     std::printf("%10.3f s  %-20s %s%s\n", seconds, where.c_str(),
-                MessageName(event.message.what).c_str(),
+                message_name(event.message.what).c_str(),
                 event.masked ? "  (masked)" : "");
-    std::fputs(DescribeFields(event.message, "      ").c_str(), stdout);
+    std::fputs(describe_fields(event.message, "      ").c_str(), stdout);
   }
   return 0;
 }

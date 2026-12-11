@@ -1901,9 +1901,9 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
     case platform::kSystemMenusEnded:
       MenusEnded();
       return;
-    case detail::kRecordWindowState:
+    case remote::details::window_state_request:
       // a recording begins: its frame and scale as it has them
-      detail::RecordWindowState(*this, fFrame, fScale);
+      remote::details::record_window_state(*this, fFrame, fScale);
       return;
     case kWindowActivated: {
       fActive = message->GetBool("active", false);

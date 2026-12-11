@@ -15,10 +15,10 @@
 
 NGUI_FUZZ_TARGET(NumberParse) {
   // What is tested: NumberFormat::parse() of arbitrary bytes in the "C"
-  // format; a number it reads written again with Format() and read back.
+  // format; a number it reads written again with format() and read back.
   // Success criteria: Nothing crashes (checked by the sanitizers); a
   // failure is BadData; a number read is not NaN, its text had a digit,
-  // and what Format() writes of it (with as many digits as it needs)
+  // and what format() writes of it (with as many digits as it needs)
   // reads back as the same number: within one part in 10^14 (the
   // scaling by powers of ten rounds), or both subnormal.
   // Why it matters: BDecimalSpinner reads whatever is typed into it.

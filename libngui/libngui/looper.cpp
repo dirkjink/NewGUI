@@ -205,7 +205,8 @@ void BLooper::_Dispatch(std::unique_ptr<BMessage> message) {
   // an event of the platform, as the looper gets it (Record & Replay,
   // specification 20.8), before the filters
   if (PlatformEventMark::Take(*fCurrent)) {
-    detail::RecordPlatformEvent(*this, _Target(*fCurrent), *fCurrent);
+    remote::details::record_platform_event(*this, _Target(*fCurrent),
+                                           *fCurrent);
   }
   BHandler* handler = _FilteredTarget(fCurrent.get(), _Target(*fCurrent));
   // a scripting message goes to the handler its specifiers name

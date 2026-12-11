@@ -33,37 +33,37 @@
 #include <libngui/export.hpp>
 #include <libngui/message.hpp>
 
-namespace ngui::remote::detail {
+namespace ngui::remote::details {
 
 // The scripting message of the command \a words (after the application);
 // BadScriptSyntax with what is wrong, also for a value its message cannot
 // take (a field named twice with two types).
 NGUI_EXPORT
-std::expected<BMessage, Error> ParseHeyCommand(
+std::expected<BMessage, Error> parse_hey_command(
     std::span<const std::string> words);
 
 // A value as hey's add_data() adds it, to \a message under "data" or the
 // name before "=".
 NGUI_EXPORT
-std::expected<void, Error> AddHeyValue(BMessage& message,
-                                       const std::string& value);
+std::expected<void, Error> add_hey_value(BMessage& message,
+                                         const std::string& value);
 
 // \a reply as hey prints it: "Reply BMessage(B_REPLY):" and a line per item;
 // property tables of kGetSupportedSuites as a table.
 NGUI_EXPORT
-std::string DescribeReply(const BMessage& reply);
+std::string describe_reply(const BMessage& reply);
 
 // The items of "result", one per line (hey -o).
 NGUI_EXPORT
-std::string ResultText(const BMessage& reply);
+std::string result_text(const BMessage& reply);
 
 // The name of \a what as hey prints it ("B_KEY_DOWN", or 'abcd').
 NGUI_EXPORT
-std::string MessageName(std::uint32_t what);
+std::string message_name(std::uint32_t what);
 
-// A line per item of \a message, each after \a indent, as DescribeReply()
+// A line per item of \a message, each after \a indent, as describe_reply()
 // prints them.
 NGUI_EXPORT
-std::string DescribeFields(const BMessage& message, std::string_view indent);
+std::string describe_fields(const BMessage& message, std::string_view indent);
 
-}  // namespace ngui::remote::detail
+}  // namespace ngui::remote::details

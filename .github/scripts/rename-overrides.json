@@ -5,5 +5,9 @@
   "ngui::locale::PluralForms::Node::Kind::Or": "logical_or",
   "ngui::locale::PluralForms::Node::Kind::Not": "logical_not",
   "ngui::locale::PluralForms::Parser::_And": "conjunction",
-  "ngui::locale::PluralForms::Parser::_Or": "disjunction"
+  "ngui::locale::PluralForms::Parser::_Or": "disjunction",
+  "ngui::detail::kRecordWindowState": "window_state_request",
+  "ngui::detail::sRecorder": "running_recorder",
+  "ngui::detail::sRecording": "recorder_runs",
+  "ngui::remote::detail::kInvalid": "invalid_socket"
 }
