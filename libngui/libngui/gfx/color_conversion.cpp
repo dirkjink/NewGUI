@@ -9,7 +9,7 @@
 // sizes of src/kits/interface/Bitmap.cpp (commit b1d497bb69).
 //
 // Differences to Haiku:
-// - Only the color spaces of BColorSpace: no CMAP8 (it needs the system
+// - Only the color spaces of ColorSpace: no CMAP8 (it needs the system
 //   palette), no 48 and 64 bit, no YUV.
 // - Buffers are spans; every read and write is checked against the end of
 //   its buffer by index. Haiku's copy of equal color spaces measured the
@@ -32,7 +32,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace ngui::detail {
+namespace ngui::gfx::details {
 
 namespace {
 
@@ -40,135 +40,140 @@ namespace {
 // it: as a source, the shifts of the top of each component; as a
 // destination, the offsets subtracted from them and the masks.
 struct SourceLayout {
-  std::int32_t redShift;
-  std::int32_t greenShift;
-  std::int32_t blueShift;
-  std::int32_t alphaShift;
-  std::int32_t alphaBits;
-  std::int32_t bitsPerPixel;
+  std::int32_t red_shift;
+  std::int32_t green_shift;
+  std::int32_t blue_shift;
+  std::int32_t alpha_shift;
+  std::int32_t alpha_bits;
+  std::int32_t bits_per_pixel;
   bool swap;
   // NewGUI: the bits of red, green and blue below their shifts
-  std::int32_t redBits = 8;
-  std::int32_t greenBits = 8;
-  std::int32_t blueBits = 8;
+  std::int32_t red_bits = 8;
+  std::int32_t green_bits = 8;
+  std::int32_t blue_bits = 8;
 };
 
 struct DestLayout {
-  std::int32_t redOffset;
-  std::int32_t greenOffset;
-  std::int32_t blueOffset;
-  std::int32_t alphaOffset;
-  std::uint32_t redMask;
-  std::uint32_t greenMask;
-  std::uint32_t blueMask;
-  std::uint32_t alphaMask;
-  std::int32_t bitsPerPixel;
+  std::int32_t red_offset;
+  std::int32_t green_offset;
+  std::int32_t blue_offset;
+  std::int32_t alpha_offset;
+  std::uint32_t red_mask;
+  std::uint32_t green_mask;
+  std::uint32_t blue_mask;
+  std::uint32_t alpha_mask;
+  std::int32_t bits_per_pixel;
   bool swap;
-  bool keepsAlpha;
+  bool keeps_alpha;
   // the source's alpha is taken (else opaque)
 };
 
-bool SourceLayoutOf(BColorSpace space, SourceLayout* layout) {
+bool source_layout_of(gfx::ColorSpace space, SourceLayout* layout) {
   switch (space) {
-    case BColorSpace::RGBA32:
+    case gfx::ColorSpace::rgba32:
       *layout = {24, 16, 8, 32, 8, 32, false};
       return true;
-    case BColorSpace::RGBA32Big:
+    case gfx::ColorSpace::rgba32_big:
       *layout = {16, 24, 32, 8, 8, 32, false};
       return true;
-    case BColorSpace::RGB32:
+    case gfx::ColorSpace::rgb32:
       *layout = {24, 16, 8, 0, 0, 32, false};
       return true;
-    case BColorSpace::RGB32Big:
+    case gfx::ColorSpace::rgb32_big:
       *layout = {16, 24, 32, 0, 0, 32, false};
       return true;
-    case BColorSpace::RGB24:
+    case gfx::ColorSpace::rgb24:
       *layout = {24, 16, 8, 0, 0, 24, false};
       return true;
-    case BColorSpace::RGB24Big:
+    case gfx::ColorSpace::rgb24_big:
       *layout = {8, 16, 24, 0, 0, 24, false};
       return true;
-    case BColorSpace::RGB16:
-    case BColorSpace::RGB16Big:
-      *layout = {16, 11, 5, 0, 0, 16, space == BColorSpace::RGB16Big, 5, 6, 5};
+    case gfx::ColorSpace::rgb16:
+    case gfx::ColorSpace::rgb16_big:
+      *layout = {16, 11, 5, 0, 0, 16, space == gfx::ColorSpace::rgb16_big,
+                 5,  6,  5};
       return true;
-    case BColorSpace::RGBA15:
-    case BColorSpace::RGBA15Big:
-      *layout = {15, 10, 5, 16, 1, 16, space == BColorSpace::RGBA15Big,
+    case gfx::ColorSpace::rgba15:
+    case gfx::ColorSpace::rgba15_big:
+      *layout = {15, 10, 5, 16, 1, 16, space == gfx::ColorSpace::rgba15_big,
                  5,  5,  5};
       return true;
-    case BColorSpace::RGB15:
-    case BColorSpace::RGB15Big:
-      *layout = {15, 10, 5, 0, 0, 16, space == BColorSpace::RGB15Big, 5, 5, 5};
+    case gfx::ColorSpace::rgb15:
+    case gfx::ColorSpace::rgb15_big:
+      *layout = {15, 10, 5, 0, 0, 16, space == gfx::ColorSpace::rgb15_big,
+                 5,  5,  5};
       return true;
-    case BColorSpace::Gray8:
+    case gfx::ColorSpace::gray8:
       *layout = {8, 8, 8, 0, 0, 8, false};
       return true;
-    case BColorSpace::Gray1:
+    case gfx::ColorSpace::gray1:
       *layout = {8, 8, 8, 0, 0, 1, false};
       return true;
-    case BColorSpace::NoColorSpace:
+    case gfx::ColorSpace::no_color_space:
       break;
   }
   return false;
 }
 
-bool DestLayoutOf(BColorSpace space, DestLayout* layout) {
+bool dest_layout_of(gfx::ColorSpace space, DestLayout* layout) {
   switch (space) {
-    case BColorSpace::RGBA32:
+    case gfx::ColorSpace::rgba32:
       *layout = {24,         16,         8,  32,    0x00ff0000, 0x0000ff00,
                  0x000000ff, 0xff000000, 32, false, true};
       return true;
-    case BColorSpace::RGBA32Big:
+    case gfx::ColorSpace::rgba32_big:
       *layout = {16,         24,         32, 8,     0x0000ff00, 0x00ff0000,
                  0xff000000, 0x000000ff, 32, false, true};
       return true;
     // Haiku: "we set the unused alpha to 255 here. This is because BeOS
     // uses the unused alpha for B_OP_ALPHA even though it should not
     // care about it."
-    case BColorSpace::RGB32:
+    case gfx::ColorSpace::rgb32:
       *layout = {24,         16,         8,  0,     0x00ff0000, 0x0000ff00,
                  0x000000ff, 0xff000000, 32, false, false};
       return true;
-    case BColorSpace::RGB32Big:
+    case gfx::ColorSpace::rgb32_big:
       *layout = {16,         24,         32, 0,     0x0000ff00, 0x00ff0000,
                  0xff000000, 0x000000ff, 32, false, false};
       return true;
-    case BColorSpace::RGB24:
+    case gfx::ColorSpace::rgb24:
       *layout = {24,       16,       8,  0,     0xff0000, 0x00ff00,
                  0x0000ff, 0x000000, 24, false, false};
       return true;
-    case BColorSpace::RGB24Big:
+    case gfx::ColorSpace::rgb24_big:
       *layout = {8,        16,       24, 0,     0x0000ff, 0x00ff00,
                  0xff0000, 0x000000, 24, false, false};
       return true;
-    case BColorSpace::RGB16:
-    case BColorSpace::RGB16Big:
-      *layout = {16,     11,     5,      0,  0xf800,
-                 0x07e0, 0x001f, 0x0000, 16, space == BColorSpace::RGB16Big,
-                 false};
+    case gfx::ColorSpace::rgb16:
+    case gfx::ColorSpace::rgb16_big:
+      *layout = {
+          16,     11,     5,      0,  0xf800,
+          0x07e0, 0x001f, 0x0000, 16, space == gfx::ColorSpace::rgb16_big,
+          false};
       return true;
-    case BColorSpace::RGBA15:
-    case BColorSpace::RGBA15Big:
-      *layout = {15,     10,     5,      16, 0x7c00,
-                 0x03e0, 0x001f, 0x8000, 16, space == BColorSpace::RGBA15Big,
-                 true};
+    case gfx::ColorSpace::rgba15:
+    case gfx::ColorSpace::rgba15_big:
+      *layout = {
+          15,     10,     5,      16, 0x7c00,
+          0x03e0, 0x001f, 0x8000, 16, space == gfx::ColorSpace::rgba15_big,
+          true};
       return true;
-    case BColorSpace::RGB15:
-    case BColorSpace::RGB15Big:
-      *layout = {15,     10,     5,      0,  0x7c00,
-                 0x03e0, 0x001f, 0x0000, 16, space == BColorSpace::RGB15Big,
-                 false};
+    case gfx::ColorSpace::rgb15:
+    case gfx::ColorSpace::rgb15_big:
+      *layout = {
+          15,     10,     5,      0,  0x7c00,
+          0x03e0, 0x001f, 0x0000, 16, space == gfx::ColorSpace::rgb15_big,
+          false};
       return true;
-    case BColorSpace::Gray8:
+    case gfx::ColorSpace::gray8:
       *layout = {24,         16,         8, 0,     0x00ff0000, 0x0000ff00,
                  0x000000ff, 0x00000000, 8, false, false};
       return true;
-    case BColorSpace::Gray1:
+    case gfx::ColorSpace::gray1:
       *layout = {24,         16,         8, 0,     0x00ff0000, 0x0000ff00,
                  0x000000ff, 0x00000000, 1, false, false};
       return true;
-    case BColorSpace::NoColorSpace:
+    case gfx::ColorSpace::no_color_space:
       break;
   }
   return false;
@@ -176,7 +181,7 @@ bool DestLayoutOf(BColorSpace space, DestLayout* layout) {
 
 // \a value shifted right by \a shift, left for a negative one (Haiku's
 // "if (shift > 0) ... >> shift; else if (shift < 0) ... << -shift").
-std::uint32_t Shift(std::uint32_t value, std::int32_t shift) {
+std::uint32_t shift_bits(std::uint32_t value, std::int32_t shift) {
   if (shift >= 32 || shift <= -32) {
     return 0;
   }
@@ -190,13 +195,13 @@ std::uint32_t Shift(std::uint32_t value, std::int32_t shift) {
 }
 
 // The bits of a component of \a bits below \a shift.
-std::uint32_t ComponentMask(std::int32_t shift, std::int32_t bits) {
+std::uint32_t component_mask(std::int32_t shift, std::int32_t bits) {
   return ((std::uint32_t(1) << bits) - 1) << (shift - bits);
 }
 
 // The brightness of the red, green and blue bytes of \a rgb (Haiku's
 // brightness_for(): 0.301 R + 0.586 G + 0.113 B).
-std::uint32_t Brightness(std::uint32_t rgb) {
+std::uint32_t brightness(std::uint32_t rgb) {
   const std::uint32_t red = (rgb >> 16) & 0xff;
   const std::uint32_t green = (rgb >> 8) & 0xff;
   const std::uint32_t blue = rgb & 0xff;
@@ -211,11 +216,12 @@ struct Cursor {
 
 // Reads the pixel at \a cursor of \a layout (the source functions of Haiku's
 // ConvertBits()); false at the end of the buffer.
-bool ReadPixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
-               BColorSpace space, std::int32_t index, std::uint32_t* pixel) {
+bool read_pixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
+                gfx::ColorSpace space, std::int32_t index,
+                std::uint32_t* pixel) {
   switch (space) {
-    case BColorSpace::RGB24:
-    case BColorSpace::RGB24Big:
+    case gfx::ColorSpace::rgb24:
+    case gfx::ColorSpace::rgb24_big:
       // ReadRGB24()
       if (cursor.byte + 3 > buffer.size()) {
         return false;
@@ -225,7 +231,7 @@ bool ReadPixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
                (std::uint32_t(buffer[cursor.byte + 2]) << 16);
       cursor.byte += 3;
       return true;
-    case BColorSpace::Gray8:
+    case gfx::ColorSpace::gray8:
       // ReadGray8()
       if (cursor.byte + 1 > buffer.size()) {
         return false;
@@ -233,7 +239,7 @@ bool ReadPixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
       *pixel = buffer[cursor.byte];
       cursor.byte++;
       return true;
-    case BColorSpace::Gray1: {
+    case gfx::ColorSpace::gray1: {
       // ReadGray1(): a set bit is black, a clear one white
       if (cursor.byte + 1 > buffer.size()) {
         return false;
@@ -245,12 +251,12 @@ bool ReadPixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
       }
       return true;
     }
-    case BColorSpace::RGB16:
-    case BColorSpace::RGB16Big:
-    case BColorSpace::RGB15:
-    case BColorSpace::RGB15Big:
-    case BColorSpace::RGBA15:
-    case BColorSpace::RGBA15Big: {
+    case gfx::ColorSpace::rgb16:
+    case gfx::ColorSpace::rgb16_big:
+    case gfx::ColorSpace::rgb15:
+    case gfx::ColorSpace::rgb15_big:
+    case gfx::ColorSpace::rgba15:
+    case gfx::ColorSpace::rgba15_big: {
       if (cursor.byte + 2 > buffer.size()) {
         return false;
       }
@@ -275,11 +281,12 @@ bool ReadPixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
 
 // Writes \a pixel at \a cursor (the destination functions of Haiku's
 // ConvertBits()); false at the end of the buffer.
-bool WritePixel(std::span<std::uint8_t> buffer, Cursor& cursor,
-                BColorSpace space, std::int32_t index, std::uint32_t pixel) {
+bool write_pixel(std::span<std::uint8_t> buffer, Cursor& cursor,
+                 gfx::ColorSpace space, std::int32_t index,
+                 std::uint32_t pixel) {
   switch (space) {
-    case BColorSpace::RGB24:
-    case BColorSpace::RGB24Big:
+    case gfx::ColorSpace::rgb24:
+    case gfx::ColorSpace::rgb24_big:
       // WriteRGB24(): the low three bytes, in memory order
       if (cursor.byte + 3 > buffer.size()) {
         return false;
@@ -289,22 +296,22 @@ bool WritePixel(std::span<std::uint8_t> buffer, Cursor& cursor,
       buffer[cursor.byte + 2] = static_cast<std::uint8_t>(pixel >> 16);
       cursor.byte += 3;
       return true;
-    case BColorSpace::Gray8:
+    case gfx::ColorSpace::gray8:
       // WriteGray8()
       if (cursor.byte + 1 > buffer.size()) {
         return false;
       }
-      buffer[cursor.byte] = static_cast<std::uint8_t>(Brightness(pixel));
+      buffer[cursor.byte] = static_cast<std::uint8_t>(brightness(pixel));
       cursor.byte++;
       return true;
-    case BColorSpace::Gray1: {
+    case gfx::ColorSpace::gray1: {
       // WriteGray1(); NewGUI: a set bit for black, as ReadGray1() reads it
       if (cursor.byte + 1 > buffer.size()) {
         return false;
       }
       const std::int32_t shift = 7 - (index % 8);
       const auto bit = static_cast<std::uint8_t>(0x01 << shift);
-      if (Brightness(pixel) < 128) {
+      if (brightness(pixel) < 128) {
         buffer[cursor.byte] =
             static_cast<std::uint8_t>(buffer[cursor.byte] | bit);
       } else {
@@ -316,12 +323,12 @@ bool WritePixel(std::span<std::uint8_t> buffer, Cursor& cursor,
       }
       return true;
     }
-    case BColorSpace::RGB16:
-    case BColorSpace::RGB16Big:
-    case BColorSpace::RGB15:
-    case BColorSpace::RGB15Big:
-    case BColorSpace::RGBA15:
-    case BColorSpace::RGBA15Big: {
+    case gfx::ColorSpace::rgb16:
+    case gfx::ColorSpace::rgb16_big:
+    case gfx::ColorSpace::rgb15:
+    case gfx::ColorSpace::rgb15_big:
+    case gfx::ColorSpace::rgba15:
+    case gfx::ColorSpace::rgba15_big: {
       if (cursor.byte + 2 > buffer.size()) {
         return false;
       }
@@ -343,87 +350,91 @@ bool WritePixel(std::span<std::uint8_t> buffer, Cursor& cursor,
 
 }  // namespace
 
-std::int32_t RawBytesPerRow(BColorSpace colorSpace, std::int32_t width) {
-  switch (colorSpace) {
-    case BColorSpace::RGB32:
-    case BColorSpace::RGBA32:
-    case BColorSpace::RGB32Big:
-    case BColorSpace::RGBA32Big:
+std::int32_t raw_bytes_per_row(gfx::ColorSpace color_space,
+                               std::int32_t width) {
+  switch (color_space) {
+    case gfx::ColorSpace::rgb32:
+    case gfx::ColorSpace::rgba32:
+    case gfx::ColorSpace::rgb32_big:
+    case gfx::ColorSpace::rgba32_big:
       return 4 * width;
-    case BColorSpace::RGB24:
-    case BColorSpace::RGB24Big:
+    case gfx::ColorSpace::rgb24:
+    case gfx::ColorSpace::rgb24_big:
       return 3 * width;
-    case BColorSpace::RGB16:
-    case BColorSpace::RGB15:
-    case BColorSpace::RGBA15:
-    case BColorSpace::RGB16Big:
-    case BColorSpace::RGB15Big:
-    case BColorSpace::RGBA15Big:
+    case gfx::ColorSpace::rgb16:
+    case gfx::ColorSpace::rgb15:
+    case gfx::ColorSpace::rgba15:
+    case gfx::ColorSpace::rgb16_big:
+    case gfx::ColorSpace::rgb15_big:
+    case gfx::ColorSpace::rgba15_big:
       return 2 * width;
-    case BColorSpace::Gray8:
+    case gfx::ColorSpace::gray8:
       return width;
-    case BColorSpace::Gray1:
+    case gfx::ColorSpace::gray1:
       return (width + 7) / 8;
-    case BColorSpace::NoColorSpace:
+    case gfx::ColorSpace::no_color_space:
       break;
   }
   return 0;
 }
 
-std::int32_t BytesPerRow(BColorSpace colorSpace, std::int32_t width) {
-  const std::int32_t bpr = RawBytesPerRow(colorSpace, width);
+std::int32_t bytes_per_row(gfx::ColorSpace color_space, std::int32_t width) {
+  const std::int32_t bpr = raw_bytes_per_row(color_space, width);
   // align to int32
   return (bpr + 3) & 0x7ffffffc;
 }
 
-std::expected<void, Error> ConvertBits(
+std::expected<void, Error> convert_bits(
     std::span<const std::uint8_t> source, std::span<std::uint8_t> dest,
-    std::int32_t sourceBpr, std::int32_t destBpr, BColorSpace sourceSpace,
-    BColorSpace destSpace, std::int32_t fromX, std::int32_t fromY,
-    std::int32_t toX, std::int32_t toY, std::int32_t width,
-    std::int32_t height) {
+    std::int32_t source_bpr, std::int32_t dest_bpr,
+    gfx::ColorSpace source_space, gfx::ColorSpace dest_space,
+    std::int32_t from_x, std::int32_t from_y, std::int32_t to_x,
+    std::int32_t to_y, std::int32_t width, std::int32_t height) {
   SourceLayout from{};
   DestLayout to{};
-  if (width < 0 || height < 0 || sourceBpr < 0 || destBpr < 0 ||
-      !SourceLayoutOf(sourceSpace, &from) || !DestLayoutOf(destSpace, &to)) {
+  if (width < 0 || height < 0 || source_bpr < 0 || dest_bpr < 0 ||
+      !source_layout_of(source_space, &from) ||
+      !dest_layout_of(dest_space, &to)) {
     return Failure(ErrorCode::InvalidArgument,
                    "bad size or unsupported color space");
   }
 
   // Advance the buffers to reach their offsets
-  std::int64_t srcOffsetX = fromX;
-  std::int64_t srcOffsetY = fromY;
-  std::int64_t dstOffsetX = toX;
-  std::int64_t dstOffsetY = toY;
+  std::int64_t src_offset_x = from_x;
+  std::int64_t src_offset_y = from_y;
+  std::int64_t dst_offset_x = to_x;
+  std::int64_t dst_offset_y = to_y;
   std::int64_t rows = height;
   std::int64_t columns = width;
-  if (srcOffsetX < 0) {
-    dstOffsetX -= srcOffsetX;
-    srcOffsetX = 0;
+  if (src_offset_x < 0) {
+    dst_offset_x -= src_offset_x;
+    src_offset_x = 0;
   }
-  if (srcOffsetY < 0) {
-    dstOffsetY -= srcOffsetY;
-    rows += srcOffsetY;
-    srcOffsetY = 0;
+  if (src_offset_y < 0) {
+    dst_offset_y -= src_offset_y;
+    rows += src_offset_y;
+    src_offset_y = 0;
   }
-  if (dstOffsetX < 0) {
-    srcOffsetX -= dstOffsetX;
-    dstOffsetX = 0;
+  if (dst_offset_x < 0) {
+    src_offset_x -= dst_offset_x;
+    dst_offset_x = 0;
   }
-  if (dstOffsetY < 0) {
-    srcOffsetY -= dstOffsetY;
-    rows += dstOffsetY;
-    dstOffsetY = 0;
+  if (dst_offset_y < 0) {
+    src_offset_y -= dst_offset_y;
+    rows += dst_offset_y;
+    dst_offset_y = 0;
   }
 
-  const std::int64_t srcBitsPerRow = std::int64_t(sourceBpr) * 8;
-  const std::int64_t dstBitsPerRow = std::int64_t(destBpr) * 8;
+  const std::int64_t src_bits_per_row = std::int64_t(source_bpr) * 8;
+  const std::int64_t dst_bits_per_row = std::int64_t(dest_bpr) * 8;
 
   // Ensure that the width fits
-  columns = std::min(columns, (srcBitsPerRow - srcOffsetX * from.bitsPerPixel) /
-                                  from.bitsPerPixel);
-  columns = std::min(columns, (dstBitsPerRow - dstOffsetX * to.bitsPerPixel) /
-                                  to.bitsPerPixel);
+  columns = std::min(columns,
+                     (src_bits_per_row - src_offset_x * from.bits_per_pixel) /
+                         from.bits_per_pixel);
+  columns =
+      std::min(columns, (dst_bits_per_row - dst_offset_x * to.bits_per_pixel) /
+                            to.bits_per_pixel);
   if (columns <= 0 || rows <= 0) {
     return {};
   }
@@ -431,28 +442,29 @@ std::expected<void, Error> ConvertBits(
   // NewGUI: a first row past either buffer leaves nothing to convert, and
   // the start below could overflow for it (both row lengths are positive
   // here, as columns is)
-  if (srcOffsetY > static_cast<std::int64_t>(source.size()) / sourceBpr ||
-      dstOffsetY > static_cast<std::int64_t>(dest.size()) / destBpr) {
+  if (src_offset_y > static_cast<std::int64_t>(source.size()) / source_bpr ||
+      dst_offset_y > static_cast<std::int64_t>(dest.size()) / dest_bpr) {
     return {};
   }
 
-  const std::int64_t srcStart =
-      (srcOffsetY * srcBitsPerRow + srcOffsetX * from.bitsPerPixel) >> 3;
-  const std::int64_t dstStart =
-      (dstOffsetY * dstBitsPerRow + dstOffsetX * to.bitsPerPixel) >> 3;
-  if (srcStart >= static_cast<std::int64_t>(source.size()) ||
-      dstStart >= static_cast<std::int64_t>(dest.size())) {
+  const std::int64_t src_start =
+      (src_offset_y * src_bits_per_row + src_offset_x * from.bits_per_pixel) >>
+      3;
+  const std::int64_t dst_start =
+      (dst_offset_y * dst_bits_per_row + dst_offset_x * to.bits_per_pixel) >> 3;
+  if (src_start >= static_cast<std::int64_t>(source.size()) ||
+      dst_start >= static_cast<std::int64_t>(dest.size())) {
     return {};
   }
 
   // Catch the copy case (NewGUI: within both buffers from the offsets)
-  if (sourceSpace == destSpace && from.bitsPerPixel % 8 == 0) {
-    const std::int64_t copyCount = (columns * from.bitsPerPixel) >> 3;
+  if (source_space == dest_space && from.bits_per_pixel % 8 == 0) {
+    const std::int64_t copy_count = (columns * from.bits_per_pixel) >> 3;
     for (std::int64_t row = 0; row < rows; row++) {
-      const std::int64_t src = srcStart + row * sourceBpr;
-      const std::int64_t dst = dstStart + row * destBpr;
+      const std::int64_t src = src_start + row * source_bpr;
+      const std::int64_t dst = dst_start + row * dest_bpr;
       const std::int64_t count =
-          std::min({copyCount, static_cast<std::int64_t>(source.size()) - src,
+          std::min({copy_count, static_cast<std::int64_t>(source.size()) - src,
                     static_cast<std::int64_t>(dest.size()) - dst});
       if (count <= 0) {
         break;
@@ -463,26 +475,27 @@ std::expected<void, Error> ConvertBits(
     return {};
   }
 
-  const std::int32_t redShift = from.redShift - to.redOffset;
-  const std::int32_t greenShift = from.greenShift - to.greenOffset;
-  const std::int32_t blueShift = from.blueShift - to.blueOffset;
-  const std::int32_t alphaShift = from.alphaShift - to.alphaOffset;
-  const std::int32_t alphaBits = to.keepsAlpha ? from.alphaBits : 0;
-  const std::uint32_t redMask = ComponentMask(from.redShift, from.redBits);
-  const std::uint32_t greenMask =
-      ComponentMask(from.greenShift, from.greenBits);
-  const std::uint32_t blueMask = ComponentMask(from.blueShift, from.blueBits);
-  const std::uint32_t alphaMask =
-      alphaBits > 0 ? ComponentMask(from.alphaShift, from.alphaBits) : 0;
+  const std::int32_t red_shift = from.red_shift - to.red_offset;
+  const std::int32_t green_shift = from.green_shift - to.green_offset;
+  const std::int32_t blue_shift = from.blue_shift - to.blue_offset;
+  const std::int32_t alpha_shift = from.alpha_shift - to.alpha_offset;
+  const std::int32_t alpha_bits = to.keeps_alpha ? from.alpha_bits : 0;
+  const std::uint32_t red_mask = component_mask(from.red_shift, from.red_bits);
+  const std::uint32_t green_mask =
+      component_mask(from.green_shift, from.green_bits);
+  const std::uint32_t blue_mask =
+      component_mask(from.blue_shift, from.blue_bits);
+  const std::uint32_t alpha_mask =
+      alpha_bits > 0 ? component_mask(from.alpha_shift, from.alpha_bits) : 0;
 
   for (std::int64_t row = 0; row < rows; row++) {
-    Cursor src{static_cast<std::size_t>(srcStart + row * sourceBpr)};
-    Cursor dst{static_cast<std::size_t>(dstStart + row * destBpr)};
-    auto srcIndex = static_cast<std::int32_t>(srcOffsetX);
-    auto dstIndex = static_cast<std::int32_t>(dstOffsetX);
+    Cursor src{static_cast<std::size_t>(src_start + row * source_bpr)};
+    Cursor dst{static_cast<std::size_t>(dst_start + row * dest_bpr)};
+    auto src_index = static_cast<std::int32_t>(src_offset_x);
+    auto dst_index = static_cast<std::int32_t>(dst_offset_x);
     for (std::int64_t column = 0; column < columns; column++) {
       std::uint32_t pixel = 0;
-      if (!ReadPixel(source, src, sourceSpace, srcIndex++, &pixel)) {
+      if (!read_pixel(source, src, source_space, src_index++, &pixel)) {
         return {};
       }
 
@@ -494,24 +507,24 @@ std::expected<void, Error> ConvertBits(
       // NewGUI: each component alone; Haiku's masks let the top bits of
       // the neighboring one into the low bits of a widened component
       std::uint32_t result =
-          (Shift(pixel & redMask, redShift) & to.redMask) |
-          (Shift(pixel & greenMask, greenShift) & to.greenMask) |
-          (Shift(pixel & blueMask, blueShift) & to.blueMask);
-      if (alphaBits > 0) {
-        result |= Shift(pixel & alphaMask, alphaShift) & to.alphaMask;
+          (shift_bits(pixel & red_mask, red_shift) & to.red_mask) |
+          (shift_bits(pixel & green_mask, green_shift) & to.green_mask) |
+          (shift_bits(pixel & blue_mask, blue_shift) & to.blue_mask);
+      if (alpha_bits > 0) {
+        result |= shift_bits(pixel & alpha_mask, alpha_shift) & to.alpha_mask;
         // if we only had one alpha bit we want it to be 0/255
-        if (alphaBits == 1 && (result & to.alphaMask) != 0) {
-          result |= to.alphaMask;
+        if (alpha_bits == 1 && (result & to.alpha_mask) != 0) {
+          result |= to.alpha_mask;
         }
       } else {
-        result |= to.alphaMask;
+        result |= to.alpha_mask;
       }
 
       if (to.swap) {
         result = ((result << 8) | (result >> 8)) & 0xffff;
       }
 
-      if (!WritePixel(dest, dst, destSpace, dstIndex++, result)) {
+      if (!write_pixel(dest, dst, dest_space, dst_index++, result)) {
         return {};
       }
     }
@@ -519,4 +532,4 @@ std::expected<void, Error> ConvertBits(
   return {};
 }
 
-}  // namespace ngui::detail
+}  // namespace ngui::gfx::details

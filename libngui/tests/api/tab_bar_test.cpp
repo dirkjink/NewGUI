@@ -119,7 +119,7 @@ BTabView* RecordedTabs(BWindow& window, std::string_view id) {
 
   gSeen = {};
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   (void)tabs->RecordTree({caps, palette, text, 1});
   return tabs;
@@ -187,7 +187,7 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
 
   // Then
   // neighboring tabs share a pixel (Haiku's inclusive rectangles)
-  const float width = tabs->TabFrame(0).Width() - 1;
+  const float width = tabs->TabFrame(0).width() - 1;
   EXPECT_EQ(tabs->TabFrame(0).x0, std::floor((300 - 3 * width) / 2));
   EXPECT_EQ(tabs->TabFrame(1).x0, tabs->TabFrame(0).x0 + width);
   EXPECT_EQ(gSeen.order,

@@ -833,7 +833,7 @@ void BMenu::_LayoutItems(int32 index) {
     auto* menuFrame = dynamic_cast<MenuFrame*>(Parent());
     if (menuFrame != nullptr && menuFrame->HasScrollers()) {
       // NewGUI: between the scrollers the menu keeps its height
-      ResizeTo(width + 1, Bounds().Height());
+      ResizeTo(width + 1, Bounds().height());
       menuFrame->ContentResized(height + 1);
     } else {
       ResizeTo(width + 1, height + 1);
@@ -875,7 +875,7 @@ void BMenu::_ComputeLayout(int32 index, bool bestFit, bool moveItems,
       const gfx::Rect* overrideFrame = nullptr;
       if (dynamic_cast<MenuFieldBar*>(Supermenu()) != nullptr) {
         const gfx::Rect bounds = Supermenu()->Bounds();
-        parentFrame = {0, 0, bounds.Width() - 1, bounds.Height() - 1};
+        parentFrame = {0, 0, bounds.width() - 1, bounds.height() - 1};
         overrideFrame = &parentFrame;
       }
 
@@ -897,13 +897,13 @@ void BMenu::_ComputeLayout(int32 index, bool bestFit, bool moveItems,
   gfx::Size size;
   if (ResizingMode().horizontal == BHorizontalFollow::LeftRight) {
     if (dynamic_cast<MenuFieldBar*>(this) != nullptr) {
-      size.w = Bounds().Width() - 1 - fPad.x1;
+      size.w = Bounds().width() - 1 - fPad.x1;
     } else if (Parent() != nullptr) {
-      size.w = Parent()->Frame().Width() - 1;
+      size.w = Parent()->Frame().width() - 1;
     } else if (Window() != nullptr) {
-      size.w = Window()->Frame().Width() - 1;
+      size.w = Window()->Frame().width() - 1;
     } else {
-      size.w = Bounds().Width() - 1;
+      size.w = Bounds().width() - 1;
     }
   } else {
     size.w = frame.x1 - frame.x0;
@@ -1062,7 +1062,7 @@ void BMenu::_ComputeRowLayout(int32 /* index*/, bool bestFit, bool moveItems,
   if (bestFit) {
     frame.x1 = std::ceil(frame.x1);
   } else {
-    frame.x1 = Bounds().Width() - 1;
+    frame.x1 = Bounds().width() - 1;
   }
 }
 
@@ -1166,8 +1166,8 @@ gfx::Rect BMenu::_CalcFrame(gfx::Point where, bool* scrollOn) {
   // no frameShiftedLeft yet.
   using compat::BRect;
   const gfx::Rect bounds = Bounds();
-  BRect frame(where.x, where.y, where.x + bounds.Width() - 1,
-              where.y + bounds.Height() - 1);
+  BRect frame(where.x, where.y, where.x + bounds.width() - 1,
+              where.y + bounds.height() - 1);
   const BRect screenFrame = ScreenFrameAt(where);
 
   BMenu* superMenu = Supermenu();
@@ -1205,7 +1205,7 @@ gfx::Rect BMenu::_CalcFrame(gfx::Point where, bool* scrollOn) {
   } else if (superMenu->Layout() == BMenuLayout::InColumn) {
     const gfx::Rect itemFrame = superItem->Frame();
     if (frame.right > screenFrame.right) {
-      frame.OffsetBy(-(itemFrame.Width() - 1) - frame.Width() - 2, 0);
+      frame.OffsetBy(-(itemFrame.width() - 1) - frame.Width() - 2, 0);
     }
 
     if (frame.left < 0) {
@@ -1219,9 +1219,9 @@ gfx::Rect BMenu::_CalcFrame(gfx::Point where, bool* scrollOn) {
     const gfx::Rect itemFrame = superItem->Frame();
     if (frame.bottom > screenFrame.bottom) {
       float spaceBelow = screenFrame.bottom - frame.top;
-      float spaceOver = frame.top - screenFrame.top - (itemFrame.Height() - 1);
+      float spaceOver = frame.top - screenFrame.top - (itemFrame.height() - 1);
       if (spaceOver > spaceBelow) {
-        frame.OffsetBy(0, -(itemFrame.Height() - 1) - frame.Height() - 3);
+        frame.OffsetBy(0, -(itemFrame.height() - 1) - frame.Height() - 3);
       }
     }
 
@@ -1273,8 +1273,8 @@ bool BMenu::_Show(bool selectFirstItem, BWindow* window) {
   if (fSuper != nullptr) {
     const gfx::Rect bounds = fSuper->Bounds();
     const gfx::Point origin = fSuper->ConvertToScreen({bounds.x0, bounds.y0});
-    fSuperbounds = {origin.x, origin.y, origin.x + bounds.Width(),
-                    origin.y + bounds.Height()};
+    fSuperbounds = {origin.x, origin.y, origin.x + bounds.width(),
+                    origin.y + bounds.height()};
   }
 
   // the items made when the menu opens (Haiku: in AttachedToWindow(),
@@ -1418,7 +1418,7 @@ void BMenu::_SelectItem(BMenuItem* item, bool showSubmenu,
 BMenuItem* BMenu::_HitTestItems(gfx::Point where) const {
   // if the point doesn't lie within the menu's
   // bounds, bail out immediately
-  if (!Bounds().Contains(where)) {
+  if (!Bounds().contains(where)) {
     return nullptr;
   }
 
@@ -1427,13 +1427,13 @@ BMenuItem* BMenu::_HitTestItems(gfx::Point where) const {
   int32 itemCount = bar != nullptr ? bar->_VisibleCount() : CountItems();
   for (int32 i = 0; i < itemCount; i++) {
     BMenuItem* item = ItemAt(i);
-    if (item->Frame().Contains(where) &&
+    if (item->Frame().contains(where) &&
         dynamic_cast<BSeparatorItem*>(item) == nullptr) {
       return item;
     }
   }
   if (bar != nullptr && bar->_HasOverflow() &&
-      bar->fOverflowItem->Frame().Contains(where)) {
+      bar->fOverflowItem->Frame().contains(where)) {
     return bar->fOverflowItem.get();
   }
 
@@ -1456,9 +1456,9 @@ void MenuFrame::Draw(look::DrawContext& context) {
   // Haiku's view color, the menu background; with a material behind the
   // menu (18.20) only the look's tint, once, where the menu draws it
   if (!context.materials) {
-    context.canvas.FillRect(bounds,
-                            gfx::Paint{.color = context.palette.get(
-                                           look::ColorRole::menu_background)});
+    context.canvas.fill_rect(bounds,
+                             gfx::Paint{.color = context.palette.get(
+                                            look::ColorRole::menu_background)});
   }
   if (fMenu != nullptr && fMenu->CountItems() == 0) {
     // Haiku's BMenuFrame: an empty menu shows "<empty>", disabled
@@ -1506,12 +1506,12 @@ void MenuFrame::AttachScrollers() {
   }
 
   const gfx::Rect bounds = Bounds();
-  const float width = bounds.Width() - 2 * fBorder;
-  const float height = bounds.Height() - 2 * fBorder;
+  const float width = bounds.width() - 2 * fBorder;
+  const float height = bounds.height() - 2 * fBorder;
 
   fValue = 0;
   fLimit = std::max(
-      fMenu->Bounds().Height() - (height - 2 * kMenuScrollerHeight), 0.0f);
+      fMenu->Bounds().height() - (height - 2 * kMenuScrollerHeight), 0.0f);
 
   fUpperScroller =
       static_cast<MenuScroller*>(AddChild(std::make_unique<MenuScroller>(
@@ -1537,7 +1537,7 @@ void MenuFrame::ContentResized(float height) {
     return;
   }
 
-  const float newLimit = std::max(height - fMenu->Bounds().Height(), 0.0f);
+  const float newLimit = std::max(height - fMenu->Bounds().height(), 0.0f);
   if (fValue > newLimit) {
     _ScrollBy(newLimit - fValue);
   }
@@ -1559,9 +1559,9 @@ bool MenuFrame::CheckForScrolling(gfx::Point screen) {
   const gfx::Rect upperFrame = fUpperScroller->Frame();
 
   int32 delta = 0;
-  if (fLowerScroller->IsEnabled() && lowerFrame.Contains(cursor)) {
+  if (fLowerScroller->IsEnabled() && lowerFrame.contains(cursor)) {
     delta = 1;
-  } else if (fUpperScroller->IsEnabled() && upperFrame.Contains(cursor)) {
+  } else if (fUpperScroller->IsEnabled() && upperFrame.contains(cursor)) {
     delta = -1;
   }
 
@@ -1603,7 +1603,7 @@ void MenuFrame::GetSteps(float* smallStep, float* largeStep) const {
   if (largeStep != nullptr) {
     // Haiku: the menu frame's inclusive height less a small step
     if (HasScrollers()) {
-      *largeStep = fMenu->Bounds().Height() - 1 - fScrollStep;
+      *largeStep = fMenu->Bounds().height() - 1 - fScrollStep;
     } else {
       *largeStep = fScrollStep * 2;
     }
@@ -1615,7 +1615,7 @@ void MenuFrame::ScrollToShow(float top, float bottom) {
     return;
   }
 
-  const float visible = fMenu->Bounds().Height();
+  const float visible = fMenu->Bounds().height();
   if (top < fValue) {
     (void)TryScrollTo(top);
   } else if (bottom > fValue + visible) {
@@ -1683,7 +1683,7 @@ void MenuScroller::Draw(look::DrawContext& context) {
   view.SetLowColor(compat::tint_color(background, compat::B_DARKEN_1_TINT));
 
   const gfx::Rect bounds = Bounds();
-  const compat::BRect frame(0, 0, bounds.Width() - 1, bounds.Height() - 1);
+  const compat::BRect frame(0, 0, bounds.width() - 1, bounds.height() - 1);
   const float middle = frame.right / 2;
 
   if (IsEnabled()) {
@@ -1698,7 +1698,7 @@ void MenuScroller::Draw(look::DrawContext& context) {
     view.FillRect(frame, compat::B_SOLID_LOW);
   } else if (const std::optional<gfx::Color> tint =
                  Look().material_tint(look::Material::menu, context.palette)) {
-    context.canvas.FillRect(bounds, gfx::Paint{.color = *tint});
+    context.canvas.fill_rect(bounds, gfx::Paint{.color = *tint});
   }
 
   constexpr float half = kMenuScrollerHeight / 2;

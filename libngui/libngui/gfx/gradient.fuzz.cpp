@@ -23,7 +23,7 @@ using ngui::gfx::LinearGradient;
 using ngui::gfx::Point;
 
 // Reads the next float from the input; missing bytes count as zero.
-float NextFloat(std::span<const std::uint8_t>& data) {
+float next_float(std::span<const std::uint8_t>& data) {
   std::uint8_t bytes[sizeof(float)] = {};
   const std::size_t count = std::min(data.size(), sizeof(float));
   std::copy_n(data.begin(), count, bytes);
@@ -37,9 +37,9 @@ float NextFloat(std::span<const std::uint8_t>& data) {
 }  // namespace
 
 NGUI_FUZZ_TARGET(Gradient) {
-  // What is tested: Create() and ColorAt() of LinearGradient for arbitrary
+  // What is tested: create() and color_at() of LinearGradient for arbitrary
   // points and stops.
-  // Success criteria: Whenever Create() succeeds, ColorAt() gives a valid
+  // Success criteria: Whenever create() succeeds, color_at() gives a valid
   // color for every finite point, and exactly the first stop's color before
   // p0 and the last stop's after p1.
   // Why it matters: The gradient formula (specification 8) runs for every
@@ -48,31 +48,31 @@ NGUI_FUZZ_TARGET(Gradient) {
   //
   // Given
   std::span<const std::uint8_t> input = data;
-  const Point p0 = {NextFloat(input), NextFloat(input)};
-  const Point p1 = {NextFloat(input), NextFloat(input)};
-  const Point q = {NextFloat(input), NextFloat(input)};
+  const Point p0 = {next_float(input), next_float(input)};
+  const Point p1 = {next_float(input), next_float(input)};
+  const Point q = {next_float(input), next_float(input)};
   std::array<GradientStop, 4> stops;
   for (GradientStop& stop : stops) {
-    stop.offset = NextFloat(input);
-    stop.color = {NextFloat(input), NextFloat(input), NextFloat(input),
-                  NextFloat(input)};
+    stop.offset = next_float(input);
+    stop.color = {next_float(input), next_float(input), next_float(input),
+                  next_float(input)};
   }
   const std::size_t count = 2 + (input.empty() ? 0 : input.front() % 3);
 
   // When
   const auto gradient =
-      LinearGradient::Create(p0, p1, std::span(stops).first(count));
-  if (!gradient.has_value() || !q.IsFinite()) {
+      LinearGradient::create(p0, p1, std::span(stops).first(count));
+  if (!gradient.has_value() || !q.is_finite()) {
     return;
   }
 
   // Then
-  NGUI_FUZZ_CHECK(gradient->ColorAt(q).IsValid());
+  NGUI_FUZZ_CHECK(gradient->color_at(q).is_valid());
   const Point before = p0 - (p1 - p0);
   const Point after = p1 + (p1 - p0);
-  if (p0 != p1 && before.IsFinite() && after.IsFinite() && before != p0 &&
+  if (p0 != p1 && before.is_finite() && after.is_finite() && before != p0 &&
       after != p1) {
-    NGUI_FUZZ_CHECK(gradient->ColorAt(before) == stops[0].color);
-    NGUI_FUZZ_CHECK(gradient->ColorAt(after) == stops[count - 1].color);
+    NGUI_FUZZ_CHECK(gradient->color_at(before) == stops[0].color);
+    NGUI_FUZZ_CHECK(gradient->color_at(after) == stops[count - 1].color);
   }
 }

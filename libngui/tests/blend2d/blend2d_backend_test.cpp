@@ -41,7 +41,7 @@ using Rendered = RenderedWith<Blend2DBackend>;
 const Paint kRedPaint = {.color = {1, 0, 0, 1}};
 
 TEST(Blend2DBackendTest, RectanglesFollowRuleA1) {
-  // What is tested: FillRect at scale 1 and at scale 1.5, with fractional
+  // What is tested: fill_rect at scale 1 and at scale 1.5, with fractional
   // edges, through Canvas, DisplayList and the Blend2D backend.
   // Success criteria: Exactly the pixels between the rounded device edges
   // are red, without antialiasing: at scale 1.5 the rectangle [1, 3) maps
@@ -52,8 +52,8 @@ TEST(Blend2DBackendTest, RectanglesFollowRuleA1) {
   //
   // Given
   Canvas canvas({0, 0, 10, 10});
-  canvas.FillRect({1, 1, 3, 3}, kRedPaint);
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({1, 1, 3, 3}, kRedPaint);
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered plain(list, {10, 10});
@@ -71,7 +71,7 @@ TEST(Blend2DBackendTest, RectanglesFollowRuleA1) {
 }
 
 TEST(Blend2DBackendTest, FramesLieInsideTheRectangle) {
-  // What is tested: StrokeRect with width 1 and width 2.
+  // What is tested: stroke_rect with width 1 and width 2.
   // Success criteria: The frame covers exactly the outermost 1 or 2 pixel
   // rows and columns of the rectangle; inside it stays white.
   // Why it matters: Specification 6.1: the frame lies inside, flush with
@@ -80,9 +80,10 @@ TEST(Blend2DBackendTest, FramesLieInsideTheRectangle) {
   //
   // Given
   Canvas canvas({0, 0, 20, 10});
-  canvas.StrokeRect({0, 0, 10, 10}, kRedPaint);
-  canvas.StrokeRect({10, 0, 20, 10}, {.color = {0, 0, 1, 1}, .strokeWidth = 2});
-  const DisplayListRef list = canvas.Finish();
+  canvas.stroke_rect({0, 0, 10, 10}, kRedPaint);
+  canvas.stroke_rect({10, 0, 20, 10},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 2});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {20, 10});
@@ -99,8 +100,8 @@ TEST(Blend2DBackendTest, FramesLieInsideTheRectangle) {
 }
 
 TEST(Blend2DBackendTest, HugeCoordinatesAreClampedAsInSkia) {
-  // What is tested: FillRect from x -3e9 to 3e9 over the top half of a
-  // 10 × 10 surface, and StrokeRect of the bottom half with a stroke
+  // What is tested: fill_rect from x -3e9 to 3e9 over the top half of a
+  // 10 × 10 surface, and stroke_rect of the bottom half with a stroke
   // 3e9 wide.
   // Success criteria: Both cover their half of the surface: the device
   // coordinates are clamped to ±2^29 as in the Skia backend.
@@ -111,10 +112,10 @@ TEST(Blend2DBackendTest, HugeCoordinatesAreClampedAsInSkia) {
   //
   // Given
   Canvas canvas({0, 0, 10, 10});
-  canvas.FillRect({-3e9f, 0, 3e9f, 5}, kRedPaint);
-  canvas.StrokeRect({0, 5, 10, 10},
-                    {.color = {0, 0, 1, 1}, .strokeWidth = 3e9f});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({-3e9f, 0, 3e9f, 5}, kRedPaint);
+  canvas.stroke_rect({0, 5, 10, 10},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 3e9f});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {10, 10});
@@ -128,11 +129,11 @@ TEST(Blend2DBackendTest, HugeCoordinatesAreClampedAsInSkia) {
 }
 
 TEST(Blend2DBackendTest, AxisParallelLinesFollowRuleA3) {
-  // What is tested: DrawLines with a horizontal line through pixel centers
-  // (as the compatibility layer passes Haiku's StrokeLine) with Butt and
-  // with Square caps.
-  // Success criteria: Width 1 at y = 2.5 covers exactly row 2; Butt ends at
-  // the end points, Square extends half the width beyond both.
+  // What is tested: draw_lines with a horizontal line through pixel centers
+  // (as the compatibility layer passes Haiku's StrokeLine) with butt and
+  // with square caps.
+  // Success criteria: Width 1 at y = 2.5 covers exactly row 2; butt ends at
+  // the end points, square extends half the width beyond both.
   // Why it matters: Rule A3 makes Haiku's 1 px lines pixel-exact; the
   // bevels of the BeOS look consist of them.
   //
@@ -142,9 +143,9 @@ TEST(Blend2DBackendTest, AxisParallelLinesFollowRuleA3) {
   const std::array<Line, 1> square = {
       {{{2.5f, 5.5f}, {6.5f, 5.5f}, {0, 0, 1, 1}}}};
   Canvas canvas({0, 0, 10, 10});
-  canvas.DrawLines(butt, 1, Paint::Cap::Butt);
-  canvas.DrawLines(square, 1, Paint::Cap::Square);
-  const DisplayListRef list = canvas.Finish();
+  canvas.draw_lines(butt, 1, Paint::Cap::butt);
+  canvas.draw_lines(square, 1, Paint::Cap::square);
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {10, 10});
@@ -160,7 +161,7 @@ TEST(Blend2DBackendTest, AxisParallelLinesFollowRuleA3) {
 }
 
 TEST(Blend2DBackendTest, ClipRegionsAreRespected) {
-  // What is tested: A fill under a clip with a hole (ClipOutRect), and a
+  // What is tested: A fill under a clip with a hole (clip_out_rect), and a
   // nested list drawn at an offset under a narrower clip of the parent.
   // Success criteria: Nothing is drawn in the hole; the child appears at
   // its offset only where the parent's clip allows.
@@ -170,16 +171,16 @@ TEST(Blend2DBackendTest, ClipRegionsAreRespected) {
   //
   // Given
   Canvas child({0, 0, 10, 10});
-  child.FillRect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
-  const DisplayListRef childList = child.Finish();
+  child.fill_rect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
+  const DisplayListRef childList = child.finish();
   Canvas canvas({0, 0, 30, 10});
-  canvas.Save();
-  canvas.ClipOutRect({4, 4, 6, 6});
-  canvas.FillRect({0, 0, 10, 10}, kRedPaint);
-  canvas.Restore();
-  canvas.ClipRect({12, 0, 16, 10});
-  canvas.DrawList(childList, {10, 0});
-  const DisplayListRef list = canvas.Finish();
+  canvas.save();
+  canvas.clip_out_rect({4, 4, 6, 6});
+  canvas.fill_rect({0, 0, 10, 10}, kRedPaint);
+  canvas.restore();
+  canvas.clip_rect({12, 0, 16, 10});
+  canvas.draw_list(childList, {10, 0});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {30, 10});
@@ -212,11 +213,11 @@ TEST(Blend2DBackendTest, GradientsInterpolateWithoutPremultiplying) {
   const std::array<GradientStop, 2> fade = {
       {{0, {1, 0, 0, 0}}, {1, {0, 0, 1, 1}}}};
   Canvas canvas({0, 0, 20, 11});
-  canvas.FillRect({0, 0, 10, 11},
-                  {.gradient = *LinearGradient::Create({0, 0}, {0, 11}, gray)});
-  canvas.FillRect({10, 0, 20, 11},
-                  {.gradient = *LinearGradient::Create({0, 0}, {0, 11}, fade)});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({0, 0, 10, 11}, {.gradient = *LinearGradient::create(
+                                        {0, 0}, {0, 11}, gray)});
+  canvas.fill_rect({10, 0, 20, 11}, {.gradient = *LinearGradient::create(
+                                         {0, 0}, {0, 11}, fade)});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {20, 11});
@@ -229,7 +230,7 @@ TEST(Blend2DBackendTest, GradientsInterpolateWithoutPremultiplying) {
 }
 
 TEST(Blend2DBackendTest, ShapesAreAntialiased) {
-  // What is tested: FillEllipse with and without antialiasing in the paint.
+  // What is tested: fill_ellipse with and without antialiasing in the paint.
   // Success criteria: The center is fully red and the corners white in both;
   // both have blended edge pixels.
   // Why it matters: Rule A2: non-axis-parallel geometry is antialiased.
@@ -239,10 +240,10 @@ TEST(Blend2DBackendTest, ShapesAreAntialiased) {
   //
   // Given
   Canvas canvas({0, 0, 40, 20});
-  canvas.FillEllipse({0, 0, 20, 20}, kRedPaint);
-  canvas.FillEllipse({20, 0, 40, 20},
-                     {.color = {1, 0, 0, 1}, .antialias = false});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_ellipse({0, 0, 20, 20}, kRedPaint);
+  canvas.fill_ellipse({20, 0, 40, 20},
+                      {.color = {1, 0, 0, 1}, .antialias = false});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {40, 20});
@@ -274,38 +275,38 @@ TEST(Blend2DBackendTest, PathsAreDrawnNatively) {
   // are red; the even-odd star is red in its arm but white in its center
   // (the pentagon crossed twice). The stroked curve is red in its middle,
   // white above and below it.
-  // Why it matters: Blend2D reports Caps::bezierPaths and
-  // concavePolygons; BShape and BPolygon draw with them as Haiku's
+  // Why it matters: Blend2D reports Caps::bezier_paths and
+  // concave_polygons; Shape and Polygon draw with them as Haiku's
   // FillShape() does.
   //
   // Given
   const auto star = [](float cx, FillRule rule) {
     Path path;
-    path.SetFillRule(rule);
+    path.set_fill_rule(rule);
     for (int i = 0; i < 5; i++) {
       // every second corner of a pentagon of radius 18
       const double angle = -1.5707963 + i * 2 * 2 * 3.14159265 / 5;
       const Point corner = {cx + 18 * static_cast<float>(std::cos(angle)),
                             20 + 18 * static_cast<float>(std::sin(angle))};
       if (i == 0) {
-        path.MoveTo(corner);
+        path.move_to(corner);
       } else {
-        path.LineTo(corner);
+        path.line_to(corner);
       }
     }
-    path.Close();
+    path.close();
     return path;
   };
   Path curve;
-  curve.MoveTo({4, 50});
-  curve.CubicTo({24, 40}, {56, 60}, {76, 50});
+  curve.move_to({4, 50});
+  curve.cubic_to({24, 40}, {56, 60}, {76, 50});
   Canvas canvas({0, 0, 80, 60});
 
   // When
-  canvas.FillPath(star(20, FillRule::NonZero), kRedPaint);
-  canvas.FillPath(star(60, FillRule::EvenOdd), kRedPaint);
-  canvas.StrokePath(curve, {.color = {1, 0, 0, 1}, .strokeWidth = 3});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_path(star(20, FillRule::non_zero), kRedPaint);
+  canvas.fill_path(star(60, FillRule::even_odd), kRedPaint);
+  canvas.stroke_path(curve, {.color = {1, 0, 0, 1}, .stroke_width = 3});
+  const DisplayListRef list = canvas.finish();
   const Rendered rendered(list, {80, 60});
 
   // Then
@@ -319,30 +320,30 @@ TEST(Blend2DBackendTest, PathsAreDrawnNatively) {
 }
 
 TEST(Blend2DBackendTest, ShapesAndPolygonsAreDrawn) {
-  // What is tested: A BShape of two half circle arcs (radius 10 around
-  // (15, 15)), filled; an L-shaped BPolygon (concave) filled at the right.
+  // What is tested: A Shape of two half circle arcs (radius 10 around
+  // (15, 15)), filled; an L-shaped Polygon (concave) filled at the right.
   // Success criteria: The circle is red in its middle and white in the
   // corner of its square; the L is red in both arms and white in the
   // notch between them.
   // Why it matters: Haiku's FillShape() and FillPolygon() become
-  // FillPath() of ToPath(); arcs and concave polygons need the extended
+  // fill_path() of to_path(); arcs and concave polygons need the extended
   // profile.
   //
   // Given
-  ngui::BShape circle;
-  circle.MoveTo({5, 15});
-  circle.ArcTo(10, 10, 0, false, false, {25, 15});
-  circle.ArcTo(10, 10, 0, false, false, {5, 15});
-  circle.Close();
+  ngui::gfx::Shape circle;
+  circle.move_to({5, 15});
+  circle.arc_to(10, 10, 0, false, false, {25, 15});
+  circle.arc_to(10, 10, 0, false, false, {5, 15});
+  circle.close();
   const std::array<Point, 6> corners = {
       {{40, 5}, {50, 5}, {50, 20}, {65, 20}, {65, 30}, {40, 30}}};
-  const ngui::BPolygon l(corners);
+  const ngui::gfx::Polygon l(corners);
   Canvas canvas({0, 0, 70, 35});
 
   // When
-  canvas.FillPath(circle.ToPath(), kRedPaint);
-  canvas.FillPath(l.ToPath(), kRedPaint);
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_path(circle.to_path(), kRedPaint);
+  canvas.fill_path(l.to_path(), kRedPaint);
+  const DisplayListRef list = canvas.finish();
   const Rendered rendered(list, {70, 35});
 
   // Then
@@ -355,8 +356,8 @@ TEST(Blend2DBackendTest, ShapesAndPolygonsAreDrawn) {
 }
 
 TEST(Blend2DBackendTest, ImagesComeFromTheRegistry) {
-  // What is tested: DrawImage of a 2 × 2 image registered with
-  // ImageRegistry::Default(), drawn 1:1 and with half alpha.
+  // What is tested: draw_image of a 2 × 2 image registered with
+  // ImageRegistry::get_default(), drawn 1:1 and with half alpha.
   // Success criteria: The four pixels appear exactly (nearest sampling at
   // 1:1); with alpha 0.5 the red pixel blends with white to (255, 128,
   // 128); the backend's resource is freed with the last reference.
@@ -367,13 +368,13 @@ TEST(Blend2DBackendTest, ImagesComeFromTheRegistry) {
   // Given
   const std::uint8_t pixels[16] = {255, 0, 0,   255, 0, 255, 0, 255,
                                    0,   0, 255, 255, 0, 0,   0, 255};
-  ImageRegistry& registry = ImageRegistry::Default();
-  const ImageHandle image = *registry.Register({2, 2, 8, pixels});
+  ImageRegistry& registry = ImageRegistry::get_default();
+  const ImageHandle image = *registry.add({2, 2, 8, pixels});
   Canvas canvas({0, 0, 10, 4});
-  canvas.DrawImage(image, {0, 0, 2, 2}, {0, 0, 2, 2});
-  canvas.DrawImage(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5f);
-  DisplayListRef list = canvas.Finish();
-  registry.Release(image);
+  canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 2, 2});
+  canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5f);
+  DisplayListRef list = canvas.finish();
+  registry.release(image);
 
   // When
   {
@@ -387,17 +388,17 @@ TEST(Blend2DBackendTest, ImagesComeFromTheRegistry) {
     EXPECT_TRUE(Near(rendered.At(4, 0), {255, 128, 128, 255}, 1));
   }
   list.reset();
-  EXPECT_EQ(registry.ReferenceCount(image), 0u);
+  EXPECT_EQ(registry.reference_count(image), 0u);
 }
 
 TEST(Blend2DBackendTest, SurfacesAndRegistration) {
   // What is tested: Offscreen surfaces (size, scale, pixel access, invalid
-  // arguments), resizing, Register(), and EncodePng() of opaque pixels.
+  // arguments), resizing, add(), and encode_png() of opaque pixels.
   // Success criteria: A surface has the rounded device size, its pixels are
   // readable as premultiplied 8-bit data; invalid sizes or scales give no
   // surface; "blend2d" registers once with a higher priority than "dump";
-  // it draws the paths of the extended profile (Caps::bezierPaths,
-  // concavePolygons); the PNG decodes to the same pixels.
+  // it draws the paths of the extended profile (Caps::bezier_paths,
+  // concave_polygons); the PNG decodes to the same pixels.
   // Why it matters: Tests and the CPU presenter read these pixels
   // (specification 13.3); the registry decides which backend a program
   // starts with.
@@ -405,33 +406,34 @@ TEST(Blend2DBackendTest, SurfacesAndRegistration) {
   // Given
   Blend2DBackend backend;
   BackendRegistry registry;
-  registry.Register("dump", 0, [] { return nullptr; });
+  registry.add("dump", 0, [] { return nullptr; });
   const std::uint8_t pixels[16] = {255, 0, 0,   255, 0,  255, 0,  255,
                                    0,   0, 255, 255, 10, 20,  30, 255};
 
   // When
-  const SurfaceRef surface = backend.CreateOffscreenSurface({30.4f, 20}, 2);
-  backend.ResizeSurface(*surface, {12, 8}, 1);
-  const auto png = backend.EncodePng({2, 2, 8, pixels});
+  const extension::SurfaceRef surface =
+      backend.create_offscreen_surface({30.4f, 20}, 2);
+  backend.resize_surface(*surface, {12, 8}, 1);
+  const auto png = backend.encode_png({2, 2, 8, pixels});
 
   // Then
   ASSERT_NE(surface, nullptr);
-  EXPECT_EQ(surface->DeviceSize(), (Size{12, 8}));
-  EXPECT_EQ(surface->Scale(), 1.0f);
-  ASSERT_TRUE(surface->Pixels().has_value());
-  EXPECT_EQ(surface->Pixels()->width, 12);
-  EXPECT_GE(surface->Pixels()->stride, 48u);
-  EXPECT_EQ(backend.CreateOffscreenSurface({0, 10}, 1), nullptr);
-  EXPECT_EQ(backend.CreateOffscreenSurface({10, 10}, 0), nullptr);
-  EXPECT_TRUE(Blend2DBackend::Register(registry));
-  EXPECT_FALSE(Blend2DBackend::Register(registry));
-  EXPECT_EQ(registry.Names().front(), "blend2d");
+  EXPECT_EQ(surface->device_size(), (Size{12, 8}));
+  EXPECT_EQ(surface->scale(), 1.0f);
+  ASSERT_TRUE(surface->pixels().has_value());
+  EXPECT_EQ(surface->pixels()->width, 12);
+  EXPECT_GE(surface->pixels()->stride, 48u);
+  EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
+  EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
+  EXPECT_TRUE(Blend2DBackend::add_to_registry(registry));
+  EXPECT_FALSE(Blend2DBackend::add_to_registry(registry));
+  EXPECT_EQ(registry.names().front(), "blend2d");
   ASSERT_TRUE(png.has_value()) << png.error().message;
   const auto decoded = decode_png(*png);
   ASSERT_TRUE(decoded.has_value());
   EXPECT_TRUE(std::ranges::equal(decoded->bytes(), pixels));
-  EXPECT_EQ(backend.Capabilities(),
-            (Caps{.bezierPaths = true, .concavePolygons = true}));
+  EXPECT_EQ(backend.capabilities(),
+            (extension::Caps{.bezier_paths = true, .concave_polygons = true}));
 }
 
 }  // namespace
@@ -451,9 +453,9 @@ TEST(Blend2DBackendTest, ARoundedClipCutsByPixelCentres) {
   //
   // Given
   Canvas canvas({0, 0, 40, 40});
-  canvas.ClipRRect({{0, 0, 40, 40}, Radii::Uniform(12)});
-  canvas.FillRect({0, 0, 40, 40}, kRedPaint);
-  const DisplayListRef list = canvas.Finish();
+  canvas.clip_rrect({{0, 0, 40, 40}, Radii::uniform(12)});
+  canvas.fill_rect({0, 0, 40, 40}, kRedPaint);
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {40, 40});
@@ -503,13 +505,13 @@ TEST(Blend2DBackendTest, NestedClipsAreAppliedOnce) {
   //
   // Given
   Canvas leaf({0, 0, 10, 10});
-  leaf.FillRect({0, 0, 10, 10}, kRedPaint);
-  DisplayListRef list = leaf.Finish();
+  leaf.fill_rect({0, 0, 10, 10}, kRedPaint);
+  DisplayListRef list = leaf.finish();
   for (int level = 0; level < 32; level++) {
     Canvas canvas({0, 0, 10, 10});
-    canvas.ClipOutRect({4, 0, 6, 10});
-    canvas.DrawList(list, {0, 0});
-    list = canvas.Finish();
+    canvas.clip_out_rect({4, 0, 6, 10});
+    canvas.draw_list(list, {0, 0});
+    list = canvas.finish();
   }
 
   // When
@@ -539,9 +541,9 @@ TEST(Blend2DBackendTest, FarReachingRoundedClipsVisitTheSurfaceOnly) {
   // Given
   const auto clipped = [](float reach) {
     Canvas canvas({0, 0, 10, 10});
-    canvas.ClipRRect({{0, -reach, 10, reach}, Radii::Uniform(2)});
-    canvas.FillRect({0, 0, 10, 10}, kRedPaint);
-    return canvas.Finish();
+    canvas.clip_rrect({{0, -reach, 10, reach}, Radii::uniform(2)});
+    canvas.fill_rect({0, 0, 10, 10}, kRedPaint);
+    return canvas.finish();
   };
 
   // When

@@ -98,7 +98,7 @@ struct PrinterInfo {
 };
 
 /*! A page of a print job: DisplayLists placed on paper of a size in points
-    (origin top left), as PdfDocument::Draw() takes them. */
+    (origin top left), as PdfDocument::draw() takes them. */
 struct NGUI_EXPORT PrintPage {
   /*! A part of a list on the page. */
   struct Placement {

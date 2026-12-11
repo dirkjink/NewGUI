@@ -9,12 +9,12 @@
 #include <format>
 #include <string>
 
-namespace ngui::gfx {
+namespace ngui::gfx::details {
 
 // A number as the dumps write it (specification 15): rounded to three
 // decimals, trailing zeros removed, "-0" as "0". std::format is
 // locale-independent and rounds exactly on every platform.
-inline std::string DumpNumber(float value) {
+inline std::string dump_number(float value) {
   if (!std::isfinite(value)) {
     return std::isnan(value) ? "nan" : (value > 0 ? "inf" : "-inf");
   }
@@ -28,4 +28,4 @@ inline std::string DumpNumber(float value) {
   return text == "-0" ? "0" : text;
 }
 
-}  // namespace ngui::gfx
+}  // namespace ngui::gfx::details

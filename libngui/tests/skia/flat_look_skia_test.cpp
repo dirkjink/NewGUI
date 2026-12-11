@@ -39,22 +39,22 @@ TEST(FlatLookSkiaTest, TheSliderIsFilledLeftOfItsThumb) {
   // Given
   const auto look = look::create_flat_look();
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 140, 120});
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
   const gfx::Color panel =
       look::Palette::get_default().get(look::ColorRole::panel_background);
-  canvas.FillRect({0, 0, 140, 120}, {.color = panel});
-  const gfx::Color red = gfx::Color::FromRgba8(255, 0, 0, 255);
-  const gfx::Color green = gfx::Color::FromRgba8(0, 255, 0, 255);
+  canvas.fill_rect({0, 0, 140, 120}, {.color = panel});
+  const gfx::Color red = gfx::Color::from_rgba8(255, 0, 0, 255);
+  const gfx::Color green = gfx::Color::from_rgba8(0, 255, 0, 255);
 
   // When
   look->draw_slider_bar(context, {10, 10, 110, 16}, panel, red, green, 0.5f, {},
                         BOrientation::Horizontal);
   look->draw_slider_bar(context, {130, 10, 136, 110}, panel, red, green, 0.5f,
                         {}, BOrientation::Vertical);
-  const Rendered rendered(canvas.Finish(), {140, 120});
+  const Rendered rendered(canvas.finish(), {140, 120});
 
   // Then
   const auto reddish = [](Rgba pixel) {

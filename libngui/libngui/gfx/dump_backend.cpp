@@ -20,89 +20,100 @@
 namespace ngui::gfx {
 
 DumpSurface::DumpSurface(Size device, float scale)
-    : fDevice(device), fScale(scale) {}
+    : device_(device), scale_(scale) {}
 
-Size DumpSurface::DeviceSize() const { return fDevice; }
+Size DumpSurface::device_size() const { return device_; }
 
-float DumpSurface::Scale() const { return fScale; }
+float DumpSurface::scale() const { return scale_; }
 
-SurfaceKind DumpSurface::Kind() const { return SurfaceKind::CpuRaster; }
+extension::SurfaceKind DumpSurface::kind() const {
+  return extension::SurfaceKind::cpu_raster;
+}
 
-std::optional<CpuPixels> DumpSurface::Pixels() const { return std::nullopt; }
+std::optional<extension::CpuPixels> DumpSurface::pixels() const {
+  return std::nullopt;
+}
 
-const std::string& DumpSurface::Text() const { return fText; }
+const std::string& DumpSurface::text() const { return text_; }
 
-DumpBackend::~DumpBackend() { ImageRegistry::Default().DetachBackend(*this); }
+DumpBackend::~DumpBackend() {
+  ImageRegistry::get_default().detach_backend(*this);
+}
 
-Caps DumpBackend::Capabilities() const { return Caps{}; }
+extension::Caps DumpBackend::capabilities() const { return extension::Caps{}; }
 
-ImageHandle DumpBackend::CreateImage(const PixelData& pixels) {
-  if (!pixels.IsValid()) {
+ImageHandle DumpBackend::create_image(const extension::PixelData& pixels) {
+  if (!pixels.is_valid()) {
     return 0;
   }
-  return ++fLastImage;
+  return ++last_image_;
 }
 
-void DumpBackend::ReleaseImage(ImageHandle) {}
+void DumpBackend::release_image(ImageHandle) {}
 
-SurfaceRef DumpBackend::CreateWindowSurface(const NativeWindow& window,
-                                            SurfaceKind kind) {
+extension::SurfaceRef DumpBackend::create_window_surface(
+    const extension::NativeWindow& window, extension::SurfaceKind kind) {
   // A CPU surface of the window's size in device pixels; the CPU
   // presenter shows it (specification 12).
-  if (kind != SurfaceKind::CpuRaster) {
+  if (kind != extension::SurfaceKind::cpu_raster) {
     return nullptr;
   }
-  return CreateOffscreenSurface({std::round(window.size.w * window.scale),
-                                 std::round(window.size.h * window.scale)},
-                                window.scale);
+  return create_offscreen_surface({std::round(window.size.w * window.scale),
+                                   std::round(window.size.h * window.scale)},
+                                  window.scale);
 }
 
-SurfaceRef DumpBackend::CreateOffscreenSurface(Size device, float scale) {
-  if (device.IsEmpty() || !device.IsFinite() || !(scale > 0) ||
+extension::SurfaceRef DumpBackend::create_offscreen_surface(Size device,
+                                                            float scale) {
+  if (device.is_empty() || !device.is_finite() || !(scale > 0) ||
       !std::isfinite(scale)) {
     return nullptr;
   }
   return std::make_shared<DumpSurface>(device, scale);
 }
 
-void DumpBackend::ResizeSurface(Surface& surface, Size device, float scale) {
+void DumpBackend::resize_surface(extension::Surface& surface, Size device,
+                                 float scale) {
   auto* dump = dynamic_cast<DumpSurface*>(&surface);
-  if (dump == nullptr || device.IsEmpty() || !device.IsFinite() ||
+  if (dump == nullptr || device.is_empty() || !device.is_finite() ||
       !(scale > 0) || !std::isfinite(scale)) {
     return;
   }
-  dump->fDevice = device;
-  dump->fScale = scale;
+  dump->device_ = device;
+  dump->scale_ = scale;
 }
 
-void DumpBackend::BeginFrame(Surface& surface, const Color& clear) {
-  fCurrent = dynamic_cast<DumpSurface*>(&surface);
-  if (fCurrent == nullptr) {
+void DumpBackend::begin_frame(extension::Surface& surface, const Color& clear) {
+  current_ = dynamic_cast<DumpSurface*>(&surface);
+  if (current_ == nullptr) {
     return;
   }
-  fCurrent->fFrame = std::format(
-      "frame device=[{} {}] scale={} clear=({} {} {} {})\n",
-      DumpNumber(fCurrent->fDevice.w), DumpNumber(fCurrent->fDevice.h),
-      DumpNumber(fCurrent->fScale), DumpNumber(clear.r), DumpNumber(clear.g),
-      DumpNumber(clear.b), DumpNumber(clear.a));
+  current_->frame_ =
+      std::format("frame device=[{} {}] scale={} clear=({} {} {} {})\n",
+                  details::dump_number(current_->device_.w),
+                  details::dump_number(current_->device_.h),
+                  details::dump_number(current_->scale_),
+                  details::dump_number(clear.r), details::dump_number(clear.g),
+                  details::dump_number(clear.b), details::dump_number(clear.a));
 }
 
-void DumpBackend::Render(const DisplayList& list, Point offset) {
-  if (fCurrent == nullptr) {
+void DumpBackend::render(const DisplayList& list, Point offset) {
+  if (current_ == nullptr) {
     return;
   }
-  fCurrent->fFrame += std::format("render offset=({} {})\n",
-                                  DumpNumber(offset.x), DumpNumber(offset.y));
-  fCurrent->fFrame += DumpText(list);
+  current_->frame_ +=
+      std::format("render offset=({} {})\n", details::dump_number(offset.x),
+                  details::dump_number(offset.y));
+  current_->frame_ += dump_text(list);
 }
 
-void DumpBackend::EndFrame(Surface& surface) {
-  if (fCurrent == nullptr || fCurrent != &surface) {
+void DumpBackend::end_frame(extension::Surface& surface) {
+  if (current_ == nullptr || current_ != &surface) {
     return;
   }
-  fCurrent->fText = std::move(fCurrent->fFrame);
-  fCurrent->fFrame.clear();
-  fCurrent = nullptr;
+  current_->text_ = std::move(current_->frame_);
+  current_->frame_.clear();
+  current_ = nullptr;
 }
 
 }  // namespace ngui::gfx

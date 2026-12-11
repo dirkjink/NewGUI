@@ -54,8 +54,8 @@ class FakeWindow : public platform::extension::PlatformWindow {
 
   void move_to(gfx::Point where) override {
     std::scoped_lock lock(fLock);
-    fFrame = {where.x, where.y, where.x + fFrame.Width(),
-              where.y + fFrame.Height()};
+    fFrame = {where.x, where.y, where.x + fFrame.width(),
+              where.y + fFrame.height()};
   }
 
   void resize_to(gfx::Size size) override {
@@ -82,10 +82,10 @@ class FakeWindow : public platform::extension::PlatformWindow {
 
   float scale() const override { return fScale; }
 
-  gfx::NativeWindow native() const override {
+  gfx::extension::NativeWindow native() const override {
     std::scoped_lock lock(fLock);
-    gfx::NativeWindow native;
-    native.size = {fFrame.Width(), fFrame.Height()};
+    gfx::extension::NativeWindow native;
+    native.size = {fFrame.width(), fFrame.height()};
     native.scale = fScale;
     return native;
   }
@@ -96,7 +96,7 @@ class FakeWindow : public platform::extension::PlatformWindow {
   }
 
   std::expected<void, Error> present(
-      const gfx::CpuPixels& pixels,
+      const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override {
     {
       std::scoped_lock lock(fLock);

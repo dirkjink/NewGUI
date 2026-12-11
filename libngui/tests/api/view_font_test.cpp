@@ -46,11 +46,11 @@ using ngui::test::FixedTextSystem;
 // The sizes of the glyph runs \a view records, as the dump writes them
 // ("size=12 ").
 std::string GlyphSizes(BView& view, const text::TextSystem& text) {
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const DrawEnvironment environment{caps, look::Palette::get_default(), text,
                                     1};
   view.Invalidate();
-  const std::string dump = gfx::DumpText(*view.RecordTree(environment));
+  const std::string dump = gfx::dump_text(*view.RecordTree(environment));
   std::string sizes;
   for (std::size_t at = dump.find(" size="); at != std::string::npos;
        at = dump.find(" size=", at + 1)) {

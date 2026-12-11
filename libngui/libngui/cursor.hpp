@@ -19,7 +19,9 @@
 
 namespace ngui {
 
-class BBitmap;
+namespace gfx {
+class Bitmap;
+}
 
 /*! The system's mouse cursors (Haiku's BCursorID); the values are Haiku's.
     The platform shows the nearest cursor it has: SDL has no context menu,
@@ -65,7 +67,7 @@ enum class BCursorID : std::uint8_t {
 
     Differences to Haiku: no archiving; a cursor is a value without a server
     token (copies share the image); an image cursor is made from a
-    BBitmap's pixels at the time (Haiku: B_RGBA32 or B_CMAP8 only, here any
+    gfx::Bitmap's pixels at the time (Haiku: B_RGBA32 or B_CMAP8 only, here any
     color space). The R5 cursor data (68 bytes) is taken as a span. New in
     NewGUI: cursors drawn from SVG (FromSvg()), with the hot spot in the SVG.
 */
@@ -73,7 +75,7 @@ class NGUI_EXPORT BCursor {
  public:
   BCursor(BCursorID id);
   /*!< A system cursor. */
-  BCursor(const BBitmap& bitmap, gfx::Point hotspot);
+  BCursor(const gfx::Bitmap& bitmap, gfx::Point hotspot);
   /*!< A cursor of the pixels of \a bitmap, its hot spot
        at \a hotspot (in the bitmap's pixels, clamped to
        it); InitCheck() fails for an invalid or empty
@@ -86,7 +88,7 @@ class NGUI_EXPORT BCursor {
   static std::expected<BCursor, Error> FromSvg(
       std::span<const std::uint8_t> svg, float scale = 1);
   /*!< NewGUI: a cursor drawn from the SVG \a svg by
-       VectorIconRenderer::Default(), at the SVG's width
+       VectorIconRenderer::get_default(), at the SVG's width
        and height times \a scale (2 on a screen of double
        density), whole pixels rounded up. The hot spot is
        the center of a circle element in the SVG whose id
@@ -95,7 +97,7 @@ class NGUI_EXPORT BCursor {
        nothing; its transforms and the view box count.
        Without one it is the top left pixel. The hot spot
        lies on the pixel it falls into, as the
-       BBitmap constructor places it. NotSupported
+       gfx::Bitmap constructor places it. NotSupported
        without a renderer, InvalidArgument for a scale
        that is not positive or a cursor larger than
        kSvgMaxSize pixels, BadData for an SVG the

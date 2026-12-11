@@ -306,8 +306,8 @@ void record_window_state(BWindow& window, const gfx::Rect& frame, float scale) {
   (void)event.message.AddPoint("where", {frame.x0, frame.y0});
   write(*recorder, event);
   event.message = BMessage(kWindowResized);
-  (void)event.message.AddFloat("width", frame.Width());
-  (void)event.message.AddFloat("height", frame.Height());
+  (void)event.message.AddFloat("width", frame.width());
+  (void)event.message.AddFloat("height", frame.height());
   (void)event.message.AddFloat("be:scale", scale);
   write(*recorder, event);
 }

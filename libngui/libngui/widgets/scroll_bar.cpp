@@ -538,7 +538,7 @@ void BScrollBar::MouseMoved(gfx::Point point, BMouseTransit transit,
   if (IsOverlay()) {
     const bool inside = transit != BMouseTransit::Exited &&
                         transit != BMouseTransit::Outside &&
-                        Bounds().Contains(point);
+                        Bounds().contains(point);
     if (inside != fPrivateData->fMouseInside) {
       fPrivateData->fMouseInside = inside;
       _Show();
@@ -556,7 +556,7 @@ void BScrollBar::MouseMoved(gfx::Point point, BMouseTransit transit,
       SetValue(_ValueFor({target.x, target.y}));
     } else {
       // suspend the repeating if the mouse is not over the button
-      bool repeat = _ButtonRectFor(fPrivateData->fButtonDown).Contains(point);
+      bool repeat = _ButtonRectFor(fPrivateData->fButtonDown).contains(point);
       if (fPrivateData->fDoRepeat != repeat) {
         fPrivateData->fDoRepeat = repeat;
         Invalidate();

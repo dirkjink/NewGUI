@@ -40,22 +40,23 @@ NGUI_FUZZ_TARGET(PartialFrame) {
     damage.push_back({values[0], values[1], values[2], values[3]});
   }
   ngui::gfx::Canvas red({0, 0, side, side});
-  red.FillRect({0, 0, side, side}, {.color = {1, 0, 0, 1}});
+  red.fill_rect({0, 0, side, side}, {.color = {1, 0, 0, 1}});
   ngui::gfx::Canvas blue({0, 0, side, side});
-  blue.FillRect({0, 0, side, side}, {.color = {0, 0, 1, 1}});
+  blue.fill_rect({0, 0, side, side}, {.color = {0, 0, 1, 1}});
   ngui::gfx::SkiaBackend backend;
-  const ngui::gfx::SurfaceRef surface =
-      backend.CreateOffscreenSurface({side * scale, side * scale}, scale);
+  const ngui::gfx::extension::SurfaceRef surface =
+      backend.create_offscreen_surface({side * scale, side * scale}, scale);
   NGUI_FUZZ_CHECK(surface != nullptr);
 
   // When
-  backend.BeginFrame(*surface, {1, 1, 1, 1});
-  backend.Render(*red.Finish(), {0, 0});
-  backend.EndFrame(*surface);
-  backend.BeginPartialFrame(*surface, {1, 1, 1, 1}, damage);
-  backend.Render(*blue.Finish(), {0, 0});
-  backend.EndFrame(*surface);
-  const std::optional<ngui::gfx::CpuPixels> pixels = surface->Pixels();
+  backend.begin_frame(*surface, {1, 1, 1, 1});
+  backend.render(*red.finish(), {0, 0});
+  backend.end_frame(*surface);
+  backend.begin_partial_frame(*surface, {1, 1, 1, 1}, damage);
+  backend.render(*blue.finish(), {0, 0});
+  backend.end_frame(*surface);
+  const std::optional<ngui::gfx::extension::CpuPixels> pixels =
+      surface->pixels();
 
   // Then
   NGUI_FUZZ_CHECK(pixels.has_value());
@@ -65,7 +66,7 @@ NGUI_FUZZ_TARGET(PartialFrame) {
   float x1 = -INFINITY;
   float y1 = -INFINITY;
   for (const ngui::gfx::Rect& rect : damage) {
-    finite = finite && rect.IsFinite();
+    finite = finite && rect.is_finite();
     x0 = std::min(x0, std::floor(rect.x0 * scale));
     y0 = std::min(y0, std::floor(rect.y0 * scale));
     x1 = std::max(x1, std::ceil(rect.x1 * scale));
@@ -86,13 +87,13 @@ NGUI_FUZZ_TARGET(PartialFrame) {
                                static_cast<std::size_t>(x) * 4;
       // red and opaque in either byte order: R or B is 255, G is 0
       const auto at = [pixel](int i) { return static_cast<int>(pixel[i]); };
-      const bool redPixel =
+      const bool red_pixel =
           at(1) == 0 && at(3) == 255 &&
-          ((pixels->format == ngui::gfx::PixelFormat::Rgba8Premul &&
+          ((pixels->format == ngui::gfx::extension::PixelFormat::rgba8_premul &&
             at(0) == 255 && at(2) == 0) ||
-           (pixels->format == ngui::gfx::PixelFormat::Bgra8Premul &&
+           (pixels->format == ngui::gfx::extension::PixelFormat::bgra8_premul &&
             at(2) == 255 && at(0) == 0));
-      NGUI_FUZZ_CHECK(redPixel);
+      NGUI_FUZZ_CHECK(red_pixel);
     }
   }
 }

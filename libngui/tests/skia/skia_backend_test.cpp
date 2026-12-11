@@ -33,7 +33,7 @@ using namespace ngui::test;
 const Paint kRedPaint = {.color = {1, 0, 0, 1}};
 
 TEST(SkiaBackendTest, RectanglesFollowRuleA1) {
-  // What is tested: FillRect at scale 1 and at scale 1.5, with fractional
+  // What is tested: fill_rect at scale 1 and at scale 1.5, with fractional
   // edges, through Canvas, DisplayList and the Skia backend.
   // Success criteria: Exactly the pixels between the rounded device edges
   // are red, without antialiasing: at scale 1.5 the rectangle [1, 3) maps
@@ -44,8 +44,8 @@ TEST(SkiaBackendTest, RectanglesFollowRuleA1) {
   //
   // Given
   Canvas canvas({0, 0, 10, 10});
-  canvas.FillRect({1, 1, 3, 3}, kRedPaint);
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({1, 1, 3, 3}, kRedPaint);
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered plain(list, {10, 10});
@@ -63,7 +63,7 @@ TEST(SkiaBackendTest, RectanglesFollowRuleA1) {
 }
 
 TEST(SkiaBackendTest, FramesLieInsideTheRectangle) {
-  // What is tested: StrokeRect with width 1 and width 2.
+  // What is tested: stroke_rect with width 1 and width 2.
   // Success criteria: The frame covers exactly the outermost 1 or 2 pixel
   // rows and columns of the rectangle; inside it stays white.
   // Why it matters: Specification 6.1: the frame lies inside, flush with
@@ -72,9 +72,10 @@ TEST(SkiaBackendTest, FramesLieInsideTheRectangle) {
   //
   // Given
   Canvas canvas({0, 0, 20, 10});
-  canvas.StrokeRect({0, 0, 10, 10}, kRedPaint);
-  canvas.StrokeRect({10, 0, 20, 10}, {.color = {0, 0, 1, 1}, .strokeWidth = 2});
-  const DisplayListRef list = canvas.Finish();
+  canvas.stroke_rect({0, 0, 10, 10}, kRedPaint);
+  canvas.stroke_rect({10, 0, 20, 10},
+                     {.color = {0, 0, 1, 1}, .stroke_width = 2});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {20, 10});
@@ -91,11 +92,11 @@ TEST(SkiaBackendTest, FramesLieInsideTheRectangle) {
 }
 
 TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
-  // What is tested: DrawLines with a horizontal line through pixel centers
-  // (as the compatibility layer passes Haiku's StrokeLine) with Butt and
-  // with Square caps.
-  // Success criteria: Width 1 at y = 2.5 covers exactly row 2; Butt ends at
-  // the end points, Square extends half the width beyond both.
+  // What is tested: draw_lines with a horizontal line through pixel centers
+  // (as the compatibility layer passes Haiku's StrokeLine) with butt and
+  // with square caps.
+  // Success criteria: Width 1 at y = 2.5 covers exactly row 2; butt ends at
+  // the end points, square extends half the width beyond both.
   // Why it matters: Rule A3 makes Haiku's 1 px lines pixel-exact; the
   // bevels of the BeOS look consist of them.
   //
@@ -105,9 +106,9 @@ TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
   const std::array<Line, 1> square = {
       {{{2.5f, 5.5f}, {6.5f, 5.5f}, {0, 0, 1, 1}}}};
   Canvas canvas({0, 0, 10, 10});
-  canvas.DrawLines(butt, 1, Paint::Cap::Butt);
-  canvas.DrawLines(square, 1, Paint::Cap::Square);
-  const DisplayListRef list = canvas.Finish();
+  canvas.draw_lines(butt, 1, Paint::Cap::butt);
+  canvas.draw_lines(square, 1, Paint::Cap::square);
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {10, 10});
@@ -123,7 +124,7 @@ TEST(SkiaBackendTest, AxisParallelLinesFollowRuleA3) {
 }
 
 TEST(SkiaBackendTest, ClipRegionsAreRespected) {
-  // What is tested: A fill under a clip with a hole (ClipOutRect), and a
+  // What is tested: A fill under a clip with a hole (clip_out_rect), and a
   // nested list drawn at an offset under a narrower clip of the parent.
   // Success criteria: Nothing is drawn in the hole; the child appears at
   // its offset only where the parent's clip allows.
@@ -133,16 +134,16 @@ TEST(SkiaBackendTest, ClipRegionsAreRespected) {
   //
   // Given
   Canvas child({0, 0, 10, 10});
-  child.FillRect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
-  const DisplayListRef childList = child.Finish();
+  child.fill_rect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
+  const DisplayListRef childList = child.finish();
   Canvas canvas({0, 0, 30, 10});
-  canvas.Save();
-  canvas.ClipOutRect({4, 4, 6, 6});
-  canvas.FillRect({0, 0, 10, 10}, kRedPaint);
-  canvas.Restore();
-  canvas.ClipRect({12, 0, 16, 10});
-  canvas.DrawList(childList, {10, 0});
-  const DisplayListRef list = canvas.Finish();
+  canvas.save();
+  canvas.clip_out_rect({4, 4, 6, 6});
+  canvas.fill_rect({0, 0, 10, 10}, kRedPaint);
+  canvas.restore();
+  canvas.clip_rect({12, 0, 16, 10});
+  canvas.draw_list(childList, {10, 0});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {30, 10});
@@ -174,11 +175,11 @@ TEST(SkiaBackendTest, GradientsInterpolateWithoutPremultiplying) {
   const std::array<GradientStop, 2> fade = {
       {{0, {1, 0, 0, 0}}, {1, {0, 0, 1, 1}}}};
   Canvas canvas({0, 0, 20, 11});
-  canvas.FillRect({0, 0, 10, 11},
-                  {.gradient = *LinearGradient::Create({0, 0}, {0, 11}, gray)});
-  canvas.FillRect({10, 0, 20, 11},
-                  {.gradient = *LinearGradient::Create({0, 0}, {0, 11}, fade)});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({0, 0, 10, 11}, {.gradient = *LinearGradient::create(
+                                        {0, 0}, {0, 11}, gray)});
+  canvas.fill_rect({10, 0, 20, 11}, {.gradient = *LinearGradient::create(
+                                         {0, 0}, {0, 11}, fade)});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {20, 11});
@@ -191,7 +192,7 @@ TEST(SkiaBackendTest, GradientsInterpolateWithoutPremultiplying) {
 }
 
 TEST(SkiaBackendTest, ShapesAreAntialiased) {
-  // What is tested: FillEllipse with and without antialiasing.
+  // What is tested: fill_ellipse with and without antialiasing.
   // Success criteria: The center is fully red and the corners white in both;
   // with antialiasing some edge pixel is a blend, without none is.
   // Why it matters: Rule A2: non-axis-parallel geometry is antialiased
@@ -199,10 +200,10 @@ TEST(SkiaBackendTest, ShapesAreAntialiased) {
   //
   // Given
   Canvas canvas({0, 0, 40, 20});
-  canvas.FillEllipse({0, 0, 20, 20}, kRedPaint);
-  canvas.FillEllipse({20, 0, 40, 20},
-                     {.color = {1, 0, 0, 1}, .antialias = false});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_ellipse({0, 0, 20, 20}, kRedPaint);
+  canvas.fill_ellipse({20, 0, 40, 20},
+                      {.color = {1, 0, 0, 1}, .antialias = false});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered rendered(list, {40, 20});
@@ -234,37 +235,37 @@ TEST(SkiaBackendTest, PathsAreDrawnNatively) {
   // are red; the even-odd star is red in its arm but white in its center
   // (the pentagon crossed twice). The stroked curve is red in its middle,
   // white above and below it.
-  // Why it matters: Skia reports Caps::bezierPaths and concavePolygons;
-  // BShape and BPolygon draw with them as Haiku's FillShape() does.
+  // Why it matters: Skia reports Caps::bezier_paths and concave_polygons;
+  // Shape and Polygon draw with them as Haiku's FillShape() does.
   //
   // Given
   const auto star = [](float cx, FillRule rule) {
     Path path;
-    path.SetFillRule(rule);
+    path.set_fill_rule(rule);
     for (int i = 0; i < 5; i++) {
       // every second corner of a pentagon of radius 18
       const double angle = -1.5707963 + i * 2 * 2 * 3.14159265 / 5;
       const Point corner = {cx + 18 * static_cast<float>(std::cos(angle)),
                             20 + 18 * static_cast<float>(std::sin(angle))};
       if (i == 0) {
-        path.MoveTo(corner);
+        path.move_to(corner);
       } else {
-        path.LineTo(corner);
+        path.line_to(corner);
       }
     }
-    path.Close();
+    path.close();
     return path;
   };
   Path curve;
-  curve.MoveTo({4, 50});
-  curve.CubicTo({24, 40}, {56, 60}, {76, 50});
+  curve.move_to({4, 50});
+  curve.cubic_to({24, 40}, {56, 60}, {76, 50});
   Canvas canvas({0, 0, 80, 60});
 
   // When
-  canvas.FillPath(star(20, FillRule::NonZero), kRedPaint);
-  canvas.FillPath(star(60, FillRule::EvenOdd), kRedPaint);
-  canvas.StrokePath(curve, {.color = {1, 0, 0, 1}, .strokeWidth = 3});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_path(star(20, FillRule::non_zero), kRedPaint);
+  canvas.fill_path(star(60, FillRule::even_odd), kRedPaint);
+  canvas.stroke_path(curve, {.color = {1, 0, 0, 1}, .stroke_width = 3});
+  const DisplayListRef list = canvas.finish();
   const Rendered rendered(list, {80, 60});
 
   // Then
@@ -278,30 +279,30 @@ TEST(SkiaBackendTest, PathsAreDrawnNatively) {
 }
 
 TEST(SkiaBackendTest, ShapesAndPolygonsAreDrawn) {
-  // What is tested: A BShape of two half circle arcs (radius 10 around
-  // (15, 15)), filled; an L-shaped BPolygon (concave) filled at the right.
+  // What is tested: A Shape of two half circle arcs (radius 10 around
+  // (15, 15)), filled; an L-shaped Polygon (concave) filled at the right.
   // Success criteria: The circle is red in its middle and white in the
   // corner of its square; the L is red in both arms and white in the
   // notch between them.
   // Why it matters: Haiku's FillShape() and FillPolygon() become
-  // FillPath() of ToPath(); arcs and concave polygons need the extended
+  // fill_path() of to_path(); arcs and concave polygons need the extended
   // profile.
   //
   // Given
-  ngui::BShape circle;
-  circle.MoveTo({5, 15});
-  circle.ArcTo(10, 10, 0, false, false, {25, 15});
-  circle.ArcTo(10, 10, 0, false, false, {5, 15});
-  circle.Close();
+  ngui::gfx::Shape circle;
+  circle.move_to({5, 15});
+  circle.arc_to(10, 10, 0, false, false, {25, 15});
+  circle.arc_to(10, 10, 0, false, false, {5, 15});
+  circle.close();
   const std::array<Point, 6> corners = {
       {{40, 5}, {50, 5}, {50, 20}, {65, 20}, {65, 30}, {40, 30}}};
-  const ngui::BPolygon l(corners);
+  const ngui::gfx::Polygon l(corners);
   Canvas canvas({0, 0, 70, 35});
 
   // When
-  canvas.FillPath(circle.ToPath(), kRedPaint);
-  canvas.FillPath(l.ToPath(), kRedPaint);
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_path(circle.to_path(), kRedPaint);
+  canvas.fill_path(l.to_path(), kRedPaint);
+  const DisplayListRef list = canvas.finish();
   const Rendered rendered(list, {70, 35});
 
   // Then
@@ -314,8 +315,8 @@ TEST(SkiaBackendTest, ShapesAndPolygonsAreDrawn) {
 }
 
 TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
-  // What is tested: DrawImage of a 2 × 2 image registered with
-  // ImageRegistry::Default(), drawn 1:1 and with half alpha.
+  // What is tested: draw_image of a 2 × 2 image registered with
+  // ImageRegistry::get_default(), drawn 1:1 and with half alpha.
   // Success criteria: The four pixels appear exactly (nearest sampling at
   // 1:1); with alpha 0.5 the red pixel blends with white to (255, 128,
   // 128); the backend's resource is freed with the last reference.
@@ -326,13 +327,13 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
   // Given
   const std::uint8_t pixels[16] = {255, 0, 0,   255, 0, 255, 0, 255,
                                    0,   0, 255, 255, 0, 0,   0, 255};
-  ImageRegistry& registry = ImageRegistry::Default();
-  const ImageHandle image = *registry.Register({2, 2, 8, pixels});
+  ImageRegistry& registry = ImageRegistry::get_default();
+  const ImageHandle image = *registry.add({2, 2, 8, pixels});
   Canvas canvas({0, 0, 10, 4});
-  canvas.DrawImage(image, {0, 0, 2, 2}, {0, 0, 2, 2});
-  canvas.DrawImage(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5f);
-  DisplayListRef list = canvas.Finish();
-  registry.Release(image);
+  canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 2, 2});
+  canvas.draw_image(image, {0, 0, 2, 2}, {4, 0, 6, 2}, 0.5f);
+  DisplayListRef list = canvas.finish();
+  registry.release(image);
 
   // When
   {
@@ -346,28 +347,28 @@ TEST(SkiaBackendTest, ImagesComeFromTheRegistry) {
     EXPECT_TRUE(Near(rendered.At(4, 0), {255, 128, 128, 255}, 1));
   }
   list.reset();
-  EXPECT_EQ(registry.ReferenceCount(image), 0u);
+  EXPECT_EQ(registry.reference_count(image), 0u);
 }
 
 TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel) {
-  // What is tested: ngui::EncodePng() with the Skia backend of an RGBA32
+  // What is tested: ngui::EncodePng() with the Skia backend of an rgba32
   // bitmap with bounds {4048.1877, 0, 4219.6436, 2}, 172 × 2 pixels,
   // whose last pixel of the first row is opaque red.
   // Success criteria: The PNG decodes to 172 × 2 pixels with the red one
   // at (171, 0).
-  // Why it matters: Bounds().Width() is 171.99976 in float; the width
+  // Why it matters: bounds().width() is 171.99976 in float; the width
   // truncated from it cut the last column off the PNG.
   //
   // Given
-  (void)SkiaBackend::Register(BackendRegistry::Default());
-  ngui::BBitmap bitmap({4048.1877f, 0, 4219.6436f, 2},
-                       ngui::BColorSpace::RGBA32);
-  std::uint8_t* last = bitmap.Bits().data() + 171 * 4;
+  (void)SkiaBackend::add_to_registry(BackendRegistry::get_default());
+  ngui::gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 2},
+                           ngui::gfx::ColorSpace::rgba32);
+  std::uint8_t* last = bitmap.bits().data() + 171 * 4;
   last[2] = 255;
   last[3] = 255;
 
   // When
-  const auto png = ngui::EncodePng(bitmap, "skia");
+  const auto png = ngui::gfx::encode_png(bitmap, "skia");
 
   // Then
   ASSERT_TRUE(png.has_value()) << png.error().message;
@@ -381,12 +382,12 @@ TEST(SkiaBackendTest, PngsOfBitmapsAwayFromTheOriginKeepEveryPixel) {
 
 TEST(SkiaBackendTest, SurfacesAndRegistration) {
   // What is tested: Offscreen surfaces (size, scale, pixel access, invalid
-  // arguments), resizing, and Register().
+  // arguments), resizing, and add().
   // Success criteria: A surface has the rounded device size, its pixels are
   // readable as premultiplied 8-bit data; invalid sizes or scales give no
   // surface; "skia" registers once with a higher priority than "dump"; it
-  // draws the paths of the extended profile (Caps::bezierPaths,
-  // concavePolygons), blends in linear light if asked (linearBlending,
+  // draws the paths of the extended profile (Caps::bezier_paths,
+  // concave_polygons), blends in linear light if asked (linear_blending,
   // 24.1) and has GPU surfaces (Skia with OpenGL, phase G).
   // Why it matters: Tests and the CPU presenter read these pixels
   // (specification 13.3); the registry decides which backend a program
@@ -395,28 +396,29 @@ TEST(SkiaBackendTest, SurfacesAndRegistration) {
   // Given
   SkiaBackend backend;
   BackendRegistry registry;
-  registry.Register("dump", 0, [] { return nullptr; });
+  registry.add("dump", 0, [] { return nullptr; });
 
   // When
-  const SurfaceRef surface = backend.CreateOffscreenSurface({30.4f, 20}, 2);
-  backend.ResizeSurface(*surface, {12, 8}, 1);
+  const extension::SurfaceRef surface =
+      backend.create_offscreen_surface({30.4f, 20}, 2);
+  backend.resize_surface(*surface, {12, 8}, 1);
 
   // Then
   ASSERT_NE(surface, nullptr);
-  EXPECT_EQ(surface->DeviceSize(), (Size{12, 8}));
-  EXPECT_EQ(surface->Scale(), 1.0f);
-  ASSERT_TRUE(surface->Pixels().has_value());
-  EXPECT_EQ(surface->Pixels()->width, 12);
-  EXPECT_GE(surface->Pixels()->stride, 48u);
-  EXPECT_EQ(backend.CreateOffscreenSurface({0, 10}, 1), nullptr);
-  EXPECT_EQ(backend.CreateOffscreenSurface({10, 10}, 0), nullptr);
-  EXPECT_TRUE(SkiaBackend::Register(registry));
-  EXPECT_FALSE(SkiaBackend::Register(registry));
-  EXPECT_EQ(registry.Names().front(), "skia");
-  EXPECT_EQ(backend.Capabilities(), (Caps{.gpuSurfaces = true,
-                                          .bezierPaths = true,
-                                          .concavePolygons = true,
-                                          .linearBlending = true}));
+  EXPECT_EQ(surface->device_size(), (Size{12, 8}));
+  EXPECT_EQ(surface->scale(), 1.0f);
+  ASSERT_TRUE(surface->pixels().has_value());
+  EXPECT_EQ(surface->pixels()->width, 12);
+  EXPECT_GE(surface->pixels()->stride, 48u);
+  EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
+  EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
+  EXPECT_TRUE(SkiaBackend::add_to_registry(registry));
+  EXPECT_FALSE(SkiaBackend::add_to_registry(registry));
+  EXPECT_EQ(registry.names().front(), "skia");
+  EXPECT_EQ(backend.capabilities(), (extension::Caps{.gpu_surfaces = true,
+                                                     .bezier_paths = true,
+                                                     .concave_polygons = true,
+                                                     .linear_blending = true}));
 }
 
 }  // namespace
@@ -425,7 +427,7 @@ namespace {
 
 TEST(SkiaBackendTest, ARoundedClipIsAntialiased) {
   // What is tested: A red fill of a canvas of 40 x 40 under the rounded
-  //   clip (0, 0, 40, 40) with radius 12 (Canvas::ClipRRect()), rendered by
+  //   clip (0, 0, 40, 40) with radius 12 (Canvas::clip_rrect()), rendered by
   //   Skia at scale 1 and 2 on white.
   // Success criteria: The corner pixel stays white, the middle is red, and
   //   on the corner's diagonal one pixel is between the two (anti-aliased);
@@ -436,9 +438,9 @@ TEST(SkiaBackendTest, ARoundedClipIsAntialiased) {
   //
   // Given
   Canvas canvas({0, 0, 40, 40});
-  canvas.ClipRRect({{0, 0, 40, 40}, Radii::Uniform(12)});
-  canvas.FillRect({0, 0, 40, 40}, {.color = {1, 0, 0, 1}});
-  const DisplayListRef list = canvas.Finish();
+  canvas.clip_rrect({{0, 0, 40, 40}, Radii::uniform(12)});
+  canvas.fill_rect({0, 0, 40, 40}, {.color = {1, 0, 0, 1}});
+  const DisplayListRef list = canvas.finish();
 
   // When
   const Rendered plain(list, {40, 40});

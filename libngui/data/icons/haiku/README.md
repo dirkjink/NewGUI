@@ -30,9 +30,9 @@ ported. The converter reads HVIF too, for an application's own icon (the
 
 - The icons NewGUI shows itself are embedded into the library from `svg/`
   (`src/CMakeLists.txt`).
-- `BIconUtils::GetSystemIcon()` finds the others by name in the icon
+- `IconUtils::get_system_icon()` finds the others by name in the icon
   directory, wherever an application installs the contents of `svg/`
-  (`BIconUtils::SetSystemIconDirectory()`, `NGUI_ICON_DIR`); the demo copies
+  (`IconUtils::set_system_icon_directory()`, `NGUI_ICON_DIR`); the demo copies
   them to `icons/haiku/` beside its executable.
 
 ## Names

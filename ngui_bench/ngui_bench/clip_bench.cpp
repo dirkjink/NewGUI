@@ -47,7 +47,7 @@ gfx::DisplayListRef ClippedControls(int count) {
   const float strip = kSide / static_cast<float>(count);
   for (int i = 1; i < count; i++) {
     const float y = strip * static_cast<float>(i);
-    canvas.ClipOutRect({0, y - 1, kSide, y});
+    canvas.clip_out_rect({0, y - 1, kSide, y});
   }
   const std::array<gfx::GradientStop, 2> stops = {
       gfx::GradientStop{0, {0.95f, 0.95f, 0.95f, 1}},
@@ -59,28 +59,28 @@ gfx::DisplayListRef ClippedControls(int count) {
     for (float x = 0; x < kSide; x += kCell) {
       const gfx::Rect cell{x + 4, y + 4, x + kCell - 4, y + kCell - 4};
       const auto gradient =
-          gfx::LinearGradient::Create({x, y + 4}, {x, y + kCell - 4}, stops);
-      canvas.FillRRect(
-          {cell, gfx::Radii::Uniform(4)},
+          gfx::LinearGradient::create({x, y + 4}, {x, y + kCell - 4}, stops);
+      canvas.fill_rrect(
+          {cell, gfx::Radii::uniform(4)},
           {.gradient =
                gradient.has_value() ? std::optional(*gradient) : std::nullopt});
-      canvas.StrokeRRect({cell, gfx::Radii::Uniform(4)},
-                         {.color = {0.4f, 0.4f, 0.4f, 1}});
-      canvas.FillRect({x + 8, y + 8, x + 20, y + 20},
-                      {.color = {0.2f, 0.4f, 0.8f, 1}});
+      canvas.stroke_rrect({cell, gfx::Radii::uniform(4)},
+                          {.color = {0.4f, 0.4f, 0.4f, 1}});
+      canvas.fill_rect({x + 8, y + 8, x + 20, y + 20},
+                       {.color = {0.2f, 0.4f, 0.8f, 1}});
       constexpr gfx::Color kLineColor{0.6f, 0.6f, 0.6f, 1};
       const std::array<gfx::Line, 2> lines = {
           gfx::Line{{x + 8, y + 40}, {x + kCell - 8, y + 40}, kLineColor},
           gfx::Line{{x + 8, y + 44}, {x + kCell - 8, y + 44}, kLineColor}};
-      canvas.DrawLines(lines, 1, gfx::Paint::Cap::Butt);
-      canvas.FillEllipse({x + 40, y + 8, x + 54, y + 22},
-                         {.color = {0.8f, 0.3f, 0.2f, 1}});
+      canvas.draw_lines(lines, 1, gfx::Paint::Cap::butt);
+      canvas.fill_ellipse({x + 40, y + 8, x + 54, y + 22},
+                          {.color = {0.8f, 0.3f, 0.2f, 1}});
       for (const gfx::GlyphRun& run : runs) {
-        canvas.DrawGlyphRun(run, {x + 8, y + 34}, {.color = {0, 0, 0, 1}});
+        canvas.draw_glyph_run(run, {x + 8, y + 34}, {.color = {0, 0, 0, 1}});
       }
     }
   }
-  return canvas.Finish();
+  return canvas.finish();
 }
 
 template <typename Backend>
@@ -88,15 +88,15 @@ void ClipBenchmark(benchmark::State& state, int count) {
   const gfx::DisplayListRef list = ClippedControls(count);
   Backend backend;
   for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
-    (void)backend.AddFont(font.id, font.data, font.face_index);
+    (void)backend.add_font(font.id, font.data, font.face_index);
   }
-  const gfx::SurfaceRef surface =
-      backend.CreateOffscreenSurface({kSide, kSide}, 1);
+  const gfx::extension::SurfaceRef surface =
+      backend.create_offscreen_surface({kSide, kSide}, 1);
   for (auto _ : state) {
-    backend.BeginFrame(*surface, {1, 1, 1, 1});
-    backend.Render(*list, {0, 0});
-    backend.EndFrame(*surface);
-    benchmark::DoNotOptimize(surface->Pixels());
+    backend.begin_frame(*surface, {1, 1, 1, 1});
+    backend.render(*list, {0, 0});
+    backend.end_frame(*surface);
+    benchmark::DoNotOptimize(surface->pixels());
   }
   state.counters["rects"] = count;
 }

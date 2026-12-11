@@ -21,7 +21,7 @@ namespace ngui::platform::details {
 inline SDL_HitTestResult hit_of(const extension::WindowFrameLayout& layout,
                                 gfx::Point where) {
   for (const extension::WindowFrameArea& area : layout.areas) {
-    if (!area.rect.Contains(where)) {
+    if (!area.rect.contains(where)) {
       continue;
     }
     switch (area.hit) {

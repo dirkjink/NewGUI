@@ -84,8 +84,8 @@ class ScopedService {
 
 gfx::DisplayListRef Square() {
   gfx::Canvas canvas({0, 0, 100, 50});
-  canvas.FillRect({0, 0, 100, 50}, {.color = {1, 0, 0, 1}});
-  return canvas.Finish();
+  canvas.fill_rect({0, 0, 100, 50}, {.color = {1, 0, 0, 1}});
+  return canvas.finish();
 }
 
 TEST(PrintJobTest, AJobHandsItsPagesToTheService) {
@@ -287,7 +287,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   // When
   ASSERT_TRUE(job.begin_job().has_value());
   std::expected<void, Error> drawn = Failure(ErrorCode::NotFound);
-  std::expected<BBitmap, Error> shot = Failure(ErrorCode::NotFound);
+  std::expected<gfx::Bitmap, Error> shot = Failure(ErrorCode::NotFound);
   (void)driver.window("Print").find("inner").run([&](BView& view) {
     drawn = job.draw_view(&view, {5, 5, 45, 25}, {0, 0});
     BSnapshotOptions part;
@@ -310,7 +310,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
       service.printed[0].placements[0];
   EXPECT_EQ(placement.area, (gfx::Rect{5, 5, 45, 25}));
   EXPECT_EQ(placement.at, (gfx::Point{36, 36}));
-  EXPECT_EQ(placement.list->Bounds(), placement.area);
+  EXPECT_EQ(placement.list->bounds(), placement.area);
   const auto printed = render_to_image(pixels, *placement.list);
   ASSERT_TRUE(printed.has_value());
   EXPECT_TRUE(

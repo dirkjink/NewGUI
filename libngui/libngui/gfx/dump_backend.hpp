@@ -17,69 +17,72 @@ namespace ngui::gfx {
 
 /*! A surface of the DumpBackend: it keeps the text of the last frame
     instead of pixels. */
-class NGUI_EXPORT DumpSurface : public Surface {
+class NGUI_EXPORT DumpSurface : public extension::Surface {
  public:
   DumpSurface(Size device, float scale);
   /*!< A surface of \a device pixels at \a scale. */
 
-  Size DeviceSize() const override;
+  Size device_size() const override;
   /*!< Size in device pixels. */
-  float Scale() const override;
+  float scale() const override;
   /*!< Device pixels per logical pixel. */
-  SurfaceKind Kind() const override;
-  /*!< Always SurfaceKind::CpuRaster. */
-  std::optional<CpuPixels> Pixels() const override;
+  extension::SurfaceKind kind() const override;
+  /*!< Always SurfaceKind::cpu_raster. */
+  std::optional<extension::CpuPixels> pixels() const override;
   /*!< Nothing: the dump backend does not rasterize. */
 
-  const std::string& Text() const;
+  const std::string& text() const;
   /*!< The text of the last finished frame. */
 
  private:
   friend class DumpBackend;
 
-  Size fDevice;
-  float fScale;
-  std::string fFrame;
-  std::string fText;
+  Size device_;
+  float scale_;
+  std::string frame_;
+  std::string text_;
 };
 
 /*! The dump backend (specification 15) behind the Backend interface:
     renders nothing, but writes every frame as text, a `frame` line with
-    size, scale and clear color, then each rendered list with DumpText()
+    size, scale and clear color, then each rendered list with dump_text()
     after a `render` line with its offset. For snapshot tests without a GPU
     and for debugging; selectable as "dump" in BackendRegistry.
 */
-class NGUI_EXPORT DumpBackend : public Backend {
+class NGUI_EXPORT DumpBackend : public extension::Backend {
  public:
   DumpBackend() = default;
   /*!< A backend without surfaces. */
   ~DumpBackend() override;
-  /*!< Detaches from ImageRegistry::Default(). */
+  /*!< Detaches from ImageRegistry::get_default(). */
 
-  Caps Capabilities() const override;
+  extension::Caps capabilities() const override;
   /*!< The core profile only. */
-  ImageHandle CreateImage(const PixelData& pixels) override;
+  ImageHandle create_image(const extension::PixelData& pixels) override;
   /*!< A new handle; the pixels are not kept. */
-  void ReleaseImage(ImageHandle image) override;
+  void release_image(ImageHandle image) override;
   /*!< Nothing to free. */
-  SurfaceRef CreateWindowSurface(const NativeWindow& window,
-                                 SurfaceKind kind) override;
+  extension::SurfaceRef create_window_surface(
+      const extension::NativeWindow& window,
+      extension::SurfaceKind kind) override;
   /*!< A DumpSurface of the window's size; nullptr for
-       SurfaceKind::Gpu. */
-  SurfaceRef CreateOffscreenSurface(Size device, float scale) override;
+       SurfaceKind::gpu. */
+  extension::SurfaceRef create_offscreen_surface(Size device,
+                                                 float scale) override;
   /*!< A DumpSurface. */
-  void ResizeSurface(Surface& surface, Size device, float scale) override;
+  void resize_surface(extension::Surface& surface, Size device,
+                      float scale) override;
   /*!< Changes size and scale of a DumpSurface. */
-  void BeginFrame(Surface& surface, const Color& clear) override;
+  void begin_frame(extension::Surface& surface, const Color& clear) override;
   /*!< Starts the text of a frame. */
-  void Render(const DisplayList& list, Point offset) override;
+  void render(const DisplayList& list, Point offset) override;
   /*!< Appends the dump of \a list. */
-  void EndFrame(Surface& surface) override;
-  /*!< Makes the frame the surface's Text(). */
+  void end_frame(extension::Surface& surface) override;
+  /*!< Makes the frame the surface's text(). */
 
  private:
-  std::atomic<ImageHandle> fLastImage = 0;
-  DumpSurface* fCurrent = nullptr;
+  std::atomic<ImageHandle> last_image_ = 0;
+  DumpSurface* current_ = nullptr;
 };
 
 }  // namespace ngui::gfx

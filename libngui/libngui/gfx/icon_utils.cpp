@@ -6,7 +6,7 @@
  */
 
 // The parts of Haiku's BIconUtils (src/libs/icon/IconUtils.cpp, commit
-// b1d497bb69) that NewGUI has: GetVectorIcon() and GetSystemIcon(), for SVG
+// b1d497bb69) that NewGUI has: get_vector_icon() and get_system_icon(), for SVG
 // instead of HVIF. Haiku drew an icon of another color space than B_RGBA32
 // into a temporary B_RGBA32 bitmap and converted it; so does NewGUI. The
 // system icons are Haiku's as SVG (data/icons/haiku/svg/): those NewGUI shows
@@ -51,11 +51,11 @@ extern const std::size_t notify_danger_size;
 
 }  // namespace ngui::gfx::embedded
 
-namespace ngui {
+namespace ngui::gfx {
 
 namespace {
 
-std::atomic<const VectorIconRenderer*> sDefaultRenderer{nullptr};
+std::atomic<const VectorIconRenderer*> default_renderer{nullptr};
 
 struct SystemIcon {
   std::string_view name;
@@ -65,7 +65,7 @@ struct SystemIcon {
 
 // The icons NewGUI shows itself, built into the library (the list in
 // src/CMakeLists.txt).
-const std::array<SystemIcon, 7> kSystemIcons = {{
+const std::array<SystemIcon, 7> system_icons = {{
     {"Alert_Info", gfx::embedded::alert_info, &gfx::embedded::alert_info_size},
     {"Alert_Idea", gfx::embedded::alert_idea, &gfx::embedded::alert_idea_size},
     {"Alert_Warning", gfx::embedded::alert_warning,
@@ -80,20 +80,20 @@ const std::array<SystemIcon, 7> kSystemIcons = {{
 }};
 
 // Larger files are no icons (Haiku's largest SVG has some 100 KB).
-constexpr std::uintmax_t kLargestIconFile =
+constexpr std::uintmax_t largest_icon_file =
     static_cast<std::uintmax_t>(4 * 1024 * 1024);
 
 // The icon directory set and the icons read from it, by path: read once,
 // kept for the process so their spans stay valid.
-std::mutex sIconLock;
-std::optional<std::filesystem::path> sIconDirectory;
+std::mutex icon_lock;
+std::optional<std::filesystem::path> icon_directory;
 std::map<std::filesystem::path,
          std::unique_ptr<const std::vector<std::uint8_t>>>
-    sReadIcons;
+    read_icons;
 
 // Whether \a name names a file below the icon directory: relative, without
 // "..", "." or empty parts, without a backslash, colon or NUL.
-bool IsIconName(std::string_view name) {
+bool is_icon_name(std::string_view name) {
   if (name.empty() || name.find_first_of(std::string_view("\\:\0", 3)) !=
                           std::string_view::npos) {
     return false;
@@ -114,11 +114,11 @@ bool IsIconName(std::string_view name) {
 }
 
 // The SVG of the icon \a name in the icon directory, empty without it.
-std::span<const std::uint8_t> ReadIcon(std::string_view name) {
-  if (!IsIconName(name)) {
+std::span<const std::uint8_t> read_icon(std::string_view name) {
+  if (!is_icon_name(name)) {
     return {};
   }
-  const std::filesystem::path directory = BIconUtils::SystemIconDirectory();
+  const std::filesystem::path directory = IconUtils::system_icon_directory();
   if (directory.empty()) {
     return {};
   }
@@ -129,8 +129,8 @@ std::span<const std::uint8_t> ReadIcon(std::string_view name) {
   }
   const std::filesystem::path path = directory / *file;
 
-  std::scoped_lock lock(sIconLock);
-  if (const auto found = sReadIcons.find(path); found != sReadIcons.end()) {
+  std::scoped_lock lock(icon_lock);
+  if (const auto found = read_icons.find(path); found != read_icons.end()) {
     return *found->second;
   }
   std::error_code error;
@@ -138,7 +138,7 @@ std::span<const std::uint8_t> ReadIcon(std::string_view name) {
     return {};
   }
   const std::uintmax_t size = std::filesystem::file_size(path, error);
-  if (error || size == 0 || size > kLargestIconFile) {
+  if (error || size == 0 || size > largest_icon_file) {
     return {};
   }
   std::ifstream stream(path, std::ios::binary);
@@ -149,67 +149,67 @@ std::span<const std::uint8_t> ReadIcon(std::string_view name) {
     return {};
   }
   const std::span<const std::uint8_t> read(*data);
-  sReadIcons.emplace(path, std::move(data));
+  read_icons.emplace(path, std::move(data));
   return read;
 }
 
 }  // namespace
 
-std::expected<gfx::Size, Error> VectorIconRenderer::IntrinsicSize(
+std::expected<gfx::Size, Error> VectorIconRenderer::intrinsic_size(
     std::span<const std::uint8_t>) const {
   return Failure(ErrorCode::NotSupported, "the icon renderer tells no sizes");
 }
 
 std::expected<std::optional<gfx::Point>, Error>
-VectorIconRenderer::CircleCenter(std::span<const std::uint8_t>,
-                                 std::string_view, gfx::Size) const {
+VectorIconRenderer::circle_center(std::span<const std::uint8_t>,
+                                  std::string_view, gfx::Size) const {
   return Failure(ErrorCode::NotSupported, "the icon renderer finds no circles");
 }
 
-const VectorIconRenderer* VectorIconRenderer::Default() {
-  return sDefaultRenderer.load();
+const VectorIconRenderer* VectorIconRenderer::get_default() {
+  return default_renderer.load();
 }
 
-void VectorIconRenderer::SetDefault(const VectorIconRenderer* renderer) {
-  sDefaultRenderer.store(renderer);
+void VectorIconRenderer::set_default(const VectorIconRenderer* renderer) {
+  default_renderer.store(renderer);
 }
 
-std::expected<void, Error> BIconUtils::GetVectorIcon(
-    std::span<const std::uint8_t> icon, BBitmap* result) {
-  if (result == nullptr || !result->IsValid()) {
+std::expected<void, Error> IconUtils::get_vector_icon(
+    std::span<const std::uint8_t> icon, Bitmap* result) {
+  if (result == nullptr || !result->is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "no valid bitmap");
   }
-  const VectorIconRenderer* renderer = VectorIconRenderer::Default();
+  const VectorIconRenderer* renderer = VectorIconRenderer::get_default();
   if (renderer == nullptr) {
     return Failure(ErrorCode::NotSupported, "no vector icon renderer");
   }
 
-  if (result->ColorSpace() == BColorSpace::RGBA32) {
-    return renderer->Render(icon, *result);
+  if (result->color_space() == ColorSpace::rgba32) {
+    return renderer->render(icon, *result);
   }
 
   // Draw into a B_RGBA32 bitmap of the same size, then convert.
-  BBitmap temporary(result->Bounds(), BColorSpace::RGBA32);
-  if (!temporary.IsValid()) {
+  Bitmap temporary(result->bounds(), ColorSpace::rgba32);
+  if (!temporary.is_valid()) {
     return Failure(ErrorCode::OutOfMemory, "no temporary bitmap");
   }
-  if (auto drawn = renderer->Render(icon, temporary); !drawn.has_value()) {
+  if (auto drawn = renderer->render(icon, temporary); !drawn.has_value()) {
     return drawn;
   }
-  return result->ImportBits(temporary);
+  return result->import_bits(temporary);
 }
 
-std::expected<void, Error> BIconUtils::GetSystemIcon(std::string_view name,
-                                                     BBitmap* result) {
-  const std::span<const std::uint8_t> icon = SystemIconData(name);
+std::expected<void, Error> IconUtils::get_system_icon(std::string_view name,
+                                                      Bitmap* result) {
+  const std::span<const std::uint8_t> icon = system_icon_data(name);
   if (icon.empty()) {
     return Failure(ErrorCode::NotFound, "no system icon of that name");
   }
-  return GetVectorIcon(icon, result);
+  return get_vector_icon(icon, result);
 }
 
-std::expected<void, Error> BIconUtils::GetTypeIcon(const BMimeType& type,
-                                                   BBitmap* result) {
+std::expected<void, Error> IconUtils::get_type_icon(const BMimeType& type,
+                                                    Bitmap* result) {
   // BNodeInfo::GetTrackerIcon() without preferred applications: the type's
   // icon, else the supertype's
   if (type.GetIcon(result).has_value()) {
@@ -224,8 +224,8 @@ std::expected<void, Error> BIconUtils::GetTypeIcon(const BMimeType& type,
                  "neither the type nor its supertype has an icon");
 }
 
-std::expected<void, Error> BIconUtils::GetFileIcon(std::string_view path,
-                                                   BBitmap* result) {
+std::expected<void, Error> IconUtils::get_file_icon(std::string_view path,
+                                                    Bitmap* result) {
   const std::optional<std::filesystem::path> utf8 = detail::PathFromUtf8(path);
   if (!utf8.has_value()) {
     return Failure(ErrorCode::NotFound,
@@ -243,14 +243,14 @@ std::expected<void, Error> BIconUtils::GetFileIcon(std::string_view path,
       std::filesystem::status(file, error);
   if (std::filesystem::is_symlink(link) &&
       (error || !std::filesystem::exists(status))) {
-    return GetTypeIcon(BMimeType(kSymlinkMimeType), result);
+    return get_type_icon(BMimeType(kSymlinkMimeType), result);
   }
   if (std::filesystem::is_directory(status)) {
     // the root of a file system is a volume
     const std::filesystem::path absolute =
         std::filesystem::absolute(file, error);
     const bool root = !error && absolute == absolute.root_path();
-    return GetTypeIcon(
+    return get_type_icon(
         BMimeType(root ? std::string_view("application/x-vnd.Be-volume")
                        : kDirectoryMimeType),
         result);
@@ -281,37 +281,37 @@ std::expected<void, Error> BIconUtils::GetFileIcon(std::string_view path,
         std::filesystem::perms::none;
 #endif
     if (runs) {
-      return GetTypeIcon(BMimeType(kAppMimeType), result);
+      return get_type_icon(BMimeType(kAppMimeType), result);
     }
   }
-  return GetTypeIcon(type, result);
+  return get_type_icon(type, result);
 }
 
-std::span<const std::uint8_t> BIconUtils::SystemIconData(
+std::span<const std::uint8_t> IconUtils::system_icon_data(
     std::string_view name) {
-  for (const SystemIcon& icon : kSystemIcons) {
+  for (const SystemIcon& icon : system_icons) {
     if (icon.name == name) {
       return {icon.data, *icon.size};
     }
   }
-  return ReadIcon(name);
+  return read_icon(name);
 }
 
-void BIconUtils::SetSystemIconDirectory(
+void IconUtils::set_system_icon_directory(
     const std::filesystem::path& directory) {
-  std::scoped_lock lock(sIconLock);
+  std::scoped_lock lock(icon_lock);
   if (directory.empty()) {
-    sIconDirectory.reset();
+    icon_directory.reset();
   } else {
-    sIconDirectory = directory;
+    icon_directory = directory;
   }
 }
 
-std::filesystem::path BIconUtils::SystemIconDirectory() {
+std::filesystem::path IconUtils::system_icon_directory() {
   {
-    std::scoped_lock lock(sIconLock);
-    if (sIconDirectory.has_value()) {
-      return *sIconDirectory;
+    std::scoped_lock lock(icon_lock);
+    if (icon_directory.has_value()) {
+      return *icon_directory;
     }
   }
   if (const std::optional<std::string> variable =
@@ -321,4 +321,4 @@ std::filesystem::path BIconUtils::SystemIconDirectory() {
   return {};
 }
 
-}  // namespace ngui
+}  // namespace ngui::gfx

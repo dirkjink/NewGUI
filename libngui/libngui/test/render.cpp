@@ -11,24 +11,25 @@
 
 namespace ngui::test {
 
-std::expected<Image, Error> render_to_image(gfx::Backend& backend,
+std::expected<Image, Error> render_to_image(gfx::extension::Backend& backend,
                                             const gfx::DisplayList& list,
                                             float scale,
                                             const gfx::Color& clear) {
-  const gfx::Rect bounds = list.Bounds();
-  if (!(scale > 0) || bounds.Width() <= 0 || bounds.Height() <= 0) {
+  const gfx::Rect bounds = list.bounds();
+  if (!(scale > 0) || bounds.width() <= 0 || bounds.height() <= 0) {
     return Failure(ErrorCode::InvalidArgument, "empty bounds or scale");
   }
-  const gfx::Size device = {std::round(bounds.Width() * scale),
-                            std::round(bounds.Height() * scale)};
-  const gfx::SurfaceRef surface = backend.CreateOffscreenSurface(device, scale);
+  const gfx::Size device = {std::round(bounds.width() * scale),
+                            std::round(bounds.height() * scale)};
+  const gfx::extension::SurfaceRef surface =
+      backend.create_offscreen_surface(device, scale);
   if (surface == nullptr) {
     return Failure(ErrorCode::NotSupported, "no offscreen surface");
   }
-  backend.BeginFrame(*surface, clear);
-  backend.Render(list, {-bounds.x0, -bounds.y0});
-  backend.EndFrame(*surface);
-  const std::optional<gfx::CpuPixels> pixels = surface->Pixels();
+  backend.begin_frame(*surface, clear);
+  backend.render(list, {-bounds.x0, -bounds.y0});
+  backend.end_frame(*surface);
+  const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
   if (!pixels.has_value()) {
     return Failure(ErrorCode::NotSupported, "the surface has no CPU pixels");
   }

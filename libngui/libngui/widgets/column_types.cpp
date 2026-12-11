@@ -78,7 +78,7 @@ void BTitledColumn::DrawString(std::string_view string, BView* /* owner*/,
                                look::DrawContext& context, gfx::Rect rect,
                                const gfx::Color& color) {
   const text::TextSystem& text = context.text;
-  const float available = rect.Width() - 2 * kTextMargin;
+  const float available = rect.width() - 2 * kTextMargin;
   if (string.empty() || available <= 0) {
     return;
   }
@@ -98,7 +98,7 @@ void BTitledColumn::DrawString(std::string_view string, BView* /* owner*/,
       x = rect.x1 - kTextMargin - width;
       break;
     case BHorizontalAlignment::Center:
-      x = rect.x0 + (rect.Width() - width) / 2;
+      x = rect.x0 + (rect.width() - width) / 2;
       break;
     case BHorizontalAlignment::Left:
     case BHorizontalAlignment::Unset:
@@ -138,7 +138,7 @@ void BStringColumn::DrawField(BField* field, BView* owner,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& textColor) {
   const std::string& string = static_cast<BStringField*>(field)->String();
-  const float available = rect.Width() - 2 * kTextMargin;
+  const float available = rect.width() - 2 * kTextMargin;
   if (available <= 0) {
     return;
   }
@@ -204,7 +204,7 @@ void BDateColumn::DrawField(BField* field, BView* owner,
                             look::DrawContext& context, gfx::Rect rect,
                             const gfx::Color& textColor) {
   const std::time_t time = static_cast<BDateField*>(field)->UnixTime();
-  const float available = rect.Width() - 2 * kTextMargin;
+  const float available = rect.width() - 2 * kTextMargin;
   for (int form = 0; form < kDateForms - 1; form++) {
     const std::string text = _Form(time, form);
     if (detail::ViewText::Width(context.font, context.text, text) <=
@@ -379,21 +379,21 @@ void GraphColumn::DrawField(BField* field, BView* owner,
   // a frame inside the margins, two pixels off the row's edges
   const gfx::Rect frame = {rect.x0 + kTextMargin / 2, rect.y0 + 2,
                            rect.x1 - kTextMargin / 2, rect.y1 - 3};
-  if (frame.Width() < 2 || frame.Height() < 2) {
+  if (frame.width() < 2 || frame.height() < 2) {
     return;
   }
 
   const float filled =
-      std::floor((frame.Width() - 2) * static_cast<float>(value) / 100);
-  context.canvas.FillRect(
+      std::floor((frame.width() - 2) * static_cast<float>(value) / 100);
+  context.canvas.fill_rect(
       {frame.x0 + 1, frame.y0 + 1, frame.x0 + 1 + filled, frame.y1 - 1},
       gfx::Paint{.color =
                      context.palette.get(look::ColorRole::control_highlight)});
   const gfx::Paint line{.color = textColor};
-  context.canvas.FillRect({frame.x0, frame.y0, frame.x1, frame.y0 + 1}, line);
-  context.canvas.FillRect({frame.x0, frame.y1 - 1, frame.x1, frame.y1}, line);
-  context.canvas.FillRect({frame.x0, frame.y0, frame.x0 + 1, frame.y1}, line);
-  context.canvas.FillRect({frame.x1 - 1, frame.y0, frame.x1, frame.y1}, line);
+  context.canvas.fill_rect({frame.x0, frame.y0, frame.x1, frame.y0 + 1}, line);
+  context.canvas.fill_rect({frame.x0, frame.y1 - 1, frame.x1, frame.y1}, line);
+  context.canvas.fill_rect({frame.x0, frame.y0, frame.x0 + 1, frame.y1}, line);
+  context.canvas.fill_rect({frame.x1 - 1, frame.y0, frame.x1, frame.y1}, line);
 
   DrawString(std::to_string(value) + "%", owner, context, rect, textColor);
 }
@@ -408,14 +408,14 @@ void GraphColumn::GetFieldText(BField* field, std::string* into) const {
 
 // #pragma mark - BBitmapField
 
-BBitmapField::BBitmapField(std::shared_ptr<const BBitmap> bitmap)
+BBitmapField::BBitmapField(std::shared_ptr<const gfx::Bitmap> bitmap)
     : fBitmap(std::move(bitmap)) {}
 
-void BBitmapField::SetBitmap(std::shared_ptr<const BBitmap> bitmap) {
+void BBitmapField::SetBitmap(std::shared_ptr<const gfx::Bitmap> bitmap) {
   fBitmap = std::move(bitmap);
 }
 
-const BBitmap* BBitmapField::Bitmap() const { return fBitmap.get(); }
+const gfx::Bitmap* BBitmapField::Bitmap() const { return fBitmap.get(); }
 
 // #pragma mark - BBitmapColumn
 
@@ -427,21 +427,21 @@ BBitmapColumn::BBitmapColumn(std::string_view title, float width,
 void BBitmapColumn::DrawField(BField* field, BView* /* owner*/,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& /* textColor*/) {
-  const BBitmap* bitmap = static_cast<BBitmapField*>(field)->Bitmap();
+  const gfx::Bitmap* bitmap = static_cast<BBitmapField*>(field)->Bitmap();
   if (bitmap == nullptr) {
     return;
   }
 
-  const gfx::Rect pixels = bitmap->Bounds();
-  const float available = rect.Width() - 2 * kTextMargin;
-  if (pixels.IsEmpty() || available <= 0 || rect.Height() <= 0) {
+  const gfx::Rect pixels = bitmap->bounds();
+  const float available = rect.width() - 2 * kTextMargin;
+  if (pixels.is_empty() || available <= 0 || rect.height() <= 0) {
     return;
   }
 
   const float scale = std::min(
-      {1.0f, available / pixels.Width(), rect.Height() / pixels.Height()});
-  const float width = std::round(pixels.Width() * scale);
-  const float height = std::round(pixels.Height() * scale);
+      {1.0f, available / pixels.width(), rect.height() / pixels.height()});
+  const float width = std::round(pixels.width() * scale);
+  const float height = std::round(pixels.height() * scale);
 
   float x = rect.x0 + kTextMargin;
   switch (Alignment()) {
@@ -449,17 +449,17 @@ void BBitmapColumn::DrawField(BField* field, BView* /* owner*/,
       x = rect.x1 - kTextMargin - width;
       break;
     case BHorizontalAlignment::Center:
-      x = std::round(rect.x0 + (rect.Width() - width) / 2);
+      x = std::round(rect.x0 + (rect.width() - width) / 2);
       break;
     case BHorizontalAlignment::Left:
     case BHorizontalAlignment::Unset:
     case BHorizontalAlignment::UseFullWidth:
       break;
   }
-  const float y = std::round(rect.y0 + (rect.Height() - height) / 2);
-  context.canvas.DrawImage(bitmap->Image(),
-                           {0, 0, pixels.Width(), pixels.Height()},
-                           {x, y, x + width, y + height});
+  const float y = std::round(rect.y0 + (rect.height() - height) / 2);
+  context.canvas.draw_image(bitmap->image(),
+                            {0, 0, pixels.width(), pixels.height()},
+                            {x, y, x + width, y + height});
 }
 
 int BBitmapColumn::CompareFields(BField* /* field1*/, BField* /* field2*/) {
@@ -474,8 +474,8 @@ float BBitmapColumn::GetPreferredWidth(BField* field, BView* parent) const {
   if (field == nullptr) {
     return BTitledColumn::GetPreferredWidth(field, parent);
   }
-  const BBitmap* bitmap = static_cast<BBitmapField*>(field)->Bitmap();
-  return (bitmap != nullptr ? bitmap->Bounds().Width() : 0.0f) +
+  const gfx::Bitmap* bitmap = static_cast<BBitmapField*>(field)->Bitmap();
+  return (bitmap != nullptr ? bitmap->bounds().width() : 0.0f) +
          2 * kTextMargin;
 }
 

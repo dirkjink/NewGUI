@@ -74,9 +74,9 @@ TEST(DbusAccentTest, ThePortalsAccentColorIsHeard) {
   const std::optional<gfx::Color> none = accent->color();
 
   // Then
-  EXPECT_EQ(blue, gfx::Color::FromRgba8(53, 132, 228, 255));
+  EXPECT_EQ(blue, gfx::Color::from_rgba8(53, 132, 228, 255));
   EXPECT_TRUE(heard_green);
-  EXPECT_EQ(green, gfx::Color::FromRgba8(46, 194, 126, 255));
+  EXPECT_EQ(green, gfx::Color::from_rgba8(46, 194, 126, 255));
   EXPECT_TRUE(heard_none);
   EXPECT_EQ(none, std::nullopt);
 }
@@ -139,7 +139,7 @@ TEST(DbusAccentTest, AThreadAskingForTheAccentDoesNotWaitForAnother) {
   auto created = platform::SdlPlatform::create();
   ASSERT_TRUE(created.has_value());
   const platform::SdlPlatform& platform = **created;
-  const gfx::Color blue = gfx::Color::FromRgba8(53, 132, 228, 255);
+  const gfx::Color blue = gfx::Color::from_rgba8(53, 132, 228, 255);
 
   // When
   std::thread first([&platform] { (void)platform.accent_color(); });

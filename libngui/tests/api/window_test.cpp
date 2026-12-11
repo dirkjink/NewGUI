@@ -161,7 +161,7 @@ class TestWindow : public BWindow {
     (void)reply.AddFloat("minHeight", minHeight);
     (void)reply.AddFloat("maxHeight", maxHeight);
     if (DisplayList() != nullptr) {
-      (void)reply.AddString("dump", gfx::DumpText(*DisplayList()));
+      (void)reply.AddString("dump", gfx::dump_text(*DisplayList()));
     }
     (void)message->SendReply(reply);
   }
@@ -533,7 +533,7 @@ class FontsTextSystem : public FixedTextSystem {
 };
 
 TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
-  // What is tested: A window with a backend that records AddFont(): its
+  // What is tested: A window with a backend that records add_font(): its
   // first frame with a default text system of the fonts 1 and 2 that
   // loads font 9 as it shapes the label of a BStringView, as a fallback; a
   // second frame, and a frame after the default has been replaced by one

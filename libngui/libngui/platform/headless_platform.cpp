@@ -123,8 +123,8 @@ void HeadlessWindow::hide() {
 
 void HeadlessWindow::move_to(gfx::Point where) {
   std::scoped_lock lock(lock_);
-  frame_ = {where.x, where.y, where.x + frame_.Width(),
-            where.y + frame_.Height()};
+  frame_ = {where.x, where.y, where.x + frame_.width(),
+            where.y + frame_.height()};
 }
 
 void HeadlessWindow::resize_to(gfx::Size size) {
@@ -145,10 +145,10 @@ gfx::Rect HeadlessWindow::frame() const {
 
 float HeadlessWindow::scale() const { return scale_; }
 
-gfx::NativeWindow HeadlessWindow::native() const {
+gfx::extension::NativeWindow HeadlessWindow::native() const {
   std::scoped_lock lock(lock_);
-  gfx::NativeWindow native;
-  native.size = {frame_.Width(), frame_.Height()};
+  gfx::extension::NativeWindow native;
+  native.size = {frame_.width(), frame_.height()};
   native.scale = scale_;
   return native;
 }
@@ -186,7 +186,7 @@ void HeadlessWindow::activate() {
 }
 
 std::expected<void, Error> HeadlessWindow::present(
-    const gfx::CpuPixels& pixels, std::span<const gfx::IntRect>) {
+    const gfx::extension::CpuPixels& pixels, std::span<const gfx::IntRect>) {
   auto frame = std::make_shared<PresentedFrame>();
   frame->width = pixels.width;
   frame->height = pixels.height;

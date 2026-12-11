@@ -45,7 +45,7 @@ class StubLook : public look::ControlLook {
                          const gfx::Color&, look::ControlStateFlags,
                          look::BorderFlags) const override {
     Record("DrawButtonFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_button_frame(look::DrawContext&, gfx::Rect& rect, float,
@@ -53,7 +53,7 @@ class StubLook : public look::ControlLook {
                          look::ControlStateFlags,
                          look::BorderFlags) const override {
     Record("DrawButtonFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_button_frame(look::DrawContext&, gfx::Rect& rect, float, float,
@@ -61,7 +61,7 @@ class StubLook : public look::ControlLook {
                          look::ControlStateFlags,
                          look::BorderFlags) const override {
     Record("DrawButtonFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_button_background(look::DrawContext&, gfx::Rect&, const gfx::Color&,
@@ -94,7 +94,7 @@ class StubLook : public look::ControlLook {
                              look::ControlStateFlags,
                              look::BorderFlags) const override {
     Record("DrawMenuFieldFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_menu_field_frame(look::DrawContext&, gfx::Rect& rect, float,
@@ -102,7 +102,7 @@ class StubLook : public look::ControlLook {
                              look::ControlStateFlags,
                              look::BorderFlags) const override {
     Record("DrawMenuFieldFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_menu_field_frame(look::DrawContext&, gfx::Rect& rect, float, float,
@@ -110,7 +110,7 @@ class StubLook : public look::ControlLook {
                              look::ControlStateFlags,
                              look::BorderFlags) const override {
     Record("DrawMenuFieldFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_menu_field_background(look::DrawContext&, gfx::Rect&,
@@ -181,7 +181,7 @@ class StubLook : public look::ControlLook {
                               look::ControlStateFlags,
                               look::BorderFlags) const override {
     Record("DrawScrollViewFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_arrow_shape(look::DrawContext&, gfx::Rect&, const gfx::Color&,
@@ -266,7 +266,7 @@ class StubLook : public look::ControlLook {
   void draw_group_frame(look::DrawContext&, gfx::Rect& rect, const gfx::Color&,
                         look::BorderFlags) const override {
     Record("DrawGroupFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_text_control_border(look::DrawContext&, gfx::Rect&,
@@ -338,7 +338,7 @@ class StubLook : public look::ControlLook {
                       look::ControlStateFlags, look::BorderFlags, BBorderStyle,
                       look::Border) const override {
     Record("DrawTabFrame");
-    rect.InsetBy(1, 1);
+    rect.inset_by(1, 1);
   }
 
   void draw_scroll_bar_button(look::DrawContext&, gfx::Rect, const gfx::Color&,

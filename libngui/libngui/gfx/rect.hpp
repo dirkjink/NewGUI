@@ -35,30 +35,30 @@ struct NGUI_EXPORT Rect {
   float x1; /*!< Right edge, exclusive. */
   float y1; /*!< Bottom edge, exclusive. */
 
-  static constexpr Rect FromSize(Point origin, gfx::Size size);
+  static constexpr Rect from_size(Point origin, gfx::Size size);
   /*!< The rectangle at \a origin with the extent \a size. */
 
   constexpr bool operator==(const Rect& other) const = default;
   /*!< Exact comparison of all four edges. */
 
-  constexpr float Width() const;
+  constexpr float width() const;
   /*!< `x1 - x0`; zero or negative if empty. */
-  constexpr float Height() const;
+  constexpr float height() const;
   /*!< `y1 - y0`; zero or negative if empty. */
-  constexpr gfx::Size Size() const;
+  constexpr gfx::Size size() const;
   /*!< Width and height. */
-  constexpr Point LeftTop() const;
+  constexpr Point left_top() const;
   /*!< The inclusive corner `(x0, y0)`. */
-  constexpr bool IsEmpty() const;
+  constexpr bool is_empty() const;
   /*!< Covers no point: `!(x0 < x1 && y0 < y1)`. */
-  bool IsFinite() const;
+  bool is_finite() const;
   /*!< No edge is NaN or infinite. */
 
-  constexpr bool Contains(Point point) const;
+  constexpr bool contains(Point point) const;
   /*!< `x0 <= x < x1` and `y0 <= y < y1`. */
-  constexpr bool Contains(const Rect& other) const;
+  constexpr bool contains(const Rect& other) const;
   /*!< \a other is empty or lies completely inside. */
-  constexpr bool Intersects(const Rect& other) const;
+  constexpr bool intersects(const Rect& other) const;
   /*!< Both share at least one point; touching edges do not. */
 
   constexpr Rect operator&(const Rect& other) const;
@@ -67,63 +67,63 @@ struct NGUI_EXPORT Rect {
   /*!< The smallest rectangle containing both; an empty
        operand is ignored. */
 
-  constexpr void OffsetBy(float dx, float dy);
+  constexpr void offset_by(float dx, float dy);
   /*!< Moves the rectangle by `(dx, dy)`. */
-  constexpr void OffsetBy(Point delta);
+  constexpr void offset_by(Point delta);
   /*!< Moves the rectangle by \a delta. */
-  constexpr void OffsetTo(Point origin);
-  /*!< Moves the rectangle so that LeftTop() is \a origin. */
-  constexpr void InsetBy(float dx, float dy);
+  constexpr void offset_to(Point origin);
+  /*!< Moves the rectangle so that left_top() is \a origin. */
+  constexpr void inset_by(float dx, float dy);
   /*!< Moves the left and right edges inwards by \a dx, top
        and bottom by \a dy. */
 
-  [[nodiscard]] constexpr Rect OffsetByCopy(float dx, float dy) const;
+  [[nodiscard]] constexpr Rect offset_by_copy(float dx, float dy) const;
   /*!< A copy moved by `(dx, dy)`. */
-  [[nodiscard]] constexpr Rect OffsetByCopy(Point delta) const;
+  [[nodiscard]] constexpr Rect offset_by_copy(Point delta) const;
   /*!< A copy moved by \a delta. */
-  [[nodiscard]] constexpr Rect OffsetToCopy(Point origin) const;
-  /*!< A copy moved so that LeftTop() is \a origin. */
-  [[nodiscard]] constexpr Rect InsetByCopy(float dx, float dy) const;
-  /*!< A copy inset by `(dx, dy)`, see InsetBy(). */
+  [[nodiscard]] constexpr Rect offset_to_copy(Point origin) const;
+  /*!< A copy moved so that left_top() is \a origin. */
+  [[nodiscard]] constexpr Rect inset_by_copy(float dx, float dy) const;
+  /*!< A copy inset by `(dx, dy)`, see inset_by(). */
 
-  [[nodiscard]] Rect Rounded() const;
+  [[nodiscard]] Rect rounded() const;
   /*!< Every edge rounded to the nearest whole number,
        `floor(v + 0.5)` (specification 4.4 and 7). */
 };
 
-constexpr Rect Rect::FromSize(Point origin, gfx::Size size) {
+constexpr Rect Rect::from_size(Point origin, gfx::Size size) {
   return {origin.x, origin.y, origin.x + size.w, origin.y + size.h};
 }
 
-constexpr float Rect::Width() const { return x1 - x0; }
+constexpr float Rect::width() const { return x1 - x0; }
 
-constexpr float Rect::Height() const { return y1 - y0; }
+constexpr float Rect::height() const { return y1 - y0; }
 
-constexpr gfx::Size Rect::Size() const { return {Width(), Height()}; }
+constexpr gfx::Size Rect::size() const { return {width(), height()}; }
 
-constexpr Point Rect::LeftTop() const { return {x0, y0}; }
+constexpr Point Rect::left_top() const { return {x0, y0}; }
 
-constexpr bool Rect::IsEmpty() const { return !(x0 < x1 && y0 < y1); }
+constexpr bool Rect::is_empty() const { return !(x0 < x1 && y0 < y1); }
 
-inline bool Rect::IsFinite() const {
+inline bool Rect::is_finite() const {
   return std::isfinite(x0) && std::isfinite(y0) && std::isfinite(x1) &&
          std::isfinite(y1);
 }
 
-constexpr bool Rect::Contains(Point point) const {
+constexpr bool Rect::contains(Point point) const {
   return point.x >= x0 && point.x < x1 && point.y >= y0 && point.y < y1;
 }
 
-constexpr bool Rect::Contains(const Rect& other) const {
-  if (other.IsEmpty()) {
+constexpr bool Rect::contains(const Rect& other) const {
+  if (other.is_empty()) {
     return true;
   }
 
   return other.x0 >= x0 && other.x1 <= x1 && other.y0 >= y0 && other.y1 <= y1;
 }
 
-constexpr bool Rect::Intersects(const Rect& other) const {
-  return !(*this & other).IsEmpty();
+constexpr bool Rect::intersects(const Rect& other) const {
+  return !(*this & other).is_empty();
 }
 
 constexpr Rect Rect::operator&(const Rect& other) const {
@@ -132,10 +132,10 @@ constexpr Rect Rect::operator&(const Rect& other) const {
 }
 
 constexpr Rect Rect::operator|(const Rect& other) const {
-  if (other.IsEmpty()) {
+  if (other.is_empty()) {
     return *this;
   }
-  if (IsEmpty()) {
+  if (is_empty()) {
     return other;
   }
 
@@ -143,49 +143,49 @@ constexpr Rect Rect::operator|(const Rect& other) const {
           (std::max)(x1, other.x1), (std::max)(y1, other.y1)};
 }
 
-constexpr void Rect::OffsetBy(float dx, float dy) {
+constexpr void Rect::offset_by(float dx, float dy) {
   x0 += dx;
   y0 += dy;
   x1 += dx;
   y1 += dy;
 }
 
-constexpr void Rect::OffsetBy(Point delta) { OffsetBy(delta.x, delta.y); }
+constexpr void Rect::offset_by(Point delta) { offset_by(delta.x, delta.y); }
 
-constexpr void Rect::OffsetTo(Point origin) {
-  OffsetBy(origin.x - x0, origin.y - y0);
+constexpr void Rect::offset_to(Point origin) {
+  offset_by(origin.x - x0, origin.y - y0);
 }
 
-constexpr void Rect::InsetBy(float dx, float dy) {
+constexpr void Rect::inset_by(float dx, float dy) {
   x0 += dx;
   y0 += dy;
   x1 -= dx;
   y1 -= dy;
 }
 
-constexpr Rect Rect::OffsetByCopy(float dx, float dy) const {
+constexpr Rect Rect::offset_by_copy(float dx, float dy) const {
   Rect copy = *this;
-  copy.OffsetBy(dx, dy);
+  copy.offset_by(dx, dy);
   return copy;
 }
 
-constexpr Rect Rect::OffsetByCopy(Point delta) const {
-  return OffsetByCopy(delta.x, delta.y);
+constexpr Rect Rect::offset_by_copy(Point delta) const {
+  return offset_by_copy(delta.x, delta.y);
 }
 
-constexpr Rect Rect::OffsetToCopy(Point origin) const {
+constexpr Rect Rect::offset_to_copy(Point origin) const {
   Rect copy = *this;
-  copy.OffsetTo(origin);
+  copy.offset_to(origin);
   return copy;
 }
 
-constexpr Rect Rect::InsetByCopy(float dx, float dy) const {
+constexpr Rect Rect::inset_by_copy(float dx, float dy) const {
   Rect copy = *this;
-  copy.InsetBy(dx, dy);
+  copy.inset_by(dx, dy);
   return copy;
 }
 
-inline Rect Rect::Rounded() const {
+inline Rect Rect::rounded() const {
   return {std::floor(x0 + 0.5f), std::floor(y0 + 0.5f), std::floor(x1 + 0.5f),
           std::floor(y1 + 0.5f)};
 }

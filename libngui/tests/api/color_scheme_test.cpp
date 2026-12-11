@@ -43,9 +43,9 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 
 gfx::Color Rgb(int red, int green, int blue) {
-  return gfx::Color::FromRgba8(static_cast<std::uint8_t>(red),
-                               static_cast<std::uint8_t>(green),
-                               static_cast<std::uint8_t>(blue), 255);
+  return gfx::Color::from_rgba8(static_cast<std::uint8_t>(red),
+                                static_cast<std::uint8_t>(green),
+                                static_cast<std::uint8_t>(blue), 255);
 }
 
 TEST(ColorSchemeTest, TheDarkColorsAreHaikus) {

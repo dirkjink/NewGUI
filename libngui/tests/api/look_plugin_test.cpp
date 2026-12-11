@@ -40,7 +40,7 @@ std::filesystem::path Plugin(const std::string& name) {
 // draw_button_frame() (the plugin's StubLook shrinks it by 1).
 gfx::Rect FrameLeft(const look::ControlLook& look) {
   gfx::Canvas canvas({0, 0, 100, 40});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const test::FixedTextSystem text;
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};

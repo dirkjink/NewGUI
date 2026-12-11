@@ -159,10 +159,10 @@ std::unique_ptr<BMessage> NotifyMessage(BNotificationType type) {
 
 // The icon of \a type at \a side pixels, as Haiku's Tracker finds it, or
 // nullptr (no renderer or no icon directory).
-std::shared_ptr<const BBitmap> TypeIcon(std::string_view type, float side) {
-  auto icon = std::make_shared<BBitmap>(gfx::Rect{0, 0, side, side},
-                                        BColorSpace::RGBA32);
-  if (!BIconUtils::GetTypeIcon(BMimeType(type), icon.get()).has_value()) {
+std::shared_ptr<const gfx::Bitmap> TypeIcon(std::string_view type, float side) {
+  auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, side, side},
+                                            gfx::ColorSpace::rgba32);
+  if (!gfx::IconUtils::get_type_icon(BMimeType(type), icon.get()).has_value()) {
     return nullptr;
   }
   return icon;
@@ -172,13 +172,13 @@ std::shared_ptr<const BBitmap> TypeIcon(std::string_view type, float side) {
 // column: the indentation of the rows in folders then moves both.
 class IconNameField : public BStringField {
  public:
-  IconNameField(std::string_view name, std::shared_ptr<const BBitmap> icon)
+  IconNameField(std::string_view name, std::shared_ptr<const gfx::Bitmap> icon)
       : BStringField(name), fIcon(std::move(icon)) {}
 
-  const BBitmap* Icon() const { return fIcon.get(); }
+  const gfx::Bitmap* Icon() const { return fIcon.get(); }
 
  private:
-  std::shared_ptr<const BBitmap> fIcon;
+  std::shared_ptr<const gfx::Bitmap> fIcon;
 };
 
 class IconNameColumn : public BStringColumn {
@@ -190,12 +190,12 @@ class IconNameColumn : public BStringColumn {
     constexpr float side = 16;
     if (const auto* named = dynamic_cast<IconNameField*>(field);
         named != nullptr && named->Icon() != nullptr) {
-      const gfx::Rect pixels = named->Icon()->Bounds();
+      const gfx::Rect pixels = named->Icon()->bounds();
       const float x = rect.x0 + kTextMargin;
-      const float y = std::round(rect.y0 + (rect.Height() - side) / 2);
-      context.canvas.DrawImage(named->Icon()->Image(),
-                               {0, 0, pixels.Width(), pixels.Height()},
-                               {x, y, x + side, y + side});
+      const float y = std::round(rect.y0 + (rect.height() - side) / 2);
+      context.canvas.draw_image(named->Icon()->image(),
+                                {0, 0, pixels.width(), pixels.height()},
+                                {x, y, x + side, y + side});
     }
     rect.x0 += side + kTextMargin;
     BStringColumn::DrawField(field, owner, context, rect, textColor);
@@ -251,12 +251,12 @@ class IconSheet : public BView {
     for (const float side : {16.0f, 32.0f, kLargest}) {
       float x = kGap;
       for (const std::string_view name : kNames) {
-        const BBitmap* icon = _Icon(name, side);
+        const gfx::Bitmap* icon = _Icon(name, side);
         if (icon != nullptr) {
-          const gfx::Rect pixels = icon->Bounds();
-          context.canvas.DrawImage(icon->Image(),
-                                   {0, 0, pixels.Width(), pixels.Height()},
-                                   {x, y, x + side, y + side});
+          const gfx::Rect pixels = icon->bounds();
+          context.canvas.draw_image(icon->image(),
+                                    {0, 0, pixels.width(), pixels.height()},
+                                    {x, y, x + side, y + side});
         }
         x += kLargest + kGap;
       }
@@ -272,14 +272,14 @@ class IconSheet : public BView {
       "Notify_Notice", "Notify_Achtung", "Notify_Danger",   "Folder_generic",
       "File_PDF",      "App_Generic_2",  "flags/DE Germany"};
 
-  const BBitmap* _Icon(std::string_view name, float side) {
+  const gfx::Bitmap* _Icon(std::string_view name, float side) {
     const std::string key = std::string(name) + "@" + std::to_string(side);
     auto found = fIcons.find(key);
     if (found == fIcons.end()) {
       const float pixels = std::ceil(side * fScale);
-      auto icon = std::make_unique<BBitmap>(gfx::Rect{0, 0, pixels, pixels},
-                                            BColorSpace::RGBA32);
-      if (!BIconUtils::GetSystemIcon(name, icon.get()).has_value()) {
+      auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, pixels, pixels},
+                                                gfx::ColorSpace::rgba32);
+      if (!gfx::IconUtils::get_system_icon(name, icon.get()).has_value()) {
         icon.reset();
       }
       found = fIcons.emplace(key, std::move(icon)).first;
@@ -287,7 +287,7 @@ class IconSheet : public BView {
     return found->second.get();
   }
 
-  std::map<std::string, std::unique_ptr<BBitmap>> fIcons;
+  std::map<std::string, std::unique_ptr<gfx::Bitmap>> fIcons;
   float fScale = 1;
 };
 
@@ -521,7 +521,8 @@ class CounterWindow : public BWindow {
     auto optionsMenu = std::make_unique<BMenu>(B_TRANSLATE("Options"));
     auto blending = std::make_unique<BMenuItem>(
         B_TRANSLATE("Linear blending"), std::make_unique<BMessage>(kBlending));
-    blending->SetMarked(BApplication::Blending() == gfx::Blending::Linear);
+    blending->SetMarked(BApplication::Blending() ==
+                        gfx::extension::Blending::linear);
     fBlending = blending.get();
     optionsMenu->AddItem(std::move(blending));
     auto menuBar = std::make_unique<BMenuBar>("menu bar");
@@ -755,8 +756,8 @@ class CounterWindow : public BWindow {
       // every window blends anew, the icons stay as Haiku draws them
       const bool linear = !fBlending->IsMarked();
       fBlending->SetMarked(linear);
-      BApplication::SetBlending(linear ? gfx::Blending::Linear
-                                       : gfx::Blending::Encoded);
+      BApplication::SetBlending(linear ? gfx::extension::Blending::linear
+                                       : gfx::extension::Blending::encoded);
       return;
     }
     if (message->what == kNotify) {
@@ -835,7 +836,7 @@ class CounterWindow : public BWindow {
         page->AddChild(std::make_unique<BColorControl>(
             gfx::Point{10, 10}, BColorControlLayout::Cells32x8, 8.0f, "color",
             std::make_unique<BMessage>(kColor))));
-    fColor->SetValue(gfx::Color::FromRgba8(51, 102, 152));
+    fColor->SetValue(gfx::Color::from_rgba8(51, 102, 152));
     const float below = fColor->Frame().y1 + 10;
     fPalette =
         static_cast<BCheckBox*>(page->AddChild(std::make_unique<BCheckBox>(
@@ -857,17 +858,17 @@ class CounterWindow : public BWindow {
     // a green light while the sound is on, a red one while muted
     const auto lamp = [](gfx::Color fill, gfx::Color light) {
       gfx::Canvas canvas({0, 0, 32, 32});
-      canvas.FillRRect({{1, 1, 31, 31}, gfx::Radii::Uniform(6)},
-                       gfx::Paint{.color = fill});
-      canvas.FillEllipse({10, 10, 22, 22}, gfx::Paint{.color = light});
-      return BPicture(canvas.Finish());
+      canvas.fill_rrect({{1, 1, 31, 31}, gfx::Radii::uniform(6)},
+                        gfx::Paint{.color = fill});
+      canvas.fill_ellipse({10, 10, 22, 22}, gfx::Paint{.color = light});
+      return gfx::Picture(canvas.finish());
     };
     auto mute = std::make_unique<BPictureButton>(
         gfx::Rect{275, mixerTop + 24, 307, mixerTop + 56}, "mute",
-        lamp(gfx::Color::FromRgba8(90, 90, 90),
-             gfx::Color::FromRgba8(110, 220, 90)),
-        lamp(gfx::Color::FromRgba8(150, 30, 30),
-             gfx::Color::FromRgba8(255, 120, 100)),
+        lamp(gfx::Color::from_rgba8(90, 90, 90),
+             gfx::Color::from_rgba8(110, 220, 90)),
+        lamp(gfx::Color::from_rgba8(150, 30, 30),
+             gfx::Color::from_rgba8(255, 120, 100)),
         std::make_unique<BMessage>(kMute), BPictureButtonBehavior::TwoState);
     mute->SetAccessibleName(B_TRANSLATE("Mute"));
     (void)page->AddChild(std::move(mute));
@@ -881,7 +882,7 @@ class CounterWindow : public BWindow {
       auto well = std::make_unique<BColorWell>(
           gfx::Rect{330, top, 410, top + 28}, names[index],
           std::make_unique<BMessage>(kWell), styles[index]);
-      well->SetColor(gfx::Color::FromRgba8(51, 102, 152));
+      well->SetColor(gfx::Color::from_rgba8(51, 102, 152));
       well->SetAccessibleName(B_TRANSLATE("Color"));
       (void)page->AddChild(std::move(well));
     }
@@ -982,7 +983,7 @@ class CounterWindow : public BWindow {
       font.set_size(20);
       fNotes->SetFontAndColor(&font, text::FontMode::size);
     } else {
-      const gfx::Color red = gfx::Color::FromRgba8(200, 0, 0);
+      const gfx::Color red = gfx::Color::from_rgba8(200, 0, 0);
       fNotes->SetFontAndColor(nullptr, text::FontModeFlags{}, &red);
     }
   }
@@ -1003,10 +1004,10 @@ class DemoApp : public BApplication {
 };
 
 int Main(int argc, char** argv) {
-  gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
 #ifdef NGUI_DEMO_WITH_BLEND2D
   // the second backend: NGUI_BACKEND=blend2d draws with it
-  gfx::Blend2DBackend::Register(gfx::BackendRegistry::Default());
+  gfx::Blend2DBackend::add_to_registry(gfx::BackendRegistry::get_default());
 #endif
   // The text system of all windows; it lives until the end of main(). The
   // bundled fonts, with the system's (fontconfig, DirectWrite) for what
@@ -1025,14 +1026,14 @@ int Main(int argc, char** argv) {
   // NewGUI from icons/haiku beside the executable
   // (libngui/data/icons/haiku/svg).
   const svg::LunaSvgRenderer icons;
-  VectorIconRenderer::SetDefault(&icons);
+  gfx::VectorIconRenderer::set_default(&icons);
   if (argc > 0) {
     const std::string executable(argv[0]);
     const std::filesystem::path directory =
         std::filesystem::path(
             std::u8string(executable.begin(), executable.end()))
             .parent_path();
-    BIconUtils::SetSystemIconDirectory(directory / "icons" / "haiku");
+    gfx::IconUtils::set_system_icon_directory(directory / "icons" / "haiku");
   }
   // SDL3, or the platform NGUI_PLATFORM names (headless for tests)
   (void)platform::SdlPlatform::add_to_registry(
@@ -1043,7 +1044,7 @@ int Main(int argc, char** argv) {
     return 1;
   }
   const int result = app.Run();
-  VectorIconRenderer::SetDefault(nullptr);
+  gfx::VectorIconRenderer::set_default(nullptr);
   text::TextSystem::set_default(nullptr);
   return result;
 }

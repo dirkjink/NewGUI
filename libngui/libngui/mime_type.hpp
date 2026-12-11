@@ -16,7 +16,9 @@
 
 namespace ngui {
 
-class BBitmap;
+namespace gfx {
+class Bitmap;
+}
 
 /*! A MIME type, "supertype/subtype" or a supertype alone (Haiku's
     BMimeType), with what Haiku's MIME database says of it: a short
@@ -24,7 +26,7 @@ class BBitmap;
 
     The database is Haiku's own (src/data/mime_db), built into the library
     (177 types); the icons are Haiku's, from the icon directory
-    (BIconUtils::SetSystemIconDirectory()).
+    (IconUtils::set_system_icon_directory()).
 
     Differences to Haiku: the database is fixed, there is no registrar:
     nothing is installed, deleted, set or watched, and there are no preferred
@@ -68,10 +70,10 @@ class NGUI_EXPORT BMimeType {
   /*!< META:S:DESC ("PNG image"), empty if none. */
   std::vector<std::string> FileExtensions() const;
   /*!< The extensions without the dot ("png"). */
-  std::expected<void, Error> GetIcon(BBitmap* icon) const;
+  std::expected<void, Error> GetIcon(gfx::Bitmap* icon) const;
   /*!< Draws the type's own icon into all of \a icon
-       (BIconUtils::GetVectorIcon()); NotFound for a type
-       without one. BIconUtils::GetTypeIcon() falls back
+       (IconUtils::get_vector_icon()); NotFound for a type
+       without one. IconUtils::get_type_icon() falls back
        as Tracker does. */
 
   static bool IsValid(std::string_view type);

@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The rounded clip (Canvas::ClipRRect(), specification 7.1): recorded with
-// the clip region, kept by Save() and Restore(), serialized, dumped and
+// The rounded clip (Canvas::clip_rrect(), specification 7.1): recorded with
+// the clip region, kept by save() and restore(), serialized, dumped and
 // exported to SVG.
 
 #include <libngui/gfx/canvas.hpp>
@@ -31,7 +31,7 @@ const Paint kRed{.color = {1, 0, 0, 1}};
 TEST(ClipRRectTest, TheCanvasRecordsTheShapeWithTheRegion) {
   // What is tested: A canvas of 100 x 100, translated by (5, 5), clipped to
   //   a rounded rectangle (0, 0, 40, 30) with radius 8; a rectangle filled
-  //   in it, then after Restore() another; and one under a second, empty
+  //   in it, then after restore() another; and one under a second, empty
   //   rounded clip.
   // Success criteria: The first fill's clip region is the rounded
   //   rectangle's bounds, translated (5, 5, 45, 35), its clip shape the
@@ -45,40 +45,40 @@ TEST(ClipRRectTest, TheCanvasRecordsTheShapeWithTheRegion) {
   Canvas canvas({0, 0, 100, 100});
 
   // When
-  canvas.Save();
-  canvas.Translate(5, 5);
-  canvas.ClipRRect({{0, 0, 40, 30}, Radii::Uniform(8)});
-  canvas.FillRect({0, 0, 100, 100}, kRed);
-  canvas.Restore();
-  canvas.FillRect({0, 0, 10, 10}, kRed);
-  canvas.Save();
-  canvas.ClipRRect({{20, 20, 20, 40}, Radii::Uniform(4)});
-  canvas.FillRect({0, 0, 100, 100}, kRed);
-  canvas.Restore();
-  const DisplayListRef list = canvas.Finish();
+  canvas.save();
+  canvas.translate(5, 5);
+  canvas.clip_rrect({{0, 0, 40, 30}, Radii::uniform(8)});
+  canvas.fill_rect({0, 0, 100, 100}, kRed);
+  canvas.restore();
+  canvas.fill_rect({0, 0, 10, 10}, kRed);
+  canvas.save();
+  canvas.clip_rrect({{20, 20, 20, 40}, Radii::uniform(4)});
+  canvas.fill_rect({0, 0, 100, 100}, kRed);
+  canvas.restore();
+  const DisplayListRef list = canvas.finish();
 
   // Then
-  ASSERT_EQ(list->OpCount(), 2u);
-  auto op = list->Ops().begin();
-  const std::uint32_t first = (*op).ClipIndex();
+  ASSERT_EQ(list->op_count(), 2u);
+  auto op = list->ops().begin();
+  const std::uint32_t first = (*op).clip_index();
   ++op;
-  const std::uint32_t second = (*op).ClipIndex();
-  ASSERT_EQ(list->Clip(first).size(), 1u);
-  EXPECT_EQ(list->Clip(first)[0], (IntRect{5, 5, 45, 35}));
-  ASSERT_EQ(list->ClipShapes(first).size(), 1u);
-  EXPECT_EQ(list->ClipShapes(first)[0],
-            (RRect{{5, 5, 45, 35}, Radii::Uniform(8)}));
-  EXPECT_TRUE(list->ClipShapes(second).empty());
-  EXPECT_EQ(list->Clip(second)[0], (IntRect{0, 0, 100, 100}));
+  const std::uint32_t second = (*op).clip_index();
+  ASSERT_EQ(list->clip(first).size(), 1u);
+  EXPECT_EQ(list->clip(first)[0], (IntRect{5, 5, 45, 35}));
+  ASSERT_EQ(list->clip_shapes(first).size(), 1u);
+  EXPECT_EQ(list->clip_shapes(first)[0],
+            (RRect{{5, 5, 45, 35}, Radii::uniform(8)}));
+  EXPECT_TRUE(list->clip_shapes(second).empty());
+  EXPECT_EQ(list->clip(second)[0], (IntRect{0, 0, 100, 100}));
 }
 
 // A list of 100 x 100 with a red fill under the rounded clip (10, 10, 60,
 // 50) of radius 12.
 DisplayListRef RoundedList() {
   Canvas canvas({0, 0, 100, 100});
-  canvas.ClipRRect({{10, 10, 60, 50}, Radii::Uniform(12)});
-  canvas.FillRect({0, 0, 100, 100}, kRed);
-  return canvas.Finish();
+  canvas.clip_rrect({{10, 10, 60, 50}, Radii::uniform(12)});
+  canvas.fill_rect({0, 0, 100, 100}, kRed);
+  return canvas.finish();
 }
 
 TEST(ClipRRectTest, TheShapeIsSerializedDumpedAndExported) {
@@ -95,7 +95,7 @@ TEST(ClipRRectTest, TheShapeIsSerializedDumpedAndExported) {
   //
   // Given
   const DisplayListRef list = RoundedList();
-  std::vector<std::byte> bytes = list->Serialize();
+  std::vector<std::byte> bytes = list->serialize();
   std::vector<std::byte> damaged = bytes;
   // header 48, the clip's count 4 and rectangle 16, its shape count 4,
   // then the shape: rect 16, radii tl at 16
@@ -104,16 +104,16 @@ TEST(ClipRRectTest, TheShapeIsSerializedDumpedAndExported) {
   const ngui::test::FixedTextSystem text;
 
   // When
-  const auto restored = DisplayList::Deserialize(bytes);
-  const auto rejected = DisplayList::Deserialize(damaged);
-  const std::string dump = DumpText(*list);
-  const auto svg = ExportSvg(*list, list->Bounds(), {}, &text);
+  const auto restored = DisplayList::deserialize(bytes);
+  const auto rejected = DisplayList::deserialize(damaged);
+  const std::string dump = dump_text(*list);
+  const auto svg = export_svg(*list, list->bounds(), {}, &text);
 
   // Then
   ASSERT_TRUE(restored.has_value()) << restored.error().message;
-  EXPECT_EQ((*restored)->Serialize(), bytes);
-  ASSERT_EQ((*restored)->ClipShapes(0).size(), 1u);
-  EXPECT_EQ((*restored)->ClipShapes(0)[0], list->ClipShapes(0)[0]);
+  EXPECT_EQ((*restored)->serialize(), bytes);
+  ASSERT_EQ((*restored)->clip_shapes(0).size(), 1u);
+  EXPECT_EQ((*restored)->clip_shapes(0)[0], list->clip_shapes(0)[0]);
   EXPECT_FALSE(rejected.has_value());
   EXPECT_NE(
       dump.find("clip [10 10 60 50] rrect=[10 10 60 50] radii=(12 12 12 12)"),

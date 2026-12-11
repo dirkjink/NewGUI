@@ -112,12 +112,13 @@ class PbufferContext {
 
   // The window a backend sees: no native handles, the pbuffer's size and
   // eglGetProcAddress() for the functions of OpenGL.
-  static NativeWindow Window(float width, float height, float scale) {
-    NativeWindow window;
+  static gfx::extension::NativeWindow Window(float width, float height,
+                                             float scale) {
+    gfx::extension::NativeWindow window;
     window.size = {width / scale, height / scale};
     window.scale = scale;
-    window.glProcAddress = [](const char* name) {
-      return reinterpret_cast<NativeWindow::GlFunction>(
+    window.gl_proc_address = [](const char* name) {
+      return reinterpret_cast<gfx::extension::NativeWindow::GlFunction>(
           eglGetProcAddress(name));
     };
     return window;
@@ -173,23 +174,24 @@ Image ReadFramebuffer(int width, int height) {
                 stride,
                 topDown.begin() + static_cast<std::ptrdiff_t>(stride) * y);
   }
-  return Image::from_cpu_pixels(
-      {width, height, stride, PixelFormat::Rgba8Premul, topDown});
+  return Image::from_cpu_pixels({width, height, stride,
+                                 gfx::extension::PixelFormat::rgba8_premul,
+                                 topDown});
 }
 
 // \a list rendered by \a backend into its GPU surface \a surface: the
 // framebuffer as a window would show it; with \a readBack what the surface
 // reads back.
-Image RenderOnGpu(SkiaBackend& backend, Surface& surface,
+Image RenderOnGpu(SkiaBackend& backend, gfx::extension::Surface& surface,
                   const DisplayList& list, Image* readBack = nullptr) {
-  backend.BeginFrame(surface, {1, 1, 1, 1});
-  backend.Render(list, {-list.Bounds().x0, -list.Bounds().y0});
-  backend.EndFrame(surface);
+  backend.begin_frame(surface, {1, 1, 1, 1});
+  backend.render(list, {-list.bounds().x0, -list.bounds().y0});
+  backend.end_frame(surface);
   if (readBack != nullptr) {
-    const std::optional<CpuPixels> pixels = surface.Pixels();
+    const std::optional<gfx::extension::CpuPixels> pixels = surface.pixels();
     *readBack = pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
   }
-  const Size device = surface.DeviceSize();
+  const Size device = surface.device_size();
   return ReadFramebuffer(static_cast<int>(device.w),
                          static_cast<int>(device.h));
 }
@@ -201,9 +203,9 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
   // scale 1 and 2, its framebuffer read with glReadPixels() and through
   // the surface, against the same rendered on a CPU raster surface.
   // Success criteria: The backend reports GPU surfaces and makes one of
-  // kind Gpu over the context's framebuffer, of the window's size in
+  // kind gpu over the context's framebuffer, of the window's size in
   // device pixels. The framebuffer (as a window shows it, the right way
-  // up) equals what the surface reads back (Pixels()); each image looks
+  // up) equals what the surface reads back (pixels()); each image looks
   // like its CPU reference as two rasterizers' images do
   // (compare_rasterizers(), conformance level G, 21.2 and 21.4). Skipped
   // without EGL and OpenGL, or if Skia is built without OpenGL.
@@ -220,14 +222,14 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
       GTEST_SKIP() << "no OpenGL context of EGL";
     }
     SkiaBackend backend;
-    if (!backend.Capabilities().gpuSurfaces) {
+    if (!backend.capabilities().gpu_surfaces) {
       GTEST_SKIP() << "Skia is built without OpenGL";
     }
     SkiaBackend cpu;
-    const SurfaceRef surface = backend.CreateWindowSurface(
+    const gfx::extension::SurfaceRef surface = backend.create_window_surface(
         PbufferContext::Window(static_cast<float>(width),
                                static_cast<float>(height), scale),
-        SurfaceKind::Gpu);
+        gfx::extension::SurfaceKind::gpu);
     ASSERT_NE(surface, nullptr);
 
     for (const auto& look : {look::create_be_look(), look::create_haiku_look(),
@@ -246,9 +248,9 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
       EXPECT_TRUE(alike.passed) << look->info().id << " at scale " << scale
                                 << ": " << alike.describe();
     }
-    EXPECT_TRUE(backend.Capabilities().gpuSurfaces);
-    EXPECT_EQ(surface->Kind(), SurfaceKind::Gpu);
-    EXPECT_EQ(surface->DeviceSize(),
+    EXPECT_TRUE(backend.capabilities().gpu_surfaces);
+    EXPECT_EQ(surface->kind(), gfx::extension::SurfaceKind::gpu);
+    EXPECT_EQ(surface->device_size(),
               (Size{static_cast<float>(width), static_cast<float>(height)}));
   }
 }
@@ -256,7 +258,7 @@ TEST(SkiaGpuTest, TheGalleriesLookAsOnTheCpu) {
 TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
   // What is tested: Two lines of text in the bundled Noto Sans (plain and
   // bold, shaped by the text subsystem) and an image of 32 × 32 pixels
-  // (a color ramp, registered with ImageRegistry::Default()) drawn 1:1,
+  // (a color ramp, registered with ImageRegistry::get_default()) drawn 1:1,
   // enlarged to 64 × 48 and at half alpha, on 240 × 100, rendered by Skia
   // on a GPU surface at scale 1 and 2 (its framebuffer read with
   // glReadPixels()) and on a CPU raster surface.
@@ -275,19 +277,19 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
     ramp[i * 4 + 2] = 128;
     ramp[i * 4 + 3] = 255;
   }
-  ImageRegistry& registry = ImageRegistry::Default();
-  const ImageHandle image = *registry.Register({32, 32, 32 * 4, ramp});
+  ImageRegistry& registry = ImageRegistry::get_default();
+  const ImageHandle image = *registry.add({32, 32, 32 * 4, ramp});
   Canvas canvas({0, 0, 240, 100});
-  canvas.FillRect({0, 0, 240, 100}, {.color = {1, 1, 1, 1}});
+  canvas.fill_rect({0, 0, 240, 100}, {.color = {1, 1, 1, 1}});
   text->shape("Haiku's Interface Kit on the GPU", text::FontRole::plain)
       .draw(canvas, {4, 16}, {.color = {0, 0, 0, 1}});
   text->shape("Quick brown fox", text::FontRole::bold)
       .draw(canvas, {4, 36}, {.color = {0.2f, 0.2f, 0.6f, 1}});
-  canvas.DrawImage(image, {0, 0, 32, 32}, {4, 48, 36, 80});
-  canvas.DrawImage(image, {0, 0, 32, 32}, {44, 46, 108, 94});
-  canvas.DrawImage(image, {0, 0, 32, 32}, {116, 48, 148, 80}, 0.5f);
-  const DisplayListRef list = canvas.Finish();
-  registry.Release(image);
+  canvas.draw_image(image, {0, 0, 32, 32}, {4, 48, 36, 80});
+  canvas.draw_image(image, {0, 0, 32, 32}, {44, 46, 108, 94});
+  canvas.draw_image(image, {0, 0, 32, 32}, {116, 48, 148, 80}, 0.5f);
+  const DisplayListRef list = canvas.finish();
+  registry.release(image);
 
   for (const float scale : {1.0f, 2.0f}) {
     // Given
@@ -298,18 +300,18 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
       GTEST_SKIP() << "no OpenGL context of EGL";
     }
     SkiaBackend backend;
-    if (!backend.Capabilities().gpuSurfaces) {
+    if (!backend.capabilities().gpu_surfaces) {
       GTEST_SKIP() << "Skia is built without OpenGL";
     }
     SkiaBackend cpu;
     for (const text::FontFile& font : text->fonts()) {
-      ASSERT_TRUE(backend.AddFont(font.id, font.data));
-      ASSERT_TRUE(cpu.AddFont(font.id, font.data));
+      ASSERT_TRUE(backend.add_font(font.id, font.data));
+      ASSERT_TRUE(cpu.add_font(font.id, font.data));
     }
-    const SurfaceRef surface = backend.CreateWindowSurface(
+    const gfx::extension::SurfaceRef surface = backend.create_window_surface(
         PbufferContext::Window(static_cast<float>(width),
                                static_cast<float>(height), scale),
-        SurfaceKind::Gpu);
+        gfx::extension::SurfaceKind::gpu);
     ASSERT_NE(surface, nullptr);
 
     // When
@@ -326,11 +328,11 @@ TEST(SkiaGpuTest, TextAndImagesLookAsOnTheCpu) {
 
 TEST(SkiaGpuTest, TheGpuBlendsInLinearLightToo) {
   // What is tested: Black at half opacity over white on a GPU surface over
-  // an OpenGL context of EGL, with Blending::Linear, then Encoded, on the
+  // an OpenGL context of EGL, with Blending::linear, then encoded, on the
   // same surface; the framebuffer read with glReadPixels() and through
   // the surface.
-  // Success criteria: With Linear both show 188 (half the light in linear
-  // light, sRGB-encoded), with Encoded 128; the surface stays of kind Gpu.
+  // Success criteria: With linear both show 188 (half the light in linear
+  // light, sRGB-encoded), with encoded 128; the surface stays of kind gpu.
   // Skipped without EGL and OpenGL, or if Skia is built without OpenGL.
   // Why it matters: Windows that render on the GPU (phase G) must blend as
   // the application chose, as on the CPU (specification 24.1).
@@ -341,21 +343,21 @@ TEST(SkiaGpuTest, TheGpuBlendsInLinearLightToo) {
     GTEST_SKIP() << "no OpenGL context of EGL";
   }
   SkiaBackend backend;
-  if (!backend.Capabilities().gpuSurfaces) {
+  if (!backend.capabilities().gpu_surfaces) {
     GTEST_SKIP() << "Skia is built without OpenGL";
   }
-  const SurfaceRef surface = backend.CreateWindowSurface(
-      PbufferContext::Window(8, 8, 1), SurfaceKind::Gpu);
+  const gfx::extension::SurfaceRef surface = backend.create_window_surface(
+      PbufferContext::Window(8, 8, 1), gfx::extension::SurfaceKind::gpu);
   ASSERT_NE(surface, nullptr);
   Canvas canvas({0, 0, 8, 8});
-  canvas.FillRect({0, 0, 8, 8}, {.color = {0, 0, 0, 0.5f}});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({0, 0, 8, 8}, {.color = {0, 0, 0, 0.5f}});
+  const DisplayListRef list = canvas.finish();
 
   // When
-  backend.SetBlending(Blending::Linear);
+  backend.set_blending(gfx::extension::Blending::linear);
   Image linearBack;
   const Image linear = RenderOnGpu(backend, *surface, *list, &linearBack);
-  backend.SetBlending(Blending::Encoded);
+  backend.set_blending(gfx::extension::Blending::encoded);
   Image encodedBack;
   const Image encoded = RenderOnGpu(backend, *surface, *list, &encodedBack);
 
@@ -364,24 +366,27 @@ TEST(SkiaGpuTest, TheGpuBlendsInLinearLightToo) {
   EXPECT_NEAR(linearBack.at(4, 4).r, 188, 2);
   EXPECT_NEAR(encoded.at(4, 4).r, 128, 2);
   EXPECT_NEAR(encodedBack.at(4, 4).r, 128, 2);
-  EXPECT_EQ(surface->Kind(), SurfaceKind::Gpu);
+  EXPECT_EQ(surface->kind(), gfx::extension::SurfaceKind::gpu);
 }
 
 TEST(SkiaGpuTest, WithoutOpenGLThereIsNoGpuSurface) {
-  // What is tested: CreateWindowSurface() for SurfaceKind::Gpu with a
-  // window without glProcAddress.
+  // What is tested: create_window_surface() for SurfaceKind::gpu with a
+  // window without gl_proc_address.
   // Success criteria: nullptr: the caller falls back to a CPU surface.
   // Why it matters: The GPU is optional (phase G); a window without an
   // OpenGL context must not get a surface it cannot draw into.
   //
   // Given
   SkiaBackend backend;
-  NativeWindow window;
+  gfx::extension::NativeWindow window;
   window.size = {100, 50};
 
   // When / Then
-  EXPECT_EQ(backend.CreateWindowSurface(window, SurfaceKind::Gpu), nullptr);
-  EXPECT_NE(backend.CreateWindowSurface(window, SurfaceKind::CpuRaster),
+  EXPECT_EQ(
+      backend.create_window_surface(window, gfx::extension::SurfaceKind::gpu),
+      nullptr);
+  EXPECT_NE(backend.create_window_surface(
+                window, gfx::extension::SurfaceKind::cpu_raster),
             nullptr);
 }
 

@@ -68,11 +68,11 @@ BButton::BButton(gfx::Rect frame, std::string_view name, std::string_view label,
                  BViewFlags flags)
     : BControl(frame, name, label, std::move(message), resizingMode,
                flags | BViewFlag::WillDraw | BViewFlag::FullUpdateOnResize) {
-  fFrameHeight = Bounds().Height();
+  fFrameHeight = Bounds().height();
   // Resize to minimum height if needed
   const float minHeight = MinimumHeight();
-  if (Bounds().Height() < minHeight) {
-    ResizeTo(Bounds().Width(), minHeight);
+  if (Bounds().height() < minHeight) {
+    ResizeTo(Bounds().width(), minHeight);
   }
 }
 
@@ -122,11 +122,11 @@ void BButton::Draw(look::DrawContext& context) {
     look.draw_button_background(context, rect, base, flags);
   }
 
-  const BBitmap* icon = IconBitmap(
+  const gfx::Bitmap* icon = IconBitmap(
       Value() == kControlOff ? BIconState::Inactive : BIconState::Active,
       !IsEnabled());
   look.draw_label(
-      context, Label(), icon != nullptr ? icon->Image() : 0, rect, base, flags,
+      context, Label(), icon != nullptr ? icon->image() : 0, rect, base, flags,
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle},
       &text);
 }
@@ -136,7 +136,7 @@ void BButton::MouseDown(gfx::Point where) {
     return;
   }
 
-  if (fBehavior == BBehavior::PopUp && _PopUpRect().Contains(where)) {
+  if (fBehavior == BBehavior::PopUp && _PopUpRect().contains(where)) {
     if (fPopUpMessage != nullptr) {
       (void)BControl::Invoke(fPopUpMessage.get());
     }
@@ -173,8 +173,8 @@ void BButton::MessageReceived(BMessage* message) {
   // so that switching the look is like starting in it (18.7)
   if (message->what == kLookChanged && fFrameHeight.has_value()) {
     const float height = std::max(*fFrameHeight, MinimumHeight());
-    if (Bounds().Height() != height) {
-      ResizeTo(Bounds().Width(), height);
+    if (Bounds().height() != height) {
+      ResizeTo(Bounds().width(), height);
     }
   }
   BControl::MessageReceived(message);
@@ -269,7 +269,7 @@ void BButton::SetPopUpMessage(std::unique_ptr<BMessage> message) {
 
 void BButton::MouseMoved(gfx::Point where, BMouseTransit transit,
                          const BMessage* /* dragMessage*/) {
-  bool inside = (transit != BMouseTransit::Exited) && Bounds().Contains(where);
+  bool inside = (transit != BMouseTransit::Exited) && Bounds().contains(where);
   if (_SetFlag(FLAG_INSIDE, inside)) {
     Invalidate();
   }
@@ -293,7 +293,7 @@ void BButton::MouseUp(gfx::Point where) {
     return;
   }
 
-  if (Bounds().Contains(where)) {
+  if (Bounds().contains(where)) {
     if (fBehavior == BBehavior::Toggle) {
       SetValue(_Flag(FLAG_WAS_PRESSED) ? kControlOff : kControlOn);
     }
@@ -377,9 +377,9 @@ gfx::Size BButton::_ValidatePreferredSize() {
       width += std::ceil(detail::ViewText::Width(_OwnFont(), text, Label()));
     }
 
-    const BBitmap* icon = IconBitmap(BIconState::Inactive);
+    const gfx::Bitmap* icon = IconBitmap(BIconState::Inactive);
     if (icon != nullptr) {
-      width += icon->Bounds().Width();
+      width += icon->bounds().width();
     }
 
     if (hasLabel && icon != nullptr) {
@@ -404,7 +404,7 @@ gfx::Size BButton::_ValidatePreferredSize() {
     if (icon != nullptr) {
       // Haiku: the icon's inclusive height
       height =
-          std::max(height, icon->Bounds().Height() - 1 + minHorizontalMargins);
+          std::max(height, icon->bounds().height() - 1 + minHorizontalMargins);
     }
 
     // force some minimum width/height values
@@ -483,7 +483,7 @@ void BButton::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-std::expected<void, Error> BButton::SetIcon(const BBitmap* bitmap,
+std::expected<void, Error> BButton::SetIcon(const gfx::Bitmap* bitmap,
                                             BIconFlags flags) {
   return BControl::SetIcon(
       bitmap, flags | BIconFlag::CreateActive | BIconFlag::CreateDisabled);

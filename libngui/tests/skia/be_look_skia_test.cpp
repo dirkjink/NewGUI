@@ -26,7 +26,7 @@ using namespace ngui::test;
 DisplayListRef Button(look::ControlStateFlags flags) {
   const auto look = look::create_be_look();
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 100, 24});
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
@@ -35,7 +35,7 @@ DisplayListRef Button(look::ControlStateFlags flags) {
   gfx::Rect rect{0, 0, 100, 24};
   look->draw_button_frame(context, rect, panel, panel, flags);
   look->draw_button_background(context, rect, panel, flags);
-  return canvas.Finish();
+  return canvas.finish();
 }
 
 Rgba Gray(int value) { return {value, value, value, 255}; }

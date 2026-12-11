@@ -11,11 +11,9 @@
 #include <libngui/export.hpp>
 #include <libngui/gfx/export_backend.hpp>
 
-namespace ngui {
-namespace text {
+namespace ngui::text {
 class TextSystem;
-}
-}  // namespace ngui
+}  // namespace ngui::text
 
 namespace ngui::gfx {
 
@@ -45,21 +43,21 @@ class NGUI_EXPORT SvgExportBackend final : public ExportBackend {
   /*!< Glyphs from \a text (outlines, family names);
        TextSystem::get_default() if nullptr. */
 
-  Caps Capabilities() const override;
+  extension::Caps capabilities() const override;
   /*!< The core profile, Bézier paths and concave polygons. */
-  std::expected<void, Error> Export(const DisplayList& list, const Rect& bounds,
-                                    std::ostream& out,
-                                    const ExportOptions& options) override;
+  std::expected<void, Error> write(const DisplayList& list, const Rect& bounds,
+                                   std::ostream& out,
+                                   const ExportOptions& options) override;
   /*!< Writes \a list as SVG. */
 
  private:
-  const text::TextSystem* fText;
+  const text::TextSystem* text_;
 };
 
 /*! \a list as an SVG document of \a bounds, through SvgExportBackend with
     \a text (TextSystem::get_default() if nullptr). */
 NGUI_EXPORT
-std::expected<std::string, Error> ExportSvg(
+std::expected<std::string, Error> export_svg(
     const DisplayList& list, const Rect& bounds,
     const ExportOptions& options = {}, const text::TextSystem* text = nullptr);
 

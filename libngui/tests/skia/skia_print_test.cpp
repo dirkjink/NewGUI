@@ -51,9 +51,9 @@ std::span<const std::byte> Bytes(const std::string& text) {
 // A square of 100 × 100 logical pixels, red with a blue right half.
 gfx::DisplayListRef Square() {
   gfx::Canvas canvas({0, 0, 100, 100});
-  canvas.FillRect({0, 0, 100, 100}, {.color = {1, 0, 0, 1}});
-  canvas.FillRect({50, 0, 100, 100}, {.color = {0, 0, 1, 1}});
-  return canvas.Finish();
+  canvas.fill_rect({0, 0, 100, 100}, {.color = {1, 0, 0, 1}});
+  canvas.fill_rect({50, 0, 100, 100}, {.color = {0, 0, 1, 1}});
+  return canvas.finish();
 }
 
 // Installs \a service as the default one while it lives.
@@ -289,14 +289,14 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
   ASSERT_TRUE(text.has_value());
   print::SkiaPrintService service(text->get(), {.system_printers = false});
   gfx::Canvas canvas({0, 0, 240, 160});
-  canvas.FillRect({0, 0, 240, 160}, {.color = {0.9f, 0.9f, 0.9f, 1}});
-  canvas.DrawList(LookGallery(*look::create_haiku_look()), {0, 0});
+  canvas.fill_rect({0, 0, 240, 160}, {.color = {0.9f, 0.9f, 0.9f, 1}});
+  canvas.draw_list(LookGallery(*look::create_haiku_look()), {0, 0});
   (*text)
       ->shape("Printed", text::FontRole::plain)
       .draw(canvas, {8, 150}, {.color = {0, 0, 0, 1}});
   const print::PrintPage page{
       {300, 200},
-      {{canvas.Finish(), {0, 0, 240, 160}, {0, 0}, 0.75f},
+      {{canvas.finish(), {0, 0, 240, 160}, {0, 0}, 0.75f},
        {Square(), {0, 0, 100, 100}, {200, 20}, 0.5f}}};
   const std::filesystem::path file =
       std::filesystem::path(testing::TempDir()) / "page.pdf";

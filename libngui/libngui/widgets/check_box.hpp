@@ -79,7 +79,7 @@ class NGUI_EXPORT BCheckBox : public BControl {
 
   // Accessibility
 
-  std::expected<void, Error> SetIcon(const BBitmap* bitmap,
+  std::expected<void, Error> SetIcon(const gfx::Bitmap* bitmap,
                                      BIconFlags flags = {}) override;
   /*!< As BControl's, with disabled ones made
        too (as in Haiku). */

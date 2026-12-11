@@ -28,8 +28,8 @@ using FontId = std::uint32_t;
     DisplayList, so the caller need not keep them alive afterwards.
 */
 struct GlyphRun {
-  FontId font;  /*!< Font, assigned by the text subsystem. */
-  float sizePx; /*!< Font size in logical pixels. */
+  FontId font;   /*!< Font, assigned by the text subsystem. */
+  float size_px; /*!< Font size in logical pixels. */
   std::span<const std::uint32_t> glyphs;
   /*!< Glyph indices of the font file, not code points. */
   std::span<const Point> positions;
@@ -39,7 +39,7 @@ struct GlyphRun {
   std::span<const std::uint32_t> clusters;
   /*!< Optional: per glyph the byte offset of its cluster in
        #text; empty or as many as #glyphs. */
-  float falseBoldWidth = 0;
+  float false_bold_width = 0;
   /*!< How far the glyphs are thickened on each side, in
        pixels (Haiku's false bold; extended profile, stored
        in 1/16 pixels up to 1023.9375). */

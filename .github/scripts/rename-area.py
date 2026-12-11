@@ -224,6 +224,8 @@ def moved_namespace(ns, area, rel=''):
     rest = parts[1:]
     if rest[:1] == ['compat'] and area != 'compat':
         return ns           # the ported looks keep Haiku's names (ADR-134)
+    if rest[:1] and rest[0] != area and os.path.isdir(ROOT + rest[0]):
+        return ns           # another area's
     if area != 'core' and rest[:1] == [area]:
         rest = rest[1:]
     if area == 'layout' and rest[:1] == ['BLayoutBuilder']:
@@ -236,15 +238,26 @@ def moved_namespace(ns, area, rel=''):
     return '::'.join(head + rest)
 
 
+def keep_foreign_namespaces(text, area):
+    """namespace ngui { namespace text { class TextSystem; } }: a forward
+    declaration of another area's type stays in that area's namespace."""
+    return re.sub(
+        r'^namespace ngui::' + area + r' \{\n+namespace (\w+) \{\n((?:(?:class|struct) \w+;\n)+)\}[^\n]*\n+'
+        r'\}  // namespace ngui::' + area + '\n',
+        r'namespace ngui::\1 {\n\2}  // namespace ngui::\1\n', text, flags=re.M)
+
+
 HEAD = re.compile(r'^namespace (ngui::\w+(?:::details)?) \{\n((?:\n|(?:class|struct|union) \w+;\n)*)', re.M)
 
 
-def hoist_forward_declarations(text, own_types):
+def hoist_forward_declarations(text, own_types, area):
     """Forward declarations of types outside the area, at the head of a
     namespace block that moved into the area's namespace, go back in front
     of the block, into namespace ngui."""
     def block(m):
         ns, head = m.group(1), m.group(2)
+        if ns not in (f'ngui::{area}', f'ngui::{area}::details'):
+            return m.group(0)
         names = re.findall(r'^(?:class|struct|union) (\w+);$', head, re.M)
         foreign = [n for n in names if n not in own_types]
         if not foreign:
@@ -287,7 +300,8 @@ def rename_namespaces(area):
             n = re.sub(r'(//\s*namespace\s+)(ngui(?:::\w+)*)\b', ns, n)
             n = re.sub(r'(\bnamespace\s+)(?:detail|internal)(?=\s*\{)', r'\1details', n)
             n = re.sub(r'(//\s*namespace\s+)(?:detail|internal)\b', r'\1details', n)
-            n = hoist_forward_declarations(n, own_types) if area != 'core' else n
+            n = keep_foreign_namespaces(n, area) if area != 'core' else n
+            n = hoist_forward_declarations(n, own_types, area) if area != 'core' else n
             if n != t:
                 open(path, 'w', encoding='utf-8').write(n)
                 changed += 1
@@ -586,6 +600,9 @@ def main():
             if (f, off) in covered:
                 continue
             t = text(f)
+            if re.search(r'\b(?:class|struct|enum|typename)\s+' + re.escape(old) + r'\s*[>,{:]', t) \
+                    and not any(p == f for p, _ in decl):
+                continue        # the file's own type or template parameter
             if ns == 'ngui::BLayoutBuilder' and is_type:
                 continue        # Group, Menu ...: only with their qualifier
             if owners[old] == 1 and near and not private_to(decl, f) \

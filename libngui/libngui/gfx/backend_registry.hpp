@@ -27,30 +27,30 @@ namespace ngui::gfx {
 class NGUI_EXPORT BackendRegistry {
  public:
   /*! Creates a new backend. */
-  using Factory = std::function<std::unique_ptr<Backend>()>;
+  using Factory = std::function<std::unique_ptr<extension::Backend>()>;
 
   BackendRegistry() = default;
-  /*!< An empty registry; normally Default() is used. */
+  /*!< An empty registry; normally get_default() is used. */
 
   BackendRegistry(const BackendRegistry&) = delete;
   /*!< Not copyable. */
   BackendRegistry& operator=(const BackendRegistry&) = delete;
   /*!< Not copyable. */
 
-  static BackendRegistry& Default();
+  static BackendRegistry& get_default();
   /*!< The registry of the process, with "dump". */
 
-  bool Register(std::string name, int priority, Factory factory);
+  bool add(std::string name, int priority, Factory factory);
   /*!< Adds a backend; false if \a name is taken or empty or
        \a factory is empty. */
-  std::vector<std::string> Names() const;
+  std::vector<std::string> names() const;
   /*!< The registered names, highest priority first. */
 
-  std::expected<std::unique_ptr<Backend>, Error> Create(
+  std::expected<std::unique_ptr<extension::Backend>, Error> create(
       std::string_view name) const;
   /*!< A new backend \a name; ErrorCode::NotFound if there
        is none, ErrorCode::NotSupported if its factory fails. */
-  std::expected<std::unique_ptr<Backend>, Error> CreatePreferred(
+  std::expected<std::unique_ptr<extension::Backend>, Error> create_preferred(
       std::string_view preferred) const;
   /*!< The backend \a preferred if it is registered (for a
        setting); without one, the backend the environment
@@ -64,8 +64,8 @@ class NGUI_EXPORT BackendRegistry {
     Factory factory;
   };
 
-  mutable std::mutex fLock;
-  std::vector<Entry> fEntries;
+  mutable std::mutex lock_;
+  std::vector<Entry> entries_;
 };
 
 }  // namespace ngui::gfx

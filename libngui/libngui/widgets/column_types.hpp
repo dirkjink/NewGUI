@@ -256,16 +256,16 @@ class NGUI_EXPORT GraphColumn : public BIntegerColumn {
 */
 class NGUI_EXPORT BBitmapField : public BField {
  public:
-  explicit BBitmapField(std::shared_ptr<const BBitmap> bitmap);
+  explicit BBitmapField(std::shared_ptr<const gfx::Bitmap> bitmap);
   /*!< A field with \a bitmap (may be nullptr). */
 
-  void SetBitmap(std::shared_ptr<const BBitmap> bitmap);
+  void SetBitmap(std::shared_ptr<const gfx::Bitmap> bitmap);
   /*!< Sets the bitmap. */
-  const BBitmap* Bitmap() const;
+  const gfx::Bitmap* Bitmap() const;
   /*!< The bitmap, or nullptr. */
 
  private:
-  std::shared_ptr<const BBitmap> fBitmap;
+  std::shared_ptr<const gfx::Bitmap> fBitmap;
 };
 
 /*! A column of BBitmapFields (Haiku's BBitmapColumn): each bitmap aligned

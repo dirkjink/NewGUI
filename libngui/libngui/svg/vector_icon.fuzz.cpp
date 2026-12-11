@@ -15,7 +15,7 @@
 
 NGUI_FUZZ_TARGET(VectorIcon) {
   // What is tested: Arbitrary bytes as an SVG icon, drawn with the lunasvg
-  // renderer by BIconUtils::GetVectorIcon() into a bitmap of 1 to 64 × 1
+  // renderer by IconUtils::get_vector_icon() into a bitmap of 1 to 64 × 1
   // to 64 pixels in B_RGBA32 or another color space, as the first three
   // bytes say.
   // Success criteria: No crash, hang or sanitizer report. The result is
@@ -32,23 +32,24 @@ NGUI_FUZZ_TARGET(VectorIcon) {
   // follow
   static const ngui::svg::LunaSvgRenderer renderer;
   struct Installed {
-    Installed() { ngui::VectorIconRenderer::SetDefault(&renderer); }
-    ~Installed() { ngui::VectorIconRenderer::SetDefault(nullptr); }
+    Installed() { ngui::gfx::VectorIconRenderer::set_default(&renderer); }
+    ~Installed() { ngui::gfx::VectorIconRenderer::set_default(nullptr); }
   } installed;
   const float width = static_cast<float>(1 + data[0] % 64);
   const float height = static_cast<float>(1 + data[1] % 64);
-  // RGBA32 mostly, every other color space sometimes
+  // rgba32 mostly, every other color space sometimes
   const auto space = data[2] < 192
-                         ? ngui::BColorSpace::RGBA32
-                         : static_cast<ngui::BColorSpace>(1 + data[2] % 14);
-  ngui::BBitmap bitmap({0, 0, width, height}, space);
-  NGUI_FUZZ_CHECK(bitmap.IsValid());
+                         ? ngui::gfx::ColorSpace::rgba32
+                         : static_cast<ngui::gfx::ColorSpace>(1 + data[2] % 14);
+  ngui::gfx::Bitmap bitmap({0, 0, width, height}, space);
+  NGUI_FUZZ_CHECK(bitmap.is_valid());
 
-  const auto result = ngui::BIconUtils::GetVectorIcon(data.subspan(3), &bitmap);
+  const auto result =
+      ngui::gfx::IconUtils::get_vector_icon(data.subspan(3), &bitmap);
   NGUI_FUZZ_CHECK(result.has_value() ||
                   result.error().code == ngui::ErrorCode::BadData);
-  if (result.has_value() && space == ngui::BColorSpace::RGBA32) {
-    const std::span<const std::uint8_t> bits = bitmap.Bits();
+  if (result.has_value() && space == ngui::gfx::ColorSpace::rgba32) {
+    const std::span<const std::uint8_t> bits = bitmap.bits();
     for (std::size_t i = 0; i + 3 < bits.size(); i += 4) {
       if (bits[i + 3] == 0) {
         NGUI_FUZZ_CHECK(bits[i] == 0 && bits[i + 1] == 0 && bits[i + 2] == 0);

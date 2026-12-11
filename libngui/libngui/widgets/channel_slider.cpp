@@ -191,7 +191,7 @@ void BChannelSlider::MouseDown(gfx::Point where) {
                                 : gfx::Rect{area.x0, area.y0 + lane, area.x1,
                                             area.y0 + lane + thumb.h};
     // Click was on a slider.
-    if (frame.Contains(where)) {
+    if (frame.contains(where)) {
       fDragChannel = channel;
       (void)SetCurrentChannel(channel);
       break;
@@ -337,8 +337,8 @@ bool BChannelSlider::SupportsIndividualLimits() const { return false; }
 void BChannelSlider::DrawChannel(look::DrawContext& context, int32 channel,
                                  gfx::Rect area, bool pressed) {
   // NewGUI: the groove from the thumb's middle at its start
-  const float hCenter = area.Width() / 2;
-  const float vCenter = area.Height() / 2;
+  const float hCenter = area.width() / 2;
+  const float vCenter = area.height() / 2;
 
   const gfx::Point leftTop{area.x0 + hCenter, area.y0 + vCenter};
   gfx::Point bottomRight = leftTop;
@@ -436,9 +436,9 @@ float BChannelSlider::ThumbRangeFor(int32 /* channel*/) {
   const gfx::Size thumb = _ThumbSize();
   float range;
   if (fIsVertical) {
-    range = bounds.Height() - thumb.h - (fLineFeed * 3.0f) - (kPadding * 2.0f);
+    range = bounds.height() - thumb.h - (fLineFeed * 3.0f) - (kPadding * 2.0f);
   } else {
-    range = bounds.Width() - thumb.w - (kPadding * 2.0f);
+    range = bounds.width() - thumb.w - (kPadding * 2.0f);
   }
 
   return std::max(range, 0.0f);
@@ -544,7 +544,7 @@ void BChannelSlider::_InitData() {
   _UpdateFontDimens();
 
   const gfx::Rect bounds = Bounds();
-  fIsVertical = bounds.Height() > 0 && bounds.Width() / bounds.Height() < 1;
+  fIsVertical = bounds.height() > 0 && bounds.width() / bounds.height() < 1;
   fDragChannel = -1;
   fAllChannels = false;
   fChanging = false;
@@ -594,19 +594,19 @@ gfx::Rect BChannelSlider::_ChannelArea() const {
   float areaHeight;
   if (fIsVertical) {
     const float range = std::max(
-        bounds.Height() - thumb.h - (lineFeed * 3.0f) - (kPadding * 2.0f),
+        bounds.height() - thumb.h - (lineFeed * 3.0f) - (kPadding * 2.0f),
         0.0f);
     width = lanes + thumb.w;
     areaHeight = thumb.h + range;
   } else {
     const float range =
-        std::max(bounds.Width() - thumb.w - (kPadding * 2.0f), 0.0f);
+        std::max(bounds.width() - thumb.w - (kPadding * 2.0f), 0.0f);
     width = thumb.w + range;
     areaHeight = lanes + thumb.h;
   }
 
-  const float x = std::floor((bounds.Width() - width) / 2.0f);
-  const float y = bounds.Height() - areaHeight - kPadding - lineFeed;
+  const float x = std::floor((bounds.width() - width) / 2.0f);
+  const float y = bounds.height() - areaHeight - kPadding - lineFeed;
   return {x, y, x + width, y + areaHeight};
 }
 
@@ -629,9 +629,9 @@ int32 BChannelSlider::_ValueAt(int32 channel, gfx::Point where) {
 
   float position;
   if (fIsVertical) {
-    position = frame.y0 + frame.Height() / 2 + range - where.y;
+    position = frame.y0 + frame.height() / 2 + range - where.y;
   } else {
-    position = where.x - (frame.x0 + frame.Width() / 2);
+    position = where.x - (frame.x0 + frame.width() / 2);
   }
 
   // NewGUI: the difference of the limits without int32 overflow, the value

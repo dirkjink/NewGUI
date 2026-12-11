@@ -164,7 +164,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
 
   // When
-  control.SetValue(gfx::Color::FromRgba8(200, 100, 50));
+  control.SetValue(gfx::Color::from_rgba8(200, 100, 50));
   const int32 packed = control.Value();
   const gfx::Color asColor = control.ValueAsColor();
   control.SetValue(Packed(1, 2, 3));
@@ -177,7 +177,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
 
   // Then
   EXPECT_EQ(packed, Packed(200, 100, 50));
-  EXPECT_EQ(asColor, gfx::Color::FromRgba8(200, 100, 50));
+  EXPECT_EQ(asColor, gfx::Color::from_rgba8(200, 100, 50));
   EXPECT_EQ(texts, (std::vector<std::string>{"1", "2", "3"}));
 }
 
@@ -202,7 +202,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   // When
   const gfx::Rect bounds = control.Bounds();
   const gfx::Rect redFrame = red->Frame();
-  const float fieldWidth = red->Bounds().Width();
+  const float fieldWidth = red->Bounds().width();
   control.SetLayout(BColorControlLayout::Cells16x16);
   const gfx::Rect square = control.Bounds();
   control.SetCellSize(2);
@@ -214,14 +214,14 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(bounds.Width(), 261 - 1 + 6 + fieldWidth);
+  EXPECT_EQ(bounds.width(), 261 - 1 + 6 + fieldWidth);
   EXPECT_EQ(redFrame.x0, 266);
-  EXPECT_GE(bounds.Height(), 68);
-  EXPECT_EQ(square.Width(), 133 - 1 + 6 + fieldWidth);
-  EXPECT_EQ(square.Height(), 132);
+  EXPECT_GE(bounds.height(), 68);
+  EXPECT_EQ(square.width(), 133 - 1 + 6 + fieldWidth);
+  EXPECT_EQ(square.height(), 132);
   EXPECT_EQ(minimum, 6);
   EXPECT_EQ(control.Layout(), BColorControlLayout::Cells32x8);
-  EXPECT_EQ(palette.Height(), std::max(69.0f, bounds.Height()));
+  EXPECT_EQ(palette.height(), std::max(69.0f, bounds.height()));
 }
 
 TEST(ColorControlTest, TheMouseSetsAComponent) {
@@ -351,11 +351,11 @@ TEST(ColorControlTest, ThePaletteShowsHaikusSystemColors) {
   // When
   const std::uint8_t black = BSystemPalette::IndexForColor({0, 0, 0, 1});
   const std::uint8_t red =
-      BSystemPalette::IndexForColor(gfx::Color::FromRgba8(255, 0, 0));
+      BSystemPalette::IndexForColor(gfx::Color::from_rgba8(255, 0, 0));
   const std::uint8_t white =
-      BSystemPalette::IndexForColor(gfx::Color::FromRgba8(255, 255, 255));
+      BSystemPalette::IndexForColor(gfx::Color::from_rgba8(255, 255, 255));
   const gfx::Color nearest = BSystemPalette::ColorForIndex(
-      BSystemPalette::IndexForColor(gfx::Color::FromRgba8(100, 150, 200)));
+      BSystemPalette::IndexForColor(gfx::Color::from_rgba8(100, 150, 200)));
   control.Send(on);
   control.Mouse(kMouseDown, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 1);
   control.Mouse(kMouseUp, {kLeft + 3 * 8 + 4, kLeft + 8 + 4}, 0);
@@ -423,7 +423,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
   BColorControl control({0, 0}, BColorControlLayout::Cells32x8, 8.0f, "color");
-  control.SetValue(gfx::Color::FromRgba8(40, 80, 120));
+  control.SetValue(gfx::Color::from_rgba8(40, 80, 120));
 
   // When
   accessibility::AccessibleInfo info;
@@ -463,7 +463,7 @@ class Swatch : public BView {
 
   void MouseDown(gfx::Point /* where*/) override {
     BMessage message(FourCharCode("SWAT"));
-    (void)message.AddColor("color", gfx::Color::FromRgba8(40, 80, 120));
+    (void)message.AddColor("color", gfx::Color::from_rgba8(40, 80, 120));
     DragMessage(message, Bounds());
   }
 };

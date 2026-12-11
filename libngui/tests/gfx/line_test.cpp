@@ -20,7 +20,7 @@ TEST(LineTest, IsPlainData) {
   // compares all its fields.
   // Success criteria: The type traits hold, and lines differing only in
   // color compare unequal.
-  // Why it matters: DrawLines records arrays of Line in the DisplayList,
+  // Why it matters: draw_lines records arrays of Line in the DisplayList,
   // which copies them as plain bytes (specification 5 and 11).
   //
   // When / Then

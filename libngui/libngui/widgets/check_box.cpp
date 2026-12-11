@@ -48,11 +48,11 @@ BCheckBox::BCheckBox(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::unique_ptr<BMessage> message,
                      BResizingMode resizingMode, BViewFlags flags)
     : BControl(frame, name, label, std::move(message), resizingMode, flags) {
-  fFrameHeight = Bounds().Height();
+  fFrameHeight = Bounds().height();
   // Resize to minimum height if needed
   const float minHeight = MinimumHeight();
-  if (Bounds().Height() < minHeight) {
-    ResizeTo(Bounds().Width(), minHeight);
+  if (Bounds().height() < minHeight) {
+    ResizeTo(Bounds().width(), minHeight);
   }
 }
 
@@ -85,10 +85,10 @@ void BCheckBox::Draw(look::DrawContext& context) {
   gfx::Rect labelRect = Bounds();
   labelRect.x0 = checkBoxRect.x1 + look.default_label_spacing(context.text);
 
-  const BBitmap* icon = IconBitmap(BIconState::Inactive, !IsEnabled());
+  const gfx::Bitmap* icon = IconBitmap(BIconState::Inactive, !IsEnabled());
   const BAlignment alignment{BHorizontalAlignment::Left,
                              BVerticalAlignment::Middle};
-  look.draw_label(context, Label(), icon != nullptr ? icon->Image() : 0,
+  look.draw_label(context, Label(), icon != nullptr ? icon->image() : 0,
                   labelRect, base, flags, alignment);
 }
 
@@ -98,8 +98,8 @@ void BCheckBox::MessageReceived(BMessage* message) {
   // (18.7)
   if (message->what == kLookChanged && fFrameHeight.has_value()) {
     const float height = std::max(*fFrameHeight, MinimumHeight());
-    if (Bounds().Height() != height) {
-      ResizeTo(Bounds().Width(), height);
+    if (Bounds().height() != height) {
+      ResizeTo(Bounds().width(), height);
     }
   }
   BControl::MessageReceived(message);
@@ -139,7 +139,7 @@ void BCheckBox::MouseUp(gfx::Point where) {
     return;
   }
 
-  bool inside = Bounds().Contains(where);
+  bool inside = Bounds().contains(where);
 
   if (fOutlined != inside) {
     fOutlined = inside;
@@ -163,7 +163,7 @@ void BCheckBox::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
     return;
   }
 
-  bool inside = Bounds().Contains(where);
+  bool inside = Bounds().contains(where);
 
   if (fOutlined != inside) {
     fOutlined = inside;
@@ -268,11 +268,11 @@ gfx::Size BCheckBox::_ValidatePreferredSize() {
     float width = (rect.x1 - 1) + rect.x0;
     float height = (rect.y1 - 1) + rect.y0;
 
-    const BBitmap* icon = IconBitmap(BIconState::Inactive);
+    const gfx::Bitmap* icon = IconBitmap(BIconState::Inactive);
     if (icon != nullptr) {
-      width += Look().default_label_spacing(text) + icon->Bounds().Width();
+      width += Look().default_label_spacing(text) + icon->bounds().width();
       // Haiku: the icon's inclusive height
-      height = std::max(height, icon->Bounds().Height() - 1);
+      height = std::max(height, icon->bounds().height() - 1);
     }
 
     if (!Label().empty()) {
@@ -318,7 +318,7 @@ void BCheckBox::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
   }
 }
 
-std::expected<void, Error> BCheckBox::SetIcon(const BBitmap* bitmap,
+std::expected<void, Error> BCheckBox::SetIcon(const gfx::Bitmap* bitmap,
                                               BIconFlags flags) {
   return BControl::SetIcon(bitmap, flags | BIconFlag::CreateDisabled);
 }

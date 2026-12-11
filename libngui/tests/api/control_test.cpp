@@ -391,7 +391,7 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
   //
   // Given
   FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   BStringView lines({0, 0, 100, 30}, "lines", "Hi\nYou");
   lines.SetAlignment(BHorizontalAlignment::Right);
   BStringView narrow({0, 0, 30, 20}, "narrow", "Hello");
@@ -402,12 +402,12 @@ TEST(StringViewTest, LinesAreDrawnWhereHaikuDrawsThem) {
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
   lines.Draw(context);
-  const std::string linesDump = gfx::DumpText(*canvas.Finish());
+  const std::string linesDump = gfx::dump_text(*canvas.finish());
   gfx::Canvas narrowCanvas({0, 0, 30, 20});
   look::DrawContext narrowContext{narrowCanvas, caps,
                                   look::Palette::get_default(), text, 1};
   narrow.Draw(narrowContext);
-  const std::string narrowDump = gfx::DumpText(*narrowCanvas.Finish());
+  const std::string narrowDump = gfx::dump_text(*narrowCanvas.finish());
 
   // Then
   EXPECT_NE(linesDump.find("origin=(85 13)"), std::string::npos) << linesDump;
@@ -817,7 +817,7 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
   //
   // Given
   FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const DrawEnvironment environment{caps, look::Palette::get_default(), text,
                                     1};
   BStatusBar named("named", "Progress: ", " %");
@@ -825,7 +825,7 @@ TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {
   framed.SetTo(27, {}, "27");
 
   // When
-  const std::string dump = gfx::DumpText(*framed.RecordTree(environment));
+  const std::string dump = gfx::dump_text(*framed.RecordTree(environment));
 
   // Then
   EXPECT_FALSE(named.ViewColor().has_value());
@@ -886,7 +886,7 @@ TEST(StatusBarTest, ValuesAndMessagesUpdateIt) {
   EXPECT_EQ(bar.Label(), "From");
   EXPECT_EQ(bar.TrailingLabel(), "Message");
 
-  const gfx::Color red = gfx::Color::FromRgba8(255, 0, 0);
+  const gfx::Color red = gfx::Color::from_rgba8(255, 0, 0);
   bar.SetBarColor(red);
   EXPECT_EQ(bar.BarColor(), red);
 }

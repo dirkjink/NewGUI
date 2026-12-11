@@ -23,12 +23,12 @@ using namespace ngui::gfx;
 // Records which images a backend was asked to create and release.
 class CountingBackend : public DumpBackend {
  public:
-  ImageHandle CreateImage(const PixelData& pixels) override {
+  ImageHandle create_image(const extension::PixelData& pixels) override {
     created++;
     lastWidth = pixels.width;
     return 100 + created;
   }
-  void ReleaseImage(ImageHandle image) override { released.push_back(image); }
+  void release_image(ImageHandle image) override { released.push_back(image); }
 
   int created = 0;
   std::int32_t lastWidth = 0;
@@ -40,7 +40,7 @@ std::vector<std::uint8_t> Pixels(std::size_t count) {
 }
 
 TEST(ImageRegistryTest, PixelDataIsChecked) {
-  // What is tested: PixelData::IsValid() and Register() for valid data,
+  // What is tested: PixelData::is_valid() and add() for valid data,
   // a stride with padding, a short last row, and invalid data.
   // Success criteria: Positive extent, a stride of at least width * 4 and
   // enough bytes are accepted; zero width, a too small stride, too few
@@ -54,24 +54,26 @@ TEST(ImageRegistryTest, PixelDataIsChecked) {
   ImageRegistry registry;
 
   // When / Then
-  EXPECT_TRUE((PixelData{2, 2, 8, bytes}).IsValid());
-  EXPECT_TRUE((PixelData{2, 2, 32, std::span(bytes).first(40)}).IsValid());
-  EXPECT_FALSE((PixelData{0, 2, 8, bytes}).IsValid());
-  EXPECT_FALSE((PixelData{2, 2, 4, bytes}).IsValid());
-  EXPECT_FALSE((PixelData{4, 4, 16, std::span(bytes).first(63)}).IsValid());
+  EXPECT_TRUE((extension::PixelData{2, 2, 8, bytes}).is_valid());
+  EXPECT_TRUE(
+      (extension::PixelData{2, 2, 32, std::span(bytes).first(40)}).is_valid());
+  EXPECT_FALSE((extension::PixelData{0, 2, 8, bytes}).is_valid());
+  EXPECT_FALSE((extension::PixelData{2, 2, 4, bytes}).is_valid());
   EXPECT_FALSE(
-      (PixelData{1, 3, std::numeric_limits<std::size_t>::max() / 2, bytes})
-          .IsValid());
-  EXPECT_EQ(registry.Register({0, 1, 0, bytes}).error().code,
+      (extension::PixelData{4, 4, 16, std::span(bytes).first(63)}).is_valid());
+  EXPECT_FALSE((extension::PixelData{
+                    1, 3, std::numeric_limits<std::size_t>::max() / 2, bytes})
+                   .is_valid());
+  EXPECT_EQ(registry.add({0, 1, 0, bytes}).error().code,
             ngui::ErrorCode::InvalidArgument);
 }
 
 TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {
-  // What is tested: Register(), Retain(), Release() and ReferenceCount()
+  // What is tested: add(), retain(), release() and reference_count()
   // of two images, and unknown handles.
   // Success criteria: Handles are unique and non-zero; an image lives until
   // its last reference is given back; unknown handles are refused by
-  // Retain() and ignored by Release().
+  // retain() and ignored by release().
   // Why it matters: Specification 9: an image is freed only when nothing
   // refers to it any more.
   //
@@ -80,31 +82,31 @@ TEST(ImageRegistryTest, ReferencesKeepImagesAlive) {
   const std::vector<std::uint8_t> bytes = Pixels(16);
 
   // When
-  const ImageHandle a = *registry.Register({2, 2, 8, bytes});
-  const ImageHandle b = *registry.Register({1, 1, 4, bytes});
-  registry.Retain(a);
+  const ImageHandle a = *registry.add({2, 2, 8, bytes});
+  const ImageHandle b = *registry.add({1, 1, 4, bytes});
+  registry.retain(a);
 
   // Then
   EXPECT_NE(a, 0u);
   EXPECT_NE(a, b);
-  EXPECT_EQ(registry.ReferenceCount(a), 2u);
-  EXPECT_EQ(registry.PixelSize(a), (Size{2, 2}));
-  registry.Release(a);
-  EXPECT_EQ(registry.ReferenceCount(a), 1u);
-  registry.Release(a);
-  EXPECT_EQ(registry.ReferenceCount(a), 0u);
-  EXPECT_FALSE(registry.PixelSize(a).has_value());
-  EXPECT_FALSE(registry.Retain(a));
-  registry.Release(a);
-  EXPECT_EQ(registry.ReferenceCount(b), 1u);
+  EXPECT_EQ(registry.reference_count(a), 2u);
+  EXPECT_EQ(registry.pixel_size(a), (Size{2, 2}));
+  registry.release(a);
+  EXPECT_EQ(registry.reference_count(a), 1u);
+  registry.release(a);
+  EXPECT_EQ(registry.reference_count(a), 0u);
+  EXPECT_FALSE(registry.pixel_size(a).has_value());
+  EXPECT_FALSE(registry.retain(a));
+  registry.release(a);
+  EXPECT_EQ(registry.reference_count(b), 1u);
 }
 
 TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
-  // What is tested: BackendImage() for two backends, repeated, and the
-  // last Release() of the image.
+  // What is tested: backend_image() for two backends, repeated, and the
+  // last release() of the image.
   // Success criteria: Each backend gets its resource once, on first use,
-  // with the registered pixels; the last Release() frees it in every
-  // backend; DetachBackend() makes the registry forget a backend.
+  // with the registered pixels; the last release() frees it in every
+  // backend; detach_backend() makes the registry forget a backend.
   // Why it matters: Handles are frontend-wide and map to the resources of
   // each backend (specification 9), so switching the backend needs no
   // change in the Views.
@@ -114,13 +116,13 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
   const std::vector<std::uint8_t> bytes = Pixels(36);
   CountingBackend first;
   CountingBackend second;
-  const ImageHandle image = *registry.Register({3, 3, 12, bytes});
+  const ImageHandle image = *registry.add({3, 3, 12, bytes});
 
   // When
-  const ImageHandle a = registry.BackendImage(image, first);
-  const ImageHandle again = registry.BackendImage(image, first);
-  const ImageHandle b = registry.BackendImage(image, second);
-  registry.Release(image);
+  const ImageHandle a = registry.backend_image(image, first);
+  const ImageHandle again = registry.backend_image(image, first);
+  const ImageHandle b = registry.backend_image(image, second);
+  registry.release(image);
 
   // Then
   EXPECT_EQ(a, again);
@@ -129,12 +131,12 @@ TEST(ImageRegistryTest, BackendResourcesFollowTheImage) {
   EXPECT_EQ(second.created, 1);
   EXPECT_EQ(first.released, (std::vector<ImageHandle>{a}));
   EXPECT_EQ(second.released, (std::vector<ImageHandle>{b}));
-  EXPECT_EQ(registry.BackendImage(image, first), 0u);
+  EXPECT_EQ(registry.backend_image(image, first), 0u);
 
-  const ImageHandle other = *registry.Register({1, 1, 4, bytes});
-  registry.BackendImage(other, first);
-  registry.DetachBackend(first);
-  registry.Release(other);
+  const ImageHandle other = *registry.add({1, 1, 4, bytes});
+  registry.backend_image(other, first);
+  registry.detach_backend(first);
+  registry.release(other);
   EXPECT_EQ(first.released.size(), 1u);
 }
 
@@ -147,24 +149,24 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
   // uses alive; a View may drop its image right after drawing.
   //
   // Given
-  ImageRegistry& registry = ImageRegistry::Default();
+  ImageRegistry& registry = ImageRegistry::get_default();
   const std::vector<std::uint8_t> bytes = Pixels(16);
-  const ImageHandle image = *registry.Register({2, 2, 8, bytes});
+  const ImageHandle image = *registry.add({2, 2, 8, bytes});
   Canvas canvas({0, 0, 10, 10});
-  canvas.DrawImage(image, {0, 0, 2, 2}, {0, 0, 4, 4});
+  canvas.draw_image(image, {0, 0, 2, 2}, {0, 0, 4, 4});
 
   // When
-  DisplayListRef list = canvas.Finish();
-  registry.Release(image);
-  auto copy = DisplayList::Deserialize(list->Serialize());
+  DisplayListRef list = canvas.finish();
+  registry.release(image);
+  auto copy = DisplayList::deserialize(list->serialize());
 
   // Then
   ASSERT_TRUE(copy.has_value());
-  EXPECT_EQ(registry.ReferenceCount(image), 2u);
+  EXPECT_EQ(registry.reference_count(image), 2u);
   list.reset();
-  EXPECT_EQ(registry.ReferenceCount(image), 1u);
+  EXPECT_EQ(registry.reference_count(image), 1u);
   copy->reset();
-  EXPECT_EQ(registry.ReferenceCount(image), 0u);
+  EXPECT_EQ(registry.reference_count(image), 0u);
 }
 
 }  // namespace

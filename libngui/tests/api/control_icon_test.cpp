@@ -27,16 +27,16 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 
-// An RGBA32 bitmap of 8 × 8 pixels, transparent but for (2, 1) to (5, 4)
+// An rgba32 bitmap of 8 × 8 pixels, transparent but for (2, 1) to (5, 4)
 // in blue 200, green 100, red 50, alpha 255.
-std::unique_ptr<BBitmap> Sample() {
-  auto bitmap =
-      std::make_unique<BBitmap>(gfx::Rect{0, 0, 8, 8}, BColorSpace::RGBA32);
+std::unique_ptr<gfx::Bitmap> Sample() {
+  auto bitmap = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, 8, 8},
+                                              gfx::ColorSpace::rgba32);
   for (int32 y = 1; y <= 4; y++) {
     for (int32 x = 2; x <= 5; x++) {
       std::uint8_t* pixel =
-          bitmap->Bits().data() +
-          static_cast<std::ptrdiff_t>(y * bitmap->BytesPerRow()) +
+          bitmap->bits().data() +
+          static_cast<std::ptrdiff_t>(y * bitmap->bytes_per_row()) +
           static_cast<std::ptrdiff_t>(x * 4);
       pixel[0] = 200;
       pixel[1] = 100;
@@ -48,10 +48,11 @@ std::unique_ptr<BBitmap> Sample() {
 }
 
 // The bytes of pixel (\a x, \a y) of \a bitmap.
-std::array<std::uint8_t, 4> PixelOf(const BBitmap& bitmap, int32 x, int32 y) {
+std::array<std::uint8_t, 4> PixelOf(const gfx::Bitmap& bitmap, int32 x,
+                                    int32 y) {
   const std::uint8_t* pixel =
-      bitmap.Bits().data() +
-      static_cast<std::ptrdiff_t>(y * bitmap.BytesPerRow()) +
+      bitmap.bits().data() +
+      static_cast<std::ptrdiff_t>(y * bitmap.bytes_per_row()) +
       static_cast<std::ptrdiff_t>(x * 4);
   return {pixel[0], pixel[1], pixel[2], pixel[3]};
 }
@@ -65,10 +66,10 @@ class PlainControl : public BControl {
 };
 
 TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
-  // What is tested: SetIcon() of a control with an 8 × 8 RGBA32 bitmap,
+  // What is tested: SetIcon() of a control with an 8 × 8 rgba32 bitmap,
   // transparent but for a 4 × 4 square at (2, 1): plain; trimmed; trimmed
   // keeping the aspect; with active, partially active and disabled
-  // bitmaps; then nullptr. An RGB32 bitmap; an invalid one; a fully
+  // bitmaps; then nullptr. An rgb32 bitmap; an invalid one; a fully
   // transparent one trimmed; SetIconBitmap() of one bitmap.
   // Success criteria: Plain: the inactive bitmap is a copy, nothing else
   // is made. Trimmed: 4 × 4, the square; keeping the aspect: cut by the
@@ -76,7 +77,7 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   // bright with the same alpha; the disabled one is Haiku's pale gray
   // (gray of 10 % blue, 60 % green, 30 % red, 30 % of the contrast) with
   // 30 % of the alpha; the partially active ones copy the active ones.
-  // nullptr removes the icon. RGB32 becomes RGBA32, opaque. An invalid
+  // nullptr removes the icon. rgb32 becomes rgba32, opaque. An invalid
   // bitmap and nothing to trim are InvalidArgument and keep the icon.
   // SetIconBitmap() sets just that bitmap.
   // Why it matters: Haiku's buttons, check boxes and radio buttons show
@@ -84,27 +85,27 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   //
   // Given
   PlainControl control;
-  const std::unique_ptr<BBitmap> sample = Sample();
-  BBitmap opaque({0, 0, 3, 2}, BColorSpace::RGB32);
-  BBitmap empty({0, 0, 4, 4}, BColorSpace::RGBA32);
-  BBitmap invalid({0, 0, -1, -1}, BColorSpace::RGBA32);
+  const std::unique_ptr<gfx::Bitmap> sample = Sample();
+  gfx::Bitmap opaque({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
+  gfx::Bitmap empty({0, 0, 4, 4}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap invalid({0, 0, -1, -1}, gfx::ColorSpace::rgba32);
 
   // When
   ASSERT_TRUE(control.SetIcon(sample.get()).has_value());
   const bool plainCopy =
       control.IconBitmap(BIconState::Inactive) != nullptr &&
       control.IconBitmap(BIconState::Inactive) != sample.get() &&
-      control.IconBitmap(BIconState::Inactive)->Bounds() == sample->Bounds();
+      control.IconBitmap(BIconState::Inactive)->bounds() == sample->bounds();
   const bool plainOnly =
       control.IconBitmap(BIconState::Active) == nullptr &&
       control.IconBitmap(BIconState::Inactive, true) == nullptr;
   ASSERT_TRUE(control.SetIcon(sample.get(), BIconFlag::Trim).has_value());
-  const gfx::Rect trimmed = control.IconBitmap(BIconState::Inactive)->Bounds();
+  const gfx::Rect trimmed = control.IconBitmap(BIconState::Inactive)->bounds();
   const auto trimmedCorner =
       PixelOf(*control.IconBitmap(BIconState::Inactive), 0, 0);
   ASSERT_TRUE(
       control.SetIcon(sample.get(), BIconFlag::TrimKeepAspect).has_value());
-  const gfx::Rect kept = control.IconBitmap(BIconState::Inactive)->Bounds();
+  const gfx::Rect kept = control.IconBitmap(BIconState::Inactive)->bounds();
   ASSERT_TRUE(control
                   .SetIcon(sample.get(), BIconFlag::CreateActive |
                                              BIconFlag::CreatePartiallyActive |
@@ -123,7 +124,7 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   ASSERT_TRUE(control.SetIcon(nullptr).has_value());
   const bool removed = control.IconBitmap(BIconState::Inactive) == nullptr;
   ASSERT_TRUE(control.SetIcon(&opaque).has_value());
-  const BBitmap* converted = control.IconBitmap(BIconState::Inactive);
+  const gfx::Bitmap* converted = control.IconBitmap(BIconState::Inactive);
   const auto invalidResult = control.SetIcon(&invalid);
   const auto emptyResult = control.SetIcon(&empty, BIconFlag::Trim);
   const bool kept2 = control.IconBitmap(BIconState::Inactive) == converted;
@@ -145,7 +146,7 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   EXPECT_EQ(clear[3], 0);
   EXPECT_TRUE(removed);
   ASSERT_NE(converted, nullptr);
-  EXPECT_EQ(converted->ColorSpace(), BColorSpace::RGBA32);
+  EXPECT_EQ(converted->color_space(), gfx::ColorSpace::rgba32);
   EXPECT_EQ(PixelOf(*converted, 0, 0)[3], 255);
   ASSERT_FALSE(invalidResult.has_value());
   EXPECT_EQ(invalidResult.error().code, ErrorCode::InvalidArgument);
@@ -153,13 +154,13 @@ TEST(ControlIconTest, IconsAreMadeAsInHaiku) {
   EXPECT_EQ(emptyResult.error().code, ErrorCode::InvalidArgument);
   EXPECT_TRUE(kept2);
   ASSERT_NE(control.IconBitmap(BIconState::Active, true), nullptr);
-  EXPECT_EQ(control.IconBitmap(BIconState::Active, true)->Bounds(),
-            sample->Bounds());
+  EXPECT_EQ(control.IconBitmap(BIconState::Active, true)->bounds(),
+            sample->bounds());
 }
 
 TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn) {
   // What is tested: SetIcon() with a trimmed and an active icon of an
-  // RGBA32 bitmap with bounds {4048.1877, 0, 4219.6436, 10} (172 × 10
+  // rgba32 bitmap with bounds {4048.1877, 0, 4219.6436, 10} (172 × 10
   // pixels; Bounds().Width() is 171.99976 in float), transparent but for
   // its last column, x 171, in blue 200, green 100, red 50.
   // Success criteria: Trimming finds the last column (1 × 10 pixels, its
@@ -169,12 +170,12 @@ TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn) {
   //
   // Given
   PlainControl control;
-  BBitmap bitmap({4048.1877f, 0, 4219.6436f, 10}, BColorSpace::RGBA32);
-  ASSERT_EQ(bitmap.PixelWidth(), 172);
+  gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 10}, gfx::ColorSpace::rgba32);
+  ASSERT_EQ(bitmap.pixel_width(), 172);
   for (int32 y = 0; y < 10; y++) {
     std::uint8_t* pixel =
-        bitmap.Bits().data() +
-        static_cast<std::ptrdiff_t>(y * bitmap.BytesPerRow()) +
+        bitmap.bits().data() +
+        static_cast<std::ptrdiff_t>(y * bitmap.bytes_per_row()) +
         static_cast<std::ptrdiff_t>(171 * 4);
     pixel[0] = 200;
     pixel[1] = 100;
@@ -184,13 +185,13 @@ TEST(ControlIconTest, BitmapsAwayFromTheOriginKeepTheirLastColumn) {
 
   // When
   const auto trimmedResult = control.SetIcon(&bitmap, BIconFlag::Trim);
-  const BBitmap* trimmed = control.IconBitmap(BIconState::Inactive);
+  const gfx::Bitmap* trimmed = control.IconBitmap(BIconState::Inactive);
   const gfx::Rect trimmedBounds =
-      trimmed != nullptr ? trimmed->Bounds() : gfx::Rect{0, 0, 0, 0};
+      trimmed != nullptr ? trimmed->bounds() : gfx::Rect{0, 0, 0, 0};
   const auto trimmedPixel = trimmed != nullptr ? PixelOf(*trimmed, 0, 9)
                                                : std::array<std::uint8_t, 4>{};
   const auto activeResult = control.SetIcon(&bitmap, BIconFlag::CreateActive);
-  const BBitmap* active = control.IconBitmap(BIconState::Active);
+  const gfx::Bitmap* active = control.IconBitmap(BIconState::Active);
 
   // Then
   ASSERT_TRUE(trimmedResult.has_value()) << trimmedResult.error().message;
@@ -216,7 +217,7 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   // Given
   FixedTextSystem text;
   text::TextSystem::set_default(&text);
-  const std::unique_ptr<BBitmap> icon = Sample();
+  const std::unique_ptr<gfx::Bitmap> icon = Sample();
   BButton button({0, 0, 80, 30}, "button", "Process everything", nullptr);
   BCheckBox check({0, 0, 80, 30}, "check", "OK", nullptr);
   BRadioButton radio({0, 0, 80, 30}, "radio", "OK", nullptr);

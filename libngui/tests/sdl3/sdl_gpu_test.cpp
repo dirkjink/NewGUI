@@ -57,9 +57,9 @@ Image Shown(extension::PlatformWindow& window) {
   if (!shown.has_value()) {
     return {};
   }
-  return Image::from_cpu_pixels({shown->width, shown->height,
-                                 static_cast<std::size_t>(shown->width) * 4,
-                                 gfx::PixelFormat::Rgba8Premul, shown->rgba});
+  return Image::from_cpu_pixels(
+      {shown->width, shown->height, static_cast<std::size_t>(shown->width) * 4,
+       gfx::extension::PixelFormat::rgba8_premul, shown->rgba});
 }
 
 TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
@@ -76,7 +76,7 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
   // swaps.
   //
   // Given
-  (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
   app.Platform()->set_gpu_rendering(true);
@@ -125,7 +125,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   const ScopedEnvironment renderer("NGUI_RENDERER", "gpu");
   const ScopedEnvironment gl("SDL_OPENGL_LIBRARY", "/nonexistent/libGL.so");
   const ScopedEnvironment egl("SDL_EGL_LIBRARY", "/nonexistent/libEGL.so");
-  (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
   extension::WindowSpec spec;
@@ -140,7 +140,7 @@ TEST(SdlGpuTest, WithoutOpenGLWindowsDrawOnTheCpu) {
   std::vector<std::byte> pixels(30 * 10 * 4, std::byte{255});
   const std::array<gfx::IntRect, 1> all = {{{0, 0, 30, 10}}};
   const auto presented = window->present(
-      {30, 10, 120, gfx::PixelFormat::Bgra8Premul, pixels}, all);
+      {30, 10, 120, gfx::extension::PixelFormat::bgra8_premul, pixels}, all);
   const auto list = window->present_list(nullptr, {1, 1, 1, 1});
 
   // Then
@@ -182,7 +182,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   // drew.
   //
   // Given
-  (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
   app.Platform()->set_gpu_rendering(true);
@@ -242,7 +242,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   // waited for the window without doing that work: a hang for good.
   //
   // Given
-  (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   RunningApp app;
   ASSERT_NE(app.Platform(), nullptr);
   app.Platform()->set_gpu_rendering(true);
@@ -266,7 +266,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
 
   // When
-  std::promise<std::expected<BBitmap, Error>> onMain;
+  std::promise<std::expected<gfx::Bitmap, Error>> onMain;
   auto captured = onMain.get_future();
   app.Platform()->run_on_main_thread([&onMain, window] {
     onMain.set_value(BWindow::CaptureFrame(window).get());
@@ -280,7 +280,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
 
   // Then
   ASSERT_TRUE(frame.has_value()) << frame.error().message;
-  EXPECT_EQ(frame->Bounds(), shown->Bounds());
+  EXPECT_EQ(frame->bounds(), shown->bounds());
 }
 
 }  // namespace

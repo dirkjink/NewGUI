@@ -260,8 +260,8 @@ Laid lay_out(std::string_view character, const FontSpec& spec) {
     }
     const gfx::Point at =
         i < shaped.positions.size() ? shaped.positions[i] : gfx::Point{0, 0};
-    const std::span<const gfx::PathVerb> verbs = outline->Verbs();
-    const std::span<const gfx::Point> points = outline->Points();
+    const std::span<const gfx::PathVerb> verbs = outline->verbs();
+    const std::span<const gfx::Point> points = outline->points();
     std::size_t point = 0;
     const auto next = [&]() {
       const gfx::Point p = points[point++];
@@ -269,27 +269,27 @@ Laid lay_out(std::string_view character, const FontSpec& spec) {
     };
     for (const gfx::PathVerb verb : verbs) {
       switch (verb) {
-        case gfx::PathVerb::Move:
-          laid.outline.MoveTo(next());
+        case gfx::PathVerb::move:
+          laid.outline.move_to(next());
           break;
-        case gfx::PathVerb::Line:
-          laid.outline.LineTo(next());
+        case gfx::PathVerb::line:
+          laid.outline.line_to(next());
           break;
-        case gfx::PathVerb::Cubic: {
+        case gfx::PathVerb::cubic: {
           const gfx::Point c1 = next();
           const gfx::Point c2 = next();
-          laid.outline.CubicTo(c1, c2, next());
+          laid.outline.cubic_to(c1, c2, next());
           break;
         }
-        case gfx::PathVerb::Close:
-          laid.outline.Close();
+        case gfx::PathVerb::close:
+          laid.outline.close();
           break;
       }
     }
-    if (outline->Points().empty()) {
+    if (outline->points().empty()) {
       continue;
     }
-    gfx::Rect box = outline->Bounds();
+    gfx::Rect box = outline->bounds();
     box = {box.x0 + at.x, box.y0 + at.y, box.x1 + at.x, box.y1 + at.y};
     laid.bounds = first ? box : (laid.bounds | box);
     first = false;
@@ -352,7 +352,7 @@ std::vector<EdgeInfo> Font::get_edges(std::string_view characters) const {
   std::vector<EdgeInfo> edges;
   for (const std::string_view character : split_characters(characters)) {
     const Laid laid = lay_out(character, font_spec);
-    if (laid.outline.Points().empty() || !(font_spec.size > 0)) {
+    if (laid.outline.points().empty() || !(font_spec.size > 0)) {
       edges.push_back({});
       continue;
     }
@@ -381,7 +381,7 @@ std::vector<gfx::Rect> Font::get_bounding_boxes_as_string(
   for (const std::string_view character : split_characters(characters)) {
     const Laid laid = lay_out(character, font_spec);
     gfx::Rect box = laid.bounds;
-    if (!laid.outline.Points().empty()) {
+    if (!laid.outline.points().empty()) {
       box = {box.x0 + x, box.y0, box.x1 + x, box.y1};
     }
     boxes.push_back(box);
@@ -401,7 +401,7 @@ std::vector<gfx::Rect> Font::get_bounding_boxes_for_strings(
     const std::vector<gfx::Rect> each =
         get_bounding_boxes_as_string(strings[i], mode, delta);
     for (std::size_t j = 0; j < each.size(); j++) {
-      if (each[j].IsEmpty()) {
+      if (each[j].is_empty()) {
         continue;
       }
       box = first ? each[j] : (box | each[j]);
@@ -412,29 +412,29 @@ std::vector<gfx::Rect> Font::get_bounding_boxes_for_strings(
   return boxes;
 }
 
-std::vector<std::unique_ptr<BShape>> Font::get_glyph_shapes(
+std::vector<std::unique_ptr<gfx::Shape>> Font::get_glyph_shapes(
     std::string_view characters) const {
   const FontSpec font_spec = spec();
-  std::vector<std::unique_ptr<BShape>> shapes;
+  std::vector<std::unique_ptr<gfx::Shape>> shapes;
   for (const std::string_view character : split_characters(characters)) {
     const Laid laid = lay_out(character, font_spec);
-    auto shape = std::make_unique<BShape>();
-    const std::span<const gfx::Point> points = laid.outline.Points();
+    auto shape = std::make_unique<gfx::Shape>();
+    const std::span<const gfx::Point> points = laid.outline.points();
     std::size_t point = 0;
-    for (const gfx::PathVerb verb : laid.outline.Verbs()) {
+    for (const gfx::PathVerb verb : laid.outline.verbs()) {
       switch (verb) {
-        case gfx::PathVerb::Move:
-          shape->MoveTo(points[point++]);
+        case gfx::PathVerb::move:
+          shape->move_to(points[point++]);
           break;
-        case gfx::PathVerb::Line:
-          shape->LineTo(points[point++]);
+        case gfx::PathVerb::line:
+          shape->line_to(points[point++]);
           break;
-        case gfx::PathVerb::Cubic:
-          shape->BezierTo(points[point], points[point + 1], points[point + 2]);
+        case gfx::PathVerb::cubic:
+          shape->bezier_to(points[point], points[point + 1], points[point + 2]);
           point += 3;
           break;
-        case gfx::PathVerb::Close:
-          shape->Close();
+        case gfx::PathVerb::close:
+          shape->close();
           break;
       }
     }

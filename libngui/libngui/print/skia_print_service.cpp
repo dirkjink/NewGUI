@@ -48,8 +48,8 @@ std::vector<PrinterInfo> system_printers(const SkiaPrintOptions& options) {
 bool valid_page(const PrintPage& page) {
   return std::isfinite(page.size.w) && std::isfinite(page.size.h) &&
          page.size.w > 0 && page.size.h > 0 &&
-         page.size.w <= gfx::kPdfMaxPageSize &&
-         page.size.h <= gfx::kPdfMaxPageSize;
+         page.size.w <= gfx::pdf_max_page_size &&
+         page.size.h <= gfx::pdf_max_page_size;
 }
 
 }  // namespace
@@ -71,7 +71,7 @@ void SkiaPrintService::Data::add_fonts() {
       text != nullptr ? *text : text::TextSystem::get_default();
   for (const text::FontFile& font : system.fonts()) {
     if (fonts.insert(font.id).second) {
-      (void)backend.AddFont(font.id, font.data, font.face_index);
+      (void)backend.add_font(font.id, font.data, font.face_index);
     }
   }
 }
@@ -126,20 +126,20 @@ std::expected<void, Error> SkiaPrintService::print(
     const auto raster =
         [this](const PrintPage& page,
                float dpi) -> std::expected<details::RasterPage, Error> {
-      const std::expected<BBitmap, Error> bitmap =
+      const std::expected<gfx::Bitmap, Error> bitmap =
           render_page_locked(page, dpi);
       if (!bitmap.has_value()) {
         return std::unexpected(bitmap.error());
       }
-      const auto width = static_cast<std::size_t>(bitmap->Bounds().Width());
-      const auto height = static_cast<std::size_t>(bitmap->Bounds().Height());
+      const auto width = static_cast<std::size_t>(bitmap->bounds().width());
+      const auto height = static_cast<std::size_t>(bitmap->bounds().height());
       details::RasterPage pixels{static_cast<int32>(width),
                                  static_cast<int32>(height),
                                  std::vector<std::uint8_t>(width * height * 4)};
       const auto bytes_per_row =
-          static_cast<std::size_t>(bitmap->BytesPerRow());
+          static_cast<std::size_t>(bitmap->bytes_per_row());
       for (std::size_t y = 0; y < height; y++) {
-        std::copy_n(bitmap->Bits().data() + y * bytes_per_row, width * 4,
+        std::copy_n(bitmap->bits().data() + y * bytes_per_row, width * 4,
                     pixels.bgra.data() + y * width * 4);
       }
       return pixels;
@@ -171,21 +171,21 @@ std::expected<void, Error> SkiaPrintService::print(
   {
     gfx::PdfDocument document(data_->backend, *out, pdf);
     for (const PrintPage& page : pages) {
-      if (auto begun = document.BeginPage(page.size); !begun.has_value()) {
+      if (auto begun = document.begin_page(page.size); !begun.has_value()) {
         return begun;
       }
       for (const PrintPage::Placement& placement : page.placements) {
         if (placement.list == nullptr) {
           continue;
         }
-        auto drawn = document.Draw(*placement.list, placement.area,
+        auto drawn = document.draw(*placement.list, placement.area,
                                    placement.at, placement.points_per_pixel);
         if (!drawn.has_value()) {
           return drawn;
         }
       }
     }
-    if (auto closed = document.Close(); !closed.has_value()) {
+    if (auto closed = document.close(); !closed.has_value()) {
       return closed;
     }
   }
@@ -210,7 +210,7 @@ int32 SkiaPrintService::resolution(std::string_view printer) const {
       data_->options.pdf.resolution > 0 ? data_->options.pdf.resolution : 576));
 }
 
-std::expected<BBitmap, Error> SkiaPrintService::render_page(
+std::expected<gfx::Bitmap, Error> SkiaPrintService::render_page(
     const PrintPage& page, float dpi) {
   const std::scoped_lock lock(data_->lock);
   data_->add_fonts();
@@ -218,7 +218,7 @@ std::expected<BBitmap, Error> SkiaPrintService::render_page(
 }
 
 // render_page() under the lock.
-std::expected<BBitmap, Error> SkiaPrintService::render_page_locked(
+std::expected<gfx::Bitmap, Error> SkiaPrintService::render_page_locked(
     const PrintPage& page, float dpi) {
   if (!valid_page(page) || !std::isfinite(dpi) || dpi <= 0) {
     return Failure(ErrorCode::InvalidArgument, "no page or resolution");
@@ -229,8 +229,8 @@ std::expected<BBitmap, Error> SkiaPrintService::render_page_locked(
     return Failure(ErrorCode::OutOfRange,
                    "the page is too large at this resolution");
   }
-  BBitmap bitmap({0, 0, width, height}, BColorSpace::RGBA32);
-  if (!bitmap.IsValid()) {
+  gfx::Bitmap bitmap({0, 0, width, height}, gfx::ColorSpace::rgba32);
+  if (!bitmap.is_valid()) {
     return Failure(ErrorCode::OutOfRange,
                    "the page is too large at this resolution");
   }
@@ -239,8 +239,8 @@ std::expected<BBitmap, Error> SkiaPrintService::render_page_locked(
       SkImageInfo::Make(static_cast<int>(width), static_cast<int>(height),
                         kBGRA_8888_SkColorType, kPremul_SkAlphaType);
   const sk_sp<SkSurface> surface =
-      SkSurfaces::WrapPixels(info, bitmap.Bits().data(),
-                             static_cast<std::size_t>(bitmap.BytesPerRow()));
+      SkSurfaces::WrapPixels(info, bitmap.bits().data(),
+                             static_cast<std::size_t>(bitmap.bytes_per_row()));
   if (surface == nullptr) {
     return Failure(ErrorCode::OutOfMemory, "no raster for the page");
   }
@@ -260,11 +260,11 @@ std::expected<BBitmap, Error> SkiaPrintService::render_page_locked(
     canvas->clipRect(
         SkRect::MakeXYWH(std::floor(placement.at.x * dots_per_point + 0.5f),
                          std::floor(placement.at.y * dots_per_point + 0.5f),
-                         std::floor(placement.area.Width() * scale + 0.5f),
-                         std::floor(placement.area.Height() * scale + 0.5f)),
+                         std::floor(placement.area.width() * scale + 0.5f),
+                         std::floor(placement.area.height() * scale + 0.5f)),
         false);
-    data_->backend._RenderOnCanvas(canvas, *placement.list, offset, scale,
-                                   false);
+    data_->backend.render_on_canvas(canvas, *placement.list, offset, scale,
+                                    false);
     canvas->restore();
   }
   return bitmap;

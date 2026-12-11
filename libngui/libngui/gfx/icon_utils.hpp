@@ -19,36 +19,39 @@
 #include <libngui/gfx/size.hpp>
 
 namespace ngui {
-
-class BBitmap;
 class BMimeType;
+}  // namespace ngui
+
+namespace ngui::gfx {
+
+class Bitmap;
 
 /*! Turns a vector icon into pixels: the interface of the icon renderer
     (NewGUI). ngui_svg brings one for SVG (svg::LunaSvgRenderer); an
-    application installs it with SetDefault(), like the text system.
+    application installs it with set_default(), like the text system.
 */
 class NGUI_EXPORT VectorIconRenderer {
  public:
   virtual ~VectorIconRenderer() = default;
   /*!< Default. */
 
-  virtual std::expected<void, Error> Render(std::span<const std::uint8_t> icon,
-                                            BBitmap& result) const = 0;
+  virtual std::expected<void, Error> render(std::span<const std::uint8_t> icon,
+                                            Bitmap& result) const = 0;
   /*!< Draws \a icon into all of \a result, a valid
-       BColorSpace::RGBA32 bitmap: scaled evenly to fit,
+       ColorSpace::rgba32 bitmap: scaled evenly to fit,
        centered, transparent around it. BadData for an
        icon it cannot read. Thread-safe. */
-  virtual std::expected<gfx::Size, Error> IntrinsicSize(
+  virtual std::expected<gfx::Size, Error> intrinsic_size(
       std::span<const std::uint8_t> icon) const;
   /*!< The size \a icon is meant to be drawn at, in
        pixels (an SVG's width and height). NotSupported
        by default, BadData for an icon the renderer cannot
        read. Thread-safe. */
-  virtual std::expected<std::optional<gfx::Point>, Error> CircleCenter(
+  virtual std::expected<std::optional<gfx::Point>, Error> circle_center(
       std::span<const std::uint8_t> icon, std::string_view id,
       gfx::Size size) const;
   /*!< Where the center of the circle with the id \a id
-       lies when Render() draws \a icon into a bitmap of
+       lies when render() draws \a icon into a bitmap of
        \a size, in that bitmap's pixels, with every
        transform on the way; nullopt if \a icon has no
        element \a id. A circle of radius 0 draws nothing,
@@ -57,10 +60,10 @@ class NGUI_EXPORT VectorIconRenderer {
        BadData for an icon the renderer cannot read or a
        center it cannot tell. Thread-safe. */
 
-  static const VectorIconRenderer* Default();
+  static const VectorIconRenderer* get_default();
   /*!< The renderer of the process, nullptr if none was
        set. */
-  static void SetDefault(const VectorIconRenderer* renderer);
+  static void set_default(const VectorIconRenderer* renderer);
   /*!< Replaces the default; nullptr removes it. The
        object must outlive its use. */
 };
@@ -69,24 +72,24 @@ class NGUI_EXPORT VectorIconRenderer {
     a bitmap, and the system's icons by name.
 
     Differences to Haiku: icons are SVG, not HVIF, drawn by
-    VectorIconRenderer::Default(); there are no icon attributes of files, no
+    VectorIconRenderer::get_default(); there are no icon attributes of files, no
     CMAP8 and no archived bitmaps. The system icons are Haiku's, converted to
     SVG (data/icons/haiku/svg/): those NewGUI shows itself are built into the
     library, the others are read from the icon directory
-    (SetSystemIconDirectory()), where an application installs the contents of
+    (set_system_icon_directory()), where an application installs the contents of
     data/icons/haiku/svg/.
 */
-class NGUI_EXPORT BIconUtils {
+class NGUI_EXPORT IconUtils {
  public:
-  static std::expected<void, Error> GetVectorIcon(
-      std::span<const std::uint8_t> icon, BBitmap* result);
+  static std::expected<void, Error> get_vector_icon(
+      std::span<const std::uint8_t> icon, Bitmap* result);
   /*!< Draws the vector icon \a icon into all of \a result,
-       any color space (drawn in RGBA32 and converted).
+       any color space (drawn in rgba32 and converted).
        InvalidArgument for a missing or invalid bitmap,
        NotSupported without a renderer, BadData for an
        icon that cannot be read. */
-  static std::expected<void, Error> GetSystemIcon(std::string_view name,
-                                                  BBitmap* result);
+  static std::expected<void, Error> get_system_icon(std::string_view name,
+                                                    Bitmap* result);
   /*!< Draws the system icon \a name, the name of Haiku's
        icon file without ".svg" ("Alert_Warning",
        "Folder_generic", "flags/DE Germany"), into
@@ -95,39 +98,39 @@ class NGUI_EXPORT BIconUtils {
        Alert_Idea, Alert_Warning, Alert_Stop (BAlert),
        Notify_Notice, Notify_Achtung, Notify_Danger
        (BNotification). */
-  static std::expected<void, Error> GetTypeIcon(const BMimeType& type,
-                                                BBitmap* result);
+  static std::expected<void, Error> get_type_icon(const BMimeType& type,
+                                                  Bitmap* result);
   /*!< NewGUI: the icon of \a type as Tracker finds it
        (BNodeInfo::GetTrackerIcon()): the type's own
        (BMimeType::GetIcon()), else its supertype's;
        application/octet-stream so gets the generic file
        icon. NotFound if neither has one. */
-  static std::expected<void, Error> GetFileIcon(std::string_view path,
-                                                BBitmap* result);
+  static std::expected<void, Error> get_file_icon(std::string_view path,
+                                                  Bitmap* result);
   /*!< NewGUI: the icon of the file \a path (UTF-8) as
        Tracker shows it: a folder's, a volume's for the
        root of a file system, the target's for a link
        (the link's own if it leads nowhere); a file's
        by the type of its name (BMimeType::GuessMimeType(),
-       then GetTypeIcon()), a program's for a file of no
+       then get_type_icon()), a program's for a file of no
        known type that can be run (the owner may run it;
        on Windows .exe, .com, .bat, .cmd). NotFound for
        a path that does not exist. */
-  static std::span<const std::uint8_t> SystemIconData(std::string_view name);
+  static std::span<const std::uint8_t> system_icon_data(std::string_view name);
   /*!< NewGUI: the SVG of the system icon \a name, empty
        for an unknown one. An icon from the directory is
        read once and kept for the process; a name with
        "..", ".", an empty part, a backslash or colon is
        none. */
-  static void SetSystemIconDirectory(const std::filesystem::path& directory);
+  static void set_system_icon_directory(const std::filesystem::path& directory);
   /*!< NewGUI: the directory of the system icons that are
        not built in, a copy of data/icons/haiku/svg/;
        overrides NGUI_ICON_DIR, an empty path returns to
        it. */
-  static std::filesystem::path SystemIconDirectory();
-  /*!< NewGUI: the directory SetSystemIconDirectory()
+  static std::filesystem::path system_icon_directory();
+  /*!< NewGUI: the directory set_system_icon_directory()
        set, else the environment variable NGUI_ICON_DIR,
        else none (empty). */
 };
 
-}  // namespace ngui
+}  // namespace ngui::gfx

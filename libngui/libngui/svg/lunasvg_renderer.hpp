@@ -19,7 +19,7 @@ namespace ngui::svg {
 
 /*! The vector icon renderer for SVG (library ngui_svg, vcpkg feature svg):
     lunasvg reads the icon, its rasterizer plutovg draws it, independent of
-    the drawing backend. Install it with VectorIconRenderer::SetDefault().
+    the drawing backend. Install it with VectorIconRenderer::set_default().
     It blends in linear light as Haiku's IconRenderer does: the icon's colors
     go through a gamma table of 2.2 before drawing, the pixels through its
     inverse after, so semi-transparent shadows and edges look as in Haiku.
@@ -38,30 +38,30 @@ namespace ngui::svg {
 
     \code
     ngui::svg::LunaSvgRenderer icons;
-    ngui::VectorIconRenderer::SetDefault(&icons);
+    ngui::VectorIconRenderer::set_default(&icons);
     \endcode
 */
-class NGUI_SVG_EXPORT LunaSvgRenderer : public VectorIconRenderer {
+class NGUI_SVG_EXPORT LunaSvgRenderer : public gfx::VectorIconRenderer {
  public:
-  std::expected<void, Error> Render(std::span<const std::uint8_t> icon,
-                                    BBitmap& result) const override;
-  /*!< Draws the SVG \a icon into \a result (RGBA32), fitted
+  std::expected<void, Error> render(std::span<const std::uint8_t> icon,
+                                    gfx::Bitmap& result) const override;
+  /*!< Draws the SVG \a icon into \a result (rgba32), fitted
        by its width and height (or view box), centered;
        InvalidArgument for another bitmap, BadData for an
        SVG lunasvg cannot read, without size, reaching too
        far or with too many `<svg>` elements. */
-  std::expected<gfx::Size, Error> IntrinsicSize(
+  std::expected<gfx::Size, Error> intrinsic_size(
       std::span<const std::uint8_t> icon) const override;
   /*!< The SVG's width and height (from its view box
        where it has none); BadData for an SVG lunasvg
        cannot read, without size or with too many `<svg>`
        elements. */
-  std::expected<std::optional<gfx::Point>, Error> CircleCenter(
+  std::expected<std::optional<gfx::Point>, Error> circle_center(
       std::span<const std::uint8_t> icon, std::string_view id,
       gfx::Size size) const override;
   /*!< The point cx, cy of the element \a id (a circle;
        numbers in user units, alone or in px), through its
-       transforms and the view box, where Render() would
+       transforms and the view box, where render() would
        put it in a bitmap of \a size. InvalidArgument for
        a size no bitmap has (below 1 pixel, at least 2^31,
        or NaN), BadData for an SVG lunasvg cannot read,

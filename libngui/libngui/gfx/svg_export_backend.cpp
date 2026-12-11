@@ -33,29 +33,29 @@ namespace ngui::gfx {
 namespace {
 
 // How deep nested lists are followed, as in the render backends.
-constexpr int kMaxListDepth = 64;
+constexpr int max_list_depth = 64;
 
-std::string Number(float value) { return DumpNumber(value); }
+std::string number_text(float value) { return details::dump_number(value); }
 
-std::uint8_t Channel(float value) {
+std::uint8_t to_channel(float value) {
   return static_cast<std::uint8_t>(
       std::lround(std::clamp(value, 0.0f, 1.0f) * 255.0f));
 }
 
 // "#rrggbb" (E3).
-std::string Hex(const Color& color) {
-  static constexpr std::string_view kDigits = "0123456789abcdef";
+std::string hex_color(const Color& color) {
+  static constexpr std::string_view digits = "0123456789abcdef";
   std::string text = "#";
   for (const float channel : {color.r, color.g, color.b}) {
-    const std::uint8_t value = Channel(channel);
-    text += kDigits[value >> 4];
-    text += kDigits[value & 15];
+    const std::uint8_t value = to_channel(channel);
+    text += digits[value >> 4];
+    text += digits[value & 15];
   }
   return text;
 }
 
 // \a text for an attribute value or element content.
-std::string Escaped(std::string_view text) {
+std::string escape_xml(std::string_view text) {
   std::string escaped;
   for (const char c : text) {
     switch (c) {
@@ -80,7 +80,7 @@ std::string Escaped(std::string_view text) {
 
 // A point on the ellipse of \a oval at \a degrees (0° at 3 o'clock,
 // clockwise).
-Point OnEllipse(const Rect& oval, float degrees) {
+Point on_ellipse(const Rect& oval, float degrees) {
   const double radians =
       static_cast<double>(degrees) * std::numbers::pi / 180.0;
   const double cx = (static_cast<double>(oval.x0) + oval.x1) / 2;
@@ -90,59 +90,59 @@ Point OnEllipse(const Rect& oval, float degrees) {
       static_cast<float>(cy + (oval.y1 - oval.y0) / 2.0 * std::sin(radians))};
 }
 
-std::string PointText(Point point) {
-  return Number(point.x) + " " + Number(point.y);
+std::string point_text(Point point) {
+  return number_text(point.x) + " " + number_text(point.y);
 }
 
 // The contour of a rounded rectangle, clockwise from the top left, with
 // elliptical arcs of radius × radius at the corners (6.1).
-std::string RRectPath(const RRect& rrect) {
-  const RRect shape = rrect.Normalized();
+std::string rrect_path(const RRect& rrect) {
+  const RRect shape = rrect.normalized();
   const Rect& r = shape.rect;
   const Radii& radii = shape.radii;
   const auto arc = [](float radius, Point end) {
     if (radius <= 0) {
-      return "L" + PointText(end);
+      return "L" + point_text(end);
     }
-    return "A" + Number(radius) + " " + Number(radius) + " 0 0 1 " +
-           PointText(end);
+    return "A" + number_text(radius) + " " + number_text(radius) + " 0 0 1 " +
+           point_text(end);
   };
-  std::string d = "M" + PointText({r.x0 + radii.tl, r.y0});
-  d += "L" + PointText({r.x1 - radii.tr, r.y0});
+  std::string d = "M" + point_text({r.x0 + radii.tl, r.y0});
+  d += "L" + point_text({r.x1 - radii.tr, r.y0});
   d += arc(radii.tr, {r.x1, r.y0 + radii.tr});
-  d += "L" + PointText({r.x1, r.y1 - radii.br});
+  d += "L" + point_text({r.x1, r.y1 - radii.br});
   d += arc(radii.br, {r.x1 - radii.br, r.y1});
-  d += "L" + PointText({r.x0 + radii.bl, r.y1});
+  d += "L" + point_text({r.x0 + radii.bl, r.y1});
   d += arc(radii.bl, {r.x0, r.y1 - radii.bl});
-  d += "L" + PointText({r.x0, r.y0 + radii.tl});
+  d += "L" + point_text({r.x0, r.y0 + radii.tl});
   d += arc(radii.tl, {r.x0 + radii.tl, r.y0});
   return d + "Z";
 }
 
-std::string PathData(std::span<const PathVerb> verbs,
-                     std::span<const Point> points) {
+std::string path_data(std::span<const PathVerb> verbs,
+                      std::span<const Point> points) {
   std::string d;
   std::size_t at = 0;
   for (const PathVerb verb : verbs) {
     switch (verb) {
-      case PathVerb::Move:
+      case PathVerb::move:
         if (at < points.size()) {
-          d += "M" + PointText(points[at++]);
+          d += "M" + point_text(points[at++]);
         }
         break;
-      case PathVerb::Line:
+      case PathVerb::line:
         if (at < points.size()) {
-          d += "L" + PointText(points[at++]);
+          d += "L" + point_text(points[at++]);
         }
         break;
-      case PathVerb::Cubic:
+      case PathVerb::cubic:
         if (at + 3 <= points.size()) {
-          d += "C" + PointText(points[at]) + " " + PointText(points[at + 1]) +
-               " " + PointText(points[at + 2]);
+          d += "C" + point_text(points[at]) + " " + point_text(points[at + 1]) +
+               " " + point_text(points[at + 2]);
           at += 3;
         }
         break;
-      case PathVerb::Close:
+      case PathVerb::close:
         d += "Z";
         break;
     }
@@ -150,36 +150,36 @@ std::string PathData(std::span<const PathVerb> verbs,
   return d;
 }
 
-std::string PointsText(std::span<const Point> points) {
+std::string points_text(std::span<const Point> points) {
   std::string text;
   for (const Point& point : points) {
     if (!text.empty()) {
       text += ' ';
     }
-    text += Number(point.x) + "," + Number(point.y);
+    text += number_text(point.x) + "," + number_text(point.y);
   }
   return text;
 }
 
-const char* CapName(Paint::Cap cap) {
+const char* cap_name(Paint::Cap cap) {
   switch (cap) {
-    case Paint::Cap::Round:
+    case Paint::Cap::round:
       return "round";
-    case Paint::Cap::Square:
+    case Paint::Cap::square:
       return "square";
-    case Paint::Cap::Butt:
+    case Paint::Cap::butt:
       break;
   }
   return "butt";
 }
 
-const char* JoinName(Paint::Join join) {
+const char* join_name(Paint::Join join) {
   switch (join) {
-    case Paint::Join::Round:
+    case Paint::Join::round:
       return "round";
-    case Paint::Join::Bevel:
+    case Paint::Join::bevel:
       return "bevel";
-    case Paint::Join::Miter:
+    case Paint::Join::miter:
       break;
   }
   return "miter";
@@ -189,105 +189,105 @@ const char* JoinName(Paint::Join join) {
 class Writer {
  public:
   Writer(const text::TextSystem& text, const ExportOptions& options)
-      : fText(text), fOptions(options) {}
+      : text_(text), options_(options) {}
 
-  void List(const DisplayList& list, int depth);
-  std::string Document(const Rect& bounds) const;
+  void write_list(const DisplayList& list, int depth);
+  std::string document(const Rect& bounds) const;
 
  private:
-  void _Open(const std::string& element);
-  void _Close(const std::string& element);
-  void _Element(const std::string& element);
-  void _Op(const DisplayList& list, const Op& op, int depth);
-  std::string _Fill(const PaintRecord& paint);
-  std::string _Stroke(const PaintRecord& paint, float width);
-  std::string _Crisp(const PaintRecord& paint) const;
-  std::string _Clip(std::span<const IntRect> rects);
-  std::string _ClipShape(const RRect& shape);
-  std::string _Gradient(const GradientRecord& gradient);
-  std::optional<std::string> _Image(ImageHandle image, const Rect& src);
-  std::optional<std::string> _Glyph(FontId font, std::uint32_t glyph,
-                                    float sizePx);
-  void _GlyphRun(const Op& op);
-  bool _TextRun(const Op& op);
-  static std::string _BoldStroke(const Op& op);
-  void _DefLine(const std::string& element);
+  void open_element(const std::string& element);
+  void close_element(const std::string& element);
+  void write_element(const std::string& element);
+  void write_op(const DisplayList& list, const Op& op, int depth);
+  std::string fill_attributes(const PaintRecord& paint);
+  std::string stroke_attributes(const PaintRecord& paint, float width);
+  std::string crisp_attribute(const PaintRecord& paint) const;
+  std::string clip_id(std::span<const IntRect> rects);
+  std::string clip_shape_id(const RRect& shape);
+  std::string gradient_id(const GradientRecord& gradient);
+  std::optional<std::string> image_id(ImageHandle image, const Rect& src);
+  std::optional<std::string> glyph_id(FontId font, std::uint32_t glyph,
+                                      float size_px);
+  void write_glyph_run(const Op& op);
+  bool write_text_run(const Op& op);
+  static std::string bold_stroke(const Op& op);
+  void write_definition(const std::string& element);
 
-  const text::TextSystem& fText;
-  const ExportOptions& fOptions;
-  std::string fBody;
-  int fDepth = 1;
-  std::string fDefs;
-  std::map<std::string, std::string> fClips;      // rects → id
-  std::map<std::string, std::string> fGradients;  // definition → id
+  const text::TextSystem& text_;
+  const ExportOptions& options_;
+  std::string body_;
+  int depth_ = 1;
+  std::string defs_;
+  std::map<std::string, std::string> clips_;      // rects → id
+  std::map<std::string, std::string> gradients_;  // definition → id
   std::map<std::tuple<ImageHandle, float, float, float, float>, std::string>
-      fImages;
+      images_;
   std::map<std::tuple<FontId, std::uint32_t, float>, std::optional<std::string>>
-      fGlyphs;
-  int fNextId = 1;
+      glyphs_;
+  int next_id_ = 1;
 };
 
-void Writer::_Element(const std::string& element) {
-  if (fOptions.pretty) {
-    fBody += std::string(static_cast<std::size_t>(fDepth) * 2, ' ');
+void Writer::write_element(const std::string& element) {
+  if (options_.pretty) {
+    body_ += std::string(static_cast<std::size_t>(depth_) * 2, ' ');
   }
-  fBody += element;
-  if (fOptions.pretty) {
-    fBody += '\n';
+  body_ += element;
+  if (options_.pretty) {
+    body_ += '\n';
   }
 }
 
-void Writer::_Open(const std::string& element) {
-  _Element(element);
-  fDepth++;
+void Writer::open_element(const std::string& element) {
+  write_element(element);
+  depth_++;
 }
 
-void Writer::_Close(const std::string& element) {
-  fDepth--;
-  _Element(element);
+void Writer::close_element(const std::string& element) {
+  depth_--;
+  write_element(element);
 }
 
-void Writer::_DefLine(const std::string& element) {
-  if (fOptions.pretty) {
-    fDefs += "    ";
+void Writer::write_definition(const std::string& element) {
+  if (options_.pretty) {
+    defs_ += "    ";
   }
-  fDefs += element;
-  if (fOptions.pretty) {
-    fDefs += '\n';
+  defs_ += element;
+  if (options_.pretty) {
+    defs_ += '\n';
   }
 }
 
 // fill and fill-opacity, or a gradient (E3).
-std::string Writer::_Fill(const PaintRecord& paint) {
-  if (paint.hasGradient != 0) {
-    return " fill=\"url(#" + _Gradient(paint.gradient) + ")\"";
+std::string Writer::fill_attributes(const PaintRecord& paint) {
+  if (paint.has_gradient != 0) {
+    return " fill=\"url(#" + gradient_id(paint.gradient) + ")\"";
   }
-  std::string text = " fill=\"" + Hex(paint.color) + "\"";
+  std::string text = " fill=\"" + hex_color(paint.color) + "\"";
   if (paint.color.a < 1) {
-    text += " fill-opacity=\"" + Number(paint.color.a) + "\"";
+    text += " fill-opacity=\"" + number_text(paint.color.a) + "\"";
   }
   return text;
 }
 
-std::string Writer::_Stroke(const PaintRecord& paint, float width) {
+std::string Writer::stroke_attributes(const PaintRecord& paint, float width) {
   std::string text = " fill=\"none\"";
-  if (paint.hasGradient != 0) {
-    text += " stroke=\"url(#" + _Gradient(paint.gradient) + ")\"";
+  if (paint.has_gradient != 0) {
+    text += " stroke=\"url(#" + gradient_id(paint.gradient) + ")\"";
   } else {
-    text += " stroke=\"" + Hex(paint.color) + "\"";
+    text += " stroke=\"" + hex_color(paint.color) + "\"";
     if (paint.color.a < 1) {
-      text += " stroke-opacity=\"" + Number(paint.color.a) + "\"";
+      text += " stroke-opacity=\"" + number_text(paint.color.a) + "\"";
     }
   }
-  return text + " stroke-width=\"" + Number(width) + "\"";
+  return text + " stroke-width=\"" + number_text(width) + "\"";
 }
 
 // Without antialiasing (Paint::antialias false, rule A2).
-std::string Writer::_Crisp(const PaintRecord& paint) const {
+std::string Writer::crisp_attribute(const PaintRecord& paint) const {
   return paint.antialias == 0 ? " shape-rendering=\"crispEdges\"" : "";
 }
 
-std::string Writer::_Clip(std::span<const IntRect> rects) {
+std::string Writer::clip_id(std::span<const IntRect> rects) {
   // the extent in 64 bits: a region may span the whole range of int32
   std::string key;
   for (const IntRect& rect : rects) {
@@ -296,84 +296,88 @@ std::string Writer::_Clip(std::span<const IntRect> rects) {
            std::to_string(std::int64_t{rect.x1} - rect.x0) + "\" height=\"" +
            std::to_string(std::int64_t{rect.y1} - rect.y0) + "\"/>";
   }
-  const auto found = fClips.find(key);
-  if (found != fClips.end()) {
+  const auto found = clips_.find(key);
+  if (found != clips_.end()) {
     return found->second;
   }
-  const std::string id = "c" + std::to_string(fNextId++);
-  fClips.emplace(key, id);
-  _DefLine("<clipPath id=\"" + id + "\">" + key + "</clipPath>");
+  const std::string id = "c" + std::to_string(next_id_++);
+  clips_.emplace(key, id);
+  write_definition("<clipPath id=\"" + id + "\">" + key + "</clipPath>");
   return id;
 }
 
 // The clip path of the rounded rectangle \a shape, defined once.
-std::string Writer::_ClipShape(const RRect& shape) {
-  const std::string key = "<path d=\"" + RRectPath(shape) + "\"/>";
-  const auto found = fClips.find(key);
-  if (found != fClips.end()) {
+std::string Writer::clip_shape_id(const RRect& shape) {
+  const std::string key = "<path d=\"" + rrect_path(shape) + "\"/>";
+  const auto found = clips_.find(key);
+  if (found != clips_.end()) {
     return found->second;
   }
-  const std::string id = "c" + std::to_string(fNextId++);
-  fClips.emplace(key, id);
-  _DefLine("<clipPath id=\"" + id + "\">" + key + "</clipPath>");
+  const std::string id = "c" + std::to_string(next_id_++);
+  clips_.emplace(key, id);
+  write_definition("<clipPath id=\"" + id + "\">" + key + "</clipPath>");
   return id;
 }
 
-std::string Writer::_Gradient(const GradientRecord& gradient) {
-  std::string body =
-      " gradientUnits=\"userSpaceOnUse\" x1=\"" + Number(gradient.p0.x) +
-      "\" y1=\"" + Number(gradient.p0.y) + "\" x2=\"" + Number(gradient.p1.x) +
-      "\" y2=\"" + Number(gradient.p1.y) + "\">";
+std::string Writer::gradient_id(const GradientRecord& gradient) {
+  std::string body = " gradientUnits=\"userSpaceOnUse\" x1=\"" +
+                     number_text(gradient.p0.x) + "\" y1=\"" +
+                     number_text(gradient.p0.y) + "\" x2=\"" +
+                     number_text(gradient.p1.x) + "\" y2=\"" +
+                     number_text(gradient.p1.y) + "\">";
   for (std::uint32_t i = 0; i < std::min<std::uint32_t>(gradient.count, 4);
        i++) {
     const GradientStop& stop = gradient.stops[i];
-    body += "<stop offset=\"" + Number(stop.offset) + "\" stop-color=\"" +
-            Hex(stop.color) + "\"";
+    body += "<stop offset=\"" + number_text(stop.offset) + "\" stop-color=\"" +
+            hex_color(stop.color) + "\"";
     if (stop.color.a < 1) {
-      body += " stop-opacity=\"" + Number(stop.color.a) + "\"";
+      body += " stop-opacity=\"" + number_text(stop.color.a) + "\"";
     }
     body += "/>";
   }
-  const auto found = fGradients.find(body);
-  if (found != fGradients.end()) {
+  const auto found = gradients_.find(body);
+  if (found != gradients_.end()) {
     return found->second;
   }
-  const std::string id = "g" + std::to_string(fNextId++);
-  fGradients.emplace(body, id);
-  _DefLine("<linearGradient id=\"" + id + "\"" + body + "</linearGradient>");
+  const std::string id = "g" + std::to_string(next_id_++);
+  gradients_.emplace(body, id);
+  write_definition("<linearGradient id=\"" + id + "\"" + body +
+                   "</linearGradient>");
   return id;
 }
 
 // The part \a src of \a image as an <image> in the defs, once.
-std::optional<std::string> Writer::_Image(ImageHandle image, const Rect& src) {
+std::optional<std::string> Writer::image_id(ImageHandle image,
+                                            const Rect& src) {
   const auto key = std::make_tuple(image, src.x0, src.y0, src.x1, src.y1);
-  const auto found = fImages.find(key);
-  if (found != fImages.end()) {
+  const auto found = images_.find(key);
+  if (found != images_.end()) {
     return found->second;
   }
-  const std::optional<Size> size = ImageRegistry::Default().PixelSize(image);
+  const std::optional<Size> size =
+      ImageRegistry::get_default().pixel_size(image);
   if (!size.has_value()) {
     return std::nullopt;
   }
   // the source in whole pixels inside the image
-  const auto clampTo = [](float value, float limit) {
+  const auto clamp_to = [](float value, float limit) {
     return static_cast<std::int32_t>(
         std::clamp(std::floor(value + 0.5f), 0.0f, limit));
   };
-  const std::int32_t x0 = clampTo(src.x0, size->w);
-  const std::int32_t y0 = clampTo(src.y0, size->h);
-  const std::int32_t x1 = clampTo(src.x1, size->w);
-  const std::int32_t y1 = clampTo(src.y1, size->h);
+  const std::int32_t x0 = clamp_to(src.x0, size->w);
+  const std::int32_t y0 = clamp_to(src.y0, size->h);
+  const std::int32_t x1 = clamp_to(src.x1, size->w);
+  const std::int32_t y1 = clamp_to(src.y1, size->h);
   if (x1 <= x0 || y1 <= y0) {
     return std::nullopt;
   }
-  std::string id = "i" + std::to_string(fNextId++);
+  std::string id = "i" + std::to_string(next_id_++);
   std::string element = "<image id=\"" + id + "\" width=\"" +
                         std::to_string(x1 - x0) + "\" height=\"" +
                         std::to_string(y1 - y0) +
                         "\" preserveAspectRatio=\"none\"";
-  if (fOptions.embedImages) {
-    if (const auto pixels = ImageRegistry::Default().Pixels(image)) {
+  if (options_.embed_images) {
+    if (const auto pixels = ImageRegistry::get_default().pixels(image)) {
       const auto width = static_cast<std::size_t>(size->w);
       std::vector<std::uint8_t> part;
       for (std::int32_t y = y0; y < y1; y++) {
@@ -387,59 +391,59 @@ std::optional<std::string> Writer::_Image(ImageHandle image, const Rect& src) {
         part.insert(part.end(), row, row + (x1 - x0) * 4);
       }
       element += " xlink:href=\"data:image/png;base64," +
-                 detail::Base64(detail::EncodeStoredPng(
+                 details::base64(details::encode_stored_png(
                      static_cast<std::uint32_t>(x1 - x0),
                      static_cast<std::uint32_t>(y1 - y0), part)) +
                  "\"";
     }
   }
-  _DefLine(element + "/>");
-  fImages.emplace(key, id);
+  write_definition(element + "/>");
+  images_.emplace(key, id);
   return id;
 }
 
 // The outline of a glyph as a <path> in the defs, once; nullopt without one.
-std::optional<std::string> Writer::_Glyph(FontId font, std::uint32_t glyph,
-                                          float sizePx) {
-  const auto key = std::make_tuple(font, glyph, sizePx);
-  const auto found = fGlyphs.find(key);
-  if (found != fGlyphs.end()) {
+std::optional<std::string> Writer::glyph_id(FontId font, std::uint32_t glyph,
+                                            float size_px) {
+  const auto key = std::make_tuple(font, glyph, size_px);
+  const auto found = glyphs_.find(key);
+  if (found != glyphs_.end()) {
     return found->second;
   }
   std::optional<std::string> id;
   if (const std::optional<Path> outline =
-          fText.glyph_outline(font, glyph, sizePx)) {
-    id = "p" + std::to_string(fNextId++);
-    _DefLine("<path id=\"" + *id + "\" d=\"" +
-             PathData(outline->Verbs(), outline->Points()) + "\"/>");
+          text_.glyph_outline(font, glyph, size_px)) {
+    id = "p" + std::to_string(next_id_++);
+    write_definition("<path id=\"" + *id + "\" d=\"" +
+                     path_data(outline->verbs(), outline->points()) + "\"/>");
   }
-  fGlyphs.emplace(key, id);
+  glyphs_.emplace(key, id);
   return id;
 }
 
 // The stroke of a run in false bold (extended profile): its color, twice
 // the width (Haiku's contour); empty without.
-/* static*/ std::string Writer::_BoldStroke(const Op& op) {
-  const float bold = op.FalseBoldWidth();
+/* static*/ std::string Writer::bold_stroke(const Op& op) {
+  const float bold = op.false_bold_width();
   if (!(bold > 0)) {
     return {};
   }
-  const GlyphRunRecord& record = op.As<GlyphRunRecord>();
-  std::string stroke = " stroke=\"" + Hex(record.color) + "\" stroke-width=\"" +
-                       Number(2 * bold) + "\"";
+  const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+  std::string stroke = " stroke=\"" + hex_color(record.color) +
+                       "\" stroke-width=\"" + number_text(2 * bold) + "\"";
   if (record.color.a < 1) {
-    stroke += " stroke-opacity=\"" + Number(record.color.a) + "\"";
+    stroke += " stroke-opacity=\"" + number_text(record.color.a) + "\"";
   }
   return stroke;
 }
 
 // A run as <text> with the family of its font and a position per character;
 // false if its glyphs do not map 1:1 to the characters of its text.
-bool Writer::_TextRun(const Op& op) {
-  const GlyphRunRecord& record = op.As<GlyphRunRecord>();
-  const std::u8string_view text = op.Text();
-  const std::span<const std::uint32_t> clusters = op.Clusters();
-  const std::span<const Point> positions = op.Positions();
+bool Writer::write_text_run(const Op& op) {
+  const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+  const std::u8string_view text = op.text();
+  const std::span<const std::uint32_t> clusters = op.clusters();
+  const std::span<const Point> positions = op.positions();
   if (text.empty() || clusters.size() != positions.size()) {
     return false;
   }
@@ -461,7 +465,7 @@ bool Writer::_TextRun(const Op& op) {
   std::string family = "sans-serif";
   std::string weight;
   std::string style;
-  for (const text::FontFamilyStyle& font : fText.styles()) {
+  for (const text::FontFamilyStyle& font : text_.styles()) {
     if (font.font == record.font) {
       family = font.family;
       if (font.face.Has(text::FontFace::bold)) {
@@ -476,280 +480,297 @@ bool Writer::_TextRun(const Op& op) {
   std::string xs;
   std::string ys;
   for (const Point& position : positions) {
-    xs += (xs.empty() ? "" : " ") + Number(record.origin.x + position.x);
-    ys += (ys.empty() ? "" : " ") + Number(record.origin.y + position.y);
+    xs += (xs.empty() ? "" : " ") + number_text(record.origin.x + position.x);
+    ys += (ys.empty() ? "" : " ") + number_text(record.origin.y + position.y);
   }
-  std::string element = "<text x=\"" + xs + "\" y=\"" + ys +
-                        "\" font-family=\"" + Escaped(family) +
-                        "\" font-size=\"" + Number(record.sizePx) + "\"" +
-                        weight + style + " fill=\"" + Hex(record.color) + "\"";
+  std::string element =
+      "<text x=\"" + xs + "\" y=\"" + ys + "\" font-family=\"" +
+      escape_xml(family) + "\" font-size=\"" + number_text(record.size_px) +
+      "\"" + weight + style + " fill=\"" + hex_color(record.color) + "\"";
   if (record.color.a < 1) {
-    element += " fill-opacity=\"" + Number(record.color.a) + "\"";
+    element += " fill-opacity=\"" + number_text(record.color.a) + "\"";
   }
-  element += _BoldStroke(op);
+  element += bold_stroke(op);
   const std::string_view chars(reinterpret_cast<const char*>(text.data()),
                                text.size());
-  _Element(element + " xml:space=\"preserve\">" + Escaped(chars) + "</text>");
+  write_element(element + " xml:space=\"preserve\">" + escape_xml(chars) +
+                "</text>");
   return true;
 }
 
-void Writer::_GlyphRun(const Op& op) {
-  if (fOptions.text == ExportOptions::TextMode::Text && _TextRun(op)) {
+void Writer::write_glyph_run(const Op& op) {
+  if (options_.text == ExportOptions::TextMode::text && write_text_run(op)) {
     return;
   }
-  const GlyphRunRecord& record = op.As<GlyphRunRecord>();
-  const std::span<const std::uint32_t> glyphs = op.Glyphs();
-  const std::span<const Point> positions = op.Positions();
+  const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+  const std::span<const std::uint32_t> glyphs = op.glyphs();
+  const std::span<const Point> positions = op.positions();
   std::vector<std::string> uses;
   bool outlined = true;
   for (std::size_t i = 0; i < glyphs.size() && i < positions.size(); i++) {
     const std::optional<std::string> id =
-        _Glyph(record.font, glyphs[i], record.sizePx);
+        glyph_id(record.font, glyphs[i], record.size_px);
     if (!id.has_value()) {
       outlined = false;
       break;
     }
     uses.push_back("<use xlink:href=\"#" + *id + "\" x=\"" +
-                   Number(record.origin.x + positions[i].x) + "\" y=\"" +
-                   Number(record.origin.y + positions[i].y) + "\"/>");
+                   number_text(record.origin.x + positions[i].x) + "\" y=\"" +
+                   number_text(record.origin.y + positions[i].y) + "\"/>");
   }
   // without outlines, the text if it can be written
   if (!outlined) {
-    (void)_TextRun(op);
+    (void)write_text_run(op);
     return;
   }
-  std::string group = "<g fill=\"" + Hex(record.color) + "\"";
+  std::string group = "<g fill=\"" + hex_color(record.color) + "\"";
   if (record.color.a < 1) {
-    group += " fill-opacity=\"" + Number(record.color.a) + "\"";
+    group += " fill-opacity=\"" + number_text(record.color.a) + "\"";
   }
-  group += _BoldStroke(op);
-  _Open(group + ">");
+  group += bold_stroke(op);
+  open_element(group + ">");
   for (const std::string& use : uses) {
-    _Element(use);
+    write_element(use);
   }
-  _Close("</g>");
+  close_element("</g>");
 }
 
-void Writer::_Op(const DisplayList& list, const Op& op, int depth) {
-  switch (op.Code()) {
-    case OpCode::FillRect: {
-      const RectRecord& record = op.As<RectRecord>();
+void Writer::write_op(const DisplayList& list, const Op& op, int depth) {
+  switch (op.code()) {
+    case OpCode::fill_rect: {
+      const RectRecord& record = op.as<RectRecord>();
       const Rect& r = record.rect;
-      _Element("<rect x=\"" + Number(r.x0) + "\" y=\"" + Number(r.y0) +
-               "\" width=\"" + Number(r.x1 - r.x0) + "\" height=\"" +
-               Number(r.y1 - r.y0) + "\"" + _Fill(record.paint) +
-               " shape-rendering=\"crispEdges\"/>");
+      write_element(
+          "<rect x=\"" + number_text(r.x0) + "\" y=\"" + number_text(r.y0) +
+          "\" width=\"" + number_text(r.x1 - r.x0) + "\" height=\"" +
+          number_text(r.y1 - r.y0) + "\"" + fill_attributes(record.paint) +
+          " shape-rendering=\"crispEdges\"/>");
       break;
     }
-    case OpCode::FillRRect: {
-      const RRectRecord& record = op.As<RRectRecord>();
-      _Element("<path d=\"" + RRectPath(record.rrect) + "\"" +
-               _Fill(record.paint) + _Crisp(record.paint) + "/>");
+    case OpCode::fill_rrect: {
+      const RRectRecord& record = op.as<RRectRecord>();
+      write_element("<path d=\"" + rrect_path(record.rrect) + "\"" +
+                    fill_attributes(record.paint) +
+                    crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::FillRing: {
-      const RingRecord& record = op.As<RingRecord>();
-      _Element("<path d=\"" + RRectPath(record.outer) +
-               RRectPath(record.inner) + "\" fill-rule=\"evenodd\"" +
-               _Fill(record.paint) + _Crisp(record.paint) + "/>");
+    case OpCode::fill_ring: {
+      const RingRecord& record = op.as<RingRecord>();
+      write_element("<path d=\"" + rrect_path(record.outer) +
+                    rrect_path(record.inner) + "\" fill-rule=\"evenodd\"" +
+                    fill_attributes(record.paint) +
+                    crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::FillEllipse: {
-      const RectRecord& record = op.As<RectRecord>();
+    case OpCode::fill_ellipse: {
+      const RectRecord& record = op.as<RectRecord>();
       const Rect& r = record.rect;
-      _Element("<ellipse cx=\"" + Number((r.x0 + r.x1) / 2) + "\" cy=\"" +
-               Number((r.y0 + r.y1) / 2) + "\" rx=\"" +
-               Number((r.x1 - r.x0) / 2) + "\" ry=\"" +
-               Number((r.y1 - r.y0) / 2) + "\"" + _Fill(record.paint) +
-               _Crisp(record.paint) + "/>");
+      write_element("<ellipse cx=\"" + number_text((r.x0 + r.x1) / 2) +
+                    "\" cy=\"" + number_text((r.y0 + r.y1) / 2) + "\" rx=\"" +
+                    number_text((r.x1 - r.x0) / 2) + "\" ry=\"" +
+                    number_text((r.y1 - r.y0) / 2) + "\"" +
+                    fill_attributes(record.paint) +
+                    crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::FillConvexPolygon: {
-      const PointsRecord& record = op.As<PointsRecord>();
-      _Element("<polygon points=\"" + PointsText(op.Points()) + "\"" +
-               _Fill(record.paint) + _Crisp(record.paint) + "/>");
+    case OpCode::fill_convex_polygon: {
+      const PointsRecord& record = op.as<PointsRecord>();
+      write_element("<polygon points=\"" + points_text(op.points()) + "\"" +
+                    fill_attributes(record.paint) +
+                    crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::StrokeRect: {
+    case OpCode::stroke_rect: {
       // inside the rectangle (6.1): its center line half the width in
-      const RectRecord& record = op.As<RectRecord>();
-      const float half = record.paint.strokeWidth / 2;
+      const RectRecord& record = op.as<RectRecord>();
+      const float half = record.paint.stroke_width / 2;
       const Rect r = {record.rect.x0 + half, record.rect.y0 + half,
                       record.rect.x1 - half, record.rect.y1 - half};
       if (r.x1 < r.x0 || r.y1 < r.y0) {
         break;
       }
-      _Element("<rect x=\"" + Number(r.x0) + "\" y=\"" + Number(r.y0) +
-               "\" width=\"" + Number(r.x1 - r.x0) + "\" height=\"" +
-               Number(r.y1 - r.y0) + "\"" +
-               _Stroke(record.paint, record.paint.strokeWidth) +
-               " shape-rendering=\"crispEdges\"/>");
+      write_element("<rect x=\"" + number_text(r.x0) + "\" y=\"" +
+                    number_text(r.y0) + "\" width=\"" +
+                    number_text(r.x1 - r.x0) + "\" height=\"" +
+                    number_text(r.y1 - r.y0) + "\"" +
+                    stroke_attributes(record.paint, record.paint.stroke_width) +
+                    " shape-rendering=\"crispEdges\"/>");
       break;
     }
-    case OpCode::StrokeRRect: {
-      const RRectRecord& record = op.As<RRectRecord>();
-      const float half = record.paint.strokeWidth / 2;
+    case OpCode::stroke_rrect: {
+      const RRectRecord& record = op.as<RRectRecord>();
+      const float half = record.paint.stroke_width / 2;
       const Radii& radii = record.rrect.radii;
       const RRect inset = {
-          record.rrect.rect.InsetByCopy(half, half),
+          record.rrect.rect.inset_by_copy(half, half),
           {std::max(0.0f, radii.tl - half), std::max(0.0f, radii.tr - half),
            std::max(0.0f, radii.br - half), std::max(0.0f, radii.bl - half)}};
-      if (inset.rect.IsEmpty()) {
+      if (inset.rect.is_empty()) {
         break;
       }
-      _Element("<path d=\"" + RRectPath(inset) + "\"" +
-               _Stroke(record.paint, record.paint.strokeWidth) +
-               _Crisp(record.paint) + "/>");
+      write_element("<path d=\"" + rrect_path(inset) + "\"" +
+                    stroke_attributes(record.paint, record.paint.stroke_width) +
+                    crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::StrokePolyline: {
-      const PointsRecord& record = op.As<PointsRecord>();
+    case OpCode::stroke_polyline: {
+      const PointsRecord& record = op.as<PointsRecord>();
       const auto cap = static_cast<Paint::Cap>(record.paint.cap);
       const auto join = static_cast<Paint::Join>(record.paint.join);
-      _Element(std::string(record.closed != 0 ? "<polygon" : "<polyline") +
-               " points=\"" + PointsText(op.Points()) + "\"" +
-               _Stroke(record.paint, record.paint.strokeWidth) +
-               " stroke-linecap=\"" + CapName(cap) + "\" stroke-linejoin=\"" +
-               JoinName(join) + "\"" + _Crisp(record.paint) + "/>");
+      write_element(std::string(record.closed != 0 ? "<polygon" : "<polyline") +
+                    " points=\"" + points_text(op.points()) + "\"" +
+                    stroke_attributes(record.paint, record.paint.stroke_width) +
+                    " stroke-linecap=\"" + cap_name(cap) +
+                    "\" stroke-linejoin=\"" + join_name(join) + "\"" +
+                    crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::StrokeArc: {
-      const ArcRecord& record = op.As<ArcRecord>();
+    case OpCode::stroke_arc: {
+      const ArcRecord& record = op.as<ArcRecord>();
       const Rect& oval = record.oval;
       const float rx = (oval.x1 - oval.x0) / 2;
       const float ry = (oval.y1 - oval.y0) / 2;
-      const float sweep = std::clamp(record.sweepDeg, -360.0f, 360.0f);
-      std::string d = "M" + PointText(OnEllipse(oval, record.startDeg));
+      const float sweep = std::clamp(record.sweep_deg, -360.0f, 360.0f);
+      std::string d = "M" + point_text(on_ellipse(oval, record.start_deg));
       // a full turn as two halves; SVG cannot draw an arc to its start
       const int halves = std::abs(sweep) >= 360 ? 2 : 1;
       const float step = sweep / static_cast<float>(halves);
       for (int i = 1; i <= halves; i++) {
-        d += "A" + Number(rx) + " " + Number(ry) + " 0 " +
+        d += "A" + number_text(rx) + " " + number_text(ry) + " 0 " +
              (std::abs(step) > 180 ? "1" : "0") + " " + (step > 0 ? "1" : "0") +
              " " +
-             PointText(OnEllipse(
-                 oval, record.startDeg + step * static_cast<float>(i)));
+             point_text(on_ellipse(
+                 oval, record.start_deg + step * static_cast<float>(i)));
       }
       const auto cap = static_cast<Paint::Cap>(record.paint.cap);
-      _Element("<path d=\"" + d + "\"" +
-               _Stroke(record.paint, record.paint.strokeWidth) +
-               " stroke-linecap=\"" + CapName(cap) + "\"" +
-               _Crisp(record.paint) + "/>");
+      write_element("<path d=\"" + d + "\"" +
+                    stroke_attributes(record.paint, record.paint.stroke_width) +
+                    " stroke-linecap=\"" + cap_name(cap) + "\"" +
+                    crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::DrawLines: {
-      const LinesRecord& record = op.As<LinesRecord>();
+    case OpCode::draw_lines: {
+      const LinesRecord& record = op.as<LinesRecord>();
       const auto cap = static_cast<Paint::Cap>(record.cap);
       const float half = record.width / 2;
-      for (const Line& line : op.Lines()) {
+      for (const Line& line : op.lines()) {
         const bool horizontal = line.p0.y == line.p1.y;
         const bool vertical = line.p0.x == line.p1.x;
-        std::string color = Hex(line.color);
+        std::string color = hex_color(line.color);
         const std::string opacity =
-            line.color.a < 1 ? "\" fill-opacity=\"" + Number(line.color.a) : "";
-        if ((horizontal || vertical) && cap != Paint::Cap::Round) {
+            line.color.a < 1 ? "\" fill-opacity=\"" + number_text(line.color.a)
+                             : "";
+        if ((horizontal || vertical) && cap != Paint::Cap::round) {
           // rule A3, as the render backends draw it
-          const float extend = cap == Paint::Cap::Square ? half : 0;
-          const float xMin = std::min(line.p0.x, line.p1.x);
-          const float xMax = std::max(line.p0.x, line.p1.x);
-          const float yMin = std::min(line.p0.y, line.p1.y);
-          const float yMax = std::max(line.p0.y, line.p1.y);
-          const Rect r =
-              horizontal && !(vertical && cap == Paint::Cap::Butt)
-                  ? Rect{xMin - extend, yMin - half, xMax + extend, yMax + half}
-                  : Rect{xMin - half, yMin - extend, xMax + half,
-                         yMax + extend};
+          const float extend = cap == Paint::Cap::square ? half : 0;
+          const float x_min = std::min(line.p0.x, line.p1.x);
+          const float x_max = std::max(line.p0.x, line.p1.x);
+          const float y_min = std::min(line.p0.y, line.p1.y);
+          const float y_max = std::max(line.p0.y, line.p1.y);
+          const Rect r = horizontal && !(vertical && cap == Paint::Cap::butt)
+                             ? Rect{x_min - extend, y_min - half,
+                                    x_max + extend, y_max + half}
+                             : Rect{x_min - half, y_min - extend, x_max + half,
+                                    y_max + extend};
           if (r.x1 <= r.x0 || r.y1 <= r.y0) {
             continue;
           }
           // NOLINTBEGIN(performance-inefficient-string-concatenation): one
           // element per line, as the other elements are written
-          _Element("<rect x=\"" + Number(r.x0) + "\" y=\"" + Number(r.y0) +
-                   "\" width=\"" + Number(r.x1 - r.x0) + "\" height=\"" +
-                   Number(r.y1 - r.y0) + "\" fill=\"" + color + opacity +
-                   "\" shape-rendering=\"crispEdges\"/>");
+          write_element("<rect x=\"" + number_text(r.x0) + "\" y=\"" +
+                        number_text(r.y0) + "\" width=\"" +
+                        number_text(r.x1 - r.x0) + "\" height=\"" +
+                        number_text(r.y1 - r.y0) + "\" fill=\"" + color +
+                        opacity + "\" shape-rendering=\"crispEdges\"/>");
           // NOLINTEND(performance-inefficient-string-concatenation)
           continue;
         }
-        std::string element = "<line x1=\"" + Number(line.p0.x) + "\" y1=\"" +
-                              Number(line.p0.y) + "\" x2=\"" +
-                              Number(line.p1.x) + "\" y2=\"" +
-                              Number(line.p1.y) + "\" stroke=\"" + color + "\"";
+        std::string element =
+            "<line x1=\"" + number_text(line.p0.x) + "\" y1=\"" +
+            number_text(line.p0.y) + "\" x2=\"" + number_text(line.p1.x) +
+            "\" y2=\"" + number_text(line.p1.y) + "\" stroke=\"" + color + "\"";
         if (line.color.a < 1) {
-          element += " stroke-opacity=\"" + Number(line.color.a) + "\"";
+          element += " stroke-opacity=\"" + number_text(line.color.a) + "\"";
         }
-        _Element(element + " stroke-width=\"" + Number(record.width) +
-                 "\" stroke-linecap=\"" + CapName(cap) + "\"/>");
+        write_element(element + " stroke-width=\"" + number_text(record.width) +
+                      "\" stroke-linecap=\"" + cap_name(cap) + "\"/>");
       }
       break;
     }
-    case OpCode::DrawImage: {
-      const ImageRecord& record = op.As<ImageRecord>();
-      const std::optional<std::string> id = _Image(record.image, record.src);
+    case OpCode::draw_image: {
+      const ImageRecord& record = op.as<ImageRecord>();
+      const std::optional<std::string> id = image_id(record.image, record.src);
       if (!id.has_value()) {
         break;
       }
       const Rect& src = record.src;
       const Rect& dst = record.dst;
-      const float scaleX = (dst.x1 - dst.x0) / std::max(src.x1 - src.x0, 1e-6f);
-      const float scaleY = (dst.y1 - dst.y0) / std::max(src.y1 - src.y0, 1e-6f);
+      const float scale_x =
+          (dst.x1 - dst.x0) / std::max(src.x1 - src.x0, 1e-6f);
+      const float scale_y =
+          (dst.y1 - dst.y0) / std::max(src.y1 - src.y0, 1e-6f);
       std::string element = "<use xlink:href=\"#" + *id +
-                            "\" transform=\"translate(" + Number(dst.x0) + " " +
-                            Number(dst.y0) + ")";
-      if (scaleX != 1 || scaleY != 1) {
-        element += " scale(" + Number(scaleX) + " " + Number(scaleY) + ")";
+                            "\" transform=\"translate(" + number_text(dst.x0) +
+                            " " + number_text(dst.y0) + ")";
+      if (scale_x != 1 || scale_y != 1) {
+        element +=
+            " scale(" + number_text(scale_x) + " " + number_text(scale_y) + ")";
       }
       element += "\"";
       if (record.alpha < 1) {
-        element += " opacity=\"" + Number(record.alpha) + "\"";
+        element += " opacity=\"" + number_text(record.alpha) + "\"";
       }
-      _Element(element + "/>");
+      write_element(element + "/>");
       break;
     }
-    case OpCode::DrawGlyphRun:
-      if (op.Turn() == QuarterTurn::None) {
-        _GlyphRun(op);
+    case OpCode::draw_glyph_run:
+      if (op.turn() == QuarterTurn::none) {
+        write_glyph_run(op);
         break;
       }
       {
         // turned clockwise around its origin (extended profile)
-        const Point origin = op.As<GlyphRunRecord>().origin;
-        _Open("<g transform=\"rotate(" +
-              Number(static_cast<float>(op.Turn()) * 90.0f) + " " +
-              Number(origin.x) + " " + Number(origin.y) + ")\">");
-        _GlyphRun(op);
-        _Close("</g>");
+        const Point origin = op.as<GlyphRunRecord>().origin;
+        open_element("<g transform=\"rotate(" +
+                     number_text(static_cast<float>(op.turn()) * 90.0f) + " " +
+                     number_text(origin.x) + " " + number_text(origin.y) +
+                     ")\">");
+        write_glyph_run(op);
+        close_element("</g>");
       }
       break;
-    case OpCode::DrawList: {
-      const ListRecord& record = op.As<ListRecord>();
-      if (depth >= kMaxListDepth || record.child >= list.Children().size()) {
+    case OpCode::draw_list: {
+      const ListRecord& record = op.as<ListRecord>();
+      if (depth >= max_list_depth || record.child >= list.children().size()) {
         break;
       }
-      _Open("<g transform=\"translate(" + Number(record.offset.x) + " " +
-            Number(record.offset.y) + ")\">");
-      List(*list.Children()[record.child], depth + 1);
-      _Close("</g>");
+      open_element("<g transform=\"translate(" + number_text(record.offset.x) +
+                   " " + number_text(record.offset.y) + ")\">");
+      write_list(*list.children()[record.child], depth + 1);
+      close_element("</g>");
       break;
     }
-    case OpCode::FillPath: {
-      const PathRecord& record = op.As<PathRecord>();
+    case OpCode::fill_path: {
+      const PathRecord& record = op.as<PathRecord>();
       const char* rule =
-          static_cast<FillRule>(record.fillRule) == FillRule::EvenOdd
+          static_cast<FillRule>(record.fill_rule) == FillRule::even_odd
               ? " fill-rule=\"evenodd\""
               : "";
-      _Element("<path d=\"" + PathData(op.PathVerbs(), op.PathPoints()) + "\"" +
-               rule + _Fill(record.paint) + _Crisp(record.paint) + "/>");
+      write_element("<path d=\"" +
+                    path_data(op.path_verbs(), op.path_points()) + "\"" + rule +
+                    fill_attributes(record.paint) +
+                    crisp_attribute(record.paint) + "/>");
       break;
     }
-    case OpCode::StrokePath: {
-      const PathRecord& record = op.As<PathRecord>();
+    case OpCode::stroke_path: {
+      const PathRecord& record = op.as<PathRecord>();
       const auto cap = static_cast<Paint::Cap>(record.paint.cap);
       const auto join = static_cast<Paint::Join>(record.paint.join);
-      _Element("<path d=\"" + PathData(op.PathVerbs(), op.PathPoints()) + "\"" +
-               _Stroke(record.paint, record.paint.strokeWidth) +
-               " stroke-linecap=\"" + CapName(cap) + "\" stroke-linejoin=\"" +
-               JoinName(join) + "\"" + _Crisp(record.paint) + "/>");
+      write_element(
+          "<path d=\"" + path_data(op.path_verbs(), op.path_points()) + "\"" +
+          stroke_attributes(record.paint, record.paint.stroke_width) +
+          " stroke-linecap=\"" + cap_name(cap) + "\" stroke-linejoin=\"" +
+          join_name(join) + "\"" + crisp_attribute(record.paint) + "/>");
       break;
     }
     default:
@@ -760,64 +781,64 @@ void Writer::_Op(const DisplayList& list, const Op& op, int depth) {
 
 // The operations of \a list, each run of them with the same clip region in
 // a group clipped to it, inside a group for each of its rounded rectangles
-// (Canvas::ClipRRect()).
-void Writer::List(const DisplayList& list, int depth) {
+// (Canvas::clip_rrect()).
+void Writer::write_list(const DisplayList& list, int depth) {
   std::uint32_t clip = UINT32_MAX;
   int open = 0;
-  const auto closeAll = [this, &open] {
+  const auto close_all = [this, &open] {
     for (; open > 0; open--) {
-      _Close("</g>");
+      close_element("</g>");
     }
   };
-  for (const Op& op : list.Ops()) {
-    if (op.ClipIndex() != clip) {
-      closeAll();
-      clip = op.ClipIndex();
-      _Open("<g clip-path=\"url(#" + _Clip(list.Clip(clip)) + ")\">");
+  for (const Op& op : list.ops()) {
+    if (op.clip_index() != clip) {
+      close_all();
+      clip = op.clip_index();
+      open_element("<g clip-path=\"url(#" + clip_id(list.clip(clip)) + ")\">");
       open++;
-      for (const RRect& shape : list.ClipShapes(clip)) {
-        _Open("<g clip-path=\"url(#" + _ClipShape(shape) + ")\">");
+      for (const RRect& shape : list.clip_shapes(clip)) {
+        open_element("<g clip-path=\"url(#" + clip_shape_id(shape) + ")\">");
         open++;
       }
     }
-    _Op(list, op, depth);
+    write_op(list, op, depth);
   }
-  closeAll();
+  close_all();
 }
 
-std::string Writer::Document(const Rect& bounds) const {
-  const char* newline = fOptions.pretty ? "\n" : "";
+std::string Writer::document(const Rect& bounds) const {
+  const char* newline = options_.pretty ? "\n" : "";
   std::string svg =
       "<svg xmlns=\"http://www.w3.org/2000/svg\" "
       "xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"" +
-      Number((bounds.x1 - bounds.x0) * fOptions.scale) + "\" height=\"" +
-      Number((bounds.y1 - bounds.y0) * fOptions.scale) + "\" viewBox=\"" +
-      Number(bounds.x0) + " " + Number(bounds.y0) + " " +
-      Number(bounds.x1 - bounds.x0) + " " + Number(bounds.y1 - bounds.y0) +
-      "\">" + newline;
-  if (!fDefs.empty()) {
-    svg += std::string(fOptions.pretty ? "  " : "") + "<defs>" + newline +
-           fDefs + (fOptions.pretty ? "  " : "") + "</defs>" + newline;
+      number_text((bounds.x1 - bounds.x0) * options_.scale) + "\" height=\"" +
+      number_text((bounds.y1 - bounds.y0) * options_.scale) + "\" viewBox=\"" +
+      number_text(bounds.x0) + " " + number_text(bounds.y0) + " " +
+      number_text(bounds.x1 - bounds.x0) + " " +
+      number_text(bounds.y1 - bounds.y0) + "\">" + newline;
+  if (!defs_.empty()) {
+    svg += std::string(options_.pretty ? "  " : "") + "<defs>" + newline +
+           defs_ + (options_.pretty ? "  " : "") + "</defs>" + newline;
   }
-  return svg + fBody + "</svg>" + newline;
+  return svg + body_ + "</svg>" + newline;
 }
 
 }  // namespace
 
 SvgExportBackend::SvgExportBackend(const text::TextSystem* text)
-    : fText(text) {}
+    : text_(text) {}
 
-Caps SvgExportBackend::Capabilities() const {
-  Caps caps;
-  caps.bezierPaths = true;
-  caps.concavePolygons = true;
+extension::Caps SvgExportBackend::capabilities() const {
+  extension::Caps caps;
+  caps.bezier_paths = true;
+  caps.concave_polygons = true;
   return caps;
 }
 
-std::expected<void, Error> SvgExportBackend::Export(
+std::expected<void, Error> SvgExportBackend::write(
     const DisplayList& list, const Rect& bounds, std::ostream& out,
     const ExportOptions& options) {
-  if (!bounds.IsFinite() || bounds.IsEmpty()) {
+  if (!bounds.is_finite() || bounds.is_empty()) {
     return Failure(ErrorCode::InvalidArgument,
                    "the bounds of an export must not be empty");
   }
@@ -825,23 +846,23 @@ std::expected<void, Error> SvgExportBackend::Export(
     return Failure(ErrorCode::InvalidArgument,
                    "the scale of an export must be positive");
   }
-  Writer writer(fText != nullptr ? *fText : text::TextSystem::get_default(),
+  Writer writer(text_ != nullptr ? *text_ : text::TextSystem::get_default(),
                 options);
-  writer.List(list, 0);
-  out << writer.Document(bounds);
+  writer.write_list(list, 0);
+  out << writer.document(bounds);
   if (!out) {
     return Failure(ErrorCode::IoError, "the SVG could not be written");
   }
   return {};
 }
 
-std::expected<std::string, Error> ExportSvg(const DisplayList& list,
-                                            const Rect& bounds,
-                                            const ExportOptions& options,
-                                            const text::TextSystem* text) {
+std::expected<std::string, Error> export_svg(const DisplayList& list,
+                                             const Rect& bounds,
+                                             const ExportOptions& options,
+                                             const text::TextSystem* text) {
   std::ostringstream out;
   SvgExportBackend backend(text);
-  if (auto exported = backend.Export(list, bounds, out, options); !exported) {
+  if (auto exported = backend.write(list, bounds, out, options); !exported) {
     return std::unexpected(exported.error());
   }
   return out.str();

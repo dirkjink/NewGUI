@@ -67,7 +67,7 @@ TEST(SdlPlatformTest, ItRunsWithoutADisplay) {
   EXPECT_EQ(app.Platform()->video_driver(), "offscreen");
   ASSERT_FALSE(displays.empty());
   EXPECT_TRUE(displays.front().primary);
-  EXPECT_GT(displays.front().frame.Width(), 0);
+  EXPECT_GT(displays.front().frame.width(), 0);
 }
 
 TEST(SdlPlatformTest, WithoutAScreenReaderWindowsPassNoTree) {
@@ -175,7 +175,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
   ASSERT_TRUE(window
                   ->present({width, height, width * 4u,
-                             gfx::PixelFormat::Bgra8Premul, red},
+                             gfx::extension::PixelFormat::bgra8_premul, red},
                             all)
                   .has_value());
   const auto first = pixelAt(5, 5);
@@ -183,7 +183,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   const std::array<gfx::IntRect, 1> part = {{{0, 0, 10, 10}}};
   ASSERT_TRUE(window
                   ->present({width, height, width * 4u,
-                             gfx::PixelFormat::Bgra8Premul, blue},
+                             gfx::extension::PixelFormat::bgra8_premul, blue},
                             part)
                   .has_value());
   const auto inside = pixelAt(5, 5);
@@ -900,7 +900,7 @@ TEST(SdlPlatformTest, AResizedWindowShowsTheWholeFrame) {
   const std::array<gfx::IntRect, 1> all = {{{0, 0, width, height}}};
   ASSERT_TRUE(window
                   ->present({width, height, width * 4u,
-                             gfx::PixelFormat::Bgra8Premul, red},
+                             gfx::extension::PixelFormat::bgra8_premul, red},
                             all)
                   .has_value());
   const auto resize = [&](int w, int h) {

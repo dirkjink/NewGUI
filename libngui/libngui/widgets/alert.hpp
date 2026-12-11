@@ -26,7 +26,9 @@ class GroupLayout;
 
 namespace ngui {
 
-class BBitmap;
+namespace gfx {
+class Bitmap;
+}
 class BButton;
 class BTextView;
 
@@ -84,11 +86,11 @@ class NGUI_EXPORT BAlert : public BWindow {
   void SetType(BAlertType type);
   /*!< What it is about; its icon, unless SetIcon() gave
        one. */
-  void SetIcon(std::unique_ptr<BBitmap> bitmap);
+  void SetIcon(std::unique_ptr<gfx::Bitmap> bitmap);
   /*!< The icon left of the text instead of the type's
        (Haiku took ownership of the pointer); nullptr
        brings the type's back. */
-  BBitmap* Icon() const;
+  gfx::Bitmap* Icon() const;
   /*!< The icon, once shown: SetIcon()'s or the type's;
        nullptr if none (no type icon without a
        VectorIconRenderer). */

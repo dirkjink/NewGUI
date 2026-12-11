@@ -366,7 +366,7 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
   const int32 hit = view.OffsetAt({point.x + 1, point.y + 1});
   view.SetWordWrap(false);
   const int32 unwrappedLines = view.CountLines();
-  const float unwrappedWidth = view.TextRect().Width();
+  const float unwrappedWidth = view.TextRect().width();
   view.SetText("abcdefgh");
   view.SetMaxBytes(5);
   const std::string cut(view.Text());
@@ -679,10 +679,10 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   EXPECT_FALSE(wraps);
   EXPECT_EQ(three.x0, 50);
   EXPECT_EQ(six.x0, 50);
-  EXPECT_EQ(six.Width(), three.Width() + 21);
-  EXPECT_EQ(centered.Width(), six.Width() + 14);
+  EXPECT_EQ(six.width(), three.width() + 21);
+  EXPECT_EQ(centered.width(), six.width() + 14);
   EXPECT_EQ(centered.x0, six.x0 - 7);
-  EXPECT_EQ(right.Width(), centered.Width() + 14);
+  EXPECT_EQ(right.width(), centered.width() + 14);
   EXPECT_EQ(right.x0, centered.x0 - 14);
   EXPECT_EQ(fixed, right);
 }
@@ -991,21 +991,21 @@ TEST(TextViewTest, SizesForTheLayout) {
 
 TEST(TextViewTest, TheColorSpaceIsKept) {
   // What is tested: ColorSpace() of a new text view, then after
-  // SetColorSpace(BColorSpace::RGBA32).
-  // Success criteria: RGB32 at first, then RGBA32.
+  // SetColorSpace(ColorSpace::rgba32).
+  // Success criteria: rgb32 at first, then rgba32.
   // Why it matters: Ported code sets the color space of Haiku's offscreen
   // drawing; NewGUI has none, but must answer as it was set.
   //
   // Given
   BTextView view({0, 0, 100, 50}, "text", {0, 0, 100, 50});
-  const BColorSpace first = view.ColorSpace();
+  const gfx::ColorSpace first = view.ColorSpace();
 
   // When
-  view.SetColorSpace(BColorSpace::RGBA32);
+  view.SetColorSpace(gfx::ColorSpace::rgba32);
 
   // Then
-  EXPECT_EQ(first, BColorSpace::RGB32);
-  EXPECT_EQ(view.ColorSpace(), BColorSpace::RGBA32);
+  EXPECT_EQ(first, gfx::ColorSpace::rgb32);
+  EXPECT_EQ(view.ColorSpace(), gfx::ColorSpace::rgba32);
 }
 
 TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
@@ -1297,8 +1297,8 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
     (void)activated.AddBool("active", true);
     window.DispatchMessage(&activated, &window);
     view->Select(0, 5);
-    const gfx::Caps caps;
-    return gfx::DumpText(
+    const gfx::extension::Caps caps;
+    return gfx::dump_text(
         *view->RecordTree({caps, look::Palette::get_default(), text, 1}));
   };
 

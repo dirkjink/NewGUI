@@ -88,7 +88,7 @@ struct WindowState {
   // the window with the window system's frame, if SDL tells it
   std::optional<gfx::Rect> outer;
   float scale = 1;
-  gfx::NativeWindow native;
+  gfx::extension::NativeWindow native;
   // the screen it is on, as kScreenChanged told it last (main thread)
   gfx::Rect screen_frame = {0, 0, 0, 0};
   float screen_scale = 0;
@@ -99,7 +99,8 @@ struct WindowState {
   std::int32_t width = 0;
   std::int32_t height = 0;
   std::size_t stride = 0;
-  gfx::PixelFormat format = gfx::PixelFormat::Bgra8Premul;
+  gfx::extension::PixelFormat format =
+      gfx::extension::PixelFormat::bgra8_premul;
   std::vector<gfx::IntRect> dirty;
   bool show_queued = false;
   // The size of SDL's window surface the last frame went into: SDL makes
@@ -112,7 +113,7 @@ struct WindowState {
   // gl and gpu_surface are used on the main thread only; the window
   // thread hands over the next frame (present_list()).
   SDL_GLContext gl = nullptr;
-  gfx::SurfaceRef gpu_surface;
+  gfx::extension::SurfaceRef gpu_surface;
   gfx::DisplayListRef pending_frame;
   gfx::Color pending_clear = {1, 1, 1, 1};
   bool render_queued = false;
@@ -150,29 +151,29 @@ struct WindowState {
 #endif
 };
 
-gfx::NativeWindow native_of(SDL_Window* window) {
-  gfx::NativeWindow native;
+gfx::extension::NativeWindow native_of(SDL_Window* window) {
+  gfx::extension::NativeWindow native;
   const SDL_PropertiesID properties = SDL_GetWindowProperties(window);
   const std::string_view driver =
       SDL_GetCurrentVideoDriver() != nullptr ? SDL_GetCurrentVideoDriver() : "";
   if (driver == "x11") {
-    native.kind = gfx::NativeWindow::Kind::X11;
+    native.kind = gfx::extension::NativeWindow::Kind::x11;
     native.display = SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr);
     native.window = static_cast<std::uintptr_t>(SDL_GetNumberProperty(
         properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
   } else if (driver == "wayland") {
-    native.kind = gfx::NativeWindow::Kind::Wayland;
+    native.kind = gfx::extension::NativeWindow::Kind::wayland;
     native.display = SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
     native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));
   } else if (driver == "windows") {
-    native.kind = gfx::NativeWindow::Kind::Win32;
+    native.kind = gfx::extension::NativeWindow::Kind::win32;
     native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
   } else if (driver == "cocoa") {
-    native.kind = gfx::NativeWindow::Kind::Cocoa;
+    native.kind = gfx::extension::NativeWindow::Kind::cocoa;
     native.window = reinterpret_cast<std::uintptr_t>(SDL_GetPointerProperty(
         properties, SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr));
   }
@@ -242,18 +243,18 @@ bool screen_of(WindowState& state) {
 }
 
 // Whether windows of \a kind can be restacked (window_stacking.hpp).
-bool can_restack(gfx::NativeWindow::Kind kind) {
+bool can_restack(gfx::extension::NativeWindow::Kind kind) {
   switch (kind) {
 #ifdef NGUI_WITH_X11_DND
-    case gfx::NativeWindow::Kind::X11:
+    case gfx::extension::NativeWindow::Kind::x11:
       return true;
 #endif
 #ifdef _WIN32
-    case gfx::NativeWindow::Kind::Win32:
+    case gfx::extension::NativeWindow::Kind::win32:
       return true;
 #endif
 #ifdef __APPLE__
-    case gfx::NativeWindow::Kind::Cocoa:
+    case gfx::extension::NativeWindow::Kind::cocoa:
       return true;
 #endif
     default:
@@ -263,18 +264,19 @@ bool can_restack(gfx::NativeWindow::Kind kind) {
 
 // Puts \a window right behind the window with the handle \a sibling, or
 // behind all with 0; false if the window system refused.
-bool stack_behind(const gfx::NativeWindow& window, std::uintptr_t sibling) {
+bool stack_behind(const gfx::extension::NativeWindow& window,
+                  std::uintptr_t sibling) {
   switch (window.kind) {
 #ifdef NGUI_WITH_X11_DND
-    case gfx::NativeWindow::Kind::X11:
+    case gfx::extension::NativeWindow::Kind::x11:
       return details::stack_behind_x11(window.display, window.window, sibling);
 #endif
 #ifdef _WIN32
-    case gfx::NativeWindow::Kind::Win32:
+    case gfx::extension::NativeWindow::Kind::win32:
       return details::stack_behind_win32(window.window, sibling);
 #endif
 #ifdef __APPLE__
-    case gfx::NativeWindow::Kind::Cocoa:
+    case gfx::extension::NativeWindow::Kind::cocoa:
       return details::stack_behind_cocoa(window.window, sibling);
 #endif
     default:
@@ -299,18 +301,18 @@ bool changes_screens(const SDL_Event& event) {
   }
 }
 
-gfx::PixelFormat format_of(SDL_PixelFormat format, bool& known) {
+gfx::extension::PixelFormat format_of(SDL_PixelFormat format, bool& known) {
   known = true;
   switch (format) {
     case SDL_PIXELFORMAT_BGRA32:
     case SDL_PIXELFORMAT_BGRX32:
-      return gfx::PixelFormat::Bgra8Premul;
+      return gfx::extension::PixelFormat::bgra8_premul;
     case SDL_PIXELFORMAT_RGBA32:
     case SDL_PIXELFORMAT_RGBX32:
-      return gfx::PixelFormat::Rgba8Premul;
+      return gfx::extension::PixelFormat::rgba8_premul;
     default:
       known = false;
-      return gfx::PixelFormat::Bgra8Premul;
+      return gfx::extension::PixelFormat::bgra8_premul;
   }
 }
 
@@ -472,10 +474,10 @@ void show_frame(WindowState& state) {
     state.dirty.assign(1, gfx::IntRect{0, 0, state.width, state.height});
   }
 
-  const gfx::CpuPixels source{state.width, state.height, state.stride,
-                              state.format, state.pixels};
+  const gfx::extension::CpuPixels source{
+      state.width, state.height, state.stride, state.format, state.pixels};
   bool known = false;
-  const gfx::PixelFormat format = format_of(surface->format, known);
+  const gfx::extension::PixelFormat format = format_of(surface->format, known);
   if (known && SDL_LockSurface(surface)) {
     const PixelTarget target{
         surface->w, surface->h, static_cast<std::size_t>(surface->pitch),
@@ -489,13 +491,14 @@ void show_frame(WindowState& state) {
     // Another format: SDL converts.
     SDL_Surface* frame = SDL_CreateSurfaceFrom(
         state.width, state.height,
-        state.format == gfx::PixelFormat::Bgra8Premul ? SDL_PIXELFORMAT_BGRA32
-                                                      : SDL_PIXELFORMAT_RGBA32,
+        state.format == gfx::extension::PixelFormat::bgra8_premul
+            ? SDL_PIXELFORMAT_BGRA32
+            : SDL_PIXELFORMAT_RGBA32,
         state.pixels.data(), static_cast<int>(state.stride));
     if (frame != nullptr) {
       SDL_SetSurfaceBlendMode(frame, SDL_BLENDMODE_NONE);
       for (const gfx::IntRect& area : state.dirty) {
-        const SDL_Rect rect{area.x0, area.y0, area.Width(), area.Height()};
+        const SDL_Rect rect{area.x0, area.y0, area.width(), area.height()};
         SDL_BlitSurface(frame, &rect, surface, &rect);
       }
       SDL_DestroySurface(frame);
@@ -504,7 +507,7 @@ void show_frame(WindowState& state) {
 
   std::vector<SDL_Rect> rects;
   for (const gfx::IntRect& area : state.dirty) {
-    rects.push_back({area.x0, area.y0, area.Width(), area.Height()});
+    rects.push_back({area.x0, area.y0, area.width(), area.height()});
   }
   SDL_UpdateWindowSurfaceRects(state.window, rects.data(),
                                static_cast<int>(rects.size()));
@@ -535,7 +538,7 @@ class details::PlatformState {
   // set_gpu_rendering()); the backend that renders them and the fonts it
   // has, main thread only, made on first use
   std::atomic<bool> gpu_wanted = false;
-  std::unique_ptr<gfx::Backend> gpu_backend;
+  std::unique_ptr<gfx::extension::Backend> gpu_backend;
   bool gpu_backend_tried = false;
   std::unordered_set<gfx::FontId> gpu_fonts;
   bool gpu_warned = false;
@@ -565,11 +568,11 @@ class details::PlatformState {
 
   // The backend with GPU surfaces that renders GPU windows, or nullptr;
   // on the main thread.
-  gfx::Backend* ensure_gpu_backend() {
+  gfx::extension::Backend* ensure_gpu_backend() {
     if (!gpu_backend_tried) {
       gpu_backend_tried = true;
-      auto backend = gfx::BackendRegistry::Default().CreatePreferred({});
-      if (backend.has_value() && (*backend)->Capabilities().gpuSurfaces) {
+      auto backend = gfx::BackendRegistry::get_default().create_preferred({});
+      if (backend.has_value() && (*backend)->capabilities().gpu_surfaces) {
         gpu_backend = std::move(*backend);
       }
     }
@@ -581,7 +584,7 @@ class details::PlatformState {
   void add_gpu_fonts() {
     for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
       if (gpu_fonts.insert(font.id).second) {
-        (void)gpu_backend->AddFont(font.id, font.data, font.face_index);
+        (void)gpu_backend->add_font(font.id, font.data, font.face_index);
       }
     }
   }
@@ -808,7 +811,7 @@ namespace {
 // window's size; on the main thread. False if it cannot.
 bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
                     const gfx::DisplayList& frame, const gfx::Color& clear) {
-  gfx::Backend* backend = platform.ensure_gpu_backend();
+  gfx::extension::Backend* backend = platform.ensure_gpu_backend();
   if (backend == nullptr || state.window == nullptr || state.gl == nullptr ||
       state.gpu_surface == nullptr ||
       !SDL_GL_MakeCurrent(state.window, state.gl)) {
@@ -824,16 +827,16 @@ bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
   }
   const gfx::Size device = {static_cast<float>(width),
                             static_cast<float>(height)};
-  if (state.gpu_surface->DeviceSize() != device ||
-      state.gpu_surface->Scale() != scale) {
-    backend->ResizeSurface(*state.gpu_surface, device, scale);
+  if (state.gpu_surface->device_size() != device ||
+      state.gpu_surface->scale() != scale) {
+    backend->resize_surface(*state.gpu_surface, device, scale);
   }
   platform.add_gpu_fonts();
   // the application's way of blending (specification 24.1)
-  backend->SetBlending(BApplication::Blending());
-  backend->BeginFrame(*state.gpu_surface, clear);
-  backend->Render(frame, {0, 0});
-  backend->EndFrame(*state.gpu_surface);
+  backend->set_blending(BApplication::Blending());
+  backend->begin_frame(*state.gpu_surface, clear);
+  backend->render(frame, {0, 0});
+  backend->end_frame(*state.gpu_surface);
   return true;
 }
 
@@ -895,7 +898,7 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
   pixel_store(0x0D05, 4);       // GL_PACK_ALIGNMENT
   finish();
 
-  const gfx::Size device = state.gpu_surface->DeviceSize();
+  const gfx::Size device = state.gpu_surface->device_size();
   extension::ShownFrame shown;
   shown.width = static_cast<std::int32_t>(device.w);
   shown.height = static_cast<std::int32_t>(device.h);
@@ -962,13 +965,13 @@ SDL_Window* create_cpu_window(const std::string& title, int width, int height,
 struct GpuWindow {
   SDL_Window* window = nullptr;
   SDL_GLContext gl = nullptr;
-  gfx::SurfaceRef surface;
+  gfx::extension::SurfaceRef surface;
 };
 
 std::expected<GpuWindow, std::string> make_gpu_window(
     details::PlatformState& platform, const extension::WindowSpec& spec,
     SDL_WindowFlags flags) {
-  gfx::Backend* backend = platform.ensure_gpu_backend();
+  gfx::extension::Backend* backend = platform.ensure_gpu_backend();
   if (backend == nullptr) {
     return std::unexpected("no backend with GPU surfaces");
   }
@@ -981,8 +984,8 @@ std::expected<GpuWindow, std::string> make_gpu_window(
   (void)SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
   GpuWindow made;
   made.window = SDL_CreateWindow(
-      spec.title.c_str(), static_cast<int>(std::lround(spec.frame.Width())),
-      static_cast<int>(std::lround(spec.frame.Height())),
+      spec.title.c_str(), static_cast<int>(std::lround(spec.frame.width())),
+      static_cast<int>(std::lround(spec.frame.height())),
       flags | SDL_WINDOW_OPENGL);
   if (made.window == nullptr) {
     return std::unexpected(std::string("SDL: ") + SDL_GetError());
@@ -1001,12 +1004,13 @@ std::expected<GpuWindow, std::string> make_gpu_window(
   SDL_GetWindowSizeInPixels(made.window, &width, &height);
   const float density = SDL_GetWindowPixelDensity(made.window);
   const float scale = density > 0 ? density : 1;
-  gfx::NativeWindow native = native_of(made.window);
+  gfx::extension::NativeWindow native = native_of(made.window);
   native.size = {static_cast<float>(width) / scale,
                  static_cast<float>(height) / scale};
   native.scale = scale;
-  native.glProcAddress = SDL_GL_GetProcAddress;
-  made.surface = backend->CreateWindowSurface(native, gfx::SurfaceKind::Gpu);
+  native.gl_proc_address = SDL_GL_GetProcAddress;
+  made.surface =
+      backend->create_window_surface(native, gfx::extension::SurfaceKind::gpu);
   if (made.surface == nullptr) {
     (void)SDL_GL_DestroyContext(made.gl);
     SDL_DestroyWindow(made.window);
@@ -1303,8 +1307,8 @@ class SdlWindow final : public extension::PlatformWindow {
       }
       const SDL_Rect area{static_cast<int>(std::lround(rect.x0)),
                           static_cast<int>(std::lround(rect.y0)),
-                          static_cast<int>(std::lround(rect.Width())),
-                          static_cast<int>(std::lround(rect.Height()))};
+                          static_cast<int>(std::lround(rect.width())),
+                          static_cast<int>(std::lround(rect.height()))};
       (void)SDL_SetTextInputArea(state->window, &area, cursor);
     });
   }
@@ -1404,7 +1408,8 @@ class SdlWindow final : public extension::PlatformWindow {
       }
       behind = window->state_;
     }
-    gfx::NativeWindow::Kind kind = gfx::NativeWindow::Kind::None;
+    gfx::extension::NativeWindow::Kind kind =
+        gfx::extension::NativeWindow::Kind::none;
     {
       std::scoped_lock lock(state_->lock);
       kind = state_->native.kind;
@@ -1568,7 +1573,7 @@ class SdlWindow final : public extension::PlatformWindow {
     return state_->scale;
   }
 
-  gfx::NativeWindow native() const override {
+  gfx::extension::NativeWindow native() const override {
     std::scoped_lock lock(state_->lock);
     return state_->native;
   }
@@ -1582,7 +1587,7 @@ class SdlWindow final : public extension::PlatformWindow {
   }
 
   std::expected<void, Error> present(
-      const gfx::CpuPixels& pixels,
+      const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override {
     {
       std::scoped_lock lock(state_->lock);
@@ -1696,7 +1701,7 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
 
         SDL_Window* window = nullptr;
         SDL_GLContext gl = nullptr;
-        gfx::SurfaceRef gpu_surface;
+        gfx::extension::SurfaceRef gpu_surface;
         if (parent != nullptr) {
           // SDL places a popup relative to its parent's content area; it
           // gets no keyboard focus.
@@ -1718,8 +1723,8 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
           // A tooltip takes no input at all (SDL gives it no input region
           // under Wayland).
           window = create_cpu_window(
-              spec.title, static_cast<int>(std::lround(spec.frame.Width())),
-              static_cast<int>(std::lround(spec.frame.Height())),
+              spec.title, static_cast<int>(std::lround(spec.frame.width())),
+              static_cast<int>(std::lround(spec.frame.height())),
               (spec.tooltip ? SDL_WINDOW_TOOLTIP : SDL_WINDOW_POPUP_MENU) |
                   SDL_WINDOW_NOT_FOCUSABLE | SDL_WINDOW_HIDDEN |
                   SDL_WINDOW_HIGH_PIXEL_DENSITY
@@ -1765,8 +1770,8 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
           }
           if (window == nullptr) {
             window = create_cpu_window(
-                spec.title, static_cast<int>(std::lround(spec.frame.Width())),
-                static_cast<int>(std::lround(spec.frame.Height())), flags);
+                spec.title, static_cast<int>(std::lround(spec.frame.width())),
+                static_cast<int>(std::lround(spec.frame.height())), flags);
           }
           if (window == nullptr) {
             return Failure(ErrorCode::NotSupported,
@@ -1802,7 +1807,8 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
 #ifdef NGUI_WITH_X11_DND
         // drops with all their data (module P4)
         state->x11_drops =
-            !spec.popup && state->native.kind == gfx::NativeWindow::Kind::X11 &&
+            !spec.popup &&
+            state->native.kind == gfx::extension::NativeWindow::Kind::x11 &&
             details::accept_x11_drops(window, data->drop_data_event);
 #endif
 #ifdef _WIN32

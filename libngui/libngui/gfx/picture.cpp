@@ -9,38 +9,38 @@
 
 #include <libngui/gfx/bitmap.hpp>
 
-namespace ngui {
+namespace ngui::gfx {
 
-BPicture::BPicture() = default;
+Picture::Picture() = default;
 
-BPicture::BPicture(gfx::DisplayListRef recording)
-    : fRecording(std::move(recording)) {}
+Picture::Picture(gfx::DisplayListRef recording)
+    : recording_(std::move(recording)) {}
 
-BPicture::BPicture(const BBitmap& bitmap) {
+Picture::Picture(const Bitmap& bitmap) {
   // the list takes a reference to the image of its own
-  const gfx::ImageHandle image = bitmap.Image();
+  const gfx::ImageHandle image = bitmap.image();
   if (image == 0) {
     return;
   }
-  const gfx::Rect pixels = bitmap.Bounds();
-  const gfx::Rect area = {0, 0, pixels.Width(), pixels.Height()};
+  const gfx::Rect pixels = bitmap.bounds();
+  const gfx::Rect area = {0, 0, pixels.width(), pixels.height()};
   gfx::Canvas canvas(area);
-  canvas.DrawImage(image, area, area);
-  fRecording = canvas.Finish();
+  canvas.draw_image(image, area, area);
+  recording_ = canvas.finish();
 }
 
-bool BPicture::IsValid() const { return fRecording != nullptr; }
+bool Picture::is_valid() const { return recording_ != nullptr; }
 
-const gfx::DisplayListRef& BPicture::DisplayList() const { return fRecording; }
+const gfx::DisplayListRef& Picture::display_list() const { return recording_; }
 
-gfx::Rect BPicture::Bounds() const {
-  return fRecording != nullptr ? fRecording->Bounds() : gfx::Rect{};
+gfx::Rect Picture::bounds() const {
+  return recording_ != nullptr ? recording_->bounds() : gfx::Rect{};
 }
 
-void BPicture::Draw(gfx::Canvas& canvas, gfx::Point where) const {
-  if (fRecording != nullptr) {
-    canvas.DrawList(fRecording, where);
+void Picture::draw(gfx::Canvas& canvas, gfx::Point where) const {
+  if (recording_ != nullptr) {
+    canvas.draw_list(recording_, where);
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::gfx

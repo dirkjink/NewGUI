@@ -128,11 +128,11 @@ class NGUI_TESTKIT_EXPORT WindowRef {
   platform::HeadlessWindow* platform_window() const;
   /*!< Its window of the headless platform, nullptr if
        it closed. */
-  std::expected<BBitmap, Error> snapshot(
+  std::expected<gfx::Bitmap, Error> snapshot(
       const BSnapshotOptions& options = {}) const;
   /*!< BWindow::Snapshot() of the window (its popups'
        BWindow for a popup), waited for. */
-  std::expected<BBitmap, Error> capture_frame() const;
+  std::expected<gfx::Bitmap, Error> capture_frame() const;
   /*!< BWindow::CaptureFrame(), waited for. */
 
   ViewRef find_if(const std::function<bool(BView&)>& matches) const;

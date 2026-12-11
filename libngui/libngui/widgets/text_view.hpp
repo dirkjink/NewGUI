@@ -29,7 +29,9 @@
 
 namespace ngui {
 
-class BBitmap;
+namespace gfx {
+class Bitmap;
+}
 class BClipboard;
 class BHandler;
 class BMessageRunner;
@@ -153,7 +155,7 @@ class NGUI_EXPORT BTextView : public BView {
   /*!< Whether it takes a dropped message: editable, and
        text ("text/plain") in it. */
   virtual void GetDragParameters(BMessage* drag,
-                                 std::unique_ptr<BBitmap>* bitmap,
+                                 std::unique_ptr<gfx::Bitmap>* bitmap,
                                  gfx::Point* point, BHandler** handler);
   /*!< What dragging the selection drags (Haiku's
        GetDragParameters()): adds "be:originator" (this
@@ -397,12 +399,12 @@ class NGUI_EXPORT BTextView : public BView {
        one before. */
   bool DoesAutoindent() const;
   /*!< Whether new lines are indented. */
-  void SetColorSpace(BColorSpace colors);
+  void SetColorSpace(gfx::ColorSpace colors);
   /*!< Kept for ColorSpace() only: the view draws without
        an offscreen bitmap (Haiku: the color space of the
        one it draws into while being resized). */
-  BColorSpace ColorSpace() const;
-  /*!< As set; BColorSpace::RGB32 at first (Haiku: B_CMAP8,
+  gfx::ColorSpace ColorSpace() const;
+  /*!< As set; ColorSpace::rgb32 at first (Haiku: B_CMAP8,
        which NewGUI does not have). */
 
   void ResizeToPreferred() override;
@@ -624,7 +626,7 @@ class NGUI_EXPORT BTextView : public BView {
   std::vector<uint32> fDisallowedChars;
   BHorizontalAlignment fAlignment = BHorizontalAlignment::Left;
   bool fAutoindent = false;
-  BColorSpace fColorSpace = BColorSpace::RGB32;
+  gfx::ColorSpace fColorSpace = gfx::ColorSpace::rgb32;
   std::optional<TrackState> fTrackingMouse;
   LayoutData fLayoutData;
   int32 fLastClickOffset = -1;

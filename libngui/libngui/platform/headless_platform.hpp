@@ -36,7 +36,8 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
     std::int32_t width = 0;  /*!< Device pixels. */
     std::int32_t height = 0; /*!< Device pixels. */
     std::size_t stride = 0;  /*!< Bytes per row. */
-    gfx::PixelFormat format = gfx::PixelFormat::Rgba8Premul;
+    gfx::extension::PixelFormat format =
+        gfx::extension::PixelFormat::rgba8_premul;
     /*!< Byte order and alpha. */
     std::vector<std::byte> bytes; /*!< The pixels. */
   };
@@ -61,7 +62,7 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /*!< Its content area on the virtual screen. */
   float scale() const override;
   /*!< The virtual screen's scale. */
-  gfx::NativeWindow native() const override;
+  gfx::extension::NativeWindow native() const override;
   /*!< Its size and scale, no handle: windows render
        into CPU surfaces. */
   void set_target(BMessenger target) override;
@@ -84,7 +85,7 @@ class NGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
        the one before; if no window was active,
        kAppActivated to the application. */
   std::expected<void, Error> present(
-      const gfx::CpuPixels& pixels,
+      const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override;
   /*!< Keeps a copy of \a pixels as the last frame. */
   bool is_accessibility_active() const override;

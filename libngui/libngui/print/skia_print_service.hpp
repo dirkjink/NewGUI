@@ -77,7 +77,8 @@ class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   /*!< 576 for PDF and CUPS (the grid of the PDF), the
        printer's for GDI. */
 
-  std::expected<BBitmap, Error> render_page(const PrintPage& page, float dpi);
+  std::expected<gfx::Bitmap, Error> render_page(const PrintPage& page,
+                                                float dpi);
   /*!< \a page rastered at \a dpi pixels per inch on
        white (B_RGBA32), as GDI prints it; also for a
        preview. InvalidArgument for a page without a size
@@ -91,8 +92,8 @@ class NGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
  private:
   struct Data;
 
-  std::expected<BBitmap, Error> render_page_locked(const PrintPage& page,
-                                                   float dpi);
+  std::expected<gfx::Bitmap, Error> render_page_locked(const PrintPage& page,
+                                                       float dpi);
 
   std::unique_ptr<Data> data_;
 };

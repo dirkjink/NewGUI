@@ -40,11 +40,11 @@ class OutlineText : public FixedTextSystem {
       return std::nullopt;
     }
     Path path;
-    path.MoveTo({0, 0});
-    path.LineTo({6, 0});
-    path.LineTo({6, -8});
-    path.LineTo({0, -8});
-    path.Close();
+    path.move_to({0, 0});
+    path.line_to({6, 0});
+    path.line_to({6, -8});
+    path.line_to({0, -8});
+    path.close();
     return path;
   }
 
@@ -53,7 +53,7 @@ class OutlineText : public FixedTextSystem {
   }
 };
 
-std::size_t Count(const std::string& text, std::string_view part) {
+std::size_t count_of(const std::string& text, std::string_view part) {
   std::size_t count = 0;
   for (std::size_t at = text.find(part); at != std::string::npos;
        at = text.find(part, at + 1)) {
@@ -64,13 +64,13 @@ std::size_t Count(const std::string& text, std::string_view part) {
 
 // The text "Ab" as a run of font 1 at 12 px, glyphs \a glyphs, at
 // \a origin.
-void DrawText(Canvas& canvas, std::array<std::uint32_t, 2> glyphs,
-              std::array<std::uint32_t, 2> clusters = {0, 1},
-              Point origin = {10, 50}) {
-  static constexpr std::u8string_view kText = u8"Ab";
+void draw_text(Canvas& canvas, std::array<std::uint32_t, 2> glyphs,
+               std::array<std::uint32_t, 2> clusters = {0, 1},
+               Point origin = {10, 50}) {
+  static constexpr std::u8string_view chars = u8"Ab";
   const std::array<Point, 2> positions = {Point{0, 0}, Point{7, 0}};
-  canvas.DrawGlyphRun({1, 12, glyphs, positions, kText, clusters}, origin,
-                      {.color = {0, 0, 0, 1}});
+  canvas.draw_glyph_run({1, 12, glyphs, positions, chars, clusters}, origin,
+                        {.color = {0, 0, 0, 1}});
 }
 
 // A list with every operation of the core profile and a path: rectangles
@@ -78,59 +78,60 @@ void DrawText(Canvas& canvas, std::array<std::uint32_t, 2> glyphs,
 // ellipse, a polygon, frames, a polyline, an arc, axis-parallel and
 // diagonal lines, an image of 2 × 2 pixels drawn twice, a glyph run twice, a
 // nested list under a clip, and a filled path.
-DisplayListRef EveryOperation(ImageHandle image) {
+DisplayListRef every_operation(ImageHandle image) {
   Canvas canvas({0, 0, 120, 80});
   const Paint black{.color = {0, 0, 0, 1}};
-  const auto gradient = LinearGradient::Create(
+  const auto gradient = LinearGradient::create(
       {0, 0}, {0, 10},
       std::array<GradientStop, 2>{{{0, {1, 0, 0, 1}}, {1, {0, 0, 1, 1}}}});
-  canvas.FillRect({0, 0, 20, 10}, {.gradient = *gradient});
-  canvas.FillRect({20, 0, 40, 10}, {.color = {0, 0.5f, 0, 0.5f}});
-  canvas.FillRRect({{40, 0, 60, 10}, {2, 2, 4, 4}}, black);
-  canvas.FillRing({{60, 0, 80, 10}, {3, 3, 3, 3}},
-                  {{61, 1, 79, 9}, {2, 2, 2, 2}}, black);
-  canvas.FillEllipse({80, 0, 100, 10}, black);
+  canvas.fill_rect({0, 0, 20, 10}, {.gradient = *gradient});
+  canvas.fill_rect({20, 0, 40, 10}, {.color = {0, 0.5f, 0, 0.5f}});
+  canvas.fill_rrect({{40, 0, 60, 10}, {2, 2, 4, 4}}, black);
+  canvas.fill_ring({{60, 0, 80, 10}, {3, 3, 3, 3}},
+                   {{61, 1, 79, 9}, {2, 2, 2, 2}}, black);
+  canvas.fill_ellipse({80, 0, 100, 10}, black);
   const std::array<Point, 3> triangle = {Point{100, 10}, Point{110, 0},
                                          Point{120, 10}};
-  canvas.FillConvexPolygon(triangle, black);
-  canvas.StrokeRect({0, 12, 20, 22}, {.color = {0, 0, 0, 1}, .strokeWidth = 2});
-  canvas.StrokeRRect({{20, 12, 40, 22}, {3, 3, 3, 3}}, black);
+  canvas.fill_convex_polygon(triangle, black);
+  canvas.stroke_rect({0, 12, 20, 22},
+                     {.color = {0, 0, 0, 1}, .stroke_width = 2});
+  canvas.stroke_rrect({{20, 12, 40, 22}, {3, 3, 3, 3}}, black);
   const std::array<Point, 3> zigzag = {Point{40, 22}, Point{50, 12},
                                        Point{60, 22}};
-  canvas.StrokePolyline(zigzag, false,
-                        {.color = {0, 0, 0, 1},
-                         .strokeWidth = 2,
-                         .cap = Paint::Cap::Round,
-                         .join = Paint::Join::Round});
-  canvas.StrokeArc({60, 12, 80, 22}, 0, 90, black);
+  canvas.stroke_polyline(zigzag, false,
+                         {.color = {0, 0, 0, 1},
+                          .stroke_width = 2,
+                          .cap = Paint::Cap::round,
+                          .join = Paint::Join::round});
+  canvas.stroke_arc({60, 12, 80, 22}, 0, 90, black);
   const std::array<Line, 2> lines = {
       Line{{80.5f, 12}, {100.5f, 12}, {1, 0, 0, 1}},
       Line{{100, 12}, {120, 22}, {0, 0, 1, 1}}};
-  canvas.DrawLines(lines, 1, Paint::Cap::Butt);
-  canvas.DrawImage(image, {0, 0, 2, 2}, {0, 30, 2, 32});
-  canvas.DrawImage(image, {0, 0, 2, 2}, {4, 30, 8, 34}, 0.5f);
-  DrawText(canvas, {65, 98});
-  DrawText(canvas, {65, 98}, {0, 1}, {10, 70});
+  canvas.draw_lines(lines, 1, Paint::Cap::butt);
+  canvas.draw_image(image, {0, 0, 2, 2}, {0, 30, 2, 32});
+  canvas.draw_image(image, {0, 0, 2, 2}, {4, 30, 8, 34}, 0.5f);
+  draw_text(canvas, {65, 98});
+  draw_text(canvas, {65, 98}, {0, 1}, {10, 70});
   Canvas child({0, 0, 20, 20});
-  child.FillRect({0, 0, 20, 20}, black);
-  const DisplayListRef nested = child.Finish();
-  canvas.Save();
-  canvas.ClipRect({60, 30, 70, 40});
-  canvas.DrawList(nested, {60, 30});
-  canvas.Restore();
+  child.fill_rect({0, 0, 20, 20}, black);
+  const DisplayListRef nested = child.finish();
+  canvas.save();
+  canvas.clip_rect({60, 30, 70, 40});
+  canvas.draw_list(nested, {60, 30});
+  canvas.restore();
   Path path;
-  path.MoveTo({90, 30});
-  path.CubicTo({100, 30}, {100, 40}, {90, 40});
-  path.Close();
-  canvas.FillPath(path, black);
-  return canvas.Finish();
+  path.move_to({90, 30});
+  path.cubic_to({100, 30}, {100, 40}, {90, 40});
+  path.close();
+  canvas.fill_path(path, black);
+  return canvas.finish();
 }
 
 // A red, green, blue and half transparent white image of 2 × 2.
-ImageHandle FourPixels() {
-  static const std::array<std::uint8_t, 16> kPixels = {
+ImageHandle four_pixels() {
+  static const std::array<std::uint8_t, 16> pixels = {
       255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 128};
-  return *ImageRegistry::Default().Register({2, 2, 8, kPixels});
+  return *ImageRegistry::get_default().add({2, 2, 8, pixels});
 }
 
 TEST(SvgExportTest, EveryOperationHasItsElement) {
@@ -149,13 +150,13 @@ TEST(SvgExportTest, EveryOperationHasItsElement) {
   // (specification 19.3), for documentation and review.
   //
   // Given
-  const ImageHandle image = FourPixels();
-  const DisplayListRef list = EveryOperation(image);
+  const ImageHandle image = four_pixels();
+  const DisplayListRef list = every_operation(image);
   const OutlineText text;
 
   // When
-  const auto svg = ExportSvg(*list, list->Bounds(), {.pretty = true}, &text);
-  ImageRegistry::Default().Release(image);
+  const auto svg = export_svg(*list, list->bounds(), {.pretty = true}, &text);
+  ImageRegistry::get_default().release(image);
 
   // Then
   ASSERT_TRUE(svg.has_value()) << svg.error().message;
@@ -171,11 +172,11 @@ TEST(SvgExportTest, EveryOperationHasItsElement) {
             std::string::npos);
   EXPECT_NE(svg->find("fill-rule=\"evenodd\""), std::string::npos);
   EXPECT_NE(svg->find("gradientUnits=\"userSpaceOnUse\""), std::string::npos);
-  EXPECT_EQ(Count(*svg, "<image "), 1u);
-  EXPECT_EQ(Count(*svg, "xlink:href=\"#i"), 2u);
+  EXPECT_EQ(count_of(*svg, "<image "), 1u);
+  EXPECT_EQ(count_of(*svg, "xlink:href=\"#i"), 2u);
   EXPECT_NE(svg->find("scale(2 2)\" opacity=\"0.5\""), std::string::npos);
-  EXPECT_EQ(Count(*svg, "<path id=\"p"), 2u);
-  EXPECT_EQ(Count(*svg, "xlink:href=\"#p"), 4u);
+  EXPECT_EQ(count_of(*svg, "<path id=\"p"), 2u);
+  EXPECT_EQ(count_of(*svg, "xlink:href=\"#p"), 4u);
   EXPECT_NE(svg->find("<g transform=\"translate(60 30)\">"), std::string::npos);
   EXPECT_SVG_SNAPSHOT(*list, "EveryOperation", {}, {}, &text);
 }
@@ -193,29 +194,29 @@ TEST(SvgExportTest, TheOutputIsDeterministic) {
   // Given
   Canvas canvas({0, 0, 40, 20});
   Canvas child({0, 0, 10, 10});
-  child.FillRect({0, 0, 10, 10}, {.color = {0, 0, 0, 1}});
-  const DisplayListRef nested = child.Finish();
-  canvas.ClipRect({0, 0, 30, 20});
-  canvas.DrawList(nested, {0, 0});
-  canvas.DrawList(nested, {20, 0});
-  const DisplayListRef list = canvas.Finish();
+  child.fill_rect({0, 0, 10, 10}, {.color = {0, 0, 0, 1}});
+  const DisplayListRef nested = child.finish();
+  canvas.clip_rect({0, 0, 30, 20});
+  canvas.draw_list(nested, {0, 0});
+  canvas.draw_list(nested, {20, 0});
+  const DisplayListRef list = canvas.finish();
   const FixedTextSystem text;
 
   // When
-  const auto first = ExportSvg(*list, list->Bounds(), {}, &text);
-  const auto second = ExportSvg(*list, list->Bounds(), {}, &text);
-  const auto doubled = ExportSvg(*list, list->Bounds(), {.scale = 2}, &text);
+  const auto first = export_svg(*list, list->bounds(), {}, &text);
+  const auto second = export_svg(*list, list->bounds(), {}, &text);
+  const auto doubled = export_svg(*list, list->bounds(), {.scale = 2}, &text);
 
   // Then
   ASSERT_TRUE(first.has_value() && second.has_value() && doubled.has_value());
   EXPECT_EQ(*first, *second);
   EXPECT_EQ(first->find('\n'), std::string::npos);
-  EXPECT_EQ(Count(*first, "<clipPath "), 2u);
+  EXPECT_EQ(count_of(*first, "<clipPath "), 2u);
   EXPECT_NE(
       first->find("<clipPath id=\"c1\"><rect x=\"0\" y=\"0\" width=\"30\""),
       std::string::npos)
       << *first;
-  EXPECT_EQ(Count(*first, "url(#c2)"), 2u) << *first;
+  EXPECT_EQ(count_of(*first, "url(#c2)"), 2u) << *first;
   EXPECT_NE(doubled->find("width=\"80\" height=\"40\" viewBox=\"0 0 40 20\""),
             std::string::npos);
 }
@@ -228,26 +229,26 @@ TEST(SvgExportTest, TextIsTextWhereItMapsToCharacters) {
   // the family "Test Sans" in bold and the escaped text. The ligature
   // falls back to paths. A glyph without an outline falls back to text.
   // Why it matters: Text in an SVG can be selectable and searchable
-  // (specification 19.3, TextMode::Text), but only where each glyph is a
+  // (specification 19.3, TextMode::text), but only where each glyph is a
   // character; otherwise the outlines keep the look.
   //
   // Given
   Canvas canvas({0, 0, 60, 60});
-  DrawText(canvas, {65, 98});
-  const DisplayListRef plain = canvas.Finish();
+  draw_text(canvas, {65, 98});
+  const DisplayListRef plain = canvas.finish();
   Canvas ligature({0, 0, 60, 60});
-  DrawText(ligature, {65, 98}, {0, 0});
-  const DisplayListRef joined = ligature.Finish();
+  draw_text(ligature, {65, 98}, {0, 0});
+  const DisplayListRef joined = ligature.finish();
   Canvas unknown({0, 0, 60, 60});
-  DrawText(unknown, {0, 98});
-  const DisplayListRef missing = unknown.Finish();
+  draw_text(unknown, {0, 98});
+  const DisplayListRef missing = unknown.finish();
   const OutlineText text;
-  const ExportOptions asText{.text = ExportOptions::TextMode::Text};
+  const ExportOptions as_text{.text = ExportOptions::TextMode::text};
 
   // When
-  const auto written = ExportSvg(*plain, plain->Bounds(), asText, &text);
-  const auto outlined = ExportSvg(*joined, joined->Bounds(), asText, &text);
-  const auto fallback = ExportSvg(*missing, missing->Bounds(), {}, &text);
+  const auto written = export_svg(*plain, plain->bounds(), as_text, &text);
+  const auto outlined = export_svg(*joined, joined->bounds(), as_text, &text);
+  const auto fallback = export_svg(*missing, missing->bounds(), {}, &text);
 
   // Then
   ASSERT_TRUE(written.has_value() && outlined.has_value() &&
@@ -259,9 +260,9 @@ TEST(SvgExportTest, TextIsTextWhereItMapsToCharacters) {
                     "</text>"),
       std::string::npos)
       << *written;
-  EXPECT_EQ(Count(*outlined, "<text"), 0u);
-  EXPECT_EQ(Count(*outlined, "<use "), 2u);
-  EXPECT_EQ(Count(*fallback, "<text"), 1u) << *fallback;
+  EXPECT_EQ(count_of(*outlined, "<text"), 0u);
+  EXPECT_EQ(count_of(*outlined, "<use "), 2u);
+  EXPECT_EQ(count_of(*fallback, "<text"), 1u) << *fallback;
 }
 
 TEST(SvgExportTest, TurnedTextIsRotatedAroundItsOrigin) {
@@ -275,15 +276,15 @@ TEST(SvgExportTest, TurnedTextIsRotatedAroundItsOrigin) {
   //
   // Given
   Canvas canvas({0, 0, 60, 60});
-  canvas.SetTextTurn(QuarterTurn::Counterclockwise, {10, 50});
-  DrawText(canvas, {65, 98});
-  const DisplayListRef list = canvas.Finish();
+  canvas.set_text_turn(QuarterTurn::counterclockwise, {10, 50});
+  draw_text(canvas, {65, 98});
+  const DisplayListRef list = canvas.finish();
   const OutlineText text;
 
   // When
-  const auto written = ExportSvg(
-      *list, list->Bounds(), {.text = ExportOptions::TextMode::Text}, &text);
-  const auto outlined = ExportSvg(*list, list->Bounds(), {}, &text);
+  const auto written = export_svg(
+      *list, list->bounds(), {.text = ExportOptions::TextMode::text}, &text);
+  const auto outlined = export_svg(*list, list->bounds(), {}, &text);
 
   // Then
   ASSERT_TRUE(written.has_value() && outlined.has_value());
@@ -294,7 +295,7 @@ TEST(SvgExportTest, TurnedTextIsRotatedAroundItsOrigin) {
   EXPECT_NE(outlined->find("<g transform=\"rotate(270 10 50)\">"),
             std::string::npos)
       << *outlined;
-  EXPECT_EQ(Count(*outlined, "<use "), 2u);
+  EXPECT_EQ(count_of(*outlined, "<use "), 2u);
 }
 
 TEST(SvgExportTest, FalseBoldIsAStroke) {
@@ -307,19 +308,19 @@ TEST(SvgExportTest, FalseBoldIsAStroke) {
   //
   // Given
   Canvas canvas({0, 0, 60, 60});
-  static constexpr std::u8string_view kText = u8"Ab";
+  static constexpr std::u8string_view chars = u8"Ab";
   const std::array<std::uint32_t, 2> glyphs = {65, 98};
   const std::array<std::uint32_t, 2> clusters = {0, 1};
   const std::array<Point, 2> positions = {Point{0, 0}, Point{7, 0}};
-  canvas.DrawGlyphRun({1, 12, glyphs, positions, kText, clusters, 0.5f},
-                      {10, 50}, {.color = {0, 0, 0, 1}});
-  const DisplayListRef list = canvas.Finish();
+  canvas.draw_glyph_run({1, 12, glyphs, positions, chars, clusters, 0.5f},
+                        {10, 50}, {.color = {0, 0, 0, 1}});
+  const DisplayListRef list = canvas.finish();
   const OutlineText text;
 
   // When
-  const auto written = ExportSvg(
-      *list, list->Bounds(), {.text = ExportOptions::TextMode::Text}, &text);
-  const auto outlined = ExportSvg(*list, list->Bounds(), {}, &text);
+  const auto written = export_svg(
+      *list, list->bounds(), {.text = ExportOptions::TextMode::text}, &text);
+  const auto outlined = export_svg(*list, list->bounds(), {}, &text);
 
   // Then
   ASSERT_TRUE(written.has_value() && outlined.has_value());
@@ -333,28 +334,28 @@ TEST(SvgExportTest, FalseBoldIsAStroke) {
 }
 
 TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors) {
-  // What is tested: Export() with empty bounds, a scale of 0, and a
+  // What is tested: write() with empty bounds, a scale of 0, and a
   // stream that fails.
   // Success criteria: InvalidArgument, InvalidArgument and IoError;
-  // Capabilities() reports the core profile with Bézier paths and
+  // capabilities() reports the core profile with Bézier paths and
   // concave polygons, nothing else.
   // Why it matters: An export to a full disk must say so instead of
   // leaving a broken file behind unnoticed.
   //
   // Given
   Canvas canvas({0, 0, 10, 10});
-  canvas.FillRect({0, 0, 10, 10}, {.color = {0, 0, 0, 1}});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({0, 0, 10, 10}, {.color = {0, 0, 0, 1}});
+  const DisplayListRef list = canvas.finish();
   SvgExportBackend backend;
   std::ostringstream fine;
   std::ostringstream broken;
   broken.setstate(std::ios::badbit);
 
   // When
-  const auto empty = backend.Export(*list, {0, 0, 0, 10}, fine, {});
+  const auto empty = backend.write(*list, {0, 0, 0, 10}, fine, {});
   const auto unscaled =
-      backend.Export(*list, list->Bounds(), fine, {.scale = 0});
-  const auto failed = backend.Export(*list, list->Bounds(), broken, {});
+      backend.write(*list, list->bounds(), fine, {.scale = 0});
+  const auto failed = backend.write(*list, list->bounds(), broken, {});
 
   // Then
   ASSERT_FALSE(empty.has_value());
@@ -363,10 +364,10 @@ TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors) {
   EXPECT_EQ(unscaled.error().code, ErrorCode::InvalidArgument);
   ASSERT_FALSE(failed.has_value());
   EXPECT_EQ(failed.error().code, ErrorCode::IoError);
-  Caps expected;
-  expected.bezierPaths = true;
-  expected.concavePolygons = true;
-  EXPECT_EQ(backend.Capabilities(), expected);
+  extension::Caps expected;
+  expected.bezier_paths = true;
+  expected.concave_polygons = true;
+  EXPECT_EQ(backend.capabilities(), expected);
 }
 
 TEST(SvgExportTest, EmbeddedImagesArePngs) {
@@ -386,7 +387,7 @@ TEST(SvgExportTest, EmbeddedImagesArePngs) {
 
   // When
   const std::vector<std::uint8_t> png =
-      detail::EncodeStoredPng(300, 300, pixels);
+      details::encode_stored_png(300, 300, pixels);
   const auto decoded = test::decode_png(std::as_bytes(std::span(png)));
   const std::array<std::uint8_t, 3> man = {'M', 'a', 'n'};
 
@@ -395,9 +396,9 @@ TEST(SvgExportTest, EmbeddedImagesArePngs) {
   ASSERT_EQ(decoded->width(), 300);
   ASSERT_EQ(decoded->height(), 300);
   EXPECT_TRUE(std::ranges::equal(decoded->bytes(), pixels));
-  EXPECT_EQ(detail::Base64(std::span(man).first(1)), "TQ==");
-  EXPECT_EQ(detail::Base64(std::span(man).first(2)), "TWE=");
-  EXPECT_EQ(detail::Base64(man), "TWFu");
+  EXPECT_EQ(details::base64(std::span(man).first(1)), "TQ==");
+  EXPECT_EQ(details::base64(std::span(man).first(2)), "TWE=");
+  EXPECT_EQ(details::base64(man), "TWFu");
 }
 
 }  // namespace

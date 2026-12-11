@@ -95,7 +95,7 @@ void BListView::Draw(look::DrawContext& context) {
   if (const std::optional<gfx::Color> background =
           look.list_background(context.palette, kind)) {
     base = *background;
-    context.canvas.FillRect(bounds, {.color = base});
+    context.canvas.fill_rect(bounds, {.color = base});
   }
 
   const int32 count = CountItems();
@@ -268,7 +268,7 @@ void BListView::KeyDown(std::string_view bytes) {
 
     case keys::kPageUp: {
       gfx::Point scrollOffset{Bounds().x0, Bounds().y0};
-      scrollOffset.y = std::max(0.0f, scrollOffset.y - Bounds().Height());
+      scrollOffset.y = std::max(0.0f, scrollOffset.y - Bounds().height());
       ScrollTo(scrollOffset);
       break;
     }
@@ -276,11 +276,11 @@ void BListView::KeyDown(std::string_view bytes) {
     case keys::kPageDown: {
       gfx::Point scrollOffset{Bounds().x0, Bounds().y0};
       if (BListItem* item = LastItem()) {
-        scrollOffset.y += Bounds().Height();
+        scrollOffset.y += Bounds().height();
         // NewGUI: up to the end of the last item (Haiku's Bottom()
         // is inclusive)
         scrollOffset.y =
-            std::min(item->Bottom() + 1 - Bounds().Height(), scrollOffset.y);
+            std::min(item->Bottom() + 1 - Bounds().height(), scrollOffset.y);
       }
       ScrollTo(scrollOffset);
       break;
@@ -845,7 +845,7 @@ void BListView::ScrollTo(int32 index) {
   if (itemFrame.y0 < bounds.y0) {
     BView::ScrollTo({itemFrame.x0, itemFrame.y0});
   } else if (itemFrame.y1 > bounds.y1) {
-    BView::ScrollTo({0, itemFrame.y1 - bounds.Height()});
+    BView::ScrollTo({0, itemFrame.y1 - bounds.height()});
   }
 }
 
@@ -857,7 +857,7 @@ void BListView::ScrollToSelection() {
 
   const gfx::Rect itemFrame = ItemFrame(selection);
   const gfx::Rect bounds = Bounds();
-  if (itemFrame.y0 < bounds.y0 || itemFrame.Height() > bounds.Height()) {
+  if (itemFrame.y0 < bounds.y0 || itemFrame.height() > bounds.height()) {
     ScrollBy(0, itemFrame.y0 - bounds.y0);
   } else if (itemFrame.y1 > bounds.y1) {
     ScrollBy(0, itemFrame.y1 - bounds.y1);
@@ -1118,17 +1118,17 @@ void BListView::_FixupScrollBar() {
       itemHeight = ItemAt(count - 1)->Bottom() + 1;
     }
 
-    if (bounds.Height() >= itemHeight) {
+    if (bounds.height() >= itemHeight) {
       // no scrolling
       vertScroller->SetRange(0.0f, 0.0f);
       vertScroller->SetValue(0.0f);
     } else {
-      vertScroller->SetRange(0.0f, itemHeight - bounds.Height());
-      vertScroller->SetProportion(bounds.Height() / itemHeight);
+      vertScroller->SetRange(0.0f, itemHeight - bounds.height());
+      vertScroller->SetProportion(bounds.height() / itemHeight);
     }
 
     if (count != 0) {
-      vertScroller->SetSteps(std::ceil(FirstItem()->Height()), bounds.Height());
+      vertScroller->SetSteps(std::ceil(FirstItem()->Height()), bounds.height());
     }
   }
 
@@ -1138,13 +1138,13 @@ void BListView::_FixupScrollBar() {
     GetPreferredSize(&w, nullptr);
     const gfx::Rect scrollBarSize = horizontalScroller->Bounds();
 
-    if (w <= scrollBarSize.Width()) {
+    if (w <= scrollBarSize.width()) {
       // no scrolling
       horizontalScroller->SetRange(0.0f, 0.0f);
       horizontalScroller->SetValue(0.0f);
     } else {
-      horizontalScroller->SetRange(0, w - scrollBarSize.Width());
-      horizontalScroller->SetProportion(scrollBarSize.Width() / w);
+      horizontalScroller->SetRange(0, w - scrollBarSize.width());
+      horizontalScroller->SetProportion(scrollBarSize.width() / w);
     }
   }
 }
@@ -1388,7 +1388,7 @@ bool BListView::_SwapItems(int32 a, int32 b) {
   ItemAt(b)->SetTop(bFrame.y0);
 
   // take care of invalidation
-  if (aFrame.Height() != bFrame.Height()) {
+  if (aFrame.height() != bFrame.height()) {
     _RecalcItemTops(first, last);
   }
 

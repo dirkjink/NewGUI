@@ -151,8 +151,8 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   EXPECT_EQ(wideHeight, 33 + 26 + 6 + 1);
   EXPECT_EQ(tallWidth, 33 + 6 + 1);
   EXPECT_EQ(tallHeight, 39 + 6 + 147 + 1);
-  EXPECT_EQ(first.Width(), 15);
-  EXPECT_EQ(first.Height(), 12);
+  EXPECT_EQ(first.width(), 15);
+  EXPECT_EQ(first.height(), 12);
   EXPECT_EQ(second.y0 - first.y0, 11);
   EXPECT_EQ(range, 179);
 }

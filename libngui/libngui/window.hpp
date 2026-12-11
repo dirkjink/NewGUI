@@ -194,11 +194,12 @@ class NGUI_EXPORT BWindow : public BLooper {
   ~BWindow() override;
   /*!< Destroys its views and closes its platform window. */
 
-  std::expected<void, Error> UseBackend(std::unique_ptr<gfx::Backend> backend);
+  std::expected<void, Error> UseBackend(
+      std::unique_ptr<gfx::extension::Backend> backend);
   /*!< The backend to render with, before the first frame;
-       otherwise the one of BackendRegistry::Default() with
+       otherwise the one of BackendRegistry::get_default() with
        the highest priority. The window adds the fonts of
-       TextSystem::get_default() to it (Backend::AddFont()). */
+       TextSystem::get_default() to it (Backend::add_font()). */
 
   // Views
 
@@ -476,7 +477,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   Clock::Time PulseRate() const;
   /*!< The interval of the views' Pulse(). */
 
-  std::future<std::expected<BBitmap, Error>> Snapshot(
+  std::future<std::expected<gfx::Bitmap, Error>> Snapshot(
       const BSnapshotOptions& options = {});
   /*!< The window rendered anew into a bitmap (B_RGBA32,
        specification 19.1, level a): its current views,
@@ -484,7 +485,7 @@ class NGUI_EXPORT BWindow : public BLooper {
        backend draws them in CPU raster at the same scale,
        bit for bit (S2); also hidden. From any thread while
        it lives (see the BMessenger form). */
-  static std::future<std::expected<BBitmap, Error>> Snapshot(
+  static std::future<std::expected<gfx::Bitmap, Error>> Snapshot(
       const BMessenger& window, const BSnapshotOptions& options = {});
   /*!< Snapshot() of the window \a window; NotFound if it
        is gone. On that window's own thread the result is
@@ -495,10 +496,10 @@ class NGUI_EXPORT BWindow : public BLooper {
        the result is ready then. From another window's
        thread, waiting for the future deadlocks if
        \a window waits for that one at the same time. */
-  std::future<std::expected<BBitmap, Error>> CaptureFrame();
+  std::future<std::expected<gfx::Bitmap, Error>> CaptureFrame();
   /*!< The frame shown last, as it is (level b); NotFound
        before the first. From any thread while it lives. */
-  static std::future<std::expected<BBitmap, Error>> CaptureFrame(
+  static std::future<std::expected<gfx::Bitmap, Error>> CaptureFrame(
       const BMessenger& window);
   /*!< CaptureFrame() of the window \a window; on its
        own thread and on the main thread at once, as
@@ -506,7 +507,7 @@ class NGUI_EXPORT BWindow : public BLooper {
   std::future<std::expected<gfx::DisplayListRef, Error>> Record(
       const BSnapshotOptions& options = {});
   /*!< The window recorded anew as a DisplayList, for an
-       export (gfx::ExportSvg(), gfx::ExportPdf(),
+       export (gfx::export_svg(), gfx::export_pdf(),
        printing; specification 19): its current views
        after pending layout and drawing (S1) on the panel
        background, over its bounds or \a options' area,
@@ -667,22 +668,22 @@ class NGUI_EXPORT BWindow : public BLooper {
   void _UpdateCursor(const BView* under);
   void _DropEvent(BMessage* message);
   void _DragMoved(gfx::Point where, const BMessage& drag);
-  void _StartDrag(const BMessage& message, std::unique_ptr<BBitmap> image,
+  void _StartDrag(const BMessage& message, std::unique_ptr<gfx::Bitmap> image,
                   gfx::Point offset, BMessenger replyTo);
   void _DragTo(gfx::Point screen, bool drop);
   void _EndDrag();
   void _DragTrack(BMessage* track);
   void _PublishPlace(bool toFront);
   void _ViewCursorChanged(const BView* view);
-  void _UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
+  void _UpdatePopup(PopupSurface& popup, const gfx::extension::Caps& caps,
                     const text::TextSystem& text);
   void _AddFonts(const text::TextSystem& text);
-  std::expected<BBitmap, Error> _Snapshot(const BSnapshotOptions& options,
-                                          BView* view);
-  std::expected<BBitmap, Error> _CaptureFrame();
+  std::expected<gfx::Bitmap, Error> _Snapshot(const BSnapshotOptions& options,
+                                              BView* view);
+  std::expected<gfx::Bitmap, Error> _CaptureFrame();
   std::expected<gfx::DisplayListRef, Error> _Record(
-      const BSnapshotOptions& options, BView* view, const gfx::Caps& caps,
-      float scale, bool background);
+      const BSnapshotOptions& options, BView* view,
+      const gfx::extension::Caps& caps, float scale, bool background);
   std::expected<gfx::DisplayListRef, Error> _RecordForExport(
       const BSnapshotOptions& options, BView* view);
   std::expected<gfx::DisplayListRef, Error> _RecordForPrint(
@@ -749,8 +750,8 @@ class NGUI_EXPORT BWindow : public BLooper {
   std::unique_ptr<platform::extension::PlatformWindow> fPlatformWindow;
   std::vector<platform::extension::SystemMenuItem> fSystemMenus;
   // passed on last (module P3)
-  std::unique_ptr<gfx::Backend> fBackend;
-  gfx::SurfaceRef fSurface;
+  std::unique_ptr<gfx::extension::Backend> fBackend;
+  gfx::extension::SurfaceRef fSurface;
   const text::TextSystem* fFontsOf = nullptr;
   std::size_t fFontsAdded = 0;
   // The text system whose fonts fBackend has.

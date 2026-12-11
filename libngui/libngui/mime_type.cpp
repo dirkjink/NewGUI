@@ -153,12 +153,12 @@ std::vector<std::string> BMimeType::FileExtensions() const {
   return extensions;
 }
 
-std::expected<void, Error> BMimeType::GetIcon(BBitmap* icon) const {
+std::expected<void, Error> BMimeType::GetIcon(gfx::Bitmap* icon) const {
   const detail::MimeTableEntry* entry = fType.empty() ? nullptr : Find(fType);
   if (entry == nullptr || entry->icon.empty()) {
     return Failure(ErrorCode::NotFound, "the type has no icon");
   }
-  return BIconUtils::GetSystemIcon(entry->icon, icon);
+  return gfx::IconUtils::get_system_icon(entry->icon, icon);
 }
 
 bool BMimeType::IsValid(std::string_view type) {

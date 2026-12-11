@@ -29,7 +29,7 @@ inline compat::BRect ScreenFrameAt(gfx::Point where) {
       frame = displays.front().frame;
     }
     for (const platform::extension::DisplayInfo& display : displays) {
-      if (display.frame.Contains(where)) {
+      if (display.frame.contains(where)) {
         frame = display.frame;
         break;
       }

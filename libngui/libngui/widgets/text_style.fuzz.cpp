@@ -51,8 +51,8 @@ NGUI_FUZZ_TARGET(TextStyle) {
     result.set_size(8.0f + static_cast<float>((byte >> 2) % 4) * 6.0f);
     return result;
   };
-  const ngui::gfx::Color colors[] = {ngui::gfx::Color::FromRgba8(255, 0, 0),
-                                     ngui::gfx::Color::FromRgba8(0, 0, 255)};
+  const ngui::gfx::Color colors[] = {ngui::gfx::Color::from_rgba8(255, 0, 0),
+                                     ngui::gfx::Color::from_rgba8(0, 0, 255)};
   const ngui::text::FontModeFlags modes[] = {
       ngui::text::font_all, ngui::text::FontMode::size,
       ngui::text::FontMode::family_and_style, ngui::text::FontModeFlags{}};

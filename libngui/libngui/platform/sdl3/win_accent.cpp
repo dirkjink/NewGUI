@@ -63,7 +63,7 @@ class WinAccent final : public SystemAccent {
     const auto byte = [abgr](int shift) {
       return static_cast<std::uint8_t>((abgr >> shift) & 0xFF);
     };
-    return gfx::Color::FromRgba8(byte(0), byte(8), byte(16), 255);
+    return gfx::Color::from_rgba8(byte(0), byte(8), byte(16), 255);
   }
 
   void arm() {

@@ -14,7 +14,7 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/region.hpp>
 
-namespace ngui::gfx {
+namespace ngui::gfx::details {
 
 /*! Writes a DisplayList; used by the Canvas only. Takes coordinates that
     are already translated and arguments the Canvas has already validated
@@ -24,47 +24,48 @@ class DisplayListBuilder {
  public:
   explicit DisplayListBuilder(const Rect& bounds);
 
-  std::uint32_t AddClip(const Region& clip, std::span<const RRect> shapes = {});
+  std::uint32_t add_clip(const Region& clip,
+                         std::span<const RRect> shapes = {});
   // Index of the clip, the region cut to the rounded
   // rectangles \a shapes as well; reuses the previous
   // index if both are the same (specification 11.2).
 
-  void FillRect(std::uint32_t clip, const Rect& rect, const Paint& paint);
-  void FillRRect(std::uint32_t clip, const RRect& rrect, const Paint& paint);
-  void FillRing(std::uint32_t clip, const RRect& outer, const RRect& inner,
-                const Paint& paint);
-  void FillEllipse(std::uint32_t clip, const Rect& rect, const Paint& paint);
-  void FillConvexPolygon(std::uint32_t clip, std::span<const Point> points,
-                         const Paint& paint);
-  void StrokeRect(std::uint32_t clip, const Rect& rect, const Paint& paint);
-  void StrokeRRect(std::uint32_t clip, const RRect& rrect, const Paint& paint);
-  // FillPath or StrokePath (\a code).
-  void DrawPath(OpCode code, std::uint32_t clip, const Path& path,
-                const Paint& paint);
-  void StrokePolyline(std::uint32_t clip, std::span<const Point> points,
-                      bool closed, const Paint& paint);
-  void StrokeArc(std::uint32_t clip, const Rect& oval, float startDeg,
-                 float sweepDeg, const Paint& paint);
-  void DrawLines(std::uint32_t clip, std::span<const Line> lines, float width,
-                 Paint::Cap cap);
-  void DrawImage(std::uint32_t clip, ImageHandle image, const Rect& src,
-                 const Rect& dst, float alpha);
-  void DrawGlyphRun(std::uint32_t clip, const GlyphRun& run, Point origin,
-                    const Color& color, QuarterTurn turn = QuarterTurn::None);
+  void fill_rect(std::uint32_t clip, const Rect& rect, const Paint& paint);
+  void fill_rrect(std::uint32_t clip, const RRect& rrect, const Paint& paint);
+  void fill_ring(std::uint32_t clip, const RRect& outer, const RRect& inner,
+                 const Paint& paint);
+  void fill_ellipse(std::uint32_t clip, const Rect& rect, const Paint& paint);
+  void fill_convex_polygon(std::uint32_t clip, std::span<const Point> points,
+                           const Paint& paint);
+  void stroke_rect(std::uint32_t clip, const Rect& rect, const Paint& paint);
+  void stroke_rrect(std::uint32_t clip, const RRect& rrect, const Paint& paint);
+  // fill_path or stroke_path (\a code).
+  void draw_path(OpCode code, std::uint32_t clip, const Path& path,
+                 const Paint& paint);
+  void stroke_polyline(std::uint32_t clip, std::span<const Point> points,
+                       bool closed, const Paint& paint);
+  void stroke_arc(std::uint32_t clip, const Rect& oval, float start_deg,
+                  float sweep_deg, const Paint& paint);
+  void draw_lines(std::uint32_t clip, std::span<const Line> lines, float width,
+                  Paint::Cap cap);
+  void draw_image(std::uint32_t clip, ImageHandle image, const Rect& src,
+                  const Rect& dst, float alpha);
+  void draw_glyph_run(std::uint32_t clip, const GlyphRun& run, Point origin,
+                      const Color& color, QuarterTurn turn = QuarterTurn::none);
   // run.falseBoldWidth goes into the flags, rounded to
   // 1/16 pixels
-  void DrawList(std::uint32_t clip, const DisplayListRef& child, Point offset);
+  void draw_list(std::uint32_t clip, const DisplayListRef& child, Point offset);
 
-  DisplayListRef Finish();
+  DisplayListRef finish();
   // The list; the builder is empty afterwards.
 
  private:
   template <typename Record>
-  std::size_t _BeginOp(OpCode code, std::uint32_t clip, const Record& record,
-                       std::size_t trailingBytes, std::uint16_t flags = 0);
-  void _Write(std::size_t offset, const void* data, std::size_t size);
+  std::size_t begin_op(OpCode code, std::uint32_t clip, const Record& record,
+                       std::size_t trailing_bytes, std::uint16_t flags = 0);
+  void write(std::size_t offset, const void* data, std::size_t size);
 
-  std::unique_ptr<DisplayList> fList;
+  std::unique_ptr<DisplayList> list_;
 };
 
-}  // namespace ngui::gfx
+}  // namespace ngui::gfx::details

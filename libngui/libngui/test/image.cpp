@@ -72,7 +72,7 @@ Image::Image(std::int32_t width, std::int32_t height, Rgba8 fill) {
   }
 }
 
-Image Image::from_cpu_pixels(const gfx::CpuPixels& pixels) {
+Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
   Image image(pixels.width, pixels.height);
   if (image.is_empty() ||
       pixels.stride < static_cast<std::size_t>(pixels.width) * 4 ||
@@ -81,7 +81,7 @@ Image Image::from_cpu_pixels(const gfx::CpuPixels& pixels) {
               static_cast<std::size_t>(pixels.width) * 4) {
     return Image();
   }
-  const bool bgra = pixels.format == gfx::PixelFormat::Bgra8Premul;
+  const bool bgra = pixels.format == gfx::extension::PixelFormat::bgra8_premul;
   for (std::int32_t y = 0; y < pixels.height; y++) {
     const std::byte* row =
         pixels.bytes.data() + static_cast<std::size_t>(y) * pixels.stride;
@@ -108,12 +108,12 @@ Image Image::from_cpu_pixels(const gfx::CpuPixels& pixels) {
   return image;
 }
 
-Image Image::from_bitmap(const BBitmap& bitmap) {
-  if (!bitmap.IsValid()) {
+Image Image::from_bitmap(const gfx::Bitmap& bitmap) {
+  if (!bitmap.is_valid()) {
     return Image();
   }
   // the pixel counts: Bounds().Width() can lose a pixel away from 0, 0
-  Image image(bitmap.PixelWidth(), bitmap.PixelHeight());
+  Image image(bitmap.pixel_width(), bitmap.pixel_height());
   if (image.is_empty()) {
     return image;
   }
@@ -121,10 +121,10 @@ Image Image::from_bitmap(const BBitmap& bitmap) {
   const std::size_t stride = static_cast<std::size_t>(image.width()) * 4;
   std::vector<std::uint8_t> bgra(stride *
                                  static_cast<std::size_t>(image.height()));
-  if (!detail::ConvertBits(bitmap.Bits(), bgra, bitmap.BytesPerRow(),
-                           static_cast<std::int32_t>(stride),
-                           bitmap.ColorSpace(), BColorSpace::RGBA32, 0, 0, 0, 0,
-                           image.width(), image.height())
+  if (!gfx::details::convert_bits(bitmap.bits(), bgra, bitmap.bytes_per_row(),
+                                  static_cast<std::int32_t>(stride),
+                                  bitmap.color_space(), gfx::ColorSpace::rgba32,
+                                  0, 0, 0, 0, image.width(), image.height())
            .has_value()) {
     return Image();
   }
@@ -166,7 +166,7 @@ void Image::set(std::int32_t x, std::int32_t y, Rgba8 pixel) {
 
 std::span<const std::uint8_t> Image::bytes() const { return bytes_; }
 
-gfx::PixelData Image::pixels() const {
+gfx::extension::PixelData Image::pixels() const {
   return {width_, height_, static_cast<std::size_t>(width_) * 4, bytes_};
 }
 

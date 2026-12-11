@@ -132,8 +132,10 @@ TEST(ImageTest, CpuPixelsAreUnpremultiplied) {
   put(4, 0, 0, 64, 128);
   put(12, 9, 9, 9, 0);
   put(16, 255, 255, 255, 255);
-  const gfx::CpuPixels bgra = {2, 2, 12, gfx::PixelFormat::Bgra8Premul, bytes};
-  const gfx::CpuPixels rgba = {2, 2, 12, gfx::PixelFormat::Rgba8Premul, bytes};
+  const gfx::extension::CpuPixels bgra = {
+      2, 2, 12, gfx::extension::PixelFormat::bgra8_premul, bytes};
+  const gfx::extension::CpuPixels rgba = {
+      2, 2, 12, gfx::extension::PixelFormat::rgba8_premul, bytes};
 
   // When
   const Image fromBgra = Image::from_cpu_pixels(bgra);
@@ -149,7 +151,7 @@ TEST(ImageTest, CpuPixelsAreUnpremultiplied) {
 }
 
 TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
-  // What is tested: Image::from_bitmap() of an RGBA32 bitmap with bounds
+  // What is tested: Image::from_bitmap() of an rgba32 bitmap with bounds
   // {4048.1877, 0, 4219.6436, 2}, 172 × 2 pixels, whose last pixel of the
   // first row is opaque red.
   // Success criteria: The image is 172 × 2 and has the red pixel at
@@ -158,9 +160,9 @@ TEST(ImageTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   // truncated from it lost the last column of a snapshot.
   //
   // Given
-  BBitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, BColorSpace::RGBA32);
+  gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, gfx::ColorSpace::rgba32);
   std::uint8_t* last =
-      bitmap.Bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
+      bitmap.bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
   last[2] = 255;
   last[3] = 255;
 

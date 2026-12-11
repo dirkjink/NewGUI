@@ -40,19 +40,19 @@ constexpr std::uint32_t kFocus = FourCharCode("FOCS");
 constexpr std::uint32_t kDisable = FourCharCode("DISA");
 
 // A picture of \a width × \a height: a rectangle filled with \a color.
-BPicture Filled(float width, float height, gfx::Color color) {
+gfx::Picture Filled(float width, float height, gfx::Color color) {
   gfx::Canvas canvas({0, 0, width, height});
-  canvas.FillRect({0, 0, width, height}, gfx::Paint{.color = color});
-  return BPicture(canvas.Finish());
+  canvas.fill_rect({0, 0, width, height}, gfx::Paint{.color = color});
+  return gfx::Picture(canvas.finish());
 }
 
 // Whether \a list draws \a picture's recording, nested anywhere in it.
-bool Draws(const gfx::DisplayListRef& list, const BPicture& picture) {
+bool Draws(const gfx::DisplayListRef& list, const gfx::Picture& picture) {
   if (list == nullptr) {
     return false;
   }
-  for (const gfx::DisplayListRef& child : list->Children()) {
-    if (child == picture.DisplayList() || Draws(child, picture)) {
+  for (const gfx::DisplayListRef& child : list->children()) {
+    if (child == picture.display_list() || Draws(child, picture)) {
       return true;
     }
   }
@@ -73,52 +73,52 @@ TEST(PictureTest, PicturesComeFromRecordingsAndBitmaps) {
   // were recorded from views).
   //
   // Given
-  const BPicture empty;
-  const BPicture recorded = Filled(20, 10, {1, 0, 0, 1});
-  std::optional<BPicture> fromBitmap;
+  const gfx::Picture empty;
+  const gfx::Picture recorded = Filled(20, 10, {1, 0, 0, 1});
+  std::optional<gfx::Picture> fromBitmap;
   gfx::ImageHandle image = 0;
   {
-    BBitmap bitmap({0, 0, 8, 6}, BColorSpace::RGBA32);
-    ASSERT_TRUE(bitmap.InitCheck().has_value());
-    image = bitmap.Image();
+    gfx::Bitmap bitmap({0, 0, 8, 6}, gfx::ColorSpace::rgba32);
+    ASSERT_TRUE(bitmap.init_check().has_value());
+    image = bitmap.image();
     fromBitmap.emplace(bitmap);
   }
 
   // When
   gfx::Canvas canvas({0, 0, 50, 50});
-  empty.Draw(canvas);
-  recorded.Draw(canvas, {5, 3});
-  const gfx::DisplayListRef drawn = canvas.Finish();
+  empty.draw(canvas);
+  recorded.draw(canvas, {5, 3});
+  const gfx::DisplayListRef drawn = canvas.finish();
   const bool liveWithPicture =
-      gfx::ImageRegistry::Default().PixelSize(image).has_value();
-  std::optional<BPicture> copy = fromBitmap;
+      gfx::ImageRegistry::get_default().pixel_size(image).has_value();
+  std::optional<gfx::Picture> copy = fromBitmap;
   fromBitmap.reset();
   const bool liveWithCopy =
-      gfx::ImageRegistry::Default().PixelSize(image).has_value();
-  const gfx::DisplayListRef copied = copy->DisplayList();
-  const gfx::Rect copyBounds = copy->Bounds();
+      gfx::ImageRegistry::get_default().pixel_size(image).has_value();
+  const gfx::DisplayListRef copied = copy->display_list();
+  const gfx::Rect copyBounds = copy->bounds();
   copy.reset();
   const bool liveAfter =
-      gfx::ImageRegistry::Default().PixelSize(image).has_value();
+      gfx::ImageRegistry::get_default().pixel_size(image).has_value();
 
   // Then
-  EXPECT_FALSE(empty.IsValid());
-  EXPECT_EQ(empty.DisplayList(), nullptr);
-  EXPECT_EQ(empty.Bounds(), (gfx::Rect{}));
-  EXPECT_TRUE(recorded.IsValid());
-  EXPECT_EQ(recorded.Bounds(), (gfx::Rect{0, 0, 20, 10}));
-  ASSERT_EQ(drawn->OpCount(), 1u);
-  const gfx::Op op = *drawn->Ops().begin();
-  EXPECT_EQ(op.Code(), gfx::OpCode::DrawList);
-  ASSERT_EQ(drawn->Children().size(), 1u);
-  EXPECT_EQ(drawn->Children()[0], recorded.DisplayList());
+  EXPECT_FALSE(empty.is_valid());
+  EXPECT_EQ(empty.display_list(), nullptr);
+  EXPECT_EQ(empty.bounds(), (gfx::Rect{}));
+  EXPECT_TRUE(recorded.is_valid());
+  EXPECT_EQ(recorded.bounds(), (gfx::Rect{0, 0, 20, 10}));
+  ASSERT_EQ(drawn->op_count(), 1u);
+  const gfx::Op op = *drawn->ops().begin();
+  EXPECT_EQ(op.code(), gfx::OpCode::draw_list);
+  ASSERT_EQ(drawn->children().size(), 1u);
+  EXPECT_EQ(drawn->children()[0], recorded.display_list());
   EXPECT_NE(image, 0u);
   EXPECT_TRUE(liveWithPicture);
   EXPECT_TRUE(liveWithCopy);
   EXPECT_EQ(copyBounds, (gfx::Rect{0, 0, 8, 6}));
   ASSERT_NE(copied, nullptr);
-  ASSERT_EQ(copied->Images().size(), 1u);
-  EXPECT_EQ(copied->Images()[0], image);
+  ASSERT_EQ(copied->images().size(), 1u);
+  EXPECT_EQ(copied->images()[0], image);
   // the list still holds the image while it exists
   EXPECT_TRUE(liveAfter);
 }
@@ -137,16 +137,16 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
   // value and enabled state.
   //
   // Given
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   const DrawEnvironment environment{caps, look::Palette::get_default(), text,
                                     1};
-  const BPicture off = Filled(30, 20, {0.5f, 0.5f, 0.5f, 1});
-  const BPicture on = Filled(24, 26, {0, 0.6f, 0, 1});
-  const BPicture disabledOff = Filled(30, 20, {0.8f, 0.8f, 0.8f, 1});
-  const BPicture disabledOn = Filled(24, 26, {0.6f, 0.8f, 0.6f, 1});
+  const gfx::Picture off = Filled(30, 20, {0.5f, 0.5f, 0.5f, 1});
+  const gfx::Picture on = Filled(24, 26, {0, 0.6f, 0, 1});
+  const gfx::Picture disabledOff = Filled(30, 20, {0.8f, 0.8f, 0.8f, 1});
+  const gfx::Picture disabledOn = Filled(24, 26, {0.6f, 0.8f, 0.6f, 1});
   BPictureButton button({0, 0, 30, 26}, "picture", off, on, nullptr);
-  const auto shows = [&](const BPicture& picture) {
+  const auto shows = [&](const gfx::Picture& picture) {
     button.Invalidate();
     return Draws(button.RecordTree(environment), picture);
   };
@@ -160,7 +160,7 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
   button.Invalidate();
   const gfx::DisplayListRef bare = button.RecordTree(environment);
   const bool bareDrawsNone = !Draws(bare, on) && !Draws(bare, off);
-  const BPicture* unsetDisabled = button.DisabledOn();
+  const gfx::Picture* unsetDisabled = button.DisabledOn();
   button.SetDisabledOn(disabledOn);
   button.SetDisabledOff(disabledOff);
   const bool showsDisabledOn = shows(disabledOn);
@@ -180,10 +180,10 @@ TEST(PictureButtonTest, ItShowsThePictureOfItsState) {
   EXPECT_EQ(width, 30);
   EXPECT_EQ(height, 26);
   ASSERT_NE(button.EnabledOff(), nullptr);
-  EXPECT_EQ(button.EnabledOff()->DisplayList(), off.DisplayList());
-  EXPECT_EQ(button.EnabledOn()->DisplayList(), on.DisplayList());
-  EXPECT_EQ(button.DisabledOn()->DisplayList(), disabledOn.DisplayList());
-  EXPECT_EQ(button.DisabledOff()->DisplayList(), disabledOff.DisplayList());
+  EXPECT_EQ(button.EnabledOff()->display_list(), off.display_list());
+  EXPECT_EQ(button.EnabledOn()->display_list(), on.display_list());
+  EXPECT_EQ(button.DisabledOn()->display_list(), disabledOn.display_list());
+  EXPECT_EQ(button.DisabledOff()->display_list(), disabledOff.display_list());
 }
 
 // A window with a picture button "pictures" of 40 × 30 at (10, 10) sending
@@ -381,8 +381,9 @@ TEST(PictureButtonTest, ATwoStateButtonToggles) {
   pictures.Key(" ");
   const int32 byKey = pictures.Value();
   const std::vector<int32> sent = pictures.Sent();
-  BPictureButton button({0, 0, 10, 10}, "toggle", BPicture(), BPicture(),
-                        nullptr, BPictureButtonBehavior::TwoState);
+  BPictureButton button({0, 0, 10, 10}, "toggle", gfx::Picture(),
+                        gfx::Picture(), nullptr,
+                        BPictureButtonBehavior::TwoState);
   accessibility::AccessibleInfo offInfo;
   button.GetAccessibleInfo(&offInfo);
   button.SetValue(kControlOn);

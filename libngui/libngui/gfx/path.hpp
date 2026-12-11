@@ -18,90 +18,90 @@ namespace ngui::gfx {
 /*! A step of a Path. The values are part of the DisplayList format and never
     change. */
 enum class PathVerb : std::uint8_t {
-  Move = 0,  /*!< Starts a contour at one point. */
-  Line = 1,  /*!< A straight line to one point. */
-  Cubic = 2, /*!< A cubic Bézier curve: two control points, then the end. */
-  Close = 3  /*!< Closes the contour with a line to its start; no point. */
+  move = 0,  /*!< Starts a contour at one point. */
+  line = 1,  /*!< A straight line to one point. */
+  cubic = 2, /*!< A cubic Bézier curve: two control points, then the end. */
+  close = 3  /*!< Closes the contour with a line to its start; no point. */
 };
 
 /*! Which areas a filled path covers. The values are part of the DisplayList
     format and never change. */
 enum class FillRule : std::uint8_t {
-  NonZero = 0, /*!< Where the winding number is not zero (Haiku's default). */
-  EvenOdd = 1  /*!< Where an odd number of edges is crossed. */
+  non_zero = 0, /*!< Where the winding number is not zero (Haiku's default). */
+  even_odd = 1  /*!< Where an odd number of edges is crossed. */
 };
 
 /*! A figure of straight lines and cubic Bézier curves, in contours
-    (extended profile, specification 16): what Canvas::FillPath() and
-    Canvas::StrokePath() draw, and what BShape and BPolygon turn into.
+    (extended profile, specification 16): what Canvas::fill_path() and
+    Canvas::stroke_path() draw, and what Shape and Polygon turn into.
 
-    A LineTo() or CubicTo() without a contour starts one where the last one
-    started (at 0, 0 for the first), as in Skia; a MoveTo() after a MoveTo()
+    A line_to() or cubic_to() without a contour starts one where the last one
+    started (at 0, 0 for the first), as in Skia; a move_to() after a move_to()
     replaces it. Not thread-safe.
 */
 class NGUI_EXPORT Path {
  public:
-  /*! A contour as straight lines, from Flatten(). */
+  /*! A contour as straight lines, from flatten(). */
   struct Polyline {
     std::vector<Point> points; /*!< The points; the first is the start. */
-    bool closed;               /*!< Close() ended it. */
+    bool closed;               /*!< close() ended it. */
   };
 
-  void MoveTo(Point point);
+  void move_to(Point point);
   /*!< Starts a contour at \a point. */
-  void LineTo(Point point);
+  void line_to(Point point);
   /*!< A line to \a point. */
-  void CubicTo(Point control1, Point control2, Point end);
+  void cubic_to(Point control1, Point control2, Point end);
   /*!< A cubic Bézier curve to \a end. */
-  void Close();
+  void close();
   /*!< Closes the contour; nothing without one or when
        it is closed already. */
-  void Clear();
+  void clear();
   /*!< Removes everything, keeps the fill rule. */
 
-  void SetFillRule(FillRule rule);
-  /*!< How it is filled; NonZero by default. */
-  FillRule Rule() const;
+  void set_fill_rule(FillRule rule);
+  /*!< How it is filled; non_zero by default. */
+  FillRule rule() const;
   /*!< How it is filled. */
 
-  bool IsEmpty() const;
+  bool is_empty() const;
   /*!< Nothing was added. */
-  bool IsFinite() const;
+  bool is_finite() const;
   /*!< No point is NaN or infinite. */
-  std::span<const PathVerb> Verbs() const;
+  std::span<const PathVerb> verbs() const;
   /*!< The steps, in order. */
-  std::span<const Point> Points() const;
+  std::span<const Point> points() const;
   /*!< The points of the steps: one for Move and Line,
        three for Cubic, none for Close. */
-  Rect Bounds() const;
+  Rect bounds() const;
   /*!< The smallest rectangle around all points, control
        points included; empty for an empty path. */
 
-  void Translate(float dx, float dy);
+  void translate(float dx, float dy);
   /*!< Moves all points. */
-  std::vector<Polyline> Flatten(float tolerance) const;
+  std::vector<Polyline> flatten(float tolerance) const;
   /*!< The contours as straight lines, the curves within
        \a tolerance of their exact shape (at most 1024
        lines per curve): the fallback for a backend without
-       Caps::bezierPaths. A contour of a single point is
+       Caps::bezier_paths. A contour of a single point is
        dropped. */
 
   bool operator==(const Path& other) const = default;
   /*!< Same steps, points and fill rule. */
 
-  static bool IsValidSequence(std::span<const PathVerb> verbs,
-                              std::size_t pointCount);
+  static bool is_valid_sequence(std::span<const PathVerb> verbs,
+                                std::size_t point_count);
   /*!< The verbs are known, start with Move (if any) and
-       need exactly \a pointCount points. */
+       need exactly \a point_count points. */
 
  private:
-  void _EnsureContour();
+  void ensure_contour();
 
-  std::vector<PathVerb> fVerbs;
-  std::vector<Point> fPoints;
-  FillRule fRule = FillRule::NonZero;
-  Point fContourStart = {0, 0};
-  bool fOpen = false;
+  std::vector<PathVerb> verbs_;
+  std::vector<Point> points_;
+  FillRule rule_ = FillRule::non_zero;
+  Point contour_start_ = {0, 0};
+  bool open_ = false;
   // a contour is open (Move, not yet closed)
 };
 

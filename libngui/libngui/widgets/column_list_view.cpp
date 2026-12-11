@@ -78,7 +78,7 @@ bool IsInSubtree(const BRow* row, const BRow* root,
 float ColumnTextBaseline(const gfx::Rect& rect,
                          const text::FontHeight& height) {
   return std::round(rect.y0 +
-                    (rect.Height() - height.ascent - height.descent) / 2 +
+                    (rect.height() - height.ascent - height.descent) / 2 +
                     height.ascent);
 }
 
@@ -899,7 +899,7 @@ void BColumnListView::ScrollTo(const BRow* row) {
     fRowView->ScrollTo({bounds.x0, rect.y0});
   } else if (rect.y1 > bounds.y1) {
     fRowView->ScrollTo(
-        {bounds.x0, std::min(rect.y0, rect.y1 - bounds.Height())});
+        {bounds.x0, std::min(rect.y0, rect.y1 - bounds.height())});
   }
 }
 
@@ -958,7 +958,7 @@ gfx::Point BColumnListView::SuggestTextPosition(const BRow* row,
   }
 
   const gfx::Rect rect = GetFieldRect(row, column);
-  if (rect.IsEmpty()) {
+  if (rect.is_empty()) {
     return {0, 0};
   }
   text::FontHeight height;
@@ -994,9 +994,9 @@ void BColumnListView::DrawLatch(BView* view, look::DrawContext& context,
   const float fontSize = context.font != nullptr
                              ? context.font->size()
                              : context.text.font_size(text::FontRole::plain);
-  const float size = std::min({fontSize, frame.Width(), frame.Height()});
-  const float left = std::floor(frame.x0 + (frame.Width() - size) / 2);
-  const float top = std::floor(frame.y0 + (frame.Height() - size) / 2);
+  const float size = std::min({fontSize, frame.width(), frame.height()});
+  const float left = std::floor(frame.x0 + (frame.width() - size) / 2);
+  const float top = std::floor(frame.y0 + (frame.height() - size) / 2);
   gfx::Rect latch = {left, top, left + size, top + size};
 
   // NewGUI (18.17): the look's latch, by default Haiku's arrow
@@ -1030,8 +1030,8 @@ void BColumnListView::DrawRowBackground(BView* view, look::DrawContext& context,
       state.Has(look::ControlState::focused)
           ? BColumnListViewColor::Selection
           : BColumnListViewColor::NonFocusSelection;
-  context.canvas.FillRect(frame,
-                          gfx::Paint{.color = _Color(which, context.palette)});
+  context.canvas.fill_rect(frame,
+                           gfx::Paint{.color = _Color(which, context.palette)});
 }
 
 void BColumnListView::SaveState(BMessage* state) const {
@@ -1211,7 +1211,7 @@ void BColumnListView::KeyDown(std::string_view bytes) {
       if (rows.empty()) {
         break;
       }
-      const float page = fRowView->Bounds().Height();
+      const float page = fRowView->Bounds().height();
       const float from =
           focus < 0 ? 0 : rows[static_cast<std::size_t>(focus)].top;
       const float y = bytes[0] == keys::kPageUp ? from - page : from + page;
@@ -1288,7 +1288,7 @@ gfx::Size BColumnListView::MinSize() {
                      : Look().scroll_bar_width(text, BOrientation::Vertical);
   const float horizontal = _BottomRowHeight();
   const float status =
-      fStatusView != nullptr ? fStatusView->Frame().Width() : 0.0f;
+      fStatusView != nullptr ? fStatusView->Frame().width() : 0.0f;
   return layout::LayoutUtils::compose_size(
       ExplicitMinSize(),
       {2 * border + fLatchWidth + scrollBar + status + 2 * kTextMargin,
@@ -1512,8 +1512,8 @@ void BColumnListView::_LayoutChildren() {
   const float titleHeight = _TitleHeight();
   const float left = border;
   const float top = border;
-  const float right = bounds.Width() - border;
-  const float bottom = bounds.Height() - border;
+  const float right = bounds.width() - border;
+  const float bottom = bounds.height() - border;
   const float barHeight =
       std::max(bottom - horizontal - top - titleHeight, 0.0f);
   // NewGUI: the rows under the bars when the look lays them over the
@@ -1532,7 +1532,7 @@ void BColumnListView::_LayoutChildren() {
   fVerticalScrollBar->ResizeTo(scrollBar, barHeight);
 
   const float status =
-      fStatusView != nullptr ? fStatusView->Frame().Width() : 0.0f;
+      fStatusView != nullptr ? fStatusView->Frame().width() : 0.0f;
   if (fStatusView != nullptr) {
     fStatusView->MoveTo({left, bottom - horizontal});
     fStatusView->ResizeTo(status, horizontal);
@@ -1574,26 +1574,26 @@ void BColumnListView::_FixScrollBars() {
   const gfx::Rect bounds = fRowView->Bounds();
 
   const float height = _ContentHeight();
-  if (height <= bounds.Height()) {
+  if (height <= bounds.height()) {
     fVerticalScrollBar->SetRange(0, 0);
   } else {
-    fVerticalScrollBar->SetRange(0, height - bounds.Height());
-    fVerticalScrollBar->SetProportion(bounds.Height() / height);
+    fVerticalScrollBar->SetRange(0, height - bounds.height());
+    fVerticalScrollBar->SetProportion(bounds.height() / height);
   }
-  fVerticalScrollBar->SetSteps(std::ceil(_DefaultRowHeight()), bounds.Height());
+  fVerticalScrollBar->SetSteps(std::ceil(_DefaultRowHeight()), bounds.height());
 
   if (fHorizontalScrollBar == nullptr) {
     return;
   }
 
   const float width = _ContentWidth();
-  if (width <= bounds.Width()) {
+  if (width <= bounds.width()) {
     fHorizontalScrollBar->SetRange(0, 0);
   } else {
-    fHorizontalScrollBar->SetRange(0, width - bounds.Width());
-    fHorizontalScrollBar->SetProportion(bounds.Width() / width);
+    fHorizontalScrollBar->SetRange(0, width - bounds.width());
+    fHorizontalScrollBar->SetProportion(bounds.width() / width);
   }
-  fHorizontalScrollBar->SetSteps(kTextMargin, bounds.Width());
+  fHorizontalScrollBar->SetSteps(kTextMargin, bounds.width());
 }
 
 const std::vector<BColumnListView::VisibleRow>& BColumnListView::_VisibleRows()

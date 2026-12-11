@@ -22,7 +22,7 @@
     (BView::GetAccessibleInfo()): a role, a name, a value, its states and the
     actions it takes; the window makes a tree of them
     (BWindow::GetAccessibleTree(), test::WindowRef::AccessibleTree()). Views
-    whose role is None (layout containers, the text view inside a text
+    whose role is none (layout containers, the text view inside a text
     control) are left out, their children are not. A platform passes the
     tree to the system's accessibility interface and the actions back to the
     window as accessible_action, which the view does
@@ -173,7 +173,7 @@ struct AccessibleTextSelection {
 /*! What a view tells assistive technology (BView::GetAccessibleInfo()). */
 struct AccessibleInfo {
   AccessibleRole role = AccessibleRole::none;
-  /*!< What it is; None leaves it out. */
+  /*!< What it is; none leaves it out. */
   std::string name; /*!< What it is called: a label or a title. */
   std::string description;
   /*!< More about it, e.g. its tooltip. */

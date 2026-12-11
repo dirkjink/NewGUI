@@ -56,11 +56,11 @@ class StubDecorator : public look::WindowDecorator {
   Region region_at(gfx::Point where) const override {
     for (const Region button :
          {Region::close_button, Region::minimize_button, Region::zoom_button}) {
-      if (button_rect(button).Contains(where)) {
+      if (button_rect(button).contains(where)) {
         return button;
       }
     }
-    if (title_bar_rect().Contains(where)) {
+    if (title_bar_rect().contains(where)) {
       return Region::title_bar;
     }
     return Region::none;
@@ -105,9 +105,10 @@ class StubDecorator : public look::WindowDecorator {
     if (!_HasTitleBar()) {
       return;
     }
-    context.canvas.FillRect(title_bar_rect(), {.color = {0.5f, 0.5f, 0.5f, 1}});
+    context.canvas.fill_rect(title_bar_rect(),
+                             {.color = {0.5f, 0.5f, 0.5f, 1}});
     if (const gfx::Rect button = button_rect(hover()); button.x1 > button.x0) {
-      context.canvas.FillRect(button, {.color = {1, 0, 0, 1}});
+      context.canvas.fill_rect(button, {.color = {1, 0, 0, 1}});
     }
   }
 

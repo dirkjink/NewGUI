@@ -70,7 +70,7 @@ void UseOverlayLook(BWindow& window) {
 // \a bar recorded anew with the current palette.
 void Record(BScrollBar& bar) {
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   bar.Invalidate();
   (void)bar.RecordTree({caps, palette, text, 1});

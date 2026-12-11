@@ -23,41 +23,42 @@ using ngui::gfx::IntRect;
 using ngui::gfx::Region;
 
 // The model: one bool per pixel of a small grid. Coordinates of the
-// operations lie in [kMin, kMax], so every pixel they touch is in the grid.
-constexpr int kMin = -8;
-constexpr int kMax = 24;
-constexpr int kSize = kMax - kMin;
+// operations lie in [grid_min, grid_max], so every pixel they touch is in the
+// grid.
+constexpr int grid_min = -8;
+constexpr int grid_max = 24;
+constexpr int grid_size = grid_max - grid_min;
 
 class Bitmap {
  public:
-  bool Get(int x, int y) const;
-  void Set(const IntRect& rect, bool value);
-  bool AnyIn(const IntRect& rect) const;
+  bool get(int x, int y) const;
+  void set(const IntRect& rect, bool value);
+  bool any_in(const IntRect& rect) const;
   bool operator==(const Bitmap& other) const = default;
 
   template <typename Function>
-  void Combine(const Bitmap& other, Function function);
+  void combine(const Bitmap& other, Function function);
 
  private:
-  std::array<bool, static_cast<std::size_t>(kSize* kSize)> fPixels = {};
+  std::array<bool, static_cast<std::size_t>(grid_size* grid_size)> pixels_ = {};
 };
 
-bool Bitmap::Get(int x, int y) const {
-  return fPixels[(y - kMin) * kSize + (x - kMin)];
+bool Bitmap::get(int x, int y) const {
+  return pixels_[(y - grid_min) * grid_size + (x - grid_min)];
 }
 
-void Bitmap::Set(const IntRect& rect, bool value) {
+void Bitmap::set(const IntRect& rect, bool value) {
   for (int y = rect.y0; y < rect.y1; y++) {
     for (int x = rect.x0; x < rect.x1; x++) {
-      fPixels[(y - kMin) * kSize + (x - kMin)] = value;
+      pixels_[(y - grid_min) * grid_size + (x - grid_min)] = value;
     }
   }
 }
 
-bool Bitmap::AnyIn(const IntRect& rect) const {
+bool Bitmap::any_in(const IntRect& rect) const {
   for (int y = rect.y0; y < rect.y1; y++) {
     for (int x = rect.x0; x < rect.x1; x++) {
-      if (Get(x, y)) {
+      if (get(x, y)) {
         return true;
       }
     }
@@ -66,9 +67,9 @@ bool Bitmap::AnyIn(const IntRect& rect) const {
 }
 
 template <typename Function>
-void Bitmap::Combine(const Bitmap& other, Function function) {
-  for (std::size_t i = 0; i < fPixels.size(); i++) {
-    fPixels[i] = function(fPixels[i], other.fPixels[i]);
+void Bitmap::combine(const Bitmap& other, Function function) {
+  for (std::size_t i = 0; i < pixels_.size(); i++) {
+    pixels_[i] = function(pixels_[i], other.pixels_[i]);
   }
 }
 
@@ -77,31 +78,31 @@ class Reader {
  public:
   Reader(std::span<const std::uint8_t> data);
 
-  bool AtEnd() const;
-  std::uint8_t Byte();
-  IntRect Rect();
+  bool at_end() const;
+  std::uint8_t byte();
+  IntRect rect();
 
  private:
-  std::span<const std::uint8_t> fData;
+  std::span<const std::uint8_t> data_;
 };
 
-Reader::Reader(std::span<const std::uint8_t> data) : fData(data) {}
+Reader::Reader(std::span<const std::uint8_t> data) : data_(data) {}
 
-bool Reader::AtEnd() const { return fData.empty(); }
+bool Reader::at_end() const { return data_.empty(); }
 
-std::uint8_t Reader::Byte() {
-  if (fData.empty()) {
+std::uint8_t Reader::byte() {
+  if (data_.empty()) {
     return 0;
   }
-  const std::uint8_t value = fData.front();
-  fData = fData.subspan(1);
+  const std::uint8_t value = data_.front();
+  data_ = data_.subspan(1);
   return value;
 }
 
-IntRect Reader::Rect() {
+IntRect Reader::rect() {
   // Inverted and empty rectangles stay possible on purpose.
   const auto coordinate = [this]() {
-    return static_cast<std::int32_t>(Byte() % (kSize + 1)) + kMin;
+    return static_cast<std::int32_t>(byte() % (grid_size + 1)) + grid_min;
   };
   const std::int32_t x0 = coordinate();
   const std::int32_t y0 = coordinate();
@@ -111,17 +112,18 @@ IntRect Reader::Rect() {
 }
 
 // The model of an operation on a rectangle, clipped to its non-empty part.
-void Apply(Bitmap& bitmap, const IntRect& rect, bool value) {
-  if (!rect.IsEmpty()) {
-    bitmap.Set(rect, value);
+void apply(Bitmap& bitmap, const IntRect& rect, bool value) {
+  if (!rect.is_empty()) {
+    bitmap.set(rect, value);
   }
 }
 
-bool Matches(const Region& region, const Bitmap& bitmap) {
-  for (int y = kMin - 1; y <= kMax; y++) {
-    for (int x = kMin - 1; x <= kMax; x++) {
-      const bool inGrid = x >= kMin && x < kMax && y >= kMin && y < kMax;
-      if (region.Contains(x, y) != (inGrid && bitmap.Get(x, y))) {
+bool matches(const Region& region, const Bitmap& bitmap) {
+  for (int y = grid_min - 1; y <= grid_max; y++) {
+    for (int x = grid_min - 1; x <= grid_max; x++) {
+      const bool in_grid =
+          x >= grid_min && x < grid_max && y >= grid_min && y < grid_max;
+      if (region.contains(x, y) != (in_grid && bitmap.get(x, y))) {
         return false;
       }
     }
@@ -133,7 +135,7 @@ bool Matches(const Region& region, const Bitmap& bitmap) {
 
 NGUI_FUZZ_TARGET(Region) {
   // What is tested: Arbitrary sequences of Region operations (Set, Include,
-  // Exclude, IntersectWith, ExclusiveInclude, copy and move) on two regions,
+  // Exclude, intersect_with, exclusive_include, copy and move) on two regions,
   // against a bitmap model of the same operations.
   // Success criteria: After every operation both regions cover exactly the
   // pixels of their model, are in canonical banded form, answer Intersects
@@ -147,60 +149,60 @@ NGUI_FUZZ_TARGET(Region) {
   Reader reader(data);
   Region a;
   Region b;
-  Bitmap modelA;
-  Bitmap modelB;
+  Bitmap model_a;
+  Bitmap model_b;
 
-  for (int step = 0; step < 64 && !reader.AtEnd(); step++) {
+  for (int step = 0; step < 64 && !reader.at_end(); step++) {
     // When
-    const std::uint8_t operation = reader.Byte() % 11;
-    const IntRect rect = reader.Rect();
+    const std::uint8_t operation = reader.byte() % 11;
+    const IntRect rect = reader.rect();
     switch (operation) {
       case 0:
-        a.Include(rect);
-        Apply(modelA, rect, true);
+        a.include(rect);
+        apply(model_a, rect, true);
         break;
       case 1:
-        a.Exclude(rect);
-        Apply(modelA, rect, false);
+        a.exclude(rect);
+        apply(model_a, rect, false);
         break;
       case 2:
-        b.Include(rect);
-        Apply(modelB, rect, true);
+        b.include(rect);
+        apply(model_b, rect, true);
         break;
       case 3:
-        b.Exclude(rect);
-        Apply(modelB, rect, false);
+        b.exclude(rect);
+        apply(model_b, rect, false);
         break;
       case 4:
-        a.IntersectWith(b);
-        modelA.Combine(modelB, [](bool p, bool q) { return p && q; });
+        a.intersect_with(b);
+        model_a.combine(model_b, [](bool p, bool q) { return p && q; });
         break;
       case 5:
-        a.Include(b);
-        modelA.Combine(modelB, [](bool p, bool q) { return p || q; });
+        a.include(b);
+        model_a.combine(model_b, [](bool p, bool q) { return p || q; });
         break;
       case 6:
-        a.Exclude(b);
-        modelA.Combine(modelB, [](bool p, bool q) { return p && !q; });
+        a.exclude(b);
+        model_a.combine(model_b, [](bool p, bool q) { return p && !q; });
         break;
       case 7:
-        a.ExclusiveInclude(b);
-        modelA.Combine(modelB, [](bool p, bool q) { return p != q; });
+        a.exclusive_include(b);
+        model_a.combine(model_b, [](bool p, bool q) { return p != q; });
         break;
       case 8:
-        a.Set(rect);
-        modelA = Bitmap();
-        Apply(modelA, rect, true);
+        a.set(rect);
+        model_a = Bitmap();
+        apply(model_a, rect, true);
         break;
       case 9:
         a = b;
-        modelA = modelB;
+        model_a = model_b;
         break;
       case 10:
         // The moved-from region must be empty, as documented.
         a = std::move(b);
-        modelA = modelB;
-        modelB = Bitmap();
+        model_a = model_b;
+        model_b = Bitmap();
         break;
       default:
         break;
@@ -210,10 +212,10 @@ NGUI_FUZZ_TARGET(Region) {
     NGUI_FUZZ_CHECK(ngui::test::IsCanonical(a));
     // NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
     NGUI_FUZZ_CHECK(ngui::test::IsCanonical(b));
-    NGUI_FUZZ_CHECK(Matches(a, modelA));
-    NGUI_FUZZ_CHECK(Matches(b, modelB));
-    NGUI_FUZZ_CHECK(a.Intersects(rect) ==
-                    (!rect.IsEmpty() && modelA.AnyIn(rect)));
-    NGUI_FUZZ_CHECK((a == b) == (modelA == modelB));
+    NGUI_FUZZ_CHECK(matches(a, model_a));
+    NGUI_FUZZ_CHECK(matches(b, model_b));
+    NGUI_FUZZ_CHECK(a.intersects(rect) ==
+                    (!rect.is_empty() && model_a.any_in(rect)));
+    NGUI_FUZZ_CHECK((a == b) == (model_a == model_b));
   }
 }

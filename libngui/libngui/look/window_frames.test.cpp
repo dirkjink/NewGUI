@@ -947,7 +947,8 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
                     .has_value());
     const std::optional<gfx::Rect> laid_out = probe.frame();
     const gfx::Size content = window->frame_layout().content_size;
-    const std::expected<BBitmap, Error> shown = app.window().capture_frame();
+    const std::expected<gfx::Bitmap, Error> shown =
+        app.window().capture_frame();
 
     // Then
     EXPECT_EQ(bounds, (gfx::Rect{0, 0, 0, 0})) << outer.w << " x " << outer.h;
@@ -956,7 +957,7 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
     EXPECT_EQ(content.w, 0) << outer.w << " x " << outer.h;
     EXPECT_EQ(content.h, 0) << outer.w << " x " << outer.h;
     ASSERT_TRUE(shown.has_value()) << outer.w << " x " << outer.h;
-    EXPECT_EQ(shown->Bounds(), (gfx::Rect{0, 0, 53, 29}))
+    EXPECT_EQ(shown->bounds(), (gfx::Rect{0, 0, 53, 29}))
         << outer.w << " x " << outer.h;
   }
 }
@@ -988,8 +989,8 @@ TEST(WindowFramesTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent) {
   const gfx::Rect back = app.frame();
 
   // Then
-  EXPECT_EQ(zoomed.Width(), 0);
-  EXPECT_EQ(zoomed.Height(), 0);
+  EXPECT_EQ(zoomed.width(), 0);
+  EXPECT_EQ(zoomed.height(), 0);
   EXPECT_EQ(back, (gfx::Rect{100, 100, 300, 200}));
 }
 

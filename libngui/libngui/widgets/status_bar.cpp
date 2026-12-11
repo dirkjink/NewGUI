@@ -78,7 +78,7 @@ void BStatusBar::AttachedToWindow() {
   // resize so that the height fits
   float width, height;
   GetPreferredSize(&width, &height);
-  ResizeTo(Bounds().Width(), height);
+  ResizeTo(Bounds().width(), height);
 }
 
 void BStatusBar::FrameResized(float newWidth, float newHeight) {
@@ -178,9 +178,9 @@ void BStatusBar::Draw(look::DrawContext& context) {
     if (backgroundColor !=
         context.palette.get(look::ColorRole::panel_background)) {
       if (compat::ToRgbColor(backgroundColor).IsLight()) {
-        textColor = gfx::Color::FromRgba8(0, 0, 0, 255);
+        textColor = gfx::Color::from_rgba8(0, 0, 0, 255);
       } else {
-        textColor = gfx::Color::FromRgba8(255, 255, 255, 255);
+        textColor = gfx::Color::from_rgba8(255, 255, 255, 255);
       }
     }
 
@@ -257,7 +257,7 @@ void BStatusBar::SetBarHeight(float barHeight) {
   } else {
     float width, height;
     GetPreferredSize(&width, &height);
-    ResizeTo(Bounds().Width(), height);
+    ResizeTo(Bounds().width(), height);
   }
 }
 

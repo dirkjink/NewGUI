@@ -107,8 +107,8 @@ struct AbstractLayout::ViewProxy : Proxy {
   gfx::Rect frame() const override { return view->Frame(); }
 
   void set_frame(const gfx::Rect& frame) override {
-    view->MoveTo(frame.LeftTop());
-    view->ResizeTo(frame.Width(), frame.Height());
+    view->MoveTo(frame.left_top());
+    view->ResizeTo(frame.width(), frame.height());
   }
 
   bool is_visible(bool ancestors_visible) const override {

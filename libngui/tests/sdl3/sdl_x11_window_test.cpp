@@ -395,7 +395,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
   const bool presented =
       window
           ->present({side, side, static_cast<std::uint32_t>(side) * 4u,
-                     gfx::PixelFormat::Bgra8Premul, pixels},
+                     gfx::extension::PixelFormat::bgra8_premul, pixels},
                     all)
           .has_value();
   // the frame is shown on the main thread, before this work
@@ -409,7 +409,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
                                   SDL_GetWindowProperties(found),
                                   SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
   });
-  const gfx::NativeWindow native = window->native();
+  const gfx::extension::NativeWindow native = window->native();
   window.reset();
 
   // Then

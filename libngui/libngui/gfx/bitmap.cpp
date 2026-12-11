@@ -9,7 +9,7 @@
 // part of a bitmap without app_server link (B_BITMAP_NO_SERVER_LINK).
 //
 // Differences to Haiku: see Bitmap.h. Haiku's IntegerWidth() + 1 is the
-// width rounded up of the half-open bounds; ImportBits() with a size takes
+// width rounded up of the half-open bounds; import_bits() with a size takes
 // pixel counts (Haiku: BSize, one less).
 
 #include <libngui/gfx/bitmap.hpp>
@@ -24,130 +24,130 @@
 
 #include <libngui/gfx/private/color_conversion.hpp>
 
-namespace ngui {
+namespace ngui::gfx {
 
-BBitmap::BBitmap(gfx::Rect bounds, BColorSpace colorSpace, int32 bytesPerRow) {
+Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space, int32 bytes_per_row) {
   // check params
-  const float widthF = std::ceil(bounds.x1 - bounds.x0);
-  const float heightF = std::ceil(bounds.y1 - bounds.y0);
-  if (!(widthF >= 1) || !(heightF >= 1) ||
-      detail::RawBytesPerRow(colorSpace, 1) == 0) {
+  const float width_f = std::ceil(bounds.x1 - bounds.x0);
+  const float height_f = std::ceil(bounds.y1 - bounds.y0);
+  if (!(width_f >= 1) || !(height_f >= 1) ||
+      details::raw_bytes_per_row(color_space, 1) == 0) {
     return;
   }
   // bounds is in floats and might be valid but much larger than what we
   // can handle the size could not be expressed in int32
-  if (static_cast<double>(widthF) * static_cast<double>(heightF) >
+  if (static_cast<double>(width_f) * static_cast<double>(height_f) >
       double(INT_MAX / 4)) {
     return;
   }
 
-  const auto width = static_cast<int32>(widthF);
-  const auto height = static_cast<int32>(heightF);
-  const int32 bpr = detail::BytesPerRow(colorSpace, width);
-  if (bytesPerRow < 0) {
-    bytesPerRow = bpr;
-  } else if (bytesPerRow < detail::RawBytesPerRow(colorSpace, width)) {
+  const auto width = static_cast<int32>(width_f);
+  const auto height = static_cast<int32>(height_f);
+  const int32 bpr = details::bytes_per_row(color_space, width);
+  if (bytes_per_row < 0) {
+    bytes_per_row = bpr;
+  } else if (bytes_per_row < details::raw_bytes_per_row(color_space, width)) {
     return;
   }
   // NewGUI: rows of any length a caller asks for, but no more than the
   // whole bitmap may hold
-  if (static_cast<double>(bytesPerRow) * height > double(INT_MAX)) {
+  if (static_cast<double>(bytes_per_row) * height > double(INT_MAX)) {
     return;
   }
 
-  fBits.assign(
-      static_cast<std::size_t>(bytesPerRow) * static_cast<std::size_t>(height),
-      0);
-  fBounds = {bounds.x0, bounds.y0, bounds.x0 + widthF, bounds.y0 + heightF};
-  fWidth = width;
-  fHeight = height;
-  fBytesPerRow = bytesPerRow;
-  fColorSpace = colorSpace;
+  bits_.assign(static_cast<std::size_t>(bytes_per_row) *
+                   static_cast<std::size_t>(height),
+               0);
+  bounds_ = {bounds.x0, bounds.y0, bounds.x0 + width_f, bounds.y0 + height_f};
+  width_ = width;
+  height_ = height;
+  bytes_per_row_ = bytes_per_row;
+  color_space_ = color_space;
 }
 
-BBitmap::BBitmap(const BBitmap& source)
-    : fBits(source.fBits),
-      fBounds(source.fBounds),
-      fWidth(source.fWidth),
-      fHeight(source.fHeight),
-      fBytesPerRow(source.fBytesPerRow),
-      fColorSpace(source.fColorSpace) {}
+Bitmap::Bitmap(const Bitmap& source)
+    : bits_(source.bits_),
+      bounds_(source.bounds_),
+      width_(source.width_),
+      height_(source.height_),
+      bytes_per_row_(source.bytes_per_row_),
+      color_space_(source.color_space_) {}
 
-BBitmap& BBitmap::operator=(const BBitmap& source) {
+Bitmap& Bitmap::operator=(const Bitmap& source) {
   if (this == &source) {
     return *this;
   }
-  _Changed();
-  fBits = source.fBits;
-  fBounds = source.fBounds;
-  fWidth = source.fWidth;
-  fHeight = source.fHeight;
-  fBytesPerRow = source.fBytesPerRow;
-  fColorSpace = source.fColorSpace;
+  changed();
+  bits_ = source.bits_;
+  bounds_ = source.bounds_;
+  width_ = source.width_;
+  height_ = source.height_;
+  bytes_per_row_ = source.bytes_per_row_;
+  color_space_ = source.color_space_;
   return *this;
 }
 
-BBitmap::~BBitmap() { _Changed(); }
+Bitmap::~Bitmap() { changed(); }
 
-std::expected<void, Error> BBitmap::InitCheck() const {
-  if (fColorSpace == BColorSpace::NoColorSpace) {
+std::expected<void, Error> Bitmap::init_check() const {
+  if (color_space_ == ColorSpace::no_color_space) {
     return Failure(ErrorCode::InvalidArgument,
                    "bad bounds, color space or bytes per row");
   }
   return {};
 }
 
-bool BBitmap::IsValid() const { return InitCheck().has_value(); }
+bool Bitmap::is_valid() const { return init_check().has_value(); }
 
-std::span<std::uint8_t> BBitmap::Bits() {
-  _Changed();
-  return fBits;
+std::span<std::uint8_t> Bitmap::bits() {
+  changed();
+  return bits_;
 }
 
-std::span<const std::uint8_t> BBitmap::Bits() const { return fBits; }
+std::span<const std::uint8_t> Bitmap::bits() const { return bits_; }
 
-std::size_t BBitmap::BitsLength() const { return fBits.size(); }
+std::size_t Bitmap::bits_length() const { return bits_.size(); }
 
-int32 BBitmap::BytesPerRow() const { return fBytesPerRow; }
+int32 Bitmap::bytes_per_row() const { return bytes_per_row_; }
 
-BColorSpace BBitmap::ColorSpace() const { return fColorSpace; }
+ColorSpace Bitmap::color_space() const { return color_space_; }
 
-gfx::Rect BBitmap::Bounds() const { return fBounds; }
+gfx::Rect Bitmap::bounds() const { return bounds_; }
 
-int32 BBitmap::PixelWidth() const { return fWidth; }
+int32 Bitmap::pixel_width() const { return width_; }
 
-int32 BBitmap::PixelHeight() const { return fHeight; }
+int32 Bitmap::pixel_height() const { return height_; }
 
-std::expected<void, Error> BBitmap::ImportBits(
-    std::span<const std::uint8_t> data, int32 bytesPerRow, int32 offset,
-    BColorSpace colorSpace) {
-  if (!IsValid()) {
+std::expected<void, Error> Bitmap::import_bits(
+    std::span<const std::uint8_t> data, int32 bytes_per_row, int32 offset,
+    ColorSpace color_space) {
+  if (!is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
   }
-  if (offset < 0 || static_cast<std::size_t>(offset) > fBits.size()) {
+  if (offset < 0 || static_cast<std::size_t>(offset) > bits_.size()) {
     return Failure(ErrorCode::InvalidArgument, "bad offset");
   }
 
-  if (bytesPerRow <= 0) {
-    if (bytesPerRow == kAnyBytesPerRow) {
-      bytesPerRow = detail::BytesPerRow(colorSpace, fWidth);
+  if (bytes_per_row <= 0) {
+    if (bytes_per_row == any_bytes_per_row) {
+      bytes_per_row = details::bytes_per_row(color_space, width_);
     } else {
       return Failure(ErrorCode::InvalidArgument, "bad bytes per row");
     }
   }
 
-  _Changed();
-  return detail::ConvertBits(
+  changed();
+  return details::convert_bits(
       data,
-      std::span<std::uint8_t>(fBits).subspan(static_cast<std::size_t>(offset)),
-      bytesPerRow, fBytesPerRow, colorSpace, fColorSpace, 0, 0, 0, 0, fWidth,
-      fHeight);
+      std::span<std::uint8_t>(bits_).subspan(static_cast<std::size_t>(offset)),
+      bytes_per_row, bytes_per_row_, color_space, color_space_, 0, 0, 0, 0,
+      width_, height_);
 }
 
-std::expected<void, Error> BBitmap::ImportBits(
-    std::span<const std::uint8_t> data, int32 bytesPerRow,
-    BColorSpace colorSpace, gfx::Point from, gfx::Point to, gfx::Size size) {
-  if (!IsValid()) {
+std::expected<void, Error> Bitmap::import_bits(
+    std::span<const std::uint8_t> data, int32 bytes_per_row,
+    ColorSpace color_space, gfx::Point from, gfx::Point to, gfx::Size size) {
+  if (!is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
   }
   // float(INT_MAX) is 2^31, which does not fit an int32 any more
@@ -156,9 +156,9 @@ std::expected<void, Error> BBitmap::ImportBits(
     return Failure(ErrorCode::InvalidArgument, "bad size");
   }
 
-  if (bytesPerRow <= 0) {
-    if (bytesPerRow == kAnyBytesPerRow) {
-      bytesPerRow = detail::BytesPerRow(colorSpace, fWidth);
+  if (bytes_per_row <= 0) {
+    if (bytes_per_row == any_bytes_per_row) {
+      bytes_per_row = details::bytes_per_row(color_space, width_);
     } else {
       return Failure(ErrorCode::InvalidArgument, "bad bytes per row");
     }
@@ -171,86 +171,86 @@ std::expected<void, Error> BBitmap::ImportBits(
     }
     return static_cast<int32>(value);
   };
-  _Changed();
-  return detail::ConvertBits(
-      data, fBits, bytesPerRow, fBytesPerRow, colorSpace, fColorSpace,
+  changed();
+  return details::convert_bits(
+      data, bits_, bytes_per_row, bytes_per_row_, color_space, color_space_,
       point(from.x), point(from.y), point(to.x), point(to.y),
       static_cast<int32>(size.w), static_cast<int32>(size.h));
 }
 
-std::expected<void, Error> BBitmap::ImportBits(const BBitmap& bitmap) {
-  if (!IsValid()) {
+std::expected<void, Error> Bitmap::import_bits(const Bitmap& bitmap) {
+  if (!is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
   }
-  if (!bitmap.IsValid() || bitmap.Bounds() != fBounds) {
+  if (!bitmap.is_valid() || bitmap.bounds() != bounds_) {
     return Failure(ErrorCode::InvalidArgument, "other bounds");
   }
 
-  return ImportBits(bitmap.Bits(), bitmap.BytesPerRow(), 0,
-                    bitmap.ColorSpace());
+  return import_bits(bitmap.bits(), bitmap.bytes_per_row(), 0,
+                     bitmap.color_space());
 }
 
-std::expected<void, Error> BBitmap::ImportBits(const BBitmap& bitmap,
+std::expected<void, Error> Bitmap::import_bits(const Bitmap& bitmap,
                                                gfx::Point from, gfx::Point to,
                                                gfx::Size size) {
-  if (!IsValid()) {
+  if (!is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid bitmap");
   }
-  if (!bitmap.IsValid()) {
+  if (!bitmap.is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid source");
   }
 
-  return ImportBits(bitmap.Bits(), bitmap.BytesPerRow(), bitmap.ColorSpace(),
-                    from, to, size);
+  return import_bits(bitmap.bits(), bitmap.bytes_per_row(),
+                     bitmap.color_space(), from, to, size);
 }
 
-gfx::ImageHandle BBitmap::Image() const {
-  if (fImage != 0 || !IsValid()) {
-    return fImage;
+gfx::ImageHandle Bitmap::image() const {
+  if (image_ != 0 || !is_valid()) {
+    return image_;
   }
 
   // The registry takes RGBA bytes, not premultiplied (B_RGBA32 with red and
   // blue swapped).
-  const std::int32_t stride = fWidth * 4;
-  std::vector<std::uint8_t> rgba(static_cast<std::size_t>(stride) * fHeight, 0);
-  if (!detail::ConvertBits(fBits, rgba, fBytesPerRow, stride, fColorSpace,
-                           BColorSpace::RGBA32, 0, 0, 0, 0, fWidth, fHeight)
+  const std::int32_t stride = width_ * 4;
+  std::vector<std::uint8_t> rgba(static_cast<std::size_t>(stride) * height_, 0);
+  if (!details::convert_bits(bits_, rgba, bytes_per_row_, stride, color_space_,
+                             ColorSpace::rgba32, 0, 0, 0, 0, width_, height_)
            .has_value()) {
     return 0;
   }
   for (std::size_t i = 0; i + 3 < rgba.size(); i += 4) {
     std::swap(rgba[i], rgba[i + 2]);
   }
-  const gfx::PixelData pixels{fWidth, fHeight, static_cast<std::size_t>(stride),
-                              rgba};
-  if (auto image = gfx::ImageRegistry::Default().Register(pixels)) {
-    fImage = *image;
+  const extension::PixelData pixels{width_, height_,
+                                    static_cast<std::size_t>(stride), rgba};
+  if (auto image = gfx::ImageRegistry::get_default().add(pixels)) {
+    image_ = *image;
   }
-  return fImage;
+  return image_;
 }
 
-void BBitmap::_Changed() {
-  if (fImage != 0) {
-    gfx::ImageRegistry::Default().Release(fImage);
-    fImage = 0;
+void Bitmap::changed() {
+  if (image_ != 0) {
+    gfx::ImageRegistry::get_default().release(image_);
+    image_ = 0;
   }
 }
 
-std::expected<std::vector<std::byte>, Error> EncodePng(
-    const BBitmap& bitmap, std::string_view backendName) {
-  if (!bitmap.IsValid()) {
+std::expected<std::vector<std::byte>, Error> encode_png(
+    const Bitmap& bitmap, std::string_view backend_name) {
+  if (!bitmap.is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "an invalid bitmap");
   }
   // as B_RGBA32 (B, G, R, A in memory), then R and B swapped: the RGBA of
   // PixelData
-  const std::int32_t width = bitmap.PixelWidth();
-  const std::int32_t height = bitmap.PixelHeight();
+  const std::int32_t width = bitmap.pixel_width();
+  const std::int32_t height = bitmap.pixel_height();
   const std::size_t stride = static_cast<std::size_t>(width) * 4;
   std::vector<std::uint8_t> rgba(stride * static_cast<std::size_t>(height));
-  if (auto converted = detail::ConvertBits(
-          bitmap.Bits(), rgba, bitmap.BytesPerRow(),
-          static_cast<std::int32_t>(stride), bitmap.ColorSpace(),
-          BColorSpace::RGBA32, 0, 0, 0, 0, width, height);
+  if (auto converted = details::convert_bits(
+          bitmap.bits(), rgba, bitmap.bytes_per_row(),
+          static_cast<std::int32_t>(stride), bitmap.color_space(),
+          ColorSpace::rgba32, 0, 0, 0, 0, width, height);
       !converted.has_value()) {
     return std::unexpected(converted.error());
   }
@@ -258,13 +258,13 @@ std::expected<std::vector<std::byte>, Error> EncodePng(
     std::swap(rgba[i], rgba[i + 2]);
   }
 
-  auto backend = backendName.empty()
-                     ? gfx::BackendRegistry::Default().CreatePreferred({})
-                     : gfx::BackendRegistry::Default().Create(backendName);
+  auto backend = backend_name.empty()
+                     ? gfx::BackendRegistry::get_default().create_preferred({})
+                     : gfx::BackendRegistry::get_default().create(backend_name);
   if (!backend.has_value()) {
     return std::unexpected(backend.error());
   }
-  return (*backend)->EncodePng({width, height, stride, rgba});
+  return (*backend)->encode_png({width, height, stride, rgba});
 }
 
-}  // namespace ngui
+}  // namespace ngui::gfx

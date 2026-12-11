@@ -55,7 +55,7 @@ std::vector<gfx::GlyphRun> ShapedText::runs() const {
 void ShapedText::draw(gfx::Canvas& canvas, gfx::Point origin,
                       const gfx::Paint& paint) const {
   for (const gfx::GlyphRun& run : runs()) {
-    canvas.DrawGlyphRun(run, origin, paint);
+    canvas.draw_glyph_run(run, origin, paint);
   }
 }
 

@@ -70,8 +70,8 @@ TEST(NotificationTest, ANotificationKeepsWhatItIsGiven) {
   // Given
   MailApp app;
   BNotification notification(BNotificationType::Progress);
-  const BBitmap icon(gfx::Rect{0, 0, 2, 2}, BColorSpace::RGBA32);
-  const BBitmap invalid(gfx::Rect{0, 0, 0, 0}, BColorSpace::RGBA32);
+  const gfx::Bitmap icon(gfx::Rect{0, 0, 2, 2}, gfx::ColorSpace::rgba32);
+  const gfx::Bitmap invalid(gfx::Rect{0, 0, 0, 0}, gfx::ColorSpace::rgba32);
 
   // When
   notification.SetGroup("Mail");
@@ -133,10 +133,11 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   HeadlessPlatform* platform = owned.get();
   ASSERT_TRUE(app.UsePlatform(std::move(owned)).has_value());
   Driver driver(app);
-  BBitmap icon(gfx::Rect{0, 0, 2, 1}, BColorSpace::RGB32);
+  gfx::Bitmap icon(gfx::Rect{0, 0, 2, 1}, gfx::ColorSpace::rgb32);
   // B_RGB32 lies as B, G, R, unused
   const std::uint8_t pixels[] = {0, 0, 255, 0, 128, 0, 0, 0};
-  ASSERT_TRUE(icon.ImportBits(pixels, 8, 0, BColorSpace::RGB32).has_value());
+  ASSERT_TRUE(
+      icon.import_bits(pixels, 8, 0, gfx::ColorSpace::rgb32).has_value());
   BNotification mail(BNotificationType::Important);
   mail.SetGroup("Mail");
   mail.SetTitle("New mail");

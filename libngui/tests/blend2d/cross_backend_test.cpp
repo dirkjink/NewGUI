@@ -48,8 +48,8 @@ std::pair<Image, Image> RenderBoth(
   SkiaBackend skia;
   Blend2DBackend blend2d;
   for (const text::FontFile& font : fonts) {
-    (void)skia.AddFont(font.id, font.data, font.face_index);
-    (void)blend2d.AddFont(font.id, font.data, font.face_index);
+    (void)skia.add_font(font.id, font.data, font.face_index);
+    (void)blend2d.add_font(font.id, font.data, font.face_index);
   }
   auto reference = render_to_image(skia, list, scale);
   auto actual = render_to_image(blend2d, list, scale);
@@ -78,31 +78,31 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
   //
   // Given
   Canvas child({0, 0, 20, 20});
-  child.FillRect({0, 0, 20, 20}, {.color = {0.2f, 0.4f, 0.6f, 1}});
-  child.StrokeRect({2, 2, 18, 18}, {.color = {1, 1, 1, 1}, .strokeWidth = 2});
-  const DisplayListRef nested = child.Finish();
+  child.fill_rect({0, 0, 20, 20}, {.color = {0.2f, 0.4f, 0.6f, 1}});
+  child.stroke_rect({2, 2, 18, 18}, {.color = {1, 1, 1, 1}, .stroke_width = 2});
+  const DisplayListRef nested = child.finish();
   Canvas canvas({0, 0, 100, 60});
-  canvas.FillRect({1.3f, 1.6f, 20.5f, 10.4f}, {.color = {1, 0, 0, 1}});
-  canvas.FillRect({22, 2, 40, 12}, {.color = {0, 0.5f, 0, 0.5f}});
+  canvas.fill_rect({1.3f, 1.6f, 20.5f, 10.4f}, {.color = {1, 0, 0, 1}});
+  canvas.fill_rect({22, 2, 40, 12}, {.color = {0, 0.5f, 0, 0.5f}});
   for (int width = 1; width <= 3; width++) {
     const float x = 42.0f + 18.0f * static_cast<float>(width - 1);
-    canvas.StrokeRect(
+    canvas.stroke_rect(
         {x, 2, x + 16, 16},
-        {.color = {0, 0, 1, 1}, .strokeWidth = static_cast<float>(width)});
+        {.color = {0, 0, 1, 1}, .stroke_width = static_cast<float>(width)});
   }
   const std::array<Line, 4> lines = {
       Line{{2.5f, 20.5f}, {30.5f, 20.5f}, {1, 0, 0, 1}},
       Line{{2, 24}, {30, 24}, {0, 0, 1, 1}},
       Line{{34.5f, 20.5f}, {34.5f, 40.5f}, {0, 0.6f, 0, 1}},
       Line{{38, 20}, {38, 40}, {0.5f, 0, 0.5f, 1}}};
-  canvas.DrawLines(lines, 1, Paint::Cap::Butt);
-  canvas.DrawLines(lines, 2, Paint::Cap::Square);
-  canvas.Save();
-  canvas.ClipRect({50, 20, 90, 58});
-  canvas.ClipOutRect({60, 30, 70, 40});
-  canvas.DrawList(nested, {55, 25});
-  canvas.Restore();
-  const DisplayListRef list = canvas.Finish();
+  canvas.draw_lines(lines, 1, Paint::Cap::butt);
+  canvas.draw_lines(lines, 2, Paint::Cap::square);
+  canvas.save();
+  canvas.clip_rect({50, 20, 90, 58});
+  canvas.clip_out_rect({60, 30, 70, 40});
+  canvas.draw_list(nested, {55, 25});
+  canvas.restore();
+  const DisplayListRef list = canvas.finish();
 
   for (const float scale : {1.0f, 1.5f, 2.0f}) {
     // When
@@ -121,16 +121,16 @@ TEST(CrossBackendTest, AxisParallelPrimitivesArePixelIdentical) {
 void ExpectLookAlike(const look::ControlLook& look,
                      const std::set<std::string>& antialiased) {
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   for (const LookCall& call : every_look_call(look)) {
     for (const look::ControlStateFlags state : look_states()) {
       Canvas canvas({0, 0, 100, 40});
-      canvas.FillRect({0, 0, 100, 40}, {.color = {1, 1, 1, 1}});
+      canvas.fill_rect({0, 0, 100, 40}, {.color = {1, 1, 1, 1}});
       look::DrawContext context{canvas, caps, look::Palette::get_default(),
                                 text, 1};
       gfx::Rect rect{0, 0, 100, 40};
       call.draw(context, rect, state);
-      const DisplayListRef list = canvas.Finish();
+      const DisplayListRef list = canvas.finish();
       const auto [reference, actual] = RenderBoth(*list, 1);
       if (!antialiased.contains(call.name)) {
         const ImageComparison comparison =
@@ -222,14 +222,14 @@ TEST(CrossBackendTest, TextLooksTheSame) {
   const auto text = text::FontTextSystem::create_bundled(12);
   ASSERT_TRUE(text.has_value());
   Canvas canvas({0, 0, 220, 50});
-  canvas.FillRect({0, 0, 220, 50}, {.color = {1, 1, 1, 1}});
+  canvas.fill_rect({0, 0, 220, 50}, {.color = {1, 1, 1, 1}});
   (*text)
       ->shape("Haiku's Interface Kit", text::FontRole::plain)
       .draw(canvas, {4, 16}, {.color = {0, 0, 0, 1}});
   (*text)
       ->shape("Quick brown fox", text::FontRole::bold)
       .draw(canvas, {4, 40}, {.color = {0.2f, 0.2f, 0.6f, 1}});
-  const DisplayListRef list = canvas.Finish();
+  const DisplayListRef list = canvas.finish();
 
   // When
   const auto [reference, actual] = RenderBoth(*list, 1, (*text)->fonts());
@@ -243,7 +243,7 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame) {
   // What is tested: "Tabs" in the bundled Noto Sans, 12 px, drawn four
   // times around the middle of 120 × 120 pixels: upright above it, turned
   // clockwise right of it, half a turn below it, counterclockwise left of
-  // it (Canvas::SetTextTurn()); rendered by Skia and Blend2D; then the
+  // it (Canvas::set_text_turn()); rendered by Skia and Blend2D; then the
   // clockwise one alone by each.
   // Success criteria: Both backends draw the turned text alike; the ink
   // of the clockwise text alone is higher than wide with each backend.
@@ -256,17 +256,17 @@ TEST(CrossBackendTest, TurnedTextLooksTheSame) {
   const auto word = (*text)->shape("Tabs", text::FontRole::plain);
   const auto turned = [&](std::initializer_list<QuarterTurn> turns) {
     Canvas canvas({0, 0, 120, 120});
-    canvas.FillRect({0, 0, 120, 120}, {.color = {1, 1, 1, 1}});
+    canvas.fill_rect({0, 0, 120, 120}, {.color = {1, 1, 1, 1}});
     for (const QuarterTurn turn : turns) {
-      canvas.SetTextTurn(turn, {60, 60});
+      canvas.set_text_turn(turn, {60, 60});
       word.draw(canvas, {45, 30}, {.color = {0, 0, 0, 1}});
     }
-    return canvas.Finish();
+    return canvas.finish();
   };
   const DisplayListRef all =
-      turned({QuarterTurn::None, QuarterTurn::Clockwise, QuarterTurn::Half,
-              QuarterTurn::Counterclockwise});
-  const DisplayListRef clockwise = turned({QuarterTurn::Clockwise});
+      turned({QuarterTurn::none, QuarterTurn::clockwise, QuarterTurn::half,
+              QuarterTurn::counterclockwise});
+  const DisplayListRef clockwise = turned({QuarterTurn::clockwise});
   // the size of the ink (not white) of \a image
   const auto ink = [](const Image& image) {
     std::int32_t x0 = image.width();
@@ -320,11 +320,11 @@ TEST(CrossBackendTest, FalseBoldLooksTheSame) {
   ASSERT_TRUE(text.has_value());
   const auto drawn = [&](float bold) {
     Canvas canvas({0, 0, 80, 30});
-    canvas.FillRect({0, 0, 80, 30}, {.color = {1, 1, 1, 1}});
+    canvas.fill_rect({0, 0, 80, 30}, {.color = {1, 1, 1, 1}});
     text::ShapedText shaped = (*text)->shape("Haiku", text::FontRole::plain);
     shaped.false_bold_width = bold;
     shaped.draw(canvas, {4, 22}, {.color = {0, 0, 0, 1}});
-    return canvas.Finish();
+    return canvas.finish();
   };
   const auto ink = [](const Image& image) {
     std::int32_t count = 0;
@@ -363,22 +363,22 @@ template <typename BackendT>
 Image PartialFrame(float scale, std::span<const Rect> damage,
                    bool linearBetween = false) {
   Canvas red({0, 0, 10, 10});
-  red.FillRect({0, 0, 10, 10}, {.color = {1, 0, 0, 1}});
+  red.fill_rect({0, 0, 10, 10}, {.color = {1, 0, 0, 1}});
   Canvas blue({0, 0, 10, 10});
-  blue.FillRect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
+  blue.fill_rect({0, 0, 10, 10}, {.color = {0, 0, 1, 1}});
   BackendT backend;
-  const SurfaceRef surface =
-      backend.CreateOffscreenSurface({10 * scale, 10 * scale}, scale);
-  backend.BeginFrame(*surface, {1, 1, 1, 1});
-  backend.Render(*red.Finish(), {0, 0});
-  backend.EndFrame(*surface);
+  const gfx::extension::SurfaceRef surface =
+      backend.create_offscreen_surface({10 * scale, 10 * scale}, scale);
+  backend.begin_frame(*surface, {1, 1, 1, 1});
+  backend.render(*red.finish(), {0, 0});
+  backend.end_frame(*surface);
   if (linearBetween) {
-    backend.SetBlending(Blending::Linear);
+    backend.set_blending(gfx::extension::Blending::linear);
   }
-  backend.BeginPartialFrame(*surface, {1, 1, 1, 1}, damage);
-  backend.Render(*blue.Finish(), {0, 0});
-  backend.EndFrame(*surface);
-  const std::optional<CpuPixels> pixels = surface->Pixels();
+  backend.begin_partial_frame(*surface, {1, 1, 1, 1}, damage);
+  backend.render(*blue.finish(), {0, 0});
+  backend.end_frame(*surface);
+  const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
   return pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
 }
 

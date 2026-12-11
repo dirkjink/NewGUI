@@ -162,8 +162,8 @@ gfx::Color Inverted(const gfx::Color& color) {
 }
 
 // Haiku's colors of the text an input method composes.
-constexpr gfx::Color kBlueInputColor = gfx::Color::FromRgba8(152, 203, 255);
-constexpr gfx::Color kRedInputColor = gfx::Color::FromRgba8(255, 152, 152);
+constexpr gfx::Color kBlueInputColor = gfx::Color::from_rgba8(152, 203, 255);
+constexpr gfx::Color kRedInputColor = gfx::Color::from_rgba8(255, 152, 152);
 
 // The clipboard's text as bytes.
 std::span<const std::byte> Bytes(std::string_view text) {
@@ -506,14 +506,14 @@ void BTextView::Draw(look::DrawContext& context) {
     const auto paint = [&](int32 from, int32 to, const gfx::Color& color) {
       gfx::Region region;
       GetTextRegion(from, to, &region);
-      for (int32 i = 0; i < region.CountRects(); i++) {
-        const gfx::Rect rect = region.RectAt(i).ToRect();
+      for (int32 i = 0; i < region.count_rects(); i++) {
+        const gfx::Rect rect = region.rect_at(i).to_rect();
         const auto [firstLine, lastLine] = _LinesUnder(rect);
-        context.canvas.Save();
-        context.canvas.ClipRect(rect);
-        context.canvas.FillRect(rect, gfx::Paint{.color = color});
+        context.canvas.save();
+        context.canvas.clip_rect(rect);
+        context.canvas.fill_rect(rect, gfx::Paint{.color = color});
         fLayout.draw(context.canvas, origin, text, firstLine, lastLine);
-        context.canvas.Restore();
+        context.canvas.restore();
       }
     };
     paint(fInline->offset, fInline->offset + fInline->length, kBlueInputColor);
@@ -528,7 +528,7 @@ void BTextView::Draw(look::DrawContext& context) {
     float lineHeight;
     gfx::Point caret = PointAt(fDragOffset, &lineHeight);
     caret.x = std::min(caret.x, fTextRect.x1 - 1);
-    context.canvas.FillRect(
+    context.canvas.fill_rect(
         {caret.x, caret.y, caret.x + 1, caret.y + lineHeight},
         gfx::Paint{.color = Inverted(background)});
   }
@@ -548,28 +548,28 @@ void BTextView::Draw(look::DrawContext& context) {
         context.palette, look::ControlState::focused);
     gfx::Region region;
     GetTextRegion(fSelStart, fSelEnd, &region);
-    for (int32 i = 0; i < region.CountRects(); i++) {
-      const gfx::Rect rect = region.RectAt(i).ToRect();
+    for (int32 i = 0; i < region.count_rects(); i++) {
+      const gfx::Rect rect = region.rect_at(i).to_rect();
       const auto [firstLine, lastLine] = _LinesUnder(rect);
-      context.canvas.Save();
-      context.canvas.ClipRect(rect);
+      context.canvas.save();
+      context.canvas.clip_rect(rect);
       if (fill.has_value()) {
-        context.canvas.FillRect(rect, gfx::Paint{.color = *fill});
+        context.canvas.fill_rect(rect, gfx::Paint{.color = *fill});
         fLayout.draw(context.canvas, origin, text, firstLine, lastLine);
       } else {
-        context.canvas.FillRect(rect,
-                                gfx::Paint{.color = Inverted(background)});
+        context.canvas.fill_rect(rect,
+                                 gfx::Paint{.color = Inverted(background)});
         fLayout.draw(context.canvas, origin, text, firstLine, lastLine,
                      Inverted);
       }
-      context.canvas.Restore();
+      context.canvas.restore();
     }
   } else if (fCaretVisible && (fEditable || fSelectable)) {
     // Haiku's _DrawCaret(): a line of the line's height, inverted
     float lineHeight;
     gfx::Point caret = PointAt(fSelStart, &lineHeight);
     caret.x = std::min(caret.x, fTextRect.x1 - 1);
-    context.canvas.FillRect(
+    context.canvas.fill_rect(
         {caret.x, caret.y, caret.x + 1, caret.y + lineHeight},
         gfx::Paint{.color = Inverted(background)});
   }
@@ -627,7 +627,7 @@ void BTextView::MouseDown(gfx::Point where) {
   if (fSelStart != fSelEnd && !fTrackingMouse->shiftDown && !multipleClick) {
     gfx::Region region;
     GetTextRegion(fSelStart, fSelEnd, &region);
-    if (region.Contains(where)) {
+    if (region.contains(where)) {
       // Setup things for dragging
       fTrackingMouse->dragging = true;
       fClickCount = 1;
@@ -1206,7 +1206,7 @@ bool BTextView::_MessageDropped(BMessage* message, gfx::Point where) {
 }
 
 void BTextView::GetDragParameters(BMessage* drag,
-                                  std::unique_ptr<BBitmap>* bitmap,
+                                  std::unique_ptr<gfx::Bitmap>* bitmap,
                                   gfx::Point* /* point*/, BHandler** handler) {
   if (drag == nullptr) {
     return;
@@ -1666,10 +1666,10 @@ std::expected<BTextRunArray, Error> BTextView::UnflattenRunArray(
     field += 2;
 
     run.color =
-        gfx::Color::FromRgba8(static_cast<std::uint8_t>(data[field]),
-                              static_cast<std::uint8_t>(data[field + 1]),
-                              static_cast<std::uint8_t>(data[field + 2]),
-                              static_cast<std::uint8_t>(data[field + 3]));
+        gfx::Color::from_rgba8(static_cast<std::uint8_t>(data[field]),
+                               static_cast<std::uint8_t>(data[field + 1]),
+                               static_cast<std::uint8_t>(data[field + 2]),
+                               static_cast<std::uint8_t>(data[field + 3]));
     runArray.push_back(run);
   }
 
@@ -1778,7 +1778,7 @@ void BTextView::GetTextRegion(int32 startOffset, int32 endOffset,
     return;
   }
 
-  outRegion->MakeEmpty();
+  outRegion->make_empty();
 
   startOffset = std::clamp(startOffset, 0, TextLength());
   endOffset = std::clamp(endOffset, 0, TextLength());
@@ -1805,7 +1805,7 @@ void BTextView::GetTextRegion(int32 startOffset, int32 endOffset,
       const gfx::Rect placed{rect.x0 + fTextRect.x0, rect.y0 + fTextRect.y0,
                              rect.x1 + fTextRect.x0, rect.y1 + fTextRect.y0};
       if (placed.x1 > placed.x0 && placed.y1 > placed.y0) {
-        outRegion->Include(gfx::IntRect::RoundedFrom(placed));
+        outRegion->include(gfx::IntRect::rounded_from(placed));
       }
     }
     return;
@@ -1817,7 +1817,7 @@ void BTextView::GetTextRegion(int32 startOffset, int32 endOffset,
       std::max(fTextRect.x1, bounds.x1 - fLayoutData.rightInset);
   const auto include = [outRegion](float x0, float y0, float x1, float y1) {
     if (x1 > x0 && y1 > y0) {
-      outRegion->Include(gfx::IntRect::RoundedFrom({x0, y0, x1, y1}));
+      outRegion->include(gfx::IntRect::rounded_from({x0, y0, x1, y1}));
     }
   };
 
@@ -2111,9 +2111,9 @@ void BTextView::SetAutoindent(bool state) { fAutoindent = state; }
 
 bool BTextView::DoesAutoindent() const { return fAutoindent; }
 
-void BTextView::SetColorSpace(BColorSpace colors) { fColorSpace = colors; }
+void BTextView::SetColorSpace(gfx::ColorSpace colors) { fColorSpace = colors; }
 
-BColorSpace BTextView::ColorSpace() const { return fColorSpace; }
+gfx::ColorSpace BTextView::ColorSpace() const { return fColorSpace; }
 
 // #pragma mark - layout
 
@@ -2123,7 +2123,7 @@ void BTextView::GetPreferredSize(float* width, float* height) {
   _ValidateLayoutData();
 
   if (width != nullptr) {
-    float preferredWidth = Bounds().Width();
+    float preferredWidth = Bounds().width();
     if (preferredWidth < fLayoutData.min.w ||
         Flags().Has(BViewFlag::SupportsLayout)) {
       preferredWidth = fLayoutData.min.w;
@@ -2132,7 +2132,7 @@ void BTextView::GetPreferredSize(float* width, float* height) {
   }
 
   if (height != nullptr) {
-    float preferredHeight = Bounds().Height();
+    float preferredHeight = Bounds().height();
     if (preferredHeight < fLayoutData.min.h ||
         Flags().Has(BViewFlag::SupportsLayout)) {
       preferredHeight = fLayoutData.min.h;
@@ -2357,8 +2357,8 @@ void BTextView::_ValidateLayoutData() {
 void BTextView::_ResetTextRect() {
   const gfx::Rect bounds = Bounds();
   fTextRect = {fLayoutData.leftInset, fLayoutData.topInset,
-               bounds.Width() - fLayoutData.rightInset,
-               bounds.Height() - fLayoutData.bottomInset};
+               bounds.width() - fLayoutData.rightInset,
+               bounds.height() - fLayoutData.bottomInset};
 
   _Refresh();
 }
@@ -2405,13 +2405,13 @@ void BTextView::_Relayout() {
   const std::vector<text::TextStyleRun> runs = _LayoutRuns();
   const gfx::Rect bounds = Bounds();
   const float left = fLayoutData.leftInset;
-  const float right = bounds.Width() - fLayoutData.rightInset;
+  const float right = bounds.width() - fLayoutData.rightInset;
 
   // update text rect (Haiku: after the lines, from the bounds and insets)
   fTextRect.x0 = left;
   fTextRect.x1 = right;
   fTextRect.y0 = fLayoutData.topInset;
-  text::TextLayoutOptions options{.width = std::max(fTextRect.Width(), 0.0f),
+  text::TextLayoutOptions options{.width = std::max(fTextRect.width(), 0.0f),
                                   .wrap = fWrap,
                                   .tab_width = fTabWidth,
                                   .alignment = fAlignment,
@@ -2449,7 +2449,7 @@ void BTextView::_Relayout() {
         break;
       }
     }
-    options.width = fTextRect.Width();
+    options.width = fTextRect.width();
   }
 
   fLayout = text::TextLayout(system, fText, runs, options);
@@ -2864,7 +2864,7 @@ void BTextView::_HandlePageKey(uint8 pageKey, int32 modifiers) {
       float lineHeight;
       const gfx::Point currentPos = PointAt(fCaretOffset, &lineHeight);
       gfx::Point nextPos{currentPos.x,
-                         currentPos.y + lineHeight - Bounds().Height()};
+                         currentPos.y + lineHeight - Bounds().height()};
       fCaretOffset = OffsetAt(nextPos);
       nextPos = PointAt(fCaretOffset);
       _ScrollBy(0, nextPos.y - currentPos.y);
@@ -2894,7 +2894,7 @@ void BTextView::_HandlePageKey(uint8 pageKey, int32 modifiers) {
 
     case keys::kPageDown: {
       const gfx::Point currentPos = PointAt(fCaretOffset);
-      gfx::Point nextPos{currentPos.x, currentPos.y + Bounds().Height()};
+      gfx::Point nextPos{currentPos.x, currentPos.y + Bounds().height()};
       fCaretOffset = OffsetAt(nextPos);
       nextPos = PointAt(fCaretOffset);
       _ScrollBy(0, nextPos.y - currentPos.y);
@@ -3460,7 +3460,7 @@ void BTextView::_TrackMouse(gfx::Point where, const BMessage* message) {
   if (message != nullptr && AcceptsDrop(message)) {
     _TrackDrag(where);
   } else if ((fSelectable || fEditable) &&
-             (fTrackingMouse.has_value() || !textRegion.Contains(where))) {
+             (fTrackingMouse.has_value() || !textRegion.contains(where))) {
     SetViewCursor(BCursor(BCursorID::IBeam));
   } else {
     SetViewCursor(BCursor(BCursorID::SystemDefault));
@@ -3469,7 +3469,7 @@ void BTextView::_TrackMouse(gfx::Point where, const BMessage* message) {
 
 //!	Tracks the mouse position when the user is dragging some data.
 void BTextView::_TrackDrag(gfx::Point where) {
-  if (Bounds().Contains(where)) {
+  if (Bounds().contains(where)) {
     _DragCaret(OffsetAt(where));
   }
 }
@@ -3498,7 +3498,7 @@ void BTextView::_DragCaret(int32 offset) {
 //!	Initiates a drag operation.
 void BTextView::_InitiateDrag() {
   BMessage dragMessage(kMimeData);
-  std::unique_ptr<BBitmap> dragBitmap;
+  std::unique_ptr<gfx::Bitmap> dragBitmap;
   gfx::Point bitmapPoint{0, 0};
   BHandler* dragHandler = nullptr;
 
@@ -3511,7 +3511,7 @@ void BTextView::_InitiateDrag() {
     gfx::Region region;
     GetTextRegion(fSelStart, fSelEnd, &region);
     const gfx::Rect bounds = Bounds();
-    gfx::Rect dragRect = region.Frame().ToRect();
+    gfx::Rect dragRect = region.frame().to_rect();
     dragRect = bounds & dragRect;
 
     DragMessage(dragMessage, dragRect, dragHandler);
@@ -3527,7 +3527,7 @@ void BTextView::_AutoResize(bool redraw) {
 
   // NOTE: This container view thing is only used by Tracker.
   // move container view if not left aligned
-  const float oldWidth = Bounds().Width();
+  const float oldWidth = Bounds().width();
   const float newWidth = _TextWidth();
   float grow = newWidth - oldWidth;
 
@@ -3544,7 +3544,7 @@ void BTextView::_AutoResize(bool redraw) {
   fContainerView->ResizeBy(grow, 0);
 
   // reposition text view
-  fTextRect.OffsetTo({fLayoutData.leftInset, fLayoutData.topInset});
+  fTextRect.offset_to({fLayoutData.leftInset, fLayoutData.topInset});
 
   // scroll rect to start, there is room for full text
   ScrollToOffset(0);
@@ -3604,7 +3604,7 @@ bool BTextView::ContextMenuRequested(gfx::Point where) {
   float height = 0;
   const gfx::Point caret = PointAt(finish, &height);
   const gfx::Point below = {caret.x, caret.y + height};
-  _ShowContextMenu(Bounds().Contains(below) ? below : where);
+  _ShowContextMenu(Bounds().contains(below) ? below : where);
   return true;
 }
 
@@ -3652,7 +3652,7 @@ void BTextView::_UpdateScrollbars() {
 
   // do we have a horizontal scroll bar?
   if (horizontalScrollBar != nullptr) {
-    const float viewWidth = bounds.Width();
+    const float viewWidth = bounds.width();
     const float dataWidth = std::ceil(_TextWidth());
 
     const float maxRange = std::max(dataWidth - viewWidth, 0.0f);
@@ -3664,7 +3664,7 @@ void BTextView::_UpdateScrollbars() {
 
   // how about a vertical scroll bar?
   if (verticalScrollBar != nullptr) {
-    const float viewHeight = bounds.Height();
+    const float viewHeight = bounds.height();
     const float dataHeight = std::ceil(_TextHeight());
 
     const float maxRange = std::max(dataHeight - viewHeight, 0.0f);
@@ -3682,8 +3682,8 @@ void BTextView::_ScrollBy(float horizontal, float vertical) {
 
 void BTextView::_ScrollTo(float x, float y) {
   const gfx::Rect bounds = Bounds();
-  const float viewWidth = bounds.Width();
-  const float viewHeight = bounds.Height();
+  const float viewWidth = bounds.width();
+  const float viewHeight = bounds.height();
 
   const float minWidth = fTextRect.x0 - fLayoutData.leftInset;
   const float maxWidth = fTextRect.x1 + fLayoutData.rightInset - viewWidth;
@@ -3991,11 +3991,11 @@ void BTextView::_UpdateInsets(const gfx::Rect& rect) {
 }
 
 float BTextView::_TextWidth() const {
-  return fTextRect.Width() + fLayoutData.leftInset + fLayoutData.rightInset;
+  return fTextRect.width() + fLayoutData.leftInset + fLayoutData.rightInset;
 }
 
 float BTextView::_TextHeight() const {
-  return fTextRect.Height() + fLayoutData.topInset + fLayoutData.bottomInset;
+  return fTextRect.height() + fLayoutData.topInset + fLayoutData.bottomInset;
 }
 
 float BTextView::_UneditableTint() const {

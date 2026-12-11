@@ -50,7 +50,7 @@ class HalvesView : public BView {
         fRight(std::make_shared<BTextToolTip>("Right")) {}
 
   bool GetToolTipAt(gfx::Point point, std::shared_ptr<BToolTip>* tip) override {
-    *tip = point.x < Bounds().Width() / 2 ? fLeft : fRight;
+    *tip = point.x < Bounds().width() / 2 ? fLeft : fRight;
     return true;
   }
 
@@ -90,8 +90,8 @@ class TipWindow : public BWindow {
                                              BResizingMode{}, BViewFlags{}));
     // a view in the bottom right corner, for the screen's edges
     AddChild(std::make_unique<BView>(
-                 gfx::Rect{frame.Width() - 100, frame.Height() - 30,
-                           frame.Width(), frame.Height()},
+                 gfx::Rect{frame.width() - 100, frame.height() - 30,
+                           frame.width(), frame.height()},
                  "corner", BResizingMode{}, BViewFlags{}))
         ->SetToolTip("Corner");
   }
@@ -362,9 +362,9 @@ TEST(ToolTipTest, ARestingMouseShowsTheTip) {
   EXPECT_EQ(shown.frame.y0, 139);
   EXPECT_EQ(shown.textFrame.x0, 7);
   EXPECT_EQ(shown.textFrame.y0, 8);
-  EXPECT_EQ(shown.frame.Width(), shown.textFrame.Width() + 14);
-  EXPECT_EQ(shown.frame.Height(), shown.textFrame.Height() + 2 + 14);
-  EXPECT_GE(shown.textFrame.Width(), 35);
+  EXPECT_EQ(shown.frame.width(), shown.textFrame.width() + 14);
+  EXPECT_EQ(shown.frame.height(), shown.textFrame.height() + 2 + 14);
+  EXPECT_GE(shown.textFrame.width(), 35);
 }
 
 TEST(ToolTipTest, MovesAndKeysHideTheTip) {

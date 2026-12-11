@@ -245,12 +245,12 @@ gfx::Rect WindowRef::frame() const {
           origin.y + layout.content_size.h};
 }
 
-std::expected<BBitmap, Error> WindowRef::snapshot(
+std::expected<gfx::Bitmap, Error> WindowRef::snapshot(
     const BSnapshotOptions& options) const {
   return BWindow::Snapshot(target_, options).get();
 }
 
-std::expected<BBitmap, Error> WindowRef::capture_frame() const {
+std::expected<gfx::Bitmap, Error> WindowRef::capture_frame() const {
   return BWindow::CaptureFrame(target_).get();
 }
 
@@ -761,12 +761,12 @@ std::expected<void, Error> Driver::replay_event(
   // the window system's own idea of the window, as before such an event
   if (event.message.what == kWindowMoved) {
     headless->move_to(
-        event.message.GetPoint("where", headless->frame().LeftTop()));
+        event.message.GetPoint("where", headless->frame().left_top()));
   }
   if (event.message.what == kWindowResized) {
     const gfx::Rect frame = headless->frame();
-    headless->resize_to({event.message.GetFloat("width", frame.Width()),
-                         event.message.GetFloat("height", frame.Height())});
+    headless->resize_to({event.message.GetFloat("width", frame.width()),
+                         event.message.GetFloat("height", frame.height())});
   }
   return headless->send(event.message);
 }

@@ -21,45 +21,49 @@ namespace ngui::test {
 // that a window's frames reach its platform window's presenter without
 // Skia. Counts the lists it renders and records the fonts added to it in
 // #addedFonts, if set (read it once the window has quit).
-class PixelBackend : public gfx::Backend {
+class PixelBackend : public gfx::extension::Backend {
  public:
-  class PixelSurface : public gfx::Surface {
+  class PixelSurface : public gfx::extension::Surface {
    public:
     PixelSurface(gfx::Size device, float scale)
-        : fDevice{std::round(device.w), std::round(device.h)},
+        : device_{std::round(device.w), std::round(device.h)},
           fScale(scale),
-          fBytes(static_cast<std::size_t>(fDevice.w * fDevice.h * 4)) {}
+          fBytes(static_cast<std::size_t>(device_.w * device_.h * 4)) {}
 
-    gfx::Size DeviceSize() const override { return fDevice; }
+    gfx::Size device_size() const override { return device_; }
 
-    float Scale() const override { return fScale; }
+    float scale() const override { return fScale; }
 
-    gfx::SurfaceKind Kind() const override {
-      return gfx::SurfaceKind::CpuRaster;
+    gfx::extension::SurfaceKind kind() const override {
+      return gfx::extension::SurfaceKind::cpu_raster;
     }
 
-    std::optional<gfx::CpuPixels> Pixels() const override {
-      const auto width = static_cast<std::int32_t>(fDevice.w);
-      const auto height = static_cast<std::int32_t>(fDevice.h);
-      return gfx::CpuPixels{width, height, static_cast<std::size_t>(width) * 4,
-                            gfx::PixelFormat::Bgra8Premul, fBytes};
+    std::optional<gfx::extension::CpuPixels> pixels() const override {
+      const auto width = static_cast<std::int32_t>(device_.w);
+      const auto height = static_cast<std::int32_t>(device_.h);
+      return gfx::extension::CpuPixels{
+          width, height, static_cast<std::size_t>(width) * 4,
+          gfx::extension::PixelFormat::bgra8_premul, fBytes};
     }
 
    private:
-    gfx::Size fDevice;
+    gfx::Size device_;
     float fScale;
     std::vector<std::byte> fBytes;
   };
 
-  gfx::Caps Capabilities() const override { return {}; }
+  gfx::extension::Caps capabilities() const override { return {}; }
 
-  gfx::ImageHandle CreateImage(const gfx::PixelData&) override { return 0; }
+  gfx::ImageHandle create_image(const gfx::extension::PixelData&) override {
+    return 0;
+  }
 
-  void ReleaseImage(gfx::ImageHandle) override {}
+  void release_image(gfx::ImageHandle) override {}
 
-  gfx::SurfaceRef CreateWindowSurface(const gfx::NativeWindow& window,
-                                      gfx::SurfaceKind kind) override {
-    if (kind != gfx::SurfaceKind::CpuRaster) {
+  gfx::extension::SurfaceRef create_window_surface(
+      const gfx::extension::NativeWindow& window,
+      gfx::extension::SurfaceKind kind) override {
+    if (kind != gfx::extension::SurfaceKind::cpu_raster) {
       return nullptr;
     }
     return std::make_shared<PixelSurface>(
@@ -67,16 +71,16 @@ class PixelBackend : public gfx::Backend {
         window.scale);
   }
 
-  gfx::SurfaceRef CreateOffscreenSurface(gfx::Size device,
-                                         float scale) override {
+  gfx::extension::SurfaceRef create_offscreen_surface(gfx::Size device,
+                                                      float scale) override {
     return std::make_shared<PixelSurface>(device, scale);
   }
 
-  void ResizeSurface(gfx::Surface&, gfx::Size, float) override {}
+  void resize_surface(gfx::extension::Surface&, gfx::Size, float) override {}
 
-  void BeginFrame(gfx::Surface&, const gfx::Color&) override {}
+  void begin_frame(gfx::extension::Surface&, const gfx::Color&) override {}
 
-  void Render(const gfx::DisplayList&, gfx::Point) override {
+  void render(const gfx::DisplayList&, gfx::Point) override {
     renders++;
     // font 0 marks a frame among the added fonts
     if (addedFonts != nullptr && markRenders) {
@@ -84,10 +88,10 @@ class PixelBackend : public gfx::Backend {
     }
   }
 
-  void EndFrame(gfx::Surface&) override {}
+  void end_frame(gfx::extension::Surface&) override {}
 
-  bool AddFont(gfx::FontId font, std::span<const std::byte>,
-               std::uint32_t = 0) override {
+  bool add_font(gfx::FontId font, std::span<const std::byte>,
+                std::uint32_t = 0) override {
     if (addedFonts != nullptr) {
       addedFonts->push_back(font);
     }

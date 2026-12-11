@@ -108,8 +108,8 @@ void BStringView::ResizeToPreferred() {
 
   // Resize the width only for B_ALIGN_LEFT (if its large enough already, that
   // is)
-  if (Bounds().Width() > width && Alignment() != BHorizontalAlignment::Left) {
-    width = Bounds().Width();
+  if (Bounds().width() > width && Alignment() != BHorizontalAlignment::Left) {
+    width = Bounds().width();
   }
 
   BView::ResizeTo(width, height);
@@ -131,7 +131,7 @@ void BStringView::Draw(look::DrawContext& context) {
 
   const gfx::Rect bounds = Bounds();
   // Haiku's inclusive bounds: the last column and row of pixels.
-  const float boundsWidth = bounds.Width() - 1;
+  const float boundsWidth = bounds.width() - 1;
   const float boundsBottom = bounds.y1 - 1;
 
   const std::vector<std::string_view> lines = Lines(fText);

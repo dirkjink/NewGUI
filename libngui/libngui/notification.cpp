@@ -72,19 +72,20 @@ std::string_view IconNameOf(BNotificationType type) {
 constexpr float kDefaultIconSize = 64;
 
 // \a icon into \a spec as RGBA bytes, not premultiplied.
-void PutIcon(platform::extension::NotificationSpec& spec, const BBitmap& icon) {
+void PutIcon(platform::extension::NotificationSpec& spec,
+             const gfx::Bitmap& icon) {
   // B_RGBA32 lies as B, G, R, A in memory
-  BBitmap rgba(icon.Bounds(), BColorSpace::RGBA32);
-  if (!rgba.IsValid() || !rgba.ImportBits(icon).has_value()) {
+  gfx::Bitmap rgba(icon.bounds(), gfx::ColorSpace::rgba32);
+  if (!rgba.is_valid() || !rgba.import_bits(icon).has_value()) {
     return;
   }
-  const gfx::Rect bounds = rgba.Bounds();
+  const gfx::Rect bounds = rgba.bounds();
   spec.icon_width = static_cast<std::int32_t>(bounds.x1 - bounds.x0);
   spec.icon_height = static_cast<std::int32_t>(bounds.y1 - bounds.y0);
-  const auto row = static_cast<std::size_t>(rgba.BytesPerRow());
+  const auto row = static_cast<std::size_t>(rgba.bytes_per_row());
   const auto width = static_cast<std::size_t>(spec.icon_width);
   spec.icon.resize(width * static_cast<std::size_t>(spec.icon_height) * 4);
-  const std::span<const std::uint8_t> bits = std::as_const(rgba).Bits();
+  const std::span<const std::uint8_t> bits = std::as_const(rgba).bits();
   for (std::size_t y = 0; y < static_cast<std::size_t>(spec.icon_height); y++) {
     for (std::size_t x = 0; x < width; x++) {
       const std::uint8_t* from = bits.data() + y * row + x * 4;
@@ -114,7 +115,7 @@ BNotification::BNotification(const BNotification& other)
       fID(other.fID),
       fProgress(other.fProgress),
       fOnClick(other.fOnClick),
-      fIcon(other.fIcon != nullptr ? std::make_unique<BBitmap>(*other.fIcon)
+      fIcon(other.fIcon != nullptr ? std::make_unique<gfx::Bitmap>(*other.fIcon)
                                    : nullptr) {}
 
 BNotification& BNotification::operator=(const BNotification& other) {
@@ -173,17 +174,17 @@ void BNotification::SetOnClickMessage(const BMessage& message) {
 
 void BNotification::ClearOnClickMessage() { fOnClick.reset(); }
 
-const BBitmap* BNotification::Icon() const { return fIcon.get(); }
+const gfx::Bitmap* BNotification::Icon() const { return fIcon.get(); }
 
-std::expected<void, Error> BNotification::SetIcon(const BBitmap* icon) {
+std::expected<void, Error> BNotification::SetIcon(const gfx::Bitmap* icon) {
   if (icon == nullptr) {
     fIcon.reset();
     return {};
   }
-  if (!icon->IsValid()) {
+  if (!icon->is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid icon");
   }
-  fIcon = std::make_unique<BBitmap>(*icon);
+  fIcon = std::make_unique<gfx::Bitmap>(*icon);
   return {};
 }
 
@@ -212,9 +213,9 @@ std::expected<void, Error> BNotification::Send(Clock::Time timeout) const {
   } else {
     // Haiku's notification icon of the type; without a vector icon
     // renderer none
-    BBitmap icon({0, 0, kDefaultIconSize, kDefaultIconSize},
-                 BColorSpace::RGBA32);
-    if (BIconUtils::GetSystemIcon(IconNameOf(fType), &icon).has_value()) {
+    gfx::Bitmap icon({0, 0, kDefaultIconSize, kDefaultIconSize},
+                     gfx::ColorSpace::rgba32);
+    if (gfx::IconUtils::get_system_icon(IconNameOf(fType), &icon).has_value()) {
       PutIcon(spec, icon);
     }
   }

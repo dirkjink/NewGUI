@@ -22,67 +22,67 @@ namespace {
 
 using namespace ngui::gfx;
 
-constexpr Color kRed = {1, 0, 0, 1};
-constexpr Color kBlue = {0, 0, 1, 1};
+constexpr Color red = {1, 0, 0, 1};
+constexpr Color blue = {0, 0, 1, 1};
 
-Region FullClip() { return Region(IntRect{0, 0, 100, 100}); }
+Region full_clip() { return Region(IntRect{0, 0, 100, 100}); }
 
-std::vector<OpCode> Codes(const DisplayList& list) {
+std::vector<OpCode> codes_of(const DisplayList& list) {
   std::vector<OpCode> codes;
-  for (const Op& op : list.Ops()) {
-    codes.push_back(op.Code());
+  for (const Op& op : list.ops()) {
+    codes.push_back(op.code());
   }
   return codes;
 }
 
 // A list with one operation of every kind, a gradient, two clips and a
 // nested list, for the round-trip and rejection tests.
-DisplayListRef EveryOperation() {
-  DisplayListBuilder childBuilder({0, 0, 10, 10});
-  const std::uint32_t childClip =
-      childBuilder.AddClip(Region(IntRect{0, 0, 10, 10}));
-  childBuilder.FillRect(childClip, {1, 1, 9, 9}, Paint{.color = kBlue});
-  const DisplayListRef child = childBuilder.Finish();
+DisplayListRef every_operation() {
+  details::DisplayListBuilder child_builder({0, 0, 10, 10});
+  const std::uint32_t child_clip =
+      child_builder.add_clip(Region(IntRect{0, 0, 10, 10}));
+  child_builder.fill_rect(child_clip, {1, 1, 9, 9}, Paint{.color = blue});
+  const DisplayListRef child = child_builder.finish();
 
-  const std::array<GradientStop, 2> stops = {{{0, kRed}, {1, kBlue}}};
+  const std::array<GradientStop, 2> stops = {{{0, red}, {1, blue}}};
   const Paint gradient = {.gradient =
-                              *LinearGradient::Create({0, 0}, {0, 10}, stops)};
+                              *LinearGradient::create({0, 0}, {0, 10}, stops)};
   const std::array<Point, 3> triangle = {{{0, 0}, {10, 0}, {5, 8}}};
   const std::array<Line, 2> lines = {
-      {{{0, 0}, {10, 0}, kRed}, {{0, 5}, {10, 5}, kBlue}}};
+      {{{0, 0}, {10, 0}, red}, {{0, 5}, {10, 5}, blue}}};
   const std::array<std::uint32_t, 2> glyphs = {36, 72};
   const std::array<Point, 2> positions = {{{0, 0}, {7, 0}}};
   const std::array<std::uint32_t, 2> clusters = {0, 1};
 
-  DisplayListBuilder builder({0, 0, 100, 100});
-  const std::uint32_t full = builder.AddClip(FullClip());
-  Region holed = FullClip();
-  holed.Exclude(IntRect{40, 40, 60, 60});
-  const std::uint32_t hole = builder.AddClip(holed);
+  details::DisplayListBuilder builder({0, 0, 100, 100});
+  const std::uint32_t full = builder.add_clip(full_clip());
+  Region holed = full_clip();
+  holed.exclude(IntRect{40, 40, 60, 60});
+  const std::uint32_t hole = builder.add_clip(holed);
 
-  builder.FillRect(full, {0, 0, 50, 50}, gradient);
-  builder.FillRRect(full, {{0, 0, 30, 20}, Radii::Uniform(4)},
-                    Paint{.color = kRed});
-  builder.FillRing(full, {{0, 0, 30, 20}, Radii::Uniform(4)},
-                   {{1, 1, 29, 19}, Radii::Uniform(3)}, Paint{});
-  builder.FillEllipse(hole, {10, 10, 90, 90}, Paint{.antialias = false});
-  builder.FillConvexPolygon(hole, triangle, Paint{});
-  builder.StrokeRect(hole, {5, 5, 95, 95}, Paint{.strokeWidth = 2});
-  builder.StrokeRRect(full, {{0, 0, 30, 20}, Radii::Uniform(4)}, Paint{});
-  builder.StrokePolyline(
+  builder.fill_rect(full, {0, 0, 50, 50}, gradient);
+  builder.fill_rrect(full, {{0, 0, 30, 20}, Radii::uniform(4)},
+                     Paint{.color = red});
+  builder.fill_ring(full, {{0, 0, 30, 20}, Radii::uniform(4)},
+                    {{1, 1, 29, 19}, Radii::uniform(3)}, Paint{});
+  builder.fill_ellipse(hole, {10, 10, 90, 90}, Paint{.antialias = false});
+  builder.fill_convex_polygon(hole, triangle, Paint{});
+  builder.stroke_rect(hole, {5, 5, 95, 95}, Paint{.stroke_width = 2});
+  builder.stroke_rrect(full, {{0, 0, 30, 20}, Radii::uniform(4)}, Paint{});
+  builder.stroke_polyline(
       full, triangle, true,
-      Paint{.cap = Paint::Cap::Round, .join = Paint::Join::Bevel});
-  builder.StrokeArc(full, {0, 0, 20, 20}, 0, 270, Paint{});
-  builder.DrawLines(full, lines, 1, Paint::Cap::Square);
-  builder.DrawImage(full, 7, {0, 0, 16, 16}, {20, 20, 36, 36}, 0.5f);
-  builder.DrawGlyphRun(full, {3, 12, glyphs, positions, u8"Hi", clusters},
-                       {10, 50}, kRed);
-  builder.DrawList(hole, child, {50, 50});
-  return builder.Finish();
+      Paint{.cap = Paint::Cap::round, .join = Paint::Join::bevel});
+  builder.stroke_arc(full, {0, 0, 20, 20}, 0, 270, Paint{});
+  builder.draw_lines(full, lines, 1, Paint::Cap::square);
+  builder.draw_image(full, 7, {0, 0, 16, 16}, {20, 20, 36, 36}, 0.5f);
+  builder.draw_glyph_run(full, {3, 12, glyphs, positions, u8"Hi", clusters},
+                         {10, 50}, red);
+  builder.draw_list(hole, child, {50, 50});
+  return builder.finish();
 }
 
-std::vector<std::byte> EveryOperationBytes() {
-  return EveryOperation()->Serialize();
+std::vector<std::byte> every_operation_bytes() {
+  return every_operation()->serialize();
 }
 
 TEST(DisplayListTest, RecordsOperationsInOrder) {
@@ -95,66 +95,67 @@ TEST(DisplayListTest, RecordsOperationsInOrder) {
   // 11.2); every operation must arrive with its exact arguments.
   //
   // When
-  const DisplayListRef list = EveryOperation();
+  const DisplayListRef list = every_operation();
 
   // Then
-  EXPECT_EQ(list->OpCount(), 13u);
-  EXPECT_EQ(list->Bounds(), (Rect{0, 0, 100, 100}));
-  EXPECT_EQ(Codes(*list),
-            (std::vector<OpCode>{
-                OpCode::FillRect, OpCode::FillRRect, OpCode::FillRing,
-                OpCode::FillEllipse, OpCode::FillConvexPolygon,
-                OpCode::StrokeRect, OpCode::StrokeRRect, OpCode::StrokePolyline,
-                OpCode::StrokeArc, OpCode::DrawLines, OpCode::DrawImage,
-                OpCode::DrawGlyphRun, OpCode::DrawList}));
+  EXPECT_EQ(list->op_count(), 13u);
+  EXPECT_EQ(list->bounds(), (Rect{0, 0, 100, 100}));
+  EXPECT_EQ(
+      codes_of(*list),
+      (std::vector<OpCode>{
+          OpCode::fill_rect, OpCode::fill_rrect, OpCode::fill_ring,
+          OpCode::fill_ellipse, OpCode::fill_convex_polygon,
+          OpCode::stroke_rect, OpCode::stroke_rrect, OpCode::stroke_polyline,
+          OpCode::stroke_arc, OpCode::draw_lines, OpCode::draw_image,
+          OpCode::draw_glyph_run, OpCode::draw_list}));
 
-  for (const Op& op : list->Ops()) {
-    switch (op.Code()) {
-      case OpCode::FillRect: {
-        const Paint paint = op.As<RectRecord>().paint.ToPaint();
+  for (const Op& op : list->ops()) {
+    switch (op.code()) {
+      case OpCode::fill_rect: {
+        const Paint paint = op.as<RectRecord>().paint.to_paint();
         ASSERT_TRUE(paint.gradient.has_value());
         // NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
-        EXPECT_EQ(paint.gradient->Stops()[1].color, kBlue);
-        EXPECT_EQ(op.As<RectRecord>().rect, (Rect{0, 0, 50, 50}));
+        EXPECT_EQ(paint.gradient->used_stops()[1].color, blue);
+        EXPECT_EQ(op.as<RectRecord>().rect, (Rect{0, 0, 50, 50}));
         break;
       }
-      case OpCode::FillConvexPolygon:
-        EXPECT_EQ(op.Points().size(), 3u);
-        EXPECT_EQ(op.Points()[2], (Point{5, 8}));
-        EXPECT_EQ(op.ClipIndex(), 1u);
+      case OpCode::fill_convex_polygon:
+        EXPECT_EQ(op.points().size(), 3u);
+        EXPECT_EQ(op.points()[2], (Point{5, 8}));
+        EXPECT_EQ(op.clip_index(), 1u);
         break;
-      case OpCode::StrokePolyline:
-        EXPECT_EQ(op.As<PointsRecord>().closed, 1u);
-        EXPECT_EQ(op.As<PointsRecord>().paint.ToPaint().join,
-                  Paint::Join::Bevel);
+      case OpCode::stroke_polyline:
+        EXPECT_EQ(op.as<PointsRecord>().closed, 1u);
+        EXPECT_EQ(op.as<PointsRecord>().paint.to_paint().join,
+                  Paint::Join::bevel);
         break;
-      case OpCode::DrawLines:
-        ASSERT_EQ(op.Lines().size(), 2u);
-        EXPECT_EQ(op.Lines()[1].color, kBlue);
-        EXPECT_EQ(op.As<LinesRecord>().cap, std::uint8_t(Paint::Cap::Square));
+      case OpCode::draw_lines:
+        ASSERT_EQ(op.lines().size(), 2u);
+        EXPECT_EQ(op.lines()[1].color, blue);
+        EXPECT_EQ(op.as<LinesRecord>().cap, std::uint8_t(Paint::Cap::square));
         break;
-      case OpCode::DrawGlyphRun:
-        EXPECT_EQ(op.Glyphs()[1], 72u);
-        EXPECT_EQ(op.Positions()[1], (Point{7, 0}));
-        EXPECT_EQ(op.Clusters()[1], 1u);
+      case OpCode::draw_glyph_run:
+        EXPECT_EQ(op.glyphs()[1], 72u);
+        EXPECT_EQ(op.positions()[1], (Point{7, 0}));
+        EXPECT_EQ(op.clusters()[1], 1u);
         // Compared as bool: vcpkg builds GoogleTest in an older
         // language mode, without a printer for char8_t strings.
-        EXPECT_TRUE(op.Text() == u8"Hi");
-        EXPECT_EQ(op.As<GlyphRunRecord>().origin, (Point{10, 50}));
+        EXPECT_TRUE(op.text() == u8"Hi");
+        EXPECT_EQ(op.as<GlyphRunRecord>().origin, (Point{10, 50}));
         break;
-      case OpCode::DrawList:
-        EXPECT_EQ(op.As<ListRecord>().child, 0u);
-        EXPECT_EQ(op.As<ListRecord>().offset, (Point{50, 50}));
+      case OpCode::draw_list:
+        EXPECT_EQ(op.as<ListRecord>().child, 0u);
+        EXPECT_EQ(op.as<ListRecord>().offset, (Point{50, 50}));
         break;
       default:
-        EXPECT_EQ(op.Flags(), 0u);
+        EXPECT_EQ(op.flags(), 0u);
         break;
     }
   }
 }
 
 TEST(DisplayListTest, SharesClipsAndResources) {
-  // What is tested: AddClip() with the same region twice in a row and with
+  // What is tested: add_clip() with the same region twice in a row and with
   // a different one, and the resource lists for repeated images, fonts and
   // child lists.
   // Success criteria: Consecutive equal clips share one entry; images,
@@ -163,40 +164,40 @@ TEST(DisplayListTest, SharesClipsAndResources) {
   // the resource lists drive the reference counting of images and lists.
   //
   // Given
-  DisplayListBuilder childBuilder({0, 0, 1, 1});
-  const DisplayListRef child = childBuilder.Finish();
+  details::DisplayListBuilder child_builder({0, 0, 1, 1});
+  const DisplayListRef child = child_builder.finish();
   const std::array<std::uint32_t, 1> glyph = {1};
   const std::array<Point, 1> position = {{{0, 0}}};
-  DisplayListBuilder builder({0, 0, 100, 100});
+  details::DisplayListBuilder builder({0, 0, 100, 100});
 
   // When
-  const std::uint32_t a = builder.AddClip(FullClip());
-  const std::uint32_t b = builder.AddClip(FullClip());
-  const std::uint32_t c = builder.AddClip(Region(IntRect{0, 0, 50, 50}));
-  builder.DrawImage(a, 9, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
-  builder.DrawImage(a, 4, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
-  builder.DrawImage(a, 9, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
-  builder.DrawGlyphRun(a, {5, 10, glyph, position, {}, {}}, {0, 0}, kRed);
-  builder.DrawGlyphRun(a, {5, 10, glyph, position, {}, {}}, {0, 0}, kRed);
-  builder.DrawList(a, child, {0, 0});
-  builder.DrawList(c, child, {1, 1});
-  const DisplayListRef list = builder.Finish();
+  const std::uint32_t a = builder.add_clip(full_clip());
+  const std::uint32_t b = builder.add_clip(full_clip());
+  const std::uint32_t c = builder.add_clip(Region(IntRect{0, 0, 50, 50}));
+  builder.draw_image(a, 9, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
+  builder.draw_image(a, 4, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
+  builder.draw_image(a, 9, {0, 0, 1, 1}, {0, 0, 1, 1}, 1);
+  builder.draw_glyph_run(a, {5, 10, glyph, position, {}, {}}, {0, 0}, red);
+  builder.draw_glyph_run(a, {5, 10, glyph, position, {}, {}}, {0, 0}, red);
+  builder.draw_list(a, child, {0, 0});
+  builder.draw_list(c, child, {1, 1});
+  const DisplayListRef list = builder.finish();
 
   // Then
   EXPECT_EQ(a, b);
   EXPECT_NE(a, c);
-  EXPECT_EQ(list->ClipCount(), 2u);
-  EXPECT_EQ(list->Clip(c).size(), 1u);
-  EXPECT_TRUE(list->Clip(99).empty());
+  EXPECT_EQ(list->clip_count(), 2u);
+  EXPECT_EQ(list->clip(c).size(), 1u);
+  EXPECT_TRUE(list->clip(99).empty());
   EXPECT_EQ(
-      std::vector<ImageHandle>(list->Images().begin(), list->Images().end()),
+      std::vector<ImageHandle>(list->images().begin(), list->images().end()),
       (std::vector<ImageHandle>{9, 4}));
-  EXPECT_EQ(list->Fonts().size(), 1u);
-  EXPECT_EQ(list->Children().size(), 1u);
+  EXPECT_EQ(list->fonts().size(), 1u);
+  EXPECT_EQ(list->children().size(), 1u);
 }
 
 TEST(DisplayListTest, SerializationRoundTrips) {
-  // What is tested: Serialize() and Deserialize() of a list with every
+  // What is tested: serialize() and deserialize() of a list with every
   // operation, two clips and a nested list.
   // Success criteria: Deserializing succeeds, serializing the result gives
   // the same bytes, and the operations and the child list are intact.
@@ -204,22 +205,22 @@ TEST(DisplayListTest, SerializationRoundTrips) {
   // snapshots (specification 11.3); it must be lossless and canonical.
   //
   // Given
-  const std::vector<std::byte> bytes = EveryOperationBytes();
+  const std::vector<std::byte> bytes = every_operation_bytes();
 
   // When
-  const auto restored = DisplayList::Deserialize(bytes);
+  const auto restored = DisplayList::deserialize(bytes);
 
   // Then
   ASSERT_TRUE(restored.has_value()) << restored.error().message;
-  EXPECT_EQ((*restored)->Serialize(), bytes);
-  EXPECT_EQ(Codes(**restored), Codes(*EveryOperation()));
-  ASSERT_EQ((*restored)->Children().size(), 1u);
-  EXPECT_EQ((*restored)->Children()[0]->OpCount(), 1u);
-  EXPECT_EQ((*restored)->Clip(1).size(), 4u);
+  EXPECT_EQ((*restored)->serialize(), bytes);
+  EXPECT_EQ(codes_of(**restored), codes_of(*every_operation()));
+  ASSERT_EQ((*restored)->children().size(), 1u);
+  EXPECT_EQ((*restored)->children()[0]->op_count(), 1u);
+  EXPECT_EQ((*restored)->clip(1).size(), 4u);
 }
 
 TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
-  // What is tested: Deserialize() with every truncation of a valid list, a
+  // What is tested: deserialize() with every truncation of a valid list, a
   // trailing byte, and with single fields made invalid: magic, version, a
   // NaN coordinate, a clip index, an image list.
   // Success criteria: Every case fails with ErrorCode::BadData.
@@ -227,9 +228,9 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
   // rendering); damaged input must be rejected before a backend sees it.
   //
   // Given
-  const std::vector<std::byte> bytes = EveryOperationBytes();
+  const std::vector<std::byte> bytes = every_operation_bytes();
   const auto rejected = [](std::vector<std::byte> data) {
-    const auto result = DisplayList::Deserialize(data);
+    const auto result = DisplayList::deserialize(data);
     return !result.has_value() &&
            result.error().code == ngui::ErrorCode::BadData;
   };
@@ -241,8 +242,8 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
   // The first operation starts behind the header (48 bytes) and the two
   // clips (4 + 16 and 4 + 4 * 16 bytes of rectangles, each with 4 bytes of
   // rounded rectangles, none); its record behind its header.
-  const std::size_t firstOp = 48 + 24 + 72;
-  const std::size_t firstRect = firstOp + kOpHeaderSize;
+  const std::size_t first_op = 48 + 24 + 72;
+  const std::size_t first_rect = first_op + op_header_size;
 
   // When / Then
   for (std::size_t length = 0; length < bytes.size(); length++) {
@@ -257,40 +258,40 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
   EXPECT_TRUE(rejected(patched(4, std::uint16_t{1})));
   EXPECT_TRUE(rejected(patched(4, std::uint16_t{3})));
   EXPECT_TRUE(
-      rejected(patched(firstRect, std::numeric_limits<float>::quiet_NaN())));
-  EXPECT_TRUE(rejected(patched(firstOp + 8, std::uint32_t{2})));
+      rejected(patched(first_rect, std::numeric_limits<float>::quiet_NaN())));
+  EXPECT_TRUE(rejected(patched(first_op + 8, std::uint32_t{2})));
   EXPECT_TRUE(rejected(patched(36, std::uint32_t{0})));
-  EXPECT_EQ(patched(firstOp, std::uint16_t{1}), bytes);
+  EXPECT_EQ(patched(first_op, std::uint16_t{1}), bytes);
 }
 
 TEST(DisplayListTest, UnknownOpcodesAreKept) {
   // What is tested: A serialized list with an operation whose opcode this
   // version does not know.
-  // Success criteria: Deserialize() accepts it, the iterator yields it with
-  // its payload, and Serialize() writes it back unchanged.
+  // Success criteria: deserialize() accepts it, the iterator yields it with
+  // its payload, and serialize() writes it back unchanged.
   // Why it matters: Specification 11.2 requires skipping unknown opcodes
   // (for instance from the extended profile) by their size, not rejecting
   // the list.
   //
   // Given
-  DisplayListBuilder builder({0, 0, 10, 10});
-  const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 10, 10}));
-  builder.StrokeArc(clip, {0, 0, 10, 10}, 0, 90, Paint{});
-  std::vector<std::byte> bytes = builder.Finish()->Serialize();
-  // The StrokeArc operation starts behind the header and the clip (its
+  details::DisplayListBuilder builder({0, 0, 10, 10});
+  const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 10, 10}));
+  builder.stroke_arc(clip, {0, 0, 10, 10}, 0, 90, Paint{});
+  std::vector<std::byte> bytes = builder.finish()->serialize();
+  // The stroke_arc operation starts behind the header and the clip (its
   // rectangle and no rounded rectangles).
   const std::uint16_t unknown = 999;
   std::memcpy(bytes.data() + 48 + 24, &unknown, sizeof(unknown));
 
   // When
-  const auto list = DisplayList::Deserialize(bytes);
+  const auto list = DisplayList::deserialize(bytes);
 
   // Then
   ASSERT_TRUE(list.has_value()) << list.error().message;
-  const Op op = *(*list)->Ops().begin();
-  EXPECT_EQ(static_cast<std::uint16_t>(op.Code()), 999u);
-  EXPECT_EQ(op.Payload().size(), sizeof(ArcRecord));
-  EXPECT_EQ((*list)->Serialize(), bytes);
+  const Op op = *(*list)->ops().begin();
+  EXPECT_EQ(static_cast<std::uint16_t>(op.code()), 999u);
+  EXPECT_EQ(op.payload().size(), sizeof(ArcRecord));
+  EXPECT_EQ((*list)->serialize(), bytes);
 }
 
 TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
@@ -306,68 +307,68 @@ TEST(DisplayListTest, GlyphRunsKeepTheirTurnAndBold) {
   // survive the binary form (remote rendering, files).
   //
   // Given
-  DisplayListBuilder builder({0, 0, 10, 10});
-  const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 10, 10}));
+  details::DisplayListBuilder builder({0, 0, 10, 10});
+  const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 10, 10}));
   const std::array<std::uint32_t, 1> glyph = {3};
   const std::array<Point, 1> position = {Point{0, 0}};
   for (const float bold : {1.53f, 2000.0f, 0.0f}) {
-    builder.DrawGlyphRun(clip, {1, 10, glyph, position, {}, {}, bold}, {5, 5},
-                         kRed, QuarterTurn::Half);
+    builder.draw_glyph_run(clip, {1, 10, glyph, position, {}, {}, bold}, {5, 5},
+                           red, QuarterTurn::half);
   }
-  const std::vector<std::byte> bytes = builder.Finish()->Serialize();
+  const std::vector<std::byte> bytes = builder.finish()->serialize();
 
   // When
-  const auto list = DisplayList::Deserialize(bytes);
+  const auto list = DisplayList::deserialize(bytes);
 
   // Then
   ASSERT_TRUE(list.has_value()) << list.error().message;
   std::vector<Op> ops;
-  for (const Op op : (*list)->Ops()) {
+  for (const Op op : (*list)->ops()) {
     ops.push_back(op);
   }
   ASSERT_EQ(ops.size(), 3u);
   for (const Op& op : ops) {
-    EXPECT_EQ(op.Turn(), QuarterTurn::Half);
+    EXPECT_EQ(op.turn(), QuarterTurn::half);
   }
-  EXPECT_EQ(ops[0].FalseBoldWidth(), 1.5f);
-  EXPECT_EQ(ops[1].FalseBoldWidth(), 1023.9375f);
-  EXPECT_EQ(ops[2].FalseBoldWidth(), 0.0f);
-  EXPECT_EQ((*list)->Serialize(), bytes);
+  EXPECT_EQ(ops[0].false_bold_width(), 1.5f);
+  EXPECT_EQ(ops[1].false_bold_width(), 1023.9375f);
+  EXPECT_EQ(ops[2].false_bold_width(), 0.0f);
+  EXPECT_EQ((*list)->serialize(), bytes);
 }
 
 TEST(DisplayListTest, NestingDepthIsLimited) {
-  // What is tested: Deserialize() of lists nested kMaxDepth and
-  // kMaxDepth + 1 levels deep.
+  // What is tested: deserialize() of lists nested max_depth and
+  // max_depth + 1 levels deep.
   // Success criteria: The first is accepted, the second rejected.
   // Why it matters: Deserialization recurses into child lists; without a
   // limit a crafted input could exhaust the stack.
   //
   // Given
   const auto nested = [](int levels) {
-    DisplayListBuilder leaf({0, 0, 1, 1});
-    DisplayListRef list = leaf.Finish();
+    details::DisplayListBuilder leaf({0, 0, 1, 1});
+    DisplayListRef list = leaf.finish();
     for (int i = 0; i < levels; i++) {
-      DisplayListBuilder builder({0, 0, 1, 1});
-      const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 1, 1}));
-      builder.DrawList(clip, list, {0, 0});
-      list = builder.Finish();
+      details::DisplayListBuilder builder({0, 0, 1, 1});
+      const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 1, 1}));
+      builder.draw_list(clip, list, {0, 0});
+      list = builder.finish();
     }
-    return list->Serialize();
+    return list->serialize();
   };
 
   // When / Then
   EXPECT_TRUE(
-      DisplayList::Deserialize(nested(DisplayList::kMaxDepth)).has_value());
+      DisplayList::deserialize(nested(DisplayList::max_depth)).has_value());
   EXPECT_FALSE(
-      DisplayList::Deserialize(nested(DisplayList::kMaxDepth + 1)).has_value());
+      DisplayList::deserialize(nested(DisplayList::max_depth + 1)).has_value());
 }
 
 TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn) {
-  // What is tested: Deserialize() of a list drawing a child of 1023
-  // operations 1024 and 1025 times, and of lists nested kMaxDepth levels
+  // What is tested: deserialize() of a list drawing a child of 1023
+  // operations 1024 and 1025 times, and of lists nested max_depth levels
   // deep that each draw their child twice.
   // Success criteria: 1024 draws of the child are 1024 + 1024 · 1023 =
-  // 2^20 = kMaxDrawnOpCount operations and accepted; 1025 draws are
+  // 2^20 = max_drawn_op_count operations and accepted; 1025 draws are
   // rejected. The nested lists, a few kilobytes that would draw 2^65
   // operations, are rejected.
   // Why it matters: A child list may be drawn more than once, and the
@@ -376,53 +377,53 @@ TEST(DisplayListTest, ChildListsCountAsOftenAsTheyAreDrawn) {
   // would keep them busy for ever.
   //
   // Given
-  const auto clip = [](DisplayListBuilder& builder) {
-    return builder.AddClip(Region(IntRect{0, 0, 1, 1}));
+  const auto clip = [](details::DisplayListBuilder& builder) {
+    return builder.add_clip(Region(IntRect{0, 0, 1, 1}));
   };
-  DisplayListBuilder leafBuilder({0, 0, 1, 1});
-  const std::uint32_t leafClip = clip(leafBuilder);
+  details::DisplayListBuilder leaf_builder({0, 0, 1, 1});
+  const std::uint32_t leaf_clip = clip(leaf_builder);
   for (int i = 0; i < 1023; i++) {
-    leafBuilder.FillRect(leafClip, {0, 0, 1, 1}, Paint{.color = kRed});
+    leaf_builder.fill_rect(leaf_clip, {0, 0, 1, 1}, Paint{.color = red});
   }
-  const DisplayListRef leaf = leafBuilder.Finish();
+  const DisplayListRef leaf = leaf_builder.finish();
   const auto drawing = [&](int times) {
-    DisplayListBuilder builder({0, 0, 1, 1});
-    const std::uint32_t parentClip = clip(builder);
+    details::DisplayListBuilder builder({0, 0, 1, 1});
+    const std::uint32_t parent_clip = clip(builder);
     for (int i = 0; i < times; i++) {
-      builder.DrawList(parentClip, leaf, {0, 0});
+      builder.draw_list(parent_clip, leaf, {0, 0});
     }
-    return builder.Finish()->Serialize();
+    return builder.finish()->serialize();
   };
-  DisplayListBuilder dotBuilder({0, 0, 1, 1});
-  dotBuilder.FillRect(clip(dotBuilder), {0, 0, 1, 1}, Paint{.color = kRed});
-  DisplayListRef doubling = dotBuilder.Finish();
-  for (int level = 0; level < DisplayList::kMaxDepth; level++) {
-    DisplayListBuilder builder({0, 0, 1, 1});
-    const std::uint32_t levelClip = clip(builder);
-    builder.DrawList(levelClip, doubling, {0, 0});
-    builder.DrawList(levelClip, doubling, {0, 0});
-    doubling = builder.Finish();
+  details::DisplayListBuilder dot_builder({0, 0, 1, 1});
+  dot_builder.fill_rect(clip(dot_builder), {0, 0, 1, 1}, Paint{.color = red});
+  DisplayListRef doubling = dot_builder.finish();
+  for (int level = 0; level < DisplayList::max_depth; level++) {
+    details::DisplayListBuilder builder({0, 0, 1, 1});
+    const std::uint32_t level_clip = clip(builder);
+    builder.draw_list(level_clip, doubling, {0, 0});
+    builder.draw_list(level_clip, doubling, {0, 0});
+    doubling = builder.finish();
   }
-  const std::vector<std::byte> doublingBytes = doubling->Serialize();
+  const std::vector<std::byte> doubling_bytes = doubling->serialize();
 
   // When
-  const auto limit = DisplayList::Deserialize(drawing(1024));
-  const auto beyond = DisplayList::Deserialize(drawing(1025));
-  const auto doubled = DisplayList::Deserialize(doublingBytes);
+  const auto limit = DisplayList::deserialize(drawing(1024));
+  const auto beyond = DisplayList::deserialize(drawing(1025));
+  const auto doubled = DisplayList::deserialize(doubling_bytes);
 
   // Then
-  EXPECT_EQ(DisplayList::kMaxDrawnOpCount, 1024u + 1024u * 1023u);
+  EXPECT_EQ(DisplayList::max_drawn_op_count, 1024u + 1024u * 1023u);
   ASSERT_TRUE(limit.has_value()) << limit.error().message;
-  EXPECT_EQ((*limit)->OpCount(), 1024u);
+  EXPECT_EQ((*limit)->op_count(), 1024u);
   ASSERT_FALSE(beyond.has_value());
   EXPECT_EQ(beyond.error().code, ngui::ErrorCode::BadData);
-  EXPECT_LT(doublingBytes.size(), 10000u);
+  EXPECT_LT(doubling_bytes.size(), 10000u);
   ASSERT_FALSE(doubled.has_value());
   EXPECT_EQ(doubled.error().code, ngui::ErrorCode::BadData);
 }
 
 TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
-  // What is tested: Deserialize() of a list drawing 1023 and 1024 times a
+  // What is tested: deserialize() of a list drawing 1023 and 1024 times a
   // child that draws 1024 lines in one operation, the same with a child
   // that fills one rectangle in a clip of 1024 rectangles, and of 18
   // lists nested in each other that each draw their child twice, around a
@@ -437,69 +438,69 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
   // from outside make them draw 21 million lines.
   //
   // Given
-  std::vector<Line> manyLines;
+  std::vector<Line> many_lines;
   for (int i = 0; i < 1024; i++) {
     const float y = static_cast<float>(i);
-    manyLines.push_back({{0, y}, {1, y}, kRed});
+    many_lines.push_back({{0, y}, {1, y}, red});
   }
-  DisplayListBuilder linesBuilder({0, 0, 1, 1});
-  linesBuilder.DrawLines(linesBuilder.AddClip(Region(IntRect{0, 0, 1, 1})),
-                         manyLines, 1, Paint::Cap::Butt);
-  const DisplayListRef lines = linesBuilder.Finish();
+  details::DisplayListBuilder lines_builder({0, 0, 1, 1});
+  lines_builder.draw_lines(lines_builder.add_clip(Region(IntRect{0, 0, 1, 1})),
+                           many_lines, 1, Paint::Cap::butt);
+  const DisplayListRef lines = lines_builder.finish();
 
   Region bands;
   for (int i = 0; i < 1024; i++) {
-    bands.Include(IntRect{0, 2 * i, 1, 2 * i + 1});
+    bands.include(IntRect{0, 2 * i, 1, 2 * i + 1});
   }
-  DisplayListBuilder clippedBuilder({0, 0, 1, 2048});
-  clippedBuilder.FillRect(clippedBuilder.AddClip(bands), {0, 0, 1, 2048},
-                          Paint{.color = kRed});
-  const DisplayListRef clipped = clippedBuilder.Finish();
+  details::DisplayListBuilder clipped_builder({0, 0, 1, 2048});
+  clipped_builder.fill_rect(clipped_builder.add_clip(bands), {0, 0, 1, 2048},
+                            Paint{.color = red});
+  const DisplayListRef clipped = clipped_builder.finish();
 
   const auto drawing = [](const DisplayListRef& child, int times) {
-    DisplayListBuilder builder({0, 0, 1, 1});
-    const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 1, 1}));
+    details::DisplayListBuilder builder({0, 0, 1, 1});
+    const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 1, 1}));
     for (int i = 0; i < times; i++) {
-      builder.DrawList(clip, child, {0, 0});
+      builder.draw_list(clip, child, {0, 0});
     }
-    return builder.Finish()->Serialize();
+    return builder.finish()->serialize();
   };
 
-  DisplayListBuilder leafBuilder({0, 0, 1, 1});
-  leafBuilder.DrawLines(leafBuilder.AddClip(Region(IntRect{0, 0, 1, 1})),
-                        std::span(manyLines).first(80), 1, Paint::Cap::Butt);
-  DisplayListRef doubling = leafBuilder.Finish();
+  details::DisplayListBuilder leaf_builder({0, 0, 1, 1});
+  leaf_builder.draw_lines(leaf_builder.add_clip(Region(IntRect{0, 0, 1, 1})),
+                          std::span(many_lines).first(80), 1, Paint::Cap::butt);
+  DisplayListRef doubling = leaf_builder.finish();
   for (int level = 0; level < 18; level++) {
-    DisplayListBuilder builder({0, 0, 1, 1});
-    const std::uint32_t clip = builder.AddClip(Region(IntRect{0, 0, 1, 1}));
-    builder.DrawList(clip, doubling, {0, 0});
-    builder.DrawList(clip, doubling, {0, 0});
-    doubling = builder.Finish();
+    details::DisplayListBuilder builder({0, 0, 1, 1});
+    const std::uint32_t clip = builder.add_clip(Region(IntRect{0, 0, 1, 1}));
+    builder.draw_list(clip, doubling, {0, 0});
+    builder.draw_list(clip, doubling, {0, 0});
+    doubling = builder.finish();
   }
-  const std::vector<std::byte> doublingBytes = doubling->Serialize();
+  const std::vector<std::byte> doubling_bytes = doubling->serialize();
 
   // When
-  const auto linesLimit = DisplayList::Deserialize(drawing(lines, 1023));
-  const auto linesBeyond = DisplayList::Deserialize(drawing(lines, 1024));
-  const auto clippedLimit = DisplayList::Deserialize(drawing(clipped, 1023));
-  const auto clippedBeyond = DisplayList::Deserialize(drawing(clipped, 1024));
-  const auto doubled = DisplayList::Deserialize(doublingBytes);
+  const auto lines_limit = DisplayList::deserialize(drawing(lines, 1023));
+  const auto lines_beyond = DisplayList::deserialize(drawing(lines, 1024));
+  const auto clipped_limit = DisplayList::deserialize(drawing(clipped, 1023));
+  const auto clipped_beyond = DisplayList::deserialize(drawing(clipped, 1024));
+  const auto doubled = DisplayList::deserialize(doubling_bytes);
 
   // Then
-  EXPECT_EQ(bands.CountRects(), 1024);
-  EXPECT_TRUE(linesLimit.has_value()) << linesLimit.error().message;
-  ASSERT_FALSE(linesBeyond.has_value());
-  EXPECT_EQ(linesBeyond.error().code, ngui::ErrorCode::BadData);
-  EXPECT_TRUE(clippedLimit.has_value()) << clippedLimit.error().message;
-  ASSERT_FALSE(clippedBeyond.has_value());
-  EXPECT_EQ(clippedBeyond.error().code, ngui::ErrorCode::BadData);
-  EXPECT_LT(doublingBytes.size(), 10000u);
+  EXPECT_EQ(bands.count_rects(), 1024);
+  EXPECT_TRUE(lines_limit.has_value()) << lines_limit.error().message;
+  ASSERT_FALSE(lines_beyond.has_value());
+  EXPECT_EQ(lines_beyond.error().code, ngui::ErrorCode::BadData);
+  EXPECT_TRUE(clipped_limit.has_value()) << clipped_limit.error().message;
+  ASSERT_FALSE(clipped_beyond.has_value());
+  EXPECT_EQ(clipped_beyond.error().code, ngui::ErrorCode::BadData);
+  EXPECT_LT(doubling_bytes.size(), 10000u);
   ASSERT_FALSE(doubled.has_value());
   EXPECT_EQ(doubled.error().code, ngui::ErrorCode::BadData);
 }
 
 TEST(DisplayListTest, ManyImagesDeserializeInLinearTime) {
-  // What is tested: Deserialize() of a list of 200 000 DrawImage
+  // What is tested: deserialize() of a list of 200 000 draw_image
   // operations, each of its own image (11 MB), written by hand in the
   // binary form of specification 11.3.
   // Success criteria: It is accepted within 5 seconds (a fraction of a
@@ -509,7 +510,7 @@ TEST(DisplayListTest, ManyImagesDeserializeInLinearTime) {
   // not take time quadratic in their size.
   //
   // Given
-  constexpr std::uint32_t kCount = 200000;
+  constexpr std::uint32_t count = 200000;
   std::vector<std::byte> bytes;
   const auto put = [&bytes](const auto& value) {
     const auto* data = reinterpret_cast<const std::byte*>(&value);
@@ -518,39 +519,39 @@ TEST(DisplayListTest, ManyImagesDeserializeInLinearTime) {
   // header: magic "NGDL", version, reserved, bounds, operations, their
   // bytes, clips, images, fonts, children
   put(std::uint32_t{0x4c44474e});
-  put(DisplayList::kVersion);
+  put(DisplayList::version);
   put(std::uint16_t{0});
   put(Rect{0, 0, 1, 1});
-  put(kCount);
-  put(static_cast<std::uint32_t>(kCount *
-                                 (kOpHeaderSize + sizeof(ImageRecord))));
+  put(count);
+  put(static_cast<std::uint32_t>(count *
+                                 (op_header_size + sizeof(ImageRecord))));
   put(std::uint32_t{1});
-  put(kCount);
+  put(count);
   put(std::uint32_t{0});
   put(std::uint32_t{0});
   // one clip of one rectangle and no rounded ones
   put(std::uint32_t{1});
   put(IntRect{0, 0, 1, 1});
   put(std::uint32_t{0});
-  for (ImageHandle image = 1; image <= kCount; image++) {
-    put(OpCode::DrawImage);
+  for (ImageHandle image = 1; image <= count; image++) {
+    put(OpCode::draw_image);
     put(std::uint16_t{0});
     put(static_cast<std::uint32_t>(sizeof(ImageRecord)));
     put(std::uint32_t{0});
     put(ImageRecord{image, 1.0f, {0, 0, 1, 1}, {0, 0, 1, 1}});
   }
-  for (ImageHandle image = 1; image <= kCount; image++) {
+  for (ImageHandle image = 1; image <= count; image++) {
     put(image);
   }
 
   // When
   const auto start = std::chrono::steady_clock::now();
-  const auto list = DisplayList::Deserialize(bytes);
+  const auto list = DisplayList::deserialize(bytes);
   const auto elapsed = std::chrono::steady_clock::now() - start;
 
   // Then
   ASSERT_TRUE(list.has_value()) << list.error().message;
-  EXPECT_EQ((*list)->Images().size(), kCount);
+  EXPECT_EQ((*list)->images().size(), count);
   EXPECT_LT(elapsed, std::chrono::seconds(5));
 }
 

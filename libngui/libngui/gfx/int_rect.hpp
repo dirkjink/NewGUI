@@ -29,7 +29,7 @@ struct NGUI_EXPORT IntRect {
   std::int32_t x1; /*!< Right edge, exclusive. */
   std::int32_t y1; /*!< Bottom edge, exclusive. */
 
-  static IntRect RoundedFrom(const Rect& rect);
+  static IntRect rounded_from(const Rect& rect);
   /*!< Every edge of \a rect rounded with `floor(v + 0.5)`
        (specification 7), clamped to ±2^30 so that widths do
        not overflow; a rectangle with a NaN edge gives the
@@ -38,37 +38,37 @@ struct NGUI_EXPORT IntRect {
   constexpr bool operator==(const IntRect& other) const = default;
   /*!< Exact comparison of all four edges. */
 
-  constexpr std::int32_t Width() const;
+  constexpr std::int32_t width() const;
   /*!< `x1 - x0`; zero or negative if empty. */
-  constexpr std::int32_t Height() const;
+  constexpr std::int32_t height() const;
   /*!< `y1 - y0`; zero or negative if empty. */
-  constexpr bool IsEmpty() const;
+  constexpr bool is_empty() const;
   /*!< Covers no pixel: `!(x0 < x1 && y0 < y1)`. */
-  constexpr Rect ToRect() const;
+  constexpr Rect to_rect() const;
   /*!< The same rectangle in float coordinates. */
 };
 
-inline IntRect IntRect::RoundedFrom(const Rect& rect) {
+inline IntRect IntRect::rounded_from(const Rect& rect) {
   if (std::isnan(rect.x0) || std::isnan(rect.y0) || std::isnan(rect.x1) ||
       std::isnan(rect.y1)) {
     return {0, 0, 0, 0};
   }
 
-  static constexpr float kLimit = static_cast<float>(1 << 30);
+  static constexpr float limit = static_cast<float>(1 << 30);
   const auto round = [](float value) {
     return static_cast<std::int32_t>(
-        std::clamp(std::floor(value + 0.5f), -kLimit, kLimit));
+        std::clamp(std::floor(value + 0.5f), -limit, limit));
   };
   return {round(rect.x0), round(rect.y0), round(rect.x1), round(rect.y1)};
 }
 
-constexpr std::int32_t IntRect::Width() const { return x1 - x0; }
+constexpr std::int32_t IntRect::width() const { return x1 - x0; }
 
-constexpr std::int32_t IntRect::Height() const { return y1 - y0; }
+constexpr std::int32_t IntRect::height() const { return y1 - y0; }
 
-constexpr bool IntRect::IsEmpty() const { return !(x0 < x1 && y0 < y1); }
+constexpr bool IntRect::is_empty() const { return !(x0 < x1 && y0 < y1); }
 
-constexpr Rect IntRect::ToRect() const {
+constexpr Rect IntRect::to_rect() const {
   return {static_cast<float>(x0), static_cast<float>(y0),
           static_cast<float>(x1), static_cast<float>(y1)};
 }

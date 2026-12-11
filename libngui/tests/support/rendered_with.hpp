@@ -19,12 +19,12 @@
 
 namespace ngui::test {
 
-using gfx::CpuPixels;
 using gfx::DisplayListRef;
-using gfx::PixelFormat;
 using gfx::Point;
 using gfx::Size;
-using gfx::SurfaceRef;
+using gfx::extension::CpuPixels;
+using gfx::extension::PixelFormat;
+using gfx::extension::SurfaceRef;
 
 struct Rgba {
   int r;
@@ -57,30 +57,30 @@ class RenderedWith {
 
  private:
   BackendT fBackend;
-  SurfaceRef fSurface;
+  gfx::extension::SurfaceRef fSurface;
 };
 
 template <typename BackendT>
 RenderedWith<BackendT>::RenderedWith(const DisplayListRef& list, Size device,
                                      float scale, Point offset,
                                      std::span<const text::FontFile> fonts)
-    : fSurface(fBackend.CreateOffscreenSurface(device, scale)) {
+    : fSurface(fBackend.create_offscreen_surface(device, scale)) {
   for (const text::FontFile& font : fonts) {
-    (void)fBackend.AddFont(font.id, font.data, font.face_index);
+    (void)fBackend.add_font(font.id, font.data, font.face_index);
   }
-  fBackend.BeginFrame(*fSurface, {1, 1, 1, 1});
-  fBackend.Render(*list, offset);
-  fBackend.EndFrame(*fSurface);
+  fBackend.begin_frame(*fSurface, {1, 1, 1, 1});
+  fBackend.render(*list, offset);
+  fBackend.end_frame(*fSurface);
 }
 
 template <typename BackendT>
 Rgba RenderedWith<BackendT>::At(int x, int y) const {
-  const CpuPixels pixels = *fSurface->Pixels();
+  const gfx::extension::CpuPixels pixels = *fSurface->pixels();
   const std::byte* p = pixels.bytes.data() +
                        static_cast<std::size_t>(y) * pixels.stride +
                        static_cast<std::size_t>(x) * 4;
   const auto byte = [&](int i) { return static_cast<int>(p[i]); };
-  return pixels.format == PixelFormat::Bgra8Premul
+  return pixels.format == gfx::extension::PixelFormat::bgra8_premul
              ? Rgba{byte(2), byte(1), byte(0), byte(3)}
              : Rgba{byte(0), byte(1), byte(2), byte(3)};
 }

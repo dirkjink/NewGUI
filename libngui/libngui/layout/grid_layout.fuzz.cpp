@@ -106,7 +106,7 @@ NGUI_FUZZ_TARGET(GridLayout) {
     const bool fits = size.w >= min.w && size.h >= min.h;
     for (std::size_t i = 0; i < views.size(); i++) {
       const gfx::Rect frame = views[i]->Frame();
-      NGUI_FUZZ_CHECK(frame.Width() >= 0 && frame.Height() >= 0);
+      NGUI_FUZZ_CHECK(frame.width() >= 0 && frame.height() >= 0);
       if (fits) {
         NGUI_FUZZ_CHECK(frame.x0 >= 0 && frame.y0 >= 0);
         NGUI_FUZZ_CHECK(frame.x1 <= size.w && frame.y1 <= size.h);

@@ -22,7 +22,9 @@
 #include <libngui/text/unicode_block.hpp>
 
 namespace ngui {
-class BShape;
+namespace gfx {
+class Shape;
+}
 }  // namespace ngui
 
 namespace ngui::text {
@@ -206,7 +208,7 @@ class NGUI_EXPORT Font {
       std::span<const EscapementDelta> deltas = {}) const;
   /*!< The box of each string's glyphs (with its delta, if
        given). */
-  std::vector<std::unique_ptr<BShape>> get_glyph_shapes(
+  std::vector<std::unique_ptr<gfx::Shape>> get_glyph_shapes(
       std::string_view characters) const;
   /*!< Each character's outline at the size from its
        origin, y down (empty without one). */

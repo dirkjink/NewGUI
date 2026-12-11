@@ -33,7 +33,7 @@ using ngui::test::FixedTextSystem;
 std::string Recorded(const test::LookCall& call, look::ControlStateFlags state,
                      gfx::Rect* left = nullptr) {
   gfx::Canvas canvas({0, 0, 100, 40});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
@@ -42,7 +42,7 @@ std::string Recorded(const test::LookCall& call, look::ControlStateFlags state,
   if (left != nullptr) {
     *left = rect;
   }
-  return gfx::DumpText(*canvas.Finish());
+  return gfx::dump_text(*canvas.finish());
 }
 
 const gfx::Color kPanel =
@@ -220,7 +220,7 @@ TEST(FlatLookTest, ButtonIsFlat) {
   // Given
   const auto look = look::create_flat_look();
   gfx::Canvas canvas({0, 0, 100, 40});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
@@ -230,7 +230,7 @@ TEST(FlatLookTest, ButtonIsFlat) {
   look->draw_button_frame(context, rect, kPanel, kPanel);
   const gfx::Rect frame = rect;
   look->draw_button_background(context, rect, kPanel);
-  const gfx::DisplayListRef list = canvas.Finish();
+  const gfx::DisplayListRef list = canvas.finish();
 
   // Then
   EXPECT_EQ(frame, (gfx::Rect{2, 2, 98, 22}));
@@ -253,7 +253,7 @@ TEST(FlatLookTest, SliderBarColorFollowsTheBase) {
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
             look::tint_color(kPanel, 1.05f));
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(),
-                                   gfx::Color::FromRgba8(40, 40, 40, 255)),
+                                   gfx::Color::from_rgba8(40, 40, 40, 255)),
             look::tint_color(kPanel, 0.95f));
 }
 

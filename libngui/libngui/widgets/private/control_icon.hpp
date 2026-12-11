@@ -22,21 +22,21 @@ namespace ngui::detail {
 class ControlIcon {
  public:
   // The bitmaps made from \a bitmap as \a flags say (Haiku's SetTo()).
-  std::expected<void, Error> SetTo(const BBitmap& bitmap, BIconFlags flags);
-  // One bitmap, a copy of \a bitmap in RGBA32 (nullptr: none).
-  std::expected<void, Error> SetBitmap(const BBitmap* bitmap, BIconState which,
-                                       bool disabled);
-  const BBitmap* Bitmap(BIconState which, bool disabled) const;
+  std::expected<void, Error> SetTo(const gfx::Bitmap& bitmap, BIconFlags flags);
+  // One bitmap, a copy of \a bitmap in rgba32 (nullptr: none).
+  std::expected<void, Error> SetBitmap(const gfx::Bitmap* bitmap,
+                                       BIconState which, bool disabled);
+  const gfx::Bitmap* Bitmap(BIconState which, bool disabled) const;
   // Whether it has no bitmap at all.
   bool IsEmpty() const;
 
  private:
-  std::unique_ptr<BBitmap>& _Slot(BIconState which, bool disabled);
-  std::expected<void, Error> _MakeBitmaps(const BBitmap& bitmap,
+  std::unique_ptr<gfx::Bitmap>& _Slot(BIconState which, bool disabled);
+  std::expected<void, Error> _MakeBitmaps(const gfx::Bitmap& bitmap,
                                           BIconFlags flags);
 
-  std::array<std::unique_ptr<BBitmap>, 3> fEnabled;
-  std::array<std::unique_ptr<BBitmap>, 3> fDisabled;
+  std::array<std::unique_ptr<gfx::Bitmap>, 3> fEnabled;
+  std::array<std::unique_ptr<gfx::Bitmap>, 3> fDisabled;
 };
 
 }  // namespace ngui::detail

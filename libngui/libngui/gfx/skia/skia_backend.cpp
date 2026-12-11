@@ -55,127 +55,126 @@ namespace ngui::gfx {
 
 namespace {
 
-// Nesting depth of DrawList beyond which children are not drawn; lists from
-// the Canvas can be nested deeper than Deserialize() allows.
-constexpr int kMaxListDepth = 256;
+// Nesting depth of draw_list beyond which children are not drawn; lists from
+// the Canvas can be nested deeper than deserialize() allows.
+constexpr int max_list_depth = 256;
 
 // A raster surface, or with a context a GPU surface over the default
 // framebuffer of an OpenGL context (phase G).
-class SkiaSurface : public Surface {
+class SkiaSurface : public extension::Surface {
  public:
   SkiaSurface(sk_sp<SkSurface> surface, float scale);
   ~SkiaSurface() override;
 
-  Size DeviceSize() const override;
-  float Scale() const override;
-  SurfaceKind Kind() const override;
-  std::optional<CpuPixels> Pixels() const override;
+  Size device_size() const override;
+  float scale() const override;
+  extension::SurfaceKind kind() const override;
+  std::optional<extension::CpuPixels> pixels() const override;
   // A GPU surface's pixels are read back.
 
   // where a frame draws: the surface, or for a GPU surface that
   // blends in linear light the target it is copied from
-  SkCanvas* Canvas() const;
+  SkCanvas* canvas() const;
 
-  sk_sp<SkSurface> fSurface;
-  float fScale;
-  // Blending::Linear: kSRGBA_8888 in linear sRGB (specification
-  // 24.1); for a GPU surface in fTarget
-  bool fLinear = false;
+  sk_sp<SkSurface> surface;
+  float surface_scale;
+  // Blending::linear: kSRGBA_8888 in linear sRGB (specification
+  // 24.1); for a GPU surface in target
+  bool linear = false;
 #if defined(SK_GL)
-  sk_sp<GrDirectContext> fContext;
-  sk_sp<SkSurface> fTarget;
+  sk_sp<GrDirectContext> context;
+  sk_sp<SkSurface> target;
 #endif
-  mutable std::vector<std::byte> fReadback;
+  mutable std::vector<std::byte> readback;
 };
 
 SkiaSurface::SkiaSurface(sk_sp<SkSurface> surface, float scale)
-    : fSurface(std::move(surface)), fScale(scale) {}
+    : surface(std::move(surface)), surface_scale(scale) {}
 
 SkiaSurface::~SkiaSurface() {
   // the surface before its context, which frees the GPU objects (the
   // OpenGL context is current, as when it was made)
-  fSurface.reset();
+  surface.reset();
 #if defined(SK_GL)
-  fContext.reset();
+  context.reset();
 #endif
 }
 
-Size SkiaSurface::DeviceSize() const {
-  if (fSurface == nullptr) {
+Size SkiaSurface::device_size() const {
+  if (surface == nullptr) {
     return {0, 0};
   }
-  return {static_cast<float>(fSurface->width()),
-          static_cast<float>(fSurface->height())};
+  return {static_cast<float>(surface->width()),
+          static_cast<float>(surface->height())};
 }
 
-float SkiaSurface::Scale() const { return fScale; }
+float SkiaSurface::scale() const { return surface_scale; }
 
-SkCanvas* SkiaSurface::Canvas() const {
+SkCanvas* SkiaSurface::canvas() const {
 #if defined(SK_GL)
-  if (fTarget != nullptr) {
-    return fTarget->getCanvas();
+  if (target != nullptr) {
+    return target->getCanvas();
   }
 #endif
-  return fSurface->getCanvas();
+  return surface->getCanvas();
 }
 
-SurfaceKind SkiaSurface::Kind() const {
+extension::SurfaceKind SkiaSurface::kind() const {
 #if defined(SK_GL)
-  if (fContext != nullptr) {
-    return SurfaceKind::Gpu;
+  if (context != nullptr) {
+    return extension::SurfaceKind::gpu;
   }
 #endif
-  return SurfaceKind::CpuRaster;
+  return extension::SurfaceKind::cpu_raster;
 }
 
-std::optional<CpuPixels> SkiaSurface::Pixels() const {
+std::optional<extension::CpuPixels> SkiaSurface::pixels() const {
 #if defined(SK_GL)
-  if (fContext != nullptr) {
-    if (fSurface == nullptr) {
+  if (context != nullptr) {
+    if (surface == nullptr) {
       return std::nullopt;
     }
     // read back from the GPU, top row first
     const SkImageInfo info =
-        SkImageInfo::MakeN32Premul(fSurface->width(), fSurface->height());
-    fReadback.resize(info.computeMinByteSize());
-    if (!fSurface->readPixels(info, fReadback.data(), info.minRowBytes(), 0,
-                              0)) {
+        SkImageInfo::MakeN32Premul(surface->width(), surface->height());
+    readback.resize(info.computeMinByteSize());
+    if (!surface->readPixels(info, readback.data(), info.minRowBytes(), 0, 0)) {
       return std::nullopt;
     }
-    return CpuPixels{info.width(), info.height(), info.minRowBytes(),
-                     info.colorType() == kBGRA_8888_SkColorType
-                         ? PixelFormat::Bgra8Premul
-                         : PixelFormat::Rgba8Premul,
-                     fReadback};
+    return extension::CpuPixels{info.width(), info.height(), info.minRowBytes(),
+                                info.colorType() == kBGRA_8888_SkColorType
+                                    ? extension::PixelFormat::bgra8_premul
+                                    : extension::PixelFormat::rgba8_premul,
+                                readback};
   }
 #endif
-  if (fSurface == nullptr) {
+  if (surface == nullptr) {
     return std::nullopt;
   }
-  if (fLinear) {
+  if (linear) {
     // to the CPU presenter's format: premultiplied in the sRGB-encoded
     // values, where the surface premultiplies in linear light
     const SkImageInfo info = SkImageInfo::MakeN32Premul(
-        fSurface->width(), fSurface->height(), SkColorSpace::MakeSRGB());
-    fReadback.resize(info.computeMinByteSize());
-    if (!fSurface->readPixels(info, fReadback.data(), info.minRowBytes(), 0,
-                              0)) {
+        surface->width(), surface->height(), SkColorSpace::MakeSRGB());
+    readback.resize(info.computeMinByteSize());
+    if (!surface->readPixels(info, readback.data(), info.minRowBytes(), 0, 0)) {
       return std::nullopt;
     }
-    return CpuPixels{info.width(), info.height(), info.minRowBytes(),
-                     info.colorType() == kBGRA_8888_SkColorType
-                         ? PixelFormat::Bgra8Premul
-                         : PixelFormat::Rgba8Premul,
-                     fReadback};
+    return extension::CpuPixels{info.width(), info.height(), info.minRowBytes(),
+                                info.colorType() == kBGRA_8888_SkColorType
+                                    ? extension::PixelFormat::bgra8_premul
+                                    : extension::PixelFormat::rgba8_premul,
+                                readback};
   }
   SkPixmap pixmap;
-  if (!fSurface->peekPixels(&pixmap)) {
+  if (!surface->peekPixels(&pixmap)) {
     return std::nullopt;
   }
-  const PixelFormat format = pixmap.colorType() == kBGRA_8888_SkColorType
-                                 ? PixelFormat::Bgra8Premul
-                                 : PixelFormat::Rgba8Premul;
-  return CpuPixels{
+  const extension::PixelFormat format =
+      pixmap.colorType() == kBGRA_8888_SkColorType
+          ? extension::PixelFormat::bgra8_premul
+          : extension::PixelFormat::rgba8_premul;
+  return extension::CpuPixels{
       pixmap.width(),
       pixmap.height(),
       pixmap.rowBytes(),
@@ -186,19 +185,19 @@ std::optional<CpuPixels> SkiaSurface::Pixels() const {
 // The pixels of a surface that blends in linear light (specification
 // 24.1): sRGB-encoded bytes that Skia decodes for blending and encodes
 // again, in linear sRGB, so colors given in sRGB keep their values.
-SkImageInfo _LinearInfo(int width, int height) {
+SkImageInfo linear_info(int width, int height) {
   return SkImageInfo::Make(width, height, kSRGBA_8888_SkColorType,
                            kPremul_SkAlphaType, SkColorSpace::MakeSRGBLinear());
 }
 
-sk_sp<SkSurface> _MakeRaster(Size device, bool linear) {
+sk_sp<SkSurface> make_raster(Size device, bool linear) {
   const int width = static_cast<int>(std::lround(device.w));
   const int height = static_cast<int>(std::lround(device.h));
   if (width <= 0 || height <= 0) {
     return nullptr;
   }
   if (linear) {
-    return SkSurfaces::Raster(_LinearInfo(width, height));
+    return SkSurfaces::Raster(linear_info(width, height));
   }
   // No color space: blending in the encoded space (specification 4.3).
   return SkSurfaces::Raster(SkImageInfo::MakeN32Premul(width, height));
@@ -209,15 +208,15 @@ sk_sp<SkSurface> _MakeRaster(Size device, bool linear) {
 // \a device pixels: RGBA8 with an 8-bit stencil, its origin at the bottom.
 // In sRGB when it shows a target that blends in linear light, so that
 // Skia encodes the target's pixels for it.
-sk_sp<SkSurface> _WrapFramebuffer(GrDirectContext* context, Size device,
+sk_sp<SkSurface> wrap_framebuffer(GrDirectContext* context, Size device,
                                   bool linear) {
   const int width = static_cast<int>(std::lround(device.w));
   const int height = static_cast<int>(std::lround(device.h));
   if (width <= 0 || height <= 0) {
     return nullptr;
   }
-  constexpr GrGLenum kRgba8 = 0x8058;  // GL_RGBA8
-  const GrGLFramebufferInfo framebuffer{0, kRgba8};
+  constexpr GrGLenum rgba8 = 0x8058;  // GL_RGBA8
+  const GrGLFramebufferInfo framebuffer{0, rgba8};
   const GrBackendRenderTarget target =
       GrBackendRenderTargets::MakeGL(width, height, 0, 8, framebuffer);
   const SkSurfaceProps properties;
@@ -229,95 +228,94 @@ sk_sp<SkSurface> _WrapFramebuffer(GrDirectContext* context, Size device,
 
 // Fits the GPU surface \a surface to \a device pixels and the way of
 // blending: the framebuffer wrapped anew, a linear target beside it.
-void _FitGpuSurface(SkiaSurface& surface, Size device, bool linear) {
-  surface.fSurface.reset();
-  surface.fTarget.reset();
-  surface.fSurface = _WrapFramebuffer(surface.fContext.get(), device, linear);
-  surface.fLinear = linear;
-  if (linear && surface.fSurface != nullptr) {
-    surface.fTarget = SkSurfaces::RenderTarget(
-        surface.fContext.get(), skgpu::Budgeted::kYes,
-        _LinearInfo(surface.fSurface->width(), surface.fSurface->height()));
-    // without a linear target on this GPU, Encoded
-    if (surface.fTarget == nullptr) {
-      surface.fSurface =
-          _WrapFramebuffer(surface.fContext.get(), device, false);
-      surface.fLinear = false;
+void fit_gpu_surface(SkiaSurface& surface, Size device, bool linear) {
+  surface.surface.reset();
+  surface.target.reset();
+  surface.surface = wrap_framebuffer(surface.context.get(), device, linear);
+  surface.linear = linear;
+  if (linear && surface.surface != nullptr) {
+    surface.target = SkSurfaces::RenderTarget(
+        surface.context.get(), skgpu::Budgeted::kYes,
+        linear_info(surface.surface->width(), surface.surface->height()));
+    // without a linear target on this GPU, encoded
+    if (surface.target == nullptr) {
+      surface.surface = wrap_framebuffer(surface.context.get(), device, false);
+      surface.linear = false;
     }
   }
 }
 #endif
 
-SkColor4f _Color(const Color& color) {
+SkColor4f to_sk_color(const Color& color) {
   return {color.r, color.g, color.b, color.a};
 }
 
 // Where the logical coordinates of a list end up: shifted by the offset of
-// Render() and of enclosing DrawLists, then scaled (specification 4.2).
+// render() and of enclosing DrawLists, then scaled (specification 4.2).
 struct Transform {
   Point offset;
   float scale;
   bool vector = false;
   // device units mapped by the canvas matrix (PDF)
 
-  SkMatrix Matrix() const;
-  float Device(float logical, float shift) const;
-  SkIRect DeviceRect(const Rect& rect) const;
+  SkMatrix matrix() const;
+  float device(float logical, float shift) const;
+  SkIRect device_rect(const Rect& rect) const;
 };
 
-SkMatrix Transform::Matrix() const {
+SkMatrix Transform::matrix() const {
   return SkMatrix::Scale(scale, scale).preTranslate(offset.x, offset.y);
 }
 
 // Rule A1: an edge rounded to whole device pixels after scaling.
-float Transform::Device(float logical, float shift) const {
+float Transform::device(float logical, float shift) const {
   return std::floor((logical + shift) * scale + 0.5f);
 }
 
 // A device coordinate as an int: lists may hold any finite number, Skia
 // takes coordinates up to about 2^29. NaN, which std::clamp() passes on,
 // becomes 0.
-int _DeviceInt(float device) {
-  constexpr float kLimit = 1 << 29;
+int device_int(float device) {
+  constexpr float limit = 1 << 29;
   if (std::isnan(device)) {
     return 0;
   }
-  return static_cast<int>(std::clamp(device, -kLimit, kLimit));
+  return static_cast<int>(std::clamp(device, -limit, limit));
 }
 
-SkIRect Transform::DeviceRect(const Rect& rect) const {
-  return SkIRect::MakeLTRB(_DeviceInt(Device(rect.x0, offset.x)),
-                           _DeviceInt(Device(rect.y0, offset.y)),
-                           _DeviceInt(Device(rect.x1, offset.x)),
-                           _DeviceInt(Device(rect.y1, offset.y)));
+SkIRect Transform::device_rect(const Rect& rect) const {
+  return SkIRect::MakeLTRB(device_int(device(rect.x0, offset.x)),
+                           device_int(device(rect.y0, offset.y)),
+                           device_int(device(rect.x1, offset.x)),
+                           device_int(device(rect.y1, offset.y)));
 }
 
 // The SkPaint of a recorded paint; with a gradient, its shader maps the
-// logical gradient points through \a shaderMatrix (the transform when
+// logical gradient points through \a shader_matrix (the transform when
 // drawing in device space, none when drawing under the canvas matrix).
-SkPaint _Paint(const PaintRecord& record, const SkMatrix* shaderMatrix) {
+SkPaint to_sk_paint(const PaintRecord& record, const SkMatrix* shader_matrix) {
   SkPaint paint;
-  paint.setColor4f(_Color(record.color), nullptr);
+  paint.setColor4f(to_sk_color(record.color), nullptr);
   paint.setAntiAlias(record.antialias != 0);
-  paint.setStrokeWidth(record.strokeWidth);
-  paint.setStrokeCap(static_cast<Paint::Cap>(record.cap) == Paint::Cap::Round
+  paint.setStrokeWidth(record.stroke_width);
+  paint.setStrokeCap(static_cast<Paint::Cap>(record.cap) == Paint::Cap::round
                          ? SkPaint::kRound_Cap
-                     : static_cast<Paint::Cap>(record.cap) == Paint::Cap::Square
+                     : static_cast<Paint::Cap>(record.cap) == Paint::Cap::square
                          ? SkPaint::kSquare_Cap
                          : SkPaint::kButt_Cap);
   paint.setStrokeJoin(
-      static_cast<Paint::Join>(record.join) == Paint::Join::Round
+      static_cast<Paint::Join>(record.join) == Paint::Join::round
           ? SkPaint::kRound_Join
-      : static_cast<Paint::Join>(record.join) == Paint::Join::Bevel
+      : static_cast<Paint::Join>(record.join) == Paint::Join::bevel
           ? SkPaint::kBevel_Join
           : SkPaint::kMiter_Join);
-  if (record.hasGradient != 0) {
+  if (record.has_gradient != 0) {
     const GradientRecord& gradient = record.gradient;
     const std::uint32_t count = std::min<std::uint32_t>(gradient.count, 4);
     SkColor4f colors[4];
     float positions[4];
     for (std::uint32_t i = 0; i < count; i++) {
-      colors[i] = _Color(gradient.stops[i].color);
+      colors[i] = to_sk_color(gradient.stops[i].color);
       positions[i] = gradient.stops[i].offset;
     }
     const SkPoint points[2] = {{gradient.p0.x, gradient.p0.y},
@@ -331,26 +329,26 @@ SkPaint _Paint(const PaintRecord& record, const SkMatrix* shaderMatrix) {
                            SkTileMode::kClamp),
         interpolation);
     paint.setShader(
-        SkShaders::LinearGradient(points, description, shaderMatrix));
+        SkShaders::LinearGradient(points, description, shader_matrix));
   }
   return paint;
 }
 
-SkRect _Rect(const Rect& rect) {
+SkRect to_sk_rect(const Rect& rect) {
   return SkRect::MakeLTRB(rect.x0, rect.y0, rect.x1, rect.y1);
 }
 
-SkRRect _RRect(const RRect& rrect) {
+SkRRect to_sk_rrect(const RRect& rrect) {
   const SkVector radii[4] = {{rrect.radii.tl, rrect.radii.tl},
                              {rrect.radii.tr, rrect.radii.tr},
                              {rrect.radii.br, rrect.radii.br},
                              {rrect.radii.bl, rrect.radii.bl}};
   SkRRect result;
-  result.setRectRadii(_Rect(rrect.rect), radii);
+  result.setRectRadii(to_sk_rect(rrect.rect), radii);
   return result;
 }
 
-bool _HasRadii(const RRect& rrect) {
+bool has_radii(const RRect& rrect) {
   return rrect.radii.tl > 0 || rrect.radii.tr > 0 || rrect.radii.br > 0 ||
          rrect.radii.bl > 0;
 }
@@ -358,45 +356,45 @@ bool _HasRadii(const RRect& rrect) {
 }  // namespace
 
 struct SkiaBackend::Data {
-  std::mutex imageLock;
+  std::mutex image_lock;
   std::unordered_map<ImageHandle, sk_sp<SkImage>> images;
-  ImageHandle lastImage = 0;
+  ImageHandle last_image = 0;
 
-  std::mutex fontLock;
-  sk_sp<SkFontMgr> fontManager = SkFontMgr_New_Custom_Empty();
+  std::mutex font_lock;
+  sk_sp<SkFontMgr> font_manager = SkFontMgr_New_Custom_Empty();
   std::unordered_map<FontId, sk_sp<SkTypeface>> fonts;
 
   SkiaSurface* frame = nullptr;
-  // SetBlending(): Linear
+  // set_blending(): linear
   bool linear = false;
 
-  void RenderList(SkCanvas* canvas, const DisplayList& list,
-                  const Transform& transform, int depth);
-  void Draw(SkCanvas* canvas, const DisplayList& list, const Op& op,
+  void render_list(SkCanvas* canvas, const DisplayList& list,
+                   const Transform& transform, int depth);
+  void draw(SkCanvas* canvas, const DisplayList& list, const Op& op,
             const Transform& transform, int depth);
 
   // Rule A1: fills a rectangle in device pixels, without
   // antialiasing.
-  void FillDevice(SkCanvas* canvas, const SkIRect& rect, const SkPaint& paint);
-  sk_sp<SkImage> Image(ImageHandle image);
-  sk_sp<SkTypeface> Typeface(FontId font);
+  void fill_device(SkCanvas* canvas, const SkIRect& rect, const SkPaint& paint);
+  sk_sp<SkImage> image_of(ImageHandle image);
+  sk_sp<SkTypeface> typeface_of(FontId font);
   SkiaBackend* owner = nullptr;
 };
 
-void SkiaBackend::Data::RenderList(SkCanvas* canvas, const DisplayList& list,
-                                   const Transform& transform, int depth) {
-  const int listLevel = canvas->getSaveCount();
+void SkiaBackend::Data::render_list(SkCanvas* canvas, const DisplayList& list,
+                                    const Transform& transform, int depth) {
+  const int list_level = canvas->getSaveCount();
   std::uint32_t clip = UINT32_MAX;
-  for (const Op& op : list.Ops()) {
-    if (op.ClipIndex() != clip) {
-      clip = op.ClipIndex();
-      canvas->restoreToCount(listLevel);
+  for (const Op& op : list.ops()) {
+    if (op.clip_index() != clip) {
+      clip = op.clip_index();
+      canvas->restoreToCount(list_level);
       canvas->save();
       // The clip of the list, in device pixels (specification 13.2);
       // intersected with the clips of enclosing lists by save().
       std::vector<SkIRect> rects;
-      for (const IntRect& rect : list.Clip(clip)) {
-        rects.push_back(transform.DeviceRect(rect.ToRect()));
+      for (const IntRect& rect : list.clip(clip)) {
+        rects.push_back(transform.device_rect(rect.to_rect()));
       }
       SkRegion region;
       region.setRects(rects.data(), static_cast<int>(rects.size()));
@@ -405,21 +403,21 @@ void SkiaBackend::Data::RenderList(SkCanvas* canvas, const DisplayList& list,
       } else {
         canvas->clipRegion(region);
       }
-      // its rounded rectangles, anti-aliased (Canvas::ClipRRect())
-      for (const RRect& shape : list.ClipShapes(clip)) {
+      // its rounded rectangles, anti-aliased (Canvas::clip_rrect())
+      for (const RRect& shape : list.clip_shapes(clip)) {
         SkRRect device;
-        if (_RRect(shape).transform(transform.Matrix(), &device)) {
+        if (to_sk_rrect(shape).transform(transform.matrix(), &device)) {
           canvas->clipRRect(device, SkClipOp::kIntersect, true);
         }
       }
     }
-    Draw(canvas, list, op, transform, depth);
+    draw(canvas, list, op, transform, depth);
   }
-  canvas->restoreToCount(listLevel);
+  canvas->restoreToCount(list_level);
 }
 
-void SkiaBackend::Data::FillDevice(SkCanvas* canvas, const SkIRect& rect,
-                                   const SkPaint& paint) {
+void SkiaBackend::Data::fill_device(SkCanvas* canvas, const SkIRect& rect,
+                                    const SkPaint& paint) {
   if (rect.isEmpty()) {
     return;
   }
@@ -429,246 +427,248 @@ void SkiaBackend::Data::FillDevice(SkCanvas* canvas, const SkIRect& rect,
   canvas->drawIRect(rect, device);
 }
 
-void SkiaBackend::Data::Draw(SkCanvas* canvas, const DisplayList& list,
+void SkiaBackend::Data::draw(SkCanvas* canvas, const DisplayList& list,
                              const Op& op, const Transform& transform,
                              int depth) {
-  const SkMatrix matrix = transform.Matrix();
+  const SkMatrix matrix = transform.matrix();
   // Operations under rule A2 draw under the canvas matrix; A1 operations
   // draw in device pixels with the identity matrix.
-  const auto underMatrix = [&](auto draw) {
+  const auto under_matrix = [&](auto draw) {
     canvas->save();
     canvas->concat(matrix);
     draw();
     canvas->restore();
   };
 
-  switch (op.Code()) {
-    case OpCode::FillRect: {
-      const RectRecord& record = op.As<RectRecord>();
-      FillDevice(canvas, transform.DeviceRect(record.rect),
-                 _Paint(record.paint, &matrix));
+  switch (op.code()) {
+    case OpCode::fill_rect: {
+      const RectRecord& record = op.as<RectRecord>();
+      fill_device(canvas, transform.device_rect(record.rect),
+                  to_sk_paint(record.paint, &matrix));
       break;
     }
-    case OpCode::FillRRect: {
-      const RRectRecord& record = op.As<RRectRecord>();
-      if (!_HasRadii(record.rrect)) {
-        FillDevice(canvas, transform.DeviceRect(record.rrect.rect),
-                   _Paint(record.paint, &matrix));
+    case OpCode::fill_rrect: {
+      const RRectRecord& record = op.as<RRectRecord>();
+      if (!has_radii(record.rrect)) {
+        fill_device(canvas, transform.device_rect(record.rrect.rect),
+                    to_sk_paint(record.paint, &matrix));
         break;
       }
-      underMatrix([&] {
-        canvas->drawRRect(_RRect(record.rrect), _Paint(record.paint, nullptr));
+      under_matrix([&] {
+        canvas->drawRRect(to_sk_rrect(record.rrect),
+                          to_sk_paint(record.paint, nullptr));
       });
       break;
     }
-    case OpCode::FillRing: {
-      const RingRecord& record = op.As<RingRecord>();
-      underMatrix([&] {
-        canvas->drawDRRect(_RRect(record.outer), _RRect(record.inner),
-                           _Paint(record.paint, nullptr));
+    case OpCode::fill_ring: {
+      const RingRecord& record = op.as<RingRecord>();
+      under_matrix([&] {
+        canvas->drawDRRect(to_sk_rrect(record.outer), to_sk_rrect(record.inner),
+                           to_sk_paint(record.paint, nullptr));
       });
       break;
     }
-    case OpCode::FillEllipse: {
-      const RectRecord& record = op.As<RectRecord>();
-      underMatrix([&] {
-        canvas->drawOval(_Rect(record.rect), _Paint(record.paint, nullptr));
+    case OpCode::fill_ellipse: {
+      const RectRecord& record = op.as<RectRecord>();
+      under_matrix([&] {
+        canvas->drawOval(to_sk_rect(record.rect),
+                         to_sk_paint(record.paint, nullptr));
       });
       break;
     }
-    case OpCode::FillConvexPolygon:
-    case OpCode::StrokePolyline: {
-      const PointsRecord& record = op.As<PointsRecord>();
-      const std::span<const Point> points = op.Points();
+    case OpCode::fill_convex_polygon:
+    case OpCode::stroke_polyline: {
+      const PointsRecord& record = op.as<PointsRecord>();
+      const std::span<const Point> points = op.points();
       SkPathBuilder builder;
       builder.moveTo(points[0].x, points[0].y);
       for (std::size_t i = 1; i < points.size(); i++) {
         builder.lineTo(points[i].x, points[i].y);
       }
-      const bool fill = op.Code() == OpCode::FillConvexPolygon;
+      const bool fill = op.code() == OpCode::fill_convex_polygon;
       if (fill || record.closed != 0) {
         builder.close();
       }
       const SkPath path = builder.detach();
-      SkPaint paint = _Paint(record.paint, nullptr);
+      SkPaint paint = to_sk_paint(record.paint, nullptr);
       paint.setStyle(fill ? SkPaint::kFill_Style : SkPaint::kStroke_Style);
-      underMatrix([&] { canvas->drawPath(path, paint); });
+      under_matrix([&] { canvas->drawPath(path, paint); });
       break;
     }
-    case OpCode::FillPath:
-    case OpCode::StrokePath: {
+    case OpCode::fill_path:
+    case OpCode::stroke_path: {
       // Extended profile: Skia draws paths natively.
-      const PathRecord& record = op.As<PathRecord>();
-      const std::span<const Point> points = op.PathPoints();
-      const bool fill = op.Code() == OpCode::FillPath;
-      SkPathBuilder builder(fill && record.fillRule == 1
+      const PathRecord& record = op.as<PathRecord>();
+      const std::span<const Point> points = op.path_points();
+      const bool fill = op.code() == OpCode::fill_path;
+      SkPathBuilder builder(fill && record.fill_rule == 1
                                 ? SkPathFillType::kEvenOdd
                                 : SkPathFillType::kWinding);
       std::size_t next = 0;
-      for (const PathVerb verb : op.PathVerbs()) {
+      for (const PathVerb verb : op.path_verbs()) {
         switch (verb) {
-          case PathVerb::Move:
+          case PathVerb::move:
             builder.moveTo(points[next].x, points[next].y);
             next++;
             break;
-          case PathVerb::Line:
+          case PathVerb::line:
             builder.lineTo(points[next].x, points[next].y);
             next++;
             break;
-          case PathVerb::Cubic:
+          case PathVerb::cubic:
             builder.cubicTo(points[next].x, points[next].y, points[next + 1].x,
                             points[next + 1].y, points[next + 2].x,
                             points[next + 2].y);
             next += 3;
             break;
-          case PathVerb::Close:
+          case PathVerb::close:
             builder.close();
             break;
         }
       }
       const SkPath path = builder.detach();
-      SkPaint paint = _Paint(record.paint, nullptr);
+      SkPaint paint = to_sk_paint(record.paint, nullptr);
       paint.setStyle(fill ? SkPaint::kFill_Style : SkPaint::kStroke_Style);
-      underMatrix([&] { canvas->drawPath(path, paint); });
+      under_matrix([&] { canvas->drawPath(path, paint); });
       break;
     }
-    case OpCode::StrokeRect: {
+    case OpCode::stroke_rect: {
       // Rule A1: the frame lies inside the rectangle (specification
       // 6.1), drawn as four device rectangles.
-      const RectRecord& record = op.As<RectRecord>();
-      const SkIRect outer = transform.DeviceRect(record.rect);
-      const int width = _DeviceInt(
-          std::floor(record.paint.strokeWidth * transform.scale + 0.5f));
+      const RectRecord& record = op.as<RectRecord>();
+      const SkIRect outer = transform.device_rect(record.rect);
+      const int width = device_int(
+          std::floor(record.paint.stroke_width * transform.scale + 0.5f));
       if (width <= 0) {
         break;
       }
-      const SkPaint paint = _Paint(record.paint, &matrix);
+      const SkPaint paint = to_sk_paint(record.paint, &matrix);
       if (2 * width >= outer.width() || 2 * width >= outer.height()) {
-        FillDevice(canvas, outer, paint);
+        fill_device(canvas, outer, paint);
         break;
       }
-      FillDevice(canvas,
-                 {outer.fLeft, outer.fTop, outer.fRight, outer.fTop + width},
-                 paint);
-      FillDevice(
+      fill_device(canvas,
+                  {outer.fLeft, outer.fTop, outer.fRight, outer.fTop + width},
+                  paint);
+      fill_device(
           canvas,
           {outer.fLeft, outer.fBottom - width, outer.fRight, outer.fBottom},
           paint);
-      FillDevice(canvas,
-                 {outer.fLeft, outer.fTop + width, outer.fLeft + width,
-                  outer.fBottom - width},
-                 paint);
-      FillDevice(canvas,
-                 {outer.fRight - width, outer.fTop + width, outer.fRight,
-                  outer.fBottom - width},
-                 paint);
+      fill_device(canvas,
+                  {outer.fLeft, outer.fTop + width, outer.fLeft + width,
+                   outer.fBottom - width},
+                  paint);
+      fill_device(canvas,
+                  {outer.fRight - width, outer.fTop + width, outer.fRight,
+                   outer.fBottom - width},
+                  paint);
       break;
     }
-    case OpCode::StrokeRRect: {
+    case OpCode::stroke_rrect: {
       // The frame lies inside: inset by half the width, then stroked
       // centered (specification 13.1).
-      const RRectRecord& record = op.As<RRectRecord>();
-      const float half = record.paint.strokeWidth / 2;
-      const RRect inset = {record.rrect.rect.InsetByCopy(half, half),
+      const RRectRecord& record = op.as<RRectRecord>();
+      const float half = record.paint.stroke_width / 2;
+      const RRect inset = {record.rrect.rect.inset_by_copy(half, half),
                            {std::max(0.0f, record.rrect.radii.tl - half),
                             std::max(0.0f, record.rrect.radii.tr - half),
                             std::max(0.0f, record.rrect.radii.br - half),
                             std::max(0.0f, record.rrect.radii.bl - half)}};
-      if (inset.rect.IsEmpty() || record.paint.strokeWidth <= 0) {
+      if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
         break;
       }
-      SkPaint paint = _Paint(record.paint, nullptr);
+      SkPaint paint = to_sk_paint(record.paint, nullptr);
       paint.setStyle(SkPaint::kStroke_Style);
-      underMatrix([&] { canvas->drawRRect(_RRect(inset), paint); });
+      under_matrix([&] { canvas->drawRRect(to_sk_rrect(inset), paint); });
       break;
     }
-    case OpCode::StrokeArc: {
+    case OpCode::stroke_arc: {
       // Same angle convention as Skia: 0° at 3 o'clock, clockwise.
-      const ArcRecord& record = op.As<ArcRecord>();
-      SkPaint paint = _Paint(record.paint, nullptr);
+      const ArcRecord& record = op.as<ArcRecord>();
+      SkPaint paint = to_sk_paint(record.paint, nullptr);
       paint.setStyle(SkPaint::kStroke_Style);
-      underMatrix([&] {
-        canvas->drawArc(_Rect(record.oval), record.startDeg, record.sweepDeg,
-                        false, paint);
+      under_matrix([&] {
+        canvas->drawArc(to_sk_rect(record.oval), record.start_deg,
+                        record.sweep_deg, false, paint);
       });
       break;
     }
-    case OpCode::DrawLines: {
-      const LinesRecord& record = op.As<LinesRecord>();
+    case OpCode::draw_lines: {
+      const LinesRecord& record = op.as<LinesRecord>();
       const auto cap = static_cast<Paint::Cap>(record.cap);
       const float half = record.width / 2;
-      for (const Line& line : op.Lines()) {
+      for (const Line& line : op.lines()) {
         SkPaint paint;
-        paint.setColor4f(_Color(line.color), nullptr);
+        paint.setColor4f(to_sk_color(line.color), nullptr);
         const bool horizontal = line.p0.y == line.p1.y;
         const bool vertical = line.p0.x == line.p1.x;
-        if ((horizontal || vertical) && cap != Paint::Cap::Round) {
+        if ((horizontal || vertical) && cap != Paint::Cap::round) {
           // Rule A3: the line widened by w/2 to both sides, the cap
-          // extends Square lines by w/2 along their length.
-          const float extend = cap == Paint::Cap::Square ? half : 0;
-          const float xMin = std::min(line.p0.x, line.p1.x);
-          const float xMax = std::max(line.p0.x, line.p1.x);
-          const float yMin = std::min(line.p0.y, line.p1.y);
-          const float yMax = std::max(line.p0.y, line.p1.y);
-          const Rect rect =
-              horizontal && !(vertical && cap == Paint::Cap::Butt)
-                  ? Rect{xMin - extend, yMin - half, xMax + extend, yMax + half}
-                  : Rect{xMin - half, yMin - extend, xMax + half,
-                         yMax + extend};
-          FillDevice(canvas, transform.DeviceRect(rect), paint);
+          // extends square lines by w/2 along their length.
+          const float extend = cap == Paint::Cap::square ? half : 0;
+          const float x_min = std::min(line.p0.x, line.p1.x);
+          const float x_max = std::max(line.p0.x, line.p1.x);
+          const float y_min = std::min(line.p0.y, line.p1.y);
+          const float y_max = std::max(line.p0.y, line.p1.y);
+          const Rect rect = horizontal && !(vertical && cap == Paint::Cap::butt)
+                                ? Rect{x_min - extend, y_min - half,
+                                       x_max + extend, y_max + half}
+                                : Rect{x_min - half, y_min - extend,
+                                       x_max + half, y_max + extend};
+          fill_device(canvas, transform.device_rect(rect), paint);
           continue;
         }
         paint.setAntiAlias(true);
         paint.setStyle(SkPaint::kStroke_Style);
         paint.setStrokeWidth(record.width);
-        paint.setStrokeCap(cap == Paint::Cap::Round    ? SkPaint::kRound_Cap
-                           : cap == Paint::Cap::Square ? SkPaint::kSquare_Cap
+        paint.setStrokeCap(cap == Paint::Cap::round    ? SkPaint::kRound_Cap
+                           : cap == Paint::Cap::square ? SkPaint::kSquare_Cap
                                                        : SkPaint::kButt_Cap);
-        underMatrix([&] {
+        under_matrix([&] {
           canvas->drawLine(line.p0.x, line.p0.y, line.p1.x, line.p1.y, paint);
         });
       }
       break;
     }
-    case OpCode::DrawImage: {
-      const ImageRecord& record = op.As<ImageRecord>();
+    case OpCode::draw_image: {
+      const ImageRecord& record = op.as<ImageRecord>();
       const ImageHandle resource =
-          ImageRegistry::Default().BackendImage(record.image, *owner);
-      const sk_sp<SkImage> image = Image(resource);
+          ImageRegistry::get_default().backend_image(record.image, *owner);
+      const sk_sp<SkImage> image = image_of(resource);
       if (!image) {
         break;
       }
       // Nearest at 1:1, otherwise linear (specification 6.1), judged
       // in device pixels.
-      const bool oneToOne =
-          record.src.Width() == record.dst.Width() * transform.scale &&
-          record.src.Height() == record.dst.Height() * transform.scale;
+      const bool one_to_one =
+          record.src.width() == record.dst.width() * transform.scale &&
+          record.src.height() == record.dst.height() * transform.scale;
       const SkSamplingOptions sampling =
-          oneToOne ? SkSamplingOptions(SkFilterMode::kNearest)
-                   : SkSamplingOptions(SkFilterMode::kLinear);
+          one_to_one ? SkSamplingOptions(SkFilterMode::kNearest)
+                     : SkSamplingOptions(SkFilterMode::kLinear);
       SkPaint paint;
       paint.setAlphaf(record.alpha);
-      underMatrix([&] {
-        canvas->drawImageRect(image, _Rect(record.src), _Rect(record.dst),
-                              sampling, &paint,
+      under_matrix([&] {
+        canvas->drawImageRect(image, to_sk_rect(record.src),
+                              to_sk_rect(record.dst), sampling, &paint,
                               SkCanvas::kStrict_SrcRectConstraint);
       });
       break;
     }
-    case OpCode::DrawGlyphRun: {
-      const GlyphRunRecord& record = op.As<GlyphRunRecord>();
-      const sk_sp<SkTypeface> typeface = Typeface(record.font);
+    case OpCode::draw_glyph_run: {
+      const GlyphRunRecord& record = op.as<GlyphRunRecord>();
+      const sk_sp<SkTypeface> typeface = typeface_of(record.font);
       if (!typeface) {
         break;
       }
       // Specification 13.4: subpixel positioning, grayscale
       // antialiasing, no hinting.
-      SkFont font(typeface, record.sizePx);
+      SkFont font(typeface, record.size_px);
       font.setSubpixel(true);
       font.setEdging(SkFont::Edging::kAntiAlias);
       font.setHinting(SkFontHinting::kNone);
-      const std::span<const std::uint32_t> glyphs = op.Glyphs();
-      const std::span<const Point> positions = op.Positions();
+      const std::span<const std::uint32_t> glyphs = op.glyphs();
+      const std::span<const Point> positions = op.positions();
       SkTextBlobBuilder builder;
       const SkTextBlobBuilder::RunBuffer& run =
           builder.allocRunPos(font, static_cast<int>(glyphs.size()));
@@ -678,17 +678,17 @@ void SkiaBackend::Data::Draw(SkCanvas* canvas, const DisplayList& list,
       }
       const sk_sp<SkTextBlob> blob = builder.make();
       SkPaint paint;
-      paint.setColor4f(_Color(record.color), nullptr);
+      paint.setColor4f(to_sk_color(record.color), nullptr);
       paint.setAntiAlias(true);
       // false bold (extended profile): the outline widened on each
       // side, as Haiku's contour of twice the width
-      if (const float bold = op.FalseBoldWidth(); bold > 0) {
+      if (const float bold = op.false_bold_width(); bold > 0) {
         paint.setStyle(SkPaint::kStrokeAndFill_Style);
         paint.setStrokeWidth(2 * bold);
       }
       // turned clockwise around its origin (extended profile)
-      const auto degrees = static_cast<float>(op.Turn()) * 90.0f;
-      underMatrix([&] {
+      const auto degrees = static_cast<float>(op.turn()) * 90.0f;
+      under_matrix([&] {
         if (degrees != 0) {
           canvas->rotate(degrees, record.origin.x, record.origin.y);
         }
@@ -696,14 +696,14 @@ void SkiaBackend::Data::Draw(SkCanvas* canvas, const DisplayList& list,
       });
       break;
     }
-    case OpCode::DrawList: {
-      const ListRecord& record = op.As<ListRecord>();
-      if (depth >= kMaxListDepth) {
+    case OpCode::draw_list: {
+      const ListRecord& record = op.as<ListRecord>();
+      if (depth >= max_list_depth) {
         break;
       }
       Transform child = transform;
       child.offset = transform.offset + record.offset;
-      RenderList(canvas, *list.Children()[record.child], child, depth + 1);
+      render_list(canvas, *list.children()[record.child], child, depth + 1);
       break;
     }
     default:
@@ -712,49 +712,51 @@ void SkiaBackend::Data::Draw(SkCanvas* canvas, const DisplayList& list,
   }
 }
 
-sk_sp<SkImage> SkiaBackend::Data::Image(ImageHandle image) {
-  const std::scoped_lock lock(imageLock);
+sk_sp<SkImage> SkiaBackend::Data::image_of(ImageHandle image) {
+  const std::scoped_lock lock(image_lock);
   const auto found = images.find(image);
   return found != images.end() ? found->second : nullptr;
 }
 
-sk_sp<SkTypeface> SkiaBackend::Data::Typeface(FontId font) {
-  const std::scoped_lock lock(fontLock);
+sk_sp<SkTypeface> SkiaBackend::Data::typeface_of(FontId font) {
+  const std::scoped_lock lock(font_lock);
   const auto found = fonts.find(font);
   return found != fonts.end() ? found->second : nullptr;
 }
 
-SkiaBackend::SkiaBackend() : fData(std::make_unique<Data>()) {
-  fData->owner = this;
+SkiaBackend::SkiaBackend() : data_(std::make_unique<Data>()) {
+  data_->owner = this;
 }
 
-SkiaBackend::~SkiaBackend() { ImageRegistry::Default().DetachBackend(*this); }
-
-bool SkiaBackend::Register(BackendRegistry& registry, int priority) {
-  return registry.Register("skia", priority,
-                           [] { return std::make_unique<SkiaBackend>(); });
+SkiaBackend::~SkiaBackend() {
+  ImageRegistry::get_default().detach_backend(*this);
 }
 
-bool SkiaBackend::AddFont(FontId font, std::span<const std::byte> fontFile,
-                          std::uint32_t faceIndex) {
-  if (faceIndex > 0xffff) {
+bool SkiaBackend::add_to_registry(BackendRegistry& registry, int priority) {
+  return registry.add("skia", priority,
+                      [] { return std::make_unique<SkiaBackend>(); });
+}
+
+bool SkiaBackend::add_font(FontId font, std::span<const std::byte> font_file,
+                           std::uint32_t face_index) {
+  if (face_index > 0xffff) {
     return false;
   }
   const sk_sp<SkData> data =
-      SkData::MakeWithCopy(fontFile.data(), fontFile.size());
-  const std::scoped_lock lock(fData->fontLock);
+      SkData::MakeWithCopy(font_file.data(), font_file.size());
+  const std::scoped_lock lock(data_->font_lock);
   sk_sp<SkTypeface> typeface =
-      fData->fontManager->makeFromData(data, static_cast<int>(faceIndex));
+      data_->font_manager->makeFromData(data, static_cast<int>(face_index));
   if (!typeface) {
     return false;
   }
-  fData->fonts[font] = std::move(typeface);
+  data_->fonts[font] = std::move(typeface);
   return true;
 }
 
-std::expected<std::vector<std::byte>, Error> SkiaBackend::EncodePng(
-    const PixelData& pixels) {
-  if (!pixels.IsValid()) {
+std::expected<std::vector<std::byte>, Error> SkiaBackend::encode_png(
+    const extension::PixelData& pixels) {
+  if (!pixels.is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "no pixels");
   }
   const SkImageInfo info =
@@ -770,26 +772,26 @@ std::expected<std::vector<std::byte>, Error> SkiaBackend::EncodePng(
   return std::vector<std::byte>(bytes, bytes + data->size());
 }
 
-void SkiaBackend::SetBlending(Blending blending) {
-  fData->linear = blending == Blending::Linear;
+void SkiaBackend::set_blending(extension::Blending blending) {
+  data_->linear = blending == extension::Blending::linear;
 }
 
-Caps SkiaBackend::Capabilities() const {
-  // FillPath and StrokePath (extended profile) are drawn natively; with
+extension::Caps SkiaBackend::capabilities() const {
+  // fill_path and stroke_path (extended profile) are drawn natively; with
   // OpenGL GPU surfaces (phase G).
 #if defined(SK_GL)
-  return Caps{.gpuSurfaces = true,
-              .bezierPaths = true,
-              .concavePolygons = true,
-              .linearBlending = true};
+  return extension::Caps{.gpu_surfaces = true,
+                         .bezier_paths = true,
+                         .concave_polygons = true,
+                         .linear_blending = true};
 #else
-  return Caps{
-      .bezierPaths = true, .concavePolygons = true, .linearBlending = true};
+  return extension::Caps{
+      .bezier_paths = true, .concave_polygons = true, .linear_blending = true};
 #endif
 }
 
-ImageHandle SkiaBackend::CreateImage(const PixelData& pixels) {
-  if (!pixels.IsValid()) {
+ImageHandle SkiaBackend::create_image(const extension::PixelData& pixels) {
+  if (!pixels.is_valid()) {
     return 0;
   }
   const SkImageInfo info =
@@ -800,33 +802,34 @@ ImageHandle SkiaBackend::CreateImage(const PixelData& pixels) {
   if (!image) {
     return 0;
   }
-  const std::scoped_lock lock(fData->imageLock);
-  const ImageHandle handle = ++fData->lastImage;
-  fData->images.emplace(handle, std::move(image));
+  const std::scoped_lock lock(data_->image_lock);
+  const ImageHandle handle = ++data_->last_image;
+  data_->images.emplace(handle, std::move(image));
   return handle;
 }
 
-void SkiaBackend::ReleaseImage(ImageHandle image) {
-  const std::scoped_lock lock(fData->imageLock);
-  fData->images.erase(image);
+void SkiaBackend::release_image(ImageHandle image) {
+  const std::scoped_lock lock(data_->image_lock);
+  data_->images.erase(image);
 }
 
-SurfaceRef SkiaBackend::CreateWindowSurface(const NativeWindow& window,
-                                            SurfaceKind kind) {
+extension::SurfaceRef SkiaBackend::create_window_surface(
+    const extension::NativeWindow& window, extension::SurfaceKind kind) {
   const Size device = {std::round(window.size.w * window.scale),
                        std::round(window.size.h * window.scale)};
 #if defined(SK_GL)
   // A GPU surface over the default framebuffer of the window's OpenGL
   // context, current on this thread (phase G, 13.3).
-  if (kind == SurfaceKind::Gpu) {
-    if (window.glProcAddress == nullptr || !device.IsFinite() ||
+  if (kind == extension::SurfaceKind::gpu) {
+    if (window.gl_proc_address == nullptr || !device.is_finite() ||
         !(window.scale > 0) || !std::isfinite(window.scale)) {
       return nullptr;
     }
-    NativeWindow::GlProcAddress lookup = window.glProcAddress;
+    extension::NativeWindow::GlProcAddress lookup = window.gl_proc_address;
     const sk_sp<const GrGLInterface> gl = GrGLMakeAssembledInterface(
         &lookup, [](void* context, const char name[]) -> GrGLFuncPtr {
-          return (*static_cast<NativeWindow::GlProcAddress*>(context))(name);
+          return (*static_cast<extension::NativeWindow::GlProcAddress*>(
+              context))(name);
         });
     if (gl == nullptr) {
       return nullptr;
@@ -836,9 +839,9 @@ SurfaceRef SkiaBackend::CreateWindowSurface(const NativeWindow& window,
       return nullptr;
     }
     auto made = std::make_shared<SkiaSurface>(nullptr, window.scale);
-    made->fContext = std::move(context);
-    _FitGpuSurface(*made, device, fData->linear);
-    if (made->fSurface == nullptr) {
+    made->context = std::move(context);
+    fit_gpu_surface(*made, device, data_->linear);
+    if (made->surface == nullptr) {
       return nullptr;
     }
     return made;
@@ -846,109 +849,112 @@ SurfaceRef SkiaBackend::CreateWindowSurface(const NativeWindow& window,
 #endif
   // A CPU surface of the window's size in device pixels; the CPU
   // presenter shows it (specification 12).
-  if (kind != SurfaceKind::CpuRaster) {
+  if (kind != extension::SurfaceKind::cpu_raster) {
     return nullptr;
   }
-  return CreateOffscreenSurface(device, window.scale);
+  return create_offscreen_surface(device, window.scale);
 }
 
-SurfaceRef SkiaBackend::CreateOffscreenSurface(Size device, float scale) {
-  if (!device.IsFinite() || !(scale > 0) || !std::isfinite(scale)) {
+extension::SurfaceRef SkiaBackend::create_offscreen_surface(Size device,
+                                                            float scale) {
+  if (!device.is_finite() || !(scale > 0) || !std::isfinite(scale)) {
     return nullptr;
   }
-  sk_sp<SkSurface> surface = _MakeRaster(device, fData->linear);
+  sk_sp<SkSurface> surface = make_raster(device, data_->linear);
   if (!surface) {
     return nullptr;
   }
   auto made = std::make_shared<SkiaSurface>(std::move(surface), scale);
-  made->fLinear = fData->linear;
+  made->linear = data_->linear;
   return made;
 }
 
-void SkiaBackend::ResizeSurface(Surface& surface, Size device, float scale) {
+void SkiaBackend::resize_surface(extension::Surface& surface, Size device,
+                                 float scale) {
   auto* skia = dynamic_cast<SkiaSurface*>(&surface);
-  if (skia == nullptr || !device.IsFinite() || !(scale > 0) ||
+  if (skia == nullptr || !device.is_finite() || !(scale > 0) ||
       !std::isfinite(scale)) {
     return;
   }
 #if defined(SK_GL)
-  if (skia->fContext != nullptr) {
+  if (skia->context != nullptr) {
     // the framebuffer has the window's new size already
-    _FitGpuSurface(*skia, device, fData->linear);
-    skia->fScale = scale;
+    fit_gpu_surface(*skia, device, data_->linear);
+    skia->surface_scale = scale;
     return;
   }
 #endif
-  sk_sp<SkSurface> raster = _MakeRaster(device, fData->linear);
+  sk_sp<SkSurface> raster = make_raster(device, data_->linear);
   if (!raster) {
     return;
   }
-  skia->fSurface = std::move(raster);
-  skia->fLinear = fData->linear;
-  skia->fScale = scale;
+  skia->surface = std::move(raster);
+  skia->linear = data_->linear;
+  skia->surface_scale = scale;
 }
 
-SkCanvas* SkiaBackend::_StartFrame(Surface& surface, bool* adapted) {
+SkCanvas* SkiaBackend::start_frame(extension::Surface& surface, bool* adapted) {
   *adapted = false;
-  fData->frame = dynamic_cast<SkiaSurface*>(&surface);
+  data_->frame = dynamic_cast<SkiaSurface*>(&surface);
   // a GPU surface whose framebuffer could not be wrapped anew has none
-  if (fData->frame != nullptr && fData->frame->fSurface == nullptr) {
-    fData->frame = nullptr;
+  if (data_->frame != nullptr && data_->frame->surface == nullptr) {
+    data_->frame = nullptr;
   }
-  if (fData->frame == nullptr) {
+  if (data_->frame == nullptr) {
     return nullptr;
   }
-  // a surface made for the other way of blending adapts (SetBlending())
-  SkiaSurface* frame = fData->frame;
-  if (frame->fLinear != fData->linear) {
+  // a surface made for the other way of blending adapts (set_blending())
+  SkiaSurface* frame = data_->frame;
+  if (frame->linear != data_->linear) {
     *adapted = true;
-    const Size device = frame->DeviceSize();
+    const Size device = frame->device_size();
 #if defined(SK_GL)
-    if (frame->fContext != nullptr) {
-      _FitGpuSurface(*frame, device, fData->linear);
+    if (frame->context != nullptr) {
+      fit_gpu_surface(*frame, device, data_->linear);
     } else
 #endif
     {
-      if (sk_sp<SkSurface> raster = _MakeRaster(device, fData->linear)) {
-        frame->fSurface = std::move(raster);
-        frame->fLinear = fData->linear;
+      if (sk_sp<SkSurface> raster = make_raster(device, data_->linear)) {
+        frame->surface = std::move(raster);
+        frame->linear = data_->linear;
       }
     }
-    if (frame->fSurface == nullptr) {
-      fData->frame = nullptr;
+    if (frame->surface == nullptr) {
+      data_->frame = nullptr;
       return nullptr;
     }
   }
-  SkCanvas* canvas = frame->Canvas();
+  SkCanvas* canvas = frame->canvas();
   canvas->restoreToCount(1);
   canvas->resetMatrix();
   return canvas;
 }
 
-void SkiaBackend::BeginFrame(Surface& surface, const Color& clear) {
+void SkiaBackend::begin_frame(extension::Surface& surface, const Color& clear) {
   bool adapted = false;
-  if (SkCanvas* canvas = _StartFrame(surface, &adapted)) {
-    canvas->clear(_Color(clear));
+  if (SkCanvas* canvas = start_frame(surface, &adapted)) {
+    canvas->clear(to_sk_color(clear));
   }
 }
 
-void SkiaBackend::BeginPartialFrame(Surface& surface, const Color& clear,
-                                    std::span<const Rect> damage) {
+void SkiaBackend::begin_partial_frame(extension::Surface& surface,
+                                      const Color& clear,
+                                      std::span<const Rect> damage) {
   bool adapted = false;
-  SkCanvas* canvas = _StartFrame(surface, &adapted);
+  SkCanvas* canvas = start_frame(surface, &adapted);
   if (canvas == nullptr) {
     return;
   }
   // a surface made anew has no pixels to keep; a rectangle that is not
   // finite stands for all of it
   const bool finite = std::ranges::all_of(
-      damage, [](const Rect& rect) { return rect.IsFinite(); });
+      damage, [](const Rect& rect) { return rect.is_finite(); });
   if (!adapted && !damage.empty() && finite) {
     // the damage in device pixels, rounded outwards; the clip stays
-    // until the next frame (restoreToCount(1) in _StartFrame())
-    const float scale = fData->frame->fScale;
+    // until the next frame (restoreToCount(1) in start_frame())
+    const float scale = data_->frame->surface_scale;
     // within the surface (and int32), whatever the caller passed
-    const Size device = fData->frame->DeviceSize();
+    const Size device = data_->frame->device_size();
     const auto pixel = [](float value, float limit) {
       return static_cast<int32_t>(std::clamp(value, 0.0f, limit));
     };
@@ -965,42 +971,42 @@ void SkiaBackend::BeginPartialFrame(Surface& surface, const Color& clear,
     canvas->save();
     canvas->clipRegion(region);
   }
-  canvas->clear(_Color(clear));
+  canvas->clear(to_sk_color(clear));
 }
 
-void SkiaBackend::Render(const DisplayList& list, Point offset) {
-  if (fData->frame == nullptr || !offset.IsFinite()) {
+void SkiaBackend::render(const DisplayList& list, Point offset) {
+  if (data_->frame == nullptr || !offset.is_finite()) {
     return;
   }
-  SkCanvas* canvas = fData->frame->Canvas();
-  fData->RenderList(canvas, list, {offset, fData->frame->fScale}, 0);
+  SkCanvas* canvas = data_->frame->canvas();
+  data_->render_list(canvas, list, {offset, data_->frame->surface_scale}, 0);
 }
 
-void SkiaBackend::_RenderOnCanvas(SkCanvas* canvas, const DisplayList& list,
-                                  Point offset, float scale, bool vector) {
-  fData->RenderList(canvas, list, {offset, scale, vector}, 0);
+void SkiaBackend::render_on_canvas(SkCanvas* canvas, const DisplayList& list,
+                                   Point offset, float scale, bool vector) {
+  data_->render_list(canvas, list, {offset, scale, vector}, 0);
 }
 
-void SkiaBackend::EndFrame(Surface& surface) {
-  if (fData->frame != &surface) {
+void SkiaBackend::end_frame(extension::Surface& surface) {
+  if (data_->frame != &surface) {
     return;
   }
 #if defined(SK_GL)
   // to the GPU; the platform swaps the buffers
-  if (fData->frame->fContext != nullptr) {
+  if (data_->frame->context != nullptr) {
     // a linear target into the framebuffer, which Skia encodes for it
-    if (fData->frame->fTarget != nullptr) {
+    if (data_->frame->target != nullptr) {
       SkPaint copy;
       copy.setBlendMode(SkBlendMode::kSrc);
-      fData->frame->fSurface->getCanvas()->drawImage(
-          fData->frame->fTarget->makeImageSnapshot(), 0, 0, SkSamplingOptions(),
+      data_->frame->surface->getCanvas()->drawImage(
+          data_->frame->target->makeImageSnapshot(), 0, 0, SkSamplingOptions(),
           &copy);
     }
-    fData->frame->fContext->flushAndSubmit(fData->frame->fSurface.get(),
-                                           GrSyncCpu::kNo);
+    data_->frame->context->flushAndSubmit(data_->frame->surface.get(),
+                                          GrSyncCpu::kNo);
   }
 #endif
-  fData->frame = nullptr;
+  data_->frame = nullptr;
 }
 
 }  // namespace ngui::gfx

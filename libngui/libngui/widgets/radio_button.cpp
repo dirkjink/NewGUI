@@ -40,8 +40,8 @@ BRadioButton::BRadioButton(gfx::Rect frame, std::string_view name,
   // Resize to minimum height if needed for BeOS compatibility
   float minHeight;
   GetPreferredSize(nullptr, &minHeight);
-  if (Bounds().Height() < minHeight) {
-    ResizeTo(Bounds().Width(), minHeight);
+  if (Bounds().height() < minHeight) {
+    ResizeTo(Bounds().width(), minHeight);
   }
 }
 
@@ -80,10 +80,10 @@ void BRadioButton::Draw(look::DrawContext& context) {
   gfx::Rect labelRect = Bounds();
   labelRect.x0 = knobRect.x1 + look.default_label_spacing(context.text);
 
-  const BBitmap* icon = IconBitmap(BIconState::Inactive, !IsEnabled());
+  const gfx::Bitmap* icon = IconBitmap(BIconState::Inactive, !IsEnabled());
   const BAlignment alignment{BHorizontalAlignment::Left,
                              BVerticalAlignment::Middle};
-  look.draw_label(context, Label(), icon != nullptr ? icon->Image() : 0,
+  look.draw_label(context, Label(), icon != nullptr ? icon->image() : 0,
                   labelRect, base, flags, alignment);
 }
 
@@ -158,11 +158,11 @@ void BRadioButton::GetPreferredSize(float* _width, float* _height) {
   float width = (rect.x1 - 1) + rect.x0;
   float height = (rect.y1 - 1) + rect.y0;
 
-  const BBitmap* icon = IconBitmap(BIconState::Inactive);
+  const gfx::Bitmap* icon = IconBitmap(BIconState::Inactive);
   if (icon != nullptr) {
-    width += Look().default_label_spacing(text) + icon->Bounds().Width();
+    width += Look().default_label_spacing(text) + icon->bounds().width();
     // Haiku: the icon's inclusive height
-    height = std::max(height, icon->Bounds().Height() - 1);
+    height = std::max(height, icon->bounds().height() - 1);
   }
 
   if (!Label().empty()) {
@@ -187,7 +187,7 @@ void BRadioButton::MouseUp(gfx::Point where) {
     return;
   }
 
-  fOutlined = Bounds().Contains(where);
+  fOutlined = Bounds().contains(where);
   if (fOutlined) {
     fOutlined = false;
     if (Value() != kControlOn) {
@@ -206,7 +206,7 @@ void BRadioButton::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
     return;
   }
 
-  bool inside = Bounds().Contains(where);
+  bool inside = Bounds().contains(where);
 
   if (fOutlined != inside) {
     fOutlined = inside;
@@ -272,7 +272,7 @@ void BRadioButton::GetAccessibleInfo(
   }
 }
 
-std::expected<void, Error> BRadioButton::SetIcon(const BBitmap* bitmap,
+std::expected<void, Error> BRadioButton::SetIcon(const gfx::Bitmap* bitmap,
                                                  BIconFlags flags) {
   return BControl::SetIcon(bitmap, flags | BIconFlag::CreateDisabled);
 }

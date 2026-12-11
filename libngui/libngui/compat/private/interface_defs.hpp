@@ -62,7 +62,8 @@ inline rgb_color make_color(uint8 red, uint8 green, uint8 blue,
 
 // The Color of the Canvas for an rgb_color, and back (exact for 8 bits).
 inline gfx::Color ToColor(const rgb_color& color) {
-  return gfx::Color::FromRgba8(color.red, color.green, color.blue, color.alpha);
+  return gfx::Color::from_rgba8(color.red, color.green, color.blue,
+                                color.alpha);
 }
 
 inline rgb_color ToRgbColor(const gfx::Color& color) {

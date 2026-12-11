@@ -13,50 +13,35 @@
 
 namespace ngui::gfx {
 
-namespace {
-
-constexpr std::size_t _Padded(std::size_t size) {
-  return (size + 3) & ~std::size_t(3);
-}
-
-template <typename T>
-void _AddUnique(std::vector<T>& list, const T& value) {
-  if (std::ranges::find(list, value) == list.end()) {
-    list.push_back(value);
-  }
-}
-
-}  // namespace
-
-PaintRecord PaintRecord::From(const Paint& paint) {
+PaintRecord PaintRecord::from(const Paint& paint) {
   // Value-initialized, so that everything not set below, including the
   // unused gradient stops, is zero and the binary form is canonical.
   PaintRecord record = {};
   record.color = paint.color;
-  record.strokeWidth = paint.strokeWidth;
+  record.stroke_width = paint.stroke_width;
   record.cap = static_cast<std::uint8_t>(paint.cap);
   record.join = static_cast<std::uint8_t>(paint.join);
   record.antialias = paint.antialias ? 1 : 0;
   if (paint.gradient.has_value()) {
     const LinearGradient& gradient = *paint.gradient;
-    record.hasGradient = 1;
+    record.has_gradient = 1;
     record.gradient.p0 = gradient.p0;
     record.gradient.p1 = gradient.p1;
     record.gradient.count = gradient.count;
-    const std::span<const GradientStop> stops = gradient.Stops();
+    const std::span<const GradientStop> stops = gradient.used_stops();
     std::ranges::copy(stops, record.gradient.stops);
   }
   return record;
 }
 
-Paint PaintRecord::ToPaint() const {
+Paint PaintRecord::to_paint() const {
   Paint paint;
   paint.color = color;
-  paint.strokeWidth = strokeWidth;
+  paint.stroke_width = stroke_width;
   paint.cap = static_cast<Paint::Cap>(cap);
   paint.join = static_cast<Paint::Join>(join);
   paint.antialias = antialias != 0;
-  if (hasGradient != 0) {
+  if (has_gradient != 0) {
     LinearGradient result = {gradient.p0,
                              gradient.p1,
                              {},
@@ -68,156 +53,176 @@ Paint PaintRecord::ToPaint() const {
   return paint;
 }
 
-DisplayListBuilder::DisplayListBuilder(const Rect& bounds)
-    : fList(new DisplayList()) {
-  fList->fBounds = bounds;
-  fList->fClipStarts.push_back(0);
-  fList->fClipShapeStarts.push_back(0);
+}  // namespace ngui::gfx
+
+namespace ngui::gfx::details {
+
+namespace {
+
+constexpr std::size_t padded(std::size_t size) {
+  return (size + 3) & ~std::size_t(3);
 }
 
-std::uint32_t DisplayListBuilder::AddClip(const Region& clip,
-                                          std::span<const RRect> shapes) {
+template <typename T>
+void add_unique(std::vector<T>& list, const T& value) {
+  if (std::ranges::find(list, value) == list.end()) {
+    list.push_back(value);
+  }
+}
+
+}  // namespace
+
+DisplayListBuilder::DisplayListBuilder(const Rect& bounds)
+    : list_(new DisplayList()) {
+  list_->bounds_ = bounds;
+  list_->clip_starts_.push_back(0);
+  list_->clip_shape_starts_.push_back(0);
+}
+
+std::uint32_t DisplayListBuilder::add_clip(const Region& clip,
+                                           std::span<const RRect> shapes) {
   std::vector<IntRect> rects;
-  rects.reserve(static_cast<std::size_t>(clip.CountRects()));
-  for (int32 i = 0; i < clip.CountRects(); i++) {
-    rects.push_back(clip.RectAt(i));
+  rects.reserve(static_cast<std::size_t>(clip.count_rects()));
+  for (int32 i = 0; i < clip.count_rects(); i++) {
+    rects.push_back(clip.rect_at(i));
   }
 
-  const std::size_t count = fList->fClipStarts.size() - 1;
+  const std::size_t count = list_->clip_starts_.size() - 1;
   if (count > 0) {
     const std::span<const IntRect> previous =
-        fList->Clip(static_cast<std::uint32_t>(count - 1));
-    const std::span<const RRect> previousShapes =
-        fList->ClipShapes(static_cast<std::uint32_t>(count - 1));
+        list_->clip(static_cast<std::uint32_t>(count - 1));
+    const std::span<const RRect> previous_shapes =
+        list_->clip_shapes(static_cast<std::uint32_t>(count - 1));
     if (std::ranges::equal(previous, rects) &&
-        std::ranges::equal(previousShapes, shapes)) {
+        std::ranges::equal(previous_shapes, shapes)) {
       return static_cast<std::uint32_t>(count - 1);
     }
   }
 
-  fList->fClipRects.insert(fList->fClipRects.end(), rects.begin(), rects.end());
-  fList->fClipStarts.push_back(
-      static_cast<std::uint32_t>(fList->fClipRects.size()));
-  fList->fClipShapes.insert(fList->fClipShapes.end(), shapes.begin(),
-                            shapes.end());
-  fList->fClipShapeStarts.push_back(
-      static_cast<std::uint32_t>(fList->fClipShapes.size()));
+  list_->clip_rects_.insert(list_->clip_rects_.end(), rects.begin(),
+                            rects.end());
+  list_->clip_starts_.push_back(
+      static_cast<std::uint32_t>(list_->clip_rects_.size()));
+  list_->clip_shapes_.insert(list_->clip_shapes_.end(), shapes.begin(),
+                             shapes.end());
+  list_->clip_shape_starts_.push_back(
+      static_cast<std::uint32_t>(list_->clip_shapes_.size()));
   return static_cast<std::uint32_t>(count);
 }
 
-void DisplayListBuilder::FillRect(std::uint32_t clip, const Rect& rect,
-                                  const Paint& paint) {
-  _BeginOp(OpCode::FillRect, clip, RectRecord{rect, PaintRecord::From(paint)},
+void DisplayListBuilder::fill_rect(std::uint32_t clip, const Rect& rect,
+                                   const Paint& paint) {
+  begin_op(OpCode::fill_rect, clip, RectRecord{rect, PaintRecord::from(paint)},
            0);
 }
 
-void DisplayListBuilder::FillRRect(std::uint32_t clip, const RRect& rrect,
-                                   const Paint& paint) {
-  _BeginOp(OpCode::FillRRect, clip,
-           RRectRecord{rrect, PaintRecord::From(paint)}, 0);
+void DisplayListBuilder::fill_rrect(std::uint32_t clip, const RRect& rrect,
+                                    const Paint& paint) {
+  begin_op(OpCode::fill_rrect, clip,
+           RRectRecord{rrect, PaintRecord::from(paint)}, 0);
 }
 
-void DisplayListBuilder::FillRing(std::uint32_t clip, const RRect& outer,
-                                  const RRect& inner, const Paint& paint) {
-  _BeginOp(OpCode::FillRing, clip,
-           RingRecord{outer, inner, PaintRecord::From(paint)}, 0);
+void DisplayListBuilder::fill_ring(std::uint32_t clip, const RRect& outer,
+                                   const RRect& inner, const Paint& paint) {
+  begin_op(OpCode::fill_ring, clip,
+           RingRecord{outer, inner, PaintRecord::from(paint)}, 0);
 }
 
-void DisplayListBuilder::FillEllipse(std::uint32_t clip, const Rect& rect,
-                                     const Paint& paint) {
-  _BeginOp(OpCode::FillEllipse, clip,
-           RectRecord{rect, PaintRecord::From(paint)}, 0);
+void DisplayListBuilder::fill_ellipse(std::uint32_t clip, const Rect& rect,
+                                      const Paint& paint) {
+  begin_op(OpCode::fill_ellipse, clip,
+           RectRecord{rect, PaintRecord::from(paint)}, 0);
 }
 
-void DisplayListBuilder::FillConvexPolygon(std::uint32_t clip,
-                                           std::span<const Point> points,
-                                           const Paint& paint) {
-  const PointsRecord record = {PaintRecord::From(paint),
+void DisplayListBuilder::fill_convex_polygon(std::uint32_t clip,
+                                             std::span<const Point> points,
+                                             const Paint& paint) {
+  const PointsRecord record = {PaintRecord::from(paint),
                                static_cast<std::uint32_t>(points.size()), 0};
   const std::size_t offset =
-      _BeginOp(OpCode::FillConvexPolygon, clip, record, points.size_bytes());
-  _Write(offset, points.data(), points.size_bytes());
+      begin_op(OpCode::fill_convex_polygon, clip, record, points.size_bytes());
+  write(offset, points.data(), points.size_bytes());
 }
 
-void DisplayListBuilder::StrokeRect(std::uint32_t clip, const Rect& rect,
-                                    const Paint& paint) {
-  _BeginOp(OpCode::StrokeRect, clip, RectRecord{rect, PaintRecord::From(paint)},
-           0);
-}
-
-void DisplayListBuilder::StrokeRRect(std::uint32_t clip, const RRect& rrect,
+void DisplayListBuilder::stroke_rect(std::uint32_t clip, const Rect& rect,
                                      const Paint& paint) {
-  _BeginOp(OpCode::StrokeRRect, clip,
-           RRectRecord{rrect, PaintRecord::From(paint)}, 0);
+  begin_op(OpCode::stroke_rect, clip,
+           RectRecord{rect, PaintRecord::from(paint)}, 0);
 }
 
-void DisplayListBuilder::StrokePolyline(std::uint32_t clip,
-                                        std::span<const Point> points,
-                                        bool closed, const Paint& paint) {
-  const PointsRecord record = {PaintRecord::From(paint),
+void DisplayListBuilder::stroke_rrect(std::uint32_t clip, const RRect& rrect,
+                                      const Paint& paint) {
+  begin_op(OpCode::stroke_rrect, clip,
+           RRectRecord{rrect, PaintRecord::from(paint)}, 0);
+}
+
+void DisplayListBuilder::stroke_polyline(std::uint32_t clip,
+                                         std::span<const Point> points,
+                                         bool closed, const Paint& paint) {
+  const PointsRecord record = {PaintRecord::from(paint),
                                static_cast<std::uint32_t>(points.size()),
                                closed ? 1u : 0u};
   const std::size_t offset =
-      _BeginOp(OpCode::StrokePolyline, clip, record, points.size_bytes());
-  _Write(offset, points.data(), points.size_bytes());
+      begin_op(OpCode::stroke_polyline, clip, record, points.size_bytes());
+  write(offset, points.data(), points.size_bytes());
 }
 
-void DisplayListBuilder::DrawPath(OpCode code, std::uint32_t clip,
-                                  const Path& path, const Paint& paint) {
+void DisplayListBuilder::draw_path(OpCode code, std::uint32_t clip,
+                                   const Path& path, const Paint& paint) {
   // The verbs as bytes, padded with zeros to a multiple of 4, then the
   // points.
-  const std::span<const PathVerb> verbs = path.Verbs();
-  const std::span<const Point> points = path.Points();
-  const std::size_t verbBytes = (verbs.size() + 3) & ~std::size_t(3);
-  const PathRecord record = {PaintRecord::From(paint),
+  const std::span<const PathVerb> verbs = path.verbs();
+  const std::span<const Point> points = path.points();
+  const std::size_t verb_bytes = (verbs.size() + 3) & ~std::size_t(3);
+  const PathRecord record = {PaintRecord::from(paint),
                              static_cast<std::uint32_t>(verbs.size()),
                              static_cast<std::uint32_t>(points.size()),
-                             code == OpCode::FillPath
-                                 ? static_cast<std::uint8_t>(path.Rule())
+                             code == OpCode::fill_path
+                                 ? static_cast<std::uint8_t>(path.rule())
                                  : std::uint8_t(0),
                              {0, 0, 0}};
   const std::size_t offset =
-      _BeginOp(code, clip, record, verbBytes + points.size_bytes());
-  std::vector<std::uint8_t> bytes(verbBytes, 0);
+      begin_op(code, clip, record, verb_bytes + points.size_bytes());
+  std::vector<std::uint8_t> bytes(verb_bytes, 0);
   for (std::size_t i = 0; i < verbs.size(); i++) {
     bytes[i] = static_cast<std::uint8_t>(verbs[i]);
   }
-  _Write(offset, bytes.data(), bytes.size());
-  _Write(offset + verbBytes, points.data(), points.size_bytes());
+  write(offset, bytes.data(), bytes.size());
+  write(offset + verb_bytes, points.data(), points.size_bytes());
 }
 
-void DisplayListBuilder::StrokeArc(std::uint32_t clip, const Rect& oval,
-                                   float startDeg, float sweepDeg,
-                                   const Paint& paint) {
-  _BeginOp(OpCode::StrokeArc, clip,
-           ArcRecord{oval, startDeg, sweepDeg, PaintRecord::From(paint)}, 0);
+void DisplayListBuilder::stroke_arc(std::uint32_t clip, const Rect& oval,
+                                    float start_deg, float sweep_deg,
+                                    const Paint& paint) {
+  begin_op(OpCode::stroke_arc, clip,
+           ArcRecord{oval, start_deg, sweep_deg, PaintRecord::from(paint)}, 0);
 }
 
-void DisplayListBuilder::DrawLines(std::uint32_t clip,
-                                   std::span<const Line> lines, float width,
-                                   Paint::Cap cap) {
+void DisplayListBuilder::draw_lines(std::uint32_t clip,
+                                    std::span<const Line> lines, float width,
+                                    Paint::Cap cap) {
   const LinesRecord record = {width,
                               static_cast<std::uint8_t>(cap),
                               {0, 0, 0},
                               static_cast<std::uint32_t>(lines.size())};
   const std::size_t offset =
-      _BeginOp(OpCode::DrawLines, clip, record, lines.size_bytes());
-  _Write(offset, lines.data(), lines.size_bytes());
+      begin_op(OpCode::draw_lines, clip, record, lines.size_bytes());
+  write(offset, lines.data(), lines.size_bytes());
 }
 
-void DisplayListBuilder::DrawImage(std::uint32_t clip, ImageHandle image,
-                                   const Rect& src, const Rect& dst,
-                                   float alpha) {
-  _BeginOp(OpCode::DrawImage, clip, ImageRecord{image, alpha, src, dst}, 0);
-  _AddUnique(fList->fImages, image);
+void DisplayListBuilder::draw_image(std::uint32_t clip, ImageHandle image,
+                                    const Rect& src, const Rect& dst,
+                                    float alpha) {
+  begin_op(OpCode::draw_image, clip, ImageRecord{image, alpha, src, dst}, 0);
+  add_unique(list_->images_, image);
 }
 
-void DisplayListBuilder::DrawGlyphRun(std::uint32_t clip, const GlyphRun& run,
-                                      Point origin, const Color& color,
-                                      QuarterTurn turn) {
+void DisplayListBuilder::draw_glyph_run(std::uint32_t clip, const GlyphRun& run,
+                                        Point origin, const Color& color,
+                                        QuarterTurn turn) {
   const GlyphRunRecord record = {
       run.font,
-      run.sizePx,
+      run.size_px,
       origin,
       color,
       static_cast<std::uint32_t>(run.glyphs.size()),
@@ -225,70 +230,70 @@ void DisplayListBuilder::DrawGlyphRun(std::uint32_t clip, const GlyphRun& run,
       static_cast<std::uint32_t>(run.text.size())};
   const std::size_t trailing =
       run.glyphs.size_bytes() + run.positions.size_bytes() +
-      run.clusters.size_bytes() + _Padded(run.text.size());
+      run.clusters.size_bytes() + padded(run.text.size());
   // the false bold width in 1/16 pixels above the turn (extended profile)
   const auto bold = static_cast<std::uint16_t>(
-      std::clamp(std::lround(run.falseBoldWidth * 16.0f), 0L, 0x3fffL));
-  std::size_t offset = _BeginOp(
-      OpCode::DrawGlyphRun, clip, record, trailing,
+      std::clamp(std::lround(run.false_bold_width * 16.0f), 0L, 0x3fffL));
+  std::size_t offset = begin_op(
+      OpCode::draw_glyph_run, clip, record, trailing,
       static_cast<std::uint16_t>(static_cast<std::uint16_t>(bold << 2) |
                                  static_cast<std::uint16_t>(turn)));
-  _Write(offset, run.glyphs.data(), run.glyphs.size_bytes());
+  write(offset, run.glyphs.data(), run.glyphs.size_bytes());
   offset += run.glyphs.size_bytes();
-  _Write(offset, run.positions.data(), run.positions.size_bytes());
+  write(offset, run.positions.data(), run.positions.size_bytes());
   offset += run.positions.size_bytes();
-  _Write(offset, run.clusters.data(), run.clusters.size_bytes());
+  write(offset, run.clusters.data(), run.clusters.size_bytes());
   offset += run.clusters.size_bytes();
-  _Write(offset, run.text.data(), run.text.size());
-  _AddUnique(fList->fFonts, run.font);
+  write(offset, run.text.data(), run.text.size());
+  add_unique(list_->fonts_, run.font);
 }
 
-void DisplayListBuilder::DrawList(std::uint32_t clip,
-                                  const DisplayListRef& child, Point offset) {
-  std::vector<DisplayListRef>& children = fList->fChildren;
+void DisplayListBuilder::draw_list(std::uint32_t clip,
+                                   const DisplayListRef& child, Point offset) {
+  std::vector<DisplayListRef>& children = list_->children_;
   auto found = std::ranges::find(children, child);
   if (found == children.end()) {
     found = children.insert(children.end(), child);
   }
   const auto index = static_cast<std::uint32_t>(found - children.begin());
-  _BeginOp(OpCode::DrawList, clip, ListRecord{index, offset}, 0);
+  begin_op(OpCode::draw_list, clip, ListRecord{index, offset}, 0);
 }
 
-DisplayListRef DisplayListBuilder::Finish() {
-  fList->_RetainImages();
-  DisplayListRef result(std::move(fList));
-  fList.reset(new DisplayList());
-  fList->fClipStarts.push_back(0);
-  fList->fClipShapeStarts.push_back(0);
+DisplayListRef DisplayListBuilder::finish() {
+  list_->retain_images();
+  DisplayListRef result(std::move(list_));
+  list_.reset(new DisplayList());
+  list_->clip_starts_.push_back(0);
+  list_->clip_shape_starts_.push_back(0);
   return result;
 }
 
 template <typename Record>
-std::size_t DisplayListBuilder::_BeginOp(OpCode code, std::uint32_t clip,
+std::size_t DisplayListBuilder::begin_op(OpCode code, std::uint32_t clip,
                                          const Record& record,
-                                         std::size_t trailingBytes,
+                                         std::size_t trailing_bytes,
                                          std::uint16_t flags) {
-  const std::size_t payload = sizeof(Record) + _Padded(trailingBytes);
+  const std::size_t payload = sizeof(Record) + padded(trailing_bytes);
   const std::uint16_t opcode = static_cast<std::uint16_t>(code);
   const auto size = static_cast<std::uint32_t>(payload);
 
-  const std::size_t start = fList->fOps.size();
+  const std::size_t start = list_->ops_.size();
   // Zero-filled, so that the padding of the trailing data is zero.
-  fList->fOps.resize(start + kOpHeaderSize + payload);
-  _Write(start, &opcode, sizeof(opcode));
-  _Write(start + 2, &flags, sizeof(flags));
-  _Write(start + 4, &size, sizeof(size));
-  _Write(start + 8, &clip, sizeof(clip));
-  _Write(start + kOpHeaderSize, &record, sizeof(record));
-  fList->fOpCount++;
-  return start + kOpHeaderSize + sizeof(Record);
+  list_->ops_.resize(start + op_header_size + payload);
+  write(start, &opcode, sizeof(opcode));
+  write(start + 2, &flags, sizeof(flags));
+  write(start + 4, &size, sizeof(size));
+  write(start + 8, &clip, sizeof(clip));
+  write(start + op_header_size, &record, sizeof(record));
+  list_->op_count_++;
+  return start + op_header_size + sizeof(Record);
 }
 
-void DisplayListBuilder::_Write(std::size_t offset, const void* data,
-                                std::size_t size) {
+void DisplayListBuilder::write(std::size_t offset, const void* data,
+                               std::size_t size) {
   if (size > 0) {
-    std::memcpy(fList->fOps.data() + offset, data, size);
+    std::memcpy(list_->ops_.data() + offset, data, size);
   }
 }
 
-}  // namespace ngui::gfx
+}  // namespace ngui::gfx::details

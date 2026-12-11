@@ -35,20 +35,22 @@ BCursor::BCursor(BCursorID id) {
   fShape.system = static_cast<std::uint8_t>(id);
 }
 
-BCursor::BCursor(const BBitmap& bitmap, gfx::Point hotspot) {
-  if (!bitmap.IsValid()) {
+BCursor::BCursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
+  if (!bitmap.is_valid()) {
     fValid = false;
     return;
   }
   // the pixel counts: Bounds().Width() can lose a pixel away from 0, 0
-  const std::int32_t width = bitmap.PixelWidth();
-  const std::int32_t height = bitmap.PixelHeight();
+  const std::int32_t width = bitmap.pixel_width();
+  const std::int32_t height = bitmap.pixel_height();
   // the pixels as B_RGBA32 (B, G, R, A), then as R, G, B, A
-  BBitmap rgba({0, 0, static_cast<float>(width), static_cast<float>(height)},
-               BColorSpace::RGBA32);
-  if (!rgba.IsValid() || !rgba.ImportBits(bitmap.Bits(), bitmap.BytesPerRow(),
-                                          0, bitmap.ColorSpace())
-                              .has_value()) {
+  gfx::Bitmap rgba(
+      {0, 0, static_cast<float>(width), static_cast<float>(height)},
+      gfx::ColorSpace::rgba32);
+  if (!rgba.is_valid() ||
+      !rgba.import_bits(bitmap.bits(), bitmap.bytes_per_row(), 0,
+                        bitmap.color_space())
+           .has_value()) {
     fValid = false;
     return;
   }
@@ -64,11 +66,11 @@ BCursor::BCursor(const BBitmap& bitmap, gfx::Point hotspot) {
   image->hotspot = {clamp(hotspot.x, width), clamp(hotspot.y, height)};
   image->rgba.resize(static_cast<std::size_t>(width) *
                      static_cast<std::size_t>(height) * 4);
-  const std::span<const std::uint8_t> bits = rgba.Bits();
+  const std::span<const std::uint8_t> bits = rgba.bits();
   for (std::int32_t y = 0; y < height; y++) {
     const std::uint8_t* from =
         bits.data() + static_cast<std::size_t>(y) *
-                          static_cast<std::size_t>(rgba.BytesPerRow());
+                          static_cast<std::size_t>(rgba.bytes_per_row());
     std::uint8_t* to =
         image->rgba.data() +
         static_cast<std::size_t>(y) * static_cast<std::size_t>(width) * 4;
@@ -89,12 +91,13 @@ std::expected<BCursor, Error> BCursor::FromSvg(
   if (!(scale > 0) || !std::isfinite(scale)) {
     return Failure(ErrorCode::InvalidArgument, "the scale is not positive");
   }
-  const VectorIconRenderer* renderer = VectorIconRenderer::Default();
+  const gfx::VectorIconRenderer* renderer =
+      gfx::VectorIconRenderer::get_default();
   if (renderer == nullptr) {
     return Failure(ErrorCode::NotSupported, "no vector icon renderer");
   }
   const std::expected<gfx::Size, Error> intrinsic =
-      renderer->IntrinsicSize(svg);
+      renderer->intrinsic_size(svg);
   if (!intrinsic.has_value()) {
     return std::unexpected(intrinsic.error());
   }
@@ -106,15 +109,15 @@ std::expected<BCursor, Error> BCursor::FromSvg(
                    "the cursor is too large or empty");
   }
 
-  BBitmap bitmap({0, 0, width, height}, BColorSpace::RGBA32);
-  if (!bitmap.IsValid()) {
+  gfx::Bitmap bitmap({0, 0, width, height}, gfx::ColorSpace::rgba32);
+  if (!bitmap.is_valid()) {
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the cursor");
   }
-  if (const auto drawn = renderer->Render(svg, bitmap); !drawn.has_value()) {
+  if (const auto drawn = renderer->render(svg, bitmap); !drawn.has_value()) {
     return std::unexpected(drawn.error());
   }
   const std::expected<std::optional<gfx::Point>, Error> center =
-      renderer->CircleCenter(svg, kSvgHotspotId, {width, height});
+      renderer->circle_center(svg, kSvgHotspotId, {width, height});
   if (!center.has_value()) {
     return std::unexpected(center.error());
   }

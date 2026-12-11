@@ -27,7 +27,7 @@ using namespace ngui;
 class TestLook : public test::StubLook {
  public:
   TestLook(std::string_view id, look::ConformanceLevel level,
-           gfx::Caps needs = {})
+           gfx::extension::Caps needs = {})
       : fId(id), fLevel(level), fNeeds(needs) {}
 
   look::LookInfo info() const override {
@@ -37,12 +37,12 @@ class TestLook : public test::StubLook {
  private:
   std::string_view fId;
   look::ConformanceLevel fLevel;
-  gfx::Caps fNeeds;
+  gfx::extension::Caps fNeeds;
 };
 
-gfx::Caps WithRadialGradients() {
-  gfx::Caps caps;
-  caps.radialGradient = true;
+gfx::extension::Caps WithRadialGradients() {
+  gfx::extension::Caps caps;
+  caps.radial_gradient = true;
   return caps;
 }
 
@@ -70,9 +70,9 @@ TEST(LookRegistryTest, CompatibilityFollowsRuleL9) {
   // activated on a backend that cannot draw it.
   //
   // Given
-  const gfx::Caps core;
-  const gfx::Caps radial = WithRadialGradients();
-  gfx::Caps broken;
+  const gfx::extension::Caps core;
+  const gfx::extension::Caps radial = WithRadialGradients();
+  gfx::extension::Caps broken;
   broken.core = false;
   const look::LookInfo c1 = {"a", "A", 1, look::ConformanceLevel::c1, {}};
   const look::LookInfo c2 = {"b", "B", 1, look::ConformanceLevel::c2, {}};

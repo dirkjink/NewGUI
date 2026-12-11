@@ -25,8 +25,8 @@ CompatView::CompatView(look::DrawContext& context)
       fState{{0, 0, 0, 255},
              {255, 255, 255, 255},
              1.0f,
-             gfx::Paint::Cap::Butt,
-             gfx::Paint::Join::Miter,
+             gfx::Paint::Cap::butt,
+             gfx::Paint::Join::miter,
              B_OP_COPY,
              BPoint(0, 0),
              // the view's font (BView::SetFont()), else the plain one
@@ -36,7 +36,7 @@ CompatView::CompatView(look::DrawContext& context)
 CompatView::~CompatView() {
   // Every PushState() without a PopState() still has its Save() open.
   while (fCanvasSaves > 0) {
-    fContext.canvas.Restore();
+    fContext.canvas.restore();
     fCanvasSaves--;
   }
 }
@@ -65,7 +65,7 @@ void CompatView::PushState() {
   // Save()/Restore() for translation and clip, plus the layer's own state
   // (specification 17.2).
   fStack.push_back(fState);
-  fContext.canvas.Save();
+  fContext.canvas.save();
   fCanvasSaves++;
 }
 
@@ -75,7 +75,7 @@ void CompatView::PopState() {
   }
   fState = fStack.back();
   fStack.pop_back();
-  fContext.canvas.Restore();
+  fContext.canvas.restore();
   fCanvasSaves--;
 }
 
@@ -84,12 +84,12 @@ void CompatView::SetPenSize(float size) { fState.penSize = size; }
 float CompatView::PenSize() const { return fState.penSize; }
 
 void CompatView::SetLineMode(cap_mode cap, join_mode join, float) {
-  fState.cap = cap == B_ROUND_CAP    ? gfx::Paint::Cap::Round
-               : cap == B_SQUARE_CAP ? gfx::Paint::Cap::Square
-                                     : gfx::Paint::Cap::Butt;
-  fState.join = join == B_ROUND_JOIN   ? gfx::Paint::Join::Round
-                : join == B_BEVEL_JOIN ? gfx::Paint::Join::Bevel
-                                       : gfx::Paint::Join::Miter;
+  fState.cap = cap == B_ROUND_CAP    ? gfx::Paint::Cap::round
+               : cap == B_SQUARE_CAP ? gfx::Paint::Cap::square
+                                     : gfx::Paint::Cap::butt;
+  fState.join = join == B_ROUND_JOIN   ? gfx::Paint::Join::round
+                : join == B_BEVEL_JOIN ? gfx::Paint::Join::bevel
+                                       : gfx::Paint::Join::miter;
 }
 
 void CompatView::SetDrawingMode(drawing_mode mode) {
@@ -155,24 +155,24 @@ BRect CompatView::_Align(BRect rect) const {
 }
 
 void CompatView::ClipToRect(BRect rect) {
-  fContext.canvas.ClipRect(FromBRect(rect));
+  fContext.canvas.clip_rect(FromBRect(rect));
 }
 
 void CompatView::ClipToInverseRect(BRect rect) {
-  fContext.canvas.ClipOutRect(FromBRect(rect));
+  fContext.canvas.clip_out_rect(FromBRect(rect));
 }
 
 gfx::Paint CompatView::_Paint(pattern_kind pattern) const {
   gfx::Paint paint;
   paint.color = ToColor(pattern == B_SOLID_LOW ? fState.low : fState.high);
-  paint.strokeWidth = fState.penSize;
+  paint.stroke_width = fState.penSize;
   paint.cap = fState.cap;
   paint.join = fState.join;
   return paint;
 }
 
 void CompatView::FillRect(BRect rect, pattern_kind pattern) {
-  fContext.canvas.FillRect(FromBRect(_Align(rect)), _Paint(pattern));
+  fContext.canvas.fill_rect(FromBRect(_Align(rect)), _Paint(pattern));
 }
 
 // The stops as offsets 0 to 1 from \a start to \a end; nullopt without
@@ -205,7 +205,7 @@ std::optional<gfx::Paint> CompatView::_Paint(const BGradientLinear& gradient,
     stops.push_back({stop.offset / 255.0f, ToColor(stop.color)});
   }
   auto linear =
-      gfx::LinearGradient::Create({start.x, start.y}, {end.x, end.y}, stops);
+      gfx::LinearGradient::create({start.x, start.y}, {end.x, end.y}, stops);
   if (!linear.has_value()) {
     return std::nullopt;
   }
@@ -232,12 +232,12 @@ void CompatView::FillRect(BRect rect, const BGradientLinear& gradient) {
     end.y = std::trunc(end.y) + 0.5f;
   }
   if (const std::optional<gfx::Paint> paint = _Paint(gradient, start, end)) {
-    fContext.canvas.FillRect(FromBRect(aligned), *paint);
+    fContext.canvas.fill_rect(FromBRect(aligned), *paint);
   }
 }
 
 void CompatView::StrokeRect(BRect rect, pattern_kind pattern) {
-  fContext.canvas.StrokeRect(FromBRect(_Align(rect)), _Paint(pattern));
+  fContext.canvas.stroke_rect(FromBRect(_Align(rect)), _Paint(pattern));
 }
 
 void CompatView::StrokeLine(BPoint start, BPoint end, pattern_kind pattern) {
@@ -246,7 +246,7 @@ void CompatView::StrokeLine(BPoint start, BPoint end, pattern_kind pattern) {
   const gfx::Paint paint = _Paint(pattern);
   const std::array<gfx::Line, 1> line = {
       {{PixelCenter(_Align(start)), PixelCenter(_Align(end)), paint.color}}};
-  fContext.canvas.DrawLines(line, fState.penSize, gfx::Paint::Cap::Square);
+  fContext.canvas.draw_lines(line, fState.penSize, gfx::Paint::Cap::square);
   fState.pen = end;
 }
 
@@ -274,7 +274,7 @@ void CompatView::EndLineArray() {
   // The collected lines as one DrawLines(…, 1, Cap::Square)
   // (specification 17.2).
   if (fInLineArray && !fLineArray.empty()) {
-    fContext.canvas.DrawLines(fLineArray, 1, gfx::Paint::Cap::Square);
+    fContext.canvas.draw_lines(fLineArray, 1, gfx::Paint::Cap::square);
   }
   fLineArray.clear();
   fInLineArray = false;
@@ -285,7 +285,7 @@ void CompatView::FillTriangle(BPoint p1, BPoint p2, BPoint p3,
   const std::array<gfx::Point, 3> points = {PixelCenter(_Align(p1)),
                                             PixelCenter(_Align(p2)),
                                             PixelCenter(_Align(p3))};
-  fContext.canvas.FillConvexPolygon(points, _Paint(pattern));
+  fContext.canvas.fill_convex_polygon(points, _Paint(pattern));
 }
 
 void CompatView::StrokeTriangle(BPoint p1, BPoint p2, BPoint p3,
@@ -293,30 +293,30 @@ void CompatView::StrokeTriangle(BPoint p1, BPoint p2, BPoint p3,
   const std::array<gfx::Point, 3> points = {PixelCenter(_Align(p1)),
                                             PixelCenter(_Align(p2)),
                                             PixelCenter(_Align(p3))};
-  fContext.canvas.StrokePolyline(points, true, _Paint(pattern));
+  fContext.canvas.stroke_polyline(points, true, _Paint(pattern));
 }
 
 void CompatView::FillEllipse(BRect rect, pattern_kind pattern) {
-  fContext.canvas.FillEllipse(FromBRect(rect), _Paint(pattern));
+  fContext.canvas.fill_ellipse(FromBRect(rect), _Paint(pattern));
 }
 
 void CompatView::StrokeEllipse(BRect rect, pattern_kind pattern) {
-  fContext.canvas.StrokeArc(FromBRect(rect), 0, 360, _Paint(pattern));
+  fContext.canvas.stroke_arc(FromBRect(rect), 0, 360, _Paint(pattern));
 }
 
 void CompatView::StrokeArc(BRect rect, float startAngle, float arcAngle,
                            pattern_kind pattern) {
   // Haiku's angles run counterclockwise, the Canvas's clockwise
   // (specification 17.2).
-  fContext.canvas.StrokeArc(FromBRect(rect), -startAngle, -arcAngle,
-                            _Paint(pattern));
+  fContext.canvas.stroke_arc(FromBRect(rect), -startAngle, -arcAngle,
+                             _Paint(pattern));
 }
 
 void CompatView::FillEllipse(BRect rect, const BGradientLinear& gradient) {
   // AGG samples gradients at pixel centers, as the Canvas does.
   if (const std::optional<gfx::Paint> paint =
           _Paint(gradient, gradient.Start(), gradient.End())) {
-    fContext.canvas.FillEllipse(FromBRect(rect), *paint);
+    fContext.canvas.fill_ellipse(FromBRect(rect), *paint);
   }
 }
 
@@ -335,8 +335,8 @@ void CompatView::StrokeRoundRect(BRect rect, float xRadius, float /* yRadius*/,
       aligned.left + offset - half, aligned.top + offset - half,
       aligned.right + offset + half, aligned.bottom + offset + half};
   const float radius = xRadius + half;
-  fContext.canvas.StrokeRRect({outer, {radius, radius, radius, radius}},
-                              _Paint(pattern));
+  fContext.canvas.stroke_rrect({outer, {radius, radius, radius, radius}},
+                               _Paint(pattern));
 }
 
 // Shapes are offset by the pen location and not rounded (Haiku's
@@ -354,9 +354,9 @@ void CompatView::_DrawShape(const BShape* shape, bool fill,
       points.push_back({point.x + fState.pen.x, point.y + fState.pen.y});
     }
     if (fill && points.size() >= 3) {
-      fContext.canvas.FillConvexPolygon(points, paint);
+      fContext.canvas.fill_convex_polygon(points, paint);
     } else if (!fill && points.size() >= 2) {
-      fContext.canvas.StrokePolyline(points, figure.closed, paint);
+      fContext.canvas.stroke_polyline(points, figure.closed, paint);
     }
   }
 }
@@ -385,8 +385,8 @@ void CompatView::FillRegion(const BRegion* region, pattern_kind pattern) {
   }
   const gfx::Paint paint = _Paint(pattern);
   const gfx::Region& rects = region->Region();
-  for (int32 i = 0; i < rects.CountRects(); i++) {
-    fContext.canvas.FillRect(rects.RectAt(i).ToRect(), paint);
+  for (int32 i = 0; i < rects.count_rects(); i++) {
+    fContext.canvas.fill_rect(rects.rect_at(i).to_rect(), paint);
   }
 }
 
@@ -410,11 +410,11 @@ float CompatView::StringWidth(const char* string) const {
 void CompatView::DrawBitmap(gfx::ImageHandle bitmap, BPoint where) {
   // The whole bitmap with its left top corner at \a where.
   const std::optional<gfx::Size> size =
-      gfx::ImageRegistry::Default().PixelSize(bitmap);
+      gfx::ImageRegistry::get_default().pixel_size(bitmap);
   if (!size.has_value()) {
     return;
   }
-  fContext.canvas.DrawImage(
+  fContext.canvas.draw_image(
       bitmap, {0, 0, size->w, size->h},
       {where.x, where.y, where.x + size->w, where.y + size->h});
 }

@@ -21,13 +21,13 @@ namespace ngui::gfx {
 struct NGUI_EXPORT ExportOptions {
   /*! How glyph runs are written. */
   enum class TextMode : std::uint8_t {
-    Paths, /*!< The outlines of the glyphs: looks the same everywhere. */
-    Text   /*!< The text with its font: selectable and searchable; falls back
-                to Paths where the glyphs do not map 1:1 to characters. */
+    paths, /*!< The outlines of the glyphs: looks the same everywhere. */
+    text   /*!< The text with its font: selectable and searchable; falls back
+                to paths where the glyphs do not map 1:1 to characters. */
   };
 
-  TextMode text = TextMode::Paths; /*!< How glyph runs are written. */
-  bool embedImages = true;
+  TextMode text = TextMode::paths; /*!< How glyph runs are written. */
+  bool embed_images = true;
   /*!< Images as data: URIs; otherwise without their
        pixels. */
   bool pretty = false; /*!< Indentation and line breaks. */
@@ -44,12 +44,12 @@ class NGUI_EXPORT ExportBackend {
  public:
   virtual ~ExportBackend() = default;
 
-  virtual Caps Capabilities() const = 0;
+  virtual extension::Caps capabilities() const = 0;
   /*!< What it can write; at least the core profile. */
-  virtual std::expected<void, Error> Export(const DisplayList& list,
-                                            const Rect& bounds,
-                                            std::ostream& out,
-                                            const ExportOptions& options) = 0;
+  virtual std::expected<void, Error> write(const DisplayList& list,
+                                           const Rect& bounds,
+                                           std::ostream& out,
+                                           const ExportOptions& options) = 0;
   /*!< Writes \a list, cut to \a bounds (logical pixels),
        to \a out. InvalidArgument for empty bounds or a scale
        that is not positive, IoError if \a out fails. */

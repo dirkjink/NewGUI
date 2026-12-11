@@ -24,11 +24,11 @@ inline gfx::DisplayListRef LookGallery(const look::ControlLook& look) {
   const gfx::Color kPanel =
       look::Palette::get_default().get(look::ColorRole::panel_background);
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 240, 136});
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
-  canvas.FillRect({0, 0, 240, 136}, {.color = kPanel});
+  canvas.fill_rect({0, 0, 240, 136}, {.color = kPanel});
 
   const auto button = [&](gfx::Rect rect, look::ControlStateFlags flags) {
     look.draw_button_frame(context, rect, kPanel, kPanel, flags);
@@ -93,7 +93,7 @@ inline gfx::DisplayListRef LookGallery(const look::ControlLook& look) {
 
   gfx::Rect group{4, 120, 236, 132};
   look.draw_group_frame(context, group, kPanel);
-  return canvas.Finish();
+  return canvas.finish();
 }
 
 }  // namespace ngui::test

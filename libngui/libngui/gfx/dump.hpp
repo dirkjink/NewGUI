@@ -29,16 +29,16 @@ namespace ngui::gfx {
     \endcode
 */
 NGUI_EXPORT
-std::string DumpText(const DisplayList& list);
+std::string dump_text(const DisplayList& list);
 
 /*! The DisplayList \a list as deterministic JSON (specification 15): an
     object with `bounds` and `ops`; every operation is an object with `op`
     (its name), `clip` (the resolved rectangles) and its arguments; a
     DrawList carries the nested list as `list`, which is `null` for a list
-    nested deeper than DumpText() writes. Numbers are rounded like in
-    DumpText(); text is valid UTF-8 (invalid bytes become U+FFFD).
+    nested deeper than dump_text() writes. Numbers are rounded like in
+    dump_text(); text is valid UTF-8 (invalid bytes become U+FFFD).
 */
 NGUI_EXPORT
-std::string DumpJson(const DisplayList& list);
+std::string dump_json(const DisplayList& list);
 
 }  // namespace ngui::gfx

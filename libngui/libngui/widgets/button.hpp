@@ -23,7 +23,7 @@ namespace ngui {
     Differences to Haiku: the mouse is always followed asynchronously, as
     with B_ASYNCHRONOUS_CONTROLS (the window thread never waits in a loop);
     the button does not pause (snooze()) before it sends its message; icons
-    come with BBitmap (W7). Sizes are pixel counts, one more than Haiku's
+    come with gfx::Bitmap (W7). Sizes are pixel counts, one more than Haiku's
     sizes.
 */
 class NGUI_EXPORT BButton : public BControl {
@@ -110,7 +110,7 @@ class NGUI_EXPORT BButton : public BControl {
 
   // Accessibility
 
-  std::expected<void, Error> SetIcon(const BBitmap* bitmap,
+  std::expected<void, Error> SetIcon(const gfx::Bitmap* bitmap,
                                      BIconFlags flags = {}) override;
   /*!< As BControl's, with an active one and disabled ones made
        too (as in Haiku). */

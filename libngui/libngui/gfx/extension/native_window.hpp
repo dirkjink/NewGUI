@@ -10,7 +10,7 @@
 #include <libngui/export.hpp>
 #include <libngui/gfx/size.hpp>
 
-namespace ngui::gfx {
+namespace ngui::gfx::extension {
 
 /*! A window as a backend sees it (specification 12): its size and pixel
     density for CPU surfaces, and the native handles a GPU surface would
@@ -18,14 +18,14 @@ namespace ngui::gfx {
 struct NGUI_EXPORT NativeWindow {
   /*! The window system the handles belong to. */
   enum class Kind : std::uint8_t {
-    None,    /*!< No native window (headless, tests). */
-    X11,     /*!< display: Display*, window: Window */
-    Wayland, /*!< display: wl_display*, window: wl_surface* */
-    Win32,   /*!< window: HWND */
-    Cocoa    /*!< window: NSWindow* */
+    none,    /*!< No native window (headless, tests). */
+    x11,     /*!< display: Display*, window: Window */
+    wayland, /*!< display: wl_display*, window: wl_surface* */
+    win32,   /*!< window: HWND */
+    cocoa    /*!< window: NSWindow* */
   };
 
-  Kind kind = Kind::None;    /*!< The window system. */
+  Kind kind = Kind::none;    /*!< The window system. */
   void* display = nullptr;   /*!< The connection, if there is one. */
   std::uintptr_t window = 0; /*!< The window handle. */
   Size size = {0, 0};        /*!< The content area, logical pixels. */
@@ -37,12 +37,12 @@ struct NGUI_EXPORT NativeWindow {
       does. */
   using GlProcAddress = GlFunction (*)(const char* name);
 
-  GlProcAddress glProcAddress = nullptr;
-  /*!< For SurfaceKind::Gpu (specification 13.3): the
+  GlProcAddress gl_proc_address = nullptr;
+  /*!< For SurfaceKind::gpu (specification 13.3): the
        window has an OpenGL context, current on the
        calling thread, whose default framebuffer shows
        the content area; this loads its functions.
        nullptr: no OpenGL. */
 };
 
-}  // namespace ngui::gfx
+}  // namespace ngui::gfx::extension

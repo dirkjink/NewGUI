@@ -59,31 +59,31 @@ inline gfx::IntRect BRegion::ToIntRect(BRect rect) {
           edge(ceilf(rect.right)) + 1, edge(ceilf(rect.bottom)) + 1};
 }
 
-inline void BRegion::Set(BRect rect) { fRegion.Set(ToIntRect(rect)); }
+inline void BRegion::Set(BRect rect) { fRegion.set(ToIntRect(rect)); }
 
-inline void BRegion::Include(BRect rect) { fRegion.Include(ToIntRect(rect)); }
+inline void BRegion::Include(BRect rect) { fRegion.include(ToIntRect(rect)); }
 
-inline void BRegion::Exclude(BRect rect) { fRegion.Exclude(ToIntRect(rect)); }
+inline void BRegion::Exclude(BRect rect) { fRegion.exclude(ToIntRect(rect)); }
 
-inline void BRegion::MakeEmpty() { fRegion.MakeEmpty(); }
+inline void BRegion::MakeEmpty() { fRegion.make_empty(); }
 
-inline int32 BRegion::CountRects() const { return fRegion.CountRects(); }
+inline int32 BRegion::CountRects() const { return fRegion.count_rects(); }
 
 inline BRect BRegion::RectAt(int32 index) const {
-  if (index < 0 || index >= fRegion.CountRects()) {
+  if (index < 0 || index >= fRegion.count_rects()) {
     return BRect();
   }
-  const gfx::IntRect rect = fRegion.RectAt(index);
+  const gfx::IntRect rect = fRegion.rect_at(index);
   return BRect(static_cast<float>(rect.x0), static_cast<float>(rect.y0),
                static_cast<float>(rect.x1 - 1),
                static_cast<float>(rect.y1 - 1));
 }
 
 inline BRect BRegion::Frame() const {
-  if (fRegion.IsEmpty()) {
+  if (fRegion.is_empty()) {
     return BRect();
   }
-  const gfx::IntRect frame = fRegion.Frame();
+  const gfx::IntRect frame = fRegion.frame();
   return BRect(static_cast<float>(frame.x0), static_cast<float>(frame.y0),
                static_cast<float>(frame.x1 - 1),
                static_cast<float>(frame.y1 - 1));

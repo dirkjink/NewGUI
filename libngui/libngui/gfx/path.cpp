@@ -13,88 +13,88 @@ namespace ngui::gfx {
 
 namespace {
 
-constexpr int kMaxSegmentsPerCurve = 1024;
+constexpr int max_segments_per_curve = 1024;
 
 // Points needed after \a verb.
-std::size_t PointsOf(PathVerb verb) {
+std::size_t points_of(PathVerb verb) {
   switch (verb) {
-    case PathVerb::Move:
-    case PathVerb::Line:
+    case PathVerb::move:
+    case PathVerb::line:
       return 1;
-    case PathVerb::Cubic:
+    case PathVerb::cubic:
       return 3;
-    case PathVerb::Close:
+    case PathVerb::close:
       return 0;
   }
   return 0;
 }
 
-float Length(Point point) { return std::hypot(point.x, point.y); }
+float length(Point point) { return std::hypot(point.x, point.y); }
 
 }  // namespace
 
-void Path::MoveTo(Point point) {
+void Path::move_to(Point point) {
   // a Move after a Move replaces it
-  if (!fVerbs.empty() && fVerbs.back() == PathVerb::Move) {
-    fPoints.back() = point;
+  if (!verbs_.empty() && verbs_.back() == PathVerb::move) {
+    points_.back() = point;
   } else {
-    fVerbs.push_back(PathVerb::Move);
-    fPoints.push_back(point);
+    verbs_.push_back(PathVerb::move);
+    points_.push_back(point);
   }
-  fContourStart = point;
-  fOpen = true;
+  contour_start_ = point;
+  open_ = true;
 }
 
-void Path::LineTo(Point point) {
-  _EnsureContour();
-  fVerbs.push_back(PathVerb::Line);
-  fPoints.push_back(point);
+void Path::line_to(Point point) {
+  ensure_contour();
+  verbs_.push_back(PathVerb::line);
+  points_.push_back(point);
 }
 
-void Path::CubicTo(Point control1, Point control2, Point end) {
-  _EnsureContour();
-  fVerbs.push_back(PathVerb::Cubic);
-  fPoints.push_back(control1);
-  fPoints.push_back(control2);
-  fPoints.push_back(end);
+void Path::cubic_to(Point control1, Point control2, Point end) {
+  ensure_contour();
+  verbs_.push_back(PathVerb::cubic);
+  points_.push_back(control1);
+  points_.push_back(control2);
+  points_.push_back(end);
 }
 
-void Path::Close() {
-  if (!fOpen) {
+void Path::close() {
+  if (!open_) {
     return;
   }
-  fVerbs.push_back(PathVerb::Close);
-  fOpen = false;
+  verbs_.push_back(PathVerb::close);
+  open_ = false;
 }
 
-void Path::Clear() {
-  fVerbs.clear();
-  fPoints.clear();
-  fContourStart = {0, 0};
-  fOpen = false;
+void Path::clear() {
+  verbs_.clear();
+  points_.clear();
+  contour_start_ = {0, 0};
+  open_ = false;
 }
 
-void Path::SetFillRule(FillRule rule) { fRule = rule; }
+void Path::set_fill_rule(FillRule rule) { rule_ = rule; }
 
-FillRule Path::Rule() const { return fRule; }
+FillRule Path::rule() const { return rule_; }
 
-bool Path::IsEmpty() const { return fVerbs.empty(); }
+bool Path::is_empty() const { return verbs_.empty(); }
 
-bool Path::IsFinite() const {
+bool Path::is_finite() const {
   return std::ranges::all_of(
-      fPoints, [](const Point& point) { return point.IsFinite(); });
+      points_, [](const Point& point) { return point.is_finite(); });
 }
 
-std::span<const PathVerb> Path::Verbs() const { return fVerbs; }
+std::span<const PathVerb> Path::verbs() const { return verbs_; }
 
-std::span<const Point> Path::Points() const { return fPoints; }
+std::span<const Point> Path::points() const { return points_; }
 
-Rect Path::Bounds() const {
-  if (fPoints.empty()) {
+Rect Path::bounds() const {
+  if (points_.empty()) {
     return {0, 0, 0, 0};
   }
-  Rect bounds{fPoints[0].x, fPoints[0].y, fPoints[0].x, fPoints[0].y};
-  for (const Point& point : fPoints) {
+  Rect bounds{points_[0].x, points_[0].y, points_[0].x, points_[0].y};
+  for (const Point& point : points_) {
     bounds.x0 = std::min(bounds.x0, point.x);
     bounds.y0 = std::min(bounds.y0, point.y);
     bounds.x1 = std::max(bounds.x1, point.x);
@@ -103,16 +103,16 @@ Rect Path::Bounds() const {
   return bounds;
 }
 
-void Path::Translate(float dx, float dy) {
-  for (Point& point : fPoints) {
+void Path::translate(float dx, float dy) {
+  for (Point& point : points_) {
     point.x += dx;
     point.y += dy;
   }
-  fContourStart.x += dx;
-  fContourStart.y += dy;
+  contour_start_.x += dx;
+  contour_start_.y += dy;
 }
 
-std::vector<Path::Polyline> Path::Flatten(float tolerance) const {
+std::vector<Path::Polyline> Path::flatten(float tolerance) const {
   if (!(tolerance > 0)) {
     tolerance = 0.25f;
   }
@@ -127,32 +127,32 @@ std::vector<Path::Polyline> Path::Flatten(float tolerance) const {
   };
 
   std::size_t next = 0;
-  for (const PathVerb verb : fVerbs) {
+  for (const PathVerb verb : verbs_) {
     switch (verb) {
-      case PathVerb::Move:
+      case PathVerb::move:
         finish();
-        current.points.push_back(fPoints[next++]);
+        current.points.push_back(points_[next++]);
         break;
-      case PathVerb::Line:
-        current.points.push_back(fPoints[next++]);
+      case PathVerb::line:
+        current.points.push_back(points_[next++]);
         break;
-      case PathVerb::Cubic: {
+      case PathVerb::cubic: {
         const Point p0 = current.points.back();
-        const Point p1 = fPoints[next];
-        const Point p2 = fPoints[next + 1];
-        const Point p3 = fPoints[next + 2];
+        const Point p1 = points_[next];
+        const Point p2 = points_[next + 1];
+        const Point p3 = points_[next + 2];
         next += 3;
         // Wang's formula: segments for the given flatness
         const float d =
-            std::max(Length(p0 - p1 - p1 + p2), Length(p1 - p2 - p2 + p3));
+            std::max(length(p0 - p1 - p1 + p2), length(p1 - p2 - p2 + p3));
         // clamped as a float: a tiny tolerance or far control points
         // want more segments than an int holds
         const float wanted = std::ceil(std::sqrt(0.75f * d / tolerance));
         const int segments =
             std::isfinite(wanted)
                 ? static_cast<int>(std::clamp(
-                      wanted, 1.0f, static_cast<float>(kMaxSegmentsPerCurve)))
-                : kMaxSegmentsPerCurve;
+                      wanted, 1.0f, static_cast<float>(max_segments_per_curve)))
+                : max_segments_per_curve;
         for (int i = 1; i <= segments; i++) {
           const float t = static_cast<float>(i) / static_cast<float>(segments);
           const float u = 1 - t;
@@ -165,7 +165,7 @@ std::vector<Path::Polyline> Path::Flatten(float tolerance) const {
         }
         break;
       }
-      case PathVerb::Close: {
+      case PathVerb::close: {
         current.closed = true;
         const Point start = current.points.front();
         finish();
@@ -179,30 +179,30 @@ std::vector<Path::Polyline> Path::Flatten(float tolerance) const {
   return contours;
 }
 
-bool Path::IsValidSequence(std::span<const PathVerb> verbs,
-                           std::size_t pointCount) {
-  if (!verbs.empty() && verbs.front() != PathVerb::Move) {
+bool Path::is_valid_sequence(std::span<const PathVerb> verbs,
+                             std::size_t point_count) {
+  if (!verbs.empty() && verbs.front() != PathVerb::move) {
     return false;
   }
   std::size_t needed = 0;
   for (const PathVerb verb : verbs) {
     if (static_cast<std::uint8_t>(verb) >
-        static_cast<std::uint8_t>(PathVerb::Close)) {
+        static_cast<std::uint8_t>(PathVerb::close)) {
       return false;
     }
-    needed += PointsOf(verb);
+    needed += points_of(verb);
   }
-  return needed == pointCount;
+  return needed == point_count;
 }
 
-void Path::_EnsureContour() {
-  if (fOpen) {
+void Path::ensure_contour() {
+  if (open_) {
     return;
   }
   // start a contour where the last one started (Skia's injected moveTo)
-  fVerbs.push_back(PathVerb::Move);
-  fPoints.push_back(fContourStart);
-  fOpen = true;
+  verbs_.push_back(PathVerb::move);
+  points_.push_back(contour_start_);
+  open_ = true;
 }
 
 }  // namespace ngui::gfx

@@ -110,8 +110,8 @@ TEST(SdlX11ThemeTest, TheAccentColorFollowsTheDesktop) {
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   BApplication::SetColorScheme(BColorScheme::System);
-  const gfx::Color blue = gfx::Color::FromRgba8(53, 132, 228, 255);
-  const gfx::Color green = gfx::Color::FromRgba8(46, 194, 126, 255);
+  const gfx::Color blue = gfx::Color::from_rgba8(53, 132, 228, 255);
+  const gfx::Color green = gfx::Color::from_rgba8(46, 194, 126, 255);
 
   // When
   RunningApp app;

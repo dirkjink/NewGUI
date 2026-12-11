@@ -25,7 +25,7 @@ namespace ngui::gfx {
 
 namespace {
 
-bool IsPositive(float value) { return std::isfinite(value) && value > 0; }
+bool is_positive(float value) { return std::isfinite(value) && value > 0; }
 
 }  // namespace
 
@@ -33,7 +33,7 @@ struct PdfDocument::Data {
   Data(SkiaBackend& drawing, std::ostream& target, const PdfOptions& options)
       : backend(drawing),
         out(target),
-        resolution(IsPositive(options.resolution) ? options.resolution : 576) {
+        resolution(is_positive(options.resolution) ? options.resolution : 576) {
     SkPDF::Metadata metadata;
     metadata.fTitle = SkString(options.title.c_str());
     metadata.fAuthor = SkString(options.author.c_str());
@@ -61,151 +61,151 @@ struct PdfDocument::Data {
 
 PdfDocument::PdfDocument(SkiaBackend& backend, std::ostream& out,
                          const PdfOptions& options)
-    : fData(std::make_unique<Data>(backend, out, options)) {}
+    : data_(std::make_unique<Data>(backend, out, options)) {}
 
-PdfDocument::~PdfDocument() { (void)Close(); }
+PdfDocument::~PdfDocument() { (void)close(); }
 
-std::expected<void, Error> PdfDocument::BeginPage(Size size) {
-  if (fData->closed || fData->document == nullptr) {
+std::expected<void, Error> PdfDocument::begin_page(Size size) {
+  if (data_->closed || data_->document == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "the document is closed");
   }
-  if (!IsPositive(size.w) || !IsPositive(size.h)) {
+  if (!is_positive(size.w) || !is_positive(size.h)) {
     return Failure(ErrorCode::InvalidArgument, "a page without a size");
   }
-  if (size.w > kPdfMaxPageSize || size.h > kPdfMaxPageSize) {
+  if (size.w > pdf_max_page_size || size.h > pdf_max_page_size) {
     return Failure(ErrorCode::InvalidArgument, "a page larger than PDF allows");
   }
-  (void)EndPage();
-  fData->page = fData->document->beginPage(size.w, size.h);
-  if (fData->page == nullptr) {
+  (void)end_page();
+  data_->page = data_->document->beginPage(size.w, size.h);
+  if (data_->page == nullptr) {
     return Failure(ErrorCode::NotSupported, "Skia cannot begin the page");
   }
-  fData->pages++;
+  data_->pages++;
   return {};
 }
 
-std::expected<void, Error> PdfDocument::Draw(const DisplayList& list,
+std::expected<void, Error> PdfDocument::draw(const DisplayList& list,
                                              const Rect& area, Point at,
-                                             float pointsPerPixel) {
-  if (fData->page == nullptr) {
+                                             float points_per_pixel) {
+  if (data_->page == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no page begun");
   }
-  if (!area.IsFinite() || !(area.Width() > 0) || !(area.Height() > 0)) {
+  if (!area.is_finite() || !(area.width() > 0) || !(area.height() > 0)) {
     return Failure(ErrorCode::InvalidArgument, "an empty area");
   }
-  if (!at.IsFinite() || !IsPositive(pointsPerPixel)) {
+  if (!at.is_finite() || !is_positive(points_per_pixel)) {
     return Failure(ErrorCode::InvalidArgument, "no place on the page");
   }
 
   // Device units of the resolution's grid: A1 edges are rounded to them,
   // the canvas maps them to points.
-  const float dotsPerPoint = fData->resolution / 72;
-  const float scale = pointsPerPixel * dotsPerPoint;
+  const float dots_per_point = data_->resolution / 72;
+  const float scale = points_per_pixel * dots_per_point;
   if (!std::isfinite(scale)) {
     return Failure(ErrorCode::InvalidArgument,
                    "a factor too large for the resolution");
   }
-  SkCanvas* canvas = fData->page;
+  SkCanvas* canvas = data_->page;
   canvas->save();
   canvas->translate(at.x, at.y);
-  canvas->scale(1 / dotsPerPoint, 1 / dotsPerPoint);
-  canvas->clipRect(SkRect::MakeWH(std::floor(area.Width() * scale + 0.5f),
-                                  std::floor(area.Height() * scale + 0.5f)),
+  canvas->scale(1 / dots_per_point, 1 / dots_per_point);
+  canvas->clipRect(SkRect::MakeWH(std::floor(area.width() * scale + 0.5f),
+                                  std::floor(area.height() * scale + 0.5f)),
                    false);
-  fData->backend._RenderOnCanvas(canvas, list, {-area.x0, -area.y0}, scale,
-                                 true);
+  data_->backend.render_on_canvas(canvas, list, {-area.x0, -area.y0}, scale,
+                                  true);
   canvas->restore();
   return {};
 }
 
-std::expected<void, Error> PdfDocument::EndPage() {
-  if (fData->page == nullptr) {
+std::expected<void, Error> PdfDocument::end_page() {
+  if (data_->page == nullptr) {
     return {};
   }
-  fData->document->endPage();
-  fData->page = nullptr;
+  data_->document->endPage();
+  data_->page = nullptr;
   return {};
 }
 
-std::expected<void, Error> PdfDocument::Close() {
-  if (fData->closed) {
+std::expected<void, Error> PdfDocument::close() {
+  if (data_->closed) {
     return {};
   }
-  if (fData->document != nullptr && fData->pages == 0) {
-    (void)BeginPage({1, 1});
+  if (data_->document != nullptr && data_->pages == 0) {
+    (void)begin_page({1, 1});
   }
-  (void)EndPage();
-  fData->closed = true;
-  if (fData->document != nullptr) {
-    fData->document->close();
+  (void)end_page();
+  data_->closed = true;
+  if (data_->document != nullptr) {
+    data_->document->close();
   }
-  fData->document = nullptr;
-  const sk_sp<SkData> bytes = fData->stream.detachAsData();
-  fData->out.write(static_cast<const char*>(bytes->data()),
+  data_->document = nullptr;
+  const sk_sp<SkData> bytes = data_->stream.detachAsData();
+  data_->out.write(static_cast<const char*>(bytes->data()),
                    static_cast<std::streamsize>(bytes->size()));
-  fData->out.flush();
-  if (!fData->out) {
+  data_->out.flush();
+  if (!data_->out) {
     return Failure(ErrorCode::IoError, "the PDF could not be written");
   }
   return {};
 }
 
-int PdfDocument::PageCount() const { return fData->pages; }
+int PdfDocument::page_count() const { return data_->pages; }
 
 PdfExportBackend::PdfExportBackend(const text::TextSystem* text,
                                    const PdfOptions& options)
-    : fText(text),
-      fOptions(options),
-      fBackend(std::make_unique<SkiaBackend>()) {}
+    : text_(text),
+      options_(options),
+      backend_(std::make_unique<SkiaBackend>()) {}
 
 PdfExportBackend::~PdfExportBackend() = default;
 
-Caps PdfExportBackend::Capabilities() const {
-  Caps caps;
-  caps.bezierPaths = true;
-  caps.concavePolygons = true;
+extension::Caps PdfExportBackend::capabilities() const {
+  extension::Caps caps;
+  caps.bezier_paths = true;
+  caps.concave_polygons = true;
   return caps;
 }
 
-std::expected<void, Error> PdfExportBackend::Export(
+std::expected<void, Error> PdfExportBackend::write(
     const DisplayList& list, const Rect& bounds, std::ostream& out,
     const ExportOptions& options) {
-  if (!bounds.IsFinite() || !(bounds.Width() > 0) || !(bounds.Height() > 0)) {
+  if (!bounds.is_finite() || !(bounds.width() > 0) || !(bounds.height() > 0)) {
     return Failure(ErrorCode::InvalidArgument, "empty bounds");
   }
-  if (!IsPositive(options.scale)) {
+  if (!is_positive(options.scale)) {
     return Failure(ErrorCode::InvalidArgument, "a scale that is not positive");
   }
-  const float pointsPerPixel = kPdfPointsPerPixel * options.scale;
-  const Size page{bounds.Width() * pointsPerPixel,
-                  bounds.Height() * pointsPerPixel};
+  const float points_per_pixel = pdf_points_per_pixel * options.scale;
+  const Size page{bounds.width() * points_per_pixel,
+                  bounds.height() * points_per_pixel};
 
   // the fonts the text system has loaded by now, fallbacks too
   const text::TextSystem& text =
-      fText != nullptr ? *fText : text::TextSystem::get_default();
+      text_ != nullptr ? *text_ : text::TextSystem::get_default();
   for (const text::FontFile& font : text.fonts()) {
-    if (fFonts.insert(font.id).second) {
-      (void)fBackend->AddFont(font.id, font.data, font.face_index);
+    if (fonts_.insert(font.id).second) {
+      (void)backend_->add_font(font.id, font.data, font.face_index);
     }
   }
 
-  PdfDocument document(*fBackend, out, fOptions);
-  if (auto begun = document.BeginPage(page); !begun.has_value()) {
+  PdfDocument document(*backend_, out, options_);
+  if (auto begun = document.begin_page(page); !begun.has_value()) {
     return begun;
   }
-  if (auto drawn = document.Draw(list, bounds, {0, 0}, pointsPerPixel);
+  if (auto drawn = document.draw(list, bounds, {0, 0}, points_per_pixel);
       !drawn.has_value()) {
     return drawn;
   }
-  return document.Close();
+  return document.close();
 }
 
-std::expected<std::vector<std::byte>, Error> ExportPdf(
+std::expected<std::vector<std::byte>, Error> export_pdf(
     const DisplayList& list, const Rect& bounds, const ExportOptions& options,
     const text::TextSystem* text, const PdfOptions& pdf) {
   PdfExportBackend backend(text, pdf);
   std::ostringstream out(std::ios::binary);
-  if (auto exported = backend.Export(list, bounds, out, options);
+  if (auto exported = backend.write(list, bounds, out, options);
       !exported.has_value()) {
     return std::unexpected(exported.error());
   }

@@ -160,8 +160,8 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   class RadialLook : public StubLook {
    public:
     look::LookInfo info() const override {
-      gfx::Caps needs;
-      needs.radialGradient = true;
+      gfx::extension::Caps needs;
+      needs.radial_gradient = true;
       return {"test-radial", "Radial", 1, look::ConformanceLevel::extended,
               needs};
     }

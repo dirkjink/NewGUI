@@ -24,109 +24,109 @@ class JsonChecker {
  public:
   JsonChecker(std::string_view text);
 
-  bool IsValid();
+  bool is_valid();
 
  private:
-  bool _Value(int depth);
-  bool _String();
-  bool _Number();
-  bool _Literal(std::string_view word);
-  bool _Utf8();
-  char _Peek() const;
+  bool value(int depth);
+  bool string();
+  bool number();
+  bool literal(std::string_view word);
+  bool utf8();
+  char peek() const;
 
-  std::string_view fText;
-  std::size_t fAt = 0;
+  std::string_view text_;
+  std::size_t at_ = 0;
 };
 
-JsonChecker::JsonChecker(std::string_view text) : fText(text) {}
+JsonChecker::JsonChecker(std::string_view text) : text_(text) {}
 
-bool JsonChecker::IsValid() { return _Value(0) && fAt == fText.size(); }
+bool JsonChecker::is_valid() { return value(0) && at_ == text_.size(); }
 
-char JsonChecker::_Peek() const {
-  return fAt < fText.size() ? fText[fAt] : '\0';
+char JsonChecker::peek() const {
+  return at_ < text_.size() ? text_[at_] : '\0';
 }
 
-bool JsonChecker::_Value(int depth) {
+bool JsonChecker::value(int depth) {
   if (depth > 200) {
     return false;
   }
-  switch (_Peek()) {
+  switch (peek()) {
     case '{':
-      fAt++;
-      if (_Peek() == '}') {
-        fAt++;
+      at_++;
+      if (peek() == '}') {
+        at_++;
         return true;
       }
       while (true) {
-        if (!_String() || _Peek() != ':') {
+        if (!string() || peek() != ':') {
           return false;
         }
-        fAt++;
-        if (!_Value(depth + 1)) {
+        at_++;
+        if (!value(depth + 1)) {
           return false;
         }
-        if (_Peek() == '}') {
-          fAt++;
+        if (peek() == '}') {
+          at_++;
           return true;
         }
-        if (_Peek() != ',') {
+        if (peek() != ',') {
           return false;
         }
-        fAt++;
+        at_++;
       }
     case '[':
-      fAt++;
-      if (_Peek() == ']') {
-        fAt++;
+      at_++;
+      if (peek() == ']') {
+        at_++;
         return true;
       }
       while (true) {
-        if (!_Value(depth + 1)) {
+        if (!value(depth + 1)) {
           return false;
         }
-        if (_Peek() == ']') {
-          fAt++;
+        if (peek() == ']') {
+          at_++;
           return true;
         }
-        if (_Peek() != ',') {
+        if (peek() != ',') {
           return false;
         }
-        fAt++;
+        at_++;
       }
     case '"':
-      return _String();
+      return string();
     case 't':
-      return _Literal("true");
+      return literal("true");
     case 'f':
-      return _Literal("false");
+      return literal("false");
     case 'n':
-      return _Literal("null");
+      return literal("null");
     default:
-      return _Number();
+      return number();
   }
 }
 
-bool JsonChecker::_String() {
-  if (_Peek() != '"') {
+bool JsonChecker::string() {
+  if (peek() != '"') {
     return false;
   }
-  fAt++;
-  while (fAt < fText.size()) {
-    const auto c = static_cast<unsigned char>(fText[fAt]);
+  at_++;
+  while (at_ < text_.size()) {
+    const auto c = static_cast<unsigned char>(text_[at_]);
     if (c == '"') {
-      fAt++;
+      at_++;
       return true;
     }
     if (c < 0x20) {
       return false;
     }
     if (c == '\\') {
-      fAt++;
-      const char escape = _Peek();
+      at_++;
+      const char escape = peek();
       if (escape == 'u') {
         for (int i = 0; i < 4; i++) {
-          fAt++;
-          const char h = _Peek();
+          at_++;
+          const char h = peek();
           if (!((h >= '0' && h <= '9') || (h >= 'a' && h <= 'f') ||
                 (h >= 'A' && h <= 'F'))) {
             return false;
@@ -137,21 +137,21 @@ bool JsonChecker::_String() {
                  escape == '\0') {
         return false;
       }
-      fAt++;
+      at_++;
     } else if (c >= 0x80) {
-      if (!_Utf8()) {
+      if (!utf8()) {
         return false;
       }
     } else {
-      fAt++;
+      at_++;
     }
   }
   return false;
 }
 
-bool JsonChecker::_Utf8() {
+bool JsonChecker::utf8() {
   const auto byte = [&](std::size_t i) {
-    return fAt + i < fText.size() ? static_cast<unsigned char>(fText[fAt + i])
+    return at_ + i < text_.size() ? static_cast<unsigned char>(text_[at_ + i])
                                   : 0u;
   };
   const unsigned first = byte(0);
@@ -167,48 +167,48 @@ bool JsonChecker::_Utf8() {
       return false;
     }
   }
-  fAt += length;
+  at_ += length;
   return true;
 }
 
-bool JsonChecker::_Number() {
-  const std::size_t start = fAt;
-  if (_Peek() == '-') {
-    fAt++;
+bool JsonChecker::number() {
+  const std::size_t start = at_;
+  if (peek() == '-') {
+    at_++;
   }
-  if (_Peek() == '0') {
-    fAt++;
-  } else if (_Peek() >= '1' && _Peek() <= '9') {
-    while (_Peek() >= '0' && _Peek() <= '9') {
-      fAt++;
+  if (peek() == '0') {
+    at_++;
+  } else if (peek() >= '1' && peek() <= '9') {
+    while (peek() >= '0' && peek() <= '9') {
+      at_++;
     }
   } else {
     return false;
   }
-  if (_Peek() == '.') {
-    fAt++;
-    if (!(_Peek() >= '0' && _Peek() <= '9')) {
+  if (peek() == '.') {
+    at_++;
+    if (!(peek() >= '0' && peek() <= '9')) {
       return false;
     }
-    while (_Peek() >= '0' && _Peek() <= '9') {
-      fAt++;
+    while (peek() >= '0' && peek() <= '9') {
+      at_++;
     }
   }
-  return fAt > start;
+  return at_ > start;
 }
 
-bool JsonChecker::_Literal(std::string_view word) {
-  if (fText.substr(fAt, word.size()) != word) {
+bool JsonChecker::literal(std::string_view word) {
+  if (text_.substr(at_, word.size()) != word) {
     return false;
   }
-  fAt += word.size();
+  at_ += word.size();
   return true;
 }
 
 }  // namespace
 
 NGUI_FUZZ_TARGET(Dump) {
-  // What is tested: DumpText() and DumpJson() of every list Deserialize()
+  // What is tested: dump_text() and dump_json() of every list deserialize()
   // accepts from arbitrary bytes.
   // Success criteria: Neither crashes (checked by the sanitizers); the JSON
   // is well-formed according to a strict parser; the text is not empty and
@@ -218,16 +218,16 @@ NGUI_FUZZ_TARGET(Dump) {
   // so it must stay valid whatever the list contains.
   //
   // Given
-  const auto list = ngui::gfx::DisplayList::Deserialize(std::as_bytes(data));
+  const auto list = ngui::gfx::DisplayList::deserialize(std::as_bytes(data));
   if (!list.has_value()) {
     return;
   }
 
   // When
-  const std::string text = ngui::gfx::DumpText(**list);
-  const std::string json = ngui::gfx::DumpJson(**list);
+  const std::string text = ngui::gfx::dump_text(**list);
+  const std::string json = ngui::gfx::dump_json(**list);
 
   // Then
   NGUI_FUZZ_CHECK(!text.empty() && text.back() == '\n');
-  NGUI_FUZZ_CHECK(JsonChecker(json).IsValid());
+  NGUI_FUZZ_CHECK(JsonChecker(json).is_valid());
 }

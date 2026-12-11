@@ -44,7 +44,7 @@ std::optional<gfx::Color> ParseHexColor(std::string_view text) {
       return std::nullopt;
     }
   }
-  return gfx::Color::FromRgba8(rgb[0], rgb[1], rgb[2], 255);
+  return gfx::Color::from_rgba8(rgb[0], rgb[1], rgb[2], 255);
 }
 
 }  // namespace ngui::detail

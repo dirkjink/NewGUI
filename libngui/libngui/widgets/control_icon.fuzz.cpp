@@ -33,7 +33,7 @@ NGUI_FUZZ_TARGET(ControlIcon) {
   // included), its pixels from the input, and arbitrary flags (trimmed,
   // with active, partially active and disabled bitmaps).
   // Success criteria: No crash or sanitizer report; on success every
-  // bitmap made is RGBA32 and as large as the inactive one, which is no
+  // bitmap made is rgba32 and as large as the inactive one, which is no
   // larger than the input; on failure the icon is as it was.
   // Why it matters: Icons come from files and other programs; Haiku's
   // pixel loops (BIcon) must stay inside the bitmaps for any input.
@@ -44,13 +44,13 @@ NGUI_FUZZ_TARGET(ControlIcon) {
   }
   const auto width = static_cast<float>(data[0] % 41);
   const auto height = static_cast<float>(data[1] % 41);
-  const auto space = static_cast<ngui::BColorSpace>(data[2] % 15);
+  const auto space = static_cast<ngui::gfx::ColorSpace>(data[2] % 15);
   const auto flags = ngui::BIconFlags::FromRaw(
       static_cast<std::uint32_t>(data[3] & 0x1f) << 8);
-  ngui::BBitmap bitmap({0, 0, width, height}, space);
-  if (bitmap.IsValid() && !bitmap.Bits().empty()) {
-    const std::size_t size = std::min(bitmap.Bits().size(), data.size() - 4);
-    std::memcpy(bitmap.Bits().data(), data.data() + 4, size);
+  ngui::gfx::Bitmap bitmap({0, 0, width, height}, space);
+  if (bitmap.is_valid() && !bitmap.bits().empty()) {
+    const std::size_t size = std::min(bitmap.bits().size(), data.size() - 4);
+    std::memcpy(bitmap.bits().data(), data.data() + 4, size);
   }
   FuzzControl control;
 
@@ -58,7 +58,7 @@ NGUI_FUZZ_TARGET(ControlIcon) {
   const auto set = control.SetIcon(&bitmap, flags);
 
   // Then
-  const ngui::BBitmap* inactive =
+  const ngui::gfx::Bitmap* inactive =
       control.IconBitmap(ngui::BIconState::Inactive);
   if (!set.has_value()) {
     if (inactive != nullptr) {
@@ -66,16 +66,17 @@ NGUI_FUZZ_TARGET(ControlIcon) {
     }
     return;
   }
-  if (inactive == nullptr || inactive->Bounds().Width() > width ||
-      inactive->Bounds().Height() > height) {
+  if (inactive == nullptr || inactive->bounds().width() > width ||
+      inactive->bounds().height() > height) {
     std::abort();
   }
   for (const auto state : {ngui::BIconState::Inactive, ngui::BIconState::Active,
                            ngui::BIconState::PartiallyActive}) {
     for (const bool disabled : {false, true}) {
-      const ngui::BBitmap* made = control.IconBitmap(state, disabled);
-      if (made != nullptr && (made->ColorSpace() != ngui::BColorSpace::RGBA32 ||
-                              !(made->Bounds() == inactive->Bounds()))) {
+      const ngui::gfx::Bitmap* made = control.IconBitmap(state, disabled);
+      if (made != nullptr &&
+          (made->color_space() != ngui::gfx::ColorSpace::rgba32 ||
+           !(made->bounds() == inactive->bounds()))) {
         std::abort();
       }
     }

@@ -60,12 +60,12 @@ TEST(CursorTest, CursorsAreValues) {
   // R5 data, and compare cursors.
   //
   // Given
-  BBitmap bitmap({0, 0, 2, 2}, BColorSpace::RGB32);
+  gfx::Bitmap bitmap({0, 0, 2, 2}, gfx::ColorSpace::rgb32);
   // B, G, R, (unused) of the first pixel
-  bitmap.Bits()[0] = 0x10;
-  bitmap.Bits()[1] = 0x20;
-  bitmap.Bits()[2] = 0x30;
-  const BBitmap invalid({0, 0, 0, 0}, BColorSpace::RGB32);
+  bitmap.bits()[0] = 0x10;
+  bitmap.bits()[1] = 0x20;
+  bitmap.bits()[2] = 0x30;
+  const gfx::Bitmap invalid({0, 0, 0, 0}, gfx::ColorSpace::rgb32);
   std::array<std::uint8_t, 68> r5{};
   r5[0] = 16;
   r5[1] = 1;
@@ -219,7 +219,7 @@ class RunningCursors {
 };
 
 TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
-  // What is tested: A cursor of an RGBA32 bitmap with bounds
+  // What is tested: A cursor of an rgba32 bitmap with bounds
   // {4048.1877, 0, 4219.6436, 2}, 172 × 2 pixels, whose last pixel of the
   // first row is opaque red.
   // Success criteria: The cursor's image is 172 × 2 and has the red pixel
@@ -229,9 +229,9 @@ TEST(CursorTest, BitmapsAwayFromTheOriginKeepEveryPixel) {
   // from a bitmap one column wider.
   //
   // Given
-  BBitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, BColorSpace::RGBA32);
+  gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 2}, gfx::ColorSpace::rgba32);
   std::uint8_t* last =
-      bitmap.Bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
+      bitmap.bits().data() + static_cast<std::ptrdiff_t>(171 * 4);
   last[2] = 255;
   last[3] = 255;
 

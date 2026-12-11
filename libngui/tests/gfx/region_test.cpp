@@ -41,21 +41,21 @@ TEST(RegionTest, RectangleIsHalfOpen) {
   const Region region(IntRect{0, 0, 10, 10});
 
   // When / Then
-  EXPECT_EQ(region.CountRects(), 1);
-  EXPECT_EQ(region.Frame(), (IntRect{0, 0, 10, 10}));
-  EXPECT_EQ(region.RectAt(0), (IntRect{0, 0, 10, 10}));
-  EXPECT_TRUE(region.Contains(0, 0));
-  EXPECT_TRUE(region.Contains(9, 9));
-  EXPECT_FALSE(region.Contains(10, 0));
-  EXPECT_FALSE(region.Contains(0, 10));
+  EXPECT_EQ(region.count_rects(), 1);
+  EXPECT_EQ(region.frame(), (IntRect{0, 0, 10, 10}));
+  EXPECT_EQ(region.rect_at(0), (IntRect{0, 0, 10, 10}));
+  EXPECT_TRUE(region.contains(0, 0));
+  EXPECT_TRUE(region.contains(9, 9));
+  EXPECT_FALSE(region.contains(10, 0));
+  EXPECT_FALSE(region.contains(0, 10));
   EXPECT_TRUE(IsCanonical(region));
 }
 
 TEST(RegionTest, EmptyInputGivesEmptyRegion) {
-  // What is tested: Construction, Set() and Include() with empty and
-  // inverted rectangles, and RectAt() out of range.
+  // What is tested: Construction, set() and include() with empty and
+  // inverted rectangles, and rect_at() out of range.
   // Success criteria: The region stays empty, its frame is {0, 0, 0, 0}, and
-  // RectAt() returns an empty rectangle.
+  // rect_at() returns an empty rectangle.
   // Why it matters: A clip with an empty rectangle must clip everything away
   // (specification 7), not leave a degenerate rectangle behind.
   //
@@ -63,19 +63,19 @@ TEST(RegionTest, EmptyInputGivesEmptyRegion) {
   Region region(IntRect{5, 5, 5, 9});
 
   // When
-  region.Include(IntRect{3, 3, 1, 1});
+  region.include(IntRect{3, 3, 1, 1});
 
   // Then
-  EXPECT_TRUE(region.IsEmpty());
-  EXPECT_EQ(region.Frame(), (IntRect{0, 0, 0, 0}));
-  EXPECT_TRUE(region.RectAt(0).IsEmpty());
-  region.Set(IntRect{0, 0, 4, 4});
-  region.Set(IntRect{4, 4, 0, 0});
-  EXPECT_TRUE(region.IsEmpty());
+  EXPECT_TRUE(region.is_empty());
+  EXPECT_EQ(region.frame(), (IntRect{0, 0, 0, 0}));
+  EXPECT_TRUE(region.rect_at(0).is_empty());
+  region.set(IntRect{0, 0, 4, 4});
+  region.set(IntRect{4, 4, 0, 0});
+  EXPECT_TRUE(region.is_empty());
 }
 
 TEST(RegionTest, TouchingRectanglesMerge) {
-  // What is tested: Include() of two rectangles that share an edge,
+  // What is tested: include() of two rectangles that share an edge,
   // horizontally and vertically.
   // Success criteria: Both cases give a single rectangle covering both.
   // Why it matters: With half-open rectangles, touching means the right edge
@@ -87,49 +87,49 @@ TEST(RegionTest, TouchingRectanglesMerge) {
   Region vertical(IntRect{0, 0, 10, 10});
 
   // When
-  horizontal.Include(IntRect{10, 0, 20, 10});
-  vertical.Include(IntRect{0, 10, 10, 20});
+  horizontal.include(IntRect{10, 0, 20, 10});
+  vertical.include(IntRect{0, 10, 10, 20});
 
   // Then
-  EXPECT_EQ(horizontal.CountRects(), 1);
-  EXPECT_EQ(horizontal.Frame(), (IntRect{0, 0, 20, 10}));
-  EXPECT_EQ(vertical.CountRects(), 1);
-  EXPECT_EQ(vertical.Frame(), (IntRect{0, 0, 10, 20}));
+  EXPECT_EQ(horizontal.count_rects(), 1);
+  EXPECT_EQ(horizontal.frame(), (IntRect{0, 0, 20, 10}));
+  EXPECT_EQ(vertical.count_rects(), 1);
+  EXPECT_EQ(vertical.frame(), (IntRect{0, 0, 10, 20}));
 }
 
 TEST(RegionTest, ExcludeCutsAHoleInBands) {
-  // What is tested: Exclude() of a rectangle in the middle of another.
+  // What is tested: exclude() of a rectangle in the middle of another.
   // Success criteria: Four rectangles in three bands: the full top row, the
   // left and right parts of the middle row, the full bottom row; the hole
   // is not contained, its border pixels are.
-  // Why it matters: ClipOutRect() is implemented with Exclude()
+  // Why it matters: clip_out_rect() is implemented with exclude()
   // (specification 7); the result must be the banded form backends rely on.
   //
   // Given
   Region region(IntRect{0, 0, 30, 30});
 
   // When
-  region.Exclude(IntRect{10, 10, 20, 20});
+  region.exclude(IntRect{10, 10, 20, 20});
 
   // Then
-  ASSERT_EQ(region.CountRects(), 4);
-  EXPECT_EQ(region.RectAt(0), (IntRect{0, 0, 30, 10}));
-  EXPECT_EQ(region.RectAt(1), (IntRect{0, 10, 10, 20}));
-  EXPECT_EQ(region.RectAt(2), (IntRect{20, 10, 30, 20}));
-  EXPECT_EQ(region.RectAt(3), (IntRect{0, 20, 30, 30}));
-  EXPECT_FALSE(region.Contains(10, 10));
-  EXPECT_FALSE(region.Contains(19, 19));
-  EXPECT_TRUE(region.Contains(9, 10));
-  EXPECT_TRUE(region.Contains(20, 19));
+  ASSERT_EQ(region.count_rects(), 4);
+  EXPECT_EQ(region.rect_at(0), (IntRect{0, 0, 30, 10}));
+  EXPECT_EQ(region.rect_at(1), (IntRect{0, 10, 10, 20}));
+  EXPECT_EQ(region.rect_at(2), (IntRect{20, 10, 30, 20}));
+  EXPECT_EQ(region.rect_at(3), (IntRect{0, 20, 30, 30}));
+  EXPECT_FALSE(region.contains(10, 10));
+  EXPECT_FALSE(region.contains(19, 19));
+  EXPECT_TRUE(region.contains(9, 10));
+  EXPECT_TRUE(region.contains(20, 19));
   EXPECT_TRUE(IsCanonical(region));
 }
 
 TEST(RegionTest, IntersectionAndSymmetricDifference) {
-  // What is tested: IntersectWith() and ExclusiveInclude() of two
-  // overlapping squares, and Intersects() with a rectangle.
+  // What is tested: intersect_with() and exclusive_include() of two
+  // overlapping squares, and intersects() with a rectangle.
   // Success criteria: The intersection is the common square; the symmetric
   // difference contains both non-shared parts and not the common square.
-  // Why it matters: ClipRect() is an intersection (specification 7); the
+  // Why it matters: clip_rect() is an intersection (specification 7); the
   // other operations are needed for damage tracking.
   //
   // Given
@@ -138,22 +138,22 @@ TEST(RegionTest, IntersectionAndSymmetricDifference) {
   Region difference(IntRect{0, 0, 10, 10});
 
   // When
-  intersection.IntersectWith(other);
-  difference.ExclusiveInclude(other);
+  intersection.intersect_with(other);
+  difference.exclusive_include(other);
 
   // Then
   EXPECT_EQ(intersection, Region(IntRect{5, 5, 10, 10}));
-  EXPECT_TRUE(difference.Contains(0, 0));
-  EXPECT_TRUE(difference.Contains(14, 14));
-  EXPECT_FALSE(difference.Contains(7, 7));
+  EXPECT_TRUE(difference.contains(0, 0));
+  EXPECT_TRUE(difference.contains(14, 14));
+  EXPECT_FALSE(difference.contains(7, 7));
   EXPECT_TRUE(IsCanonical(difference));
-  EXPECT_TRUE(intersection.Intersects(IntRect{9, 9, 20, 20}));
-  EXPECT_FALSE(intersection.Intersects(IntRect{10, 0, 20, 20}));
-  EXPECT_FALSE(intersection.Intersects(IntRect{6, 6, 6, 6}));
+  EXPECT_TRUE(intersection.intersects(IntRect{9, 9, 20, 20}));
+  EXPECT_FALSE(intersection.intersects(IntRect{10, 0, 20, 20}));
+  EXPECT_FALSE(intersection.intersects(IntRect{6, 6, 6, 6}));
 }
 
 TEST(RegionTest, ContainsPointRoundsDown) {
-  // What is tested: Contains(Point) just inside and just outside the left
+  // What is tested: contains(Point) just inside and just outside the left
   // and right edges, and with NaN.
   // Success criteria: (-0.5, 0) is outside a region starting at 0, (9.99, 0)
   // is inside one ending at 10, NaN is outside.
@@ -165,16 +165,16 @@ TEST(RegionTest, ContainsPointRoundsDown) {
   const Region region(IntRect{0, 0, 10, 10});
 
   // When / Then
-  EXPECT_FALSE(region.Contains(Point{-0.5f, 0}));
-  EXPECT_TRUE(region.Contains(Point{0, 0}));
-  EXPECT_TRUE(region.Contains(Point{9.99f, 0}));
-  EXPECT_FALSE(region.Contains(Point{10, 0}));
+  EXPECT_FALSE(region.contains(Point{-0.5f, 0}));
+  EXPECT_TRUE(region.contains(Point{0, 0}));
+  EXPECT_TRUE(region.contains(Point{9.99f, 0}));
+  EXPECT_FALSE(region.contains(Point{10, 0}));
   EXPECT_FALSE(
-      region.Contains(Point{std::numeric_limits<float>::quiet_NaN(), 0}));
+      region.contains(Point{std::numeric_limits<float>::quiet_NaN(), 0}));
 }
 
 TEST(RegionTest, PointsBeyondInt32AreOutside) {
-  // What is tested: Contains(Point) of a region at the left end of the
+  // What is tested: contains(Point) of a region at the left end of the
   // int32 range with the points (-2^31, 0), (3e9, 0), (-3e9, 0) and
   // (0, 3e9).
   // Success criteria: (-2^31, 0) is inside; the points beyond the int32
@@ -188,15 +188,15 @@ TEST(RegionTest, PointsBeyondInt32AreOutside) {
   const Region region(IntRect{kMin, 0, kMin + 10, 10});
 
   // When / Then
-  EXPECT_TRUE(region.Contains(Point{-2147483648.0f, 0}));
-  EXPECT_FALSE(region.Contains(Point{3e9f, 0}));
-  EXPECT_FALSE(region.Contains(Point{-3e9f, 0}));
+  EXPECT_TRUE(region.contains(Point{-2147483648.0f, 0}));
+  EXPECT_FALSE(region.contains(Point{3e9f, 0}));
+  EXPECT_FALSE(region.contains(Point{-3e9f, 0}));
   EXPECT_FALSE(
-      Region(IntRect{0, kMin, 10, kMin + 10}).Contains(Point{0, 3e9f}));
+      Region(IntRect{0, kMin, 10, kMin + 10}).contains(Point{0, 3e9f}));
 }
 
 TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
-  // What is tested: IntersectWith() of 1000 horizontal and 1000 vertical
+  // What is tested: intersect_with() of 1000 horizontal and 1000 vertical
   // stripes (a result of a million rectangles, 16 MB) in a child process
   // whose address space may grow by 4 MB only (Linux; skipped elsewhere
   // and under AddressSanitizer, which reserves its memory up front).
@@ -217,10 +217,10 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
   Region rows;
   Region columns;
   for (std::int32_t i = 0; i < 1000; i++) {
-    rows.Include(IntRect{0, 2 * i, 2000, 2 * i + 1});
-    columns.Include(IntRect{2 * i, 0, 2 * i + 1, 2000});
+    rows.include(IntRect{0, 2 * i, 2000, 2 * i + 1});
+    columns.include(IntRect{2 * i, 0, 2 * i + 1, 2000});
   }
-  ASSERT_EQ(rows.CountRects(), 1000);
+  ASSERT_EQ(rows.count_rects(), 1000);
   const auto limitAddressSpace = [] {
     std::ifstream statm("/proc/self/statm");
     unsigned long long pages = 0;
@@ -244,8 +244,8 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
         if (!limitAddressSpace()) {
           std::_Exit(2);
         }
-        rows.IntersectWith(columns);
-        std::_Exit(rows.IsEmpty() && rows.CountRects() == 0 ? 0 : 1);
+        rows.intersect_with(columns);
+        std::_Exit(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
       },
       ::testing::ExitedWithCode(0), "");
 #endif
@@ -253,15 +253,15 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
 
 TEST(RegionTest, CopyMoveAndOffset) {
   // What is tested: Copy construction and assignment, move construction and
-  // assignment, MoveFrom() and OffsetBy() on a region of several rectangles.
+  // assignment, move_from() and offset_by() on a region of several rectangles.
   // Success criteria: Copies compare equal; a moved-from region is empty;
-  // OffsetBy() moves every rectangle and the frame.
+  // offset_by() moves every rectangle and the frame.
   // Why it matters: The Canvas saves and restores the clip on its state
   // stack (specification 6.1), which copies and moves regions all the time.
   //
   // Given
   Region region(IntRect{0, 0, 30, 30});
-  region.Exclude(IntRect{10, 10, 20, 20});
+  region.exclude(IntRect{10, 10, 20, 20});
 
   // When
   Region copy(region);
@@ -269,17 +269,17 @@ TEST(RegionTest, CopyMoveAndOffset) {
   assigned = region;
   Region moved(std::move(copy));
   Region target;
-  target.MoveFrom(assigned);
+  target.move_from(assigned);
 
   // Then
   EXPECT_EQ(moved, region);
   EXPECT_EQ(target, region);
   // NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
-  EXPECT_TRUE(copy.IsEmpty());
-  EXPECT_TRUE(assigned.IsEmpty());
-  region.OffsetBy(5, -5);
-  EXPECT_EQ(region.Frame(), (IntRect{5, -5, 35, 25}));
-  EXPECT_EQ(region.RectAt(1), (IntRect{5, 5, 15, 15}));
+  EXPECT_TRUE(copy.is_empty());
+  EXPECT_TRUE(assigned.is_empty());
+  region.offset_by(5, -5);
+  EXPECT_EQ(region.frame(), (IntRect{5, -5, 35, 25}));
+  EXPECT_EQ(region.rect_at(1), (IntRect{5, 5, 15, 15}));
   EXPECT_FALSE(region == moved);
 }
 
@@ -290,25 +290,25 @@ TEST(RegionTest, MoveIntoRegionWithData) {
   // empty; a self-move keeps the region unchanged. Under AddressSanitizer
   // (preset fuzz) the test also proves that no buffer leaks.
   // Why it matters: Haiku's MoveFrom() overwrites the buffer of the target
-  // without freeing it (found by the fuzz target Region); every Restore() of
+  // without freeing it (found by the fuzz target Region); every restore() of
   // the Canvas state would leak.
   //
   // Given
   Region source(IntRect{0, 0, 30, 30});
-  source.Exclude(IntRect{10, 10, 20, 20});
+  source.exclude(IntRect{10, 10, 20, 20});
   Region target(IntRect{0, 0, 5, 5});
-  target.Include(IntRect{10, 0, 15, 5});
+  target.include(IntRect{10, 0, 15, 5});
   const Region expected = source;
 
   // When
   target = std::move(source);
   Region& alias = target;
-  target.MoveFrom(alias);
+  target.move_from(alias);
 
   // Then
   EXPECT_EQ(target, expected);
   // NOLINTNEXTLINE(bugprone-use-after-move): checks the moved-from state
-  EXPECT_TRUE(source.IsEmpty());
+  EXPECT_TRUE(source.is_empty());
 }
 
 }  // namespace

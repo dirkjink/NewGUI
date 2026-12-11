@@ -141,13 +141,13 @@ The phases and conformance levels are described in sections 21.4 and 23.3.
 
 - Colors are `Color{r, g, b, a}` as `float` in the range `[0, 1]`, **not premultiplied**, sRGB-encoded.
 - Internally and for images, backends work with premultiplied alpha.
-- The core profile has exactly one blend mode: **SrcOver** (Porter-Duff). Mixing takes place in the sRGB-encoded space, that is, gamma-naive. This matches the behavior of Haiku and that of Skia without an assigned color space. Linear blending is available on request for all windows (`BApplication::SetBlending(gfx::Blending::Linear)`, `NGUI_BLENDING=linear`) on backends with `Caps::linearBlending`; icons always blend linearly (decided in 24.1).
+- The core profile has exactly one blend mode: **SrcOver** (Porter-Duff). Mixing takes place in the sRGB-encoded space, that is, gamma-naive. This matches the behavior of Haiku and that of Skia without an assigned color space. Linear blending is available on request for all windows (`BApplication::SetBlending(gfx::extension::Blending::linear)`, `NGUI_BLENDING=linear`) on backends with `Caps::linear_blending`; icons always blend linearly (decided in 24.1).
 
 ### 4.4 Rasterization and antialiasing
 
 - **A1:** Axis-aligned rectangles, rectangle frames and axis-aligned lines are rasterized **without antialiasing**. Their edges are rounded to whole device pixels after scaling (`floor(v + 0.5)`).
 - **A2:** All other geometries (ellipses, arcs, rounded corners, diagonal lines, polygons) are rasterized with antialiasing if `Paint::antialias` (default `true`) is set.
-- **A3:** An axis-aligned line of width `w` between `p0` and `p1` covers the rectangle that results from widening the segment perpendicularly by `w/2` on both sides. In the lengthwise direction, the cap determines the extension (`Butt`: none, `Square`: `w/2`).
+- **A3:** An axis-aligned line of width `w` between `p0` and `p1` covers the rectangle that results from widening the segment perpendicularly by `w/2` on both sides. In the lengthwise direction, the cap determines the extension (`butt`: none, `square`: `w/2`).
 
 Background: The bevel frames of the Haiku looks consist of 1 px wide lines in alternating colors. With antialiasing they would become blurry.
 
@@ -164,7 +164,7 @@ struct Color { float r, g, b, a; };                 // sRGB, not premultiplied
 struct Radii { float tl, tr, br, bl; };             // radius per corner, >= 0
 struct RRect { Rect rect; Radii radii; };           // radii are limited to min(w,h)/2
 
-struct Line  { Point p0, p1; Color color; };        // for DrawLines
+struct Line  { Point p0, p1; Color color; };        // for draw_lines
 
 using ImageHandle = uint32_t;                       // 0 = invalid
 using FontId      = uint32_t;
@@ -183,36 +183,36 @@ public:
     explicit Canvas(Rect bounds);                    // bounds of the view to be recorded
 
     // State
-    void Save();
-    void Restore();
-    void Translate(float dx, float dy);
+    void save();
+    void restore();
+    void translate(float dx, float dy);
 
     // Clipping (section 7)
-    void ClipRect(const Rect& r);
-    void ClipOutRect(const Rect& r);
+    void clip_rect(const Rect& r);
+    void clip_out_rect(const Rect& r);
 
     // Filling
-    void FillRect(const Rect& r, const Paint& p);
-    void FillRRect(const RRect& rr, const Paint& p);
-    void FillRing(const RRect& outer, const RRect& inner, const Paint& p);
-    void FillEllipse(const Rect& r, const Paint& p);
-    void FillConvexPolygon(std::span<const Point> pts, const Paint& p);
+    void fill_rect(const Rect& r, const Paint& p);
+    void fill_rrect(const RRect& rr, const Paint& p);
+    void fill_ring(const RRect& outer, const RRect& inner, const Paint& p);
+    void fill_ellipse(const Rect& r, const Paint& p);
+    void fill_convex_polygon(std::span<const Point> pts, const Paint& p);
 
     // Stroking
-    void StrokeRect(const Rect& r, const Paint& p);
-    void StrokeRRect(const RRect& rr, const Paint& p);
-    void StrokePolyline(std::span<const Point> pts, bool closed, const Paint& p);
-    void StrokeArc(const Rect& oval, float startDeg, float sweepDeg, const Paint& p);
-    void DrawLines(std::span<const Line> lines, float width, Paint::Cap cap);
+    void stroke_rect(const Rect& r, const Paint& p);
+    void stroke_rrect(const RRect& rr, const Paint& p);
+    void stroke_polyline(std::span<const Point> pts, bool closed, const Paint& p);
+    void stroke_arc(const Rect& oval, float start_deg, float sweep_deg, const Paint& p);
+    void draw_lines(std::span<const Line> lines, float width, Paint::Cap cap);
 
     // Images and text
-    void DrawImage(ImageHandle img, const Rect& src, const Rect& dst, float alpha = 1.0f);
-    void DrawGlyphRun(const GlyphRun& run, Point origin, const Paint& p);
+    void draw_image(ImageHandle img, const Rect& src, const Rect& dst, float alpha = 1.0f);
+    void draw_glyph_run(const GlyphRun& run, Point origin, const Paint& p);
 
     // Nesting
-    void DrawList(const DisplayListRef& child, Point offset);
+    void draw_list(const DisplayListRef& child, Point offset);
 
-    DisplayListRef Finish();                         // the canvas is unusable afterwards
+    DisplayListRef finish();                         // the canvas is unusable afterwards
 };
 ```
 
@@ -220,22 +220,22 @@ public:
 
 | Operation | Semantics |
 |---|---|
-| `Save`/`Restore` | Saves or restores: translation, clip region and text turn. A `Restore` without a matching `Save` is a programming error (assertion). `Finish()` closes open `Save`s implicitly. |
-| `Translate` | Shifts all following coordinates. The effect is cumulative. The core profile has **no** scaling and no rotation. |
-| `SetTextTurn` | Extended profile (section 16): Turns the following glyph runs by a quarter turn (`QuarterTurn`: 0°, 90°, 180°, 270° clockwise) around a pivot; replaces an earlier turn. The run's origin is turned around the pivot, the glyphs around the origin. Other operations and the clip are not turned. |
-| `FillRect` | Fills the half-open rectangle according to rule A1 |
-| `FillRRect` | Fills the rounded rectangle. The corners are quarter ellipses with the semi-axes `radius × radius`. |
-| `FillRing` | Fills the area between `outer` and `inner`. `inner` MUST lie completely within `outer`; otherwise the result is undefined. Typical case: frames 1–2 px wide around rounded controls. |
-| `FillEllipse` | Fills the ellipse inscribed in `r` |
-| `FillConvexPolygon` | Fills a convex polygon (≥ 3 points, any order). For non-convex input the result is undefined; a check takes place only in debug builds. |
-| `StrokeRect` | Draws the frame **inside** `r` with width `p.strokeWidth`, so that the outer edge is flush with `r`. (Deviation from Skia, which strokes centered. The Skia backend corrects this by insetting by `w/2`.) |
-| `StrokeRRect` | like `StrokeRect`; the frame lies inside |
-| `StrokePolyline` | centered stroke with `strokeWidth`, `cap` and `join` from the paint |
-| `StrokeArc` | Arc on the ellipse inscribed in `oval`. Angles in degrees, 0° at 3 o'clock, positive **clockwise** (y down). |
-| `DrawLines` | Draws independent lines, each in its own color. There are no joins between the lines. Axis-aligned lines follow rule A3. |
-| `DrawImage` | Draws the section `src` of the image (in image pixels) scaled to `dst`. `alpha` is applied multiplicatively. Filtering: at size 1:1 *nearest*, otherwise *linear*. |
-| `DrawGlyphRun` | see section 10 |
-| `DrawList` | Inserts another DisplayList at the position `offset`, under the current clip. Recursion through cycles is not permitted. |
+| `save`/`restore` | Saves or restores: translation, clip region and text turn. A `restore` without a matching `save` is a programming error (assertion). `finish()` closes open `save`s implicitly. |
+| `translate` | Shifts all following coordinates. The effect is cumulative. The core profile has **no** scaling and no rotation. |
+| `set_text_turn` | Extended profile (section 16): Turns the following glyph runs by a quarter turn (`QuarterTurn`: 0°, 90°, 180°, 270° clockwise) around a pivot; replaces an earlier turn. The run's origin is turned around the pivot, the glyphs around the origin. Other operations and the clip are not turned. |
+| `fill_rect` | Fills the half-open rectangle according to rule A1 |
+| `fill_rrect` | Fills the rounded rectangle. The corners are quarter ellipses with the semi-axes `radius × radius`. |
+| `fill_ring` | Fills the area between `outer` and `inner`. `inner` MUST lie completely within `outer`; otherwise the result is undefined. Typical case: frames 1–2 px wide around rounded controls. |
+| `fill_ellipse` | Fills the ellipse inscribed in `r` |
+| `fill_convex_polygon` | Fills a convex polygon (≥ 3 points, any order). For non-convex input the result is undefined; a check takes place only in debug builds. |
+| `stroke_rect` | Draws the frame **inside** `r` with width `p.stroke_width`, so that the outer edge is flush with `r`. (Deviation from Skia, which strokes centered. The Skia backend corrects this by insetting by `w/2`.) |
+| `stroke_rrect` | like `stroke_rect`; the frame lies inside |
+| `stroke_polyline` | centered stroke with `stroke_width`, `cap` and `join` from the paint |
+| `stroke_arc` | Arc on the ellipse inscribed in `oval`. Angles in degrees, 0° at 3 o'clock, positive **clockwise** (y down). |
+| `draw_lines` | Draws independent lines, each in its own color. There are no joins between the lines. Axis-aligned lines follow rule A3. |
+| `draw_image` | Draws the section `src` of the image (in image pixels) scaled to `dst`. `alpha` is applied multiplicatively. Filtering: at size 1:1 *nearest*, otherwise *linear*. |
+| `draw_glyph_run` | see section 10 |
+| `draw_list` | Inserts another DisplayList at the position `offset`, under the current clip. Recursion through cycles is not permitted. |
 
 ### 6.2 Error behavior
 
@@ -245,19 +245,19 @@ public:
 ## 7. Clipping model
 
 - The clip state is a **region of axis-aligned rectangles in whole logical coordinates**. It is kept as a sorted, disjoint list of rectangles, modeled on Haiku's `BRegion` (banding).
-- `ClipRect(r)`: `clip := clip ∩ round(r)`
-- `ClipOutRect(r)`: `clip := clip \ round(r)`
+- `clip_rect(r)`: `clip := clip ∩ round(r)`
+- `clip_out_rect(r)`: `clip := clip \ round(r)`
 - `round()` rounds each edge to the nearest integer (`floor(v + 0.5)`) **after** applying the current translation.
 - The initial value is the canvas's `bounds` rectangle.
 - The region is **computed in the frontend** and written into the DisplayList together with each drawing operation. This is done efficiently as a reference to a clip table, see 11.2. Backends do not need to master set operations on regions. They only get a finished list of rectangles.
-- If the clip region is empty, the frontend discards all following drawing operations up to the matching `Restore`.
+- If the clip region is empty, the frontend discards all following drawing operations up to the matching `restore`.
 
 Clipping by paths is **not** part of the core profile (section 16); rounded rectangles are, since 2026-12-02, in the form of 7.1.
 
 ### 7.1 Rounded clip
 
-- `ClipRRect(rr)`: `clip := clip ∩ rr`. The frontend cuts the region to the rounded bounds of the rectangle (`round(rr.rect)`) and remembers the rounded rectangle (normalized, after translation) for all following operations up to the matching `Restore`; several of them intersect.
-- In the DisplayList, the rounded rectangles belong to the clip table entry (11.2): the region's rectangles and, usually none, rounded rectangles (`DisplayList::ClipShapes()`). A backend draws each operation within its region **and** within all its rounded rectangles.
+- `clip_rrect(rr)`: `clip := clip ∩ rr`. The frontend cuts the region to the rounded bounds of the rectangle (`round(rr.rect)`) and remembers the rounded rectangle (normalized, after translation) for all following operations up to the matching `restore`; several of them intersect.
+- In the DisplayList, the rounded rectangles belong to the clip table entry (11.2): the region's rectangles and, usually none, rounded rectangles (`DisplayList::clip_shapes()`). A backend draws each operation within its region **and** within all its rounded rectangles.
 - **Edges:** A backend clips to the rounded rectangles smoothly (Skia, PDF, SVG export), or it takes the pixels whose center lies in the rounded rectangle (Blend2D, which clips only to rectangles).
 - The rounded clip is needed for the content of a window in a frame with round corners (18.16).
 
@@ -275,21 +275,21 @@ struct LinearGradient {
 struct Paint {
     Color color{0, 0, 0, 1};
     std::optional<LinearGradient> gradient;           // if set, color is ignored
-    float strokeWidth = 1.0f;
-    enum class Cap  : uint8_t { Butt, Round, Square } cap  = Cap::Butt;
-    enum class Join : uint8_t { Miter, Round, Bevel } join = Join::Miter;
+    float stroke_width = 1.0f;
+    enum class Cap  : uint8_t { butt, round, square } cap  = Cap::butt;
+    enum class Join : uint8_t { miter, round, bevel } join = Join::miter;
     bool antialias = true;                            // see 4.4, A2
 };
 ```
 
 - **Gradients:** The core profile has only **linear** gradients with 2–4 stops. The color at point `q` results from `t = clamp(dot(q − p0, p1 − p0) / |p1 − p0|², 0, 1)` and piecewise linear interpolation between the stops. Interpolation is done **not premultiplied** in the sRGB-encoded space.
-- A gradient MAY be combined with every fill and stroke operation, except `DrawLines` (which has colors per line) and `DrawImage`.
+- A gradient MAY be combined with every fill and stroke operation, except `draw_lines` (which has colors per line) and `draw_image`.
 - `p0 == p1` causes the color of the last stop to be used.
 - Conversion of the Haiku offsets: `offset = haikuOffset / 255.0f`. The observed patterns are `{0, 1}` and `{0, 0.518, 0.533, 1}` (Glossy).
 
 ## 9. Images
 
-- Images are created through `Backend::CreateImage(const PixelData&)` and freed with `ReleaseImage`. `PixelData` supplies RGBA8, not premultiplied and sRGB-encoded; the backend converts internally.
+- Images are created through `Backend::create_image(const PixelData&)` and freed with `release_image`. `PixelData` supplies RGBA8, not premultiplied and sRGB-encoded; the backend converts internally.
 - `ImageHandle`s are unique **across the frontend**. A registry module maps them to the resources of the respective backend, so that a change of backend requires no changes to views.
 - Bitmaps with a color key (Haiku's `B_TRANSPARENT_COLOR` with `B_OP_OVER`) MUST be converted to alpha on import. There are no color-key semantics at runtime.
 - A DisplayList holds references to the images it uses. An image is freed only when no list refers to it anymore.
@@ -299,7 +299,7 @@ struct Paint {
 ```cpp
 struct GlyphRun {
     FontId                     font;       // assigned by the text subsystem
-    float                      sizePx;     // font size in logical pixels
+    float                      size_px;    // font size in logical pixels
     std::span<const uint32_t>  glyphs;     // glyph indices of the font file (not code points!)
     std::span<const Point>     positions;  // baseline positions relative to origin
 
@@ -311,17 +311,17 @@ struct GlyphRun {
 
 - The glyph run is passed **fully shaped**. Shaping, BiDi, kerning, line breaking and truncation (`TextSystem::truncate()`) are handled by the text subsystem.
 - All backends MUST use the same font files that the text subsystem provides through `FontId`. A backend MUST NOT compute its own metrics.
-- In the core profile, text is drawn only in a **solid color**. A gradient in the paint is ignored by `DrawGlyphRun`.
+- In the core profile, text is drawn only in a **solid color**. A gradient in the paint is ignored by `draw_glyph_run`.
 - When copying into the DisplayList, the spans are copied. The caller therefore does not need to keep them alive any longer.
 - **`text` and `clusters` are optional.** Render backends MUST ignore them. Export backends (section 19) and the test kit (section 20) MAY use them, e.g. for selectable text in SVG or for checks on text content.
-- The text subsystem SHOULD fill both fields by default. A canvas option (`Canvas::SetRecordGlyphText(false)`) allows leaving them out to save memory.
+- The text subsystem SHOULD fill both fields by default. A canvas option (`Canvas::set_record_glyph_text(false)`) allows leaving them out to save memory.
 - If `clusters` are present, they MUST be monotonic (for right-to-left text: monotonically decreasing) and point to valid boundaries of UTF-8 characters.
 
 ## 11. DisplayList
 
 ### 11.1 Properties
 
-- **Immutable** after `Canvas::Finish()`.
+- **Immutable** after `Canvas::finish()`.
 - **Reference-counted** (`DisplayListRef`, corresponds to `std::shared_ptr<const DisplayList>`).
 - **Thread-neutral:** A list is recorded in one thread (the window looper) and MAY be rendered in another (the render thread). It contains no pointers to mutable external data.
 - **Self-contained:** Arrays (points, lines, glyphs) lie inline in the list. External resources are addressed only through reference-counted handles (images, sublists, fonts).
@@ -337,11 +337,11 @@ DisplayList
  └─ resources   [ ImageHandle…, DisplayListRef…, FontId… ]  // for reference counting
 ```
 
-- Translations are **applied to the coordinates** in the frontend. The opStream therefore contains only absolute coordinates in the list's space, and `Save`, `Restore` and `Translate` do not appear there.
+- Translations are **applied to the coordinates** in the frontend. The opStream therefore contains only absolute coordinates in the list's space, and `save`, `restore` and `translate` do not appear there.
 - Each operation refers to an entry of the clip table. Consecutive operations with the same region share this entry.
-- Opcodes in the core profile: `FillRect`, `FillRRect`, `FillRing`, `FillEllipse`, `FillConvexPolygon`, `StrokeRect`, `StrokeRRect`, `StrokePolyline`, `StrokeArc`, `DrawLines`, `DrawImage`, `DrawGlyphRun`, `DrawList`.
+- Opcodes in the core profile: `fill_rect`, `fill_rrect`, `fill_ring`, `fill_ellipse`, `fill_convex_polygon`, `stroke_rect`, `stroke_rrect`, `stroke_polyline`, `stroke_arc`, `draw_lines`, `draw_image`, `draw_glyph_run`, `draw_list`.
 - Unknown opcodes (e.g. from the extended profile on a backend without support) are skipped via `size`.
-- `flags` is reserved for the extended profile. So far it is used only by `DrawGlyphRun`: bits 0 and 1 carry the run's `QuarterTurn`, bits 2 to 15 the width of the fake bold in 1/16 pixel (0 to 1023.9375). For all other opcodes it is 0.
+- `flags` is reserved for the extended profile. So far it is used only by `draw_glyph_run`: bits 0 and 1 carry the run's `QuarterTurn`, bits 2 to 15 the width of the fake bold in 1/16 pixel (0 to 1023.9375). For all other opcodes it is 0.
 
 ### 11.3 Serialization
 
@@ -351,7 +351,7 @@ DisplayList
 ### 11.4 Caching
 
 - Each view holds its last DisplayList. An `Invalidate()` discards only the list of that view.
-- A window's list is created by nesting (`DrawList`) the view lists along the view tree and is reassembled for every frame. This is cheap because only references are copied.
+- A window's list is created by nesting (`draw_list`) the view lists along the view tree and is reassembled for every frame. This is cheap because only references are copied.
 
 ## 12. Backend interface and capabilities
 
@@ -360,46 +360,46 @@ struct Caps {
     // Core: always true, for documentation only
     bool core = true;
     // Surface kinds (13.3)
-    bool gpuSurfaces      = false;
+    bool gpu_surfaces      = false;
     // Extended (section 16)
-    bool affineTransform  = false;
-    bool pathClip         = false;
-    bool bezierPaths      = false;
-    bool concavePolygons  = false;
-    bool radialGradient   = false;
-    bool conicGradient    = false;
-    bool blendModes       = false;
-    bool offscreenTargets = false;
-    bool blurFilter       = false;
-    bool linearBlending   = false;  // Blending::Linear (24.1)
+    bool affine_transform  = false;
+    bool path_clip         = false;
+    bool bezier_paths      = false;
+    bool concave_polygons  = false;
+    bool radial_gradient   = false;
+    bool conic_gradient    = false;
+    bool blend_modes       = false;
+    bool offscreen_targets = false;
+    bool blur_filter       = false;
+    bool linear_blending   = false;  // Blending::linear (24.1)
 };
 
-enum class Blending : uint8_t { Encoded, Linear };  // 4.3, 24.1
+enum class Blending : uint8_t { encoded, linear };  // 4.3, 24.1
 
-enum class SurfaceKind : uint8_t { CpuRaster, Gpu };
+enum class SurfaceKind : uint8_t { cpu_raster, gpu };
 
 class Backend {
 public:
     virtual ~Backend() = default;
-    virtual Caps         Capabilities() const = 0;
+    virtual Caps         capabilities() const = 0;
 
-    virtual ImageHandle  CreateImage(const PixelData&) = 0;        // thread-safe
-    virtual void         ReleaseImage(ImageHandle) = 0;            // thread-safe
-    virtual bool         AddFont(FontId, std::span<const std::byte> fontFile,
-                                 uint32_t faceIndex = 0);           // thread-safe, default false
+    virtual ImageHandle  create_image(const PixelData&) = 0;        // thread-safe
+    virtual void         release_image(ImageHandle) = 0;            // thread-safe
+    virtual bool         add_font(FontId, std::span<const std::byte> font_file,
+                                 uint32_t face_index = 0);           // thread-safe, default false
     virtual std::expected<std::vector<std::byte>, Error>
-                         EncodePng(const PixelData&);              // thread-safe, S4 (19.1)
-    virtual void         SetBlending(Blending);                    // render thread only, 24.1
+                         encode_png(const PixelData&);              // thread-safe, S4 (19.1)
+    virtual void         set_blending(Blending);                    // render thread only, 24.1
 
-    virtual SurfaceRef   CreateWindowSurface(const NativeWindow&, SurfaceKind) = 0; // render thread only
-    virtual SurfaceRef   CreateOffscreenSurface(Size device, float scale) = 0;      // CPU, for tests
-    virtual void         ResizeSurface(Surface&, Size device, float scale) = 0;
+    virtual SurfaceRef   create_window_surface(const NativeWindow&, SurfaceKind) = 0; // render thread only
+    virtual SurfaceRef   create_offscreen_surface(Size device, float scale) = 0;      // CPU, for tests
+    virtual void         resize_surface(Surface&, Size device, float scale) = 0;
 
-    virtual void         BeginFrame(Surface&, Color clear) = 0;    // render thread only
-    virtual void         BeginPartialFrame(Surface&, Color clear,
+    virtual void         begin_frame(Surface&, Color clear) = 0;    // render thread only
+    virtual void         begin_partial_frame(Surface&, Color clear,
                                            std::span<const Rect> damage); // changed areas only (24.12)
-    virtual void         Render(const DisplayList&, Point offset) = 0;
-    virtual void         EndFrame(Surface&) = 0;                   // presents
+    virtual void         render(const DisplayList&, Point offset) = 0;
+    virtual void         end_frame(Surface&) = 0;                   // presents
 };
 ```
 
@@ -407,7 +407,7 @@ public:
 - A backend MUST skip operations it does not know and MUST NOT crash in doing so.
 - `NativeWindow` is a platform abstraction (the native handles that the platform layer supplies via SDL3) and is defined outside this specification.
 - CPU surfaces are transferred into the window through the **CPU presenter** of the backend infrastructure (M11). It copies only the changed areas, that is, the union of the invalidated view bounds.
-- A backend without GPU support reports `gpuSurfaces = false` and MAY reject `SurfaceKind::Gpu`.
+- A backend without GPU support reports `gpu_surfaces = false` and MAY reject `SurfaceKind::gpu`.
 
 ## 13. Skia backend
 
@@ -418,15 +418,15 @@ The Skia backend is the **target backend** and is implemented first, initially w
 | Operation | Implementation |
 |---|---|
 | Clip region | see 13.2 |
-| `FillRect`/`FillRRect`/`FillEllipse` | `drawRect`/`drawRRect` (`SkRRect::setRectRadii`)/`drawOval` |
-| `FillRing` | `drawDRRect` |
-| `FillConvexPolygon`/`StrokePolyline` | `drawPath`, caps and joins from `SkPaint` |
-| `StrokeRect`/`StrokeRRect` | first inset by `w/2` (the frame lies inside, see 6.1), then `drawRect`/`drawRRect` with stroke |
-| `StrokeArc` | `drawArc` (the angle convention is identical) |
-| `DrawLines` | axis-aligned as `drawRect` (A3), otherwise `drawLine` |
+| `fill_rect`/`fill_rrect`/`fill_ellipse` | `drawRect`/`drawRRect` (`SkRRect::setRectRadii`)/`drawOval` |
+| `fill_ring` | `drawDRRect` |
+| `fill_convex_polygon`/`stroke_polyline` | `drawPath`, caps and joins from `SkPaint` |
+| `stroke_rect`/`stroke_rrect` | first inset by `w/2` (the frame lies inside, see 6.1), then `drawRect`/`drawRRect` with stroke |
+| `stroke_arc` | `drawArc` (the angle convention is identical) |
+| `draw_lines` | axis-aligned as `drawRect` (A3), otherwise `drawLine` |
 | Gradient | `SkGradientShader::MakeLinear`, interpolation not premultiplied |
-| `DrawImage` | `drawImageRect` with `SkSamplingOptions` per 6.1 |
-| `DrawGlyphRun` | see 13.4 |
+| `draw_image` | `drawImageRect` with `SkSamplingOptions` per 6.1 |
+| `draw_glyph_run` | see 13.4 |
 | Antialiasing | `SkPaint::setAntiAlias` according to rules A1/A2. A1 is additionally secured by rounding to whole device pixels. |
 
 ### 13.2 Clipping
@@ -436,15 +436,15 @@ The Skia backend is the **target backend** and is implemented first, initially w
 
 ### 13.3 Surfaces
 
-- **CPU raster (phase 1):** The surface is a raster surface in N32 format with premultiplied alpha (`SkSurfaces::Raster(SkImageInfo::MakeN32Premul(w, h))`, in older milestones `SkSurface::MakeRaster…`). After `EndFrame`, the **CPU presenter** of the backend infrastructure (M11) takes over the pixels and copies the changed areas into the window, e.g. through an SDL texture or a platform blit.
+- **CPU raster (phase 1):** The surface is a raster surface in N32 format with premultiplied alpha (`SkSurfaces::Raster(SkImageInfo::MakeN32Premul(w, h))`, in older milestones `SkSurface::MakeRaster…`). After `end_frame`, the **CPU presenter** of the backend infrastructure (M11) takes over the pixels and copies the changed areas into the window, e.g. through an SDL texture or a platform blit.
 - **Color space:** The surface gets no `SkColorSpace`. Mixing thus takes place in the encoded space, as 4.3 requires.
-- **GPU (phase G):** Ganesh (GL, Vulkan, Metal) or Graphite, requested through `SurfaceKind::Gpu`. The player and the mapping of the operations stay the same; only creating the surface, the swapchain and the flush differ. **Implemented (2026-11-26):** Ganesh with OpenGL through framebuffer 0 of a GL context that is current on the calling thread (`NativeWindow::glProcAddress` loads its functions); `EndFrame` submits the commands to the GPU, and the platform swaps the buffers. Since SDL3 allows OpenGL only on the main thread, the SDL platform draws GPU windows there: the window hands over its DisplayList (`PlatformWindow::present_list()`), the main thread renders only the newest one and swaps the buffers; `read_shown_frame()` reads what is shown for `BWindow::CaptureFrame()` (19.1, level b). For now this is switched on by request (`NGUI_RENDERER=gpu`, `SdlPlatform::set_gpu_rendering()`); without OpenGL, without a backend with GPU surfaces or without a context, the window draws on the CPU. Tested against the CPU reference under Mesa's llvmpipe (EGL pbuffer, `compare_rasterizers()`).
+- **GPU (phase G):** Ganesh (GL, Vulkan, Metal) or Graphite, requested through `SurfaceKind::gpu`. The player and the mapping of the operations stay the same; only creating the surface, the swapchain and the flush differ. **Implemented (2026-11-26):** Ganesh with OpenGL through framebuffer 0 of a GL context that is current on the calling thread (`NativeWindow::gl_proc_address` loads its functions); `end_frame` submits the commands to the GPU, and the platform swaps the buffers. Since SDL3 allows OpenGL only on the main thread, the SDL platform draws GPU windows there: the window hands over its DisplayList (`PlatformWindow::present_list()`), the main thread renders only the newest one and swaps the buffers; `read_shown_frame()` reads what is shown for `BWindow::CaptureFrame()` (19.1, level b). For now this is switched on by request (`NGUI_RENDERER=gpu`, `SdlPlatform::set_gpu_rendering()`); without OpenGL, without a backend with GPU surfaces or without a context, the window draws on the CPU. Tested against the CPU reference under Mesa's llvmpipe (EGL pbuffer, `compare_rasterizers()`).
 - **Offscreen surfaces** for tests are always CPU raster surfaces and thus deterministic.
 
 ### 13.4 Text
 
 - For each `FontId`, an `SkTypeface` is created from **the same font file** that the text subsystem uses (`SkFontMgr::makeFromFile` or `makeFromData`) and cached.
-- `SkFont`: size `sizePx`, subpixel positioning on, grayscale AA (`Edging::kAntiAlias`).
+- `SkFont`: size `size_px`, subpixel positioning on, grayscale AA (`Edging::kAntiAlias`).
 - Glyph runs are built with `SkTextBlobBuilder::allocRunPos` from glyph IDs and positions.
 - **Hinting** is configurable. For the comparison with the Blend2D backend (level C1×), it is aligned in both backends and, when in doubt, switched off (`SkFontHinting::kNone`).
 
@@ -458,7 +458,7 @@ The Skia backend is the **target backend** and is implemented first, initially w
 
 ### 13.6 Capabilities
 
-Skia can provide all capabilities of the extended profile. The backend reports them in `Caps` as soon as they are implemented. `gpuSurfaces` is reported from phase G on.
+Skia can provide all capabilities of the extended profile. The backend reports them in `Caps` as soon as they are implemented. `gpu_surfaces` is reported from phase G on.
 
 ## 14. Blend2D backend
 
@@ -472,18 +472,18 @@ The API names in this section refer to the current Blend2D version and are to be
 |---|---|
 | Surface | `BLImage` in format `BL_FORMAT_PRGB32` with a `BLContext`. Handing over to the window is done through the CPU presenter as in 13.3. |
 | Clip region | Blend2D only knows clipping to rectangles (`clipToRect`), hence fan-out (14.2) |
-| `FillRect` | `fillRect` with coordinates rounded to device pixels (A1) |
-| `FillRRect` | with equal radii `fillRoundRect`, otherwise a `BLPath` of lines and elliptical arcs |
-| `FillRing` | a `BLPath` with outer and inner contour, fill rule `BL_FILL_RULE_EVEN_ODD` |
-| `FillEllipse` | `fillEllipse` |
-| `FillConvexPolygon` | `fillPolygon` |
-| `StrokeRect`/`StrokeRRect` | inset by `w/2`, then `strokeRect`, `strokeRoundRect` or `strokePath` |
-| `StrokePolyline` | `strokePolyline` or `strokePath`. Width, caps and joins are set through `setStrokeWidth`, `setStrokeCaps` and `setStrokeJoin`. |
-| `StrokeArc` | path with an elliptical arc, then `strokePath`. The angle convention from 6.1 is to be checked. |
-| `DrawLines` | axis-aligned as `fillRect` (A3), otherwise `strokeLine` |
+| `fill_rect` | `fillRect` with coordinates rounded to device pixels (A1) |
+| `fill_rrect` | with equal radii `fillRoundRect`, otherwise a `BLPath` of lines and elliptical arcs |
+| `fill_ring` | a `BLPath` with outer and inner contour, fill rule `BL_FILL_RULE_EVEN_ODD` |
+| `fill_ellipse` | `fillEllipse` |
+| `fill_convex_polygon` | `fillPolygon` |
+| `stroke_rect`/`stroke_rrect` | inset by `w/2`, then `strokeRect`, `strokeRoundRect` or `strokePath` |
+| `stroke_polyline` | `strokePolyline` or `strokePath`. Width, caps and joins are set through `setStrokeWidth`, `setStrokeCaps` and `setStrokeJoin`. |
+| `stroke_arc` | path with an elliptical arc, then `strokePath`. The angle convention from 6.1 is to be checked. |
+| `draw_lines` | axis-aligned as `fillRect` (A3), otherwise `strokeLine` |
 | Gradient | `BLGradient` with `BLLinearGradientValues` and `addStop`. Whether interpolation is premultiplied MUST be checked against section 8. |
-| `DrawImage` | `blitImage(dstRect, image, srcArea)` with `setGlobalAlpha(alpha)`, filtering per 6.1 |
-| `DrawGlyphRun` | `BLFontFace` from the same font file (`createFromFile`), `BLFont` with `sizePx`, `BLGlyphRun` from glyph IDs and positions, then `fillGlyphRun` |
+| `draw_image` | `blitImage(dstRect, image, srcArea)` with `setGlobalAlpha(alpha)`, filtering per 6.1 |
+| `draw_glyph_run` | `BLFontFace` from the same font file (`createFromFile`), `BLFont` with `size_px`, `BLGlyphRun` from glyph IDs and positions, then `fillGlyphRun` |
 | Antialiasing | Blend2D always rasterizes analytically with AA. A1 is met by rounding to whole device pixels, because integer edges give full coverage. |
 
 ### 14.2 Clipping fan-out
@@ -493,7 +493,7 @@ The API names in this section refer to the current Blend2D version and are to be
 
 ### 14.3 Capabilities
 
-Reported are the core profile plus `bezierPaths` and `concavePolygons` (Blend2D draws paths natively). **Not** reported are `affineTransform`, `pathClip`, `radialGradient`, `conicGradient`, `blendModes`, `offscreenTargets`, `blurFilter`, `linearBlending` and `gpuSurfaces`.
+Reported are the core profile plus `bezier_paths` and `concave_polygons` (Blend2D draws paths natively). **Not** reported are `affine_transform`, `path_clip`, `radial_gradient`, `conic_gradient`, `blend_modes`, `offscreen_targets`, `blur_filter`, `linear_blending` and `gpu_surfaces`.
 
 ### 14.4 Integration
 
@@ -510,10 +510,10 @@ Reported are the core profile plus `bezierPaths` and `concavePolygons` (Blend2D 
 
 | Capability | Need in the Haiku code | Recommended substitute while it is missing |
 |---|---|---|
-| Invert (`B_OP_INVERT`, `InvertRect`) | BeControlLook (once, pressed state, `BeControlLook.cpp:2737`), ColumnListView (4), TextView (1) | Highlighting with the highlight color and alpha. In the BeControlLook port, the inverted rectangle is replaced by `FillRect` with `tint_color(base, B_DARKEN_2_TINT)` at alpha 0.5. This is a deliberate and documented visual deviation. |
-| Constant alpha overlay, false bold, glow | HaikuControlLook, glow or outline of labels | Draw the glyph run several times, offset, with reduced alpha. Later `blurFilter`. **Implemented (2026-11-29):** false bold for glyph runs (`GlyphRun::falseBoldWidth`, `Font::set_false_bold_width()`): the width in the `flags` of `DrawGlyphRun`, drawn as a fill plus a contour of double the width (like Haiku's contour) in Skia, Blend2D and SVG export, in the dump as `bold=`. |
-| Affine transformation | TabView (`RotateBy`, vertical tabs) | Rotation by 90° as a special case through a turned glyph run. **Implemented (2026-11-29):** quarter turns of glyph runs (`Canvas::SetTextTurn()`, the `flags` of `DrawGlyphRun`) in Skia, Blend2D, dump and SVG export; the labels of side tabs are turned. There is still no general rotation. |
-| Clipping by paths or rounded rectangles | none of the ControlLooks | — **Rounded rectangles implemented (2026-12-02):** `Canvas::ClipRRect()` (7.1), for the round corners of a window frame; paths still not. |
+| Invert (`B_OP_INVERT`, `InvertRect`) | BeControlLook (once, pressed state, `BeControlLook.cpp:2737`), ColumnListView (4), TextView (1) | Highlighting with the highlight color and alpha. In the BeControlLook port, the inverted rectangle is replaced by `fill_rect` with `tint_color(base, B_DARKEN_2_TINT)` at alpha 0.5. This is a deliberate and documented visual deviation. |
+| Constant alpha overlay, false bold, glow | HaikuControlLook, glow or outline of labels | Draw the glyph run several times, offset, with reduced alpha. Later `blur_filter`. **Implemented (2026-11-29):** false bold for glyph runs (`GlyphRun::false_bold_width`, `Font::set_false_bold_width()`): the width in the `flags` of `draw_glyph_run`, drawn as a fill plus a contour of double the width (like Haiku's contour) in Skia, Blend2D and SVG export, in the dump as `bold=`. |
+| Affine transformation | TabView (`RotateBy`, vertical tabs) | Rotation by 90° as a special case through a turned glyph run. **Implemented (2026-11-29):** quarter turns of glyph runs (`Canvas::set_text_turn()`, the `flags` of `draw_glyph_run`) in Skia, Blend2D, dump and SVG export; the labels of side tabs are turned. There is still no general rotation. |
+| Clipping by paths or rounded rectangles | none of the ControlLooks | — **Rounded rectangles implemented (2026-12-02):** `Canvas::clip_rrect()` (7.1), for the round corners of a window frame; paths still not. |
 | Bézier paths, concave polygons | none of the ControlLooks | — |
 | Radial and conic gradients | none of the ControlLooks | — |
 | Offscreen targets | `BBitmap` as a drawing target (application code) | — |
@@ -539,28 +539,28 @@ inline Point PixelCenter(BPoint p){ return {p.x + 0.5f, p.y + 0.5f}; }
 
 | Haiku | Canvas |
 |---|---|
-| `PushState()`/`PopState()` | `Save()`/`Restore()`, plus saving the layer's state (high/low color, pen size, line mode) |
+| `PushState()`/`PopState()` | `save()`/`restore()`, plus saving the layer's state (high/low color, pen size, line mode) |
 | `SetHighColor`/`SetLowColor` | state of the layer, carried into every `Paint` |
-| `ClipToRect(r)` | `ClipRect(FromBRect(r))` |
-| `ClipToInverseRect(r)` | `ClipOutRect(FromBRect(r))` |
-| `ConstrainClippingRegion(&region)` | `ClipRect` per rectangle of the region. For this, the layer has a helper path that sets the clip region directly. |
-| `FillRect(r[, gradient])` | `FillRect(FromBRect(r), paint)` |
-| `FillRegion(&region)` | `FillRect` per rectangle of the region |
-| `StrokeRect(r)` | `StrokeRect(FromBRect(r), {strokeWidth = penSize})` |
-| `FillEllipse(r[, gradient])` | `FillEllipse(FromBRect(r), paint)` |
-| `StrokeEllipse(r)` | `StrokeArc(FromBRect(r), 0, 360, paint)` |
-| `StrokeArc(r, start, span)` | `StrokeArc(FromBRect(r), −start, −span, paint)`. In Haiku, positive angles point counterclockwise. |
-| `StrokeRoundRect(r, rx, ry)` | `StrokeRRect({FromBRect(r), {rx, rx, rx, rx}}, paint)` (in the code, `rx == ry`) |
-| `FillTriangle`/`StrokeTriangle` | `FillConvexPolygon`/`StrokePolyline(closed = true)` with `PixelCenter` |
-| `StrokeLine(a, b)` | `DrawLines({{PixelCenter(a), PixelCenter(b), high}}, penSize, Cap::Square)` |
-| `BeginLineArray`/`AddLine(a, b, c)`/`EndLineArray` | collected and emitted as one `DrawLines(…, 1, Cap::Square)` |
-| `StrokeShape`/`FillShape` (lines only) | `StrokePolyline`/`FillConvexPolygon`. Shapes with curves lead to an error. |
-| `MovePenTo(p)` before shape operations | `Save(); Translate(p); … Restore()` |
+| `ClipToRect(r)` | `clip_rect(FromBRect(r))` |
+| `ClipToInverseRect(r)` | `clip_out_rect(FromBRect(r))` |
+| `ConstrainClippingRegion(&region)` | `clip_rect` per rectangle of the region. For this, the layer has a helper path that sets the clip region directly. |
+| `FillRect(r[, gradient])` | `fill_rect(FromBRect(r), paint)` |
+| `FillRegion(&region)` | `fill_rect` per rectangle of the region |
+| `StrokeRect(r)` | `stroke_rect(FromBRect(r), {stroke_width = penSize})` |
+| `FillEllipse(r[, gradient])` | `fill_ellipse(FromBRect(r), paint)` |
+| `StrokeEllipse(r)` | `stroke_arc(FromBRect(r), 0, 360, paint)` |
+| `StrokeArc(r, start, span)` | `stroke_arc(FromBRect(r), −start, −span, paint)`. In Haiku, positive angles point counterclockwise. |
+| `StrokeRoundRect(r, rx, ry)` | `stroke_rrect({FromBRect(r), {rx, rx, rx, rx}}, paint)` (in the code, `rx == ry`) |
+| `FillTriangle`/`StrokeTriangle` | `fill_convex_polygon`/`stroke_polyline(closed = true)` with `PixelCenter` |
+| `StrokeLine(a, b)` | `draw_lines({{PixelCenter(a), PixelCenter(b), high}}, penSize, Cap::square)` |
+| `BeginLineArray`/`AddLine(a, b, c)`/`EndLineArray` | collected and emitted as one `draw_lines(…, 1, Cap::square)` |
+| `StrokeShape`/`FillShape` (lines only) | `stroke_polyline`/`fill_convex_polygon`. Shapes with curves lead to an error. |
+| `MovePenTo(p)` before shape operations | `save(); translate(p); … restore()` |
 | `SetLineMode(cap, join)` | state of the layer, carried into the `Paint` |
 | `SetDrawingMode(B_OP_COPY/OVER/ALPHA)` | ignored (everything SrcOver) |
 | `SetDrawingMode(B_OP_INVERT)` | not supported (section 16), warning in debug builds |
-| `DrawBitmap(bmp, where)` | `DrawImage(handle, bmpBounds, {where, size})` |
-| `DrawString(s, where)` | the text subsystem shapes `s` into a GlyphRun, then `DrawGlyphRun(run, where)` |
+| `DrawBitmap(bmp, where)` | `draw_image(handle, bmpBounds, {where, size})` |
+| `DrawString(s, where)` | the text subsystem shapes `s` into a GlyphRun, then `draw_glyph_run(run, where)` |
 | `B_SOLID_LOW` | `Paint.color = lowColor` |
 
 ## 18. ControlLook interface and replaceable looks
@@ -862,7 +862,7 @@ A look can place scroll bars over the content, like macOS (interface version 9, 
 
 For frames and menus with rounded corners and shadows, as in macOS (interface version 10, menu shadows 11, margins and check marks of the items 15, L8):
 
-- **Content in the frame:** `WindowDecorator::content_shape()` returns a rounded rectangle in content coordinates (default: empty, the content stays as it is). The window draws the content beneath it with `Canvas::ClipRRect()` (7.1), so that the views end at the rounded corners of the frame.
+- **Content in the frame:** `WindowDecorator::content_shape()` returns a rounded rectangle in content coordinates (default: empty, the content stays as it is). The window draws the content beneath it with `Canvas::clip_rrect()` (7.1), so that the views end at the rounded corners of the frame.
 - **Shadow:** With `Bounds()` a frame may extend beyond its visible parts and draw a shadow there. `WindowFrameLayout::input` tells the platform where the window takes the mouse: the parts of the frame (`footprint()`) and the content; clicks on the rest go to whatever lies beneath, where the window system can do that (SDL: `SDL_SetWindowShape()` for transparent windows; without this capability the window takes the clicks there). Under macOS, Wayland and X11 this is done natively, not through SDL, whose renderer would also mask the window with this shape and so erase the shadow. Under macOS the `NSWindow` ignores the mouse (`ignoresMouseEvents`) as long as it is outside these parts, but not while a mouse button is pressed: a drag that began in the window (resizing at the corner, which the window follows with a delay) stays with the window. Under Wayland the `wl_surface` gets an input region (`wl_surface_set_input_region`), under X11 the window gets an input shape of the Shape extension (`ShapeInput`); NewGUI loads the libraries with `dlopen()`, as it does SDL. If they are missing, the window takes clicks everywhere but keeps its shadow.
 - **Menus:** `ControlLook::menu_corner_radius()` (default 0) rounds an open menu: its popup window is created transparent where the platform can do that (`has_transparent_windows()`, otherwise it stays square), cleared to transparent, and the menu is clipped with the radius. A menu of such a look has no border from Haiku's `B_BORDERED_WINDOW_LOOK` (1 pixel around the menu): it fills its popup, and the look draws its border (`draw_menu_background()`); otherwise Haiku's border would lie around it as a dark line on the outside. This also applies where the popup stays square for lack of transparent windows. Other popups (tooltips, the image while dragging) stay square.
 - **Shadows of menus:** `ControlLook::menu_shadow_insets()` (default: none) says how far the shadow of an open menu extends beyond the menu on each side (at most 64; negative and non-finite values count as 0), and `draw_menu_shadow(context, menu)` draws it. Where the platform has transparent windows, the menu's popup window is larger by these margins, transparent, shows first the shadow and then the menu next to it at (left, top), and takes the mouse only on the menu (`WindowFrameLayout::input`); mouse positions arrive at the menu shifted by the margin. The frame of the root view stays that of the menu; snapshots with popups draw the shadow before the menu. Without transparent windows the menu has no shadow.
@@ -926,7 +926,7 @@ There are three levels:
 
 | Level | Method | Properties |
 |---|---|---|
-| **a) Render anew** (default) | The current DisplayList of a window or view is rendered into an offscreen CPU surface (`CreateOffscreenSurface`, section 12). | also for hidden or minimized windows, any scaling, selectable backend, deterministic, without GPU readback. Without the host system's window frames. |
+| **a) Render anew** (default) | The current DisplayList of a window or view is rendered into an offscreen CPU surface (`create_offscreen_surface`, section 12). | also for hidden or minimized windows, any scaling, selectable backend, deterministic, without GPU readback. Without the host system's window frames. |
 | **b) Displayed image** (`FrameCapture`) | The most recently presented image is taken: with CPU raster directly from memory, with GPU via readback (`SkSurface::readPixels`). | exactly what the user sees, including GPU deviations. Only at the current size; GPU readback is slow. |
 | **c) Whole screen** | Means of the operating system (screenshot portal of xdg-desktop-portal, X11, Windows, macOS) | **not covered by this specification.** Under Wayland only with the user's consent. |
 
@@ -939,10 +939,10 @@ struct BSnapshotOptions {
 };
 
 // Bitmaps in format B_RGBA32
-std::future<std::expected<BBitmap, Error>> BWindow::Snapshot(const BSnapshotOptions& = {}); // from any thread
-std::expected<BBitmap, Error>              BView::Snapshot(const BSnapshotOptions& = {});   // only in the window's looper thread
-std::future<std::expected<BBitmap, Error>> BWindow::CaptureFrame();                         // level b
-std::expected<std::vector<std::byte>, Error> EncodePng(const BBitmap&, std::string_view backend = {});
+std::future<std::expected<gfx::Bitmap, Error>> BWindow::Snapshot(const BSnapshotOptions& = {}); // from any thread
+std::expected<gfx::Bitmap, Error>              BView::Snapshot(const BSnapshotOptions& = {});   // only in the window's looper thread
+std::future<std::expected<gfx::Bitmap, Error>> BWindow::CaptureFrame();                         // level b
+std::expected<std::vector<std::byte>, Error> encode_png(const gfx::Bitmap&, std::string_view backend = {});
 ```
 
 **Rules:**
@@ -950,14 +950,14 @@ std::expected<std::vector<std::byte>, Error> EncodePng(const BBitmap&, std::stri
 - **S1:** Before the capture, the window's looper MUST process pending layout and pending invalidations. A snapshot therefore always shows a consistent state.
 - **S2:** Level a renders the DisplayList unchanged. The result MUST be bit-identical to what the same backend in CPU raster mode would draw into the window at the same scaling.
 - **S3:** With `includePopups`, the DisplayLists of open popup windows (menus, tooltips) are overlaid according to their position on the screen. The mouse pointer is never included.
-- **S4:** PNG is produced by the backend's encoder (`SkPngEncoder` or `BLImageCodec`, `Backend::EncodePng()`). A backend without an encoder returns `NotSupported`; there is no embedded substitute library. The test kit writes its PNG files itself with libpng.
+- **S4:** PNG is produced by the backend's encoder (`SkPngEncoder` or `BLImageCodec`, `Backend::encode_png()`). A backend without an encoder returns `NotSupported`; there is no embedded substitute library. The test kit writes its PNG files itself with libpng.
 
 ### 19.2 Export backends
 
 ```cpp
 struct ExportOptions {
-    enum class TextMode : uint8_t { Paths, Text } text = TextMode::Paths;
-    bool  embedImages = true;     // embed images as data: URI
+    enum class TextMode : uint8_t { paths, text } text = TextMode::paths;
+    bool  embed_images = true;     // embed images as data: URI
     bool  pretty      = false;    // indentation and line breaks
     float scale       = 1.0f;     // factor for width/height, viewBox stays logical
 };
@@ -965,8 +965,8 @@ struct ExportOptions {
 class ExportBackend {
 public:
     virtual ~ExportBackend() = default;
-    virtual Caps   Capabilities() const = 0;
-    virtual Status Export(const DisplayList&, const Rect& bounds,
+    virtual Caps   capabilities() const = 0;
+    virtual Status write(const DisplayList&, const Rect& bounds,
                           OutputStream&, const ExportOptions&) = 0;
 };
 ```
@@ -978,16 +978,16 @@ public:
 
 | DisplayList | SVG |
 |---|---|
-| `FillRect`, `StrokeRect`, axis-parallel `DrawLines` | `<rect>` with `shape-rendering="crispEdges"` (rule A1) |
-| `FillRRect` (radius per corner), `FillRing` | `<path>`, the ring with `fill-rule="evenodd"` |
-| `FillEllipse`, `StrokeArc`, `FillConvexPolygon`, `StrokePolyline` | `<ellipse>`, `<path>` with arc, `<polygon>`, `<polyline>` with `stroke-linecap` and `stroke-linejoin` |
-| `StrokeRRect` | `<path>`, inset by `w/2` (the frame lies inside, 6.1) |
+| `fill_rect`, `stroke_rect`, axis-parallel `draw_lines` | `<rect>` with `shape-rendering="crispEdges"` (rule A1) |
+| `fill_rrect` (radius per corner), `fill_ring` | `<path>`, the ring with `fill-rule="evenodd"` |
+| `fill_ellipse`, `stroke_arc`, `fill_convex_polygon`, `stroke_polyline` | `<ellipse>`, `<path>` with arc, `<polygon>`, `<polyline>` with `stroke-linecap` and `stroke-linejoin` |
+| `stroke_rrect` | `<path>`, inset by `w/2` (the frame lies inside, 6.1) |
 | linear gradient | `<linearGradient gradientUnits="userSpaceOnUse">` in `<defs>` |
 | clip region | `<clipPath>` of rectangles in `<defs>`, deduplicated according to the DisplayList's clip table |
-| `DrawImage` | `<image>` with `data:image/png;base64,…`; images used several times go once into `<defs>` and then via `<use>` |
-| `DrawGlyphRun`, mode `Paths` | glyph outlines as `<path>`. The text subsystem supplies the outlines (`TextSystem::glyph_outline(FontId, glyph)`). |
-| `DrawGlyphRun`, mode `Text` | `<text>` with `font-family`, `font-size` and x/y lists per character. Only possible if `GlyphRun::text` is present and the clusters map 1:1, otherwise fallback to `Paths`. |
-| `DrawList` | `<g transform="translate(…)">` |
+| `draw_image` | `<image>` with `data:image/png;base64,…`; images used several times go once into `<defs>` and then via `<use>` |
+| `draw_glyph_run`, mode `paths` | glyph outlines as `<path>`. The text subsystem supplies the outlines (`TextSystem::glyph_outline(FontId, glyph)`). |
+| `draw_glyph_run`, mode `text` | `<text>` with `font-family`, `font-size` and x/y lists per character. Only possible if `GlyphRun::text` is present and the clusters map 1:1, otherwise fallback to `paths`. |
+| `draw_list` | `<g transform="translate(…)">` |
 
 - **E1: Deterministic output.** The same DisplayList and the same options MUST yield byte-identical SVG: stable IDs (sequential in the order of first occurrence), numbers in a fixed format (at most 3 decimal places, no trailing zeros), fixed order of attributes.
 - **E2:** `viewBox` corresponds to `bounds` in logical pixels; `width` and `height` are `bounds × ExportOptions::scale`.
@@ -999,11 +999,11 @@ The Skia backend can additionally play back a DisplayList into `SkSVGCanvas` or 
 
 The PDF path is implemented (`ngui_skia`, Skia's vcpkg feature `pdf`); the own SVG backend from 19.3 remains the path for SVG:
 
-- **`gfx::PdfDocument`** writes pages of any size in points (1/72 inch, origin top left). `Draw(list, area, at, pointsPerPixel)` places a section of a list at a position on the page, with `kPdfPointsPerPixel` = 0.75 (96 logical pixels per inch) as the default.
-- **`gfx::PdfExportBackend`** is the `ExportBackend` for a page of size `bounds × 0.75 × scale` points; `gfx::ExportPdf()` is the shortcut for it.
+- **`gfx::PdfDocument`** writes pages of any size in points (1/72 inch, origin top left). `draw(list, area, at, points_per_pixel)` places a section of a list at a position on the page, with `pdf_points_per_pixel` = 0.75 (96 logical pixels per inch) as the default.
+- **`gfx::PdfExportBackend`** is the `ExportBackend` for a page of size `bounds × 0.75 × scale` points; `gfx::export_pdf()` is the shortcut for it.
 - **Drawing:** The backend plays back the list as vectors. The edges of rule A1 lie on a grid of `PdfOptions::resolution` (576 dpi: 8 per point, 6 per pixel at 96 dpi, so that edges stay on whole pixels there); clip regions are set as paths, because regions do not know the page matrix. Glyph runs become text in embedded fonts; images are embedded losslessly (Deflate).
-- **Determinism:** Without a date, the same lists yield the same bytes. Pages are at most `kPdfMaxPageSize` = 14400 points (200 inches) in size.
-- **Recording for export:** `BWindow::Record()` and `BView::Record()` record the window or view anew like `Snapshot()` (S1), on the panel's background, and return the list; its `Bounds()` are the area.
+- **Determinism:** Without a date, the same lists yield the same bytes. Pages are at most `pdf_max_page_size` = 14400 points (200 inches) in size.
+- **Recording for export:** `BWindow::Record()` and `BView::Record()` record the window or view anew like `Snapshot()` (S1), on the panel's background, and return the list; its `bounds()` are the area.
 
 **Printing.** `PrintJob` follows Haiku: `begin_job()`, `draw_view(view, rect, where)` or `draw_list()`, `spool_page()`, `commit_job()`, `cancel_job()`; `paper_rect()` and `printable_rect()` in points, `where` relative to the printable area; a logical pixel is `PrintSettings::scale` percent of 0.75 points. The settings are a `PrintSettings` (printer, paper, orientation, margins, scale, copies, page range, file) instead of a `BMessage`; errors come back as `std::expected`. On commit, the pages (DisplayLists with placement) go to the program's `PrintService`. The core has none; `SkiaPrintService` from `ngui_skia` offers:
 
@@ -1226,7 +1226,7 @@ Further findings:
 | M12 | **Compatibility layer (internal)** | BView-like API with state according to section 17, line arrays, conversions | — | 800 – 1,200 |
 | M13-Be | **BeControlLook, 1:1 port** | transfer BeControlLook onto M12, substitute for invert | original 3,142 | 2,900 – 3,200 |
 | M13-Haiku | **HaikuControlLook, 1:1 port** | transfer HaikuControlLook onto M12 | original 3,950 | 3,600 – 4,000 |
-| M13-Haiku-V | **HaikuControlLook, simplified** | rewrite with `FillRRect`/`FillRing`/`DrawLines`, without corner emulation, replaces M13-Haiku | original 3,950, of which ≈ 545 corner helpers | 1,800 – 2,500 |
+| M13-Haiku-V | **HaikuControlLook, simplified** | rewrite with `fill_rrect`/`fill_ring`/`draw_lines`, without corner emulation, replaces M13-Haiku | original 3,950, of which ≈ 545 corner helpers | 1,800 – 2,500 |
 | M13-Flat | **FlatControlLook, port** (optional) | overrides parts of the Haiku look | original 2,167 | 2,000 – 2,200 |
 | M16 | **ControlLook interface** | `ControlLook`, `DrawContext`, `LookInfo`, `Insets`, flags and enums, default implementations for L8 | Haiku `ControlLook.h` + `ControlLook.cpp` (about 60 virtual methods) | 400 – 600 |
 | M17a | **Look registry, selection at startup** | registry, setting, check according to L9, fallback | — | 150 – 250 |
@@ -1292,14 +1292,14 @@ Roughly speaking, the replaceable canvas layer without ControlLook, text and bac
 
 All points are decided (as of 2026-11-30); the decisions are given with the points.
 
-1. **Linear blending:** ~~gamma-naive like Haiku (default) or linear like modern Skia?~~ **Decided (2026-11-28): both, as in Haiku.** The drawing surface blends gamma-naively like Haiku's app_server (default, 4.3); `BApplication::SetBlending(gfx::Blending::Linear)` or `NGUI_BLENDING=linear` switches all windows to linear light (Skia with `kSRGBA_8888`, on the CPU as on the GPU). A backend without `Caps::linearBlending` stays gamma-naive. Icons always blend linearly like Haiku's IconRenderer (gamma table 2.2).
+1. **Linear blending:** ~~gamma-naive like Haiku (default) or linear like modern Skia?~~ **Decided (2026-11-28): both, as in Haiku.** The drawing surface blends gamma-naively like Haiku's app_server (default, 4.3); `BApplication::SetBlending(gfx::extension::Blending::linear)` or `NGUI_BLENDING=linear` switches all windows to linear light (Skia with `kSRGBA_8888`, on the CPU as on the GPU). A backend without `Caps::linear_blending` stays gamma-naive. Icons always blend linearly like Haiku's IconRenderer (gamma table 2.2).
 2. **Fractional scaling:** ~~rounding rule for clips and A1 primitives at `scale = 1.25/1.5`. Possible rules: round to device pixels, or round logically and then scale.~~ **Implemented (2026-11-23): scale first, then round to device pixels.** Skia and Blend2D map every edge of A1 primitives and clip rectangles with `floor((v + offset) · scale + 0.5)` (A1 in 4.4, clips in 13.2); at scaling 1.5, `[1, 3)` becomes `[2, 5)` (`SkiaBackendTest`, `CrossBackendTest`).
 3. **Subpixel positioning of glyphs:** ~~Are three variants enough? How to deal with subpixel AA (LCD)? Proposal: only grayscale AA in the core profile.~~ **Decided (2026-11-28): grayscale AA, subpixel positions of the backend.** The three variants come from the rejected glyph atlas (appendix A.4). Skia draws with subpixel positioning, without hinting and with grayscale AA (13.4); its glyph cache distinguishes four positions per axis (quarter pixels). Blend2D fills the outlines of the glyphs at the exact position. Subpixel AA (LCD) is not planned: it requires an opaque background and the subpixel arrangement of the screen, and snapshots would differ per screen.
 4. **Substitute for invert** ~~in TextView and ColumnListView: the color for selection highlighting must be defined in the ControlLook.~~ **Implemented, without an entry in the ControlLook:** As in Haiku, only `BTextView` inverts (there `B_OP_INVERT`). NewGUI fills the selection with the inverted background color and draws its text in the inverted text color as long as the view is active (2026-11-24). Like Haiku's, `BColumnListView` highlights with the system colors `list_selected_background` and `list_selected_item_text`, lightened without focus; every color can be changed with `SetColor()` (2026-11-26).
 5. **GPU variant of Skia (phase G):** ~~Ganesh or Graphite, GL, Vulkan or Metal depending on the platform.~~ **Implemented (2026-11-26): Ganesh with OpenGL** on all platforms, drawn on the main thread of the SDL platform (13.3); Graphite, Vulkan, Metal and Direct3D are not built in. The GPU is switched on only on request (item 12).
 6. **Sourcing Skia:** ~~vcpkg, JetBrains `skia-pack` or Aseprite builds? Which milestone? Which modules can be dropped (e.g. PDF, SVG, Skottie) to reduce the binary size?~~ **Implemented: the vcpkg port `skia`**, milestone 148 (via the `builtin-baseline` in `vcpkg.json`), only with the features `png`, `freetype`, `gl` and `pdf` (NewGUI's feature `skia`). Dropped are Skia's SVG and Skottie, Vulkan, Metal and Direct3D, fontconfig (the text subsystem finds the fonts, X1), and HarfBuzz and ICU (the text subsystem does the shaping too).
 7. **Limit for the clip fan-out** ~~in the Blend2D backend (14.2) must be measured.~~ **Measured and decided (2026-11-28): no limit.** The benchmark `Clip/<Backend>/<n>` (page "CPU path performance") rasterizes 448 operations, as in a window full of controls, on 512 × 512 pixels under *n* bands. Locally, Blend2D needs 0.58 ms for one rectangle (Skia 1.8 ms) and about 0.19 ms more for each further rectangle: 3.3 ms at 16, 48 ms at 256 rectangles, while Skia stays at around 2 ms. From about ten rectangles on, Blend2D is therefore slower. In real windows this hardly occurs: in the benchmarks' window, 1848 of 1849 operations have one clip rectangle, one has three. Skia is the default backend; Blend2D safeguards replaceability (item 10); the fan-out therefore stays without a limit.
-8. **Glow and outline of labels:** ~~Does the multiple-draw emulation belong in the ControlLook, or is `blurFilter` taken into the extended profile early?~~ **Decided (2026-11-28): in the ControlLook as in Haiku, no `blurFilter`; dropped in NewGUI.** Haiku's `HaikuControlLook::DrawLabel()` draws glow and outline only for labels on the Tracker desktop (windows with desktop feel and the background option to outline text), by drawing several times with false bold and alpha. NewGUI has no desktop; the port therefore leaves it out. **Addendum (2026-11-29):** Glow and outline are back, without Haiku's cache of the desktop settings: the looks draw them for labels with `ControlState::label_halo` (labels on a busy background; the base color is that of the background); the controls do not set the flag themselves.
+8. **Glow and outline of labels:** ~~Does the multiple-draw emulation belong in the ControlLook, or is `blur_filter` taken into the extended profile early?~~ **Decided (2026-11-28): in the ControlLook as in Haiku, no `blur_filter`; dropped in NewGUI.** Haiku's `HaikuControlLook::DrawLabel()` draws glow and outline only for labels on the Tracker desktop (windows with desktop feel and the background option to outline text), by drawing several times with false bold and alpha. NewGUI has no desktop; the port therefore leaves it out. **Addendum (2026-11-29):** Glow and outline are back, without Haiku's cache of the desktop settings: the looks draw them for labels with `ControlState::label_halo` (labels on a busy background; the base color is that of the background); the controls do not set the flag themselves.
 9. **Overall impression beyond the ControlLook:** These points lie outside the specification, but they shape whether the user interface feels "like BeOS":
    - **Window frames:** Without a module of its own, the host system supplies them. A title tab in Be style requires client-side decorations. As a rough estimate that is 1,500 – 2,500 lines; the reference is the decorators in `src/add-ons/decorators/BeDecorator` and `src/servers/app/decorator`. **Implemented (2026-11-27):** Haiku's decorators per look (Be, Haiku, Flat) draw the frame on request (`BApplication::SetWindowFrames()`, `NGUI_WINDOW_FRAMES=look`) into transparent windows; without transparency the system's frame stays. **Extended (2026-12-02):** The look supplies its frame through the public interface `WindowDecorator` (`ControlLook::create_window_decorator()`, 18.9), including a look outside NewGUI; a button to minimize and the part of the frame under the mouse were added.
    - **System colors:** ~~adopt Haiku's default values from `headers/private/interface/DefaultColors.h` or read colors from the host (e.g. dark mode)?~~ **Decided (2026-11-27): both.** NewGUI shows Haiku's light or dark default colors, depending on the system's choice (live, `BColorScheme`, `NGUI_COLOR_SCHEME`); the system's accent color is factored in as in Haiku's Appearance preferences. **Extended (2026-12-02):** A look can bring its own system colors, which then apply instead of Haiku's (18.10).
@@ -1308,9 +1308,9 @@ All points are decided (as of 2026-11-30); the decisions are given with the poin
    - **Views without ControlLook** (e.g. `BListView`) follow the look only through the system colors.
 10. **Blend2D after phase 2:** ~~keep or remove?~~ **Decided (2026-11-25): keep.** The backend stays in CI (presets `skia` and `docs`) and continuously safeguards replaceability (`CrossBackendTest`). Blend2D 0.12 from vcpkg is used, license zlib.
 11. **Reference backend from Haiku's `Painter`:** ~~The AGG-based `Painter` of the app_server (`src/servers/app/drawing/Painter`) implements exactly the pixel semantics of BView. Extracted, it would be a test oracle that is pixel-identical to Haiku for 1:1 ports. It depends heavily on app_server classes, however; effort and benefit have to be weighed.~~ **Decided (2026-11-28): rejected.** NewGUI does not compare with Haiku automatically: a pixel-faithful reproduction of Haiku is not a goal. The 1:1 ports adopt Haiku's drawing code; NewGUI produces their reference images itself (21.3).
-12. **Performance of the CPU raster path:** ~~From which window size or which share of redrawn area phase G becomes necessary must be measured.~~ **Measured and decided (2026-11-28): the CPU stays the default, the GPU on request.** The benchmarks in the package `ngui_bench/` run in the docs workflow (page "CPU path performance"). Since #159 a window rasterizes only the changed areas (`Backend::BeginPartialFrame()`): a small change costs under 0.6 ms at 1920 × 1080 on the CI machine and a good 2 ms at 3840 × 2160. A full redraw, for example when resizing, costs 5 ms or 13–18 ms respectively, with linear blending about eight times as much. That suffices for usual windows up to 4K; the GPU path (phase G) stays opt-in (`NGUI_RENDERER=gpu`, `SdlPlatform::set_gpu_rendering()`), because it depends on the drivers.
+12. **Performance of the CPU raster path:** ~~From which window size or which share of redrawn area phase G becomes necessary must be measured.~~ **Measured and decided (2026-11-28): the CPU stays the default, the GPU on request.** The benchmarks in the package `ngui_bench/` run in the docs workflow (page "CPU path performance"). Since #159 a window rasterizes only the changed areas (`Backend::begin_partial_frame()`): a small change costs under 0.6 ms at 1920 × 1080 on the CI machine and a good 2 ms at 3840 × 2160. A full redraw, for example when resizing, costs 5 ms or 13–18 ms respectively, with linear blending about eight times as much. That suffices for usual windows up to 4K; the GPU path (phase G) stays opt-in (`NGUI_RENDERER=gpu`, `SdlPlatform::set_gpu_rendering()`), because it depends on the drivers.
 
-13. **Default text mode in the SVG export:** ~~`Paths` (faithful to the original) or `Text` (selectable, smaller, but dependent on the viewer's fonts)?~~ **Implemented (2026-11-25): `Paths`.** The default of `ExportOptions::text` is the outlines of the glyphs, each once in `<defs>`; `TextMode::Text` writes `<text>` with the font family on request and falls back to outlines where glyphs do not correspond 1:1 to characters.
+13. **Default text mode in the SVG export:** ~~`paths` (faithful to the original) or `text` (selectable, smaller, but dependent on the viewer's fonts)?~~ **Implemented (2026-11-25): `paths`.** The default of `ExportOptions::text` is the outlines of the glyphs, each once in `<defs>`; `TextMode::text` writes `<text>` with the font family on request and falls back to outlines where glyphs do not correspond 1:1 to characters.
 14. **Remote control:** ~~Is enabling according to T4 enough, or should every connection additionally be authenticated with a token?~~ **Decided (2026-11-28): additionally a token** (T4). Under Linux and macOS the app checks the user of the peer, under Windows it does not; a custom directory from `EnableRemoteControl(dir)` is checked on no system. The token closes both gaps: its file protects itself wherever it lies (created exclusively, without following links). Processes of the same user may still control the app, just as any process can under Haiku. The comparison takes the same time regardless of how much of the token matches.
 15. **Record & Replay:** ~~Which fields besides password fields are masked by default?~~ **Decided (2026-11-25):** no others. Masked are password fields (`BTextView::HideTyping()`) and every view that the application marks as private with `BView::SetInputPrivate()`, together with the views inside it. Everything else is recorded in plain text, so that a replay types real text. Masked means: every typed character becomes "•", the key code becomes 0. Keys without a character and shortcuts with Command, Control or Option are preserved.
 16. **Storage of the reference files:** ~~The matrix of look, backend and scaling produces many images. Git LFS, a separate reference repository, or only SVG and layout snapshots in the main repository?~~ **Implemented: everything in the main repository, without LFS** (`tests/snapshots/`, as of 2026-11-28 about 0.8 MB): PNG references only for Skia, at scaling 1 and 2. `CrossBackendTest` compares Blend2D against Skia instead of against its own images; alongside are SVG and text snapshots (accessibility). If the directory grows significantly, the question is to be raised again.
@@ -1336,19 +1336,19 @@ The following design is kept for documentation and is **not normative**.
 
 | Operation | Implementation |
 |---|---|
-| `FillRect` (without gradient) | `ImDrawList::AddRectFilled`, edges rounded to pixels, without AA |
-| `FillRect` (with gradient) | split the rectangle into bands at the stops along the gradient axis, colors per vertex. For axis-parallel gradients this is exact. |
-| `FillRRect` | **own tessellation**, since ImGui knows only a uniform radius: per corner a quarter arc with adaptive segment count, fan, AA fringe |
-| `FillRing` | own tessellation: triangle strip between outer and inner contour with the same segmentation |
-| `FillEllipse` | `AddEllipseFilled`, or own tessellation if a gradient is set |
-| `FillConvexPolygon` | `AddConvexPolyFilled` |
-| `StrokeRect`/`StrokeRRect` | as `FillRing` with an inset inner contour |
-| `StrokePolyline` | `AddPolyline`. For `Cap::Round` and `Join::Round`, discs (`AddCircleFilled`, radius `w/2`) are added at ends and corners. `Cap::Square` extends the end segments by `w/2`. |
-| `StrokeArc` | `PathArcTo` + `PathStroke` |
-| `DrawLines` | axis-parallel as `AddRectFilled` (exact according to A3), otherwise as `AddLine` |
-| `DrawImage` | `AddImage` with the texture from the registry, `alpha` in the vertex color |
-| `DrawGlyphRun` | quads from the **own glyph atlas** (A.4) via `PrimReserve`/`PrimRectUV` |
-| `DrawList` | recursive playback with offset |
+| `fill_rect` (without gradient) | `ImDrawList::AddRectFilled`, edges rounded to pixels, without AA |
+| `fill_rect` (with gradient) | split the rectangle into bands at the stops along the gradient axis, colors per vertex. For axis-parallel gradients this is exact. |
+| `fill_rrect` | **own tessellation**, since ImGui knows only a uniform radius: per corner a quarter arc with adaptive segment count, fan, AA fringe |
+| `fill_ring` | own tessellation: triangle strip between outer and inner contour with the same segmentation |
+| `fill_ellipse` | `AddEllipseFilled`, or own tessellation if a gradient is set |
+| `fill_convex_polygon` | `AddConvexPolyFilled` |
+| `stroke_rect`/`stroke_rrect` | as `fill_ring` with an inset inner contour |
+| `stroke_polyline` | `AddPolyline`. For `Cap::round` and `Join::round`, discs (`AddCircleFilled`, radius `w/2`) are added at ends and corners. `Cap::square` extends the end segments by `w/2`. |
+| `stroke_arc` | `PathArcTo` + `PathStroke` |
+| `draw_lines` | axis-parallel as `AddRectFilled` (exact according to A3), otherwise as `AddLine` |
+| `draw_image` | `AddImage` with the texture from the registry, `alpha` in the vertex color |
+| `draw_glyph_run` | quads from the **own glyph atlas** (A.4) via `PrimReserve`/`PrimRectUV` |
+| `draw_list` | recursive playback with offset |
 
 ### A.2 Clipping
 
@@ -1363,7 +1363,7 @@ The following design is kept for documentation and is **not normative**.
 
 ### A.4 Glyph atlas
 
-- It rasterizes glyphs by `(FontId, glyphIndex, sizePx × scale, subpixelX ∈ {0, ⅓, ⅔})` with FreeType.
+- It rasterizes glyphs by `(FontId, glyphIndex, size_px × scale, subpixelX ∈ {0, ⅓, ⅔})` with FreeType.
 - Packing via `stb_rect_pack`, several atlas pages, LRU eviction.
 - ImGui's font engine is **not** used.
 

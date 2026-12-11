@@ -30,7 +30,7 @@ struct GradientStop {
     `[0, 1]` (specification 8). The stops seen in Haiku's looks are 0 and
     255, and 0, 132, 136, 255 for the glossy look.
 */
-constexpr float HaikuGradientOffset(std::uint8_t offset) {
+constexpr float haiku_gradient_offset(std::uint8_t offset) {
   return static_cast<float>(offset) / 255.0f;
 }
 
@@ -45,8 +45,8 @@ constexpr float HaikuGradientOffset(std::uint8_t offset) {
     stop's color applies (as in CSS). If `p0 == p1`, the color is the last
     stop's.
 
-    Create() checks the stops. The aggregate itself accepts anything, so that
-    the DisplayList can hold it as plain data; IsValid() tells.
+    create() checks the stops. The aggregate itself accepts anything, so that
+    the DisplayList can hold it as plain data; is_valid() tells.
 */
 struct NGUI_EXPORT LinearGradient {
   Point p0; /*!< Start, in Canvas coordinates before translation. */
@@ -55,21 +55,21 @@ struct NGUI_EXPORT LinearGradient {
   /*!< The stops; only the first #count are used. */
   std::uint8_t count; /*!< Number of stops, 2 to 4. */
 
-  static std::expected<LinearGradient, Error> Create(
+  static std::expected<LinearGradient, Error> create(
       Point p0, Point p1, std::span<const GradientStop> stops);
   /*!< The gradient from \a p0 to \a p1 with \a stops;
-       ErrorCode::InvalidArgument unless IsValid() would hold. */
+       ErrorCode::InvalidArgument unless is_valid() would hold. */
 
   bool operator==(const LinearGradient& other) const;
   /*!< Same points and the same used stops. */
 
-  std::span<const GradientStop> Stops() const;
+  std::span<const GradientStop> used_stops() const;
   /*!< The used stops. */
-  bool IsValid() const;
+  bool is_valid() const;
   /*!< 2 to 4 stops with finite, ascending offsets in
        `[0, 1]` and valid colors, and finite points. */
-  Color ColorAt(Point point) const;
-  /*!< The color at \a point, see above. Requires IsValid(). */
+  Color color_at(Point point) const;
+  /*!< The color at \a point, see above. Requires is_valid(). */
 };
 
 }  // namespace ngui::gfx

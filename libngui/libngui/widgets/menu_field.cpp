@@ -213,7 +213,7 @@ BMenuField::BMenuField(gfx::Rect frame, std::string_view name,
                        BResizingMode resizingMode, BViewFlags flags)
     : BView(frame, name, resizingMode, flags) {
   _InitObject(label);
-  _InitMenuBar(std::move(menu), {0, 0, frame.Width(), frame.Height()}, false);
+  _InitMenuBar(std::move(menu), {0, 0, frame.width(), frame.height()}, false);
   _InitObject2();
 }
 
@@ -224,7 +224,7 @@ BMenuField::BMenuField(gfx::Rect frame, std::string_view name,
     : BView(frame, name, resizingMode, flags) {
   _InitObject(label);
   fFixedSizeMB = fixedSize;
-  _InitMenuBar(std::move(menu), {0, 0, frame.Width(), frame.Height()},
+  _InitMenuBar(std::move(menu), {0, 0, frame.width(), frame.height()},
                fixedSize);
   _InitObject2();
 }
@@ -306,18 +306,18 @@ void BMenuField::MessageReceived(BMessage* message) {
 }
 
 void BMenuField::_FitWithoutLayout() {
-  float width = Bounds().Width();
+  float width = Bounds().width();
   if (!fFixedSizeMB && _MenuBarWidth() < kMinMenuBarWidth) {
     // The menu bar is too narrow, resize it to fit the menu items
     BMenuItem* item = fMenuBar->ItemAt(0);
     if (item != nullptr) {
       float right;
       fMenuBar->GetItemMargins(nullptr, nullptr, &right, nullptr);
-      width = item->Frame().Width() + kVMargin + _MenuBarOffset() + right;
+      width = item->Frame().width() + kVMargin + _MenuBarOffset() + right;
     }
   }
 
-  ResizeTo(width, fMenuBar->Bounds().Height() + kVMargin * 2);
+  ResizeTo(width, fMenuBar->Bounds().height() + kVMargin * 2);
 }
 
 void BMenuField::MouseDown(gfx::Point /* where*/) {
@@ -328,8 +328,8 @@ void BMenuField::MouseDown(gfx::Point /* where*/) {
 
   const gfx::Rect bounds = Bounds();
   const gfx::Point origin = ConvertToScreen({bounds.x0, bounds.y0});
-  gfx::Rect screen = {origin.x, origin.y, origin.x + bounds.Width(),
-                      origin.y + bounds.Height()};
+  gfx::Rect screen = {origin.x, origin.y, origin.x + bounds.width(),
+                      origin.y + bounds.height()};
   fMenuBar->StartMenuBar(-1, false, true, &screen);
 }
 
@@ -345,8 +345,8 @@ void BMenuField::KeyDown(std::string_view bytes) {
 
         const gfx::Rect bounds = Bounds();
         const gfx::Point origin = ConvertToScreen({bounds.x0, bounds.y0});
-        gfx::Rect screen = {origin.x, origin.y, origin.x + bounds.Width(),
-                            origin.y + bounds.Height()};
+        gfx::Rect screen = {origin.x, origin.y, origin.x + bounds.width(),
+                            origin.y + bounds.height()};
         fMenuBar->StartMenuBar(0, true, true, &screen);
         Invalidate();
         break;
@@ -390,7 +390,7 @@ void BMenuField::FrameResized(float newWidth, float newHeight) {
     // the menu bar is in follow left/right mode then,
     // resizing ourselves might have caused the menubar
     // to be outside now
-    fMenuBar->ResizeTo(_MenuBarWidth(), fMenuBar->Frame().Height());
+    fMenuBar->ResizeTo(_MenuBarWidth(), fMenuBar->Frame().height());
   }
 
   if (newHeight != fLayoutData.previousHeight && !fLabel.empty()) {
@@ -462,7 +462,7 @@ void BMenuField::SetDivider(float position) {
   } else {
     fMenuBar->MoveTo({_MenuBarOffset(), kVMargin});
     if (fFixedSizeMB) {
-      fMenuBar->ResizeTo(_MenuBarWidth(), fMenuBar->Frame().Height());
+      fMenuBar->ResizeTo(_MenuBarWidth(), fMenuBar->Frame().height());
     }
     Invalidate();
   }
@@ -567,7 +567,7 @@ void BMenuField::DoLayout() {
   _ValidateLayoutData();
 
   // validate current size
-  gfx::Size size = {Bounds().Width(), Bounds().Height()};
+  gfx::Size size = {Bounds().width(), Bounds().height()};
   if (size.w < fLayoutData.min.w) {
     size.w = fLayoutData.min.w;
   }
@@ -609,7 +609,7 @@ void BMenuField::_InitObject(std::string_view label) {
 
   // NewGUI: Haiku's Frame().Width() is one less than the pixel count
   if (!label.empty()) {
-    fDivider = std::floor((Frame().Width() - 1) / 2.0f);
+    fDivider = std::floor((Frame().width() - 1) / 2.0f);
   } else {
     fDivider = 0;
   }
@@ -657,7 +657,7 @@ void BMenuField::_DrawLabel(look::DrawContext& context) {
     base = context.palette.get(look::ColorRole::menu_selected_background);
     const gfx::Rect fillRect = {rect.x0, rect.y0 + kVMargin, rect.x1,
                                 rect.y1 - kVMargin};
-    context.canvas.FillRect(fillRect, gfx::Paint{.color = base});
+    context.canvas.fill_rect(fillRect, gfx::Paint{.color = base});
     textColor = context.palette.get(look::ColorRole::menu_selected_item_text);
   } else {
     textColor = context.palette.get(look::ColorRole::panel_text);
@@ -830,8 +830,8 @@ void BMenuField::_UpdateFrame() {
 
   // If the size changes, ResizeTo() will trigger a relayout, otherwise
   // we need to do that explicitly.
-  if (newBounds.Width() == oldBounds.Width() &&
-      newBounds.Height() == oldBounds.Height()) {
+  if (newBounds.width() == oldBounds.width() &&
+      newBounds.height() == oldBounds.height()) {
     Relayout();
   }
 }
@@ -841,7 +841,7 @@ float BMenuField::_MenuBarOffset() const {
 }
 
 float BMenuField::_MenuBarWidth() const {
-  return Bounds().Width() - (_MenuBarOffset() + kVMargin);
+  return Bounds().width() - (_MenuBarOffset() + kVMargin);
 }
 
 // #pragma mark - accessibility

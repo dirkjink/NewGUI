@@ -703,13 +703,13 @@ struct OutlineDrawing {
 void move_to(hb_draw_funcs_t*, void* data, hb_draw_state_t*, float x, float y,
              void*) {
   auto* drawing = static_cast<OutlineDrawing*>(data);
-  drawing->path.MoveTo(drawing->at(x, y));
+  drawing->path.move_to(drawing->at(x, y));
 }
 
 void line_to(hb_draw_funcs_t*, void* data, hb_draw_state_t*, float x, float y,
              void*) {
   auto* drawing = static_cast<OutlineDrawing*>(data);
-  drawing->path.LineTo(drawing->at(x, y));
+  drawing->path.line_to(drawing->at(x, y));
 }
 
 // A quadratic curve is the cubic one with its control points two thirds of
@@ -720,7 +720,7 @@ void quadratic_to(hb_draw_funcs_t*, void* data, hb_draw_state_t* state,
   constexpr float two_thirds = 2.0f / 3.0f;
   const float start_x = state->current_x;
   const float start_y = state->current_y;
-  drawing->path.CubicTo(
+  drawing->path.cubic_to(
       drawing->at(start_x + two_thirds * (control_x - start_x),
                   start_y + two_thirds * (control_y - start_y)),
       drawing->at(x + two_thirds * (control_x - x),
@@ -732,12 +732,13 @@ void cubic_to(hb_draw_funcs_t*, void* data, hb_draw_state_t*, float control1_x,
               float control1_y, float control2_x, float control2_y, float x,
               float y, void*) {
   auto* drawing = static_cast<OutlineDrawing*>(data);
-  drawing->path.CubicTo(drawing->at(control1_x, control1_y),
-                        drawing->at(control2_x, control2_y), drawing->at(x, y));
+  drawing->path.cubic_to(drawing->at(control1_x, control1_y),
+                         drawing->at(control2_x, control2_y),
+                         drawing->at(x, y));
 }
 
 void close_path(hb_draw_funcs_t*, void* data, hb_draw_state_t*, void*) {
-  static_cast<OutlineDrawing*>(data)->path.Close();
+  static_cast<OutlineDrawing*>(data)->path.close();
 }
 
 // The callbacks, made once and never freed (immutable, shared by threads).

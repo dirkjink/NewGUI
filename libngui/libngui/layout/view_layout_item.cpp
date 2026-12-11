@@ -62,8 +62,8 @@ void ViewLayoutItem::set_visible(bool visible) {
 gfx::Rect ViewLayoutItem::frame() { return view_->Frame(); }
 
 void ViewLayoutItem::set_frame(gfx::Rect frame) {
-  view_->MoveTo(frame.LeftTop());
-  view_->ResizeTo(frame.Width(), frame.Height());
+  view_->MoveTo(frame.left_top());
+  view_->ResizeTo(frame.width(), frame.height());
 }
 
 bool ViewLayoutItem::has_height_for_width() {

@@ -71,7 +71,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
 
 /*! \a bitmap (a snapshot) against its reference, for EXPECT_IMAGE_SNAPSHOT. */
 inline ::testing::AssertionResult matches_image_snapshot(
-    const BBitmap& bitmap, std::string_view name,
+    const gfx::Bitmap& bitmap, std::string_view name,
     const SnapshotOptions& options = {}) {
   return matches_image_snapshot(Image::from_bitmap(bitmap), name, options);
 }
@@ -83,7 +83,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
     const SnapshotOptions& options = {}) {
   BSnapshotOptions snapshot;
   snapshot.scale = options.scale;
-  const std::expected<BBitmap, Error> bitmap = window.snapshot(snapshot);
+  const std::expected<gfx::Bitmap, Error> bitmap = window.snapshot(snapshot);
   if (!bitmap.has_value()) {
     return ::testing::AssertionFailure()
            << "no snapshot: " << bitmap.error().message;
@@ -91,7 +91,7 @@ inline ::testing::AssertionResult matches_image_snapshot(
   return matches_image_snapshot(*bitmap, name, options);
 }
 
-/*! The dump of \a list (DumpText()) against its reference, for
+/*! The dump of \a list (dump_text()) against its reference, for
     EXPECT_LIST_SNAPSHOT. The backend in the file name is "dump" unless
     \a options says otherwise. */
 inline ::testing::AssertionResult matches_list_snapshot(
@@ -102,14 +102,14 @@ inline ::testing::AssertionResult matches_list_snapshot(
   }
   const SnapshotResult result =
       check_text_snapshot(snapshots(), current_snapshot_key(name, options),
-                          "txt", gfx::DumpText(list));
+                          "txt", gfx::dump_text(list));
   if (result.passed()) {
     return ::testing::AssertionSuccess() << result.message;
   }
   return ::testing::AssertionFailure() << result.message;
 }
 
-/*! The SVG of \a list over its bounds (gfx::ExportSvg(), pretty, so that a
+/*! The SVG of \a list over its bounds (gfx::export_svg(), pretty, so that a
     failing comparison shows readable lines) against its reference, for
     EXPECT_SVG_SNAPSHOT; the backend in the file name is "svg", the
     extension ".svg". Glyph outlines and font names come from \a text
@@ -122,7 +122,7 @@ inline ::testing::AssertionResult matches_svg_snapshot(
     options.backend = "svg";
   }
   export_options.pretty = true;
-  const auto svg = gfx::ExportSvg(list, list.Bounds(), export_options, text);
+  const auto svg = gfx::export_svg(list, list.bounds(), export_options, text);
   if (!svg.has_value()) {
     return ::testing::AssertionFailure()
            << "SVG export: " << svg.error().message;

@@ -73,7 +73,21 @@
 
 /*!
 	\namespace ngui::gfx
-	\brief Geometry and color types of the Canvas layer (specification 4 and 5).
+	\brief The Canvas layer (specification 4 to 12): geometry, colors, canvas,
+	display lists and bitmaps, and the backends that render them.
+*/
+
+
+/*!
+	\namespace ngui::gfx::extension
+	\brief For those who bring a renderer to NewGUI: Backend, Surface and what
+	they exchange with the windows.
+*/
+
+
+/*!
+	\namespace ngui::gfx::details
+	\brief Internals of the Canvas layer (DisplayListBuilder).
 */
 
 

@@ -52,8 +52,8 @@ class AskableAlert : public BAlert {
       BButton* button = ButtonAt(i);
       const gfx::Point origin = button->ConvertToWindow(gfx::Point{0, 0});
       (void)reply.AddRect(
-          "button", {origin.x, origin.y, origin.x + button->Bounds().Width(),
-                     origin.y + button->Bounds().Height()});
+          "button", {origin.x, origin.y, origin.x + button->Bounds().width(),
+                     origin.y + button->Bounds().height()});
       if (DefaultButton() == button) {
         (void)reply.AddInt32("default", i);
       }
@@ -130,22 +130,22 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
 
   // Then
   ASSERT_EQ(usualState.buttons.size(), 2u);
-  EXPECT_GE(usualState.buttons[1].Width(), 55 * factor);
+  EXPECT_GE(usualState.buttons[1].width(), 55 * factor);
   // on one line (the default button is bigger, as in Haiku)
-  EXPECT_EQ(usualState.buttons[0].y0 + usualState.buttons[0].Height() / 2,
-            usualState.buttons[1].y0 + usualState.buttons[1].Height() / 2);
+  EXPECT_EQ(usualState.buttons[0].y0 + usualState.buttons[0].height() / 2,
+            usualState.buttons[1].y0 + usualState.buttons[1].height() / 2);
   EXPECT_LT(usualState.buttons[0].x1, usualState.buttons[1].x0);
-  EXPECT_GT(usualState.buttons[1].x1, usualState.frame.Width() - 20);
-  EXPECT_GT(usualState.buttons[1].y1, usualState.frame.Height() - 20);
+  EXPECT_GT(usualState.buttons[1].x1, usualState.frame.width() - 20);
+  EXPECT_GT(usualState.buttons[1].y1, usualState.frame.height() - 20);
   EXPECT_EQ(usualState.defaultButton, 1);
-  EXPECT_GE(usualState.frame.Width(), 310 * factor);
+  EXPECT_GE(usualState.frame.width(), 310 * factor);
   EXPECT_EQ(usualState.text, "Something happened.");
   EXPECT_FALSE(usualState.editable);
   ASSERT_EQ(widestState.buttons.size(), 2u);
-  EXPECT_EQ(widestState.buttons[0].Width(), widestState.buttons[1].Width());
+  EXPECT_EQ(widestState.buttons[0].width(), widestState.buttons[1].width());
   ASSERT_EQ(offsetState.buttons.size(), 2u);
   EXPECT_GE(offsetState.buttons[1].x0 - offsetState.buttons[0].x1, 62 * factor);
-  EXPECT_GE(offsetState.frame.Width(), 335 * factor);
+  EXPECT_GE(offsetState.frame.width(), 335 * factor);
   ASSERT_FALSE(empty.has_value());
   EXPECT_EQ(empty.error().code, ErrorCode::InvalidArgument);
 

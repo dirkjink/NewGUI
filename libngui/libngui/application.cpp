@@ -101,7 +101,8 @@ std::atomic<BAccentColor> sAccentColor = BAccentColor::System;
 // own, as ApplyColorScheme() reads it from any thread
 std::mutex sCustomAccentLock;
 gfx::Color sCustomAccent{};
-std::atomic<gfx::Blending> sBlending = gfx::Blending::Encoded;
+std::atomic<gfx::extension::Blending> sBlending =
+    gfx::extension::Blending::encoded;
 // which key of a PC keyboard is Command (from any thread: the platform's
 // events, the menus' symbols)
 std::atomic<BCommandKey> sCommandKey = BCommandKey::Alt;
@@ -233,9 +234,9 @@ BApplication::BApplication(std::string_view signature, int argc, char** argv)
   if (const std::optional<std::string> blending =
           detail::EnvironmentVariable("NGUI_BLENDING")) {
     if (*blending == "linear") {
-      sBlending = gfx::Blending::Linear;
+      sBlending = gfx::extension::Blending::linear;
     } else if (*blending == "encoded") {
-      sBlending = gfx::Blending::Encoded;
+      sBlending = gfx::extension::Blending::encoded;
     }
   }
   // which key is Command (BCommandKey)
@@ -599,14 +600,14 @@ gfx::Color BApplication::CustomAccentColor() {
   return sCustomAccent;
 }
 
-void BApplication::SetBlending(gfx::Blending blending) {
+void BApplication::SetBlending(gfx::extension::Blending blending) {
   if (sBlending.exchange(blending) == blending) {
     return;
   }
   detail::PostToWindows(kBlendingChanged);
 }
 
-gfx::Blending BApplication::Blending() { return sBlending; }
+gfx::extension::Blending BApplication::Blending() { return sBlending; }
 
 void BApplication::SetCommandKey(BCommandKey key) { sCommandKey = key; }
 
