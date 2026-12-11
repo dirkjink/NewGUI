@@ -24,7 +24,7 @@ namespace ngui::test {
     - two rectangles in a band neither overlap nor touch,
     - two bands that touch vertically differ in their rectangles (otherwise
       they would have been merged into one),
-    - Frame() is the bounding box of all rectangles, `{0, 0, 0, 0}` if empty.
+    - frame() is the bounding box of all rectangles, `{0, 0, 0, 0}` if empty.
 
     Only this canonical form makes Region::operator== (a comparison of the
     rectangle lists, as in Haiku) a comparison of areas.
@@ -32,12 +32,12 @@ namespace ngui::test {
     Returns false at the first violation.
 */
 inline bool IsCanonical(const gfx::Region& region) {
-  const std::int32_t count = region.CountRects();
+  const std::int32_t count = region.count_rects();
   if (count == 0) {
-    return region.Frame() == gfx::IntRect{0, 0, 0, 0};
+    return region.frame() == gfx::IntRect{0, 0, 0, 0};
   }
 
-  gfx::IntRect bounds = region.RectAt(0);
+  gfx::IntRect bounds = region.rect_at(0);
   std::vector<gfx::IntRect> previousBand;
   std::vector<gfx::IntRect> band;
   const auto sameSpans = [](const std::vector<gfx::IntRect>& a,
@@ -54,8 +54,8 @@ inline bool IsCanonical(const gfx::Region& region) {
   };
 
   for (std::int32_t i = 0; i < count; i++) {
-    const gfx::IntRect rect = region.RectAt(i);
-    if (rect.IsEmpty()) {
+    const gfx::IntRect rect = region.rect_at(i);
+    if (rect.is_empty()) {
       return false;
     }
     if (rect.x0 < bounds.x0) {
@@ -97,7 +97,7 @@ inline bool IsCanonical(const gfx::Region& region) {
       sameSpans(previousBand, band)) {
     return false;
   }
-  return region.Frame() == bounds;
+  return region.frame() == bounds;
 }
 
 }  // namespace ngui::test

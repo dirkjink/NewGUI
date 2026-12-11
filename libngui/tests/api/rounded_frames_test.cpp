@@ -66,10 +66,10 @@ class RecordingBackend : public PixelBackend {
   explicit RecordingBackend(std::shared_ptr<Rendered> rendered)
       : fRendered(std::move(rendered)) {}
 
-  void Render(const gfx::DisplayList& list, gfx::Point origin) override {
-    PixelBackend::Render(list, origin);
+  void render(const gfx::DisplayList& list, gfx::Point origin) override {
+    PixelBackend::render(list, origin);
     std::scoped_lock locked(fRendered->lock);
-    fRendered->dumps.push_back(gfx::DumpText(list));
+    fRendered->dumps.push_back(gfx::dump_text(list));
   }
 
  private:
@@ -135,7 +135,7 @@ class RoundLook : public StubLook {
   void draw_menu_background(look::DrawContext& context, gfx::Rect& rect,
                             const gfx::Color&, look::ControlStateFlags,
                             look::BorderFlags) const override {
-    context.canvas.FillRect(
+    context.canvas.fill_rect(
         rect,
         {.color = context.materials ? kGlassTint : gfx::Color{0, 1, 0, 1}});
   }
@@ -153,7 +153,7 @@ class RoundLook : public StubLook {
 
   void draw_menu_shadow(look::DrawContext& context,
                         gfx::Rect menu) const override {
-    context.canvas.FillRect(
+    context.canvas.fill_rect(
         {menu.x0 - 4, menu.y0 - 30, menu.x1 + 4, menu.y1 + 8},
         {.color = {0, 0, 0, context.materials ? 0.2f : 0.25f}});
   }
@@ -264,7 +264,7 @@ std::expected<void, Error> Mouse(HeadlessWindow& window, std::uint32_t what,
 // Whether \a point lies in one of \a areas.
 bool InAny(const std::vector<gfx::Rect>& areas, gfx::Point point) {
   for (const gfx::Rect& area : areas) {
-    if (area.Contains(point)) {
+    if (area.contains(point)) {
       return true;
     }
   }
@@ -345,7 +345,7 @@ TEST(RoundedFramesTest, AnOpenMenuHasTheLooksRoundedCorners) {
   EXPECT_TRUE(popup->is_transparent());
   const gfx::Rect frame = popup->frame();
   EXPECT_TRUE(app.rendered->Contains(std::format(
-      "rrect=[0 0 {} {}] radii=(6 6 6 6)", frame.Width(), frame.Height())));
+      "rrect=[0 0 {} {}] radii=(6 6 6 6)", frame.width(), frame.height())));
 }
 
 TEST(RoundedFramesTest, ARoundedMenuHasNoBorderAroundTheLooksEdge) {
@@ -369,8 +369,8 @@ TEST(RoundedFramesTest, ARoundedMenuHasNoBorderAroundTheLooksEdge) {
   ASSERT_NE(popup, nullptr);
   const gfx::Rect frame = popup->frame();
   EXPECT_TRUE(app.rendered->Contains(
-      std::format("FillRect rect=[0 0 {} {}] color=(0 1 0 1)", frame.Width(),
-                  frame.Height())));
+      std::format("FillRect rect=[0 0 {} {}] color=(0 1 0 1)", frame.width(),
+                  frame.height())));
   EXPECT_FALSE(app.rendered->Contains("StrokeRect"));
 }
 
@@ -394,7 +394,7 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow) {
   ASSERT_NE(popup, nullptr);
   // (the click closes the menu and its popup)
   const gfx::Rect frame = popup->frame();
-  const gfx::Rect menu{4, 30, frame.Width() - 4, frame.Height() - 8};
+  const gfx::Rect menu{4, 30, frame.width() - 4, frame.height() - 8};
   const bool transparent = popup->is_transparent();
   const extension::WindowFrameLayout layout = popup->frame_layout();
 
@@ -412,7 +412,7 @@ TEST(RoundedFramesTest, AnOpenMenuCastsTheLooksShadow) {
   ASSERT_EQ(layout.input.size(), 1u);
   EXPECT_EQ(layout.input[0], menu);
   EXPECT_TRUE(app.rendered->Contains(
-      std::format("FillRect rect=[0 0 {} {}]", frame.Width(), frame.Height())));
+      std::format("FillRect rect=[0 0 {} {}]", frame.width(), frame.height())));
   EXPECT_TRUE(app.rendered->invoked);
 }
 
@@ -443,7 +443,7 @@ TEST(RoundedFramesTest, AMenuOverAMaterialKeepsTheLooksShadowBesideIt) {
   ASSERT_NE(popup, nullptr);
   EXPECT_TRUE(popup->is_transparent());
   const gfx::Rect frame = popup->frame();
-  const gfx::Rect menu{4, 30, frame.Width() - 4, frame.Height() - 8};
+  const gfx::Rect menu{4, 30, frame.width() - 4, frame.height() - 8};
   const std::vector<extension::MaterialArea> materials = popup->materials();
   ASSERT_EQ(materials.size(), 1u);
   EXPECT_EQ(materials[0],
@@ -479,7 +479,7 @@ TEST(RoundedFramesTest, AMenuDrawsItsShadowWhereThePlatformHasNoMaterials) {
   ASSERT_EQ(layout.input.size(), 1u);
   const gfx::Rect frame = popup->frame();
   EXPECT_EQ(layout.input[0],
-            (gfx::Rect{4, 30, frame.Width() - 4, frame.Height() - 8}));
+            (gfx::Rect{4, 30, frame.width() - 4, frame.height() - 8}));
   EXPECT_TRUE(app.rendered->Contains("color=(0 1 0 1)"));
   EXPECT_TRUE(app.rendered->Contains("color=(0 0 0 0.25)"));
   EXPECT_FALSE(app.rendered->Contains("color=(1 1 1 0.25)"));

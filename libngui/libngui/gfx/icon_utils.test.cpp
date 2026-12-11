@@ -30,32 +30,32 @@ namespace {
 
 using namespace ngui;
 
-std::span<const std::uint8_t> Bytes(std::string_view text) {
+std::span<const std::uint8_t> bytes(std::string_view text) {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
 // B, G, R, A of pixel (\a x, \a y) of a B_RGBA32 bitmap.
-std::array<std::uint8_t, 4> Pixel(const BBitmap& bitmap, int32 x, int32 y) {
+std::array<std::uint8_t, 4> pixel(const gfx::Bitmap& bitmap, int32 x, int32 y) {
   // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a byte offset in int
-  const auto at = static_cast<std::size_t>(y * bitmap.BytesPerRow() + x * 4);
-  const std::span<const std::uint8_t> bits = bitmap.Bits();
+  const auto at = static_cast<std::size_t>(y * bitmap.bytes_per_row() + x * 4);
+  const std::span<const std::uint8_t> bits = bitmap.bits();
   return {bits[at], bits[at + 1], bits[at + 2], bits[at + 3]};
 }
 
 // The lunasvg renderer installed for the duration of a test.
 class InstalledRenderer {
  public:
-  InstalledRenderer() { VectorIconRenderer::SetDefault(&fRenderer); }
+  InstalledRenderer() { gfx::VectorIconRenderer::set_default(&renderer_); }
 
-  ~InstalledRenderer() { VectorIconRenderer::SetDefault(nullptr); }
+  ~InstalledRenderer() { gfx::VectorIconRenderer::set_default(nullptr); }
 
  private:
-  svg::LunaSvgRenderer fRenderer;
+  svg::LunaSvgRenderer renderer_;
 };
 
 // Whether some pixel of \a bitmap is opaque.
-bool Opaque(const BBitmap& bitmap) {
-  const std::span<const std::uint8_t> bits = bitmap.Bits();
+bool opaque(const gfx::Bitmap& bitmap) {
+  const std::span<const std::uint8_t> bits = bitmap.bits();
   for (std::size_t at = 3; at < bits.size(); at += 4) {
     if (bits[at] == 255) {
       return true;
@@ -64,7 +64,7 @@ bool Opaque(const BBitmap& bitmap) {
   return false;
 }
 
-constexpr std::string_view kRedSquare =
+constexpr std::string_view red_square =
     R"(<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">)"
     R"(<rect width="4" height="4" fill="#ff0000"/></svg>)";
 
@@ -82,64 +82,67 @@ TEST(IconUtilsTest, VectorIconsFillTheBitmap) {
   //
   // Given
   InstalledRenderer renderer;
-  BBitmap square({0, 0, 8, 8}, BColorSpace::RGBA32);
-  BBitmap wide({0, 0, 8, 4}, BColorSpace::RGBA32);
-  BBitmap gray({0, 0, 8, 8}, BColorSpace::Gray8);
-  BBitmap half({0, 0, 4, 4}, BColorSpace::RGBA32);
+  gfx::Bitmap square({0, 0, 8, 8}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap wide({0, 0, 8, 4}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap gray({0, 0, 8, 8}, gfx::ColorSpace::gray8);
+  gfx::Bitmap half({0, 0, 4, 4}, gfx::ColorSpace::rgba32);
 
   // When
-  const auto drawnSquare =
-      BIconUtils::GetVectorIcon(Bytes(kRedSquare), &square);
-  const auto drawnWide = BIconUtils::GetVectorIcon(Bytes(kRedSquare), &wide);
-  const auto drawnGray = BIconUtils::GetVectorIcon(Bytes(kRedSquare), &gray);
-  const auto drawnHalf = BIconUtils::GetVectorIcon(
-      Bytes(
+  const auto drawn_square =
+      gfx::IconUtils::get_vector_icon(bytes(red_square), &square);
+  const auto drawn_wide =
+      gfx::IconUtils::get_vector_icon(bytes(red_square), &wide);
+  const auto drawn_gray =
+      gfx::IconUtils::get_vector_icon(bytes(red_square), &gray);
+  const auto drawn_half = gfx::IconUtils::get_vector_icon(
+      bytes(
           R"(<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">)"
           R"(<rect width="4" height="4" fill="#ff0000" fill-opacity="0.5"/></svg>)"),
       &half);
 
   // Then
-  ASSERT_TRUE(drawnSquare.has_value());
-  ASSERT_TRUE(drawnWide.has_value());
-  ASSERT_TRUE(drawnGray.has_value());
-  ASSERT_TRUE(drawnHalf.has_value());
+  ASSERT_TRUE(drawn_square.has_value());
+  ASSERT_TRUE(drawn_wide.has_value());
+  ASSERT_TRUE(drawn_gray.has_value());
+  ASSERT_TRUE(drawn_half.has_value());
   using Color = std::array<std::uint8_t, 4>;
-  EXPECT_EQ(Pixel(square, 0, 0), (Color{0, 0, 255, 255}));
-  EXPECT_EQ(Pixel(square, 7, 7), (Color{0, 0, 255, 255}));
-  EXPECT_EQ(Pixel(wide, 1, 2), (Color{0, 0, 0, 0}));
-  EXPECT_EQ(Pixel(wide, 2, 2), (Color{0, 0, 255, 255}));
-  EXPECT_EQ(Pixel(wide, 5, 2), (Color{0, 0, 255, 255}));
-  EXPECT_EQ(Pixel(wide, 6, 2), (Color{0, 0, 0, 0}));
-  EXPECT_EQ(gray.Bits()[0], 76);
-  const Color halfRed = Pixel(half, 1, 1);
-  EXPECT_NEAR(halfRed[3], 128, 1);
-  EXPECT_EQ(halfRed[2], 255);
-  EXPECT_EQ(halfRed[0], 0);
+  EXPECT_EQ(pixel(square, 0, 0), (Color{0, 0, 255, 255}));
+  EXPECT_EQ(pixel(square, 7, 7), (Color{0, 0, 255, 255}));
+  EXPECT_EQ(pixel(wide, 1, 2), (Color{0, 0, 0, 0}));
+  EXPECT_EQ(pixel(wide, 2, 2), (Color{0, 0, 255, 255}));
+  EXPECT_EQ(pixel(wide, 5, 2), (Color{0, 0, 255, 255}));
+  EXPECT_EQ(pixel(wide, 6, 2), (Color{0, 0, 0, 0}));
+  EXPECT_EQ(gray.bits()[0], 76);
+  const Color half_red = pixel(half, 1, 1);
+  EXPECT_NEAR(half_red[3], 128, 1);
+  EXPECT_EQ(half_red[2], 255);
+  EXPECT_EQ(half_red[0], 0);
 }
 
 TEST(IconUtilsTest, BitmapsAwayFromTheOriginAreFilled) {
-  // What is tested: The red SVG square drawn into an RGBA32 bitmap with
+  // What is tested: The red SVG square drawn into an rgba32 bitmap with
   // bounds {4048.1877, 0, 4219.6436, 172}: 172 × 172 pixels, although
-  // Bounds().Width() is 171.99976 in float.
+  // bounds().width() is 171.99976 in float.
   // Success criteria: The square fills the bitmap: its last column,
   // x 171, is red and opaque from the top to the bottom.
   // Why it matters: The renderer took the width truncated from
-  // Bounds().Width(), drew 171 columns and left the last one empty.
+  // bounds().width(), drew 171 columns and left the last one empty.
   //
   // Given
   InstalledRenderer renderer;
-  BBitmap bitmap({4048.1877f, 0, 4219.6436f, 172}, BColorSpace::RGBA32);
-  ASSERT_EQ(bitmap.PixelWidth(), 172);
+  gfx::Bitmap bitmap({4048.1877f, 0, 4219.6436f, 172}, gfx::ColorSpace::rgba32);
+  ASSERT_EQ(bitmap.pixel_width(), 172);
 
   // When
-  const auto drawn = BIconUtils::GetVectorIcon(Bytes(kRedSquare), &bitmap);
+  const auto drawn =
+      gfx::IconUtils::get_vector_icon(bytes(red_square), &bitmap);
 
   // Then
   ASSERT_TRUE(drawn.has_value()) << drawn.error().message;
   using Color = std::array<std::uint8_t, 4>;
-  EXPECT_EQ(Pixel(bitmap, 0, 0), (Color{0, 0, 255, 255}));
-  EXPECT_EQ(Pixel(bitmap, 171, 0), (Color{0, 0, 255, 255}));
-  EXPECT_EQ(Pixel(bitmap, 171, 171), (Color{0, 0, 255, 255}));
+  EXPECT_EQ(pixel(bitmap, 0, 0), (Color{0, 0, 255, 255}));
+  EXPECT_EQ(pixel(bitmap, 171, 0), (Color{0, 0, 255, 255}));
+  EXPECT_EQ(pixel(bitmap, 171, 171), (Color{0, 0, 255, 255}));
 }
 
 TEST(IconUtilsTest, ContentFarOutsideIsRefused) {
@@ -156,13 +159,13 @@ TEST(IconUtilsTest, ContentFarOutsideIsRefused) {
   //
   // Given
   InstalledRenderer renderer;
-  BBitmap bitmap({0, 0, 10, 5}, BColorSpace::RGBA32);
+  gfx::Bitmap bitmap({0, 0, 10, 5}, gfx::ColorSpace::rgba32);
   const auto draw = [&](std::string_view content) {
     const std::string svg =
         std::string(
             R"(<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">)") +
         std::string(content) + "</svg>";
-    const auto result = BIconUtils::GetVectorIcon(Bytes(svg), &bitmap);
+    const auto result = gfx::IconUtils::get_vector_icon(bytes(svg), &bitmap);
     return result.has_value() ? std::optional<ErrorCode>()
                               : result.error().code;
   };
@@ -197,28 +200,28 @@ TEST(IconUtilsTest, FarClipPathsAndMasksAreDrawnClamped) {
   //
   // Given
   InstalledRenderer renderer;
-  BBitmap clipped({0, 0, 16, 16}, BColorSpace::RGBA32);
-  BBitmap masked({0, 0, 16, 16}, BColorSpace::RGBA32);
+  gfx::Bitmap clipped({0, 0, 16, 16}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap masked({0, 0, 16, 16}, gfx::ColorSpace::rgba32);
   const std::string head =
       R"(<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">)";
   const std::string triangle = R"(<path d="M0 0L1e30 0L0 1e30z" fill="#fff"/>)";
 
   // When
-  const auto clip = BIconUtils::GetVectorIcon(
-      Bytes(
+  const auto clip = gfx::IconUtils::get_vector_icon(
+      bytes(
           head + R"(<clipPath id="c">)" + triangle + "</clipPath>" +
           R"svg(<rect width="16" height="16" clip-path="url(#c)"/></svg>)svg"),
       &clipped);
-  const auto mask = BIconUtils::GetVectorIcon(
-      Bytes(head + R"(<mask id="m">)" + triangle + "</mask>" +
+  const auto mask = gfx::IconUtils::get_vector_icon(
+      bytes(head + R"(<mask id="m">)" + triangle + "</mask>" +
             R"svg(<rect width="16" height="16" mask="url(#m)"/></svg>)svg"),
       &masked);
 
   // Then
   ASSERT_TRUE(clip.has_value());
   ASSERT_TRUE(mask.has_value());
-  EXPECT_EQ(Pixel(clipped, 8, 8)[3], 255);
-  EXPECT_EQ(Pixel(masked, 8, 8)[3], 255);
+  EXPECT_EQ(pixel(clipped, 8, 8)[3], 255);
+  EXPECT_EQ(pixel(masked, 8, 8)[3], 255);
 }
 
 TEST(IconUtilsTest, DashesAreDrawnDashed) {
@@ -232,20 +235,20 @@ TEST(IconUtilsTest, DashesAreDrawnDashed) {
   //
   // Given
   InstalledRenderer renderer;
-  BBitmap bitmap({0, 0, 9, 9}, BColorSpace::RGBA32);
+  gfx::Bitmap bitmap({0, 0, 9, 9}, gfx::ColorSpace::rgba32);
 
   // When
-  const auto drawn = BIconUtils::GetVectorIcon(
-      Bytes(R"(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">)"
+  const auto drawn = gfx::IconUtils::get_vector_icon(
+      bytes(R"(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">)"
             R"(<path d="M0 5L10 5" stroke="#000" stroke-width="2")"
             R"( stroke-dasharray="2 2"/></svg>)"),
       &bitmap);
 
   // Then
   ASSERT_TRUE(drawn.has_value());
-  EXPECT_EQ(Pixel(bitmap, 0, 4)[3], 255);
-  EXPECT_EQ(Pixel(bitmap, 2, 4)[3], 0);
-  EXPECT_EQ(Pixel(bitmap, 4, 4)[3], 255);
+  EXPECT_EQ(pixel(bitmap, 0, 4)[3], 255);
+  EXPECT_EQ(pixel(bitmap, 2, 4)[3], 0);
+  EXPECT_EQ(pixel(bitmap, 4, 4)[3], 255);
 }
 
 TEST(IconUtilsTest, LongAndFineDashesAreBounded) {
@@ -274,21 +277,21 @@ TEST(IconUtilsTest, LongAndFineDashesAreBounded) {
            R"( 5" stroke="#000" stroke-width="2" stroke-dasharray=")" + dashes +
            R"("/></svg>)";
   };
-  BBitmap fine({0, 0, 9, 9}, BColorSpace::RGBA32);
-  BBitmap tiny({0, 0, 9, 9}, BColorSpace::RGBA32);
+  gfx::Bitmap fine({0, 0, 9, 9}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap tiny({0, 0, 9, 9}, gfx::ColorSpace::rgba32);
 
   // When
-  const auto fineDrawn =
-      BIconUtils::GetVectorIcon(Bytes(line("60000", "0.001 0.002")), &fine);
-  const auto tinyDrawn = BIconUtils::GetVectorIcon(
-      Bytes(line("20", "0.0000001 0.0000001")), &tiny);
+  const auto fine_drawn = gfx::IconUtils::get_vector_icon(
+      bytes(line("60000", "0.001 0.002")), &fine);
+  const auto tiny_drawn = gfx::IconUtils::get_vector_icon(
+      bytes(line("20", "0.0000001 0.0000001")), &tiny);
 
   // Then
-  ASSERT_TRUE(fineDrawn.has_value());
-  ASSERT_TRUE(tinyDrawn.has_value());
-  EXPECT_GT(Pixel(fine, 1, 4)[3], 0);
-  EXPECT_LT(Pixel(fine, 1, 4)[3], 255);
-  EXPECT_EQ(Pixel(tiny, 1, 4)[3], 255);
+  ASSERT_TRUE(fine_drawn.has_value());
+  ASSERT_TRUE(tiny_drawn.has_value());
+  EXPECT_GT(pixel(fine, 1, 4)[3], 0);
+  EXPECT_LT(pixel(fine, 1, 4)[3], 255);
+  EXPECT_EQ(pixel(tiny, 1, 4)[3], 255);
 }
 
 TEST(IconUtilsTest, SystemIconsAndErrors) {
@@ -299,7 +302,7 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   // and the renderer given a bitmap other than B_RGBA32.
   // Success criteria: Each system icon draws something opaque and leaves
   // a corner transparent. An unknown name is NotFound and has no data.
-  // Without a renderer GetVectorIcon() is NotSupported; a
+  // Without a renderer get_vector_icon() is NotSupported; a
   // missing or invalid bitmap is InvalidArgument; unreadable or empty
   // SVG is BadData; the renderer itself takes B_RGBA32 only
   // (InvalidArgument).
@@ -307,51 +310,55 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
   // an icon could not be drawn.
   //
   // Given
-  BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
-  const BBitmap invalid({0, 0, 0, 0}, BColorSpace::RGBA32);
-  BBitmap invalidCopy = invalid;
-  BBitmap gray({0, 0, 8, 8}, BColorSpace::Gray8);
+  gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
+  const gfx::Bitmap invalid({0, 0, 0, 0}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap invalid_copy = invalid;
+  gfx::Bitmap gray({0, 0, 8, 8}, gfx::ColorSpace::gray8);
   const svg::LunaSvgRenderer direct;
 
   // When / Then
-  const auto withoutRenderer =
-      BIconUtils::GetVectorIcon(Bytes(kRedSquare), &icon);
-  ASSERT_FALSE(withoutRenderer.has_value());
-  EXPECT_EQ(withoutRenderer.error().code, ErrorCode::NotSupported);
+  const auto without_renderer =
+      gfx::IconUtils::get_vector_icon(bytes(red_square), &icon);
+  ASSERT_FALSE(without_renderer.has_value());
+  EXPECT_EQ(without_renderer.error().code, ErrorCode::NotSupported);
 
   InstalledRenderer renderer;
   for (std::string_view name :
        {"Alert_Info", "Alert_Idea", "Alert_Warning", "Alert_Stop"}) {
     SCOPED_TRACE(name);
-    BBitmap system({0, 0, 32, 32}, BColorSpace::RGBA32);
-    EXPECT_FALSE(BIconUtils::SystemIconData(name).empty());
-    ASSERT_TRUE(BIconUtils::GetSystemIcon(name, &system).has_value());
-    EXPECT_TRUE(Opaque(system));
-    EXPECT_EQ(Pixel(system, 0, 0)[3], 0);
+    gfx::Bitmap system({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
+    EXPECT_FALSE(gfx::IconUtils::system_icon_data(name).empty());
+    ASSERT_TRUE(gfx::IconUtils::get_system_icon(name, &system).has_value());
+    EXPECT_TRUE(opaque(system));
+    EXPECT_EQ(pixel(system, 0, 0)[3], 0);
   }
-  const auto unknown = BIconUtils::GetSystemIcon("Alert_Question", &icon);
+  const auto unknown = gfx::IconUtils::get_system_icon("Alert_Question", &icon);
   ASSERT_FALSE(unknown.has_value());
   EXPECT_EQ(unknown.error().code, ErrorCode::NotFound);
-  EXPECT_TRUE(BIconUtils::SystemIconData("Alert_Question").empty());
+  EXPECT_TRUE(gfx::IconUtils::system_icon_data("Alert_Question").empty());
 
-  const auto codeOf = [](const std::expected<void, Error>& result) {
+  const auto code_of = [](const std::expected<void, Error>& result) {
     return result.has_value() ? std::optional<ErrorCode>()
                               : result.error().code;
   };
-  EXPECT_EQ(codeOf(BIconUtils::GetVectorIcon(Bytes(kRedSquare), nullptr)),
-            ErrorCode::InvalidArgument);
-  EXPECT_EQ(codeOf(BIconUtils::GetVectorIcon(Bytes(kRedSquare), &invalidCopy)),
-            ErrorCode::InvalidArgument);
-  EXPECT_EQ(codeOf(BIconUtils::GetVectorIcon(Bytes("not an svg"), &icon)),
-            ErrorCode::BadData);
-  EXPECT_EQ(codeOf(BIconUtils::GetVectorIcon({}, &icon)), ErrorCode::BadData);
   EXPECT_EQ(
-      codeOf(BIconUtils::GetVectorIcon(
-          Bytes(
+      code_of(gfx::IconUtils::get_vector_icon(bytes(red_square), nullptr)),
+      ErrorCode::InvalidArgument);
+  EXPECT_EQ(code_of(gfx::IconUtils::get_vector_icon(bytes(red_square),
+                                                    &invalid_copy)),
+            ErrorCode::InvalidArgument);
+  EXPECT_EQ(
+      code_of(gfx::IconUtils::get_vector_icon(bytes("not an svg"), &icon)),
+      ErrorCode::BadData);
+  EXPECT_EQ(code_of(gfx::IconUtils::get_vector_icon({}, &icon)),
+            ErrorCode::BadData);
+  EXPECT_EQ(
+      code_of(gfx::IconUtils::get_vector_icon(
+          bytes(
               R"(<svg xmlns="http://www.w3.org/2000/svg" width="0" height="4"/>)"),
           &icon)),
       ErrorCode::BadData);
-  EXPECT_EQ(codeOf(direct.Render(Bytes(kRedSquare), gray)),
+  EXPECT_EQ(code_of(direct.render(bytes(red_square), gray)),
             ErrorCode::InvalidArgument);
 }
 
@@ -359,15 +366,15 @@ TEST(IconUtilsTest, SystemIconsAndErrors) {
 class IconDirectory {
  public:
   explicit IconDirectory(const std::filesystem::path& directory) {
-    BIconUtils::SetSystemIconDirectory(directory);
+    gfx::IconUtils::set_system_icon_directory(directory);
   }
 
-  ~IconDirectory() { BIconUtils::SetSystemIconDirectory({}); }
+  ~IconDirectory() { gfx::IconUtils::set_system_icon_directory({}); }
 };
 
 // Whether some pixel of \a bitmap is not transparent.
-bool DrawsSomething(const BBitmap& bitmap) {
-  const std::span<const std::uint8_t> bits = bitmap.Bits();
+bool draws_something(const gfx::Bitmap& bitmap) {
+  const std::span<const std::uint8_t> bits = bitmap.bits();
   for (std::size_t at = 3; at < bits.size(); at += 4) {
     if (bits[at] != 0) {
       return true;
@@ -389,7 +396,7 @@ TEST(IconUtilsTest, TheLevelOfDetailFollowsTheSize) {
   // does.
   //
   // Given
-  constexpr std::string_view kLevels =
+  constexpr std::string_view levels =
       R"(<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><style>)"
       R"(@media (max-width:21.07px){.lod1{display:none}})"
       R"(@media (max-width:21.08px){.lod2{display:inline}}</style>)"
@@ -397,19 +404,21 @@ TEST(IconUtilsTest, TheLevelOfDetailFollowsTheSize) {
       R"(<rect class="lod2" display="none" x="32" width="32" height="64" fill="#0000ff"/>)"
       R"(</svg>)";
   InstalledRenderer renderer;
-  BBitmap small({0, 0, 16, 16}, BColorSpace::RGBA32);
-  BBitmap large({0, 0, 64, 64}, BColorSpace::RGBA32);
+  gfx::Bitmap small({0, 0, 16, 16}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap large({0, 0, 64, 64}, gfx::ColorSpace::rgba32);
 
   // When
-  ASSERT_TRUE(BIconUtils::GetVectorIcon(Bytes(kLevels), &small).has_value());
-  ASSERT_TRUE(BIconUtils::GetVectorIcon(Bytes(kLevels), &large).has_value());
+  ASSERT_TRUE(
+      gfx::IconUtils::get_vector_icon(bytes(levels), &small).has_value());
+  ASSERT_TRUE(
+      gfx::IconUtils::get_vector_icon(bytes(levels), &large).has_value());
 
   // Then
-  EXPECT_EQ(Pixel(small, 4, 8)[3], 0);
-  EXPECT_EQ(Pixel(small, 12, 8), (std::array<std::uint8_t, 4>{255, 0, 0, 255}));
-  EXPECT_EQ(Pixel(large, 16, 32),
+  EXPECT_EQ(pixel(small, 4, 8)[3], 0);
+  EXPECT_EQ(pixel(small, 12, 8), (std::array<std::uint8_t, 4>{255, 0, 0, 255}));
+  EXPECT_EQ(pixel(large, 16, 32),
             (std::array<std::uint8_t, 4>{0, 0, 255, 255}));
-  EXPECT_EQ(Pixel(large, 48, 32)[3], 0);
+  EXPECT_EQ(pixel(large, 48, 32)[3], 0);
 }
 
 TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
@@ -430,11 +439,11 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
   //
   // Given
   InstalledRenderer renderer;
-  BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
+  gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
   const auto draws = [&icon](std::string_view name) {
-    icon = BBitmap({0, 0, 32, 32}, BColorSpace::RGBA32);
-    return BIconUtils::GetSystemIcon(name, &icon).has_value() &&
-           DrawsSomething(icon);
+    icon = gfx::Bitmap({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
+    return gfx::IconUtils::get_system_icon(name, &icon).has_value() &&
+           draws_something(icon);
   };
 
   // When / Then
@@ -442,25 +451,25 @@ TEST(IconUtilsTest, TheIconDirectoryGivesHaikusOtherIcons) {
     const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
     EXPECT_TRUE(draws("Folder_generic"));
     EXPECT_TRUE(draws("flags/DE Germany"));
-    EXPECT_EQ(BIconUtils::SystemIconData("Folder_generic").data(),
-              BIconUtils::SystemIconData("Folder_generic").data());
+    EXPECT_EQ(gfx::IconUtils::system_icon_data("Folder_generic").data(),
+              gfx::IconUtils::system_icon_data("Folder_generic").data());
     for (std::string_view name :
          {"../README", "/etc/passwd", "flags/../Alert_Info",
           "flags//DE Germany", "./Folder_generic", "a\\b", "C:x",
           "No_Such_Icon"}) {
       SCOPED_TRACE(name);
-      EXPECT_TRUE(BIconUtils::SystemIconData(name).empty());
+      EXPECT_TRUE(gfx::IconUtils::system_icon_data(name).empty());
     }
   }
   {
     const test::ScopedEnvironment variable("NGUI_ICON_DIR",
                                            NGUI_HAIKU_ICONS_DIR);
-    EXPECT_EQ(BIconUtils::SystemIconDirectory(),
+    EXPECT_EQ(gfx::IconUtils::system_icon_directory(),
               std::filesystem::path(NGUI_HAIKU_ICONS_DIR));
     EXPECT_TRUE(draws("App_CD-Burner"));
   }
-  EXPECT_TRUE(BIconUtils::SystemIconDirectory().empty());
-  const auto missing = BIconUtils::GetSystemIcon("App_Magnify", &icon);
+  EXPECT_TRUE(gfx::IconUtils::system_icon_directory().empty());
+  const auto missing = gfx::IconUtils::get_system_icon("App_Magnify", &icon);
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
   EXPECT_TRUE(draws("Alert_Warning"));
@@ -493,13 +502,13 @@ TEST(IconUtilsTest, EveryHaikuIconDraws) {
     const std::string text((std::istreambuf_iterator<char>(stream)),
                            std::istreambuf_iterator<char>());
     for (const float size : {16.0f, 32.0f, 64.0f}) {
-      BBitmap icon({0, 0, size, size}, BColorSpace::RGBA32);
-      const auto drawn = BIconUtils::GetVectorIcon(Bytes(text), &icon);
+      gfx::Bitmap icon({0, 0, size, size}, gfx::ColorSpace::rgba32);
+      const auto drawn = gfx::IconUtils::get_vector_icon(bytes(text), &icon);
       ASSERT_TRUE(drawn.has_value()) << size << ": " << drawn.error().message;
       // Haiku's hand shows from 32 pixels on only: all its shapes are of
       // a level of detail hidden below
       const bool hidden = file.filename() == "Misc_Hand.svg" && size < 32;
-      EXPECT_EQ(DrawsSomething(icon), !hidden) << size;
+      EXPECT_EQ(draws_something(icon), !hidden) << size;
     }
   }
 }
@@ -526,19 +535,19 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
     SCOPED_TRACE(size);
     // When
     const auto side = static_cast<float>(size);
-    BBitmap row({0, 0, side * static_cast<float>(names.size()), side},
-                BColorSpace::RGBA32);
+    gfx::Bitmap row({0, 0, side * static_cast<float>(names.size()), side},
+                    gfx::ColorSpace::rgba32);
     for (std::size_t i = 0; i < names.size(); i++) {
-      BBitmap icon({0, 0, side, side}, BColorSpace::RGBA32);
-      ASSERT_TRUE(BIconUtils::GetSystemIcon(names[i], &icon).has_value())
+      gfx::Bitmap icon({0, 0, side, side}, gfx::ColorSpace::rgba32);
+      ASSERT_TRUE(gfx::IconUtils::get_system_icon(names[i], &icon).has_value())
           << names[i];
-      const std::span<const std::uint8_t> from = icon.Bits();
-      const std::span<std::uint8_t> to = row.Bits();
+      const std::span<const std::uint8_t> from = icon.bits();
+      const std::span<std::uint8_t> to = row.bits();
       for (int y = 0; y < size; y++) {
         // A byte offset in int.
         // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        const auto source = static_cast<std::size_t>(y * icon.BytesPerRow());
-        const auto target = static_cast<std::size_t>(y * row.BytesPerRow()) +
+        const auto source = static_cast<std::size_t>(y * icon.bytes_per_row());
+        const auto target = static_cast<std::size_t>(y * row.bytes_per_row()) +
                             i * static_cast<std::size_t>(size) * 4;
         std::copy_n(from.begin() + static_cast<std::ptrdiff_t>(source),
                     size * 4, to.begin() + static_cast<std::ptrdiff_t>(target));
@@ -554,12 +563,12 @@ TEST(IconUtilsTest, HaikusIconsMatchTheirSnapshots) {
 }
 
 // Whether \a drawn shows the system icon \a name at its size.
-bool ShowsIcon(const BBitmap& drawn, std::string_view name) {
-  BBitmap expected(drawn.Bounds(), BColorSpace::RGBA32);
-  if (!BIconUtils::GetSystemIcon(name, &expected).has_value()) {
+bool shows_icon(const gfx::Bitmap& drawn, std::string_view name) {
+  gfx::Bitmap expected(drawn.bounds(), gfx::ColorSpace::rgba32);
+  if (!gfx::IconUtils::get_system_icon(name, &expected).has_value()) {
     return false;
   }
-  return std::ranges::equal(drawn.Bits(), expected.Bits());
+  return std::ranges::equal(drawn.bits(), expected.bits());
 }
 
 TEST(IconUtilsTest, EveryTypesIconIsOneOfHaikus) {
@@ -575,7 +584,7 @@ TEST(IconUtilsTest, EveryTypesIconIsOneOfHaikus) {
   // Given
   InstalledRenderer renderer;
   const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
-  int withIcon = 0;
+  int with_icon = 0;
 
   // When / Then
   for (const detail::MimeTableEntry& entry : detail::kMimeTable) {
@@ -583,20 +592,20 @@ TEST(IconUtilsTest, EveryTypesIconIsOneOfHaikus) {
       continue;
     }
     SCOPED_TRACE(std::string(entry.type));
-    withIcon++;
-    BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
+    with_icon++;
+    gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
     ASSERT_TRUE(BMimeType(entry.type).GetIcon(&icon).has_value());
-    EXPECT_TRUE(ShowsIcon(icon, entry.icon));
+    EXPECT_TRUE(shows_icon(icon, entry.icon));
   }
-  EXPECT_EQ(withIcon, 74);
-  BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
+  EXPECT_EQ(with_icon, 74);
+  gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
   const auto none = BMimeType("image/png").GetIcon(&icon);
   ASSERT_FALSE(none.has_value());
   EXPECT_EQ(none.error().code, ErrorCode::NotFound);
 }
 
 TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
-  // What is tested: GetTypeIcon() for application/pdf (an icon of its
+  // What is tested: get_type_icon() for application/pdf (an icon of its
   // own), image/png (none, its supertype has one), application/octet-stream
   // (not in the database), text/x-unknown, x-unknown/y and the supertype
   // x-unknown.
@@ -610,34 +619,34 @@ TEST(IconUtilsTest, TypesFallBackToTheirSupertype) {
   // Given
   InstalledRenderer renderer;
   const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
-  const auto iconOf = [](std::string_view type) -> std::optional<BBitmap> {
-    BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
-    if (!BIconUtils::GetTypeIcon(BMimeType(type), &icon).has_value()) {
+  const auto icon_of = [](std::string_view type) -> std::optional<gfx::Bitmap> {
+    gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
+    if (!gfx::IconUtils::get_type_icon(BMimeType(type), &icon).has_value()) {
       return std::nullopt;
     }
     return icon;
   };
 
   // When
-  const auto pdf = iconOf("application/pdf");
-  const auto png = iconOf("image/png");
-  const auto file = iconOf(kFileMimeType);
-  const auto text = iconOf("text/x-unknown");
+  const auto pdf = icon_of("application/pdf");
+  const auto png = icon_of("image/png");
+  const auto file = icon_of(kFileMimeType);
+  const auto text = icon_of("text/x-unknown");
 
   // Then
   ASSERT_TRUE(pdf && png && file && text);
   // NOLINTBEGIN(bugprone-unchecked-optional-access): asserted above
-  EXPECT_TRUE(ShowsIcon(*pdf, "File_PDF"));
-  EXPECT_TRUE(ShowsIcon(*png, "File_Image_1"));
-  EXPECT_TRUE(ShowsIcon(*file, "File_Generic"));
-  EXPECT_TRUE(ShowsIcon(*text, "File_Text"));
+  EXPECT_TRUE(shows_icon(*pdf, "File_PDF"));
+  EXPECT_TRUE(shows_icon(*png, "File_Image_1"));
+  EXPECT_TRUE(shows_icon(*file, "File_Generic"));
+  EXPECT_TRUE(shows_icon(*text, "File_Text"));
   // NOLINTEND(bugprone-unchecked-optional-access)
-  EXPECT_FALSE(iconOf("x-unknown/y").has_value());
-  EXPECT_FALSE(iconOf("x-unknown").has_value());
+  EXPECT_FALSE(icon_of("x-unknown/y").has_value());
+  EXPECT_FALSE(icon_of("x-unknown").has_value());
 }
 
 TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
-  // What is tested: GetFileIcon() in a temporary folder for: a folder, a
+  // What is tested: get_file_icon() in a temporary folder for: a folder, a
   // zip file, a file without extension, a program (on POSIX a file its
   // owner may run, on Windows tool.exe), a link to the zip file and one
   // to nothing (where links can be made), the root of the file system,
@@ -672,19 +681,20 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   std::filesystem::permissions(program, std::filesystem::perms::owner_exec,
                                std::filesystem::perm_options::add);
 #endif
-  std::error_code linkError;
-  std::filesystem::create_symlink(zip, folder / "link", linkError);
-  if (!linkError) {
+  std::error_code link_error;
+  std::filesystem::create_symlink(zip, folder / "link", link_error);
+  if (!link_error) {
     std::filesystem::create_symlink(folder / "gone", folder / "dangling",
-                                    linkError);
+                                    link_error);
   }
   const auto shows = [](const std::filesystem::path& path,
                         std::string_view name) {
-    BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
+    gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
     const std::u8string utf8 = path.u8string();
-    return BIconUtils::GetFileIcon(std::string(utf8.begin(), utf8.end()), &icon)
+    return gfx::IconUtils::get_file_icon(std::string(utf8.begin(), utf8.end()),
+                                         &icon)
                .has_value() &&
-           ShowsIcon(icon, name);
+           shows_icon(icon, name);
   };
 
   // Then
@@ -692,20 +702,21 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   EXPECT_TRUE(shows(zip, "File_Archive_ZIP"));
   EXPECT_TRUE(shows(folder / "notes", "File_Generic"));
   EXPECT_TRUE(shows(program, "App_Generic_2"));
-  if (!linkError) {
+  if (!link_error) {
     EXPECT_TRUE(shows(folder / "link", "File_Archive_ZIP"));
     EXPECT_TRUE(shows(folder / "dangling", "File_Broken_Link"));
   }
   EXPECT_TRUE(shows(folder.root_path(), "Device_Volume"));
-  BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
-  const auto missing = BIconUtils::GetFileIcon("/no/such/file.zip", &icon);
+  gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
+  const auto missing =
+      gfx::IconUtils::get_file_icon("/no/such/file.zip", &icon);
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::NotFound);
   std::filesystem::remove_all(folder);
 }
 
 TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
-  // What is tested: GetFileIcon() of "/no/such/a\xFF" and GetSystemIcon()
+  // What is tested: get_file_icon() of "/no/such/a\xFF" and get_system_icon()
   // of "Folder_\xFF", with Haiku's icons installed; the bytes are no
   // UTF-8.
   // Success criteria: Both are NotFound; nothing is thrown.
@@ -716,11 +727,11 @@ TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
   // Given
   InstalledRenderer renderer;
   const IconDirectory directory(NGUI_HAIKU_ICONS_DIR);
-  BBitmap icon({0, 0, 32, 32}, BColorSpace::RGBA32);
+  gfx::Bitmap icon({0, 0, 32, 32}, gfx::ColorSpace::rgba32);
 
   // When
-  const auto file = BIconUtils::GetFileIcon("/no/such/a\xFF", &icon);
-  const auto system = BIconUtils::GetSystemIcon("Folder_\xFF", &icon);
+  const auto file = gfx::IconUtils::get_file_icon("/no/such/a\xFF", &icon);
+  const auto system = gfx::IconUtils::get_system_icon("Folder_\xFF", &icon);
 
   // Then
   ASSERT_FALSE(file.has_value());

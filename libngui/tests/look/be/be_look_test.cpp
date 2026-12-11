@@ -35,13 +35,13 @@ class Drawing {
 
   look::DrawContext& Context() { return fContext; }
 
-  gfx::DisplayListRef Finish() { return fCanvas.Finish(); }
+  gfx::DisplayListRef Finish() { return fCanvas.finish(); }
 
-  std::string Dump() { return gfx::DumpText(*fCanvas.Finish()); }
+  std::string Dump() { return gfx::dump_text(*fCanvas.finish()); }
 
  private:
   gfx::Canvas fCanvas;
-  const gfx::Caps caps_;
+  const gfx::extension::Caps caps_;
   const FixedTextSystem fText;
   look::DrawContext fContext;
 };
@@ -210,16 +210,16 @@ TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
       look::Palette::get_default().get(look::ColorRole::keyboard_navigation);
   bool underlined = false;
   const gfx::DisplayListRef list = focused.Finish();
-  for (const gfx::Op op : list->Ops()) {
-    if (op.Code() != gfx::OpCode::DrawLines) {
+  for (const gfx::Op op : list->ops()) {
+    if (op.code() != gfx::OpCode::draw_lines) {
       continue;
     }
-    const gfx::Line& line = op.Lines()[0];
+    const gfx::Line& line = op.lines()[0];
     underlined = line.p0 == gfx::Point{5.5f, 18.5f} &&
                  line.p1 == gfx::Point{19.5f, 18.5f} &&
                  line.color == navigation;
   }
-  EXPECT_TRUE(underlined) << gfx::DumpText(*list);
+  EXPECT_TRUE(underlined) << gfx::dump_text(*list);
 }
 
 TEST(BeLookTest, EveryMethodDraws) {
@@ -246,7 +246,7 @@ TEST(BeLookTest, EveryMethodDraws) {
       const gfx::DisplayListRef list = drawing.Finish();
 
       // Then
-      EXPECT_GT(list->OpCount(), 0u) << call.name << " flags " << state.Raw();
+      EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.Raw();
       EXPECT_TRUE(std::isfinite(rect.x0) && std::isfinite(rect.y0) &&
                   std::isfinite(rect.x1) && std::isfinite(rect.y1))
           << call.name << " flags " << state.Raw();
@@ -267,15 +267,15 @@ TEST(BeLookTest, SliderBarColorDarkensThePanel) {
   const auto look = look::create_be_look();
   look::Palette darker = look::Palette::get_default();
   darker.set(look::ColorRole::panel_background,
-             gfx::Color::FromRgba8(200, 200, 200, 255));
+             gfx::Color::from_rgba8(200, 200, 200, 255));
 
   // When / Then
-  const gfx::Color expected = gfx::Color::FromRgba8(184, 184, 184, 255);
+  const gfx::Color expected = gfx::Color::from_rgba8(184, 184, 184, 255);
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
             expected);
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), {1, 0, 0, 1}),
             expected);
-  const gfx::Color expectedDarker = gfx::Color::FromRgba8(170, 170, 170, 255);
+  const gfx::Color expectedDarker = gfx::Color::from_rgba8(170, 170, 170, 255);
   EXPECT_EQ(look->slider_bar_color(darker, kPanel), expectedDarker);
   EXPECT_EQ(look->slider_bar_color(darker, {1, 0, 0, 1}), expectedDarker);
 }

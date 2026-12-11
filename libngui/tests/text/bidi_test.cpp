@@ -312,7 +312,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
 
   // Then
   EXPECT_EQ(carets, (std::vector<int32>{4, 10, 8, 10, 4}));
-  EXPECT_EQ(region.CountRects(), 2);
+  EXPECT_EQ(region.count_rects(), 2);
 }
 
 TEST(BidiTest, ParagraphsEndAtEverySeparator) {
@@ -450,9 +450,9 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   BMessage activated(kWindowActivated);
   (void)activated.AddBool("active", true);
   window.DispatchMessage(&activated, &window);
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const auto glyphRuns = [&] {
-    const std::string dump = gfx::DumpText(
+    const std::string dump = gfx::dump_text(
         *view->RecordTree({caps, look::Palette::get_default(), *text, 1}));
     std::size_t count = 0;
     for (std::size_t at = dump.find("DrawGlyphRun"); at != std::string::npos;
@@ -472,7 +472,7 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_GE(region.CountRects(), 30);
+  EXPECT_GE(region.count_rects(), 30);
   EXPECT_GT(withCaret, 0u);
   EXPECT_LT(selected, 5 * withCaret);
 }

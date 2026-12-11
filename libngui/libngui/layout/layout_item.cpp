@@ -87,18 +87,18 @@ void LayoutItem::align_in_frame(gfx::Rect frame) {
   if (has_height_for_width()) {
     // The item has height for width, so we do the horizontal aligned
     // ourselves and restrict the height max constraint respectively.
-    if (limit.w < frame.Width() &&
+    if (limit.w < frame.width() &&
         aligned.horizontal != BHorizontalAlignment::UseFullWidth) {
-      frame.x0 += std::trunc((frame.Width() - limit.w) *
+      frame.x0 += std::trunc((frame.width() - limit.w) *
                              LayoutUtils::relative_horizontal(aligned));
       frame.x1 = frame.x0 + limit.w;
     }
     aligned.horizontal = BHorizontalAlignment::UseFullWidth;
 
     float min_height = 0;
-    get_height_for_width(frame.Width(), &min_height, nullptr, nullptr);
+    get_height_for_width(frame.width(), &min_height, nullptr, nullptr);
 
-    frame.y1 = frame.y0 + std::max(frame.Height(), min_height);
+    frame.y1 = frame.y0 + std::max(frame.height(), min_height);
     limit.h = min_height;
   }
 

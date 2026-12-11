@@ -494,7 +494,7 @@ void BTextControl::GetPreferredSize(float* width, float* height) {
   if (width != nullptr) {
     float minWidth = fLayoutData.min.w;
     if (Label().empty() && !Flags().Has(BViewFlag::SupportsLayout)) {
-      minWidth = std::max(minWidth, Bounds().Width());
+      minWidth = std::max(minWidth, Bounds().width());
     }
     *width = minWidth;
   }
@@ -584,7 +584,7 @@ void BTextControl::DoLayout() {
   _ValidateLayoutData();
 
   // validate current size
-  gfx::Size size = {Bounds().Width(), Bounds().Height()};
+  gfx::Size size = {Bounds().width(), Bounds().height()};
   if (size.w < fLayoutData.min.w) {
     size.w = fLayoutData.min.w;
   }
@@ -617,7 +617,7 @@ void BTextControl::DoLayout() {
   textFrame = {textFrame.x0 + margin.left, textFrame.y0 + margin.top,
                textFrame.x1 - margin.right, textFrame.y1 - margin.bottom};
   layout::LayoutUtils::align_in_frame(fText, textFrame);
-  fText->SetTextRect({0, 0, textFrame.Width(), textFrame.Height()});
+  fText->SetTextRect({0, 0, textFrame.width(), textFrame.height()});
 
   fDivider = divider;
 
@@ -655,7 +655,7 @@ void BTextControl::_InitData(std::string_view label) {
 
   // NewGUI: Haiku's Width() is one less than the pixel count
   if (!label.empty()) {
-    fDivider = std::floor((Bounds().Width() - 1) / 2.0f);
+    fDivider = std::floor((Bounds().width() - 1) / 2.0f);
   }
 
   fLook = {};
@@ -666,8 +666,8 @@ void BTextControl::_InitText(std::string_view initialText) {
   const look::Insets margin = _Margin();
   const gfx::Rect frame = {fDivider + margin.left, bounds.y0 + margin.top,
                            bounds.x1 - margin.right, bounds.y1 - margin.bottom};
-  const gfx::Rect textRect = {0, 0, std::max(frame.Width(), 0.0f),
-                              std::max(frame.Height(), 0.0f)};
+  const gfx::Rect textRect = {0, 0, std::max(frame.width(), 0.0f),
+                              std::max(frame.height(), 0.0f)};
 
   BViewFlags flags = BViewFlag::WillDraw | BViewFlag::FrameEvents;
   if (Flags().Has(BViewFlag::Navigable)) {
@@ -695,7 +695,7 @@ void BTextControl::_InitText(std::string_view initialText) {
 void BTextControl::_ValidateLayout() {
   _ValidateLayoutData();
 
-  ResizeTo(Bounds().Width(), fLayoutData.min.h);
+  ResizeTo(Bounds().width(), fLayoutData.min.h);
 
   _LayoutTextView();
 }
@@ -715,8 +715,8 @@ void BTextControl::_LayoutTextView() {
            frame.x1 - margin.right, frame.y1 - margin.bottom};
 
   fText->MoveTo({frame.x0, frame.y0});
-  fText->ResizeTo(std::max(frame.Width(), 0.0f),
-                  std::max(frame.Height(), 0.0f));
+  fText->ResizeTo(std::max(frame.width(), 0.0f),
+                  std::max(frame.height(), 0.0f));
 }
 
 void BTextControl::_UpdateFrame() {
@@ -747,13 +747,13 @@ void BTextControl::_UpdateFrame() {
   // update our frame
   MoveTo({frame.x0, frame.y0});
   const gfx::Rect oldBounds = Bounds();
-  ResizeTo(frame.Width(), frame.Height());
+  ResizeTo(frame.width(), frame.height());
   const gfx::Rect newBounds = Bounds();
 
   // If the size changes, ResizeTo() will trigger a relayout, otherwise
   // we need to do that explicitly.
-  if (newBounds.Width() == oldBounds.Width() &&
-      newBounds.Height() == oldBounds.Height()) {
+  if (newBounds.width() == oldBounds.width() &&
+      newBounds.height() == oldBounds.height()) {
     Relayout();
   }
 }
@@ -1004,9 +1004,9 @@ void BTextControl::GetAccessibleItems(
   // the text view's runs, moved into the control's coordinates
   const std::size_t first = items->size();
   text->GetAccessibleText(items, nullptr);
-  const gfx::Point origin = text->Frame().LeftTop();
+  const gfx::Point origin = text->Frame().left_top();
   for (std::size_t i = first; i < items->size(); i++) {
-    (*items)[i].frame.OffsetBy(origin.x, origin.y);
+    (*items)[i].frame.offset_by(origin.x, origin.y);
   }
 }
 

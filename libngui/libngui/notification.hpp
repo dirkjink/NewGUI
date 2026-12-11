@@ -107,10 +107,10 @@ class NGUI_EXPORT BNotification {
   void ClearOnClickMessage();
   /*!< NewGUI: no message for a click. */
 
-  const BBitmap* Icon() const;
+  const gfx::Bitmap* Icon() const;
   /*!< The icon, nullptr for none (Send() then shows
        Haiku's notification icon of the type). */
-  std::expected<void, Error> SetIcon(const BBitmap* icon);
+  std::expected<void, Error> SetIcon(const gfx::Bitmap* icon);
   /*!< Takes a copy of \a icon; nullptr for none.
        InvalidArgument for an invalid bitmap. */
 
@@ -132,7 +132,7 @@ class NGUI_EXPORT BNotification {
   std::string fID;
   float fProgress = 0;
   std::optional<BMessage> fOnClick;
-  std::unique_ptr<BBitmap> fIcon;
+  std::unique_ptr<gfx::Bitmap> fIcon;
 };
 
 }  // namespace ngui

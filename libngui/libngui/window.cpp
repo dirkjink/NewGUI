@@ -101,7 +101,7 @@ BMessenger WindowAt(gfx::Point screen) {
   std::uint64_t front = 0;
   for (std::size_t i = 0; i < sWindows.size(); i++) {
     const WindowPlace& place = sWindowPlaces[i];
-    if (place.shown && place.frame.Contains(screen) && place.front >= front) {
+    if (place.shown && place.frame.contains(screen) && place.front >= front) {
       found = sWindows[i];
       front = place.front;
     }
@@ -151,7 +151,7 @@ bool IsInput(std::uint32_t what) {
 
 // The deepest visible view at \a point, given in \a view's coordinates.
 BView* ViewAt(BView* view, gfx::Point point) {
-  if (!view->Bounds().Contains(point)) {
+  if (!view->Bounds().contains(point)) {
     return nullptr;
   }
   for (std::int32_t i = view->CountChildren() - 1; i >= 0; i--) {
@@ -168,9 +168,10 @@ BView* ViewAt(BView* view, gfx::Point point) {
 
 // Shows the \a dirty areas of \a surface in \a window, in device pixels
 // rounded outwards.
-void Present(platform::extension::PlatformWindow& window, gfx::Surface& surface,
+void Present(platform::extension::PlatformWindow& window,
+             gfx::extension::Surface& surface,
              const std::vector<gfx::Rect>& dirty, float scale) {
-  const std::optional<gfx::CpuPixels> pixels = surface.Pixels();
+  const std::optional<gfx::extension::CpuPixels> pixels = surface.pixels();
   if (!pixels.has_value()) {
     return;
   }
@@ -182,7 +183,7 @@ void Present(platform::extension::PlatformWindow& window, gfx::Surface& surface,
   };
   std::vector<gfx::IntRect> areas;
   for (const gfx::Rect& rect : dirty) {
-    if (!rect.IsFinite()) {
+    if (!rect.is_finite()) {
       continue;
     }
     areas.push_back({device(std::floor(static_cast<double>(rect.x0) * scale)),
@@ -269,7 +270,7 @@ class BWindow::PopupSurface : public BHandler {
   BWindow* fWindow;
   std::unique_ptr<BView> root;
   std::unique_ptr<platform::extension::PlatformWindow> platformWindow;
-  gfx::SurfaceRef surface;
+  gfx::extension::SurfaceRef surface;
   float scale = 1;
   std::vector<gfx::Rect> dirty;
   gfx::DisplayListRef lastFrame;
@@ -293,8 +294,8 @@ class BWindow::PopupSurface : public BHandler {
   // The root's \a frame in the platform window: where the menu takes the
   // mouse.
   gfx::Rect Inner(const gfx::Rect& frame) const {
-    return {shadow.left, shadow.top, shadow.left + frame.Width(),
-            shadow.top + frame.Height()};
+    return {shadow.left, shadow.top, shadow.left + frame.width(),
+            shadow.top + frame.height()};
   }
 
   // Tells the platform window to take the mouse only on the menu, not on
@@ -333,9 +334,9 @@ gfx::DisplayListRef PopupList(const gfx::DisplayListRef& root, gfx::Size size,
     return root;
   }
   gfx::Canvas canvas({0, 0, size.w, size.h});
-  canvas.ClipRRect({{0, 0, size.w, size.h}, gfx::Radii::Uniform(radius)});
-  canvas.DrawList(root, {0, 0});
-  return canvas.Finish();
+  canvas.clip_rrect({{0, 0, size.w, size.h}, gfx::Radii::uniform(radius)});
+  canvas.draw_list(root, {0, 0});
+  return canvas.finish();
 }
 
 }  // namespace
@@ -444,7 +445,7 @@ BWindow::BWindow(gfx::Rect frame, std::string_view title, BWindowLook look,
       fDecorator->set_window_look(look);
       fDecorator->set_flags(flags);
       fDecorator->set_title(fTitle);
-      fDecorator->set_content_size({frame.Width(), frame.Height()});
+      fDecorator->set_content_size({frame.width(), frame.height()});
     }
     platform::extension::WindowSpec spec;
     spec.title = fTitle;
@@ -552,7 +553,7 @@ void BWindow::_ClosePopups() {
 }
 
 std::expected<void, Error> BWindow::UseBackend(
-    std::unique_ptr<gfx::Backend> backend) {
+    std::unique_ptr<gfx::extension::Backend> backend) {
   if (backend == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "no backend");
   }
@@ -609,9 +610,9 @@ std::shared_ptr<const look::ControlLook> BWindow::_FrameLook() const {
   if (id.empty()) {
     return fLook;
   }
-  const gfx::Caps caps = fBackend != nullptr
-                             ? fBackend->Capabilities()
-                             : look::LookRegistry::get_default().backend_caps();
+  const gfx::extension::Caps caps =
+      fBackend != nullptr ? fBackend->capabilities()
+                          : look::LookRegistry::get_default().backend_caps();
   auto found = look::LookRegistry::get_default().find(id, caps);
   if (!found.has_value() || *found == nullptr ||
       (*found)->create_window_decorator(text::TextSystem::get_default()) ==
@@ -626,8 +627,8 @@ const look::Palette& BWindow::_FramePalette() const { return fPalette; }
 std::expected<void, Error> BWindow::SetControlLook(std::string_view id) {
   std::shared_ptr<const look::ControlLook> look;
   if (!id.empty()) {
-    const gfx::Caps caps =
-        fBackend != nullptr ? fBackend->Capabilities()
+    const gfx::extension::Caps caps =
+        fBackend != nullptr ? fBackend->capabilities()
                             : look::LookRegistry::get_default().backend_caps();
     auto found = look::LookRegistry::get_default().find(id, caps);
     if (!found.has_value()) {
@@ -658,7 +659,7 @@ void BWindow::_LookChanged() {
       next->set_flags(fDecorator->window_flags());
       next->set_title(fDecorator->title());
       next->set_focus(fDecorator->is_focus());
-      next->set_content_size({fFrame.Width(), fFrame.Height()});
+      next->set_content_size({fFrame.width(), fFrame.height()});
       // the old frame goes before the look that made it
       fDecorator = std::move(next);
       fDecoratorLook = frameLook;
@@ -666,7 +667,7 @@ void BWindow::_LookChanged() {
       if (fPlatformWindow != nullptr) {
         const gfx::Rect outer = _PlatformFrame(fFrame);
         fPlatformWindow->move_to({outer.x0, outer.y0});
-        fPlatformWindow->resize_to({outer.Width(), outer.Height()});
+        fPlatformWindow->resize_to({outer.width(), outer.height()});
         SetSizeLimits(fMinSize.w, fMaxSize.w, fMinSize.h, fMaxSize.h);
       }
       fSurface.reset();
@@ -771,17 +772,17 @@ void BWindow::SetSizeLimits(float minWidth, float maxWidth, float minHeight,
   if (fPlatformWindow != nullptr) {
     // with NewGUI's frame, the limits of the whole window
     const gfx::Rect outer = _PlatformFrame(fFrame);
-    const float extraWidth = outer.Width() - fFrame.Width();
-    const float extraHeight = outer.Height() - fFrame.Height();
+    const float extraWidth = outer.width() - fFrame.width();
+    const float extraHeight = outer.height() - fFrame.height();
     fPlatformWindow->set_size_limits(
         {fMinSize.w + extraWidth, fMinSize.h + extraHeight},
         {fMaxSize.w + extraWidth, fMaxSize.h + extraHeight});
   }
 
   // what the app_server does: the window is resized into the limits
-  const float width = std::clamp(fFrame.Width(), minWidth, maxWidth);
-  const float height = std::clamp(fFrame.Height(), minHeight, maxHeight);
-  if (width != fFrame.Width() || height != fFrame.Height()) {
+  const float width = std::clamp(fFrame.width(), minWidth, maxWidth);
+  const float height = std::clamp(fFrame.height(), minHeight, maxHeight);
+  if (width != fFrame.width() || height != fFrame.height()) {
     ResizeTo(width, height);
   }
 }
@@ -859,7 +860,7 @@ bool BWindow::IsHidden() const { return fHideLevel > 0; }
 gfx::Rect BWindow::Frame() const { return fFrame; }
 
 gfx::Rect BWindow::Bounds() const {
-  return {0, 0, fFrame.Width(), fFrame.Height()};
+  return {0, 0, fFrame.width(), fFrame.height()};
 }
 
 void BWindow::MoveTo(gfx::Point where) {
@@ -868,8 +869,8 @@ void BWindow::MoveTo(gfx::Point where) {
     fPlatformWindow->move_to({where.x - offset.x, where.y - offset.y});
   }
   const gfx::Point old = {fFrame.x0, fFrame.y0};
-  fFrame = {where.x, where.y, where.x + fFrame.Width(),
-            where.y + fFrame.Height()};
+  fFrame = {where.x, where.y, where.x + fFrame.width(),
+            where.y + fFrame.height()};
   _PublishPlace(false);
   if (old.x != where.x || old.y != where.y) {
     FrameMoved(where);
@@ -892,7 +893,7 @@ void BWindow::ResizeTo(float width, float height) {
   }
   if (fPlatformWindow != nullptr) {
     const gfx::Rect outer = _PlatformFrame({0, 0, width, height});
-    fPlatformWindow->resize_to({outer.Width(), outer.Height()});
+    fPlatformWindow->resize_to({outer.width(), outer.height()});
   }
   _Resized(width, height, fScale);
   // the frame of the new size
@@ -907,15 +908,15 @@ void BWindow::MoveBy(float dx, float dy) {
 
 void BWindow::ResizeBy(float dw, float dh) {
   if (dw != 0 || dh != 0) {
-    ResizeTo(fFrame.Width() + dw, fFrame.Height() + dh);
+    ResizeTo(fFrame.width() + dw, fFrame.height() + dh);
   }
 }
 
 void BWindow::CenterIn(const gfx::Rect& rect) {
   // Haiku's BLayoutUtils::AlignInFrame() with both centered, on whole
   // pixels
-  const float x = std::round(rect.x0 + (rect.Width() - fFrame.Width()) / 2);
-  const float y = std::round(rect.y0 + (rect.Height() - fFrame.Height()) / 2);
+  const float x = std::round(rect.x0 + (rect.width() - fFrame.width()) / 2);
+  const float y = std::round(rect.y0 + (rect.height() - fFrame.height()) / 2);
   MoveTo({x, y});
 }
 
@@ -940,13 +941,13 @@ void BWindow::MoveOnScreen(BMoveOnScreenFlags flags) {
 
   if (!flags.Has(BMoveOnScreenFlag::DoNotResizeToFit)) {
     // fits onto the screen
-    if (frame.Width() > screen.Width()) {
-      frame.x1 = frame.x0 + screen.Width();
+    if (frame.width() > screen.width()) {
+      frame.x1 = frame.x0 + screen.width();
     }
-    if (frame.Height() > screen.Height()) {
-      frame.y1 = frame.y0 + screen.Height();
+    if (frame.height() > screen.height()) {
+      frame.y1 = frame.y0 + screen.height();
     }
-    ResizeTo(frame.Width() - left - right, frame.Height() - top - bottom);
+    ResizeTo(frame.width() - left - right, frame.height() - top - bottom);
   }
 
   const bool contained = screen.x0 <= frame.x0 && screen.y0 <= frame.y0 &&
@@ -966,13 +967,13 @@ void BWindow::MoveOnScreen(BMoveOnScreenFlags flags) {
   if (x < screen.x0) {
     x = screen.x0;
   } else if (frame.x1 > screen.x1) {
-    x = std::max(screen.x0, screen.x1 - frame.Width());
+    x = std::max(screen.x0, screen.x1 - frame.width());
   }
   float y = frame.y0;
   if (y < screen.y0) {
     y = screen.y0;
   } else if (frame.y1 > screen.y1) {
-    y = std::max(screen.y0, screen.y1 - frame.Height());
+    y = std::max(screen.y0, screen.y1 - frame.height());
   }
   if (x != frame.x0 || y != frame.y0) {
     MoveTo({x + left, y + top});
@@ -1090,11 +1091,11 @@ std::optional<gfx::Rect> BWindow::_ScreenArea() const {
                              (fFrame.y0 + fFrame.y1) / 2};
   const platform::extension::DisplayInfo* screen = &displays.front();
   for (const platform::extension::DisplayInfo& display : displays) {
-    if (display.frame.Contains(center)) {
+    if (display.frame.contains(center)) {
       screen = &display;
     }
   }
-  return screen->usable.Width() > 0 && screen->usable.Height() > 0
+  return screen->usable.width() > 0 && screen->usable.height() > 0
              ? screen->usable
              : screen->frame;
 }
@@ -1131,8 +1132,8 @@ void BWindow::Zoom() {
     return;
   }
   const gfx::Rect screenFrame = *screenArea;
-  maxZoomWidth = std::min(maxZoomWidth, screenFrame.Width());
-  maxZoomHeight = std::min(maxZoomHeight, screenFrame.Height());
+  maxZoomWidth = std::min(maxZoomWidth, screenFrame.width());
+  maxZoomHeight = std::min(maxZoomHeight, screenFrame.height());
 
   gfx::Rect zoomArea = screenFrame;
 
@@ -1142,8 +1143,8 @@ void BWindow::Zoom() {
     const gfx::Rect bounds = fDecorator->bounds();
     zoomArea.x0 -= bounds.x0;
     zoomArea.y0 -= bounds.y0;
-    zoomArea.x1 -= bounds.x1 - fFrame.Width();
-    zoomArea.y1 -= bounds.y1 - fFrame.Height();
+    zoomArea.x1 -= bounds.x1 - fFrame.width();
+    zoomArea.y1 -= bounds.y1 - fFrame.height();
   }
   // NewGUI: a screen smaller than the frame leaves the content empty, not
   // negative
@@ -1152,27 +1153,27 @@ void BWindow::Zoom() {
 
   // inset towards center (NewGUI: to the limit exactly, so that a second
   // Zoom() finds the size it gave and puts the window back)
-  if (zoomArea.Height() > maxZoomHeight) {
-    zoomArea.y0 += std::floor((zoomArea.Height() - maxZoomHeight) / 2);
+  if (zoomArea.height() > maxZoomHeight) {
+    zoomArea.y0 += std::floor((zoomArea.height() - maxZoomHeight) / 2);
     zoomArea.y1 = zoomArea.y0 + maxZoomHeight;
   }
-  if (zoomArea.Width() > maxZoomWidth) {
-    zoomArea.x0 += std::floor((zoomArea.Width() - maxZoomWidth) / 2);
+  if (zoomArea.width() > maxZoomWidth) {
+    zoomArea.x0 += std::floor((zoomArea.width() - maxZoomWidth) / 2);
     zoomArea.x1 = zoomArea.x0 + maxZoomWidth;
   }
 
   // Un-Zoom
-  if (fPreviousFrame.has_value() && fFrame.Width() == zoomArea.Width() &&
-      fFrame.Height() == zoomArea.Height()) {
+  if (fPreviousFrame.has_value() && fFrame.width() == zoomArea.width() &&
+      fFrame.height() == zoomArea.height()) {
     // already zoomed!
     const gfx::Rect previous = *fPreviousFrame;
-    Zoom({previous.x0, previous.y0}, previous.Width(), previous.Height());
+    Zoom({previous.x0, previous.y0}, previous.width(), previous.height());
     return;
   }
 
   // Zoom: remember fFrame for later "unzooming"
   fPreviousFrame = fFrame;
-  Zoom({zoomArea.x0, zoomArea.y0}, zoomArea.Width(), zoomArea.Height());
+  Zoom({zoomArea.x0, zoomArea.y0}, zoomArea.width(), zoomArea.height());
 }
 
 void BWindow::Zoom(gfx::Point origin, float width, float height) {
@@ -1258,7 +1259,7 @@ void BWindow::SetLook(BWindowLook look) {
       fDecorator->set_flags(fFlags);
       fDecorator->set_title(fTitle);
       fDecorator->set_focus(fActive);
-      fDecorator->set_content_size({fFrame.Width(), fFrame.Height()});
+      fDecorator->set_content_size({fFrame.width(), fFrame.height()});
     }
     fDecorator->set_window_look(look);
   }
@@ -1266,7 +1267,7 @@ void BWindow::SetLook(BWindowLook look) {
   if (fPlatformWindow != nullptr) {
     const gfx::Rect outer = _PlatformFrame(fFrame);
     fPlatformWindow->move_to({outer.x0, outer.y0});
-    fPlatformWindow->resize_to({outer.Width(), outer.Height()});
+    fPlatformWindow->resize_to({outer.width(), outer.height()});
     SetSizeLimits(fMinSize.w, fMaxSize.w, fMinSize.h, fMaxSize.h);
     if (fDecorator == nullptr) {
       fPlatformWindow->set_frame_layout({});
@@ -1806,11 +1807,11 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
       // content is then empty, never negative
       const gfx::Rect outer = _PlatformFrame(fFrame);
       const float width =
-          std::max(0.0f, message->GetFloat("width", outer.Width()) -
-                             (outer.Width() - fFrame.Width()));
+          std::max(0.0f, message->GetFloat("width", outer.width()) -
+                             (outer.width() - fFrame.width()));
       const float height =
-          std::max(0.0f, message->GetFloat("height", outer.Height()) -
-                             (outer.Height() - fFrame.Height()));
+          std::max(0.0f, message->GetFloat("height", outer.height()) -
+                             (outer.height() - fFrame.height()));
       if (fDecorator != nullptr) {
         fDecorator->set_content_size({width, height});
       }
@@ -1823,8 +1824,8 @@ void BWindow::DispatchMessage(BMessage* message, BHandler* handler) {
       const gfx::Point outer = message->GetPoint(
           "where", {fFrame.x0 - offset.x, fFrame.y0 - offset.y});
       const gfx::Point where = {outer.x + offset.x, outer.y + offset.y};
-      fFrame = {where.x, where.y, where.x + fFrame.Width(),
-                where.y + fFrame.Height()};
+      fFrame = {where.x, where.y, where.x + fFrame.width(),
+                where.y + fFrame.height()};
       _PublishPlace(false);
       FrameMoved(where);
       return;
@@ -1989,8 +1990,8 @@ void BWindow::_AddDirty(const BView* root, const gfx::Rect& rect) {
   if (popup == nullptr) {
     return;
   }
-  const gfx::Rect bounds = {0, 0, root->Frame().Width(),
-                            root->Frame().Height()};
+  const gfx::Rect bounds = {0, 0, root->Frame().width(),
+                            root->Frame().height()};
   const gfx::Rect clipped = {
       std::max(rect.x0, bounds.x0), std::max(rect.y0, bounds.y0),
       std::min(rect.x1, bounds.x1), std::min(rect.y1, bounds.y1)};
@@ -2052,9 +2053,9 @@ void BWindow::_RootFrameChanged(BView* root) {
     if (current.x0 != outer.x0 || current.y0 != outer.y0) {
       popup->platformWindow->move_to({outer.x0, outer.y0});
     }
-    if (current.Width() != outer.Width() ||
-        current.Height() != outer.Height()) {
-      popup->platformWindow->resize_to({outer.Width(), outer.Height()});
+    if (current.width() != outer.width() ||
+        current.height() != outer.height()) {
+      popup->platformWindow->resize_to({outer.width(), outer.height()});
       popup->SetInputShape(frame);
       popup->SetMaterial(frame, fPalette.is_dark());
     }
@@ -2062,7 +2063,7 @@ void BWindow::_RootFrameChanged(BView* root) {
   // A new size needs a new surface.
   popup->surface.reset();
   popup->dirty.clear();
-  popup->dirty.push_back({0, 0, outer.Width(), outer.Height()});
+  popup->dirty.push_back({0, 0, outer.width(), outer.height()});
   _ScheduleUpdate();
 }
 
@@ -2133,7 +2134,7 @@ BView* BWindow::_OpenPopup(std::unique_ptr<BView> view, bool tooltip) {
   popup->root = std::move(view);
   BView* root = popup->root.get();
   const gfx::Rect outer = popup->Outer(frame);
-  popup->dirty.push_back({0, 0, outer.Width(), outer.Height()});
+  popup->dirty.push_back({0, 0, outer.width(), outer.height()});
   fPopups.push_back(std::move(popup));
   root->_Attach(this);
   _ScheduleUpdate();
@@ -2400,15 +2401,15 @@ gfx::DisplayListRef BWindow::_WithTracking(gfx::DisplayListRef content) const {
   // dotted pattern; a list cannot invert)
   const gfx::Rect bounds = Bounds();
   const gfx::Rect rect = Ordered(fRectTracking->rect);
-  if (!rect.IsFinite()) {
+  if (!rect.is_finite()) {
     return content;
   }
   gfx::Canvas canvas(bounds);
-  canvas.DrawList(content, {0, 0});
+  canvas.draw_list(content, {0, 0});
   const gfx::Paint light{.color = gfx::Color{1, 1, 1, 1}};
   const gfx::Paint dark{.color = gfx::Color{0, 0, 0, 1}};
-  const float width = std::max(rect.Width(), 1.0f);
-  const float height = std::max(rect.Height(), 1.0f);
+  const float width = std::max(rect.width(), 1.0f);
+  const float height = std::max(rect.height(), 1.0f);
   const std::array<gfx::Rect, 4> edges = {
       gfx::Rect{rect.x0, rect.y0, rect.x0 + width, rect.y0 + 1},
       gfx::Rect{rect.x0, rect.y0 + height - 1, rect.x0 + width,
@@ -2422,12 +2423,12 @@ gfx::DisplayListRef BWindow::_WithTracking(gfx::DisplayListRef content) const {
     // dashes in step with the edge's start, so that a huge rectangle
     // ends
     const gfx::Rect shown = edge & bounds;
-    const bool across = edge.Width() >= edge.Height();
+    const bool across = edge.width() >= edge.height();
     const double start = across ? edge.x0 : edge.y0;
-    if (shown.IsEmpty() || !std::isfinite(start)) {
+    if (shown.is_empty() || !std::isfinite(start)) {
       continue;
     }
-    canvas.FillRect(shown, light);
+    canvas.fill_rect(shown, light);
     const double from = across ? shown.x0 : shown.y0;
     const double to = across ? shown.x1 : shown.y1;
     constexpr double kPeriod = 2 * kDash;
@@ -2444,12 +2445,12 @@ gfx::DisplayListRef BWindow::_WithTracking(gfx::DisplayListRef content) const {
       }
       const auto dashStart = static_cast<float>(at);
       const auto dashEnd = static_cast<float>(end);
-      canvas.FillRect(across ? gfx::Rect{dashStart, edge.y0, dashEnd, edge.y1}
-                             : gfx::Rect{edge.x0, dashStart, edge.x1, dashEnd},
-                      dark);
+      canvas.fill_rect(across ? gfx::Rect{dashStart, edge.y0, dashEnd, edge.y1}
+                              : gfx::Rect{edge.x0, dashStart, edge.x1, dashEnd},
+                       dark);
     }
   }
-  return canvas.Finish();
+  return canvas.finish();
 }
 
 void BWindow::_WheelToMenus(const BMessage* message) {
@@ -2636,23 +2637,23 @@ namespace {
 // The image of a drag, in a popup under the mouse.
 class DragImageView final : public BView {
  public:
-  DragImageView(gfx::Rect frame, std::unique_ptr<BBitmap> image)
+  DragImageView(gfx::Rect frame, std::unique_ptr<gfx::Bitmap> image)
       : BView(frame, "drag image", kFollowLeftTop, BViewFlag::WillDraw),
         fImage(std::move(image)) {}
 
   void Draw(look::DrawContext& context) override {
-    const gfx::Rect bounds = fImage->Bounds();
-    context.canvas.DrawImage(fImage->Image(), bounds, bounds);
+    const gfx::Rect bounds = fImage->bounds();
+    context.canvas.draw_image(fImage->image(), bounds, bounds);
   }
 
  private:
-  std::unique_ptr<BBitmap> fImage;
+  std::unique_ptr<gfx::Bitmap> fImage;
 };
 
 }  // namespace
 
 void BWindow::_StartDrag(const BMessage& message,
-                         std::unique_ptr<BBitmap> image, gfx::Point offset,
+                         std::unique_ptr<gfx::Bitmap> image, gfx::Point offset,
                          BMessenger replyTo) {
   // a drag that is running ends first, without a drop
   _EndDrag();
@@ -2667,11 +2668,11 @@ void BWindow::_StartDrag(const BMessage& message,
   }
   const gfx::Point mouse =
       fLastMouse.value_or(gfx::Point{fFrame.x0, fFrame.y0});
-  if (image != nullptr && image->IsValid()) {
-    const gfx::Rect bounds = image->Bounds();
+  if (image != nullptr && image->is_valid()) {
+    const gfx::Rect bounds = image->bounds();
     const gfx::Rect frame{mouse.x - offset.x, mouse.y - offset.y,
-                          mouse.x - offset.x + bounds.Width(),
-                          mouse.y - offset.y + bounds.Height()};
+                          mouse.x - offset.x + bounds.width(),
+                          mouse.y - offset.y + bounds.height()};
     // a tooltip's popup: it takes no input, the mouse stays the window's
     fDrag->image = _OpenPopup(
         std::make_unique<DragImageView>(frame, std::move(image)), true);
@@ -2989,7 +2990,7 @@ void BWindow::_MouseEvent(BMessage* message, BView* root) {
                    [&screen, exited](BView& view) {
                      const gfx::Point local = view.ConvertFromScreen(screen);
                      view.MouseMoved(local,
-                                     view.Bounds().Contains(local) && !exited
+                                     view.Bounds().contains(local) && !exited
                                          ? BMouseTransit::Inside
                                          : BMouseTransit::Outside,
                                      nullptr);
@@ -2997,7 +2998,7 @@ void BWindow::_MouseEvent(BMessage* message, BView* root) {
       if (fCapture != nullptr) {
         const gfx::Point local = fCapture->ConvertFromScreen(screen);
         fCapture->MouseMoved(local,
-                             fCapture->Bounds().Contains(local) && !exited
+                             fCapture->Bounds().contains(local) && !exited
                                  ? BMouseTransit::Inside
                                  : BMouseTransit::Outside,
                              nullptr);
@@ -3250,7 +3251,7 @@ accessibility::AccessibleTree BWindow::GetAccessibleTree() const {
   window.id =
       static_cast<std::uint64_t>(static_cast<const BHandler*>(this)->fToken);
   GetAccessibleInfo(&window.info);
-  window.bounds = {0, 0, fFrame.Width(), fFrame.Height()};
+  window.bounds = {0, 0, fFrame.width(), fFrame.height()};
   tree.nodes.push_back(std::move(window));
   tree.focus = tree.nodes.front().id;
 
@@ -3276,8 +3277,8 @@ accessibility::AccessibleTree BWindow::GetAccessibleTree() const {
     const auto token =
         static_cast<std::uint64_t>(static_cast<const BHandler*>(view)->fToken);
     node.id = token;
-    node.bounds =
-        view->ConvertToWindow(view->Bounds()).OffsetByCopy(offset.x, offset.y);
+    node.bounds = view->ConvertToWindow(view->Bounds())
+                      .offset_by_copy(offset.x, offset.y);
     tree.nodes[parent].children.push_back(node.id);
     const std::size_t index = tree.nodes.size();
     tree.nodes.push_back(std::move(node));
@@ -3291,7 +3292,7 @@ accessibility::AccessibleTree BWindow::GetAccessibleTree() const {
       item.id = (token << 32) | (static_cast<std::uint64_t>(i) + 1);
       item.info = std::move(items[i].info);
       item.bounds = view->ConvertToWindow(items[i].frame)
-                        .OffsetByCopy(offset.x, offset.y);
+                        .offset_by_copy(offset.x, offset.y);
       const std::int32_t in = items[i].parent;
       const std::size_t parentNode =
           in >= 0 && static_cast<std::size_t>(in) < i
@@ -3479,7 +3480,7 @@ void detail::PostToWindows(std::uint32_t what) {
 }
 
 void BWindow::_Resized(float width, float height, float scale) {
-  const bool sized = width != fFrame.Width() || height != fFrame.Height();
+  const bool sized = width != fFrame.width() || height != fFrame.height();
   const bool scaled = scale != fScale;
   if (!sized && !scaled) {
     return;
@@ -3540,7 +3541,7 @@ void BWindow::_FrameChanged() {
   if (fPlatformWindow != nullptr) {
     platform::extension::WindowFrameLayout layout;
     layout.content_offset = _ContentOffset();
-    layout.content_size = {fFrame.Width(), fFrame.Height()};
+    layout.content_size = {fFrame.width(), fFrame.height()};
     const gfx::Point offset = layout.content_offset;
     const auto moved = [offset](const gfx::Rect& area) {
       return gfx::Rect{area.x0 + offset.x, area.y0 + offset.y,
@@ -3552,7 +3553,7 @@ void BWindow::_FrameChanged() {
     // the mouse only on the frame and the content, not on a shadow
     // around them (18.16)
     layout.input = layout.shape;
-    layout.input.push_back(moved({0, 0, fFrame.Width(), fFrame.Height()}));
+    layout.input.push_back(moved({0, 0, fFrame.width(), fFrame.height()}));
     // for a window system that moves and resizes by itself (Wayland):
     // the buttons for the window, the corner resizes, the rest moves
     using Region = look::WindowDecorator::Region;
@@ -3593,35 +3594,35 @@ void BWindow::_FrameChanged() {
 gfx::DisplayListRef BWindow::_WithFrame(const gfx::DisplayListRef& content,
                                         const DrawEnvironment& environment) {
   const gfx::Rect outer =
-      _PlatformFrame({0, 0, fFrame.Width(), fFrame.Height()});
+      _PlatformFrame({0, 0, fFrame.width(), fFrame.height()});
   const gfx::Point offset = _ContentOffset();
-  gfx::Canvas canvas({0, 0, outer.Width(), outer.Height()});
+  gfx::Canvas canvas({0, 0, outer.width(), outer.height()});
   look::DrawContext context{canvas, environment.caps, environment.palette,
                             environment.text, environment.scale};
-  canvas.Save();
-  canvas.Translate(offset.x, offset.y);
+  canvas.save();
+  canvas.translate(offset.x, offset.y);
   fDecorator->draw(context);
-  canvas.Restore();
+  canvas.restore();
   if (content != nullptr) {
     // the content leaves out what the frame covers (a document window's
     // resize knob), as Haiku's footprint does
-    canvas.Save();
+    canvas.save();
     if (const gfx::Rect cutout = fDecorator->content_cutout();
         cutout.x1 > cutout.x0) {
-      canvas.ClipOutRect({cutout.x0 + offset.x, cutout.y0 + offset.y,
-                          cutout.x1 + offset.x, cutout.y1 + offset.y});
+      canvas.clip_out_rect({cutout.x0 + offset.x, cutout.y0 + offset.y,
+                            cutout.x1 + offset.x, cutout.y1 + offset.y});
     }
     // NewGUI: cut to the frame's rounded corners (18.16)
     if (const gfx::RRect shape = fDecorator->content_shape();
-        !shape.rect.IsEmpty()) {
-      canvas.ClipRRect({{shape.rect.x0 + offset.x, shape.rect.y0 + offset.y,
-                         shape.rect.x1 + offset.x, shape.rect.y1 + offset.y},
-                        shape.radii});
+        !shape.rect.is_empty()) {
+      canvas.clip_rrect({{shape.rect.x0 + offset.x, shape.rect.y0 + offset.y,
+                          shape.rect.x1 + offset.x, shape.rect.y1 + offset.y},
+                         shape.radii});
     }
-    canvas.DrawList(content, offset);
-    canvas.Restore();
+    canvas.draw_list(content, offset);
+    canvas.restore();
   }
-  return canvas.Finish();
+  return canvas.finish();
 }
 
 // The mouse on NewGUI's frame (Haiku's DefaultWindowBehaviour): true if the
@@ -3659,7 +3660,7 @@ bool BWindow::_FrameMouse(BMessage* message) {
           MoveTo({tracking.frame.x0 + dx, tracking.frame.y0 + dy});
           break;
         case Action::Resize:
-          ResizeTo(tracking.frame.Width() + dx, tracking.frame.Height() + dy);
+          ResizeTo(tracking.frame.width() + dx, tracking.frame.height() + dy);
           break;
         case Action::ResizeBorder: {
           // the borders nearest to where it was pressed
@@ -3679,8 +3680,8 @@ bool BWindow::_FrameMouse(BMessage* message) {
           const bool bottom = region == Region::bottom_border ||
                               region == Region::left_bottom_corner ||
                               region == Region::right_bottom_corner;
-          float width = tracking.frame.Width();
-          float height = tracking.frame.Height();
+          float width = tracking.frame.width();
+          float height = tracking.frame.height();
           if (left) {
             width -= dx;
           } else if (right) {
@@ -3723,7 +3724,7 @@ bool BWindow::_FrameMouse(BMessage* message) {
       }
       std::unique_ptr<FrameTracking> ended = std::move(fFrameTracking);
       detail::FrameTrace(std::format("release: content {} x {} at ({}, {})",
-                                     fFrame.Width(), fFrame.Height(), fFrame.x0,
+                                     fFrame.width(), fFrame.height(), fFrame.x0,
                                      fFrame.y0));
       if (ended->action == Action::Button &&
           fDecorator->is_pressed(ended->region)) {
@@ -3762,12 +3763,12 @@ bool BWindow::_FrameMouse(BMessage* message) {
     if (!exited && fDecorator->is_resizable()) {
       for (const look::WindowDecorator::ResizeArea& area :
            fDecorator->resize_areas()) {
-        if (area.rect.Contains(where)) {
+        if (area.rect.contains(where)) {
           cursor = static_cast<std::uint8_t>(ResizeCursor(area.region));
           break;
         }
       }
-      if (!cursor.has_value() && fDecorator->resize_rect().Contains(where)) {
+      if (!cursor.has_value() && fDecorator->resize_rect().contains(where)) {
         cursor = static_cast<std::uint8_t>(
             ResizeCursor(Region::right_bottom_corner));
       }
@@ -3788,7 +3789,7 @@ bool BWindow::_FrameMouse(BMessage* message) {
   if ((buttons & 1) != 0 && fDecorator->is_resizable()) {
     resizeAreas = fDecorator->resize_areas();
     for (const look::WindowDecorator::ResizeArea& area : resizeAreas) {
-      if (area.rect.Contains(where)) {
+      if (area.rect.contains(where)) {
         resizing = &area;
         break;
       }
@@ -3799,7 +3800,7 @@ bool BWindow::_FrameMouse(BMessage* message) {
     detail::FrameTrace(
         std::format("press ({}, {}) buttons {}: no part of the frame", where.x,
                     where.y, buttons));
-    return !Bounds().Contains(where);
+    return !Bounds().contains(where);
   }
 
   // DefaultWindowBehaviour::MouseDown(): the region's action
@@ -3917,16 +3918,16 @@ void BWindow::_Update() {
     return;
   }
   if (fBackend == nullptr) {
-    auto backend = gfx::BackendRegistry::Default().CreatePreferred({});
+    auto backend = gfx::BackendRegistry::get_default().create_preferred({});
     if (!backend.has_value()) {
       return;
     }
     fBackend = std::move(*backend);
   }
   // the application's way of blending (specification 24.1)
-  fBackend->SetBlending(BApplication::Blending());
+  fBackend->set_blending(BApplication::Blending());
   const text::TextSystem& text = text::TextSystem::get_default();
-  const gfx::Caps caps = fBackend->Capabilities();
+  const gfx::extension::Caps caps = fBackend->capabilities();
 
   if (drawMain && platformDraws) {
     const DrawEnvironment environment{caps, fPalette, text, fScale};
@@ -3944,16 +3945,16 @@ void BWindow::_Update() {
     fFrameDirty = false;
   } else if (drawMain) {
     if (fSurface == nullptr) {
-      gfx::NativeWindow native;
+      gfx::extension::NativeWindow native;
       if (fPlatformWindow != nullptr) {
         native = fPlatformWindow->native();
       }
       // the whole window, with NewGUI's frame
       const gfx::Rect outer = _PlatformFrame(fFrame);
-      native.size = {outer.Width(), outer.Height()};
+      native.size = {outer.width(), outer.height()};
       native.scale = fScale;
-      fSurface =
-          fBackend->CreateWindowSurface(native, gfx::SurfaceKind::CpuRaster);
+      fSurface = fBackend->create_window_surface(
+          native, gfx::extension::SurfaceKind::cpu_raster);
       if (fSurface == nullptr) {
         return;
       }
@@ -3975,7 +3976,7 @@ void BWindow::_Update() {
       const gfx::Rect outer = _PlatformFrame(fFrame);
       const gfx::Point offset = _ContentOffset();
       if (fFrameDirty) {
-        areas.push_back({0, 0, outer.Width(), outer.Height()});
+        areas.push_back({0, 0, outer.width(), outer.height()});
       } else {
         for (const gfx::Rect& rect : fDirty) {
           areas.push_back({rect.x0 + offset.x, rect.y0 + offset.y,
@@ -3988,14 +3989,14 @@ void BWindow::_Update() {
     // only those rastered anew, the surface keeps the rest (24.12)
     if (fDecorator != nullptr) {
       // NewGUI's frame around the content, on a transparent window
-      fBackend->BeginPartialFrame(*fSurface, gfx::Color{0, 0, 0, 0}, areas);
-      fBackend->Render(*_WithFrame(fLastFrame, environment), {0, 0});
+      fBackend->begin_partial_frame(*fSurface, gfx::Color{0, 0, 0, 0}, areas);
+      fBackend->render(*_WithFrame(fLastFrame, environment), {0, 0});
     } else {
-      fBackend->BeginPartialFrame(
+      fBackend->begin_partial_frame(
           *fSurface, fPalette.get(look::ColorRole::panel_background), areas);
-      fBackend->Render(*fLastFrame, {0, 0});
+      fBackend->render(*fLastFrame, {0, 0});
     }
-    fBackend->EndFrame(*fSurface);
+    fBackend->end_frame(*fSurface);
 
     if (fPlatformWindow != nullptr) {
       Present(*fPlatformWindow, *fSurface, areas, fScale);
@@ -4039,7 +4040,8 @@ void BWindow::_UpdateAccessibility() {
   fAccessibleTree = std::move(tree);
 }
 
-void BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
+void BWindow::_UpdatePopup(PopupSurface& popup,
+                           const gfx::extension::Caps& caps,
                            const text::TextSystem& text) {
   if (popup.dirty.empty() && popup.surface != nullptr) {
     return;
@@ -4047,46 +4049,46 @@ void BWindow::_UpdatePopup(PopupSurface& popup, const gfx::Caps& caps,
   const gfx::Rect frame = popup.root->Frame();
   const gfx::Rect outer = popup.Outer(frame);
   if (popup.surface == nullptr) {
-    gfx::NativeWindow native;
+    gfx::extension::NativeWindow native;
     if (popup.platformWindow != nullptr) {
       native = popup.platformWindow->native();
     }
-    native.size = {outer.Width(), outer.Height()};
+    native.size = {outer.width(), outer.height()};
     native.scale = popup.scale;
-    popup.surface =
-        fBackend->CreateWindowSurface(native, gfx::SurfaceKind::CpuRaster);
+    popup.surface = fBackend->create_window_surface(
+        native, gfx::extension::SurfaceKind::cpu_raster);
     if (popup.surface == nullptr) {
       return;
     }
     popup.dirty.clear();
-    popup.dirty.push_back({0, 0, outer.Width(), outer.Height()});
+    popup.dirty.push_back({0, 0, outer.width(), outer.height()});
   }
 
   const DrawEnvironment environment{caps, fPalette, text, popup.scale,
                                     popup.material};
   popup.lastFrame =
       PopupList(popup.root->RecordTree(environment),
-                {frame.Width(), frame.Height()}, popup.cornerRadius);
+                {frame.width(), frame.height()}, popup.cornerRadius);
   if (popup.HasShadow()) {
     // the look's shadow around the menu, the menu beside it (18.16)
-    gfx::Canvas canvas({0, 0, outer.Width(), outer.Height()});
+    gfx::Canvas canvas({0, 0, outer.width(), outer.height()});
     look::DrawContext context{canvas, caps, fPalette, text, popup.scale};
     context.materials = popup.material;
     Look().draw_menu_shadow(context, popup.Inner(frame));
-    canvas.DrawList(popup.lastFrame, {popup.shadow.left, popup.shadow.top});
-    popup.lastFrame = canvas.Finish();
+    canvas.draw_list(popup.lastFrame, {popup.shadow.left, popup.shadow.top});
+    popup.lastFrame = canvas.finish();
   }
   _AddFonts(text);
   // only the changed areas rastered anew (24.12); transparent beside a
   // menu's rounded corners and in its shadow (18.16)
-  fBackend->BeginPartialFrame(
+  fBackend->begin_partial_frame(
       *popup.surface,
       popup.cornerRadius > 0 || popup.HasShadow() || popup.material
           ? gfx::Color{0, 0, 0, 0}
           : fPalette.get(look::ColorRole::menu_background),
       popup.dirty);
-  fBackend->Render(*popup.lastFrame, {0, 0});
-  fBackend->EndFrame(*popup.surface);
+  fBackend->render(*popup.lastFrame, {0, 0});
+  fBackend->end_frame(*popup.surface);
 
   if (popup.platformWindow != nullptr) {
     Present(*popup.platformWindow, *popup.surface, popup.dirty, popup.scale);
@@ -4104,7 +4106,7 @@ void BWindow::_AddFonts(const text::TextSystem& text) {
   }
   const std::vector<text::FontFile> fonts = text.fonts();
   for (std::size_t i = fFontsAdded; i < fonts.size(); i++) {
-    (void)fBackend->AddFont(fonts[i].id, fonts[i].data, fonts[i].face_index);
+    (void)fBackend->add_font(fonts[i].id, fonts[i].data, fonts[i].face_index);
   }
   fFontsAdded = fonts.size();
 }
@@ -4115,16 +4117,17 @@ namespace {
 
 // \a pixels of a CPU surface as a B_RGBA32 bitmap (B, G, R, A, not
 // premultiplied), rounded as the test kit's Image::from_cpu_pixels().
-std::expected<BBitmap, Error> BitmapOf(const gfx::CpuPixels& pixels) {
-  BBitmap bitmap({0, 0, static_cast<float>(pixels.width),
-                  static_cast<float>(pixels.height)},
-                 BColorSpace::RGBA32);
-  if (!bitmap.IsValid()) {
+std::expected<gfx::Bitmap, Error> BitmapOf(
+    const gfx::extension::CpuPixels& pixels) {
+  gfx::Bitmap bitmap({0, 0, static_cast<float>(pixels.width),
+                      static_cast<float>(pixels.height)},
+                     gfx::ColorSpace::rgba32);
+  if (!bitmap.is_valid()) {
     return Failure(ErrorCode::OutOfRange, "the snapshot is too large");
   }
-  const bool bgra = pixels.format == gfx::PixelFormat::Bgra8Premul;
-  const std::span<std::uint8_t> bits = bitmap.Bits();
-  const auto bytesPerRow = static_cast<std::size_t>(bitmap.BytesPerRow());
+  const bool bgra = pixels.format == gfx::extension::PixelFormat::bgra8_premul;
+  const std::span<std::uint8_t> bits = bitmap.bits();
+  const auto bytesPerRow = static_cast<std::size_t>(bitmap.bytes_per_row());
   for (std::int32_t y = 0; y < pixels.height; y++) {
     const std::byte* row =
         pixels.bytes.data() + static_cast<std::size_t>(y) * pixels.stride;
@@ -4217,7 +4220,7 @@ std::future<std::expected<T, Error>> OnWindowThread(
 
 }  // namespace
 
-std::future<std::expected<BBitmap, Error>> BWindow::Snapshot(
+std::future<std::expected<gfx::Bitmap, Error>> BWindow::Snapshot(
     const BSnapshotOptions& options) {
   if (std::this_thread::get_id() == Thread()) {
     return Ready(_Snapshot(options, nullptr));
@@ -4225,23 +4228,23 @@ std::future<std::expected<BBitmap, Error>> BWindow::Snapshot(
   return Snapshot(BMessenger(this), options);
 }
 
-std::future<std::expected<BBitmap, Error>> BWindow::Snapshot(
+std::future<std::expected<gfx::Bitmap, Error>> BWindow::Snapshot(
     const BMessenger& window, const BSnapshotOptions& options) {
-  return OnWindowThread<BBitmap>(window, [options](BWindow& target) {
+  return OnWindowThread<gfx::Bitmap>(window, [options](BWindow& target) {
     return target._Snapshot(options, nullptr);
   });
 }
 
-std::future<std::expected<BBitmap, Error>> BWindow::CaptureFrame() {
+std::future<std::expected<gfx::Bitmap, Error>> BWindow::CaptureFrame() {
   if (std::this_thread::get_id() == Thread()) {
     return Ready(_CaptureFrame());
   }
   return CaptureFrame(BMessenger(this));
 }
 
-std::future<std::expected<BBitmap, Error>> BWindow::CaptureFrame(
+std::future<std::expected<gfx::Bitmap, Error>> BWindow::CaptureFrame(
     const BMessenger& window) {
-  return OnWindowThread<BBitmap>(
+  return OnWindowThread<gfx::Bitmap>(
       window, [](BWindow& target) { return target._CaptureFrame(); });
 }
 
@@ -4265,8 +4268,8 @@ std::future<std::expected<gfx::DisplayListRef, Error>> BWindow::Record(
 // \a options with \a caps at \a scale, after pending layout and drawing
 // (S1); on the panel background if \a background.
 std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
-    const BSnapshotOptions& options, BView* view, const gfx::Caps& caps,
-    float scale, bool background) {
+    const BSnapshotOptions& options, BView* view,
+    const gfx::extension::Caps& caps, float scale, bool background) {
   UpdateIfNeeded();
   if (view != nullptr && !view->IsLayoutValid()) {
     view->Layout(false);
@@ -4279,7 +4282,7 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
   BView* root = view != nullptr ? view : fRoot.get();
   const gfx::Rect bounds = view != nullptr ? view->Bounds() : Bounds();
   const gfx::Rect area = options.area.value_or(bounds);
-  if (!area.IsFinite() || !(area.Width() > 0) || !(area.Height() > 0)) {
+  if (!area.is_finite() || !(area.width() > 0) || !(area.height() > 0)) {
     return Failure(ErrorCode::InvalidArgument, "an empty area");
   }
 
@@ -4287,11 +4290,11 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
   // the screen, each on its menu background.
   gfx::Canvas canvas({area.x0, area.y0, area.x1, area.y1});
   if (background) {
-    canvas.FillRect(
+    canvas.fill_rect(
         area,
         gfx::Paint{.color = palette.get(look::ColorRole::panel_background)});
   }
-  canvas.DrawList(root->RecordTree(environment), {0, 0});
+  canvas.draw_list(root->RecordTree(environment), {0, 0});
   if (view == nullptr && options.includePopups) {
     // by index: the drawing hooks may open or close popups; what the
     // list needs of the popup is taken before them
@@ -4304,35 +4307,36 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_Record(
         look::DrawContext context{canvas, caps, palette,
                                   text::TextSystem::get_default(), scale};
         Look().draw_menu_shadow(
-            context, {at.x, at.y, at.x + frame.Width(), at.y + frame.Height()});
+            context, {at.x, at.y, at.x + frame.width(), at.y + frame.height()});
       }
-      canvas.FillRRect(
-          {{at.x, at.y, at.x + frame.Width(), at.y + frame.Height()},
-           gfx::Radii::Uniform(radius)},
+      canvas.fill_rrect(
+          {{at.x, at.y, at.x + frame.width(), at.y + frame.height()},
+           gfx::Radii::uniform(radius)},
           gfx::Paint{.color = fPalette.get(look::ColorRole::menu_background)});
       const gfx::DisplayListRef list = popup.root->RecordTree(environment);
-      canvas.DrawList(PopupList(list, {frame.Width(), frame.Height()}, radius),
-                      at);
+      canvas.draw_list(PopupList(list, {frame.width(), frame.height()}, radius),
+                       at);
     }
   }
-  return canvas.Finish();
+  return canvas.finish();
 }
 
 // The window, or \a view and its children, recorded for an export
 // (specification 19): with the capabilities of the options' backend.
 std::expected<gfx::DisplayListRef, Error> BWindow::_RecordForExport(
     const BSnapshotOptions& options, BView* view) {
-  gfx::Caps caps;
+  gfx::extension::Caps caps;
   if (!options.backend.empty() || fBackend == nullptr) {
-    auto made = options.backend.empty()
-                    ? gfx::BackendRegistry::Default().CreatePreferred({})
-                    : gfx::BackendRegistry::Default().Create(options.backend);
+    auto made =
+        options.backend.empty()
+            ? gfx::BackendRegistry::get_default().create_preferred({})
+            : gfx::BackendRegistry::get_default().create(options.backend);
     if (!made.has_value()) {
       return std::unexpected(made.error());
     }
-    caps = (*made)->Capabilities();
+    caps = (*made)->capabilities();
   } else {
-    caps = fBackend->Capabilities();
+    caps = fBackend->capabilities();
   }
   return _Record(options, view, caps,
                  options.scale > 0 ? options.scale : fScale, true);
@@ -4353,14 +4357,15 @@ std::expected<gfx::DisplayListRef, Error> BWindow::_RecordForPrint(
 
 // The window, or \a view and its children, rendered anew into an
 // offscreen CPU surface (specification 19.1, level a).
-std::expected<BBitmap, Error> BWindow::_Snapshot(
+std::expected<gfx::Bitmap, Error> BWindow::_Snapshot(
     const BSnapshotOptions& options, BView* view) {
-  std::unique_ptr<gfx::Backend> own;
-  gfx::Backend* backend = fBackend.get();
+  std::unique_ptr<gfx::extension::Backend> own;
+  gfx::extension::Backend* backend = fBackend.get();
   if (!options.backend.empty() || backend == nullptr) {
-    auto made = options.backend.empty()
-                    ? gfx::BackendRegistry::Default().CreatePreferred({})
-                    : gfx::BackendRegistry::Default().Create(options.backend);
+    auto made =
+        options.backend.empty()
+            ? gfx::BackendRegistry::get_default().create_preferred({})
+            : gfx::BackendRegistry::get_default().create(options.backend);
     if (!made.has_value()) {
       return std::unexpected(made.error());
     }
@@ -4370,42 +4375,42 @@ std::expected<BBitmap, Error> BWindow::_Snapshot(
   const text::TextSystem& text = text::TextSystem::get_default();
   if (own != nullptr) {
     for (const text::FontFile& font : text.fonts()) {
-      (void)own->AddFont(font.id, font.data, font.face_index);
+      (void)own->add_font(font.id, font.data, font.face_index);
     }
   }
-  backend->SetBlending(BApplication::Blending());
+  backend->set_blending(BApplication::Blending());
 
   const float scale = options.scale > 0 ? options.scale : fScale;
   const auto recorded =
-      _Record(options, view, backend->Capabilities(), scale, false);
+      _Record(options, view, backend->capabilities(), scale, false);
   if (!recorded.has_value()) {
     return std::unexpected(recorded.error());
   }
   const gfx::DisplayListRef& list = *recorded;
-  const gfx::Rect area = list->Bounds();
+  const gfx::Rect area = list->bounds();
   // fonts the recording loaded (fallbacks) for the window's backend too
   if (own == nullptr) {
     _AddFonts(text);
   } else {
     const std::vector<text::FontFile> fonts = text.fonts();
     for (const text::FontFile& font : fonts) {
-      (void)own->AddFont(font.id, font.data, font.face_index);
+      (void)own->add_font(font.id, font.data, font.face_index);
     }
   }
 
-  const gfx::Size device{std::ceil(area.Width() * scale),
-                         std::ceil(area.Height() * scale)};
-  const gfx::SurfaceRef surface =
-      backend->CreateOffscreenSurface(device, scale);
+  const gfx::Size device{std::ceil(area.width() * scale),
+                         std::ceil(area.height() * scale)};
+  const gfx::extension::SurfaceRef surface =
+      backend->create_offscreen_surface(device, scale);
   if (surface == nullptr) {
     return Failure(ErrorCode::NotSupported,
                    "the backend has no offscreen surfaces");
   }
-  backend->BeginFrame(*surface,
-                      fPalette.get(look::ColorRole::panel_background));
-  backend->Render(*list, {-area.x0, -area.y0});
-  backend->EndFrame(*surface);
-  const std::optional<gfx::CpuPixels> pixels = surface->Pixels();
+  backend->begin_frame(*surface,
+                       fPalette.get(look::ColorRole::panel_background));
+  backend->render(*list, {-area.x0, -area.y0});
+  backend->end_frame(*surface);
+  const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
   if (!pixels.has_value()) {
     return Failure(ErrorCode::NotSupported, "the backend gives no CPU pixels");
   }
@@ -4413,7 +4418,7 @@ std::expected<BBitmap, Error> BWindow::_Snapshot(
 }
 
 // The frame shown last (specification 19.1, level b).
-std::expected<BBitmap, Error> BWindow::_CaptureFrame() {
+std::expected<gfx::Bitmap, Error> BWindow::_CaptureFrame() {
   if (fFrameCount == 0) {
     return Failure(ErrorCode::NotFound, "no frame shown yet");
   }
@@ -4423,14 +4428,14 @@ std::expected<BBitmap, Error> BWindow::_CaptureFrame() {
     if (!shown.has_value()) {
       return std::unexpected(shown.error());
     }
-    return BitmapOf(gfx::CpuPixels{shown->width, shown->height,
-                                   static_cast<std::size_t>(shown->width) * 4,
-                                   gfx::PixelFormat::Rgba8Premul, shown->rgba});
+    return BitmapOf(gfx::extension::CpuPixels{
+        shown->width, shown->height, static_cast<std::size_t>(shown->width) * 4,
+        gfx::extension::PixelFormat::rgba8_premul, shown->rgba});
   }
   if (fSurface == nullptr) {
     return Failure(ErrorCode::NotFound, "no frame shown yet");
   }
-  const std::optional<gfx::CpuPixels> pixels = fSurface->Pixels();
+  const std::optional<gfx::extension::CpuPixels> pixels = fSurface->pixels();
   if (!pixels.has_value()) {
     return Failure(ErrorCode::NotSupported,
                    "the window's surface has no CPU pixels");
@@ -4796,7 +4801,7 @@ void BWindow::MessageReceived(BMessage* message) {
         const auto frame = message->FindRect("data");
         if (frame.has_value()) {
           MoveTo({frame->x0, frame->y0});
-          ResizeTo(frame->Width(), frame->Height());
+          ResizeTo(frame->width(), frame->height());
         }
         result = frame.has_value() ? std::expected<void, Error>()
                                    : std::unexpected(frame.error());

@@ -259,7 +259,7 @@ void FrameBenchmark(benchmark::State& state, std::uint32_t what,
 
 template <typename Backend>
 void RasterBenchmark(benchmark::State& state, DeviceSize size, float scale,
-                     gfx::Blending blending) {
+                     gfx::extension::Blending blending) {
   const Scene scene(size, scale);
   const auto recorded = BWindow::Record(scene.Window()).get();
   if (!recorded.has_value()) {
@@ -267,17 +267,17 @@ void RasterBenchmark(benchmark::State& state, DeviceSize size, float scale,
     return;
   }
   Backend backend;
-  backend.SetBlending(blending);
+  backend.set_blending(blending);
   for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
-    (void)backend.AddFont(font.id, font.data, font.face_index);
+    (void)backend.add_font(font.id, font.data, font.face_index);
   }
-  const gfx::SurfaceRef surface = backend.CreateOffscreenSurface(
+  const gfx::extension::SurfaceRef surface = backend.create_offscreen_surface(
       {static_cast<float>(size.width), static_cast<float>(size.height)}, scale);
   for (auto _ : state) {
-    backend.BeginFrame(*surface, {1, 1, 1, 1});
-    backend.Render(**recorded, {0, 0});
-    backend.EndFrame(*surface);
-    benchmark::DoNotOptimize(surface->Pixels());
+    backend.begin_frame(*surface, {1, 1, 1, 1});
+    backend.render(**recorded, {0, 0});
+    backend.end_frame(*surface);
+    benchmark::DoNotOptimize(surface->pixels());
   }
   state.counters["pixels"] = static_cast<double>(size.width) * size.height;
 }
@@ -285,11 +285,11 @@ void RasterBenchmark(benchmark::State& state, DeviceSize size, float scale,
 void PresentBenchmark(benchmark::State& state, DeviceSize size, float scale) {
   const Scene scene(size, scale);
   gfx::SkiaBackend backend;
-  const gfx::SurfaceRef surface = backend.CreateOffscreenSurface(
+  const gfx::extension::SurfaceRef surface = backend.create_offscreen_surface(
       {static_cast<float>(size.width), static_cast<float>(size.height)}, scale);
-  backend.BeginFrame(*surface, {1, 1, 1, 1});
-  backend.EndFrame(*surface);
-  const std::optional<gfx::CpuPixels> pixels = surface->Pixels();
+  backend.begin_frame(*surface, {1, 1, 1, 1});
+  backend.end_frame(*surface);
+  const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
   const std::vector<gfx::IntRect> areas = {{0, 0, size.width, size.height}};
   platform::HeadlessWindow* window = scene.PlatformWindow();
   for (auto _ : state) {
@@ -321,7 +321,7 @@ void RegisterAll() {
                                    [=](benchmark::State& state) {
                                      RasterBenchmark<gfx::SkiaBackend>(
                                          state, size, scale,
-                                         gfx::Blending::Encoded);
+                                         gfx::extension::Blending::encoded);
                                    })
           ->Unit(benchmark::kMillisecond)
           ->Iterations(20);
@@ -329,7 +329,7 @@ void RegisterAll() {
                                    [=](benchmark::State& state) {
                                      RasterBenchmark<gfx::SkiaBackend>(
                                          state, size, scale,
-                                         gfx::Blending::Linear);
+                                         gfx::extension::Blending::linear);
                                    })
           ->Unit(benchmark::kMillisecond)
           ->Iterations(20);
@@ -338,7 +338,7 @@ void RegisterAll() {
                                    [=](benchmark::State& state) {
                                      RasterBenchmark<gfx::Blend2DBackend>(
                                          state, size, scale,
-                                         gfx::Blending::Encoded);
+                                         gfx::extension::Blending::encoded);
                                    })
           ->Unit(benchmark::kMillisecond)
           ->Iterations(20);
@@ -354,7 +354,7 @@ void RegisterAll() {
 }
 
 int Main(int argc, char** argv) {
-  gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   auto text = text::FontTextSystem::create_bundled();
   if (!text.has_value()) {
     std::fprintf(stderr, "%s\n", text.error().message.c_str());

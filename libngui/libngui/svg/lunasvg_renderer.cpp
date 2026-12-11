@@ -25,7 +25,7 @@ namespace ngui::svg {
 
 namespace {
 
-// How Render() places an icon in a bitmap: scaled evenly to fit, centered.
+// How render() places an icon in a bitmap: scaled evenly to fit, centered.
 struct Fit {
   float scale;
   float x;
@@ -173,9 +173,9 @@ std::optional<float> user_units(std::string_view text) {
 
 }  // namespace
 
-std::expected<void, Error> LunaSvgRenderer::Render(
-    std::span<const std::uint8_t> icon, BBitmap& result) const {
-  if (!result.IsValid() || result.ColorSpace() != BColorSpace::RGBA32) {
+std::expected<void, Error> LunaSvgRenderer::render(
+    std::span<const std::uint8_t> icon, gfx::Bitmap& result) const {
+  if (!result.is_valid() || result.color_space() != gfx::ColorSpace::rgba32) {
     return Failure(ErrorCode::InvalidArgument,
                    "the bitmap is not a valid RGBA32 one");
   }
@@ -204,9 +204,9 @@ std::expected<void, Error> LunaSvgRenderer::Render(
   }
 
   // Fitted evenly, centered (Haiku's icons are square and fill the bitmap);
-  // the pixel counts, as Bounds().Width() can lose a pixel away from 0, 0.
-  const int width = result.PixelWidth();
-  const int height = result.PixelHeight();
+  // the pixel counts, as bounds().width() can lose a pixel away from 0, 0.
+  const int width = result.pixel_width();
+  const int height = result.pixel_height();
   const auto [scale, x, y] = fit_into(icon_width, icon_height, width, height);
 
   // The level of detail of Haiku's icons: media queries on the width drawn,
@@ -254,9 +254,9 @@ std::expected<void, Error> LunaSvgRenderer::Render(
   // premultiplied; B_RGBA32 is not. Out of linear light as Haiku's
   // apply_gamma_inv(), on the colors that are not premultiplied.
   const details::IconGamma& gamma = details::IconGamma::haiku();
-  const std::span<std::uint8_t> bits = result.Bits();
+  const std::span<std::uint8_t> bits = result.bits();
   const auto stride = static_cast<std::size_t>(canvas.stride());
-  const auto bytes_per_row = static_cast<std::size_t>(result.BytesPerRow());
+  const auto bytes_per_row = static_cast<std::size_t>(result.bytes_per_row());
   for (int row = 0; row < height; row++) {
     const std::uint8_t* from =
         canvas.data() + static_cast<std::size_t>(row) * stride;
@@ -279,7 +279,7 @@ std::expected<void, Error> LunaSvgRenderer::Render(
   return {};
 }
 
-std::expected<gfx::Size, Error> LunaSvgRenderer::IntrinsicSize(
+std::expected<gfx::Size, Error> LunaSvgRenderer::intrinsic_size(
     std::span<const std::uint8_t> icon) const {
   const auto document = load(icon);
   if (!document.has_value()) {
@@ -288,10 +288,10 @@ std::expected<gfx::Size, Error> LunaSvgRenderer::IntrinsicSize(
   return gfx::Size{(*document)->width(), (*document)->height()};
 }
 
-std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::CircleCenter(
+std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::circle_center(
     std::span<const std::uint8_t> icon, std::string_view id,
     gfx::Size size) const {
-  // the size of a bitmap Render() could draw into: whole pixels as int
+  // the size of a bitmap render() could draw into: whole pixels as int
   if (!(size.w >= 1) || !(size.h >= 1) || !(size.w < 2147483648.0f) ||
       !(size.h < 2147483648.0f)) {
     return Failure(ErrorCode::InvalidArgument, "no bitmap has this size");
@@ -314,7 +314,7 @@ std::expected<std::optional<gfx::Point>, Error> LunaSvgRenderer::CircleCenter(
                    "the circle's center is no number in user units");
   }
   // Through its transforms and the view box into the document's pixels,
-  // then placed as Render() places the document.
+  // then placed as render() places the document.
   const lunasvg::Matrix matrix = element.getGlobalMatrix();
   const float document_x = matrix.a * *cx + matrix.c * *cy + matrix.e;
   const float document_y = matrix.b * *cx + matrix.d * *cy + matrix.f;

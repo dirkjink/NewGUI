@@ -10,7 +10,7 @@
 
 namespace ngui::gfx {
 
-/*! One line of Canvas::DrawLines, with its own color (specification 6.1).
+/*! One line of Canvas::draw_lines, with its own color (specification 6.1).
     The successor of the line arrays of Haiku's BView (BeginLineArray(),
     AddLine(), EndLineArray()).
 

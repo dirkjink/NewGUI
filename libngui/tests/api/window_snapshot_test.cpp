@@ -40,11 +40,11 @@ BMessenger OpenWindow() {
   return *BLooper::Run(std::move(window));
 }
 
-gfx::Size SizeOf(const std::expected<BBitmap, Error>& bitmap) {
+gfx::Size SizeOf(const std::expected<gfx::Bitmap, Error>& bitmap) {
   if (!bitmap.has_value()) {
     return {0, 0};
   }
-  return {bitmap->Bounds().Width(), bitmap->Bounds().Height()};
+  return {bitmap->bounds().width(), bitmap->bounds().height()};
 }
 
 TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
@@ -100,7 +100,7 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
 
   // Then
   ASSERT_TRUE(whole.has_value()) << whole.error().message;
-  EXPECT_EQ(whole->ColorSpace(), BColorSpace::RGBA32);
+  EXPECT_EQ(whole->color_space(), gfx::ColorSpace::rgba32);
   EXPECT_EQ(SizeOf(whole), (gfx::Size{120, 80}));
   EXPECT_EQ(SizeOf(doubled), (gfx::Size{240, 160}));
   EXPECT_EQ(SizeOf(area), (gfx::Size{30, 20}));
@@ -142,7 +142,7 @@ class SelfShotWindow : public BWindow {
     const auto recording = BWindow::Record(self).get();
     BMessage reply(kReply);
     (void)reply.AddSize(
-        "snapshot", shot.has_value() ? shot->Bounds().Size() : gfx::Size{0, 0});
+        "snapshot", shot.has_value() ? shot->bounds().size() : gfx::Size{0, 0});
     (void)reply.AddBool(
         "captured",
         frame.has_value() || frame.error().code == ErrorCode::NotFound);
@@ -205,7 +205,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
         const auto frame = BWindow::CaptureFrame(self).get();
         const auto recording = BWindow::Record(self).get();
         BMessage reply(kReply);
-        (void)reply.AddSize("snapshot", shot.has_value() ? shot->Bounds().Size()
+        (void)reply.AddSize("snapshot", shot.has_value() ? shot->bounds().size()
                                                          : gfx::Size{0, 0});
         (void)reply.AddBool(
             "captured",
@@ -267,7 +267,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   (void)driver.window("Shot").find("inner").run([&](BView& view) {
     const auto recorded = view.Record();
     if (recorded.has_value()) {
-      viewBounds = (*recorded)->Bounds();
+      viewBounds = (*recorded)->bounds();
     }
   });
   BSnapshotOptions empty;
@@ -287,8 +287,8 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   ASSERT_TRUE(whole.has_value()) << whole.error().message;
   ASSERT_TRUE(area.has_value()) << area.error().message;
   ASSERT_TRUE(wholeShot.has_value() && areaShot.has_value());
-  EXPECT_EQ((*whole)->Bounds(), (gfx::Rect{0, 0, 120, 80}));
-  EXPECT_EQ((*area)->Bounds(), (gfx::Rect{10, 10, 40, 30}));
+  EXPECT_EQ((*whole)->bounds(), (gfx::Rect{0, 0, 120, 80}));
+  EXPECT_EQ((*area)->bounds(), (gfx::Rect{10, 10, 40, 30}));
   EXPECT_EQ(viewBounds, (gfx::Rect{0, 0, 50, 30}));
   const auto wholeImage = render_to_image(pixels, **whole);
   ASSERT_TRUE(wholeImage.has_value());

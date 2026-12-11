@@ -89,8 +89,8 @@ class RowsLook : public StubLook {
                      look::ListKind kind) const override {
     gRows.push_back({row, flags, kind});
     if (flags.Has(look::ControlState::activated)) {
-      context.canvas.FillRRect({row, gfx::Radii::Uniform(3)},
-                               {.color = {0, 0, 1, 1}});
+      context.canvas.fill_rrect({row, gfx::Radii::uniform(3)},
+                                {.color = {0, 0, 1, 1}});
     }
   }
 
@@ -294,13 +294,13 @@ void Activate(BWindow& window) {
 // \a view recorded anew, as a dump.
 std::string Recorded(BView& view) {
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   view.Invalidate();
   gRows.clear();
   gLatches.clear();
   gTextColors.clear();
-  return gfx::DumpText(*view.RecordTree({caps, palette, text, 1}));
+  return gfx::dump_text(*view.RecordTree({caps, palette, text, 1}));
 }
 
 TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
@@ -460,13 +460,13 @@ TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook) {
   const StubLook look;
   const look::Palette palette = look::Palette::current();
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const auto latch = [&](look::ListKind kind) {
     gfx::Canvas canvas({0, 0, 100, 100});
     look::DrawContext context{canvas, caps, palette, text, 1};
     look.draw_list_latch(context, {10, 10, 22, 22}, {1, 1, 1, 1}, true, {},
                          kind);
-    return gfx::DumpText(*canvas.Finish());
+    return gfx::dump_text(*canvas.finish());
   };
 
   // When
@@ -769,12 +769,12 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
   const StubLook look;
   const look::Palette palette = look::Palette::get_default();
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const auto dump = [&](auto draw) {
     gfx::Canvas canvas({0, 0, 100, 100});
     look::DrawContext context{canvas, caps, palette, text, 1};
     draw(context);
-    return gfx::DumpText(*canvas.Finish());
+    return gfx::dump_text(*canvas.finish());
   };
   const gfx::Color light{0.85f, 0.85f, 0.85f, 1};
   const gfx::Color dark{0.2f, 0.2f, 0.2f, 1};
@@ -988,8 +988,8 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
 
   // Then
   EXPECT_EQ(bRect.y0, 30.0f);
-  EXPECT_EQ(bRect.Height(), 30.0f);
-  EXPECT_EQ(titles->Bounds().Height(), 40.0f);
+  EXPECT_EQ(bRect.height(), 30.0f);
+  EXPECT_EQ(titles->Bounds().height(), 40.0f);
   ASSERT_EQ(gTitleBackgrounds.size(), 1u);
   EXPECT_EQ(gTitleBackgrounds[0].rect, titles->Bounds());
   EXPECT_EQ(gTitleBackgrounds[0].flags, look::ControlStateFlags{});
@@ -1002,7 +1002,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   EXPECT_TRUE(gIndicators[0].ascending);
   EXPECT_TRUE(gIndicators[0].primary);
   EXPECT_EQ(gIndicators[0].rect.x1, gSeparators[0].rect.x1 - 5);
-  EXPECT_EQ(gIndicators[0].rect.Width(), 10.0f);
+  EXPECT_EQ(gIndicators[0].rect.width(), 10.0f);
   EXPECT_TRUE(name->bold);
   EXPECT_FALSE(size->bold);
 
@@ -1031,12 +1031,12 @@ TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
   const StubLook look;
   const look::Palette palette = look::Palette::get_default();
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const auto dump = [&](auto draw) {
     gfx::Canvas canvas({0, 0, 120, 40});
     look::DrawContext context{canvas, caps, palette, text, 1};
     draw(context);
-    return gfx::DumpText(*canvas.Finish());
+    return gfx::dump_text(*canvas.finish());
   };
   const gfx::Color base{0.85f, 0.85f, 0.85f, 1};
   const gfx::Color line{0.5f, 0.5f, 0.5f, 1};
@@ -1063,11 +1063,11 @@ TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
     });
   };
   const std::string haikusVertical = dump([&](look::DrawContext& context) {
-    context.canvas.FillRect({99, 0, 100, 19}, {.color = line});
-    context.canvas.FillRect({100, 0, 101, 19}, {.color = light});
+    context.canvas.fill_rect({99, 0, 100, 19}, {.color = line});
+    context.canvas.fill_rect({100, 0, 101, 19}, {.color = light});
   });
   const std::string haikusHorizontal = dump([&](look::DrawContext& context) {
-    context.canvas.FillRect({0, 19, 100, 20}, {.color = line});
+    context.canvas.fill_rect({0, 19, 100, 20}, {.color = line});
   });
   const auto indicator = [&](bool ascending, bool primary) {
     return dump([&](look::DrawContext& context) {
@@ -1095,8 +1095,8 @@ TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {
   EXPECT_EQ(separator(BOrientation::Vertical), haikusVertical);
   EXPECT_EQ(separator(BOrientation::Horizontal), haikusHorizontal);
   EXPECT_EQ(look.sort_indicator_frame(title), (gfx::Rect{89, 6, 96, 13}));
-  EXPECT_TRUE(look.sort_indicator_frame({0, 0, 15, 20}).IsEmpty());
-  EXPECT_FALSE(look.sort_indicator_frame({0, 0, 16, 20}).IsEmpty());
+  EXPECT_TRUE(look.sort_indicator_frame({0, 0, 15, 20}).is_empty());
+  EXPECT_FALSE(look.sort_indicator_frame({0, 0, 16, 20}).is_empty());
   EXPECT_EQ(indicator(true, true),
             arrow(look::ArrowDirection::up, look::darken4_tint));
   EXPECT_EQ(indicator(false, false),

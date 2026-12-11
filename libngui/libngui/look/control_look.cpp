@@ -167,7 +167,7 @@ void ControlLook::draw_list_row_background(DrawContext& context, gfx::Rect row,
                                            const gfx::Color& /* base*/,
                                            ControlStateFlags flags) const {
   if (flags.Has(ControlState::activated)) {
-    context.canvas.FillRect(
+    context.canvas.fill_rect(
         row,
         {.color = context.palette.get(ColorRole::list_selected_background)});
   }
@@ -243,28 +243,28 @@ void ControlLook::draw_column_title_separator(DrawContext& context,
                                               BOrientation orientation) const {
   gfx::Canvas& canvas = context.canvas;
   if (orientation == BOrientation::Horizontal) {
-    canvas.FillRect({rect.x0, rect.y1 - 1, rect.x1, rect.y1}, {.color = line});
+    canvas.fill_rect({rect.x0, rect.y1 - 1, rect.x1, rect.y1}, {.color = line});
     return;
   }
 
   // Haiku's: a dark line on the title's last column of pixels, a light one
   // right of it, both above the line below the titles
-  canvas.FillRect({rect.x1 - 1, rect.y0, rect.x1, rect.y1 - 1},
-                  {.color = line});
-  canvas.FillRect({rect.x1, rect.y0, rect.x1 + 1, rect.y1 - 1},
-                  {.color = light});
+  canvas.fill_rect({rect.x1 - 1, rect.y0, rect.x1, rect.y1 - 1},
+                   {.color = line});
+  canvas.fill_rect({rect.x1, rect.y0, rect.x1 + 1, rect.y1 - 1},
+                   {.color = light});
 }
 
 gfx::Rect ControlLook::sort_indicator_frame(gfx::Rect title) const {
   // Haiku's BColumnListView: 7 pixels, 4 from the right
   constexpr float size = 7.0f;
   constexpr float margin = 4.0f;
-  if (title.Width() <= size + 2 * margin) {
+  if (title.width() <= size + 2 * margin) {
     return {};
   }
 
   const float x = title.x1 - margin - size;
-  const float y = std::floor(title.y0 + (title.Height() - size) / 2);
+  const float y = std::floor(title.y0 + (title.height() - size) / 2);
   return {x, y, x + size, y + size};
 }
 
@@ -325,7 +325,7 @@ void ControlLook::draw_color_well(DrawContext& context, gfx::Rect rect,
                                   const gfx::Color& base,
                                   const gfx::Color& color, ColorWellStyle style,
                                   ControlStateFlags flags) const {
-  if (!rect.IsFinite() || !(rect.x1 > rect.x0) || !(rect.y1 > rect.y0)) {
+  if (!rect.is_finite() || !(rect.x1 > rect.x0) || !(rect.y1 > rect.y0)) {
     return;
   }
   ControlStateFlags button_flags = flags;
@@ -343,11 +343,11 @@ void ControlLook::draw_color_well(DrawContext& context, gfx::Rect rect,
                                 ? gfx::Color{1, 1, 1, 0.3f}
                                 : gfx::Color{0, 0, 0, 0.3f};
     // StrokeRect() strokes inside the frame
-    context.canvas.StrokeRect(frame, {.color = edge, .strokeWidth = 1});
+    context.canvas.stroke_rect(frame, {.color = edge, .stroke_width = 1});
   };
 
   if (style == ColorWellStyle::minimal) {
-    context.canvas.FillRect(rect, {.color = shown});
+    context.canvas.fill_rect(rect, {.color = shown});
     line(rect);
     return;
   }
@@ -367,7 +367,7 @@ void ControlLook::draw_color_well(DrawContext& context, gfx::Rect rect,
   // the color inside the button, 2 in from its background
   const gfx::Rect inner{frame.x0 + 2, frame.y0 + 2, frame.x1 - 2, frame.y1 - 2};
   if (inner.x1 > inner.x0 && inner.y1 > inner.y0) {
-    context.canvas.FillRect(inner, {.color = shown});
+    context.canvas.fill_rect(inner, {.color = shown});
     line(inner);
   }
 }
@@ -390,7 +390,7 @@ OutlineRowLayout ControlLook::outline_row(const text::TextSystem& text,
   const float indent_offset =
       static_cast<float>(level) * default_item_spacing(text);
   // Haiku's inclusive height
-  const float height_offset = (row.Height() - 1) / 2 - latch_height / 2;
+  const float height_offset = (row.height() - 1) / 2 - latch_height / 2;
 
   const float left = row.x0 + indent_offset;
   const float top = row.y0 + height_offset;
@@ -408,7 +408,7 @@ void ControlLook::draw_menu_item_mark(DrawContext& context,
   // Haiku's BMenuItem::_DrawMarkSymbol(), in its inclusive coordinates:
   // a square in the margin's middle, without a quarter on the right and a
   // twelfth on the left
-  const float left_margin = margin.Width();
+  const float left_margin = margin.width();
   const float gap = left_margin / 4;
   const float left = margin.x0 + gap / 3;
   const float right = margin.x0 + left_margin - gap;
@@ -426,8 +426,8 @@ void ControlLook::draw_menu_item_mark(DrawContext& context,
       gfx::Point{center.x - size, center.y - size * 0.25f},
       gfx::Point{center.x - size * 0.25f, center.y + size},
       gfx::Point{center.x + size, center.y - size}};
-  context.canvas.StrokePolyline(
-      arrow, false, gfx::Paint{.color = color, .strokeWidth = 2.0f});
+  context.canvas.stroke_polyline(
+      arrow, false, gfx::Paint{.color = color, .stroke_width = 2.0f});
 }
 
 }  // namespace ngui::look

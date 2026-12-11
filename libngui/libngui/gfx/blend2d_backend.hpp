@@ -35,63 +35,66 @@ namespace ngui::gfx {
     - **Gradients** are interpolated without premultiplication
       (specification 8): stops of different opacity are subdivided, since
       Blend2D interpolates premultiplied.
-    - **Images** come from ImageRegistry::Default(); **fonts** must be
-      added with AddFont() before a glyph run can be drawn; a run in an
+    - **Images** come from ImageRegistry::get_default(); **fonts** must be
+      added with add_font() before a glyph run can be drawn; a run in an
       unknown font is skipped.
 
     Window surfaces are CPU images of the window's size; the CPU presenter
     of the platform layer shows them (specification 12).
 */
-class NGUI_BLEND2D_EXPORT Blend2DBackend : public Backend {
+class NGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
  public:
   Blend2DBackend();
   /*!< A backend without surfaces, images or fonts. */
   ~Blend2DBackend() override;
-  /*!< Detaches from ImageRegistry::Default(). */
+  /*!< Detaches from ImageRegistry::get_default(). */
 
-  static bool Register(BackendRegistry& registry, int priority = 50);
+  static bool add_to_registry(BackendRegistry& registry, int priority = 50);
   /*!< Adds "blend2d" to \a registry, after Skia (100) by
        default; false if it is there. */
 
-  bool AddFont(FontId font, std::span<const std::byte> fontFile,
-               std::uint32_t faceIndex = 0) override;
+  bool add_font(FontId font, std::span<const std::byte> font_file,
+                std::uint32_t face_index = 0) override;
   /*!< Makes a font face for \a font from the font file the
        text subsystem uses (a copy of the bytes); false if
        Blend2D cannot read it. Thread-safe. */
-  std::expected<std::vector<std::byte>, Error> EncodePng(
-      const PixelData& pixels) override;
+  std::expected<std::vector<std::byte>, Error> encode_png(
+      const extension::PixelData& pixels) override;
   /*!< Blend2D's PNG codec. */
 
-  Caps Capabilities() const override;
+  extension::Caps capabilities() const override;
   /*!< The core profile, Bézier paths and concave polygons. */
-  ImageHandle CreateImage(const PixelData& pixels) override;
+  ImageHandle create_image(const extension::PixelData& pixels) override;
   /*!< A premultiplied copy of \a pixels; 0 if invalid. */
-  void ReleaseImage(ImageHandle image) override;
+  void release_image(ImageHandle image) override;
   /*!< Frees the image. */
-  SurfaceRef CreateWindowSurface(const NativeWindow& window,
-                                 SurfaceKind kind) override;
+  extension::SurfaceRef create_window_surface(
+      const extension::NativeWindow& window,
+      extension::SurfaceKind kind) override;
   /*!< A CPU image of the window's size; nullptr for
-       SurfaceKind::Gpu. */
-  SurfaceRef CreateOffscreenSurface(Size device, float scale) override;
+       SurfaceKind::gpu. */
+  extension::SurfaceRef create_offscreen_surface(Size device,
+                                                 float scale) override;
   /*!< A CPU image of \a device pixels, rounded. */
-  void ResizeSurface(Surface& surface, Size device, float scale) override;
+  void resize_surface(extension::Surface& surface, Size device,
+                      float scale) override;
   /*!< A new image of the given size; the content is lost. */
-  void BeginFrame(Surface& surface, const Color& clear) override;
+  void begin_frame(extension::Surface& surface, const Color& clear) override;
   /*!< Clears \a surface to \a clear. */
-  void BeginPartialFrame(Surface& surface, const Color& clear,
-                         std::span<const Rect> damage) override;
+  void begin_partial_frame(extension::Surface& surface, const Color& clear,
+                           std::span<const Rect> damage) override;
   /*!< Clips the frame to the rectangle around \a damage
        (Blend2D clips to rectangles only) and clears it
        there. */
-  void Render(const DisplayList& list, Point offset) override;
+  void render(const DisplayList& list, Point offset) override;
   /*!< Draws \a list at \a offset (logical pixels). */
-  void EndFrame(Surface& surface) override;
+  void end_frame(extension::Surface& surface) override;
   /*!< Ends the frame. */
 
  private:
   struct Data;
 
-  std::unique_ptr<Data> fData;
+  std::unique_ptr<Data> data_;
 };
 
 }  // namespace ngui::gfx

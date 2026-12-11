@@ -347,7 +347,7 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
 gfx::Rect Layout::layout_area() {
   gfx::Rect area = frame();
   if (owner_) {
-    area = {0, 0, area.Width(), area.Height()};
+    area = {0, 0, area.width(), area.height()};
   }
   return area;
 }

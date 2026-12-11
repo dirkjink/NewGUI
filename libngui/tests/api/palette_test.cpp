@@ -40,12 +40,12 @@ TEST(PaletteTest, DefaultsAreHaikus) {
 
   // Then
   EXPECT_EQ(palette.get(ColorRole::panel_background),
-            Color::FromRgba8(216, 216, 216));
+            Color::from_rgba8(216, 216, 216));
   EXPECT_EQ(palette.get(ColorRole::control_border),
-            Color::FromRgba8(172, 172, 172));
+            Color::from_rgba8(172, 172, 172));
   EXPECT_EQ(palette.get(ColorRole::control_mark),
-            Color::FromRgba8(27, 82, 140));
-  EXPECT_EQ(palette.get(ColorRole::failure), Color::FromRgba8(255, 65, 54));
+            Color::from_rgba8(27, 82, 140));
+  EXPECT_EQ(palette.get(ColorRole::failure), Color::from_rgba8(255, 65, 54));
   EXPECT_EQ(changed.get(ColorRole::panel_background), (Color{1, 0, 0, 1}));
   EXPECT_EQ(changed.get(ColorRole::menu_background),
             palette.get(ColorRole::menu_background));
@@ -64,7 +64,7 @@ TEST(PaletteTest, TintColorMatchesHaiku) {
   // formula, or rounding, would shift them by one step.
   //
   // Given
-  const Color gray = Color::FromRgba8(216, 216, 216);
+  const Color gray = Color::from_rgba8(216, 216, 216);
 
   // When / Then
   EXPECT_EQ(Byte(tint_color(gray, ngui::look::lighten_max_tint).r), 255);
@@ -76,7 +76,7 @@ TEST(PaletteTest, TintColorMatchesHaiku) {
   EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken3_tint).r), 128);
   EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken4_tint).r), 96);
   EXPECT_EQ(Byte(tint_color(gray, ngui::look::darken_max_tint).r), 0);
-  EXPECT_EQ(Byte(tint_color(Color::FromRgba8(216, 100, 0, 128),
+  EXPECT_EQ(Byte(tint_color(Color::from_rgba8(216, 100, 0, 128),
                             ngui::look::darken1_tint)
                      .a),
             128);

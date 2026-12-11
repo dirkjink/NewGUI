@@ -240,8 +240,8 @@ class NGUI_EXPORT PlatformWindow {
        nullopt by default. */
   virtual float scale() const = 0;
   /*!< Device pixels per logical pixel. */
-  virtual gfx::NativeWindow native() const = 0;
-  /*!< For Backend::CreateWindowSurface(). */
+  virtual gfx::extension::NativeWindow native() const = 0;
+  /*!< For Backend::create_window_surface(). */
   virtual void set_target(BMessenger target) = 0;
   /*!< Where its events go from now on. */
   virtual void activate();
@@ -285,7 +285,8 @@ class NGUI_EXPORT PlatformWindow {
        thread, while is_accessibility_active(). Nothing by
        default. */
   virtual std::expected<void, Error> present(
-      const gfx::CpuPixels& pixels, std::span<const gfx::IntRect> dirty) = 0;
+      const gfx::extension::CpuPixels& pixels,
+      std::span<const gfx::IntRect> dirty) = 0;
   /*!< Shows the \a dirty device-pixel areas of \a pixels,
        a CPU surface of the window's size (the CPU
        presenter, specification 12). The pixels are copied

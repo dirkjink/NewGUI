@@ -68,7 +68,7 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   };
 
   // Then
-  EXPECT_EQ(control.Bounds().Height(), 20);
+  EXPECT_EQ(control.Bounds().height(), 20);
   EXPECT_EQ(control.Divider(), 99);
   EXPECT_EQ(control.TextView()->Frame(), (gfx::Rect{101, 2, 198, 18}));
   EXPECT_EQ(control.Text(), "abc");

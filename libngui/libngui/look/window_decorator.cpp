@@ -119,7 +119,7 @@ std::vector<WindowDecorator::ResizeArea> WindowDecorator::resize_areas() const {
 }
 
 gfx::RRect WindowDecorator::content_shape() const {
-  return {{0, 0, 0, 0}, gfx::Radii::Uniform(0)};
+  return {{0, 0, 0, 0}, gfx::Radii::uniform(0)};
 }
 
 bool WindowDecorator::set_tab_location(float /* offset*/) { return false; }

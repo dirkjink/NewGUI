@@ -88,8 +88,8 @@ constexpr Clock::Time kScrollInterval = 5ms;
 BRect ScreenBounds(const BView* menu) {
   const gfx::Rect bounds = menu->Bounds();
   const gfx::Point origin = menu->ConvertToScreen({bounds.x0, bounds.y0});
-  return BRect(origin.x, origin.y, origin.x + bounds.Width() - 1,
-               origin.y + bounds.Height() - 1);
+  return BRect(origin.x, origin.y, origin.x + bounds.width() - 1,
+               origin.y + bounds.height() - 1);
 }
 
 // The first character of \a bytes, as Haiku's BUnicodeChar::FromUTF8(), in
@@ -508,7 +508,7 @@ void MenuTracker::_Evaluate(bool buttonsChanged) {
     }
   } else {
     const gfx::Point local = fBar->ConvertFromScreen(fWhere);
-    const bool overBar = fBar->Bounds().Contains(local);
+    const bool overBar = fBar->Bounds().contains(local);
     if (fFieldBar) {
       item = fBar->ItemAt(0);
     } else {
@@ -556,7 +556,7 @@ void MenuTracker::_Evaluate(bool buttonsChanged) {
         // (Haiku: BPopUpMenu::_StartTrack())
         fClickEnd.reset();
         _SetSticky(true);
-      } else if (fExtraRect.has_value() && fExtraRect->Contains(fWhere)) {
+      } else if (fExtraRect.has_value() && fExtraRect->contains(fWhere)) {
         _SetSticky(true);
         fExtraRect.reset();
       } else {

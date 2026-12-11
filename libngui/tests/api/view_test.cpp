@@ -40,11 +40,11 @@ class Probe : public BView {
 
   void Draw(look::DrawContext& context) override {
     draws++;
-    context.canvas.FillRect({1, 1, 3, 3}, gfx::Paint{.color = {1, 0, 0, 1}});
+    context.canvas.fill_rect({1, 1, 3, 3}, gfx::Paint{.color = {1, 0, 0, 1}});
   }
 
   void DrawAfterChildren(look::DrawContext& context) override {
-    context.canvas.StrokeRect(Bounds(), gfx::Paint{.color = {0, 0, 1, 1}});
+    context.canvas.stroke_rect(Bounds(), gfx::Paint{.color = {0, 0, 1, 1}});
   }
 
   void FrameMoved(gfx::Point where) override {
@@ -63,7 +63,7 @@ class Probe : public BView {
 };
 
 struct Environment {
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   const DrawEnvironment environment{caps, look::Palette::get_default(), text,
                                     1};
@@ -444,9 +444,9 @@ TEST(ViewTest, HidingNestsAndHidesTheSubtree) {
   parent.Show();
   EXPECT_FALSE(child->IsHidden());
   child->Hide();
-  EXPECT_EQ(parent.RecordTree(environment.environment)->OpCount(), 1u);
+  EXPECT_EQ(parent.RecordTree(environment.environment)->op_count(), 1u);
   child->Show();
-  EXPECT_EQ(parent.RecordTree(environment.environment)->OpCount(), 2u);
+  EXPECT_EQ(parent.RecordTree(environment.environment)->op_count(), 2u);
 }
 
 TEST(ViewTest, RecordingFollowsSection11_4) {
@@ -483,7 +483,7 @@ TEST(ViewTest, RecordingFollowsSection11_4) {
   EXPECT_EQ(drawsBefore, 1);
   EXPECT_EQ(child->draws, 2);
   EXPECT_EQ(parent.draws, 1);
-  EXPECT_EQ(gfx::DumpText(*first),
+  EXPECT_EQ(gfx::dump_text(*first),
             "DisplayList bounds=[0 0 20 20] ops=3\n"
             "clip [0 0 20 20]\n"
             "DrawList offset=(0 0)\n"

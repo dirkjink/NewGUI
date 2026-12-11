@@ -118,7 +118,7 @@ class LongMenuWindow : public BWindow {
       }
     }
     (void)reply.AddFloat("value", menu->Bounds().y0);
-    (void)reply.AddFloat("visible", menu->Bounds().Height());
+    (void)reply.AddFloat("visible", menu->Bounds().height());
     (void)reply.AddFloat("last", menu->ItemAt(kItems - 1)->Frame().y1);
     if (BMenuItem* marked = menu->FindMarked()) {
       (void)reply.AddFloat("marked", marked->Frame().y0);

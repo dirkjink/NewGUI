@@ -26,7 +26,7 @@ using ngui::test::FixedTextSystem;
 template <typename Draw>
 std::string Recorded(Draw draw) {
   gfx::Canvas canvas({0, 0, 20, 20});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   look::DrawContext context = {canvas, caps, look::Palette::get_default(), text,
                                1};
@@ -34,7 +34,7 @@ std::string Recorded(Draw draw) {
     CompatView view(context);
     draw(view);
   }
-  return gfx::DumpText(*canvas.Finish());
+  return gfx::dump_text(*canvas.finish());
 }
 
 TEST(CompatViewTest, RectanglesAndLinesBecomeHalfOpen) {

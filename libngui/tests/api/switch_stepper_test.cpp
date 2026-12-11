@@ -122,7 +122,7 @@ void UseSizingLook(BWindow& window) {
 // \a view recorded with the current palette.
 void Record(BView& view) {
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   (void)view.RecordTree({caps, palette, text, 1});
 }
@@ -201,7 +201,7 @@ TEST(SwitchStepperTest, ALookWithoutASwitchDrawsASlider) {
   const StubLook look;
   const FixedTextSystem text;
   gfx::Canvas canvas({0, 0, 100, 40});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   look::DrawContext context{canvas, caps, palette, text, 1};
   gfx::Rect rect{0, 0, 40, 20};
@@ -334,16 +334,16 @@ TEST(SwitchStepperTest, TheLookSetsBoxesAndTheSlidersThumb) {
   // Then
   ASSERT_EQ(gSeen.boxes.size(), 2u);
   for (const gfx::Rect& box : gSeen.boxes) {
-    EXPECT_EQ(box.Width(), 14);
-    EXPECT_EQ(box.Height(), 14);
+    EXPECT_EQ(box.width(), 14);
+    EXPECT_EQ(box.height(), 14);
   }
-  EXPECT_EQ(atMinimum.Width(), 20);
-  EXPECT_EQ(atMinimum.Height(), 16);
+  EXPECT_EQ(atMinimum.width(), 20);
+  EXPECT_EQ(atMinimum.height(), 16);
   EXPECT_GE(atMinimum.x0, 0);
   EXPECT_LE(atMaximum.x1, 200);
   EXPECT_NEAR((atMinimum.y0 + atMinimum.y1) / 2, (bar.y0 + bar.y1) / 2, 0.5f);
-  EXPECT_EQ(uprightThumb.Width(), 16);
-  EXPECT_EQ(uprightThumb.Height(), 20);
+  EXPECT_EQ(uprightThumb.width(), 16);
+  EXPECT_EQ(uprightThumb.height(), 20);
   EXPECT_NEAR((uprightThumb.x0 + uprightThumb.x1) / 2,
               (uprightBar.x0 + uprightBar.x1) / 2, 0.5f);
 }

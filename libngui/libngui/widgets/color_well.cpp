@@ -55,9 +55,9 @@ int32 ToValue(const gfx::Color& color) {
 // BColorControl's \a value as an opaque color.
 gfx::Color FromValue(int32 value) {
   const auto bits = static_cast<std::uint32_t>(value);
-  return gfx::Color::FromRgba8(static_cast<std::uint8_t>(bits >> 24),
-                               static_cast<std::uint8_t>(bits >> 16),
-                               static_cast<std::uint8_t>(bits >> 8), 255);
+  return gfx::Color::from_rgba8(static_cast<std::uint8_t>(bits >> 24),
+                                static_cast<std::uint8_t>(bits >> 16),
+                                static_cast<std::uint8_t>(bits >> 8), 255);
 }
 
 }  // namespace
@@ -98,14 +98,14 @@ class BColorWell::PickerView : public BView {
 
   void Draw(look::DrawContext& context) override {
     const gfx::Rect bounds = Bounds();
-    context.canvas.FillRect(
+    context.canvas.fill_rect(
         bounds,
         {.color = context.palette.get(look::ColorRole::panel_background)});
     const gfx::Color edge =
         context.palette.get(look::ColorRole::control_border);
     // StrokeRect() strokes inside the bounds
-    context.canvas.StrokeRect(bounds,
-                              {.color = edge, .strokeWidth = kPickerBorder});
+    context.canvas.stroke_rect(bounds,
+                               {.color = edge, .stroke_width = kPickerBorder});
   }
 
   BColorControl* Control() const { return fControl; }
@@ -250,12 +250,12 @@ void BColorWell::KeyDown(std::string_view bytes) {
 }
 
 void BColorWell::MouseDown(gfx::Point where) {
-  const bool onWell = Bounds().Contains(where);
+  const bool onWell = Bounds().contains(where);
   if (fPicker != nullptr) {
     // a press in the picker is the picker's
     const gfx::Point screen = ConvertToScreen(where);
     const gfx::Rect picker = fPicker->Frame();
-    if (picker.Contains(screen)) {
+    if (picker.contains(screen)) {
       return;
     }
     ClosePicker();

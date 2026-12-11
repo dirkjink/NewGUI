@@ -238,9 +238,9 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
   EXPECT_FLOAT_EQ(spaced[2], (7.0f / 12 * 14 + 2.8f) / 14);
   EXPECT_EQ(edges, (std::vector<text::EdgeInfo>{{0, 0}, {0, 0}}));
   ASSERT_EQ(boxes.size(), 2u);
-  EXPECT_TRUE(boxes[1].IsEmpty());
+  EXPECT_TRUE(boxes[1].is_empty());
   ASSERT_EQ(shapes.size(), 2u);
-  EXPECT_TRUE(shapes[0]->Bounds().IsEmpty());
+  EXPECT_TRUE(shapes[0]->bounds().is_empty());
   EXPECT_EQ(has, (std::vector<bool>{true, true}));
   EXPECT_EQ(box, (gfx::Rect{0, -10.5f, 14, 3.5f}));
   EXPECT_EQ(widths, expectedWidths);

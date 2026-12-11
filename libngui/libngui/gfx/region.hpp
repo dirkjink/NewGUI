@@ -24,7 +24,7 @@ typedef struct {
   int32 top;    /*!< Top edge, inclusive. */
   int32 right;  /*!< Right edge, exclusive. */
   int32 bottom; /*!< Bottom edge, exclusive. */
-} clipping_rect;
+} ClippingRect;
 
 /*! An area made of axis-parallel rectangles in whole pixels: the clip region
     of the Canvas (specification 7). Ported from Haiku's BRegion, which in
@@ -37,7 +37,7 @@ typedef struct {
     same area. Hence the new name (rule K5).
 
     Differences from BRegion besides the rectangle model: the operations take
-    references instead of pointers, Contains(Point) rounds down instead of
+    references instead of pointers, contains(Point) rounds down instead of
     towards zero, and ScaleBy() and PrintToStream() are left out. As in Haiku
     a failed allocation leaves the region empty instead of throwing.
 */
@@ -64,50 +64,50 @@ class NGUI_EXPORT Region {
   bool operator==(const Region& other) const;
   /*!< Both cover the same area. */
 
-  void Set(const IntRect& rect);
+  void set(const IntRect& rect);
   /*!< Replaces the region by \a rect. */
-  void MoveFrom(Region& other);
+  void move_from(Region& other);
   /*!< Takes over the rectangles of \a other, which becomes
        empty. */
 
-  IntRect Frame() const;
+  IntRect frame() const;
   /*!< The bounding rectangle; `{0, 0, 0, 0}` if empty. */
-  IntRect RectAt(int32 index) const;
+  IntRect rect_at(int32 index) const;
   /*!< The rectangle at \a index in banded order; an empty
        rectangle if \a index is out of range. */
-  int32 CountRects() const;
+  int32 count_rects() const;
   /*!< The number of rectangles. */
-  bool IsEmpty() const;
+  bool is_empty() const;
   /*!< The region covers no pixel. */
 
-  bool Intersects(const IntRect& rect) const;
+  bool intersects(const IntRect& rect) const;
   /*!< At least one pixel of \a rect is in the region. */
-  bool Contains(Point point) const;
+  bool contains(Point point) const;
   /*!< The pixel containing \a point, `(floor(x), floor(y))`,
        is in the region. */
-  bool Contains(int32 x, int32 y) const;
+  bool contains(int32 x, int32 y) const;
   /*!< The pixel `(x, y)` is in the region. */
 
-  void OffsetBy(int32 x, int32 y);
+  void offset_by(int32 x, int32 y);
   /*!< Moves the region; the coordinates must not overflow. */
 
-  void MakeEmpty();
+  void make_empty();
   /*!< Removes all rectangles. */
 
-  void Include(const IntRect& rect);
+  void include(const IntRect& rect);
   /*!< Union with \a rect. */
-  void Include(const Region& region);
+  void include(const Region& region);
   /*!< Union with \a region. */
 
-  void Exclude(const IntRect& rect);
+  void exclude(const IntRect& rect);
   /*!< Difference: removes \a rect. */
-  void Exclude(const Region& region);
+  void exclude(const Region& region);
   /*!< Difference: removes \a region. */
 
-  void IntersectWith(const Region& region);
+  void intersect_with(const Region& region);
   /*!< Intersection with \a region. */
 
-  void ExclusiveInclude(const Region& region);
+  void exclusive_include(const Region& region);
   /*!< Symmetric difference with \a region. */
 
  private:
@@ -115,19 +115,19 @@ class NGUI_EXPORT Region {
   friend class Support;
 
  private:
-  Region(const clipping_rect& clipping);
+  Region(const ClippingRect& clipping);
 
-  void _AdoptRegionData(Region& region);
-  bool _SetSize(int32 newSize);
+  void adopt_region_data(Region& region);
+  bool set_size(int32 new_size);
 
-  static clipping_rect _ConvertToInternal(const IntRect& rect);
-  static IntRect _ConvertFromInternal(const clipping_rect& rect);
+  static ClippingRect convert_to_internal(const IntRect& rect);
+  static IntRect convert_from_internal(const ClippingRect& rect);
 
  private:
-  int32 fCount;
-  int32 fDataSize;
-  clipping_rect fBounds;
-  clipping_rect* fData;
+  int32 count_;
+  int32 data_size_;
+  ClippingRect bounds_;
+  ClippingRect* data_;
 };
 
 }  // namespace ngui::gfx

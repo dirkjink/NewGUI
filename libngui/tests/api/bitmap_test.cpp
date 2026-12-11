@@ -18,16 +18,17 @@ namespace {
 using namespace ngui;
 
 // The bytes of \a bitmap's first row, its first \a count bytes.
-std::vector<std::uint8_t> FirstBytes(const BBitmap& bitmap, std::size_t count) {
-  const std::span<const std::uint8_t> bits = bitmap.Bits();
+std::vector<std::uint8_t> FirstBytes(const gfx::Bitmap& bitmap,
+                                     std::size_t count) {
+  const std::span<const std::uint8_t> bits = bitmap.bits();
   return {bits.begin(), bits.begin() + static_cast<std::ptrdiff_t>(count)};
 }
 
 // A one pixel B_RGBA32 bitmap holding \a b, \a g, \a r, \a a.
-BBitmap OnePixel(std::uint8_t b, std::uint8_t g, std::uint8_t r,
-                 std::uint8_t a) {
-  BBitmap bitmap({0, 0, 1, 1}, BColorSpace::RGBA32);
-  const std::span<std::uint8_t> bits = bitmap.Bits();
+gfx::Bitmap OnePixel(std::uint8_t b, std::uint8_t g, std::uint8_t r,
+                     std::uint8_t a) {
+  gfx::Bitmap bitmap({0, 0, 1, 1}, gfx::ColorSpace::rgba32);
+  const std::span<std::uint8_t> bits = bitmap.bits();
   bits[0] = b;
   bits[1] = g;
   bits[2] = r;
@@ -43,48 +44,48 @@ TEST(BitmapTest, RowsArePaddedToFourBytes) {
   // Success criteria: Haiku's rows: the bytes the pixels need (20, 15, 10,
   // 5, 2) padded to four (20, 16, 12, 8, 4), all pixels zero. Bounds are
   // rounded up to whole pixels (11 wide) and keep their origin. A larger
-  // row length given is used. The others fail InitCheck() with
+  // row length given is used. The others fail init_check() with
   // InvalidArgument and have no bits.
   // Why it matters: Code that fills bitmaps row by row relies on Haiku's
   // row lengths.
   //
   // Given / When
-  const BBitmap rgb32({0, 0, 5, 3}, BColorSpace::RGB32);
-  const BBitmap rgb24({0, 0, 5, 3}, BColorSpace::RGB24);
-  const BBitmap rgb16({0, 0, 5, 3}, BColorSpace::RGB16);
-  const BBitmap gray8({0, 0, 5, 3}, BColorSpace::Gray8);
-  const BBitmap gray1({0, 0, 9, 3}, BColorSpace::Gray1);
-  const BBitmap rounded({5, 5, 15.2f, 8}, BColorSpace::RGBA32);
-  const BBitmap wide({0, 0, 5, 3}, BColorSpace::RGB32, 100);
-  const BBitmap empty({0, 0, 0, 3}, BColorSpace::RGB32);
-  const BBitmap none({0, 0, 5, 3}, BColorSpace::NoColorSpace);
-  const BBitmap narrow({0, 0, 5, 3}, BColorSpace::RGB32, 19);
-  const BBitmap huge({0, 0, 100000, 100000}, BColorSpace::RGB32);
+  const gfx::Bitmap rgb32({0, 0, 5, 3}, gfx::ColorSpace::rgb32);
+  const gfx::Bitmap rgb24({0, 0, 5, 3}, gfx::ColorSpace::rgb24);
+  const gfx::Bitmap rgb16({0, 0, 5, 3}, gfx::ColorSpace::rgb16);
+  const gfx::Bitmap gray8({0, 0, 5, 3}, gfx::ColorSpace::gray8);
+  const gfx::Bitmap gray1({0, 0, 9, 3}, gfx::ColorSpace::gray1);
+  const gfx::Bitmap rounded({5, 5, 15.2f, 8}, gfx::ColorSpace::rgba32);
+  const gfx::Bitmap wide({0, 0, 5, 3}, gfx::ColorSpace::rgb32, 100);
+  const gfx::Bitmap empty({0, 0, 0, 3}, gfx::ColorSpace::rgb32);
+  const gfx::Bitmap none({0, 0, 5, 3}, gfx::ColorSpace::no_color_space);
+  const gfx::Bitmap narrow({0, 0, 5, 3}, gfx::ColorSpace::rgb32, 19);
+  const gfx::Bitmap huge({0, 0, 100000, 100000}, gfx::ColorSpace::rgb32);
 
   // Then
-  EXPECT_TRUE(rgb32.IsValid());
-  EXPECT_EQ(rgb32.BytesPerRow(), 20);
-  EXPECT_EQ(rgb24.BytesPerRow(), 16);
-  EXPECT_EQ(rgb16.BytesPerRow(), 12);
-  EXPECT_EQ(gray8.BytesPerRow(), 8);
-  EXPECT_EQ(gray1.BytesPerRow(), 4);
-  EXPECT_EQ(rgb24.BitsLength(), 48u);
-  EXPECT_EQ(rgb24.ColorSpace(), BColorSpace::RGB24);
+  EXPECT_TRUE(rgb32.is_valid());
+  EXPECT_EQ(rgb32.bytes_per_row(), 20);
+  EXPECT_EQ(rgb24.bytes_per_row(), 16);
+  EXPECT_EQ(rgb16.bytes_per_row(), 12);
+  EXPECT_EQ(gray8.bytes_per_row(), 8);
+  EXPECT_EQ(gray1.bytes_per_row(), 4);
+  EXPECT_EQ(rgb24.bits_length(), 48u);
+  EXPECT_EQ(rgb24.color_space(), gfx::ColorSpace::rgb24);
   bool zeros = true;
-  for (std::uint8_t byte : rgb24.Bits()) {
+  for (std::uint8_t byte : rgb24.bits()) {
     zeros = zeros && byte == 0;
   }
   EXPECT_TRUE(zeros);
-  EXPECT_EQ(rounded.Bounds(), (gfx::Rect{5, 5, 16, 8}));
-  EXPECT_EQ(rounded.BytesPerRow(), 44);
-  EXPECT_EQ(wide.BytesPerRow(), 100);
-  EXPECT_EQ(wide.BitsLength(), 300u);
-  for (const BBitmap* bad : {&empty, &none, &narrow, &huge}) {
-    EXPECT_FALSE(bad->IsValid());
-    ASSERT_FALSE(bad->InitCheck().has_value());
-    EXPECT_EQ(bad->InitCheck().error().code, ErrorCode::InvalidArgument);
-    EXPECT_EQ(bad->BitsLength(), 0u);
-    EXPECT_EQ(bad->Image(), 0u);
+  EXPECT_EQ(rounded.bounds(), (gfx::Rect{5, 5, 16, 8}));
+  EXPECT_EQ(rounded.bytes_per_row(), 44);
+  EXPECT_EQ(wide.bytes_per_row(), 100);
+  EXPECT_EQ(wide.bits_length(), 300u);
+  for (const gfx::Bitmap* bad : {&empty, &none, &narrow, &huge}) {
+    EXPECT_FALSE(bad->is_valid());
+    ASSERT_FALSE(bad->init_check().has_value());
+    EXPECT_EQ(bad->init_check().error().code, ErrorCode::InvalidArgument);
+    EXPECT_EQ(bad->bits_length(), 0u);
+    EXPECT_EQ(bad->image(), 0u);
   }
 }
 
@@ -92,44 +93,45 @@ TEST(BitmapTest, ColorSpacesConvertAsHaikus) {
   // What is tested: The B_RGBA32 pixel R 0xff, G 0x80, B 0x10, A 0x40
   // imported into a one pixel bitmap of every color space; A 0x80 into
   // B_RGBA15; the results imported back into B_RGBA32.
-  // Success criteria: Haiku's layouts, in memory: RGB32 10 80 ff ff (the
+  // Success criteria: Haiku's layouts, in memory: rgb32 10 80 ff ff (the
   // unused byte opaque), RGBA32_BIG 40 ff 80 10, RGB32_BIG ff ff 80 10,
-  // RGB24 10 80 ff, RGB24_BIG ff 80 10, RGB16 0xfc02 (5, 6, 5 top bits),
-  // RGB16_BIG swapped, RGB15 and RGBA15 0x7e02 (alpha bit 0 for 0x40, set
+  // rgb24 10 80 ff, RGB24_BIG ff 80 10, rgb16 0xfc02 (5, 6, 5 top bits),
+  // RGB16_BIG swapped, rgb15 and rgba15 0x7e02 (alpha bit 0 for 0x40, set
   // for 0x80), GRAY8 (308 R + 600 G + 116 B) / 1024 = 153, GRAY1 a clear
-  // bit (bright). Back: the components keep their top bits (RGB16 red
+  // bit (bright). Back: the components keep their top bits (rgb16 red
   // 0xf8, not 0xfc: NewGUI takes no bits of green), the brightness is
   // gray, GRAY1 white, one alpha bit 0 or 0xff, no alpha opaque.
-  // Why it matters: Images come in all of Haiku's formats; ImportBits()
+  // Why it matters: Images come in all of Haiku's formats; import_bits()
   // must give the same pixels as Haiku.
   //
   // Given
-  const BBitmap source = OnePixel(0x10, 0x80, 0xff, 0x40);
-  const auto convert = [&](const BBitmap& from, BColorSpace space) {
-    BBitmap to({0, 0, 1, 1}, space);
-    EXPECT_TRUE(to.ImportBits(from).has_value());
+  const gfx::Bitmap source = OnePixel(0x10, 0x80, 0xff, 0x40);
+  const auto convert = [&](const gfx::Bitmap& from, gfx::ColorSpace space) {
+    gfx::Bitmap to({0, 0, 1, 1}, space);
+    EXPECT_TRUE(to.import_bits(from).has_value());
     return to;
   };
-  const auto back = [&](const BBitmap& from) {
-    return FirstBytes(convert(from, BColorSpace::RGBA32), 4);
+  const auto back = [&](const gfx::Bitmap& from) {
+    return FirstBytes(convert(from, gfx::ColorSpace::rgba32), 4);
   };
   using Bytes = std::vector<std::uint8_t>;
 
   // When
-  const BBitmap rgb32 = convert(source, BColorSpace::RGB32);
-  const BBitmap rgba32Big = convert(source, BColorSpace::RGBA32Big);
-  const BBitmap rgb32Big = convert(source, BColorSpace::RGB32Big);
-  const BBitmap rgb24 = convert(source, BColorSpace::RGB24);
-  const BBitmap rgb24Big = convert(source, BColorSpace::RGB24Big);
-  const BBitmap rgb16 = convert(source, BColorSpace::RGB16);
-  const BBitmap rgb16Big = convert(source, BColorSpace::RGB16Big);
-  const BBitmap rgb15 = convert(source, BColorSpace::RGB15);
-  const BBitmap rgba15 = convert(source, BColorSpace::RGBA15);
-  const BBitmap rgba15Opaque =
-      convert(OnePixel(0x10, 0x80, 0xff, 0x80), BColorSpace::RGBA15);
-  const BBitmap gray8 = convert(source, BColorSpace::Gray8);
-  const BBitmap gray1 = convert(source, BColorSpace::Gray1);
-  const BBitmap black = convert(OnePixel(0, 0, 0, 0xff), BColorSpace::Gray1);
+  const gfx::Bitmap rgb32 = convert(source, gfx::ColorSpace::rgb32);
+  const gfx::Bitmap rgba32Big = convert(source, gfx::ColorSpace::rgba32_big);
+  const gfx::Bitmap rgb32Big = convert(source, gfx::ColorSpace::rgb32_big);
+  const gfx::Bitmap rgb24 = convert(source, gfx::ColorSpace::rgb24);
+  const gfx::Bitmap rgb24Big = convert(source, gfx::ColorSpace::rgb24_big);
+  const gfx::Bitmap rgb16 = convert(source, gfx::ColorSpace::rgb16);
+  const gfx::Bitmap rgb16Big = convert(source, gfx::ColorSpace::rgb16_big);
+  const gfx::Bitmap rgb15 = convert(source, gfx::ColorSpace::rgb15);
+  const gfx::Bitmap rgba15 = convert(source, gfx::ColorSpace::rgba15);
+  const gfx::Bitmap rgba15Opaque =
+      convert(OnePixel(0x10, 0x80, 0xff, 0x80), gfx::ColorSpace::rgba15);
+  const gfx::Bitmap gray8 = convert(source, gfx::ColorSpace::gray8);
+  const gfx::Bitmap gray1 = convert(source, gfx::ColorSpace::gray1);
+  const gfx::Bitmap black =
+      convert(OnePixel(0, 0, 0, 0xff), gfx::ColorSpace::gray1);
 
   // Then
   EXPECT_EQ(FirstBytes(rgb32, 4), (Bytes{0x10, 0x80, 0xff, 0xff}));
@@ -161,7 +163,7 @@ TEST(BitmapTest, ColorSpacesConvertAsHaikus) {
 TEST(BitmapTest, PartsAreImportedAndClipped) {
   // What is tested: Into a 4 × 3 B_GRAY8 bitmap: a 2 × 2 part of a 3 × 3
   // source from (1, 1) to (2, 0); the source at (-1, 0) to (3, 2), partly
-  // outside both; raw rows with kAnyBytesPerRow and an offset of 4; data
+  // outside both; raw rows with any_bytes_per_row and an offset of 4; data
   // shorter than the bitmap; a bitmap of other bounds; bad arguments.
   // Success criteria: The part lands at (2, 0) .. (3, 1), the rest stays.
   // The parts outside either are clipped, so (−1, 0) starts the source
@@ -172,18 +174,18 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
   // every write inside the bitmap.
   //
   // Given
-  BBitmap source({0, 0, 3, 3}, BColorSpace::Gray8);
+  gfx::Bitmap source({0, 0, 3, 3}, gfx::ColorSpace::gray8);
   for (int32 y = 0; y < 3; y++) {
     for (int32 x = 0; x < 3; x++) {
       // The index fits in int32.
       // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-      source.Bits()[static_cast<std::size_t>(y * 4 + x)] =
+      source.bits()[static_cast<std::size_t>(y * 4 + x)] =
           static_cast<std::uint8_t>(10 * (y + 1) + x);
     }
   }
-  BBitmap target({0, 0, 4, 3}, BColorSpace::Gray8);
+  gfx::Bitmap target({0, 0, 4, 3}, gfx::ColorSpace::gray8);
   const auto row = [&](int32 y) {
-    const std::span<const std::uint8_t> bits = target.Bits();
+    const std::span<const std::uint8_t> bits = target.bits();
     // Offsets fit in int32.
     // NOLINTBEGIN(bugprone-implicit-widening-of-multiplication-result)
     return std::vector<std::uint8_t>(bits.begin() + y * 4,
@@ -193,38 +195,42 @@ TEST(BitmapTest, PartsAreImportedAndClipped) {
   using Bytes = std::vector<std::uint8_t>;
 
   // When / Then
-  ASSERT_TRUE(target.ImportBits(source, {1, 1}, {2, 0}, {2, 2}).has_value());
+  ASSERT_TRUE(target.import_bits(source, {1, 1}, {2, 0}, {2, 2}).has_value());
   EXPECT_EQ(row(0), (Bytes{0, 0, 21, 22}));
   EXPECT_EQ(row(1), (Bytes{0, 0, 31, 32}));
   EXPECT_EQ(row(2), (Bytes{0, 0, 0, 0}));
-  ASSERT_TRUE(target.ImportBits(source, {-1, 0}, {3, 2}, {3, 3}).has_value());
+  ASSERT_TRUE(target.import_bits(source, {-1, 0}, {3, 2}, {3, 3}).has_value());
   EXPECT_EQ(row(2), (Bytes{0, 0, 0, 0}));
-  ASSERT_TRUE(target.ImportBits(source, {0, 0}, {-1, 2}, {3, 1}).has_value());
+  ASSERT_TRUE(target.import_bits(source, {0, 0}, {-1, 2}, {3, 1}).has_value());
   EXPECT_EQ(row(2), (Bytes{11, 12, 0, 0}));
   const std::vector<std::uint8_t> raw = {1, 2, 3, 4, 5, 6, 7, 8};
-  ASSERT_TRUE(target.ImportBits(raw, kAnyBytesPerRow, 4, BColorSpace::Gray8)
-                  .has_value());
+  ASSERT_TRUE(
+      target.import_bits(raw, gfx::any_bytes_per_row, 4, gfx::ColorSpace::gray8)
+          .has_value());
   EXPECT_EQ(row(0), (Bytes{0, 0, 21, 22}));
   EXPECT_EQ(row(1), (Bytes{1, 2, 3, 4}));
   EXPECT_EQ(row(2), (Bytes{5, 6, 7, 8}));
   const std::vector<std::uint8_t> shortData = {9, 9};
   ASSERT_TRUE(
-      target.ImportBits(shortData, 4, 0, BColorSpace::Gray8).has_value());
+      target.import_bits(shortData, 4, 0, gfx::ColorSpace::gray8).has_value());
   EXPECT_EQ(row(0), (Bytes{9, 9, 21, 22}));
 
-  const BBitmap other({0, 0, 3, 3}, BColorSpace::Gray8);
-  EXPECT_FALSE(target.ImportBits(other).has_value());
-  EXPECT_FALSE(target.ImportBits(raw, -2, 0, BColorSpace::Gray8).has_value());
-  EXPECT_FALSE(target.ImportBits(raw, 4, 13, BColorSpace::Gray8).has_value());
+  const gfx::Bitmap other({0, 0, 3, 3}, gfx::ColorSpace::gray8);
+  EXPECT_FALSE(target.import_bits(other).has_value());
   EXPECT_FALSE(
-      target.ImportBits(raw, 4, BColorSpace::Gray8, {0, 0}, {0, 0}, {-1, 1})
+      target.import_bits(raw, -2, 0, gfx::ColorSpace::gray8).has_value());
+  EXPECT_FALSE(
+      target.import_bits(raw, 4, 13, gfx::ColorSpace::gray8).has_value());
+  EXPECT_FALSE(
+      target
+          .import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0}, {0, 0}, {-1, 1})
           .has_value());
-  EXPECT_FALSE(
-      target.ImportBits(raw, 4, 0, BColorSpace::NoColorSpace).has_value());
+  EXPECT_FALSE(target.import_bits(raw, 4, 0, gfx::ColorSpace::no_color_space)
+                   .has_value());
 }
 
 TEST(BitmapTest, SizesBeyondInt32AreRefused) {
-  // What is tested: ImportBits() with a part of 2^31 × 1 and of 1 × 2^31
+  // What is tested: import_bits() with a part of 2^31 × 1 and of 1 × 2^31
   // pixels, and of 2^31 − 128 × 1 (the float below 2^31).
   // Success criteria: 2^31 is InvalidArgument as "bad size"; the size just
   // below is clipped to the bitmap and succeeds.
@@ -232,16 +238,16 @@ TEST(BitmapTest, SizesBeyondInt32AreRefused) {
   // 2^31 through to a cast to int32, which is undefined.
   //
   // Given
-  BBitmap target({0, 0, 4, 3}, BColorSpace::Gray8);
+  gfx::Bitmap target({0, 0, 4, 3}, gfx::ColorSpace::gray8);
   const std::vector<std::uint8_t> raw(12, 7);
 
   // When
-  const auto wide = target.ImportBits(raw, 4, BColorSpace::Gray8, {0, 0},
-                                      {0, 0}, {2147483648.0f, 1});
-  const auto tall = target.ImportBits(raw, 4, BColorSpace::Gray8, {0, 0},
-                                      {0, 0}, {1, 2147483648.0f});
-  const auto below = target.ImportBits(raw, 4, BColorSpace::Gray8, {0, 0},
-                                       {0, 0}, {2147483520.0f, 1});
+  const auto wide = target.import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0},
+                                       {0, 0}, {2147483648.0f, 1});
+  const auto tall = target.import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0},
+                                       {0, 0}, {1, 2147483648.0f});
+  const auto below = target.import_bits(raw, 4, gfx::ColorSpace::gray8, {0, 0},
+                                        {0, 0}, {2147483520.0f, 1});
 
   // Then
   ASSERT_FALSE(wide.has_value());
@@ -253,7 +259,7 @@ TEST(BitmapTest, SizesBeyondInt32AreRefused) {
 }
 
 TEST(BitmapTest, RowsFarPastTheDataImportNothing) {
-  // What is tested: ImportBits() of 16 bytes as B_RGBA32 rows of
+  // What is tested: import_bits() of 16 bytes as B_RGBA32 rows of
   // 2^31 − 1 bytes, from (2^28 − 32, 2^30) to (−28, 0), into a 4 × 1
   // bitmap. The start of that row, 2^30 rows on, is 2^64 − 128 bits: it
   // overflows 64 bits to 16 bytes before the data.
@@ -265,13 +271,13 @@ TEST(BitmapTest, RowsFarPastTheDataImportNothing) {
   // bitmap.
   //
   // Given
-  BBitmap target({0, 0, 4, 1}, BColorSpace::RGBA32);
+  gfx::Bitmap target({0, 0, 4, 1}, gfx::ColorSpace::rgba32);
   const std::vector<std::uint8_t> data(16, 7);
 
   // When
   const auto imported =
-      target.ImportBits(data, 2147483647, BColorSpace::RGBA32,
-                        {268435424.0f, 1073741824.0f}, {-28, 0}, {4, 1});
+      target.import_bits(data, 2147483647, gfx::ColorSpace::rgba32,
+                         {268435424.0f, 1073741824.0f}, {-28, 0}, {4, 1});
 
   // Then
   EXPECT_TRUE(imported.has_value());
@@ -279,7 +285,7 @@ TEST(BitmapTest, RowsFarPastTheDataImportNothing) {
 }
 
 TEST(BitmapTest, PixelCountsAreExactAwayFromTheOrigin) {
-  // What is tested: PixelWidth() and PixelHeight() of a bitmap with
+  // What is tested: pixel_width() and pixel_height() of a bitmap with
   // bounds {4048.1877, 0.5, 4219.6436, 10}, of one at 0, 0 and of an
   // invalid one.
   // Success criteria: 172 × 10 pixels (the size rounded up), although
@@ -290,20 +296,21 @@ TEST(BitmapTest, PixelCountsAreExactAwayFromTheOrigin) {
   // counts the bitmap was made with are exact.
   //
   // Given
-  const BBitmap away({4048.1877f, 0.5f, 4219.6436f, 10}, BColorSpace::RGBA32);
-  const BBitmap plain({0, 0, 3, 2}, BColorSpace::Gray8);
-  const BBitmap invalid({0, 0, -1, -1}, BColorSpace::RGBA32);
+  const gfx::Bitmap away({4048.1877f, 0.5f, 4219.6436f, 10},
+                         gfx::ColorSpace::rgba32);
+  const gfx::Bitmap plain({0, 0, 3, 2}, gfx::ColorSpace::gray8);
+  const gfx::Bitmap invalid({0, 0, -1, -1}, gfx::ColorSpace::rgba32);
 
   // When / Then
-  EXPECT_LT(away.Bounds().Width(), 172.0f);
-  EXPECT_EQ(away.PixelWidth(), 172);
-  EXPECT_EQ(away.PixelHeight(), 10);
-  EXPECT_EQ(away.BitsLength(),
-            static_cast<std::size_t>(away.BytesPerRow()) * 10);
-  EXPECT_EQ(plain.PixelWidth(), 3);
-  EXPECT_EQ(plain.PixelHeight(), 2);
-  EXPECT_EQ(invalid.PixelWidth(), 0);
-  EXPECT_EQ(invalid.PixelHeight(), 0);
+  EXPECT_LT(away.bounds().width(), 172.0f);
+  EXPECT_EQ(away.pixel_width(), 172);
+  EXPECT_EQ(away.pixel_height(), 10);
+  EXPECT_EQ(away.bits_length(),
+            static_cast<std::size_t>(away.bytes_per_row()) * 10);
+  EXPECT_EQ(plain.pixel_width(), 3);
+  EXPECT_EQ(plain.pixel_height(), 2);
+  EXPECT_EQ(invalid.pixel_width(), 0);
+  EXPECT_EQ(invalid.pixel_height(), 0);
 }
 
 TEST(BitmapTest, TheImageFollowsThePixels) {
@@ -317,30 +324,30 @@ TEST(BitmapTest, TheImageFollowsThePixels) {
   // must neither leak nor show old pixels.
   //
   // Given
-  gfx::ImageRegistry& registry = gfx::ImageRegistry::Default();
+  gfx::ImageRegistry& registry = gfx::ImageRegistry::get_default();
   gfx::ImageHandle last = 0;
   gfx::ImageHandle copied = 0;
 
   // When / Then
   {
-    BBitmap bitmap({0, 0, 3, 2}, BColorSpace::RGB32);
-    const gfx::ImageHandle first = bitmap.Image();
+    gfx::Bitmap bitmap({0, 0, 3, 2}, gfx::ColorSpace::rgb32);
+    const gfx::ImageHandle first = bitmap.image();
     ASSERT_NE(first, 0u);
-    EXPECT_EQ(bitmap.Image(), first);
-    EXPECT_EQ(registry.ReferenceCount(first), 1u);
-    EXPECT_EQ(registry.PixelSize(first), (gfx::Size{3, 2}));
-    bitmap.Bits()[0] = 0xff;
-    EXPECT_EQ(registry.ReferenceCount(first), 0u);
-    last = bitmap.Image();
+    EXPECT_EQ(bitmap.image(), first);
+    EXPECT_EQ(registry.reference_count(first), 1u);
+    EXPECT_EQ(registry.pixel_size(first), (gfx::Size{3, 2}));
+    bitmap.bits()[0] = 0xff;
+    EXPECT_EQ(registry.reference_count(first), 0u);
+    last = bitmap.image();
     EXPECT_NE(last, first);
-    const BBitmap copy(bitmap);
-    EXPECT_EQ(copy.Bits()[0], 0xff);
-    copied = copy.Image();
+    const gfx::Bitmap copy(bitmap);
+    EXPECT_EQ(copy.bits()[0], 0xff);
+    copied = copy.image();
     EXPECT_NE(copied, last);
-    EXPECT_EQ(registry.ReferenceCount(copied), 1u);
+    EXPECT_EQ(registry.reference_count(copied), 1u);
   }
-  EXPECT_EQ(registry.ReferenceCount(last), 0u);
-  EXPECT_EQ(registry.ReferenceCount(copied), 0u);
+  EXPECT_EQ(registry.reference_count(last), 0u);
+  EXPECT_EQ(registry.reference_count(copied), 0u);
 }
 
 }  // namespace

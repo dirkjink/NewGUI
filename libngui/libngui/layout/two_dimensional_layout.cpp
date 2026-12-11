@@ -340,7 +340,7 @@ void TwoDimensionalLayout::do_layout() {
 
     // layout the horizontal/vertical elements
     const gfx::Rect area = layout_area();
-    gfx::Size size = subtract_insets({area.Width(), area.Height()});
+    gfx::Size size = subtract_insets({area.width(), area.height()});
 
     local_layouter_->layout(size);
 

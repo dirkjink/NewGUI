@@ -128,7 +128,7 @@ const Palette& Palette::get_default() {
     Palette palette;
     for (std::size_t i = 0; i < color_role_count; i++) {
       const auto& c = default_colors[i];
-      palette.colors_[i] = gfx::Color::FromRgba8(c[0], c[1], c[2], c[3]);
+      palette.colors_[i] = gfx::Color::from_rgba8(c[0], c[1], c[2], c[3]);
     }
     return palette;
   }();
@@ -140,7 +140,7 @@ const Palette& Palette::dark() {
     Palette palette;
     for (std::size_t i = 0; i < color_role_count; i++) {
       const auto& c = dark_colors[i];
-      palette.colors_[i] = gfx::Color::FromRgba8(c[0], c[1], c[2], c[3]);
+      palette.colors_[i] = gfx::Color::from_rgba8(c[0], c[1], c[2], c[3]);
     }
     return palette;
   }();
@@ -208,13 +208,13 @@ Palette Palette::with_accent(const gfx::Color& accent) const {
   const std::uint8_t blue = to_byte(keyboard_nav.b);
   if (blue >= std::max(red, green)) {
     result.set(ColorRole::keyboard_navigation,
-               gfx::Color::FromRgba8(0, 0, blue, 255));
+               gfx::Color::from_rgba8(0, 0, blue, 255));
   } else if (red >= std::max(green, blue)) {
     result.set(ColorRole::keyboard_navigation,
-               gfx::Color::FromRgba8(red, 0, 0, 255));
+               gfx::Color::from_rgba8(red, 0, 0, 255));
   } else {
     result.set(ColorRole::keyboard_navigation,
-               gfx::Color::FromRgba8(0, green, 0, 255));
+               gfx::Color::from_rgba8(0, green, 0, 255));
   }
   return result;
 }
@@ -239,8 +239,8 @@ gfx::Color tint_color(const gfx::Color& color, float tint) {
         value < 0.0f ? 0.0f : (value > 255.0f ? 255.0f : value);
     return static_cast<std::uint8_t>(clamped);
   };
-  return gfx::Color::FromRgba8(tinted(color.r), tinted(color.g),
-                               tinted(color.b), to_byte(color.a));
+  return gfx::Color::from_rgba8(tinted(color.r), tinted(color.g),
+                                tinted(color.b), to_byte(color.a));
 }
 
 }  // namespace ngui::look

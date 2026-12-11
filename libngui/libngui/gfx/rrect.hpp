@@ -19,7 +19,7 @@ struct NGUI_EXPORT Radii {
   float br; /*!< Bottom right. */
   float bl; /*!< Bottom left. */
 
-  static constexpr Radii Uniform(float radius);
+  static constexpr Radii uniform(float radius);
   /*!< The same \a radius at all four corners. */
 
   constexpr bool operator==(const Radii& other) const = default;
@@ -28,7 +28,7 @@ struct NGUI_EXPORT Radii {
 
 /*! A rectangle with rounded corners (specification 5).
 
-    The radii as given may not fit the rectangle; Normalized() returns the
+    The radii as given may not fit the rectangle; normalized() returns the
     radii that are actually drawn. Every drawing operation normalizes.
 
     An aggregate and trivially copyable, as the DisplayList requires:
@@ -41,7 +41,7 @@ struct NGUI_EXPORT RRect {
   constexpr bool operator==(const RRect& other) const = default;
   /*!< Exact comparison of rectangle and radii. */
 
-  [[nodiscard]] RRect Normalized() const;
+  [[nodiscard]] RRect normalized() const;
   /*!< The radii made to fit, in this order: a negative, NaN
        or infinite radius becomes 0 (as in Skia), an empty
        rectangle has no radii; if two adjacent radii add up to
@@ -50,7 +50,7 @@ struct NGUI_EXPORT RRect {
        limited to `min(width, height) / 2`. */
 };
 
-constexpr Radii Radii::Uniform(float radius) {
+constexpr Radii Radii::uniform(float radius) {
   return {radius, radius, radius, radius};
 }
 

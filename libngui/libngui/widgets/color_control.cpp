@@ -141,7 +141,7 @@ Rgb ToRgb(const gfx::Color& color) {
 }
 
 gfx::Color ToColor(const Rgb& rgb) {
-  return gfx::Color::FromRgba8(rgb[0], rgb[1], rgb[2]);
+  return gfx::Color::from_rgba8(rgb[0], rgb[1], rgb[2]);
 }
 
 Rgb FromValue(int32 value) {
@@ -267,9 +267,9 @@ void BColorControl::_InitData(BColorControlLayout layout, float size) {
   };
 
   fRedText = field("_red", red);
-  textRect.OffsetBy(0, _TextRectOffset());
+  textRect.offset_by(0, _TextRectOffset());
   fGreenText = field("_green", green);
-  textRect.OffsetBy(0, _TextRectOffset());
+  textRect.offset_by(0, _TextRectOffset());
   fBlueText = field("_blue", blue);
 
   // NewGUI: the labels draw in the panel text color already
@@ -281,7 +281,7 @@ void BColorControl::_LayoutView() {
   // NewGUI: Haiku's inclusive right and bottom edge, plus one
   fPaletteFrame = {0, 0, static_cast<float>(fColumns) * fCellSize + 1,
                    static_cast<float>(fRows) * fCellSize + 1};
-  fPaletteFrame.OffsetBy(kBevelSpacing, kBevelSpacing);
+  fPaletteFrame.offset_by(kBevelSpacing, kBevelSpacing);
   if (!fPaletteMode) {
     // Reduce the inner space by 1 pixel so that the frame
     // is exactly rows * cellsize pixels in height
@@ -292,7 +292,7 @@ void BColorControl::_LayoutView() {
   float offset = _TextRectOffset();
   float y = 0;
   // Haiku's inclusive heights: one less
-  const float textHeight = fRedText->Frame().Height() - 1;
+  const float textHeight = fRedText->Frame().height() - 1;
   if (rampHeight > textHeight) {
     // there is enough room to fit kRampCount labels,
     // shift text controls down by one ramp
@@ -434,11 +434,11 @@ void BColorControl::_DrawColorArea(look::DrawContext& context) {
     const gfx::Paint grid{.color = enabled ? darken1 : base};
     for (int xi = 0; xi < fColumns + 1; xi++) {
       const float x = fPaletteFrame.x0 + static_cast<float>(xi) * fCellSize;
-      canvas.FillRect({x, fPaletteFrame.y0, x + 1, fPaletteFrame.y1}, grid);
+      canvas.fill_rect({x, fPaletteFrame.y0, x + 1, fPaletteFrame.y1}, grid);
     }
     for (int yi = 0; yi < fRows + 1; yi++) {
       const float y = fPaletteFrame.y0 + static_cast<float>(yi) * fCellSize;
-      canvas.FillRect({fPaletteFrame.x0, y, fPaletteFrame.x1, y + 1}, grid);
+      canvas.fill_rect({fPaletteFrame.x0, y, fPaletteFrame.x1, y + 1}, grid);
     }
 
     // colors
@@ -451,7 +451,7 @@ void BColorControl::_DrawColorArea(look::DrawContext& context) {
         // NOLINTEND(bugprone-misplaced-widening-cast)
         const float x = fPaletteFrame.x0 + static_cast<float>(col) * fCellSize;
         const float y = fPaletteFrame.y0 + static_cast<float>(row) * fCellSize;
-        canvas.FillRect(
+        canvas.fill_rect(
             {x + 1, y + 1, x + fCellSize, y + fCellSize},
             gfx::Paint{.color = ToColor(kSystemPalette[colorIndex])});
       }
@@ -483,9 +483,9 @@ void BColorControl::_DrawSelectors(look::DrawContext& context) {
 
   if (fPaletteMode) {
     if (fSelectedPaletteColorIndex != -1) {
-      canvas.StrokeRect(_PaletteSelectorFrame(static_cast<std::uint8_t>(
-                            fSelectedPaletteColorIndex)),
-                        gfx::Paint{.color = lightenmax});
+      canvas.stroke_rect(_PaletteSelectorFrame(static_cast<std::uint8_t>(
+                             fSelectedPaletteColorIndex)),
+                         gfx::Paint{.color = lightenmax});
     }
   } else {
     const Rgb color = FromValue(Value());
@@ -495,9 +495,9 @@ void BColorControl::_DrawSelectors(look::DrawContext& context) {
     const auto ring = [&canvas](gfx::Point center, float radius, float pen,
                                 const gfx::Color& c) {
       const gfx::Point middle{center.x + 0.5f, center.y + 0.5f};
-      canvas.StrokeArc({middle.x - radius, middle.y - radius, middle.x + radius,
-                        middle.y + radius},
-                       0, 360, gfx::Paint{.color = c, .strokeWidth = pen});
+      canvas.stroke_arc({middle.x - radius, middle.y - radius,
+                         middle.x + radius, middle.y + radius},
+                        0, 360, gfx::Paint{.color = c, .stroke_width = pen});
     };
 
     for (int i = 1; i < 4; i++) {
@@ -516,7 +516,7 @@ void BColorControl::_DrawSelectors(look::DrawContext& context) {
 void BColorControl::_DrawColorRamp(look::DrawContext& context, gfx::Rect rect,
                                    const Rgb& baseColor, const Rgb& compColor) {
   // NewGUI: one column per pixel of the half-open rectangle
-  const float width = rect.Width();
+  const float width = rect.width();
   Rgb color = FromValue(Value());
 
   for (float i = 0; i < width; i++) {
@@ -534,8 +534,8 @@ void BColorControl::_DrawColorRamp(look::DrawContext& context, gfx::Rect rect,
       color[2] = shade(compColor[2]);
     }
 
-    context.canvas.FillRect({rect.x0 + i, rect.y0, rect.x0 + i + 1, rect.y1},
-                            gfx::Paint{.color = ToColor(color)});
+    context.canvas.fill_rect({rect.x0 + i, rect.y0, rect.x0 + i + 1, rect.y1},
+                             gfx::Paint{.color = ToColor(color)});
   }
 }
 
@@ -546,13 +546,13 @@ gfx::Point BColorControl::_SelectorPosition(const gfx::Rect& rampRect,
   // Haiku's inclusive width: one less
   return {rampRect.x0 + kSelectorHSpacing + radius +
               static_cast<float>(shade) *
-                  (rampRect.Width() - 1 - 2 * (kSelectorHSpacing + radius)) /
+                  (rampRect.width() - 1 - 2 * (kSelectorHSpacing + radius)) /
                   255,
-          rampRect.y0 + rampRect.Height() / 2};
+          rampRect.y0 + rampRect.height() / 2};
 }
 
 gfx::Rect BColorControl::_PaletteFrame() const {
-  return fPaletteFrame.InsetByCopy(-kBevelSpacing, -kBevelSpacing);
+  return fPaletteFrame.inset_by_copy(-kBevelSpacing, -kBevelSpacing);
 }
 
 gfx::Rect BColorControl::_RampFrame(std::uint8_t rampIndex) const {
@@ -572,8 +572,8 @@ void BColorControl::_SetCellSize(float size) {
 
 float BColorControl::_TextRectOffset() {
   // Haiku's inclusive heights: one less
-  return std::max(fRedText->Bounds().Height() - 1,
-                  std::ceil((_PaletteFrame().Height() - 1) / 3));
+  return std::max(fRedText->Bounds().height() - 1,
+                  std::ceil((_PaletteFrame().height() - 1) / 3));
 }
 
 gfx::Rect BColorControl::_PaletteSelectorFrame(std::uint8_t colorIndex) const {
@@ -590,7 +590,7 @@ std::uint8_t BColorControl::_Shade(gfx::Point where) const {
   const gfx::Rect ramp = _RampFrame(0);
   // Haiku's inclusive width: one less
   return static_cast<std::uint8_t>(
-      std::clamp((where.x - ramp.x0) * 255 / (ramp.Width() - 1), 0.0f, 255.0f));
+      std::clamp((where.x - ramp.x0) * 255 / (ramp.width() - 1), 0.0f, 255.0f));
 }
 
 void BColorControl::_ChoosePaletteCell(gfx::Point where) {
@@ -727,7 +727,7 @@ void BColorControl::MouseDown(gfx::Point where) {
   if (!IsEnabled()) {
     return;
   }
-  if (!fPaletteFrame.Contains(where)) {
+  if (!fPaletteFrame.contains(where)) {
     return;
   }
 
@@ -738,16 +738,16 @@ void BColorControl::MouseDown(gfx::Point where) {
 
     const std::uint8_t shade = _Shade(where);
 
-    if (_RampFrame(0).Contains(where)) {
+    if (_RampFrame(0).contains(where)) {
       color = {shade, shade, shade};
       fClickedRamp = 0;
-    } else if (_RampFrame(1).Contains(where)) {
+    } else if (_RampFrame(1).contains(where)) {
       color[0] = shade;
       fClickedRamp = 1;
-    } else if (_RampFrame(2).Contains(where)) {
+    } else if (_RampFrame(2).contains(where)) {
       color[1] = shade;
       fClickedRamp = 2;
-    } else if (_RampFrame(3).Contains(where)) {
+    } else if (_RampFrame(3).contains(where)) {
       color[2] = shade;
       fClickedRamp = 3;
     }
@@ -767,7 +767,7 @@ void BColorControl::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
     return;
   }
 
-  if (fPaletteMode && fPaletteFrame.Contains(where)) {
+  if (fPaletteMode && fPaletteFrame.contains(where)) {
     _ChoosePaletteCell(where);
   } else {
     if (fClickedRamp < 0 || fClickedRamp > 3) {
@@ -796,7 +796,7 @@ void BColorControl::GetPreferredSize(float* _width, float* _height) {
   const float height = std::max(rect.y1, fBlueText->Frame().y1);
 
   if (_width != nullptr) {
-    *_width = rect.x1 - 1 + kTextFieldsHSpacing + fRedText->Bounds().Width();
+    *_width = rect.x1 - 1 + kTextFieldsHSpacing + fRedText->Bounds().width();
   }
 
   if (_height != nullptr) {

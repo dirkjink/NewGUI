@@ -158,10 +158,10 @@ struct BSnapshotOptions {
 /*! What views draw with besides their Canvas, given by the window for one
     frame (specification 18.3, L1). */
 struct DrawEnvironment {
-  const gfx::Caps& caps;        /*!< Capabilities of the active backend. */
-  const look::Palette& palette; /*!< System colors. */
-  const text::TextSystem& text; /*!< Metrics and shaping. */
-  float scale;                  /*!< Device pixels per logical pixel. */
+  const gfx::extension::Caps& caps; /*!< Capabilities of the active backend. */
+  const look::Palette& palette;     /*!< System colors. */
+  const text::TextSystem& text;     /*!< Metrics and shaping. */
+  float scale;                      /*!< Device pixels per logical pixel. */
   bool materials = false;
   /*!< NewGUI (18.20): the window system draws the
        look's materials behind this surface
@@ -388,7 +388,7 @@ class NGUI_EXPORT BView : public BHandler {
        tint (Haiku also asks for the panel's text and
        background as high and low color, which views do not
        keep here). */
-  void SetViewBitmap(const BBitmap& bitmap, gfx::Rect source,
+  void SetViewBitmap(const gfx::Bitmap& bitmap, gfx::Rect source,
                      gfx::Rect destination,
                      BResizingMode follow = kFollowLeftTop,
                      BViewBitmapTiling tiling = BViewBitmapTiling::Both);
@@ -399,7 +399,7 @@ class NGUI_EXPORT BView : public BHandler {
        follows the view's size as a child's frame with
        \a follow would. At most 65,536 tiles: a smaller tile
        stops there. Nothing for empty rectangles. */
-  void SetViewBitmap(const BBitmap& bitmap,
+  void SetViewBitmap(const gfx::Bitmap& bitmap,
                      BResizingMode follow = kFollowLeftTop,
                      BViewBitmapTiling tiling = BViewBitmapTiling::Both);
   /*!< As above with all of \a bitmap at its own size, at
@@ -416,7 +416,8 @@ class NGUI_EXPORT BView : public BHandler {
        in its own coordinates: its own list (recorded if it
        was invalidated) with the children's placed in. Used
        by the window for every frame. */
-  std::expected<BBitmap, Error> Snapshot(const BSnapshotOptions& options = {});
+  std::expected<gfx::Bitmap, Error> Snapshot(
+      const BSnapshotOptions& options = {});
   /*!< The view and its children rendered anew into a
        bitmap (B_RGBA32), as the window's backend draws
        them (specification 19.1, level a): its bounds, or
@@ -426,8 +427,8 @@ class NGUI_EXPORT BView : public BHandler {
   std::expected<gfx::DisplayListRef, Error> Record(
       const BSnapshotOptions& options = {});
   /*!< The view and its children recorded anew as a
-       DisplayList, for an export (gfx::ExportSvg(),
-       gfx::ExportPdf(), printing; specification 19): its
+       DisplayList, for an export (gfx::export_svg(),
+       gfx::export_pdf(), printing; specification 19): its
        bounds, or \a options' area in its coordinates,
        which become the list's Bounds(), on the panel
        background, after pending layout and drawing. On
@@ -450,7 +451,7 @@ class NGUI_EXPORT BView : public BHandler {
        nullptr). NewGUI: Haiku showed the rectangle's
        outline, NewGUI shows its contents. On the window's
        thread; nothing without a window. */
-  void DragMessage(const BMessage& message, std::unique_ptr<BBitmap> image,
+  void DragMessage(const BMessage& message, std::unique_ptr<gfx::Bitmap> image,
                    gfx::Point offset, BHandler* replyTo = nullptr);
   /*!< The same, shown as \a image with the mouse at
        \a offset in it (nullptr: no image). */
@@ -815,7 +816,7 @@ class NGUI_EXPORT BView : public BHandler {
   float fViewUITint = look::no_tint;
   bool fColorsSet = false;
   // SetViewColor() or SetViewUIColor() was called
-  std::shared_ptr<const BBitmap> fViewBitmap;
+  std::shared_ptr<const gfx::Bitmap> fViewBitmap;
   gfx::Rect fBitmapSource = {0, 0, 0, 0};
   gfx::Rect fBitmapDestination = {0, 0, 0, 0};
   BResizingMode fBitmapFollow;

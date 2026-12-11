@@ -26,22 +26,22 @@ namespace ngui::gfx {
     handle to the resource of every backend that drew it. Switching the
     backend therefore needs no change in any View.
 
-    - Register() copies the pixels and returns a handle with one reference,
+    - add() copies the pixels and returns a handle with one reference,
       which belongs to the caller. Handles are never reused.
     - Every DisplayList that draws an image holds a reference of its own
       (taken when it is finished or deserialized, given back when it is
       destroyed), so an image lives as long as any list uses it.
-    - The last Release() frees the pixels and calls Backend::ReleaseImage()
+    - The last release() frees the pixels and calls Backend::release_image()
       on every backend that has a resource for it.
 
-    Thread-safe. The registry calls Backend::CreateImage() and
-    Backend::ReleaseImage() while holding its lock; a backend must not call
+    Thread-safe. The registry calls Backend::create_image() and
+    Backend::release_image() while holding its lock; a backend must not call
     back into the registry from them.
 */
 class NGUI_EXPORT ImageRegistry {
  public:
   ImageRegistry() = default;
-  /*!< An empty registry; normally Default() is used. */
+  /*!< An empty registry; normally get_default() is used. */
   ~ImageRegistry() = default;
 
   ImageRegistry(const ImageRegistry&) = delete;
@@ -49,36 +49,36 @@ class NGUI_EXPORT ImageRegistry {
   ImageRegistry& operator=(const ImageRegistry&) = delete;
   /*!< Not copyable. */
 
-  static ImageRegistry& Default();
+  static ImageRegistry& get_default();
   /*!< The registry of the process; the one DisplayLists
        use. */
 
-  std::expected<ImageHandle, Error> Register(const PixelData& pixels);
+  std::expected<ImageHandle, Error> add(const extension::PixelData& pixels);
   /*!< A new handle for a copy of \a pixels, with one
        reference; ErrorCode::InvalidArgument if \a pixels is
        not valid. */
-  bool Retain(ImageHandle image);
+  bool retain(ImageHandle image);
   /*!< Adds a reference; false (and nothing changes) for an
        unknown handle. */
-  void Release(ImageHandle image);
+  void release(ImageHandle image);
   /*!< Gives a reference back; the last one frees the image.
        Unknown handles are ignored. */
 
-  std::uint32_t ReferenceCount(ImageHandle image) const;
+  std::uint32_t reference_count(ImageHandle image) const;
   /*!< References of \a image; 0 for an unknown handle. */
-  std::optional<Size> PixelSize(ImageHandle image) const;
+  std::optional<Size> pixel_size(ImageHandle image) const;
   /*!< Width and height in pixels, if \a image is known. */
-  std::optional<std::vector<std::uint8_t>> Pixels(ImageHandle image) const;
+  std::optional<std::vector<std::uint8_t>> pixels(ImageHandle image) const;
   /*!< A copy of the pixels of \a image, if it is known:
-       PixelSize() rows of RGBA, 8 bits each, not
+       pixel_size() rows of RGBA, 8 bits each, not
        premultiplied, without padding; for export backends,
        which encode them themselves. */
 
-  ImageHandle BackendImage(ImageHandle image, Backend& backend);
+  ImageHandle backend_image(ImageHandle image, extension::Backend& backend);
   /*!< The resource of \a backend for \a image, created
-       with Backend::CreateImage() on first use; 0 for an
+       with Backend::create_image() on first use; 0 for an
        unknown handle or if the backend fails. */
-  void DetachBackend(Backend& backend);
+  void detach_backend(extension::Backend& backend);
   /*!< Forgets all resources of \a backend, without calling
        it; for its destructor. */
 
@@ -88,12 +88,12 @@ class NGUI_EXPORT ImageRegistry {
     std::int32_t height;
     std::vector<std::uint8_t> rgba;
     std::uint32_t references;
-    std::vector<std::pair<Backend*, ImageHandle>> resources;
+    std::vector<std::pair<extension::Backend*, ImageHandle>> resources;
   };
 
-  mutable std::mutex fLock;
-  std::unordered_map<ImageHandle, Image> fImages;
-  ImageHandle fLastHandle = 0;
+  mutable std::mutex lock_;
+  std::unordered_map<ImageHandle, Image> images_;
+  ImageHandle last_handle_ = 0;
 };
 
 }  // namespace ngui::gfx

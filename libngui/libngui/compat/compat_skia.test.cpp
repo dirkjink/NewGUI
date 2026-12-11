@@ -48,7 +48,7 @@ TEST(CompatSkiaTest, VerticalGradientRowsAreHaikus) {
   gradient.SetStart(BPoint(0, 0));
   gradient.SetEnd(BPoint(0, 9));
   gfx::Canvas canvas({0, 0, 4, 10});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
@@ -58,7 +58,7 @@ TEST(CompatSkiaTest, VerticalGradientRowsAreHaikus) {
   }
 
   // When
-  const Rendered rendered(canvas.Finish(), {4, 10});
+  const Rendered rendered(canvas.finish(), {4, 10});
 
   // Then
   for (int row = 0; row < 10; row++) {

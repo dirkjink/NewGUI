@@ -160,7 +160,7 @@ TEST(LookMetricsTest, TheLookSetsTheHeightOfControls) {
   EXPECT_EQ(textControl->PreferredSize().h, 24);
   EXPECT_EQ(textControl->TextView()->Frame(), (gfx::Rect{5, 4, 195, 20}));
   EXPECT_EQ(lookTabHeight, 27);
-  EXPECT_EQ(lookTab.Height(), 28);
+  EXPECT_EQ(lookTab.height(), 28);
   EXPECT_EQ(tabs->TabHeight(), 15);
 }
 
@@ -226,7 +226,7 @@ TEST(LookMetricsTest, TheLookKeepsRoomAroundABoxForTheFocusRing) {
       window.AddChild(std::make_unique<BRadioButton>("radio", "", nullptr)));
 
   // When
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   (void)check->RecordTree({caps, look::Palette::current(), text, 1});
   (void)radio->RecordTree({caps, look::Palette::current(), text, 1});
@@ -247,7 +247,7 @@ class BarLook : public SizedLook {
 
   gfx::Color slider_bar_color(const look::Palette&,
                               const gfx::Color&) const override {
-    return gfx::Color::FromRgba8(1, 2, 3, 255);
+    return gfx::Color::from_rgba8(1, 2, 3, 255);
   }
 };
 
@@ -280,7 +280,7 @@ TEST(LookMetricsTest, ASliderTakesTheBarColorOfItsWindowsLook) {
       static_cast<BSlider*>(window.AddChild(std::move(colored)));
 
   // Then
-  EXPECT_EQ(added->BarColor(), gfx::Color::FromRgba8(1, 2, 3, 255));
+  EXPECT_EQ(added->BarColor(), gfx::Color::from_rgba8(1, 2, 3, 255));
   EXPECT_EQ(addedColored->BarColor(), red);
 }
 
@@ -303,7 +303,7 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
                                    0.0f, 100.0f, BOrientation::Horizontal)));
   bar->SetProportion(0.25f);
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   const DrawEnvironment environment{caps, palette, text, 1};
   gThumbs.clear();
@@ -320,7 +320,7 @@ TEST(LookMetricsTest, AScrollBarWithoutArrowsMovesItsThumbAlongTheWholeBar) {
   ASSERT_EQ(gThumbs.size(), 2u);
   EXPECT_EQ(gThumbs[0].x0, 1);
   EXPECT_EQ(gThumbs[1].x1, 199);
-  EXPECT_NEAR(gThumbs[0].Width(), 198 * 0.25f, 1);
+  EXPECT_NEAR(gThumbs[0].width(), 198 * 0.25f, 1);
 }
 
 TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
@@ -340,7 +340,7 @@ TEST(LookMetricsTest, ATabViewsPagesHaveTheirOwnFrame) {
       std::make_unique<BTabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
   tabs->AddTab(std::make_unique<BView>("page", BViewFlag::WillDraw));
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   gCalls.clear();
 

@@ -27,27 +27,27 @@ TEST(ColorTest, FromRgba8DividesBy255) {
   // conversion; a different divisor would shift all of them.
   //
   // When / Then
-  static_assert(Color::FromRgba8(0, 255, 51) ==
+  static_assert(Color::from_rgba8(0, 255, 51) ==
                 Color{0.0f, 1.0f, 51 / 255.0f, 1.0f});
-  static_assert(Color::FromRgba8(0, 0, 0, 0).a == 0.0f);
-  EXPECT_FLOAT_EQ(Color::FromRgba8(51, 0, 0).r, 0.2f);
+  static_assert(Color::from_rgba8(0, 0, 0, 0).a == 0.0f);
+  EXPECT_FLOAT_EQ(Color::from_rgba8(51, 0, 0).r, 0.2f);
 }
 
 TEST(ColorTest, IsValidRequiresUnitRange) {
-  // What is tested: IsValid() for components inside, at the bounds of and
+  // What is tested: is_valid() for components inside, at the bounds of and
   // outside [0, 1], and for NaN.
   // Success criteria: 0 and 1 are valid; -0.01, 1.01 and NaN are not.
   // Why it matters: Colors are not premultiplied and must stay in [0, 1]
   // (specification 4.3); the Canvas uses this check to reject bad input.
   //
   // When / Then
-  EXPECT_TRUE((Color{0, 0, 0, 0}).IsValid());
-  EXPECT_TRUE((Color{1, 1, 1, 1}).IsValid());
-  EXPECT_FALSE((Color{-0.01f, 0, 0, 1}).IsValid());
-  EXPECT_FALSE((Color{0, 1.01f, 0, 1}).IsValid());
+  EXPECT_TRUE((Color{0, 0, 0, 0}).is_valid());
+  EXPECT_TRUE((Color{1, 1, 1, 1}).is_valid());
+  EXPECT_FALSE((Color{-0.01f, 0, 0, 1}).is_valid());
+  EXPECT_FALSE((Color{0, 1.01f, 0, 1}).is_valid());
   EXPECT_FALSE(
-      (Color{0, 0, std::numeric_limits<float>::quiet_NaN(), 1}).IsValid());
-  static_assert((Color{0.1f, 0.2f, 0.3f, 1}).WithAlpha(0.5f) ==
+      (Color{0, 0, std::numeric_limits<float>::quiet_NaN(), 1}).is_valid());
+  static_assert((Color{0.1f, 0.2f, 0.3f, 1}).with_alpha(0.5f) ==
                 Color{0.1f, 0.2f, 0.3f, 0.5f});
 }
 

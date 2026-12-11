@@ -26,81 +26,81 @@ class Reader {
  public:
   Reader(std::span<const std::uint8_t> data);
 
-  bool AtEnd() const;
-  std::uint8_t Byte();
-  float Float();
-  Point NextPoint();
-  Rect NextRect();
-  Color NextColor();
-  Paint NextPaint();
+  bool at_end() const;
+  std::uint8_t byte();
+  float next_float();
+  Point next_point();
+  Rect next_rect();
+  Color next_color();
+  Paint next_paint();
 
  private:
-  std::span<const std::uint8_t> fData;
+  std::span<const std::uint8_t> data_;
 };
 
-Reader::Reader(std::span<const std::uint8_t> data) : fData(data) {}
+Reader::Reader(std::span<const std::uint8_t> data) : data_(data) {}
 
-bool Reader::AtEnd() const { return fData.empty(); }
+bool Reader::at_end() const { return data_.empty(); }
 
-std::uint8_t Reader::Byte() {
-  if (fData.empty()) {
+std::uint8_t Reader::byte() {
+  if (data_.empty()) {
     return 0;
   }
-  const std::uint8_t value = fData.front();
-  fData = fData.subspan(1);
+  const std::uint8_t value = data_.front();
+  data_ = data_.subspan(1);
   return value;
 }
 
-float Reader::Float() {
+float Reader::next_float() {
   // Mostly small whole numbers, so that clips and rectangles overlap; now
   // and then raw bits, for NaN, infinity and extreme values.
-  const std::uint8_t kind = Byte();
+  const std::uint8_t kind = byte();
   if (kind < 200) {
-    return static_cast<float>(static_cast<int>(Byte()) - 64) /
+    return static_cast<float>(static_cast<int>(byte()) - 64) /
            static_cast<float>((kind % 4) + 1);
   }
-  std::uint8_t bytes[sizeof(float)] = {Byte(), Byte(), Byte(), Byte()};
+  std::uint8_t bytes[sizeof(float)] = {byte(), byte(), byte(), byte()};
   float value;
   std::memcpy(&value, bytes, sizeof(value));
   return value;
 }
 
-Point Reader::NextPoint() {
-  const float x = Float();
-  const float y = Float();
+Point Reader::next_point() {
+  const float x = next_float();
+  const float y = next_float();
   return {x, y};
 }
 
-Rect Reader::NextRect() {
-  const float x0 = Float();
-  const float y0 = Float();
-  const float x1 = Float();
-  const float y1 = Float();
+Rect Reader::next_rect() {
+  const float x0 = next_float();
+  const float y0 = next_float();
+  const float x1 = next_float();
+  const float y1 = next_float();
   return {x0, y0, x1, y1};
 }
 
-Color Reader::NextColor() {
+Color Reader::next_color() {
   // Byte / 200 also gives values above 1, which are invalid on purpose.
-  const float r = static_cast<float>(Byte()) / 200.0f;
-  const float g = static_cast<float>(Byte()) / 200.0f;
-  const float b = static_cast<float>(Byte()) / 200.0f;
-  const float a = static_cast<float>(Byte()) / 200.0f;
+  const float r = static_cast<float>(byte()) / 200.0f;
+  const float g = static_cast<float>(byte()) / 200.0f;
+  const float b = static_cast<float>(byte()) / 200.0f;
+  const float a = static_cast<float>(byte()) / 200.0f;
   return {r, g, b, a};
 }
 
-Paint Reader::NextPaint() {
+Paint Reader::next_paint() {
   Paint paint;
-  paint.color = NextColor();
-  paint.strokeWidth = Float();
-  paint.cap = static_cast<Paint::Cap>(Byte() % 3);
-  paint.join = static_cast<Paint::Join>(Byte() % 3);
-  paint.antialias = Byte() % 2 == 0;
-  if (Byte() % 4 == 0) {
-    const Point p0 = NextPoint();
-    const Point p1 = NextPoint();
+  paint.color = next_color();
+  paint.stroke_width = next_float();
+  paint.cap = static_cast<Paint::Cap>(byte() % 3);
+  paint.join = static_cast<Paint::Join>(byte() % 3);
+  paint.antialias = byte() % 2 == 0;
+  if (byte() % 4 == 0) {
+    const Point p0 = next_point();
+    const Point p1 = next_point();
     const std::array<GradientStop, 2> stops = {
-        {{0, NextColor()}, {1, NextColor()}}};
-    const auto gradient = LinearGradient::Create(p0, p1, stops);
+        {{0, next_color()}, {1, next_color()}}};
+    const auto gradient = LinearGradient::create(p0, p1, stops);
     if (gradient.has_value()) {
       paint.gradient = *gradient;
     }
@@ -108,10 +108,10 @@ Paint Reader::NextPaint() {
   return paint;
 }
 
-bool WithinBounds(const DisplayList& list) {
-  const IntRect bounds = IntRect::RoundedFrom(list.Bounds());
-  for (std::uint32_t i = 0; i < list.ClipCount(); i++) {
-    for (const IntRect& rect : list.Clip(i)) {
+bool within_bounds(const DisplayList& list) {
+  const IntRect bounds = IntRect::rounded_from(list.bounds());
+  for (std::uint32_t i = 0; i < list.clip_count(); i++) {
+    for (const IntRect& rect : list.clip(i)) {
       if (rect.x0 < bounds.x0 || rect.y0 < bounds.y0 || rect.x1 > bounds.x1 ||
           rect.y1 > bounds.y1) {
         return false;
@@ -129,199 +129,199 @@ NGUI_FUZZ_TARGET(Canvas) {
   // included) with
   // arbitrary arguments, NaN, infinity and extreme values included.
   // Success criteria: No call crashes (checked by the sanitizers); the
-  // finished list is accepted by DisplayList::Deserialize() and serializes
+  // finished list is accepted by DisplayList::deserialize() and serializes
   // back to the same bytes; every clip lies inside the rounded bounds.
   // Why it matters: The Canvas is where specification 6.2 is enforced; if
-  // it recorded anything Deserialize() rejects, a list would not survive
+  // it recorded anything deserialize() rejects, a list would not survive
   // its own binary form, and backends would see input no check covered.
   //
   // Given
   Reader reader(data);
-  Canvas canvas(reader.NextRect());
+  Canvas canvas(reader.next_rect());
   std::vector<Point> points;
   std::vector<Line> lines;
   const std::array<std::uint32_t, 3> glyphs = {1, 2, 3};
   const std::array<std::uint32_t, 3> clusters = {0, 1, 1};
-  Canvas childCanvas({0, 0, 8, 8});
-  childCanvas.FillRect({0, 0, 8, 8}, Paint{});
-  const DisplayListRef child = childCanvas.Finish();
-  // Restore() without a Save() asserts in debug builds, and the regression
+  Canvas child_canvas({0, 0, 8, 8});
+  child_canvas.fill_rect({0, 0, 8, 8}, Paint{});
+  const DisplayListRef child = child_canvas.finish();
+  // restore() without a save() asserts in debug builds, and the regression
   // run also happens in debug builds; CanvasTest covers that case.
   int saved = 0;
 
   // When
-  for (int step = 0; step < 48 && !reader.AtEnd(); step++) {
-    switch (reader.Byte() % 24) {
+  for (int step = 0; step < 48 && !reader.at_end(); step++) {
+    switch (reader.byte() % 24) {
       case 0:
-        canvas.Save();
+        canvas.save();
         saved++;
         break;
       case 1:
         if (saved > 0) {
-          canvas.Restore();
+          canvas.restore();
           saved--;
         }
         break;
       case 2: {
-        const Point delta = reader.NextPoint();
-        canvas.Translate(delta.x, delta.y);
+        const Point delta = reader.next_point();
+        canvas.translate(delta.x, delta.y);
         break;
       }
       case 3:
-        canvas.ClipRect(reader.NextRect());
+        canvas.clip_rect(reader.next_rect());
         break;
       case 4:
-        canvas.ClipOutRect(reader.NextRect());
+        canvas.clip_out_rect(reader.next_rect());
         break;
       case 5:
-        canvas.FillRect(reader.NextRect(), reader.NextPaint());
+        canvas.fill_rect(reader.next_rect(), reader.next_paint());
         break;
       case 6: {
-        const Rect rect = reader.NextRect();
-        const Radii radii = {reader.Float(), reader.Float(), reader.Float(),
-                             reader.Float()};
-        canvas.FillRRect({rect, radii}, reader.NextPaint());
+        const Rect rect = reader.next_rect();
+        const Radii radii = {reader.next_float(), reader.next_float(),
+                             reader.next_float(), reader.next_float()};
+        canvas.fill_rrect({rect, radii}, reader.next_paint());
         break;
       }
       case 7: {
-        const Rect outer = reader.NextRect();
-        const Rect inner = reader.NextRect();
-        canvas.FillRing({outer, Radii::Uniform(reader.Float())},
-                        {inner, Radii::Uniform(reader.Float())},
-                        reader.NextPaint());
+        const Rect outer = reader.next_rect();
+        const Rect inner = reader.next_rect();
+        canvas.fill_ring({outer, Radii::uniform(reader.next_float())},
+                         {inner, Radii::uniform(reader.next_float())},
+                         reader.next_paint());
         break;
       }
       case 8:
-        canvas.FillEllipse(reader.NextRect(), reader.NextPaint());
+        canvas.fill_ellipse(reader.next_rect(), reader.next_paint());
         break;
       case 9:
       case 10: {
-        points.resize(reader.Byte() % 6);
+        points.resize(reader.byte() % 6);
         for (Point& point : points) {
-          point = reader.NextPoint();
+          point = reader.next_point();
         }
         if (step % 2 == 0) {
-          canvas.FillConvexPolygon(points, reader.NextPaint());
+          canvas.fill_convex_polygon(points, reader.next_paint());
         } else {
-          canvas.StrokePolyline(points, reader.Byte() % 2 == 0,
-                                reader.NextPaint());
+          canvas.stroke_polyline(points, reader.byte() % 2 == 0,
+                                 reader.next_paint());
         }
         break;
       }
       case 11:
-        canvas.StrokeRect(reader.NextRect(), reader.NextPaint());
+        canvas.stroke_rect(reader.next_rect(), reader.next_paint());
         break;
       case 12: {
-        const Rect rect = reader.NextRect();
-        canvas.StrokeRRect({rect, Radii::Uniform(reader.Float())},
-                           reader.NextPaint());
+        const Rect rect = reader.next_rect();
+        canvas.stroke_rrect({rect, Radii::uniform(reader.next_float())},
+                            reader.next_paint());
         break;
       }
       case 13: {
-        const Rect oval = reader.NextRect();
-        const float start = reader.Float();
-        const float sweep = reader.Float();
-        canvas.StrokeArc(oval, start, sweep, reader.NextPaint());
+        const Rect oval = reader.next_rect();
+        const float start = reader.next_float();
+        const float sweep = reader.next_float();
+        canvas.stroke_arc(oval, start, sweep, reader.next_paint());
         break;
       }
       case 14: {
-        lines.resize(reader.Byte() % 4);
+        lines.resize(reader.byte() % 4);
         for (Line& line : lines) {
-          line.p0 = reader.NextPoint();
-          line.p1 = reader.NextPoint();
-          line.color = reader.NextColor();
+          line.p0 = reader.next_point();
+          line.p1 = reader.next_point();
+          line.color = reader.next_color();
         }
-        const float width = reader.Float();
-        canvas.DrawLines(lines, width,
-                         static_cast<Paint::Cap>(reader.Byte() % 4));
+        const float width = reader.next_float();
+        canvas.draw_lines(lines, width,
+                          static_cast<Paint::Cap>(reader.byte() % 4));
         break;
       }
       case 15: {
-        const ImageHandle image = reader.Byte() % 3;
-        const Rect src = reader.NextRect();
-        const Rect dst = reader.NextRect();
-        canvas.DrawImage(image, src, dst,
-                         static_cast<float>(reader.Byte()) / 200.0f);
+        const ImageHandle image = reader.byte() % 3;
+        const Rect src = reader.next_rect();
+        const Rect dst = reader.next_rect();
+        canvas.draw_image(image, src, dst,
+                          static_cast<float>(reader.byte()) / 200.0f);
         break;
       }
       case 16: {
         points.resize(3);
         for (Point& point : points) {
-          point = reader.NextPoint();
+          point = reader.next_point();
         }
-        const std::size_t count = reader.Byte() % 4;
-        const bool withText = reader.Byte() % 2 == 0;
+        const std::size_t count = reader.byte() % 4;
+        const bool with_text = reader.byte() % 2 == 0;
         const GlyphRun run = {
-            reader.Byte(), reader.Float(), std::span(glyphs).first(count),
+            reader.byte(), reader.next_float(), std::span(glyphs).first(count),
             std::span(points).first(count),
-            withText ? std::u8string_view(u8"ab") : std::u8string_view(),
-            withText ? std::span(clusters).first(count)
-                     : std::span<const std::uint32_t>(),
+            with_text ? std::u8string_view(u8"ab") : std::u8string_view(),
+            with_text ? std::span(clusters).first(count)
+                      : std::span<const std::uint32_t>(),
             // false bold (extended profile), NaN and negative included
-            reader.Byte() % 2 == 0 ? reader.Float() : 0.0f};
-        const Point origin = reader.NextPoint();
-        canvas.DrawGlyphRun(run, origin, reader.NextPaint());
+            reader.byte() % 2 == 0 ? reader.next_float() : 0.0f};
+        const Point origin = reader.next_point();
+        canvas.draw_glyph_run(run, origin, reader.next_paint());
         break;
       }
       case 17:
-        canvas.DrawList(reader.Byte() % 2 == 0 ? child : nullptr,
-                        reader.NextPoint());
+        canvas.draw_list(reader.byte() % 2 == 0 ? child : nullptr,
+                         reader.next_point());
         break;
       case 18:
-        canvas.SetRecordGlyphText(reader.Byte() % 2 == 0);
+        canvas.set_record_glyph_text(reader.byte() % 2 == 0);
         break;
       case 19:
-        canvas.Save();
+        canvas.save();
         saved++;
-        canvas.ClipRect(reader.NextRect());
+        canvas.clip_rect(reader.next_rect());
         break;
       case 23: {
         // a rounded clip (specification 7.1), any radii
-        canvas.Save();
+        canvas.save();
         saved++;
-        const Rect rect = reader.NextRect();
-        const Radii radii = {reader.Float(), reader.Float(), reader.Float(),
-                             reader.Float()};
-        canvas.ClipRRect({rect, radii});
+        const Rect rect = reader.next_rect();
+        const Radii radii = {reader.next_float(), reader.next_float(),
+                             reader.next_float(), reader.next_float()};
+        canvas.clip_rrect({rect, radii});
         break;
       }
       case 20:
       case 22:
         // text turned around a point (extended profile); a byte
         // beyond the four turns is dropped
-        canvas.SetTextTurn(static_cast<QuarterTurn>(reader.Byte() % 5),
-                           reader.NextPoint());
+        canvas.set_text_turn(static_cast<QuarterTurn>(reader.byte() % 5),
+                             reader.next_point());
         break;
       case 21: {
         // a path of up to 6 steps (extended profile)
         Path path;
-        path.SetFillRule(static_cast<FillRule>(reader.Byte() % 2));
-        const int steps = reader.Byte() % 7;
+        path.set_fill_rule(static_cast<FillRule>(reader.byte() % 2));
+        const int steps = reader.byte() % 7;
         for (int i = 0; i < steps; i++) {
-          switch (reader.Byte() % 4) {
+          switch (reader.byte() % 4) {
             case 0:
-              path.MoveTo(reader.NextPoint());
+              path.move_to(reader.next_point());
               break;
             case 1:
-              path.LineTo(reader.NextPoint());
+              path.line_to(reader.next_point());
               break;
             case 2: {
-              const Point control1 = reader.NextPoint();
-              const Point control2 = reader.NextPoint();
-              path.CubicTo(control1, control2, reader.NextPoint());
+              const Point control1 = reader.next_point();
+              const Point control2 = reader.next_point();
+              path.cubic_to(control1, control2, reader.next_point());
               break;
             }
             case 3:
-              path.Close();
+              path.close();
               break;
             default:
               break;
           }
         }
         if (step % 2 == 0) {
-          canvas.FillPath(path, reader.NextPaint());
+          canvas.fill_path(path, reader.next_paint());
         } else {
-          canvas.StrokePath(path, reader.NextPaint());
+          canvas.stroke_path(path, reader.next_paint());
         }
         break;
       }
@@ -329,13 +329,13 @@ NGUI_FUZZ_TARGET(Canvas) {
         break;
     }
   }
-  const DisplayListRef list = canvas.Finish();
+  const DisplayListRef list = canvas.finish();
 
   // Then
   NGUI_FUZZ_CHECK(list != nullptr);
-  NGUI_FUZZ_CHECK(WithinBounds(*list));
-  const std::vector<std::byte> bytes = list->Serialize();
-  const auto restored = DisplayList::Deserialize(bytes);
+  NGUI_FUZZ_CHECK(within_bounds(*list));
+  const std::vector<std::byte> bytes = list->serialize();
+  const auto restored = DisplayList::deserialize(bytes);
   NGUI_FUZZ_CHECK(restored.has_value());
-  NGUI_FUZZ_CHECK(restored.has_value() && (*restored)->Serialize() == bytes);
+  NGUI_FUZZ_CHECK(restored.has_value() && (*restored)->serialize() == bytes);
 }

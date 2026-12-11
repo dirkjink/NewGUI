@@ -49,8 +49,8 @@ constexpr std::string_view kArrowWithoutHotspot =
 // Installs a renderer for the life of the object.
 class InstalledRenderer {
  public:
-  InstalledRenderer() { VectorIconRenderer::SetDefault(&fRenderer); }
-  ~InstalledRenderer() { VectorIconRenderer::SetDefault(nullptr); }
+  InstalledRenderer() { gfx::VectorIconRenderer::set_default(&fRenderer); }
+  ~InstalledRenderer() { gfx::VectorIconRenderer::set_default(nullptr); }
   InstalledRenderer(const InstalledRenderer&) = delete;
   InstalledRenderer& operator=(const InstalledRenderer&) = delete;
 
@@ -59,14 +59,14 @@ class InstalledRenderer {
 };
 
 TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform) {
-  // What is tested: IntrinsicSize() and CircleCenter() of the lunasvg
+  // What is tested: intrinsic_size() and circle_center() of the lunasvg
   // renderer: a circle at (2, 4) on a view box of 44 units drawn at 22
   // pixels, in bitmaps of 22 × 22, 44 × 44 and 44 × 22; inside a group
   // moved by (10, 6); with "px", an exponent and white space; no such
   // element; a center in percent or no number; an SVG without size.
   // Success criteria: The size is 22 × 22. The center is (1, 2) at 22 ×
   // 22, (2, 4) at 44 × 44 and (12, 2) at 44 × 22 (fitted evenly and
-  // centered, as Render() draws), (6, 5) in the moved group; "2px",
+  // centered, as render() draws), (6, 5) in the moved group; "2px",
   // " 2e0 " and "4" give (1, 2); a missing element gives nullopt; percent
   // and "abc" give BadData, as does an SVG without size.
   // Why it matters: A cursor's hot spot must land on the pixel the SVG
@@ -95,23 +95,23 @@ TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform) {
       R"svg(<svg xmlns="http://www.w3.org/2000/svg"></svg>)svg";
 
   // When
-  const auto size = renderer.IntrinsicSize(Bytes(plain));
+  const auto size = renderer.intrinsic_size(Bytes(plain));
   const auto at22 =
-      renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {22, 22});
+      renderer.circle_center(Bytes(plain), "ngui.hotspot", {22, 22});
   const auto at44 =
-      renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {44, 44});
+      renderer.circle_center(Bytes(plain), "ngui.hotspot", {44, 44});
   const auto wide =
-      renderer.CircleCenter(Bytes(plain), "ngui.hotspot", {44, 22});
+      renderer.circle_center(Bytes(plain), "ngui.hotspot", {44, 22});
   const auto moved =
-      renderer.CircleCenter(Bytes(grouped), "ngui.hotspot", {22, 22});
+      renderer.circle_center(Bytes(grouped), "ngui.hotspot", {22, 22});
   const auto withUnits =
-      renderer.CircleCenter(Bytes(units), "ngui.hotspot", {22, 22});
-  const auto missing = renderer.CircleCenter(Bytes(plain), "other", {22, 22});
+      renderer.circle_center(Bytes(units), "ngui.hotspot", {22, 22});
+  const auto missing = renderer.circle_center(Bytes(plain), "other", {22, 22});
   const auto inPercent =
-      renderer.CircleCenter(Bytes(percent), "ngui.hotspot", {22, 22});
+      renderer.circle_center(Bytes(percent), "ngui.hotspot", {22, 22});
   const auto notANumber =
-      renderer.CircleCenter(Bytes(noNumber), "ngui.hotspot", {22, 22});
-  const auto withoutSize = renderer.IntrinsicSize(Bytes(sizeless));
+      renderer.circle_center(Bytes(noNumber), "ngui.hotspot", {22, 22});
+  const auto withoutSize = renderer.intrinsic_size(Bytes(sizeless));
 
   // Then
   ASSERT_TRUE(size.has_value());
@@ -140,7 +140,7 @@ TEST(SvgCursorTest, TheRendererFindsTheCircleThroughEveryTransform) {
 }
 
 TEST(SvgCursorTest, TheCircleCenterNeedsTheSizeOfABitmap) {
-  // What is tested: CircleCenter() of the arrow for the sizes NaN × NaN,
+  // What is tested: circle_center() of the arrow for the sizes NaN × NaN,
   // 3e9 × 22, 22 × 0.5, 22 × -1 and 1 × 1.
   // Success criteria: NaN, 3e9 (beyond int), below 1 and negative are
   // InvalidArgument; 1 × 1 gives a center.
@@ -154,15 +154,15 @@ TEST(SvgCursorTest, TheCircleCenterNeedsTheSizeOfABitmap) {
 
   // When
   const auto undefined =
-      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {kNaN, kNaN});
+      renderer.circle_center(Bytes(kArrow), "ngui.hotspot", {kNaN, kNaN});
   const auto huge =
-      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {3e9f, 22});
+      renderer.circle_center(Bytes(kArrow), "ngui.hotspot", {3e9f, 22});
   const auto thin =
-      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {22, 0.5f});
+      renderer.circle_center(Bytes(kArrow), "ngui.hotspot", {22, 0.5f});
   const auto negative =
-      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {22, -1});
+      renderer.circle_center(Bytes(kArrow), "ngui.hotspot", {22, -1});
   const auto tiny =
-      renderer.CircleCenter(Bytes(kArrow), "ngui.hotspot", {1, 1});
+      renderer.circle_center(Bytes(kArrow), "ngui.hotspot", {1, 1});
 
   // Then
   for (const auto* wrong : {&undefined, &huge, &thin, &negative}) {
@@ -304,7 +304,7 @@ TEST(SvgCursorTest, NestedSvgElementsAreLimited) {
                 R"svg(<circle id="ngui.hotspot" cx="2" cy="2" r="0"/>)svg");
   // for the life of the program: a thread left running still draws with it
   static const svg::LunaSvgRenderer renderer;
-  VectorIconRenderer::SetDefault(&renderer);
+  gfx::VectorIconRenderer::set_default(&renderer);
 
   // When
   auto refused = std::make_shared<std::promise<std::optional<ErrorCode>>>();
@@ -317,7 +317,7 @@ TEST(SvgCursorTest, NestedSvgElementsAreLimited) {
   const bool deepDone = deepResult.wait_for(std::chrono::seconds(10)) ==
                         std::future_status::ready;
   const auto cursor = BCursor::FromSvg(Bytes(allowed));
-  VectorIconRenderer::SetDefault(nullptr);
+  gfx::VectorIconRenderer::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(deepDone)

@@ -22,25 +22,25 @@ static_assert(std::is_trivially_copyable_v<IntRect>);
 TEST(IntRectTest, HalfOpenLikeRect) {
   // What is tested: Width, height, emptiness and the conversion to Rect.
   // Success criteria: IntRect{0, 0, 10, 10} is 10 × 10; zero-width and
-  // inverted rectangles are empty; ToRect() keeps every edge.
+  // inverted rectangles are empty; to_rect() keeps every edge.
   // Why it matters: The clip region and the Canvas exchange rectangles in
   // both types; they must agree on the half-open model.
   //
   // When / Then
-  static_assert((IntRect{0, 0, 10, 10}).Width() == 10);
-  static_assert((IntRect{0, 0, 10, 10}).Height() == 10);
-  static_assert((IntRect{3, 3, 3, 9}).IsEmpty());
-  static_assert((IntRect{5, 5, 1, 1}).IsEmpty());
-  static_assert(!(IntRect{0, 0, 1, 1}).IsEmpty());
-  static_assert((IntRect{-2, 1, 4, 7}).ToRect() == Rect{-2, 1, 4, 7});
+  static_assert((IntRect{0, 0, 10, 10}).width() == 10);
+  static_assert((IntRect{0, 0, 10, 10}).height() == 10);
+  static_assert((IntRect{3, 3, 3, 9}).is_empty());
+  static_assert((IntRect{5, 5, 1, 1}).is_empty());
+  static_assert(!(IntRect{0, 0, 1, 1}).is_empty());
+  static_assert((IntRect{-2, 1, 4, 7}).to_rect() == Rect{-2, 1, 4, 7});
 }
 
 TEST(IntRectTest, RoundedFromFollowsTheClipRule) {
-  // What is tested: RoundedFrom() for fractional, negative, huge and NaN
+  // What is tested: rounded_from() for fractional, negative, huge and NaN
   // edges.
   // Success criteria: Edges are rounded with floor(v + 0.5); values beyond
   // ±2^30 are clamped; a NaN edge gives the empty rectangle {0, 0, 0, 0}.
-  // Why it matters: ClipRect() rounds this way after the translation
+  // Why it matters: clip_rect() rounds this way after the translation
   // (specification 7); without the clamp a huge float would overflow int32,
   // which is undefined behavior.
   //
@@ -49,11 +49,11 @@ TEST(IntRectTest, RoundedFromFollowsTheClipRule) {
   const float huge = 1e20f;
 
   // When / Then
-  EXPECT_EQ(IntRect::RoundedFrom(Rect{0.5f, -0.5f, 9.49f, 9.5f}),
+  EXPECT_EQ(IntRect::rounded_from(Rect{0.5f, -0.5f, 9.49f, 9.5f}),
             (IntRect{1, 0, 9, 10}));
-  EXPECT_EQ(IntRect::RoundedFrom(Rect{-huge, 0, huge, 1}),
+  EXPECT_EQ(IntRect::rounded_from(Rect{-huge, 0, huge, 1}),
             (IntRect{-(1 << 30), 0, 1 << 30, 1}));
-  EXPECT_EQ(IntRect::RoundedFrom(Rect{0, nan, 1, 1}), (IntRect{0, 0, 0, 0}));
+  EXPECT_EQ(IntRect::rounded_from(Rect{0, nan, 1, 1}), (IntRect{0, 0, 0, 0}));
 }
 
 }  // namespace

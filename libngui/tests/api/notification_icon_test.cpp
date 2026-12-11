@@ -29,13 +29,13 @@ using namespace ngui::test;
 // The RGBA bytes of the system icon \a name at 64 × 64, as Send() hands an
 // icon on.
 std::vector<std::uint8_t> RgbaOf(std::string_view name) {
-  BBitmap icon({0, 0, 64, 64}, BColorSpace::RGBA32);
-  if (!BIconUtils::GetSystemIcon(name, &icon).has_value()) {
+  gfx::Bitmap icon({0, 0, 64, 64}, gfx::ColorSpace::rgba32);
+  if (!gfx::IconUtils::get_system_icon(name, &icon).has_value()) {
     return {};
   }
   std::vector<std::uint8_t> rgba;
-  const auto row = static_cast<std::size_t>(icon.BytesPerRow());
-  const std::span<const std::uint8_t> bits = std::as_const(icon).Bits();
+  const auto row = static_cast<std::size_t>(icon.bytes_per_row());
+  const std::span<const std::uint8_t> bits = std::as_const(icon).bits();
   for (std::size_t y = 0; y < 64; y++) {
     for (std::size_t x = 0; x < 64; x++) {
       const std::uint8_t* pixel = bits.data() + y * row + x * 4;
@@ -65,8 +65,8 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   ASSERT_TRUE(app.UsePlatform(std::move(owned)).has_value());
   Driver driver(app);
   const svg::LunaSvgRenderer renderer;
-  VectorIconRenderer::SetDefault(&renderer);
-  BBitmap own({0, 0, 2, 1}, BColorSpace::RGBA32);
+  gfx::VectorIconRenderer::set_default(&renderer);
+  gfx::Bitmap own({0, 0, 2, 1}, gfx::ColorSpace::rgba32);
   BNotification withOwn(BNotificationType::Error);
   ASSERT_TRUE(withOwn.SetIcon(&own).has_value());
   const BNotification information(BNotificationType::Information);
@@ -78,7 +78,7 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
     ASSERT_TRUE(BNotification(type).Send().has_value());
   }
   ASSERT_TRUE(withOwn.Send().has_value());
-  VectorIconRenderer::SetDefault(nullptr);
+  gfx::VectorIconRenderer::set_default(nullptr);
   const auto withoutRenderer = information.Send();
   const std::vector<extension::NotificationSpec> shown =
       platform->notifications();
@@ -86,11 +86,11 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   // Then
   ASSERT_TRUE(withoutRenderer.has_value());
   ASSERT_EQ(shown.size(), 6u);
-  VectorIconRenderer::SetDefault(&renderer);
+  gfx::VectorIconRenderer::set_default(&renderer);
   const std::vector<std::uint8_t> notice = RgbaOf("Notify_Notice");
   const std::vector<std::uint8_t> achtung = RgbaOf("Notify_Achtung");
   const std::vector<std::uint8_t> danger = RgbaOf("Notify_Danger");
-  VectorIconRenderer::SetDefault(nullptr);
+  gfx::VectorIconRenderer::set_default(nullptr);
   ASSERT_FALSE(notice.empty());
   EXPECT_EQ(shown[0].icon_width, 64);
   EXPECT_EQ(shown[0].icon_height, 64);

@@ -125,7 +125,7 @@ class BAbstractSpinner::Button : public BView {
 
   void Draw(look::DrawContext& context) override {
     gfx::Rect rect(Bounds());
-    if (rect.IsEmpty()) {
+    if (rect.is_empty()) {
       return;
     }
 
@@ -211,7 +211,7 @@ class BAbstractSpinner::Button : public BView {
                 ? look::ArrowDirection::right
                 : look::ArrowDirection::left;
 
-        rect.InsetBy(0.0f, 1.0f);
+        rect.inset_by(0.0f, 1.0f);
         look.draw_arrow_shape(context, rect, bgColor, arrowDirection, {},
                               fgTint);
         break;
@@ -223,7 +223,7 @@ class BAbstractSpinner::Button : public BView {
                 ? look::ArrowDirection::up
                 : look::ArrowDirection::down;
 
-        rect.InsetBy(0.0f, 1.0f);
+        rect.inset_by(0.0f, 1.0f);
         look.draw_arrow_shape(context, rect, bgColor, arrowDirection, {},
                               fgTint);
         break;
@@ -234,27 +234,27 @@ class BAbstractSpinner::Button : public BView {
         // NewGUI: the plain font's size; the lines in the control
         // text color (Haiku's high color)
         const float inset = std::floor(text::Font::plain().size() / 4);
-        rect.InsetBy(inset, inset);
+        rect.inset_by(inset, inset);
         // Haiku's inclusive width and height: one less
-        if (static_cast<int>(rect.Width() - 1) % 2 != 0) {
+        if (static_cast<int>(rect.width() - 1) % 2 != 0) {
           rect.x1 -= 1;
         }
-        if (static_cast<int>(rect.Height() - 1) % 2 != 0) {
+        if (static_cast<int>(rect.height() - 1) % 2 != 0) {
           rect.y1 -= 1;
         }
 
         // draw the +/-
         const gfx::Paint paint{
             .color = context.palette.get(look::ColorRole::control_text)};
-        const float halfHeight = std::floor((rect.Height() - 1) / 2);
-        context.canvas.FillRect(
+        const float halfHeight = std::floor((rect.height() - 1) / 2);
+        context.canvas.fill_rect(
             {rect.x0, rect.y0 + halfHeight, rect.x1, rect.y0 + halfHeight + 1},
             paint);
         if (fSpinnerDirection == SpinnerDirection::Increment) {
-          const float halfWidth = std::floor((rect.Width() - 1) / 2);
-          context.canvas.FillRect({rect.x0 + halfWidth, rect.y0 + 1,
-                                   rect.x0 + halfWidth + 1, rect.y1 - 1},
-                                  paint);
+          const float halfWidth = std::floor((rect.width() - 1) / 2);
+          context.canvas.fill_rect({rect.x0 + halfWidth, rect.y0 + 1,
+                                    rect.x0 + halfWidth + 1, rect.y1 - 1},
+                                   paint);
         }
       }
     }
@@ -289,7 +289,7 @@ class BAbstractSpinner::Button : public BView {
         if (Window() != nullptr && Window()->CurrentMessage() != nullptr) {
           buttons = Window()->CurrentMessage()->GetInt32("buttons", 0);
         }
-        const bool over = Bounds().Contains(where) && buttons == 0;
+        const bool over = Bounds().contains(where) && buttons == 0;
         if (over != fIsMouseOver) {
           fIsMouseOver = over;
           Invalidate();
@@ -1047,7 +1047,7 @@ void BAbstractSpinner::_DrawLabel(look::DrawContext& context) {
   const gfx::Rect rect = Bounds();
   const float y =
       rect.y0 +
-      std::round((rect.Height() - fontHeight.ascent - fontHeight.descent) /
+      std::round((rect.height() - fontHeight.ascent - fontHeight.descent) /
                  2.0f) +
       fontHeight.ascent;
 
@@ -1066,7 +1066,7 @@ void BAbstractSpinner::_DrawTextView(look::DrawContext& context) {
   const look::Insets margin = MarginOf(Look());
   gfx::Rect rect = {frame.x0 - margin.left, frame.y0 - margin.top,
                     frame.x1 + margin.right, frame.y1 + margin.bottom};
-  if (rect.IsEmpty()) {
+  if (rect.is_empty()) {
     return;
   }
 
@@ -1106,8 +1106,8 @@ void BAbstractSpinner::_InitObject() {
   gfx::Rect decrementFrame;
   gfx::Rect incrementFrame;
   _Geometry(rect, textFrame, decrementFrame, incrementFrame);
-  const gfx::Rect textRect = {0, 0, textFrame.Width(),
-                              std::max(textFrame.Height(), 0.0f)};
+  const gfx::Rect textRect = {0, 0, textFrame.width(),
+                              std::max(textFrame.height(), 0.0f)};
   fTextView = static_cast<Field*>(
       AddChild(std::make_unique<Field>(textFrame, textRect)));
 
@@ -1135,17 +1135,17 @@ void BAbstractSpinner::_LayoutTextView() {
   gfx::Rect decrementFrame;
   gfx::Rect incrementFrame;
   _Geometry(rect, textFrame, decrementFrame, incrementFrame);
-  const float height = std::max(textFrame.Height(), 0.0f);
+  const float height = std::max(textFrame.height(), 0.0f);
 
   fTextView->MoveTo({textFrame.x0, textFrame.y0});
-  fTextView->ResizeTo(textFrame.Width(), height);
-  fTextView->SetTextRect({0, 0, textFrame.Width(), height});
+  fTextView->ResizeTo(textFrame.width(), height);
+  fTextView->SetTextRect({0, 0, textFrame.width(), height});
 
   fDecrement->MoveTo({decrementFrame.x0, decrementFrame.y0});
-  fDecrement->ResizeTo(decrementFrame.Width(), decrementFrame.Height());
+  fDecrement->ResizeTo(decrementFrame.width(), decrementFrame.height());
 
   fIncrement->MoveTo({incrementFrame.x0, incrementFrame.y0});
-  fIncrement->ResizeTo(incrementFrame.Width(), incrementFrame.Height());
+  fIncrement->ResizeTo(incrementFrame.width(), incrementFrame.height());
 }
 
 // The text view's and the buttons' frames in \a rect, the spinner without
@@ -1160,7 +1160,7 @@ void BAbstractSpinner::_LayoutTextView() {
 void BAbstractSpinner::_Geometry(const gfx::Rect& rect, gfx::Rect& textFrame,
                                  gfx::Rect& decrementFrame,
                                  gfx::Rect& incrementFrame) const {
-  const float width = std::max(rect.Height() - 2 * kFrameMargin, 0.0f);
+  const float width = std::max(rect.height() - 2 * kFrameMargin, 0.0f);
   const float right = rect.x1 - kFrameMargin;
   const float buttons = Look().has_stepper() ? 1.0f : 2.0f;
   const float fieldRight = std::max(rect.x0, right - buttons * width - 1);
@@ -1200,13 +1200,13 @@ void BAbstractSpinner::_UpdateFrame() {
                            std::max(textViewFrame.y1, labelFrame.y1)};
   MoveTo({frame.x0, frame.y0});
   const gfx::Rect oldBounds = Bounds();
-  ResizeTo(frame.Width(), frame.Height());
+  ResizeTo(frame.width(), frame.height());
   const gfx::Rect newBounds = Bounds();
 
   // If the size changes, ResizeTo() will trigger a relayout, otherwise
   // we need to do that explicitly.
-  if (newBounds.Width() == oldBounds.Width() &&
-      newBounds.Height() == oldBounds.Height()) {
+  if (newBounds.width() == oldBounds.width() &&
+      newBounds.height() == oldBounds.height()) {
     Relayout();
   }
 }

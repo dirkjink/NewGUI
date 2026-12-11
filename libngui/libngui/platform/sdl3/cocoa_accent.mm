@@ -32,8 +32,8 @@ std::optional<gfx::Color> read_accent() {
     const double clamped = std::fmin(std::fmax(static_cast<double>(component), 0.0), 1.0);
     return static_cast<std::uint8_t>(std::lround(clamped * 255.0));
   };
-  return gfx::Color::FromRgba8(byte(accent.redComponent), byte(accent.greenComponent),
-                               byte(accent.blueComponent), 255);
+  return gfx::Color::from_rgba8(byte(accent.redComponent), byte(accent.greenComponent),
+                                byte(accent.blueComponent), 255);
 }
 
 class CocoaAccent final : public SystemAccent {

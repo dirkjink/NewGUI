@@ -79,7 +79,7 @@ void BOutlineListView::MouseDown(gfx::Point where) {
 
     if (item->fHasSubitems &&
         LatchRect(ItemFrame(index), static_cast<int32>(item->fLevel))
-            .Contains(where)) {
+            .contains(where)) {
       if (item->IsExpanded()) {
         Collapse(item);
       } else {

@@ -130,7 +130,7 @@ public:
 int main(int argc, char** argv)
 {
     // One-time setup: backend, fonts, platform
-    gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+    gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
     auto fonts = text::FontTextSystem::create(text::system_font_source());
     text::TextSystem::set_default(fonts->get());
     (void)platform::SdlPlatform::add_to_registry(platform::PlatformRegistry::get_default());
@@ -288,7 +288,7 @@ The canvas offers a deliberately small set of commands, the **core profile**. It
 - colors or **linear gradients** with two to four colors;
 - set a region outside of which nothing is drawn (**clipping**), and move the origin.
 
-For special cases there is an **extended profile**: arbitrary paths made of lines and Bézier curves (for `BShape`), text rotated by 90° (for side tabs) and artificially bold text (false bold).
+For special cases there is an **extended profile**: arbitrary paths made of lines and Bézier curves (for `gfx::Shape`), text rotated by 90° (for side tabs) and artificially bold text (false bold).
 
 One rule makes sure that the interface stays sharp. Horizontal and vertical edges are placed exactly on pixel boundaries and drawn **without antialiasing**. **Antialiasing** blends in intermediate shades at slanted edges so that they do not look jagged. On straight edges, however, it would blur the 1-pixel-wide lines that Haiku's buttons and frames consist of. Everything round and slanted is smoothed.
 
@@ -307,16 +307,16 @@ NewGUI uses the graphics card on request (`NGUI_RENDERER=gpu`), with Skia as the
 
 For drawing the interface, the two renderers are interchangeable without a program having to change anything: `NGUI_BACKEND=blend2d` is enough. The swap is not without loss of features, though. Some capabilities exist only with Skia, and the result is not the same in every pixel.
 
-**What works the same.** Both implement the whole core profile of the canvas, plus the parts of the extended profile that NewGUI uses: Bézier paths and concave polygons for `BShape` and `BPolygon`, rotated text and false bold. All three looks, text from the same font files, icons, window frames, PNG files for screenshots and rasterizing only the changed regions (section 3.6) work with both. Straight edges, that is rectangles, frames and horizontal or vertical lines, are drawn by both **pixel for pixel the same** at the scales 1, 1.5 and 2. A test checks this for every drawing call of the BeOS and the Haiku look in every state.
+**What works the same.** Both implement the whole core profile of the canvas, plus the parts of the extended profile that NewGUI uses: Bézier paths and concave polygons for `gfx::Shape` and `Polygon`, rotated text and false bold. All three looks, text from the same font files, icons, window frames, PNG files for screenshots and rasterizing only the changed regions (section 3.6) work with both. Straight edges, that is rectangles, frames and horizontal or vertical lines, are drawn by both **pixel for pixel the same** at the scales 1, 1.5 and 2. A test checks this for every drawing call of the BeOS and the Haiku look in every state.
 
-**What only works with Skia.** A renderer reports what it can do (`Capabilities()`). If a renderer lacks a capability, NewGUI silently falls back to what it can do:
+**What only works with Skia.** A renderer reports what it can do (`capabilities()`). If a renderer lacks a capability, NewGUI silently falls back to what it can do:
 
 | Capability | with Blend2D |
 |---|---|
 | Drawing on the GPU (`NGUI_RENDERER=gpu`) | not possible; drawing happens on the CPU |
 | Linear blending (`NGUI_BLENDING=linear`, section 3.8) | no effect; Blend2D always blends in the stored values. Icons still blend linearly, because lunasvg does that independently of the renderer |
 | Turning off antialiasing (`Paint::antialias = false`) | is ignored; Blend2D always smooths round and slanted shapes. Straight edges are not affected, they are unsmoothed anyway |
-| PDF export and printing (chapter 19) | remain possible, but need the Skia library: `ExportPdf()`, `PdfDocument` and the print service belong to `ngui_skia` and always render with Skia, even if the windows draw with Blend2D. A program entirely without Skia can neither produce PDF nor print |
+| PDF export and printing (chapter 19) | remain possible, but need the Skia library: `export_pdf()`, `PdfDocument` and the print service belong to `ngui_skia` and always render with Skia, even if the windows draw with Blend2D. A program entirely without Skia can neither produce PDF nor print |
 
 **Small visible differences.** Two different rasterizers do not cover the pixels at smoothed edges in exactly the same way:
 
@@ -343,7 +343,7 @@ A window does not redraw its whole content on every change. If something changes
 
 1. **Collecting:** The window remembers the rectangle of each invalid view as a **dirty rectangle**. If a program calls `Invalidate()` several times in a row, still only a single frame results. A rectangle that lies within one already noted is not added; a larger one replaces the smaller ones it covers.
 2. **Recording:** Only the invalid views call their `Draw()` again and record a new DisplayList. All other views keep their DisplayList from the previous frame. When the window's list is assembled, only references to them are copied, not the drawing commands themselves.
-3. **Rasterizing and displaying:** On the CPU, the backend rasterizes only the dirty rectangles anew (`BeginPartialFrame()`). The surface keeps all other pixels from the previous frame. Only these regions go to the window on the screen, too.
+3. **Rasterizing and displaying:** On the CPU, the backend rasterizes only the dirty rectangles anew (`begin_partial_frame()`). The surface keeps all other pixels from the previous frame. Only these regions go to the window on the screen, too.
 
 If, for example, the text cursor blinks in a large window, only the narrow rectangle around it is recomputed and transferred, not the whole window. How much this matters is shown by the measurements in chapter 22.
 
@@ -669,7 +669,7 @@ Haiku's default is `bitmap`. NewGUI stays with `string` so that existing texts a
 
 The numeric values (widths and opacity) come from Haiku's `DrawLabel()`. The BeOS, the Haiku and the Flat look draw the halo the same way. With `ControlState::ignore_outline` it can be turned off. NewGUI's controls never set `label_halo`, because they sit on calm surfaces. The state is intended for custom views that lay text over images.
 
-**Rotated text.** Glyph runs can be rotated in quarter turns, that is by 90°, 180° or 270° (`Canvas::SetTextTurn()`). `BTabView` uses this for tabs on the left and right edge: on the left, the label reads from bottom to top, on the right from top to bottom, as in Haiku. Arbitrary angles do not exist (chapter 25).
+**Rotated text.** Glyph runs can be rotated in quarter turns, that is by 90°, 180° or 270° (`Canvas::set_text_turn()`). `BTabView` uses this for tabs on the left and right edge: on the left, the label reads from bottom to top, on the right from top to bottom, as in Haiku. Arbitrary angles do not exist (chapter 25).
 
 **Passwords.** In password mode, the text layout measures and draws each character as "•"; internally, the real text is preserved (section 10.4).
 
@@ -751,7 +751,7 @@ Many systems let the user choose an **accent color** that is used for highlights
 
 ### 12.4 Linear blending
 
-As described in section 3.8, NewGUI by default blends semi-transparent colors like Haiku, in the stored values. With `BApplication::SetBlending(gfx::Blending::Linear)` or `NGUI_BLENDING=linear`, the whole user interface blends in linear light, provided Skia draws (section 3.5). Shadows and antialiasing then look more even. Icons are always blended linearly, so that they appear exactly as bright as on Haiku.
+As described in section 3.8, NewGUI by default blends semi-transparent colors like Haiku, in the stored values. With `BApplication::SetBlending(gfx::extension::Blending::linear)` or `NGUI_BLENDING=linear`, the whole user interface blends in linear light, provided Skia draws (section 3.5). Shadows and antialiasing then look more even. Icons are always blended linearly, so that they appear exactly as bright as on Haiku.
 
 <sub>Created in PRs #148–#150, #154, #155.</sub>
 
@@ -761,7 +761,7 @@ As described in section 3.8, NewGUI by default blends semi-transparent colors li
 
 ### 13.1 Bitmaps
 
-A **`BBitmap`** is a raster image in memory, that is, a rectangle of pixels. NewGUI supports most of Haiku's pixel formats, from 32 bits with alpha channel through 24, 16 and 15 bits down to 8-bit grayscale and 1-bit black and white, and converts between them. Formats with a color table (CMAP8), with 48 or 64 bits, and YUV are not available. Bitmaps serve as icons, backgrounds and drag images. Screenshots of windows also end up in bitmaps (chapter 19).
+A **`gfx::Bitmap`** is a raster image in memory, that is, a rectangle of pixels. NewGUI supports most of Haiku's pixel formats, from 32 bits with alpha channel through 24, 16 and 15 bits down to 8-bit grayscale and 1-bit black and white, and converts between them. Formats with a color table (CMAP8), with 48 or 64 bits, and YUV are not available. Bitmaps serve as icons, backgrounds and drag images. Screenshots of windows also end up in bitmaps (chapter 19).
 
 ### 13.2 Vector icons
 
@@ -769,16 +769,16 @@ NewGUI stores icons as **SVG**, a vector format: shapes instead of pixels, scala
 
 A special feature of Haiku's icons is the **level of detail** (LOD): a folder icon shows fine lines and shadows at a large size, and only the basic shape at 16 × 16 pixels, so that it does not blur. NewGUI evaluates the level of detail for the size actually drawn.
 
-The icons that NewGUI shows itself, for example in dialogs and notifications, are built into the library. A program gets the others from an icon directory with `BIconUtils::GetSystemIcon("Folder_generic")`. `BIconUtils::GetVectorIcon()` draws any SVG file of your own.
+The icons that NewGUI shows itself, for example in dialogs and notifications, are built into the library. A program gets the others from an icon directory with `IconUtils::get_system_icon("Folder_generic")`. `IconUtils::get_vector_icon()` draws any SVG file of your own.
 
 ### 13.3 File types and their icons
 
-Haiku knows the type of every file as a **MIME type**, for example `text/plain` or `image/png`. NewGUI ships Haiku's type database, 177 types with a description and the usual file extensions. `BMimeType::GuessMimeType()` recognizes the type from the file name. `BIconUtils::GetFileIcon()` returns for each file the icon that Haiku's file manager would show: folder, drive, program, link, the icon of its type, or as a fallback that of its type family. This lets an application show its own file lists with matching icons.
+Haiku knows the type of every file as a **MIME type**, for example `text/plain` or `image/png`. NewGUI ships Haiku's type database, 177 types with a description and the usual file extensions. `BMimeType::GuessMimeType()` recognizes the type from the file name. `IconUtils::get_file_icon()` returns for each file the icon that Haiku's file manager would show: folder, drive, program, link, the icon of its type, or as a fallback that of its type family. This lets an application show its own file lists with matching icons.
 
 ### 13.4 Shapes and drawings
 
-- **`BShape`** describes arbitrary outlines made of lines, arcs and curves, **`BPolygon`** polygons. Both can be filled or stroked.
-- **`BPicture`** is a recorded drawing that can be replayed any number of times, for example for the states of a `BPictureButton`. In NewGUI it is simply a DisplayList.
+- **`gfx::Shape`** describes arbitrary outlines made of lines, arcs and curves, **`Polygon`** polygons. Both can be filled or stroked.
+- **`Picture`** is a recorded drawing that can be replayed any number of times, for example for the states of a `BPictureButton`. In NewGUI it is simply a DisplayList.
 
 ### 13.5 Mouse cursors
 
@@ -801,7 +801,7 @@ SDL does not have a counterpart for every Haiku cursor. In that case NewGUI show
 | `NoCursor` | no visible cursor (one transparent pixel) |
 | `ContextMenu`, `Copy`, `Help`, `ZoomIn`, `ZoomOut`, `CreateLink` | arrow, because SDL has no cursor for them |
 
-**2. Custom image from a `BBitmap`.** `BCursor(bitmap, hotspot)` turns any image into a cursor, for example a brush in a paint program. The **hotspot** is the pixel that "points", for a brush the tip. The bitmap may have any color space that `BBitmap` knows (on Haiku only 32-bit RGBA or 8 bits with a color table). NewGUI converts it on creation into an RGBA image, with 8 bits per channel, alpha channel and not premultiplied. This image goes to the operating system, under SDL3 via `SDL_CreateColorCursor()`. The size is free; semi-transparent edges and shadows are preserved. Later changes to the bitmap do not affect the cursor, because it holds a copy of the pixels.
+**2. Custom image from a `gfx::Bitmap`.** `BCursor(bitmap, hotspot)` turns any image into a cursor, for example a brush in a paint program. The **hotspot** is the pixel that "points", for a brush the tip. The bitmap may have any color space that `gfx::Bitmap` knows (on Haiku only 32-bit RGBA or 8 bits with a color table). NewGUI converts it on creation into an RGBA image, with 8 bits per channel, alpha channel and not premultiplied. This image goes to the operating system, under SDL3 via `SDL_CreateColorCursor()`. The size is free; semi-transparent edges and shadows are preserved. Later changes to the bitmap do not affect the cursor, because it holds a copy of the pixels.
 
 **3. BeOS cursor data.** `BCursor(data)` takes the old format of BeOS R5, so that code from BeOS and Haiku programs works unchanged. It consists of exactly 68 bytes: the size 16, the color depth 1, the position of the hotspot, 32 bytes of color (one bit per pixel, 1 for black) and 32 bytes of mask (1 for visible). This gives a black-and-white cursor of 16 × 16 pixels. NewGUI also converts it into an RGBA image. `InitCheck()` rejects data in any other form.
 
@@ -975,12 +975,12 @@ Because everything NewGUI draws first exists as a DisplayList (chapter 3), the s
 
 ### 19.1 Screenshots
 
-`BWindow::Snapshot()` and `BView::Snapshot()` redraw a window or a single view into an image, optionally only a section, at a different pixel density or with open menus. The result is bit-exact what can be seen on the screen. `EncodePng()` turns it into a PNG file. This is useful for documentation, bug reports and tests.
+`BWindow::Snapshot()` and `BView::Snapshot()` redraw a window or a single view into an image, optionally only a section, at a different pixel density or with open menus. The result is bit-exact what can be seen on the screen. `encode_png()` turns it into a PNG file. This is useful for documentation, bug reports and tests.
 
 ### 19.2 SVG and PDF
 
-- **SVG** is the vector format of the web. `gfx::ExportSvg()` writes a drawing so that it can be scaled losslessly in any browser. Text is stored either as outlines or as selectable text.
-- **PDF** is the format for documents and printing. `gfx::ExportPdf()` writes one page, `gfx::PdfDocument` multi-page documents. Text stays searchable, and the fonts are embedded. A PDF file with the same content is always byte-identical, because no creation date is written into it.
+- **SVG** is the vector format of the web. `gfx::export_svg()` writes a drawing so that it can be scaled losslessly in any browser. Text is stored either as outlines or as selectable text.
+- **PDF** is the format for documents and printing. `gfx::export_pdf()` writes one page, `gfx::PdfDocument` multi-page documents. Text stays searchable, and the fonts are embedded. A PDF file with the same content is always byte-identical, because no creation date is written into it.
 
 `BWindow::Record()` and `BView::Record()` provide the drawing of a window or a view for such an export.
 
@@ -1251,10 +1251,10 @@ The state is the vcpkg baseline `277978ad`. The release date is the date of the 
 | harfbuzz | text | Shapes text into glyph runs, with kerning and ligatures, and provides the font metrics: height, bounding box, Unicode coverage for `Font::blocks()`, spacing, false bold. Basis of `Font`, `TextLayout`, `BTextView` and all labels; without FreeType or ICU. | 15.1.0 (port #1) | 2026-11-04 | MIT AND MIT-Modern-Variant | <https://github.com/harfbuzz/harfbuzz> |
 | libpng | tests, bench | Reads and writes PNG in the test kit (`decode_png`/`encode_png`): reference images of the snapshots, difference images, HTML report. Limits on side length and pixel count protect against manipulated headers. | 1.6.59 (port #1) | 2026-09-28 ¹ | libpng-2.0 | <https://github.com/pnggroup/libpng> |
 | libunibreak | text | Provides the Unicode boundaries: UAX #14 for lines, UAX #29 for graphemes and words. Line breaking, cursor movement per grapheme, word selection, fallback fonts per cluster and the word boundaries for screen readers are based on it. | 7.0 (port #1, overlay) | 2026-04-10 | zlib-acknowledgement | <https://github.com/adah1972/libunibreak> |
-| lunasvg | svg | Renders SVG icons into a `BBitmap` (`ngui_svg`): Haiku's 708 icons, the type symbols of `BAlert`, the icons of notifications, `BIconUtils`. The level of detail comes as CSS media queries; rendering is independent of the backend. | 3.5.0 (port #1, overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
+| lunasvg | svg | Renders SVG icons into a `gfx::Bitmap` (`ngui_svg`): Haiku's 708 icons, the type symbols of `BAlert`, the icons of notifications, `IconUtils`. The level of detail comes as CSS media queries; rendering is independent of the backend. | 3.5.0 (port #1, overlay) | 2025-09-14 | MIT | <https://github.com/sammycage/lunasvg> |
 | sdl3 [x11, wayland, dbus] | sdl3 | The platform layer for real windows on Linux (X11, Wayland), Windows and macOS (`ngui_sdl3`). SDL provides events, IME, high DPI, displays, cursors, clipboard, the OpenGL context for the GPU, transparent windows with hit test, light/dark, file dialogs and drops. NewGUI additionally hooks into SDL's native windows: OLE, NSPasteboard and XDND for drag & drop, the macOS menu bar, `SendBehind()`. | 3.4.20 | 2026-11-03 | Apache-2.0 AND BSD-3-Clause AND MIT AND Zlib | <https://www.libsdl.org> |
 | sheenbidi | text | Bidirectional text (UAX #9): mixed Arabic, Hebrew and Latin in visual order, with automatic paragraph direction; cursor, clicks and selection follow the screen. | 3.0.0 | 2026-01-24 | Apache-2.0 | <https://github.com/Tehreer/SheenBidi> |
-| skia [png, freetype, gl, pdf] | skia | The target backend (`ngui_skia`). Rasterizes on the CPU and via OpenGL (`gl`), also linearly and only in changed areas. `pdf` provides `ExportPdf()`, `PdfDocument` and `SkiaPrintService` (PDF, CUPS, GDI), `png` provides `EncodePng()` for screenshots. Fonts come as files from the text subsystem, not from the system. | 148 (port #1, milestone m148) | 2026-04-14 ¹ | BSD-3-Clause | <https://skia.org> |
+| skia [png, freetype, gl, pdf] | skia | The target backend (`ngui_skia`). Rasterizes on the CPU and via OpenGL (`gl`), also linearly and only in changed areas. `pdf` provides `export_pdf()`, `PdfDocument` and `SkiaPrintService` (PDF, CUPS, GDI), `png` provides `encode_png()` for screenshots. Fonts come as files from the text subsystem, not from the system. | 148 (port #1, milestone m148) | 2026-04-14 ¹ | BSD-3-Clause | <https://skia.org> |
 
 **Transitive dependencies (linked or headers)**
 
@@ -1317,7 +1317,7 @@ Each library is complete in itself. That is why some bring capabilities that ano
 | **D-Bus client** (Linux) | The system's **libdbus**: SDL and NewGUI load it via `dlopen` for portal, notifications and accent color. In addition, **zbus**, a separate D-Bus implementation in Rust with its own async executor, built firmly into the static AccessKit library | A real duplication: with accessibility, a program holds two independent D-Bus stacks and two connections to the session bus. This cannot be avoided, because AccessKit comes prebuilt |
 | **Vector rasterizer** | **Skia**, **Blend2D** and **plutovg**, with which lunasvg draws the icons (a scanline rasterizer derived from FreeType with its own stroker) | Intended: this way icons look the same regardless of the backend and are always blended linearly (chapter 12). The price is a third rasterizer |
 | **Reading font files and rasterizing glyphs** | **HarfBuzz** (metrics, outlines for the SVG export), **FreeType** (in Skia), **Blend2D**'s own font engine, **stb_truetype** in plutovg (for text in SVG files) | Unavoidable per backend. stb_truetype is dead weight, because Haiku's icons contain no text |
-| **Writing PNG** | **libpng** (test kit and Skia's `EncodePng()`, the same library), **Blend2D's own PNG codec** (`EncodePng()` of the Blend2D backend), **stb_image_write** in plutovg, **SDL 3.4's own PNG loader and saver** | Only libpng and Blend2D's codec are used; the others are built in but unused |
+| **Writing PNG** | **libpng** (test kit and Skia's `encode_png()`, the same library), **Blend2D's own PNG codec** (`encode_png()` of the Blend2D backend), **stb_image_write** in plutovg, **SDL 3.4's own PNG loader and saver** | Only libpng and Blend2D's codec are used; the others are built in but unused |
 | **Deflate/inflate** (compression) | **zlib** (for libpng and Skia's PDF compression), **Blend2D's own deflate implementation**, **stb_image** in plutovg | A consequence of the multiple PNG implementations |
 
 **Built or linked, but hardly or not at all needed**
@@ -1362,7 +1362,7 @@ Many settings can be set via environment variables when a program starts, withou
 | `NGUI_ACCENT_COLOR` | `look`: the look's accent color instead of the system's; `#rrggbb`: a custom one |
 | `NGUI_BLENDING` | `linear`: blend colors in linear light |
 | `NGUI_COMMAND_KEY` | `ctrl`: Ctrl instead of Alt as the command key for shortcuts (Windows, Linux) |
-| `NGUI_ICON_DIR` | directory with Haiku's icons for `GetSystemIcon()` |
+| `NGUI_ICON_DIR` | directory with Haiku's icons for `get_system_icon()` |
 | `NGUI_LANGUAGE` | language of the user interface, `x-pseudo` for pseudo-localization |
 | `NGUI_REMOTE_CONTROL` | `1`: allow remote control |
 | `NGUI_RECORD` | file into which the input is recorded |
@@ -1425,7 +1425,7 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 | What | What for | Size |
 |---|---|---|
 | **Cursor data in BeOS R5 format** (`BCursor` from 68 bytes, 16 × 16 pixels with 1 bit, section 13.5) | old BeOS and Haiku code | small, part of `cursor.cpp` (277 lines) |
-| **Pixel formats with 15 and 16 bits, big-endian variants, `Gray1`, `RGBA15`** in `BBitmap` including Haiku's color conversions | image data from Haiku programs; today's code uses 32-bit RGBA | `gfx/color_conversion.cpp`, 517 lines |
+| **Pixel formats with 15 and 16 bits, big-endian variants, `gray1`, `rgba15`** in `gfx::Bitmap` including Haiku's color conversions | image data from Haiku programs; today's code uses 32-bit RGBA | `gfx/color_conversion.cpp`, 517 lines |
 | **`UnicodeBlock`** with Haiku's 71 constants, which end at U+FFFF | Haiku code; `includes_block()` with arbitrary character ranges is today's form | small |
 | **`FontSpacing::bitmap` and `fixed`** | date from the era of bitmap fonts | small |
 | **Grid of the Haiku system palette** in `BColorControl` (`ColorForIndex()`, `IndexForColor()`, Haiku's table with 256 colors) | a Haiku heirloom, as a NewGUI option | small |

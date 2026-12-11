@@ -164,7 +164,7 @@ class EventApp {
     OnView("left", [&text](BView& view) {
       view.Window()->UpdateIfNeeded();
       if (view.Window()->DisplayList() != nullptr) {
-        text = gfx::DumpText(*view.Window()->DisplayList());
+        text = gfx::dump_text(*view.Window()->DisplayList());
       }
     });
     return text;

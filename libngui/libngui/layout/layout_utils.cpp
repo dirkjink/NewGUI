@@ -190,15 +190,15 @@ namespace ngui::layout {
 gfx::Rect LayoutUtils::align_in_frame(gfx::Rect frame, gfx::Size max_size,
                                       BAlignment alignment) {
   // align according to the given alignment
-  if (max_size.w < frame.Width() &&
+  if (max_size.w < frame.width() &&
       alignment.horizontal != BHorizontalAlignment::UseFullWidth) {
-    frame.x0 += std::trunc((frame.Width() - max_size.w) *
+    frame.x0 += std::trunc((frame.width() - max_size.w) *
                            relative_horizontal(alignment));
     frame.x1 = frame.x0 + max_size.w;
   }
-  if (max_size.h < frame.Height() &&
+  if (max_size.h < frame.height() &&
       alignment.vertical != BVerticalAlignment::UseFullHeight) {
-    frame.y0 += std::trunc((frame.Height() - max_size.h) *
+    frame.y0 += std::trunc((frame.height() - max_size.h) *
                            relative_vertical(alignment));
     frame.y1 = frame.y0 + max_size.h;
   }
@@ -213,9 +213,9 @@ void LayoutUtils::align_in_frame(BView* view, gfx::Rect frame) {
   if (view->HasHeightForWidth()) {
     // The view has height for width, so we do the horizontal alignment
     // ourselves and restrict the height max constraint respectively.
-    if (max_size.w < frame.Width() &&
+    if (max_size.w < frame.width() &&
         alignment.horizontal != BHorizontalAlignment::UseFullWidth) {
-      const float offset = std::floor((frame.Width() - max_size.w) *
+      const float offset = std::floor((frame.width() - max_size.w) *
                                       relative_horizontal(alignment));
       frame.x0 += offset;
       frame.x1 = frame.x0 + max_size.w;
@@ -224,14 +224,14 @@ void LayoutUtils::align_in_frame(BView* view, gfx::Rect frame) {
     float min_height;
     float max_height;
     float preferred_height;
-    view->GetHeightForWidth(frame.Width(), &min_height, &max_height,
+    view->GetHeightForWidth(frame.width(), &min_height, &max_height,
                             &preferred_height);
-    frame.y1 = frame.y0 + std::max(frame.Height(), min_height);
+    frame.y1 = frame.y0 + std::max(frame.height(), min_height);
     max_size.h = min_height;
   }
   frame = align_in_frame(frame, max_size, alignment);
-  view->MoveTo(frame.LeftTop());
-  view->ResizeTo(frame.Width(), frame.Height());
+  view->MoveTo(frame.left_top());
+  view->ResizeTo(frame.width(), frame.height());
 }
 
 // AlignOnRect
@@ -240,9 +240,9 @@ void LayoutUtils::align_in_frame(BView* view, gfx::Rect frame) {
 gfx::Rect LayoutUtils::align_on_rect(gfx::Rect rect, gfx::Size size,
                                      BAlignment alignment) {
   rect.x0 +=
-      std::trunc((rect.Width() - size.w) * relative_horizontal(alignment));
+      std::trunc((rect.width() - size.w) * relative_horizontal(alignment));
   rect.y0 +=
-      std::trunc((rect.Height() - size.h) * relative_vertical(alignment));
+      std::trunc((rect.height() - size.h) * relative_vertical(alignment));
   rect.x1 = rect.x0 + size.w;
   rect.y1 = rect.y0 + size.h;
 
@@ -256,7 +256,7 @@ gfx::Rect LayoutUtils::align_on_rect(gfx::Rect rect, gfx::Size size,
     edge is offset to 0. The rect's size always remains unchanged.
 */
 gfx::Rect LayoutUtils::move_into_frame(gfx::Rect rect, gfx::Size frame_size) {
-  gfx::Point left_top = rect.LeftTop();
+  gfx::Point left_top = rect.left_top();
 
   // enforce horizontal limits; favor left edge
   if (rect.x1 > frame_size.w) {
@@ -274,8 +274,8 @@ gfx::Rect LayoutUtils::move_into_frame(gfx::Rect rect, gfx::Size frame_size) {
     left_top.y = 0;
   }
 
-  return {left_top.x, left_top.y, left_top.x + rect.Width(),
-          left_top.y + rect.Height()};
+  return {left_top.x, left_top.y, left_top.x + rect.width(),
+          left_top.y + rect.height()};
 }
 
 // ComposeSpacing

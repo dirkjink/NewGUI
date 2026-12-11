@@ -51,7 +51,7 @@ int32 Buttons(const BView& view) {
 
 void FillLine(gfx::Canvas& canvas, const gfx::Rect& rect,
               const gfx::Color& color) {
-  canvas.FillRect(rect, gfx::Paint{.color = color});
+  canvas.fill_rect(rect, gfx::Paint{.color = color});
 }
 
 }  // namespace
@@ -106,7 +106,7 @@ void ColumnTitleView::Draw(look::DrawContext& context) {
     const bool primary = sorted && sort == fMaster->fSortColumns.begin();
     if (sorted) {
       const gfx::Rect indicator = look.sort_indicator_frame(rect);
-      if (!indicator.IsEmpty()) {
+      if (!indicator.is_empty()) {
         look.draw_sort_indicator(context, indicator, base,
                                  column->fSortAscending, primary);
         titleRect.x1 = indicator.x0;
@@ -114,8 +114,8 @@ void ColumnTitleView::Draw(look::DrawContext& context) {
     }
 
     if (column->fShowHeading) {
-      canvas.Save();
-      canvas.ClipRect(titleRect);
+      canvas.save();
+      canvas.clip_rect(titleRect);
       if (primary && look.bold_sorted_column_title()) {
         text::Font bold(context.font != nullptr ? *context.font
                                                 : text::Font::plain());
@@ -127,7 +127,7 @@ void ColumnTitleView::Draw(look::DrawContext& context) {
       } else {
         column->DrawTitle(this, context, titleRect, text);
       }
-      canvas.Restore();
+      canvas.restore();
     }
 
     look.draw_column_title_separator(context, rect, line, light,
@@ -197,8 +197,8 @@ void ColumnTitleView::MouseUp(gfx::Point where) {
 
   // dragged off the titles: hidden, unless it is the last one shown
   const gfx::Rect bounds = Bounds();
-  const bool off = where.y < bounds.y0 - bounds.Height() ||
-                   where.y >= bounds.y1 + bounds.Height();
+  const bool off = where.y < bounds.y0 - bounds.height() ||
+                   where.y >= bounds.y1 + bounds.height();
   if (off && fMaster->fColumnFlags.Has(BColumnFlag::Remove) &&
       fMaster->_CountVisibleColumns() > 1) {
     fMaster->SetColumnVisible(column, false);
@@ -388,7 +388,7 @@ void ColumnRowView::Draw(look::DrawContext& context) {
     BRow* row = shown->row;
     const gfx::Rect rowRect = {bounds.x0, shown->top, bounds.x1,
                                shown->top + shown->height};
-    if (rowRect.y1 <= bounds.y0 || rowRect.IsEmpty()) {
+    if (rowRect.y1 <= bounds.y0 || rowRect.is_empty()) {
       continue;
     }
 
@@ -407,12 +407,12 @@ void ColumnRowView::Draw(look::DrawContext& context) {
     }
     // NewGUI: the hook draws the background, by default the look's row or
     // the selection; clipped, so that an override stays in its row
-    canvas.Save();
-    canvas.ClipRect(rowRect);
+    canvas.save();
+    canvas.clip_rect(rowRect);
     fMaster->DrawRowBackground(this, context, rowRect, row,
                                static_cast<int32>(shown - rows.begin()),
                                rowFlags);
-    canvas.Restore();
+    canvas.restore();
     // NewGUI: unless the look leaves them out (18.17)
     if (dividers) {
       FillLine(canvas, {rowRect.x0, rowRect.y1 - 1, rowRect.x1, rowRect.y1},
@@ -433,7 +433,7 @@ void ColumnRowView::Draw(look::DrawContext& context) {
         continue;
       }
       const gfx::Rect fieldRect = fMaster->_FieldRect(*shown, column.get());
-      if (fieldRect.IsEmpty() || fieldRect.x1 <= bounds.x0 ||
+      if (fieldRect.is_empty() || fieldRect.x1 <= bounds.x0 ||
           fieldRect.x0 >= bounds.x1) {
         continue;
       }
@@ -442,15 +442,15 @@ void ColumnRowView::Draw(look::DrawContext& context) {
         continue;
       }
 
-      canvas.Save();
-      canvas.ClipRect(fieldRect);
+      canvas.save();
+      canvas.clip_rect(fieldRect);
       column->DrawField(field, this, context, fieldRect,
                         rowsByLook
                             ? look.list_item_text_color(palette, rowFlags,
                                                         look::ListKind::columns)
                         : row->fIsSelected ? selectedText
                                            : text);
-      canvas.Restore();
+      canvas.restore();
     }
 
     if (row == fMaster->fFocusRow && highlighted) {
@@ -474,7 +474,7 @@ void ColumnRowView::MouseDown(gfx::Point where) {
 
   const BColumnListView::VisibleRow* shown = fMaster->_VisibleRowAt(where.y);
   if (shown != nullptr && shown->row->HasLatch() && fMaster->fLatchWidth > 0 &&
-      fMaster->_LatchRect(*shown).Contains(where)) {
+      fMaster->_LatchRect(*shown).contains(where)) {
     fLatchRow = shown->row;
     fLatchPressed = true;
     SetMouseEventMask(BEventMask::Pointer);
@@ -590,7 +590,7 @@ void ColumnRowView::MouseMoved(gfx::Point where, BMouseTransit transit,
         fMaster
             ->_LatchRect(
                 fMaster->_VisibleRows()[static_cast<std::size_t>(index)])
-            .Contains(where);
+            .contains(where);
     if (inside != fLatchPressed) {
       fLatchPressed = inside;
       Invalidate();

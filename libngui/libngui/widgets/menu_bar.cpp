@@ -200,7 +200,7 @@ void BMenuBar::_UpdateOverflow() {
 
   const int32 count = CountItems();
   // the last pixel of the bar (the items' frames are inclusive, Haiku's)
-  const float last = Bounds().Width() - 1;
+  const float last = Bounds().width() - 1;
   if (count == 0 || ItemAt(count - 1)->fBounds.x1 <= last) {
     return;
   }

@@ -47,7 +47,7 @@ TEST(ControlLookTest, FramesShrinkTheRectangle) {
   test::StubLook stub;
   const look::ControlLook& look = stub;
   gfx::Canvas canvas({0, 0, 100, 30});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   look::DrawContext context = {canvas, caps, look::Palette::get_default(), text,
                                1};
@@ -80,7 +80,7 @@ TEST(ControlLookTest, NonVirtualHelpersForward) {
   test::StubLook stub;
   const look::ControlLook& look = stub;
   gfx::Canvas canvas({0, 0, 10, 10});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const FixedTextSystem text;
   look::DrawContext context = {canvas, caps, look::Palette::get_default(), text,
                                1};

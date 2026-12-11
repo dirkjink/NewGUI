@@ -35,7 +35,7 @@ struct NGUI_EXPORT Point {
   constexpr Point& operator-=(const Point& other);
   /*!< Subtracts \a other component-wise. */
 
-  bool IsFinite() const;
+  bool is_finite() const;
   /*!< Neither coordinate is NaN or infinite. */
 };
 
@@ -61,7 +61,7 @@ constexpr Point& Point::operator-=(const Point& other) {
   return *this;
 }
 
-inline bool Point::IsFinite() const {
+inline bool Point::is_finite() const {
   return std::isfinite(x) && std::isfinite(y);
 }
 

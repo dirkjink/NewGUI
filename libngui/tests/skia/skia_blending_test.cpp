@@ -44,20 +44,20 @@ DisplayListRef HalfBlackAndGradient() {
   const std::array<GradientStop, 2> gray = {
       {{0, {0, 0, 0, 1}}, {1, {1, 1, 1, 1}}}};
   Canvas canvas({0, 0, 20, 11});
-  canvas.FillRect({0, 0, 10, 11}, {.color = {0, 0, 0, 0.5f}});
-  canvas.FillRect({10, 0, 20, 11},
-                  {.gradient = *LinearGradient::Create({0, 0}, {0, 11}, gray)});
-  return canvas.Finish();
+  canvas.fill_rect({0, 0, 10, 11}, {.color = {0, 0, 0, 0.5f}});
+  canvas.fill_rect({10, 0, 20, 11}, {.gradient = *LinearGradient::create(
+                                         {0, 0}, {0, 11}, gray)});
+  return canvas.finish();
 }
 
 // \a list drawn by \a backend into \a surface on \a clear, its pixels read
 // as the CPU presenter reads them.
-Image Draw(SkiaBackend& backend, Surface& surface, const DisplayList& list,
-           const Color& clear) {
-  backend.BeginFrame(surface, clear);
-  backend.Render(list, {0, 0});
-  backend.EndFrame(surface);
-  const std::optional<CpuPixels> pixels = surface.Pixels();
+Image Draw(SkiaBackend& backend, gfx::extension::Surface& surface,
+           const DisplayList& list, const Color& clear) {
+  backend.begin_frame(surface, clear);
+  backend.render(list, {0, 0});
+  backend.end_frame(surface);
+  const std::optional<gfx::extension::CpuPixels> pixels = surface.pixels();
   return pixels.has_value() ? Image::from_cpu_pixels(*pixels) : Image();
 }
 
@@ -70,10 +70,10 @@ bool Near(const Rgba8& pixel, int r, int g, int b, int a, int tolerance = 2) {
 
 TEST(SkiaBlendingTest, LinearLightAddsUpAsLightDoes) {
   // What is tested: Black at half opacity over white and a gradient from
-  // black to white, drawn by Skia with Blending::Encoded and with
-  // Blending::Linear; an opaque mid gray (0.5) and red on their own.
-  // Success criteria: Encoded gives 128 for both, as Haiku's app_server;
-  // Linear gives 188, half the light in linear light, sRGB-encoded (Haiku's
+  // black to white, drawn by Skia with Blending::encoded and with
+  // Blending::linear; an opaque mid gray (0.5) and red on their own.
+  // Success criteria: encoded gives 128 for both, as Haiku's app_server;
+  // linear gives 188, half the light in linear light, sRGB-encoded (Haiku's
   // 8-bit icon tables give 186); opaque colors keep their values either
   // way (0.5 is 128, red is 255, 0, 0). Skia reports linear blending.
   // Why it matters: Blending in linear light changes how paint adds up,
@@ -82,23 +82,26 @@ TEST(SkiaBlendingTest, LinearLightAddsUpAsLightDoes) {
   // Given
   const DisplayListRef list = HalfBlackAndGradient();
   Canvas opaque({0, 0, 2, 1});
-  opaque.FillRect({0, 0, 1, 1}, {.color = {0.5f, 0.5f, 0.5f, 1}});
-  opaque.FillRect({1, 0, 2, 1}, {.color = {1, 0, 0, 1}});
-  const DisplayListRef colors = opaque.Finish();
+  opaque.fill_rect({0, 0, 1, 1}, {.color = {0.5f, 0.5f, 0.5f, 1}});
+  opaque.fill_rect({1, 0, 2, 1}, {.color = {1, 0, 0, 1}});
+  const DisplayListRef colors = opaque.finish();
   SkiaBackend backend;
 
   // When
-  const SurfaceRef encodedSurface = backend.CreateOffscreenSurface({20, 11}, 1);
+  const gfx::extension::SurfaceRef encodedSurface =
+      backend.create_offscreen_surface({20, 11}, 1);
   const Image encoded = Draw(backend, *encodedSurface, *list, {1, 1, 1, 1});
-  backend.SetBlending(Blending::Linear);
-  const SurfaceRef linearSurface = backend.CreateOffscreenSurface({20, 11}, 1);
+  backend.set_blending(gfx::extension::Blending::linear);
+  const gfx::extension::SurfaceRef linearSurface =
+      backend.create_offscreen_surface({20, 11}, 1);
   const Image linear = Draw(backend, *linearSurface, *list, {1, 1, 1, 1});
-  const SurfaceRef colorSurface = backend.CreateOffscreenSurface({2, 1}, 1);
+  const gfx::extension::SurfaceRef colorSurface =
+      backend.create_offscreen_surface({2, 1}, 1);
   const Image linearColors =
       Draw(backend, *colorSurface, *colors, {1, 1, 1, 1});
 
   // Then
-  EXPECT_TRUE(backend.Capabilities().linearBlending);
+  EXPECT_TRUE(backend.capabilities().linear_blending);
   EXPECT_TRUE(Near(encoded.at(5, 5), 128, 128, 128, 255));
   EXPECT_TRUE(Near(encoded.at(15, 5), 128, 128, 128, 255));
   EXPECT_TRUE(Near(linear.at(5, 5), 188, 188, 188, 255));
@@ -109,8 +112,8 @@ TEST(SkiaBlendingTest, LinearLightAddsUpAsLightDoes) {
 
 TEST(SkiaBlendingTest, ThePresenterGetsItsFormat) {
   // What is tested: White at half opacity on a transparent surface (as on
-  // a window whose frame NewGUI draws), with Blending::Linear, read through
-  // Pixels().
+  // a window whose frame NewGUI draws), with Blending::linear, read through
+  // pixels().
   // Success criteria: 128, 128, 128 at alpha 128: premultiplied in the
   // sRGB-encoded values, the CPU presenter's format, although the surface
   // premultiplies in linear light (its bytes would say 188).
@@ -119,17 +122,18 @@ TEST(SkiaBlendingTest, ThePresenterGetsItsFormat) {
   //
   // Given
   Canvas canvas({0, 0, 4, 4});
-  canvas.FillRect({0, 0, 4, 4}, {.color = {1, 1, 1, 0.5f}});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({0, 0, 4, 4}, {.color = {1, 1, 1, 0.5f}});
+  const DisplayListRef list = canvas.finish();
   SkiaBackend backend;
-  backend.SetBlending(Blending::Linear);
-  const SurfaceRef surface = backend.CreateOffscreenSurface({4, 4}, 1);
+  backend.set_blending(gfx::extension::Blending::linear);
+  const gfx::extension::SurfaceRef surface =
+      backend.create_offscreen_surface({4, 4}, 1);
 
   // When
-  backend.BeginFrame(*surface, {0, 0, 0, 0});
-  backend.Render(*list, {0, 0});
-  backend.EndFrame(*surface);
-  const std::optional<CpuPixels> pixels = surface->Pixels();
+  backend.begin_frame(*surface, {0, 0, 0, 0});
+  backend.render(*list, {0, 0});
+  backend.end_frame(*surface);
+  const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
 
   // Then: the bytes themselves (an Image would unpremultiply them, and
   // 188 at alpha 128 would come out white as well)
@@ -145,8 +149,8 @@ TEST(SkiaBlendingTest, ThePresenterGetsItsFormat) {
 }
 
 TEST(SkiaBlendingTest, ASurfaceFollowsTheBlending) {
-  // What is tested: One offscreen surface made with Blending::Encoded,
-  // drawn into after SetBlending(Linear), then after SetBlending(Encoded).
+  // What is tested: One offscreen surface made with Blending::encoded,
+  // drawn into after set_blending(linear), then after set_blending(encoded).
   // Success criteria: The half black is 188 in the second frame and 128
   // in the third; the surface keeps its size.
   // Why it matters: Windows keep their surfaces; switching the way of
@@ -155,18 +159,19 @@ TEST(SkiaBlendingTest, ASurfaceFollowsTheBlending) {
   // Given
   const DisplayListRef list = HalfBlackAndGradient();
   SkiaBackend backend;
-  const SurfaceRef surface = backend.CreateOffscreenSurface({20, 11}, 1);
+  const gfx::extension::SurfaceRef surface =
+      backend.create_offscreen_surface({20, 11}, 1);
 
   // When
-  backend.SetBlending(Blending::Linear);
+  backend.set_blending(gfx::extension::Blending::linear);
   const Image linear = Draw(backend, *surface, *list, {1, 1, 1, 1});
-  backend.SetBlending(Blending::Encoded);
+  backend.set_blending(gfx::extension::Blending::encoded);
   const Image encoded = Draw(backend, *surface, *list, {1, 1, 1, 1});
 
   // Then
   EXPECT_TRUE(Near(linear.at(5, 5), 188, 188, 188, 255));
   EXPECT_TRUE(Near(encoded.at(5, 5), 128, 128, 128, 255));
-  EXPECT_EQ(surface->DeviceSize(), (Size{20, 11}));
+  EXPECT_EQ(surface->device_size(), (Size{20, 11}));
 }
 
 // A view of white with black at half opacity over its left half.
@@ -176,8 +181,8 @@ class HalfBlackView : public BView {
       : BView({0, 0, 40, 20}, "half", kFollowLeftTop, BViewFlag::WillDraw) {}
 
   void Draw(look::DrawContext& context) override {
-    context.canvas.FillRect({0, 0, 40, 20}, {.color = {1, 1, 1, 1}});
-    context.canvas.FillRect({0, 0, 20, 20}, {.color = {0, 0, 0, 0.5f}});
+    context.canvas.fill_rect({0, 0, 40, 20}, {.color = {1, 1, 1, 1}});
+    context.canvas.fill_rect({0, 0, 20, 20}, {.color = {0, 0, 0, 0.5f}});
   }
 };
 
@@ -209,11 +214,11 @@ std::optional<int> ShownRed(Driver& driver) {
 TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
   // What is tested: An application started with NGUI_BLENDING=linear, a
   // window drawing black at half opacity over white with Skia on the
-  // headless platform; then BApplication::SetBlending(Encoded) while it
+  // headless platform; then BApplication::SetBlending(encoded) while it
   // is open.
-  // Success criteria: Blending() is Linear and the window shows 188; after
-  // SetBlending(Encoded) it shows 128 without being touched otherwise,
-  // and Blending() is Encoded.
+  // Success criteria: Blending() is linear and the window shows 188; after
+  // set_blending(encoded) it shows 128 without being touched otherwise,
+  // and Blending() is encoded.
   // Why it matters: The choice is the application's (process-wide), from
   // the environment or the API, and switching it reaches every open
   // window at once.
@@ -228,18 +233,18 @@ TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
-  const gfx::Blending started = BApplication::Blending();
+  const gfx::extension::Blending started = BApplication::Blending();
   const std::optional<int> linear = ShownRed(driver);
-  BApplication::SetBlending(gfx::Blending::Encoded);
+  BApplication::SetBlending(gfx::extension::Blending::encoded);
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::optional<int> encoded = ShownRed(driver);
 
   // Then
-  EXPECT_EQ(started, gfx::Blending::Linear);
+  EXPECT_EQ(started, gfx::extension::Blending::linear);
   ASSERT_TRUE(linear.has_value() && encoded.has_value());
   EXPECT_NEAR(*linear, 188, 2);
   EXPECT_NEAR(*encoded, 128, 2);
-  EXPECT_EQ(BApplication::Blending(), gfx::Blending::Encoded);
+  EXPECT_EQ(BApplication::Blending(), gfx::extension::Blending::encoded);
   (void)shown.SendMessage(kQuitRequested);
   (void)shown.WaitForLooperQuit(5s);
 }

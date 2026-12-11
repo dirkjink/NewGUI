@@ -34,7 +34,7 @@ using namespace ngui;
 using namespace ngui::test;
 
 // the surface of SurfaceLook; in eight bits, as a palette keeps it
-const gfx::Color kSurface = gfx::Color::FromRgba8(51, 102, 204, 255);
+const gfx::Color kSurface = gfx::Color::from_rgba8(51, 102, 204, 255);
 
 // A look that fills groups: the stub (frame insets 1, 2, 3, 4), with the
 // surface kSurface.
@@ -114,12 +114,12 @@ TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   const gfx::Color panel =
       look::Palette::current().get(look::ColorRole::panel_background);
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   const DrawEnvironment environment{caps, palette, text, 1};
 
   // When
-  const std::string recorded = gfx::DumpText(*in.box->RecordTree(environment));
+  const std::string recorded = gfx::dump_text(*in.box->RecordTree(environment));
   const auto exported = in.group->Record();
 
   // Then
@@ -131,8 +131,8 @@ TEST(GroupSurfaceTest, TheViewsInABoxLieOnItsSurface) {
   EXPECT_EQ(in.fixed->ViewColor(), (gfx::Color{1, 1, 1, 1}));
   EXPECT_EQ(Count(recorded, "color=(0.2 0.4 0.8 1)"), 2) << recorded;
   ASSERT_TRUE(exported.has_value()) << exported.error().message;
-  EXPECT_EQ(Count(gfx::DumpText(**exported), "color=(0.2 0.4 0.8 1)"), 3)
-      << gfx::DumpText(**exported);
+  EXPECT_EQ(Count(gfx::dump_text(**exported), "color=(0.2 0.4 0.8 1)"), 3)
+      << gfx::dump_text(**exported);
   EXPECT_EQ(in.box->TopBorderOffset(), labelHeight);
   EXPECT_EQ(in.box->InnerFrame(), (gfx::Rect{1, labelHeight + 2, 197, 96}));
 }
@@ -187,7 +187,7 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   tabs->ResizeTo(200, 100);
   tabs->Layout(true);
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   const DrawEnvironment environment{caps, palette, text, 1};
   (void)tabs->RecordTree(environment);

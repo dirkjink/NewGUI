@@ -21,21 +21,21 @@ namespace ngui::gfx {
 
 namespace {
 
-bool _IsFinite(const RRect& rrect) {
-  return rrect.rect.IsFinite() && std::isfinite(rrect.radii.tl) &&
+bool is_finite(const RRect& rrect) {
+  return rrect.rect.is_finite() && std::isfinite(rrect.radii.tl) &&
          std::isfinite(rrect.radii.tr) && std::isfinite(rrect.radii.br) &&
          std::isfinite(rrect.radii.bl);
 }
 
-bool _AllFinite(std::span<const Point> points) {
+bool all_finite(std::span<const Point> points) {
   return std::ranges::all_of(
-      points, [](const Point& point) { return point.IsFinite(); });
+      points, [](const Point& point) { return point.is_finite(); });
 }
 
 #ifndef NDEBUG
 // Whether the polygon turns in one direction only; collinear points count
 // as convex. Debug builds only (specification 6.1).
-bool _IsConvex(std::span<const Point> points) {
+bool is_convex(std::span<const Point> points) {
   int sign = 0;
   const std::size_t count = points.size();
   for (std::size_t i = 0; i < count; i++) {
@@ -57,14 +57,14 @@ bool _IsConvex(std::span<const Point> points) {
 }
 #endif
 
-// What DisplayList::Deserialize() accepts for a glyph run (specification
+// What DisplayList::deserialize() accepts for a glyph run (specification
 // 10): one position per glyph, clusters empty or one per glyph, monotonic
 // and inside the text.
-bool _IsValidRun(const GlyphRun& run) {
+bool is_valid_run(const GlyphRun& run) {
   if (run.glyphs.empty() || run.positions.size() != run.glyphs.size() ||
-      !std::isfinite(run.sizePx) || run.sizePx <= 0 ||
-      !_AllFinite(run.positions) || !std::isfinite(run.falseBoldWidth) ||
-      run.falseBoldWidth < 0) {
+      !std::isfinite(run.size_px) || run.size_px <= 0 ||
+      !all_finite(run.positions) || !std::isfinite(run.false_bold_width) ||
+      run.false_bold_width < 0) {
     return false;
   }
   if (run.clusters.empty()) {
@@ -85,338 +85,341 @@ bool _IsValidRun(const GlyphRun& run) {
 }  // namespace
 
 Canvas::Canvas(const Rect& bounds)
-    :  // Bounds that are not finite would make a list Deserialize() rejects;
+    :  // Bounds that are not finite would make a list deserialize() rejects;
        // such a Canvas records into nothing.
-      fBounds(bounds.IsFinite() ? bounds : Rect{0, 0, 0, 0}),
-      fBuilder(std::make_unique<DisplayListBuilder>(fBounds)),
-      fState{{0, 0},
-             Region(IntRect::RoundedFrom(fBounds)),
+      bounds_(bounds.is_finite() ? bounds : Rect{0, 0, 0, 0}),
+      builder_(std::make_unique<details::DisplayListBuilder>(bounds_)),
+      state_{{0, 0},
+             Region(IntRect::rounded_from(bounds_)),
              {},
-             QuarterTurn::None,
+             QuarterTurn::none,
              {0, 0}} {}
 
 Canvas::~Canvas() = default;
 
-void Canvas::Save() {
-  if (fBuilder == nullptr) {
+void Canvas::save() {
+  if (builder_ == nullptr) {
     return;
   }
-  fStack.push_back(fState);
+  stack_.push_back(state_);
 }
 
-void Canvas::Restore() {
-  assert(!fStack.empty() && "Canvas::Restore() without a matching Save()");
-  if (fBuilder == nullptr || fStack.empty()) {
+void Canvas::restore() {
+  assert(!stack_.empty() && "Canvas::restore() without a matching save()");
+  if (builder_ == nullptr || stack_.empty()) {
     return;
   }
-  fState = std::move(fStack.back());
-  fStack.pop_back();
+  state_ = std::move(stack_.back());
+  stack_.pop_back();
 }
 
-void Canvas::SetTextTurn(QuarterTurn turn, Point pivot) {
-  const Point moved = _Moved(pivot);
-  if (fBuilder == nullptr ||
-      !_Accept(moved.IsFinite() && static_cast<std::uint8_t>(turn) <= 3,
-               "SetTextTurn")) {
+void Canvas::set_text_turn(QuarterTurn turn, Point pivot) {
+  const Point moved = translated(pivot);
+  if (builder_ == nullptr ||
+      !accept(moved.is_finite() && static_cast<std::uint8_t>(turn) <= 3,
+              "SetTextTurn")) {
     return;
   }
-  fState.textTurn = turn;
-  fState.textPivot = moved;
+  state_.text_turn = turn;
+  state_.text_pivot = moved;
 }
 
-void Canvas::Translate(float dx, float dy) {
-  const Point moved = fState.translation + Point{dx, dy};
-  if (!_Accept(moved.IsFinite(), "Translate")) {
+void Canvas::translate(float dx, float dy) {
+  const Point moved = state_.translation + Point{dx, dy};
+  if (!accept(moved.is_finite(), "Translate")) {
     return;
   }
-  fState.translation = moved;
+  state_.translation = moved;
 }
 
-void Canvas::ClipRect(const Rect& rect) {
-  const Rect moved = _Moved(rect);
-  if (fBuilder == nullptr || !_Accept(moved.IsFinite(), "ClipRect")) {
+void Canvas::clip_rect(const Rect& rect) {
+  const Rect moved = translated(rect);
+  if (builder_ == nullptr || !accept(moved.is_finite(), "ClipRect")) {
     return;
   }
-  fState.clip.IntersectWith(Region(IntRect::RoundedFrom(moved)));
+  state_.clip.intersect_with(Region(IntRect::rounded_from(moved)));
 }
 
-void Canvas::ClipRRect(const RRect& rrect) {
-  const RRect moved = _Moved(rrect);
-  if (fBuilder == nullptr || !_Accept(_IsFinite(moved), "ClipRRect")) {
+void Canvas::clip_rrect(const RRect& rrect) {
+  const RRect moved = translated(rrect);
+  if (builder_ == nullptr || !accept(is_finite(moved), "ClipRRect")) {
     return;
   }
-  fState.clip.IntersectWith(Region(IntRect::RoundedFrom(moved.rect)));
-  if (!moved.rect.IsEmpty()) {
-    fState.clipShapes.push_back(moved.Normalized());
+  state_.clip.intersect_with(Region(IntRect::rounded_from(moved.rect)));
+  if (!moved.rect.is_empty()) {
+    state_.clip_shapes.push_back(moved.normalized());
   }
 }
 
-void Canvas::ClipOutRect(const Rect& rect) {
-  const Rect moved = _Moved(rect);
-  if (fBuilder == nullptr || !_Accept(moved.IsFinite(), "ClipOutRect")) {
+void Canvas::clip_out_rect(const Rect& rect) {
+  const Rect moved = translated(rect);
+  if (builder_ == nullptr || !accept(moved.is_finite(), "ClipOutRect")) {
     return;
   }
-  fState.clip.Exclude(IntRect::RoundedFrom(moved));
+  state_.clip.exclude(IntRect::rounded_from(moved));
 }
 
-void Canvas::FillRect(const Rect& rect, const Paint& paint) {
-  const Rect moved = _Moved(rect);
-  const Paint movedPaint = _Moved(paint);
-  if (!_CanDraw() ||
-      !_Accept(moved.IsFinite() && movedPaint.IsValid(), "FillRect") ||
-      moved.IsEmpty()) {
+void Canvas::fill_rect(const Rect& rect, const Paint& paint) {
+  const Rect moved = translated(rect);
+  const Paint moved_paint = translated(paint);
+  if (!can_draw() ||
+      !accept(moved.is_finite() && moved_paint.is_valid(), "FillRect") ||
+      moved.is_empty()) {
     return;
   }
-  fBuilder->FillRect(_Clip(), moved, movedPaint);
+  builder_->fill_rect(clip(), moved, moved_paint);
 }
 
-void Canvas::FillRRect(const RRect& rrect, const Paint& paint) {
-  const RRect moved = _Moved(rrect);
-  const Paint movedPaint = _Moved(paint);
-  if (!_CanDraw() ||
-      !_Accept(_IsFinite(moved) && movedPaint.IsValid(), "FillRRect") ||
-      moved.rect.IsEmpty()) {
+void Canvas::fill_rrect(const RRect& rrect, const Paint& paint) {
+  const RRect moved = translated(rrect);
+  const Paint moved_paint = translated(paint);
+  if (!can_draw() ||
+      !accept(is_finite(moved) && moved_paint.is_valid(), "FillRRect") ||
+      moved.rect.is_empty()) {
     return;
   }
-  fBuilder->FillRRect(_Clip(), moved.Normalized(), movedPaint);
+  builder_->fill_rrect(clip(), moved.normalized(), moved_paint);
 }
 
-void Canvas::FillRing(const RRect& outer, const RRect& inner,
-                      const Paint& paint) {
-  const RRect movedOuter = _Moved(outer);
-  const RRect movedInner = _Moved(inner);
-  const Paint movedPaint = _Moved(paint);
-  if (!_CanDraw() ||
-      !_Accept(_IsFinite(movedOuter) && _IsFinite(movedInner) &&
-                   movedPaint.IsValid(),
-               "FillRing") ||
-      movedOuter.rect.IsEmpty()) {
+void Canvas::fill_ring(const RRect& outer, const RRect& inner,
+                       const Paint& paint) {
+  const RRect moved_outer = translated(outer);
+  const RRect moved_inner = translated(inner);
+  const Paint moved_paint = translated(paint);
+  if (!can_draw() ||
+      !accept(is_finite(moved_outer) && is_finite(moved_inner) &&
+                  moved_paint.is_valid(),
+              "FillRing") ||
+      moved_outer.rect.is_empty()) {
     return;
   }
-  fBuilder->FillRing(_Clip(), movedOuter.Normalized(), movedInner.Normalized(),
-                     movedPaint);
+  builder_->fill_ring(clip(), moved_outer.normalized(),
+                      moved_inner.normalized(), moved_paint);
 }
 
-void Canvas::FillEllipse(const Rect& rect, const Paint& paint) {
-  const Rect moved = _Moved(rect);
-  const Paint movedPaint = _Moved(paint);
-  if (!_CanDraw() ||
-      !_Accept(moved.IsFinite() && movedPaint.IsValid(), "FillEllipse") ||
-      moved.IsEmpty()) {
+void Canvas::fill_ellipse(const Rect& rect, const Paint& paint) {
+  const Rect moved = translated(rect);
+  const Paint moved_paint = translated(paint);
+  if (!can_draw() ||
+      !accept(moved.is_finite() && moved_paint.is_valid(), "FillEllipse") ||
+      moved.is_empty()) {
     return;
   }
-  fBuilder->FillEllipse(_Clip(), moved, movedPaint);
+  builder_->fill_ellipse(clip(), moved, moved_paint);
 }
 
-void Canvas::FillConvexPolygon(std::span<const Point> points,
-                               const Paint& paint) {
-  if (!_CanDraw()) {
+void Canvas::fill_convex_polygon(std::span<const Point> points,
+                                 const Paint& paint) {
+  if (!can_draw()) {
     return;
   }
-  fScratchPoints.clear();
+  scratch_points_.clear();
   for (const Point& point : points) {
-    fScratchPoints.push_back(_Moved(point));
+    scratch_points_.push_back(translated(point));
   }
-  const Paint movedPaint = _Moved(paint);
-  if (!_Accept(points.size() >= 3 && _AllFinite(fScratchPoints) &&
-                   movedPaint.IsValid(),
-               "FillConvexPolygon")) {
+  const Paint moved_paint = translated(paint);
+  if (!accept(points.size() >= 3 && all_finite(scratch_points_) &&
+                  moved_paint.is_valid(),
+              "FillConvexPolygon")) {
     return;
   }
 #ifndef NDEBUG
-  if (!_IsConvex(fScratchPoints)) {
+  if (!is_convex(scratch_points_)) {
     std::fprintf(
         stderr,
         "ngui::gfx::Canvas: FillConvexPolygon with a non-convex polygon\n");
   }
 #endif
-  fBuilder->FillConvexPolygon(_Clip(), fScratchPoints, movedPaint);
+  builder_->fill_convex_polygon(clip(), scratch_points_, moved_paint);
 }
 
-void Canvas::FillPath(const Path& path, const Paint& paint) {
-  if (!_CanDraw()) {
+void Canvas::fill_path(const Path& path, const Paint& paint) {
+  if (!can_draw()) {
     return;
   }
-  fScratchPath = path;
-  fScratchPath.Translate(fState.translation.x, fState.translation.y);
-  const Paint movedPaint = _Moved(paint);
-  if (!_Accept(fScratchPath.IsFinite() && movedPaint.IsValid(), "FillPath") ||
-      fScratchPath.IsEmpty()) {
+  scratch_path_ = path;
+  scratch_path_.translate(state_.translation.x, state_.translation.y);
+  const Paint moved_paint = translated(paint);
+  if (!accept(scratch_path_.is_finite() && moved_paint.is_valid(),
+              "FillPath") ||
+      scratch_path_.is_empty()) {
     return;
   }
-  fBuilder->DrawPath(OpCode::FillPath, _Clip(), fScratchPath, movedPaint);
+  builder_->draw_path(OpCode::fill_path, clip(), scratch_path_, moved_paint);
 }
 
-void Canvas::StrokePath(const Path& path, const Paint& paint) {
-  if (!_CanDraw()) {
+void Canvas::stroke_path(const Path& path, const Paint& paint) {
+  if (!can_draw()) {
     return;
   }
-  fScratchPath = path;
-  fScratchPath.Translate(fState.translation.x, fState.translation.y);
-  const Paint movedPaint = _Moved(paint);
-  if (!_Accept(fScratchPath.IsFinite() && movedPaint.IsValid(), "StrokePath") ||
-      fScratchPath.IsEmpty()) {
+  scratch_path_ = path;
+  scratch_path_.translate(state_.translation.x, state_.translation.y);
+  const Paint moved_paint = translated(paint);
+  if (!accept(scratch_path_.is_finite() && moved_paint.is_valid(),
+              "StrokePath") ||
+      scratch_path_.is_empty()) {
     return;
   }
-  fBuilder->DrawPath(OpCode::StrokePath, _Clip(), fScratchPath, movedPaint);
+  builder_->draw_path(OpCode::stroke_path, clip(), scratch_path_, moved_paint);
 }
 
-void Canvas::StrokeRect(const Rect& rect, const Paint& paint) {
-  const Rect moved = _Moved(rect);
-  const Paint movedPaint = _Moved(paint);
-  if (!_CanDraw() ||
-      !_Accept(moved.IsFinite() && movedPaint.IsValid(), "StrokeRect") ||
-      moved.IsEmpty()) {
+void Canvas::stroke_rect(const Rect& rect, const Paint& paint) {
+  const Rect moved = translated(rect);
+  const Paint moved_paint = translated(paint);
+  if (!can_draw() ||
+      !accept(moved.is_finite() && moved_paint.is_valid(), "StrokeRect") ||
+      moved.is_empty()) {
     return;
   }
-  fBuilder->StrokeRect(_Clip(), moved, movedPaint);
+  builder_->stroke_rect(clip(), moved, moved_paint);
 }
 
-void Canvas::StrokeRRect(const RRect& rrect, const Paint& paint) {
-  const RRect moved = _Moved(rrect);
-  const Paint movedPaint = _Moved(paint);
-  if (!_CanDraw() ||
-      !_Accept(_IsFinite(moved) && movedPaint.IsValid(), "StrokeRRect") ||
-      moved.rect.IsEmpty()) {
+void Canvas::stroke_rrect(const RRect& rrect, const Paint& paint) {
+  const RRect moved = translated(rrect);
+  const Paint moved_paint = translated(paint);
+  if (!can_draw() ||
+      !accept(is_finite(moved) && moved_paint.is_valid(), "StrokeRRect") ||
+      moved.rect.is_empty()) {
     return;
   }
-  fBuilder->StrokeRRect(_Clip(), moved.Normalized(), movedPaint);
+  builder_->stroke_rrect(clip(), moved.normalized(), moved_paint);
 }
 
-void Canvas::StrokePolyline(std::span<const Point> points, bool closed,
-                            const Paint& paint) {
-  if (!_CanDraw()) {
+void Canvas::stroke_polyline(std::span<const Point> points, bool closed,
+                             const Paint& paint) {
+  if (!can_draw()) {
     return;
   }
-  fScratchPoints.clear();
+  scratch_points_.clear();
   for (const Point& point : points) {
-    fScratchPoints.push_back(_Moved(point));
+    scratch_points_.push_back(translated(point));
   }
-  const Paint movedPaint = _Moved(paint);
-  if (!_Accept(points.size() >= 2 && _AllFinite(fScratchPoints) &&
-                   movedPaint.IsValid(),
-               "StrokePolyline")) {
+  const Paint moved_paint = translated(paint);
+  if (!accept(points.size() >= 2 && all_finite(scratch_points_) &&
+                  moved_paint.is_valid(),
+              "StrokePolyline")) {
     return;
   }
-  fBuilder->StrokePolyline(_Clip(), fScratchPoints, closed, movedPaint);
+  builder_->stroke_polyline(clip(), scratch_points_, closed, moved_paint);
 }
 
-void Canvas::StrokeArc(const Rect& oval, float startDeg, float sweepDeg,
-                       const Paint& paint) {
-  const Rect moved = _Moved(oval);
-  const Paint movedPaint = _Moved(paint);
-  if (!_CanDraw() ||
-      !_Accept(moved.IsFinite() && std::isfinite(startDeg) &&
-                   std::isfinite(sweepDeg) && movedPaint.IsValid(),
-               "StrokeArc") ||
-      moved.IsEmpty()) {
+void Canvas::stroke_arc(const Rect& oval, float start_deg, float sweep_deg,
+                        const Paint& paint) {
+  const Rect moved = translated(oval);
+  const Paint moved_paint = translated(paint);
+  if (!can_draw() ||
+      !accept(moved.is_finite() && std::isfinite(start_deg) &&
+                  std::isfinite(sweep_deg) && moved_paint.is_valid(),
+              "StrokeArc") ||
+      moved.is_empty()) {
     return;
   }
-  fBuilder->StrokeArc(_Clip(), moved, startDeg, sweepDeg, movedPaint);
+  builder_->stroke_arc(clip(), moved, start_deg, sweep_deg, moved_paint);
 }
 
-void Canvas::DrawLines(std::span<const Line> lines, float width,
-                       Paint::Cap cap) {
-  if (!_CanDraw()) {
+void Canvas::draw_lines(std::span<const Line> lines, float width,
+                        Paint::Cap cap) {
+  if (!can_draw()) {
     return;
   }
-  fScratchLines.clear();
+  scratch_lines_.clear();
   for (const Line& line : lines) {
-    fScratchLines.push_back({_Moved(line.p0), _Moved(line.p1), line.color});
+    scratch_lines_.push_back(
+        {translated(line.p0), translated(line.p1), line.color});
   }
-  const bool valid =
-      !lines.empty() && std::isfinite(width) && width >= 0 &&
-      cap <= Paint::Cap::Square &&
-      std::ranges::all_of(fScratchLines, [](const Line& line) {
-        return line.p0.IsFinite() && line.p1.IsFinite() && line.color.IsValid();
-      });
-  if (!_Accept(valid, "DrawLines")) {
+  const bool valid = !lines.empty() && std::isfinite(width) && width >= 0 &&
+                     cap <= Paint::Cap::square &&
+                     std::ranges::all_of(scratch_lines_, [](const Line& line) {
+                       return line.p0.is_finite() && line.p1.is_finite() &&
+                              line.color.is_valid();
+                     });
+  if (!accept(valid, "DrawLines")) {
     return;
   }
-  fBuilder->DrawLines(_Clip(), fScratchLines, width, cap);
+  builder_->draw_lines(clip(), scratch_lines_, width, cap);
 }
 
-void Canvas::DrawImage(ImageHandle image, const Rect& src, const Rect& dst,
-                       float alpha) {
-  const Rect moved = _Moved(dst);
-  if (!_CanDraw() ||
-      !_Accept(image != 0 && src.IsFinite() && moved.IsFinite() && alpha >= 0 &&
-                   alpha <= 1,
-               "DrawImage") ||
-      moved.IsEmpty() || src.IsEmpty()) {
+void Canvas::draw_image(ImageHandle image, const Rect& src, const Rect& dst,
+                        float alpha) {
+  const Rect moved = translated(dst);
+  if (!can_draw() ||
+      !accept(image != 0 && src.is_finite() && moved.is_finite() &&
+                  alpha >= 0 && alpha <= 1,
+              "DrawImage") ||
+      moved.is_empty() || src.is_empty()) {
     return;
   }
-  fBuilder->DrawImage(_Clip(), image, src, moved, alpha);
+  builder_->draw_image(clip(), image, src, moved, alpha);
 }
 
-void Canvas::DrawGlyphRun(const GlyphRun& run, Point origin,
-                          const Paint& paint) {
-  const Point moved = _Moved(origin);
-  if (!_CanDraw() ||
-      !_Accept(moved.IsFinite() && paint.color.IsValid() && _IsValidRun(run),
-               "DrawGlyphRun")) {
+void Canvas::draw_glyph_run(const GlyphRun& run, Point origin,
+                            const Paint& paint) {
+  const Point moved = translated(origin);
+  if (!can_draw() ||
+      !accept(moved.is_finite() && paint.color.is_valid() && is_valid_run(run),
+              "DrawGlyphRun")) {
     return;
   }
   GlyphRun recorded = run;
-  if (!fRecordGlyphText) {
+  if (!record_glyph_text_) {
     recorded.text = {};
     recorded.clusters = {};
   }
   // turned: the origin around the pivot, the glyphs around the origin (by
   // the backends)
-  const Point pivot = fState.textPivot;
+  const Point pivot = state_.text_pivot;
   const float dx = moved.x - pivot.x;
   const float dy = moved.y - pivot.y;
   Point turned = moved;
-  switch (fState.textTurn) {
-    case QuarterTurn::None:
+  switch (state_.text_turn) {
+    case QuarterTurn::none:
       break;
-    case QuarterTurn::Clockwise:
+    case QuarterTurn::clockwise:
       turned = {pivot.x - dy, pivot.y + dx};
       break;
-    case QuarterTurn::Half:
+    case QuarterTurn::half:
       turned = {pivot.x - dx, pivot.y - dy};
       break;
-    case QuarterTurn::Counterclockwise:
+    case QuarterTurn::counterclockwise:
       turned = {pivot.x + dy, pivot.y - dx};
       break;
   }
   // far from the pivot the turned origin may be beyond float
-  if (!_Accept(turned.IsFinite(), "DrawGlyphRun")) {
+  if (!accept(turned.is_finite(), "DrawGlyphRun")) {
     return;
   }
-  fBuilder->DrawGlyphRun(_Clip(), recorded, turned, paint.color,
-                         fState.textTurn);
+  builder_->draw_glyph_run(clip(), recorded, turned, paint.color,
+                           state_.text_turn);
 }
 
-void Canvas::DrawList(const DisplayListRef& child, Point offset) {
-  const Point moved = _Moved(offset);
-  if (!_CanDraw() ||
-      !_Accept(child != nullptr && moved.IsFinite(), "DrawList")) {
+void Canvas::draw_list(const DisplayListRef& child, Point offset) {
+  const Point moved = translated(offset);
+  if (!can_draw() ||
+      !accept(child != nullptr && moved.is_finite(), "DrawList")) {
     return;
   }
-  fBuilder->DrawList(_Clip(), child, moved);
+  builder_->draw_list(clip(), child, moved);
 }
 
-void Canvas::SetRecordGlyphText(bool record) { fRecordGlyphText = record; }
+void Canvas::set_record_glyph_text(bool record) { record_glyph_text_ = record; }
 
-DisplayListRef Canvas::Finish() {
-  if (fBuilder == nullptr) {
+DisplayListRef Canvas::finish() {
+  if (builder_ == nullptr) {
     return nullptr;
   }
-  fStack.clear();
-  DisplayListRef list = fBuilder->Finish();
-  fBuilder.reset();
+  stack_.clear();
+  DisplayListRef list = builder_->finish();
+  builder_.reset();
   return list;
 }
 
-std::uint32_t Canvas::DiscardedOperations() const { return fDiscarded; }
+std::uint32_t Canvas::discarded_operations() const { return discarded_; }
 
-bool Canvas::_Accept(bool valid, const char* operation) {
+bool Canvas::accept(bool valid, const char* operation) {
   if (valid) {
     return true;
   }
-  fDiscarded++;
+  discarded_++;
 #ifndef NDEBUG
   std::fprintf(stderr, "ngui::gfx::Canvas: %s with invalid arguments dropped\n",
                operation);
@@ -426,31 +429,33 @@ bool Canvas::_Accept(bool valid, const char* operation) {
   return false;
 }
 
-bool Canvas::_CanDraw() const {
-  // After Finish() nothing is recorded; under an empty clip nothing would
+bool Canvas::can_draw() const {
+  // After finish() nothing is recorded; under an empty clip nothing would
   // be visible (specification 7).
-  return fBuilder != nullptr && !fState.clip.IsEmpty();
+  return builder_ != nullptr && !state_.clip.is_empty();
 }
 
-std::uint32_t Canvas::_Clip() {
-  return fBuilder->AddClip(fState.clip, fState.clipShapes);
+std::uint32_t Canvas::clip() {
+  return builder_->add_clip(state_.clip, state_.clip_shapes);
 }
 
-Point Canvas::_Moved(Point point) const { return point + fState.translation; }
-
-Rect Canvas::_Moved(const Rect& rect) const {
-  return rect.OffsetByCopy(fState.translation);
+Point Canvas::translated(Point point) const {
+  return point + state_.translation;
 }
 
-RRect Canvas::_Moved(const RRect& rrect) const {
-  return {_Moved(rrect.rect), rrect.radii};
+Rect Canvas::translated(const Rect& rect) const {
+  return rect.offset_by_copy(state_.translation);
 }
 
-Paint Canvas::_Moved(const Paint& paint) const {
+RRect Canvas::translated(const RRect& rrect) const {
+  return {translated(rrect.rect), rrect.radii};
+}
+
+Paint Canvas::translated(const Paint& paint) const {
   Paint moved = paint;
   if (moved.gradient.has_value()) {
-    moved.gradient->p0 = _Moved(moved.gradient->p0);
-    moved.gradient->p1 = _Moved(moved.gradient->p1);
+    moved.gradient->p0 = translated(moved.gradient->p0);
+    moved.gradient->p1 = translated(moved.gradient->p1);
   }
   return moved;
 }

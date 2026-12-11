@@ -24,7 +24,7 @@ namespace ngui::gfx {
 namespace {
 
 // From Haiku's headers/private/interface/clipping.h, for the internal format.
-inline void offset_rect(clipping_rect& rect, int32 x, int32 y) {
+inline void offset_rect(ClippingRect& rect, int32 x, int32 y) {
   rect.left += x;
   rect.top += y;
   rect.right += x;
@@ -33,43 +33,43 @@ inline void offset_rect(clipping_rect& rect, int32 x, int32 y) {
 
 }  // namespace
 
-const static int32 kDataBlockSize = 8;
+const static int32 data_block_size = 8;
 
 Region::Region()
-    : fCount(0), fDataSize(0), fBounds(clipping_rect{0, 0, 0, 0}), fData(NULL) {
-  _SetSize(kDataBlockSize);
+    : count_(0), data_size_(0), bounds_(ClippingRect{0, 0, 0, 0}), data_(NULL) {
+  set_size(data_block_size);
 }
 
 Region::Region(const Region& other)
-    : fCount(0), fDataSize(0), fBounds(clipping_rect{0, 0, 0, 0}), fData(NULL) {
+    : count_(0), data_size_(0), bounds_(ClippingRect{0, 0, 0, 0}), data_(NULL) {
   *this = other;
 }
 
 Region::Region(const IntRect& rect)
-    : fCount(0),
-      fDataSize(1),
-      fBounds(clipping_rect{0, 0, 0, 0}),
-      fData(&fBounds) {
-  if (rect.IsEmpty()) {
+    : count_(0),
+      data_size_(1),
+      bounds_(ClippingRect{0, 0, 0, 0}),
+      data_(&bounds_) {
+  if (rect.is_empty()) {
     return;
   }
 
-  fBounds = _ConvertToInternal(rect);
-  fCount = 1;
+  bounds_ = convert_to_internal(rect);
+  count_ = 1;
 }
 
 Region::Region(Region&& other) noexcept
-    : fCount(0), fDataSize(0), fBounds(clipping_rect{0, 0, 0, 0}), fData(NULL) {
-  MoveFrom(other);
+    : count_(0), data_size_(0), bounds_(ClippingRect{0, 0, 0, 0}), data_(NULL) {
+  move_from(other);
 }
 
 // NOTE: private constructor
-Region::Region(const clipping_rect& clipping)
-    : fCount(1), fDataSize(1), fBounds(clipping), fData(&fBounds) {}
+Region::Region(const ClippingRect& clipping)
+    : count_(1), data_size_(1), bounds_(clipping), data_(&bounds_) {}
 
 Region::~Region() {
-  if (fData != &fBounds) {
-    free(fData);
+  if (data_ != &bounds_) {
+    free(data_);
   }
 }
 
@@ -79,22 +79,22 @@ Region& Region::operator=(const Region& other) {
   }
 
   // handle reallocation if we're too small to contain the other's data
-  if (_SetSize(other.fDataSize)) {
+  if (set_size(other.data_size_)) {
     // As in operator==: no memcpy() from the null buffer of a moved-from
     // region.
-    if (other.fCount > 0) {
-      memcpy(fData, other.fData, other.fCount * sizeof(clipping_rect));
+    if (other.count_ > 0) {
+      memcpy(data_, other.data_, other.count_ * sizeof(ClippingRect));
     }
 
-    fBounds = other.fBounds;
-    fCount = other.fCount;
+    bounds_ = other.bounds_;
+    count_ = other.count_;
   }
 
   return *this;
 }
 
 Region& Region::operator=(Region&& other) noexcept {
-  MoveFrom(other);
+  move_from(other);
 
   return *this;
 }
@@ -104,89 +104,89 @@ bool Region::operator==(const Region& other) const {
     return true;
   }
 
-  if (fCount != other.fCount) {
+  if (count_ != other.count_) {
     return false;
   }
 
   // A moved-from region has no buffer, and memcmp() with a null pointer is
   // undefined even for zero bytes (found by the fuzz target Region).
-  if (fCount == 0) {
+  if (count_ == 0) {
     return true;
   }
 
-  return memcmp(fData, other.fData, fCount * sizeof(clipping_rect)) == 0;
+  return memcmp(data_, other.data_, count_ * sizeof(ClippingRect)) == 0;
 }
 
-void Region::Set(const IntRect& rect) {
-  _SetSize(1);
+void Region::set(const IntRect& rect) {
+  set_size(1);
 
-  if (!rect.IsEmpty() && fData != NULL) {
-    fCount = 1;
-    fData[0] = fBounds = _ConvertToInternal(rect);
+  if (!rect.is_empty() && data_ != NULL) {
+    count_ = 1;
+    data_[0] = bounds_ = convert_to_internal(rect);
   } else {
-    MakeEmpty();
+    make_empty();
   }
 }
 
-void Region::MoveFrom(Region& other) {
+void Region::move_from(Region& other) {
   if (&other == this) {
     return;
   }
 
-  if (other.CountRects() <= 0) {
-    MakeEmpty();
+  if (other.count_rects() <= 0) {
+    make_empty();
     return;
   }
-  if (other.CountRects() == 1) {
-    Set(other.Frame());
-    other.MakeEmpty();
+  if (other.count_rects() == 1) {
+    set(other.frame());
+    other.make_empty();
     return;
   }
   // Haiku overwrites fData here without freeing it, which leaks the
   // buffer of every region that is moved into (still so in Haiku's
   // commit 80fcf2df19; found by the fuzz target Region).
-  if (fData != &fBounds) {
-    free(fData);
+  if (data_ != &bounds_) {
+    free(data_);
   }
 
-  fCount = other.fCount;
-  fDataSize = other.fDataSize;
-  fBounds = other.fBounds;
-  fData = other.fData;
+  count_ = other.count_;
+  data_size_ = other.data_size_;
+  bounds_ = other.bounds_;
+  data_ = other.data_;
 
-  other.fCount = 0;
-  other.fDataSize = 0;
-  other.fBounds = clipping_rect{0, 0, 0, 0};
-  other.fData = NULL;
+  other.count_ = 0;
+  other.data_size_ = 0;
+  other.bounds_ = ClippingRect{0, 0, 0, 0};
+  other.data_ = NULL;
 }
 
-IntRect Region::Frame() const { return _ConvertFromInternal(fBounds); }
+IntRect Region::frame() const { return convert_from_internal(bounds_); }
 
-IntRect Region::RectAt(int32 index) const {
-  if (index >= 0 && index < fCount) {
-    return _ConvertFromInternal(fData[index]);
+IntRect Region::rect_at(int32 index) const {
+  if (index >= 0 && index < count_) {
+    return convert_from_internal(data_[index]);
   }
 
   return IntRect{0, 0, 0, 0};
   // an empty IntRect
 }
 
-int32 Region::CountRects() const { return fCount; }
+int32 Region::count_rects() const { return count_; }
 
-bool Region::IsEmpty() const { return fCount == 0; }
+bool Region::is_empty() const { return count_ == 0; }
 
-bool Region::Intersects(const IntRect& rect) const {
-  if (rect.IsEmpty()) {
+bool Region::intersects(const IntRect& rect) const {
+  if (rect.is_empty()) {
     return false;
   }
 
-  int result = Support::XRectInRegion(this, _ConvertToInternal(rect));
+  int result = Support::x_rect_in_region(this, convert_to_internal(rect));
 
-  return result > Support::RectangleOut;
+  return result > Support::rectangle_out;
 }
 
-bool Region::Contains(Point point) const {
-  if (!point.IsFinite()) {
+bool Region::contains(Point point) const {
+  if (!point.is_finite()) {
     return false;
   }
 
@@ -200,177 +200,178 @@ bool Region::Contains(Point point) const {
         y < 2147483648.0f)) {
     return false;
   }
-  return Contains((int32)x, (int32)y);
+  return contains((int32)x, (int32)y);
 }
 
-bool Region::Contains(int32 x, int32 y) const {
-  return Support::XPointInRegion(this, x, y);
+bool Region::contains(int32 x, int32 y) const {
+  return Support::x_point_in_region(this, x, y);
 }
 
-void Region::OffsetBy(int32 x, int32 y) {
+void Region::offset_by(int32 x, int32 y) {
   if (x == 0 && y == 0) {
     return;
   }
 
-  if (fCount > 0) {
-    if (fData != &fBounds) {
-      for (int32 i = 0; i < fCount; i++) {
-        offset_rect(fData[i], x, y);
+  if (count_ > 0) {
+    if (data_ != &bounds_) {
+      for (int32 i = 0; i < count_; i++) {
+        offset_rect(data_[i], x, y);
       }
     }
 
-    offset_rect(fBounds, x, y);
+    offset_rect(bounds_, x, y);
   }
 }
 
-void Region::MakeEmpty() {
-  fBounds = clipping_rect{0, 0, 0, 0};
-  fCount = 0;
+void Region::make_empty() {
+  bounds_ = ClippingRect{0, 0, 0, 0};
+  count_ = 0;
 }
 
-void Region::Include(const IntRect& rect) {
-  if (rect.IsEmpty()) {
+void Region::include(const IntRect& rect) {
+  if (rect.is_empty()) {
     return;
   }
 
   // use private clipping_rect constructor which avoids malloc()
-  Region temp(_ConvertToInternal(rect));
+  Region temp(convert_to_internal(rect));
 
   Region result;
-  Support::XUnionRegion(this, &temp, &result);
+  Support::x_union_region(this, &temp, &result);
 
-  _AdoptRegionData(result);
+  adopt_region_data(result);
 }
 
-void Region::Include(const Region& region) {
+void Region::include(const Region& region) {
   Region result;
-  Support::XUnionRegion(this, &region, &result);
+  Support::x_union_region(this, &region, &result);
 
-  _AdoptRegionData(result);
+  adopt_region_data(result);
 }
 
-void Region::Exclude(const IntRect& rect) {
-  if (rect.IsEmpty()) {
+void Region::exclude(const IntRect& rect) {
+  if (rect.is_empty()) {
     return;
   }
 
   // use private clipping_rect constructor which avoids malloc()
-  Region temp(_ConvertToInternal(rect));
+  Region temp(convert_to_internal(rect));
 
   Region result;
-  Support::XSubtractRegion(this, &temp, &result);
+  Support::x_subtract_region(this, &temp, &result);
 
-  _AdoptRegionData(result);
+  adopt_region_data(result);
 }
 
-void Region::Exclude(const Region& region) {
+void Region::exclude(const Region& region) {
   Region result;
-  Support::XSubtractRegion(this, &region, &result);
+  Support::x_subtract_region(this, &region, &result);
 
-  _AdoptRegionData(result);
+  adopt_region_data(result);
 }
 
-void Region::IntersectWith(const Region& region) {
+void Region::intersect_with(const Region& region) {
   Region result;
-  Support::XIntersectRegion(this, &region, &result);
+  Support::x_intersect_region(this, &region, &result);
 
-  _AdoptRegionData(result);
+  adopt_region_data(result);
 }
 
-void Region::ExclusiveInclude(const Region& region) {
+void Region::exclusive_include(const Region& region) {
   Region result;
-  Support::XXorRegion(this, &region, &result);
+  Support::x_xor_region(this, &region, &result);
 
-  _AdoptRegionData(result);
+  adopt_region_data(result);
 }
 
 //	#pragma mark - Region private methods
 
 /*!
-    \fn void Region::_AdoptRegionData(Region& region)
+    \fn void Region::adopt_region_data(Region& region)
     \brief Takes over the data of \a region and empties it.
 
     \param region The \a region to adopt data from.
 */
-void Region::_AdoptRegionData(Region& region) {
-  fCount = region.fCount;
-  fDataSize = region.fDataSize;
-  fBounds = region.fBounds;
-  if (fData != &fBounds) {
-    free(fData);
+void Region::adopt_region_data(Region& region) {
+  count_ = region.count_;
+  data_size_ = region.data_size_;
+  bounds_ = region.bounds_;
+  if (data_ != &bounds_) {
+    free(data_);
   }
-  if (region.fData != &region.fBounds) {
-    fData = region.fData;
+  if (region.data_ != &region.bounds_) {
+    data_ = region.data_;
   } else {
-    fData = &fBounds;
+    data_ = &bounds_;
   }
 
-  // NOTE: MakeEmpty() is not called since _AdoptRegionData is only
+  // NOTE: make_empty() is not called since adopt_region_data is only
   // called with internally allocated regions, so they don't need to
   // be left in a valid state.
-  region.fData = NULL;
-  //	region.MakeEmpty();
+  region.data_ = NULL;
+  //	region.make_empty();
 }
 
 /*!
-    \fn bool Region::_SetSize(int32 newSize)
+    \fn bool Region::set_size(int32 new_size)
     \brief Reallocate the memory in the region.
 
-    \param newSize The amount of rectangles that the region should be
+    \param new_size The amount of rectangles that the region should be
         able to hold.
 */
-bool Region::_SetSize(int32 newSize) {
+bool Region::set_size(int32 new_size) {
   // we never shrink the size
-  newSize = fDataSize > newSize ? fDataSize : newSize;
+  new_size = data_size_ > new_size ? data_size_ : new_size;
   // The amount of rectangles that the region should be able to hold.
-  if (newSize == fDataSize) {
+  if (new_size == data_size_) {
     return true;
   }
 
-  // align newSize to multiple of kDataBlockSize
-  newSize = ((newSize + kDataBlockSize - 1) / kDataBlockSize) * kDataBlockSize;
+  // align new_size to multiple of data_block_size
+  new_size =
+      ((new_size + data_block_size - 1) / data_block_size) * data_block_size;
 
-  if (newSize > 0) {
-    if (fData == &fBounds) {
-      fData = (clipping_rect*)malloc(newSize * sizeof(clipping_rect));
-      fData[0] = fBounds;
-    } else if (fData) {
-      clipping_rect* resizedData =
-          (clipping_rect*)realloc(fData, newSize * sizeof(clipping_rect));
-      if (!resizedData) {
+  if (new_size > 0) {
+    if (data_ == &bounds_) {
+      data_ = (ClippingRect*)malloc(new_size * sizeof(ClippingRect));
+      data_[0] = bounds_;
+    } else if (data_) {
+      ClippingRect* resized_data =
+          (ClippingRect*)realloc(data_, new_size * sizeof(ClippingRect));
+      if (!resized_data) {
         // failed to resize, but we cannot keep the
         // previous state of the object
-        free(fData);
-        fData = NULL;
+        free(data_);
+        data_ = NULL;
       } else {
-        fData = resizedData;
+        data_ = resized_data;
       }
     } else {
-      fData = (clipping_rect*)malloc(newSize * sizeof(clipping_rect));
+      data_ = (ClippingRect*)malloc(new_size * sizeof(ClippingRect));
     }
   } else {
     // just an empty region, but no error
-    MakeEmpty();
+    make_empty();
     return true;
   }
 
-  if (!fData) {
+  if (!data_) {
     // allocation actually failed
-    fDataSize = 0;
-    MakeEmpty();
+    data_size_ = 0;
+    make_empty();
     return false;
   }
 
-  fDataSize = newSize;
+  data_size_ = new_size;
   return true;
 }
 
-clipping_rect Region::_ConvertToInternal(const IntRect& rect) {
+ClippingRect Region::convert_to_internal(const IntRect& rect) {
   // The internal format is half-open as well: right and bottom exclusive.
-  return clipping_rect{rect.x0, rect.y0, rect.x1, rect.y1};
+  return ClippingRect{rect.x0, rect.y0, rect.x1, rect.y1};
 }
 
-IntRect Region::_ConvertFromInternal(const clipping_rect& rect) {
+IntRect Region::convert_from_internal(const ClippingRect& rect) {
   return IntRect{rect.left, rect.top, rect.right, rect.bottom};
 }
 

@@ -10,61 +10,61 @@
 #include <array>
 #include <string_view>
 
-namespace ngui::gfx::detail {
+namespace ngui::gfx::details {
 
 namespace {
 
 // CRC-32 of PNG chunks (ISO 3309, polynomial 0xedb88320).
-std::uint32_t Crc32(std::span<const std::uint8_t> bytes,
+std::uint32_t crc32(std::span<const std::uint8_t> bytes,
                     std::uint32_t crc = 0) {
-  static const std::array<std::uint32_t, 256> kTable = [] {
-    std::array<std::uint32_t, 256> table{};
+  static const std::array<std::uint32_t, 256> table = [] {
+    std::array<std::uint32_t, 256> entries{};
     for (std::uint32_t n = 0; n < 256; n++) {
       std::uint32_t c = n;
       for (int k = 0; k < 8; k++) {
         c = (c & 1) != 0 ? 0xedb88320u ^ (c >> 1) : c >> 1;
       }
-      table[n] = c;
+      entries[n] = c;
     }
-    return table;
+    return entries;
   }();
   crc = ~crc;
   for (const std::uint8_t byte : bytes) {
-    crc = kTable[(crc ^ byte) & 0xff] ^ (crc >> 8);
+    crc = table[(crc ^ byte) & 0xff] ^ (crc >> 8);
   }
   return ~crc;
 }
 
-void PutBigEndian(std::vector<std::uint8_t>& out, std::uint32_t value) {
+void put_big_endian(std::vector<std::uint8_t>& out, std::uint32_t value) {
   out.push_back(static_cast<std::uint8_t>(value >> 24));
   out.push_back(static_cast<std::uint8_t>(value >> 16));
   out.push_back(static_cast<std::uint8_t>(value >> 8));
   out.push_back(static_cast<std::uint8_t>(value));
 }
 
-void PutChunk(std::vector<std::uint8_t>& out, std::string_view type,
-              std::span<const std::uint8_t> data) {
-  PutBigEndian(out, static_cast<std::uint32_t>(data.size()));
-  const std::size_t typeAt = out.size();
+void put_chunk(std::vector<std::uint8_t>& out, std::string_view type,
+               std::span<const std::uint8_t> data) {
+  put_big_endian(out, static_cast<std::uint32_t>(data.size()));
+  const std::size_t type_at = out.size();
   for (const char c : type) {
     out.push_back(static_cast<std::uint8_t>(c));
   }
   out.insert(out.end(), data.begin(), data.end());
-  PutBigEndian(out, Crc32(std::span(out).subspan(typeAt)));
+  put_big_endian(out, crc32(std::span(out).subspan(type_at)));
 }
 
 }  // namespace
 
-std::vector<std::uint8_t> EncodeStoredPng(std::uint32_t width,
-                                          std::uint32_t height,
-                                          std::span<const std::uint8_t> rgba) {
+std::vector<std::uint8_t> encode_stored_png(
+    std::uint32_t width, std::uint32_t height,
+    std::span<const std::uint8_t> rgba) {
   // the filtered rows: filter type 0 (none), then the pixels
-  const std::size_t rowBytes = static_cast<std::size_t>(width) * 4;
+  const std::size_t row_bytes = static_cast<std::size_t>(width) * 4;
   std::vector<std::uint8_t> raw;
-  raw.reserve((rowBytes + 1) * height);
+  raw.reserve((row_bytes + 1) * height);
   for (std::uint32_t y = 0; y < height; y++) {
     raw.push_back(0);
-    const auto row = rgba.subspan(y * rowBytes, rowBytes);
+    const auto row = rgba.subspan(y * row_bytes, row_bytes);
     raw.insert(raw.end(), row.begin(), row.end());
   }
 
@@ -89,22 +89,22 @@ std::vector<std::uint8_t> EncodeStoredPng(std::uint32_t width,
     a = (a + byte) % 65521;
     b = (b + a) % 65521;
   }
-  PutBigEndian(zlib, (b << 16) | a);
+  put_big_endian(zlib, (b << 16) | a);
 
   std::vector<std::uint8_t> png = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
   std::vector<std::uint8_t> header;
-  PutBigEndian(header, width);
-  PutBigEndian(header, height);
+  put_big_endian(header, width);
+  put_big_endian(header, height);
   // 8 bits per channel, RGBA, deflate, adaptive filtering, no interlace
   header.insert(header.end(), {8, 6, 0, 0, 0});
-  PutChunk(png, "IHDR", header);
-  PutChunk(png, "IDAT", zlib);
-  PutChunk(png, "IEND", {});
+  put_chunk(png, "IHDR", header);
+  put_chunk(png, "IDAT", zlib);
+  put_chunk(png, "IEND", {});
   return png;
 }
 
-std::string Base64(std::span<const std::uint8_t> bytes) {
-  static constexpr std::string_view kDigits =
+std::string base64(std::span<const std::uint8_t> bytes) {
+  static constexpr std::string_view digits =
       "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   std::string text;
   text.reserve((bytes.size() + 2) / 3 * 4);
@@ -118,12 +118,12 @@ std::string Base64(std::span<const std::uint8_t> bytes) {
     if (remaining > 2) {
       group |= bytes[i + 2];
     }
-    text += kDigits[(group >> 18) & 63];
-    text += kDigits[(group >> 12) & 63];
-    text += remaining > 1 ? kDigits[(group >> 6) & 63] : '=';
-    text += remaining > 2 ? kDigits[group & 63] : '=';
+    text += digits[(group >> 18) & 63];
+    text += digits[(group >> 12) & 63];
+    text += remaining > 1 ? digits[(group >> 6) & 63] : '=';
+    text += remaining > 2 ? digits[group & 63] : '=';
   }
   return text;
 }
 
-}  // namespace ngui::gfx::detail
+}  // namespace ngui::gfx::details

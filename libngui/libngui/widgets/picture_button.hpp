@@ -31,8 +31,8 @@ enum class BPictureButtonBehavior : std::uint8_t {
     button toggles with each click. Enter and space do the same with the
     focus, which shows as a frame in the keyboard navigation color.
 
-    Differences to Haiku: the pictures are BPicture values (made from a
-    recording or a bitmap, see BPicture), copied as in Haiku; a picture
+    Differences to Haiku: the pictures are Picture values (made from a
+    recording or a bitmap, see Picture), copied as in Haiku; a picture
     that is not set draws nothing (Haiku stopped in the debugger without
     the disabled ones). The button does not pause (snooze()) when it is
     pressed by key or released. While a press is followed, leaving the
@@ -46,15 +46,15 @@ enum class BPictureButtonBehavior : std::uint8_t {
 class NGUI_EXPORT BPictureButton : public BControl {
  public:
   BPictureButton(
-      gfx::Rect frame, std::string_view name, const BPicture& off,
-      const BPicture& on, std::unique_ptr<BMessage> message,
+      gfx::Rect frame, std::string_view name, const gfx::Picture& off,
+      const gfx::Picture& on, std::unique_ptr<BMessage> message,
       BPictureButtonBehavior behavior = BPictureButtonBehavior::OneState,
       BResizingMode resizingMode = kFollowLeftTop,
       BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
   /*!< A button at \a frame showing \a off and \a on while
        enabled. */
   BPictureButton(
-      std::string_view name, const BPicture& off, const BPicture& on,
+      std::string_view name, const gfx::Picture& off, const gfx::Picture& on,
       std::unique_ptr<BMessage> message,
       BPictureButtonBehavior behavior = BPictureButtonBehavior::OneState,
       BViewFlags flags = BViewFlag::WillDraw | BViewFlag::Navigable);
@@ -78,24 +78,24 @@ class NGUI_EXPORT BPictureButton : public BControl {
   void GetPreferredSize(float* width, float* height) override;
   /*!< NewGUI: the size of the larger enabled picture. */
 
-  virtual void SetEnabledOn(const BPicture& picture);
+  virtual void SetEnabledOn(const gfx::Picture& picture);
   /*!< What it shows when on and enabled. */
-  virtual void SetEnabledOff(const BPicture& picture);
+  virtual void SetEnabledOff(const gfx::Picture& picture);
   /*!< What it shows when off and enabled. */
-  virtual void SetDisabledOn(const BPicture& picture);
+  virtual void SetDisabledOn(const gfx::Picture& picture);
   /*!< What it shows when on and disabled. */
-  virtual void SetDisabledOff(const BPicture& picture);
+  virtual void SetDisabledOff(const gfx::Picture& picture);
   /*!< What it shows when off and disabled. */
-  const BPicture* EnabledOn() const;
+  const gfx::Picture* EnabledOn() const;
   /*!< The picture when on and enabled, nullptr if not
        set. */
-  const BPicture* EnabledOff() const;
+  const gfx::Picture* EnabledOff() const;
   /*!< The picture when off and enabled, nullptr if not
        set. */
-  const BPicture* DisabledOn() const;
+  const gfx::Picture* DisabledOn() const;
   /*!< The picture when on and disabled, nullptr if not
        set. */
-  const BPicture* DisabledOff() const;
+  const gfx::Picture* DisabledOff() const;
   /*!< The picture when off and disabled, nullptr if not
        set. */
 
@@ -110,12 +110,12 @@ class NGUI_EXPORT BPictureButton : public BControl {
        checked while on. */
 
  private:
-  const BPicture* _PictureNow() const;
+  const gfx::Picture* _PictureNow() const;
 
-  std::optional<BPicture> fEnabledOff;
-  std::optional<BPicture> fEnabledOn;
-  std::optional<BPicture> fDisabledOff;
-  std::optional<BPicture> fDisabledOn;
+  std::optional<gfx::Picture> fEnabledOff;
+  std::optional<gfx::Picture> fEnabledOn;
+  std::optional<gfx::Picture> fDisabledOff;
+  std::optional<gfx::Picture> fDisabledOn;
   BPictureButtonBehavior fBehavior;
   int32 fValueBefore = kControlOff;
   // while pressed: the value before the press

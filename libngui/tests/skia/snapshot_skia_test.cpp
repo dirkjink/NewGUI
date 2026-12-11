@@ -73,7 +73,8 @@ class FormApp {
   FormApp()
       : fText(std::move(*text::FontTextSystem::create_bundled())),
         fApp("application/x-vnd.ngui-snapshot-skia-test") {
-    (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+    (void)gfx::SkiaBackend::add_to_registry(
+        gfx::BackendRegistry::get_default());
     text::TextSystem::set_default(fText.get());
     fDriver = std::make_unique<Driver>(fApp);
     auto window = std::make_unique<FormWindow>();
@@ -143,13 +144,13 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
   BSnapshotOptions button;
   button.area = ok;
   const auto buttonShot = window.snapshot(button);
-  std::optional<std::expected<BBitmap, Error>> boxShot;
+  std::optional<std::expected<gfx::Bitmap, Error>> boxShot;
   (void)window.find("box").run([&](BView& box) { boxShot = box.Snapshot(); });
   BSnapshotOptions twice;
   twice.scale = 2;
   const auto doubled = window.snapshot(twice);
   ASSERT_TRUE(snapshot.has_value()) << snapshot.error().message;
-  const auto png = EncodePng(*snapshot, "skia");
+  const auto png = gfx::encode_png(*snapshot, "skia");
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
@@ -166,7 +167,7 @@ TEST(SnapshotSkiaTest, SnapshotsAreWhatTheWindowShows) {
                        static_cast<std::int32_t>(boxFrame->x0),
                        static_cast<std::int32_t>(boxFrame->y0)));
   ASSERT_TRUE(doubled.has_value());
-  EXPECT_EQ(doubled->Bounds().Width(), 2 * snapshot->Bounds().Width());
+  EXPECT_EQ(doubled->bounds().width(), 2 * snapshot->bounds().width());
   ASSERT_TRUE(png.has_value()) << png.error().message;
   const auto decoded = decode_png(*png);
   ASSERT_TRUE(decoded.has_value());
@@ -241,7 +242,7 @@ TEST(SnapshotSkiaTest, TheFormInTheDarkColors) {
 TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows in the BeOS
   // look after the application switched to blending in linear light
-  // (BApplication::SetBlending(Linear)), against its reference snapshot.
+  // (BApplication::SetBlending(linear)), against its reference snapshot.
   // Success criteria: It matches SnapshotSkiaTest_LinearForm.be.skia.1x.png
   // within the text tolerance: the same controls and colors, with lighter
   // antialiased edges and text and gradients that run in linear light.
@@ -252,7 +253,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   FormApp app;
 
   // When
-  BApplication::SetBlending(gfx::Blending::Linear);
+  BApplication::SetBlending(gfx::extension::Blending::linear);
   ASSERT_TRUE(app.Drive().wait_for_idle().has_value());
   WindowRef window = app.Window();
 
@@ -260,7 +261,7 @@ TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   EXPECT_IMAGE_SNAPSHOT(
       window, "LinearForm",
       {.look = "be", .backend = "skia", .tolerance = Tolerance::text()});
-  BApplication::SetBlending(gfx::Blending::Encoded);
+  BApplication::SetBlending(gfx::extension::Blending::encoded);
 }
 
 TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
@@ -396,7 +397,7 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
   const auto with = window.snapshot(popups);
 
   // Then
-  ASSERT_GT(menu.Width(), 0);
+  ASSERT_GT(menu.width(), 0);
   ASSERT_TRUE(without.has_value());
   ASSERT_TRUE(with.has_value());
   const Image plain = Image::from_bitmap(*without);

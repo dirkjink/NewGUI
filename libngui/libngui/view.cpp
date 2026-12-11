@@ -197,8 +197,8 @@ BWindow* BView::Window() const { return fWindow; }
 gfx::Rect BView::Frame() const { return fFrame; }
 
 gfx::Rect BView::Bounds() const {
-  return {fScroll.x, fScroll.y, fScroll.x + fFrame.Width(),
-          fScroll.y + fFrame.Height()};
+  return {fScroll.x, fScroll.y, fScroll.x + fFrame.width(),
+          fScroll.y + fFrame.height()};
 }
 
 void BView::MoveBy(float dx, float dy) {
@@ -267,12 +267,12 @@ void BView::ResizeBy(float dw, float dh) {
     }
   }
   if (fFlags.Has(BViewFlag::FrameEvents)) {
-    FrameResized(fFrame.Width(), fFrame.Height());
+    FrameResized(fFrame.width(), fFrame.height());
   }
 }
 
 void BView::ResizeTo(float width, float height) {
-  ResizeBy(width - fFrame.Width(), height - fFrame.Height());
+  ResizeBy(width - fFrame.width(), height - fFrame.height());
 }
 
 void BView::ScrollBy(float dx, float dy) {
@@ -409,7 +409,7 @@ void BView::MessageReceived(BMessage* message) {
         const auto frame = message->FindRect("data");
         if (frame.has_value()) {
           MoveTo({frame->x0, frame->y0});
-          ResizeTo(frame->Width(), frame->Height());
+          ResizeTo(frame->width(), frame->height());
         }
         result = frame.has_value() ? std::expected<void, Error>()
                                    : std::unexpected(frame.error());
@@ -617,7 +617,7 @@ void BView::_ParentResized(float dw, float dh) {
   // As Haiku's BView::_ParentResizedBy(): each side follows its rule.
   const gfx::Rect frame = _Followed(fFrame, fResizingMode, dw, dh);
   MoveTo({frame.x0, frame.y0});
-  ResizeTo(frame.Width(), frame.Height());
+  ResizeTo(frame.width(), frame.height());
 }
 
 gfx::Rect BView::_Followed(gfx::Rect frame, BResizingMode mode, float dw,
@@ -871,10 +871,10 @@ gfx::Point BView::LeftTop() const {
   return {bounds.x0, bounds.y0};
 }
 
-void BView::SetViewBitmap(const BBitmap& bitmap, gfx::Rect source,
+void BView::SetViewBitmap(const gfx::Bitmap& bitmap, gfx::Rect source,
                           gfx::Rect destination, BResizingMode follow,
                           BViewBitmapTiling tiling) {
-  fViewBitmap = std::make_shared<const BBitmap>(bitmap);
+  fViewBitmap = std::make_shared<const gfx::Bitmap>(bitmap);
   fBitmapSource = source;
   fBitmapDestination = destination;
   fBitmapFollow = follow;
@@ -882,12 +882,12 @@ void BView::SetViewBitmap(const BBitmap& bitmap, gfx::Rect source,
   Invalidate();
 }
 
-void BView::SetViewBitmap(const BBitmap& bitmap, BResizingMode follow,
+void BView::SetViewBitmap(const gfx::Bitmap& bitmap, BResizingMode follow,
                           BViewBitmapTiling tiling) {
-  const gfx::Rect bounds = bitmap.Bounds();
+  const gfx::Rect bounds = bitmap.bounds();
   const gfx::Rect at = Bounds();
   SetViewBitmap(bitmap, bounds,
-                {at.x0, at.y0, at.x0 + bounds.Width(), at.y0 + bounds.Height()},
+                {at.x0, at.y0, at.x0 + bounds.width(), at.y0 + bounds.height()},
                 follow, tiling);
 }
 
@@ -903,10 +903,10 @@ void BView::_DrawViewBitmap(gfx::Canvas& canvas) const {
   // Haiku's app_server (View::Draw()): the destination moved to the
   // view's left or top edge, then repeated across it
   gfx::Rect tile = fBitmapDestination;
-  const float width = tile.Width();
-  const float height = tile.Height();
+  const float width = tile.width();
+  const float height = tile.height();
   if (fViewBitmap == nullptr || width <= 0 || height <= 0 ||
-      fBitmapSource.Width() <= 0 || fBitmapSource.Height() <= 0) {
+      fBitmapSource.width() <= 0 || fBitmapSource.height() <= 0) {
     return;
   }
   const gfx::Rect bounds = Bounds();
@@ -926,12 +926,12 @@ void BView::_DrawViewBitmap(gfx::Canvas& canvas) const {
   }
   constexpr int kMaxTiles = 65536;
   int tiles = 0;
-  canvas.Save();
-  canvas.ClipRect(bounds);
+  canvas.save();
+  canvas.clip_rect(bounds);
   for (float y = tile.y0; tiles < kMaxTiles; y += height) {
     for (float x = tile.x0; tiles < kMaxTiles; x += width) {
-      canvas.DrawImage(fViewBitmap->Image(), fBitmapSource,
-                       {x, y, x + width, y + height});
+      canvas.draw_image(fViewBitmap->image(), fBitmapSource,
+                        {x, y, x + width, y + height});
       tiles++;
       if (!acrossX || x + width >= bounds.x1) {
         break;
@@ -941,18 +941,18 @@ void BView::_DrawViewBitmap(gfx::Canvas& canvas) const {
       break;
     }
   }
-  canvas.Restore();
+  canvas.restore();
 }
 
 gfx::DisplayListRef BView::_RecordOwn(const DrawEnvironment& environment) {
   gfx::Canvas canvas(Bounds());
   if (fViewUIColor.has_value()) {
-    canvas.FillRect(
+    canvas.fill_rect(
         Bounds(),
         gfx::Paint{.color = look::tint_color(
                        environment.palette.get(*fViewUIColor), fViewUITint)});
   } else if (fViewColor.has_value()) {
-    canvas.FillRect(Bounds(), gfx::Paint{.color = *fViewColor});
+    canvas.fill_rect(Bounds(), gfx::Paint{.color = *fViewColor});
   }
   // Haiku's view bitmap: over the background, under Draw()
   _DrawViewBitmap(canvas);
@@ -966,7 +966,7 @@ gfx::DisplayListRef BView::_RecordOwn(const DrawEnvironment& environment) {
                               environment.materials};
     Draw(context);
   }
-  return canvas.Finish();
+  return canvas.finish();
 }
 
 std::optional<gfx::Color> BView::_ChildSurface(
@@ -998,10 +998,11 @@ gfx::DisplayListRef BView::_RecordChildrenOver(
                             fFont.has_value() ? &*fFont : nullptr,
                             environment.materials};
   DrawAfterChildren(context);
-  return canvas.Finish();
+  return canvas.finish();
 }
 
-std::expected<BBitmap, Error> BView::Snapshot(const BSnapshotOptions& options) {
+std::expected<gfx::Bitmap, Error> BView::Snapshot(
+    const BSnapshotOptions& options) {
   if (Window() == nullptr) {
     return Failure(ErrorCode::InvalidArgument, "the view has no window");
   }
@@ -1023,12 +1024,12 @@ void BView::DragMessage(const BMessage& message, gfx::Rect dragRect,
     return;
   }
   // NewGUI: the part of the view itself under the mouse, at scale 1
-  std::unique_ptr<BBitmap> image;
+  std::unique_ptr<gfx::Bitmap> image;
   BSnapshotOptions options;
   options.area = dragRect;
   options.scale = 1;
   if (auto shot = Snapshot(options); shot.has_value()) {
-    image = std::make_unique<BBitmap>(std::move(*shot));
+    image = std::make_unique<gfx::Bitmap>(std::move(*shot));
   }
   const gfx::Point corner = ConvertToScreen({dragRect.x0, dragRect.y0});
   const gfx::Point mouse = window->fLastMouse.value_or(corner);
@@ -1036,8 +1037,9 @@ void BView::DragMessage(const BMessage& message, gfx::Rect dragRect,
               {mouse.x - corner.x, mouse.y - corner.y}, replyTo);
 }
 
-void BView::DragMessage(const BMessage& message, std::unique_ptr<BBitmap> image,
-                        gfx::Point offset, BHandler* replyTo) {
+void BView::DragMessage(const BMessage& message,
+                        std::unique_ptr<gfx::Bitmap> image, gfx::Point offset,
+                        BHandler* replyTo) {
   BWindow* window = Window();
   if (window == nullptr) {
     return;
@@ -1058,7 +1060,7 @@ gfx::DisplayListRef BView::RecordTree(const DrawEnvironment& environment) {
   // Put together for every frame; only references are copied (11.4).
   const gfx::Rect bounds = Bounds();
   gfx::Canvas canvas(bounds);
-  canvas.DrawList(fList, {0, 0});
+  canvas.draw_list(fList, {0, 0});
   for (const std::unique_ptr<BView>& child : fChildren) {
     if (child->fHideLevel > 0) {
       continue;
@@ -1076,19 +1078,19 @@ gfx::DisplayListRef BView::RecordTree(const DrawEnvironment& environment) {
     } else {
       list = child->RecordTree(environment);
     }
-    canvas.Save();
-    canvas.ClipRect(frame);
-    canvas.DrawList(list,
-                    {frame.x0 - childBounds.x0, frame.y0 - childBounds.y0});
-    canvas.Restore();
+    canvas.save();
+    canvas.clip_rect(frame);
+    canvas.draw_list(list,
+                     {frame.x0 - childBounds.x0, frame.y0 - childBounds.y0});
+    canvas.restore();
   }
   if (fFlags.Has(BViewFlag::DrawOnChildren)) {
     if (fListAfterChildren == nullptr) {
       fListAfterChildren = _RecordChildrenOver(environment);
     }
-    canvas.DrawList(fListAfterChildren, {0, 0});
+    canvas.draw_list(fListAfterChildren, {0, 0});
   }
-  return canvas.Finish();
+  return canvas.finish();
 }
 
 void BView::MakeFocus(bool focus) {
@@ -1487,10 +1489,10 @@ BAlignment BView::LayoutAlignment() {
 
 void BView::GetPreferredSize(float* width, float* height) {
   if (width != nullptr) {
-    *width = Bounds().Width();
+    *width = Bounds().width();
   }
   if (height != nullptr) {
-    *height = Bounds().Height();
+    *height = Bounds().height();
   }
 }
 

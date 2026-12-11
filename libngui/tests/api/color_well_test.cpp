@@ -516,7 +516,7 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
           "expanded", nullptr, look::ColorWellStyle::expanded)));
   plain->SetColor({1, 0, 0, 1});
   plain->ResizeTo(80, 40);
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   const auto record = [&](BView& view) {
     view.Invalidate();
@@ -588,7 +588,7 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
   // Given
   const PressLook look;
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::get_default();
   const auto draw = [&](look::ColorWellStyle style,
                         look::ControlStateFlags flags) {
@@ -603,7 +603,7 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
     for (std::size_t i = before; i < calls.size(); i++) {
       names += calls[i] + " ";
     }
-    return std::make_pair(names, gfx::DumpText(*canvas.Finish()));
+    return std::make_pair(names, gfx::dump_text(*canvas.finish()));
   };
 
   // When

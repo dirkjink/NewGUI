@@ -14,27 +14,27 @@
 #include <libngui/export.hpp>
 #include <libngui/gfx/bitmap.hpp>
 
-namespace ngui::detail {
+namespace ngui::gfx::details {
 
-// Bytes per row of \a width pixels in \a colorSpace, without padding; 0 for
+// Bytes per row of \a width pixels in \a color_space, without padding; 0 for
 // a color space bitmaps do not support (Haiku's get_raw_bytes_per_row()).
-std::int32_t RawBytesPerRow(BColorSpace colorSpace, std::int32_t width);
+std::int32_t raw_bytes_per_row(gfx::ColorSpace color_space, std::int32_t width);
 
 // Bytes per row padded to four bytes (Haiku's get_bytes_per_row()).
-std::int32_t BytesPerRow(BColorSpace colorSpace, std::int32_t width);
+std::int32_t bytes_per_row(gfx::ColorSpace color_space, std::int32_t width);
 
-// Converts \a width × \a height pixels of \a source (rows of \a sourceBpr
-// bytes in \a sourceSpace) from (\a fromX, \a fromY) into \a dest (rows of
-// \a destBpr bytes in \a destSpace) at (\a toX, \a toY); Haiku's
+// Converts \a width × \a height pixels of \a source (rows of \a source_bpr
+// bytes in \a source_space) from (\a from_x, \a from_y) into \a dest (rows of
+// \a dest_bpr bytes in \a dest_space) at (\a to_x, \a to_y); Haiku's
 // BPrivate::ConvertBits(). Clipped to both buffers; never reads or writes
 // outside them. InvalidArgument for negative sizes or an unsupported color
 // space. Exported for the test kit.
 NGUI_EXPORT
-std::expected<void, Error> ConvertBits(
+std::expected<void, Error> convert_bits(
     std::span<const std::uint8_t> source, std::span<std::uint8_t> dest,
-    std::int32_t sourceBpr, std::int32_t destBpr, BColorSpace sourceSpace,
-    BColorSpace destSpace, std::int32_t fromX, std::int32_t fromY,
-    std::int32_t toX, std::int32_t toY, std::int32_t width,
-    std::int32_t height);
+    std::int32_t source_bpr, std::int32_t dest_bpr,
+    gfx::ColorSpace source_space, gfx::ColorSpace dest_space,
+    std::int32_t from_x, std::int32_t from_y, std::int32_t to_x,
+    std::int32_t to_y, std::int32_t width, std::int32_t height);
 
-}  // namespace ngui::detail
+}  // namespace ngui::gfx::details

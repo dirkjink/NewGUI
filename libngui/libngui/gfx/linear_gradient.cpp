@@ -11,7 +11,7 @@
 
 namespace ngui::gfx {
 
-std::expected<LinearGradient, Error> LinearGradient::Create(
+std::expected<LinearGradient, Error> LinearGradient::create(
     Point p0, Point p1, std::span<const GradientStop> stops) {
   if (stops.size() < 2 || stops.size() > 4) {
     return Failure(ErrorCode::InvalidArgument, "a gradient has 2 to 4 stops");
@@ -20,7 +20,7 @@ std::expected<LinearGradient, Error> LinearGradient::Create(
   LinearGradient gradient = {
       p0, p1, {}, static_cast<std::uint8_t>(stops.size())};
   std::ranges::copy(stops, gradient.stops.begin());
-  if (!gradient.IsValid()) {
+  if (!gradient.is_valid()) {
     return Failure(ErrorCode::InvalidArgument,
                    "gradient stops must ascend in [0, 1] with valid colors, "
                    "points must be finite");
@@ -30,22 +30,22 @@ std::expected<LinearGradient, Error> LinearGradient::Create(
 
 bool LinearGradient::operator==(const LinearGradient& other) const {
   return p0 == other.p0 && p1 == other.p1 &&
-         std::ranges::equal(Stops(), other.Stops());
+         std::ranges::equal(used_stops(), other.used_stops());
 }
 
-std::span<const GradientStop> LinearGradient::Stops() const {
+std::span<const GradientStop> LinearGradient::used_stops() const {
   return std::span(stops).first(std::min<std::size_t>(count, stops.size()));
 }
 
-bool LinearGradient::IsValid() const {
-  if (count < 2 || count > 4 || !p0.IsFinite() || !p1.IsFinite()) {
+bool LinearGradient::is_valid() const {
+  if (count < 2 || count > 4 || !p0.is_finite() || !p1.is_finite()) {
     return false;
   }
 
   float previous = 0.0f;
-  for (const GradientStop& stop : Stops()) {
+  for (const GradientStop& stop : used_stops()) {
     if (!(stop.offset >= previous && stop.offset <= 1.0f) ||
-        !stop.color.IsValid()) {
+        !stop.color.is_valid()) {
       return false;
     }
     previous = stop.offset;
@@ -53,21 +53,21 @@ bool LinearGradient::IsValid() const {
   return true;
 }
 
-Color LinearGradient::ColorAt(Point point) const {
-  const std::span<const GradientStop> used = Stops();
+Color LinearGradient::color_at(Point point) const {
+  const std::span<const GradientStop> used = used_stops();
 
   // In double: for finite input the products cannot overflow, so t is
   // never NaN.
   const double dx = static_cast<double>(p1.x) - p0.x;
   const double dy = static_cast<double>(p1.y) - p0.y;
-  const double lengthSquared = dx * dx + dy * dy;
-  if (lengthSquared == 0.0) {
+  const double length_squared = dx * dx + dy * dy;
+  if (length_squared == 0.0) {
     return used.back().color;
   }
 
   const double projection = (static_cast<double>(point.x) - p0.x) * dx +
                             (static_cast<double>(point.y) - p0.y) * dy;
-  const double unclamped = projection / lengthSquared;
+  const double unclamped = projection / length_squared;
 
   // Before the first and after the last stop are decided on the unclamped
   // value: with all stops at offset 1, a point beyond p1 clamps to t = 1 and

@@ -365,7 +365,7 @@ bool SplitLayout::place_items() {
 
   // layout the elements
   const gfx::Rect area = layout_area();
-  gfx::Size size = subtract_insets({area.Width(), area.Height()});
+  gfx::Size size = subtract_insets({area.width(), area.height()});
   horizontal_layouter_->layout(*horizontal_layout_info_, size.w);
 
   Layouter* vertical_layouter;
@@ -473,7 +473,7 @@ bool SplitLayout::start_dragging_splitter(gfx::Point point) {
 
   // Things shouldn't be draggable, if we have a >= max layout.
   const gfx::Rect area = layout_area();
-  gfx::Size size = subtract_insets({area.Width(), area.Height()});
+  gfx::Size size = subtract_insets({area.width(), area.height()});
   if ((orientation_ == BOrientation::Horizontal && size.w >= max_.w) ||
       (orientation_ == BOrientation::Vertical && size.h >= max_.h)) {
     return false;
@@ -573,7 +573,7 @@ SplitLayout::SplitterItem* SplitLayout::splitter_item_at(gfx::Point point,
   for (int32 i = 0; i < splitter_count; i++) {
     SplitterItem* split_item = splitter_item_at(i);
     gfx::Rect frame = split_item->frame();
-    if (frame.Contains(point)) {
+    if (frame.contains(point)) {
       if (index != nullptr) {
         *index = i;
       }
@@ -600,17 +600,17 @@ void SplitLayout::get_splitter_value_range(int32 index, ValueRange& range) {
   if (orientation_ == BOrientation::Horizontal) {
     range.previous_min = layouter_size(previous_info->min.w);
     range.previous_max = layouter_size(previous_info->max.w, unlimited);
-    range.previous_size = layouter_size(previous_info->layout_frame.Width());
+    range.previous_size = layouter_size(previous_info->layout_frame.width());
     range.next_min = layouter_size(next_info->min.w);
     range.next_max = layouter_size(next_info->max.w, unlimited);
-    range.next_size = layouter_size(next_info->layout_frame.Width());
+    range.next_size = layouter_size(next_info->layout_frame.width());
   } else {
     range.previous_min = layouter_size(previous_info->min.h);
     range.previous_max = layouter_size(previous_info->max.h, unlimited);
-    range.previous_size = layouter_size(previous_info->layout_frame.Height());
+    range.previous_size = layouter_size(previous_info->layout_frame.height());
     range.next_min = layouter_size(next_info->min.h);
     range.next_max = layouter_size(next_info->max.h, unlimited);
-    range.next_size = layouter_size(next_info->layout_frame.Height());
+    range.next_size = layouter_size(next_info->layout_frame.height());
   }
 
   range.sum_value = range.previous_size + range.next_size;
@@ -626,9 +626,9 @@ int32 SplitLayout::splitter_value(int32 index) const {
   ItemLayoutInfo* info = item_layout_info(item_at(index));
   if (info && info->is_visible) {
     if (orientation_ == BOrientation::Horizontal) {
-      return (int32)info->layout_frame.Width() + (int32)spacing();
+      return (int32)info->layout_frame.width() + (int32)spacing();
     } else {
-      return (int32)info->layout_frame.Height() + (int32)spacing();
+      return (int32)info->layout_frame.height() + (int32)spacing();
     }
   } else {
     return 0;
@@ -651,7 +651,7 @@ void SplitLayout::layout_item(LayoutItem* item, gfx::Rect frame, bool visible) {
 
   if (item->has_height_for_width()) {
     const gfx::Rect area = layout_area();
-    gfx::Size size = subtract_insets({area.Width(), area.Height()});
+    gfx::Size size = subtract_insets({area.width(), area.height()});
     float min_height, max_height;
     item->get_height_for_width(size.w, &min_height, &max_height, nullptr);
     info->min.h = std::max(info->min.h, min_height);
@@ -919,9 +919,9 @@ void SplitLayout::update_splitter_weights() {
   for (int32 i = 0; i < count; i++) {
     float weight;
     if (orientation_ == BOrientation::Horizontal) {
-      weight = item_layout_info(item_at(i))->layout_frame.Width();
+      weight = item_layout_info(item_at(i))->layout_frame.width();
     } else {
-      weight = item_layout_info(item_at(i))->layout_frame.Height();
+      weight = item_layout_info(item_at(i))->layout_frame.height();
     }
 
     set_item_weight(i, weight, false);

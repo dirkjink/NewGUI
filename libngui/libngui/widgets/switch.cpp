@@ -84,7 +84,7 @@ void BSwitch::MouseUp(gfx::Point where) {
   if (!IsTracking()) {
     return;
   }
-  const bool inside = Bounds().Contains(where);
+  const bool inside = Bounds().contains(where);
   fPressed = false;
   if (inside) {
     _Toggle();
@@ -99,7 +99,7 @@ void BSwitch::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
   if (!IsTracking()) {
     return;
   }
-  const bool inside = Bounds().Contains(where);
+  const bool inside = Bounds().contains(where);
   if (fPressed != inside) {
     fPressed = inside;
     Invalidate();

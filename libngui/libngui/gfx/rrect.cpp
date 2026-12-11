@@ -15,34 +15,34 @@ namespace ngui::gfx {
 namespace {
 
 // A negative, NaN or infinite radius means "no rounding", as in Skia.
-float _SanitizedRadius(float radius) {
+float sanitized_radius(float radius) {
   return std::isfinite(radius) && radius > 0.0f ? radius : 0.0f;
 }
 
 // The largest factor <= 1 for which two adjacent radii fit their edge. In
 // double, so that the sum of two large radii cannot overflow.
-double _FitFactor(float edge, float first, float second) {
+double fit_factor(float edge, float first, float second) {
   const double sum = static_cast<double>(first) + second;
   return sum > edge ? edge / sum : 1.0;
 }
 
 }  // namespace
 
-RRect RRect::Normalized() const {
-  if (rect.IsEmpty()) {
+RRect RRect::normalized() const {
+  if (rect.is_empty()) {
     return {rect, {0.0f, 0.0f, 0.0f, 0.0f}};
   }
 
-  Radii fitted = {_SanitizedRadius(radii.tl), _SanitizedRadius(radii.tr),
-                  _SanitizedRadius(radii.br), _SanitizedRadius(radii.bl)};
+  Radii fitted = {sanitized_radius(radii.tl), sanitized_radius(radii.tr),
+                  sanitized_radius(radii.br), sanitized_radius(radii.bl)};
 
-  const float width = rect.Width();
-  const float height = rect.Height();
+  const float width = rect.width();
+  const float height = rect.height();
 
-  const double factor = std::min({_FitFactor(width, fitted.tl, fitted.tr),
-                                  _FitFactor(height, fitted.tr, fitted.br),
-                                  _FitFactor(width, fitted.br, fitted.bl),
-                                  _FitFactor(height, fitted.bl, fitted.tl)});
+  const double factor = std::min({fit_factor(width, fitted.tl, fitted.tr),
+                                  fit_factor(height, fitted.tr, fitted.br),
+                                  fit_factor(width, fitted.br, fitted.bl),
+                                  fit_factor(height, fitted.bl, fitted.tl)});
   // Halving a subnormal extent rounds and may round up; then two radii at
   // the limit would exceed their edge (found by the fuzz target Rect).
   const float shorter = std::min(width, height);

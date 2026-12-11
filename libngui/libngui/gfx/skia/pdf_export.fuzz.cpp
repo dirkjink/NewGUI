@@ -16,7 +16,7 @@
 
 NGUI_FUZZ_TARGET(PdfExport) {
   // What is tested: The PDF export (through Skia) of every list
-  // Deserialize() accepts from arbitrary bytes, over the list's bounds, at
+  // deserialize() accepts from arbitrary bytes, over the list's bounds, at
   // scale 1 or at a scale from the first byte.
   // Success criteria: Nothing crashes (checked by the sanitizers); the
   // export fails only for bounds whose page PDF cannot hold; it is a PDF
@@ -26,27 +26,27 @@ NGUI_FUZZ_TARGET(PdfExport) {
   // write a file other programs cannot read, whatever numbers they hold.
   //
   // Given
-  const auto list = ngui::gfx::DisplayList::Deserialize(std::as_bytes(data));
+  const auto list = ngui::gfx::DisplayList::deserialize(std::as_bytes(data));
   if (!list.has_value()) {
     return;
   }
-  ngui::gfx::Rect bounds = (*list)->Bounds();
-  if (bounds.IsEmpty()) {
+  ngui::gfx::Rect bounds = (*list)->bounds();
+  if (bounds.is_empty()) {
     bounds = {0, 0, 1, 1};
   }
   const float scale =
       data.empty() ? 1 : 0.25f + static_cast<float>(data[0] % 8) / 2;
 
   // When
-  const auto first = ngui::gfx::ExportPdf(**list, bounds, {.scale = scale});
-  const auto second = ngui::gfx::ExportPdf(**list, bounds, {.scale = scale});
+  const auto first = ngui::gfx::export_pdf(**list, bounds, {.scale = scale});
+  const auto second = ngui::gfx::export_pdf(**list, bounds, {.scale = scale});
 
   // Then
   if (!first.has_value()) {
-    const float points = ngui::gfx::kPdfPointsPerPixel * scale;
-    NGUI_FUZZ_CHECK(!bounds.IsFinite() ||
-                    bounds.Width() * points > ngui::gfx::kPdfMaxPageSize ||
-                    bounds.Height() * points > ngui::gfx::kPdfMaxPageSize);
+    const float points = ngui::gfx::pdf_points_per_pixel * scale;
+    NGUI_FUZZ_CHECK(!bounds.is_finite() ||
+                    bounds.width() * points > ngui::gfx::pdf_max_page_size ||
+                    bounds.height() * points > ngui::gfx::pdf_max_page_size);
     return;
   }
   NGUI_FUZZ_CHECK(second.has_value() && *first == *second);

@@ -37,11 +37,11 @@ class Drawing {
 
   look::DrawContext& Context() { return fContext; }
 
-  gfx::DisplayListRef Finish() { return fCanvas.Finish(); }
+  gfx::DisplayListRef Finish() { return fCanvas.finish(); }
 
  private:
   gfx::Canvas fCanvas;
-  const gfx::Caps caps_;
+  const gfx::extension::Caps caps_;
   const FixedTextSystem fText;
   look::DrawContext fContext;
 };
@@ -62,7 +62,7 @@ const gfx::Color kPanel =
 
 // How many recorded operations fill with a gradient.
 std::size_t GradientFills(const gfx::DisplayList& list) {
-  const std::string dump = gfx::DumpText(list);
+  const std::string dump = gfx::dump_text(list);
   std::size_t count = 0;
   for (std::size_t at = dump.find("gradient="); at != std::string::npos;
        at = dump.find("gradient=", at + 1)) {
@@ -192,7 +192,7 @@ TEST(HaikuLookTest, EveryMethodDraws) {
       const gfx::DisplayListRef list = drawing.Finish();
 
       // Then
-      EXPECT_GT(list->OpCount(), 0u) << call.name << " flags " << state.Raw();
+      EXPECT_GT(list->op_count(), 0u) << call.name << " flags " << state.Raw();
       EXPECT_TRUE(std::isfinite(rect.x0) && std::isfinite(rect.y0) &&
                   std::isfinite(rect.x1) && std::isfinite(rect.y1))
           << call.name << " flags " << state.Raw();
@@ -212,13 +212,13 @@ TEST(HaikuLookTest, SliderBarColorDarkensThePanel) {
   const auto look = look::create_haiku_look();
   look::Palette darker = look::Palette::get_default();
   darker.set(look::ColorRole::panel_background,
-             gfx::Color::FromRgba8(200, 200, 200, 255));
+             gfx::Color::from_rgba8(200, 200, 200, 255));
 
   // When / Then
   EXPECT_EQ(look->slider_bar_color(look::Palette::get_default(), kPanel),
-            gfx::Color::FromRgba8(184, 184, 184, 255));
+            gfx::Color::from_rgba8(184, 184, 184, 255));
   EXPECT_EQ(look->slider_bar_color(darker, {1, 0, 0, 1}),
-            gfx::Color::FromRgba8(170, 170, 170, 255));
+            gfx::Color::from_rgba8(170, 170, 170, 255));
 }
 
 TEST(HaikuLookTest, TheSettingChoosesTheLookAtStart) {

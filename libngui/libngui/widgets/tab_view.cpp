@@ -265,23 +265,23 @@ void BTab::DrawLabel(look::DrawContext& context, gfx::Rect frame) {
   // On the left the label reads from bottom to top, on the right from top
   // to bottom: Haiku turned it by 270 or 90 degrees around the middle of
   // the tab, drawing it in the frame turned the other way. NewGUI turns
-  // the text alone (Canvas::SetTextTurn()).
-  gfx::QuarterTurn turn = gfx::QuarterTurn::None;
+  // the text alone (Canvas::set_text_turn()).
+  gfx::QuarterTurn turn = gfx::QuarterTurn::none;
   if (fTabView->TabSide() == BTabSide::Left) {
-    turn = gfx::QuarterTurn::Counterclockwise;
+    turn = gfx::QuarterTurn::counterclockwise;
   } else if (fTabView->TabSide() == BTabSide::Right) {
-    turn = gfx::QuarterTurn::Clockwise;
+    turn = gfx::QuarterTurn::clockwise;
   }
   gfx::Canvas& canvas = context.canvas;
-  canvas.Save();
-  if (turn != gfx::QuarterTurn::None) {
+  canvas.save();
+  if (turn != gfx::QuarterTurn::none) {
     const gfx::Point center = {(frame.x0 + frame.x1) / 2,
                                (frame.y0 + frame.y1) / 2};
-    const float halfWidth = frame.Width() / 2;
-    const float halfHeight = frame.Height() / 2;
+    const float halfWidth = frame.width() / 2;
+    const float halfHeight = frame.height() / 2;
     frame = {center.x - halfHeight, center.y - halfWidth, center.x + halfHeight,
              center.y + halfWidth};
-    canvas.SetTextTurn(turn, center);
+    canvas.set_text_turn(turn, center);
   }
   const gfx::Color highColor = context.palette.get(look::ColorRole::panel_text);
   look::ControlStateFlags flags;
@@ -298,7 +298,7 @@ void BTab::DrawLabel(look::DrawContext& context, gfx::Rect frame) {
       context.palette.get(look::ColorRole::panel_background), flags,
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle},
       &highColor);
-  canvas.Restore();
+  canvas.restore();
 }
 
 void BTab::DrawTab(look::DrawContext& context, gfx::Rect frame, BTabPosition,
@@ -471,7 +471,7 @@ void BTabView::MouseDown(gfx::Point where) {
   } else {
     // Other buttons are used to select a tab by clicking directly on it
     for (int32 i = 0; i < CountTabs(); i++) {
-      if (TabFrame(i).Contains(where) && i != Selection()) {
+      if (TabFrame(i).contains(where) && i != Selection()) {
         Select(i);
         return;
       }
@@ -1039,7 +1039,7 @@ float BTabView::_TabsOffset(float length) const {
   }
   const gfx::Rect bounds = Bounds();
   const bool across = fTabSide == BTabSide::Top || fTabSide == BTabSide::Bottom;
-  const float side = across ? bounds.Width() : bounds.Height();
+  const float side = across ? bounds.width() : bounds.height();
   return std::max(0.0f, std::floor((side - length) / 2));
 }
 

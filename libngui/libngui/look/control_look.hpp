@@ -226,19 +226,20 @@ struct NGUI_EXPORT LookInfo {
   std::uint32_t version;         /*!< Version of the look. */
   ConformanceLevel required;     /*!< Needed level; `requires` in the
                                       specification, a C++20 keyword. */
-  gfx::Caps extended_caps;       /*!< With extended: the capabilities needed. */
-  LookFonts fonts = {};          /*!< The fonts of its roles; empty: those of
-                                      the text system (Noto Sans). */
+  gfx::extension::Caps
+      extended_caps;    /*!< With extended: the capabilities needed. */
+  LookFonts fonts = {}; /*!< The fonts of its roles; empty: those of
+                             the text system (Noto Sans). */
 };
 
 /*! Everything a look draws with (specification 18.3, L1): the Canvas, the
     capabilities of the active backend, the palette and the text system. */
 struct DrawContext {
-  gfx::Canvas& canvas;          /*!< Core profile (specification 6). */
-  const gfx::Caps& caps;        /*!< Capabilities of the active backend. */
-  const Palette& palette;       /*!< System colors. */
-  const text::TextSystem& text; /*!< Metrics and shaping. */
-  float scale;                  /*!< Only informative, e.g. for icon sizes. */
+  gfx::Canvas& canvas;              /*!< Core profile (specification 6). */
+  const gfx::extension::Caps& caps; /*!< Capabilities of the active backend. */
+  const Palette& palette;           /*!< System colors. */
+  const text::TextSystem& text;     /*!< Metrics and shaping. */
+  float scale; /*!< Only informative, e.g. for icon sizes. */
   const text::Font* font = nullptr;
   /*!< The font of the view being drawn
        (BView::SetFont()); nullptr for the plain one. The

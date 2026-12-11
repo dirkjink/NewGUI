@@ -142,7 +142,7 @@ void BControl::SetEnabled(bool enabled) {
 
 bool BControl::IsEnabled() const { return fEnabled; }
 
-std::expected<void, Error> BControl::SetIcon(const BBitmap* bitmap,
+std::expected<void, Error> BControl::SetIcon(const gfx::Bitmap* bitmap,
                                              BIconFlags flags) {
   if (bitmap == nullptr) {
     fIcon.reset();
@@ -159,7 +159,7 @@ std::expected<void, Error> BControl::SetIcon(const BBitmap* bitmap,
   return {};
 }
 
-std::expected<void, Error> BControl::SetIconBitmap(const BBitmap* bitmap,
+std::expected<void, Error> BControl::SetIconBitmap(const gfx::Bitmap* bitmap,
                                                    BIconState which,
                                                    bool disabled) {
   if (fIcon == nullptr) {
@@ -179,7 +179,7 @@ std::expected<void, Error> BControl::SetIconBitmap(const BBitmap* bitmap,
   return {};
 }
 
-const BBitmap* BControl::IconBitmap(BIconState which, bool disabled) const {
+const gfx::Bitmap* BControl::IconBitmap(BIconState which, bool disabled) const {
   return fIcon != nullptr ? fIcon->Bitmap(which, disabled) : nullptr;
 }
 

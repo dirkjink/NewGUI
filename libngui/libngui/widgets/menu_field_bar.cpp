@@ -98,7 +98,7 @@ void MenuFieldBar::MouseDown(gfx::Point where) {
 
 void MenuFieldBar::MouseMoved(gfx::Point where, BMouseTransit transit,
                               const BMessage* /* dragMessage*/) {
-  bool inside = transit != BMouseTransit::Exited && Bounds().Contains(where);
+  bool inside = transit != BMouseTransit::Exited && Bounds().contains(where);
   if (inside != fIsInside) {
     fIsInside = inside;
     Invalidate();

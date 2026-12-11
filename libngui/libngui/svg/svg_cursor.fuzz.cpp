@@ -17,12 +17,12 @@
 NGUI_FUZZ_TARGET(SvgCursor) {
   // What is tested: Arbitrary bytes as the SVG of a cursor, drawn by
   // BCursor::FromSvg() with the lunasvg renderer at a scale of 0.25 to 4
-  // as the first byte says; the renderer's CircleCenter() of the same
+  // as the first byte says; the renderer's circle_center() of the same
   // bytes for the hot spot's id, at a size of 1 to 64 pixels.
   // Success criteria: No crash, hang or sanitizer report. FromSvg() gives
   // a cursor or InvalidArgument or BadData; a cursor's image is at most
   // kSvgMaxSize pixels each way, has all its bytes, and its hot spot lies
-  // inside it on a whole pixel. CircleCenter() gives BadData or a finite
+  // inside it on a whole pixel. circle_center() gives BadData or a finite
   // point or none.
   // Why it matters: Cursor files come from themes and resources of any
   // origin; the hot spot's coordinates are parsed by NewGUI itself.
@@ -33,8 +33,8 @@ NGUI_FUZZ_TARGET(SvgCursor) {
   }
   static const svg::LunaSvgRenderer renderer;
   struct Installed {
-    Installed() { VectorIconRenderer::SetDefault(&renderer); }
-    ~Installed() { VectorIconRenderer::SetDefault(nullptr); }
+    Installed() { gfx::VectorIconRenderer::set_default(&renderer); }
+    ~Installed() { gfx::VectorIconRenderer::set_default(nullptr); }
   } installed;
   const float scale = 0.25f * static_cast<float>(1 + data[0] % 16);
   const auto svg = data.subspan(1);
@@ -62,7 +62,7 @@ NGUI_FUZZ_TARGET(SvgCursor) {
 
   const float side = static_cast<float>(1 + data[0] % 64);
   const auto center =
-      renderer.CircleCenter(svg, BCursor::kSvgHotspotId, {side, side});
+      renderer.circle_center(svg, BCursor::kSvgHotspotId, {side, side});
   if (center.has_value()) {
     if (center->has_value()) {
       NGUI_FUZZ_CHECK(std::isfinite((*center)->x) &&

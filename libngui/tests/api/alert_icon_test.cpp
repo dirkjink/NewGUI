@@ -39,8 +39,8 @@ class IconAlert : public BAlert {
       return;
     }
     BMessage reply(kAsk);
-    if (BBitmap* icon = Icon()) {
-      (void)reply.AddRect("icon", icon->Bounds());
+    if (gfx::Bitmap* icon = Icon()) {
+      (void)reply.AddRect("icon", icon->bounds());
     }
     (void)message->SendReply(reply);
   }
@@ -49,7 +49,7 @@ class IconAlert : public BAlert {
 // The bounds of the icon of the alert of \a type shown by Go(), optionally
 // with the icon \a given; std::nullopt for none.
 std::optional<gfx::Rect> IconOf(BAlertType type,
-                                std::unique_ptr<BBitmap> given = nullptr) {
+                                std::unique_ptr<gfx::Bitmap> given = nullptr) {
   auto alert = std::make_unique<IconAlert>("Title", "Text", "OK", "", "",
                                            BButtonWidth::AsUsual, type);
   if (given != nullptr) {
@@ -84,7 +84,7 @@ TEST(AlertIconTest, TheTypeGivesTheIcon) {
   test::FixedTextSystem fixed;
   text::TextSystem::set_default(&fixed);
   const svg::LunaSvgRenderer renderer;
-  VectorIconRenderer::SetDefault(&renderer);
+  gfx::VectorIconRenderer::set_default(&renderer);
   const gfx::Rect large{0, 0, 32, 32};
 
   // When
@@ -93,10 +93,10 @@ TEST(AlertIconTest, TheTypeGivesTheIcon) {
   const auto warning = IconOf(BAlertType::Warning);
   const auto stop = IconOf(BAlertType::Stop);
   const auto empty = IconOf(BAlertType::Empty);
-  const auto given = IconOf(
-      BAlertType::Warning,
-      std::make_unique<BBitmap>(gfx::Rect{0, 0, 16, 16}, BColorSpace::RGBA32));
-  VectorIconRenderer::SetDefault(nullptr);
+  const auto given = IconOf(BAlertType::Warning, std::make_unique<gfx::Bitmap>(
+                                                     gfx::Rect{0, 0, 16, 16},
+                                                     gfx::ColorSpace::rgba32));
+  gfx::VectorIconRenderer::set_default(nullptr);
   const auto withoutRenderer = IconOf(BAlertType::Info);
 
   // Then

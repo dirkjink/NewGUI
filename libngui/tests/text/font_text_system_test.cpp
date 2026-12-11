@@ -397,25 +397,25 @@ TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont) {
   gfx::Canvas canvas({0, 0, 100, 30});
   text->shape("Hello", text::FontRole::plain)
       .draw(canvas, {5, 20}, {.color = {0, 0, 0, 1}});
-  const gfx::DisplayListRef hello = canvas.Finish();
+  const gfx::DisplayListRef hello = canvas.finish();
 
   // When
   const auto o = text->glyph_outline(font, letters.glyphs[0], 1000);
   const auto space = text->glyph_outline(font, letters.glyphs[1], 1000);
   const auto beyond = text->glyph_outline(font, 1000000, 12);
   const auto unknown = text->glyph_outline(999999, letters.glyphs[0], 12);
-  const auto paths = gfx::ExportSvg(*hello, hello->Bounds(), {}, text.get());
+  const auto paths = gfx::export_svg(*hello, hello->bounds(), {}, text.get());
   const auto words =
-      gfx::ExportSvg(*hello, hello->Bounds(),
-                     {.text = gfx::ExportOptions::TextMode::Text}, text.get());
+      gfx::export_svg(*hello, hello->bounds(),
+                      {.text = gfx::ExportOptions::TextMode::text}, text.get());
 
   // Then
   ASSERT_TRUE(o.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
-  EXPECT_EQ(std::ranges::count(o->Verbs(), gfx::PathVerb::Move), 2);
-  EXPECT_EQ(std::ranges::count(o->Verbs(), gfx::PathVerb::Close), 2);
-  const gfx::Rect bounds = o->Bounds();
+  EXPECT_EQ(std::ranges::count(o->verbs(), gfx::PathVerb::move), 2);
+  EXPECT_EQ(std::ranges::count(o->verbs(), gfx::PathVerb::close), 2);
+  const gfx::Rect bounds = o->bounds();
   // NOLINTEND(bugprone-unchecked-optional-access)
   EXPECT_GT(bounds.x0, 0);
   EXPECT_LT(bounds.x1, 781);
@@ -426,7 +426,7 @@ TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont) {
   ASSERT_TRUE(space.has_value());
   // ASSERT_TRUE checked it above.
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
-  EXPECT_TRUE(space->IsEmpty());
+  EXPECT_TRUE(space->is_empty());
   EXPECT_FALSE(beyond.has_value());
   EXPECT_FALSE(unknown.has_value());
   ASSERT_TRUE(paths.has_value() && words.has_value());
@@ -588,7 +588,7 @@ TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont) {
   ASSERT_EQ(whole.size(), 1u);
   expectRect(whole[0], {o.x0, o.y0, (781 + 619) * kUnit, o.y1});
   ASSERT_EQ(shapes.size(), 1u);
-  expectRect(shapes[0]->Bounds(), o);
+  expectRect(shapes[0]->bounds(), o);
   EXPECT_EQ(has, (std::vector<bool>{true, false}));
   EXPECT_EQ(has_here, (std::vector<bool>{true, false}));
 }
@@ -640,7 +640,7 @@ TEST(FontTextSystemTest, SpacingAndFalseBoldFollowTheFont) {
   const text::ShapedText shaped = text->shape("AV", bold.spec());
   gfx::Canvas canvas({0, 0, 50, 20});
   shaped.draw(canvas, {0, 15}, gfx::Paint{.color = {0, 0, 0, 1}});
-  const gfx::DisplayListRef list = canvas.Finish();
+  const gfx::DisplayListRef list = canvas.finish();
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -656,8 +656,8 @@ TEST(FontTextSystemTest, SpacingAndFalseBoldFollowTheFont) {
   EXPECT_NEAR(escapements[1], 7.0f / 12, kTolerance);
   EXPECT_EQ(shaped.false_bold_width, 0.75f);
   EXPECT_NEAR(shaped.advance, string, kTolerance);
-  ASSERT_EQ(list->OpCount(), 1u);
-  EXPECT_EQ((*list->Ops().begin()).FalseBoldWidth(), 0.75f);
+  ASSERT_EQ(list->op_count(), 1u);
+  EXPECT_EQ((*list->ops().begin()).false_bold_width(), 0.75f);
   EXPECT_FALSE(font == bitmap);
   EXPECT_FALSE(font == bold);
 }

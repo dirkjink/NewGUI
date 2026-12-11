@@ -19,7 +19,7 @@ static_assert(std::is_aggregate_v<Size>);
 static_assert(std::is_trivially_copyable_v<Size>);
 
 TEST(SizeTest, EmptyUnlessBothExtentsPositive) {
-  // What is tested: IsEmpty() and IsFinite() for positive, zero, negative and
+  // What is tested: is_empty() and is_finite() for positive, zero, negative and
   // NaN extents.
   // Success criteria: Only a size with two positive extents is non-empty; NaN
   // counts as empty and as not finite.
@@ -27,12 +27,12 @@ TEST(SizeTest, EmptyUnlessBothExtentsPositive) {
   // Haiku's BSize, Size{0, 0} covers no pixel at all.
   //
   // When / Then
-  static_assert(!(Size{1, 1}).IsEmpty());
-  static_assert((Size{0, 1}).IsEmpty());
-  static_assert((Size{1, -1}).IsEmpty());
-  EXPECT_TRUE((Size{std::numeric_limits<float>::quiet_NaN(), 1}).IsEmpty());
-  EXPECT_FALSE((Size{std::numeric_limits<float>::quiet_NaN(), 1}).IsFinite());
-  EXPECT_TRUE((Size{2, 3}).IsFinite());
+  static_assert(!(Size{1, 1}).is_empty());
+  static_assert((Size{0, 1}).is_empty());
+  static_assert((Size{1, -1}).is_empty());
+  EXPECT_TRUE((Size{std::numeric_limits<float>::quiet_NaN(), 1}).is_empty());
+  EXPECT_FALSE((Size{std::numeric_limits<float>::quiet_NaN(), 1}).is_finite());
+  EXPECT_TRUE((Size{2, 3}).is_finite());
 }
 
 }  // namespace

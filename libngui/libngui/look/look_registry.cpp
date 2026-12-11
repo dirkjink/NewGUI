@@ -19,28 +19,28 @@
 
 namespace ngui::look {
 
-bool is_compatible(const LookInfo& info, const gfx::Caps& caps) {
+bool is_compatible(const LookInfo& info, const gfx::extension::Caps& caps) {
   if (!caps.core) {
     return false;
   }
   if (info.required != ConformanceLevel::extended) {
     return true;
   }
-  const gfx::Caps& need = info.extended_caps;
+  const gfx::extension::Caps& need = info.extended_caps;
   const auto covered = [](bool needed, bool offered) {
     return !needed || offered;
   };
-  return covered(need.gpuSurfaces, caps.gpuSurfaces) &&
-         covered(need.affineTransform, caps.affineTransform) &&
-         covered(need.pathClip, caps.pathClip) &&
-         covered(need.bezierPaths, caps.bezierPaths) &&
-         covered(need.concavePolygons, caps.concavePolygons) &&
-         covered(need.radialGradient, caps.radialGradient) &&
-         covered(need.conicGradient, caps.conicGradient) &&
-         covered(need.blendModes, caps.blendModes) &&
-         covered(need.offscreenTargets, caps.offscreenTargets) &&
-         covered(need.blurFilter, caps.blurFilter) &&
-         covered(need.linearBlending, caps.linearBlending);
+  return covered(need.gpu_surfaces, caps.gpu_surfaces) &&
+         covered(need.affine_transform, caps.affine_transform) &&
+         covered(need.path_clip, caps.path_clip) &&
+         covered(need.bezier_paths, caps.bezier_paths) &&
+         covered(need.concave_polygons, caps.concave_polygons) &&
+         covered(need.radial_gradient, caps.radial_gradient) &&
+         covered(need.conic_gradient, caps.conic_gradient) &&
+         covered(need.blend_modes, caps.blend_modes) &&
+         covered(need.offscreen_targets, caps.offscreen_targets) &&
+         covered(need.blur_filter, caps.blur_filter) &&
+         covered(need.linear_blending, caps.linear_blending);
 }
 
 LookRegistry& LookRegistry::get_default() {
@@ -84,12 +84,12 @@ std::vector<std::string> LookRegistry::ids() const {
   return ids;
 }
 
-void LookRegistry::set_backend_caps(const gfx::Caps& caps) {
+void LookRegistry::set_backend_caps(const gfx::extension::Caps& caps) {
   std::lock_guard lock(lock_);
   caps_ = caps;
 }
 
-gfx::Caps LookRegistry::backend_caps() const {
+gfx::extension::Caps LookRegistry::backend_caps() const {
   std::lock_guard lock(lock_);
   return caps_;
 }
@@ -111,7 +111,8 @@ std::vector<LookInfo> LookRegistry::available() const {
   return available(backend_caps());
 }
 
-std::vector<LookInfo> LookRegistry::available(const gfx::Caps& caps) const {
+std::vector<LookInfo> LookRegistry::available(
+    const gfx::extension::Caps& caps) const {
   std::lock_guard lock(lock_);
   std::vector<LookInfo> found;
   for (Entry& entry : entries_) {
@@ -135,7 +136,7 @@ std::shared_ptr<const ControlLook> LookRegistry::default_look() {
 }
 
 std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::find(
-    std::string_view id, const gfx::Caps& caps) const {
+    std::string_view id, const gfx::extension::Caps& caps) const {
   std::lock_guard lock(lock_);
   const auto entry =
       std::find_if(entries_.begin(), entries_.end(),

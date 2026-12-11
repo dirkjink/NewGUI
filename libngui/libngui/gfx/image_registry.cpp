@@ -11,17 +11,17 @@
 
 namespace ngui::gfx {
 
-ImageRegistry& ImageRegistry::Default() {
+ImageRegistry& ImageRegistry::get_default() {
   // Never destroyed: DisplayLists give their references back in their
   // destructors, and a list in a static variable may outlive any registry
   // object destroyed at exit.
-  static ImageRegistry* const sRegistry = new ImageRegistry();
-  return *sRegistry;
+  static ImageRegistry* const registry = new ImageRegistry();
+  return *registry;
 }
 
-std::expected<ImageHandle, Error> ImageRegistry::Register(
-    const PixelData& pixels) {
-  if (!pixels.IsValid()) {
+std::expected<ImageHandle, Error> ImageRegistry::add(
+    const extension::PixelData& pixels) {
+  if (!pixels.is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "invalid pixel data");
   }
 
@@ -35,93 +35,95 @@ std::expected<ImageHandle, Error> ImageRegistry::Register(
     image.rgba.insert(image.rgba.end(), source.begin(), source.end());
   }
 
-  const std::scoped_lock lock(fLock);
-  if (fLastHandle == UINT32_MAX) {
+  const std::scoped_lock lock(lock_);
+  if (last_handle_ == UINT32_MAX) {
     return Failure(ErrorCode::OutOfRange, "image handles exhausted");
   }
-  const ImageHandle handle = ++fLastHandle;
-  fImages.emplace(handle, std::move(image));
+  const ImageHandle handle = ++last_handle_;
+  images_.emplace(handle, std::move(image));
   return handle;
 }
 
-bool ImageRegistry::Retain(ImageHandle image) {
-  const std::scoped_lock lock(fLock);
-  const auto found = fImages.find(image);
-  if (found == fImages.end()) {
+bool ImageRegistry::retain(ImageHandle image) {
+  const std::scoped_lock lock(lock_);
+  const auto found = images_.find(image);
+  if (found == images_.end()) {
     return false;
   }
   found->second.references++;
   return true;
 }
 
-void ImageRegistry::Release(ImageHandle image) {
-  const std::scoped_lock lock(fLock);
-  const auto found = fImages.find(image);
-  if (found == fImages.end()) {
+void ImageRegistry::release(ImageHandle image) {
+  const std::scoped_lock lock(lock_);
+  const auto found = images_.find(image);
+  if (found == images_.end()) {
     return;
   }
   if (--found->second.references > 0) {
     return;
   }
   for (const auto& [backend, resource] : found->second.resources) {
-    backend->ReleaseImage(resource);
+    backend->release_image(resource);
   }
-  fImages.erase(found);
+  images_.erase(found);
 }
 
-std::uint32_t ImageRegistry::ReferenceCount(ImageHandle image) const {
-  const std::scoped_lock lock(fLock);
-  const auto found = fImages.find(image);
-  return found == fImages.end() ? 0 : found->second.references;
+std::uint32_t ImageRegistry::reference_count(ImageHandle image) const {
+  const std::scoped_lock lock(lock_);
+  const auto found = images_.find(image);
+  return found == images_.end() ? 0 : found->second.references;
 }
 
-std::optional<Size> ImageRegistry::PixelSize(ImageHandle image) const {
-  const std::scoped_lock lock(fLock);
-  const auto found = fImages.find(image);
-  if (found == fImages.end()) {
+std::optional<Size> ImageRegistry::pixel_size(ImageHandle image) const {
+  const std::scoped_lock lock(lock_);
+  const auto found = images_.find(image);
+  if (found == images_.end()) {
     return std::nullopt;
   }
   return Size{static_cast<float>(found->second.width),
               static_cast<float>(found->second.height)};
 }
 
-std::optional<std::vector<std::uint8_t>> ImageRegistry::Pixels(
+std::optional<std::vector<std::uint8_t>> ImageRegistry::pixels(
     ImageHandle image) const {
-  std::scoped_lock lock(fLock);
-  const auto found = fImages.find(image);
-  if (found == fImages.end()) {
+  std::scoped_lock lock(lock_);
+  const auto found = images_.find(image);
+  if (found == images_.end()) {
     return std::nullopt;
   }
   return found->second.rgba;
 }
 
-ImageHandle ImageRegistry::BackendImage(ImageHandle image, Backend& backend) {
-  const std::scoped_lock lock(fLock);
-  const auto found = fImages.find(image);
-  if (found == fImages.end()) {
+ImageHandle ImageRegistry::backend_image(ImageHandle image,
+                                         extension::Backend& backend) {
+  const std::scoped_lock lock(lock_);
+  const auto found = images_.find(image);
+  if (found == images_.end()) {
     return 0;
   }
 
   Image& entry = found->second;
-  const auto existing = std::ranges::find(
-      entry.resources, &backend, &std::pair<Backend*, ImageHandle>::first);
+  const auto existing =
+      std::ranges::find(entry.resources, &backend,
+                        &std::pair<extension::Backend*, ImageHandle>::first);
   if (existing != entry.resources.end()) {
     return existing->second;
   }
 
-  const PixelData pixels = {entry.width, entry.height,
-                            static_cast<std::size_t>(entry.width) * 4,
-                            entry.rgba};
-  const ImageHandle resource = backend.CreateImage(pixels);
+  const extension::PixelData pixels = {
+      entry.width, entry.height, static_cast<std::size_t>(entry.width) * 4,
+      entry.rgba};
+  const ImageHandle resource = backend.create_image(pixels);
   if (resource != 0) {
     entry.resources.emplace_back(&backend, resource);
   }
   return resource;
 }
 
-void ImageRegistry::DetachBackend(Backend& backend) {
-  const std::scoped_lock lock(fLock);
-  for (auto& [handle, image] : fImages) {
+void ImageRegistry::detach_backend(extension::Backend& backend) {
+  const std::scoped_lock lock(lock_);
+  for (auto& [handle, image] : images_) {
     std::erase_if(image.resources, [&](const auto& resource) {
       return resource.first == &backend;
     });

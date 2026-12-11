@@ -22,21 +22,21 @@ constexpr Color kRed = {1, 0, 0, 1};
 
 DisplayListRef Sample() {
   Canvas child({0, 0, 4, 4});
-  child.FillEllipse({0, 0, 4, 4}, Paint{.color = {0, 0, 1, 0.5f}});
-  const DisplayListRef childList = child.Finish();
+  child.fill_ellipse({0, 0, 4, 4}, Paint{.color = {0, 0, 1, 0.5f}});
+  const DisplayListRef childList = child.finish();
 
   const std::array<Line, 2> lines = {
       {{{0, 0.5f}, {10, 0.5f}, kRed}, {{0, 1.5f}, {10, 1.5f}, {0, 1, 0, 1}}}};
   Canvas canvas({0, 0, 100, 50});
-  canvas.FillRect({0.12345f, -0.0001f, 10, 10}, Paint{.color = kRed});
-  canvas.ClipRect({0, 0, 50, 50});
-  canvas.DrawLines(lines, 1, Paint::Cap::Square);
-  canvas.DrawList(childList, {20, 20});
-  return canvas.Finish();
+  canvas.fill_rect({0.12345f, -0.0001f, 10, 10}, Paint{.color = kRed});
+  canvas.clip_rect({0, 0, 50, 50});
+  canvas.draw_lines(lines, 1, Paint::Cap::square);
+  canvas.draw_list(childList, {20, 20});
+  return canvas.finish();
 }
 
 TEST(DumpTest, TextIsReadableAndDeterministic) {
-  // What is tested: DumpText() of a list with a fill, lines under a new
+  // What is tested: dump_text() of a list with a fill, lines under a new
   // clip and a nested list.
   // Success criteria: Exactly the expected text: names instead of opcodes,
   // a clip line when the clip changes, numbers rounded to three decimals
@@ -46,7 +46,7 @@ TEST(DumpTest, TextIsReadableAndDeterministic) {
   // platform or the locale.
   //
   // When
-  const std::string text = DumpText(*Sample());
+  const std::string text = dump_text(*Sample());
 
   // Then
   EXPECT_EQ(text,
@@ -65,14 +65,14 @@ TEST(DumpTest, TextIsReadableAndDeterministic) {
 }
 
 TEST(DumpTest, JsonResolvesClipsAndNests) {
-  // What is tested: DumpJson() of the same list.
+  // What is tested: dump_json() of the same list.
   // Success criteria: Exactly the expected JSON: every operation carries
   // its clip rectangles, the nested list appears inline under "list".
   // Why it matters: Tools and the test kit read the JSON form
   // (specification 15); resolved clips make each operation self-contained.
   //
   // When
-  const std::string json = DumpJson(*Sample());
+  const std::string json = dump_json(*Sample());
 
   // Then
   EXPECT_EQ(
@@ -95,7 +95,7 @@ TEST(DumpTest, JsonResolvesClipsAndNests) {
 }
 
 TEST(DumpTest, TurnedTextShowsItsTurn) {
-  // What is tested: DumpText() and DumpJson() of a glyph run turned
+  // What is tested: dump_text() and dump_json() of a glyph run turned
   // clockwise and one upright.
   // Success criteria: The turned run has "turn=90" (JSON "turn":90)
   // before its glyphs; the upright one has no turn at all, so dumps of
@@ -107,17 +107,17 @@ TEST(DumpTest, TurnedTextShowsItsTurn) {
   Canvas canvas({0, 0, 40, 40});
   const std::array<std::uint32_t, 1> glyph = {7};
   const std::array<Point, 1> position = {Point{0, 0}};
-  canvas.SetTextTurn(QuarterTurn::Clockwise, {10, 10});
-  canvas.DrawGlyphRun({1, 12, glyph, position, {}, {}}, {10, 10},
-                      Paint{.color = kRed});
-  canvas.SetTextTurn(QuarterTurn::None, {0, 0});
-  canvas.DrawGlyphRun({1, 12, glyph, position, {}, {}}, {10, 10},
-                      Paint{.color = kRed});
-  const DisplayListRef list = canvas.Finish();
+  canvas.set_text_turn(QuarterTurn::clockwise, {10, 10});
+  canvas.draw_glyph_run({1, 12, glyph, position, {}, {}}, {10, 10},
+                        Paint{.color = kRed});
+  canvas.set_text_turn(QuarterTurn::none, {0, 0});
+  canvas.draw_glyph_run({1, 12, glyph, position, {}, {}}, {10, 10},
+                        Paint{.color = kRed});
+  const DisplayListRef list = canvas.finish();
 
   // When
-  const std::string text = DumpText(*list);
-  const std::string json = DumpJson(*list);
+  const std::string text = dump_text(*list);
+  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_NE(text.find("color=(1 0 0 1) turn=90 glyphs=7@(0 0)\n"),
@@ -144,13 +144,13 @@ TEST(DumpTest, GlyphTextIsEscaped) {
   const std::u8string text =
       u8"a\"\n" + std::u8string(1, char8_t(0xff)) + u8"ä";
   Canvas canvas({0, 0, 10, 10});
-  canvas.DrawGlyphRun({2, 12, glyph, position, text, {}}, {1, 9},
-                      Paint{.color = kRed});
-  const DisplayListRef list = canvas.Finish();
+  canvas.draw_glyph_run({2, 12, glyph, position, text, {}}, {1, 9},
+                        Paint{.color = kRed});
+  const DisplayListRef list = canvas.finish();
 
   // When
-  const std::string dumped = DumpText(*list);
-  const std::string json = DumpJson(*list);
+  const std::string dumped = dump_text(*list);
+  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_NE(dumped.find("text=\"a\\\"\\u000a\xef\xbf\xbd\xc3\xa4\""),
@@ -163,7 +163,7 @@ TEST(DumpTest, GlyphTextIsEscaped) {
 }
 
 TEST(DumpTest, FalseBoldShowsItsWidth) {
-  // What is tested: DumpText() and DumpJson() of a glyph run with a false
+  // What is tested: dump_text() and dump_json() of a glyph run with a false
   // bold width of 1.25 pixels.
   // Success criteria: "bold=1.25" (JSON "bold":1.25) before its glyphs.
   // Why it matters: Snapshot tests compare dumps; false bold (Haiku's
@@ -173,13 +173,13 @@ TEST(DumpTest, FalseBoldShowsItsWidth) {
   Canvas canvas({0, 0, 40, 40});
   const std::array<std::uint32_t, 1> glyph = {7};
   const std::array<Point, 1> position = {Point{0, 0}};
-  canvas.DrawGlyphRun({1, 12, glyph, position, {}, {}, 1.25f}, {10, 10},
-                      Paint{.color = kRed});
-  const DisplayListRef list = canvas.Finish();
+  canvas.draw_glyph_run({1, 12, glyph, position, {}, {}, 1.25f}, {10, 10},
+                        Paint{.color = kRed});
+  const DisplayListRef list = canvas.finish();
 
   // When
-  const std::string text = DumpText(*list);
-  const std::string json = DumpJson(*list);
+  const std::string text = dump_text(*list);
+  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_NE(text.find("color=(1 0 0 1) bold=1.25 glyphs=7@(0 0)\n"),
@@ -190,7 +190,7 @@ TEST(DumpTest, FalseBoldShowsItsWidth) {
 }
 
 TEST(DumpTest, DeepNestingEndsInAMarker) {
-  // What is tested: DumpText() and DumpJson() of 300 lists nested in each
+  // What is tested: dump_text() and dump_json() of 300 lists nested in each
   // other with the Canvas, the innermost filling a rectangle.
   // Success criteria: As in the backends, 256 levels below the outer list
   // are written: the text has 257 "DisplayList" lines and once the line
@@ -202,12 +202,12 @@ TEST(DumpTest, DeepNestingEndsInAMarker) {
   //
   // Given
   Canvas leaf({0, 0, 4, 4});
-  leaf.FillRect({0, 0, 4, 4}, Paint{.color = kRed});
-  DisplayListRef list = leaf.Finish();
+  leaf.fill_rect({0, 0, 4, 4}, Paint{.color = kRed});
+  DisplayListRef list = leaf.finish();
   for (int level = 1; level < 300; level++) {
     Canvas canvas({0, 0, 4, 4});
-    canvas.DrawList(list, {0, 0});
-    list = canvas.Finish();
+    canvas.draw_list(list, {0, 0});
+    list = canvas.finish();
   }
   const auto count = [](const std::string& text, const std::string& part) {
     std::size_t found = 0;
@@ -219,8 +219,8 @@ TEST(DumpTest, DeepNestingEndsInAMarker) {
   };
 
   // When
-  const std::string text = DumpText(*list);
-  const std::string json = DumpJson(*list);
+  const std::string text = dump_text(*list);
+  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_EQ(count(text, "DisplayList bounds="), 257u);

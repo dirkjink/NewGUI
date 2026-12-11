@@ -27,7 +27,7 @@ bool holds(std::size_t bytes, std::int32_t width, std::int32_t height,
 
 }  // namespace
 
-std::int64_t copy_pixels(const gfx::CpuPixels& source,
+std::int64_t copy_pixels(const gfx::extension::CpuPixels& source,
                          const PixelTarget& target,
                          std::span<const gfx::IntRect> regions) {
   if (!holds(source.bytes.size(), source.width, source.height, source.stride) ||

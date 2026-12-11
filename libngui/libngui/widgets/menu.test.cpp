@@ -1884,27 +1884,27 @@ class FieldWindow : public BWindow {
     const gfx::Point itemOrigin =
         fField->MenuBar()->ConvertToScreen({item.x0, item.y0});
     (void)reply.AddRect(
-        "item", {itemOrigin.x, itemOrigin.y, itemOrigin.x + item.Width(),
-                 itemOrigin.y + item.Height()});
+        "item", {itemOrigin.x, itemOrigin.y, itemOrigin.x + item.width(),
+                 itemOrigin.y + item.height()});
     const gfx::Rect bar = fField->MenuBar()->Bounds();
     const gfx::Point barOrigin =
         fField->MenuBar()->ConvertToScreen({bar.x0, bar.y0});
     (void)reply.AddRect("bar",
-                        {barOrigin.x, barOrigin.y, barOrigin.x + bar.Width(),
-                         barOrigin.y + bar.Height()});
+                        {barOrigin.x, barOrigin.y, barOrigin.x + bar.width(),
+                         barOrigin.y + bar.height()});
     // whether the field fills its label in menu_selected_background: in
     // its own list, the first one drawn, before its bar's
-    const gfx::Caps caps;
+    const gfx::extension::Caps caps;
     const look::Palette palette = look::Palette::current();
     gfx::Canvas probe({0, 0, 1, 1});
-    probe.FillRect(
+    probe.fill_rect(
         {0, 0, 1, 1},
         {.color = palette.get(look::ColorRole::menu_selected_background)});
-    const std::string probeDump = gfx::DumpText(*probe.Finish());
+    const std::string probeDump = gfx::dump_text(*probe.finish());
     const std::size_t colorAt = probeDump.find("color=");
     const std::string color =
         probeDump.substr(colorAt, probeDump.find(')', colorAt) - colorAt + 1);
-    const std::string tree = gfx::DumpText(*fField->RecordTree(
+    const std::string tree = gfx::dump_text(*fField->RecordTree(
         {caps, palette, text::TextSystem::get_default(), 1}));
     const std::size_t own = tree.find("DrawList offset=");
     const std::string field =
@@ -1928,8 +1928,8 @@ class FieldWindow : public BWindow {
               ? menu->ConvertToScreen({frame.x0, frame.y0})
               : gfx::Point{0, 0};
       (void)reply.AddRect("items",
-                          {origin.x, origin.y, origin.x + frame.Width(),
-                           origin.y + frame.Height()});
+                          {origin.x, origin.y, origin.x + frame.width(),
+                           origin.y + frame.height()});
     }
     for (std::int32_t chosen : fChosen) {
       (void)reply.AddInt32("chosen", chosen);
@@ -2169,14 +2169,14 @@ TEST(MenuItemLookTest, TheMarginsAndTheMarkAreHaikusByDefault) {
   const test::StubLook look;
   const FixedTextSystem text;
   gfx::Canvas canvas({0, 0, 14, 20});
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
 
   // When
   const look::Insets margins = look.menu_item_margins(text);
   look.draw_menu_item_mark(context, {0, 0, 14, 20}, gfx::Color{0, 0, 0, 1}, {});
-  const std::string dump = gfx::DumpText(*canvas.Finish());
+  const std::string dump = gfx::dump_text(*canvas.finish());
 
   // Then
   EXPECT_EQ(look.default_label_spacing(text), 5);
@@ -2206,7 +2206,7 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
   ASSERT_TRUE(menu.AddItem(std::move(owned)));
   two->SetMarked(true);
   const FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
 
   // When
   menu.ResizeToPreferred();

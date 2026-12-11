@@ -90,14 +90,14 @@ void BSeparatorView::Draw(look::DrawContext& context) {
 
   gfx::Canvas& canvas = context.canvas;
   const gfx::Rect labelBounds = _LabelBounds();
-  const bool hasLabel = !labelBounds.IsEmpty();
+  const bool hasLabel = !labelBounds.is_empty();
 
   gfx::Rect bounds = Bounds();
   const float borderSize = _BorderSize();
   if (borderSize > 0.0f) {
-    canvas.Save();
+    canvas.save();
     if (hasLabel) {
-      canvas.ClipOutRect(labelBounds);
+      canvas.clip_out_rect(labelBounds);
     }
     if (fOrientation == BOrientation::Horizontal) {
       bounds.y0 = std::floor((bounds.y0 + bounds.y1 - borderSize) / 2);
@@ -110,7 +110,7 @@ void BSeparatorView::Draw(look::DrawContext& context) {
       Look().draw_border(context, bounds, bgColor, fBorder, {},
                          look::Border::left);
     }
-    canvas.Restore();
+    canvas.restore();
   }
 
   if (!fLabel.empty()) {
@@ -294,7 +294,7 @@ void BSeparatorView::DoLayout() {
       bounds, fLabelView->MaxSize(), fAlignment);
 
   fLabelView->MoveTo({frame.x0, frame.y0});
-  fLabelView->ResizeTo(frame.Width(), frame.Height());
+  fLabelView->ResizeTo(frame.width(), frame.height());
 }
 
 void BSeparatorView::_Init(std::string_view label,
@@ -336,9 +336,9 @@ float BSeparatorView::_BorderSize() const {
 gfx::Rect BSeparatorView::_MaxLabelBounds() const {
   gfx::Rect bounds = Bounds();
   if (fOrientation == BOrientation::Horizontal) {
-    bounds.InsetBy(kMinBorderLength, 0.0f);
+    bounds.inset_by(kMinBorderLength, 0.0f);
   } else {
-    bounds.InsetBy(0.0f, kMinBorderLength);
+    bounds.inset_by(0.0f, kMinBorderLength);
   }
 
   return bounds;

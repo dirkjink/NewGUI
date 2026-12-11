@@ -49,10 +49,10 @@ class NGUI_TESTKIT_EXPORT Image {
        a dimension is not positive or the size exceeds
        the limits. */
 
-  static Image from_cpu_pixels(const gfx::CpuPixels& pixels);
+  static Image from_cpu_pixels(const gfx::extension::CpuPixels& pixels);
   /*!< A copy of the pixels of a CPU surface, converted to
        RGBA and unpremultiplied. */
-  static Image from_bitmap(const BBitmap& bitmap);
+  static Image from_bitmap(const gfx::Bitmap& bitmap);
   /*!< A copy of \a bitmap's pixels in RGBA, e.g. of a
        BWindow::Snapshot(); empty for an invalid bitmap. */
 
@@ -71,9 +71,9 @@ class NGUI_TESTKIT_EXPORT Image {
 
   std::span<const std::uint8_t> bytes() const;
   /*!< Width × height × 4 bytes. */
-  gfx::PixelData pixels() const;
+  gfx::extension::PixelData pixels() const;
   /*!< The bytes as PixelData, e.g. for
-       ImageRegistry::Register(). */
+       ImageRegistry::add(). */
 
   bool operator==(const Image& other) const = default;
   /*!< Same size and same bytes. */

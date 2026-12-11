@@ -54,19 +54,19 @@ std::string_view Text(std::span<const std::byte> bytes) {
 // and a picture of 16 × 16 pixels below it, on white.
 DisplayListRef Gallery(const text::TextSystem& text, ImageHandle picture) {
   const DisplayListRef controls = LookGallery(*look::create_haiku_look());
-  const Rect bounds = controls->Bounds();
-  Canvas canvas({0, 0, bounds.Width(), bounds.Height() + 60});
-  canvas.FillRect({0, 0, bounds.Width(), bounds.Height() + 60},
-                  {.color = {1, 1, 1, 1}});
-  canvas.DrawList(controls, {-bounds.x0, -bounds.y0});
+  const Rect bounds = controls->bounds();
+  Canvas canvas({0, 0, bounds.width(), bounds.height() + 60});
+  canvas.fill_rect({0, 0, bounds.width(), bounds.height() + 60},
+                   {.color = {1, 1, 1, 1}});
+  canvas.draw_list(controls, {-bounds.x0, -bounds.y0});
   text.shape("Printed by NewGUI", text::FontRole::plain)
-      .draw(canvas, {6, bounds.Height() + 18}, {.color = {0, 0, 0, 1}});
+      .draw(canvas, {6, bounds.height() + 18}, {.color = {0, 0, 0, 1}});
   text.shape("Bold and blue", text::FontRole::bold)
-      .draw(canvas, {6, bounds.Height() + 38},
+      .draw(canvas, {6, bounds.height() + 38},
             {.color = {0.1f, 0.2f, 0.7f, 1}});
-  canvas.DrawImage(picture, {0, 0, 16, 16},
-                   {150, bounds.Height() + 24, 182, bounds.Height() + 56});
-  return canvas.Finish();
+  canvas.draw_image(picture, {0, 0, 16, 16},
+                    {150, bounds.height() + 24, 182, bounds.height() + 56});
+  return canvas.finish();
 }
 
 // 16 × 16 pixels in four colored quarters, registered.
@@ -83,13 +83,13 @@ ImageHandle Picture() {
       p[3] = std::uint8_t{255};
     }
   }
-  return ImageRegistry::Default().Register({16, 16, 64, rgba}).value_or(0);
+  return ImageRegistry::get_default().add({16, 16, 64, rgba}).value_or(0);
 }
 
 TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
   // What is tested: The gallery of the Haiku look with text in the
   // bundled Noto Sans (regular and bold) and a picture scaled up twice,
-  // exported as a PDF page (ExportPdf()) and rastered at 96 dpi, against
+  // exported as a PDF page (export_pdf()) and rastered at 96 dpi, against
   // the same rendered by the Skia backend on the CPU at scale 1; the text
   // pdftotext reads from the page.
   // Success criteria: The page has the list's size in pixels (its bounds
@@ -110,15 +110,15 @@ TEST(PdfDocumentTest, AnExportLooksAsOnTheScreen) {
   const DisplayListRef list = Gallery(**text, picture);
   SkiaBackend cpu;
   for (const text::FontFile& font : (*text)->fonts()) {
-    (void)cpu.AddFont(font.id, font.data, font.face_index);
+    (void)cpu.add_font(font.id, font.data, font.face_index);
   }
 
   // When
-  const auto pdf = ExportPdf(*list, list->Bounds(), {}, text->get());
+  const auto pdf = export_pdf(*list, list->bounds(), {}, text->get());
   const Image page = pdf.has_value() ? Raster(*pdf, 96) : Image{};
   const std::string words = pdf.has_value() ? TextOf(*pdf) : std::string();
   const auto reference = render_to_image(cpu, *list);
-  ImageRegistry::Default().Release(picture);
+  ImageRegistry::get_default().release(picture);
 
   // Then
   ASSERT_TRUE(pdf.has_value()) << pdf.error().message;
@@ -147,26 +147,26 @@ TEST(PdfDocumentTest, PagesHaveTheirSizesAndPlaces) {
   //
   // Given
   Canvas canvas({0, 0, 100, 100});
-  canvas.FillRect({0, 0, 100, 100}, {.color = {1, 0, 0, 1}});
-  canvas.Save();
-  canvas.ClipRect({50, 0, 100, 100});
-  canvas.FillRect({0, 0, 100, 100}, {.color = {0, 0, 1, 1}});
-  canvas.Restore();
-  const DisplayListRef square = canvas.Finish();
+  canvas.fill_rect({0, 0, 100, 100}, {.color = {1, 0, 0, 1}});
+  canvas.save();
+  canvas.clip_rect({50, 0, 100, 100});
+  canvas.fill_rect({0, 0, 100, 100}, {.color = {0, 0, 1, 1}});
+  canvas.restore();
+  const DisplayListRef square = canvas.finish();
   SkiaBackend backend;
   std::ostringstream out(std::ios::binary);
 
   // When
   {
     PdfDocument document(backend, out, {.title = "Three pages"});
-    ASSERT_TRUE(document.BeginPage({612, 792}).has_value());
-    ASSERT_TRUE(document.Draw(*square, {0, 0, 100, 100}, {72, 72}).has_value());
-    ASSERT_TRUE(document.BeginPage({300, 200}).has_value());
+    ASSERT_TRUE(document.begin_page({612, 792}).has_value());
+    ASSERT_TRUE(document.draw(*square, {0, 0, 100, 100}, {72, 72}).has_value());
+    ASSERT_TRUE(document.begin_page({300, 200}).has_value());
     ASSERT_TRUE(
-        document.Draw(*square, {0, 0, 100, 100}, {10, 0}, 2).has_value());
-    ASSERT_TRUE(document.BeginPage({100, 50}).has_value());
-    EXPECT_EQ(document.PageCount(), 3);
-    ASSERT_TRUE(document.Close().has_value());
+        document.draw(*square, {0, 0, 100, 100}, {10, 0}, 2).has_value());
+    ASSERT_TRUE(document.begin_page({100, 50}).has_value());
+    EXPECT_EQ(document.page_count(), 3);
+    ASSERT_TRUE(document.close().has_value());
   }
   const std::string bytes = out.str();
   const std::span<const std::byte> pdf(
@@ -212,7 +212,7 @@ class FailingBuffer : public std::streambuf {
 };
 
 TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused) {
-  // What is tested: Draw() with 1e38 points per pixel, which times the
+  // What is tested: draw() with 1e38 points per pixel, which times the
   // resolution's 8 dots per point is beyond float, and with
   // FLT_MAX / 4; then with the default factor.
   // Success criteria: Both huge factors are InvalidArgument and leave the
@@ -222,18 +222,18 @@ TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused) {
   //
   // Given
   Canvas canvas({0, 0, 40, 30});
-  canvas.FillRect({5, 5, 35, 25}, {.color = {0, 0.5f, 0, 1}});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({5, 5, 35, 25}, {.color = {0, 0.5f, 0, 1}});
+  const DisplayListRef list = canvas.finish();
   SkiaBackend backend;
   std::ostringstream out(std::ios::binary);
   PdfDocument document(backend, out);
-  ASSERT_TRUE(document.BeginPage({100, 100}).has_value());
+  ASSERT_TRUE(document.begin_page({100, 100}).has_value());
 
   // When
-  const auto huge = document.Draw(*list, list->Bounds(), {0, 0}, 1e38f);
-  const auto nearMax = document.Draw(*list, list->Bounds(), {0, 0},
+  const auto huge = document.draw(*list, list->bounds(), {0, 0}, 1e38f);
+  const auto nearMax = document.draw(*list, list->bounds(), {0, 0},
                                      std::numeric_limits<float>::max() / 4);
-  const auto plain = document.Draw(*list, list->Bounds(), {0, 0});
+  const auto plain = document.draw(*list, list->bounds(), {0, 0});
 
   // Then
   ASSERT_FALSE(huge.has_value());
@@ -241,18 +241,18 @@ TEST(PdfDocumentTest, AFactorBeyondFloatIsRefused) {
   ASSERT_FALSE(nearMax.has_value());
   EXPECT_EQ(nearMax.error().code, ErrorCode::InvalidArgument);
   EXPECT_TRUE(plain.has_value());
-  EXPECT_TRUE(document.Close().has_value());
+  EXPECT_TRUE(document.close().has_value());
 }
 
 TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
   // What is tested: The same list exported twice; a document closed
   // without pages; wrong uses: bounds that are empty or not finite, a scale
-  // of 0, a page of 0 points or of more than kPdfMaxPageSize, drawing
-  // without a page or with an empty area, beginning a page after Close(),
+  // of 0, a page of 0 points or of more than pdf_max_page_size, drawing
+  // without a page or with an empty area, beginning a page after close(),
   // a stream that fails.
   // Success criteria: Both exports are the same bytes; the document
   // without pages is a PDF with one page; the wrong uses are
-  // InvalidArgument, the failing stream IoError, a second Close() does
+  // InvalidArgument, the failing stream IoError, a second close() does
   // nothing.
   // Why it matters: Documents are compared and archived: the same content
   // must give the same file, without dates or random IDs; and a program
@@ -260,38 +260,38 @@ TEST(PdfDocumentTest, ItIsTheSameEveryTimeAndSaysWhatIsWrong) {
   //
   // Given
   Canvas canvas({0, 0, 40, 30});
-  canvas.FillRect({5, 5, 35, 25}, {.color = {0, 0.5f, 0, 1}});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({5, 5, 35, 25}, {.color = {0, 0.5f, 0, 1}});
+  const DisplayListRef list = canvas.finish();
   SkiaBackend backend;
   std::ostringstream empty(std::ios::binary);
   FailingBuffer failing;
   std::ostream broken(&failing);
 
   // When
-  const auto first = ExportPdf(*list, list->Bounds());
-  const auto second = ExportPdf(*list, list->Bounds());
+  const auto first = export_pdf(*list, list->bounds());
+  const auto second = export_pdf(*list, list->bounds());
   {
     PdfDocument document(backend, empty);
-    ASSERT_TRUE(document.Close().has_value());
-    EXPECT_TRUE(document.Close().has_value());
-    const auto afterClose = document.BeginPage({10, 10});
+    ASSERT_TRUE(document.close().has_value());
+    EXPECT_TRUE(document.close().has_value());
+    const auto afterClose = document.begin_page({10, 10});
     ASSERT_FALSE(afterClose.has_value());
     EXPECT_EQ(afterClose.error().code, ErrorCode::InvalidArgument);
   }
   std::ostringstream unused(std::ios::binary);
   PdfDocument document(backend, unused);
-  const auto withoutPage = document.Draw(*list, list->Bounds(), {0, 0});
-  const auto zeroPage = document.BeginPage({0, 10});
-  const auto hugePage = document.BeginPage({10, kPdfMaxPageSize + 1});
-  ASSERT_TRUE(document.BeginPage({10, 10}).has_value());
-  const auto emptyArea = document.Draw(*list, {0, 0, 0, 10}, {0, 0});
-  const auto zeroScale = document.Draw(*list, list->Bounds(), {0, 0}, 0);
-  const auto emptyBounds = ExportPdf(*list, {0, 0, 0, 0});
+  const auto withoutPage = document.draw(*list, list->bounds(), {0, 0});
+  const auto zeroPage = document.begin_page({0, 10});
+  const auto hugePage = document.begin_page({10, pdf_max_page_size + 1});
+  ASSERT_TRUE(document.begin_page({10, 10}).has_value());
+  const auto emptyArea = document.draw(*list, {0, 0, 0, 10}, {0, 0});
+  const auto zeroScale = document.draw(*list, list->bounds(), {0, 0}, 0);
+  const auto emptyBounds = export_pdf(*list, {0, 0, 0, 0});
   const auto infinite =
-      ExportPdf(*list, {0, 0, std::numeric_limits<float>::infinity(), 1});
-  const auto noScale = ExportPdf(*list, list->Bounds(), {.scale = 0});
+      export_pdf(*list, {0, 0, std::numeric_limits<float>::infinity(), 1});
+  const auto noScale = export_pdf(*list, list->bounds(), {.scale = 0});
   PdfExportBackend exporter;
-  const auto failed = exporter.Export(*list, list->Bounds(), broken, {});
+  const auto failed = exporter.write(*list, list->bounds(), broken, {});
 
   // Then
   ASSERT_TRUE(first.has_value()) << first.error().message;

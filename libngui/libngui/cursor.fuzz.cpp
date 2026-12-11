@@ -43,19 +43,19 @@ NGUI_FUZZ_TARGET(Cursor) {
   }
   const float width = static_cast<float>(1 + data[0] % 32);
   const float height = static_cast<float>(1 + data[1] % 32);
-  const auto space = static_cast<BColorSpace>(data[2] % 15);
+  const auto space = static_cast<gfx::ColorSpace>(data[2] % 15);
   float hotspotX = 0;
   float hotspotY = 0;
   std::memcpy(&hotspotX, data.data() + 3, 4);
   std::memcpy(&hotspotY, data.data() + 7, 4);
-  BBitmap bitmap({0, 0, width, height}, space);
-  if (bitmap.IsValid()) {
+  gfx::Bitmap bitmap({0, 0, width, height}, space);
+  if (bitmap.is_valid()) {
     const std::span<const std::uint8_t> pixels = data.subspan(11);
-    (void)bitmap.ImportBits(pixels, bitmap.BytesPerRow(), 0, space);
+    (void)bitmap.import_bits(pixels, bitmap.bytes_per_row(), 0, space);
   }
   const BCursor cursor(bitmap, {hotspotX, hotspotY});
-  NGUI_FUZZ_CHECK(cursor.InitCheck().has_value() == bitmap.IsValid());
-  if (bitmap.IsValid()) {
+  NGUI_FUZZ_CHECK(cursor.InitCheck().has_value() == bitmap.is_valid());
+  if (bitmap.is_valid()) {
     const platform::extension::CursorImage& image = *cursor.Shape().image;
     NGUI_FUZZ_CHECK(image.width == static_cast<std::int32_t>(width) &&
                     image.height == static_cast<std::int32_t>(height));

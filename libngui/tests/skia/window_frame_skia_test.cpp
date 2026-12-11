@@ -73,7 +73,7 @@ TEST(WindowFrameSkiaTest, TheBeFrameMatchesItsSnapshot) {
   TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   BApplication::SetWindowFrames(BWindowFrames::Look);
   BApplication app("application/x-vnd.ngui-window-frame-skia-test");
   auto driver = std::make_unique<Driver>(app);
@@ -148,7 +148,7 @@ TEST(WindowFrameSkiaTest, TheHaikuAndFlatFramesMatchTheirSnapshots) {
   TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   BApplication::SetWindowFrames(BWindowFrames::Look);
 
   for (const char* look : {"haiku", "flat"}) {
@@ -208,7 +208,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
   text::TextSystem::set_default(text.get());
-  (void)gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   BApplication::SetWindowFrames(BWindowFrames::Look);
 
   for (const char* look : {"be", "haiku", "flat"}) {

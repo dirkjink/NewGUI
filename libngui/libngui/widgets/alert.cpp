@@ -6,7 +6,7 @@
  *
  * Ported from Haiku: src/kits/interface/Alert.cpp (commit b1d497bb69),
  * without archiving, scripting and the sound (see Alert.h). The type icons
- * are NewGUI's own SVG icons (BIconUtils::GetSystemIcon()), drawn anew at
+ * are NewGUI's own SVG icons (IconUtils::get_system_icon()), drawn anew at
  * the window's scale. NewGUI: Go() is static and asynchronous; the key filter
  * reads the first byte of "bytes" (Haiku: "byte"); B_MODAL_WINDOW is a bordered
  * window with BWindowFeel::ModalApp.
@@ -74,7 +74,7 @@ gfx::Rect ScreenFrame(std::optional<gfx::Point> where = std::nullopt) {
         platform->displays();
     if (where.has_value()) {
       for (const platform::extension::DisplayInfo& display : displays) {
-        if (display.frame.Contains(*where)) {
+        if (display.frame.contains(*where)) {
           return display.frame;
         }
       }
@@ -119,10 +119,10 @@ class AlertIconView : public BView {
 
   // Haiku's SetBitmap(); \a typeIcon: the system icon \a name, which is
   // drawn anew for a window scale other than 1.
-  void SetBitmap(std::unique_ptr<BBitmap> icon,
+  void SetBitmap(std::unique_ptr<gfx::Bitmap> icon,
                  std::string_view typeIcon = {}) {
     const bool resized = (fIcon == nullptr) != (icon == nullptr) ||
-                         (icon != nullptr && fIcon->Bounds() != icon->Bounds());
+                         (icon != nullptr && fIcon->bounds() != icon->bounds());
     fIcon = std::move(icon);
     fTypeIcon = typeIcon;
     fScaledIcon.reset();
@@ -132,19 +132,19 @@ class AlertIconView : public BView {
     Invalidate();
   }
 
-  BBitmap* Bitmap() const { return fIcon.get(); }
+  gfx::Bitmap* Bitmap() const { return fIcon.get(); }
 
   void GetPreferredSize(float* width, float* height) override {
     const float spacing =
         Look().default_label_spacing(text::TextSystem::get_default());
     const gfx::Rect icon =
-        fIcon != nullptr ? fIcon->Bounds()
+        fIcon != nullptr ? fIcon->bounds()
                          : gfx::Rect{0, 0, LargeIconSize(), LargeIconSize()};
     if (width != nullptr) {
-      *width = spacing * 3 + icon.Width();
+      *width = spacing * 3 + icon.width();
     }
     if (height != nullptr) {
-      *height = spacing + icon.Height();
+      *height = spacing + icon.height();
     }
   }
 
@@ -168,7 +168,7 @@ class AlertIconView : public BView {
     const gfx::Color stripe = compat::ToColor(
         compat::tint_color(compat::ToRgbColor(base), compat::B_DARKEN_1_TINT));
     // Haiku's inclusive right edge
-    context.canvas.FillRect(
+    context.canvas.fill_rect(
         {bounds.x0, bounds.y0, bounds.x0 + stripeRight + 1, bounds.y1},
         gfx::Paint{.color = stripe});
 
@@ -178,19 +178,20 @@ class AlertIconView : public BView {
 
     // Haiku draws the bitmap at (3 spacings, 1 spacing), B_OP_ALPHA.
     const float spacing = Look().default_label_spacing(context.text);
-    const gfx::Rect iconBounds = fIcon->Bounds();
+    const gfx::Rect iconBounds = fIcon->bounds();
     const gfx::Rect target{spacing * 3, spacing,
-                           spacing * 3 + iconBounds.Width(),
-                           spacing + iconBounds.Height()};
-    const BBitmap* icon = fIcon.get();
+                           spacing * 3 + iconBounds.width(),
+                           spacing + iconBounds.height()};
+    const gfx::Bitmap* icon = fIcon.get();
     // NewGUI: a type icon is drawn for the device pixels
     if (!fTypeIcon.empty() && context.scale != 1) {
       if (fScaledIcon == nullptr || fScale != context.scale) {
-        auto scaled = std::make_unique<BBitmap>(
-            gfx::Rect{0, 0, std::ceil(iconBounds.Width() * context.scale),
-                      std::ceil(iconBounds.Height() * context.scale)},
-            BColorSpace::RGBA32);
-        if (BIconUtils::GetSystemIcon(fTypeIcon, scaled.get()).has_value()) {
+        auto scaled = std::make_unique<gfx::Bitmap>(
+            gfx::Rect{0, 0, std::ceil(iconBounds.width() * context.scale),
+                      std::ceil(iconBounds.height() * context.scale)},
+            gfx::ColorSpace::rgba32);
+        if (gfx::IconUtils::get_system_icon(fTypeIcon, scaled.get())
+                .has_value()) {
           fScaledIcon = std::move(scaled);
           fScale = context.scale;
         }
@@ -199,15 +200,15 @@ class AlertIconView : public BView {
         icon = fScaledIcon.get();
       }
     }
-    const gfx::Rect pixels = icon->Bounds();
-    context.canvas.DrawImage(icon->Image(),
-                             {0, 0, pixels.Width(), pixels.Height()}, target);
+    const gfx::Rect pixels = icon->bounds();
+    context.canvas.draw_image(icon->image(),
+                              {0, 0, pixels.width(), pixels.height()}, target);
   }
 
  private:
-  std::unique_ptr<BBitmap> fIcon;
+  std::unique_ptr<gfx::Bitmap> fIcon;
   std::string_view fTypeIcon;
-  std::unique_ptr<BBitmap> fScaledIcon;
+  std::unique_ptr<gfx::Bitmap> fScaledIcon;
   float fScale = 1;
 };
 
@@ -274,11 +275,11 @@ BAlertType BAlert::Type() const { return fType; }
 
 void BAlert::SetType(BAlertType type) { fType = type; }
 
-void BAlert::SetIcon(std::unique_ptr<BBitmap> bitmap) {
+void BAlert::SetIcon(std::unique_ptr<gfx::Bitmap> bitmap) {
   static_cast<AlertIconView*>(fIconView)->SetBitmap(std::move(bitmap));
 }
 
-BBitmap* BAlert::Icon() const {
+gfx::Bitmap* BAlert::Icon() const {
   return static_cast<AlertIconView*>(fIconView)->Bitmap();
 }
 
@@ -290,9 +291,9 @@ void BAlert::_CreateTypeIcon() {
     return;
   }
   const float size = LargeIconSize();
-  auto icon = std::make_unique<BBitmap>(gfx::Rect{0, 0, size, size},
-                                        BColorSpace::RGBA32);
-  if (!BIconUtils::GetSystemIcon(name, icon.get()).has_value()) {
+  auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, size, size},
+                                            gfx::ColorSpace::rgba32);
+  if (!gfx::IconUtils::get_system_icon(name, icon.get()).has_value()) {
     return;
   }
   static_cast<AlertIconView*>(fIconView)->SetBitmap(std::move(icon), name);
@@ -403,9 +404,9 @@ gfx::Point BAlert::AlertPosition(float width, float height) {
   }
   const gfx::Rect screenFrame = ScreenFrame(where);
 
-  result.x = screenFrame.x0 + (screenFrame.Width() / 2.0f) - (width / 2.0f);
+  result.x = screenFrame.x0 + (screenFrame.width() / 2.0f) - (width / 2.0f);
   result.y =
-      screenFrame.y0 + (screenFrame.Height() / 4.0f) - std::ceil(height / 3.0f);
+      screenFrame.y0 + (screenFrame.height() / 4.0f) - std::ceil(height / 3.0f);
 
   return result;
 }
@@ -525,12 +526,12 @@ void BAlert::_Prepare(const gfx::Rect* parentFrame) {
 gfx::Point BAlert::_AlertPosition(const gfx::Rect& frame) const {
   // Haiku's private BWindow::AlertPosition(frame), without a decorator
   // (the alert has no tab)
-  const float width = Bounds().Width();
-  const float height = Bounds().Height();
+  const float width = Bounds().width();
+  const float height = Bounds().height();
 
   gfx::Point point{
-      frame.x0 + (frame.Width() / 2.0f) - (width / 2.0f),
-      frame.y0 + (frame.Height() / 4.0f) - std::ceil(height / 3.0f)};
+      frame.x0 + (frame.width() / 2.0f) - (width / 2.0f),
+      frame.y0 + (frame.height() / 4.0f) - std::ceil(height / 3.0f)};
 
   const gfx::Rect screenFrame = ScreenFrame(gfx::Point{frame.x0, frame.y0});
   if (frame == screenFrame) {

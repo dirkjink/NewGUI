@@ -5,8 +5,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/Icon.cpp (commit b1d497bb69). NewGUI:
- * every bitmap is converted to RGBA32 first (Haiku also kept RGB32 and the
- * big-endian spaces), so the opaque and transparent variants are the RGBA32
+ * every bitmap is converted to rgba32 first (Haiku also kept RGB32 and the
+ * big-endian spaces), so the opaque and transparent variants are the rgba32
  * ones; an opaque source keeps alpha 255.
  *
  * Authors (Haiku):
@@ -24,35 +24,36 @@ namespace ngui::detail {
 
 namespace {
 
-// A copy of \a bitmap in RGBA32 (Haiku's _ConvertToRGB32()).
-std::expected<std::unique_ptr<BBitmap>, Error> ToRgba32(const BBitmap& bitmap) {
-  if (!bitmap.IsValid()) {
+// A copy of \a bitmap in rgba32 (Haiku's _ConvertToRGB32()).
+std::expected<std::unique_ptr<gfx::Bitmap>, Error> ToRgba32(
+    const gfx::Bitmap& bitmap) {
+  if (!bitmap.is_valid()) {
     return Failure(ErrorCode::InvalidArgument, "the bitmap is not valid");
   }
-  if (bitmap.ColorSpace() == BColorSpace::RGBA32) {
-    return std::make_unique<BBitmap>(bitmap);
+  if (bitmap.color_space() == gfx::ColorSpace::rgba32) {
+    return std::make_unique<gfx::Bitmap>(bitmap);
   }
   auto converted =
-      std::make_unique<BBitmap>(bitmap.Bounds(), BColorSpace::RGBA32);
-  if (!converted->IsValid()) {
+      std::make_unique<gfx::Bitmap>(bitmap.bounds(), gfx::ColorSpace::rgba32);
+  if (!converted->is_valid()) {
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
-  if (auto imported = converted->ImportBits(bitmap); !imported.has_value()) {
+  if (auto imported = converted->import_bits(bitmap); !imported.has_value()) {
     return std::unexpected(imported.error());
   }
   return converted;
 }
 
-// The part of an RGBA32 \a bitmap that is not fully transparent, with
+// The part of an rgba32 \a bitmap that is not fully transparent, with
 // \a keepAspect the same margin cut from every side (Haiku's _TrimBitmap()).
-std::expected<std::unique_ptr<BBitmap>, Error> Trimmed(const BBitmap& bitmap,
-                                                       bool keepAspect) {
-  const std::uint8_t* bits = bitmap.Bits().data();
-  const int32 bpr = bitmap.BytesPerRow();
+std::expected<std::unique_ptr<gfx::Bitmap>, Error> Trimmed(
+    const gfx::Bitmap& bitmap, bool keepAspect) {
+  const std::uint8_t* bits = bitmap.bits().data();
+  const int32 bpr = bitmap.bytes_per_row();
   // NewGUI: the pixel counts instead of Bounds().Width(), which can lose a
   // pixel away from 0, 0
-  const int32 width = bitmap.PixelWidth();
-  const int32 height = bitmap.PixelHeight();
+  const int32 width = bitmap.pixel_width();
+  const int32 height = bitmap.pixel_height();
   int32 left = std::numeric_limits<int32>::max();
   int32 top = std::numeric_limits<int32>::max();
   int32 right = -1;
@@ -81,15 +82,15 @@ std::expected<std::unique_ptr<BBitmap>, Error> Trimmed(const BBitmap& bitmap,
   }
 
   // NewGUI: pixel counts
-  auto trimmed = std::make_unique<BBitmap>(
+  auto trimmed = std::make_unique<gfx::Bitmap>(
       gfx::Rect{0, 0, static_cast<float>(right - left + 1),
                 static_cast<float>(bottom - top + 1)},
-      BColorSpace::RGBA32);
-  if (!trimmed->IsValid()) {
+      gfx::ColorSpace::rgba32);
+  if (!trimmed->is_valid()) {
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
-  std::uint8_t* dst = trimmed->Bits().data();
-  const int32 dstBpr = trimmed->BytesPerRow();
+  std::uint8_t* dst = trimmed->bits().data();
+  const int32 dstBpr = trimmed->bytes_per_row();
   for (int32 y = top; y <= bottom; y++) {
     std::memcpy(dst + static_cast<std::ptrdiff_t>((y - top) * dstBpr),
                 bits + static_cast<std::ptrdiff_t>(y * bpr) +
@@ -101,12 +102,13 @@ std::expected<std::unique_ptr<BBitmap>, Error> Trimmed(const BBitmap& bitmap,
 
 }  // namespace
 
-std::unique_ptr<BBitmap>& ControlIcon::_Slot(BIconState which, bool disabled) {
+std::unique_ptr<gfx::Bitmap>& ControlIcon::_Slot(BIconState which,
+                                                 bool disabled) {
   auto& list = disabled ? fDisabled : fEnabled;
   return list[static_cast<std::size_t>(which)];
 }
 
-std::expected<void, Error> ControlIcon::SetTo(const BBitmap& bitmap,
+std::expected<void, Error> ControlIcon::SetTo(const gfx::Bitmap& bitmap,
                                               BIconFlags flags) {
   auto rgba = ToRgba32(bitmap);
   if (!rgba.has_value()) {
@@ -131,7 +133,7 @@ std::expected<void, Error> ControlIcon::SetTo(const BBitmap& bitmap,
   return _MakeBitmaps(**rgba, flags);
 }
 
-std::expected<void, Error> ControlIcon::SetBitmap(const BBitmap* bitmap,
+std::expected<void, Error> ControlIcon::SetBitmap(const gfx::Bitmap* bitmap,
                                                   BIconState which,
                                                   bool disabled) {
   if (bitmap == nullptr) {
@@ -146,13 +148,13 @@ std::expected<void, Error> ControlIcon::SetBitmap(const BBitmap* bitmap,
   return {};
 }
 
-const BBitmap* ControlIcon::Bitmap(BIconState which, bool disabled) const {
+const gfx::Bitmap* ControlIcon::Bitmap(BIconState which, bool disabled) const {
   const auto& list = disabled ? fDisabled : fEnabled;
   return list[static_cast<std::size_t>(which)].get();
 }
 
 bool ControlIcon::IsEmpty() const {
-  const auto none = [](const std::unique_ptr<BBitmap>& slot) {
+  const auto none = [](const std::unique_ptr<gfx::Bitmap>& slot) {
     return slot == nullptr;
   };
   return std::ranges::all_of(fEnabled, none) &&
@@ -162,24 +164,24 @@ bool ControlIcon::IsEmpty() const {
 // The normal bitmap and, as \a flags ask, the darker active one, the paler
 // disabled ones and copies for partially active (Haiku's _MakeBitmaps(),
 // its B_RGBA32 branch).
-std::expected<void, Error> ControlIcon::_MakeBitmaps(const BBitmap& bitmap,
+std::expected<void, Error> ControlIcon::_MakeBitmaps(const gfx::Bitmap& bitmap,
                                                      BIconFlags flags) {
-  const gfx::Rect bounds = bitmap.Bounds();
+  const gfx::Rect bounds = bitmap.bounds();
   const auto make = [&bounds]() {
-    auto made = std::make_unique<BBitmap>(bounds, BColorSpace::RGBA32);
-    return made->IsValid() ? std::move(made) : nullptr;
+    auto made = std::make_unique<gfx::Bitmap>(bounds, gfx::ColorSpace::rgba32);
+    return made->is_valid() ? std::move(made) : nullptr;
   };
   auto normal = make();
   if (normal == nullptr) {
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
-  std::unique_ptr<BBitmap> disabled;
+  std::unique_ptr<gfx::Bitmap> disabled;
   // Make only the bitmaps asked for.
   // NOLINTNEXTLINE(bugprone-assignment-in-if-condition)
   if (flags.Has(BIconFlag::CreateDisabled) && (disabled = make()) == nullptr) {
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
-  std::unique_ptr<BBitmap> clicked;
+  std::unique_ptr<gfx::Bitmap> clicked;
   // NOLINTBEGIN(bugprone-assignment-in-if-condition): as above
   if (flags.HasAny(BIconFlag::CreateActive |
                    BIconFlag::CreatePartiallyActive) &&
@@ -187,7 +189,7 @@ std::expected<void, Error> ControlIcon::_MakeBitmaps(const BBitmap& bitmap,
     // NOLINTEND(bugprone-assignment-in-if-condition)
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
-  std::unique_ptr<BBitmap> disabledClicked;
+  std::unique_ptr<gfx::Bitmap> disabledClicked;
   // Make only the bitmaps asked for.
   // NOLINTBEGIN(bugprone-assignment-in-if-condition)
   if (disabled != nullptr && clicked != nullptr &&
@@ -196,18 +198,18 @@ std::expected<void, Error> ControlIcon::_MakeBitmaps(const BBitmap& bitmap,
     return Failure(ErrorCode::OutOfMemory, "no bitmap for the icon");
   }
 
-  const std::uint8_t* fBits = bitmap.Bits().data();
-  std::uint8_t* nBits = normal->Bits().data();
-  std::uint8_t* dBits = disabled != nullptr ? disabled->Bits().data() : nullptr;
-  std::uint8_t* cBits = clicked != nullptr ? clicked->Bits().data() : nullptr;
+  const std::uint8_t* fBits = bitmap.bits().data();
+  std::uint8_t* nBits = normal->bits().data();
+  std::uint8_t* dBits = disabled != nullptr ? disabled->bits().data() : nullptr;
+  std::uint8_t* cBits = clicked != nullptr ? clicked->bits().data() : nullptr;
   std::uint8_t* dcBits =
-      disabledClicked != nullptr ? disabledClicked->Bits().data() : nullptr;
-  const int32 nbpr = normal->BytesPerRow();
-  const int32 fbpr = bitmap.BytesPerRow();
+      disabledClicked != nullptr ? disabledClicked->bits().data() : nullptr;
+  const int32 nbpr = normal->bytes_per_row();
+  const int32 fbpr = bitmap.bytes_per_row();
   // NewGUI: the pixel counts instead of Bounds().Width(), which can lose a
   // pixel away from 0, 0; no more than the bitmaps made from the bounds hold
-  const int32 pixels = std::min(bitmap.PixelWidth(), normal->PixelWidth());
-  const int32 lines = std::min(bitmap.PixelHeight(), normal->PixelHeight());
+  const int32 pixels = std::min(bitmap.pixel_width(), normal->pixel_width());
+  const int32 lines = std::min(bitmap.pixel_height(), normal->pixel_height());
   const auto byte = [](float value) {
     return static_cast<std::uint8_t>(std::clamp(value, 0.0f, 255.0f));
   };
@@ -263,10 +265,10 @@ std::expected<void, Error> ControlIcon::_MakeBitmaps(const BBitmap& bitmap,
   // make the partially-on bitmaps a copy of the on bitmaps
   if (flags.Has(BIconFlag::CreatePartiallyActive)) {
     _Slot(BIconState::PartiallyActive, false) =
-        std::make_unique<BBitmap>(*clicked);
+        std::make_unique<gfx::Bitmap>(*clicked);
     if (disabledClicked != nullptr) {
       _Slot(BIconState::PartiallyActive, true) =
-          std::make_unique<BBitmap>(*disabledClicked);
+          std::make_unique<gfx::Bitmap>(*disabledClicked);
     }
   }
   _Slot(BIconState::Inactive, false) = std::move(normal);

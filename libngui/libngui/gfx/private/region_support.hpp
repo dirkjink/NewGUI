@@ -64,63 +64,63 @@ namespace ngui::gfx {
 
 class Region::Support {
  public:
-  static int XUnionRegion(const Region* reg1, const Region* reg2,
-                          Region* newReg);
+  static int x_union_region(const Region* reg1, const Region* reg2,
+                            Region* new_reg);
 
-  static int XIntersectRegion(const Region* reg1, const Region* reg2,
-                              Region* newReg);
+  static int x_intersect_region(const Region* reg1, const Region* reg2,
+                                Region* new_reg);
 
-  static int XSubtractRegion(const Region* regM, const Region* regS,
-                             Region* regD);
+  static int x_subtract_region(const Region* reg_m, const Region* reg_s,
+                               Region* reg_d);
 
-  static int XXorRegion(const Region* sra, const Region* srb, Region* dr);
+  static int x_xor_region(const Region* sra, const Region* srb, Region* dr);
 
-  static bool XPointInRegion(const Region* region, int x, int y);
+  static bool x_point_in_region(const Region* region, int x, int y);
 
-  enum { RectangleOut = 0, RectanglePart = 1, RectangleIn = 2 };
+  enum { rectangle_out = 0, rectangle_part = 1, rectangle_in = 2 };
 
-  static int XRectInRegion(const Region* region, const clipping_rect& rect);
+  static int x_rect_in_region(const Region* region, const ClippingRect& rect);
 
  private:
-  static Region* CreateRegion();
-  static void DestroyRegion(Region* r);
+  static Region* create_region();
+  static void destroy_region(Region* r);
 
-  static void XOffsetRegion(Region* pRegion, int x, int y);
+  static void x_offset_region(Region* p_region, int x, int y);
 
-  static void miSetExtents(Region* pReg);
-  static int miIntersectO(Region* pReg, clipping_rect* r1, clipping_rect* r1End,
-                          clipping_rect* r2, clipping_rect* r2End, int top,
-                          int bottom);
-  static void miRegionCopy(Region* dstrgn, const Region* rgn);
-  static int miCoalesce(Region* pReg, int prevStart, int curStart);
-  static int miUnionNonO(Region* pReg, clipping_rect* r, clipping_rect* rEnd,
-                         int top, int bottom);
-  static int miUnionO(Region* pReg, clipping_rect* r1, clipping_rect* r1End,
-                      clipping_rect* r2, clipping_rect* r2End, int top,
-                      int bottom);
-  static int miSubtractO(Region* pReg, clipping_rect* r1, clipping_rect* r1End,
-                         clipping_rect* r2, clipping_rect* r2End, int top,
-                         int bottom);
-  static int miSubtractNonO1(Region* pReg, clipping_rect* r,
-                             clipping_rect* rEnd, int top, int bottom);
+  static void mi_set_extents(Region* p_reg);
+  static int mi_intersect_o(Region* p_reg, ClippingRect* r1,
+                            ClippingRect* r1_end, ClippingRect* r2,
+                            ClippingRect* r2_end, int top, int bottom);
+  static void mi_region_copy(Region* dstrgn, const Region* rgn);
+  static int mi_coalesce(Region* p_reg, int prev_start, int cur_start);
+  static int mi_union_non_o(Region* p_reg, ClippingRect* r, ClippingRect* r_end,
+                            int top, int bottom);
+  static int mi_union_o(Region* p_reg, ClippingRect* r1, ClippingRect* r1_end,
+                        ClippingRect* r2, ClippingRect* r2_end, int top,
+                        int bottom);
+  static int mi_subtract_o(Region* p_reg, ClippingRect* r1,
+                           ClippingRect* r1_end, ClippingRect* r2,
+                           ClippingRect* r2_end, int top, int bottom);
+  static int mi_subtract_non_o1(Region* p_reg, ClippingRect* r,
+                                ClippingRect* r_end, int top, int bottom);
 
-  typedef int (*overlapProcp)(Region* pReg, clipping_rect* r1,
-                              clipping_rect* r1End, clipping_rect* r2,
-                              clipping_rect* r2End, int top, int bottom);
+  typedef int (*overlapProcp)(Region* p_reg, ClippingRect* r1,
+                              ClippingRect* r1_end, ClippingRect* r2,
+                              ClippingRect* r2_end, int top, int bottom);
 
-  typedef int (*nonOverlapProcp)(Region* pReg, clipping_rect* r,
-                                 clipping_rect* rEnd, int top, int bottom);
+  typedef int (*nonOverlapProcp)(Region* p_reg, ClippingRect* r,
+                                 ClippingRect* r_end, int top, int bottom);
 
-  static void miRegionOp(
-      Region* newReg, const Region* reg1, const Region* reg2,
-      int (*overlapFunc)(Region* pReg, clipping_rect* r1, clipping_rect* r1End,
-                         clipping_rect* r2, clipping_rect* r2End, int top,
-                         int bottom),
-      int (*nonOverlap1Func)(Region* pReg, clipping_rect* r,
-                             clipping_rect* rEnd, int top, int bottom),
+  static void mi_region_op(
+      Region* new_reg, const Region* reg1, const Region* reg2,
+      int (*overlap_func)(Region* p_reg, ClippingRect* r1, ClippingRect* r1_end,
+                          ClippingRect* r2, ClippingRect* r2_end, int top,
+                          int bottom),
+      int (*non_overlap1_func)(Region* p_reg, ClippingRect* r,
+                               ClippingRect* r_end, int top, int bottom),
 
-      int (*nonOverlap2Func)(Region* pReg, clipping_rect* r,
-                             clipping_rect* rEnd, int top, int bottom));
+      int (*non_overlap2_func)(Region* p_reg, ClippingRect* r,
+                               ClippingRect* r_end, int top, int bottom));
 };
 
 }  // namespace ngui::gfx

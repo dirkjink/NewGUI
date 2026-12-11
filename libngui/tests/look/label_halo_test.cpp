@@ -37,7 +37,7 @@ struct LabelRun {
 std::vector<LabelRun> RunsOf(const look::ControlLook& look, gfx::Color base,
                              look::ControlStateFlags flags) {
   const test::FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   gfx::Canvas canvas({0, 0, 100, 40});
   look::DrawContext context{canvas, caps, look::Palette::get_default(), text,
                             1};
@@ -45,16 +45,16 @@ std::vector<LabelRun> RunsOf(const look::ControlLook& look, gfx::Color base,
   std::vector<LabelRun> runs;
   const auto collect = [&runs](const auto& self,
                                const gfx::DisplayList& list) -> void {
-    for (const gfx::Op op : list.Ops()) {
-      if (op.Code() == gfx::OpCode::DrawGlyphRun) {
-        const auto& record = op.As<gfx::GlyphRunRecord>();
-        runs.push_back({op.FalseBoldWidth(), record.color, record.origin});
-      } else if (op.Code() == gfx::OpCode::DrawList) {
-        self(self, *list.Children()[op.As<gfx::ListRecord>().child]);
+    for (const gfx::Op op : list.ops()) {
+      if (op.code() == gfx::OpCode::draw_glyph_run) {
+        const auto& record = op.as<gfx::GlyphRunRecord>();
+        runs.push_back({op.false_bold_width(), record.color, record.origin});
+      } else if (op.code() == gfx::OpCode::draw_list) {
+        self(self, *list.children()[op.as<gfx::ListRecord>().child]);
       }
     }
   };
-  collect(collect, *canvas.Finish());
+  collect(collect, *canvas.finish());
   return runs;
 }
 
@@ -75,10 +75,10 @@ TEST(LabelHaloTest, LabelsGetHaikusHalo) {
   // the caller asks for it.
   //
   // Given
-  const gfx::Color light = gfx::Color::FromRgba8(216, 216, 216);
-  const gfx::Color dark = gfx::Color::FromRgba8(20, 40, 90);
-  const gfx::Color black = gfx::Color::FromRgba8(0, 0, 0);
-  const gfx::Color white = gfx::Color::FromRgba8(255, 255, 255);
+  const gfx::Color light = gfx::Color::from_rgba8(216, 216, 216);
+  const gfx::Color dark = gfx::Color::from_rgba8(20, 40, 90);
+  const gfx::Color black = gfx::Color::from_rgba8(0, 0, 0);
+  const gfx::Color white = gfx::Color::from_rgba8(255, 255, 255);
   const auto withAlpha = [](gfx::Color color, int alpha) {
     color.a = static_cast<float>(alpha) / 255;
     return color;

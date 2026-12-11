@@ -29,7 +29,7 @@ namespace ngui::look {
     reports. Level Extended needs every capability set in
     LookInfo::extended_caps. */
 NGUI_EXPORT
-bool is_compatible(const LookInfo& info, const gfx::Caps& caps);
+bool is_compatible(const LookInfo& info, const gfx::extension::Caps& caps);
 
 /*! The result of LookRegistry::select_at_start(). */
 struct LookSelection {
@@ -87,19 +87,19 @@ class NGUI_EXPORT LookRegistry {
   std::vector<std::string> ids() const;
   /*!< All registered ids, in order of registration. */
 
-  void set_backend_caps(const gfx::Caps& caps);
+  void set_backend_caps(const gfx::extension::Caps& caps);
   /*!< The capabilities of the active backend, for L9. */
-  gfx::Caps backend_caps() const;
+  gfx::extension::Caps backend_caps() const;
   /*!< As set; the core profile by default. */
 
   std::vector<LookInfo> available() const;
   /*!< The looks compatible with backend_caps(). */
-  std::vector<LookInfo> available(const gfx::Caps& caps) const;
+  std::vector<LookInfo> available(const gfx::extension::Caps& caps) const;
   /*!< The looks compatible with \a caps (L9). A look whose
        factory fails is left out. */
 
   std::expected<std::shared_ptr<const ControlLook>, Error> find(
-      std::string_view id, const gfx::Caps& caps) const;
+      std::string_view id, const gfx::extension::Caps& caps) const;
   /*!< The look \a id for a backend with \a caps: NotFound
        if it is not registered, NotSupported if it is
        incompatible with \a caps (L9) or its factory fails or
@@ -154,7 +154,7 @@ class NGUI_EXPORT LookRegistry {
 
   mutable std::mutex lock_;
   mutable std::vector<Entry> entries_;
-  gfx::Caps caps_;
+  gfx::extension::Caps caps_;
   // Not std::atomic<std::shared_ptr>: libc++ (Xcode's) does not have it.
   mutable std::mutex current_lock_;
   std::shared_ptr<const ControlLook> current_;

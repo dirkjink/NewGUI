@@ -64,15 +64,15 @@ gfx::Color HslColor::to_rgb() const {
   if (saturation == 0) {
     // grayscale
     const std::uint8_t gray = byte(lightness);
-    return gfx::Color::FromRgba8(gray, gray, gray, 255);
+    return gfx::Color::from_rgba8(gray, gray, gray, 255);
   }
   const float q = lightness < 0.5f
                       ? (lightness * (1 + saturation))
                       : (lightness + saturation - lightness * saturation);
   const float p = 2 * lightness - q;
-  return gfx::Color::FromRgba8(byte(hue_to_rgb(p, q, hue + 1.0f / 3)),
-                               byte(hue_to_rgb(p, q, hue)),
-                               byte(hue_to_rgb(p, q, hue - 1.0f / 3)), 255);
+  return gfx::Color::from_rgba8(byte(hue_to_rgb(p, q, hue + 1.0f / 3)),
+                                byte(hue_to_rgb(p, q, hue)),
+                                byte(hue_to_rgb(p, q, hue - 1.0f / 3)), 255);
 }
 
 // reference:

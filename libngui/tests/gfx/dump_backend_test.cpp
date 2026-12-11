@@ -24,7 +24,7 @@ using namespace ngui::gfx;
 
 TEST(DumpBackendTest, FramesBecomeText) {
   // What is tested: A frame on an offscreen DumpSurface with two rendered
-  // lists, then a second frame after ResizeSurface().
+  // lists, then a second frame after resize_surface().
   // Success criteria: The surface's text is the last finished frame: a
   // frame line with size, scale and clear color, then each list with its
   // offset; the second frame shows the new size.
@@ -34,20 +34,21 @@ TEST(DumpBackendTest, FramesBecomeText) {
   //
   // Given
   DumpBackend backend;
-  const SurfaceRef surface = backend.CreateOffscreenSurface({200, 100}, 2);
+  const extension::SurfaceRef surface =
+      backend.create_offscreen_surface({200, 100}, 2);
   Canvas canvas({0, 0, 10, 10});
-  canvas.FillRect({0, 0, 10, 10}, Paint{});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  const DisplayListRef list = canvas.finish();
 
   // When
-  backend.BeginFrame(*surface, {1, 1, 1, 1});
-  backend.Render(*list, {0, 0});
-  backend.Render(*list, {12.5f, 0});
-  backend.EndFrame(*surface);
-  const std::string first = dynamic_cast<DumpSurface&>(*surface).Text();
-  backend.ResizeSurface(*surface, {300, 100}, 1.5f);
-  backend.BeginFrame(*surface, {0, 0, 0, 1});
-  backend.EndFrame(*surface);
+  backend.begin_frame(*surface, {1, 1, 1, 1});
+  backend.render(*list, {0, 0});
+  backend.render(*list, {12.5f, 0});
+  backend.end_frame(*surface);
+  const std::string first = dynamic_cast<DumpSurface&>(*surface).text();
+  backend.resize_surface(*surface, {300, 100}, 1.5f);
+  backend.begin_frame(*surface, {0, 0, 0, 1});
+  backend.end_frame(*surface);
 
   // Then
   EXPECT_EQ(first,
@@ -62,18 +63,18 @@ TEST(DumpBackendTest, FramesBecomeText) {
             "clip [0 0 10 10]\n"
             "FillRect rect=[0 0 10 10] color=(0 0 0 1) width=1 cap=Butt "
             "join=Miter aa=1\n");
-  EXPECT_EQ(dynamic_cast<DumpSurface&>(*surface).Text(),
+  EXPECT_EQ(dynamic_cast<DumpSurface&>(*surface).text(),
             "frame device=[300 100] scale=1.5 clear=(0 0 0 1)\n");
-  EXPECT_EQ(surface->LogicalSize(), (Size{200, 66.6666641f}));
-  EXPECT_FALSE(surface->Pixels().has_value());
+  EXPECT_EQ(surface->logical_size(), (Size{200, 66.6666641f}));
+  EXPECT_FALSE(surface->pixels().has_value());
 }
 
 TEST(DumpBackendTest, CoreProfileOnly) {
-  // What is tested: Capabilities(), window surfaces, invalid offscreen
-  // sizes, image creation and AddFont() of the dump backend.
+  // What is tested: capabilities(), window surfaces, invalid offscreen
+  // sizes, image creation and add_font() of the dump backend.
   // Success criteria: Only the core profile; no window surfaces; empty or
   // non-finite sizes and non-positive scales give no surface; images get
-  // distinct non-zero handles; AddFont() is Backend's default, false: the
+  // distinct non-zero handles; add_font() is Backend's default, false: the
   // dump writes glyph runs as numbers and reads no font files.
   // Why it matters: The dump backend is the fallback that runs everywhere
   // (specification 15); it must report honestly what it does not do.
@@ -83,20 +84,20 @@ TEST(DumpBackendTest, CoreProfileOnly) {
   const std::uint8_t pixel[4] = {1, 2, 3, 4};
 
   // When / Then
-  EXPECT_EQ(backend.Capabilities(), Caps{});
-  EXPECT_EQ(backend.CreateOffscreenSurface({0, 10}, 1), nullptr);
-  EXPECT_EQ(backend.CreateOffscreenSurface({10, 10}, 0), nullptr);
-  const ImageHandle a = backend.CreateImage({1, 1, 4, pixel});
-  const ImageHandle b = backend.CreateImage({1, 1, 4, pixel});
+  EXPECT_EQ(backend.capabilities(), extension::Caps{});
+  EXPECT_EQ(backend.create_offscreen_surface({0, 10}, 1), nullptr);
+  EXPECT_EQ(backend.create_offscreen_surface({10, 10}, 0), nullptr);
+  const ImageHandle a = backend.create_image({1, 1, 4, pixel});
+  const ImageHandle b = backend.create_image({1, 1, 4, pixel});
   EXPECT_NE(a, 0u);
   EXPECT_NE(a, b);
-  EXPECT_EQ(backend.CreateImage({0, 1, 4, pixel}), 0u);
-  EXPECT_FALSE(backend.AddFont(1, std::as_bytes(std::span(pixel))));
+  EXPECT_EQ(backend.create_image({0, 1, 4, pixel}), 0u);
+  EXPECT_FALSE(backend.add_font(1, std::as_bytes(std::span(pixel))));
 }
 
 TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   // What is tested: The default registry, registering backends with
-  // priorities, Create() by name and CreatePreferred() with a known, an
+  // priorities, create() by name and create_preferred() with a known, an
   // unknown and an empty preference.
   // Success criteria: "dump" is always there; names come highest priority
   // first; a preferred known backend wins, otherwise the highest priority;
@@ -113,28 +114,29 @@ TEST(BackendRegistryTest, SelectsByNameAndPriority) {
   };
 
   // When
-  registry.Register("dump", 0, factory);
-  registry.Register("fast", 100, factory);
-  registry.Register("medium", 50, factory);
+  registry.add("dump", 0, factory);
+  registry.add("fast", 100, factory);
+  registry.add("medium", 50, factory);
 
   // Then
-  EXPECT_EQ(registry.Names(),
+  EXPECT_EQ(registry.names(),
             (std::vector<std::string>{"fast", "medium", "dump"}));
-  EXPECT_FALSE(registry.Register("fast", 1, factory));
-  EXPECT_FALSE(registry.Register("", 1, factory));
-  EXPECT_TRUE(registry.Create("medium").has_value());
-  EXPECT_EQ(registry.Create("missing").error().code, ngui::ErrorCode::NotFound);
-  EXPECT_TRUE(registry.CreatePreferred("dump").has_value());
-  EXPECT_TRUE(registry.CreatePreferred("missing").has_value());
-  EXPECT_TRUE(registry.CreatePreferred("").has_value());
+  EXPECT_FALSE(registry.add("fast", 1, factory));
+  EXPECT_FALSE(registry.add("", 1, factory));
+  EXPECT_TRUE(registry.create("medium").has_value());
+  EXPECT_EQ(registry.create("missing").error().code, ngui::ErrorCode::NotFound);
+  EXPECT_TRUE(registry.create_preferred("dump").has_value());
+  EXPECT_TRUE(registry.create_preferred("missing").has_value());
+  EXPECT_TRUE(registry.create_preferred("").has_value());
   EXPECT_EQ(created, 4);
-  const std::vector<std::string> defaults = BackendRegistry::Default().Names();
+  const std::vector<std::string> defaults =
+      BackendRegistry::get_default().names();
   EXPECT_NE(std::find(defaults.begin(), defaults.end(), "dump"),
             defaults.end());
 }
 
 TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend) {
-  // What is tested: CreatePreferred() without a preference while
+  // What is tested: create_preferred() without a preference while
   // NGUI_BACKEND names a registered backend, an unknown one, and with a
   // preference of its own.
   // Success criteria: The named backend is made; an unknown name falls
@@ -153,18 +155,18 @@ TEST(BackendRegistryTest, TheEnvironmentChoosesTheBackend) {
       return std::make_unique<DumpBackend>();
     };
   };
-  registry.Register("fast", 100, factory("fast"));
-  registry.Register("other", 50, factory("other"));
+  registry.add("fast", 100, factory("fast"));
+  registry.add("other", 50, factory("other"));
 
   // When
   {
     const ngui::test::ScopedEnvironment variable("NGUI_BACKEND", "other");
-    (void)registry.CreatePreferred({});
-    (void)registry.CreatePreferred("fast");
+    (void)registry.create_preferred({});
+    (void)registry.create_preferred("fast");
   }
   {
     const ngui::test::ScopedEnvironment variable("NGUI_BACKEND", "missing");
-    (void)registry.CreatePreferred({});
+    (void)registry.create_preferred({});
   }
 
   // Then

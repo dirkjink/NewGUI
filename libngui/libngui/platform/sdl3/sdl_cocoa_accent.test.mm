@@ -57,8 +57,8 @@ TEST(SdlCocoaAccentTest, TheAccentColorIsAppKits) {
 
   // Then
   EXPECT_EQ(accent->color(),
-            gfx::Color::FromRgba8(byte(expected.redComponent), byte(expected.greenComponent),
-                                  byte(expected.blueComponent), 255));
+            gfx::Color::from_rgba8(byte(expected.redComponent), byte(expected.greenComponent),
+                                   byte(expected.blueComponent), 255));
   EXPECT_EQ(changes, 0);
 }
 

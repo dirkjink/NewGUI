@@ -20,58 +20,58 @@ using ngui::gfx::DisplayList;
 using ngui::gfx::Op;
 using ngui::gfx::OpCode;
 
-// Where the values read by Touch() go, so that the reads are not optimized
+// Where the values read by touch() go, so that the reads are not optimized
 // away.
-volatile std::uint64_t sSink = 0;
+volatile std::uint64_t sink = 0;
 
 // Reads every array of every operation, of this list and of its children,
 // so that the sanitizers see any access a backend would make; returns the
 // number of operations of this list the iterator yielded.
-std::uint32_t Touch(const DisplayList& list) {
+std::uint32_t touch(const DisplayList& list) {
   std::uint64_t sum = 0;
-  for (std::uint32_t i = 0; i < list.ClipCount(); i++) {
-    for (const auto& rect : list.Clip(i)) {
+  for (std::uint32_t i = 0; i < list.clip_count(); i++) {
+    for (const auto& rect : list.clip(i)) {
       sum += static_cast<std::uint32_t>(rect.x0) ^
              static_cast<std::uint32_t>(rect.y1);
     }
   }
   std::uint32_t count = 0;
-  for (const Op& op : list.Ops()) {
+  for (const Op& op : list.ops()) {
     count++;
-    sum += op.ClipIndex() + op.Payload().size();
-    switch (op.Code()) {
-      case OpCode::FillConvexPolygon:
-      case OpCode::StrokePolyline:
-        for (const auto& point : op.Points()) {
+    sum += op.clip_index() + op.payload().size();
+    switch (op.code()) {
+      case OpCode::fill_convex_polygon:
+      case OpCode::stroke_polyline:
+        for (const auto& point : op.points()) {
           sum += point.x != point.y ? 1 : 0;
         }
         break;
-      case OpCode::FillPath:
-      case OpCode::StrokePath:
-        for (const auto verb : op.PathVerbs()) {
+      case OpCode::fill_path:
+      case OpCode::stroke_path:
+        for (const auto verb : op.path_verbs()) {
           sum += static_cast<std::uint8_t>(verb);
         }
-        for (const auto& point : op.PathPoints()) {
+        for (const auto& point : op.path_points()) {
           sum += point.x != point.y ? 1 : 0;
         }
-        sum += op.ToPath().Verbs().size();
+        sum += op.to_path().verbs().size();
         break;
-      case OpCode::DrawLines:
-        for (const auto& line : op.Lines()) {
+      case OpCode::draw_lines:
+        for (const auto& line : op.lines()) {
           sum += line.color.a > 0.5f ? 1 : 0;
         }
         break;
-      case OpCode::DrawGlyphRun:
-        for (std::uint32_t glyph : op.Glyphs()) {
+      case OpCode::draw_glyph_run:
+        for (std::uint32_t glyph : op.glyphs()) {
           sum += glyph;
         }
-        for (const auto& position : op.Positions()) {
+        for (const auto& position : op.positions()) {
           sum += position.x > 0 ? 1 : 0;
         }
-        for (std::uint32_t cluster : op.Clusters()) {
+        for (std::uint32_t cluster : op.clusters()) {
           sum += cluster;
         }
-        for (char8_t c : op.Text()) {
+        for (char8_t c : op.text()) {
           sum += c;
         }
         break;
@@ -79,36 +79,36 @@ std::uint32_t Touch(const DisplayList& list) {
         break;
     }
   }
-  for (const auto& child : list.Children()) {
-    Touch(*child);
+  for (const auto& child : list.children()) {
+    touch(*child);
   }
-  sSink = sSink + sum;
+  sink = sink + sum;
   return count;
 }
 
 }  // namespace
 
 NGUI_FUZZ_TARGET(DisplayList) {
-  // What is tested: Deserialize() of arbitrary bytes, and Serialize() and
+  // What is tested: deserialize() of arbitrary bytes, and serialize() and
   // the iteration of every list it accepts.
   // Success criteria: No input crashes or reads out of bounds (checked by
   // the sanitizers); every accepted input serializes back to exactly the
   // same bytes.
   // Why it matters: A serialized DisplayList may come from outside, for
-  // remote rendering (specification 11.3); Deserialize() is the boundary
+  // remote rendering (specification 11.3); deserialize() is the boundary
   // that must hold for anything, and the canonical form is what makes
   // snapshots comparable.
   //
   // When
-  const auto list = DisplayList::Deserialize(std::as_bytes(data));
+  const auto list = DisplayList::deserialize(std::as_bytes(data));
   if (!list.has_value()) {
     return;
   }
 
   // Then
-  const std::vector<std::byte> again = (*list)->Serialize();
+  const std::vector<std::byte> again = (*list)->serialize();
   NGUI_FUZZ_CHECK(
       again.size() == data.size() &&
       std::equal(again.begin(), again.end(), std::as_bytes(data).begin()));
-  NGUI_FUZZ_CHECK(Touch(**list) == (*list)->OpCount());
+  NGUI_FUZZ_CHECK(touch(**list) == (*list)->op_count());
 }

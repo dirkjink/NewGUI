@@ -20,7 +20,7 @@
 namespace ngui {
 
 BPictureButton::BPictureButton(gfx::Rect frame, std::string_view name,
-                               const BPicture& off, const BPicture& on,
+                               const gfx::Picture& off, const gfx::Picture& on,
                                std::unique_ptr<BMessage> message,
                                BPictureButtonBehavior behavior,
                                BResizingMode resizingMode, BViewFlags flags)
@@ -29,8 +29,8 @@ BPictureButton::BPictureButton(gfx::Rect frame, std::string_view name,
       fEnabledOn(on),
       fBehavior(behavior) {}
 
-BPictureButton::BPictureButton(std::string_view name, const BPicture& off,
-                               const BPicture& on,
+BPictureButton::BPictureButton(std::string_view name, const gfx::Picture& off,
+                               const gfx::Picture& on,
                                std::unique_ptr<BMessage> message,
                                BPictureButtonBehavior behavior,
                                BViewFlags flags)
@@ -42,12 +42,12 @@ BPictureButton::BPictureButton(std::string_view name, const BPicture& off,
 BPictureButton::~BPictureButton() = default;
 
 void BPictureButton::Draw(look::DrawContext& context) {
-  if (const BPicture* picture = _PictureNow(); picture != nullptr) {
-    picture->Draw(context.canvas);
+  if (const gfx::Picture* picture = _PictureNow(); picture != nullptr) {
+    picture->draw(context.canvas);
   }
 
   if (IsFocus() && Window() != nullptr && Window()->IsActive()) {
-    context.canvas.StrokeRect(
+    context.canvas.stroke_rect(
         Bounds(), gfx::Paint{.color = context.palette.get(
                                  look::ColorRole::keyboard_navigation)});
   }
@@ -100,7 +100,7 @@ void BPictureButton::MouseUp(gfx::Point where) {
   }
 
   SetTracking(false);
-  if (Bounds().Contains(where)) {
+  if (Bounds().contains(where)) {
     // NewGUI: Haiku waited 75 ms before a one-state button went off
     if (fBehavior == BPictureButtonBehavior::OneState) {
       SetValue(kControlOff);
@@ -120,7 +120,7 @@ void BPictureButton::MouseMoved(gfx::Point where, BMouseTransit transit,
   }
   // NewGUI: the value from before the press outside (Haiku: off), the
   // press's over it (Haiku: on); by the position, as BCheckBox does
-  SetValue(Bounds().Contains(where) ? fValuePressed : fValueBefore);
+  SetValue(Bounds().contains(where) ? fValuePressed : fValueBefore);
 }
 
 void BPictureButton::GetPreferredSize(float* width, float* height) {
@@ -130,7 +130,7 @@ void BPictureButton::GetPreferredSize(float* width, float* height) {
     if (!picture->has_value()) {
       continue;
     }
-    const gfx::Rect bounds = (*picture)->Bounds();
+    const gfx::Rect bounds = (*picture)->bounds();
     preferredWidth = std::max(preferredWidth, bounds.x1);
     preferredHeight = std::max(preferredHeight, bounds.y1);
   }
@@ -142,39 +142,39 @@ void BPictureButton::GetPreferredSize(float* width, float* height) {
   }
 }
 
-void BPictureButton::SetEnabledOn(const BPicture& picture) {
+void BPictureButton::SetEnabledOn(const gfx::Picture& picture) {
   fEnabledOn = picture;
   Invalidate();
 }
 
-void BPictureButton::SetEnabledOff(const BPicture& picture) {
+void BPictureButton::SetEnabledOff(const gfx::Picture& picture) {
   fEnabledOff = picture;
   Invalidate();
 }
 
-void BPictureButton::SetDisabledOn(const BPicture& picture) {
+void BPictureButton::SetDisabledOn(const gfx::Picture& picture) {
   fDisabledOn = picture;
   Invalidate();
 }
 
-void BPictureButton::SetDisabledOff(const BPicture& picture) {
+void BPictureButton::SetDisabledOff(const gfx::Picture& picture) {
   fDisabledOff = picture;
   Invalidate();
 }
 
-const BPicture* BPictureButton::EnabledOn() const {
+const gfx::Picture* BPictureButton::EnabledOn() const {
   return fEnabledOn.has_value() ? &*fEnabledOn : nullptr;
 }
 
-const BPicture* BPictureButton::EnabledOff() const {
+const gfx::Picture* BPictureButton::EnabledOff() const {
   return fEnabledOff.has_value() ? &*fEnabledOff : nullptr;
 }
 
-const BPicture* BPictureButton::DisabledOn() const {
+const gfx::Picture* BPictureButton::DisabledOn() const {
   return fDisabledOn.has_value() ? &*fDisabledOn : nullptr;
 }
 
-const BPicture* BPictureButton::DisabledOff() const {
+const gfx::Picture* BPictureButton::DisabledOff() const {
   return fDisabledOff.has_value() ? &*fDisabledOff : nullptr;
 }
 
@@ -200,7 +200,7 @@ void BPictureButton::GetAccessibleInfo(
   }
 }
 
-const BPicture* BPictureButton::_PictureNow() const {
+const gfx::Picture* BPictureButton::_PictureNow() const {
   const bool on = Value() == kControlOn;
   if (IsEnabled()) {
     return on ? EnabledOn() : EnabledOff();

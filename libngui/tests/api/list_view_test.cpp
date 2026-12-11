@@ -162,7 +162,7 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
   EXPECT_EQ(list.IndexOf(gfx::Point{5, 51}), -1);
   EXPECT_EQ(list.IndexOf(list.ItemAt(2)), 2);
   EXPECT_EQ(list.IndexOf(&stranger), -1);
-  EXPECT_EQ(list.ItemFrame(3).Height(), 0);
+  EXPECT_EQ(list.ItemFrame(3).height(), 0);
   EXPECT_EQ(list.ItemAt(3), nullptr);
   text::TextSystem::set_default(nullptr);
 }
@@ -826,7 +826,7 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   bar->GetSteps(&smallStep, &largeStep);
 
   // Then
-  EXPECT_EQ(list.Bounds().Height(), 50);
+  EXPECT_EQ(list.Bounds().height(), 50);
   EXPECT_EQ(min, 0);
   EXPECT_EQ(max, 102 - 50);
   EXPECT_FLOAT_EQ(bar->Proportion(), 50.0f / 102);

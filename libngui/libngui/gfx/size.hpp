@@ -24,15 +24,15 @@ struct NGUI_EXPORT Size {
   constexpr bool operator==(const Size& other) const = default;
   /*!< Exact comparison of both extents. */
 
-  constexpr bool IsEmpty() const;
+  constexpr bool is_empty() const;
   /*!< Not both extents are positive (NaN counts as empty). */
-  bool IsFinite() const;
+  bool is_finite() const;
   /*!< Neither extent is NaN or infinite. */
 };
 
-constexpr bool Size::IsEmpty() const { return !(w > 0 && h > 0); }
+constexpr bool Size::is_empty() const { return !(w > 0 && h > 0); }
 
-inline bool Size::IsFinite() const {
+inline bool Size::is_finite() const {
   return std::isfinite(w) && std::isfinite(h);
 }
 

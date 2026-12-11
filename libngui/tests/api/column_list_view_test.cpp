@@ -66,7 +66,7 @@ std::string NameOf(const BRow* row, int32 field = 0) {
 }
 
 // The names of the top level rows (and with \a parent its subrows).
-std::vector<std::string> Names(const BColumnListView& list,
+std::vector<std::string> names(const BColumnListView& list,
                                BRow* parent = nullptr) {
   std::vector<std::string> names;
   names.reserve(static_cast<std::size_t>(list.CountRows(parent)));
@@ -176,13 +176,13 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   std::unique_ptr<BRow> removedA = list.RemoveRow(a);
   ASSERT_TRUE(list.AddRow(MakeRow({"c", "30"})));
   const bool swapped = list.SwapRows(0, 1);
-  const std::vector<std::string> afterSwap = Names(list);
+  const std::vector<std::string> afterSwap = names(list);
   ASSERT_TRUE(list.AddRow(std::move(removedA), 0));
   BRow* again = list.RowAt(0);
   const int32 subrowsAgain = list.CountRows(again);
   const bool swappedBelowItself = list.SwapRows(0, 0, nullptr, again);
   const bool movedSubrow = list.SwapRows(1, 0, nullptr, again);
-  const std::vector<std::string> afterSubrowSwap = Names(list, again);
+  const std::vector<std::string> afterSubrowSwap = names(list, again);
   const std::string againName = NameOf(again);
   list.Clear();
 
@@ -248,19 +248,19 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
 
   // When
   list.SetSortColumn(fixture.Name(), false, true);
-  const std::vector<std::string> byName = Names(list);
-  const std::vector<std::string> subrows = Names(list, b);
+  const std::vector<std::string> byName = names(list);
+  const std::vector<std::string> subrows = names(list, b);
   list.SetSortColumn(fixture.Size(), false, false);
-  const std::vector<std::string> bySize = Names(list);
+  const std::vector<std::string> bySize = names(list);
   list.SetSortColumn(fixture.Name(), true, true);
-  const std::vector<std::string> bySizeAndName = Names(list);
+  const std::vector<std::string> bySizeAndName = names(list);
   ASSERT_TRUE(list.AddRow(MakeRow({"d", "2"}), 0));
   ASSERT_TRUE(list.AddRow(MakeRow({"e"})));
-  const std::vector<std::string> afterAdding = Names(list);
+  const std::vector<std::string> afterAdding = names(list);
   BRow* a = list.RowAt(3);
   a->SetField(std::make_unique<BStringField>("f"), 0);
   list.UpdateRow(a);
-  const std::vector<std::string> afterUpdate = Names(list);
+  const std::vector<std::string> afterUpdate = names(list);
   const int32 sortColumns = list.CountSortColumns();
   const bool sizeAscending = list.IsSortAscending(list.SortColumnAt(0));
   list.ClearSortColumns();
@@ -279,7 +279,7 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
             (std::vector<std::string>{"A", "b", "d", "c", "f", "e"}));
   EXPECT_EQ(sortColumns, 2);
   EXPECT_FALSE(sizeAscending);
-  EXPECT_EQ(Names(list),
+  EXPECT_EQ(names(list),
             (std::vector<std::string>{"h", "A", "b", "d", "c", "f", "e", "g"}));
 }
 
@@ -464,7 +464,7 @@ class ListWindow : public BWindow {
       (void)reply.AddString("received", record);
     }
     (void)reply.AddInt32("messages", fMessages);
-    for (const std::string& name : Names(*fList)) {
+    for (const std::string& name : names(*fList)) {
       (void)reply.AddString("name", name);
     }
     (void)reply.AddFloat("scroll", fList->ScrollView()->Bounds().y0);
@@ -793,8 +793,8 @@ TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
   float horizontalMax = 0;
   rows->ScrollBar(BOrientation::Vertical)->GetRange(nullptr, &verticalMax);
   rows->ScrollBar(BOrientation::Horizontal)->GetRange(nullptr, &horizontalMax);
-  const float rowsHeight = rows->Bounds().Height();
-  const float rowsWidth = rows->Bounds().Width();
+  const float rowsHeight = rows->Bounds().height();
+  const float rowsWidth = rows->Bounds().width();
   rows->ScrollTo({30, 20});
   const float titlesLeft = titles->Bounds().x0;
   std::vector<BRow*> all;
@@ -976,7 +976,7 @@ class RemovingWindow : public BWindow {
     BMessage reply(kAsk);
     (void)reply.AddInt32("changes", fList->Changes());
     (void)reply.AddString("selected", NameOf(fList->CurrentSelection()));
-    for (const std::string& name : Names(*fList)) {
+    for (const std::string& name : names(*fList)) {
       (void)reply.AddString("row", name);
     }
     (void)message->SendReply(reply);
@@ -1316,7 +1316,7 @@ TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
              ? std::to_string(static_cast<int>(list.ColumnAt(i)->Width()))
              : "hidden"));
   }
-  const std::vector<std::string> rows = Names(list);
+  const std::vector<std::string> rows = names(list);
   const bool ascending = list.IsSortAscending(list.SortColumnAt(0));
   list.SetColumnVisible(second.Size(), true);
   list.ResizeAllColumnsToPreferred();
@@ -1355,7 +1355,7 @@ class StripedList : public BColumnListView {
                                 state.Has(look::ControlState::focused)));
     frames.push_back(frame);
     if (shownIndex % 2 == 1 && !state.Has(look::ControlState::activated)) {
-      context.canvas.FillRect(frame, gfx::Paint{.color = kStripe});
+      context.canvas.fill_rect(frame, gfx::Paint{.color = kStripe});
       return;
     }
     BColumnListView::DrawRowBackground(view, context, frame, row, shownIndex,
@@ -1369,10 +1369,10 @@ class StripedList : public BColumnListView {
 // The rows of \a list recorded anew, as a dump.
 std::string RecordedRows(BColumnListView& list) {
   const test::FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();
   list.ScrollView()->Invalidate();
-  return gfx::DumpText(
+  return gfx::dump_text(
       *list.ScrollView()->RecordTree({caps, palette, text, 1}));
 }
 

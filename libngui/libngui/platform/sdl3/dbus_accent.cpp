@@ -64,7 +64,7 @@ std::optional<gfx::Color> color_of(const dbus::Library& dbus,
   const auto byte = [](double component) {
     return static_cast<std::uint8_t>(std::lround(component * 255.0));
   };
-  return gfx::Color::FromRgba8(byte(rgb[0]), byte(rgb[1]), byte(rgb[2]), 255);
+  return gfx::Color::from_rgba8(byte(rgb[0]), byte(rgb[1]), byte(rgb[2]), 255);
 }
 
 class DbusAccent final : public SystemAccent {

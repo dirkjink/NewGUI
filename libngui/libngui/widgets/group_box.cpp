@@ -11,7 +11,7 @@
  * - The label view is added outside the layout (BView::_AddChild()), and
  *   SetLayout() keeps it out; DoLayout() therefore does not take it out and
  *   put it back.
- * - Draw() clips the label out with Canvas::ClipOutRect(); the label is
+ * - Draw() clips the label out with Canvas::clip_out_rect(); the label is
  *   bold (Haiku sets be_bold_font), measured with TextSystem::get_default().
  * - The view color is the panel background, or the parent's when attached
  *   (AdoptParentColors()).
@@ -161,12 +161,12 @@ void BBox::Draw(look::DrawContext& context) {
   _ValidateLayoutData();
 
   gfx::Canvas& canvas = context.canvas;
-  canvas.Save();
+  canvas.save();
 
   gfx::Rect labelBox{0, 0, 1, 1};
   if (!fLabel.empty()) {
     labelBox = fLayoutData.labelBox;
-    canvas.ClipOutRect(labelBox);
+    canvas.clip_out_rect(labelBox);
   } else if (fLabelView != nullptr) {
     labelBox = fLabelView->Bounds();
   }
@@ -184,7 +184,7 @@ void BBox::Draw(look::DrawContext& context) {
       break;
   }
 
-  canvas.Restore();
+  canvas.restore();
 
   if (!fLabel.empty()) {
     const text::FontHeight fontHeight =
@@ -225,11 +225,11 @@ void BBox::ResizeToPreferred() {
   GetPreferredSize(&width, &height);
 
   // make sure the box don't get smaller than it already is
-  if (width < Bounds().Width()) {
-    width = Bounds().Width();
+  if (width < Bounds().width()) {
+    width = Bounds().width();
   }
-  if (height < Bounds().Height()) {
-    height = Bounds().Height();
+  if (height < Bounds().height()) {
+    height = Bounds().height();
   }
 
   BView::ResizeTo(width, height);
@@ -325,8 +325,8 @@ void BBox::DoLayout() {
   // layout the label view
   if (fLabelView != nullptr) {
     fLabelView->MoveTo({fLayoutData.labelBox.x0, fLayoutData.labelBox.y0});
-    fLabelView->ResizeTo(fLayoutData.labelBox.Width(),
-                         fLayoutData.labelBox.Height());
+    fLabelView->ResizeTo(fLayoutData.labelBox.width(),
+                         fLayoutData.labelBox.height());
   }
 
   // If we have layout return here and do not layout the child

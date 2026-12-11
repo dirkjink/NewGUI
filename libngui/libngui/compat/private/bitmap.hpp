@@ -25,7 +25,7 @@ class BBitmap {
   // Inclusive, as in Haiku: BRect(0, 0, width - 1, height - 1).
   BRect Bounds() const {
     const std::optional<gfx::Size> size =
-        gfx::ImageRegistry::Default().PixelSize(fHandle);
+        gfx::ImageRegistry::get_default().pixel_size(fHandle);
     if (!size.has_value()) {
       return BRect();
     }

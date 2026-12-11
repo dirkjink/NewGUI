@@ -87,8 +87,8 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   list.AddColumn(std::move(integer), 2);
   list.AddColumn(std::move(graph), 2);
   list.AddColumn(std::move(bitmap), 3);
-  auto icon =
-      std::make_shared<BBitmap>(gfx::Rect{0, 0, 12, 10}, BColorSpace::RGBA32);
+  auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
+                                            gfx::ColorSpace::rgba32);
   const std::time_t times[] = {2'000'000'000, 1'000'000'000, 1'500'000'000};
   const std::uint64_t sizes[] = {10, 30'000, 2'000};
   const std::int32_t counts[] = {-5, 7, 3};

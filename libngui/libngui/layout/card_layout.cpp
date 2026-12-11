@@ -145,7 +145,7 @@ void CardLayout::do_layout() {
   validate_min_max();
 
   const gfx::Rect area = layout_area();
-  gfx::Size size = {area.Width(), area.Height()};
+  gfx::Size size = {area.width(), area.height()};
 
   // this cannot be done when we are viewless, as our children
   // would not get cut off in the right place.

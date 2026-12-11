@@ -39,7 +39,7 @@ std::vector<std::string> ImageDestinations(const BWindow& window) {
   if (window.DisplayList() == nullptr) {
     return destinations;
   }
-  const std::string text = gfx::DumpText(*window.DisplayList());
+  const std::string text = gfx::dump_text(*window.DisplayList());
   for (std::size_t at = text.find(" dst="); at != std::string::npos;
        at = text.find(" dst=", at + 1)) {
     const std::size_t end = text.find(']', at);
@@ -75,7 +75,7 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   owned->Show();
   const BMessenger window = *BLooper::Run(std::move(owned));
   (void)driver.wait_for_idle();
-  const BBitmap bitmap({0, 0, 10, 10}, BColorSpace::RGBA32);
+  const gfx::Bitmap bitmap({0, 0, 10, 10}, gfx::ColorSpace::rgba32);
   const gfx::Rect source = {0, 0, 10, 10};
   const gfx::Rect destination = {20, 20, 30, 30};
   const auto images = [&driver](const auto& change) {

@@ -23,11 +23,9 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 
-namespace ngui {
-namespace text {
+namespace ngui::text {
 class TextSystem;
-}
-}  // namespace ngui
+}  // namespace ngui::text
 
 namespace ngui::gfx {
 
@@ -35,11 +33,11 @@ class SkiaBackend;
 
 /*! Points (1/72 inch) per logical pixel at 96 logical pixels per inch, as
     in CSS: a window of 800 logical pixels is 600 points (21.2 cm) wide. */
-inline constexpr float kPdfPointsPerPixel = 0.75f;
+inline constexpr float pdf_points_per_pixel = 0.75f;
 
 /*! The largest side of a page in points, 200 inches (5.08 m): what PDF
     viewers take without a user unit. */
-inline constexpr float kPdfMaxPageSize = 14400;
+inline constexpr float pdf_max_page_size = 14400;
 
 /*! What a PDF document says about itself, and how fine it is drawn. */
 struct PdfOptions {
@@ -65,12 +63,12 @@ struct PdfOptions {
     ngui_skia, like the backend whose images and fonts it uses.
 
     Pages are measured in points (1/72 inch), origin top left; lists are
-    placed on them in logical pixels, kPdfPointsPerPixel points each unless
+    placed on them in logical pixels, pdf_points_per_pixel points each unless
     said otherwise. Everything is drawn as vectors: the axis-parallel
     rectangles of rule A1 with their edges on a grid of
     PdfOptions::resolution, everything else as it is; glyph runs become text
-    in the embedded fonts of the backend (AddFont()), images of
-    ImageRegistry::Default() are embedded without loss. The SVG rules E1 to
+    in the embedded fonts of the backend (add_font()), images of
+    ImageRegistry::get_default() are embedded without loss. The SVG rules E1 to
     E3 do not apply: how text and clips look in the file is Skia's
     business.
 
@@ -84,48 +82,48 @@ class NGUI_SKIA_EXPORT PdfDocument {
        and that is written to \a out; both must outlive
        it. */
   ~PdfDocument();
-  /*!< Close()s it if that has not happened. */
+  /*!< close()s it if that has not happened. */
   PdfDocument(const PdfDocument&) = delete;
   PdfDocument& operator=(const PdfDocument&) = delete;
 
-  std::expected<void, Error> BeginPage(Size size);
+  std::expected<void, Error> begin_page(Size size);
   /*!< Starts a page of \a size points, ending the open
        one. InvalidArgument for a size that is not positive
-       or larger than kPdfMaxPageSize, or for a closed
+       or larger than pdf_max_page_size, or for a closed
        document. */
-  std::expected<void, Error> Draw(const DisplayList& list, const Rect& area,
-                                  Point at,
-                                  float pointsPerPixel = kPdfPointsPerPixel);
+  std::expected<void, Error> draw(
+      const DisplayList& list, const Rect& area, Point at,
+      float points_per_pixel = pdf_points_per_pixel);
   /*!< Draws \a area of \a list (logical pixels, cut to
        it) on the open page with its top left corner at
-       \a at (points), \a pointsPerPixel points per
+       \a at (points), \a points_per_pixel points per
        logical pixel; nothing behind it. InvalidArgument
        without an open page, for an empty or not finite
        area, a position that is not finite or a factor
        that is not positive or, times the resolution in
        dots per point, not finite. */
-  std::expected<void, Error> EndPage();
+  std::expected<void, Error> end_page();
   /*!< Ends the open page; nothing without one. */
-  std::expected<void, Error> Close();
+  std::expected<void, Error> close();
   /*!< Ends the open page and writes the document to the
        stream; a document without pages has one empty page
        of 1 × 1 point, as PDF has no empty documents.
-       IoError if the stream fails; a second Close() does
+       IoError if the stream fails; a second close() does
        nothing. */
 
-  int PageCount() const;
+  int page_count() const;
   /*!< The pages begun so far. */
 
  private:
   struct Data;
 
-  std::unique_ptr<Data> fData;
+  std::unique_ptr<Data> data_;
 };
 
 /*! The ExportBackend of PDF documents (specification 19.4): a list as a
-    document of one page, its bounds times kPdfPointsPerPixel times
+    document of one page, its bounds times pdf_points_per_pixel times
     ExportOptions::scale points large. ExportOptions::text and
-    ExportOptions::embedImages do not apply: glyph runs are always text in
+    ExportOptions::embed_images do not apply: glyph runs are always text in
     embedded fonts, images always embedded. Draws with a SkiaBackend of its
     own; it needs no window.
 */
@@ -138,28 +136,28 @@ class NGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
        the documents. */
   ~PdfExportBackend() override;
 
-  Caps Capabilities() const override;
+  extension::Caps capabilities() const override;
   /*!< What the Skia backend draws: the core profile,
        paths and concave polygons. */
-  std::expected<void, Error> Export(const DisplayList& list, const Rect& bounds,
-                                    std::ostream& out,
-                                    const ExportOptions& options) override;
+  std::expected<void, Error> write(const DisplayList& list, const Rect& bounds,
+                                   std::ostream& out,
+                                   const ExportOptions& options) override;
   /*!< Writes \a list, cut to \a bounds, as a PDF page.
        InvalidArgument for empty or not finite bounds, a
        scale that is not positive or a page larger than
-       kPdfMaxPageSize, IoError if \a out fails. */
+       pdf_max_page_size, IoError if \a out fails. */
 
  private:
-  const text::TextSystem* fText;
-  PdfOptions fOptions;
-  std::unique_ptr<SkiaBackend> fBackend;
-  std::set<FontId> fFonts;
+  const text::TextSystem* text_;
+  PdfOptions options_;
+  std::unique_ptr<SkiaBackend> backend_;
+  std::set<FontId> fonts_;
 };
 
 /*! \a list as a PDF document of one page over \a bounds, through
     PdfExportBackend with \a text (TextSystem::get_default() if nullptr). */
 NGUI_SKIA_EXPORT
-std::expected<std::vector<std::byte>, Error> ExportPdf(
+std::expected<std::vector<std::byte>, Error> export_pdf(
     const DisplayList& list, const Rect& bounds,
     const ExportOptions& options = {}, const text::TextSystem* text = nullptr,
     const PdfOptions& pdf = {});

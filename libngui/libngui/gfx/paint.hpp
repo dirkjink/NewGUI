@@ -25,28 +25,28 @@ namespace ngui::gfx {
 struct NGUI_EXPORT Paint {
   /*! The end of an open stroke. */
   enum class Cap : std::uint8_t {
-    Butt,  /*!< Ends exactly at the end point. */
-    Round, /*!< A half circle beyond the end point. */
-    Square /*!< Half the stroke width beyond the end point (rule A3). */
+    butt,  /*!< Ends exactly at the end point. */
+    round, /*!< A half circle beyond the end point. */
+    square /*!< Half the stroke width beyond the end point (rule A3). */
   };
 
   /*! The corner between two segments of a stroke. */
   enum class Join : std::uint8_t {
-    Miter, /*!< A sharp corner. */
-    Round, /*!< A rounded corner. */
-    Bevel  /*!< A cut-off corner. */
+    miter, /*!< A sharp corner. */
+    round, /*!< A rounded corner. */
+    bevel  /*!< A cut-off corner. */
   };
 
   Color color = {0, 0, 0, 1};
   /*!< Solid color; ignored if #gradient is set. */
   std::optional<LinearGradient> gradient = std::nullopt;
   /*!< If set, used instead of #color; ignored by
-       DrawLines, DrawImage and DrawGlyphRun. */
-  float strokeWidth = 1.0f;
+       draw_lines, draw_image and draw_glyph_run. */
+  float stroke_width = 1.0f;
   /*!< Width of strokes in logical pixels. */
-  Cap cap = Cap::Butt;
+  Cap cap = Cap::butt;
   /*!< Ends of open strokes. */
-  Join join = Join::Miter;
+  Join join = Join::miter;
   /*!< Corners of strokes. */
   bool antialias = true;
   /*!< Antialiasing of non-axis-parallel geometry (rule A2);
@@ -55,15 +55,15 @@ struct NGUI_EXPORT Paint {
   bool operator==(const Paint& other) const = default;
   /*!< All fields equal. */
 
-  bool IsValid() const;
+  bool is_valid() const;
   /*!< The color and the gradient (if set) are valid, and the
        stroke width is finite and not negative
        (specification 6.2). */
 };
 
-inline bool Paint::IsValid() const {
-  return color.IsValid() && (!gradient.has_value() || gradient->IsValid()) &&
-         std::isfinite(strokeWidth) && strokeWidth >= 0.0f;
+inline bool Paint::is_valid() const {
+  return color.is_valid() && (!gradient.has_value() || gradient->is_valid()) &&
+         std::isfinite(stroke_width) && stroke_width >= 0.0f;
 }
 
 }  // namespace ngui::gfx

@@ -21,7 +21,9 @@ inline constexpr int32 kControlOff = 0;         /*!< B_CONTROL_OFF */
 inline constexpr int32 kControlOn = 1;          /*!< B_CONTROL_ON */
 inline constexpr int32 kControlPartiallyOn = 2; /*!< B_CONTROL_PARTIALLY_ON */
 
-class BBitmap;
+namespace gfx {
+class Bitmap;
+}
 
 namespace detail {
 class ControlIcon;
@@ -88,18 +90,18 @@ class NGUI_EXPORT BControl : public BView, public BInvoker {
   std::expected<void, Error> GetSupportedSuites(BMessage* data) override;
   /*!< "suite/vnd.Be-control" and BView's. */
 
-  virtual std::expected<void, Error> SetIcon(const BBitmap* bitmap,
+  virtual std::expected<void, Error> SetIcon(const gfx::Bitmap* bitmap,
                                              BIconFlags flags = {});
   /*!< Haiku's SetIcon(): a copy of \a bitmap as the icon
        (nullptr: none), prepared by \a flags (trimmed, with
        derived active and disabled bitmaps); converted to
-       RGBA32. InvalidArgument for an invalid bitmap. */
-  std::expected<void, Error> SetIconBitmap(const BBitmap* bitmap,
+       rgba32. InvalidArgument for an invalid bitmap. */
+  std::expected<void, Error> SetIconBitmap(const gfx::Bitmap* bitmap,
                                            BIconState which,
                                            bool disabled = false);
   /*!< One of the icon's bitmaps: a copy of \a bitmap,
-       converted to RGBA32 (nullptr: none). */
-  const BBitmap* IconBitmap(BIconState which, bool disabled = false) const;
+       converted to rgba32 (nullptr: none). */
+  const gfx::Bitmap* IconBitmap(BIconState which, bool disabled = false) const;
   /*!< One of the icon's bitmaps, nullptr if there is
        none. */
 

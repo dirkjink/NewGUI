@@ -39,7 +39,7 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
   //   did not reach them, and a new interface version must add its methods
   //   here (the static_assert in the header).
   const test::FixedTextSystem text;
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   for (const auto& look : {look::create_be_look(), look::create_haiku_look(),
                            look::create_flat_look()}) {
     std::set<std::string> names;
@@ -57,7 +57,7 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
                                   text, 1};
         gfx::Rect rect{0, 0, 100, 40};
         call.draw(context, rect, state);
-        EXPECT_NE(canvas.Finish(), nullptr)
+        EXPECT_NE(canvas.finish(), nullptr)
             << look->info().id << " " << call.name;
       }
     }

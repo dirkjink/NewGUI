@@ -6,9 +6,9 @@
 
 #include <libngui/gfx/extension/backend.hpp>
 
-namespace ngui::gfx {
+namespace ngui::gfx::extension {
 
-bool PixelData::IsValid() const {
+bool PixelData::is_valid() const {
   if (width <= 0 || height <= 0) {
     return false;
   }
@@ -18,30 +18,31 @@ bool PixelData::IsValid() const {
   }
   // All rows but the last need the full stride, the last only its pixels;
   // divided instead of multiplied, so that a huge stride cannot overflow.
-  const std::size_t rowsBeforeLast = static_cast<std::size_t>(height) - 1;
-  return rowsBeforeLast == 0 || (bytes.size() - row) / stride >= rowsBeforeLast;
+  const std::size_t rows_before_last = static_cast<std::size_t>(height) - 1;
+  return rows_before_last == 0 ||
+         (bytes.size() - row) / stride >= rows_before_last;
 }
 
-bool Backend::AddFont(FontId, std::span<const std::byte>, std::uint32_t) {
+bool Backend::add_font(FontId, std::span<const std::byte>, std::uint32_t) {
   return false;
 }
 
-void Backend::SetBlending(Blending) {}
+void Backend::set_blending(Blending) {}
 
-void Backend::BeginPartialFrame(Surface& surface, const Color& clear,
-                                std::span<const Rect>) {
-  BeginFrame(surface, clear);
+void Backend::begin_partial_frame(Surface& surface, const Color& clear,
+                                  std::span<const Rect>) {
+  begin_frame(surface, clear);
 }
 
-std::expected<std::vector<std::byte>, Error> Backend::EncodePng(
+std::expected<std::vector<std::byte>, Error> Backend::encode_png(
     const PixelData&) {
   return Failure(ErrorCode::NotSupported, "this backend encodes no PNG");
 }
 
-Size Surface::LogicalSize() const {
-  const Size device = DeviceSize();
-  const float scale = Scale();
-  return {device.w / scale, device.h / scale};
+Size Surface::logical_size() const {
+  const Size device = device_size();
+  const float factor = scale();
+  return {device.w / factor, device.h / factor};
 }
 
-}  // namespace ngui::gfx
+}  // namespace ngui::gfx::extension

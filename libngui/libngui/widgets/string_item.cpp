@@ -57,7 +57,7 @@ void BStringItem::DrawItem(BView* owner, look::DrawContext& context,
           context.palette.get(look::ColorRole::list_background));
     }
 
-    context.canvas.FillRect(frame, gfx::Paint{.color = color});
+    context.canvas.fill_rect(frame, gfx::Paint{.color = color});
   }
 
   const text::ShapedText shaped =

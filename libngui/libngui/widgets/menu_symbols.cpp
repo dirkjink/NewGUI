@@ -204,10 +204,10 @@ gfx::ImageHandle Register(MenuSymbol symbol) {
     rgba[i * 4 + 2] = gray;
     rgba[i * 4 + 3] = 255;
   }
-  const gfx::PixelData pixels{source.width, height,
-                              static_cast<std::size_t>(source.width) * 4, rgba};
+  const gfx::extension::PixelData pixels{
+      source.width, height, static_cast<std::size_t>(source.width) * 4, rgba};
   // The registry keeps the reference for the rest of the program.
-  return gfx::ImageRegistry::Default().Register(pixels).value_or(
+  return gfx::ImageRegistry::get_default().add(pixels).value_or(
       gfx::ImageHandle{});
 }
 

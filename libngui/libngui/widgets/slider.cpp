@@ -263,7 +263,7 @@ void BSlider::MouseDown(gfx::Point point) {
     return;
   }
 
-  if (BarFrame().Contains(point) || ThumbFrame().Contains(point)) {
+  if (BarFrame().contains(point) || ThumbFrame().contains(point)) {
     fInitialLocation = _Location();
   }
 
@@ -758,7 +758,7 @@ void BSlider::GetPreferredSize(float* _width, float* _height) {
       // NOTE: For compatibility reasons, a horizontal BSlider
       // never shrinks horizontally. This only affects applications
       // which do not use the new layout system.
-      *_width = std::max(Bounds().Width(), preferredSize.w);
+      *_width = std::max(Bounds().width(), preferredSize.w);
     }
 
     if (_height != nullptr) {
@@ -772,7 +772,7 @@ void BSlider::GetPreferredSize(float* _width, float* _height) {
       // NOTE: Similarly, a vertical BSlider never shrinks
       // vertically. This only affects applications which do not
       // use the new layout system.
-      *_height = std::max(Bounds().Height(), preferredSize.h);
+      *_height = std::max(Bounds().height(), preferredSize.h);
     }
   }
 }

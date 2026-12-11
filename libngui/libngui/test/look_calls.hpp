@@ -290,7 +290,7 @@ inline std::vector<LookCall> every_added_look_call(
        }},
       {"DrawMenuShadow",
        [&look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags) {
-         look.draw_menu_shadow(c, r.InsetByCopy(20, 8));
+         look.draw_menu_shadow(c, r.inset_by_copy(20, 8));
        }},
       {"DrawMenuItemMark",
        [&look](look::DrawContext& c, gfx::Rect& r, look::ControlStateFlags f) {

@@ -21,15 +21,15 @@ namespace {
 using namespace ngui;
 
 // Records the hooks it is called with, as text.
-class RecordingIterator : public BShapeIterator {
+class RecordingIterator : public gfx::ShapeIterator {
  public:
   std::vector<std::string> calls;
 
-  void IterateMoveTo(gfx::Point point) override {
+  void iterate_move_to(gfx::Point point) override {
     calls.push_back("M" + Text(point));
   }
 
-  void IterateLineTo(std::span<const gfx::Point> points) override {
+  void iterate_line_to(std::span<const gfx::Point> points) override {
     std::string call = "L";
     for (const gfx::Point& point : points) {
       call += Text(point);
@@ -37,7 +37,7 @@ class RecordingIterator : public BShapeIterator {
     calls.push_back(call);
   }
 
-  void IterateBezierTo(std::span<const gfx::Point> points) override {
+  void iterate_bezier_to(std::span<const gfx::Point> points) override {
     std::string call = "C";
     for (const gfx::Point& point : points) {
       call += Text(point);
@@ -45,10 +45,10 @@ class RecordingIterator : public BShapeIterator {
     calls.push_back(call);
   }
 
-  void IterateClose() override { calls.push_back("Z"); }
+  void iterate_close() override { calls.push_back("Z"); }
 
-  void IterateArcTo(float rx, float ry, float angle, bool largeArc,
-                    bool counterClockWise, gfx::Point point) override {
+  void iterate_arc_to(float rx, float ry, float angle, bool largeArc,
+                      bool counterClockWise, gfx::Point point) override {
     calls.push_back("A" + std::to_string(static_cast<int>(rx)) + "," +
                     std::to_string(static_cast<int>(ry)) + "," +
                     std::to_string(static_cast<int>(angle)) +
@@ -66,54 +66,54 @@ class RecordingIterator : public BShapeIterator {
 // The points of \a path flattened finely, all contours.
 std::vector<gfx::Point> Flattened(const gfx::Path& path) {
   std::vector<gfx::Point> points;
-  for (const gfx::Path::Polyline& line : path.Flatten(0.01f)) {
+  for (const gfx::Path::Polyline& line : path.flatten(0.01f)) {
     points.insert(points.end(), line.points.begin(), line.points.end());
   }
   return points;
 }
 
 TEST(ShapeTest, StepsAreGroupedAsInHaiku) {
-  // What is tested: A shape built with MoveTo(), three LineTo(), two
-  // BezierTo() (one from an array), Close(), a second Close(), two ArcTo(),
-  // MoveTo() twice and LineTo(); its iteration; CurrentPosition(); copies,
-  // AddShape(), MoveFrom() and Clear().
-  // Success criteria: Haiku's grouping: the lines after a MoveTo() come in
-  // one IterateLineTo() of three points, the two curves in one
-  // IterateBezierTo() of six; the second Close() is dropped; each arc is
-  // its own IterateArcTo() with its radii, angle and flags; a MoveTo()
-  // right after a MoveTo() replaces it. The current position is the last
-  // point. A copy is equal; AddShape() appends; MoveFrom() empties the
+  // What is tested: A shape built with move_to(), three line_to(), two
+  // bezier_to() (one from an array), close(), a second close(), two arc_to(),
+  // move_to() twice and line_to(); its iteration; current_position(); copies,
+  // add_shape(), move_from() and Clear().
+  // Success criteria: Haiku's grouping: the lines after a move_to() come in
+  // one iterate_line_to() of three points, the two curves in one
+  // iterate_bezier_to() of six; the second close() is dropped; each arc is
+  // its own iterate_arc_to() with its radii, angle and flags; a move_to()
+  // right after a move_to() replaces it. The current position is the last
+  // point. A copy is equal; add_shape() appends; move_from() empties the
   // other shape; Clear() leaves nothing.
-  // Why it matters: Haiku code walks shapes with BShapeIterator (Icon-O-
+  // Why it matters: Haiku code walks shapes with ShapeIterator (Icon-O-
   // Matic, WebPositive); the steps must come as in Haiku.
   //
   // Given
-  BShape shape;
+  gfx::Shape shape;
   const gfx::Point curve[3] = {{40, 0}, {50, 10}, {40, 20}};
 
   // When
-  shape.MoveTo({0, 0});
-  shape.LineTo({10, 0});
-  shape.LineTo({10, 10});
-  shape.LineTo({0, 10});
-  shape.BezierTo({20, 0}, {30, 10}, {20, 20});
-  shape.BezierTo(curve);
-  shape.Close();
-  shape.Close();
-  shape.ArcTo(5, 6, 1, true, false, {60, 0});
-  shape.ArcTo(7, 8, 0, false, true, {70, 0});
-  shape.MoveTo({90, 90});
-  shape.MoveTo({100, 100});
-  shape.LineTo({110, 100});
+  shape.move_to({0, 0});
+  shape.line_to({10, 0});
+  shape.line_to({10, 10});
+  shape.line_to({0, 10});
+  shape.bezier_to({20, 0}, {30, 10}, {20, 20});
+  shape.bezier_to(curve);
+  shape.close();
+  shape.close();
+  shape.arc_to(5, 6, 1, true, false, {60, 0});
+  shape.arc_to(7, 8, 0, false, true, {70, 0});
+  shape.move_to({90, 90});
+  shape.move_to({100, 100});
+  shape.line_to({110, 100});
   RecordingIterator iterator;
-  iterator.Iterate(shape);
-  const gfx::Point current = shape.CurrentPosition();
-  BShape copy(shape);
-  BShape appended;
-  appended.MoveTo({1, 1});
-  appended.AddShape(shape);
-  BShape moved;
-  moved.MoveFrom(copy);
+  iterator.iterate(shape);
+  const gfx::Point current = shape.current_position();
+  gfx::Shape copy(shape);
+  gfx::Shape appended;
+  appended.move_to({1, 1});
+  appended.add_shape(shape);
+  gfx::Shape moved;
+  moved.move_from(copy);
 
   // Then
   EXPECT_EQ(iterator.calls,
@@ -124,19 +124,19 @@ TEST(ShapeTest, StepsAreGroupedAsInHaiku) {
                 "L(110 100)"}));
   EXPECT_EQ(current, (gfx::Point{110, 100}));
   EXPECT_EQ(moved, shape);
-  EXPECT_EQ(copy, BShape());
+  EXPECT_EQ(copy, gfx::Shape());
   EXPECT_NE(appended, shape);
   RecordingIterator appendedCalls;
-  appendedCalls.Iterate(appended);
+  appendedCalls.iterate(appended);
   EXPECT_EQ(appendedCalls.calls.size(), iterator.calls.size() + 1);
-  shape.Clear();
-  EXPECT_EQ(shape, BShape());
-  EXPECT_EQ(shape.CurrentPosition(), (gfx::Point{0, 0}));
-  EXPECT_EQ(shape.Bounds(), (gfx::Rect{0, 0, 0, 0}));
+  shape.clear();
+  EXPECT_EQ(shape, gfx::Shape());
+  EXPECT_EQ(shape.current_position(), (gfx::Point{0, 0}));
+  EXPECT_EQ(shape.bounds(), (gfx::Rect{0, 0, 0, 0}));
 }
 
 TEST(ShapeTest, AShapeCanBeAddedToItself) {
-  // What is tested: AddShape() of a shape to itself (a move, two lines and
+  // What is tested: add_shape() of a shape to itself (a move, two lines and
   // a curve), compared with adding a copy of it.
   // Success criteria: The shape has its steps twice, the same as with the
   // copy; iterating it gives every step twice.
@@ -145,24 +145,24 @@ TEST(ShapeTest, AShapeCanBeAddedToItself) {
   // the iterator read beyond the points with libc++ or the MSVC STL.
   //
   // Given
-  BShape shape;
-  shape.MoveTo({0, 0});
-  shape.LineTo({10, 0});
-  shape.LineTo({10, 10});
-  shape.BezierTo({20, 0}, {30, 10}, {20, 20});
-  BShape expected(shape);
-  const BShape copy(shape);
-  expected.AddShape(copy);
+  gfx::Shape shape;
+  shape.move_to({0, 0});
+  shape.line_to({10, 0});
+  shape.line_to({10, 10});
+  shape.bezier_to({20, 0}, {30, 10}, {20, 20});
+  gfx::Shape expected(shape);
+  const gfx::Shape copy(shape);
+  expected.add_shape(copy);
   RecordingIterator once;
-  once.Iterate(shape);
+  once.iterate(shape);
 
   // When
-  shape.AddShape(shape);
+  shape.add_shape(shape);
 
   // Then
   EXPECT_EQ(shape, expected);
   RecordingIterator twice;
-  twice.Iterate(shape);
+  twice.iterate(shape);
   EXPECT_EQ(twice.calls.size(), 2 * once.calls.size());
 }
 
@@ -187,10 +187,10 @@ TEST(ShapeTest, ArcsBecomeBezierCurves) {
   // Given
   const auto arc = [](float rx, float ry, float angle, bool large, bool ccw,
                       gfx::Point to) {
-    BShape shape;
-    shape.MoveTo({0, 0});
-    shape.ArcTo(rx, ry, angle, large, ccw, to);
-    return shape.ToPath();
+    gfx::Shape shape;
+    shape.move_to({0, 0});
+    shape.arc_to(rx, ry, angle, large, ccw, to);
+    return shape.to_path();
   };
   const auto extremeY = [](const gfx::Path& path, bool lowest) {
     const std::vector<gfx::Point> points = Flattened(path);
@@ -211,11 +211,11 @@ TEST(ShapeTest, ArcsBecomeBezierCurves) {
   const gfx::Path same = arc(10, 10, 0, false, false, {0, 0});
   const gfx::Path turned =
       arc(10, 5, std::numbers::pi_v<float> / 2, false, false, {0, 20});
-  BShape first;
-  first.ArcTo(10, 10, 0, false, false, {20, 0});
-  BShape bounded;
-  bounded.MoveTo({0, 0});
-  bounded.ArcTo(500, 500, 0, false, false, {20, 0});
+  gfx::Shape first;
+  first.arc_to(10, 10, 0, false, false, {20, 0});
+  gfx::Shape bounded;
+  bounded.move_to({0, 0});
+  bounded.arc_to(500, 500, 0, false, false, {20, 0});
 
   // Then
   EXPECT_NEAR(extremeY(clockwise, true), -10, 0.01f);
@@ -228,29 +228,29 @@ TEST(ShapeTest, ArcsBecomeBezierCurves) {
   EXPECT_NEAR(extremeY(large, false), 37.32f, 0.02f);
   EXPECT_NEAR(extremeY(tooSmall, true), -10, 0.01f);
   EXPECT_EQ(
-      std::vector<gfx::PathVerb>(zero.Verbs().begin(), zero.Verbs().end()),
-      (std::vector<gfx::PathVerb>{gfx::PathVerb::Move, gfx::PathVerb::Line}));
-  EXPECT_EQ(same.Verbs().size(), 1u);
+      std::vector<gfx::PathVerb>(zero.verbs().begin(), zero.verbs().end()),
+      (std::vector<gfx::PathVerb>{gfx::PathVerb::move, gfx::PathVerb::line}));
+  EXPECT_EQ(same.verbs().size(), 1u);
   float sideways = 0;
   for (const gfx::Point& point : Flattened(turned)) {
     sideways = std::max(sideways, std::fabs(point.x));
   }
   EXPECT_NEAR(sideways, 5, 0.01f);
   EXPECT_EQ(Flattened(turned).back(), (gfx::Point{0, 20}));
-  EXPECT_EQ(first.ToPath().Points().size(), 1u);
-  EXPECT_EQ(first.ToPath().Points()[0], (gfx::Point{20, 0}));
-  EXPECT_LT(bounded.Bounds().Height(), 10);
-  EXPECT_EQ(bounded.Bounds().x0, 0);
+  EXPECT_EQ(first.to_path().points().size(), 1u);
+  EXPECT_EQ(first.to_path().points()[0], (gfx::Point{20, 0}));
+  EXPECT_LT(bounded.bounds().height(), 10);
+  EXPECT_EQ(bounded.bounds().x0, 0);
 }
 
 TEST(PolygonTest, PointsFrameMappingAndPath) {
   // What is tested: A polygon of three points, one more added; an empty
-  // span added; its frame; MapTo() from (0, 0, 10, 10) to (100, 50, 120,
-  // 60), and from a source of no height; ToPath() closed and open; a
+  // span added; its frame; map_to() from (0, 0, 10, 10) to (100, 50, 120,
+  // 60), and from a source of no height; to_path() closed and open; a
   // polygon of one point.
-  // Success criteria: Four points in order, the frame around them. MapTo()
+  // Success criteria: Four points in order, the frame around them. map_to()
   // scales by 2 and 1 and moves by (100, 50); an axis of no source size
-  // maps to the destination's start. ToPath() is a closed or an open
+  // maps to the destination's start. to_path() is a closed or an open
   // contour of the points; one point gives no path.
   // Why it matters: Haiku programs draw polygons (FillPolygon()); here
   // through the Canvas as paths.
@@ -258,33 +258,33 @@ TEST(PolygonTest, PointsFrameMappingAndPath) {
   // Given
   const std::vector<gfx::Point> three = {{0, 0}, {10, 0}, {10, 10}};
   const std::vector<gfx::Point> fourth = {{0, 10}};
-  BPolygon polygon(three);
+  gfx::Polygon polygon(three);
 
   // When
-  polygon.AddPoints(fourth);
-  polygon.AddPoints({});
-  const gfx::Rect frame = polygon.Frame();
-  BPolygon mapped = polygon;
-  mapped.MapTo({0, 0, 10, 10}, {100, 50, 120, 60});
-  BPolygon flat = polygon;
-  flat.MapTo({0, 5, 10, 5}, {0, 30, 10, 40});
-  const gfx::Path closed = polygon.ToPath();
-  const gfx::Path open = polygon.ToPath(false);
-  const BPolygon single(fourth);
+  polygon.add_points(fourth);
+  polygon.add_points({});
+  const gfx::Rect frame = polygon.frame();
+  gfx::Polygon mapped = polygon;
+  mapped.map_to({0, 0, 10, 10}, {100, 50, 120, 60});
+  gfx::Polygon flat = polygon;
+  flat.map_to({0, 5, 10, 5}, {0, 30, 10, 40});
+  const gfx::Path closed = polygon.to_path();
+  const gfx::Path open = polygon.to_path(false);
+  const gfx::Polygon single(fourth);
 
   // Then
-  EXPECT_EQ(polygon.CountPoints(), 4);
-  EXPECT_EQ(polygon.Points()[3], (gfx::Point{0, 10}));
+  EXPECT_EQ(polygon.count_points(), 4);
+  EXPECT_EQ(polygon.points()[3], (gfx::Point{0, 10}));
   EXPECT_EQ(frame, (gfx::Rect{0, 0, 10, 10}));
-  EXPECT_EQ(mapped.Points()[2], (gfx::Point{120, 60}));
-  EXPECT_EQ(mapped.Frame(), (gfx::Rect{100, 50, 120, 60}));
-  EXPECT_EQ(flat.Points()[2], (gfx::Point{10, 30}));
-  EXPECT_EQ(closed.Verbs().back(), gfx::PathVerb::Close);
-  EXPECT_EQ(closed.Points().size(), 4u);
-  EXPECT_EQ(open.Verbs().back(), gfx::PathVerb::Line);
-  EXPECT_TRUE(single.ToPath().IsEmpty());
-  EXPECT_EQ(BPolygon().Frame(), (gfx::Rect{0, 0, 0, 0}));
-  EXPECT_EQ(BPolygon(three), BPolygon(three));
+  EXPECT_EQ(mapped.points()[2], (gfx::Point{120, 60}));
+  EXPECT_EQ(mapped.frame(), (gfx::Rect{100, 50, 120, 60}));
+  EXPECT_EQ(flat.points()[2], (gfx::Point{10, 30}));
+  EXPECT_EQ(closed.verbs().back(), gfx::PathVerb::close);
+  EXPECT_EQ(closed.points().size(), 4u);
+  EXPECT_EQ(open.verbs().back(), gfx::PathVerb::line);
+  EXPECT_TRUE(single.to_path().is_empty());
+  EXPECT_EQ(gfx::Polygon().frame(), (gfx::Rect{0, 0, 0, 0}));
+  EXPECT_EQ(gfx::Polygon(three), gfx::Polygon(three));
 }
 
 }  // namespace

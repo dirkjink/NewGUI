@@ -314,7 +314,7 @@ void BMenuItem::DrawContent(look::DrawContext& context) {
   float maxContentWidth = fSuper->MaxContentWidth();
   // NewGUI: Haiku's Frame().Width() is the pixel count - 1
   float frameWidth = maxContentWidth > 0 ? maxContentWidth
-                                         : fSuper->Frame().Width() - 1 -
+                                         : fSuper->Frame().width() - 1 -
                                                padding.x0 - padding.x1;
 
   const gfx::Color high = HighColor(context);

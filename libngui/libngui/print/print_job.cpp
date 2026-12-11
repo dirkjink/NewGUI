@@ -106,8 +106,8 @@ std::expected<BMessenger, Error> PrintJob::show_panel(
   if (const BWindow* parent = BWindow::_DispatchingWindow()) {
     const gfx::Rect frame = parent->Frame();
     const gfx::Rect own = panel->Frame();
-    panel->MoveTo({std::floor(frame.x0 + (frame.Width() - own.Width()) / 2),
-                   std::floor(frame.y0 + (frame.Height() - own.Height()) / 3)});
+    panel->MoveTo({std::floor(frame.x0 + (frame.width() - own.width()) / 2),
+                   std::floor(frame.y0 + (frame.height() - own.height()) / 3)});
   }
   panel->Show();
   return BLooper::Run(std::move(panel));
@@ -180,16 +180,16 @@ std::expected<void, Error> PrintJob::draw_list(gfx::DisplayListRef list,
   if (!data_->begun) {
     return Failure(ErrorCode::InvalidArgument, "the job is not begun");
   }
-  if (list == nullptr || !area.IsFinite() || !(area.Width() > 0) ||
-      !(area.Height() > 0)) {
+  if (list == nullptr || !area.is_finite() || !(area.width() > 0) ||
+      !(area.height() > 0)) {
     return Failure(ErrorCode::InvalidArgument, "nothing to draw");
   }
-  if (!where.IsFinite()) {
+  if (!where.is_finite()) {
     return Failure(ErrorCode::InvalidArgument, "no place on the page");
   }
   const gfx::Rect paper = paper_rect();
   const gfx::Rect printable = printable_rect();
-  PrintPage& page = data_->current_page({paper.Width(), paper.Height()});
+  PrintPage& page = data_->current_page({paper.width(), paper.height()});
   page.placements.push_back({std::move(list),
                              area,
                              {printable.x0 + where.x, printable.y0 + where.y},
@@ -204,7 +204,7 @@ void PrintJob::spool_page() {
   // a page without drawing is a blank page
   if (!data_->page_open) {
     const gfx::Rect paper = paper_rect();
-    (void)data_->current_page({paper.Width(), paper.Height()});
+    (void)data_->current_page({paper.width(), paper.height()});
   }
   data_->page_open = false;
 }

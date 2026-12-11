@@ -21,19 +21,19 @@ constexpr Color kRed = {1, 0, 0, 1};
 constexpr float kNan = std::numeric_limits<float>::quiet_NaN();
 
 std::vector<Op> Operations(const DisplayList& list) {
-  return {list.Ops().begin(), list.Ops().end()};
+  return {list.ops().begin(), list.ops().end()};
 }
 
 std::vector<IntRect> ClipOf(const DisplayList& list, const Op& op) {
-  const std::span<const IntRect> rects = list.Clip(op.ClipIndex());
+  const std::span<const IntRect> rects = list.clip(op.clip_index());
   return {rects.begin(), rects.end()};
 }
 
 TEST(CanvasTest, TranslationIsAppliedAndRestored) {
-  // What is tested: Translate() inside Save()/Restore() pairs, nested, and
-  // a FillRect after each step.
+  // What is tested: translate() inside save()/restore() pairs, nested, and
+  // a fill_rect after each step.
   // Success criteria: The recorded rectangles carry the accumulated
-  // translation; after Restore() the previous translation applies again.
+  // translation; after restore() the previous translation applies again.
   // Why it matters: The DisplayList holds only absolute coordinates, and
   // Save, Restore and Translate do not appear in it (specification 11.2).
   //
@@ -41,33 +41,33 @@ TEST(CanvasTest, TranslationIsAppliedAndRestored) {
   Canvas canvas({0, 0, 100, 100});
 
   // When
-  canvas.Save();
-  canvas.Translate(10, 20);
-  canvas.FillRect({0, 0, 5, 5}, Paint{});
-  canvas.Save();
-  canvas.Translate(1, 1);
-  canvas.FillRect({0, 0, 5, 5}, Paint{});
-  canvas.Restore();
-  canvas.FillRect({0, 0, 5, 5}, Paint{});
-  canvas.Restore();
-  canvas.FillRect({0, 0, 5, 5}, Paint{});
-  const DisplayListRef list = canvas.Finish();
+  canvas.save();
+  canvas.translate(10, 20);
+  canvas.fill_rect({0, 0, 5, 5}, Paint{});
+  canvas.save();
+  canvas.translate(1, 1);
+  canvas.fill_rect({0, 0, 5, 5}, Paint{});
+  canvas.restore();
+  canvas.fill_rect({0, 0, 5, 5}, Paint{});
+  canvas.restore();
+  canvas.fill_rect({0, 0, 5, 5}, Paint{});
+  const DisplayListRef list = canvas.finish();
 
   // Then
   const std::vector<Op> ops = Operations(*list);
   ASSERT_EQ(ops.size(), 4u);
-  EXPECT_EQ(ops[0].As<RectRecord>().rect, (Rect{10, 20, 15, 25}));
-  EXPECT_EQ(ops[1].As<RectRecord>().rect, (Rect{11, 21, 16, 26}));
-  EXPECT_EQ(ops[2].As<RectRecord>().rect, (Rect{10, 20, 15, 25}));
-  EXPECT_EQ(ops[3].As<RectRecord>().rect, (Rect{0, 0, 5, 5}));
-  EXPECT_EQ(list->Bounds(), (Rect{0, 0, 100, 100}));
+  EXPECT_EQ(ops[0].as<RectRecord>().rect, (Rect{10, 20, 15, 25}));
+  EXPECT_EQ(ops[1].as<RectRecord>().rect, (Rect{11, 21, 16, 26}));
+  EXPECT_EQ(ops[2].as<RectRecord>().rect, (Rect{10, 20, 15, 25}));
+  EXPECT_EQ(ops[3].as<RectRecord>().rect, (Rect{0, 0, 5, 5}));
+  EXPECT_EQ(list->bounds(), (Rect{0, 0, 100, 100}));
 }
 
 TEST(CanvasTest, ClipIsRoundedAfterTranslation) {
-  // What is tested: ClipRect() with fractional edges under a fractional
-  // translation, and ClipOutRect() inside it.
+  // What is tested: clip_rect() with fractional edges under a fractional
+  // translation, and clip_out_rect() inside it.
   // Success criteria: The edges are translated first and then rounded with
-  // floor(v + 0.5): 0.3 + 0.2 = 0.5 becomes 1; ClipOutRect() cuts a hole.
+  // floor(v + 0.5): 0.3 + 0.2 = 0.5 becomes 1; clip_out_rect() cuts a hole.
   // Why it matters: This is the clip rule of specification 7; rounding
   // before the translation would shift clips by a pixel.
   //
@@ -75,11 +75,11 @@ TEST(CanvasTest, ClipIsRoundedAfterTranslation) {
   Canvas canvas({0, 0, 100, 100});
 
   // When
-  canvas.Translate(0.2f, 0);
-  canvas.ClipRect({0.3f, 0, 40.2f, 40});
-  canvas.ClipOutRect({9.8f, 10, 19.8f, 20});
-  canvas.FillRect({0, 0, 100, 100}, Paint{});
-  const DisplayListRef list = canvas.Finish();
+  canvas.translate(0.2f, 0);
+  canvas.clip_rect({0.3f, 0, 40.2f, 40});
+  canvas.clip_out_rect({9.8f, 10, 19.8f, 20});
+  canvas.fill_rect({0, 0, 100, 100}, Paint{});
+  const DisplayListRef list = canvas.finish();
 
   // Then
   const std::vector<Op> ops = Operations(*list);
@@ -92,9 +92,9 @@ TEST(CanvasTest, ClipIsRoundedAfterTranslation) {
 
 TEST(CanvasTest, ClipsAreSharedUntilTheyChange) {
   // What is tested: Several operations under the same clip, then under a
-  // narrower clip, then after Restore() under the first clip again.
+  // narrower clip, then after restore() under the first clip again.
   // Success criteria: Consecutive operations under one clip share a clip
-  // entry; a change gives a new entry; Restore() brings back the old area.
+  // entry; a change gives a new entry; restore() brings back the old area.
   // Why it matters: Specification 11.2 shares clip entries between
   // consecutive operations; Save and Restore must restore the clip.
   //
@@ -102,29 +102,29 @@ TEST(CanvasTest, ClipsAreSharedUntilTheyChange) {
   Canvas canvas({0, 0, 100, 100});
 
   // When
-  canvas.FillRect({0, 0, 10, 10}, Paint{});
-  canvas.FillRect({10, 10, 20, 20}, Paint{});
-  canvas.Save();
-  canvas.ClipRect({0, 0, 50, 50});
-  canvas.FillRect({0, 0, 10, 10}, Paint{});
-  canvas.Restore();
-  canvas.FillRect({0, 0, 10, 10}, Paint{});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  canvas.fill_rect({10, 10, 20, 20}, Paint{});
+  canvas.save();
+  canvas.clip_rect({0, 0, 50, 50});
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  canvas.restore();
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  const DisplayListRef list = canvas.finish();
 
   // Then
   const std::vector<Op> ops = Operations(*list);
   ASSERT_EQ(ops.size(), 4u);
-  EXPECT_EQ(ops[0].ClipIndex(), ops[1].ClipIndex());
-  EXPECT_NE(ops[1].ClipIndex(), ops[2].ClipIndex());
+  EXPECT_EQ(ops[0].clip_index(), ops[1].clip_index());
+  EXPECT_NE(ops[1].clip_index(), ops[2].clip_index());
   EXPECT_EQ(ClipOf(*list, ops[2]), (std::vector<IntRect>{{0, 0, 50, 50}}));
   EXPECT_EQ(ClipOf(*list, ops[3]), (std::vector<IntRect>{{0, 0, 100, 100}}));
 }
 
 TEST(CanvasTest, EmptyClipDropsDrawingUntilRestore) {
-  // What is tested: Drawing after ClipRect() with a rectangle outside the
-  // bounds, then after Restore().
+  // What is tested: Drawing after clip_rect() with a rectangle outside the
+  // bounds, then after restore().
   // Success criteria: Nothing is recorded under the empty clip, and it does
-  // not count as discarded; after Restore() drawing is recorded again.
+  // not count as discarded; after restore() drawing is recorded again.
   // Why it matters: Specification 7: with an empty clip region the frontend
   // drops all drawing operations until the matching Restore.
   //
@@ -132,17 +132,17 @@ TEST(CanvasTest, EmptyClipDropsDrawingUntilRestore) {
   Canvas canvas({0, 0, 100, 100});
 
   // When
-  canvas.Save();
-  canvas.ClipRect({200, 200, 300, 300});
-  canvas.FillRect({0, 0, 10, 10}, Paint{});
-  canvas.DrawImage(1, {0, 0, 1, 1}, {0, 0, 1, 1});
-  canvas.Restore();
-  canvas.FillRect({0, 0, 10, 10}, Paint{});
-  const DisplayListRef list = canvas.Finish();
+  canvas.save();
+  canvas.clip_rect({200, 200, 300, 300});
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, 1, 1});
+  canvas.restore();
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  const DisplayListRef list = canvas.finish();
 
   // Then
-  EXPECT_EQ(list->OpCount(), 1u);
-  EXPECT_EQ(canvas.DiscardedOperations(), 0u);
+  EXPECT_EQ(list->op_count(), 1u);
+  EXPECT_EQ(canvas.discarded_operations(), 0u);
 }
 
 TEST(CanvasTest, InvalidInputIsDropped) {
@@ -154,7 +154,7 @@ TEST(CanvasTest, InvalidInputIsDropped) {
   // and the Canvas keeps working.
   // Why it matters: Specification 6.2 drops invalid operations
   // deterministically, independent of the backend; the list must stay what
-  // DisplayList::Deserialize() accepts.
+  // DisplayList::deserialize() accepts.
   //
   // Given
   Canvas canvas({0, 0, 100, 100});
@@ -164,30 +164,30 @@ TEST(CanvasTest, InvalidInputIsDropped) {
   const std::array<std::uint32_t, 1> glyph = {1};
 
   // When
-  canvas.FillRect({0, 0, kNan, 1}, Paint{});
-  canvas.FillRect({0, 0, 1, 1}, bad);
-  canvas.FillRRect({{0, 0, 10, 10}, {kNan, 0, 0, 0}}, Paint{});
-  canvas.FillRing({{0, 0, 10, 10}, {}}, {{1, 1, kNan, 9}, {}}, Paint{});
-  canvas.FillEllipse({0, 0, 10, 10}, Paint{.strokeWidth = -1});
-  canvas.FillConvexPolygon(two, Paint{});
-  canvas.StrokeRect({kNan, 0, 1, 1}, Paint{});
-  canvas.StrokeRRect({{0, 0, 10, 10}, {}}, bad);
-  canvas.StrokePolyline(one, false, Paint{});
-  canvas.StrokeArc({0, 0, 10, 10}, kNan, 90, Paint{});
-  canvas.DrawLines({}, 1, Paint::Cap::Butt);
-  canvas.DrawImage(0, {0, 0, 1, 1}, {0, 0, 1, 1});
-  canvas.DrawImage(1, {0, 0, 1, 1}, {0, 0, 1, 1}, 1.5f);
-  canvas.DrawGlyphRun({1, 12, {}, {}, {}, {}}, {0, 0}, Paint{});
-  canvas.DrawGlyphRun({1, 12, glyph, {}, {}, {}}, {0, 0}, Paint{});
-  canvas.DrawList(nullptr, {0, 0});
-  canvas.Translate(kNan, 0);
-  canvas.FillRect({0, 0, 1, 1}, Paint{});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({0, 0, kNan, 1}, Paint{});
+  canvas.fill_rect({0, 0, 1, 1}, bad);
+  canvas.fill_rrect({{0, 0, 10, 10}, {kNan, 0, 0, 0}}, Paint{});
+  canvas.fill_ring({{0, 0, 10, 10}, {}}, {{1, 1, kNan, 9}, {}}, Paint{});
+  canvas.fill_ellipse({0, 0, 10, 10}, Paint{.stroke_width = -1});
+  canvas.fill_convex_polygon(two, Paint{});
+  canvas.stroke_rect({kNan, 0, 1, 1}, Paint{});
+  canvas.stroke_rrect({{0, 0, 10, 10}, {}}, bad);
+  canvas.stroke_polyline(one, false, Paint{});
+  canvas.stroke_arc({0, 0, 10, 10}, kNan, 90, Paint{});
+  canvas.draw_lines({}, 1, Paint::Cap::butt);
+  canvas.draw_image(0, {0, 0, 1, 1}, {0, 0, 1, 1});
+  canvas.draw_image(1, {0, 0, 1, 1}, {0, 0, 1, 1}, 1.5f);
+  canvas.draw_glyph_run({1, 12, {}, {}, {}, {}}, {0, 0}, Paint{});
+  canvas.draw_glyph_run({1, 12, glyph, {}, {}, {}}, {0, 0}, Paint{});
+  canvas.draw_list(nullptr, {0, 0});
+  canvas.translate(kNan, 0);
+  canvas.fill_rect({0, 0, 1, 1}, Paint{});
+  const DisplayListRef list = canvas.finish();
 
   // Then
-  EXPECT_EQ(canvas.DiscardedOperations(), 17u);
-  ASSERT_EQ(list->OpCount(), 1u);
-  EXPECT_EQ(Operations(*list)[0].As<RectRecord>().rect, (Rect{0, 0, 1, 1}));
+  EXPECT_EQ(canvas.discarded_operations(), 17u);
+  ASSERT_EQ(list->op_count(), 1u);
+  EXPECT_EQ(Operations(*list)[0].as<RectRecord>().rect, (Rect{0, 0, 1, 1}));
 }
 
 TEST(CanvasTest, EmptyRectanglesHaveNoEffect) {
@@ -201,22 +201,22 @@ TEST(CanvasTest, EmptyRectanglesHaveNoEffect) {
   Canvas canvas({0, 0, 100, 100});
 
   // When
-  canvas.FillRect({5, 5, 5, 10}, Paint{});
-  canvas.FillRRect({{5, 5, 1, 1}, Radii::Uniform(2)}, Paint{});
-  canvas.FillEllipse({0, 0, 0, 0}, Paint{});
-  canvas.StrokeRect({3, 3, 3, 3}, Paint{});
-  canvas.StrokeArc({0, 0, 10, 0}, 0, 90, Paint{});
-  canvas.DrawImage(1, {0, 0, 1, 1}, {4, 4, 4, 9});
-  const DisplayListRef list = canvas.Finish();
+  canvas.fill_rect({5, 5, 5, 10}, Paint{});
+  canvas.fill_rrect({{5, 5, 1, 1}, Radii::uniform(2)}, Paint{});
+  canvas.fill_ellipse({0, 0, 0, 0}, Paint{});
+  canvas.stroke_rect({3, 3, 3, 3}, Paint{});
+  canvas.stroke_arc({0, 0, 10, 0}, 0, 90, Paint{});
+  canvas.draw_image(1, {0, 0, 1, 1}, {4, 4, 4, 9});
+  const DisplayListRef list = canvas.finish();
 
   // Then
-  EXPECT_EQ(list->OpCount(), 0u);
-  EXPECT_EQ(canvas.DiscardedOperations(), 0u);
+  EXPECT_EQ(list->op_count(), 0u);
+  EXPECT_EQ(canvas.discarded_operations(), 0u);
 }
 
 TEST(CanvasTest, GradientsAndRadiiAreRecordedReadyToDraw) {
-  // What is tested: FillRect() with a gradient under a translation, and
-  // FillRRect() with oversized radii.
+  // What is tested: fill_rect() with a gradient under a translation, and
+  // fill_rrect() with oversized radii.
   // Success criteria: The gradient points are translated like the
   // rectangle; the radii are recorded normalized.
   // Why it matters: Gradient points are given in Canvas coordinates before
@@ -227,30 +227,30 @@ TEST(CanvasTest, GradientsAndRadiiAreRecordedReadyToDraw) {
   Canvas canvas({0, 0, 100, 100});
   const std::array<GradientStop, 2> stops = {{{0, kRed}, {1, {0, 0, 1, 1}}}};
   const Paint gradient = {.gradient =
-                              *LinearGradient::Create({0, 0}, {0, 10}, stops)};
+                              *LinearGradient::create({0, 0}, {0, 10}, stops)};
 
   // When
-  canvas.Translate(5, 7);
-  canvas.FillRect({0, 0, 10, 10}, gradient);
-  canvas.FillRRect({{0, 0, 40, 10}, Radii::Uniform(20)}, Paint{});
-  const DisplayListRef list = canvas.Finish();
+  canvas.translate(5, 7);
+  canvas.fill_rect({0, 0, 10, 10}, gradient);
+  canvas.fill_rrect({{0, 0, 40, 10}, Radii::uniform(20)}, Paint{});
+  const DisplayListRef list = canvas.finish();
 
   // Then
   const std::vector<Op> ops = Operations(*list);
   ASSERT_EQ(ops.size(), 2u);
-  const Paint recorded = ops[0].As<RectRecord>().paint.ToPaint();
+  const Paint recorded = ops[0].as<RectRecord>().paint.to_paint();
   ASSERT_TRUE(recorded.gradient.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
   // above
   EXPECT_EQ(recorded.gradient->p0, (Point{5, 7}));
   EXPECT_EQ(recorded.gradient->p1, (Point{5, 17}));
   // NOLINTEND(bugprone-unchecked-optional-access)
-  EXPECT_EQ(ops[1].As<RRectRecord>().rrect.radii, Radii::Uniform(5));
+  EXPECT_EQ(ops[1].as<RRectRecord>().rrect.radii, Radii::uniform(5));
 }
 
 TEST(CanvasTest, GlyphRunsAreCopied) {
-  // What is tested: DrawGlyphRun() with text and clusters, a change of the
-  // caller's arrays afterwards, and SetRecordGlyphText(false).
+  // What is tested: draw_glyph_run() with text and clusters, a change of the
+  // caller's arrays afterwards, and set_record_glyph_text(false).
   // Success criteria: The list keeps the glyphs as they were when drawn;
   // with text recording off, text and clusters are left out; the origin is
   // translated and the paint's color is used.
@@ -265,35 +265,35 @@ TEST(CanvasTest, GlyphRunsAreCopied) {
   const GlyphRun run = {4, 11, glyphs, positions, u8"ab", clusters};
 
   // When
-  canvas.Translate(1, 2);
-  canvas.DrawGlyphRun(run, {10, 20}, Paint{.color = kRed});
+  canvas.translate(1, 2);
+  canvas.draw_glyph_run(run, {10, 20}, Paint{.color = kRed});
   glyphs[0] = 99;
-  canvas.SetRecordGlyphText(false);
-  canvas.DrawGlyphRun(run, {10, 20}, Paint{.color = kRed});
-  const DisplayListRef list = canvas.Finish();
+  canvas.set_record_glyph_text(false);
+  canvas.draw_glyph_run(run, {10, 20}, Paint{.color = kRed});
+  const DisplayListRef list = canvas.finish();
 
   // Then
   const std::vector<Op> ops = Operations(*list);
   ASSERT_EQ(ops.size(), 2u);
-  EXPECT_EQ(ops[0].Glyphs()[0], 10u);
-  EXPECT_EQ(ops[0].Clusters().size(), 2u);
-  EXPECT_EQ(ops[0].As<GlyphRunRecord>().origin, (Point{11, 22}));
-  EXPECT_EQ(ops[0].As<GlyphRunRecord>().color, kRed);
-  EXPECT_EQ(ops[1].Glyphs()[0], 99u);
-  EXPECT_TRUE(ops[1].Text().empty());
-  EXPECT_TRUE(ops[1].Clusters().empty());
-  EXPECT_EQ(list->Fonts().size(), 1u);
+  EXPECT_EQ(ops[0].glyphs()[0], 10u);
+  EXPECT_EQ(ops[0].clusters().size(), 2u);
+  EXPECT_EQ(ops[0].as<GlyphRunRecord>().origin, (Point{11, 22}));
+  EXPECT_EQ(ops[0].as<GlyphRunRecord>().color, kRed);
+  EXPECT_EQ(ops[1].glyphs()[0], 99u);
+  EXPECT_TRUE(ops[1].text().empty());
+  EXPECT_TRUE(ops[1].clusters().empty());
+  EXPECT_EQ(list->fonts().size(), 1u);
 }
 
 TEST(CanvasTest, TextTurnsAroundItsPivot) {
-  // What is tested: After Translate(1, 2), a glyph run at (30, 20) drawn
+  // What is tested: After translate(1, 2), a glyph run at (30, 20) drawn
   // with each quarter turn around (20, 20), a rectangle while turned; the
-  // turn after Save(), Restore() and an invalid pivot.
+  // turn after save(), restore() and an invalid pivot.
   // Success criteria: The runs' origins turn around the translated pivot
   // (21, 22): upright (31, 22), clockwise (21, 32), half (11, 22),
   // counterclockwise (21, 12), each with its QuarterTurn in the flags.
-  // The rectangle is not turned. Restore() brings back the turn from
-  // before Save(); a pivot that is not finite is dropped and keeps the
+  // The rectangle is not turned. restore() brings back the turn from
+  // before save(); a pivot that is not finite is dropped and keeps the
   // turn; a run whose turned origin would be beyond float is dropped.
   // Why it matters: Haiku turned the labels of side tabs with
   // SetTransform(); NewGUI turns glyph runs alone (specification 16).
@@ -304,28 +304,28 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
   const std::array<Point, 1> position = {Point{0, 0}};
   const GlyphRun run = {1, 12, glyph, position, {}, {}};
   const auto draw = [&] {
-    canvas.DrawGlyphRun(run, {30, 20}, Paint{.color = kRed});
+    canvas.draw_glyph_run(run, {30, 20}, Paint{.color = kRed});
   };
 
   // When
-  canvas.Translate(1, 2);
+  canvas.translate(1, 2);
   for (const QuarterTurn turn :
-       {QuarterTurn::None, QuarterTurn::Clockwise, QuarterTurn::Half,
-        QuarterTurn::Counterclockwise}) {
-    canvas.SetTextTurn(turn, {20, 20});
+       {QuarterTurn::none, QuarterTurn::clockwise, QuarterTurn::half,
+        QuarterTurn::counterclockwise}) {
+    canvas.set_text_turn(turn, {20, 20});
     draw();
   }
-  canvas.FillRect({0, 0, 5, 5}, Paint{.color = kRed});
-  canvas.Save();
-  canvas.SetTextTurn(QuarterTurn::None, {0, 0});
-  canvas.Restore();
+  canvas.fill_rect({0, 0, 5, 5}, Paint{.color = kRed});
+  canvas.save();
+  canvas.set_text_turn(QuarterTurn::none, {0, 0});
+  canvas.restore();
   draw();
-  canvas.SetTextTurn(QuarterTurn::Half,
-                     {std::numeric_limits<float>::infinity(), 0});
+  canvas.set_text_turn(QuarterTurn::half,
+                       {std::numeric_limits<float>::infinity(), 0});
   draw();
-  canvas.SetTextTurn(QuarterTurn::Clockwise, {-3e38f, 0});
-  canvas.DrawGlyphRun(run, {3e38f, 0}, Paint{.color = kRed});
-  const DisplayListRef list = canvas.Finish();
+  canvas.set_text_turn(QuarterTurn::clockwise, {-3e38f, 0});
+  canvas.draw_glyph_run(run, {3e38f, 0}, Paint{.color = kRed});
+  const DisplayListRef list = canvas.finish();
 
   // Then
   const std::vector<Op> ops = Operations(*list);
@@ -333,55 +333,55 @@ TEST(CanvasTest, TextTurnsAroundItsPivot) {
   const std::array<Point, 4> origins = {Point{31, 22}, Point{21, 32},
                                         Point{11, 22}, Point{21, 12}};
   for (std::size_t i = 0; i < 4; i++) {
-    EXPECT_EQ(ops[i].As<GlyphRunRecord>().origin, origins[i]) << i;
-    EXPECT_EQ(ops[i].Turn(), static_cast<QuarterTurn>(i)) << i;
-    EXPECT_EQ(ops[i].Flags(), i);
+    EXPECT_EQ(ops[i].as<GlyphRunRecord>().origin, origins[i]) << i;
+    EXPECT_EQ(ops[i].turn(), static_cast<QuarterTurn>(i)) << i;
+    EXPECT_EQ(ops[i].flags(), i);
   }
-  EXPECT_EQ(ops[4].As<RectRecord>().rect, (Rect{1, 2, 6, 7}));
-  EXPECT_EQ(ops[4].Flags(), 0u);
-  EXPECT_EQ(ops[5].Turn(), QuarterTurn::Counterclockwise);
-  EXPECT_EQ(ops[5].As<GlyphRunRecord>().origin, (Point{21, 12}));
-  EXPECT_EQ(ops[6].Turn(), QuarterTurn::Counterclockwise);
+  EXPECT_EQ(ops[4].as<RectRecord>().rect, (Rect{1, 2, 6, 7}));
+  EXPECT_EQ(ops[4].flags(), 0u);
+  EXPECT_EQ(ops[5].turn(), QuarterTurn::counterclockwise);
+  EXPECT_EQ(ops[5].as<GlyphRunRecord>().origin, (Point{21, 12}));
+  EXPECT_EQ(ops[6].turn(), QuarterTurn::counterclockwise);
 }
 
 TEST(CanvasTest, NestedListsAndFinish) {
-  // What is tested: DrawList() of a finished child list under a
-  // translation, Finish() with an open Save(), and the Canvas after
-  // Finish().
+  // What is tested: draw_list() of a finished child list under a
+  // translation, finish() with an open save(), and the Canvas after
+  // finish().
   // Success criteria: The child is referenced with the translated offset;
-  // Finish() succeeds despite the open Save(); afterwards nothing is
-  // recorded and a second Finish() returns nullptr.
-  // Why it matters: Windows compose the lists of their views with DrawList
-  // (specification 11.4); Finish() closes open Saves implicitly (6.1).
+  // finish() succeeds despite the open save(); afterwards nothing is
+  // recorded and a second finish() returns nullptr.
+  // Why it matters: Windows compose the lists of their views with draw_list
+  // (specification 11.4); finish() closes open Saves implicitly (6.1).
   //
   // Given
   Canvas childCanvas({0, 0, 10, 10});
-  childCanvas.FillRect({0, 0, 10, 10}, Paint{});
-  const DisplayListRef child = childCanvas.Finish();
+  childCanvas.fill_rect({0, 0, 10, 10}, Paint{});
+  const DisplayListRef child = childCanvas.finish();
   Canvas canvas({0, 0, 100, 100});
 
   // When
-  canvas.Save();
-  canvas.Translate(30, 40);
-  canvas.DrawList(child, {5, 5});
-  const DisplayListRef list = canvas.Finish();
-  canvas.FillRect({0, 0, 1, 1}, Paint{});
+  canvas.save();
+  canvas.translate(30, 40);
+  canvas.draw_list(child, {5, 5});
+  const DisplayListRef list = canvas.finish();
+  canvas.fill_rect({0, 0, 1, 1}, Paint{});
 
   // Then
   ASSERT_NE(list, nullptr);
-  ASSERT_EQ(list->Children().size(), 1u);
-  EXPECT_EQ(list->Children()[0], child);
-  EXPECT_EQ(Operations(*list)[0].As<ListRecord>().offset, (Point{35, 45}));
-  EXPECT_EQ(canvas.Finish(), nullptr);
-  EXPECT_EQ(list->OpCount(), 1u);
+  ASSERT_EQ(list->children().size(), 1u);
+  EXPECT_EQ(list->children()[0], child);
+  EXPECT_EQ(Operations(*list)[0].as<ListRecord>().offset, (Point{35, 45}));
+  EXPECT_EQ(canvas.finish(), nullptr);
+  EXPECT_EQ(list->op_count(), 1u);
 }
 
 TEST(CanvasTest, RecordedListsDeserialize) {
   // What is tested: A list recorded with one operation of every kind,
   // serialized and deserialized.
-  // Success criteria: Deserialize() accepts it and gives the same bytes
+  // Success criteria: deserialize() accepts it and gives the same bytes
   // back.
-  // Why it matters: The Canvas and DisplayList::Deserialize() must agree on
+  // Why it matters: The Canvas and DisplayList::deserialize() must agree on
   // what is valid; the fuzz target Canvas checks the same for arbitrary
   // calls.
   //
@@ -392,33 +392,33 @@ TEST(CanvasTest, RecordedListsDeserialize) {
   const std::array<std::uint32_t, 1> glyph = {1};
   const std::array<Point, 1> position = {{{0, 0}}};
   Canvas childCanvas({0, 0, 5, 5});
-  const DisplayListRef child = childCanvas.Finish();
+  const DisplayListRef child = childCanvas.finish();
 
   // When
-  canvas.FillRect({0, 0, 10, 10}, Paint{});
-  canvas.FillRRect({{0, 0, 10, 10}, Radii::Uniform(3)}, Paint{});
-  canvas.FillRing({{0, 0, 10, 10}, {}}, {{1, 1, 9, 9}, {}}, Paint{});
-  canvas.FillEllipse({0, 0, 10, 10}, Paint{});
-  canvas.FillConvexPolygon(triangle, Paint{});
-  canvas.StrokeRect({0, 0, 10, 10}, Paint{});
-  canvas.StrokeRRect({{0, 0, 10, 10}, Radii::Uniform(3)}, Paint{});
-  canvas.StrokePolyline(triangle, false, Paint{});
-  canvas.StrokeArc({0, 0, 10, 10}, 0, 180, Paint{});
-  canvas.DrawLines(lines, 1, Paint::Cap::Butt);
-  canvas.DrawImage(3, {0, 0, 4, 4}, {0, 0, 8, 8}, 0.25f);
-  canvas.DrawGlyphRun({1, 12, glyph, position, {}, {}}, {0, 0}, Paint{});
-  canvas.DrawList(child, {0, 0});
-  const std::vector<std::byte> bytes = canvas.Finish()->Serialize();
+  canvas.fill_rect({0, 0, 10, 10}, Paint{});
+  canvas.fill_rrect({{0, 0, 10, 10}, Radii::uniform(3)}, Paint{});
+  canvas.fill_ring({{0, 0, 10, 10}, {}}, {{1, 1, 9, 9}, {}}, Paint{});
+  canvas.fill_ellipse({0, 0, 10, 10}, Paint{});
+  canvas.fill_convex_polygon(triangle, Paint{});
+  canvas.stroke_rect({0, 0, 10, 10}, Paint{});
+  canvas.stroke_rrect({{0, 0, 10, 10}, Radii::uniform(3)}, Paint{});
+  canvas.stroke_polyline(triangle, false, Paint{});
+  canvas.stroke_arc({0, 0, 10, 10}, 0, 180, Paint{});
+  canvas.draw_lines(lines, 1, Paint::Cap::butt);
+  canvas.draw_image(3, {0, 0, 4, 4}, {0, 0, 8, 8}, 0.25f);
+  canvas.draw_glyph_run({1, 12, glyph, position, {}, {}}, {0, 0}, Paint{});
+  canvas.draw_list(child, {0, 0});
+  const std::vector<std::byte> bytes = canvas.finish()->serialize();
 
   // Then
-  const auto restored = DisplayList::Deserialize(bytes);
+  const auto restored = DisplayList::deserialize(bytes);
   ASSERT_TRUE(restored.has_value()) << restored.error().message;
-  EXPECT_EQ((*restored)->OpCount(), 13u);
-  EXPECT_EQ((*restored)->Serialize(), bytes);
+  EXPECT_EQ((*restored)->op_count(), 13u);
+  EXPECT_EQ((*restored)->serialize(), bytes);
 }
 
 TEST(CanvasTest, RestoreWithoutSaveIsAProgrammingError) {
-  // What is tested: Restore() without a matching Save().
+  // What is tested: restore() without a matching save().
   // Success criteria: Debug builds stop with an assertion; release builds
   // ignore the call and keep recording.
   // Why it matters: Specification 6.1 treats it as a programming error;
@@ -428,9 +428,9 @@ TEST(CanvasTest, RestoreWithoutSaveIsAProgrammingError) {
   Canvas canvas({0, 0, 10, 10});
 
   // When / Then
-  EXPECT_DEBUG_DEATH(canvas.Restore(), "without a matching Save");
-  canvas.FillRect({0, 0, 1, 1}, Paint{});
-  EXPECT_EQ(canvas.Finish()->OpCount(), 1u);
+  EXPECT_DEBUG_DEATH(canvas.restore(), "without a matching Save");
+  canvas.fill_rect({0, 0, 1, 1}, Paint{});
+  EXPECT_EQ(canvas.finish()->op_count(), 1u);
 }
 
 }  // namespace

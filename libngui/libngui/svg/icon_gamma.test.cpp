@@ -105,17 +105,17 @@ TEST(IconGammaTest, IconsBlendInLinearLight) {
     return std::span<const std::uint8_t>(
         reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
   };
-  BBitmap half({0, 0, 8, 1}, BColorSpace::RGBA32);
-  BBitmap gradient({0, 0, 8, 1}, BColorSpace::RGBA32);
+  gfx::Bitmap half({0, 0, 8, 1}, gfx::ColorSpace::rgba32);
+  gfx::Bitmap gradient({0, 0, 8, 1}, gfx::ColorSpace::rgba32);
 
   // When
-  ASSERT_TRUE(renderer.Render(bytes(half_black_svg), half).has_value());
-  ASSERT_TRUE(renderer.Render(bytes(gradient_svg), gradient).has_value());
+  ASSERT_TRUE(renderer.render(bytes(half_black_svg), half).has_value());
+  ASSERT_TRUE(renderer.render(bytes(gradient_svg), gradient).has_value());
 
   // Then
-  const std::span<const std::uint8_t> half_bits = std::as_const(half).Bits();
+  const std::span<const std::uint8_t> half_bits = std::as_const(half).bits();
   const std::span<const std::uint8_t> gradient_bits =
-      std::as_const(gradient).Bits();
+      std::as_const(gradient).bits();
   EXPECT_NEAR(half_bits[0], 186, 1);
   EXPECT_EQ(half_bits[3], 255);
   EXPECT_GT(gradient_bits[static_cast<std::size_t>(4 * 4)], 150);

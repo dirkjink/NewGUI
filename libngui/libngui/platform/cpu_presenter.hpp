@@ -20,7 +20,8 @@ struct PixelTarget {
   std::int32_t width = 0;  /*!< Width in device pixels. */
   std::int32_t height = 0; /*!< Height in device pixels. */
   std::size_t stride = 0;  /*!< Bytes per row. */
-  gfx::PixelFormat format = gfx::PixelFormat::Bgra8Premul;
+  gfx::extension::PixelFormat format =
+      gfx::extension::PixelFormat::bgra8_premul;
   /*!< Byte order; the alpha byte is
        written as it is. */
   std::span<std::byte> bytes; /*!< The pixels. */
@@ -31,7 +32,7 @@ struct PixelTarget {
     swapping red and blue if the byte orders differ. Returns the number of
     pixels copied; 0 if a buffer is smaller than its size and stride say. */
 NGUI_EXPORT
-std::int64_t copy_pixels(const gfx::CpuPixels& source,
+std::int64_t copy_pixels(const gfx::extension::CpuPixels& source,
                          const PixelTarget& target,
                          std::span<const gfx::IntRect> regions);
 

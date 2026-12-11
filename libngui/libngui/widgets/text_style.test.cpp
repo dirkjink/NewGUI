@@ -25,8 +25,8 @@ namespace {
 
 using namespace ngui;
 
-constexpr gfx::Color kRed = gfx::Color::FromRgba8(255, 0, 0);
-constexpr gfx::Color kBlue = gfx::Color::FromRgba8(0, 0, 255);
+constexpr gfx::Color kRed = gfx::Color::from_rgba8(255, 0, 0);
+constexpr gfx::Color kBlue = gfx::Color::from_rgba8(0, 0, 255);
 
 // Family and style of \a font, as "family/style".
 std::string Name(const text::Font& font) {
@@ -344,7 +344,7 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   text::Font bold = text::Font::bold();
   bold.set_size(18);
   const BTextRunArray runs = {{0, text::Font::plain(), kRed},
-                              {5, bold, gfx::Color::FromRgba8(10, 20, 30)}};
+                              {5, bold, gfx::Color::from_rgba8(10, 20, 30)}};
 
   // When
   const std::vector<std::byte> flattened = BTextView::FlattenRunArray(runs);

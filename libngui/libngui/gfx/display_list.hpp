@@ -26,6 +26,10 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
 
+namespace ngui::gfx::details {
+class DisplayListBuilder;
+}  // namespace ngui::gfx::details
+
 namespace ngui::gfx {
 
 class DisplayList;
@@ -37,37 +41,37 @@ using DisplayListRef = std::shared_ptr<const DisplayList>;
     extended profile (specification 16). The values are part of the binary
     format and never change. */
 enum class OpCode : std::uint16_t {
-  FillRect = 1,          /*!< RectRecord */
-  FillRRect = 2,         /*!< RRectRecord */
-  FillRing = 3,          /*!< RingRecord */
-  FillEllipse = 4,       /*!< RectRecord */
-  FillConvexPolygon = 5, /*!< PointsRecord, then the points */
-  StrokeRect = 6,        /*!< RectRecord */
-  StrokeRRect = 7,       /*!< RRectRecord */
-  StrokePolyline = 8,    /*!< PointsRecord, then the points */
-  StrokeArc = 9,         /*!< ArcRecord */
-  DrawLines = 10,        /*!< LinesRecord, then the lines */
-  DrawImage = 11,        /*!< ImageRecord */
-  DrawGlyphRun =
-      12,        /*!< GlyphRunRecord, then glyphs, positions, clusters,
-                              text;     the flags (extended profile): its
-                          QuarterTurn in bits     0 and        1, its false
-                      bold     width     in 1/16 pixels in bits 2     to 15 */
-  DrawList = 13, /*!< ListRecord */
-  FillPath =
+  fill_rect = 1,           /*!< RectRecord */
+  fill_rrect = 2,          /*!< RRectRecord */
+  fill_ring = 3,           /*!< RingRecord */
+  fill_ellipse = 4,        /*!< RectRecord */
+  fill_convex_polygon = 5, /*!< PointsRecord, then the points */
+  stroke_rect = 6,         /*!< RectRecord */
+  stroke_rrect = 7,        /*!< RRectRecord */
+  stroke_polyline = 8,     /*!< PointsRecord, then the points */
+  stroke_arc = 9,          /*!< ArcRecord */
+  draw_lines = 10,         /*!< LinesRecord, then the lines */
+  draw_image = 11,         /*!< ImageRecord */
+  draw_glyph_run =
+      12,         /*!< GlyphRunRecord, then glyphs, positions, clusters,
+                               text;     the flags (extended profile): its
+                           QuarterTurn in bits     0 and        1, its false
+                       bold     width     in 1/16 pixels in bits 2     to 15 */
+  draw_list = 13, /*!< ListRecord */
+  fill_path =
       14, /*!< PathRecord, then the verbs and points (extended profile) */
-  StrokePath =
+  stroke_path =
       15 /*!< PathRecord, then the verbs and points (extended profile) */
 };
 
 /*! How far a glyph run is turned clockwise around its origin, in the flags
-    of DrawGlyphRun (extended profile, specification 16: the labels of side
+    of draw_glyph_run (extended profile, specification 16: the labels of side
     tabs). The values are part of the binary format. */
 enum class QuarterTurn : std::uint8_t {
-  None = 0,            /*!< Upright. */
-  Clockwise = 1,       /*!< 90 degrees: read from top to bottom. */
-  Half = 2,            /*!< 180 degrees: upside down. */
-  Counterclockwise = 3 /*!< 270 degrees: read from bottom to top. */
+  none = 0,            /*!< Upright. */
+  clockwise = 1,       /*!< 90 degrees: read from top to bottom. */
+  half = 2,            /*!< 180 degrees: upside down. */
+  counterclockwise = 3 /*!< 270 degrees: read from bottom to top. */
 };
 
 // The records are the payloads of the operations, exactly as stored and
@@ -85,65 +89,65 @@ struct GradientRecord {
 /*! A Paint as stored in a DisplayList; Paint itself has no fixed layout
     (std::optional). */
 struct NGUI_EXPORT PaintRecord {
-  Color color;              /*!< Paint::color. */
-  float strokeWidth;        /*!< Paint::strokeWidth. */
-  std::uint8_t cap;         /*!< Paint::cap. */
-  std::uint8_t join;        /*!< Paint::join. */
-  std::uint8_t antialias;   /*!< Paint::antialias, 0 or 1. */
-  std::uint8_t hasGradient; /*!< Paint::gradient is set, 0 or 1. */
-  GradientRecord gradient;  /*!< Paint::gradient; all zero if not set. */
+  Color color;               /*!< Paint::color. */
+  float stroke_width;        /*!< Paint::stroke_width. */
+  std::uint8_t cap;          /*!< Paint::cap. */
+  std::uint8_t join;         /*!< Paint::join. */
+  std::uint8_t antialias;    /*!< Paint::antialias, 0 or 1. */
+  std::uint8_t has_gradient; /*!< Paint::gradient is set, 0 or 1. */
+  GradientRecord gradient;   /*!< Paint::gradient; all zero if not set. */
 
-  static PaintRecord From(const Paint& paint);
+  static PaintRecord from(const Paint& paint);
   /*!< The record of \a paint. */
-  Paint ToPaint() const;
+  Paint to_paint() const;
   /*!< The Paint this record stands for. */
 };
 
-/*! Payload of FillRect, FillEllipse and StrokeRect. */
+/*! Payload of fill_rect, fill_ellipse and stroke_rect. */
 struct RectRecord {
-  Rect rect;         /*!< The rectangle (for FillEllipse: its bounds). */
+  Rect rect;         /*!< The rectangle (for fill_ellipse: its bounds). */
   PaintRecord paint; /*!< How to fill or stroke. */
 };
 
-/*! Payload of FillRRect and StrokeRRect. */
+/*! Payload of fill_rrect and stroke_rrect. */
 struct RRectRecord {
   RRect rrect;       /*!< The rounded rectangle, as recorded. */
   PaintRecord paint; /*!< How to fill or stroke. */
 };
 
-/*! Payload of FillRing. */
+/*! Payload of fill_ring. */
 struct RingRecord {
   RRect outer;       /*!< Outer edge. */
   RRect inner;       /*!< Inner edge, inside #outer. */
   PaintRecord paint; /*!< How to fill. */
 };
 
-/*! Payload of FillConvexPolygon and StrokePolyline; the points follow. */
+/*! Payload of fill_convex_polygon and stroke_polyline; the points follow. */
 struct PointsRecord {
   PaintRecord paint;    /*!< How to fill or stroke. */
   std::uint32_t count;  /*!< Number of points that follow. */
-  std::uint32_t closed; /*!< StrokePolyline: 1 if closed; 0 otherwise. */
+  std::uint32_t closed; /*!< stroke_polyline: 1 if closed; 0 otherwise. */
 };
 
-/*! Payload of FillPath and StrokePath: then follow `verbCount` PathVerb bytes,
-    padded with zeros to a multiple of 4, and `pointCount` points. */
+/*! Payload of fill_path and stroke_path: then follow `verb_count` PathVerb
+   bytes, padded with zeros to a multiple of 4, and `point_count` points. */
 struct PathRecord {
-  PaintRecord paint;        /*!< How to fill or stroke. */
-  std::uint32_t verbCount;  /*!< Number of verbs, at least 1. */
-  std::uint32_t pointCount; /*!< Number of points the verbs need. */
-  std::uint8_t fillRule;    /*!< FillPath: a FillRule; StrokePath: 0. */
-  std::uint8_t reserved[3]; /*!< Zero. */
+  PaintRecord paint;         /*!< How to fill or stroke. */
+  std::uint32_t verb_count;  /*!< Number of verbs, at least 1. */
+  std::uint32_t point_count; /*!< Number of points the verbs need. */
+  std::uint8_t fill_rule;    /*!< fill_path: a FillRule; stroke_path: 0. */
+  std::uint8_t reserved[3];  /*!< Zero. */
 };
 
-/*! Payload of StrokeArc. */
+/*! Payload of stroke_arc. */
 struct ArcRecord {
   Rect oval;         /*!< Bounds of the ellipse. */
-  float startDeg;    /*!< Start angle, 0° at 3 o'clock, clockwise. */
-  float sweepDeg;    /*!< Sweep angle, clockwise if positive. */
+  float start_deg;   /*!< Start angle, 0° at 3 o'clock, clockwise. */
+  float sweep_deg;   /*!< Sweep angle, clockwise if positive. */
   PaintRecord paint; /*!< How to stroke. */
 };
 
-/*! Payload of DrawLines; the lines follow. */
+/*! Payload of draw_lines; the lines follow. */
 struct LinesRecord {
   float width;              /*!< Line width. */
   std::uint8_t cap;         /*!< Paint::Cap of all lines. */
@@ -151,84 +155,84 @@ struct LinesRecord {
   std::uint32_t count;      /*!< Number of lines that follow. */
 };
 
-/*! Payload of DrawImage. */
+/*! Payload of draw_image. */
 struct ImageRecord {
-  ImageHandle image; /*!< The image; listed in DisplayList::Images(). */
+  ImageHandle image; /*!< The image; listed in DisplayList::images(). */
   float alpha;       /*!< Multiplied into the image, `[0, 1]`. */
   Rect src;          /*!< Part of the image, in image pixels. */
   Rect dst;          /*!< Where to draw it. */
 };
 
-/*! Payload of DrawGlyphRun; then follow `glyphCount` glyph indices,
-    `glyphCount` positions, `clusterCount` cluster offsets and `textBytes`
+/*! Payload of draw_glyph_run; then follow `glyph_count` glyph indices,
+    `glyph_count` positions, `cluster_count` cluster offsets and `text_bytes`
     bytes of UTF-8 text, padded with zeros to a multiple of 4. */
 struct GlyphRunRecord {
-  FontId font;                /*!< GlyphRun::font; listed in Fonts(). */
-  float sizePx;               /*!< GlyphRun::sizePx. */
-  Point origin;               /*!< Where the run starts. */
-  Color color;                /*!< Solid color (text has no gradient). */
-  std::uint32_t glyphCount;   /*!< Number of glyphs and positions. */
-  std::uint32_t clusterCount; /*!< 0 or #glyphCount. */
-  std::uint32_t textBytes;    /*!< Length of the text. */
+  FontId font;                 /*!< GlyphRun::font; listed in fonts(). */
+  float size_px;               /*!< GlyphRun::size_px. */
+  Point origin;                /*!< Where the run starts. */
+  Color color;                 /*!< Solid color (text has no gradient). */
+  std::uint32_t glyph_count;   /*!< Number of glyphs and positions. */
+  std::uint32_t cluster_count; /*!< 0 or #glyph_count. */
+  std::uint32_t text_bytes;    /*!< Length of the text. */
 };
 
-/*! Payload of DrawList. */
+/*! Payload of draw_list. */
 struct ListRecord {
-  std::uint32_t child; /*!< Index into DisplayList::Children(). */
+  std::uint32_t child; /*!< Index into DisplayList::children(). */
   Point offset;        /*!< Where the child list is placed. */
 };
 
-/*! One operation of a DisplayList, as the iterator of DisplayList::Ops()
+/*! One operation of a DisplayList, as the iterator of DisplayList::ops()
     yields it. The accessors for a record or its trailing arrays may only be
     used for the opcodes they belong to.
 */
 class NGUI_EXPORT Op {
  public:
-  OpCode Code() const;
+  OpCode code() const;
   /*!< The opcode; may be one this version does not know. */
-  std::uint16_t Flags() const;
-  /*!< For the extended profile (DrawGlyphRun: its
+  std::uint16_t flags() const;
+  /*!< For the extended profile (draw_glyph_run: its
        QuarterTurn), kept as recorded. */
-  QuarterTurn Turn() const;
-  /*!< DrawGlyphRun: how far it is turned around its
+  QuarterTurn turn() const;
+  /*!< draw_glyph_run: how far it is turned around its
        origin. */
-  float FalseBoldWidth() const;
-  /*!< DrawGlyphRun: how far its glyphs are thickened on
+  float false_bold_width() const;
+  /*!< draw_glyph_run: how far its glyphs are thickened on
        each side, in pixels (0 for none). */
-  std::uint32_t ClipIndex() const;
-  /*!< Index of the clip region, see DisplayList::Clip(). */
-  std::span<const std::byte> Payload() const;
+  std::uint32_t clip_index() const;
+  /*!< Index of the clip region, see DisplayList::clip(). */
+  std::span<const std::byte> payload() const;
   /*!< The payload: the record and what follows it. */
 
   template <typename Record>
-  const Record& As() const;
+  const Record& as() const;
   /*!< The record at the start of the payload. */
 
-  std::span<const Point> Points() const;
-  /*!< FillConvexPolygon, StrokePolyline: the points. */
-  std::span<const PathVerb> PathVerbs() const;
-  /*!< FillPath, StrokePath: the verbs. */
-  std::span<const Point> PathPoints() const;
-  /*!< FillPath, StrokePath: the points. */
-  Path ToPath() const;
-  /*!< FillPath, StrokePath: the path, with its fill rule. */
-  std::span<const Line> Lines() const;
-  /*!< DrawLines: the lines. */
-  std::span<const std::uint32_t> Glyphs() const;
-  /*!< DrawGlyphRun: the glyph indices. */
-  std::span<const Point> Positions() const;
-  /*!< DrawGlyphRun: the glyph positions. */
-  std::span<const std::uint32_t> Clusters() const;
-  /*!< DrawGlyphRun: the cluster offsets, may be empty. */
-  std::u8string_view Text() const;
-  /*!< DrawGlyphRun: the source text, may be empty. */
+  std::span<const Point> points() const;
+  /*!< fill_convex_polygon, stroke_polyline: the points. */
+  std::span<const PathVerb> path_verbs() const;
+  /*!< fill_path, stroke_path: the verbs. */
+  std::span<const Point> path_points() const;
+  /*!< fill_path, stroke_path: the points. */
+  Path to_path() const;
+  /*!< fill_path, stroke_path: the path, with its fill rule. */
+  std::span<const Line> lines() const;
+  /*!< draw_lines: the lines. */
+  std::span<const std::uint32_t> glyphs() const;
+  /*!< draw_glyph_run: the glyph indices. */
+  std::span<const Point> positions() const;
+  /*!< draw_glyph_run: the glyph positions. */
+  std::span<const std::uint32_t> clusters() const;
+  /*!< draw_glyph_run: the cluster offsets, may be empty. */
+  std::u8string_view text() const;
+  /*!< draw_glyph_run: the source text, may be empty. */
 
  private:
   friend class DisplayList;
 
   Op(const std::byte* header);
 
-  const std::byte* fHeader;
+  const std::byte* header_;
 };
 
 /*! The recorded drawing of one View (specification 11): immutable,
@@ -238,12 +242,12 @@ class NGUI_EXPORT Op {
 
     Every operation refers to a clip region of the clip table, a list of
     canonical rectangles from Region. Images and fonts are referred to by
-    handle and listed in Images() and Fonts(); nested lists (DrawList) are
-    held in Children().
+    handle and listed in images() and fonts(); nested lists (draw_list) are
+    held in children().
 
-    Created by the Canvas (Canvas::Finish()) or by Deserialize(). The binary
-    form of Serialize() is the memory layout, little endian and versioned
-    (specification 11.3); it is canonical, so `Serialize(Deserialize(data))`
+    Created by the Canvas (Canvas::finish()) or by deserialize(). The binary
+    form of serialize() is the memory layout, little endian and versioned
+    (specification 11.3); it is canonical, so `serialize(deserialize(data))`
     gives `data` again.
 */
 class NGUI_EXPORT DisplayList {
@@ -272,7 +276,7 @@ class NGUI_EXPORT DisplayList {
 
     Iterator(const std::byte* position);
 
-    const std::byte* fPosition = nullptr;
+    const std::byte* position_ = nullptr;
   };
 
   /*! The operations, for a range-based for loop. */
@@ -285,13 +289,13 @@ class NGUI_EXPORT DisplayList {
   };
 
   /*! The current version of the binary format. */
-  static constexpr std::uint16_t kVersion = 2;
+  static constexpr std::uint16_t version = 2;
 
-  /*! Nesting depth Deserialize() accepts for DrawList. */
-  static constexpr int kMaxDepth = 64;
+  /*! Nesting depth deserialize() accepts for draw_list. */
+  static constexpr int max_depth = 64;
 
-  /*! Operations Deserialize() accepts in all, counted as drawing the list
-      visits them: its own, and for each DrawList all those of the child
+  /*! Operations deserialize() accepts in all, counted as drawing the list
+      visits them: its own, and for each draw_list all those of the child
       again, as often as the child is drawn. A child list may be drawn more
       than once, so a small input of nested lists could otherwise make the
       backends visit 2^64 operations. An operation counts once more for
@@ -299,79 +303,79 @@ class NGUI_EXPORT DisplayList {
       points, lines, glyphs and text bytes) and for every rectangle or
       rounded rectangle of its clip beyond the first, as drawing and
       dumping walk through them too. */
-  static constexpr std::uint64_t kMaxDrawnOpCount = 1u << 20;
+  static constexpr std::uint64_t max_drawn_op_count = 1u << 20;
 
   ~DisplayList();
   /*!< Gives back the image references the list holds. */
 
-  Rect Bounds() const;
+  Rect bounds() const;
   /*!< Bounds of the recording View. */
-  std::uint32_t OpCount() const;
+  std::uint32_t op_count() const;
   /*!< Number of operations. */
-  OpRange Ops() const;
+  OpRange ops() const;
   /*!< The operations in recording order. */
 
-  std::uint32_t ClipCount() const;
+  std::uint32_t clip_count() const;
   /*!< Number of clip regions. */
-  std::span<const IntRect> Clip(std::uint32_t index) const;
+  std::span<const IntRect> clip(std::uint32_t index) const;
   /*!< The canonical rectangles of clip region \a index. */
-  std::span<const RRect> ClipShapes(std::uint32_t index) const;
+  std::span<const RRect> clip_shapes(std::uint32_t index) const;
   /*!< The rounded rectangles clip region \a index is cut
-       to as well (Canvas::ClipRRect()), normalized; empty
+       to as well (Canvas::clip_rrect()), normalized; empty
        for most. */
 
-  std::span<const ImageHandle> Images() const;
+  std::span<const ImageHandle> images() const;
   /*!< All images the operations use, in order of first use.
        The list holds a reference to each of them in
-       ImageRegistry::Default(), as far as it knows them. */
-  std::span<const FontId> Fonts() const;
+       ImageRegistry::get_default(), as far as it knows them. */
+  std::span<const FontId> fonts() const;
   /*!< All fonts the operations use, in order of first use. */
-  std::span<const DisplayListRef> Children() const;
+  std::span<const DisplayListRef> children() const;
   /*!< All nested lists, in order of first use. */
 
-  std::vector<std::byte> Serialize() const;
+  std::vector<std::byte> serialize() const;
   /*!< The binary form (specification 11.3). */
-  static std::expected<DisplayListRef, Error> Deserialize(
+  static std::expected<DisplayListRef, Error> deserialize(
       std::span<const std::byte> data);
   /*!< Reads a binary form; ErrorCode::BadData unless \a data
-       is exactly what Serialize() would give for a list the
+       is exactly what serialize() would give for a list the
        Canvas could have recorded (finite coordinates, valid
-       paints, indices in range, at most #kMaxDepth levels)
-       and draws at most #kMaxDrawnOpCount operations, counted
+       paints, indices in range, at most #max_depth levels)
+       and draws at most #max_drawn_op_count operations, counted
        with their items and clips as there. */
 
  private:
-  friend class DisplayListBuilder;
+  friend class details::DisplayListBuilder;
 
   DisplayList() = default;
 
-  static std::expected<DisplayListRef, Error> _Deserialize(
-      std::span<const std::byte> data, int depth, std::uint64_t& _drawnOps);
-  void _RetainImages();
+  static std::expected<DisplayListRef, Error> deserialize_nested(
+      std::span<const std::byte> data, int depth, std::uint64_t& drawn_ops);
+  void retain_images();
 
-  Rect fBounds = {0, 0, 0, 0};
-  std::uint32_t fOpCount = 0;
-  std::vector<std::byte> fOps;
-  std::vector<std::uint32_t> fClipStarts;
-  std::vector<IntRect> fClipRects;
-  std::vector<std::uint32_t> fClipShapeStarts;
-  std::vector<RRect> fClipShapes;
-  std::vector<ImageHandle> fImages;
-  std::vector<ImageHandle> fRetainedImages;
-  std::vector<FontId> fFonts;
-  std::vector<DisplayListRef> fChildren;
+  Rect bounds_ = {0, 0, 0, 0};
+  std::uint32_t op_count_ = 0;
+  std::vector<std::byte> ops_;
+  std::vector<std::uint32_t> clip_starts_;
+  std::vector<IntRect> clip_rects_;
+  std::vector<std::uint32_t> clip_shape_starts_;
+  std::vector<RRect> clip_shapes_;
+  std::vector<ImageHandle> images_;
+  std::vector<ImageHandle> retained_images_;
+  std::vector<FontId> fonts_;
+  std::vector<DisplayListRef> children_;
 };
 
 /*! Size of the header in front of every payload in the operation stream:
     opcode, flags, payload size, clip index (specification 11.2). */
-inline constexpr std::size_t kOpHeaderSize = 12;
+inline constexpr std::size_t op_header_size = 12;
 
 template <typename Record>
-const Record& Op::As() const {
+const Record& Op::as() const {
   // The payload was written with memcpy into the list's own buffer, which
   // implicitly creates the record there (C++20, P0593); it is 4-byte
   // aligned like every record.
-  return *reinterpret_cast<const Record*>(fHeader + kOpHeaderSize);
+  return *reinterpret_cast<const Record*>(header_ + op_header_size);
 }
 
 static_assert(sizeof(GradientRecord) == 100);

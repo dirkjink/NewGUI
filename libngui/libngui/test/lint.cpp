@@ -111,7 +111,7 @@ bool overlap(const gfx::Rect& a, const gfx::Rect& b) {
 bool reads_after(const gfx::Rect& before, const gfx::Rect& after) {
   const float shared =
       std::min(before.y1, after.y1) - std::max(before.y0, after.y0);
-  const float lower = std::min(before.Height(), after.Height());
+  const float lower = std::min(before.height(), after.height());
   if (shared > lower / 2) {
     return after.x0 >= before.x0 - slack;
   }
@@ -171,7 +171,7 @@ std::vector<LintFinding> lint_window(BWindow& window,
   std::set<const BView*> truncated;
   // texts cut to fit: each view drawn anew, its children's lists kept,
   // so that a report belongs to the view that drew
-  const gfx::Caps caps;
+  const gfx::extension::Caps caps;
   const DrawEnvironment environment{caps, look::Palette::current(),
                                     text::TextSystem::get_default(), 1};
   for (const Entry& entry : entries) {
@@ -210,10 +210,10 @@ std::vector<LintFinding> lint_window(BWindow& window,
     }
     // smaller than its minimum
     const gfx::Size minimum = view->MinSize();
-    if (!truncated.contains(view) && (frame.Width() + slack < minimum.w ||
-                                      frame.Height() + slack < minimum.h)) {
+    if (!truncated.contains(view) && (frame.width() + slack < minimum.w ||
+                                      frame.height() + slack < minimum.h)) {
       add(LintCheck::below_minimum, LintSeverity::error, entry.path,
-          "it is " + number(frame.Width()) + " x " + number(frame.Height()) +
+          "it is " + number(frame.width()) + " x " + number(frame.height()) +
               ", its minimum " + number(minimum.w) + " x " + number(minimum.h));
     }
     // overlapping visible siblings, each pair once: reported at the

@@ -49,11 +49,11 @@ TEST(CpuPresenterTest, OnlyTheDirtyRegionsAreCopied) {
   //
   // Given
   const std::vector<std::byte> sourceBytes = Numbered(20);
-  const gfx::CpuPixels source{4, 3, 20, gfx::PixelFormat::Bgra8Premul,
-                              sourceBytes};
+  const gfx::extension::CpuPixels source{
+      4, 3, 20, gfx::extension::PixelFormat::bgra8_premul, sourceBytes};
   std::vector<std::byte> targetBytes(static_cast<std::size_t>(16 * 3),
                                      std::byte{0});
-  const PixelTarget target{4, 3, 16, gfx::PixelFormat::Rgba8Premul,
+  const PixelTarget target{4, 3, 16, gfx::extension::PixelFormat::rgba8_premul,
                            targetBytes};
   const std::array<gfx::IntRect, 3> regions = {
       {{1, 0, 2, 1}, {2, 2, 9, 9}, {3, 1, 3, 2}}};
@@ -87,55 +87,60 @@ TEST(CpuPresenterTest, TooSmallBuffersAreRefused) {
   //
   // Given
   const std::vector<std::byte> sourceBytes = Numbered(16);
-  const gfx::CpuPixels source{4, 3, 16, gfx::PixelFormat::Bgra8Premul,
-                              sourceBytes};
+  const gfx::extension::CpuPixels source{
+      4, 3, 16, gfx::extension::PixelFormat::bgra8_premul, sourceBytes};
   std::vector<std::byte> shortBytes(static_cast<std::size_t>(16 * 2));
   std::vector<std::byte> targetBytes(static_cast<std::size_t>(16 * 3));
   const std::array<gfx::IntRect, 1> all = {{{0, 0, 4, 3}}};
 
   // When / Then
-  EXPECT_EQ(
-      copy_pixels(source, {4, 3, 16, gfx::PixelFormat::Bgra8Premul, shortBytes},
-                  all),
-      0);
-  const gfx::CpuPixels shortSource{4, 3, 16, gfx::PixelFormat::Bgra8Premul,
-                                   std::span(sourceBytes).first(30)};
-  EXPECT_EQ(
-      copy_pixels(shortSource,
-                  {4, 3, 16, gfx::PixelFormat::Bgra8Premul, targetBytes}, all),
-      0);
-  EXPECT_EQ(
-      copy_pixels(source,
-                  {4, 3, 16, gfx::PixelFormat::Bgra8Premul, targetBytes}, all),
-      12);
+  EXPECT_EQ(copy_pixels(source,
+                        {4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
+                         shortBytes},
+                        all),
+            0);
+  const gfx::extension::CpuPixels shortSource{
+      4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
+      std::span(sourceBytes).first(30)};
+  EXPECT_EQ(copy_pixels(shortSource,
+                        {4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
+                         targetBytes},
+                        all),
+            0);
+  EXPECT_EQ(copy_pixels(source,
+                        {4, 3, 16, gfx::extension::PixelFormat::bgra8_premul,
+                         targetBytes},
+                        all),
+            12);
   EXPECT_EQ(targetBytes, sourceBytes);
 }
 
 TEST(CpuPresenterTest, WindowSurfacesHaveTheWindowsDevicePixels) {
-  // What is tested: Backend::CreateWindowSurface() of the dump backend
+  // What is tested: Backend::create_window_surface() of the dump backend
   // for a window of 100 × 50 logical pixels at scale 2, and for a GPU
   // surface.
   // Success criteria: A CPU surface of 200 × 100 device pixels at scale
-  // 2; nullptr for SurfaceKind::Gpu.
+  // 2; nullptr for SurfaceKind::gpu.
   // Why it matters: The surface a window renders into must match the
   // pixels the presenter copies into the window.
   //
   // Given
   gfx::DumpBackend backend;
-  gfx::NativeWindow window;
+  gfx::extension::NativeWindow window;
   window.size = {100, 50};
   window.scale = 2;
 
   // When
-  const gfx::SurfaceRef surface =
-      backend.CreateWindowSurface(window, gfx::SurfaceKind::CpuRaster);
+  const gfx::extension::SurfaceRef surface = backend.create_window_surface(
+      window, gfx::extension::SurfaceKind::cpu_raster);
 
   // Then
   ASSERT_NE(surface, nullptr);
-  EXPECT_EQ(surface->DeviceSize(), (gfx::Size{200, 100}));
-  EXPECT_EQ(surface->Scale(), 2);
-  EXPECT_EQ(backend.CreateWindowSurface(window, gfx::SurfaceKind::Gpu),
-            nullptr);
+  EXPECT_EQ(surface->device_size(), (gfx::Size{200, 100}));
+  EXPECT_EQ(surface->scale(), 2);
+  EXPECT_EQ(
+      backend.create_window_surface(window, gfx::extension::SurfaceKind::gpu),
+      nullptr);
 }
 
 }  // namespace
