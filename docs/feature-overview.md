@@ -93,11 +93,11 @@ public:
                                                 std::make_unique<BMessage>(kClicked));
 
         // Arrangement: one below the other, with the window margin that the look specifies
-        BLayoutBuilder::Group<>(this, BOrientation::Vertical)
-            .SetInsets(kUseWindowInsets)
-            .Add(std::move(label))
-            .Add(std::move(button))
-            .End();
+        layout::builder::Group<>(this, BOrientation::Vertical)
+            .set_insets(layout::use_window_insets)
+            .add(std::move(label))
+            .add(std::move(button))
+            .end();
     }
 
     void MessageReceived(BMessage* message) override
@@ -479,10 +479,10 @@ There are several kinds of layouts:
 
 | Layout | Arrangement |
 |---|---|
-| **Group** (`BGroupLayout`) | in a row or column, with weights: an element with weight 2 gets twice as much additional space as one with weight 1 |
-| **Grid** (`BGridLayout`) | in rows and columns like a table; elements can span several cells |
-| **Cards** (`BCardLayout`) | several pages on top of each other, only one is visible, as with tabs |
-| **Split** (`BSplitLayout`) | side by side with draggable splitters; regions can be collapsed |
+| **Group** (`GroupLayout`) | in a row or column, with weights: an element with weight 2 gets twice as much additional space as one with weight 1 |
+| **Grid** (`GridLayout`) | in rows and columns like a table; elements can span several cells |
+| **Cards** (`CardLayout`) | several pages on top of each other, only one is visible, as with tabs |
+| **Split** (`SplitLayout`) | side by side with draggable splitters; regions can be collapsed |
 
 In addition there are **glue**, a stretchable empty space that takes up surplus space, and **struts**, fixed spacings. Layouts of different regions can be aligned with each other, so that, for example, the labels of two separate form parts form a common column.
 
@@ -491,17 +491,17 @@ In addition there are **glue**, a stretchable empty space that takes up surplus 
 To build layouts conveniently, there is, as in Haiku, the **layout builder**. The structure in the code mirrors the structure in the window:
 
 ```cpp
-BLayoutBuilder::Group<>(window, BOrientation::Vertical)
-    .SetInsets(kUseWindowInsets)              // margin of the window
-    .Add(std::move(message))                  // the text at the top
-    .AddGroup(BOrientation::Horizontal)       // below it a row …
-        .AddGlue()                            // … with glue on the left,
-        .Add(std::move(cancel))               // then "Cancel"
-        .Add(std::move(ok))                   // and "OK" at the far right
-    .End();
+layout::builder::Group<>(window, BOrientation::Vertical)
+    .set_insets(layout::use_window_insets)      // margin of the window
+    .add(std::move(message))                    // the text at the top
+    .add_group(BOrientation::Horizontal)        // below it a row …
+        .add_glue()                             // … with glue on the left,
+        .add(std::move(cancel))                 // then "Cancel"
+        .add(std::move(ok))                     // and "OK" at the far right
+    .end();
 ```
 
-The spacings between the elements and to the window margin are not given in pixels but as constants such as `kUseWindowInsets` or `kUseDefaultSpacing`. Their value is determined by the current appearance together with the font size. With a larger font, the spacings grow as well.
+The spacings between the elements and to the window margin are not given in pixels but as constants such as `use_window_insets` or `use_default_spacing`. Their value is determined by the current appearance together with the font size. With a larger font, the spacings grow as well.
 
 <sub>Created in PRs #40–#43, #49, #57, #191.</sub>
 
@@ -550,7 +550,7 @@ Controls (also called widgets) are the ready-made building blocks with which the
 - **`BSeparatorView`**: a separator line, optionally with a label.
 - **`BTabView`**: tabs as on index cards. The tabs can be at the top, bottom, left or right; side labels are rotated.
 - **`BScrollView`** with **`BScrollBar`**: scroll bars for content that is larger than the visible region. There is a proportional thumb, arrows at both ends and, on request, double arrows, plus the mouse wheel. A look can lay the scroll bars over the content like macOS, where they appear only while scrolling or under the mouse and then fade out; the application can also choose the style itself.
-- **`BSplitView`**: two or more regions with a draggable splitter between them, for instance a folder list on the left and a file list on the right.
+- **`SplitView`**: two or more regions with a draggable splitter between them, for instance a folder list on the left and a file list on the right.
 
 A look can draw boxes and the content of tab views as a **filled area**, like macOS (`ControlLook::GroupBackground()`). The controls inside then lie on this area, and the heading of a box stands above it instead of on the frame. Haiku's looks draw only the frame, as usual.
 
@@ -582,12 +582,12 @@ Beyond that:
 - **Menu builder:** Like the layout, menus can be described clearly in code:
 
   ```cpp
-  BLayoutBuilder::Menu<>(menuBar)
-      .AddMenu("File")
-          .AddItem("Open…", kOpen, 'O')
-          .AddSeparator()
-          .AddItem("Quit", kQuitRequested, 'Q')
-      .End();
+  layout::builder::Menu<>(menuBar)
+      .add_menu("File")
+          .add_item("Open…", kOpen, 'O')
+          .add_separator()
+          .add_item("Quit", kQuitRequested, 'Q')
+      .end();
   ```
 
 - **macOS:** On the Mac, menus are not in the window but in the bar at the top edge of the screen. NewGUI automatically transfers the menu bar of the active window there, with submenus, check marks and Cmd shortcuts, and adds the application menu customary on the Mac with "About", "Services", "Hide" and "Quit".

@@ -468,7 +468,7 @@ class BAbstractSpinner::Field : public BTextView {
 
 // #pragma mark - LabelLayoutItem
 
-class BAbstractSpinner::LabelLayoutItem : public BAbstractLayoutItem {
+class BAbstractSpinner::LabelLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit LabelLayoutItem(BAbstractSpinner* parent)
       : fParent(parent), fView(parent) {}
@@ -485,24 +485,24 @@ class BAbstractSpinner::LabelLayoutItem : public BAbstractLayoutItem {
             fFrame.y1 - parent.y0};
   }
 
-  bool IsVisible() override {
+  bool is_visible() override {
     return fParent != nullptr && !fParent->IsHidden();
   }
 
-  void SetVisible(bool /* visible*/) override {}
+  void set_visible(bool /* visible*/) override {}
 
-  gfx::Rect Frame() override { return fFrame; }
+  gfx::Rect frame() override { return fFrame; }
 
-  void SetFrame(gfx::Rect frame) override {
+  void set_frame(gfx::Rect frame) override {
     fFrame = frame;
     if (fParent != nullptr) {
       fParent->_UpdateFrame();
     }
   }
 
-  BView* View() override { return fView; }
+  BView* view() override { return fView; }
 
-  gfx::Size BaseMinSize() override {
+  gfx::Size base_min_size() override {
     if (fParent == nullptr) {
       return {0, 0};
     }
@@ -521,11 +521,11 @@ class BAbstractSpinner::LabelLayoutItem : public BAbstractLayoutItem {
             fParent->fLayoutData.labelHeight};
   }
 
-  gfx::Size BaseMaxSize() override { return BaseMinSize(); }
+  gfx::Size base_max_size() override { return base_min_size(); }
 
-  gfx::Size BasePreferredSize() override { return BaseMinSize(); }
+  gfx::Size base_preferred_size() override { return base_min_size(); }
 
-  BAlignment BaseAlignment() override {
+  BAlignment base_alignment() override {
     return {BHorizontalAlignment::UseFullWidth,
             BVerticalAlignment::UseFullHeight};
   }
@@ -540,11 +540,11 @@ class BAbstractSpinner::LabelLayoutItem : public BAbstractLayoutItem {
 
 // #pragma mark - TextViewLayoutItem
 
-class BAbstractSpinner::TextViewLayoutItem : public BAbstractLayoutItem {
+class BAbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit TextViewLayoutItem(BAbstractSpinner* parent)
       : fParent(parent), fView(parent) {
-    SetExplicitMaxSize({kSizeUnlimited, kSizeUnset});
+    set_explicit_max_size({layout::size_unlimited, layout::size_unset});
   }
 
   ~TextViewLayoutItem() override {
@@ -559,24 +559,24 @@ class BAbstractSpinner::TextViewLayoutItem : public BAbstractLayoutItem {
             fFrame.y1 - parent.y0};
   }
 
-  bool IsVisible() override {
+  bool is_visible() override {
     return fParent != nullptr && !fParent->IsHidden();
   }
 
-  void SetVisible(bool /* visible*/) override {}
+  void set_visible(bool /* visible*/) override {}
 
-  gfx::Rect Frame() override { return fFrame; }
+  gfx::Rect frame() override { return fFrame; }
 
-  void SetFrame(gfx::Rect frame) override {
+  void set_frame(gfx::Rect frame) override {
     fFrame = frame;
     if (fParent != nullptr) {
       fParent->_UpdateFrame();
     }
   }
 
-  BView* View() override { return fView; }
+  BView* view() override { return fView; }
 
-  gfx::Size BaseMinSize() override {
+  gfx::Size base_min_size() override {
     if (fParent == nullptr) {
       return {0, 0};
     }
@@ -587,11 +587,11 @@ class BAbstractSpinner::TextViewLayoutItem : public BAbstractLayoutItem {
             fParent->fLayoutData.textViewHeight};
   }
 
-  gfx::Size BaseMaxSize() override { return BaseMinSize(); }
+  gfx::Size base_max_size() override { return base_min_size(); }
 
-  gfx::Size BasePreferredSize() override { return BaseMinSize(); }
+  gfx::Size base_preferred_size() override { return base_min_size(); }
 
-  BAlignment BaseAlignment() override {
+  BAlignment base_alignment() override {
     return {BHorizontalAlignment::UseFullWidth,
             BVerticalAlignment::UseFullHeight};
   }
@@ -865,31 +865,32 @@ void BAbstractSpinner::SetIncrementEnabled(bool enable) {
 
 gfx::Size BAbstractSpinner::MinSize() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), fLayoutData.min);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), fLayoutData.min);
 }
 
 gfx::Size BAbstractSpinner::MaxSize() {
   _ValidateLayoutData();
 
   gfx::Size max = fLayoutData.min;
-  max.w = kSizeUnlimited;
+  max.w = layout::size_unlimited;
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), max);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), max);
 }
 
 gfx::Size BAbstractSpinner::PreferredSize() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), fLayoutData.min);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           fLayoutData.min);
 }
 
 BAlignment BAbstractSpinner::LayoutAlignment() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeAlignment(
+  return layout::LayoutUtils::compose_alignment(
       ExplicitAlignment(),
       {BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
 
-std::unique_ptr<BLayoutItem> BAbstractSpinner::CreateLabelLayoutItem() {
+std::unique_ptr<layout::LayoutItem> BAbstractSpinner::CreateLabelLayoutItem() {
   if (fLayoutData.labelLayoutItem != nullptr) {
     return nullptr;
   }
@@ -899,7 +900,8 @@ std::unique_ptr<BLayoutItem> BAbstractSpinner::CreateLabelLayoutItem() {
   return item;
 }
 
-std::unique_ptr<BLayoutItem> BAbstractSpinner::CreateTextViewLayoutItem() {
+std::unique_ptr<layout::LayoutItem>
+BAbstractSpinner::CreateTextViewLayoutItem() {
   if (fLayoutData.textViewLayoutItem != nullptr) {
     return nullptr;
   }
@@ -992,10 +994,10 @@ void BAbstractSpinner::DoLayout() {
   float divider = 0;
   if (fLayoutData.labelLayoutItem != nullptr &&
       fLayoutData.textViewLayoutItem != nullptr &&
-      IsValidFrame(fLayoutData.labelLayoutItem->Frame()) &&
-      IsValidFrame(fLayoutData.textViewLayoutItem->Frame())) {
-    divider = fLayoutData.textViewLayoutItem->Frame().x0 -
-              fLayoutData.labelLayoutItem->Frame().x0;
+      IsValidFrame(fLayoutData.labelLayoutItem->frame()) &&
+      IsValidFrame(fLayoutData.textViewLayoutItem->frame())) {
+    divider = fLayoutData.textViewLayoutItem->frame().x0 -
+              fLayoutData.labelLayoutItem->frame().x0;
   } else if (fLayoutData.labelWidth > 0) {
     divider = fLayoutData.labelWidth +
               Look().DefaultLabelSpacing(text::TextSystem::get_default());
@@ -1178,8 +1180,8 @@ void BAbstractSpinner::_UpdateFrame() {
     return;
   }
 
-  const gfx::Rect labelFrame = fLayoutData.labelLayoutItem->Frame();
-  const gfx::Rect textViewFrame = fLayoutData.textViewLayoutItem->Frame();
+  const gfx::Rect labelFrame = fLayoutData.labelLayoutItem->frame();
+  const gfx::Rect textViewFrame = fLayoutData.textViewLayoutItem->frame();
 
   if (!IsValidFrame(labelFrame) || !IsValidFrame(textViewFrame)) {
     return;

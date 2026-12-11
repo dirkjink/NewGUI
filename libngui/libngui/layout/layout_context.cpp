@@ -12,43 +12,43 @@
 
 #include <algorithm>
 
-namespace ngui {
+namespace ngui::layout {
 
 // constructor
-BLayoutContextListener::BLayoutContextListener() {}
+LayoutContextListener::LayoutContextListener() {}
 
 // destructor
-BLayoutContextListener::~BLayoutContextListener() {}
+LayoutContextListener::~LayoutContextListener() {}
 
 // #pragma mark -
 
 // constructor
-BLayoutContext::BLayoutContext() {}
+LayoutContext::LayoutContext() {}
 
 // destructor
-BLayoutContext::~BLayoutContext() {
+LayoutContext::~LayoutContext() {
   // notify the listeners
-  for (BLayoutContextListener* listener : fListeners) {
-    listener->LayoutContextLeft(this);
+  for (LayoutContextListener* listener : listeners_) {
+    listener->layout_context_left(this);
   }
 }
 
 // AddListener
-void BLayoutContext::AddListener(BLayoutContextListener* listener) {
+void LayoutContext::add_listener(LayoutContextListener* listener) {
   if (listener) {
-    fListeners.push_back(listener);
+    listeners_.push_back(listener);
   }
 }
 
-// RemoveListener
-void BLayoutContext::RemoveListener(BLayoutContextListener* listener) {
+// remove_listener
+void LayoutContext::remove_listener(LayoutContextListener* listener) {
   if (listener) {
     const auto found =
-        std::find(fListeners.begin(), fListeners.end(), listener);
-    if (found != fListeners.end()) {
-      fListeners.erase(found);
+        std::find(listeners_.begin(), listeners_.end(), listener);
+    if (found != listeners_.end()) {
+      listeners_.erase(found);
     }
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::layout

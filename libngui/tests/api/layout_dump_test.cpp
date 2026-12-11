@@ -30,7 +30,7 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
   // Success criteria: Unset parts are reported as not set; the getters
   // give the parts; the relative values are 0, 1 and 0.5 for the sides
   // and the middle, -1 for unset and -2 for the full extent (Haiku's
-  // values), the same as BLayoutUtils gives.
+  // values), the same as layout::LayoutUtils gives.
   // Why it matters: Ported layout code uses Haiku's BAlignment methods.
   //
   // Given
@@ -59,7 +59,7 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
         std::pair{BHorizontalAlignment::UseFullWidth, -2.0f}}) {
     const BAlignment alignment{horizontal, BVerticalAlignment::Unset};
     EXPECT_EQ(alignment.RelativeHorizontal(), expected);
-    EXPECT_EQ(BLayoutUtils::RelativeHorizontal(alignment), expected);
+    EXPECT_EQ(layout::LayoutUtils::relative_horizontal(alignment), expected);
   }
   for (const auto& [vertical, expected] :
        {std::pair{BVerticalAlignment::Top, 0.0f},
@@ -69,17 +69,17 @@ TEST(LayoutDumpTest, AlignmentsHaveHaikusAccessors) {
         std::pair{BVerticalAlignment::UseFullHeight, -2.0f}}) {
     const BAlignment alignment{BHorizontalAlignment::Unset, vertical};
     EXPECT_EQ(alignment.RelativeVertical(), expected);
-    EXPECT_EQ(BLayoutUtils::RelativeVertical(alignment), expected);
+    EXPECT_EQ(layout::LayoutUtils::relative_vertical(alignment), expected);
   }
 }
 
 TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
-  // What is tested: GetLayoutTreeDump() of a group view "group" whose
+  // What is tested: get_layout_tree_dump() of a group view "group" whose
   // layout holds a view "child" and a glue item; of that glue item alone;
   // of nullptr.
   // Success criteria: Haiku's format: the group as "view <pointer>
-  // (ngui::BGroupView group):" with frame, min, max and pref lines, its
-  // layout as "  [layout <pointer> (ngui::BGroupLayout)]", then "    ---"
+  // (ngui::GroupView group):" with frame, min, max and pref lines, its
+  // layout as "  [layout <pointer> (ngui::GroupLayout)]", then "    ---"
   // before each item: the child view one level deeper (four spaces), the
   // glue as "item ...". The item alone starts at level 0; nullptr is
   // "<null view>".
@@ -87,17 +87,17 @@ TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
   // ported code and tests print it.
   //
   // Given
-  BGroupView group("group");
-  group.GroupLayout()->AddView(
+  layout::GroupView group("group");
+  group.group_layout()->add_view(
       std::make_unique<BView>("child", BViewFlag::WillDraw));
-  BLayoutItem* glue =
-      group.GroupLayout()->AddItem(BSpaceLayoutItem::CreateGlue());
+  layout::LayoutItem* glue =
+      group.group_layout()->add_item(layout::SpaceLayoutItem::create_glue());
 
   // When
-  const std::string tree = BLayoutUtils::GetLayoutTreeDump(&group);
-  const std::string item = BLayoutUtils::GetLayoutTreeDump(glue);
+  const std::string tree = layout::LayoutUtils::get_layout_tree_dump(&group);
+  const std::string item = layout::LayoutUtils::get_layout_tree_dump(glue);
   const std::string none =
-      BLayoutUtils::GetLayoutTreeDump(static_cast<BView*>(nullptr));
+      layout::LayoutUtils::get_layout_tree_dump(static_cast<BView*>(nullptr));
 
   // Then
   // the pointers (std::format: "0x" and hex digits) as "P"
@@ -122,17 +122,19 @@ TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
   const auto has = [&dump](const std::string& part) {
     return dump.find(part) != std::string::npos;
   };
-  EXPECT_EQ(dump.rfind("view P (ngui::BGroupView group):\n  frame: (", 0), 0u)
+  EXPECT_EQ(
+      dump.rfind("view P (ngui::layout::GroupView group):\n  frame: (", 0), 0u)
       << dump;
   EXPECT_TRUE(has(")\n  min:   (")) << dump;
-  EXPECT_TRUE(has("\n  [layout P (ngui::BGroupLayout)]\n")) << dump;
+  EXPECT_TRUE(has("\n  [layout P (ngui::layout::GroupLayout)]\n")) << dump;
   EXPECT_TRUE(has("\n    ---\n    view P (ngui::BView child):\n      frame: ("))
       << dump;
-  EXPECT_TRUE(
-      has("\n    ---\n    item P (ngui::BSpaceLayoutItem):\n      frame: ("))
+  EXPECT_TRUE(has(
+      "\n    ---\n    item P (ngui::layout::SpaceLayoutItem):\n      frame: ("))
       << dump;
-  EXPECT_EQ(
-      masked(item).rfind("item P (ngui::BSpaceLayoutItem):\n  frame: (", 0), 0u)
+  EXPECT_EQ(masked(item).rfind(
+                "item P (ngui::layout::SpaceLayoutItem):\n  frame: (", 0),
+            0u)
       << item;
   EXPECT_EQ(none, "<null view>\n");
 }

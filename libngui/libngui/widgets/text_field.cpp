@@ -120,7 +120,7 @@ gfx::Color WithLightness(const gfx::Color& color,
 
 // #pragma mark - LabelLayoutItem
 
-class BTextControl::LabelLayoutItem : public BAbstractLayoutItem {
+class BTextControl::LabelLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit LabelLayoutItem(BTextControl* parent)
       : fParent(parent), fView(parent) {}
@@ -137,26 +137,26 @@ class BTextControl::LabelLayoutItem : public BAbstractLayoutItem {
             fFrame.y1 - parent.y0};
   }
 
-  bool IsVisible() override {
+  bool is_visible() override {
     return fParent != nullptr && !fParent->IsHidden();
   }
 
-  void SetVisible(bool /* visible*/) override {
+  void set_visible(bool /* visible*/) override {
     // not allowed
   }
 
-  gfx::Rect Frame() override { return fFrame; }
+  gfx::Rect frame() override { return fFrame; }
 
-  void SetFrame(gfx::Rect frame) override {
+  void set_frame(gfx::Rect frame) override {
     fFrame = frame;
     if (fParent != nullptr) {
       fParent->_UpdateFrame();
     }
   }
 
-  BView* View() override { return fView; }
+  BView* view() override { return fView; }
 
-  gfx::Size BaseMinSize() override {
+  gfx::Size base_min_size() override {
     if (fParent == nullptr) {
       return {0, 0};
     }
@@ -174,11 +174,11 @@ class BTextControl::LabelLayoutItem : public BAbstractLayoutItem {
             fParent->fLayoutData.labelHeight};
   }
 
-  gfx::Size BaseMaxSize() override { return BaseMinSize(); }
+  gfx::Size base_max_size() override { return base_min_size(); }
 
-  gfx::Size BasePreferredSize() override { return BaseMinSize(); }
+  gfx::Size base_preferred_size() override { return base_min_size(); }
 
-  BAlignment BaseAlignment() override {
+  BAlignment base_alignment() override {
     return {BHorizontalAlignment::UseFullWidth,
             BVerticalAlignment::UseFullHeight};
   }
@@ -193,13 +193,13 @@ class BTextControl::LabelLayoutItem : public BAbstractLayoutItem {
 
 // #pragma mark - TextViewLayoutItem
 
-class BTextControl::TextViewLayoutItem : public BAbstractLayoutItem {
+class BTextControl::TextViewLayoutItem : public layout::AbstractLayoutItem {
  public:
   explicit TextViewLayoutItem(BTextControl* parent)
       : fParent(parent), fView(parent) {
     // by default the part right of the divider shall have an unlimited
     // maximum width
-    SetExplicitMaxSize({kSizeUnlimited, kSizeUnset});
+    set_explicit_max_size({layout::size_unlimited, layout::size_unset});
   }
 
   ~TextViewLayoutItem() override {
@@ -214,26 +214,26 @@ class BTextControl::TextViewLayoutItem : public BAbstractLayoutItem {
             fFrame.y1 - parent.y0};
   }
 
-  bool IsVisible() override {
+  bool is_visible() override {
     return fParent != nullptr && !fParent->IsHidden();
   }
 
-  void SetVisible(bool /* visible*/) override {
+  void set_visible(bool /* visible*/) override {
     // not allowed
   }
 
-  gfx::Rect Frame() override { return fFrame; }
+  gfx::Rect frame() override { return fFrame; }
 
-  void SetFrame(gfx::Rect frame) override {
+  void set_frame(gfx::Rect frame) override {
     fFrame = frame;
     if (fParent != nullptr) {
       fParent->_UpdateFrame();
     }
   }
 
-  BView* View() override { return fView; }
+  BView* view() override { return fView; }
 
-  gfx::Size BaseMinSize() override {
+  gfx::Size base_min_size() override {
     if (fParent == nullptr) {
       return {0, 0};
     }
@@ -246,20 +246,20 @@ class BTextControl::TextViewLayoutItem : public BAbstractLayoutItem {
     return size;
   }
 
-  gfx::Size BaseMaxSize() override {
-    gfx::Size size(BaseMinSize());
-    size.w = kSizeUnlimited;
+  gfx::Size base_max_size() override {
+    gfx::Size size(base_min_size());
+    size.w = layout::size_unlimited;
     return size;
   }
 
-  gfx::Size BasePreferredSize() override {
-    gfx::Size size(BaseMinSize());
+  gfx::Size base_preferred_size() override {
+    gfx::Size size(base_min_size());
     // puh, no idea...
     size.w = 100;
     return size;
   }
 
-  BAlignment BaseAlignment() override {
+  BAlignment base_alignment() override {
     return {BHorizontalAlignment::UseFullWidth,
             BVerticalAlignment::UseFullHeight};
   }
@@ -518,31 +518,32 @@ void BTextControl::ResizeToPreferred() {
 
 gfx::Size BTextControl::MinSize() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), fLayoutData.min);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), fLayoutData.min);
 }
 
 gfx::Size BTextControl::MaxSize() {
   _ValidateLayoutData();
 
   gfx::Size max = fLayoutData.min;
-  max.w = kSizeUnlimited;
+  max.w = layout::size_unlimited;
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), max);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), max);
 }
 
 gfx::Size BTextControl::PreferredSize() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), fLayoutData.min);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           fLayoutData.min);
 }
 
 BAlignment BTextControl::LayoutAlignment() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeAlignment(
+  return layout::LayoutUtils::compose_alignment(
       ExplicitAlignment(),
       {BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
 
-std::unique_ptr<BLayoutItem> BTextControl::CreateLabelLayoutItem() {
+std::unique_ptr<layout::LayoutItem> BTextControl::CreateLabelLayoutItem() {
   if (fLayoutData.labelLayoutItem != nullptr) {
     return nullptr;
   }
@@ -552,7 +553,7 @@ std::unique_ptr<BLayoutItem> BTextControl::CreateLabelLayoutItem() {
   return item;
 }
 
-std::unique_ptr<BLayoutItem> BTextControl::CreateTextViewLayoutItem() {
+std::unique_ptr<layout::LayoutItem> BTextControl::CreateTextViewLayoutItem() {
   if (fLayoutData.textViewLayoutItem != nullptr) {
     return nullptr;
   }
@@ -598,8 +599,8 @@ void BTextControl::DoLayout() {
   if (fLayoutData.textViewLayoutItem != nullptr) {
     if (fLayoutData.labelLayoutItem != nullptr) {
       // We have layout items. They define the divider location.
-      divider = std::abs(fLayoutData.textViewLayoutItem->Frame().x0 -
-                         fLayoutData.labelLayoutItem->Frame().x0);
+      divider = std::abs(fLayoutData.textViewLayoutItem->frame().x0 -
+                         fLayoutData.labelLayoutItem->frame().x0);
     }
     textFrame = fLayoutData.textViewLayoutItem->FrameInParent();
   } else {
@@ -614,7 +615,7 @@ void BTextControl::DoLayout() {
   const Insets margin = _Margin();
   textFrame = {textFrame.x0 + margin.left, textFrame.y0 + margin.top,
                textFrame.x1 - margin.right, textFrame.y1 - margin.bottom};
-  BLayoutUtils::AlignInFrame(fText, textFrame);
+  layout::LayoutUtils::align_in_frame(fText, textFrame);
   fText->SetTextRect({0, 0, textFrame.Width(), textFrame.Height()});
 
   fDivider = divider;
@@ -722,10 +723,10 @@ void BTextControl::_UpdateFrame() {
     return;
   }
 
-  const gfx::Rect textFrame = fLayoutData.textViewLayoutItem->Frame();
+  const gfx::Rect textFrame = fLayoutData.textViewLayoutItem->frame();
   gfx::Rect labelFrame = kNoFrame;
   if (fLayoutData.labelLayoutItem != nullptr) {
-    labelFrame = fLayoutData.labelLayoutItem->Frame();
+    labelFrame = fLayoutData.labelLayoutItem->frame();
   }
 
   gfx::Rect frame;

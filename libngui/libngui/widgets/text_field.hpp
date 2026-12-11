@@ -29,7 +29,7 @@ class TextInput;
 
     In a grid, label and field can take a column each
     (CreateLabelLayoutItem(), CreateTextViewLayoutItem(), or
-    BLayoutBuilder::Grid::AddTextControl()).
+    layout::builder::Grid::add_text_control()).
 
     Differences to Haiku: the layout items are handed out once while they
     live (see BMenuField::CreateLabelLayoutItem()); no archiving and
@@ -109,11 +109,11 @@ class NGUI_EXPORT BTextControl : public BControl {
   BAlignment LayoutAlignment() override;
   /*!< Left, vertically centered. */
 
-  std::unique_ptr<BLayoutItem> CreateLabelLayoutItem();
+  std::unique_ptr<layout::LayoutItem> CreateLabelLayoutItem();
   /*!< An item for the label, beside
        CreateTextViewLayoutItem(); created once while it
        lives, else nullptr. */
-  std::unique_ptr<BLayoutItem> CreateTextViewLayoutItem();
+  std::unique_ptr<layout::LayoutItem> CreateTextViewLayoutItem();
   /*!< An item for the field, unlimited in width. */
 
   // Accessibility

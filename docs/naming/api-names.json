@@ -3937,7 +3937,7 @@
   {"access": "public", "flags": [], "header": "libngui/View.hpp", "kind": "EnumConstantDecl", "new": "ngui::ViewFlag::supports_layout", "note": null, "old": "ngui::BViewFlag::SupportsLayout", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/View.hpp", "kind": "EnumConstantDecl", "new": "ngui::ViewFlag::will_draw", "note": null, "old": "ngui::BViewFlag::WillDraw", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/View.hpp", "kind": "TypeAliasDecl", "new": "ngui::ViewFlags", "note": null, "old": "ngui::BViewFlags", "virtual": false},
-  {"access": "public", "flags": ["private"], "header": "libngui/View.hpp", "kind": "CXXRecordDecl", "new": "ngui::details::ViewLayoutItem", "note": null, "old": "ngui::BViewLayoutItem", "virtual": false},
+  {"access": "public", "flags": ["private"], "header": "libngui/View.hpp", "kind": "CXXRecordDecl", "new": "ngui::layout::details::ViewLayoutItem", "note": null, "old": "ngui::BViewLayoutItem", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/View.hpp", "kind": "CXXRecordDecl", "new": "ngui::DrawEnvironment", "note": null, "old": "ngui::DrawEnvironment", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/View.hpp", "kind": "FieldDecl", "new": "ngui::DrawEnvironment::caps", "note": null, "old": "ngui::DrawEnvironment::caps", "virtual": false},
   {"access": "public", "flags": [], "header": "libngui/View.hpp", "kind": "FieldDecl", "new": "ngui::DrawEnvironment::materials", "note": null, "old": "ngui::DrawEnvironment::materials", "virtual": false},

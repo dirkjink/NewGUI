@@ -12,78 +12,78 @@
 #include <libngui/export.hpp>
 #include <libngui/layout/two_dimensional_layout.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
 /*! Places its items in a row or a column (Haiku's BGroupLayout), each with
     a weight for the space beyond the preferred sizes. The spacing between
     items is the look's item spacing by default.
 
     NewGUI: weights are kept by the layout (Haiku: in the items' layout
-    data); AddView() and AddItem() take ownership as in BLayout. */
-class NGUI_EXPORT BGroupLayout : public BTwoDimensionalLayout {
+    data); add_view() and add_item() take ownership as in Layout. */
+class NGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
  public:
-  BGroupLayout(BOrientation orientation, float spacing = kUseDefaultSpacing);
+  GroupLayout(BOrientation orientation, float spacing = use_default_spacing);
   /*!< A row (Horizontal) or a column (Vertical). */
-  ~BGroupLayout() override;
+  ~GroupLayout() override;
   /*!< Destroys the layout. */
 
-  float Spacing() const;
+  float spacing() const;
   /*!< The spacing between items, constants resolved. */
-  void SetSpacing(float spacing);
+  void set_spacing(float spacing);
   /*!< Sets the spacing (pixels or a spacing constant);
        NaN counts as 0. */
 
-  BOrientation Orientation() const;
+  BOrientation orientation() const;
   /*!< Row or column. */
-  void SetOrientation(BOrientation orientation);
+  void set_orientation(BOrientation orientation);
   /*!< Makes it a row or a column. */
 
-  float ItemWeight(int32 index) const;
+  float item_weight(int32 index) const;
   /*!< The weight of item \a index; 0 if there is none. */
-  void SetItemWeight(int32 index, float weight);
+  void set_item_weight(int32 index, float weight);
   /*!< Sets the weight of item \a index, 0 or more; the
        layout counts negative weights and NaN as 0 and
        infinity as the largest float. */
 
-  using BLayout::AddItem;
-  using BLayout::AddView;
+  using Layout::add_item;
+  using Layout::add_view;
 
-  BLayoutItem* AddView(std::unique_ptr<BView> child, float weight);
-  /*!< AddView() with \a weight. */
-  BLayoutItem* AddView(int32 index, std::unique_ptr<BView> child, float weight);
-  /*!< AddView() at \a index with \a weight. */
-  BLayoutItem* AddItem(std::unique_ptr<BLayoutItem> item, float weight);
-  /*!< AddItem() with \a weight. */
-  BLayoutItem* AddItem(int32 index, std::unique_ptr<BLayoutItem> item,
+  LayoutItem* add_view(std::unique_ptr<BView> child, float weight);
+  /*!< add_view() with \a weight. */
+  LayoutItem* add_view(int32 index, std::unique_ptr<BView> child, float weight);
+  /*!< add_view() at \a index with \a weight. */
+  LayoutItem* add_item(std::unique_ptr<LayoutItem> item, float weight);
+  /*!< add_item() with \a weight. */
+  LayoutItem* add_item(int32 index, std::unique_ptr<LayoutItem> item,
                        float weight);
-  /*!< AddItem() at \a index with \a weight. */
+  /*!< add_item() at \a index with \a weight. */
 
  protected:
-  bool ItemAdded(BLayoutItem* item, int32 atIndex) override;
+  bool item_added(LayoutItem* item, int32 at_index) override;
   /*!< Gives the item the weight 1. */
-  void ItemRemoved(BLayoutItem* item, int32 fromIndex) override;
+  void item_removed(LayoutItem* item, int32 from_index) override;
   /*!< Drops the item's weight. */
 
-  void PrepareItems(BOrientation orientation) override;
+  void prepare_items(BOrientation orientation) override;
   /*!< Collects the visible items. */
 
-  int32 InternalCountColumns() override;
+  int32 internal_count_columns() override;
   /*!< The visible items in a row, else 1. */
-  int32 InternalCountRows() override;
+  int32 internal_count_rows() override;
   /*!< The visible items in a column, else 1. */
-  void GetColumnRowConstraints(BOrientation orientation, int32 index,
-                               ColumnRowConstraints* constraints) override;
+  void get_column_row_constraints(BOrientation orientation, int32 index,
+                                  ColumnRowConstraints* constraints) override;
   /*!< The weight of the visible item \a index, no
        limits. */
-  void GetItemDimensions(BLayoutItem* item, Dimensions* dimensions) override;
+  void get_item_dimensions(LayoutItem* item, Dimensions* dimensions) override;
   /*!< The cell of a visible item. */
 
  private:
-  float _Weight(BLayoutItem* item) const;
+  float weight(LayoutItem* item) const;
 
-  BOrientation fOrientation;
-  std::vector<std::pair<BLayoutItem*, float>> fWeights;
-  std::vector<BLayoutItem*> fVisibleItems;
+  BOrientation orientation_;
+  std::vector<std::pair<LayoutItem*, float>> weights_;
+  std::vector<LayoutItem*> visible_items_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

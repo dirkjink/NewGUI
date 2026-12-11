@@ -5,50 +5,50 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/ViewLayoutItem.h (commit
- * b1d497bb69). Internal: the item BLayout::AddView() makes for a view.
+ * b1d497bb69). Internal: the item Layout::add_view() makes for a view.
  */
 #pragma once
 
 #include <libngui/layout/layout_item.hpp>
 
-namespace ngui {
+namespace ngui::layout::details {
 
-class BViewLayoutItem : public BLayoutItem {
+class ViewLayoutItem : public LayoutItem {
  public:
-  BViewLayoutItem(BView* view);
-  ~BViewLayoutItem() override;
+  ViewLayoutItem(BView* view);
+  ~ViewLayoutItem() override;
 
-  gfx::Size MinSize() override;
-  gfx::Size MaxSize() override;
-  gfx::Size PreferredSize() override;
-  BAlignment Alignment() override;
+  gfx::Size min_size() override;
+  gfx::Size max_size() override;
+  gfx::Size preferred_size() override;
+  BAlignment alignment() override;
 
-  void SetExplicitMinSize(gfx::Size size) override;
-  void SetExplicitMaxSize(gfx::Size size) override;
-  void SetExplicitPreferredSize(gfx::Size size) override;
-  void SetExplicitAlignment(BAlignment alignment) override;
+  void set_explicit_min_size(gfx::Size size) override;
+  void set_explicit_max_size(gfx::Size size) override;
+  void set_explicit_preferred_size(gfx::Size size) override;
+  void set_explicit_alignment(BAlignment alignment) override;
 
-  bool IsVisible() override;
-  void SetVisible(bool visible) override;
+  bool is_visible() override;
+  void set_visible(bool visible) override;
 
-  gfx::Rect Frame() override;
-  void SetFrame(gfx::Rect frame) override;
+  gfx::Rect frame() override;
+  void set_frame(gfx::Rect frame) override;
 
-  bool HasHeightForWidth() override;
-  void GetHeightForWidth(float width, float* min, float* max,
-                         float* preferred) override;
+  bool has_height_for_width() override;
+  void get_height_for_width(float width, float* min, float* max,
+                            float* preferred) override;
 
-  BView* View() override;
+  BView* view() override;
 
-  void Relayout(bool immediate = false) override;
+  void relayout(bool immediate = false) override;
 
  protected:
-  void LayoutInvalidated(bool children) override;
-  void AncestorVisibilityChanged(bool shown) override;
+  void layout_invalidated(bool children) override;
+  void ancestor_visibility_changed(bool shown) override;
 
  private:
-  BView* fView;
-  bool fAncestorsVisible;
+  BView* view_;
+  bool ancestors_visible_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout::details

@@ -64,7 +64,8 @@ BOptionPopUp::BOptionPopUp(std::string_view name, std::string_view label,
     : BOptionControl(name, label, std::move(message), flags) {
   // TODO: Is this really needed ? Without this, the view
   // doesn't get layoutted properly
-  (void)SetLayout(std::make_unique<BGroupLayout>(BOrientation::Horizontal));
+  (void)SetLayout(
+      std::make_unique<layout::GroupLayout>(BOrientation::Horizontal));
 
   auto popUp = std::make_unique<BPopUpMenu>(label, true, true);
   fMenuField = static_cast<BMenuField*>(

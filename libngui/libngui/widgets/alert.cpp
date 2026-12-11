@@ -156,7 +156,7 @@ class AlertIconView : public BView {
 
   gfx::Size PreferredSize() override { return MinSize(); }
 
-  gfx::Size MaxSize() override { return {MinSize().w, kSizeUnlimited}; }
+  gfx::Size MaxSize() override { return {MinSize().w, layout::size_unlimited}; }
 
   void Draw(DrawContext& context) override {
     const gfx::Rect bounds = Bounds();
@@ -374,7 +374,7 @@ void BAlert::AddButton(std::string_view label, char key) {
   BButton* added = button.get();
   fButtons.push_back(added);
   fKeys.push_back(key);
-  (void)fButtonLayout->AddView(std::move(button));
+  (void)fButtonLayout->add_view(std::move(button));
   SetDefaultButton(added);
 }
 
@@ -426,10 +426,11 @@ void BAlert::_Init(std::string_view text, std::string_view button1,
   fTextView->SetViewUIColor(BColorWhich::PanelBackground);
   fTextView->SetTextUIColor(BColorWhich::PanelText);
   fTextView->SetWordWrap(true);
-  fTextView->SetExplicitMaxSize({kSizeUnlimited, kSizeUnlimited});
+  fTextView->SetExplicitMaxSize(
+      {layout::size_unlimited, layout::size_unlimited});
 
-  auto buttonLayout = std::make_unique<BGroupLayout>(BOrientation::Horizontal,
-                                                     kUseHalfItemSpacing);
+  auto buttonLayout = std::make_unique<layout::GroupLayout>(
+      BOrientation::Horizontal, layout::use_half_item_spacing);
   fButtonLayout = buttonLayout.get();
 
   SetType(type);
@@ -437,16 +438,16 @@ void BAlert::_Init(std::string_view text, std::string_view button1,
   SetButtonSpacing(spacing);
   SetText(text);
 
-  BLayoutBuilder::Group<>(this, BOrientation::Horizontal, 0)
-      .Add(std::move(iconView))
-      .AddGroup(BOrientation::Vertical, kUseHalfItemSpacing)
-      .SetInsets(kUseHalfItemInsets)
-      .Add(std::move(textView))
-      .AddGroup(BOrientation::Horizontal, 0)
-      .AddGlue()
-      .Add(std::unique_ptr<BLayoutItem>(std::move(buttonLayout)))
-      .End()
-      .End();
+  layout::builder::Group<>(this, BOrientation::Horizontal, 0)
+      .add(std::move(iconView))
+      .add_group(BOrientation::Vertical, layout::use_half_item_spacing)
+      .set_insets(layout::use_half_item_insets)
+      .add(std::move(textView))
+      .add_group(BOrientation::Horizontal, 0)
+      .add_glue()
+      .add(std::unique_ptr<layout::LayoutItem>(std::move(buttonLayout)))
+      .end()
+      .end();
 
   AddButton(button1);
   AddButton(button2);
@@ -478,7 +479,7 @@ void BAlert::_Prepare(const gfx::Rect* parentFrame) {
     for (int32 index = 0; index < CountButtons(); index++) {
       BButton* button = ButtonAt(index);
       if (button->MinSize().w < usualWidth) {
-        button->SetExplicitSize({usualWidth, kSizeUnset});
+        button->SetExplicitSize({usualWidth, layout::size_unset});
       }
     }
   } else if (fButtonWidth == BButtonWidth::FromWidest) {
@@ -495,14 +496,15 @@ void BAlert::_Prepare(const gfx::Rect* parentFrame) {
     }
     for (int32 index = 0; index < CountButtons(); index++) {
       BButton* button = ButtonAt(index);
-      button->SetExplicitSize({maxWidth, kSizeUnset});
+      button->SetExplicitSize({maxWidth, layout::size_unset});
     }
   }
 
   if (fButtonSpacing == BButtonSpacing::Offset && CountButtons() > 1) {
     // Insert some strut
-    (void)fButtonLayout->AddItem(1, BSpaceLayoutItem::CreateHorizontalStrut(
-                                        kButtonOffsetSpacing * fontFactor));
+    (void)fButtonLayout->add_item(
+        1, layout::SpaceLayoutItem::create_horizontal_strut(
+               kButtonOffsetSpacing * fontFactor));
   }
 
   // Position the alert so that it is centered vertically but offset a bit
@@ -512,7 +514,7 @@ void BAlert::_Prepare(const gfx::Rect* parentFrame) {
       (fButtonSpacing == BButtonSpacing::Offset ? kWindowOffsetMinWidth
                                                 : kWindowMinWidth) *
       fontFactor;
-  GetLayout()->SetExplicitMinSize({minWindowWidth, kSizeUnset});
+  GetLayout()->set_explicit_min_size({minWindowWidth, layout::size_unset});
 
   ResizeToPreferred();
 

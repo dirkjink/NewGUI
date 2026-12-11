@@ -628,7 +628,7 @@ TEST(WindowTest, TheWindowLaysOutItsViews) {
             (gfx::Rect{60, 25, 140, 75}));
   EXPECT_EQ(first.GetFloat("minWidth", 0), 60);
   EXPECT_EQ(first.GetFloat("minHeight", 0), 40);
-  EXPECT_EQ(first.GetFloat("maxWidth", 0), kSizeUnlimited);
+  EXPECT_EQ(first.GetFloat("maxWidth", 0), layout::size_unlimited);
   EXPECT_EQ(larger.FindRect("frame").value_or(gfx::Rect{}),
             (gfx::Rect{110, 50, 190, 100}));
   EXPECT_EQ(corrected.FindRect("bounds").value_or(gfx::Rect{}),
@@ -682,7 +682,8 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
 
   // Then
   EXPECT_EQ(limits.first, (gfx::Size{120, 80}));
-  EXPECT_EQ(limits.second, (gfx::Size{kSizeUnlimited, kSizeUnlimited}));
+  EXPECT_EQ(limits.second,
+            (gfx::Size{layout::size_unlimited, layout::size_unlimited}));
 }
 
 // A view that may get the focus, with or without its own use of keys.

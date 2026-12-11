@@ -198,7 +198,15 @@ def area_files(area):
 
 
 def is_private(rel):
-    return rel.startswith('private/') or '/private/' in rel
+    """Whether the file holds what only its area uses: a header in private/,
+    or the source file of one (layout/layouter.cpp of
+    layout/private/layouter.hpp)."""
+    if rel.startswith('private/') or '/private/' in rel:
+        return True
+    folder, name = os.path.split(rel)
+    stem, ext = os.path.splitext(name)
+    return ext == '.cpp' and not os.path.exists(ROOT + os.path.join(folder, stem + '.hpp')) \
+        and os.path.exists(ROOT + os.path.join(folder, 'private', stem + '.hpp'))
 
 
 def moved_namespace(ns, area, private=False):
@@ -211,6 +219,8 @@ def moved_namespace(ns, area, private=False):
     rest = parts[1:]
     if area != 'core' and rest[:1] == [area]:
         rest = rest[1:]
+    if area == 'layout' and rest[:1] == ['BLayoutBuilder']:
+        rest = rest[1:] if rest[1:2] == ['internal'] else ['builder'] + rest[1:]
     details = private
     if rest[:1] and rest[0] in ('detail', 'internal', 'details'):
         details = True
@@ -399,6 +409,10 @@ def main():
         if not mm:
             continue
         kind, old = mm.group(1), mm.group(2)
+        if kind == 'namespace':
+            continue        # --namespaces moves the blocks, a type its qualifier
+        if old == 'PrintTo':
+            continue        # GoogleTest finds the printer of a type by this name
         is_type = kind.split()[-1] in ('class', 'struct', 'union', 'enum', 'typedef') \
             or kind.endswith('type alias')
         if path[len(top + ROOT):].startswith('compat/'):
@@ -556,6 +570,8 @@ def main():
             if (f, off) in covered:
                 continue
             t = text(f)
+            if ns == 'ngui::BLayoutBuilder' and is_type:
+                continue        # Group, Menu ...: only with their qualifier
             if owners[old] == 1 and near:
                 pass
             elif is_type and type_owners[old] == 1 and not re.search(

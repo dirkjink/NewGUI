@@ -111,23 +111,24 @@ gfx::Size BStatusBar::MinSize() {
   float width, height;
   GetPreferredSize(&width, &height);
 
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), gfx::Size{width, height});
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+                                           gfx::Size{width, height});
 }
 
 gfx::Size BStatusBar::MaxSize() {
   float width, height;
   GetPreferredSize(&width, &height);
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(),
-                                   gfx::Size{kSizeUnlimited, height});
+  return layout::LayoutUtils::compose_size(
+      ExplicitMaxSize(), gfx::Size{layout::size_unlimited, height});
 }
 
 gfx::Size BStatusBar::PreferredSize() {
   float width, height;
   GetPreferredSize(&width, &height);
 
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
-                                   gfx::Size{width, height});
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           gfx::Size{width, height});
 }
 
 void BStatusBar::Draw(DrawContext& context) {

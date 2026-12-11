@@ -51,7 +51,7 @@ TEST(FontTextSystemTest, MetricsComeFromTheBundledFonts) {
   // Noto Sans, (791 + 664) · 0.012 = 17.46 in the bold face, 2 · 7.2 in
   // Noto Sans Mono; everything doubles at 24 px.
   // Why it matters: Labels are laid out and centered with these numbers
-  // (the BeOS look, BLayoutUtils::AlignOnRect()); they must be the
+  // (the BeOS look, LayoutUtils::align_on_rect()); they must be the
   // font's, the same on every system (specification 20.3).
   //
   // Given

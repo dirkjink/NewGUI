@@ -7,7 +7,7 @@
  *
  * Ported from Haiku: src/kits/interface/LayoutUtils.cpp and Alignment.cpp
  * (commit b1d497bb69). NewGUI counts sizes in pixels (see LayoutUtils.h), so
- * the "+ 1" and "- 1" of AddDistances() and SubtractDistances() are gone;
+ * the "+ 1" and "- 1" of add_distances() and subtract_distances() are gone;
  * the rectangle functions use the half-open gfx::Rect, whose width is the
  * pixel count, with Haiku's formulas. The layout tree dump is not ported.
  *
@@ -38,55 +38,55 @@
 
 #include <libngui/layout/private/view_layout_item.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-// AddSizesInt32
-int32 BLayoutUtils::AddSizesInt32(int32 a, int32 b) {
-  if (a >= (int32)kSizeUnlimited - b) {
-    return (int32)kSizeUnlimited;
+// add_sizes_int32
+int32 LayoutUtils::add_sizes_int32(int32 a, int32 b) {
+  if (a >= (int32)size_unlimited - b) {
+    return (int32)size_unlimited;
   }
   return a + b;
 }
 
-// AddSizesInt32
-int32 BLayoutUtils::AddSizesInt32(int32 a, int32 b, int32 c) {
-  return AddSizesInt32(AddSizesInt32(a, b), c);
+// add_sizes_int32
+int32 LayoutUtils::add_sizes_int32(int32 a, int32 b, int32 c) {
+  return add_sizes_int32(add_sizes_int32(a, b), c);
 }
 
-// AddDistances
-float BLayoutUtils::AddDistances(float a, float b) {
+// add_distances
+float LayoutUtils::add_distances(float a, float b) {
   float sum = a + b;
-  if (sum >= kSizeUnlimited) {
-    return kSizeUnlimited;
+  if (sum >= size_unlimited) {
+    return size_unlimited;
   }
 
   return sum;
 }
 
-// AddDistances
-float BLayoutUtils::AddDistances(float a, float b, float c) {
-  return AddDistances(AddDistances(a, b), c);
+// add_distances
+float LayoutUtils::add_distances(float a, float b, float c) {
+  return add_distances(add_distances(a, b), c);
 }
 
-// SubtractSizesInt32
-int32 BLayoutUtils::SubtractSizesInt32(int32 a, int32 b) {
+// subtract_sizes_int32
+int32 LayoutUtils::subtract_sizes_int32(int32 a, int32 b) {
   if (a < b) {
     return 0;
   }
   return a - b;
 }
 
-// SubtractDistances
-float BLayoutUtils::SubtractDistances(float a, float b) {
+// subtract_distances
+float LayoutUtils::subtract_distances(float a, float b) {
   if (a < b) {
     return 0;
   }
   return a - b;
 }
 
-// FixSizeConstraints
-void BLayoutUtils::FixSizeConstraints(float& min, float& max,
-                                      float& preferred) {
+// fix_size_constraints
+void LayoutUtils::fix_size_constraints(float& min, float& max,
+                                       float& preferred) {
   if (max < min) {
     max = min;
   }
@@ -97,50 +97,54 @@ void BLayoutUtils::FixSizeConstraints(float& min, float& max,
   }
 }
 
-// FixSizeConstraints
-void BLayoutUtils::FixSizeConstraints(gfx::Size& min, gfx::Size& max,
-                                      gfx::Size& preferred) {
-  FixSizeConstraints(min.w, max.w, preferred.w);
-  FixSizeConstraints(min.h, max.h, preferred.h);
+// fix_size_constraints
+void LayoutUtils::fix_size_constraints(gfx::Size& min, gfx::Size& max,
+                                       gfx::Size& preferred) {
+  fix_size_constraints(min.w, max.w, preferred.w);
+  fix_size_constraints(min.h, max.h, preferred.h);
 }
 
-// IsSet
-bool BLayoutUtils::IsSet(float size) { return size != kSizeUnset; }
+// is_set
+bool LayoutUtils::is_set(float size) { return size != size_unset; }
 
-// ComposeSize
-gfx::Size BLayoutUtils::ComposeSize(gfx::Size size, gfx::Size layoutSize) {
-  if (!IsSet(size.w)) {
-    size.w = layoutSize.w;
+// compose_size
+gfx::Size LayoutUtils::compose_size(gfx::Size size, gfx::Size layout_size) {
+  if (!is_set(size.w)) {
+    size.w = layout_size.w;
   }
-  if (!IsSet(size.h)) {
-    size.h = layoutSize.h;
+  if (!is_set(size.h)) {
+    size.h = layout_size.h;
   }
 
   return size;
 }
 
-// ComposeAlignment
-BAlignment BLayoutUtils::ComposeAlignment(BAlignment alignment,
-                                          BAlignment layoutAlignment) {
+// compose_alignment
+BAlignment LayoutUtils::compose_alignment(BAlignment alignment,
+                                          BAlignment layout_alignment) {
   if (alignment.horizontal == BHorizontalAlignment::Unset) {
-    alignment.horizontal = layoutAlignment.horizontal;
+    alignment.horizontal = layout_alignment.horizontal;
   }
   if (alignment.vertical == BVerticalAlignment::Unset) {
-    alignment.vertical = layoutAlignment.vertical;
+    alignment.vertical = layout_alignment.vertical;
   }
 
   return alignment;
 }
 
 // RelativeHorizontal
-float BLayoutUtils::RelativeHorizontal(BAlignment alignment) {
+float LayoutUtils::relative_horizontal(BAlignment alignment) {
   return alignment.RelativeHorizontal();
 }
 
 // RelativeVertical
-float BLayoutUtils::RelativeVertical(BAlignment alignment) {
+float LayoutUtils::relative_vertical(BAlignment alignment) {
   return alignment.RelativeVertical();
 }
+
+}  // namespace ngui::layout
+
+namespace ngui {
 
 // Ported from Haiku: src/kits/interface/Alignment.cpp (commit b1d497bb69),
 // which returned the enum's value for unset and full width.
@@ -176,64 +180,69 @@ float BAlignment::RelativeVertical() const {
   return 0;
 }
 
+}  // namespace ngui
+
+namespace ngui::layout {
+
 // AlignInFrame
 // This method restricts the dimensions of the resulting rectangle according
-// to the available size specified by maxSize.
-gfx::Rect BLayoutUtils::AlignInFrame(gfx::Rect frame, gfx::Size maxSize,
-                                     BAlignment alignment) {
+// to the available size specified by max_size.
+gfx::Rect LayoutUtils::align_in_frame(gfx::Rect frame, gfx::Size max_size,
+                                      BAlignment alignment) {
   // align according to the given alignment
-  if (maxSize.w < frame.Width() &&
+  if (max_size.w < frame.Width() &&
       alignment.horizontal != BHorizontalAlignment::UseFullWidth) {
-    frame.x0 +=
-        std::trunc((frame.Width() - maxSize.w) * RelativeHorizontal(alignment));
-    frame.x1 = frame.x0 + maxSize.w;
+    frame.x0 += std::trunc((frame.Width() - max_size.w) *
+                           relative_horizontal(alignment));
+    frame.x1 = frame.x0 + max_size.w;
   }
-  if (maxSize.h < frame.Height() &&
+  if (max_size.h < frame.Height() &&
       alignment.vertical != BVerticalAlignment::UseFullHeight) {
-    frame.y0 +=
-        std::trunc((frame.Height() - maxSize.h) * RelativeVertical(alignment));
-    frame.y1 = frame.y0 + maxSize.h;
+    frame.y0 += std::trunc((frame.Height() - max_size.h) *
+                           relative_vertical(alignment));
+    frame.y1 = frame.y0 + max_size.h;
   }
 
   return frame;
 }
 
 // AlignInFrame
-void BLayoutUtils::AlignInFrame(BView* view, gfx::Rect frame) {
-  gfx::Size maxSize = view->MaxSize();
+void LayoutUtils::align_in_frame(BView* view, gfx::Rect frame) {
+  gfx::Size max_size = view->MaxSize();
   BAlignment alignment = view->LayoutAlignment();
   if (view->HasHeightForWidth()) {
     // The view has height for width, so we do the horizontal alignment
     // ourselves and restrict the height max constraint respectively.
-    if (maxSize.w < frame.Width() &&
+    if (max_size.w < frame.Width() &&
         alignment.horizontal != BHorizontalAlignment::UseFullWidth) {
-      const float offset = std::floor((frame.Width() - maxSize.w) *
-                                      RelativeHorizontal(alignment));
+      const float offset = std::floor((frame.Width() - max_size.w) *
+                                      relative_horizontal(alignment));
       frame.x0 += offset;
-      frame.x1 = frame.x0 + maxSize.w;
+      frame.x1 = frame.x0 + max_size.w;
     }
     alignment.horizontal = BHorizontalAlignment::UseFullWidth;
-    float minHeight;
-    float maxHeight;
-    float preferredHeight;
-    view->GetHeightForWidth(frame.Width(), &minHeight, &maxHeight,
-                            &preferredHeight);
-    frame.y1 = frame.y0 + std::max(frame.Height(), minHeight);
-    maxSize.h = minHeight;
+    float min_height;
+    float max_height;
+    float preferred_height;
+    view->GetHeightForWidth(frame.Width(), &min_height, &max_height,
+                            &preferred_height);
+    frame.y1 = frame.y0 + std::max(frame.Height(), min_height);
+    max_size.h = min_height;
   }
-  frame = AlignInFrame(frame, maxSize, alignment);
+  frame = align_in_frame(frame, max_size, alignment);
   view->MoveTo(frame.LeftTop());
   view->ResizeTo(frame.Width(), frame.Height());
 }
 
 // AlignOnRect
-// This method, unlike AlignInFrame(), provides the possibility to return
+// This method, unlike align_in_frame(), provides the possibility to return
 // a rectangle with dimensions greater than the available size.
-gfx::Rect BLayoutUtils::AlignOnRect(gfx::Rect rect, gfx::Size size,
-                                    BAlignment alignment) {
+gfx::Rect LayoutUtils::align_on_rect(gfx::Rect rect, gfx::Size size,
+                                     BAlignment alignment) {
   rect.x0 +=
-      std::trunc((rect.Width() - size.w) * RelativeHorizontal(alignment));
-  rect.y0 += std::trunc((rect.Height() - size.h) * RelativeVertical(alignment));
+      std::trunc((rect.Width() - size.w) * relative_horizontal(alignment));
+  rect.y0 +=
+      std::trunc((rect.Height() - size.h) * relative_vertical(alignment));
   rect.x1 = rect.x0 + size.w;
   rect.y1 = rect.y0 + size.h;
 
@@ -246,56 +255,56 @@ gfx::Rect BLayoutUtils::AlignOnRect(gfx::Rect rect, gfx::Size size,
     If the rectangle is too wide/high to fully fit in the frame, its left/top
     edge is offset to 0. The rect's size always remains unchanged.
 */
-gfx::Rect BLayoutUtils::MoveIntoFrame(gfx::Rect rect, gfx::Size frameSize) {
-  gfx::Point leftTop = rect.LeftTop();
+gfx::Rect LayoutUtils::move_into_frame(gfx::Rect rect, gfx::Size frame_size) {
+  gfx::Point left_top = rect.LeftTop();
 
   // enforce horizontal limits; favor left edge
-  if (rect.x1 > frameSize.w) {
-    leftTop.x -= rect.x1 - frameSize.w;
+  if (rect.x1 > frame_size.w) {
+    left_top.x -= rect.x1 - frame_size.w;
   }
-  if (leftTop.x < 0) {
-    leftTop.x = 0;
+  if (left_top.x < 0) {
+    left_top.x = 0;
   }
 
   // enforce vertical limits; favor top edge
-  if (rect.y1 > frameSize.h) {
-    leftTop.y -= rect.y1 - frameSize.h;
+  if (rect.y1 > frame_size.h) {
+    left_top.y -= rect.y1 - frame_size.h;
   }
-  if (leftTop.y < 0) {
-    leftTop.y = 0;
+  if (left_top.y < 0) {
+    left_top.y = 0;
   }
 
-  return {leftTop.x, leftTop.y, leftTop.x + rect.Width(),
-          leftTop.y + rect.Height()};
+  return {left_top.x, left_top.y, left_top.x + rect.Width(),
+          left_top.y + rect.Height()};
 }
 
 // ComposeSpacing
 // Haiku's BControlLook::ComposeSpacing() (src/kits/interface/ControlLook.cpp),
 // with the look and the font given instead of be_control_look.
-float BLayoutUtils::ComposeSpacing(float spacing, const ControlLook& look,
+float LayoutUtils::compose_spacing(float spacing, const ControlLook& look,
                                    const text::TextSystem& text) {
   // NewGUI: only the constants are converted to int; NaN and huge values
   // stay as they are (the conversion is undefined for them)
-  if (!(spacing >= kUseBorderSpacing && spacing <= kUseDefaultSpacing)) {
+  if (!(spacing >= use_border_spacing && spacing <= use_default_spacing)) {
     return spacing;
   }
 
   switch ((int)spacing) {
-    case (int)kUseDefaultSpacing:
-    case (int)kUseItemSpacing:
+    case (int)use_default_spacing:
+    case (int)use_item_spacing:
       return look.DefaultItemSpacing(text);
-    case (int)kUseHalfItemSpacing:
+    case (int)use_half_item_spacing:
       return std::ceil(look.DefaultItemSpacing(text) * 0.5f);
-    case (int)kUseWindowSpacing:
+    case (int)use_window_spacing:
       return look.DefaultItemSpacing(text);
-    case (int)kUseSmallSpacing:
+    case (int)use_small_spacing:
       return std::ceil(look.DefaultItemSpacing(text) * 0.7f);
-    case (int)kUseCornerSpacing:
+    case (int)use_corner_spacing:
       return std::ceil(look.DefaultItemSpacing(text) * 1.272f);
-    case (int)kUseBigSpacing:
+    case (int)use_big_spacing:
       return std::ceil(look.DefaultItemSpacing(text) * 1.8f);
 
-    case (int)kUseBorderSpacing:
+    case (int)use_border_spacing:
       return std::max(1.0f, std::floor(look.DefaultItemSpacing(text) / 11.0f));
 
     default:
@@ -306,14 +315,14 @@ float BLayoutUtils::ComposeSpacing(float spacing, const ControlLook& look,
 }
 
 // ComposeSpacing
-float BLayoutUtils::ComposeSpacing(float spacing) {
+float LayoutUtils::compose_spacing(float spacing) {
   // only the constants need a look (NewGUI: NaN neither)
-  if (!(spacing >= kUseBorderSpacing && spacing <= kUseDefaultSpacing)) {
+  if (!(spacing >= use_border_spacing && spacing <= use_default_spacing)) {
     return spacing;
   }
 
-  return ComposeSpacing(spacing, *LookRegistry::DefaultLook(),
-                        text::TextSystem::get_default());
+  return compose_spacing(spacing, *LookRegistry::DefaultLook(),
+                         text::TextSystem::get_default());
 }
 
 // #pragma mark - debugging
@@ -323,7 +332,7 @@ namespace {
 // The class of \a object, readable where the compiler allows (Haiku's
 // class_name()).
 template <typename T>
-std::string ClassName(const T& object) {
+std::string class_name(const T& object) {
   const char* name = typeid(object).name();
 #if __has_include(<cxxabi.h>)
   int status = 0;
@@ -344,7 +353,7 @@ std::string ClassName(const T& object) {
   return result;
 }
 
-std::string Sizes(const std::string& indent, gfx::Rect frame, gfx::Size min,
+std::string sizes(const std::string& indent, gfx::Rect frame, gfx::Size min,
                   gfx::Size max, gfx::Size preferred) {
   return std::format(
       "{0}  frame: ({1:f}, {2:f}, {3:f}, {4:f})\n"
@@ -355,10 +364,10 @@ std::string Sizes(const std::string& indent, gfx::Rect frame, gfx::Size min,
       max.h, preferred.w, preferred.h);
 }
 
-void DumpItem(BLayoutItem* item, int level, bool isViewLayout,
-              std::string& output);
+void dump_item(LayoutItem* item, int level, bool is_view_layout,
+               std::string& output);
 
-void DumpView(BView* view, int level, std::string& output) {
+void dump_view(BView* view, int level, std::string& output) {
   const std::string indent(static_cast<std::size_t>(level) * 4, ' ');
   if (view == nullptr) {
     output += indent + "<null view>\n";
@@ -366,26 +375,26 @@ void DumpView(BView* view, int level, std::string& output) {
   }
 
   output += std::format("{}view {} ({} {}):\n", indent,
-                        static_cast<const void*>(view), ClassName(*view),
+                        static_cast<const void*>(view), class_name(*view),
                         view->Name());
-  output += Sizes(indent, view->Frame(), view->MinSize(), view->MaxSize(),
+  output += sizes(indent, view->Frame(), view->MinSize(), view->MaxSize(),
                   view->PreferredSize());
 
-  if (BLayout* layout = view->GetLayout()) {
-    DumpItem(layout, level, true, output);
+  if (Layout* layout = view->GetLayout()) {
+    dump_item(layout, level, true, output);
     return;
   }
 
   for (int32 i = 0; i < view->CountChildren(); i++) {
     output += indent + "    ---\n";
-    DumpView(view->ChildAt(i), level + 1, output);
+    dump_view(view->ChildAt(i), level + 1, output);
   }
 }
 
-void DumpItem(BLayoutItem* item, int level, bool isViewLayout,
-              std::string& output) {
-  if (auto* viewItem = dynamic_cast<BViewLayoutItem*>(item)) {
-    DumpView(viewItem->View(), level, output);
+void dump_item(LayoutItem* item, int level, bool is_view_layout,
+               std::string& output) {
+  if (auto* view_item = dynamic_cast<details::ViewLayoutItem*>(item)) {
+    dump_view(view_item->view(), level, output);
     return;
   }
 
@@ -395,39 +404,40 @@ void DumpItem(BLayoutItem* item, int level, bool isViewLayout,
     return;
   }
 
-  auto* layout = dynamic_cast<BLayout*>(item);
-  if (isViewLayout) {
-    output += std::format("{}  [layout {} ({})]\n", indent,
-                          static_cast<const void*>(layout), ClassName(*layout));
+  auto* layout = dynamic_cast<Layout*>(item);
+  if (is_view_layout) {
+    output +=
+        std::format("{}  [layout {} ({})]\n", indent,
+                    static_cast<const void*>(layout), class_name(*layout));
   } else {
     output += std::format("{}item {} ({}):\n", indent,
-                          static_cast<const void*>(item), ClassName(*item));
+                          static_cast<const void*>(item), class_name(*item));
   }
-  output += Sizes(indent, item->Frame(), item->MinSize(), item->MaxSize(),
-                  item->PreferredSize());
+  output += sizes(indent, item->frame(), item->min_size(), item->max_size(),
+                  item->preferred_size());
 
   if (layout == nullptr) {
     return;
   }
 
-  for (int32 i = 0; i < layout->CountItems(); i++) {
+  for (int32 i = 0; i < layout->count_items(); i++) {
     output += indent + "    ---\n";
-    DumpItem(layout->ItemAt(i), level + 1, false, output);
+    dump_item(layout->item_at(i), level + 1, false, output);
   }
 }
 
 }  // namespace
 
-/* static*/ std::string BLayoutUtils::GetLayoutTreeDump(BView* view) {
+/* static*/ std::string LayoutUtils::get_layout_tree_dump(BView* view) {
   std::string result;
-  DumpView(view, 0, result);
+  dump_view(view, 0, result);
   return result;
 }
 
-/* static*/ std::string BLayoutUtils::GetLayoutTreeDump(BLayoutItem* item) {
+/* static*/ std::string LayoutUtils::get_layout_tree_dump(LayoutItem* item) {
   std::string result;
-  DumpItem(item, 0, false, result);
+  dump_item(item, 0, false, result);
   return result;
 }
 
-}  // namespace ngui
+}  // namespace ngui::layout

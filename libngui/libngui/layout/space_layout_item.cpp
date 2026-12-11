@@ -15,110 +15,109 @@
 
 #include <libngui/layout/layout_utils.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
 namespace {
 
-gfx::Size ComposeSpacing(gfx::Size size) {
-  return {BLayoutUtils::ComposeSpacing(size.w),
-          BLayoutUtils::ComposeSpacing(size.h)};
+gfx::Size compose_spacing(gfx::Size size) {
+  return {LayoutUtils::compose_spacing(size.w),
+          LayoutUtils::compose_spacing(size.h)};
 }
 
 }  // namespace
 
-BSpaceLayoutItem::BSpaceLayoutItem(gfx::Size minSize, gfx::Size maxSize,
-                                   gfx::Size preferredSize,
-                                   BAlignment alignment)
-    : fMinSize(minSize),
-      fMaxSize(maxSize),
-      fPreferredSize(preferredSize),
-      fAlignment(alignment) {}
+SpaceLayoutItem::SpaceLayoutItem(gfx::Size min_size, gfx::Size max_size,
+                                 gfx::Size preferred_size, BAlignment alignment)
+    : min_size_(min_size),
+      max_size_(max_size),
+      preferred_size_(preferred_size),
+      alignment_(alignment) {}
 
-BSpaceLayoutItem::~BSpaceLayoutItem() {}
+SpaceLayoutItem::~SpaceLayoutItem() {}
 
-std::unique_ptr<BSpaceLayoutItem> BSpaceLayoutItem::CreateGlue() {
-  return std::make_unique<BSpaceLayoutItem>(
-      gfx::Size{0, 0}, gfx::Size{kSizeUnlimited, kSizeUnlimited},
+std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_glue() {
+  return std::make_unique<SpaceLayoutItem>(
+      gfx::Size{0, 0}, gfx::Size{size_unlimited, size_unlimited},
       gfx::Size{0, 0},
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
 }
 
-std::unique_ptr<BSpaceLayoutItem> BSpaceLayoutItem::CreateHorizontalStrut(
+std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_horizontal_strut(
     float width) {
-  return std::make_unique<BSpaceLayoutItem>(
-      gfx::Size{width, 0}, gfx::Size{width, kSizeUnlimited},
+  return std::make_unique<SpaceLayoutItem>(
+      gfx::Size{width, 0}, gfx::Size{width, size_unlimited},
       gfx::Size{width, 0},
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
 }
 
-std::unique_ptr<BSpaceLayoutItem> BSpaceLayoutItem::CreateVerticalStrut(
+std::unique_ptr<SpaceLayoutItem> SpaceLayoutItem::create_vertical_strut(
     float height) {
-  return std::make_unique<BSpaceLayoutItem>(
-      gfx::Size{0, height}, gfx::Size{kSizeUnlimited, height},
+  return std::make_unique<SpaceLayoutItem>(
+      gfx::Size{0, height}, gfx::Size{size_unlimited, height},
       gfx::Size{0, height},
       BAlignment{BHorizontalAlignment::Center, BVerticalAlignment::Middle});
 }
 
-gfx::Size BSpaceLayoutItem::MinSize() { return ComposeSpacing(fMinSize); }
+gfx::Size SpaceLayoutItem::min_size() { return compose_spacing(min_size_); }
 
-gfx::Size BSpaceLayoutItem::MaxSize() { return ComposeSpacing(fMaxSize); }
+gfx::Size SpaceLayoutItem::max_size() { return compose_spacing(max_size_); }
 
-gfx::Size BSpaceLayoutItem::PreferredSize() {
-  return ComposeSpacing(fPreferredSize);
+gfx::Size SpaceLayoutItem::preferred_size() {
+  return compose_spacing(preferred_size_);
 }
 
-BAlignment BSpaceLayoutItem::Alignment() { return fAlignment; }
+BAlignment SpaceLayoutItem::alignment() { return alignment_; }
 
-void BSpaceLayoutItem::SetExplicitMinSize(gfx::Size size) {
-  if (BLayoutUtils::IsSet(size.w)) {
-    fMinSize.w = size.w;
+void SpaceLayoutItem::set_explicit_min_size(gfx::Size size) {
+  if (LayoutUtils::is_set(size.w)) {
+    min_size_.w = size.w;
   }
-  if (BLayoutUtils::IsSet(size.h)) {
-    fMinSize.h = size.h;
+  if (LayoutUtils::is_set(size.h)) {
+    min_size_.h = size.h;
   }
 
-  InvalidateLayout();
+  invalidate_layout();
 }
 
-void BSpaceLayoutItem::SetExplicitMaxSize(gfx::Size size) {
-  if (BLayoutUtils::IsSet(size.w)) {
-    fMaxSize.w = size.w;
+void SpaceLayoutItem::set_explicit_max_size(gfx::Size size) {
+  if (LayoutUtils::is_set(size.w)) {
+    max_size_.w = size.w;
   }
-  if (BLayoutUtils::IsSet(size.h)) {
-    fMaxSize.h = size.h;
+  if (LayoutUtils::is_set(size.h)) {
+    max_size_.h = size.h;
   }
 
-  InvalidateLayout();
+  invalidate_layout();
 }
 
-void BSpaceLayoutItem::SetExplicitPreferredSize(gfx::Size size) {
-  if (BLayoutUtils::IsSet(size.w)) {
-    fPreferredSize.w = size.w;
+void SpaceLayoutItem::set_explicit_preferred_size(gfx::Size size) {
+  if (LayoutUtils::is_set(size.w)) {
+    preferred_size_.w = size.w;
   }
-  if (BLayoutUtils::IsSet(size.h)) {
-    fPreferredSize.h = size.h;
+  if (LayoutUtils::is_set(size.h)) {
+    preferred_size_.h = size.h;
   }
 
-  InvalidateLayout();
+  invalidate_layout();
 }
 
-void BSpaceLayoutItem::SetExplicitAlignment(BAlignment alignment) {
+void SpaceLayoutItem::set_explicit_alignment(BAlignment alignment) {
   if (alignment.horizontal != BHorizontalAlignment::Unset) {
-    fAlignment.horizontal = alignment.horizontal;
+    alignment_.horizontal = alignment.horizontal;
   }
   if (alignment.vertical != BVerticalAlignment::Unset) {
-    fAlignment.vertical = alignment.vertical;
+    alignment_.vertical = alignment.vertical;
   }
 
-  InvalidateLayout();
+  invalidate_layout();
 }
 
-bool BSpaceLayoutItem::IsVisible() { return fVisible; }
+bool SpaceLayoutItem::is_visible() { return visible_; }
 
-void BSpaceLayoutItem::SetVisible(bool visible) { fVisible = visible; }
+void SpaceLayoutItem::set_visible(bool visible) { visible_ = visible; }
 
-gfx::Rect BSpaceLayoutItem::Frame() { return fFrame; }
+gfx::Rect SpaceLayoutItem::frame() { return frame_; }
 
-void BSpaceLayoutItem::SetFrame(gfx::Rect frame) { fFrame = frame; }
+void SpaceLayoutItem::set_frame(gfx::Rect frame) { frame_ = frame; }
 
-}  // namespace ngui
+}  // namespace ngui::layout

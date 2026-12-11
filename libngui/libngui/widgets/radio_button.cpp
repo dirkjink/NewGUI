@@ -223,12 +223,13 @@ gfx::Size BRadioButton::MaxSize() {
   float width, height;
   GetPreferredSize(&width, &height);
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), gfx::Size{width, height});
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+                                           gfx::Size{width, height});
 }
 
 BAlignment BRadioButton::LayoutAlignment() {
   // NewGUI: vertically centered (Haiku: unset, see RadioButton.h)
-  return BLayoutUtils::ComposeAlignment(
+  return layout::LayoutUtils::compose_alignment(
       ExplicitAlignment(),
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }

@@ -232,30 +232,30 @@ gfx::Size BMenu::MinSize() {
   _ValidatePreferredSize();
 
   gfx::Size size =
-      (GetLayout() != nullptr ? GetLayout()->MinSize()
+      (GetLayout() != nullptr ? GetLayout()->min_size()
                               : gfx::Size{fPreferred.w + 1, fPreferred.h + 1});
 
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
 gfx::Size BMenu::MaxSize() {
   _ValidatePreferredSize();
 
   gfx::Size size =
-      (GetLayout() != nullptr ? GetLayout()->MaxSize()
+      (GetLayout() != nullptr ? GetLayout()->max_size()
                               : gfx::Size{fPreferred.w + 1, fPreferred.h + 1});
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
 }
 
 gfx::Size BMenu::PreferredSize() {
   _ValidatePreferredSize();
 
   gfx::Size size =
-      (GetLayout() != nullptr ? GetLayout()->PreferredSize()
+      (GetLayout() != nullptr ? GetLayout()->preferred_size()
                               : gfx::Size{fPreferred.w + 1, fPreferred.h + 1});
 
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
 }
 
 void BMenu::SetFont(const text::Font& font, text::FontModeFlags mode) {
@@ -715,7 +715,7 @@ bool BMenu::MoveItem(int32 indexFrom, int32 indexTo) {
 
 void BMenu::LayoutInvalidated(bool /* descendants*/) {
   fUseCachedMenuLayout = false;
-  fPreferred = {kSizeUnset, kSizeUnset};
+  fPreferred = {layout::size_unset, layout::size_unset};
 }
 
 // #pragma mark - private
@@ -849,7 +849,8 @@ void BMenu::_LayoutItems(int32 index) {
 }
 
 gfx::Size BMenu::_ValidatePreferredSize() {
-  if (fPreferred.w == kSizeUnset || ResizingMode() != fLastResizingMode) {
+  if (fPreferred.w == layout::size_unset ||
+      ResizingMode() != fLastResizingMode) {
     _ComputeLayout(0, true, false, nullptr, nullptr);
     ResetLayoutInvalidation();
   }

@@ -184,20 +184,22 @@ void BCheckBox::GetPreferredSize(float* width, float* height) {
 }
 
 gfx::Size BCheckBox::MinSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BCheckBox::MaxSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BCheckBox::PreferredSize() {
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
-                                   _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           _ValidatePreferredSize());
 }
 
 BAlignment BCheckBox::LayoutAlignment() {
-  return BLayoutUtils::ComposeAlignment(
+  return layout::LayoutUtils::compose_alignment(
       ExplicitAlignment(),
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
@@ -228,7 +230,7 @@ void BCheckBox::SetPartialStateToOff(bool partialToOff) {
 
 void BCheckBox::LayoutInvalidated(bool /* descendants*/) {
   // invalidate cached preferred size
-  fPreferredSize = kUnsetSize;
+  fPreferredSize = layout::unset_size;
 }
 
 gfx::Rect BCheckBox::_CheckBoxFrame(const text::FontHeight& fontHeight) const {
@@ -254,7 +256,7 @@ gfx::Rect BCheckBox::_CheckBoxFrame() const {
 }
 
 gfx::Size BCheckBox::_ValidatePreferredSize() {
-  if (!BLayoutUtils::IsSet(fPreferredSize.w)) {
+  if (!layout::LayoutUtils::is_set(fPreferredSize.w)) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const text::FontHeight fontHeight =
         detail::ViewText::Height(_OwnFont(), text);

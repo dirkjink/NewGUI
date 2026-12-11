@@ -2143,18 +2143,18 @@ void BTextView::GetPreferredSize(float* width, float* height) {
 
 gfx::Size BTextView::MinSize() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), fLayoutData.min);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), fLayoutData.min);
 }
 
 gfx::Size BTextView::MaxSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(),
-                                   {kSizeUnlimited, kSizeUnlimited});
+  return layout::LayoutUtils::compose_size(
+      ExplicitMaxSize(), {layout::size_unlimited, layout::size_unlimited});
 }
 
 gfx::Size BTextView::PreferredSize() {
   _ValidateLayoutData();
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
-                                   fLayoutData.preferred);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           fLayoutData.preferred);
 }
 
 bool BTextView::HasHeightForWidth() {
@@ -2196,7 +2196,7 @@ void BTextView::GetHeightForWidth(float width, float* min, float* max,
     *min = height;
   }
   if (max != nullptr) {
-    *max = kSizeUnlimited;
+    *max = layout::size_unlimited;
   }
   if (preferred != nullptr) {
     *preferred = height;
@@ -3623,21 +3623,21 @@ void BTextView::_ShowContextMenu(gfx::Point where) {
   // NewGUI: the labels in English (the kit has no catalog of its own)
   auto menu = std::make_unique<BPopUpMenu>("", false, false);
 
-  BLayoutBuilder::Menu<>(menu.get())
-      .AddItem("Undo", kUndo /* , 'Z'*/)
-      .SetEnabled(canEdit && isUndo)
-      .AddItem("Redo", kUndo /* , 'Z', B_SHIFT_KEY*/)
-      .SetEnabled(canEdit && isRedo)
-      .AddSeparator()
-      .AddItem("Cut", kCut, 'X')
-      .SetEnabled(canEdit && start != finish)
-      .AddItem("Copy", kCopy, 'C')
-      .SetEnabled(start != finish)
-      .AddItem("Paste", kPaste, 'V')
-      .SetEnabled(canEdit && BClipboard::System().SystemCount() > 0)
-      .AddSeparator()
-      .AddItem("Select all", kSelectAll, 'A')
-      .SetEnabled(!(start == 0 && finish == length));
+  layout::builder::Menu<>(menu.get())
+      .add_item("Undo", kUndo /* , 'Z'*/)
+      .set_enabled(canEdit && isUndo)
+      .add_item("Redo", kUndo /* , 'Z', B_SHIFT_KEY*/)
+      .set_enabled(canEdit && isRedo)
+      .add_separator()
+      .add_item("Cut", kCut, 'X')
+      .set_enabled(canEdit && start != finish)
+      .add_item("Copy", kCopy, 'C')
+      .set_enabled(start != finish)
+      .add_item("Paste", kPaste, 'V')
+      .set_enabled(canEdit && BClipboard::System().SystemCount() > 0)
+      .add_separator()
+      .add_item("Select all", kSelectAll, 'A')
+      .set_enabled(!(start == 0 && finish == length));
 
   menu->SetTargetForItems(this);
   // NewGUI: Go() returns at once; the chosen item sends its message

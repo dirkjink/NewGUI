@@ -713,13 +713,14 @@ void BWindow::SetDefaultButton(BButton* button) {
 // itself, passes them to the platform window and resizes into them; layout
 // runs before a frame instead of on B_LAYOUT_WINDOW.
 
-BLayout* BWindow::SetLayout(std::unique_ptr<BLayout> layout) {
+layout::Layout* BWindow::SetLayout(std::unique_ptr<layout::Layout> layout) {
   return fRoot->SetLayout(std::move(layout));
 }
 
-BLayout* BWindow::GetLayout() const { return fRoot->GetLayout(); }
+layout::Layout* BWindow::GetLayout() const { return fRoot->GetLayout(); }
 
-BLayoutItem* BWindow::AddChild(std::unique_ptr<BLayoutItem> child) {
+layout::LayoutItem* BWindow::AddChild(
+    std::unique_ptr<layout::LayoutItem> child) {
   return fRoot->AddChild(std::move(child));
 }
 
@@ -745,8 +746,8 @@ void BWindow::ResizeToPreferred() {
   height = std::min(height, fRoot->MaxSize().h);
   height = std::max(height, fRoot->MinSize().h);
 
-  if (GetLayout() != nullptr && GetLayout()->HasHeightForWidth()) {
-    GetLayout()->GetHeightForWidth(width, nullptr, nullptr, &height);
+  if (GetLayout() != nullptr && GetLayout()->has_height_for_width()) {
+    GetLayout()->get_height_for_width(width, nullptr, nullptr, &height);
   }
 
   ResizeTo(width, height);

@@ -109,7 +109,7 @@ class NGUI_EXPORT BTab {
     BTabView). Clicking a tab, or the arrows and Enter or Space with the
     focus, selects a page; the back and forward mouse buttons go to the
     previous and next one. For a layout, the pages are cards of a
-    BCardLayout in the container view; at a frame, the selected page is
+    CardLayout in the container view; at a frame, the selected page is
     the container's only child.
 
     Differences to Haiku: tabs and views are owned (AddTab() takes them as

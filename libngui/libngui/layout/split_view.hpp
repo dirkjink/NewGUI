@@ -15,9 +15,11 @@
 #include <libngui/support_defs.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::layout::details {
+class SplitLayout;
+}  // namespace ngui::layout::details
 
-class BSplitLayout;
+namespace ngui::layout {
 
 /*! Views or layout items in a row or a column with a splitter between each
     two (Haiku's BSplitView). Dragging a splitter moves space from one
@@ -30,75 +32,74 @@ class BSplitLayout;
     (no cursors); insets and spacing may be spacing constants, resolved
     when they are used. Sizes are pixel counts.
 */
-class NGUI_EXPORT BSplitView : public BView {
+class NGUI_EXPORT SplitView : public BView {
  public:
-  BSplitView(BOrientation orientation = BOrientation::Horizontal,
-             float spacing = kUseDefaultSpacing);
+  SplitView(BOrientation orientation = BOrientation::Horizontal,
+            float spacing = use_default_spacing);
   /*!< A row (Horizontal) or a column (Vertical) for a
        layout. */
-  ~BSplitView() override;
+  ~SplitView() override;
   /*!< Destroys it with its children. */
 
-  void SetInsets(float left, float top, float right, float bottom);
+  void set_insets(float left, float top, float right, float bottom);
   /*!< The insets (pixels or spacing constants). */
-  void SetInsets(float horizontal, float vertical);
+  void set_insets(float horizontal, float vertical);
   /*!< The insets (pixels or spacing constants). */
-  void SetInsets(float insets);
+  void set_insets(float insets);
   /*!< The insets (pixels or spacing constants). */
-  void GetInsets(float* left, float* top, float* right, float* bottom) const;
+  void get_insets(float* left, float* top, float* right, float* bottom) const;
   /*!< The insets, constants resolved; each pointer may be
        nullptr. */
 
-  float Spacing() const;
+  float spacing() const;
   /*!< The space on both sides of a splitter. */
-  void SetSpacing(float spacing);
+  void set_spacing(float spacing);
   /*!< Sets the spacing (pixels or a spacing constant). */
 
-  BOrientation Orientation() const;
+  BOrientation orientation() const;
   /*!< Row or column. */
-  void SetOrientation(BOrientation orientation);
+  void set_orientation(BOrientation orientation);
   /*!< Makes it a row or a column. */
 
-  float SplitterSize() const;
+  float splitter_size() const;
   /*!< The thickness of a splitter (6). */
-  void SetSplitterSize(float size);
+  void set_splitter_size(float size);
   /*!< Sets the thickness of the splitters. */
 
-  int32 CountItems() const;
+  int32 count_items() const;
   /*!< The number of items (not counting splitters). */
-  float ItemWeight(int32 index) const;
+  float item_weight(int32 index) const;
   /*!< The weight of item \a index; 0 if there is none. */
-  float ItemWeight(BLayoutItem* item) const;
+  float item_weight(LayoutItem* item) const;
   /*!< The weight of \a item. */
-  void SetItemWeight(int32 index, float weight, bool invalidateLayout);
+  void set_item_weight(int32 index, float weight, bool invalidate_layout);
   /*!< Sets the weight of item \a index. */
-  void SetItemWeight(BLayoutItem* item, float weight);
+  void set_item_weight(LayoutItem* item, float weight);
   /*!< Sets the weight of \a item. */
 
-  bool IsCollapsible(int32 index) const;
+  bool is_collapsible(int32 index) const;
   /*!< Whether item \a index may collapse. */
-  void SetCollapsible(bool collapsible);
+  void set_collapsible(bool collapsible);
   /*!< Whether all items may collapse (true by default). */
-  void SetCollapsible(int32 index, bool collapsible);
+  void set_collapsible(int32 index, bool collapsible);
   /*!< Whether item \a index may collapse. */
-  void SetCollapsible(int32 first, int32 last, bool collapsible);
+  void set_collapsible(int32 first, int32 last, bool collapsible);
   /*!< Whether items \a first to \a last may collapse. */
 
-  bool IsItemCollapsed(int32 index) const;
+  bool is_item_collapsed(int32 index) const;
   /*!< Whether item \a index is collapsed. */
-  void SetItemCollapsed(int32 index, bool collapsed);
+  void set_item_collapsed(int32 index, bool collapsed);
   /*!< Collapses or shows item \a index. */
 
   using BView::AddChild;
-  BLayoutItem* AddChild(std::unique_ptr<BView> child, float weight);
+  LayoutItem* AddChild(std::unique_ptr<BView> child, float weight);
   /*!< Adds \a child at the end with \a weight. */
-  BLayoutItem* AddChild(int32 index, std::unique_ptr<BView> child,
-                        float weight);
+  LayoutItem* AddChild(int32 index, std::unique_ptr<BView> child, float weight);
   /*!< Adds \a child at \a index with \a weight. */
-  BLayoutItem* AddChild(std::unique_ptr<BLayoutItem> child, float weight);
+  LayoutItem* AddChild(std::unique_ptr<LayoutItem> child, float weight);
   /*!< Adds \a child at the end with \a weight. */
-  BLayoutItem* AddChild(int32 index, std::unique_ptr<BLayoutItem> child,
-                        float weight);
+  LayoutItem* AddChild(int32 index, std::unique_ptr<LayoutItem> child,
+                       float weight);
   /*!< Adds \a child at \a index with \a weight. */
 
   void AttachedToWindow() override;
@@ -110,19 +111,19 @@ class NGUI_EXPORT BSplitView : public BView {
   void MouseUp(gfx::Point where) override;
   /*!< Ends dragging and lays the items out anew. */
   void MouseMoved(gfx::Point where, BMouseTransit transit,
-                  const BMessage* dragMessage) override;
+                  const BMessage* drag_message) override;
   /*!< Drags the splitter. */
 
-  BLayout* SetLayout(std::unique_ptr<BLayout> layout) override;
+  layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout) override;
   /*!< Not allowed: returns nullptr. */
 
  protected:
-  virtual void DrawSplitter(DrawContext& context, gfx::Rect frame,
-                            BOrientation orientation, bool pressed);
+  virtual void draw_splitter(DrawContext& context, gfx::Rect frame,
+                             BOrientation orientation, bool pressed);
   /*!< Hook: draws one splitter in \a frame. */
 
  private:
-  BSplitLayout* fSplitLayout;
+  details::SplitLayout* split_layout_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

@@ -97,30 +97,30 @@ class TypicalWindow : public BWindow {
                 BWindowLook::Titled, BWindowFlag::NotResizable) {
     (void)UseBackend(std::make_unique<gfx::SkiaBackend>());
 
-    auto form = std::make_unique<BGroupView>(BOrientation::Vertical);
-    BLayoutBuilder::Group<> formBuilder(form.get());
-    formBuilder.SetInsets(kUseHalfItemInsets);
-    formBuilder.Add(
+    auto form = std::make_unique<layout::GroupView>(BOrientation::Vertical);
+    layout::builder::Group<> formBuilder(form.get());
+    formBuilder.set_insets(layout::use_half_item_insets);
+    formBuilder.add(
         std::make_unique<BTextControl>("name", "Name:", "Haiku", nullptr));
-    formBuilder.Add(
+    formBuilder.add(
         std::make_unique<BTextControl>("place", "Place:", "Earth", nullptr));
     auto check =
         std::make_unique<BCheckBox>("check", "Save automatically", nullptr);
     fCheck = check.get();
-    formBuilder.Add(std::move(check));
+    formBuilder.add(std::move(check));
     auto popUp = std::make_unique<BPopUpMenu>("size");
     for (const char* label : {"Small", "Medium", "Large"}) {
       popUp->AddItem(
           std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(2)));
     }
     popUp->ItemAt(1)->SetMarked(true);
-    formBuilder.Add(
+    formBuilder.add(
         std::make_unique<BMenuField>("size", "Size:", std::move(popUp)));
-    formBuilder.AddGroup(BOrientation::Horizontal)
-        .AddGlue()
-        .Add(std::make_unique<BButton>("cancel", "Cancel", nullptr))
-        .Add(std::make_unique<BButton>("ok", "OK", nullptr))
-        .End();
+    formBuilder.add_group(BOrientation::Horizontal)
+        .add_glue()
+        .add(std::make_unique<BButton>("cancel", "Cancel", nullptr))
+        .add(std::make_unique<BButton>("ok", "OK", nullptr))
+        .end();
     auto box = std::make_unique<BBox>("form box");
     box->SetLabel("Settings");
     box->AddChild(std::move(form));
@@ -139,18 +139,18 @@ class TypicalWindow : public BWindow {
     text->SetText(content);
     auto textScroll = std::make_unique<BScrollView>(
         "text scroll", std::move(text), BViewFlags{}, false, true);
-    auto split = std::make_unique<BSplitView>(BOrientation::Horizontal);
-    BLayoutBuilder::Split<>(split.get())
-        .Add(std::move(listScroll), 1.0f)
-        .Add(std::move(textScroll), 2.0f);
+    auto split = std::make_unique<layout::SplitView>(BOrientation::Horizontal);
+    layout::builder::Split<>(split.get())
+        .add(std::move(listScroll), 1.0f)
+        .add(std::move(textScroll), 2.0f);
 
-    BLayoutBuilder::Group<>(this, BOrientation::Vertical)
-        .SetInsets(kUseWindowInsets)
-        .Add(std::move(box))
-        .Add(std::move(split), 1.0f)
-        .Add(std::make_unique<BSlider>("slider", "Value", nullptr, 0, 100,
+    layout::builder::Group<>(this, BOrientation::Vertical)
+        .set_insets(layout::use_window_insets)
+        .add(std::move(box))
+        .add(std::move(split), 1.0f)
+        .add(std::make_unique<BSlider>("slider", "Value", nullptr, 0, 100,
                                        BOrientation::Horizontal))
-        .End();
+        .end();
   }
 
   void MessageReceived(BMessage* message) override {

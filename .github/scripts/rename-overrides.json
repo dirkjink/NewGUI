@@ -22,5 +22,21 @@
   "ngui::text::kSpacing": "spacing_object",
   "ngui::text::kCharSet": "char_set_object",
   "ngui::text::kFontFormat": "font_format_object",
-  "ngui::text::kMono": "spacing_mono"
+  "ngui::text::kMono": "spacing_mono",
+  "ngui::B_LAYOUT_INVALID": "layout_invalid",
+  "ngui::B_LAYOUT_CACHE_INVALID": "layout_cache_invalid",
+  "ngui::B_LAYOUT_REQUIRED": "layout_required",
+  "ngui::B_LAYOUT_IN_PROGRESS": "layout_in_progress",
+  "ngui::B_LAYOUT_ALL_CLEAR": "layout_all_clear",
+  "ngui::B_LAYOUT_INVALIDATION_ILLEGAL": "layout_invalidation_illegal",
+  "ngui::B_LAYOUT_NECESSARY": "layout_necessary",
+  "ngui::B_RELAYOUT_NOT_OK": "relayout_not_ok",
+  "ngui::layout::_layoutInfo": "result_info",
+  "ngui::layout::_min": "requested_min",
+  "ngui::layout::_max": "requested_max",
+  "ngui::layout::_size": "requested_size",
+  "ngui::layout::LayoutOptimizer::_Solve": "solve_active_set",
+  "ngui::layout::ComplexLayouter::_Layout": "layout_elements",
+  "ngui::layout::CollapsingLayouter::_AddConstraints": "pass_on_constraints",
+  "ngui::layout::SimpleLayouter::MyLayoutInfo::elementCount": "count"
 }

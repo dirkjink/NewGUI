@@ -97,7 +97,7 @@ class NGUI_EXPORT BCheckBox : public BControl {
   gfx::Size _ValidatePreferredSize();
   int32 _NextState() const;
 
-  gfx::Size fPreferredSize = kUnsetSize;
+  gfx::Size fPreferredSize = layout::unset_size;
   // the height the frame constructor was given
   std::optional<float> fFrameHeight;
   bool fOutlined = false;

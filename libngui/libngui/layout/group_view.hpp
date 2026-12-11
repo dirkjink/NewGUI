@@ -13,26 +13,26 @@
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/view.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-/*! A view with a BGroupLayout (Haiku's BGroupView), in the panel
+/*! A view with a GroupLayout (Haiku's BGroupView), in the panel
     background color. Only group layouts can be set. */
-class NGUI_EXPORT BGroupView : public BView {
+class NGUI_EXPORT GroupView : public BView {
  public:
-  BGroupView(BOrientation orientation = BOrientation::Horizontal,
-             float spacing = kUseDefaultSpacing);
+  GroupView(BOrientation orientation = BOrientation::Horizontal,
+            float spacing = use_default_spacing);
   /*!< A group without a name. */
-  BGroupView(std::string_view name,
-             BOrientation orientation = BOrientation::Horizontal,
-             float spacing = kUseDefaultSpacing);
+  GroupView(std::string_view name,
+            BOrientation orientation = BOrientation::Horizontal,
+            float spacing = use_default_spacing);
   /*!< A group called \a name. */
-  ~BGroupView() override;
+  ~GroupView() override;
   /*!< Destroys the view. */
 
-  BLayout* SetLayout(std::unique_ptr<BLayout> layout) override;
-  /*!< Takes only a BGroupLayout; nullptr for others. */
-  BGroupLayout* GroupLayout() const;
+  layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout) override;
+  /*!< Takes only a GroupLayout; nullptr for others. */
+  GroupLayout* group_layout() const;
   /*!< Its layout. */
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

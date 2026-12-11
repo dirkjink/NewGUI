@@ -1285,7 +1285,7 @@ gfx::Size BColumnListView::MinSize() {
   const float horizontal = _BottomRowHeight();
   const float status =
       fStatusView != nullptr ? fStatusView->Frame().Width() : 0.0f;
-  return BLayoutUtils::ComposeSize(
+  return layout::LayoutUtils::compose_size(
       ExplicitMinSize(),
       {2 * border + fLatchWidth + scrollBar + status + 2 * kTextMargin,
        2 * border + _TitleHeight() + _DefaultRowHeight() + horizontal});
@@ -1298,7 +1298,7 @@ gfx::Size BColumnListView::PreferredSize() {
       _BarsOverlay() ? 0.0f
                      : Look().ScrollBarWidth(text, BOrientation::Vertical);
   const float horizontal = _BottomRowHeight();
-  return BLayoutUtils::ComposeSize(
+  return layout::LayoutUtils::compose_size(
       ExplicitPreferredSize(),
       {2 * border + _ContentWidth() + scrollBar,
        2 * border + _TitleHeight() + kPreferredRows * _DefaultRowHeight() +
@@ -1306,8 +1306,8 @@ gfx::Size BColumnListView::PreferredSize() {
 }
 
 gfx::Size BColumnListView::MaxSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(),
-                                   {kSizeUnlimited, kSizeUnlimited});
+  return layout::LayoutUtils::compose_size(
+      ExplicitMaxSize(), {layout::size_unlimited, layout::size_unlimited});
 }
 
 void BColumnListView::DoLayout() { _LayoutChildren(); }

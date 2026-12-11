@@ -123,20 +123,22 @@ void BSwitch::GetPreferredSize(float* width, float* height) {
 }
 
 gfx::Size BSwitch::MinSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BSwitch::MaxSize() {
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(),
+                                           _ValidatePreferredSize());
 }
 
 gfx::Size BSwitch::PreferredSize() {
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
-                                   _ValidatePreferredSize());
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(),
+                                           _ValidatePreferredSize());
 }
 
 BAlignment BSwitch::LayoutAlignment() {
-  return BLayoutUtils::ComposeAlignment(
+  return layout::LayoutUtils::compose_alignment(
       ExplicitAlignment(),
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle});
 }
@@ -161,7 +163,7 @@ void BSwitch::GetAccessibleInfo(accessibility::AccessibleInfo* info) const {
 }
 
 void BSwitch::LayoutInvalidated(bool /* descendants*/) {
-  fPreferredSize = kUnsetSize;
+  fPreferredSize = layout::unset_size;
 }
 
 // The switch's own part: the look's size at the left, vertically in the
@@ -174,7 +176,7 @@ gfx::Rect BSwitch::_SwitchFrame() const {
 }
 
 gfx::Size BSwitch::_ValidatePreferredSize() {
-  if (!BLayoutUtils::IsSet(fPreferredSize.w)) {
+  if (!layout::LayoutUtils::is_set(fPreferredSize.w)) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const gfx::Size size = Look().SwitchSize(text);
     float width = size.w;

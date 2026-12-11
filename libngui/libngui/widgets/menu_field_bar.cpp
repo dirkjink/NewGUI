@@ -157,7 +157,7 @@ gfx::Size MenuFieldBar::MinSize() {
     size.w += kPopUpIndicatorWidth;
   }
 
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
 gfx::Size MenuFieldBar::MaxSize() {
@@ -166,7 +166,7 @@ gfx::Size MenuFieldBar::MaxSize() {
   gfx::Size size;
   GetPreferredSize(&size.w, &size.h);
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
 }
 
 void MenuFieldBar::_Init() {

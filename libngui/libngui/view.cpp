@@ -72,16 +72,16 @@ BView::~BView() {
 BView* BView::AddChild(std::unique_ptr<BView> child, BView* before) {
   BView* added = _AddChild(std::move(child), before);
   if (added != nullptr && fLayout) {
-    (void)fLayout->AddView(added);
+    (void)fLayout->add_view(added);
   }
   return added;
 }
 
-BLayoutItem* BView::AddChild(std::unique_ptr<BLayoutItem> child) {
+layout::LayoutItem* BView::AddChild(std::unique_ptr<layout::LayoutItem> child) {
   if (!fLayout) {
     return nullptr;
   }
-  return fLayout->AddItem(std::move(child));
+  return fLayout->add_item(std::move(child));
 }
 
 BView* BView::_AddChild(std::unique_ptr<BView> child, BView* before) {
@@ -131,7 +131,7 @@ std::unique_ptr<BView> BView::RemoveChild(BView* child) {
   fChildren.erase(found);
   removed->fParent = nullptr;
   // Without a parent, the removal of its last item does not take the view
-  // out once more (BLayout::RemoveItem()).
+  // out once more (Layout::remove_item()).
   removed->_RemoveLayoutItemsFromLayout();
   InvalidateLayout();
   return removed;
@@ -1425,7 +1425,7 @@ bool BView::GetToolTipAt(gfx::Point /* point*/,
 // its window to lay out before the next frame instead of posting
 // B_LAYOUT_WINDOW.
 
-BLayout* BView::SetLayout(std::unique_ptr<BLayout> layout) {
+layout::Layout* BView::SetLayout(std::unique_ptr<layout::Layout> layout) {
   fFlags |= BViewFlag::SupportsLayout;
 
   // unset and delete the old layout
@@ -1434,11 +1434,11 @@ BLayout* BView::SetLayout(std::unique_ptr<BLayout> layout) {
   fLayout = std::move(layout);
 
   if (fLayout) {
-    fLayout->SetOwner(this);
+    fLayout->set_owner(this);
 
     // add all children
     for (const std::unique_ptr<BView>& child : fChildren) {
-      (void)fLayout->AddView(child.get());
+      (void)fLayout->add_view(child.get());
     }
   }
 
@@ -1446,7 +1446,7 @@ BLayout* BView::SetLayout(std::unique_ptr<BLayout> layout) {
   return fLayout.get();
 }
 
-BLayout* BView::GetLayout() const { return fLayout.get(); }
+layout::Layout* BView::GetLayout() const { return fLayout.get(); }
 
 gfx::Size BView::MinSize() {
   // TODO: make sure this works correctly when some methods are overridden
@@ -1454,14 +1454,15 @@ gfx::Size BView::MinSize() {
   float height;
   GetPreferredSize(&width, &height);
 
-  return BLayoutUtils::ComposeSize(
-      fMinSize, (fLayout ? fLayout->MinSize() : gfx::Size{width, height}));
+  return layout::LayoutUtils::compose_size(
+      fMinSize, (fLayout ? fLayout->min_size() : gfx::Size{width, height}));
 }
 
 gfx::Size BView::MaxSize() {
-  return BLayoutUtils::ComposeSize(
-      fMaxSize, (fLayout ? fLayout->MaxSize()
-                         : gfx::Size{kSizeUnlimited, kSizeUnlimited}));
+  return layout::LayoutUtils::compose_size(
+      fMaxSize,
+      (fLayout ? fLayout->max_size()
+               : gfx::Size{layout::size_unlimited, layout::size_unlimited}));
 }
 
 gfx::Size BView::PreferredSize() {
@@ -1470,14 +1471,14 @@ gfx::Size BView::PreferredSize() {
   float height;
   GetPreferredSize(&width, &height);
 
-  return BLayoutUtils::ComposeSize(
+  return layout::LayoutUtils::compose_size(
       fPreferredSize,
-      (fLayout ? fLayout->PreferredSize() : gfx::Size{width, height}));
+      (fLayout ? fLayout->preferred_size() : gfx::Size{width, height}));
 }
 
 BAlignment BView::LayoutAlignment() {
-  return BLayoutUtils::ComposeAlignment(
-      fAlignment, (fLayout ? fLayout->Alignment()
+  return layout::LayoutUtils::compose_alignment(
+      fAlignment, (fLayout ? fLayout->alignment()
                            : BAlignment{BHorizontalAlignment::Center,
                                         BVerticalAlignment::Middle}));
 }
@@ -1535,13 +1536,13 @@ gfx::Size BView::ExplicitPreferredSize() const { return fPreferredSize; }
 BAlignment BView::ExplicitAlignment() const { return fAlignment; }
 
 bool BView::HasHeightForWidth() {
-  return fLayout ? fLayout->HasHeightForWidth() : false;
+  return fLayout ? fLayout->has_height_for_width() : false;
 }
 
 void BView::GetHeightForWidth(float width, float* min, float* max,
                               float* preferred) {
   if (fLayout) {
-    fLayout->GetHeightForWidth(width, min, max, preferred);
+    fLayout->get_height_for_width(width, min, max, preferred);
   }
 }
 
@@ -1561,7 +1562,7 @@ void BView::InvalidateLayout(bool descendants) {
   }
 
   if (fLayout) {
-    fLayout->InvalidateLayout(descendants);
+    fLayout->invalidate_layout(descendants);
   } else {
     _InvalidateParentLayout();
   }
@@ -1587,10 +1588,10 @@ bool BView::IsLayoutValid() const { return fLayoutValid; }
 
 void BView::ResetLayoutInvalidation() { fMinMaxValid = true; }
 
-BLayoutContext* BView::LayoutContext() const { return fLayoutContext; }
+layout::LayoutContext* BView::LayoutContext() const { return fLayoutContext; }
 
 void BView::Layout(bool force) {
-  BLayoutContext context;
+  layout::LayoutContext context;
   _Layout(force, &context);
 }
 
@@ -1598,7 +1599,7 @@ void BView::Relayout() {
   if (fLayoutValid && !fLayoutInProgress) {
     fNeedsRelayout = true;
     if (fLayout) {
-      fLayout->RequireLayout();
+      fLayout->require_layout();
     }
 
     // Layout() is recursive, that is if the parent view is currently laid
@@ -1616,7 +1617,7 @@ void BView::LayoutInvalidated(bool /* descendants*/) {
 
 void BView::DoLayout() {
   if (fLayout) {
-    fLayout->_LayoutWithinContext(false, LayoutContext());
+    fLayout->layout_within_context(false, LayoutContext());
   }
 }
 
@@ -1624,7 +1625,7 @@ void BView::LayoutChanged() {
   // hook method
 }
 
-void BView::_Layout(bool force, BLayoutContext* context) {
+void BView::_Layout(bool force, layout::LayoutContext* context) {
   if (fNeedsRelayout || !fLayoutValid || force) {
     fLayoutValid = false;
 
@@ -1632,7 +1633,7 @@ void BView::_Layout(bool force, BLayoutContext* context) {
       return;
     }
 
-    BLayoutContext* oldContext = fLayoutContext;
+    layout::LayoutContext* oldContext = fLayoutContext;
     fLayoutContext = context;
 
     fLayoutInProgress = true;
@@ -1666,16 +1667,16 @@ void BView::_InvalidateParentLayout() {
     return;
   }
 
-  BLayout* layout = fLayout.get();
-  BLayout* layoutParent = layout ? layout->Layout() : nullptr;
+  layout::Layout* layout = fLayout.get();
+  layout::Layout* layoutParent = layout ? layout->layout() : nullptr;
   if (layoutParent) {
-    layoutParent->InvalidateLayout();
+    layoutParent->invalidate_layout();
   } else if (!fLayoutItems.empty()) {
     // NewGUI: a copy, since invalidation may not change the list, but
     // should not depend on that.
-    const std::vector<BLayoutItem*> items = fLayoutItems;
-    for (BLayoutItem* item : items) {
-      item->Layout()->InvalidateLayout();
+    const std::vector<layout::LayoutItem*> items = fLayoutItems;
+    for (layout::LayoutItem* item : items) {
+      item->layout()->invalidate_layout();
     }
   } else {
     fParent->InvalidateLayout();
@@ -1695,8 +1696,8 @@ bool BView::_WillLayout() const {
 void BView::_RemoveLayoutItemsFromLayout() {
   // Removes the items from their layouts and destroys them.
   while (!fLayoutItems.empty()) {
-    BLayoutItem* item = fLayoutItems.back();
-    std::unique_ptr<BLayoutItem> removed = item->RemoveSelf();
+    layout::LayoutItem* item = fLayoutItems.back();
+    std::unique_ptr<layout::LayoutItem> removed = item->remove_self();
     if (!removed) {
       // not in a layout: cannot be registered, but do not loop
       std::erase(fLayoutItems, item);
@@ -1704,11 +1705,11 @@ void BView::_RemoveLayoutItemsFromLayout() {
   }
 }
 
-void BView::_RegisterLayoutItem(BLayoutItem* item) {
+void BView::_RegisterLayoutItem(layout::LayoutItem* item) {
   fLayoutItems.push_back(item);
 }
 
-void BView::_DeregisterLayoutItem(BLayoutItem* item) {
+void BView::_DeregisterLayoutItem(layout::LayoutItem* item) {
   std::erase(fLayoutItems, item);
 }
 
@@ -1719,7 +1720,7 @@ void BView::_DropLayout() {
     // The layout's last invalidation must not reach the view, which may
     // be in its destructor; SetLayout() invalidates afterwards anyway.
     DisableLayoutInvalidation();
-    fLayout->SetOwner(nullptr);
+    fLayout->set_owner(nullptr);
     fLayout.reset();
     EnableLayoutInvalidation();
   }

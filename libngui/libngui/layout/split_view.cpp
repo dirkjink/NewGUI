@@ -17,122 +17,123 @@
 
 #include <libngui/layout/private/split_layout.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-BSplitView::BSplitView(BOrientation orientation, float spacing)
+SplitView::SplitView(BOrientation orientation, float spacing)
     : BView(std::string_view{}, BViewFlag::WillDraw |
                                     BViewFlag::FullUpdateOnResize |
                                     BViewFlag::InvalidateAfterLayout) {
   SetViewUIColor(BColorWhich::PanelBackground);
-  auto layout = std::make_unique<BSplitLayout>(orientation, spacing);
-  fSplitLayout = layout.get();
+  auto layout = std::make_unique<details::SplitLayout>(orientation, spacing);
+  split_layout_ = layout.get();
   BView::SetLayout(std::move(layout));
 }
 
-BSplitView::~BSplitView() {}
+SplitView::~SplitView() {}
 
-void BSplitView::SetInsets(float left, float top, float right, float bottom) {
+void SplitView::set_insets(float left, float top, float right, float bottom) {
   // NewGUI: the layout resolves spacing constants when it uses them.
-  fSplitLayout->SetInsets(left, top, right, bottom);
+  split_layout_->set_insets(left, top, right, bottom);
 }
 
-void BSplitView::SetInsets(float horizontal, float vertical) {
-  fSplitLayout->SetInsets(horizontal, vertical, horizontal, vertical);
+void SplitView::set_insets(float horizontal, float vertical) {
+  split_layout_->set_insets(horizontal, vertical, horizontal, vertical);
 }
 
-void BSplitView::SetInsets(float insets) {
-  fSplitLayout->SetInsets(insets, insets, insets, insets);
+void SplitView::set_insets(float insets) {
+  split_layout_->set_insets(insets, insets, insets, insets);
 }
 
-void BSplitView::GetInsets(float* left, float* top, float* right,
+void SplitView::get_insets(float* left, float* top, float* right,
                            float* bottom) const {
-  fSplitLayout->GetInsets(left, top, right, bottom);
+  split_layout_->get_insets(left, top, right, bottom);
 }
 
-float BSplitView::Spacing() const { return fSplitLayout->Spacing(); }
+float SplitView::spacing() const { return split_layout_->spacing(); }
 
-void BSplitView::SetSpacing(float spacing) {
-  fSplitLayout->SetSpacing(spacing);
+void SplitView::set_spacing(float spacing) {
+  split_layout_->set_spacing(spacing);
 }
 
-BOrientation BSplitView::Orientation() const {
-  return fSplitLayout->Orientation();
+BOrientation SplitView::orientation() const {
+  return split_layout_->orientation();
 }
 
-void BSplitView::SetOrientation(BOrientation orientation) {
-  fSplitLayout->SetOrientation(orientation);
+void SplitView::set_orientation(BOrientation orientation) {
+  split_layout_->set_orientation(orientation);
 }
 
-float BSplitView::SplitterSize() const { return fSplitLayout->SplitterSize(); }
-
-void BSplitView::SetSplitterSize(float size) {
-  fSplitLayout->SetSplitterSize(size);
+float SplitView::splitter_size() const {
+  return split_layout_->splitter_size();
 }
 
-int32 BSplitView::CountItems() const { return fSplitLayout->CountItems(); }
-
-float BSplitView::ItemWeight(int32 index) const {
-  return fSplitLayout->ItemWeight(index);
+void SplitView::set_splitter_size(float size) {
+  split_layout_->set_splitter_size(size);
 }
 
-float BSplitView::ItemWeight(BLayoutItem* item) const {
-  return fSplitLayout->ItemWeight(item);
+int32 SplitView::count_items() const { return split_layout_->count_items(); }
+
+float SplitView::item_weight(int32 index) const {
+  return split_layout_->item_weight(index);
 }
 
-void BSplitView::SetItemWeight(int32 index, float weight,
-                               bool invalidateLayout) {
-  fSplitLayout->SetItemWeight(index, weight, invalidateLayout);
+float SplitView::item_weight(LayoutItem* item) const {
+  return split_layout_->item_weight(item);
 }
 
-void BSplitView::SetItemWeight(BLayoutItem* item, float weight) {
-  fSplitLayout->SetItemWeight(item, weight);
+void SplitView::set_item_weight(int32 index, float weight,
+                                bool invalidate_layout) {
+  split_layout_->set_item_weight(index, weight, invalidate_layout);
 }
 
-bool BSplitView::IsCollapsible(int32 index) const {
-  return fSplitLayout->IsCollapsible(index);
+void SplitView::set_item_weight(LayoutItem* item, float weight) {
+  split_layout_->set_item_weight(item, weight);
 }
 
-void BSplitView::SetCollapsible(bool collapsible) {
-  fSplitLayout->SetCollapsible(collapsible);
+bool SplitView::is_collapsible(int32 index) const {
+  return split_layout_->is_collapsible(index);
 }
 
-void BSplitView::SetCollapsible(int32 index, bool collapsible) {
-  fSplitLayout->SetCollapsible(index, collapsible);
+void SplitView::set_collapsible(bool collapsible) {
+  split_layout_->set_collapsible(collapsible);
 }
 
-void BSplitView::SetCollapsible(int32 first, int32 last, bool collapsible) {
-  fSplitLayout->SetCollapsible(first, last, collapsible);
+void SplitView::set_collapsible(int32 index, bool collapsible) {
+  split_layout_->set_collapsible(index, collapsible);
 }
 
-bool BSplitView::IsItemCollapsed(int32 index) const {
-  return fSplitLayout->IsItemCollapsed(index);
+void SplitView::set_collapsible(int32 first, int32 last, bool collapsible) {
+  split_layout_->set_collapsible(first, last, collapsible);
 }
 
-void BSplitView::SetItemCollapsed(int32 index, bool collapsed) {
-  fSplitLayout->SetItemCollapsed(index, collapsed);
+bool SplitView::is_item_collapsed(int32 index) const {
+  return split_layout_->is_item_collapsed(index);
 }
 
-BLayoutItem* BSplitView::AddChild(std::unique_ptr<BView> child, float weight) {
-  return fSplitLayout->AddView(std::move(child), weight);
+void SplitView::set_item_collapsed(int32 index, bool collapsed) {
+  split_layout_->set_item_collapsed(index, collapsed);
 }
 
-BLayoutItem* BSplitView::AddChild(int32 index, std::unique_ptr<BView> child,
-                                  float weight) {
-  return fSplitLayout->AddView(index, std::move(child), weight);
+LayoutItem* SplitView::AddChild(std::unique_ptr<BView> child, float weight) {
+  return split_layout_->add_view(std::move(child), weight);
 }
 
-BLayoutItem* BSplitView::AddChild(std::unique_ptr<BLayoutItem> child,
-                                  float weight) {
-  return fSplitLayout->AddItem(std::move(child), weight);
+LayoutItem* SplitView::AddChild(int32 index, std::unique_ptr<BView> child,
+                                float weight) {
+  return split_layout_->add_view(index, std::move(child), weight);
 }
 
-BLayoutItem* BSplitView::AddChild(int32 index,
-                                  std::unique_ptr<BLayoutItem> child,
-                                  float weight) {
-  return fSplitLayout->AddItem(index, std::move(child), weight);
+LayoutItem* SplitView::AddChild(std::unique_ptr<LayoutItem> child,
+                                float weight) {
+  return split_layout_->add_item(std::move(child), weight);
 }
 
-void BSplitView::AttachedToWindow() {
+LayoutItem* SplitView::AddChild(int32 index, std::unique_ptr<LayoutItem> child,
+                                float weight) {
+  return split_layout_->add_item(index, std::move(child), weight);
+}
+
+void SplitView::AttachedToWindow() {
   BView::AttachedToWindow();
 
   // AdoptParentColors()
@@ -141,47 +142,47 @@ void BSplitView::AttachedToWindow() {
   }
 }
 
-void BSplitView::Draw(DrawContext& context) {
+void SplitView::Draw(DrawContext& context) {
   // draw the splitters
-  int32 draggedSplitterIndex = fSplitLayout->DraggedSplitter();
-  int32 count = fSplitLayout->CountItems();
+  int32 dragged_splitter_index = split_layout_->dragged_splitter();
+  int32 count = split_layout_->count_items();
   for (int32 i = 0; i < count - 1; i++) {
-    gfx::Rect frame = fSplitLayout->SplitterItemFrame(i);
-    DrawSplitter(context, frame, Orientation(), draggedSplitterIndex == i);
+    gfx::Rect frame = split_layout_->splitter_item_frame(i);
+    draw_splitter(context, frame, orientation(), dragged_splitter_index == i);
   }
 }
 
-void BSplitView::MouseDown(gfx::Point where) {
+void SplitView::MouseDown(gfx::Point where) {
   SetMouseEventMask(BEventMask::Pointer);
 
-  if (fSplitLayout->StartDraggingSplitter(where)) {
+  if (split_layout_->start_dragging_splitter(where)) {
     Invalidate();
   }
 }
 
-void BSplitView::MouseUp(gfx::Point /* where*/) {
-  if (fSplitLayout->StopDraggingSplitter()) {
+void SplitView::MouseUp(gfx::Point /* where*/) {
+  if (split_layout_->stop_dragging_splitter()) {
     Relayout();
     Invalidate();
   }
 }
 
-void BSplitView::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
-                            const BMessage* /* message*/) {
+void SplitView::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
+                           const BMessage* /* message*/) {
   BCursor cursor(BCursorID::SystemDefault);
 
-  int32 splitterIndex = fSplitLayout->DraggedSplitter();
+  int32 splitter_index = split_layout_->dragged_splitter();
 
-  if (splitterIndex >= 0 || fSplitLayout->IsAboveSplitter(where)) {
-    if (Orientation() == BOrientation::Vertical) {
+  if (splitter_index >= 0 || split_layout_->is_above_splitter(where)) {
+    if (orientation() == BOrientation::Vertical) {
       cursor = BCursor(BCursorID::ResizeNorthSouth);
     } else {
       cursor = BCursor(BCursorID::ResizeEastWest);
     }
   }
 
-  if (splitterIndex >= 0) {
-    if (fSplitLayout->DragSplitter(where)) {
+  if (splitter_index >= 0) {
+    if (split_layout_->drag_splitter(where)) {
       Invalidate();
     }
   }
@@ -189,12 +190,13 @@ void BSplitView::MouseMoved(gfx::Point where, BMouseTransit /* transit*/,
   SetViewCursor(cursor);
 }
 
-BLayout* BSplitView::SetLayout(std::unique_ptr<BLayout> /* layout*/) {
+layout::Layout* SplitView::SetLayout(
+    std::unique_ptr<layout::Layout> /* layout*/) {
   // not allowed
   return nullptr;
 }
 
-void BSplitView::DrawSplitter(DrawContext& context, gfx::Rect frame,
+void SplitView::draw_splitter(DrawContext& context, gfx::Rect frame,
                               BOrientation orientation, bool pressed) {
   // Haiku's _DrawDefaultSplitter()
   ControlStateFlags flags;
@@ -206,4 +208,4 @@ void BSplitView::DrawSplitter(DrawContext& context, gfx::Rect frame,
   Look().DrawSplitter(context, frame, base, orientation, flags, BorderFlags{});
 }
 
-}  // namespace ngui
+}  // namespace ngui::layout

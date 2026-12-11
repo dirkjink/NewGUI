@@ -293,8 +293,8 @@ gfx::Size ComputeSize(gfx::Size targetSize, BScrollBar* horizontal,
 
 // From Haiku's size to a pixel count, unlimited sizes kept.
 gfx::Size PixelCount(gfx::Size size) {
-  return {std::min(size.w + 1, kSizeUnlimited),
-          std::min(size.h + 1, kSizeUnlimited)};
+  return {std::min(size.w + 1, layout::size_unlimited),
+          std::min(size.h + 1, layout::size_unlimited)};
 }
 
 }  // namespace
@@ -307,18 +307,18 @@ gfx::Size BScrollView::MinSize() {
   gfx::Size size = PixelCount(ComputeSize(
       target, fHorizontalScrollBar, fVerticalScrollBar, fBorder, fBorders));
 
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
 gfx::Size BScrollView::MaxSize() {
   const gfx::Size target =
       fTarget != nullptr
           ? gfx::Size{fTarget->MaxSize().w - 1, fTarget->MaxSize().h - 1}
-          : gfx::Size{kSizeUnlimited, kSizeUnlimited};
+          : gfx::Size{layout::size_unlimited, layout::size_unlimited};
   gfx::Size size = PixelCount(ComputeSize(
       target, fHorizontalScrollBar, fVerticalScrollBar, fBorder, fBorders));
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
 }
 
 gfx::Size BScrollView::PreferredSize() {
@@ -329,7 +329,7 @@ gfx::Size BScrollView::PreferredSize() {
   gfx::Size size = PixelCount(ComputeSize(
       target, fHorizontalScrollBar, fVerticalScrollBar, fBorder, fBorders));
 
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
 }
 
 // #pragma mark - BScrollView methods

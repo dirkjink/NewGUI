@@ -176,7 +176,7 @@ TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
   // disable_color(black, 216) = mix_color(…, 185) = 156; focused there is
   // an underline at the descent in the keyboard navigation color.
   // Why it matters: Labels go through the text subsystem, but where they
-  // sit is Haiku's arithmetic (BLayoutUtils::AlignOnRect()); one pixel off
+  // sit is Haiku's arithmetic (LayoutUtils::align_on_rect()); one pixel off
   // is visible on every button.
   //
   // Given

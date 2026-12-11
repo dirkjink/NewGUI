@@ -914,12 +914,13 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
   const LookFrames frames;
   FramedApp app;
   const ViewRef probe = app.Window().find("probe");
-  ASSERT_TRUE(probe
-                  .run([](BView& view) {
-                    (void)view.Window()->SetLayout(
-                        std::make_unique<BGroupLayout>(BOrientation::Vertical));
-                  })
-                  .has_value());
+  ASSERT_TRUE(
+      probe
+          .run([](BView& view) {
+            (void)view.Window()->SetLayout(
+                std::make_unique<layout::GroupLayout>(BOrientation::Vertical));
+          })
+          .has_value());
 
   for (const gfx::Size outer : {gfx::Size{2, 2}, gfx::Size{0, 0}}) {
     // When

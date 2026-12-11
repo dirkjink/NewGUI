@@ -249,37 +249,37 @@ void BBox::GetPreferredSize(float* _width, float* _height) {
 gfx::Size BBox::MinSize() {
   _ValidateLayoutData();
 
-  gfx::Size size = (GetLayout() ? GetLayout()->MinSize() : fLayoutData.min);
+  gfx::Size size = (GetLayout() ? GetLayout()->min_size() : fLayoutData.min);
   if (size.w < fLayoutData.min.w) {
     size.w = fLayoutData.min.w;
   }
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
 gfx::Size BBox::MaxSize() {
   _ValidateLayoutData();
 
-  gfx::Size size = (GetLayout() ? GetLayout()->MaxSize() : fLayoutData.max);
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
+  gfx::Size size = (GetLayout() ? GetLayout()->max_size() : fLayoutData.max);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
 }
 
 gfx::Size BBox::PreferredSize() {
   _ValidateLayoutData();
 
   gfx::Size size =
-      (GetLayout() ? GetLayout()->PreferredSize() : fLayoutData.preferred);
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), size);
+      (GetLayout() ? GetLayout()->preferred_size() : fLayoutData.preferred);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
 }
 
 BAlignment BBox::LayoutAlignment() {
   _ValidateLayoutData();
 
   BAlignment alignment =
-      (GetLayout() ? GetLayout()->Alignment() : fLayoutData.alignment);
-  return BLayoutUtils::ComposeAlignment(ExplicitAlignment(), alignment);
+      (GetLayout() ? GetLayout()->alignment() : fLayoutData.alignment);
+  return layout::LayoutUtils::compose_alignment(ExplicitAlignment(), alignment);
 }
 
-BLayout* BBox::SetLayout(std::unique_ptr<BLayout> layout) {
+layout::Layout* BBox::SetLayout(std::unique_ptr<layout::Layout> layout) {
   // NewGUI: the label view stays out of the layout; BView::SetLayout()
   // adds all children.
   std::unique_ptr<BView> labelView;
@@ -287,7 +287,7 @@ BLayout* BBox::SetLayout(std::unique_ptr<BLayout> layout) {
     labelView = RemoveChild(fLabelView);
   }
 
-  BLayout* result = BView::SetLayout(std::move(layout));
+  layout::Layout* result = BView::SetLayout(std::move(layout));
 
   if (labelView != nullptr) {
     DisableLayoutInvalidation();
@@ -308,7 +308,7 @@ void BBox::DoLayout() {
     return;
   }
 
-  BLayout* layout = GetLayout();
+  layout::Layout* layout = GetLayout();
 
   // If the user set a layout, let the base class version call its hook.
   // NewGUI: the label view is not in the layout, so it need not be taken
@@ -339,7 +339,7 @@ void BBox::DoLayout() {
   if (child != nullptr) {
     gfx::Rect frame = InnerFrame();
     if (child->Flags().Has(BViewFlag::SupportsLayout)) {
-      BLayoutUtils::AlignInFrame(child, frame);
+      layout::LayoutUtils::align_in_frame(child, frame);
     } else {
       child->MoveTo({frame.x0, frame.y0});
     }
@@ -534,13 +534,13 @@ void BBox::_ValidateLayoutData() {
     min.h += addHeight;
     preferred.w += addWidth;
     preferred.h += addHeight;
-    max.w = BLayoutUtils::AddDistances(max.w, addWidth);
-    max.h = BLayoutUtils::AddDistances(max.h, addHeight);
+    max.w = layout::LayoutUtils::add_distances(max.w, addWidth);
+    max.h = layout::LayoutUtils::add_distances(max.h, addHeight);
 
     if (min.w < minWidth) {
       min.w = minWidth;
     }
-    BLayoutUtils::FixSizeConstraints(min, max, preferred);
+    layout::LayoutUtils::fix_size_constraints(min, max, preferred);
 
     fLayoutData.min = min;
     fLayoutData.max = max;
@@ -557,7 +557,7 @@ void BBox::_ValidateLayoutData() {
     fLayoutData.alignment = alignment;
   } else {
     fLayoutData.min = {minWidth, addHeight};
-    fLayoutData.max = {kSizeUnlimited, kSizeUnlimited};
+    fLayoutData.max = {layout::size_unlimited, layout::size_unlimited};
     fLayoutData.preferred = fLayoutData.min;
     fLayoutData.alignment = alignment;
   }

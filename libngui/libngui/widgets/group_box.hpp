@@ -93,7 +93,7 @@ class NGUI_EXPORT BBox : public BView {
   /*!< Centered, or full width and height if the child
        wants them. */
 
-  BLayout* SetLayout(std::unique_ptr<BLayout> layout) override;
+  layout::Layout* SetLayout(std::unique_ptr<layout::Layout> layout) override;
   /*!< Sets a layout for its children; the label view stays
        out of it. */
 

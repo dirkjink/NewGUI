@@ -73,7 +73,7 @@ struct BoxInWindow {
   explicit BoxInWindow(BWindow& window) {
     box = static_cast<BBox*>(window.AddChild(std::make_unique<BBox>("box")));
     box->SetLabel(std::make_unique<BCheckBox>("enable", "Enable", nullptr));
-    group = box->AddChild(std::make_unique<BGroupView>("group"));
+    group = box->AddChild(std::make_unique<layout::GroupView>("group"));
     option = group->AddChild(
         std::make_unique<BCheckBox>("option", "Option", nullptr));
     fixed =
@@ -177,7 +177,7 @@ TEST(GroupSurfaceTest, TheTabsViewsLieOnTheSurfaceOfAFancyBorder) {
   UseSurfaceLook(window);
   auto* tabs = static_cast<BTabView*>(
       window.AddChild(std::make_unique<BTabView>("tabs")));
-  tabs->AddTab(std::make_unique<BGroupView>("page"));
+  tabs->AddTab(std::make_unique<layout::GroupView>("page"));
   BView* page = window.FindView("page");
   ASSERT_NE(page, nullptr);
   tabs->ResizeTo(200, 100);

@@ -317,8 +317,8 @@ class WidgetWindow : public BWindow {
     label->MakeEditable(false);
     label->MakeSelectable(false);
     AddChild(std::move(label));
-    auto* split = static_cast<BSplitView*>(
-        AddChild(std::make_unique<BSplitView>(BOrientation::Horizontal)));
+    auto* split = static_cast<layout::SplitView*>(AddChild(
+        std::make_unique<layout::SplitView>(BOrientation::Horizontal)));
     split->AddChild(std::make_unique<BView>("left", BViewFlags{}), 1.0f);
     split->AddChild(std::make_unique<BView>("right", BViewFlags{}), 1.0f);
     split->MoveTo({120, 0});

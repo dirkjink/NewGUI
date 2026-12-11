@@ -89,7 +89,7 @@ constexpr std::int32_t kForwardMouseButton = 1 << 4;
 bool IsLayouted(BView* childView) {
   BView* container = childView->Parent();
   if (container != nullptr) {
-    return dynamic_cast<BCardLayout*>(container->GetLayout()) != nullptr;
+    return dynamic_cast<layout::CardLayout*>(container->GetLayout()) != nullptr;
   }
   return false;
 }
@@ -182,9 +182,9 @@ void BTab::SetView(std::unique_ptr<BView> view) {
   }
 
   // NewGUI: the card layout the old view is in, if any
-  BCardLayout* cards = nullptr;
+  layout::CardLayout* cards = nullptr;
   if (fView != nullptr && IsLayouted(fView)) {
-    cards = dynamic_cast<BCardLayout*>(fView->Parent()->GetLayout());
+    cards = dynamic_cast<layout::CardLayout*>(fView->Parent()->GetLayout());
   }
 
   if (fOwnedView != nullptr) {
@@ -199,9 +199,9 @@ void BTab::SetView(std::unique_ptr<BView> view) {
   if (cards != nullptr && fTabView != nullptr) {
     // NewGUI: into the card layout, at the tab's place
     const int32 index = fTabView->IndexOf(this);
-    cards->AddView(index, std::move(view));
+    cards->add_view(index, std::move(view));
     if (fSelected) {
-      cards->SetVisibleItem(index);
+      cards->set_visible_item(index);
     }
     fTabView->Invalidate();
     return;
@@ -500,10 +500,10 @@ void BTabView::Select(int32 index) {
     fSelection = index;
 
     // make the view visible through the layout if there is one
-    BCardLayout* layout =
-        dynamic_cast<BCardLayout*>(fContainerView->GetLayout());
+    layout::CardLayout* layout =
+        dynamic_cast<layout::CardLayout*>(fContainerView->GetLayout());
     if (layout != nullptr) {
-      layout->SetVisibleItem(index);
+      layout->set_visible_item(index);
     }
   }
 
@@ -749,41 +749,41 @@ gfx::Size BTabView::_Size(gfx::Size containerSize) const {
   }
   size.h += container.h;
 
-  return {std::min(size.w + 1, kSizeUnlimited),
-          std::min(size.h + 1, kSizeUnlimited)};
+  return {std::min(size.w + 1, layout::size_unlimited),
+          std::min(size.h + 1, layout::size_unlimited)};
 }
 
 gfx::Size BTabView::MinSize() {
   gfx::Size size;
   if (GetLayout()) {
-    size = GetLayout()->MinSize();
+    size = GetLayout()->min_size();
   } else {
     size = _Size(fContainerView->MinSize());
   }
 
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), size);
 }
 
 gfx::Size BTabView::MaxSize() {
   gfx::Size size;
   if (GetLayout()) {
-    size = GetLayout()->MaxSize();
+    size = GetLayout()->max_size();
   } else {
     size = _Size(fContainerView->MaxSize());
   }
 
-  return BLayoutUtils::ComposeSize(ExplicitMaxSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitMaxSize(), size);
 }
 
 gfx::Size BTabView::PreferredSize() {
   gfx::Size size;
   if (GetLayout() != nullptr) {
-    size = GetLayout()->PreferredSize();
+    size = GetLayout()->preferred_size();
   } else {
     size = _Size(fContainerView->PreferredSize());
   }
 
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), size);
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), size);
 }
 
 // #pragma mark -
@@ -797,7 +797,7 @@ void BTabView::AddTab(std::unique_ptr<BView> target,
   }
 
   if (fContainerView->GetLayout()) {
-    fContainerView->GetLayout()->AddView(CountTabs(), tab->_TakeView());
+    fContainerView->GetLayout()->add_view(CountTabs(), tab->_TakeView());
   }
 
   BTab* added = tab.get();
@@ -825,7 +825,7 @@ std::unique_ptr<BTab> BTabView::RemoveTab(int32 index) {
 
   if (fContainerView->GetLayout() && tab->fView != nullptr &&
       tab->fOwnedView == nullptr) {
-    tab->fOwnedView = fContainerView->GetLayout()->RemoveView(tab->fView);
+    tab->fOwnedView = fContainerView->GetLayout()->remove_view(tab->fView);
   }
 
   if (CountTabs() == 0) {
@@ -966,14 +966,15 @@ void BTabView::_InitContainerView(bool layouted) {
   std::unique_ptr<BView> container;
   if (layouted) {
     if (GetLayout() == nullptr) {
-      SetLayout(std::make_unique<BGroupLayout>(BOrientation::Horizontal));
+      SetLayout(
+          std::make_unique<layout::GroupLayout>(BOrientation::Horizontal));
       needsLayout = true;
     }
 
     if (fContainerView == nullptr) {
       container =
           std::make_unique<BView>("view container", BViewFlag::WillDraw);
-      container->SetLayout(std::make_unique<BCardLayout>());
+      container->SetLayout(std::make_unique<layout::CardLayout>());
       createdContainer = true;
     }
   } else if (fContainerView == nullptr) {
@@ -1028,7 +1029,7 @@ std::optional<gfx::Color> BTabView::_ChildSurface(
 // \a length long lie in the middle of the side.
 float BTabView::_TabsOffset(float length) const {
   if (!Look().TabBar().centered) {
-    return BLayoutUtils::ComposeSpacing(kUseWindowSpacing);
+    return layout::LayoutUtils::compose_spacing(layout::use_window_spacing);
   }
   const gfx::Rect bounds = Bounds();
   const bool across = fTabSide == BTabSide::Top || fTabSide == BTabSide::Bottom;
@@ -1064,21 +1065,22 @@ void BTabView::_LayoutContainerView(bool layouted) {
         topBorderOffset = -1.0f;
         break;
     }
-    BGroupLayout* layout = dynamic_cast<BGroupLayout*>(GetLayout());
+    layout::GroupLayout* layout =
+        dynamic_cast<layout::GroupLayout*>(GetLayout());
     if (layout != nullptr) {
       float inset = borderWidth + TabHeight() - topBorderOffset;
       switch (fTabSide) {
         case BTabSide::Top:
-          layout->SetInsets(borderWidth, inset, borderWidth, borderWidth);
+          layout->set_insets(borderWidth, inset, borderWidth, borderWidth);
           break;
         case BTabSide::Bottom:
-          layout->SetInsets(borderWidth, borderWidth, borderWidth, inset);
+          layout->set_insets(borderWidth, borderWidth, borderWidth, inset);
           break;
         case BTabSide::Left:
-          layout->SetInsets(inset, borderWidth, borderWidth, borderWidth);
+          layout->set_insets(inset, borderWidth, borderWidth, borderWidth);
           break;
         case BTabSide::Right:
-          layout->SetInsets(borderWidth, borderWidth, inset, borderWidth);
+          layout->set_insets(borderWidth, borderWidth, inset, borderWidth);
           break;
       }
     }

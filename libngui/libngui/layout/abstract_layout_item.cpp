@@ -6,60 +6,60 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/AbstractLayoutItem.cpp (commit
- * b1d497bb69), without archiving. PreferredSize() composes the explicit
+ * b1d497bb69), without archiving. preferred_size() composes the explicit
  * preferred size; Haiku composed the explicit maximum there.
  */
 
 #include <libngui/layout/abstract_layout_item.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
-BAbstractLayoutItem::BAbstractLayoutItem() {}
+AbstractLayoutItem::AbstractLayoutItem() {}
 
-BAbstractLayoutItem::~BAbstractLayoutItem() {}
+AbstractLayoutItem::~AbstractLayoutItem() {}
 
-gfx::Size BAbstractLayoutItem::MinSize() {
-  return BLayoutUtils::ComposeSize(fMinSize, BaseMinSize());
+gfx::Size AbstractLayoutItem::min_size() {
+  return LayoutUtils::compose_size(min_size_, base_min_size());
 }
 
-gfx::Size BAbstractLayoutItem::MaxSize() {
-  return BLayoutUtils::ComposeSize(fMaxSize, BaseMaxSize());
+gfx::Size AbstractLayoutItem::max_size() {
+  return LayoutUtils::compose_size(max_size_, base_max_size());
 }
 
-gfx::Size BAbstractLayoutItem::PreferredSize() {
-  return BLayoutUtils::ComposeSize(fPreferredSize, BasePreferredSize());
+gfx::Size AbstractLayoutItem::preferred_size() {
+  return LayoutUtils::compose_size(preferred_size_, base_preferred_size());
 }
 
-BAlignment BAbstractLayoutItem::Alignment() {
-  return BLayoutUtils::ComposeAlignment(fAlignment, BaseAlignment());
+BAlignment AbstractLayoutItem::alignment() {
+  return LayoutUtils::compose_alignment(alignment_, base_alignment());
 }
 
-void BAbstractLayoutItem::SetExplicitMinSize(gfx::Size size) {
-  fMinSize = size;
+void AbstractLayoutItem::set_explicit_min_size(gfx::Size size) {
+  min_size_ = size;
 }
 
-void BAbstractLayoutItem::SetExplicitMaxSize(gfx::Size size) {
-  fMaxSize = size;
+void AbstractLayoutItem::set_explicit_max_size(gfx::Size size) {
+  max_size_ = size;
 }
 
-void BAbstractLayoutItem::SetExplicitPreferredSize(gfx::Size size) {
-  fPreferredSize = size;
+void AbstractLayoutItem::set_explicit_preferred_size(gfx::Size size) {
+  preferred_size_ = size;
 }
 
-void BAbstractLayoutItem::SetExplicitAlignment(BAlignment alignment) {
-  fAlignment = alignment;
+void AbstractLayoutItem::set_explicit_alignment(BAlignment alignment) {
+  alignment_ = alignment;
 }
 
-gfx::Size BAbstractLayoutItem::BaseMinSize() { return {0, 0}; }
+gfx::Size AbstractLayoutItem::base_min_size() { return {0, 0}; }
 
-gfx::Size BAbstractLayoutItem::BaseMaxSize() {
-  return {kSizeUnlimited, kSizeUnlimited};
+gfx::Size AbstractLayoutItem::base_max_size() {
+  return {size_unlimited, size_unlimited};
 }
 
-gfx::Size BAbstractLayoutItem::BasePreferredSize() { return {0, 0}; }
+gfx::Size AbstractLayoutItem::base_preferred_size() { return {0, 0}; }
 
-BAlignment BAbstractLayoutItem::BaseAlignment() {
+BAlignment AbstractLayoutItem::base_alignment() {
   return {BHorizontalAlignment::Center, BVerticalAlignment::Middle};
 }
 
-}  // namespace ngui
+}  // namespace ngui::layout

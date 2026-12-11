@@ -8,8 +8,8 @@
  * Ported from Haiku: src/kits/interface/Layout.cpp (commit b1d497bb69),
  * without archiving. NewGUI: the layout owns its items (unique_ptr); an item
  * removed as the last one of its view takes the view along (see
- * LayoutItem.h); AddView() with a pointer takes views that are children of
- * the target already, AddView() with a unique_ptr adds new ones; a layout
+ * LayoutItem.h); add_view() with a pointer takes views that are children of
+ * the target already, add_view() with a unique_ptr adds new ones; a layout
  * with an owner is not added as an item (Haiku shared it between its view
  * and the other layout and needed BView::_LayoutLeft() for that).
  */
@@ -24,409 +24,409 @@
 
 #include <libngui/layout/private/view_layout_item.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
 namespace {
 // flags for our state
-const uint32 B_LAYOUT_INVALID = 0x80000000UL;        // needs layout
-const uint32 B_LAYOUT_CACHE_INVALID = 0x40000000UL;  // needs recalculation
-const uint32 B_LAYOUT_REQUIRED = 0x20000000UL;       // needs layout
-const uint32 B_LAYOUT_IN_PROGRESS = 0x10000000UL;
-const uint32 B_LAYOUT_ALL_CLEAR = 0UL;
+const uint32 layout_invalid = 0x80000000UL;        // needs layout
+const uint32 layout_cache_invalid = 0x40000000UL;  // needs recalculation
+const uint32 layout_required = 0x20000000UL;       // needs layout
+const uint32 layout_in_progress = 0x10000000UL;
+const uint32 layout_all_clear = 0UL;
 
 // handy masks to check various states
-const uint32 B_LAYOUT_INVALIDATION_ILLEGAL =
-    B_LAYOUT_CACHE_INVALID | B_LAYOUT_IN_PROGRESS;
-const uint32 B_LAYOUT_NECESSARY =
-    B_LAYOUT_INVALID | B_LAYOUT_REQUIRED | B_LAYOUT_CACHE_INVALID;
-const uint32 B_RELAYOUT_NOT_OK = B_LAYOUT_INVALID | B_LAYOUT_IN_PROGRESS;
+const uint32 layout_invalidation_illegal =
+    layout_cache_invalid | layout_in_progress;
+const uint32 layout_necessary =
+    layout_invalid | layout_required | layout_cache_invalid;
+const uint32 relayout_not_ok = layout_invalid | layout_in_progress;
 }  // namespace
 
-BLayout::BLayout()
-    : fState(B_LAYOUT_ALL_CLEAR),
-      fAncestorsVisible(true),
-      fInvalidationDisabled(0),
-      fContext(nullptr),
-      fOwner(nullptr),
-      fTarget(nullptr) {}
+Layout::Layout()
+    : state_(layout_all_clear),
+      ancestors_visible_(true),
+      invalidation_disabled_(0),
+      context_(nullptr),
+      owner_(nullptr),
+      target_(nullptr) {}
 
-BLayout::~BLayout() {
+Layout::~Layout() {
   // NewGUI: remaining items are destroyed; their views stay children of
   // the target. Subclass hooks are not called any more, as in Haiku.
-  fTarget = nullptr;
-  for (int32 i = CountItems() - 1; i >= 0; i--) {
-    (void)RemoveItem(i);
+  target_ = nullptr;
+  for (int32 i = count_items() - 1; i >= 0; i--) {
+    (void)remove_item(i);
   }
 }
 
-BView* BLayout::Owner() const { return fOwner; }
+BView* Layout::owner() const { return owner_; }
 
-BView* BLayout::TargetView() const { return fTarget; }
+BView* Layout::target_view() const { return target_; }
 
-BView* BLayout::View() { return fOwner; }
+BView* Layout::view() { return owner_; }
 
-BLayoutItem* BLayout::AddView(std::unique_ptr<BView> child) {
-  return AddView(-1, std::move(child));
+LayoutItem* Layout::add_view(std::unique_ptr<BView> child) {
+  return add_view(-1, std::move(child));
 }
 
-BLayoutItem* BLayout::AddView(int32 index, std::unique_ptr<BView> child) {
-  if (!fTarget || !child) {
+LayoutItem* Layout::add_view(int32 index, std::unique_ptr<BView> child) {
+  if (!target_ || !child) {
     return nullptr;
   }
 
-  // The item holds the view until AddItem() makes it a child of the
+  // The item holds the view until add_item() makes it a child of the
   // target; if that fails, the view goes with the item.
-  return AddItem(index, ItemForView(std::move(child)));
+  return add_item(index, item_for_view(std::move(child)));
 }
 
-BLayoutItem* BLayout::AddView(BView* child) { return AddView(-1, child); }
+LayoutItem* Layout::add_view(BView* child) { return add_view(-1, child); }
 
-BLayoutItem* BLayout::AddView(int32 index, BView* child) {
+LayoutItem* Layout::add_view(int32 index, BView* child) {
   if (child == nullptr) {
     return nullptr;
   }
-  return AddItem(index, ItemForView(child));
+  return add_item(index, item_for_view(child));
 }
 
-std::unique_ptr<BLayoutItem> BLayout::ItemForView(std::unique_ptr<BView> view) {
+std::unique_ptr<LayoutItem> Layout::item_for_view(std::unique_ptr<BView> view) {
   BView* raw = view.get();
-  std::unique_ptr<BLayoutItem> item = ItemForView(raw);
+  std::unique_ptr<LayoutItem> item = item_for_view(raw);
   if (item != nullptr) {
-    item->fRemovedView = std::move(view);
+    item->removed_view_ = std::move(view);
   }
   return item;
 }
 
-std::unique_ptr<BLayoutItem> BLayout::ItemForView(BView* view) {
+std::unique_ptr<LayoutItem> Layout::item_for_view(BView* view) {
   if (view == nullptr) {
     return nullptr;
   }
-  return std::make_unique<BViewLayoutItem>(view);
+  return std::make_unique<details::ViewLayoutItem>(view);
 }
 
-BLayoutItem* BLayout::AddItem(std::unique_ptr<BLayoutItem> item) {
-  return AddItem(-1, std::move(item));
+LayoutItem* Layout::add_item(std::unique_ptr<LayoutItem> item) {
+  return add_item(-1, std::move(item));
 }
 
-BLayoutItem* BLayout::AddItem(int32 index, std::unique_ptr<BLayoutItem> item) {
-  if (!fTarget || !item || IndexOfItem(item.get()) >= 0) {
+LayoutItem* Layout::add_item(int32 index, std::unique_ptr<LayoutItem> item) {
+  if (!target_ || !item || index_of_item(item.get()) >= 0) {
     return nullptr;
   }
-  if (BLayout* layout = dynamic_cast<BLayout*>(item.get());
-      layout != nullptr && layout->Owner() != nullptr) {
+  if (Layout* layout = dynamic_cast<Layout*>(item.get());
+      layout != nullptr && layout->owner() != nullptr) {
     return nullptr;
   }
 
   // if the item refers to a BView, we make sure it is a child of the
   // target view (NewGUI: a view the item took along on an earlier removal
   // is given back to the target; any other must be a child already)
-  BView* view = item->View();
-  bool viewAdded = false;
-  if (view && view->fParent != fTarget) {
-    if (item->fRemovedView.get() != view) {
+  BView* view = item->view();
+  bool view_added = false;
+  if (view && view->fParent != target_) {
+    if (item->removed_view_.get() != view) {
       return nullptr;
     }
-    fTarget->_AddChild(std::move(item->fRemovedView), nullptr);
-    viewAdded = true;
+    target_->_AddChild(std::move(item->removed_view_), nullptr);
+    view_added = true;
   }
 
   // validate the index
-  if (index < 0 || index > CountItems()) {
-    index = CountItems();
+  if (index < 0 || index > count_items()) {
+    index = count_items();
   }
 
-  BLayoutItem* added = item.get();
-  fItems.insert(fItems.begin() + index, std::move(item));
+  LayoutItem* added = item.get();
+  items_.insert(items_.begin() + index, std::move(item));
 
-  if (!ItemAdded(added, index)) {
-    item = std::move(fItems[static_cast<std::size_t>(index)]);
-    fItems.erase(fItems.begin() + index);
-    if (viewAdded) {
-      item->fRemovedView = view->RemoveSelf();
+  if (!item_added(added, index)) {
+    item = std::move(items_[static_cast<std::size_t>(index)]);
+    items_.erase(items_.begin() + index);
+    if (view_added) {
+      item->removed_view_ = view->RemoveSelf();
     }
     return nullptr;
   }
 
-  added->SetLayout(this);
-  if (!fAncestorsVisible) {
-    added->AncestorVisibilityChanged(fAncestorsVisible);
+  added->set_layout(this);
+  if (!ancestors_visible_) {
+    added->ancestor_visibility_changed(ancestors_visible_);
   }
-  InvalidateLayout();
+  invalidate_layout();
 
   return added;
 }
 
-std::unique_ptr<BView> BLayout::RemoveView(BView* child) {
-  std::unique_ptr<BView> removedView;
+std::unique_ptr<BView> Layout::remove_view(BView* child) {
+  std::unique_ptr<BView> removed_view;
   if (child == nullptr) {
-    return removedView;
+    return removed_view;
   }
 
   // a view can have any number of layout items - we need to remove them all
   int32 remaining = (int32)child->fLayoutItems.size();
-  for (int32 i = CountItems() - 1; i >= 0 && remaining > 0; i--) {
-    if (ItemAt(i)->View() != child) {
+  for (int32 i = count_items() - 1; i >= 0 && remaining > 0; i--) {
+    if (item_at(i)->view() != child) {
       continue;
     }
 
-    std::unique_ptr<BLayoutItem> item = RemoveItem(i);
-    if (item->fRemovedView) {
-      removedView = std::move(item->fRemovedView);
+    std::unique_ptr<LayoutItem> item = remove_item(i);
+    if (item->removed_view_) {
+      removed_view = std::move(item->removed_view_);
     }
     remaining--;
   }
 
-  return removedView;
+  return removed_view;
 }
 
-std::unique_ptr<BLayoutItem> BLayout::RemoveItem(BLayoutItem* item) {
-  int32 index = IndexOfItem(item);
-  return index >= 0 ? RemoveItem(index) : nullptr;
+std::unique_ptr<LayoutItem> Layout::remove_item(LayoutItem* item) {
+  int32 index = index_of_item(item);
+  return index >= 0 ? remove_item(index) : nullptr;
 }
 
-std::unique_ptr<BLayoutItem> BLayout::RemoveItem(int32 index) {
-  if (index < 0 || index >= CountItems()) {
+std::unique_ptr<LayoutItem> Layout::remove_item(int32 index) {
+  if (index < 0 || index >= count_items()) {
     return nullptr;
   }
 
-  std::unique_ptr<BLayoutItem> item =
-      std::move(fItems[static_cast<std::size_t>(index)]);
-  fItems.erase(fItems.begin() + index);
-  ItemRemoved(item.get(), index);
-  item->SetLayout(nullptr);
+  std::unique_ptr<LayoutItem> item =
+      std::move(items_[static_cast<std::size_t>(index)]);
+  items_.erase(items_.begin() + index);
+  item_removed(item.get(), index);
+  item->set_layout(nullptr);
 
   // If this is the last item in use that refers to its BView,
-  // that BView now needs to be removed. UNLESS fTarget is NULL,
-  // in which case we leave the view as is. (See SetTarget() for more info)
+  // that BView now needs to be removed. UNLESS target_ is NULL,
+  // in which case we leave the view as is. (See set_target() for more info)
   // NewGUI: the item takes the view along.
-  BView* view = item->View();
-  if (fTarget && view && view->fLayoutItems.empty() &&
-      view->fParent == fTarget) {
-    item->fRemovedView = view->RemoveSelf();
+  BView* view = item->view();
+  if (target_ && view && view->fLayoutItems.empty() &&
+      view->fParent == target_) {
+    item->removed_view_ = view->RemoveSelf();
   }
 
-  InvalidateLayout();
+  invalidate_layout();
 
   return item;
 }
 
-BLayoutItem* BLayout::ItemAt(int32 index) const {
-  if (index < 0 || index >= CountItems()) {
+LayoutItem* Layout::item_at(int32 index) const {
+  if (index < 0 || index >= count_items()) {
     return nullptr;
   }
-  return fItems[static_cast<std::size_t>(index)].get();
+  return items_[static_cast<std::size_t>(index)].get();
 }
 
-int32 BLayout::CountItems() const { return (int32)fItems.size(); }
+int32 Layout::count_items() const { return (int32)items_.size(); }
 
-int32 BLayout::IndexOfItem(const BLayoutItem* item) const {
-  for (std::size_t i = 0; i < fItems.size(); i++) {
-    if (fItems[i].get() == item) {
+int32 Layout::index_of_item(const LayoutItem* item) const {
+  for (std::size_t i = 0; i < items_.size(); i++) {
+    if (items_[i].get() == item) {
       return (int32)i;
     }
   }
   return -1;
 }
 
-int32 BLayout::IndexOfView(BView* child) const {
+int32 Layout::index_of_view(BView* child) const {
   if (child == nullptr) {
     return -1;
   }
 
   // A BView can have many items, so we just do our best and return the
   // index of the first one in this layout.
-  for (BLayoutItem* item : child->fLayoutItems) {
-    if (item->Layout() == this) {
-      return IndexOfItem(item);
+  for (LayoutItem* item : child->fLayoutItems) {
+    if (item->layout() == this) {
+      return index_of_item(item);
     }
   }
   return -1;
 }
 
-bool BLayout::AncestorsVisible() const { return fAncestorsVisible; }
+bool Layout::ancestors_visible() const { return ancestors_visible_; }
 
-void BLayout::InvalidateLayout(bool children) {
-  if (fTarget && fTarget->IsLayoutInvalidationDisabled()) {
+void Layout::invalidate_layout(bool children) {
+  if (target_ && target_->IsLayoutInvalidationDisabled()) {
     return;
   }
-  if (fInvalidationDisabled > 0 ||
-      (fState & B_LAYOUT_INVALIDATION_ILLEGAL) != 0) {
+  if (invalidation_disabled_ > 0 ||
+      (state_ & layout_invalidation_illegal) != 0) {
     return;
   }
 
-  fState |= B_LAYOUT_NECESSARY;
-  LayoutInvalidated(children);
+  state_ |= layout_necessary;
+  layout_invalidated(children);
 
   if (children) {
-    for (int32 i = CountItems() - 1; i >= 0; i--) {
-      ItemAt(i)->InvalidateLayout(children);
+    for (int32 i = count_items() - 1; i >= 0; i--) {
+      item_at(i)->invalidate_layout(children);
     }
   }
 
-  if (fOwner) {
-    fOwner->InvalidateLayout(children);
+  if (owner_) {
+    owner_->InvalidateLayout(children);
   }
 
-  if (BLayout* nestedIn = Layout()) {
-    nestedIn->InvalidateLayout();
-  } else if (fOwner) {
-    // If we weren't added as a BLayoutItem, we still have to invalidate
+  if (Layout* nested_in = layout()) {
+    nested_in->invalidate_layout();
+  } else if (owner_) {
+    // If we weren't added as a LayoutItem, we still have to invalidate
     // whatever layout our owner is in.
-    fOwner->_InvalidateParentLayout();
+    owner_->_InvalidateParentLayout();
   }
 }
 
-void BLayout::RequireLayout() { fState |= B_LAYOUT_REQUIRED; }
+void Layout::require_layout() { state_ |= layout_required; }
 
-bool BLayout::IsValid() { return (fState & B_LAYOUT_INVALID) == 0; }
+bool Layout::is_valid() { return (state_ & layout_invalid) == 0; }
 
-void BLayout::DisableLayoutInvalidation() { fInvalidationDisabled++; }
+void Layout::disable_layout_invalidation() { invalidation_disabled_++; }
 
-void BLayout::EnableLayoutInvalidation() {
-  if (fInvalidationDisabled > 0) {
-    fInvalidationDisabled--;
+void Layout::enable_layout_invalidation() {
+  if (invalidation_disabled_ > 0) {
+    invalidation_disabled_--;
   }
 }
 
-void BLayout::LayoutItems(bool force) {
-  if ((fState & B_LAYOUT_NECESSARY) == 0 && !force) {
+void Layout::layout_items(bool force) {
+  if ((state_ & layout_necessary) == 0 && !force) {
     return;
   }
 
-  if (Layout() && (Layout()->fState & B_LAYOUT_IN_PROGRESS) != 0) {
+  if (layout() && (layout()->state_ & layout_in_progress) != 0) {
     return;  // wait for parent layout to lay us out.
   }
 
-  if (fTarget && fTarget->LayoutContext()) {
+  if (target_ && target_->LayoutContext()) {
     return;
   }
 
-  BLayoutContext context;
-  _LayoutWithinContext(force, &context);
+  LayoutContext context;
+  layout_within_context(force, &context);
 }
 
-void BLayout::Relayout(bool immediate) {
-  if ((fState & B_RELAYOUT_NOT_OK) == 0 || immediate) {
-    fState |= B_LAYOUT_REQUIRED;
-    LayoutItems(false);
+void Layout::relayout(bool immediate) {
+  if ((state_ & relayout_not_ok) == 0 || immediate) {
+    state_ |= layout_required;
+    layout_items(false);
   }
 }
 
-void BLayout::_LayoutWithinContext(bool force, BLayoutContext* context) {
-  if ((fState & B_LAYOUT_NECESSARY) == 0 && !force) {
+void Layout::layout_within_context(bool force, LayoutContext* context) {
+  if ((state_ & layout_necessary) == 0 && !force) {
     return;
   }
 
-  BLayoutContext* oldContext = fContext;
-  fContext = context;
+  LayoutContext* old_context = context_;
+  context_ = context;
 
-  if (fOwner && fOwner->_WillLayout()) {
+  if (owner_ && owner_->_WillLayout()) {
     // in this case, let our owner decide whether or not to have us
     // do our layout, if they do, we won't end up here again.
-    fOwner->_Layout(force, context);
+    owner_->_Layout(force, context);
   } else {
-    fState |= B_LAYOUT_IN_PROGRESS;
-    DoLayout();
+    state_ |= layout_in_progress;
+    do_layout();
     // we must ensure that all items are laid out, layouts with a view will
     // have their layout process triggered by their view, but nested
     // view-less layouts must have their layout triggered here (if it hasn't
     // already been triggered).
     // NewGUI: a copy, since a nested layout may change the list.
-    const std::vector<BLayout*> nestedLayouts = fNestedLayouts;
-    for (BLayout* layout : nestedLayouts) {
-      if ((layout->fState & B_LAYOUT_NECESSARY) != 0) {
-        layout->_LayoutWithinContext(force, context);
+    const std::vector<Layout*> nested_layouts = nested_layouts_;
+    for (Layout* layout : nested_layouts) {
+      if ((layout->state_ & layout_necessary) != 0) {
+        layout->layout_within_context(force, context);
       }
     }
-    fState = B_LAYOUT_ALL_CLEAR;
+    state_ = layout_all_clear;
   }
 
-  fContext = oldContext;
+  context_ = old_context;
 }
 
-gfx::Rect BLayout::LayoutArea() {
-  gfx::Rect area = Frame();
-  if (fOwner) {
+gfx::Rect Layout::layout_area() {
+  gfx::Rect area = frame();
+  if (owner_) {
     area = {0, 0, area.Width(), area.Height()};
   }
   return area;
 }
 
-bool BLayout::ItemAdded(BLayoutItem* /* item*/, int32 /* atIndex*/) {
+bool Layout::item_added(LayoutItem* /* item*/, int32 /* atIndex*/) {
   return true;
 }
 
-void BLayout::ItemRemoved(BLayoutItem* /* item*/, int32 /* fromIndex*/) {}
+void Layout::item_removed(LayoutItem* /* item*/, int32 /* fromIndex*/) {}
 
-void BLayout::LayoutInvalidated(bool /* children*/) {}
+void Layout::layout_invalidated(bool /* children*/) {}
 
-void BLayout::OwnerChanged(BView* /* was*/) {}
+void Layout::owner_changed(BView* /* was*/) {}
 
-void BLayout::AttachedToLayout() {
-  if (!fOwner) {
-    Layout()->fNestedLayouts.push_back(this);
-    SetTarget(Layout()->TargetView());
+void Layout::attached_to_layout() {
+  if (!owner_) {
+    layout()->nested_layouts_.push_back(this);
+    set_target(layout()->target_view());
   }
 }
 
-void BLayout::DetachedFromLayout(BLayout* from) {
-  if (!fOwner) {
-    std::erase(from->fNestedLayouts, this);
-    SetTarget(nullptr);
+void Layout::detached_from_layout(Layout* from) {
+  if (!owner_) {
+    std::erase(from->nested_layouts_, this);
+    set_target(nullptr);
   }
 }
 
-void BLayout::AncestorVisibilityChanged(bool shown) {
-  if (fAncestorsVisible == shown) {
+void Layout::ancestor_visibility_changed(bool shown) {
+  if (ancestors_visible_ == shown) {
     return;
   }
 
-  fAncestorsVisible = shown;
-  VisibilityChanged(shown);
+  ancestors_visible_ = shown;
+  visibility_changed(shown);
 }
 
-void BLayout::VisibilityChanged(bool show) {
-  if (fOwner) {
+void Layout::visibility_changed(bool show) {
+  if (owner_) {
     return;
   }
 
-  for (int32 i = CountItems() - 1; i >= 0; i--) {
-    ItemAt(i)->AncestorVisibilityChanged(show);
+  for (int32 i = count_items() - 1; i >= 0; i--) {
+    item_at(i)->ancestor_visibility_changed(show);
   }
 }
 
-void BLayout::ResetLayoutInvalidation() { fState &= ~B_LAYOUT_CACHE_INVALID; }
+void Layout::reset_layout_invalidation() { state_ &= ~layout_cache_invalid; }
 
-BLayoutContext* BLayout::LayoutContext() const { return fContext; }
+LayoutContext* Layout::layout_context() const { return context_; }
 
-void BLayout::SetOwner(BView* owner) {
-  if (fOwner == owner) {
+void Layout::set_owner(BView* owner) {
+  if (owner_ == owner) {
     return;
   }
 
-  SetTarget(owner);
-  std::swap(fOwner, owner);
+  set_target(owner);
+  std::swap(owner_, owner);
 
-  OwnerChanged(owner);
+  owner_changed(owner);
   // call hook
 }
 
-void BLayout::SetTarget(BView* target) {
-  if (fTarget != target) {
-    /* With fTarget NULL, RemoveItem() will not remove the views from their
+void Layout::set_target(BView* target) {
+  if (target_ != target) {
+    /* With target_ NULL, remove_item() will not remove the views from their
      * parent. This ensures that the views are not lost to the void.
      */
-    fTarget = nullptr;
+    target_ = nullptr;
 
     // remove and delete all items
-    for (int32 i = CountItems() - 1; i >= 0; i--) {
-      (void)RemoveItem(i);
+    for (int32 i = count_items() - 1; i >= 0; i--) {
+      (void)remove_item(i);
     }
 
-    fTarget = target;
+    target_ = target;
 
-    InvalidateLayout();
+    invalidate_layout();
   }
 }
 
-}  // namespace ngui
+}  // namespace ngui::layout

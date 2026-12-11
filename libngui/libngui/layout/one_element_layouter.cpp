@@ -15,69 +15,70 @@
 
 #include <libngui/layout/layout_utils.hpp>
 
-namespace ngui::layout {
+namespace ngui::layout::details {
 
 class OneElementLayouter::MyLayoutInfo : public LayoutInfo {
  public:
-  float fSize;
+  float size;
 
-  MyLayoutInfo() : fSize(0) {}
+  MyLayoutInfo() : size(0) {}
 
-  virtual float ElementLocation(int32 /* element*/) { return 0; }
+  virtual float element_location(int32 /* element*/) { return 0; }
 
-  virtual float ElementSize(int32 /* element*/) { return fSize; }
+  virtual float element_size(int32 /* element*/) { return size; }
 };
 
 // constructor
 OneElementLayouter::OneElementLayouter()
-    : fMin(0), fMax(kSizeUnlimited), fPreferred(0) {}
+    : min_(0), max_(size_unlimited), preferred_(0) {}
 
 // destructor
 OneElementLayouter::~OneElementLayouter() {}
 
 // AddConstraints
-void OneElementLayouter::AddConstraints(int32 /* element*/, int32 /* length*/,
-                                        float min, float max, float preferred) {
-  fMin = std::max(fMin, min);
-  fMax = std::min(fMax, max);
-  fMax = std::max(fMax, fMin);
-  fPreferred = std::max(fPreferred, preferred);
-  fPreferred = std::max(fPreferred, fMin);
-  fPreferred = std::min(fPreferred, fMax);
+void OneElementLayouter::add_constraints(int32 /* element*/, int32 /* length*/,
+                                         float min, float max,
+                                         float preferred) {
+  min_ = std::max(min_, min);
+  max_ = std::min(max_, max);
+  max_ = std::max(max_, min_);
+  preferred_ = std::max(preferred_, preferred);
+  preferred_ = std::max(preferred_, min_);
+  preferred_ = std::min(preferred_, max_);
 }
 
-// SetWeight
-void OneElementLayouter::SetWeight(int32 /* element*/, float /* weight*/) {
+// set_weight
+void OneElementLayouter::set_weight(int32 /* element*/, float /* weight*/) {
   // not needed
 }
 
 // MinSize
-float OneElementLayouter::MinSize() { return fMin; }
+float OneElementLayouter::min_size() { return min_; }
 
 // MaxSize
-float OneElementLayouter::MaxSize() { return fMax; }
+float OneElementLayouter::max_size() { return max_; }
 
 // PreferredSize
-float OneElementLayouter::PreferredSize() { return fPreferred; }
+float OneElementLayouter::preferred_size() { return preferred_; }
 
-// CreateLayoutInfo
-std::unique_ptr<LayoutInfo> OneElementLayouter::CreateLayoutInfo() {
+// create_layout_info
+std::unique_ptr<LayoutInfo> OneElementLayouter::create_layout_info() {
   return std::make_unique<MyLayoutInfo>();
 }
 
 // Layout
-void OneElementLayouter::Layout(LayoutInfo& layoutInfo, float size) {
-  static_cast<MyLayoutInfo&>(layoutInfo).fSize = std::max(size, fMin);
+void OneElementLayouter::layout(LayoutInfo& layout_info, float size) {
+  static_cast<MyLayoutInfo&>(layout_info).size = std::max(size, min_);
 }
 
-// CloneLayouter
-std::unique_ptr<Layouter> OneElementLayouter::CloneLayouter() {
+// clone_layouter
+std::unique_ptr<Layouter> OneElementLayouter::clone_layouter() {
   auto layouter = std::make_unique<OneElementLayouter>();
-  layouter->fMin = fMin;
-  layouter->fMax = fMax;
-  layouter->fPreferred = fPreferred;
+  layouter->min_ = min_;
+  layouter->max_ = max_;
+  layouter->preferred_ = preferred_;
 
   return layouter;
 }
 
-}  // namespace ngui::layout
+}  // namespace ngui::layout::details

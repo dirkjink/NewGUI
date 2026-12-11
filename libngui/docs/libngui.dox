@@ -105,58 +105,58 @@
 	HarfBuzz, line, word and grapheme boundaries with libunibreak, metrics and
 	truncation. Library ngui_text with the bundled Noto fonts (vcpkg feature
 	text, NGUI_WITH_TEXT). The paragraph layout on top of it (X6) is
-	ngui::TextLayout, in the core library.
+	ngui::text::TextLayout, in the core library.
 */
 
 
 
 /*!
-	\namespace ngui::BLayoutBuilder
+	\namespace ngui::layout::builder
 	\brief Builders that put layouts together in one expression (module G10), as
 	Haiku's BLayoutBuilder:
 
 	\code
-	BLayoutBuilder::Group<>(window, BOrientation::Vertical)
-		.SetInsets(kUseWindowInsets)
-		.Add(std::move(label))
-		.AddGroup(BOrientation::Horizontal)
-			.AddGlue()
-			.Add(std::move(cancel))
-			.Add(std::move(ok))
-		.End();
+	layout::builder::Group<>(window, BOrientation::Vertical)
+		.set_insets(layout::use_window_insets)
+		.add(std::move(label))
+		.add_group(BOrientation::Horizontal)
+			.add_glue()
+			.add(std::move(cancel))
+			.add(std::move(ok))
+		.end();
 	\endcode
 
-	Each Add…() returns the builder again; AddGroup(), AddGrid(),
-	AddSplit() and AddCards() return a builder for the new layout or split
-	view, whose End() returns to the builder it came from. An add that
+	Each add…() returns the builder again; add_group(), add_grid(),
+	add_split() and add_cards() return a builder for the new layout or split
+	view, whose end() returns to the builder it came from. An add that
 	fails, into a grid cell that is taken for example, adds nothing; the
-	builder for it has no layout (BLayoutBuilder::Base).
+	builder for it has no layout (builder::Base).
 
 	NewGUI: views, items and layouts are added as std::unique_ptr and owned
 	by the layouts and views they are added to. A builder starts at a
 	window, a view or a layout that belongs to a view; Haiku's builders that
 	make a free group view (Group<>(B_VERTICAL)) are not ported, since
 	nobody would own that view (likewise Split<>(orientation): a Split
-	builder starts at a BSplitView or comes from AddSplit()).
+	builder starts at a SplitView or comes from add_split()).
 
-	Menus are built the same way; AddMenu() returns a builder for the
-	submenu, AddItem() one for the item just added (SetEnabled(),
-	SetMarked() ...), from which further items go into the same menu:
+	Menus are built the same way; add_menu() returns a builder for the
+	submenu, add_item() one for the item just added (set_enabled(),
+	set_marked() ...), from which further items go into the same menu:
 
 	\code
-	BLayoutBuilder::Menu<>(menuBar)
-		.AddMenu("File")
-			.AddItem("Open", kOpen, 'O')
-			.AddItem("Save", kSave, 'S').SetEnabled(false)
-			.AddSeparator()
-			.AddItem("Quit", kQuitRequested, 'Q')
-		.End()
-		.AddMenu("Edit")
-			.AddItem("Copy", kCopy, 'C')
-		.End();
+	layout::builder::Menu<>(menuBar)
+		.add_menu("File")
+			.add_item("Open", kOpen, 'O')
+			.add_item("Save", kSave, 'S').set_enabled(false)
+			.add_separator()
+			.add_item("Quit", kQuitRequested, 'Q')
+		.end()
+		.add_menu("Edit")
+			.add_item("Copy", kCopy, 'C')
+		.end();
 	\endcode
 
-	In a grid, Grid::AddMenuField() and Grid::AddTextControl() put the label
+	In a grid, Grid::add_menu_field() and Grid::add_text_control() put the label
 	and the field of a BMenuField or BTextControl into two columns, so that
 	the fields of a form line up.
 */

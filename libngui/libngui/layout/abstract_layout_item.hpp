@@ -10,50 +10,50 @@
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 
-namespace ngui {
+namespace ngui::layout {
 
 /*! A layout item that keeps explicit sizes and an explicit alignment and
     composes them with base values (Haiku's BAbstractLayoutItem):
-    MinSize() is the explicit minimum where set, BaseMinSize() elsewhere. */
-class NGUI_EXPORT BAbstractLayoutItem : public BLayoutItem {
+    min_size() is the explicit minimum where set, base_min_size() elsewhere. */
+class NGUI_EXPORT AbstractLayoutItem : public LayoutItem {
  public:
-  BAbstractLayoutItem();
-  ~BAbstractLayoutItem() override;
+  AbstractLayoutItem();
+  ~AbstractLayoutItem() override;
   /*!< Destroys the item. */
 
-  gfx::Size MinSize() override;
-  /*!< Explicit minimum over BaseMinSize(). */
-  gfx::Size MaxSize() override;
-  /*!< Explicit maximum over BaseMaxSize(). */
-  gfx::Size PreferredSize() override;
+  gfx::Size min_size() override;
+  /*!< Explicit minimum over base_min_size(). */
+  gfx::Size max_size() override;
+  /*!< Explicit maximum over base_max_size(). */
+  gfx::Size preferred_size() override;
   /*!< Explicit preferred size over
-       BasePreferredSize(). */
-  BAlignment Alignment() override;
-  /*!< Explicit alignment over BaseAlignment(). */
+       base_preferred_size(). */
+  BAlignment alignment() override;
+  /*!< Explicit alignment over base_alignment(). */
 
-  void SetExplicitMinSize(gfx::Size size) override;
+  void set_explicit_min_size(gfx::Size size) override;
   /*!< Sets the explicit minimum. */
-  void SetExplicitMaxSize(gfx::Size size) override;
+  void set_explicit_max_size(gfx::Size size) override;
   /*!< Sets the explicit maximum. */
-  void SetExplicitPreferredSize(gfx::Size size) override;
+  void set_explicit_preferred_size(gfx::Size size) override;
   /*!< Sets the explicit preferred size. */
-  void SetExplicitAlignment(BAlignment alignment) override;
+  void set_explicit_alignment(BAlignment alignment) override;
   /*!< Sets the explicit alignment. */
 
-  virtual gfx::Size BaseMinSize();
+  virtual gfx::Size base_min_size();
   /*!< 0 × 0 by default. */
-  virtual gfx::Size BaseMaxSize();
+  virtual gfx::Size base_max_size();
   /*!< Unlimited by default. */
-  virtual gfx::Size BasePreferredSize();
+  virtual gfx::Size base_preferred_size();
   /*!< 0 × 0 by default. */
-  virtual BAlignment BaseAlignment();
+  virtual BAlignment base_alignment();
   /*!< Centered by default. */
 
  private:
-  gfx::Size fMinSize = kUnsetSize;
-  gfx::Size fMaxSize = kUnsetSize;
-  gfx::Size fPreferredSize = kUnsetSize;
-  BAlignment fAlignment;
+  gfx::Size min_size_ = unset_size;
+  gfx::Size max_size_ = unset_size;
+  gfx::Size preferred_size_ = unset_size;
+  BAlignment alignment_;
 };
 
-}  // namespace ngui
+}  // namespace ngui::layout

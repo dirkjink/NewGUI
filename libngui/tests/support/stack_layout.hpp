@@ -17,27 +17,27 @@ namespace ngui::test {
 // A layout for the tests of the layout machinery: every visible item is
 // aligned in the whole layout area, on top of each other. Its minimum and
 // preferred sizes are the largest of its items'; it records its hooks.
-class StackLayout : public BAbstractLayout {
+class StackLayout : public layout::AbstractLayout {
  public:
-  gfx::Size BaseMinSize() override {
+  gfx::Size base_min_size() override {
     gfx::Size size = {0, 0};
-    for (int32 i = 0; i < CountItems(); i++) {
-      if (!ItemAt(i)->IsVisible()) {
+    for (int32 i = 0; i < count_items(); i++) {
+      if (!item_at(i)->is_visible()) {
         continue;
       }
-      const gfx::Size min = ItemAt(i)->MinSize();
+      const gfx::Size min = item_at(i)->min_size();
       size = {std::max(size.w, min.w), std::max(size.h, min.h)};
     }
     return size;
   }
 
-  gfx::Size BasePreferredSize() override {
+  gfx::Size base_preferred_size() override {
     gfx::Size size = {0, 0};
-    for (int32 i = 0; i < CountItems(); i++) {
-      if (!ItemAt(i)->IsVisible()) {
+    for (int32 i = 0; i < count_items(); i++) {
+      if (!item_at(i)->is_visible()) {
         continue;
       }
-      const gfx::Size preferred = ItemAt(i)->PreferredSize();
+      const gfx::Size preferred = item_at(i)->preferred_size();
       size = {std::max(size.w, preferred.w), std::max(size.h, preferred.h)};
     }
     return size;
@@ -48,25 +48,25 @@ class StackLayout : public BAbstractLayout {
   std::vector<std::string> events;
 
  protected:
-  void DoLayout() override {
+  void do_layout() override {
     layouts++;
-    for (int32 i = 0; i < CountItems(); i++) {
-      if (ItemAt(i)->IsVisible()) {
-        ItemAt(i)->AlignInFrame(LayoutArea());
+    for (int32 i = 0; i < count_items(); i++) {
+      if (item_at(i)->is_visible()) {
+        item_at(i)->align_in_frame(layout_area());
       }
     }
   }
 
-  bool ItemAdded(BLayoutItem*, int32 atIndex) override {
+  bool item_added(layout::LayoutItem*, int32 atIndex) override {
     events.push_back("added " + std::to_string(atIndex));
     return true;
   }
 
-  void ItemRemoved(BLayoutItem*, int32 fromIndex) override {
+  void item_removed(layout::LayoutItem*, int32 fromIndex) override {
     events.push_back("removed " + std::to_string(fromIndex));
   }
 
-  void LayoutInvalidated(bool) override { invalidations++; }
+  void layout_invalidated(bool) override { invalidations++; }
 };
 
 }  // namespace ngui::test

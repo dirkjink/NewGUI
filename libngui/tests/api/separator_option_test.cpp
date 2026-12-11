@@ -89,9 +89,9 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   EXPECT_EQ(fancySize, (gfx::Size{10, 2}));
   EXPECT_EQ(noneSize, (gfx::Size{10, 0}));
   EXPECT_EQ(labeledSize, (gfx::Size{59, 13}));
-  EXPECT_EQ(labeledMax, (gfx::Size{kSizeUnlimited, 13}));
+  EXPECT_EQ(labeledMax, (gfx::Size{layout::size_unlimited, 13}));
   EXPECT_EQ(verticalSize, (gfx::Size{7, 23}));
-  EXPECT_EQ(verticalMax, (gfx::Size{7, kSizeUnlimited}));
+  EXPECT_EQ(verticalMax, (gfx::Size{7, layout::size_unlimited}));
   EXPECT_EQ(labelFrame, (gfx::Rect{85, 3, 115, 17}));
   EXPECT_EQ(taken.get(), labelView);
   EXPECT_EQ(withView.LabelView(), nullptr);

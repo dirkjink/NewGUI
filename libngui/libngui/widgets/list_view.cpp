@@ -479,13 +479,13 @@ void BListView::GetPreferredSize(float* width, float* height) {
 gfx::Size BListView::MinSize() {
   // We need a stable min size: the BView implementation uses
   // GetPreferredSize(), which by default just returns the current size.
-  return BLayoutUtils::ComposeSize(ExplicitMinSize(), {10, 10});
+  return layout::LayoutUtils::compose_size(ExplicitMinSize(), {10, 10});
 }
 
 gfx::Size BListView::PreferredSize() {
   // We need a stable preferred size: the BView implementation uses
   // GetPreferredSize(), which by default just returns the current size.
-  return BLayoutUtils::ComposeSize(ExplicitPreferredSize(), {100, 50});
+  return layout::LayoutUtils::compose_size(ExplicitPreferredSize(), {100, 50});
 }
 
 void BListView::MakeFocus(bool focused) {
